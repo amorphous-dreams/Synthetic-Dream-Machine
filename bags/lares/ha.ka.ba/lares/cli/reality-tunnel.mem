@@ -157,6 +157,28 @@ timeout = 20
 what = "a summoned body's stop names a pending count of what moved unheard and never blocks the stop (`lares-hear-hook.mjs`)"
 
 [[repo]]
+id = "claude.hum-exit"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "SessionEnd"
+script = "lares-hum-hook.mjs"
+command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs" --summoned'
+timeout = 10
+what = "a summoned body's exit hums: where its stream holds no `returned`, the hook lands the return through the body's own CLI hand, detached (`lares spirit hum <pet> stream=<address> text=<words>`), its words naming the end and what moved unheard; a body that hummed itself hums nothing twice (`lares-hum-hook.mjs --summoned`; a familiar's seat keeps its own road)"
+
+[[repo]]
+id = "claude.hum-compaction"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "PostCompact"
+script = "lares-postcompact-hook.mjs"
+command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-postcompact-hook.mjs" --summoned'
+timeout = 10
+what = "a summoned body's compaction hums: the harness's summary lands as its stream's carry (`lares spirit hum <pet> end=compaction text=<summary>`, keyed by the session), started detached (`lares-postcompact-hook.mjs --summoned`)"
+
+[[repo]]
 id = "claude.scout-explore"
 host = "claude"
 kind = "scout"
@@ -728,6 +750,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> file=-`: t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ho4S31dJuPgKV7daWvdqBbTDzeMwy539En_ZXXUxcJw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NNK_S_j24YMhrAcBmQvy4csuABj-Q-tdGld7B-r9eQY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

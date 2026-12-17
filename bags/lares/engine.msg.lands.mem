@@ -16,7 +16,7 @@ uri-path  = "engine.msg.lands"
 
 ! engine.msg.lands ~ one entry lands in its stream, pointers and a one-line note
 
-A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alpha`), the one stream every stream of that Spirit writes as the Spirit. A pet name holds no `#` (a `#` carries the slot), and a name breaking that grammar refuses as any malformed name does; what tells two writers apart rides the entry's `bearing` field, the ha.ka.ba bearing each takes. With no `to` it lands as a thought on the caller's own stream; with `to` it addresses a Spirit by its pet. The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.
+A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alpha`), the one stream every stream of that Spirit writes as the Spirit. A pet name holds no `#` (a `#` carries the slot), and a name breaking that grammar refuses as any malformed name does; what tells two writers apart rides the entry's `bearing` field, the ha.ka.ba bearing each takes. With no `to` it lands as a thought on the caller's own stream; with `to` it addresses a Spirit by its pet, and lands beside the entry one record in the one msg shape at that Spirit's shrine (lar:///ha.ka.ba/memory/rulings/one-msg-shape): `<shrine>/msg/hear/<slug>` carrying `msg-to` (the shrine), `msg-from` (the stream `from` names, else the writer's shrine), `caused-by` (the entry, the sender's new head), `listenable` `msg`, `subscribable` `hear`, and the note as its text, one per (msg-from, caused-by, msg-to), the record Iris's ewer pours into the addressee's breathing bodies. The msg lands and only lands: a `watch` on the addressee's inbox wakes whoever holds it. The address stays a candidate until the operator reads the landing's list.
 
 The first msg founds the stream's root at `lar:///ha.ka.ba/memory/stream/<pet>`, naming the stream's seat, face and model. A summons's first entry carries its `launch` (the shrine pin and each launch param) as its own fields. Each entry lands at `<root>-<h8>-<slug>`: `h8` takes the first eight hex of the SHA-256 over the entry's birth fields (stream, prev, re, to, about, note) and never recomputes, so an edit of the note keeps the title; the slug comes from the note's first words, or from `slug`.
 
@@ -49,7 +49,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · writer · heard · bearing · breath · mood · stance · aperture · span · drift-ward · seat · model · launch · title · container · face · mu
+!! takes ~ stream · note · to · from · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · writer · heard · bearing · breath · mood · stance · aperture · span · drift-ward · seat · model · launch · title · container · face · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
@@ -64,6 +64,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`stream` params=`takes/stream needs/required ~ the stream the msg writes as, its Spirit's pet: a summoned process's skins fill it from its summons (LARES_SUMMONED) where the call names none`>>
 <<has entity=`arg` name=`note` params=`takes/words ~ one line, 300 characters or fewer; a landing needs it`>>
 <<has entity=`arg` name=`to` params=`takes/address ~ a Spirit by its pet, or a repository's branch, host/owner/repo@branch, the branch a wave lands on; none lands a thought on the caller's own stream`>>
+<<has entity=`arg` name=`from` params=`takes/address ~ the stream the msg leaves, a lar: address, landing as the shrine msg's msg-from: a summoned process's terminal fills it from its summons (LARES_SUMMONED) where the call names none; absent, the writer's shrine`>>
 <<has entity=`arg` name=`re` params=`takes/list ~ the entries it answers or braids, any stream, as TiddlyWiki writes a list`>>
 <<has entity=`arg` name=`about` params=`takes/pointer ~ a title at its hash, the thing the msg points at; beside mu=?0, the title whose open clues the read lists`>>
 <<has entity=`arg` name=`slug` params=`takes/words ~ the title's slug; absent, the note's first words`>>
@@ -104,7 +105,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ stream-unnamed · stream-malformed · heard-malformed · bearing-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored
+!! refuses ~ stream-unnamed · stream-malformed · heard-malformed · bearing-malformed · stream-forked · prev-unknown · note-needed · note-one-line · note-too-long · to-malformed · from-malformed · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet> note/<one-line>]] ~ a msg names the stream it writes as`>>
@@ -117,6 +118,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`note-one-line` params=`~ a note holds one line`>>
 <<has entity=`refusal` name=`note-too-long` params=`~ a note holds 300 characters or fewer; a longer thought rides about as a pointer`>>
 <<has entity=`refusal` name=`to-malformed` params=`~ to names a Spirit by its pet (never #<n>) or a repository's branch`>>
+<<has entity=`refusal` name=`from-malformed` params=`cure/[[engine.msg.lands stream/<pet> from/<lar-address> note/<one-line>]] ~ from names the stream the msg leaves as a lar: address`>>
 <<has entity=`refusal` name=`field-one-line` params=`~ a panel or pointer field holds one line`>>
 <<has entity=`refusal` name=`msg-absent` params=`~ the retract names no entry this view holds, or the stream holds none`>>
 <<has entity=`refusal` name=`msg-not-yours` params=`~ a retract withdraws the caller's own entry; a reply answers another's`>>
@@ -190,6 +192,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;99EGrJI62cxXceICLDRDo2ffwht217DGg2VADSjVm3c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;v3rZQzkQ1yk_kz_VMp8yxKd15W1o0-xhUAwsz83YI0Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -205,12 +205,19 @@ export function lanaiCodexConfig(home) {
  * IRIS'S EAR, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture;
  * lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/hooks.serve.every-hand): a doors-only body reads no checkout's project settings
  * where it wakes, so the launch hands it the house's one hearing hook itself (`--settings`), the same script every hand runs
- * (`lares-hear-hook.mjs`): PostToolUse pours the ewer and hears, UserPromptSubmit hears, Stop names a pending count. A forge
- * body reads the bench's `.claude/settings.json`, whose repo items (`claude.hear-*`) seat the same hook.
+ * (`lares-hear-hook.mjs`): PostToolUse pours the ewer and hears, UserPromptSubmit hears, Stop names a pending count; SessionEnd and
+ * PostCompact hum the body's stream (`--summoned`). A forge body reads the bench's `.claude/settings.json`, whose repo items
+ * (`claude.hear-*`, `claude.hum-*`) seat the same hooks.
  */
 export const HEAR_HOOK = fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs", import.meta.url));
+/** The hum's seats beside the ear (`claude.hum-exit`, `claude.hum-compaction` in a forge bench): an exit and a compaction hum. */
+export const HUM_HOOKS = Object.freeze({
+  SessionEnd: fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs", import.meta.url)),
+  PostCompact: fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-postcompact-hook.mjs", import.meta.url)),
+});
 const hearing = () => [{ hooks: [{ type: "command", command: `node ${JSON.stringify(HEAR_HOOK)}`, timeout: 20 }] }];
-export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit: hearing(), Stop: hearing() } };
+const humming = (script) => [{ hooks: [{ type: "command", command: `node ${JSON.stringify(script)} --summoned`, timeout: 10 }] }];
+export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit: hearing(), Stop: hearing(), SessionEnd: humming(HUM_HOOKS.SessionEnd), PostCompact: humming(HUM_HOOKS.PostCompact) } };
 
 /**
  * THE LANAI LAUNCH (a reader or surveyor wakes at place=lanai with no bench): each harness starts with BOTH of Iris's hands, the lares

@@ -1,0 +1,66 @@
+/*
+ * lares-hum-core — A SUMMONED BODY HUMS AT ITS END (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum;
+ * lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/ewer.pours.every-breath). A body's exit and a context compaction both hum: the carry
+ * rides the wiki, never a lossy hand-off summary, and the next stream oms and reads it first. A body a summons started
+ * (`LARES_SUMMONED=<pet>@<stream address>`) hums through its own CLI hand:
+ *
+ *   exit        (Claude `SessionEnd`) where its stream holds no `returned` (its own hum never landed), the hook lands the return
+ *               itself: `lares spirit hum <pet> stream=<address> text=<words>`, its words naming the end, what moved on its pins
+ *               unheard, and that its ahs stand as its carry. A body that hummed itself hums nothing twice.
+ *   compaction  (Claude `PostCompact`) the harness's summary lands as the stream's carry: `lares spirit hum <pet> end=compaction
+ *               text=<summary>`, keyed by the session's instance.
+ *
+ * A Codex body hears no exit and no compaction (Codex 0.178 seats SessionStart, UserPromptSubmit, PreToolUse, PostToolUse and
+ * Stop alone; a Stop closes each turn, never the run), so its exit hums only by its own `lares spirit hum`. Pure: the hook
+ * reads the stream's fields and runs the plan.
+ */
+import { summonedOf } from "./lares-hear-core.mjs";
+
+/** How a stream ends, by the event the host names. */
+export const HUM_ENDS = Object.freeze({ SessionEnd: "exit", PostCompact: "compaction" });
+
+const instanceOf = (input) => (typeof input?.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : []);
+
+/** The words an exit the body never hummed lands in its stream: the end, what stays unheard, and where its carry stands. */
+export function exitWords(at, { reason = null, pending = 0 } = {}) {
+  const why = typeof reason === "string" && reason.trim() !== "" ? reason.trim() : "session end";
+  const unheard = pending > 0 ? ` ${pending} moved on its pins unheard (its sibling streams, its shrine or its inbox).` : "";
+  return `hum · exit (${why}): the hum hook lands this return, since the body ended before its own hum. Its ahs above stand as its carry; what they name open stays open for the next stream's om.${unheard}\n`;
+}
+
+/**
+ * The hum a summoned body's end asks, or null where none: `{ end, argv }`. `event` names the host's event (the house's
+ * spelling), `stream` the stream record's fields as read (null where the read failed), `pending` the ear's unheard count. The
+ * words ride `text=` in the argv, never stdin: a detached hum outlives the hook, and a pipe the hook leaves may close unread.
+ */
+export function humPlan(input, env, event, { stream = null, pending = 0 } = {}) {
+  const at = summonedOf(env);
+  const end = HUM_ENDS[event] ?? null;
+  if (at === null || end === null) return null;
+  if (end === "compaction") {
+    const summary = typeof input?.compact_summary === "string" ? input.compact_summary : "";
+    if (summary.trim() === "") return null;
+    return { end, argv: ["spirit", "hum", at.pet, "end=compaction", `text=${summary}`, ...instanceOf(input)] };
+  }
+  // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door refuses a second by name).
+  if (stream !== null && typeof stream.returned === "string" && stream.returned.trim() !== "") return null;
+  return { end, argv: ["spirit", "hum", at.pet, `stream=${at.address}`, `text=${exitWords(at, { reason: input?.reason ?? null, pending })}`] };
+}
+
+/**
+ * One summoned hum: reads the stream's fields (exit only) and the ear's pending count through `deps`, then hands the plan to
+ * `deps.run(argv)` (the body's own CLI hand, detached: the hum outlives the hook's budget). Answers the plan run, or null.
+ */
+export function humSummoned(input, env, event, deps) {
+  const at = summonedOf(env);
+  if (at === null || !(event in HUM_ENDS)) return null;
+  const exit = HUM_ENDS[event] === "exit";
+  let stream = null, pending = 0;
+  if (exit) {
+    try { stream = deps.fields(at.title, at.recipe); } catch { stream = null; }
+    try { pending = deps.pending?.(at) ?? 0; } catch { pending = 0; }
+  }
+  const plan = humPlan(input, env, event, { stream, pending });
+  if (plan !== null) deps.run(plan.argv);
+  return plan;
+}

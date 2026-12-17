@@ -14,6 +14,13 @@
  * `set` panel (`mode`, `mood`, `mu`, `stance`, `aperture`, `span`, `drift-ward`). The panel's tool-carry rides the `carry` param and
  * lands as the entry's `mu` field, since the call's own `mu` names the depth of the call (inbox, retract, dry).
  *
+ * THE ONE MSG SHAPE (lar:///ha.ka.ba/memory/rulings/one-msg-shape). A msg whose `to` names a Spirit by its pet ALSO lands one record
+ * at the addressee's shrine, `<shrine>/msg/hear/<slug>`, carrying `msg-to` (the shrine), `msg-from` (the sender: the stream
+ * address `from=` names, which a summoned body's terminal fills from its summons, else the sender's shrine), `caused-by` (the
+ * sender's new head, the entry that fired it), `listenable` `msg`, `subscribable` `hear`, and the note as its text: the record the
+ * papalohe wire lands, so Iris's ewer, the waking card and kilo read one kind of record. One per (msg-from, caused-by, msg-to):
+ * the slug hashes the first two under the target, and a record standing there writes nothing. A msg never folds into an ah.
+ *
  * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/memory/stream/<pet>` and names its
  * seat, face and model; the first msg founds it. A summons's first entry carries its `launch` (the shrine pin and each launch
  * param, `LAUNCH_FIELDS` in `@lararium/mesh/spirit-summons`) as the entry's own fields, so the launch lands before any process starts.
@@ -52,10 +59,32 @@ import { hasLine, param } from "./has-line.js";
 import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isBearing, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 import { HEARD_FIELD, seatNamed } from "./stream-hearing.js";
+import { hash53 } from "./wire-pass.js";
 
 /** The msg carrier's address. */
 export const MSG_ADDRESS = "lar:///engine.msg.lands";
 const SCENT_MODES = ["recruit", "alarm", "trail", "gather", "prime", "gift"] as const;
+
+/** What a msg fires at its source and what its target runs: the one msg shape's `listenable` and `subscribable`. */
+export const MSG_LISTENABLE = "msg";
+export const MSG_SUBSCRIBABLE = "hear";
+/** A shrine's address by its pet. */
+const shrineOf = (pet: string): string => `lar:///ha.ka.ba/shrine/spirit/${pet}`;
+
+/** The one-shape record a msg lands at its addressee's shrine: one title per (msg-from, caused-by) under the target. */
+export function shrineMsgTitle(to: string, from: string, causedBy: string): string {
+  return `${shrineOf(to)}/msg/${MSG_SUBSCRIBABLE}/${hash53(`${from}\0${causedBy}`)}`;
+}
+
+/** The sender a msg names: a `lar:` address (`from=`, the stream a summons serves), else the writer's own shrine. */
+function senderOf(args: Readonly<Record<string, unknown>>, stream: string): string {
+  const from = textArg(args, "from");
+  if (from === null) return shrineOf(stream);
+  if (!/^lar:\/\/[^\s]*$/.test(from)) {
+    throw new CallRefusal("from-malformed", `"${from}" reads no sender address: from names the stream the msg leaves, a lar: address (lar://<space>/ha.ka.ba/shrine/spirit/<pet>/<bearing>)`, cureCall("msg", { stream, from: "<lar: address>", note: "<one line>" }));
+  }
+  return from;
+}
 
 /** The panel fields an entry carries, as the call names them and as the entry's fields hold them. */
 const PANEL: ReadonlyArray<readonly [arg: string, field: string]> = [
@@ -271,6 +300,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (bearing !== null && !isBearing(bearing)) {
     throw new CallRefusal("bearing-malformed", `"${bearing}" reads no bearing: a bearing names a three-term ha.ka.ba root (spirit.names.drop-the-hash), bare or under a lar: URI`, cureCall("msg", { stream, bearing: "<ha.ka.ba root>", note }));
   }
+  const sender = senderOf(args, stream);
   const { recipe, view } = await readerViewOf(opts, args, ctx, "msg");
   const entries = entriesIn(view);
   const mine = entries.filter((entry) => entry.stream === stream);
@@ -326,9 +356,27 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
     await put({ ...container, title: root, fields: named }, ctx);
   }
   const landed = await put({ ...container, title, fields, create: true }, ctx);
+  const stands = String(landed["decision"] ?? "") === "put";
   // The seat hears the beat only once the beat stands: a refused or dry landing moves no cursor.
-  if (seat !== null && String(landed["decision"] ?? "") === "put") await put({ ...containerOf(args), title: seat, fields: { [HEARD_FIELD]: title } }, ctx);
-  return answer(landed, seat === null ? {} : { heard: seat });
+  if (seat !== null && stands) await put({ ...containerOf(args), title: seat, fields: { [HEARD_FIELD]: title } }, ctx);
+  const delivered = stands && to !== null && readStream(to) !== null ? await deliver(put, container, ctx, view, { to, from: sender, causedBy: title, note, about }) : null;
+  return answer(landed, { ...(seat === null ? {} : { heard: seat }), ...(delivered === null ? {} : { delivered }) });
+}
+
+/**
+ * THE DELIVERY: the one-shape record at the addressee's shrine, through the put law, written only where it lacks. Answers its
+ * title (standing or landed).
+ */
+async function deliver(put: VerbReactor, container: Record<string, unknown>, ctx: VerbContext, view: ReaderViewWiki,
+  msg: { to: string; from: string; causedBy: string; note: string; about: string | null }): Promise<string> {
+  const title = shrineMsgTitle(msg.to, msg.from, msg.causedBy);
+  if (view.getTiddler(title) !== undefined) return title;
+  const fields: Record<string, string> = {
+    "msg-to": shrineOf(msg.to), "msg-from": msg.from, "caused-by": msg.causedBy, listenable: MSG_LISTENABLE, subscribable: MSG_SUBSCRIBABLE,
+    ...(msg.about === null ? {} : { about: msg.about }),
+  };
+  await put({ ...container, title, text: msg.note, fields, create: true }, ctx);
+  return title;
 }
 
 /** The msg door over one wiki's engine: inbox, retract, or a landing, as the call's depth names it. */
