@@ -162,7 +162,7 @@ pattern pushes forward onto strictly fewer records than exhibit it).
 ''`require_base()` refuses a restriction set that mixes bases or omits one'', so the wrong comparison
 stops type-checking rather than returning a plausible figure.
 
-<<~ set lares=`yield` drift-ward=`⚠ · this table reads off the code; a hand-written row would name a plane the code does not
+<<~ set lares=`yield` drift-ward=`⚠ · this table reads off the code; a hand-written entry would name a plane the code does not
 declare or miss a base it does · ↻ L-Prime`>>
 
 !!! The order that matters
@@ -494,6 +494,6 @@ reports whether they carry a flow between them.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qNoig0QhNdZSparhA-yvtkJlQB5zSZ2hYouQK8Lw3sA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kgwdssL4-NzJgJ8ok0uuK-YUdzpYrWkxvpjctUyfAoo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
