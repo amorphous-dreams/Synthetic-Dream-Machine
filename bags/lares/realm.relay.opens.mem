@@ -32,12 +32,11 @@ uri-path  = "realm.relay.opens"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ json · face
+!! takes ~ json
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/json`>>
 
 ```memetic-wikitext
-<<has entity=`arg` name=`face` params=`takes/index ~ the face whose relay switch moves, a whole persona index from 0`>>
 ```
 
 <<~/ahu>>
@@ -56,11 +55,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · face-malformed · face-not-held
+!! refuses ~ usage · face-not-held
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`~ an unknown sub-verb, or no sub-verb named`>>
-<<has entity=`refusal` name=`face-malformed` params=`~ face= names a whole persona index from 0`>>
 <<has entity=`refusal` name=`face-not-held` params=`~ this vessel holds no such face`>>
 ```
 
@@ -102,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lLnEVxiVLVvQBLsMvP7KlK9qI1iGw0RErGWm_OZF82Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VXru__jqRBjWchKy8fNn1S4TN7U2w9jxSzMxnhvFV38`>>
 
 <<^ code=`&#x0004;` to=`?`>>

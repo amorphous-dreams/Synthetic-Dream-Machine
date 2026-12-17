@@ -134,7 +134,7 @@ async function oracleCast(args: ParsedArgs): Promise<number> {
   try { ran = await runDoor(args, "oracle cast", plan); }
   catch (error) {
     if (error instanceof DaemonUnreachable) {
-      if (plan.args["recipe"] !== "default" || args.options["face"] || args.options["realm"]) throw error;
+      if (plan.args["recipe"] !== "default" || args.options["realm"]) throw error;
       ran = { ok: true, requestId: "", output: await offlineCast(plan) };
     } else {
       // OWED, NEVER FAILED: the vessel took the cast and this process stopped hearing back. The act stands; its outcome

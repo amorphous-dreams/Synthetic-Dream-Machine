@@ -16,7 +16,7 @@ uri-path  = "realm.offer.reads"
 
 ! realm.offer.reads ~ what waits, and what the wiki already carries
 
-Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki), the face `face=N`, and every answer prints as JSON.
+Every wiki wears promotion capability; its edge holds (face, wiki, digest). The AI prepares and flags; the hand commits and raises. The wiki rides `wiki=` (absent: the herm wiki) under the worn face, and every answer prints as JSON.
 
 `trust list` reads the wiki's promotions: the items waiting for a decision and the entries already carried. It writes nothing.
 
@@ -35,11 +35,10 @@ Every wiki wears promotion capability; its edge holds (face, wiki, digest). The 
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ wiki · face
+!! takes ~ wiki
 
 ```memetic-wikitext
 <<has entity=`arg` name=`wiki` params=`takes/wiki-name ~ the wiki the promotion belongs to; absent, the herm wiki`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ which face's promotion plane this call reads or acts on, by persona index (a whole number from 0)`>>
 ```
 
 <<~/ahu>>
@@ -52,16 +51,6 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`gate` name=`read` params=`who/seat-or-hand ~ a read of the promotion board; it writes nothing`>>
-```
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/refuses`>>
-
-!! refuses ~ face-malformed
-
-```memetic-wikitext
-<<has entity=`refusal` name=`face-malformed` params=`cure/[[realm.offer.reads face/1]] ~ face= names a persona index, a whole number from 0`>>
 ```
 
 <<~/ahu>>
@@ -101,6 +90,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;D1ke0Bw_tY3GXi4eqEz7wBPy9mE6l_t_c5tp4M2vDCs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ovJVUhTO1wu8dbj_vPqZ7qxogYqRLGdDoBiccOv3dDw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
