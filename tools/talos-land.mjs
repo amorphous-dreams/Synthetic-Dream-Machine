@@ -188,13 +188,16 @@ export const BAKE_MESSAGE = "lar:///talos.carries.the-whole-landing/bake — the
  * names the red step. The ports: `run(cmd, args, opts)`, `git(args)`.
  */
 export async function bakeLanding(bench, { run, git }) {
-  await run("pnpm", ["--filter", "@lararium/node", "build:genesis"], { cwd: bench });
+  // THE BENCH BAKES ITS OWN GENESIS: the forge image names LAR_GENESIS=/app/genesis for its own vessel, and the bake reads that
+  // name before its default, so the landing names the bench's genesis/ for both the bake and the parity read.
+  const env = { ...process.env, LAR_GENESIS: join(bench, GENESIS) };
+  await run("pnpm", ["--filter", "@lararium/node", "build:genesis"], { cwd: bench, env });
   await git(["-C", bench, "add", "-u"]);
   if (existsSync(join(bench, GENESIS))) await git(["-C", bench, "add", "-A", "--", GENESIS]);
   let moved = false;
   try { await git(["-C", bench, "diff", "--cached", "--quiet"]); } catch { moved = true; }
   if (moved) await git(["-C", bench, "commit", "-q", "-m", BAKE_MESSAGE]);
-  await run("bash", ["tools/genesis-parity-witness.sh"], { cwd: bench });
+  await run("bash", ["tools/genesis-parity-witness.sh"], { cwd: bench, env });
   return { moved };
 }
 
