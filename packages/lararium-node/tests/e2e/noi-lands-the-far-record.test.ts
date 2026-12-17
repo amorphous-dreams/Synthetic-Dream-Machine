@@ -163,11 +163,15 @@ describe("noi lands the far record: the ask on a real vessel", () => {
     const title = forgeMsgs[0]!;
     const fired = await until(() => fieldsIn(at, vessel, "forge", title), (f) => typeof f?.["fired"] === "string", 30_000);
     expect(fired, `the crossing fires: ${JSON.stringify(fired)}`).toMatchObject({ place: "default" });
-    const head = String(fired!["fired"]);
 
-    const far = await until(() => fieldsIn(at, vessel, "default", title), (f) => f !== null && f["answered"] === head, 60_000);
+    // THE SOURCE MOVED TWICE (the `om`, then the append), so forge's msg may fire twice, its second head over the first. The far
+    // record can stand at the second while this door still reads forge at the first, and a head held from one early read never
+    // comes again. So each round reads both ends, and the crossing settles where they name one head.
+    const { home, far } = await until(
+      async () => ({ home: await fieldsIn(at, vessel, "forge", title), far: await fieldsIn(at, vessel, "default", title) }),
+      (r) => typeof r.home?.["fired"] === "string" && r.home["crossed"] === r.home["fired"] && r.far?.["answered"] === r.home["fired"], 120_000);
+    const head = String(home?.["fired"]);
     expect(far, "default holds the arrived msg, answered").toMatchObject({ "from-space": "forge", "caused-by": head, answered: head });
-    const home = await until(() => fieldsIn(at, vessel, "forge", title), (f) => f?.["crossed"] === head, 60_000);
     expect(home, "forge's msg reads crossed at the head it fired, and keeps every field it laid").toMatchObject({ place: "default", fired: head, crossed: head, "caused-by": head });
     expect(await fieldsIn(at, vessel, "forge", `${title}/crossed`), "the receipt crossed home as its own record").toMatchObject({ crossed: head });
   }, 900_000);
