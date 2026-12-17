@@ -3313,6 +3313,25 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     await expect(r.msg({ stream: "skein", from: "not an address", to: "tern", note: "x" })).rejects.toMatchObject({ reason: "from-malformed" });
   });
 
+  test("ANOTHER ISLAND (msg.names.another-island): a msg whose to names a place by its lar: address lands its entry alone, naming where it lands and the island it crosses to", async () => {
+    const r = await msgRig();
+    const from = "lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens/msg.names.another-island";
+    const far = "lar://herm/ha.ka.ba/shrine/spirit/vulcan-sprite-awakens";
+    const sent = await r.msg({ stream: "iris-sprite-awakens", from, to: far, note: "a word that crosses" });
+    expect(sent["delivers"]).toBe(shrineMsgTitle(far, from, String(sent["title"])));
+    expect(String(sent["delivers"]).startsWith("lar:///ha.ka.ba/shrine/spirit/vulcan-sprite-awakens/msg/hear/")).toBe(true);
+    expect(sent["place"]).toBe("herm");
+    expect(r.fieldsOf(String(sent["title"]))).toMatchObject({ to: far, from });
+    expect(await r.titles("[prefix[lar:///ha.ka.ba/shrine/spirit/]]"), "the door writes nothing at the shrine").toHaveLength(0);
+    const prefixed = await r.msg({ stream: "skein", to: `kahu:${far}`, note: "a realm-prefixed word" });
+    expect(prefixed["place"]).toBe("kahu:herm");
+    const here = await r.msg({ stream: "skein", to: "lar:///ha.ka.ba/shrine/spirit/tern", note: "a hostless word" });
+    expect(here["delivers"]).toBe(shrineMsgTitle("tern", "lar:///ha.ka.ba/shrine/spirit/skein", String(here["title"])));
+    expect(here["place"]).toBeUndefined();
+    await expect(r.msg({ stream: "skein", to: "lar://mara:operator@crossroads/operator.weighs.deps", note: "x" })).rejects.toMatchObject({ reason: "to-malformed" });
+    await expect(r.msg({ stream: "skein", to: "lar://herm/no-root", note: "x" })).rejects.toMatchObject({ reason: "to-malformed" });
+  });
+
   test("RED: a msg with to lands beside its cross-stream re; the writer's panel rides as fields, the carry as mu", async () => {
     const r = await msgRig();
     const mandate = await r.msg({ stream: "lares-alpha", note: "the batched head, 14 15 16a" });

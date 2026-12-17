@@ -75,3 +75,27 @@ export function realmTitleParams(params: Readonly<Record<string, unknown>>, book
 export async function realmTitleRead(params: Readonly<Record<string, unknown>>, book: () => Promise<IslandBook>): Promise<RealmTitleRead> {
   return realmTitleOf(params["title"]) === null ? { params: { ...params } } : realmTitleParams(params, await book());
 }
+
+/**
+ * A MSG'S `to` READS ITS SPACE THROUGH THE SAME BOOK (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/msg.names.another-island):
+ * `lares msg to=lar://<slug>/<root>/…` (or `<realm>:lar://<slug>/…`) names a place on another island. The `to` rides to the VM
+ * unchanged, where kilo's `wire` pass lands the one-shot here carrying `place` and crosses it by the one road; the door reads the
+ * island word first, so a word this vessel's book binds no space to refuses by name before any entry lands, rather than landing an
+ * `unreached` drop. A bare pet, a hostless address, a branch or a session form passes untouched.
+ */
+export function msgToParams(params: Readonly<Record<string, unknown>>, book: IslandBook): RealmTitleRead {
+  const read = realmTitleOf(params["to"]);
+  if (read === null) return { params: { ...params } };
+  const said = String(params["to"]);
+  if ("never" in read) return { refusal: `address-never-stands: to=${said} reads ${read.never} (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing); write <realm>:lar://<slug>/<path>` };
+  if (book.spaceOf(read.island) === null) {
+    const islands = book.petnames();
+    return { refusal: `address-out-of-reach: to=${said} names the island ${read.island}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}); name an island the book binds, or a Spirit by its pet` };
+  }
+  return { params: { ...params } };
+}
+
+/** The same read, asking the book only where `to` names an island: a pet or a hostless `to` asks the door for nothing. */
+export async function msgToRead(params: Readonly<Record<string, unknown>>, book: () => Promise<IslandBook>): Promise<RealmTitleRead> {
+  return realmTitleOf(params["to"]) === null ? { params: { ...params } } : msgToParams(params, await book());
+}

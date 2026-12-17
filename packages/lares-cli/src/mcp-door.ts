@@ -24,7 +24,7 @@
 import { realpathSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath } from "node:url";
-import { realmTitleRead } from "./realm-title.js";
+import { msgToRead, realmTitleRead } from "./realm-title.js";
 import { islandBookAtDoor } from "./island-book-door.js";
 import { enqueue, outboxDir as outboxDirOf, OutboxUnseated, queuedWords } from "./outbox.js";
 
@@ -127,6 +127,8 @@ async function door(call: DoorCall, address: string, given: Record<string, unkno
   // AN ABSOLUTE TITLE READS IN ITS ISLAND'S SPACE, as the CLI's own call does (realm-title.ts: the island book alone, read as records).
   const realm = await realmTitleRead(given, () => islandBookAtDoor());
   if (realm.refusal !== undefined) throw new Refused(realm.refusal);
+  // A MSG'S `to` NAMING ANOTHER ISLAND reads its space through the same book (msg.names.another-island); the address rides on whole.
+  if (address === MSG_ADDRESS) { const to = await msgToRead(realm.params, () => islandBookAtDoor()); if (to.refusal !== undefined) throw new Refused(to.refusal); }
   const params = realm.params;
   const sent = { verb: address, params, surface: "mcp" };
   const answer = await call(sent);

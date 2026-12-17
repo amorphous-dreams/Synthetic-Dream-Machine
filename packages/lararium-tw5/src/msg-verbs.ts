@@ -19,8 +19,10 @@
  * which a summoned body's terminal fills from its summons) beside `to`. The door writes nothing at the addressee: kilo's `wire` pass
  * hears the entry land and reads it as a one-shot wire (`msg-wire.ts`), landing the one msg shape at the addressee's shrine
  * (`<shrine>/msg/hear/<slug>`: `msg-to`, `msg-from`, `caused-by` the entry, `listenable` `msg`, `subscribable` `hear`, the note and
- * about as fields) by the road every papalohe firing lands by. The answer names that address as `delivers`. A msg never folds into
- * an ah.
+ * about as fields) by the road every papalohe firing lands by. The answer names that address as `delivers`. A `to` naming a place
+ * by its `lar:` address (`lar://<space>/…`, `<realm>:lar://<space>/…`) binds the wire's far end to it: the pass lands the msg here
+ * carrying `place` and crosses it to the space the island book binds that word to, the road a standing wire crosses by; the answer
+ * names `place` beside `delivers` (msg.names.another-island). A msg never folds into an ah.
  *
  * THE LOG GRAPH (`stream-entries`). The stream's root stands at `lar:///ha.ka.ba/memory/stream/<pet>` and names its
  * seat, face and model; the first msg founds it. A summons's first entry carries its `launch` (the shrine pin and each launch
@@ -60,7 +62,7 @@ import { hasLine, param } from "./has-line.js";
 import { NOTE_MAX, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, isAddress, isBearing, noteFault, readStream, reOf, slugOf, streamRootOf, type StreamClue, type StreamEntry } from "./stream-entries.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
 import { HEARD_FIELD, seatNamed } from "./stream-hearing.js";
-import { shrineMsgTitle, shrineOf as shrineOfPet } from "./msg-wire.js";
+import { msgLandingOf, msgTargetOf, shrineMsgTitle, shrineOf as shrineOfPet } from "./msg-wire.js";
 
 /** The msg carrier's address. */
 export const MSG_ADDRESS = "lar:///engine.msg.lands";
@@ -260,7 +262,7 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   const to = textArg(args, "to");
   if (to !== null && !isAddress(to)) {
-    throw new CallRefusal("to-malformed", `"${to}" reads no address: to names a Spirit by its pet (lares-alpha; ${PET_NAME_LAW}) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
+    throw new CallRefusal("to-malformed", `"${to}" reads no address: to names a Spirit by its pet (lares-alpha; ${PET_NAME_LAW}), a place by its lar: address (lar://<space>/<root>/…, <realm>:lar://<space>/…, or lar:///<root>/… here) or a repository's branch (github.com/<owner>/<repo>@<branch>)`, cureCall("msg", { stream, to: "<pet>", note }));
   }
   const about = lineOf(args, "about", "about");
   const scent = lineOf(args, "scent", "scent");
@@ -351,8 +353,11 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   // The seat hears the beat only once the beat stands: a refused or dry landing moves no cursor.
   if (seat !== null && stands) await put({ ...containerOf(args), title: seat, fields: { [HEARD_FIELD]: title } }, ctx);
   // THE ONE ROAD: the wire pass lands the addressee's record off this entry; the door names where it lands.
-  const delivers = stands && to !== null && readStream(to) !== null ? shrineMsgTitle(to, sender ?? shrineOfPet(stream), title) : null;
-  return answer(landed, { ...(seat === null ? {} : { heard: seat }), ...(delivers === null ? {} : { delivers }) });
+  // A place's address names the island word the pass crosses to (`place`), read through the island book when the entry lands.
+  const target = stands && to !== null ? msgTargetOf(to) : null;
+  const delivers = target === null ? null : shrineMsgTitle(to!, sender ?? shrineOfPet(stream), title);
+  const place = target === null ? null : msgLandingOf(target).place;
+  return answer(landed, { ...(seat === null ? {} : { heard: seat }), ...(delivers === null ? {} : { delivers }), ...(place === null ? {} : { place }) });
 }
 
 /** The msg door over one wiki's engine: inbox, retract, or a landing, as the call's depth names it. */

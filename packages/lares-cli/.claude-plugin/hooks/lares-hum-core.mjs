@@ -18,13 +18,26 @@
  * empty) the compaction still hums, its words naming the sealed summary and that the stream's ahs stand as its carry. A
  * compaction always hums: the context it ends is gone either way. Pure: the hook reads the stream's fields, the transcript's
  * tail and the ear's count through its deps, and runs the plan.
+ *
+ * A COPILOT BODY HUMS THE SAME, THROUGH THE SAME SCRIPTS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/msg.names.another-island).
+ * Copilot CLI 1.0.127 hands camelCase input with no event name: `sessionEnd` (`sessionId`, `timestamp`, `cwd`, `reason`
+ * `complete`|`error`|`abort`|…, `error`) and `preCompact` (`sessionId`, `timestamp`, `cwd`, `transcriptPath`, `trigger`
+ * `manual`|`auto`, `customInstructions`), and offers no post-compaction event. `copilot.hum-exit` and `copilot.hum-compaction`
+ * seat these two scripts with `--summoned`, the event riding the argv after it (`lares-host-core.mjs` `eventOf`). Copilot's
+ * compaction hums at `preCompact`, before any summary exists: its words name the trigger and that the stream's ahs stand as
+ * its carry, and no transcript is read (an earlier compaction's summary there would name the wrong breath).
  */
 import { summonedOf } from "./lares-hear-core.mjs";
+import { sessionOf } from "./lares-host-core.mjs";
 
 /** How a stream ends, by the event the host names. */
-export const HUM_ENDS = Object.freeze({ SessionEnd: "exit", PostCompact: "compaction" });
+export const HUM_ENDS = Object.freeze({ SessionEnd: "exit", PostCompact: "compaction", PreCompact: "compaction" });
 
-const instanceOf = (input) => (typeof input?.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : []);
+/** The session's instance (Claude and Codex `session_id`, Copilot `sessionId`), as the hum door keys a compaction's carry. */
+const instanceOf = (input) => { const id = sessionOf(input); return id === null ? [] : [`instance=${id}`]; };
+
+/** The transcript a compaction's input names (Claude and Codex `transcript_path`, Copilot `transcriptPath`), or null. */
+const transcriptOf = (input) => [input?.transcript_path, input?.transcriptPath].find((t) => typeof t === "string" && t !== "") ?? null;
 
 /** The words an exit the body never hummed lands in its stream: the end, what stays unheard, and where its carry stands. */
 export function exitWords(at, { reason = null, pending = 0 } = {}) {
@@ -34,9 +47,12 @@ export function exitWords(at, { reason = null, pending = 0 } = {}) {
 }
 
 /** The words a compaction lands where no summary reads: the trigger, the sealed summary, and where the carry stands. */
-export function compactionWords({ trigger = null } = {}) {
+export function compactionWords({ trigger = null, before = false } = {}) {
   const why = typeof trigger === "string" && trigger.trim() !== "" ? trigger.trim() : "compaction";
-  return `hum · compaction (${why}): the host handed no summary it could read (a Codex remote compaction keeps its summary encrypted), so this hum names the compaction alone. Its ahs above stand as its carry; what they name open stays open for the next breath.\n`;
+  const said = before
+    ? "the host hums as it begins to compact (Copilot offers preCompact alone, no post-compaction event), so no summary exists yet and this hum names the compaction alone"
+    : "the host handed no summary it could read (a Codex remote compaction keeps its summary encrypted), so this hum names the compaction alone";
+  return `hum · compaction (${why}): ${said}. Its ahs above stand as its carry; what they name open stays open for the next breath.\n`;
 }
 
 /**
@@ -70,7 +86,7 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
   if (end === "compaction") {
     // Claude hands its summary in the input; Codex leaves it in the rollout (`summary`, read by the deps); else words name it.
     const said = [input?.compact_summary, summary].find((t) => typeof t === "string" && t.trim() !== "");
-    const text = said ?? compactionWords({ trigger: input?.trigger ?? null });
+    const text = said ?? compactionWords({ trigger: input?.trigger ?? null, before: event === "PreCompact" });
     return { end, argv: ["spirit", "hum", at.pet, "end=compaction", `text=${text}`, ...instanceOf(input)] };
   }
   // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door refuses a second by name).
@@ -92,8 +108,9 @@ export function humSummoned(input, env, event, deps) {
   if (exit) {
     try { stream = deps.fields(at.title, at.recipe); } catch { stream = null; }
     try { pending = deps.pending?.(at) ?? 0; } catch { pending = 0; }
-  } else if (!(typeof input?.compact_summary === "string" && input.compact_summary.trim() !== "") && typeof input?.transcript_path === "string" && input.transcript_path !== "") {
-    try { summary = deps.summary?.(input.transcript_path) ?? null; } catch { summary = null; }
+  } else if (event !== "PreCompact" && !(typeof input?.compact_summary === "string" && input.compact_summary.trim() !== "") && transcriptOf(input) !== null) {
+    // Before a compaction no summary exists: a PreCompact reads no transcript.
+    try { summary = deps.summary?.(transcriptOf(input)) ?? null; } catch { summary = null; }
   }
   const plan = humPlan(input, env, event, { stream, pending, summary });
   if (plan !== null) deps.run(plan.argv);

@@ -344,8 +344,10 @@ function homeItem(
     }
     case "copilot-hook": {
       // Copilot hands its hook no event name, so a `node` runner names the event as the script's argument (one script, many events).
+      // `args` ride between the script and the event, each a plain word (`--summoned`: the hum scripts' summoned road).
       const quoted = `"${script.replace(/[\\"$`]/g, "\\$&")}"`;
-      const bash = s["runner"] === "node" ? `node ${quoted} ${str(s, "event")}` : script;
+      const args = Array.isArray(s["args"]) ? (s["args"] as unknown[]).filter((a): a is string => typeof a === "string" && /^[A-Za-z0-9_=.-]+$/.test(a)) : [];
+      const bash = s["runner"] === "node" ? [`node ${quoted}`, ...args, str(s, "event")].join(" ") : script;
       return base({ transform: copilotHook(str(s, "event"), script.slice(script.lastIndexOf("/") + 1), { type: "command", bash, timeoutSec: timeout }), foreign: jsonForeign });
     }
     case "claude-mcp":

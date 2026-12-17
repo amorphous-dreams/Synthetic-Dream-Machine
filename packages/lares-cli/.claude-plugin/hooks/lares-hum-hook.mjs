@@ -20,12 +20,14 @@ import { fileURLToPath } from "node:url";
 import { hookInput, houseSession, petOf, readState, sessionCounter, sessionPet, spiritArgv } from "./lares-spirit-core.mjs";
 import { summonedHumDeps } from "./lares-hum-run.mjs";
 import { humSummoned } from "./lares-hum-core.mjs";
+import { eventOf } from "./lares-host-core.mjs";
 
 let raw = "";
 try { raw = readFileSync(0, "utf8"); } catch { /* An empty input hums nothing. */ }
 const input = hookInput(raw);
 if (process.argv[2] === "--summoned") {
-  try { humSummoned(input, process.env, "SessionEnd", summonedHumDeps("hum-exit")); } catch { /* the stream reads as it stands */ }
+  // The event: the host's own name (Claude, Codex), else the argv's after `--summoned` (Copilot hands none: `sessionEnd`).
+  try { humSummoned(input, process.env, eventOf(input, process.argv[3] ?? "SessionEnd") ?? "SessionEnd", summonedHumDeps("hum-exit")); } catch { /* the stream reads as it stands */ }
   process.exit(0);
 }
 try {

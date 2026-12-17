@@ -554,7 +554,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     sync: () => syncCheckout(CHECKOUT),
     checkout: async () => ({ head: await git(["rev-parse", "HEAD"]), branch: await git(["rev-parse", "--abbrev-ref", "HEAD"]) }),
     stage: (target) => stageShim(shim, target),
-    raise: (revision, keeper) => runShim(shim, ["rebuild", `at=${revision}`, "keep-after-landing=true", ...(keeper ? [`keeper-to=${keeper.to}`] : [])]),
+    raise: (revision, keeper, digest) => runShim(shim, ["rebuild", `at=${revision}`, "keep-after-landing=true", ...(keeper ? [`keeper-to=${keeper.to}`] : []), ...(digest ? [`digest=${digest}`] : [])]),
     // THE KEEPER MOVE: the shim stands the successor and prints one JSON line naming its key and closure.
     keeperStand: async () => {
       const line = await shimRead(shim, ["keeper-stand"]);

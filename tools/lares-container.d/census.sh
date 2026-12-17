@@ -83,7 +83,10 @@ census_before_stop() {
   # A VESSEL THAT ANSWERS NO CENSUS (a hung main thread, a census exec that ends in status 2) restarts on its own image where the
   # seat holds a lei: custody and image stay as they stand, the lei already licensed this down at its entry, and one retry of the
   # census follows. A hand takes the same restart by its own word (the line `refuse_unread_stop` offers). The restart runs once.
-  if [ "$rc" -ne 3 ] && [ "$HOST_CHAIN" = ai ] && [ -z "$CENSUS_RESTARTED" ]; then
+  # THE RITE'S OWN RESTAND WITH NO TERMINAL takes the same restart (vulcan.keeps.the-rite-whole): a seat with no terminal (the raise
+  # hand on the host, whose chain reads `hand` once its keeper re-parents) can answer no offer, and the rite that called this
+  # rebuild already spent the lei's return; refusing it answered exit 2 where an AI seat in the same place went on.
+  if [ "$rc" -ne 3 ] && { [ "$HOST_CHAIN" = ai ] || { [ -n "$IN_REBUILD" ] && [ -z "$HAVE_TTY" ]; }; } && [ -z "$CENSUS_RESTARTED" ]; then
     CENSUS_RESTARTED=yes
     printf '%s\n' 'lares-container: down: the census could not answer; the lei licenses a restart of the vessel container on the same image (custody and image unchanged), then the census runs once more' >&2
     if compose restart lares && up_with_workspaces; then census_before_stop; return $?; fi

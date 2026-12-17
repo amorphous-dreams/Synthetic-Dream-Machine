@@ -15,7 +15,8 @@
  * `modified` sort decides it, so two writers on one stream leave two heads, a fork the next writer names.
  *
  * SEEN, WITHOUT FLAGS OR CLOCKS. An entry addressed to a stream counts as seen once an entry of the reading stream names it
- * directly in `re` (direct, never transitive). `to` names a Spirit (`lares-alpha`) or a repository's branch. The inbox reads
+ * directly in `re` (direct, never transitive). `to` names a Spirit (`lares-alpha`), a place by its `lar:` address (here,
+ * another island's space, or a realm-prefixed crossing: msg.names.another-island) or a repository's branch. The inbox reads
  * over the reader's view alone, so an entry behind another face's wall never counts.
  *
  * A LEAF: pure over the records a caller hands it. The filter operators (`filters/stream`: `[lares.heads[]]`, `[lares.inbox[]]`)
@@ -26,6 +27,7 @@
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { refSplit } from "@lararium/mesh/spirit-summons";
+import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
 
 /** Where every stream's records stand: the stream class of the memory stage. */
 export const STREAM_STAGE = stageTitleOf("stream/");
@@ -55,8 +57,23 @@ export const isPetName = (raw: string): boolean => PET_NAME.test(raw.trim());
 /** True where a `to` names a repository's branch (`github.com/<owner>/<repo>@develop`): no stream writes as it (talos-gates). */
 export const isRepoAddress = (raw: string): boolean => REPO_BRANCH.test(raw);
 
-/** True where a `to` names a Spirit (`lares-alpha`) or a repository's branch. */
-export const isAddress = (raw: string): boolean => PET_NAME.test(raw) || isRepoAddress(raw);
+/** A handle petname as a `<who>@<slug>` word speaks it (who-at-island); a session form's `alias:grant` reads as none. */
+const HANDLE_WORD = /^[a-z][a-z0-9-]{0,62}$/;
+
+/**
+ * True where a `to` names a PLACE by its `lar:` address (msg.names.another-island): a hostless `lar:///<root>/…` (here), an
+ * island's space `lar://<slug>/<root>/…` or `lar://<who>@<slug>/…`, or a realm-prefixed crossing `<realm>:lar://<slug>/…`, its
+ * path opening on a three-term bearing root, read through the one parser (`@lararium/mesh` `readQualifiedLar`). A speaker's
+ * session form (`lar://alias:grant@host/…`) names a turn's speaker, never a place, and reads as none. Kilo's `wire` pass reads the
+ * space through the island book when the entry lands; this reads the grammar alone.
+ */
+export function isPlaceAddress(raw: string): boolean {
+  const lar = qualifiedLarOf(raw.trim());
+  return lar !== null && (lar.who === null || HANDLE_WORD.test(lar.who)) && (lar.slug !== null || lar.owner === null);
+}
+
+/** True where a `to` names a Spirit (`lares-alpha`), a place by its `lar:` address, or a repository's branch. */
+export const isAddress = (raw: string): boolean => PET_NAME.test(raw) || isPlaceAddress(raw) || isRepoAddress(raw);
 
 /** True where a word reads a bearing: a three-term `ha.ka.ba` root, bare or under a `lar:` URI (`spirit.names.drop-the-hash`). */
 export const isBearing = (raw: string): boolean => BEARING.test(raw.trim());

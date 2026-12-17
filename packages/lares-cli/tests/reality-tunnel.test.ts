@@ -523,6 +523,11 @@ describe("the home radius", () => {
     expect(scriptsOf("claude", "lares-hear-hook.mjs").sort()).toEqual(["claude.hear-prompt", "claude.hear-stop", "claude.hear-tool"]);
     expect(scriptsOf("codex", "lares-hear-hook.mjs").sort()).toEqual(["codex.hear-prompt", "codex.hear-stop", "codex.hear-tool"]);
     expect(scriptsOf("copilot", "lares-hear-hook.mjs").sort()).toEqual(["copilot.hear-prompt", "copilot.hear-tool"]);
+    // The one hum script every host speaks: exit and compaction alike (msg.names.another-island).
+    for (const host of ["claude", "codex", "copilot"]) {
+      expect(scriptsOf(host, "lares-hum-hook.mjs").filter((id) => id.includes("hum-exit")), host).toEqual([`${host}.hum-exit`]);
+      expect(scriptsOf(host, "lares-postcompact-hook.mjs").filter((id) => id.includes("hum-compaction")), host).toEqual([`${host}.hum-compaction`]);
+    }
     // Hearing rides after the call, never before it: no hearing item seats under PreToolUse.
     expect(all.filter((s) => String(s["script"] ?? "").endsWith("lares-hear-hook.mjs") && /pre/i.test(String(s["event"])))).toEqual([]);
   });
@@ -594,6 +599,20 @@ describe("the home radius", () => {
     expect(file.hooks["sessionStart"]).toEqual([{ type: "command", bash: `node "${hooks}/lares-om-hook.mjs" sessionStart`, timeoutSec: 14 }]);
     expect(file.hooks["postToolUse"]).toEqual([{ type: "command", bash: `node "${hooks}/lares-hear-hook.mjs" postToolUse`, timeoutSec: 20 }]);
     expect(file.hooks["userPromptSubmitted"]).toEqual([{ type: "command", bash: `node "${hooks}/lares-hear-hook.mjs" userPromptSubmitted`, timeoutSec: 20 }]);
+    expect((await tend(items(), l)).wrote).toEqual([]);
+  });
+
+  it("copilot.hum-*: the tend seats the summoned hum scripts under sessionEnd and preCompact, `--summoned` riding before the event; a second tend writes nothing", async () => {
+    const root = clone();
+    const h = homes();
+    const l = ledger();
+    const items = () => homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }).filter((i) => ["copilot.hum-exit", "copilot.hum-compaction"].includes(i.id));
+    expect(items()).toHaveLength(2);
+    await tend(items(), l);
+    const file = JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")) as { hooks: Record<string, Array<{ type: string; bash: string; timeoutSec: number }>> };
+    const hooks = join(realpathSync(root), "packages/lares-cli/.claude-plugin/hooks");
+    expect(file.hooks["sessionEnd"]).toEqual([{ type: "command", bash: `node "${hooks}/lares-hum-hook.mjs" --summoned sessionEnd`, timeoutSec: 10 }]);
+    expect(file.hooks["preCompact"]).toEqual([{ type: "command", bash: `node "${hooks}/lares-postcompact-hook.mjs" --summoned preCompact`, timeoutSec: 10 }]);
     expect((await tend(items(), l)).wrote).toEqual([]);
   });
 
@@ -924,7 +943,9 @@ describe("the home radius", () => {
     expect(toml).not.toContain(STRAY);
     expect(toml).toContain('command = "my-own-stop"');
     const copilot = JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8"));
-    expect(copilot.hooks.sessionEnd).toEqual([{ type: "command", bash: "my-own-end" }]);
+    // Another hand's command stands, the house's own hum (copilot.hum-exit) seated beside it.
+    expect(copilot.hooks.sessionEnd[0]).toEqual({ type: "command", bash: "my-own-end" });
+    expect(copilot.hooks.sessionEnd.slice(1).map((c: { bash: string }) => c.bash)).toEqual([expect.stringMatching(/lares-hum-hook\.mjs" --summoned sessionEnd$/)]);
     expect(liftedLines(before, r.entries)).toEqual([
       `  lifted ${STRAY}, lares-unlisted-hook.sh, lares-wake-hook.sh from ${join(h.native, ".claude/settings.json")} (claude.hooks-owned)`,
       `  lifted ${STRAY} from ${join(h.native, ".codex/config.toml")} (codex.hooks-owned)`,
@@ -945,8 +966,8 @@ describe("the home radius", () => {
     const first = read(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
     expect(OWNED.map((id) => first.find((x) => x.id === id)!.state)).toEqual(["aligned", "aligned", "aligned"]);
     await tend(homeItems({ repo: root, homes: h, mcp: MCP, claudeCli: false }), l);
-    // Every hand takes the same hospitality: Copilot's hook file holds the declared wake and hearing alone.
-    expect(Object.keys(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")).hooks).sort()).toEqual(["postToolUse", "sessionStart", "userPromptSubmitted"]);
+    // Every hand takes the same hospitality: Copilot's hook file holds the declared wake, hearing and hum alone.
+    expect(Object.keys(JSON.parse(readFileSync(join(h.native, ".copilot/hooks/lares.json"), "utf8")).hooks).sort()).toEqual(["postToolUse", "preCompact", "sessionEnd", "sessionStart", "userPromptSubmitted"]);
     // Codex takes the declared wake (codex.om-hook), the hearing (codex.hear-*), the hum (codex.hum-*) and their trust records; no
     // other hook appears.
     expect(readFileSync(join(h.native, ".codex/config.toml"), "utf8")).not.toMatch(/hooks\.(?!PreToolUse|SessionStart|PostToolUse|UserPromptSubmit|Stop|SessionEnd|PostCompact|state\.)/);
