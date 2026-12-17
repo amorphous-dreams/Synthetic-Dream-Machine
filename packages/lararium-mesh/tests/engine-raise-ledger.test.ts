@@ -55,7 +55,7 @@ describe("the engine raise ledger", () => {
     const ledger = makeEngineRaiseLedger({ engineBytes: () => 0 });
     seatEngineRaiseLedger(ledger);
     withLoaded(bytes, (d) => A.getHeads(d));
-    const sub = { loadDoc: async (id: string) => id.length, saveDoc: async () => undefined };
+    const sub = { loadDoc: async (id: string) => id.length, saveDoc: async (_id: string, _doc: unknown) => undefined };
     const repo = { storageSubsystem: sub };
     const unmark = markRepoStorageActs(repo);
     expect(await sub.loadDoc("doc-1")).toBe(5);
