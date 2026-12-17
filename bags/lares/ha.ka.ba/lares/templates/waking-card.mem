@@ -84,7 +84,7 @@ Your circle: <$text text=<<pet>>/> holds one circle until its intent lands as a 
 \end
 
 \procedure waking-card.index-stream()
-<$let ahp={{{ [<t>addsuffix[/ah/]] }}} n={{{ [prefix<ahp>has[bearing]count[]] }}}><$text text={{{ [<t>removeprefix<prefix>] }}}/> (<$text text=<<n>>/> ah) <$text text=`lares get filter='[[$(t)$]] [prefix[$(ahp)$]sort[created]]' recipe=default$(faced)$`/></$let>
+<$let ahp={{{ [<t>addsuffix[/ah/]] }}} n={{{ [prefix<ahp>has[bearing]count[]] }}} island={{{ [<t>get[msg-to]prefix[lar://]!prefix[lar:///]split[/]nth[3]] }}} recipe={{{ [<island>!is[blank]] ~[[default]] }}}><$text text={{{ [<t>removeprefix<prefix>] }}}/> (<$text text={{{ [<island>!is[blank]addprefix[breathes on ]] ~[<n>addsuffix[ ah]] }}}/>) <$text text=`lares get filter='[[$(t)$]] [prefix[$(ahp)$]sort[created]]' recipe=$(recipe)$$(faced)$`/></$let>
 \end
 
 \procedure waking-card.index()
@@ -96,7 +96,8 @@ Your shrine index (<$text text=<<shrine>>/>; kinds read from fields):
 <$list filter="[waking-card.kin[]has[breath]get[breath]unique[]sort[]]" variable="breath">* <$text text=<<breath>>/>: <$list filter="[waking-card.kin[]field:breath<breath>sort[title]]" variable="t" join=" · "><<waking-card.index-stream>></$list>
 </$list><$list filter="[waking-card.kin[]!has[breath]first[]]" variable="any">* crossed (breathes on another island): <$list filter="[waking-card.kin[]!has[breath]sort[title]]" variable="t" join=" · "><<waking-card.index-stream>></$list>
 </$list></$list>
-<$list filter="[waking-card.msgs[]first[]]" variable="any" emptyMessage="Msgs pending: none.">Msgs pending (<$text text={{{ [waking-card.msgs[]count[]] }}}/>): <$list filter="[waking-card.msgs[]sort[title]]" variable="m" join=" · "><$text text={{{ [<m>removeprefix<prefix>] }}}/> from <$text text={{{ [<m>get[msg-from]] ~[[?]] }}}/> <$text text=`lares get title='$(m)$' recipe=default$(faced)$`/></$list>
+<$list filter="[waking-card.msgs[]first[]]" variable="any" emptyMessage="""Msgs pending: none.
+""">Msgs pending (<$text text={{{ [waking-card.msgs[]count[]] }}}/>): <$list filter="[waking-card.msgs[]sort[title]]" variable="m" join=" · "><$text text={{{ [<m>removeprefix<prefix>] }}}/> from <$text text={{{ [<m>get[msg-from]] ~[[?]] }}}/> <$text text=`lares get title='$(m)$' recipe=default$(faced)$`/></$list>
 </$list><$list filter="[waking-card.others[]first[]]" variable="any">Notes and other: <$list filter="[waking-card.others[]sort[title]]" variable="o" join=" · "><$text text={{{ [<o>removeprefix<prefix>] }}}/> <$text text=`lares get title='$(o)$' recipe=default$(faced)$`/></$list>
 </$list>
 </$let>
@@ -224,6 +225,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <<waking-card.close>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6AtFNudww3qvpVbSgXb5TzXnbPdLvkm12_9SuhuWHoQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;p56WOQfFif4f-avcyOglpAkDxDbcMjaq02LeMvpcqTE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

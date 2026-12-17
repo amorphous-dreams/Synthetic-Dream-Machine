@@ -18,6 +18,8 @@ const PET = "index-fixture";
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const STREAM = `${SHRINE}/card.reads.the-index`;
 const QUIET = `${SHRINE}/stream.rests.quiet`;
+const TWIN = `${SHRINE}/far.breathes.on-forge`;
+const LONE = "lar:///ha.ka.ba/shrine/spirit/lone-fixture";
 const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
 const ah = (stream: string, h8: string, created: string, text: string, breath = "ah"): Rec =>
   ({ title: `${stream}/ah/${h8}`, bearing: stream.split("/").pop()!, breath, writer: PET, created, text });
@@ -39,6 +41,9 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
       { title: QUIET, breath: "hum", text: "a rested stream" },
       { title: `${SHRINE}/msg/hear/0f68a1c4e484d5`, "msg-to": SHRINE, "msg-from": "lar:///ha.ka.ba/shrine/spirit/luna", subscribable: "hear", text: "" },
       { title: `${SHRINE}/notes/2026-12-17`, text: "a note, never a stream" },
+      // The home twin of a stream that crossed to the forge: no breath, its msg-to naming its own title there.
+      { title: TWIN, "msg-to": `lar://forge/${TWIN.slice("lar:///".length)}`, text: "" },
+      { title: `${LONE}/notes/only`, text: "a lone note" },
     ] });
   }, 60_000);
   const render = (aperture: string): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture)!);
@@ -53,7 +58,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
     expect(block).toBe("card.reads.the-index:\nsummoned by hand · errand: carry it\n# Read the index. open\nfirst breath: the index reads kinds\nsecond breath: the card renders them in order\nthird breath: the ewer pours each once");
     // No entry reads as a stream of its own, in the work slot or the circle.
     expect(card).not.toMatch(/^card\.reads\.the-index\/ah\//m);
-    expect(card).toContain("Sibling streams (each on its own bench; never take a sibling's): card.reads.the-index · stream.rests.quiet");
+    expect(card).toContain("Sibling streams (each on its own bench; never take a sibling's): card.reads.the-index · far.breathes.on-forge · stream.rests.quiet");
   });
 
   test("RED: the shrine index groups by kind read from fields; a note reads under notes, never as a stream", () => {
@@ -68,6 +73,16 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
     const circle = card.slice(card.indexOf("Your circle:"), card.indexOf("\n", card.indexOf("Your circle:")));
     expect(circle).not.toContain("notes/");
     expect(circle).not.toContain("msg/");
+  });
+
+  test("a crossed stream's line names the island it breathes on and reads there", () => {
+    const card = render("measure");
+    expect(card).toContain(`* crossed (breathes on another island): far.breathes.on-forge (breathes on forge) lares get filter='[[${TWIN}]] [prefix[${TWIN}/ah/]sort[created]]' recipe=forge`);
+  });
+
+  test("a shrine holding no msg says so on its own line", () => {
+    const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall("lone-fixture", "measure")!);
+    expect(card).toContain("Streams: none breathes here.\nMsgs pending: none.\nNotes and other: notes/only");
   });
 
   test("a face rides every read the index hands", () => {
