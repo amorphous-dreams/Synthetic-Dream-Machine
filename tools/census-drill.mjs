@@ -319,11 +319,15 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
   const faces = [];
   const relations = {}, kahuaCids = {};
   let mounted = null;
+  // THE WORN FACE'S STAGE ALONE (rulings/the-worn-face-is-the-default-reach): `kahua get` reaches the face the house wears and
+  // names it (`mount`); a sibling face reads its stage at its own wear, so its relation reads null here and its entry marks it unworn.
+  const r = lares(["kahua", "get"]);
+  let answer = null;
+  try { answer = JSON.parse(r.stdout.trim().split("\n").pop() ?? ""); } catch { /* the worn face's stage answered no reading */ }
+  const unread = answer ? null : (r.stderr || r.stdout).trim().slice(0, 300);
   for (const p of personas) {
-    const r = lares(["kahua", "get", `face=${p.handleIndex}`]);
-    let answer = null;
-    try { answer = JSON.parse(r.stdout.trim().split("\n").pop() ?? ""); } catch { /* the face stands shut */ }
-    const face = { petname: p.petname, handleIndex: p.handleIndex, mounted: answer?.mounted === true, relation: answer?.relation ?? null, ...(answer ? {} : { unread: (r.stderr || r.stdout).trim().slice(0, 300) }) };
+    const worn = answer !== null && answer.mounted === true && answer.mount === p.handleIndex;
+    const face = { petname: p.petname, handleIndex: p.handleIndex, mounted: worn, relation: worn ? answer.relation ?? null : null, ...(unread !== null ? { unread } : {}) };
     faces.push(face);
     if (face.relation && face.petname) relations[face.petname] = face.relation;
     if (face.mounted) mounted = { face, items: Array.isArray(answer.items) ? answer.items : [] };

@@ -339,7 +339,9 @@ test("a-face-born-after-the-stand-keeps: a face `persona new` founds on a standi
   try {
     house = await standHouse("late", "steward");
     await house.lateFace(1, "engineer");
-    const stage = house.lares(["kahua", "get", "face=1"]);
+    // The late face's stage reads at its own wear: kahua reaches the worn face alone.
+    house.must(["wear", "1", "json=false"]);
+    const stage = house.lares(["kahua", "get"]);
     assert.equal(stage.status, 0, `the late face's stage reads: ${stage.stdout}${stage.stderr}`);
     const { keepTreesOf } = await import(pathToFileURL(join(repo, "packages/lararium-node/dist/src/index.js")).href);
     const rels = keepTreesOf(house.root).map((t) => t.rel);
