@@ -1757,7 +1757,8 @@ for (const [name, shim] of shims) {
     const asked = await run(shim, ["build"], { env: { ...MOUNTS, LARES_BIN: "@HOUSE@/floor-stub.mjs" }, houseFiles: { "floor-stub.mjs": stub }, checkout: "clean" });
     assert.equal(asked.status, 0, asked.stderr);
     assert.match(asked.stderr, /the image build asks the floor/);
-    assert.match(asked.calls, /^lares floor run holder=image-build -- docker compose .*build lares forge-node$/m);
+    assert.match(asked.calls, /^lares floor run holder=image-build -- sh -c .* docker compose .*build lares forge-node$/m);
+    assert.match(asked.calls, /^compose --env-file .*build lares forge-node$/m);
     assert.match(asked.calls, /builder prune --all --force/);
     assert.doesNotMatch(asked.calls, /(^|\s)(rmi|image prune|system prune)(\s|$)/m);
     const cold = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
@@ -1765,6 +1766,24 @@ for (const [name, shim] of shims) {
     assert.match(cold.stderr, /the host CLI stands unbuilt.*the image builds unpaced/);
     assert.doesNotMatch(cold.calls, /^lares floor run/m);
     assert.match(cold.calls, /GIT_REV=|build lares forge-node/);
+  });
+
+  // ONE REVISION, ONE IMAGE (raise-binds-a-vanished-image, live at 65a95e659ec8): two raises of one revision each asked the floor,
+  // and the second built again once the first landed, so the tag moved to a fresh digest the first rite's halves never bound.
+  if (name === "sh") test(`${name}: a build whose revision the tag took while it waited for the floor builds nothing more and keeps that image; CONTROL: a tag already on the revision before the wait builds as asked`, async () => {
+    const stub = 'import { appendFileSync } from "node:fs"; import { spawnSync } from "node:child_process";\n' +
+      'const a = process.argv.slice(2); appendFileSync(process.env.CALL_LOG, `lares floor-granted\\n`);\n' +
+      'const at = a.indexOf("--"); const env = { ...process.env, FAKE_IMAGE_REV_LABEL: process.env.FAKE_LABEL_AFTER_FLOOR ?? "" };\n' +
+      'const r = spawnSync(a[at + 1], a.slice(at + 2), { stdio: "inherit", env }); process.exit(r.status ?? 1);\n';
+    const raced = await run(shim, ["build"], { env: { ...MOUNTS, LARES_BIN: "@HOUSE@/floor-stub.mjs", FAKE_LABEL_AFTER_FLOOR: "@HEAD@" }, houseFiles: { "floor-stub.mjs": stub }, checkout: "clean" });
+    assert.equal(raced.status, 0, raced.stderr);
+    assert.match(raced.calls, /^lares floor-granted$/m);
+    assert.doesNotMatch(raced.calls, /^compose .* build /m, raced.calls);
+    assert.match(raced.stderr, /lares-surface:local took the image of [0-9a-f]{12} while this build waited for the floor; that image stands, and no second build moves the tag/);
+    const deliberate = await run(shim, ["build"], { env: { ...MOUNTS, LARES_BIN: "@HOUSE@/floor-stub.mjs", FAKE_IMAGE_REV_LABEL: "@HEAD@", FAKE_LABEL_AFTER_FLOOR: "@HEAD@" }, houseFiles: { "floor-stub.mjs": stub }, checkout: "clean" });
+    assert.equal(deliberate.status, 0, deliberate.stderr);
+    assert.match(deliberate.calls, /^compose --env-file .*build lares forge-node$/m);
+    assert.doesNotMatch(deliberate.stderr, /while this build waited for the floor/);
   });
 
   // L4 (RD3): THE OUTGOING IMAGE KEEPS A REVISION TAG, and the standing image plus ONE rollback stand; the rest prune

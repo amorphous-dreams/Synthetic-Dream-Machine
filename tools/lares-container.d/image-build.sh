@@ -169,7 +169,15 @@ EOF
   tag_outgoing
   printf 'lares-container: building the vessel image (every package) from commit %s\n' "$b_short" >&2
   if [ -n "$ENV_ARGS" ]; then b_envf=$ENV_FILE; else b_envf=/dev/null; fi
-  if floor_run docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares $b_forge; then b_rc=0; else b_rc=$?; fi
+  # ONE REVISION, ONE IMAGE (raise-binds-a-vanished-image, live at 65a95e659ec8): two raises of one revision each asked the floor,
+  # and the second built again once the first had landed, so the tag moved to a fresh digest and the digest the first rite's halves
+  # bound left the host. The build reads the tag's label again once the floor grants it: where a build that held the floor meanwhile
+  # left the tag on this very revision, that image stands and no second build moves it. A tag already on the revision before the
+  # wait (a deliberate rebuild) builds as asked.
+  b_was=$(label_of "$IMAGE_REF")
+  # shellcheck disable=SC2016
+  if floor_run sh -c 'if [ "$3" != "$2" ] && [ "$(docker image inspect --format "{{ index .Config.Labels \"org.opencontainers.image.revision\" }}" "$1" 2>/dev/null | tr -d "\r")" = "$2" ]; then printf "lares-container: %s took the image of %s while this build waited for the floor; that image stands, and no second build moves the tag\n" "$1" "$(printf "%s" "$2" | cut -c1-12)" >&2; exit 0; fi; shift 3; exec "$@"' \
+    sh "$IMAGE_REF" "$b_rev" "$b_was" docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares $b_forge; then b_rc=0; else b_rc=$?; fi
   prune_build_cache
   rm -rf -- "$b_ctx" "$b_ov"
   [ "$b_rc" -eq 0 ] || die "the build failed (above); $IMAGE_REF stands as it stood"
