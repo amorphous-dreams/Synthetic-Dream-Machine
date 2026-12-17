@@ -3666,7 +3666,7 @@ test("quoting gate: pwsh parses lares-container.ps1 with no error", { skip: !hav
     assert.match(bad.stderr, /rebuild digest= wants the image the begun halves bind/);
   });
   // THE DIGEST SPLIT AT ITS ROOT (vulcan.roots.the-digest-split): the raise hand's rite runs from the release cut before its own
-  // stage, so a rite from before `digest=` passes none; the shim itself records the stage's digest and holds it through the stand.
+  // stage, so a rite may pass no `digest=`; the shim itself records the stage's digest and holds it through the stand.
   test("sh: RED stage-records-its-digest: `rebuild image=true` writes the revision and the digest it read at run/kukulu-stage", async () => {
     const r = await run(SH, ["rebuild", "image=true"], { checkout: "clean", readFiles: ["run/kukulu-stage"], env: { ...walk, FAKE_IMAGE_ID: STAGED } });
     assert.equal(r.status, 0, r.stderr);
