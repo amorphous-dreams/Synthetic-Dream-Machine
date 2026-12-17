@@ -19,6 +19,7 @@ import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-
 import { peerArrivals } from "./peer-arrivals.js";
 import { watchCallTouches } from "./call-touches.js";
 import { shoreInbound } from "./prototype-key-shore.js";
+import { markEngineActSync } from "./engine-raise-ledger.js";
 
 export interface IslandRepoConfig {
   /** Platform storage adapter (NodeFS / IndexedDB); undefined = in-memory. */
@@ -416,7 +417,7 @@ function seedFromRest(repo: Repo, syncPort: MessagePort, onSeeded?: (report: See
     if (bytes && bytes.byteLength > 0 && !repo.handles[documentId]) {
       const started = clock();
       const before = engineBytesNow();
-      try { repo.import(bytes, { docId: documentId }); } catch { return; }
+      try { markEngineActSync("seed-import", documentId, () => repo.import(bytes, { docId: documentId })); } catch { return; }
       islandLoadMs = Math.round(clock() - started);
       const after = engineBytesNow();
       engineRaisedBytes = before === null || after === null ? null : Math.max(0, after - before);

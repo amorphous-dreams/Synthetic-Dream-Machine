@@ -197,6 +197,8 @@ import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
 import { islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
+import { engineRaiseLedger, makeEngineRaiseLedger, markRepoStorageActs, seatEngineRaiseLedger } from "@lararium/mesh/engine-raise-ledger";
+import { loadRoadsOf, measureLoadRoads, LOAD_BUNDLE, type RestPart } from "./load-measure.js";
 import { loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
 import { isBagId } from "@lararium/mesh/lar-uris";
 import { peerArrivals } from "@lararium/mesh/peer-arrivals";
@@ -1308,13 +1310,14 @@ async function prepareNodeBootOn(
   const openFaceSubjects = (): string[] => litDevices().map((f) => f.face).filter((f): f is string => typeof f === "string");
   // V3: a bag's document by every name it carries: the layer the mount resolved (a working slot's derived address, a
   // draft binding: no catalog entry names either), then the catalog's entry.
+  const bagDocsOf = (bagId: string): Array<string | null | undefined> => bagId === FACE_CATALOG_BAG_ID
+    ? [faceCatalogDocId]
+    : [...deviceDocs.docsOf(bagId, litDevices()), sealedCells.mounted(bagId), ...(slotDocsNamed.get(bagId) ?? []), documentIdOfUrl(tiddlerText(ownEntry(sealedCells.catalog()?.tiddlers, bagId)))];
   const sealedMap = sealedBagMap({
     face: () => sealedCells.face(),
     bags: () => sealedCells.bags(),
     catalog: () => sealedCells.catalog(),
-    docsOf: (bagId) => bagId === FACE_CATALOG_BAG_ID
-      ? [faceCatalogDocId]
-      : [...deviceDocs.docsOf(bagId, litDevices()), sealedCells.mounted(bagId), ...(slotDocsNamed.get(bagId) ?? []), documentIdOfUrl(tiddlerText(ownEntry(sealedCells.catalog()?.tiddlers, bagId)))],
+    docsOf: bagDocsOf,
   });
   // The session that stands for the daemon mount now: a call's, else a seated one (the dial's own, V6).
   // A dropped signer never stands, and a call of another face that merely stands first never stands for the worn face.
@@ -1955,6 +1958,11 @@ async function prepareNodeBootOn(
     }
     return { bag: null, sealed: null };
   };
+  // THE ENGINE RAISE LEDGER (`@lararium/mesh/engine-raise-ledger`): the meter below bills each load with the engine's whole raise
+  // since its previous high water; the ledger names what raised it between (other loads, saves, folds, the sealed road's side
+  // reads), act by act, and `bag-load-measure` reads it. One per isolate: a ledger already seated keeps its seat.
+  if (engineRaiseLedger() === null) seatEngineRaiseLedger(makeEngineRaiseLedger());
+  markRepoStorageActs(repo);
   const loadBill = loadBillBook({ place: billPlace, log: (line) => console.warn(line) });
   // THE BOOT METER (`watchDocumentLoads`): a load pays for its document's whole history at its peak, and the heaviest load sets
   // the engine's size, so each heavy load or high-water raise names its document, its operations and the engine beside it.
@@ -1962,6 +1970,7 @@ async function prepareNodeBootOn(
     console.warn(`[lararium] heavy load ${r.documentId.slice(0, 12)}…: ${r.ops.toLocaleString("en-US")} ops over ${r.changes.toLocaleString("en-US")} changes in ${r.loadMs}ms`
       + (r.engineBytes === null ? "" : `; the engine reads ${Math.round(r.engineBytes / 1048576)}MB, +${Math.round((r.raisedBytes ?? 0) / 1048576)}MB past its high water`));
     loadBill.hear(r);
+    engineRaiseLedger()?.hearMeter(r);
   });
   // A SEALED BAG MOUNTS NO WRITABLE FALLBACK (`seatSealedRest`): every `waitHandle` over this Repo (the social planes, the
   // wiki layers, the corpora) holds a sealed document read-only over its own id until its keyed load opens it. A load refused
@@ -5285,6 +5294,34 @@ async function prepareNodeBootOn(
         skipped: Array.isArray(prepared["skipped"]) ? prepared["skipped"] as string[] : [], overwrite: args["overwrite"] === true }) };
     }, { summary: "Publish native wiki render output inside the selected wiki's bound workspace.", surfaces: ["cli"] });
     registry.register("residency", makeResidencyStatsReactor({ residency }));
+    // THE LOAD MEASURE (`lares bag load-measure`, stage.loads.the-live-bag): one bag's rested bytes, opened through the sealed
+    // store as the Repo opens them (beneath the compacting wrapper, so the read counts no chunk toward a fold), loaded in a
+    // FRESH child process per road; beside them, this engine's raise ledger since boot. READ-ONLY: it writes no chunk, moves
+    // no pointer, and no clear byte rests on disk (the bytes ride the child's stdin). Each heavy road spends its memory in this
+    // vessel's own cgroup, one road at a time.
+    registry.register("bag-load-measure", async (args) => {
+      const a = args as Record<string, unknown>;
+      const bagUrl = typeof a["bagUrl"] === "string" ? a["bagUrl"] : "";
+      const named = typeof a["doc"] === "string" && a["doc"].length > 0 ? [documentIdOfUrl(a["doc"]) ?? a["doc"]] : null;
+      if (!bagUrl && !named) throw new Error("args.bagUrl (or args.doc) is required");
+      const docs = named ?? [...new Set(bagDocsOf(bagUrl).filter((d): d is string => typeof d === "string" && d.length > 0))];
+      const ledger = engineRaiseLedger()?.read() ?? null;
+      const roads = a["roads"] === "none" ? [] : loadRoadsOf(a["roads"]);
+      const bundle = Number.isInteger(Number(a["bundle"])) && Number(a["bundle"]) > 0 ? Number(a["bundle"]) : LOAD_BUNDLE;
+      if (docs.length === 0) throw new Error(`bag-load-measure-unresolved: no document stands named for ${bagUrl} in this vessel (a device slot names its document once its face lights). Nothing read.`);
+      const measured = [];
+      for (const documentId of docs) {
+        const parts: RestPart[] = [];
+        for (const role of ["snapshot", "incremental"] as const) {
+          for (const c of await wire.storage.loadRange([documentId, role])) if (c.data !== undefined) parts.push({ role, key: c.key.join("/"), data: c.data });
+        }
+        const live = (repo.handles as Record<string, { isReady(): boolean } | undefined>)[documentId];
+        if (parts.length === 0) { measured.push({ documentId, loadedHere: live?.isReady() ?? false, unread: "the rest holds no chunk of this document" }); continue; }
+        const m = await measureLoadRoads(parts, { roads, bundle, onRoad: (r) => console.log(`[bag-load-measure] ${documentId.slice(0, 12)}… ${r.road}: ${r.ok ? `+${Math.round((r.raisedBytes ?? 0) / 1048576)}MB in ${r.ms}ms` : `fell (${r.fell})`}`) });
+        measured.push({ documentId, loadedHere: live?.isReady() ?? false, ...m });
+      }
+      return { verb: "bag-load-measure", bagUrl: bagUrl || null, docs: measured, ledger };
+    }, { summary: "Measure what one bag's rested history raises a fresh engine by, road by road (one call, compressed, bundles, a chunk at a time, the fold), each in its own child; beside it, this engine's raise ledger since boot. Read-only.", surfaces: ["cli"] });
     // THE STORE'S DOOR TABLE — `lares nexus kapae/posture/admit-take`, and every other store-touching verb run
     // here while this vessel stands, against the Repo its peers sync, so no second Repo ever writes beside this
     // one. (`lares host` and `lares walk` ride the custody door: their entries rest sealed, and their acts read the

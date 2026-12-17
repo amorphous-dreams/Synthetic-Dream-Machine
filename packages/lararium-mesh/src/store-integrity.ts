@@ -172,6 +172,42 @@ export function precheckChunkBytes(buf: Uint8Array): IntegrityVerdict {
   return { ok: true, chunks };
 }
 
+/** The three chunk kinds Automerge frames: a whole compressed document, one change, one deflated change. */
+export type ChunkFrameKind = "document" | "change" | "compressed-change" | "unknown";
+
+/** One framed chunk inside a run of concatenated bytes: its kind and its byte span (`start` inclusive, `end` exclusive). */
+export interface ChunkFrame {
+  readonly kind: ChunkFrameKind;
+  readonly start: number;
+  readonly end: number;
+}
+
+const FRAME_KINDS: Readonly<Record<number, ChunkFrameKind>> = { 0: "document", 1: "change", 2: "compressed-change" };
+
+/**
+ * SPLIT A RUN OF CONCATENATED CHUNKS AT AUTOMERGE'S OWN FRAMING (magic, checksum, type, LEB128 length), as the engine reads it:
+ * a stored rest (snapshots then incrementals, as `loadDocData` concatenates them) comes apart into the chunks the engine
+ * wrote, each named by its kind, so a measure can hand the engine one chunk, a bundle, or the whole run per call, and a
+ * reading can tell a folded rest (one `document` chunk) from a run of incrementals. Answers null where the bytes do not
+ * frame whole (a torn tail, a sealed value never opened, a length that overruns): the caller then holds one unsplit run.
+ * The checksum stays unchecked here; `precheckChunkBytes` gates it. Pure.
+ */
+export function splitChunkFrames(buf: Uint8Array): ChunkFrame[] | null {
+  const out: ChunkFrame[] = [];
+  let off = 0;
+  while (off < buf.length) {
+    if (buf.length - off < MIN_HEADER || !hasMagic(buf, off)) return null;
+    const typeOff = off + MAGIC_LEN + CHECKSUM_LEN;
+    const lenAt = readUvarint(buf, typeOff + 1);
+    if (!lenAt) return null;
+    const end = lenAt.next + lenAt.value;
+    if (end > buf.length) return null;
+    out.push({ kind: FRAME_KINDS[buf[typeOff]!] ?? "unknown", start: off, end });
+    off = end;
+  }
+  return out;
+}
+
 /** One persisted blob of a doc's store dir, kind-tagged. */
 export interface BlobRef {
   readonly kind: "snapshot" | "incremental";
