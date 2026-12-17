@@ -40,8 +40,13 @@ function dc(...args: string[]): SpawnSyncReturns<string> {
 function lares(argv: string[], extra: Record<string, string> = {}): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [BIN, ...argv], { env: { ...env, ...extra }, encoding: "utf8", timeout: 120_000, stdio: ["pipe", "pipe", "pipe"] });
 }
+/** The stand-in's report lines by tag. A pty's line discipline may echo a control byte its stdin carried ahead of the output (a
+ *  CI run read `^@TTY[yes]`), so a line's leading control bytes and their caret echoes fall away before it reads. */
 const report = (out: string, tag: string): string[] =>
-  out.split(/\r?\n/).flatMap((l) => { const m = new RegExp(`^${tag}\\[(.*)\\]$`).exec(l.replace(/\r$/, "")); return m ? [m[1]!] : []; });
+  out.split(/\r?\n/).flatMap((l) => {
+    const m = new RegExp(`^${tag}\\[(.*)\\]$`).exec(l.replace(/\r$/, "").replace(/^(?:[\x00-\x1f]|\^[@A-Z[\\\]^_?])+/, ""));
+    return m ? [m[1]!] : [];
+  });
 /** Processes of the stand-in still sleeping inside the standing vessel. */
 const sleepersInVessel = (): number => (dc("exec", "-T", "lares", "ps").stdout.match(/sleep 300/g) ?? []).length;
 /** Containers of this project still running (the standing vessel and any run container). */
