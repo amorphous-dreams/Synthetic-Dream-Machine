@@ -2285,16 +2285,16 @@ test(`${name}: lei-hand-door-chain: under a pūlama, lei kui reads the terms in 
 test(`${name}: publish-hand-door-chain: under a pūlama, nexus publish plugins --apply reads the terms in the vessel, the pūlama signs the offering on this terminal, and the vessel lands it; a refused signing lands nothing; no pūlama or no --apply routes as before`, { skip }, async () => {
   const terms = '{"face":0,"offering":{"offeror":"aa","pluginsCid":"c","blobs":[]}}';
   const answer = '{"op":"publish","reading":"signed","face":0,"offering":{"kind":"k","sig":"s"}}';
-  const argv = ["nexus", "publish", "plugins", "source=offerings/relink", "face=0", "apply=true"];
+  const argv = ["nexus", "publish", "plugins", "source=offerings/relink", "apply=true"];
   const r = await run(shim, argv, { envFile: PULAMA_ENV, tty: "", env: { FAKE_RUNNING_ID: "cid", FAKE_PUBLISH_TERMS: terms, FAKE_PUBLISH_ANSWER: answer } });
   assert.equal(r.status, 0, r.stdout);
   const lines = r.calls.split("\n");
   // --apply never reaches the vessel: the terms read signs nothing, and the land carries the hand's signature.
-  const read = lines.findIndex((l) => /exec (?:-e \S+ )*-T lares node \S+ nexus publish plugins source=offerings\/relink face=0 terms=true$/.test(l));
+  const read = lines.findIndex((l) => /exec (?:-e \S+ )*-T lares node \S+ nexus publish plugins source=offerings\/relink terms=true$/.test(l));
   const sign = lines.findIndex((l) => l.includes(`--profile pulama exec --no-TTY=false pulama node packages/lararium-node/dist/src/pulama-main.js publish ${terms}`));
   const land = lines.findIndex((l) => l.includes(" land="));
   assert.ok(land >= 0, r.calls);
-  assert.match(lines[land], /nexus publish plugins source=offerings\/relink face=0 land=/);
+  assert.match(lines[land], /nexus publish plugins source=offerings\/relink land=/);
   assert.deepEqual(JSON.parse(lines[land].slice(lines[land].indexOf(" land=") + " land=".length)), JSON.parse(answer), "the landed answer reads as the whole signed object");
   assert.ok(read >= 0 && sign > read && land > sign, `order terms, sign (attached), land:\n${r.calls}`);
   assert.doesNotMatch(r.calls, /--apply/);
@@ -2312,15 +2312,15 @@ test(`${name}: publish-hand-door-chain: under a pūlama, nexus publish plugins -
 test(`${name}: kahua-sign-hand-chain: under a pūlama, kahua lift reads the terms in the vessel on a pty (its digest types back there), the pūlama signs the one record on this terminal, and the vessel lands it; a refused signing lands nothing; no pūlama, or another kahua act, routes as before`, { skip }, async () => {
   const terms = '{"face":1,"kind":"kahua-act","record":{"act":"lift","title":"T"}}';
   const answer = '{"op":"sign","reading":"signed","face":1,"kind":"kahua-act","record":{"body":{"act":"lift"},"signer":"s","sig":"x"}}';
-  const argv = ["kahua", "lift", "T", "face=1", "taint=none"];
+  const argv = ["kahua", "lift", "T", "taint=none"];
   const r = await run(shim, argv, { envFile: PULAMA_ENV, tty: "", env: { FAKE_RUNNING_ID: "cid", FAKE_KAHUA_TERMS: terms, FAKE_SIGN_ANSWER: answer } });
   assert.equal(r.status, 0, r.stdout);
   const lines = r.calls.split("\n");
-  const read = lines.findIndex((l) => /exec --no-TTY=false (?:-e \S+ )*lares node \S+ kahua lift T face=1 taint=none terms=true$/.test(l));
+  const read = lines.findIndex((l) => /exec --no-TTY=false (?:-e \S+ )*lares node \S+ kahua lift T taint=none terms=true$/.test(l));
   const sign = lines.findIndex((l) => l.includes(`--profile pulama exec --no-TTY=false pulama node packages/lararium-node/dist/src/pulama-main.js sign ${terms}`));
   const land = lines.findIndex((l) => l.includes(" land="));
   assert.ok(land >= 0, r.calls);
-  assert.match(lines[land], /-T lares node \S+ kahua lift T face=1 taint=none land=/);
+  assert.match(lines[land], /-T lares node \S+ kahua lift T taint=none land=/);
   assert.deepEqual(JSON.parse(lines[land].slice(lines[land].indexOf(" land=") + " land=".length)), JSON.parse(answer));
   assert.ok(read >= 0 && sign > read && land > sign, `order terms, sign (attached), land:\n${r.calls}`);
   const refused = await run(shim, argv, { envFile: PULAMA_ENV, tty: "", env: { FAKE_RUNNING_ID: "cid", FAKE_KAHUA_TERMS: terms } });
