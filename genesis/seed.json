@@ -150,7 +150,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/recipes/lares",
         "label": "lares",
-        "bag-stack": "lar:///ha.ka.ba/bags/floor lar:///ha.ka.ba/bags/library lar:///ha.ka.ba/bags/lares",
+        "bag-stack": "lar:///ha.ka.ba/bags/floor lar:///ha.ka.ba/bags/lares",
         "writable-bag": "lar:///ha.ka.ba/wikis/lares/working"
       },
       "meta": {
@@ -161,7 +161,7 @@
       "tiddler": {
         "title": "lar:///ha.ka.ba/bags/floor/recipes/lararium",
         "label": "lararium",
-        "bag-stack": "lar:///ha.ka.ba/bags/floor lar:///ha.ka.ba/bags/library lar:///ha.ka.ba/bags/lararium",
+        "bag-stack": "lar:///ha.ka.ba/bags/floor lar:///ha.ka.ba/bags/lararium",
         "writable-bag": "lar:///ha.ka.ba/wikis/lararium/working"
       },
       "meta": {
