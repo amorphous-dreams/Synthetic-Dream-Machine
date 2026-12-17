@@ -618,7 +618,7 @@ export function writeFloorFollowed(draft: LarDoc, nexus: string, seedCid: string
 export type FloorFollowOutcome = { readonly already: true } | { readonly already?: false; readonly confirmed: boolean; readonly adopt: FloorAdoptOutcome };
 
 /**
- * THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "seamless automation, the operator may step in at any time").
+ * THE SEED FOLLOWS THE IMAGE (genesis-follows, operator 2026-11-28: "seamless automation, the operator may step in at any time").
  * A boot whose image offers a newer seed adopts it with no hand at each Nexus, before any mount reads the accept, so the raise
  * that stood the image also serves its skins, even where the seed moved the engine (the engine holds at the base). A staged
  * adoption of an EARLIER seed confirms first. The place follows each seed ONCE per Nexus: the follow record rests beside the accept

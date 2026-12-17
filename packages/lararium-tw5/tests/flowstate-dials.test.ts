@@ -2,7 +2,7 @@
  * flowstate-dials — THE OPERATOR'S THREE DIALS (lar:///ha.ka.ba/memory/work/seat-depth, move 2): `reach` (arms at once),
  * `depth` (agents per arm) and `pace` (mana target, %/h), each an entry tiddler under `$:/config/lares/flowstate/dials/` in the
  * daemon-face wiki with an `auto` default. An entry reads `auto` where absent or blank; a bad entry throws naming itself.
- * RED-FIRST: written by seat-depth#1.
+ * RED-FIRST: written by seat-depth.
  */
 import { describe, expect, test } from "vitest";
 import { DIALS_ROOT, DIAL_NAMES, dialTitle, dialsOf, settleDials, type DialEntries } from "../src/flowstate-dials.js";

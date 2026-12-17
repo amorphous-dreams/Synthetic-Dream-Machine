@@ -26,7 +26,7 @@ const short = (id) => (id.startsWith('sha256:') ? id.slice(7, 19) : id.slice(0, 
  * One plan entry per service: keep · recreate · create · unread (a reading failed, so compose decides by its own reading) · hold.
  * THE RAISE NEVER ORPHANS A BODY: `bodies` names the benches a live body works in inside the forge (null: the reading failed;
  * absent: none offered). A forge that would recreate (or that compose would decide) holds while one works or while they read
- * unknown, for an unknown never licenses a kill. KUKULU TAKES ONE CYCLE (vulcan-benches#13): the held line names the forge-alone
+ * unknown, for an unknown never licenses a kill. KUKULU TAKES ONE CYCLE (vulcan-benches): the held line names the forge-alone
  * finish (`lares up forge`), so a held forge never asks a whole rite again. No clock decides: the forge reads each body's pid by
  * the kernel's word.
  */

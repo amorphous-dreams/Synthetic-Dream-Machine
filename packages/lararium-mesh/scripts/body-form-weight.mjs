@@ -1,4 +1,4 @@
-// body-form-weight — island-hunt#19's measure: a record body resting as an immutable scalar against the same body as
+// body-form-weight — island-hunt's measure: a record body resting as an immutable scalar against the same body as
 // Automerge text, for two shapes the house holds. Reads saved bytes, load time, and resident growth per loaded copy.
 //   written-once   240 records of 4 KiB, each written once (genesis, canon, most of a store)
 //   append-grown   one record grown by 120 appends of 256 B onto 2 KiB (held-out-map's shape)

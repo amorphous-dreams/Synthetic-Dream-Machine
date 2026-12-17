@@ -63,7 +63,7 @@
  *
  * THE SEED THE IMAGE OFFERS (D1). The host says the seed (offered) at the head beside the founding record (the stored
  * genesis island), ratchet by ratchet (`seedOffer`, `kukuluSeedLine`). The rite itself moves no ratchet: the new vessel FOLLOWS the
- * seed its image offers at its boot (`seed-follow`, genesis-follows#1), once per seed, a local floor over the pin's base before any
+ * seed its image offers at its boot (`seed-follow`, genesis-follows), once per seed, a local floor over the pin's base before any
  * mount reads it, so the raise serves the image's skins with no hand; the founding record never moves, and the engine stays held.
  */
 import { waitBoard, type BoardReading } from "./rite-board.js";

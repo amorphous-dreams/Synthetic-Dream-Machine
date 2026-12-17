@@ -3307,7 +3307,7 @@ async function prepareNodeBootOn(
     }
     return handle;
   };
-  // THE SEED FOLLOWS THE IMAGE (genesis-follows#1, `seed-follow`): before any mount reads an accept, the place adopts the seed its
+  // THE SEED FOLLOWS THE IMAGE (genesis-follows, `seed-follow`): before any mount reads an accept, the place adopts the seed its
   // image offers at each Nexus it accepted and at its home charter, once per seed per Nexus (the follow record rests beside each
   // accept in the daemon document), so the raise that stood the image serves its skins. A hand's move since stands; a shut floor
   // key asks again at the next mount.

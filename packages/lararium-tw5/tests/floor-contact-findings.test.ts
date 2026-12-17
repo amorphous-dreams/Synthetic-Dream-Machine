@@ -1,5 +1,5 @@
 /**
- * THE FLOOR'S THREE CONTACT FINDINGS (island-hunt#24; research lar:///ha.ka.ba/memory/forge/island-hunt/research-floor-lazy-read).
+ * THE FLOOR'S THREE CONTACT FINDINGS (island-hunt; research lar:///ha.ka.ba/memory/forge/island-hunt/research-floor-lazy-read).
  *
  * 1. THE MARKER LIE. Stock TW5's `getTiddlerText` tests `_is_skinny` and never the text (wiki.js:1491): a tiddler holding the
  *    marker beside its landed body reads null ("loading") forever. The house resolver must let the marker leave when the
@@ -74,7 +74,7 @@ describe("2 · a live entry equal to the floor reads as the floor", () => {
     expect((await composite.resolveTopmost(T))?.bagId).toBe(LIVE_BAG);
   });
 
-  // RED, standing (island-hunt#24): the composite answers the topmost layer holding the title, equal or not. The cure the
+  // RED, standing (island-hunt): the composite answers the topmost layer holding the title, equal or not. The cure the
   // research leans toward: a layer marked as floor answers a title whose live entry above `contentEquals` its entry, so the
   // entry reads as the floor and no retraction write runs. `test.fails` turns red the day the dedupe lands: drop the mark.
   test.fails("RED: a live entry equal to the floor tiddler answers from the floor's bag", async () => {

@@ -21,7 +21,7 @@ up_forge_alone() { # reads up_verb's workspace_files; the forge's binds match th
     compose up -d --wait --no-deps forge-node
   fi
 }
-# THE FORGE FINISHES ALONE (vulcan-benches#13, KUKULU TAKES THREE CYCLES): `up forge` raises the forge by the same plan and binds
+# THE FORGE FINISHES ALONE (vulcan-benches, KUKULU TAKES THREE CYCLES): `up forge` raises the forge by the same plan and binds
 # and touches no vessel: no down path, no keeper, no unlock. A raise that held the forge for its live bodies names this act, so
 # the forge finishes once they hum and the whole rite never runs again for it. Where bodies still work, it holds again and says so.
 FORGE_ALONE=""

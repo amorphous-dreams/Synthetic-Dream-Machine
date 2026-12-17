@@ -174,7 +174,7 @@ test('the live bodies a forge holds: each bench whose held log names a body star
   assert.throws(() => liveBodies(join(benches, 'a-file')), /benches unreadable at .*a-file: ENOTDIR/);
 });
 
-// THE READER TRAVELS WITH THE RAISE (vulcan-benches#10): the shim pipes forge-bodies.mjs from the host checkout into a standing
+// THE READER TRAVELS WITH THE RAISE (vulcan-benches): the shim pipes forge-bodies.mjs from the host checkout into a standing
 // forge's node on stdin, so the one file must stand on node builtins alone and answer as a piped entry.
 test('forge-bodies answers piped on stdin with builtins alone: the live benches comma-joined, or its cause and exit 1', async () => {
   const { mkdtempSync, mkdirSync, readFileSync, writeFileSync } = await import('node:fs');

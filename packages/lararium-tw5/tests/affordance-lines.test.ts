@@ -1,6 +1,6 @@
 /**
  * affordance-lines — the pure reading of an affordance carrier's lines, and the spellings every skin derives by rule
- * (lar:///ha.ka.ba/memory/plan/cap-memes-loom #/slots). RED-FIRST: written by smith#1, run by the familiar.
+ * (lar:///ha.ka.ba/memory/plan/cap-memes-loom #/slots). RED-FIRST: written by smith, run by the familiar.
  */
 import { beforeAll, describe, expect, test } from "vitest";
 import {
@@ -121,7 +121,7 @@ describe("addresses and wildcards (DAM law 2)", () => {
   });
 });
 
-describe("the canon seat (weaver#1: canon seats no bare root)", () => {
+describe("the canon seat (weaver: canon seats no bare root)", () => {
   test("RED 10: a carrier's title carries its address, at the bare root alone", () => {
     expect(addressOfTitle("lar:///library.oracle.speaks")).toBe("lar:///library.oracle.speaks");
     expect(addressOfTitle("lar:///ha.ka.ba/" + "lares/" + "afford/library.oracle.speaks")).toBeNull();

@@ -1,5 +1,5 @@
 // floor-held — a heavy tool reads itself inside `lares floor run` by the key its gate hands down, counted only where that key
-// names a live ancestor (same pid, same start tick). RED-FIRST: written by floor-in-the-wiki#3.
+// names a live ancestor (same pid, same start tick). RED-FIRST: written by floor-in-the-wiki.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -57,7 +57,7 @@ test("laresBin: an unbuilt branch worktree enters the floor through the main che
   assert.equal(laresBin({ LARES_BIN: "/x" }, { built: () => false, main }), "/x");
 });
 
-// RED-FIRST (floor-in-the-wiki#4): the tool wall reads the floor's key alone, and battery.sh and bench-lock.mjs burn.
+// RED-FIRST (floor-in-the-wiki): the tool wall reads the floor's key alone, and battery.sh and bench-lock.mjs burn.
 const TOOLS = fileURLToPath(new URL(".", import.meta.url));
 
 test("enterFloor runs a heavy tool at once inside a held run, and outside re-enters it through lares floor run with its exit", () => {

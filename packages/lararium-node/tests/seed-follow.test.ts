@@ -1,5 +1,5 @@
 /**
- * seed-follow (genesis-follows#1) — THE SEED FOLLOWS THE IMAGE. A boot whose image offers a seed adopts it with no hand at the
+ * seed-follow (genesis-follows) — THE SEED FOLLOWS THE IMAGE. A boot whose image offers a seed adopts it with no hand at the
  * home charter and at every Nexus the place accepted, before any mount reads an accept. The follow record rests beside each
  * accept in the daemon document (the mesh's `followSeedFloor` reads and lands it), so the node keeps no side file: a Nexus that
  * answers `already` moves nothing, whatever the operator did by hand since. A refusal at one Nexus blocks no other. A shut floor

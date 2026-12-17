@@ -65,7 +65,7 @@ prune_rev_tags() {
     else printf 'lares-container: %s:%s could not prune; it stands\n' "$IMAGE_REPO" "$p_tag" >&2; fi
   done
 }
-# THE FLOOR TAKES IMAGE BUILDS TOO (mandate/floor-gate-1, operator Q4; floor-in-the-wiki#4). An image build writes as much as
+# THE FLOOR TAKES IMAGE BUILDS TOO (mandate/floor-gate-1, operator Q4; floor-in-the-wiki). An image build writes as much as
 # a test battery (the box's docker held ~54G, 22G of it build cache, the night the VHD died), so the compose build asks the
 # work floor like any heavy run: `lares floor run holder=image-build -- <compose build>` (the herm's one judge admits it by
 # C: headroom and the load against the cores; the host gate meters C: and stops the build below the disk floor; a dark

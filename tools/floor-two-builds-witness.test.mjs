@@ -1,5 +1,5 @@
 // floor-two-builds-witness — two concurrent `lares floor run` asks read as admitted in order, both admitted beside each
-// other, or both dark (no judge on that house); anything else reads broken. RED-FIRST: written by floor-in-the-wiki#3.
+// other, or both dark (no judge on that house); anything else reads broken. RED-FIRST: written by floor-in-the-wiki.
 import { mock, test } from "node:test";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

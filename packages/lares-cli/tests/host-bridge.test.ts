@@ -76,7 +76,7 @@ describe("decideRoute — every branch", () => {
     }
   });
 
-  it("the work floor stays local: its gate reads this machine's C:, load and /proc and spawns here (floor-in-the-wiki#3)", () => {
+  it("the work floor stays local: its gate reads this machine's C:, load and /proc and spawns here (floor-in-the-wiki)", () => {
     for (const argv of [["floor"], ["floor", "ledger"], ["floor", "run", "holder=door", "--", "node", "tools/door.mjs", "--inside"], ["floor", "stop", "key=1-2"]]) {
       expect(decideRoute(input(argv)), argv.join(" ")).toBe("local");
     }

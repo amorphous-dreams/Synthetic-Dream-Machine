@@ -1708,7 +1708,7 @@ for (const [name, shim] of shims) {
 
   // THE RAISE NEVER ORPHANS A BODY (lar:///ha.ka.ba/memory/state/held-out-map/2026-12-08-forge-rebuild-orphans): the forge's own
   // bench logs, read inside the forge by the kernel's word on each pid, name the bodies working there; a forge that would
-  // recreate holds while one works, and recreates on the raise after they exit. THE READER TRAVELS WITH THE RAISE (vulcan-benches#10):
+  // recreate holds while one works, and recreates on the raise after they exit. THE READER TRAVELS WITH THE RAISE (vulcan-benches):
   // the host checkout's forge-bodies pipes in on stdin, never the running forge's own /checkout; a reader that ran and failed stops
   // the raise with its cause printed, never a silent hold.
   test(`${name}: forge-holds-its-bodies: an up whose forge moved holds the forge while a body works in it, and recreates it once none does`, { skip: name !== "sh" }, async () => {
@@ -1729,7 +1729,7 @@ for (const [name, shim] of shims) {
     assert.match(idle.stderr, /raise: recreates forge-node: its service definition moved/);
   });
 
-  // KUKULU TAKES ONE CYCLE (vulcan-benches#13): a raise that held the forge names `lares up forge`, which raises the forge alone by
+  // KUKULU TAKES ONE CYCLE (vulcan-benches): a raise that held the forge names `lares up forge`, which raises the forge alone by
   // the same plan once its bodies hum, touching no vessel (no down path, no keeper, no unlock), so no whole rite runs again for it.
   test(`${name}: forge-finishes-alone: up forge holds while a body works, raises the forge alone once none does, and touches no vessel`, { skip: name !== "sh" }, async () => {
     const moved = { FAKE_RUNNING_ID: "cid", FAKE_VESSEL_IMAGE: "sha256:feedface", FAKE_FORGE_ID: "fid", FAKE_FORGE_IMAGE: "sha256:feedface", FAKE_LARES_HASH: "h1", FAKE_LARES_TARGET_HASH: "h1", FAKE_FORGE_HASH: "f1", FAKE_FORGE_TARGET_HASH: "f2" };
@@ -1747,7 +1747,7 @@ for (const [name, shim] of shims) {
   });
 
   // THE FLOOR TAKES IMAGE BUILDS (mandate/floor-gate-1): the compose build asks the work floor through `lares floor run`
-  // (floor-in-the-wiki#4, RED-FIRST; the battery's door burned). A cold clone, whose host CLI stands unbuilt, builds unpaced
+  // (floor-in-the-wiki, RED-FIRST; the battery's door burned). A cold clone, whose host CLI stands unbuilt, builds unpaced
   // and says so, since no floor answers there yet.
   if (name === "sh") test(`${name}: build asks the floor through lares floor run around the compose build and prunes the build cache after; an unbuilt host CLI builds unpaced and says so`, async () => {
     const stub = 'import { appendFileSync } from "node:fs"; import { spawnSync } from "node:child_process";\n' +

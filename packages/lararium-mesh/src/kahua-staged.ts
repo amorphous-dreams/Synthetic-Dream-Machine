@@ -64,7 +64,7 @@ export type KahuaRecompose = (read: KahuaFieldsReader, root: string) => string |
 /**
  * The tiddler `title` of a local canon document, or null where none stands live (absent, a tombstone, or no body).
  *
- * ONE SHAPE IN THE WIKI (ruling A, yin-collapse#17): a framed meme rests as a family, root plus slots, wherever it rests,
+ * ONE SHAPE IN THE WIKI (ruling A, yin-collapse): a framed meme rests as a family, root plus slots, wherever it rests,
  * staged or not. Where `recompose` reads the root as a carrier, the tiddler's body is the family reassembled into the canonical
  * meme, so the digest, the preview and the signed lift all cover the whole, and a slot that moves moves the digest.
  */

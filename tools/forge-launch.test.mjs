@@ -626,7 +626,7 @@ test("the compose forge binds no hearth, no sensoriums, no config, no library, n
   ok(/source: \$\{LARES_HOUSE:\?[^}]*\}\/realms\/forge\n/.test(forge), "the realm binds from the house's own realms/");
   ok(/target: \/lar\/lock\b/.test(forge) && /target: \/forge\/benches\b/.test(forge) && /source: lares-door\n\s+target: \/tmp/.test(forge));
   ok(!/\bports:|4789/.test(forge), "the forge opens a port");
-  // Spirits have network (vulcan-benches#10): a Codex body's danger-full-access (summon-launch.test) holds the network the forge
+  // Spirits have network (vulcan-benches): a Codex body's danger-full-access (summon-launch.test) holds the network the forge
   // holds, so the forge service never walls it off.
   ok(!/network_mode:\s*none/.test(forge), "the forge holds no network");
 });

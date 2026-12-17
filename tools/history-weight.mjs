@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // history-weight — does a document's weight come from its STATE or its HISTORY? Reads a COPY of a vessel's storage,
-// writes nothing into it (island-hunt#18).
+// writes nothing into it (island-hunt).
 //
 //   node tools/history-weight.mjs <copy-of-hearth/vessel> [json=true]
 //

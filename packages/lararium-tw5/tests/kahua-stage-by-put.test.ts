@@ -1,6 +1,6 @@
 /**
  * kahua-stage-by-put — the wiki's own put stages an entry into a face's local canon (`bags/daemon-<F>`), now that the kahua
- * door holds no `stage` act (ruling A, yin-collapse#17: one shape in the wiki).
+ * door holds no `stage` act (ruling A, yin-collapse: one shape in the wiki).
  *
  * A framed meme put there rests as its FAMILY (root plus slots), and the recompose the kahua lift reads it through
  * (`recomposeMeme`) hands back the carrier byte for byte. Put MERGES fields over the standing entry where the old stage replaced

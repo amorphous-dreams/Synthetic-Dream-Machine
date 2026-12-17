@@ -184,7 +184,7 @@ describe("the cold read's answers (#577, S2)", () => {
   });
 });
 
-describe("the seed follows the image (genesis-follows#1): a raise adopts with no hand", () => {
+describe("the seed follows the image (genesis-follows): a raise adopts with no hand", () => {
   test("RED: a boot whose image offers a newer seed adopts it over the pin's base, applied, with no hand", async () => {
     const home = memoryHome();
     const { ports } = portsOver(home);

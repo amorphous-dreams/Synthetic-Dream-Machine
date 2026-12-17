@@ -2,7 +2,7 @@
  * memory-profile — one schema binds every memory-stage profile (working-memory-stage#/profiles, wave memory-stage-profile-roots):
  * the face and realm records the house skin ships read through the same fold and differ in values alone; a missing, unbound or
  * invalid profile faults with its runnable cure; a changed value moves the digest and leaves earlier previews stale; the
- * appointments stay visible, and no shipped profile appoints anyone. RED-FIRST: written before the fold, by memory-stage#6.
+ * appointments stay visible, and no shipped profile appoints anyone. RED-FIRST: written before the fold, by memory-stage.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */

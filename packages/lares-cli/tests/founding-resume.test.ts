@@ -1,5 +1,5 @@
 /**
- * THE LIFT AND THE RESUME (yin-collapse#14, trued to lar:///ha.ka.ba/lararium/mesh/founding-runbook: "a place that stands
+ * THE LIFT AND THE RESUME (yin-collapse, trued to lar:///ha.ka.ba/lararium/mesh/founding-runbook: "a place that stands
  * already lifts the same way"). A tree that stands already (a bare `found`'s place, a hearth founding stopped at its card
  * read-back, a founded hearth a later `face=N` grows) opens by the operator's route wherever the founding runs, host LAR_ROOT
  * or the vessel's image alike. A route that opens nothing refuses by name and moves not a byte. `force=true` over a standing
