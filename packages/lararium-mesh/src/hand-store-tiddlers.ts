@@ -25,7 +25,7 @@
  *                              the two halves of one rite across a restart (`hand-store-tessera.ts`): `rite-begun` rests before the
  *                              vessel goes down, `rite-landed` after it stands again; each the VESSEL's witness
  *   tessera/<tessera>/abandoned
- *                              `rite-abandoned`: the hand set a begun half down unlanded (a tombstone beside it, never a delete);
+ *                              `rite-abandoned`: an abandon under the lei set a begun half down unlanded (a tombstone beside it, never a delete);
  *                              the vessel witnesses it once the one hand gate admits the act; or a kūkulu over a newer head set
  *                              down a half whose landing never started (`by: "kukulu"`, naming the head that supersedes it)
  *
@@ -116,9 +116,9 @@ export const handStoreLeiReturnedTitle = (leiCid: string, n: number): string => 
 };
 /** The prefix every tessera half rests under. */
 export const handStoreTesseraPrefix = (): string => `${HAND_STORE_URI_PREFIX}tessera/`;
-/** One half of a tessera: the `guest` half (`rite-begun`), the `host` half (`rite-landed`), or the hand's set-down mark (`rite-abandoned`). */
+/** One half of a tessera: the `guest` half (`rite-begun`), the `host` half (`rite-landed`), or the set-down mark (`rite-abandoned`). */
 export const handStoreTesseraTitle = (tessera: string, half: "guest" | "host" | "abandoned"): string => {
-  if (half !== "guest" && half !== "host" && half !== "abandoned") malformed("a tessera holds a guest half, a host half, and the hand's set-down mark");
+  if (half !== "guest" && half !== "host" && half !== "abandoned") malformed("a tessera holds a guest half, a host half, and the set-down mark");
   return `${handStoreTesseraPrefix()}${segment(tessera)}/${half}`;
 };
 export const handStoreLeiUnstrungTitle = (leiCid: string): string => `${HAND_STORE_URI_PREFIX}lei-unstrung/${segment(leiCid)}`;

@@ -19,13 +19,22 @@
  * unlanded names each in its answer (`owed`: tessera, the begun half's head and image, its face). The hand lands each by those
  * words (`lares rite land tessera=… head=… image=… face=…`); where the fresh vessel answers `vessel-locked` it wears once
  * (`lares wear`, which dials the pūlama) and lands again. Every landing at par answers raised; any other answers refused, naming
- * the landing that refused. The hand never begins, never abandons, and lands nothing the rite did not name.
+ * the landing that refused. The hand never begins on its own, and lands or sets down nothing the rite did not name.
+ *
+ * BEGUN-STALE NEVER STALLS A SELF-RAISE (rite.abandons.by-the-lei): the hand holds the kūkulu lei's grant as any seat does, so a
+ * begun half the rite names it can neither land at its own head and the running image nor resume, it sets down by the rite's own
+ * words (`lares rite land abandon=true tessera=… face=…`, spending nothing), then runs the rite ONCE more for the head. A half
+ * the rite names at the head and image the vessel runs now it lands instead. That covers the debt a run refuses before it
+ * begins (`kukulu-begun-stale`, `kukulu-begun-unmatched`, each half in the answer's `setDown`) and the halves a landing reads
+ * bound to an image no vessel ran (`rite-land-differs`). A half no lit face holds (it waits for its face), a set-down that
+ * refuses, or a second run that stops again answers refused by name: one clearing per head, never a loop.
  *
  * THE RITE STAYS WHOLE (vulcan.keeps.the-rite-whole): the hand keeps kūkulu's whole output (stdout and stderr, in order) in one file
  * under its run dir (`<house>/run/porch/kukulu-<head12>-<stamp>.log`), and its answer names that file and carries the stopping lines
  * (the shim's and the rite's own last words), so a refusal never loses its cause. A begun half that binds an image NO VESSEL RAN
  * (phase 8's rite-land-differs, the vessel running another digest) lands nowhere: landing it would rest a host half over an image
- * that never ran. The hand answers refused naming both digests, and, once per head, begins no other rite.
+ * that never ran. The hand sets it down under the lei and raises once more (above); where it holds no set-down, it answers refused
+ * naming both digests.
  *
  *   LAR_ROOT=<house> node tools/vulcan-raise.mjs [checkout=<dir>]   one reconcile, its lines on stdout
  */
@@ -77,11 +86,12 @@ export function stoppingLines(text, n = 4) {
 const keptOf = (ran) => `${ran?.stops?.length ? `; its stopping lines: ${ran.stops.join(' | ')}` : ''}${ran?.log ? `; the whole output rests at ${ran.log}` : ''}`;
 
 /** The answer one kūkulu run lands (`landed`: the hand's landing of the halves the rite named owed, where it ran one). Pure. */
-export function raiseAnswer({ head, ran, house, landed = null }) {
+export function raiseAnswer({ head, ran, house, landed = null, cleared = null }) {
   const log = ran?.log ? { log: ran.log } : {};
-  if (landed !== null && !landed.ok) return { breath: 'answered', answer: `refused ${landed.why}`, why: `lares rite kukulu for ${short(head)} stopped at its landing, and the hand's landing refused${keptOf(ran)}`, ...log };
-  if (!ran.ok && landed === null) return { breath: 'answered', answer: `refused ${ran.why}`, why: `lares rite kukulu for ${short(head)} stopped${keptOf(ran)}`, ...log };
-  const hand = landed === null ? '' : `; the hand landed ${landed.landed.join(', ')} by the rite's words`;
+  const first = cleared === null ? '' : ` after the hand cleared ${cleared.join(', ')} under the lei`;
+  if (landed !== null && !landed.ok) return { breath: 'answered', answer: `refused ${landed.why}`, why: `lares rite kukulu for ${short(head)} stopped at its landing${first}, and the hand's landing refused${keptOf(ran)}`, ...log };
+  if (!ran.ok && landed === null) return { breath: 'answered', answer: `refused ${ran.why}`, why: `lares rite kukulu for ${short(head)} stopped${first}${keptOf(ran)}`, ...log };
+  const hand = `${cleared === null ? '' : `; the hand cleared ${cleared.join(', ')} under the lei and raised once more`}${landed === null ? '' : `; the hand landed ${landed.landed.join(', ')} by the rite's words`}`;
   return { breath: 'answered', answer: `raised ${short(house) || 'unread'}`, why: `${sameRevision(head, house) ? `the house stands on ${short(head)}` : `the rite ran; the house reads ${short(house) || 'unread'} against the head ${short(head)}`}${hand}`, ...log };
 }
 
@@ -127,13 +137,65 @@ export async function landOwed(owed, { land, wear }) {
   return { ok: true, landed, why: '' };
 }
 
+/** The kūkulu refusals that name a debt the run could not resume (`setDown` names each half a lit face holds). */
+export const DEBT_REFUSALS = new Set(['kukulu-begun-stale', 'kukulu-begun-unmatched']);
+
+/**
+ * THE CLEARING one kūkulu answer licenses (rite.abandons.by-the-lei): what the hand lands and what it sets down, in the rite's
+ * own words, before it raises once more. `house`: the revision the vessel stands on; `ran`: the digest it runs (null: unread).
+ * Answers null where the answer names no debt the hand clears; `{why}` where it names one the hand cannot clear (a half no lit
+ * face holds, or none named at all); else `{land: [half], setDown: [half]}`. A half lands only where its head is the house's
+ * and its image the one the vessel runs (both read); every other half sets down. Pure.
+ */
+export function clearingOf(data, { house = null, ran = null } = {}) {
+  const halves = (list) => (Array.isArray(list) ? list.filter((o) => o && typeof o.tessera === 'string' && /^[0-9a-f]{64}$/.test(o.tessera)) : []);
+  const faceOf = (o) => o.face ?? (Number.isInteger(o.ordinal) ? `h${o.ordinal}` : o.tessera.slice(0, 12));
+  if (DEBT_REFUSALS.has(data?.refusal)) {
+    const named = halves(data.setDown);
+    const held = new Set(named.map((o) => o.tessera));
+    const waiting = halves(data.stale).filter((o) => !held.has(o.tessera));
+    if (waiting.length > 0) return { why: `${waiting.map((o) => `${faceOf(o)} tessera ${o.tessera.slice(0, 12)}`).join(', ')} waits for its face to stand again, so the hand clears nothing (${data.refusal})` };
+    if (named.length === 0) return { why: `the rite refused ${data.refusal} and named no half to set down` };
+    const landsHere = (o) => house !== null && sameRevision(o.head, house) && ran !== null && typeof o.image === 'string' && o.image !== '' && o.image === ran;
+    return { land: named.filter(landsHere), setDown: named.filter((o) => !landsHere(o)) };
+  }
+  const unran = unranOf(data);
+  if (unran === null) return null;
+  const off = new Set(unran.faces);
+  return { land: [], setDown: owedOf(data).filter((o) => off.has(o.face ?? o.tessera.slice(0, 12))) };
+}
+
+/** One half's set-down, in the rite's own words (it names no head or image: it records no landing). Pure. */
+export const abandonArgs = (o) => ['rite', 'land', 'abandon=true', `tessera=${o.tessera}`, ...(Number.isInteger(o.ordinal) ? [`face=${o.ordinal}`] : [])];
+
+/**
+ * THE HAND CLEARS WHAT THE RITE NAMED: lands each half `clearing.land` names (`landOwed`, at par), then sets each `setDown` half
+ * down (`abandon(o)` -> {ok, code, message}). Answers {ok, cleared: faces, why}. Ports only; no clock.
+ */
+export async function clearDebt(clearing, { land, wear, abandon }) {
+  const faceOf = (o) => o.face ?? (Number.isInteger(o.ordinal) ? `h${o.ordinal}` : o.tessera.slice(0, 12));
+  const cleared = [];
+  if (clearing.land.length > 0) {
+    const landed = await landOwed(clearing.land, { land, wear });
+    if (!landed.ok) return { ok: false, cleared: landed.landed, why: landed.why };
+    cleared.push(...landed.landed.map((f) => `${f} landed`));
+  }
+  for (const o of clearing.setDown) {
+    const r = await abandon(o).catch((e) => ({ ok: false, code: 'abandon-unreached', message: lastLine(e) }));
+    if (!r.ok) return { ok: false, cleared, why: `the set-down of ${faceOf(o)} (tessera ${o.tessera.slice(0, 12)}) refused ${r.code ?? ''}: ${String(r.message ?? '').slice(0, 200)}`.replace(/\s+/g, ' ') };
+    cleared.push(`${faceOf(o)} set down`);
+  }
+  return { ok: true, cleared, why: '' };
+}
+
 /**
  * The keeper: `reconcile()` reads once and answers, serialized (a wake during a reconcile runs one more after it). Ports:
  * `read(title)` -> fields|null, `put(title, fields)`, `trunk()` -> sha|null, `house()` -> rev|null, `rite()` -> a running rite's
- * word|null, `forgeMoves(head)` -> bool|null, `bodies()` -> string[]|null, `kukulu()` -> {ok, why}, `say(line)`.
+ * word|null, `forgeMoves(head)` -> bool|null, `bodies()` -> string[]|null, `kukulu()` -> {ok, why}, `say(line)`; `abandon(o)` and
+ * `ranImage()` (the digest the vessel runs) seat the clearing, which runs only where `abandon` stands.
  */
 export function raiseKeeper(ports) {
-  const { read, put, trunk, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { read, put, trunk, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
   const once = async () => {
     const [head, rev] = [await trunk().catch(() => null), await house().catch(() => null)];
@@ -155,8 +217,29 @@ export function raiseKeeper(ports) {
     ran.add(open.head);
     await put(RAISE, { answer: `raising ${short(open.head)}` });
     say(`${short(open.head)}: lares rite kukulu runs`);
-    const r = await kukulu(open.head).catch((error) => ({ ok: false, why: lastLine(error) }));
+    let r = await kukulu(open.head).catch((error) => ({ ok: false, why: lastLine(error) }));
     if (r.log) say(`${short(open.head)}: the rite's whole output rests at ${r.log}`);
+    // BEGUN-STALE NEVER STALLS A SELF-RAISE: a debt the rite names, the hand clears by the rite's words under the lei, then
+    // raises ONCE more; a debt it cannot clear, or a clearing that refuses, answers refused by name.
+    let clearedBy = null;
+    const clearing = abandon && land ? clearingOf(r.data, { house: await house().catch(() => null), ran: await ranImage().catch(() => null) }) : null;
+    if (clearing !== null && 'why' in clearing) {
+      say(`${short(open.head)}: ${clearing.why}`);
+    } else if (clearing !== null) {
+      say(`${short(open.head)}: the rite left ${clearing.land.length + clearing.setDown.length} begun half(s) it cannot resume (${r.data?.refusal}); the hand clears each by the rite's words under the lei`);
+      const done = await clearDebt(clearing, { land, wear, abandon });
+      say(`${short(open.head)}: ${done.ok ? `cleared ${done.cleared.join(', ')}` : done.why}`);
+      if (!done.ok) {
+        const answer = { breath: 'answered', answer: `refused ${done.why}`, why: `lares rite kukulu for ${short(open.head)} stopped at a begun half it cannot resume (${r.data?.refusal}), and the hand's clearing refused${keptOf(r)}`, ...(r.log ? { log: r.log } : {}) };
+        await put(RAISE, answer);
+        say(`${short(open.head)}: ${answer.answer}`);
+        return { outcome: 'refused', ...answer };
+      }
+      clearedBy = done.cleared;
+      say(`${short(open.head)}: lares rite kukulu runs once more`);
+      r = await kukulu(open.head).catch((error) => ({ ok: false, why: lastLine(error) }));
+      if (r.log) say(`${short(open.head)}: the rite's whole output rests at ${r.log}`);
+    }
     // PHASE 8 LEFT HALVES OWED: the hand lands each by the rite's own words, then reads the house.
     const owed = land ? owedOf(r.data) : [];
     const unran = land ? unranOf(r.data, owed) : null;
@@ -170,7 +253,7 @@ export function raiseKeeper(ports) {
       say(`${short(open.head)}: ${landed.ok ? `landed ${landed.landed.join(', ')} at par` : landed.why}`);
     }
     const after = await house().catch(() => null);
-    const answer = raiseAnswer({ head: open.head, ran: r, house: after, landed });
+    const answer = raiseAnswer({ head: open.head, ran: r, house: after, landed, cleared: clearedBy });
     if (after) await put(HOUSE_FACT, { revision: after, place: 'host-seat' }).catch(() => {});
     await put(RAISE, answer);
     say(`${short(open.head)}: ${answer.answer}`);
@@ -262,7 +345,16 @@ export function hostHands({ checkout, env = process.env, runDir = null } = {}) {
       const a = JSON.parse(String(text).trim().split('\n').filter(Boolean).at(-1) ?? '{}');
       return a?.ok === true ? { ok: true, par: a.data?.par === true } : { ok: false, code: a?.error?.code, message: a?.error?.message };
     },
-    wear: async () => { try { await lares(['wear']); return true; } catch { return false; } },
+    wear: async () => { try { await lares(['wear', 'json=false']); return true; } catch { return false; } },
+    // THE SET-DOWN under the lei, in the rite's own words; its answer rides the last stdout line as a landing's does.
+    abandon: async (o) => {
+      let text;
+      try { text = await lares([...abandonArgs(o), 'json=true']); } catch (error) { text = error?.stdout ?? ''; if (!String(text).trim()) throw error; }
+      const a = JSON.parse(String(text).trim().split('\n').filter(Boolean).at(-1) ?? '{}');
+      return a?.ok === true ? { ok: true } : { ok: false, code: a?.error?.code, message: a?.error?.message };
+    },
+    // THE DIGEST THE VESSEL RUNS: the running lares container's own image, never the tag's.
+    ranImage: async () => { const id = await containerOf('lares'); return id ? (await run('docker', ['inspect', '--format', '{{.Image}}', id])).trim() || null : null; },
   };
 }
 

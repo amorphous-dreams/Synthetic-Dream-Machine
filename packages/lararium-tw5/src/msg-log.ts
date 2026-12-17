@@ -29,7 +29,7 @@
  */
 import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
-import { isRepoAddress, pointerOf, readStream, type Pointer } from "./breath-grammar.js";
+import { NOTE_MAX, isRepoAddress, pointerOf, readStream, type Pointer } from "./breath-grammar.js";
 
 /** Where every stream's records stand: the stream class of the memory stage. */
 export const STREAM_STAGE = stageTitleOf("stream/");
@@ -43,6 +43,21 @@ export function streamRootOf(stream: string): string {
 
 /** An entry's title: the stream root, its birth hash's first eight hex, its slug. */
 export const entryTitleOf = (stream: string, h8: string, slug: string): string => `${streamRootOf(stream)}-${h8}-${slug}`;
+
+/**
+ * A MSG CARRIES WHOLE WORDS (lar:///ha.ka.ba/memory/rulings/msg-carries-whole-words): a msg's words land multi-line and uncapped,
+ * in its entry's text; its `note` field keeps the one line a log reads (`noteLineOf`). `NOTE_MAX` stays the ah's own law.
+ * The line a msg's whole words read as in a log: their first non-blank line, cut to `NOTE_MAX` characters, an ellipsis marking
+ * words beyond it. Pure.
+ */
+export function noteLineOf(words: string): string {
+  const lines = words.split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l !== "");
+  const first = lines[0] ?? "";
+  const chars = [...first];
+  const more = lines.length > 1 || chars.length > NOTE_MAX;
+  if (!more) return first;
+  return `${chars.slice(0, NOTE_MAX - 2).join("").trimEnd()} …`;
+}
 
 /** One entry as the log graph reads it. */
 export interface StreamEntry {

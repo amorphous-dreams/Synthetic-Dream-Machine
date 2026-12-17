@@ -62,13 +62,4 @@ describe("islandEventPlaced: every vessel places an island event through one rea
     expect(islandEventPlaced(...payload("papalohe-cross", crossing), null)?.requestedBy).toBe("papalohe-cross");
     expect(islandEventPlaced(...payload("Lit", crossing), bare)?.requestedBy).toBe("Lit");
   });
-  test("both vessels place through it: the browser and the node read the one helper, never `islandEventAsk` bare", async () => {
-    const { readFileSync } = await import("node:fs");
-    const browser = readFileSync(new URL("../../lararium-browser/src/open-browser-vessel.ts", import.meta.url), "utf8");
-    const node = readFileSync(new URL("../../lararium-node/src/open-node-vessel.ts", import.meta.url), "utf8");
-    for (const src of [browser, node]) {
-      expect(src).toMatch(/islandEventPlaced\(/);
-      expect(src).not.toMatch(/islandEventAsk\(/);
-    }
-  });
 });

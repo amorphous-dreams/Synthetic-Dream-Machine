@@ -19,12 +19,14 @@
  *
  * THE IMAGE BINDS A KŪKULU. A begin that names the image it raises rests it in the guest half, and the landing rests that image
  * (a caller naming another refuses `rite-land-differs`; an older off-par host half reads `image-differs`). A half resting unlanded reads as debt off its raw records (`pendingBegins`),
- * whatever face's trust still verifies it; a landing ends it, or the hand sets it down.
+ * whatever face's trust still verifies it; a landing ends it, or an abandon sets it down.
  *
  * A BEGUN RITE SETS DOWN (the abandon, a kāpae over the half). A stale half (a tag-moved one, begun over an image the vessel
- * never ran) clears honestly by the hand's abandon, never by a hand landing that records par over that image. `abandonRite`
- * rests `tessera/<tessera>/abandoned` beside the half: the vessel's witness of the hand's act (`by: "hand"`; the one hand gate
- * admits the act before the record runs), binding the guest half's own cid. The half stays (a tombstone, never a delete), its
+ * never ran) clears honestly by the abandon, never by a landing that records par over that image. THE LEI CARRIES THE SET-DOWN
+ * as it carries the begin and the landing: any seat holding the line sets a half down where the half's own rite's lei stands on
+ * its line (`setDownLeiRefusal`), and none sets one down where no lei stands. `abandonRite` rests `tessera/<tessera>/abandoned`
+ * beside the half: the vessel's witness of the abandon (`by: "hand"`, the wire word for an abandon the rite's verb called, apart
+ * from a kūkulu's supersede), binding the guest half's own cid. The half stays (a tombstone, never a delete), its
  * return stays spent and no new one spends, no host half rests, and no landing takes it after (`rite-abandoned`); the debt read
  * passes it, so the face begins fresh. Conferre reads it `abandoned`, apart from `par` and `red`. A mark that verifies as none
  * (another key's, or one over another guest) ends nothing.
@@ -38,7 +40,7 @@
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import type { HandStoreLeiRite } from "./hand-store-lei-rite.js";
 import {
-  HandStoreRefused, checkReturn, claimReturn, signHandStoreAct, handStoreActCid, handStoreLeiUnstrungTitle, handStoreTesseraPrefix, handStoreTesseraTitle, verifyHandStoreRecord,
+  HandStoreRefused, checkReturn, claimReturn, readLei, signHandStoreAct, handStoreActCid, handStoreLeiUnstrungTitle, handStoreTesseraPrefix, handStoreTesseraTitle, verifyHandStoreRecord,
   type SignedHandStoreAct, type HandStoreLeiLine, type HandStoreReturnable, type HandStoreRiteAbandonedBody, type HandStoreRiteBegunBody, type HandStoreRiteLandedBody, type HandStoreSignerPort, type HandStoreTrust, type HandStoreWikiPort,
 } from "./hand-store-tiddlers.js";
 import type { WardActWitness } from "./ward-cosign.js";
@@ -50,7 +52,7 @@ export type TesseraRed = "landed-absent" | "head-differs" | "image-differs" | "r
 /**
  * One tessera as conferre reads it: each half by its record's cid (null where none verifies), and `par` for a match. Where the
  * begun half verifies, the reading names the branch and head that half began at, so a seat that owes a landing finds its own.
- * A half the hand set down names its mark's cid (`abandoned`).
+ * A half set down names its mark's cid (`abandoned`).
  */
 export interface TesseraReading {
   readonly tessera: string; readonly rite: HandStoreLeiRite | null; readonly begun: string | null; readonly landed: string | null; readonly abandoned?: string;
@@ -95,8 +97,8 @@ export async function landRite(wiki: HandStoreWikiPort, at: { readonly tessera: 
   const guest = verifyHandStoreRecord(await wiki.read(guestTitle), guestTitle, trust, group);
   if (!guest.ok || guest.act.body.act !== "rite-begun") throw new HandStoreRefused("rite-begun-absent", `no begun half stands for tessera ${at.tessera}${guest.ok ? "" : ` (${guest.refusal})`}`);
   if (!trust.vessel(vessel.key.toLowerCase())) throw new HandStoreRefused("rite-land-role", "the vessel alone lands a rite");
-  // NO PAR OVER A HALF SET DOWN: the hand's abandon ended it, so no landing records a match over it.
-  if (await markOf(wiki, at.tessera, guest.cid, (key) => trust.vessel(key), group) !== null) throw new HandStoreRefused("rite-abandoned", `the hand set tessera ${at.tessera} down, so no landing takes it; a fresh begin raises the rite again`);
+  // NO PAR OVER A HALF SET DOWN: the abandon ended it, so no landing records a match over it.
+  if (await markOf(wiki, at.tessera, guest.cid, (key) => trust.vessel(key), group) !== null) throw new HandStoreRefused("rite-abandoned", `tessera ${at.tessera} rests set down, so no landing takes it; a fresh begin raises the rite again`);
   const begun = guest.act.body;
   // THE BEGUN HALF NAMES WHAT LANDS: a caller's head or image that reads otherwise refuses, and the host half never rests.
   const differs = [
@@ -131,20 +133,37 @@ async function markOf(wiki: HandStoreWikiPort, tessera: string, begun: string, v
 }
 
 /**
- * THE HAND SETS A BEGUN HALF DOWN: the vessel rests the `rite-abandoned` mark beside the guest half, binding its cid and naming
- * the hand, once the one hand gate admitted the act upstream. It spends no return and rests no host half. A tessera with no
+ * THE LEI CARRIES THE SET-DOWN (rulings/the-lei-sets-down-a-begun-half): the abandon rides the lei of the half's own rite on the
+ * half's own line, as the begin and the landing do. Answers null where that lei stands on the chain (a spent one included: the
+ * begin that left the half spent its return, and setting the half down spends nothing), or where no begun half verifies here
+ * (`abandonRite` names that refusal itself). Where no lei stands it answers `lei-<reading>`, naming the one act that strings it.
+ */
+export async function setDownLeiRefusal(wiki: HandStoreWikiPort, at: { readonly tessera: string }, trust: HandStoreTrust, group: string, ward: WardActWitness): Promise<HandStoreRefused | null> {
+  const guestTitle = handStoreTesseraTitle(at.tessera, "guest");
+  const guest = verifyHandStoreRecord(await wiki.read(guestTitle), guestTitle, trust, group);
+  if (!guest.ok || guest.act.body.act !== "rite-begun") return null;
+  const { rite, branch } = guest.act.body;
+  const lei = await readLei(wiki, { rite, branch }, trust, group, ward, { spent: true });
+  if (lei.ok) return null;
+  const kui = `lares lei kui rite=${rite} branch=${branch} returns=<n>${rite === "kukulu" ? " all=true" : ""}`;
+  return new HandStoreRefused(`lei-${lei.refusal}`, `no ${rite} lei stands on "${branch}" (${lei.refusal}), and setting tessera ${at.tessera} down rides that lei as its begin and its landing do; the hand strings one: \`${kui}\`, then any seat holding the line sets the half down`);
+}
+
+/**
+ * A BEGUN HALF SETS DOWN: the vessel rests the `rite-abandoned` mark beside the guest half, binding its cid, once the lei
+ * admitted the act (`setDownLeiRefusal`). It spends no return and rests no host half. A tessera with no
  * begun half refuses `rite-begun-absent`, a landed one `rite-already-landed` (a host record that verifies as no landing `rite-host-refused`), one already set down `rite-already-abandoned`, and
- * a key the face holds as no vessel `rite-abandon-role`. A record resting there that verifies as no mark yields to the hand's.
+ * a key the face holds as no vessel `rite-abandon-role`. A record resting there that verifies as no mark yields to the abandon's.
  * `superseded` names a KŪKULU'S set-down instead (kukulu-supersedes-a-stale-begin): a restand over a newer head read the half's
  * landing as never started (the vessel stood on the image the begin left), so the mark names `by: "kukulu"` and the head whose
- * fresh begin supersedes it; it spends, rests and refuses exactly as the hand's.
+ * fresh begin supersedes it; it spends, rests and refuses exactly as the abandon's.
  */
 export async function abandonRite(wiki: HandStoreWikiPort, at: { readonly tessera: string }, trust: HandStoreTrust, group: string, vessel: HandStoreSignerPort, superseded?: { readonly kukulu: string }):
   Promise<{ tessera: string; rite: HandStoreLeiRite; branch: string; head: string; image?: string; begun: string; abandoned: string; by: "hand" | "kukulu"; supersededBy?: string }> {
   const guestTitle = handStoreTesseraTitle(at.tessera, "guest");
   const guest = verifyHandStoreRecord(await wiki.read(guestTitle), guestTitle, trust, group);
   if (!guest.ok || guest.act.body.act !== "rite-begun") throw new HandStoreRefused("rite-begun-absent", `no begun half stands for tessera ${at.tessera}${guest.ok ? "" : ` (${guest.refusal})`}`);
-  if (!trust.vessel(vessel.key.toLowerCase())) throw new HandStoreRefused("rite-abandon-role", "the vessel alone witnesses the hand's abandon");
+  if (!trust.vessel(vessel.key.toLowerCase())) throw new HandStoreRefused("rite-abandon-role", "the vessel alone witnesses an abandon");
   // A RECORD AT THE HOST HALF ends every abandon (no landing writes past it either), and the refusal reads that record as it verifies:
   // a true landing reads landed; a record that verifies as none names its own reading, the red conferre already shows.
   const hostTitle = handStoreTesseraTitle(at.tessera, "host");
@@ -155,12 +174,12 @@ export async function abandonRite(wiki: HandStoreWikiPort, at: { readonly tesser
     throw new HandStoreRefused("rite-host-refused", `a record at tessera ${at.tessera}'s host half verifies as no landing (${host.ok ? host.act.body.act : host.refusal}), so conferre reads the tessera red landed-refused and no abandon or landing writes past it; read it: lares rite receipts`);
   }
   const title = handStoreTesseraTitle(at.tessera, "abandoned");
-  if (await markOf(wiki, at.tessera, guest.cid, (key) => trust.vessel(key), group) !== null) throw new HandStoreRefused("rite-already-abandoned", `the hand already set tessera ${at.tessera} down`);
+  if (await markOf(wiki, at.tessera, guest.cid, (key) => trust.vessel(key), group) !== null) throw new HandStoreRefused("rite-already-abandoned", `tessera ${at.tessera} already rests set down`);
   const begun = guest.act.body;
   const by = superseded === undefined ? { by: "hand" as const } : { by: "kukulu" as const, supersededBy: superseded.kukulu };
   const body: HandStoreRiteAbandonedBody = { act: "rite-abandoned", group, rite: begun.rite, branch: begun.branch, tessera: at.tessera, begun: guest.cid, ...by };
   const act: SignedHandStoreAct = await signHandStoreAct(body, vessel);
-  // A RECORD THAT VERIFIES AS NO MARK (a forged one) holds no slot: the hand's own mark takes it.
+  // A RECORD THAT VERIFIES AS NO MARK (a forged one) holds no slot: the abandon's own mark takes it.
   if (!(await wiki.writeNew(title, JSON.stringify(act)))) await wiki.write(title, JSON.stringify(act));
   return { tessera: at.tessera, rite: begun.rite, branch: begun.branch, head: begun.head, ...(begun.image === undefined ? {} : { image: begun.image }), begun: guest.cid, abandoned: handStoreActCid(act), ...by };
 }
@@ -232,7 +251,7 @@ async function halvesOf(wiki: HandStoreWikiPort, trust: HandStoreTrust, group: s
 
 /**
  * Conferre: match every tessera's halves. `par` holds the matched pairs; `red` holds every tessera that reads unmatched, by name;
- * `abandoned` holds every begun half the hand set down (no match owed, none recorded).
+ * `abandoned` holds every begun half set down (no match owed, none recorded).
  */
 export async function conferre(wiki: HandStoreWikiPort, trust: HandStoreTrust, group: string): Promise<{ par: TesseraReading[]; red: TesseraReading[]; abandoned: TesseraReading[] }> {
   const par: TesseraReading[] = [], red: TesseraReading[] = [], abandoned: TesseraReading[] = [];
@@ -260,7 +279,7 @@ export async function conferre(wiki: HandStoreWikiPort, trust: HandStoreTrust, g
   return { par, red, abandoned };
 }
 
-/** Every half that verifies, as the wake lists it: its act, its rite and its tessera; a half the hand set down adds its mark. */
+/** Every half that verifies, as the wake lists it: its act, its rite and its tessera; a half set down adds its mark. */
 export async function riteReceipts(wiki: HandStoreWikiPort, trust: HandStoreTrust, group: string): Promise<{ act: "rite-begun" | "rite-landed" | "rite-abandoned"; rite: HandStoreLeiRite; tessera: string }[]> {
   const out: { act: "rite-begun" | "rite-landed" | "rite-abandoned"; rite: HandStoreLeiRite; tessera: string }[] = [];
   for (const [tessera, { guest, host, abandoned }] of await halvesOf(wiki, trust, group)) {

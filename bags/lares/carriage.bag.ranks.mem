@@ -1,0 +1,109 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///carriage.bag.ranks`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "rank the records one bag's history holds by the load a boot pays for them; read-only"
+tags      = ["lar:///ha.ka.ba/lares/api"]
+title     = "lar:///carriage.bag.ranks"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "carriage.bag.ranks"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! carriage.bag.ranks ~ the census of one bag's history: which records a load pays for
+
+`census <bag-url>` reads the bag's own document, resolved as `compact` resolves it (a device slot through the vessel state under the face that owns it, every other bag through the catalog), and bills each op of its change graph to the record it lands in. The heavy-load meter counts ops, and an op that assigns a whole scalar counts once whatever its size, so a body grown by scalar rewrites never shows there; the census counts each version whole (lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17).
+
+Per title the answer names the changes that touched it, its ops, its body versions, the characters its scalar versions and its text history held, the load bytes those cost at the two measured rates (about 5 B per scalar character of every version, about 124 B per text character ever inserted), the body's present length, and its last writer: the actor and time of the last change, and the writer fields its record names. No change carries a door's tag, so the actor and the record's own fields stand as the writer's only marks. It writes nothing and cuts nothing: read it before granting a `compact`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shows`>>
+
+!! shows ~ census
+
+```memetic-wikitext
+<<has entity=`example` name=`census` params=`bag-url/<bag-url> ~ the heaviest 40 titles`>>
+<<has entity=`example` name=`census-all` params=`bag-url/<bag-url> top/all json/true ~ every title, as JSON`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/takes`>>
+
+!! takes ~ bag-url · top · json
+
+```memetic-wikitext
+<<has entity=`arg` name=`bag-url` params=`takes/bag-url needs/required seat/1 as/<bag-url> ~ the bag to read`>>
+<<has entity=`arg` name=`top` params=`takes/top needs/optional as/top=<n|all> ~ the ranking's cut; 40 by default`>>
+<<has entity=`arg` name=`json` params=`takes/json needs/optional as/json=true ~ the whole answer as JSON`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gate`>>
+
+!! gate ~ read
+
+Testimony: the door checks; this slot grants nothing.
+
+```memetic-wikitext
+<<has entity=`gate` name=`read` params=`who/hand ~ reads the mounted face's documents, so it stands behind the daemon's content fence`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/refuses`>>
+
+!! refuses ~ usage · bag-census-unresolved · bag-census-unopened
+
+```memetic-wikitext
+<<has entity=`refusal` name=`usage` params=`cure/[[carriage.bag.ranks bag-url/<bag-url>]] ~ the bag's URL stands required`>>
+<<has entity=`refusal` name=`bag-census-unresolved` params=`~ no catalog entry or vessel-state slot names a document for the bag`>>
+<<has entity=`refusal` name=`bag-census-unopened` params=`~ the bag's document did not open on this island`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/answers`>>
+
+!! answers ~ ranked
+
+```memetic-wikitext
+<<has entity=`band` name=`ranked` params=`exit/0 fields/[[bagUrl docUrl rates changes ops titles scalarChars textChars loadBytes ranked actors]] ~ the titles heaviest first, then the actors`>>
+```
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/skins`>>
+
+!! skins ~ cli
+
+<<~ ahu slot=`#/skins/cli`>>
+
+!!! lares bag census
+
+```memetic-wikitext
+<<has entity=`skin` name=`cli` params=`handler/host spells/[[lares bag census]] ~ the terminal`>>
+```
+
+<<~/ahu>>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! edges ~ affordance · bag.compacts
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/affordance`>>
+<<~ loulou uri=`lar:///carriage.bag.compacts`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;loGXeNwnbGcn4glhntOdJaMbvfk_oIpWoV9lLSIeefM`>>
+
+<<^ code=`&#x0004;` to=`?`>>

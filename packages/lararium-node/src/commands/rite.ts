@@ -9,17 +9,17 @@
  * kūkulu carries to the pūlama (the line's lei and this vessel's vouch over the image the host built) and rests it in the
  * house's config home for the next vessel (`kukulu-offer`).
  *
- * THE LEI CARRIES THE GRANT. No spending entry here reads hand-only: the hand strung the lei under the ward, and any seat holding
- * the line may spend it.
+ * THE LEI CARRIES THE GRANT. No entry here reads hand-only: the hand strung the lei under the ward, and any seat holding the line
+ * may spend it, and set down a half it began.
  *
  * A KŪKULU SUPERSEDES A STALE BEGIN: a kukulu `begin` naming `supersedes` sets those halves down first (`supersedeBegins`), as the
  * faces that carry them, where the host read their landing as never started; it rides the begin, so no hand act stands between.
  *
- * A BEGUN RITE SETS DOWN BY THE HAND. `abandon` sets one stale begun half down (`abandonRite`, a kāpae over it): the mark rests
- * beside the half naming the hand, no return spends, no host half rests, and the line frees for a fresh begin. It stays the
- * hand's act: the socket's one hand gate refuses a seat `hand-act-only` (`STORE_DOOR_HAND_CODES`) before this entry runs, and the
- * CLI reads its own branch the same way (`lares rite land abandon=true`). So a stale half (a tag-moved one) never clears by a hand
- * landing that records par over an image the vessel never ran.
+ * A BEGUN RITE SETS DOWN BY THE LEI (rulings/the-lei-sets-down-a-begun-half). `abandon` sets one stale begun half down
+ * (`abandonRite`, a kāpae over it): the mark rests beside the half, no return spends, no host half rests, and the line frees for a
+ * fresh begin. A seat holding a standing lei of the half's rite on the half's line sets it down as it begins and lands one; where
+ * no lei stands the entry refuses `lei-<reading>` naming `lares lei kui` (`setDownLeiRefusal`). So a stale half (a tag-moved one)
+ * clears by the rite's own words, never by a landing that records par over an image the vessel never ran.
  *
  * THE VESSEL SIGNS AS THIS DEVICE'S ATOM IN THE FACE. A return and each tessera half rest as the vessel's
  * witness, and a hand-store record stays device-local, so the trust names this device's own atom as the vessel and no other key.
@@ -38,6 +38,7 @@ import {
   landRite,
   pendingBegins,
   riteReceipts,
+  setDownLeiRefusal,
   type TesseraReading,
 } from "@lararium/mesh/hand-store-tessera";
 import { cosignPortWitness } from "@lararium/mesh/ward-cosign-gate";
@@ -167,7 +168,7 @@ export async function standingKukuluBegins(lit: readonly number[], red: (ordinal
  * ONE BEGIN PER RAISE. A kūkulu begun on this line and never landed already spent each face's return; a second begin would
  * spend another and mint new tesserae beside the first. So the begin refuses `rite-begun-stands` over the raw debt (a half whose
  * face stands shut or was rehived counts too), naming each half by its face or its group, and `lares rite kukulu` resumes it
- * (where it matches the run) or names the hand's abandon that sets it down (`lares rite land abandon=true`).
+ * (where it matches the run) or names the abandon that sets it down (`lares rite land abandon=true`).
  */
 export function refuseStandingBegin(standing: ReadonlyArray<{ readonly tessera: string; readonly branch: string; readonly head: string; readonly face?: string; readonly group?: string }>): void {
   if (standing.length === 0) return;
@@ -178,7 +179,7 @@ export function refuseStandingBegin(standing: ReadonlyArray<{ readonly tessera: 
   const setDown = standing.map((s) => /^h\d+$/.test(s.face ?? "")
     ? `\`lares rite land abandon=true tessera=${s.tessera} face=${s.face!.slice(1)}\``
     : `tessera ${s.tessera} rests under group ${s.group ?? "(unnamed)"}, which no lit face carries: \`lares wear\` the face that carries it, then \`lares rite land abandon=true tessera=${s.tessera} face=<that face>\``).join("; ");
-  throw new HandStoreRefused("rite-begun-stands", `a kūkulu begun at ${heads} on "${branch}" stands unlanded (${standing.map((s) => `${s.face ?? s.group ?? "a face"} tessera ${s.tessera}`).join(", ")}); \`lares rite kukulu\` resumes it and spends no second return, land it by hand where the vessel stands (\`lares rite land tessera=<tessera>\`, which rests the head and image the half began at), or set a stale half down by hand (${setDown}; it spends nothing, records no par, and conferre reads it abandoned)`);
+  throw new HandStoreRefused("rite-begun-stands", `a kūkulu begun at ${heads} on "${branch}" stands unlanded (${standing.map((s) => `${s.face ?? s.group ?? "a face"} tessera ${s.tessera}`).join(", ")}); \`lares rite kukulu\` resumes it and spends no second return, land it by hand where the vessel stands (\`lares rite land tessera=<tessera>\`, which rests the head and image the half began at), or set a stale half down under the lei (${setDown}; it spends nothing, records no par, and conferre reads it abandoned)`);
 }
 
 /**
@@ -210,7 +211,7 @@ export async function supersedeBegins(
 }
 
 /**
- * ONE SET-DOWN, BOTH ROADS (restand-files-smooth): the hand's abandon and a kūkulu's supersede rest the kāpae mark
+ * ONE SET-DOWN, BOTH ROADS (restand-files-smooth): the abandon and a kūkulu's supersede rest the kāpae mark
  * (`abandonRite`), then spend the resting offer whose vouch names that half (`spendKukuluOffer`), so no stale offer holds the
  * next vessel's door over an image that never runs. Answers the mark, with `offerSpent` where the offer went; with no
  * `offerPath` the offer stays as it rests.
@@ -378,9 +379,17 @@ export async function runRiteVerb(opts: {
     catch (e) { throw await tesseraFaceRefusal(e, opts.wiki, str("tessera"), await facesOfGroups(await (opts.litOrdinals ?? unlockedFaceOrdinals)()).catch(() => new Map<string, string>()), "land"); }
   }
   if (opts.action === "abandon") {
-    // THE HAND SETS A BEGUN HALF DOWN: the socket's hand gate admitted the act; the vessel witnesses the mark and spends nothing.
+    // THE LEI SETS A BEGUN HALF DOWN: the half's own rite's lei stands on its line, or the entry refuses naming the kui; the
+    // vessel witnesses the mark and spends nothing.
     if (!/^[0-9a-f]{64}$/.test(str("tessera"))) throw new HandStoreRefused("rite-malformed", "an abandon names the tessera it sets down");
-    try { return { ...await setHalfDown(opts.wiki, { tessera: str("tessera") }, trust, group, vessel, opts.offerPath ?? kukuluOfferPath()) }; }
+    try {
+      let ward;
+      try { ward = cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)); }
+      catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
+      const unleied = await setDownLeiRefusal(opts.wiki, { tessera: str("tessera") }, trust, group, ward);
+      if (unleied !== null) throw unleied;
+      return { ...await setHalfDown(opts.wiki, { tessera: str("tessera") }, trust, group, vessel, opts.offerPath ?? kukuluOfferPath()) };
+    }
     catch (e) { throw await tesseraFaceRefusal(e, opts.wiki, str("tessera"), await facesOfGroups(await (opts.litOrdinals ?? unlockedFaceOrdinals)()).catch(() => new Map<string, string>()), "abandon"); }
   }
   const rite = opts.args["rite"];

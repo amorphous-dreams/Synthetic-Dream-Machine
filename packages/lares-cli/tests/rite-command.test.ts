@@ -17,7 +17,7 @@ import { foundingRecordDigests, type GenesisDigests, type GenesisRecordLike } fr
 import { genesisSeedCid } from "@lararium/node";
 import { hostSeedOfferPort } from "../src/seed-offered.js";
 import { parseArgs } from "../src/parse-args.js";
-import { RiteUsage, abandonHandRefusal, hostRefill, leiReading, hostEntryLine, ritePlan, rollbackOf, standingOf, standingEntryLine, syncCheckout } from "../src/commands/rite.js";
+import { RiteUsage, hostRefill, leiReading, hostEntryLine, ritePlan, rollbackOf, standingOf, standingEntryLine, syncCheckout } from "../src/commands/rite.js";
 import { storeVerbRidesWorn } from "../src/store-door.js";
 import { ADMIT_REFUSED, KUKULU_LEI_RETURNS, LEI_UNREAD_REFUSAL, kukuluHand, kukuluSeedLine, priorImageRef, riteKukulu, standingRoad, syncPlan, type HandFacts, type RitePorts, type RiteVerbAnswer, type StandReading } from "../src/rite-kukulu.js";
 import { decideRoute } from "../src/host-bridge.js";
@@ -706,11 +706,12 @@ describe("lares rite plans one store entry per vessel sub-verb", () => {
     expect(() => plan("land", "abandon=true", `tessera=${TESSERA}`, `head=${HEAD}`)).toThrow(RiteUsage);
   });
 
-  it("RED: the abandon reads its own branch through the one hand gate before any entry: an AI harness refuses `hand-act-only`, an unread chain `hand-unattested`, each naming the line the operator runs; CONTROL: a hand reads no refusal", () => {
-    const line = `lares rite land abandon=true tessera=${TESSERA} face=1`;
-    expect(abandonHandRefusal({ tessera: TESSERA, face: 1 }, () => ({ refusal: "hand-act-only" }))).toMatchObject({ code: "hand-act-only", message: expect.stringContaining(`Ask the person to run \`${line}\``) });
-    expect(abandonHandRefusal({ tessera: TESSERA, face: 1 }, () => ({ refusal: "hand-unattested" }))).toMatchObject({ code: "hand-unattested", message: expect.stringContaining(line) });
-    expect(abandonHandRefusal({ tessera: TESSERA }, () => ({ admit: "hand" }))).toBeNull();
+  it("RED (the-lei-sets-down-a-begun-half): the abandon reads no hand gate in the CLI: the command exports no hand refusal, and its source names no readOwnHand for the abandon; the vessel's lei decides it", async () => {
+    const mod = await import("../src/commands/rite.js");
+    expect(Object.keys(mod)).not.toContain("abandonHandRefusal");
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(new URL("../src/commands/rite.ts", import.meta.url), "utf8");
+    expect(src).not.toMatch(/readOwnHand|hand-act-only|a HAND act|STAYS A HAND ACT/);
   });
 
   it("RED: the burned `receipt` sub-verb plans no entry and refuses by usage; CONTROL: `receipts` still plans its entry", () => {
@@ -1009,14 +1010,16 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(g.calls).toContain(OFFER);
   });
 
-  it("RED: a begin standing at this head over ANOTHER image (the host rebuilt the head as another digest) refuses `kukulu-begun-unmatched` by name, naming the hand's abandon that clears it; never a fresh offer, never a false par", async () => {
+  it("RED: a begin standing at this head over ANOTHER image (the host rebuilt the head as another digest) refuses `kukulu-begun-unmatched` by name, naming the abandon under the lei that clears it, and its answer carries each half's set-down words; never a fresh offer, never a false par", async () => {
     const f = standingFakes(read(BEGUN(HEAD, D2), { offer: VOUCH({ image: D2 }) }));
     const out = await riteKukulu(f.ports, {});
     expect(f.calls).toEqual(["checkout", STAGE, STANDS]);
     expect(out).toMatchObject({ code: 1, data: { begun: false, stopped: "begun-unmatched", refusal: "kukulu-begun-unmatched" } });
     const said = f.said.join("\n");
     expect(said).toMatch(new RegExp(`h0 tessera ${TESSERA} \\(begun at aaaaaaaaaaaa over ${D2}: another image than this run raises, sha256:abab`));
-    expect(said).toMatch(/clear it with: set each down by hand \(it spends nothing and records no par; conferre reads it abandoned\): lares rite land abandon=true tessera=c+ face=0; nothing spent, nothing moved/);
+    expect(said).toMatch(/clear it with: set each down under the lei \(it spends nothing and records no par; conferre reads it abandoned\): lares rite land abandon=true tessera=c+ face=0; nothing spent, nothing moved/);
+    expect(said).not.toMatch(/by hand/);
+    expect(out.data["setDown"]).toEqual([{ face: "h0", tessera: TESSERA, head: HEAD, image: D2, ordinal: 0 }]);
   });
 
   it("RED: a begun-but-never-landed rite older than the new head refuses `kukulu-begun-stale` by name with the hand landing, and the rollback that lands it at its own head carries `--branch`; never stacks: no begin, no offer, no raise", async () => {
@@ -1026,7 +1029,8 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(out).toMatchObject({ code: 1, data: { begun: false, stopped: "begun-stale", refusal: "kukulu-begun-stale", stale: [{ face: "h0", tessera: TESSERA, head: OLD }] } });
     const said = f.said.join("\n");
     expect(said).toMatch(/h0 tessera c+ \(begun at bbbbbbbbbbbb over sha256:abab[0-9a-f]*: another head than this run raises, aaaaaaaaaaaa\); it never stacks a second begin/);
-    expect(said).toMatch(/clear it with: set each down by hand \(it spends nothing and records no par; conferre reads it abandoned\): lares rite land abandon=true tessera=c+ face=0; or land it at its own head: lares rite kukulu rollback=bbbbbbbbbbbb branch=main; nothing spent, nothing moved/);
+    expect(said).toMatch(/clear it with: set each down under the lei \(it spends nothing and records no par; conferre reads it abandoned\): lares rite land abandon=true tessera=c+ face=0; or land it at its own head: lares rite kukulu rollback=bbbbbbbbbbbb branch=main; nothing spent, nothing moved/);
+    expect(out.data["setDown"]).toMatchObject([{ face: "h0", tessera: TESSERA, head: OLD, ordinal: 0 }]);
   });
 
   it("RED (kukulu-supersedes-a-stale-begin): a begin at an older head whose landing never started (the vessel stands on its prior image and revision, not the ones the begin bound) is superseded: the rite begins at this head naming the stale tesserae in its begin entry, asks no hand, lands, and its log names them; the revision label alone reads the same", async () => {
@@ -1135,7 +1139,7 @@ describe("kukulu-survives-a-ctrl-c", () => {
   it("RED: two pending heads name the hand landings alone (each rollback would refuse on the other); a half whose face stands shut or rehived (pending, and no lit face lands it) refuses by its group, waiting for its face", async () => {
     const two = standingFakes(read([...BEGUN(OLD), { face: "h1", ordinal: 1, tessera: "9".repeat(64), head: "e".repeat(40), image: IMAGE }]));
     expect(await riteKukulu(two.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
-    expect(two.said.join("\n")).toMatch(/clear it with: set each down by hand \(it spends nothing and records no par; conferre reads it abandoned\): lares rite land abandon=true tessera=c+ face=0; lares rite land abandon=true tessera=9+ face=1;/);
+    expect(two.said.join("\n")).toMatch(/clear it with: set each down under the lei \(it spends nothing and records no par; conferre reads it abandoned\): lares rite land abandon=true tessera=c+ face=0; lares rite land abandon=true tessera=9+ face=1;/);
     expect(two.said.join("\n")).not.toMatch(/rollback=/);
     const shut = standingFakes({ begins: [], pending: [{ tessera: TESSERA, group: "old-group-h1", head: HEAD, image: IMAGE }], offer: null, offerBase: null });
     expect(await riteKukulu(shut.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-unmatched" } });

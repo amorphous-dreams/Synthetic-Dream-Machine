@@ -80,6 +80,9 @@ up_verb() {
       [ -z "$IA_STEPPED" ] || stand_pulama
     fi
   fi
+  # THE HELD DIGEST RETURNS RIGHT BEFORE THE VESSEL COMPOSES (vulcan.roots.the-digest-split): the keeper's restand, its waking and
+  # any act beside the rite ran since the rebuild's first hold, and compose resolves the tag only here.
+  [ -z "$REBUILDING" ] || hold_staged_digest at-up
   if [ -n "$files$workspace_files" ]; then
     override=$(mktemp)
     printf 'services:\n  lares:\n    volumes:%s%s\n' "$files" "$workspace_files" > "$override"

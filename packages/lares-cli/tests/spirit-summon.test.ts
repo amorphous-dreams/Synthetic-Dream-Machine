@@ -26,7 +26,9 @@ vi.mock("../src/verb-call.js", async () => {
   // carrier's head mark founds a family whose root reads its fields off the carrier's own meta, a field beside it refuses, the
   // same carrier put twice answers `noop`, and the meme lens answers the carrier with its canonical hash.
   const { rootMetaFields } = await import("@lararium/tw5/root-meta");
-  const { entryOf, headsOf, streamRootOf } = await import("@lararium/tw5/msg-log");
+  const { entryOf, headsOf, streamRootOf, noteLineOf } = await import("@lararium/tw5/msg-log");
+  const { readStream } = await import("@lararium/tw5/breath-grammar");
+  const { shrineMsgTitle, shrineOf } = await import("@lararium/tw5/msg-wire");
   const { stringifyList } = await import("@lararium/mesh/field-form");
   const { createHash } = await import("node:crypto");
   const canonical = (text: string): string => `sha256:${createHash("sha256").update(text).digest("hex")}`;
@@ -79,13 +81,22 @@ vi.mock("../src/verb-call.js", async () => {
       const prev = headsOf(graph.filter((e) => e.stream === stream), graph, stream)[0] ?? null;
       const re = (args["re"] ?? []) as string[];
       const entry = `${streamRootOf(stream)}-${String(++h.msgs).padStart(8, "0")}-${String(args["slug"] ?? "msg")}`;
-      const fields: Record<string, string> = { stream, note: String(args["note"]) };
+      // A MSG CARRIES WHOLE WORDS: an entry `to=` lands its words whole in its text, its note the one line a log reads.
+      const said = String(args["note"]);
+      const whole = typeof args["to"] === "string" && (said.includes("\n") || [...said].length > 300);
+      const fields: Record<string, string> = { stream, note: whole ? noteLineOf(said) : said, ...(whole ? { text: said } : {}) };
       if (prev !== null) fields["prev"] = prev;
       if (re.length > 0) fields["re"] = stringifyList(re);
       for (const key of ["to", "about", "bearing", "breath"]) if (typeof args[key] === "string") fields[key] = args[key] as string;
       Object.assign(fields, (args["launch"] ?? {}) as Record<string, string>);
       h.store.set(entry, { fields, rev: 1 });
-      return { ...faced, title: entry, stream, prev, decision: "put" };
+      // THE ONE ROAD, IN SMALL: the wire pass lands the one msg shape at the addressee's shrine off the entry, and the door names it.
+      const to = typeof args["to"] === "string" && readStream(args["to"]) !== null ? args["to"] : null;
+      if (to === null) return { ...faced, title: entry, stream, prev, decision: "put" };
+      const from = typeof args["from"] === "string" ? args["from"] : shrineOf(stream);
+      const delivers = shrineMsgTitle(to, from, entry);
+      h.store.set(delivers, { fields: { "msg-from": from, "msg-to": shrineOf(to), "caused-by": entry, listenable: "msg", subscribable: "hear", note: fields["note"]!, ...(fields["about"] ? { about: fields["about"] } : {}) }, rev: 1 });
+      return { ...faced, title: entry, stream, prev, decision: "put", delivers };
     }
     if (verb === "wiki-filter" && /^\[lares\.heads\[/.test(String(args["filter"]))) {
       const stream = /^\[lares\.heads\[([^\]]+)\]\]$/.exec(String(args["filter"]))![1]!;
@@ -277,7 +288,11 @@ describe("the summons door trues (founding night)", () => {
     expect(streamText("reader.cold.n2")).toContain("errand: first task");
     expect(streamText("reader.cold.n2")).toContain("errand: second task");
     expect([...h.store.keys()].filter((t) => t.endsWith("-summoned") || t.startsWith(`${M}wake/`))).toEqual([]);
-    expect(h.calls.filter((c) => c.verb === "msg")).toHaveLength(0);
+    // A MSG TO A RESTING STREAM LANDS THE RECORD AND WAKES THE STREAM WITH IT AS ERRAND (msg-carries-whole-words).
+    const sent = h.calls.filter((c) => c.verb === "msg");
+    expect(sent.map((c) => c.args["note"])).toEqual(["first task", "second task"]);
+    expect(sent[0]!.args).toMatchObject({ to: PET, about: addressOf("reader.cold.n2") });
+    expect(fieldsOf(streamOf("reader.cold.n2"))!["errand-about"]).toMatch(/\/msg\/hear\/[0-9a-f]+$/);
   });
   test("a shrine pin reads the hash forms the get door hands: bare hex, sha256:<hex>, card:sha256:<hex>", () => {
     for (const hash of [HEX, `sha256:${HEX}`, `card:sha256:${HEX}`]) expect(shrinePinOf(`${SHRINE}@${hash}`), hash).toEqual({ uri: SHRINE, hash: HEX, pet: "lares-alpha" });
@@ -342,8 +357,68 @@ describe("the summons door trues (founding night)", () => {
   });
   test("a malformed note or about refuses before anything lands", async () => {
     const pin = shrine();
-    expect(error(await run(summon("reader.cold.n2", pin, { note: "x".repeat(301) }))).code).toBe("launch-note-malformed");
     expect(error(await run(summon("reader.cold.n2", pin, { about: "not-a-record" }))).code).toBe("launch-about-malformed");
+  });
+});
+
+describe("a msg carries whole words (msg-carries-whole-words)", () => {
+  /** A 2,000-character, three-line msg: the live QA's own shape. */
+  const WHOLE = ["first line of the msg: carry the ewer's road whole", "second line ".repeat(80).trim(), "third line ".repeat(80).trim()].join("\n").padEnd(2000, ".");
+  const sentMsg = () => h.calls.filter((c) => c.verb === "msg").at(-1)!;
+  test("a wake to a resting stream lands the whole words as one msg record and wakes the stream with it as errand", async () => {
+    const pin = shrine();
+    const cap = stub();
+    const r = await run(summon("reader.cold.n2", pin, { note: WHOLE }), { launch: cap.launch });
+    expect(r.exit).toBe(0);
+    expect(cap.asks).toHaveLength(1);
+    expect(sentMsg().args).toMatchObject({ to: PET, note: WHOLE, about: addressOf("reader.cold.n2") });
+    const entry = String(data(r)["msg"] ?? "");
+    expect(entry).toMatch(new RegExp(`^${OWN_SHRINE}/msg/hear/[0-9a-f]+$`));
+    const record = fieldsOf(entry)!;
+    expect(record).toMatchObject({ "msg-to": OWN_SHRINE, listenable: "msg", subscribable: "hear" });
+    expect(fieldsOf(record["caused-by"]!)!["text"]).toBe(WHOLE);
+    // The launch's errand-note keeps the one line a field holds; the whole words follow the summons line in the stream.
+    const fields = fieldsOf(streamOf("reader.cold.n2"))!;
+    expect(fields["errand-about"]).toBe(entry);
+    expect(fields["errand-note"]).not.toMatch(/[\r\n]/);
+    expect([...fields["errand-note"]!].length).toBeLessThanOrEqual(300);
+    expect(streamText("reader.cold.n2")).toContain(WHOLE);
+  });
+  test("a msg to a breathing stream lands a msg record and answers heard-pending naming it; no second body starts", async () => {
+    const pin = shrine();
+    h.store.set(streamOf("reader.cold.n2"), { fields: { text: "[reader.cold.n2]\n", breath: "om" }, rev: 1 });
+    const cap = stub();
+    const r = await run(summon("reader.cold.n2", pin, { note: WHOLE }), { launch: cap.launch });
+    expect(r.exit).toBe(0);
+    expect(cap.asks).toHaveLength(0);
+    expect(data(r)).toMatchObject({ decision: "heard-pending", breath: "om" });
+    const title = String(data(r)["title"]);
+    expect(title).toMatch(new RegExp(`^${OWN_SHRINE}/msg/hear/[0-9a-f]+$`));
+    expect(fieldsOf(title)).toMatchObject({ "msg-to": OWN_SHRINE, "caused-by": data(r)["entry"] });
+    expect(fieldsOf(String(data(r)["entry"]))!["text"]).toBe(WHOLE);
+    // The stream's own words stay as they stood: the msg rides its own record, never the stream.
+    expect(streamText("reader.cold.n2")).toBe("[reader.cold.n2]\n");
+  });
+  test("a breathing stream with no words to carry still answers standing and starts nothing", async () => {
+    const pin = shrine();
+    h.store.set(streamOf("reader.cold.n2"), { fields: { text: "[reader.cold.n2]\nread the orders\n", breath: "ask" }, rev: 1 });
+    const r = await run(summon("reader.cold.n2", pin));
+    expect(data(r)).toMatchObject({ decision: "standing" });
+    expect(h.calls.filter((c) => c.verb === "msg")).toHaveLength(0);
+  });
+  test("spirit to spirit: a msg to a shrine's root (no bearing) lands at the root's msg, and nothing wakes", async () => {
+    shrine();
+    const cap = stub();
+    const r = await run(wakeMsg({ to: PET, shrine: SHRINE, note: WHOLE }), { launch: cap.launch, summoned: () => "lares-alpha" });
+    expect(r.exit).toBe(0);
+    expect(cap.asks).toHaveLength(0);
+    expect(data(r)).toMatchObject({ decision: "landed", pet: PET });
+    const title = String(data(r)["title"]);
+    expect(title).toMatch(new RegExp(`^${OWN_SHRINE}/msg/hear/[0-9a-f]+$`));
+    expect(sentMsg().args).toMatchObject({ stream: "lares-alpha", to: PET, note: WHOLE });
+    expect(sentMsg().args).not.toHaveProperty("about");
+    // A root msg names words, and a wake a bearing: neither refuses as usage.
+    expect(error(await run(wakeMsg({ to: PET, shrine: SHRINE }))).code).toBe("usage");
   });
 });
 
@@ -611,7 +686,7 @@ describe("the return appends to the stream and joins the summoner's stream", () 
     expect(String(entries[0]!["text"])).toContain(`return: ${record}@sha256-back-1-1`);
     expect(closed(back)).toMatchObject({ edge: addressOf("reader.cold.n2"), offerer: "lares-alpha", decision: "put" });
     expect(msgs()[0]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", about: addressOf("reader.cold.n2") });
-    expect([...h.store.keys()].filter((t) => !before.has(t) && !t.startsWith(`${S}lares-alpha-`) && !t.startsWith(`${streamOf("reader.cold.n2")}/ah/`))).toEqual([]);
+    expect([...h.store.keys()].filter((t) => !before.has(t) && !t.startsWith(`${S}lares-alpha-`) && !t.startsWith(`${streamOf("reader.cold.n2")}/ah/`) && !t.includes("/msg/hear/"))).toEqual([]);
   });
   test("the body's own summons address names the stream; a return naming no standing record refuses; a hand's summons joins none", async () => {
     const pin = shrine();

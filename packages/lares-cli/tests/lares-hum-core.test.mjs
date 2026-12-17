@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HUM_ENDS, compactionWords, exitWords, humPlan, humSummoned, rolloutSummary } from "../.claude-plugin/hooks/lares-hum-core.mjs";
+import { HUM_ENDS, compactionWords, exitWords, humPlan, humSummoned, lastWords, rolloutSummary, silentExitWords, wakeWords } from "../.claude-plugin/hooks/lares-hum-core.mjs";
 
 const PET = "iris-sprite-awakens";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/ewer.pours.every-breath`;
@@ -96,4 +96,51 @@ test("COPILOT: the event rides the argv (Copilot names none); its sessionEnd hum
   assert.deepEqual(plan.argv, ["spirit", "hum", PET, "end=compaction", `text=${compactionWords({ trigger: "auto", before: true })}`, "instance=cp-7"]);
   assert.match(plan.argv[4], /compaction \(auto\).*preCompact alone.*no summary exists yet.*ahs above stand as its carry/s);
   assert.deepEqual(read, [], "before a compaction no summary exists: the transcript (an earlier window's) is never read");
+});
+
+// ---- codex.reads.its-stream: a wake that landed nothing hums so by name, never "its ahs above stand as its carry" ----
+const BRIEF = "[ewer.pours.every-breath] ahi-nalu · the orders\nLAND YOUR WORDS AS TEXT through the door.\n";
+const SUMMONS = "summoned by hand · codex-cli · errand: read your stream and carry it\n";
+// The rollout the 2026-12-17 04:16Z Codex body left: its last message, then task_complete naming it again.
+const CODEX_SILENT = [
+  JSON.stringify({ type: "session_meta", payload: {} }),
+  JSON.stringify({ type: "response_item", payload: { type: "message", role: "assistant", content: [{ type: "output_text", text: "an earlier say" }] } }),
+  JSON.stringify({ type: "event_msg", payload: { type: "task_complete", last_agent_message: "Lares (Ink-Clerk): I couldn't access the requested `lares get` interface,\nso I haven't read the stream." } }),
+].join("\n");
+
+test("the wake's own words: the lines after its last summons line; none read where the text names no summons", () => {
+  assert.deepEqual(wakeWords(BRIEF + SUMMONS), []);
+  assert.deepEqual(wakeWords(BRIEF + SUMMONS + "ah · read the brief\n\n"), ["ah · read the brief"]);
+  assert.deepEqual(wakeWords(BRIEF + SUMMONS + "ah · one\n" + SUMMONS), [], "the LAST summons opens the wake: an earlier wake's ah is not this one's");
+  assert.equal(wakeWords(BRIEF), null);
+  assert.equal(wakeWords(undefined), null);
+});
+
+test("CODEX: an exit whose wake landed no ah hums `refused: no door` with the body's last words, never a silent carry", () => {
+  const read = [];
+  const ran = [];
+  const deps = { fields: () => ({ breath: "om", text: BRIEF + SUMMONS }), pending: () => 0, lastWords: (path) => { read.push(path); return lastWords(CODEX_SILENT); }, run: (argv) => ran.push(argv) };
+  const plan = humSummoned(CODEX_END, ENV, "SessionEnd", deps);
+  assert.deepEqual(plan.argv.slice(0, 4), ["spirit", "hum", PET, "bearing=ewer.pours.every-breath"]);
+  assert.match(plan.argv[4], /^text=hum · exit \(other\) · refused: no door: /);
+  assert.match(plan.argv[4], /Its last words: Lares \(Ink-Clerk\): I couldn't access the requested `lares get` interface, so I haven't read the stream\./);
+  assert.doesNotMatch(plan.argv[4], /ahs above stand as its carry/);
+  assert.deepEqual(read, ["/r/rollout.jsonl"]);
+  assert.equal(ran.length, 1);
+  // A wake that landed an ah hums the plain carry, and reads no transcript.
+  read.length = 0;
+  const landed = humSummoned(CODEX_END, ENV, "SessionEnd", { ...deps, fields: () => ({ text: BRIEF + SUMMONS + "ah · read the brief\n" }) });
+  assert.match(landed.argv[4], /^text=hum · exit \(other\): the hum hook lands this return/);
+  assert.deepEqual(read, []);
+  // A stream the read never reached claims nothing either way.
+  assert.match(humPlan(CODEX_END, ENV, "SessionEnd", { stream: null }).argv[4], /^text=hum · exit \(other\): the hum hook/);
+});
+
+test("last words read off either host's transcript; a transcript with none reads null and the words say so", () => {
+  assert.equal(lastWords(CODEX_SILENT), "Lares (Ink-Clerk): I couldn't access the requested `lares get` interface, so I haven't read the stream.");
+  assert.equal(lastWords(JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "claude's last" }] } })), "claude's last");
+  assert.equal(lastWords(JSON.stringify({ type: "session_meta", payload: {} })), null);
+  assert.equal(lastWords(""), null);
+  assert.match(silentExitWords({}), /^hum · exit \(session end\) · refused: no door: .*Its transcript gave no last words\.\n$/s);
+  assert.ok(lastWords(JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "x".repeat(900) }] } })).length <= 400);
 });

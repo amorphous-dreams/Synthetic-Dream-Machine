@@ -84,7 +84,8 @@ console.error("check exploded"); process.exit(3);
 `);
     const result = spawnSync("bash", [GATE], { cwd: wt, env: cleanEnv({ ...hookEnv, LARES_BIN: coldCli }), encoding: "utf8" });
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /cold\.mjs:[\s\S]*not built yet/);
+    // A candidate whose bin answers `not built yet` speaks one line by name (staged-lares.sh): `unbuilt`, never its stack.
+    assert.match(result.stderr, /no CLI at \S*cold\.mjs — unbuilt: /);
     assert.match(result.stderr, /CLI check failed[\s\S]*check exploded/);
     assert.doesNotMatch(result.stderr, /drifted from canonical/);
   } finally {

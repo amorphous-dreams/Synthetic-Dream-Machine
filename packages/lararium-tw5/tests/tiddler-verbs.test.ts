@@ -3374,6 +3374,28 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(next["prev"]).toBe(title);
   });
 
+  test("A MSG CARRIES WHOLE WORDS: a msg to=<pet> lands its words multi-line and uncapped in the entry's text, its note the first line a log reads; a beat keeps the one-line law", async () => {
+    const r = await msgRig();
+    const whole = ["carry the ewer whole", "b".repeat(900), "c".repeat(900)].join("\n");
+    const sent = await r.msg({ stream: "skein", to: "tern", note: whole });
+    const title = String(sent["title"]);
+    expect(r.fieldsOf(title)?.["text"]).toBe(whole);
+    expect(r.fieldsOf(title)?.["note"]).toBe("carry the ewer whole …");
+    expect(sent["delivers"]).toBe(shrineMsgTitle("tern", "lar:///ha.ka.ba/shrine/spirit/skein", title));
+    // One long line past NOTE_MAX lands whole too; its note cuts to NOTE_MAX, never past it.
+    const long = await r.msg({ stream: "skein", to: "tern", note: "d".repeat(2000) });
+    expect(r.fieldsOf(String(long["title"]))?.["text"]).toBe("d".repeat(2000));
+    expect([...String(r.fieldsOf(String(long["title"]))?.["note"])].length).toBeLessThanOrEqual(300);
+    // Two msgs sharing a first line land as two entries: the whole words ride the birth hash.
+    const twin = await r.msg({ stream: "skein", to: "tern", note: ["carry the ewer whole", "another body"].join("\n") });
+    expect(twin["title"]).not.toBe(title);
+    // A one-line msg keeps its note as it stood, and no text.
+    const short = await r.msg({ stream: "skein", to: "tern", note: "one line" });
+    expect(r.fieldsOf(String(short["title"]))?.["text"] ?? "").toBe("");
+    // A beat (no to) keeps the ah's law.
+    await expect(r.msg({ stream: "skein", note: whole })).rejects.toMatchObject({ reason: "note-one-line" });
+  });
+
   test("RED: a note past 300 characters refuses with a cure, and nothing lands; a call naming no stream refuses stream-unnamed", async () => {
     const r = await msgRig();
     const long = "a".repeat(301);

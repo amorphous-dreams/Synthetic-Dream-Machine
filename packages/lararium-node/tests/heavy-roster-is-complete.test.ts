@@ -131,6 +131,10 @@ const EXCLUDED_BY_DESIGN: Record<string, string> = {
     "excluded from `main`, absent from `heavy` — full `openNodeVessel` boots over a founded, unlocked root: a lit face reads its home " +
     "preference at light and the vessel stands on the wiki it names, or stays where a refused activation leaves it. Runs in CI's `node` e2e shard " +
     "(`vitest.e2e.config.ts`, `tests/e2e/**/*.test.ts`).",
+  "tests/e2e/noi-lands-the-far-record.test.ts":
+    "excluded from `main`, absent from `heavy` — a full `openNodeVessel` boot over a founded, lit root with the `forge` and `default` " +
+    "islands: a papalohe wire in `forge` lands its msg in `default` and the answer home lays `crossed` (Path M on a real vessel). Runs in " +
+    "CI's `node` e2e shard (`vitest.e2e.config.ts`, `tests/e2e/**/*.test.ts`).",
 };
 
 describe("the serial heavy roster detects its own staleness", () => {

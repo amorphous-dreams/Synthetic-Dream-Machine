@@ -20,15 +20,16 @@
  *   begin      `rite-begin` in the vessel: derive the head's tree, return the rite's lei (a kūkulu: each lit face's own),
  *              rest the guest half of the tessera
  *   land       `rite-land` in the vessel that stands after: rest the host half, naming the begun half and the head.
- *              `land abandon=true tessera=<id>` (`rite-abandon`) sets a stale begun half down instead: a HAND act (the one hand gate,
- *              `readOwnHand` here and the socket's `hand-act-only` for a seat) that spends nothing, records no par, and frees the
- *              face to begin fresh; conferre reads the half abandoned
+ *              `land abandon=true tessera=<id>` (`rite-abandon`) sets a stale begun half down instead, under the lei of the
+ *              half's rite on its line, as the begin and the landing ride it (the vessel refuses where no lei stands, naming
+ *              `lares lei kui`): it spends nothing, records no par, and frees the face to begin fresh; conferre reads the half
+ *              abandoned
  *   receipts   `rite-receipts`: every half that verifies (`data.receipts`) and conferre's read of them (`data.conferre`)
  *   offer      `rite-offer` in the STANDING vessel, between the build and the lowering: gather every lit face's line, sign one
  *              vouch per face over the image the host built, and rest the offer the next vessel carries to the pūlama
  *
  * The lei carries the grant: the hand strung it (`lares lei kui rite=kukulu …`, `rite=keep branch=<workspace> …`), and any
- * seat holding the line may spend it.
+ * seat holding the line may spend it, land what it began, and set a begun half down.
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
 import { sendCustodyFrame } from "../custody-door.js";
@@ -56,7 +57,7 @@ import { seatHouseDoor } from "../house-door.js";
 import { bridgeEnv } from "../host-bridge.js";
 import { configuredKeepWorkspace } from "../keep-config.js";
 import { riteTend } from "./rite-tend.js";
-import { handRefusalOf, keepTreesOf, larHouseRoot, readOwnHand, type HandReading, type HandRefusal } from "@lararium/node";
+import { keepTreesOf, larHouseRoot } from "@lararium/node";
 
 export class RiteUsage extends Error {}
 
@@ -180,27 +181,7 @@ async function runKeepCut(args: ParsedArgs): Promise<number> {
   }
 }
 
-/**
- * SETTING A BEGUN HALF DOWN STAYS A HAND ACT (ruling 2026-11-25, the abandon verb): the command reads its own branch through the
- * one hand gate (`readOwnHand`) before any entry; an AI harness refuses `hand-act-only`, an unread chain `hand-unattested`, each
- * naming the line the operator runs at their own terminal. The socket refuses a seat's `rite-abandon` the same way. Null where a
- * hand stands.
- */
-export function abandonHandRefusal(entryArgs: Readonly<Record<string, unknown>>, hand: () => HandReading = () => readOwnHand({ proveRoute: false })): HandRefusal | null {
-  const read = hand();
-  if (!("refusal" in read)) return null;
-  const line = `lares rite land abandon=true tessera=${String(entryArgs["tessera"] ?? "<tessera>")}${typeof entryArgs["face"] === "number" ? ` face=${entryArgs["face"]}` : ""}`;
-  return handRefusalOf(read.refusal, { act: "`lares rite land abandon=true` (it sets a begun half down)", reads: "branch", line });
-}
-
 async function runRiteVerb(args: ParsedArgs, plan: RitePlan): Promise<number> {
-  if (plan.verb === "rite-abandon") {
-    const refused = abandonHandRefusal(plan.args);
-    if (refused !== null) {
-      emitAnswer(args, { ok: false, error: refused, human: () => console.error(`lares rite: ${refused.message}`) }, `lares rite: ${refused.message}`);
-      return exitFor(refused.code);
-    }
-  }
   try {
     const { output } = await storeVerb(plan.verb, plan.args);
     emitAnswer(args, { ok: true, data: output, human: () => console.log(JSON.stringify(output)) }, `lares rite ${plan.verb}: done`);

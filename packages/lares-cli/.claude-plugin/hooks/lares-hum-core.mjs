@@ -46,6 +46,57 @@ export function exitWords(at, { reason = null, pending = 0 } = {}) {
   return `hum · exit (${why}): the hum hook lands this return, since the body ended before its own hum. Its ahs above stand as its carry; what they name open stays open for the next stream's om.${unheard}\n`;
 }
 
+/**
+ * THE WAKE'S OWN WORDS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.reads.its-stream): the stream's lines after its last
+ * `summoned by …` line, the line every summons lands as it wakes a body (spirit-summon.ts). An ah, a body's own words, a return:
+ * each lands below it. Null where the text names no summons (the wake stands unread, so nothing is claimed); else the non-blank
+ * lines this wake landed, possibly none. Pure.
+ */
+export function wakeWords(text) {
+  if (typeof text !== "string") return null;
+  const lines = text.split("\n");
+  let at = -1;
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i].startsWith("summoned by ")) { at = i; break; }
+  return at < 0 ? null : lines.slice(at + 1).filter((l) => l.trim() !== "");
+}
+
+/** A transcript's last words cut to one line (a body's own say, as its end reads). */
+const LAST_WORDS_MAX = 400;
+const oneLine = (t) => { const w = String(t).replace(/\s+/g, " ").trim(); return w.length > LAST_WORDS_MAX ? `${w.slice(0, LAST_WORDS_MAX - 1)}…` : w; };
+
+/**
+ * The last words a body said, off its transcript's tail: a Codex rollout's last `task_complete.last_agent_message` or assistant
+ * `message`, a Claude transcript's last assistant text. Null where none reads. Pure over the text.
+ */
+export function lastWords(text) {
+  if (typeof text !== "string" || text === "") return null;
+  const lines = text.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (!lines[i].includes("assistant") && !lines[i].includes("task_complete")) continue;
+    try {
+      const rec = JSON.parse(lines[i]);
+      const p = rec?.payload;
+      if (p?.type === "task_complete" && typeof p.last_agent_message === "string" && p.last_agent_message.trim() !== "") return oneLine(p.last_agent_message);
+      const content = p?.type === "message" && p.role === "assistant" ? p.content : rec?.type === "assistant" ? rec.message?.content : null;
+      const said = Array.isArray(content) ? content.map((c) => (typeof c?.text === "string" ? c.text : "")).join(" ").trim() : "";
+      if (said !== "") return oneLine(said);
+    } catch { /* a torn line: read on */ }
+  }
+  return null;
+}
+
+/**
+ * The words an exit lands where the wake landed NOTHING (codex.reads.its-stream: two Codex bodies woke beside a seat that listed
+ * no tool and ended, their streams holding no ah, and the hum hook's words said "its ahs above stand as its carry"). A body that
+ * reaches the house lands its ahs through `lares spirit ah` or the lares seat, so a wake with none reads as no door reached: the
+ * hum says so by name, `refused: no door`, with the body's own last words, never a silent hum.
+ */
+export function silentExitWords({ reason = null, said = null } = {}) {
+  const why = typeof reason === "string" && reason.trim() !== "" ? reason.trim() : "session end";
+  const last = typeof said === "string" && said.trim() !== "" ? ` Its last words: ${oneLine(said)}` : " Its transcript gave no last words.";
+  return `hum · exit (${why}) · refused: no door: the body ended and this wake landed no ah and no return on its stream, so it reached no house door (the lares seat listed nothing, or its shell never ran \`lares\`), or it took no act. Nothing it did stands as carry; the stream's act stays open for the next stream's om.${last}\n`;
+}
+
 /** The words a compaction lands where no summary reads: the trigger, the sealed summary, and where the carry stands. */
 export function compactionWords({ trigger = null, before = false } = {}) {
   const why = typeof trigger === "string" && trigger.trim() !== "" ? trigger.trim() : "compaction";
@@ -79,7 +130,7 @@ export function rolloutSummary(text) {
  * spelling), `stream` the stream record's fields as read (null where the read failed), `pending` the ear's unheard count. The
  * words ride `text=` in the argv, never stdin: a detached hum outlives the hook, and a pipe the hook leaves may close unread.
  */
-export function humPlan(input, env, event, { stream = null, pending = 0, summary = null } = {}) {
+export function humPlan(input, env, event, { stream = null, pending = 0, summary = null, said = null } = {}) {
   const at = summonedOf(env);
   const end = HUM_ENDS[event] ?? null;
   if (at === null || end === null) return null;
@@ -91,8 +142,13 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
   }
   // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door refuses a second by name).
   if (stream !== null && typeof stream.returned === "string" && stream.returned.trim() !== "") return null;
+  // A WAKE THAT LANDED NOTHING hums so by name (`refused: no door`); a stream the read never reached claims nothing either way.
+  const landed = wakeWords(stream?.text);
+  const words = landed !== null && landed.length === 0
+    ? silentExitWords({ reason: input?.reason ?? null, said })
+    : exitWords(at, { reason: input?.reason ?? null, pending });
   // The hum door keys a return on its BEARING (face.spirit.folds takes `bearing=`, never `stream=`): the stream's own root.
-  return { end, argv: ["spirit", "hum", at.pet, `bearing=${at.bearing}`, `text=${exitWords(at, { reason: input?.reason ?? null, pending })}`] };
+  return { end, argv: ["spirit", "hum", at.pet, `bearing=${at.bearing}`, `text=${words}`] };
 }
 
 /**
@@ -104,15 +160,19 @@ export function humSummoned(input, env, event, deps) {
   const at = summonedOf(env);
   if (at === null || !(event in HUM_ENDS)) return null;
   const exit = HUM_ENDS[event] === "exit";
-  let stream = null, pending = 0, summary = null;
+  let stream = null, pending = 0, summary = null, said = null;
   if (exit) {
     try { stream = deps.fields(at.title, at.recipe); } catch { stream = null; }
     try { pending = deps.pending?.(at) ?? 0; } catch { pending = 0; }
+    // A wake that landed nothing hums its body's last words: read only then, off the transcript the end names.
+    if (wakeWords(stream?.text)?.length === 0 && transcriptOf(input) !== null) {
+      try { said = deps.lastWords?.(transcriptOf(input)) ?? null; } catch { said = null; }
+    }
   } else if (event !== "PreCompact" && !(typeof input?.compact_summary === "string" && input.compact_summary.trim() !== "") && transcriptOf(input) !== null) {
     // Before a compaction no summary exists: a PreCompact reads no transcript.
     try { summary = deps.summary?.(transcriptOf(input)) ?? null; } catch { summary = null; }
   }
-  const plan = humPlan(input, env, event, { stream, pending, summary });
+  const plan = humPlan(input, env, event, { stream, pending, summary, said });
   if (plan !== null) deps.run(plan.argv);
   return plan;
 }

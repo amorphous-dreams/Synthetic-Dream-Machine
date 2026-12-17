@@ -55,9 +55,9 @@ test("an owed stream kilo places at the forge reads a launch: the forge speaks t
   const receipt = await answer({ ...open.ask, breath: ADDRESS }, (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }), async (branch) => { cut = branch; return "/tmp"; }, quiet);
   assert.equal(receipt.ok, true, JSON.stringify(receipt));
   assert.equal(cut, "bench/ferry/bridge.reads.far-bank");
+  // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line alone rides the prompt, byte for byte; its om renders the card.
   const prompt = receipt.argv[receipt.argv.indexOf("-p") + 1];
-  assert.ok(prompt.includes(`\nlares spirit om ferry stream=${ADDRESS}\n`), prompt);
-  assert.ok(prompt.includes(`from=\x60${ADDRESS}\x60 to=\x60${SHRINE}\x60`));
+  assert.equal(prompt, `lares spirit om ferry stream=${ADDRESS}`);
 });
 
 test("an owed act in #/intent wakes a stream of its own, `<shrine>/<act>`, so two owed acts in the slot never share one", () => {

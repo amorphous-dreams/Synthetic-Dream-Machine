@@ -145,7 +145,16 @@ export function capGround(cap, { env = process.env, runs = canRun, stands = file
  * once the model asks for them by name, so a body reading a long wake answers "no tool stands" before it looks (proven
  * 2026-12-16: the same wake drew no call with the lazy start, four calls without it). The server starts with the body.
  */
-const CODEX_LARES_DOOR = ["--disable", "mcp_lazy_stdio_startup", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"'];
+/**
+ * THE HOUSE'S NAMES, FORWARDED TO THE SEAT (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.reads.its-stream): Codex starts a
+ * stdio MCP server under a narrow env of its own (HOME, PATH, USER, …), never the body's, so `lares mcp aho` read no `LAR_ROOT`,
+ * resolved no child (`child-unresolved`) and answered an empty tool list: the bodies of 2026-12-17 04:16Z woke beside a seat that
+ * listed nothing, read "no tool stands" and ended. The seat takes these names from the body's env by `env_vars` (values never ride
+ * the argv): the house root, the summoned stream's mark (the seat's own `seat: ai`, as a Claude body's server inherits it), and the
+ * two names a container house's compose read takes. Claude and Copilot hand their server the whole env.
+ */
+export const CODEX_DOOR_ENV = ["LAR_ROOT", "LARES_SUMMONED", "LARES_COMPOSE_FILE", "COMPOSE_PROJECT_NAME"];
+const CODEX_LARES_DOOR = ["--disable", "mcp_lazy_stdio_startup", "-c", 'mcp_servers.lares.command="lares"', "-c", 'mcp_servers.lares.args=["mcp","aho"]', "-c", `mcp_servers.lares.env_vars=${JSON.stringify(CODEX_DOOR_ENV)}`, "-c", 'mcp_servers.lares.default_tools_approval_mode="approve"'];
 
 /** The one MCP server a launch names for Claude and Copilot: the house's own door, through `lares mcp aho`. */
 export const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
@@ -238,7 +247,7 @@ const DOORS_ONLY = {
 
 /**
  * BOTH HANDS, READ OFF ONE ARGV (the witness the suite holds every launch shape to): which of Iris's two hands a launch's argv
- * leaves its body, `{ cli, seat, eager }`. `seat` reads the lares server named; `eager` reads it started with the body (Codex
+ * leaves its body, `{ cli, seat, eager }`. `seat` reads the lares server named (for Codex, with the house root forwarded to it); `eager` reads it started with the body (Codex
  * alone starts it lazily, so Claude and Copilot read true wherever the seat stands); `cli` reads a shell the argv leaves standing,
  * allowed to reach `lares` where the launch narrows its tools. Pure over the argv.
  */
@@ -258,7 +267,9 @@ export function bothHands(cap, argv) {
   if (cap === "codex-cli") {
     const confs = argv.flatMap((a, i) => (argv[i - 1] === "-c" ? [a] : []));
     const disabled = argv.flatMap((a, i) => (argv[i - 1] === "--disable" ? [a] : []));
-    const seat = confs.includes('mcp_servers.lares.command="lares"') && confs.includes('mcp_servers.lares.args=["mcp","aho"]');
+    // A Codex seat stands only where the house root reaches it: Codex hands its server no env it does not name.
+    const forwards = confs.flatMap((c) => { const m = /^mcp_servers\.lares\.env_vars=(.*)$/.exec(c); try { return m ? JSON.parse(m[1]) : []; } catch { return []; } });
+    const seat = confs.includes('mcp_servers.lares.command="lares"') && confs.includes('mcp_servers.lares.args=["mcp","aho"]') && forwards.includes("LAR_ROOT");
     const cli = !confs.includes("features.shell_tool=false") && !disabled.includes("shell_tool");
     return { cli, seat, eager: seat && disabled.includes("mcp_lazy_stdio_startup") };
   }
@@ -289,7 +300,7 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${prompt}` : prompt, model) : held.argv(prompt, model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
-  return { cap, bin: held.bin, argv, model, breath, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, face: line.face, address: `${line.pet}/${line.name}` };
+  return { cap, bin: held.bin, argv, model, breath, doorsOnly, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, face: line.face, address: `${line.pet}/${line.name}` };
 }
 
 /** The floor a Codex window keeps: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling only warns in the summary. */
@@ -369,12 +380,42 @@ function newestRolloutLines(home) {
 export function realReaders(home = userInfo().homedir) {
   return {
     modelsCache: () => { try { return readFileSync(join(home, ".codex", "models_cache.json"), "utf8"); } catch { return null; } },
+    config: () => { try { return readFileSync(join(home, ".codex", "config.toml"), "utf8"); } catch { return null; } },
     rolloutLines: () => newestRolloutLines(home),
   };
 }
 
+/**
+ * THE WAKE HOOK A FORGE CODEX BODY NEEDS (codex.reads.its-stream): a forge body's one line (`lares spirit om …`) reaches its card through
+ * the SessionStart om hook its bound `~/.codex/config.toml` seats (`codex.om-hook`, the one script every hand wakes through). A home
+ * tended before one-hook-per-event (2026-12-16) still names `lares-codex-om-hook.mjs`, burned there; its guard exits 0 on the absent
+ * file, so the body woke with no card and read its line as an unknown tool call (live 2026-12-17 04:50Z, with the seat standing).
+ * Answers null where some SessionStart hook names the om script, else why. Pure over the config's text.
+ */
+export const CODEX_WAKE_SCRIPT = "lares-om-hook.mjs";
+export function codexWakeHookWhy(text) {
+  if (typeof text !== "string") return "no Codex config.toml stands in the forge's home";
+  const commands = [];
+  let table = "";
+  for (const line of text.split("\n")) {
+    const header = /^\s*(\[\[?[^\]]+\]\]?)\s*(#.*)?$/.exec(line);
+    if (header) { table = header[1].replace(/\s+/g, ""); continue; }
+    if (table !== "[[hooks.SessionStart.hooks]]") continue;
+    const m = /^\s*command\s*=\s*("(?:[^"\\]|\\.)*")\s*$/.exec(line);
+    if (m) { try { commands.push(JSON.parse(m[1])); } catch { commands.push(m[1]); } }
+  }
+  if (commands.some((c) => c.includes(`/${CODEX_WAKE_SCRIPT}`))) return null;
+  const named = [...new Set(commands.flatMap((c) => c.match(/[A-Za-z0-9._-]+\.mjs/g) ?? []))];
+  return named.length === 0 ? "its SessionStart seats no hook" : `its SessionStart hook names ${named.join(", ")}, never ${CODEX_WAKE_SCRIPT}`;
+}
+
 /** Read the existing Codex pool and model cache immediately before launch; returns the stale-signal note where one let the launch pass, else null. */
 export function codexPreflight(model, readers) {
+  // A reader set that holds no config read (a lanai room's own home seats its hook itself) reads no wake hook.
+  if (typeof readers.config === "function") {
+    const why = codexWakeHookWhy(readers.config());
+    if (why !== null) throw new LaunchRefused("codex-wake-hook-unseated", `codex-wake-hook-unseated: ${why}, so a Codex body would wake on its bare line with no card and land nothing; nothing started. The operator tends the home: \`lares home tend item=codex.om-hook,codex.hum-exit,codex.hum-compaction\``);
+  }
   if (model !== null) {
     let cache;
     try { cache = JSON.parse(readers.modelsCache() ?? "null"); } catch { cache = null; }
@@ -426,7 +467,9 @@ export function claudeProjectEnv(cwd, { readGitFile = (dir) => readFileSync(join
 export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
   let poolNote = null;
   if (plan.cap === "codex-cli") {
-    try { poolNote = codexPreflight(plan.model, deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME || undefined)); }
+    // A lanai room's Codex home seats its own wake hook (`lanaiCodexConfig`): the forge home's hook is read for a forge body alone.
+    const readers = deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME || undefined);
+    try { poolNote = codexPreflight(plan.model, plan.doorsOnly ? { ...readers, config: undefined } : readers); }
     catch (error) { return Promise.reject(error); }
   }
   const spawn = deps.spawn ?? nodeSpawn;

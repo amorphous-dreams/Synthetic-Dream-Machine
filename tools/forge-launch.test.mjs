@@ -983,6 +983,34 @@ test("a body that ends failing and never returned lands refused with its why; a 
   deepStrictEqual(residueUnset(fields), [], "a refusal burns nothing; its residue burns at the next om or hum");
 });
 
+test("a body that ends clean with no ah and no return on its stream lands refused: no door, never a silent hum (codex.reads.its-stream)", async () => {
+  const { bodySilent, silentFields, actOn } = await import("./forge-launch.mjs");
+  const brief = "[a.b.c] the orders\nsummoned by hand · codex-cli · errand: carry it\n";
+  equal(bodySilent(0, null, { text: brief }), true);
+  equal(bodySilent(0, null, { text: `${brief}ah · read the brief\n` }), false, "a wake that landed an ah carried something");
+  equal(bodySilent(0, null, { text: brief, returned: "2026-12-17T00:00:00Z" }), false, "a return names its own end");
+  equal(bodySilent(0, null, { text: "no summons line" }), false, "a stream that names no summons claims nothing");
+  equal(bodySilent(0, null, undefined), false);
+  equal(bodySilent(1, null, { text: brief }), false, "a failing end reads died, not silent");
+  const fields = silentFields(0, null, "no door answered", "/b/.lares/body.log");
+  deepStrictEqual({ breath: fields.breath, refused: fields.refused, exit: fields.exit }, { breath: "refused", refused: "forge-body-silent", exit: "code=0 signal=none" });
+  ok(fields.why.includes("refused: no door") && fields.why.includes("the log's last words: no door answered"), fields.why);
+  // Through actOn: a clean exit over a silent stream lands refused, hands back no hum.
+  const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
+  let exited; const puts = []; let backs = 0;
+  const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7 })); };
+  const open = { title, asked: "m", kind: "launch", ask: { cap: "codex-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
+  const done = new Promise((resolve) => {
+    void actOn(open, async (_t, f) => { puts.push(f); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", text: brief }), back: async () => { backs++; }, rests: async () => { resolve(); } });
+  });
+  await new Promise((r) => setTimeout(r, 10));
+  exited(0, null);
+  await done;
+  deepStrictEqual(puts.map((f) => f.breath), ["om", "refused"]);
+  equal(puts[1].refused, "forge-body-silent");
+  equal(backs, 0, "a silent end hands back no hum");
+});
+
 test("a fake cap that exits 1 at once lands refused with its why on its own stream, through the real launch", async (t) => {
   const { actOn } = await import("./forge-launch.mjs");
   const root = await mkdtemp(join(tmpdir(), "forge-dies-"));
