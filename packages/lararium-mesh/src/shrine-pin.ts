@@ -5,7 +5,7 @@
  */
 import { PET_NAME, shq } from "./spirit-shrine.js";
 import { SPIRIT_PREFIX } from "./spirit-stack.js";
-import { islandBookOf, type IslandBook, type IslandRing } from "./island.js";
+import type { IslandBook } from "./island.js";
 
 /** The 64 hex a shrine pin carries. */
 export const PIN_HASH = /^[0-9a-f]{64}$/;
@@ -76,25 +76,19 @@ export function streamRefOf(address: string | null | undefined): StreamRef | nul
  */
 export const HOME_SPACE = "default";
 /**
- * THE VESSEL-LOCAL LABELS: the spaces this vessel reaches by their word where no ring stands, each bound to the recipe that reaches
- * it; a label carries no key. THE ONE RESOLVER: every hand that meets `lar://<word>/…` (the CLI's absolute title and the door
- * child's, the summons' stream address, kilo's `wire` pass crossing in the wiki VM) reads the word through this book alone
- * (`spaceOfIsland`), never through a realm's index.
+ * THE ONE RESOLVER: every hand that meets `lar://<word>/…` (the CLI's absolute title and the door child's, the summons' stream
+ * address, kilo's `wire` pass crossing in the wiki VM) reads the word through the island book alone (`spaceOfIsland`), never
+ * through a realm's index. The book's DATA rests as records in each wiki (`ISLAND_LABEL_PREFIX`, `islandBookOfRecords`): the wiki
+ * VM reads its own wiki's records, a Node seat reads the daemon wiki's through the door. No book stands in code.
  */
-export const ISLAND_SPACES: Readonly<Record<string, string>> = Object.freeze({ [HOME_SPACE]: HOME_SPACE, forge: "forge" });
-/**
- * THE ISLANDS A READER HOLDS (lar:///ha.ka.ba/memory/rulings/who-at-island#/islands). Where the face's identity ring stands, each
- * label's island takes the ring's PersonaGroup and the stable key it derives for the label's space (`islandKeyOf`, never the recipe
- * fingerprint); where none stands, the vessel-local label alone. The book derives from its causes and never syncs.
- */
-export const islandBookFor = (ring: IslandRing | null | undefined = null): IslandBook => islandBookOf({ labels: ISLAND_SPACES, ring });
-/** The book a reader holds while no ring stands: the vessel-local labels, keyless. */
-export const LOCAL_ISLANDS: IslandBook = islandBookFor(null);
+export { ISLAND_LABEL_PREFIX, islandBookOfRecords, islandLabelOf, islandLabelTitle, type IslandLabel } from "./island.js";
+/** The filter a reader runs to read the book's records (the shipped shadows and every authored label). */
+export const ISLAND_LABELS_FILTER = "[all[shadows+tiddlers]prefix[lar:///ha.ka.ba/lararium/islands/]sort[title]]";
 /**
  * The space (recipe) a reader runs to reach an island: hostless reads `here` (the reader's own space); a petname or a key the book
- * holds reads its space; any other island reads null, OUT OF REACH from this vessel.
+ * holds reads its space; any other island reads null, OUT OF REACH from this reader.
  */
-export const spaceOfIsland = (island: string | null | undefined, here = "default", book: IslandBook = LOCAL_ISLANDS): string | null =>
+export const spaceOfIsland = (island: string | null | undefined, here: string, book: IslandBook): string | null =>
   book.spaceOf(island, here);
 
 /** The face a stream tiddler names (the summoner's face, which the body's doors wear); null where none reads. */

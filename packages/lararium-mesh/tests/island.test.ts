@@ -3,9 +3,10 @@
  * Anchor: lar:///ha.ka.ba/memory/rulings/who-at-island#/islands
  */
 import { describe, expect, it } from "vitest";
-import { ISLAND_KEY, islandBookOf, islandKeyOf, type IslandGroup } from "../src/island.js";
+import { ISLAND_KEY, islandBookOf, islandBookOfRecords, islandKeyOf, islandLabelOf, islandLabelTitle, type IslandGroup } from "../src/island.js";
 import { makePersonaGroupIdentityRing } from "../src/persona-group-ring.js";
-import { HOME_SPACE, ISLAND_SPACES, LOCAL_ISLANDS, islandBookFor, spaceOfIsland } from "../src/shrine-pin.js";
+import { HOME_SPACE, ISLAND_LABELS_FILTER, spaceOfIsland } from "../src/shrine-pin.js";
+import * as Pin from "../src/shrine-pin.js";
 
 const FLEET: IslandGroup = { kind: "persona-group", id: "a3".repeat(32) };
 const ringOf = (personaGroupId?: string) => makePersonaGroupIdentityRing({
@@ -43,24 +44,53 @@ describe("the ring holds the PersonaGroup, so the island key derives from the ri
   });
 });
 
-describe("the island book: the ring where one stands, the vessel-local label where none does", () => {
-  it("with no ring, each label reads its space and carries no key", () => {
-    expect(LOCAL_ISLANDS.islands).toEqual([{ petname: "default", space: "default", group: null, key: null }, { petname: "forge", space: "forge", group: null, key: null }]);
-    expect([spaceOfIsland("forge"), spaceOfIsland(null), spaceOfIsland("elyncia")]).toEqual(["forge", "default", null]);
+const rec = (owner: string, slug: string, extra: Record<string, unknown> = {}) => ({ title: islandLabelTitle(owner, slug), owner, slug, petname: slug, space: slug, ...extra });
+/** The labels the plugin ships (packages/lararium-tw5/tiddlers-lararium/island-*.tid). */
+const SHIPPED = [rec("worn", "default"), rec("forge", "forge")];
+
+describe("the island book rests as records, keyed by (owner, slug)", () => {
+  it("NO BOOK STANDS IN CODE: the frozen label table and its import-time book burn", () => {
+    expect("ISLAND_SPACES" in Pin).toBe(false);
+    expect("LOCAL_ISLANDS" in Pin).toBe(false);
+    expect(ISLAND_LABELS_FILTER).toContain("all[shadows+tiddlers]");
+    expect(ISLAND_LABELS_FILTER).toContain("lar:///ha.ka.ba/lararium/islands/");
   });
-  it("the space's word is its recipe name (crossing.reads.one-book): `default` names the worn face's wiki, as hostless reads", () => {
+  it("a label record reads apart by its (owner, slug) title; a malformed one binds nothing", () => {
+    expect(islandLabelTitle("forge", "forge")).toBe("lar:///ha.ka.ba/lararium/islands/forge/forge");
+    expect(islandLabelOf(rec("worn", "default"))).toEqual({ owner: "worn", slug: "default", petname: "default", space: "default" });
+    expect(islandLabelOf({ title: islandLabelTitle("house", "herm") }), "petname and space default to the slug").toEqual({ owner: "house", slug: "herm", petname: "herm", space: "herm" });
+    expect(islandLabelOf({ title: "lar:///ha.ka.ba/lararium/islands/forge" })).toBeNull();
+    expect(islandLabelOf({ title: "lar:///ha.ka.ba/lararium/islands/a/b/c" })).toBeNull();
+    expect(islandLabelOf(rec("forge", "forge", { space: "Forge Wiki" }))).toBeNull();
+    expect(() => islandLabelTitle("Forge", "forge")).toThrow(/island-label-owner/);
+  });
+  it("with no ring, each label reads its space and carries no key", () => {
+    const book = islandBookOfRecords(SHIPPED);
+    expect(book.islands).toEqual([{ petname: "default", space: "default", group: null, key: null }, { petname: "forge", space: "forge", group: null, key: null }]);
+    expect([spaceOfIsland("forge", "default", book), spaceOfIsland(null, "default", book), spaceOfIsland("elyncia", "default", book)]).toEqual(["forge", "default", null]);
+  });
+  it("RED WITHOUT: a space added as a record reads reachable at once, with no rebuild", () => {
+    expect(islandBookOfRecords(SHIPPED).spaceOf("herm")).toBeNull();
+    expect(islandBookOfRecords([...SHIPPED, rec("house", "herm")]).spaceOf("herm")).toBe("herm");
+    expect(islandBookOfRecords([...SHIPPED, rec("elyncia", "referee", { petname: "referees" })]).spaceOf("referees")).toBe("referee");
+    // realm-prefixes-the-crossing: the prefixed word `<owner>:<slug>` reads the label resting at that key, and lists no second island
+    const prefixed = islandBookOfRecords([...SHIPPED, rec("kahu", "notes", { petname: "kahu-notes" })]);
+    expect([prefixed.spaceOf("kahu:notes"), prefixed.spaceOf("forge:forge"), prefixed.spaceOf("kahu:forge")]).toEqual(["notes", "forge", null]);
+    expect(prefixed.petnames()).toEqual(["default", "forge", "kahu-notes"]);
+  });
+  it("the space's word is its recipe name: `default` names the worn face's wiki, as hostless reads", () => {
+    const book = islandBookOfRecords(SHIPPED);
     expect(HOME_SPACE).toBe("default");
-    expect(spaceOfIsland(HOME_SPACE)).toBe(spaceOfIsland(null));
-    expect(LOCAL_ISLANDS.petnames()).toEqual(["default", "forge"]);
+    expect(spaceOfIsland(HOME_SPACE, "default", book)).toBe(spaceOfIsland(null, "default", book));
+    expect(book.petnames()).toEqual(["default", "forge"]);
   });
   it("with a ring, the same label takes the fleet's group and its stable key, and the key reads the space too", () => {
-    const book = islandBookFor(ringOf(FLEET.id));
+    const book = islandBookOfRecords(SHIPPED, { ring: ringOf(FLEET.id) });
     const forge = book.islandOf("forge")!;
-    expect(forge).toEqual({ petname: "forge", space: ISLAND_SPACES["forge"], group: FLEET, key: islandKeyOf(FLEET, "forge") });
-    expect(spaceOfIsland("forge", "default", book)).toBe("forge");
+    expect(forge).toEqual({ petname: "forge", space: "forge", group: FLEET, key: islandKeyOf(FLEET, "forge") });
     expect(spaceOfIsland(forge.key, "default", book)).toBe("forge");
     expect(book.islandOf(forge.key)).toBe(forge);
-    expect(spaceOfIsland(forge.key)).toBeNull();          // the keyless local book never reads a key
+    expect(spaceOfIsland(forge.key, "default", islandBookOfRecords(SHIPPED))).toBeNull();          // the keyless book never reads a key
   });
   it("a cabal island keys by its own group, ring or no ring; a petname names one island", () => {
     const cabal = "c3".repeat(32);

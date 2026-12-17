@@ -40,7 +40,6 @@ import type { ReactionBinding } from "@lararium/mesh/reaction-graph";
 // Leaf subpath (NOT the barrel) — this file bundles into the CJS plugin-tiddler, and the
 // full @lararium/mesh barrel drags automerge WASM (top-level await) into that CJS output.
 import { LARES_DISPATCH_FIELD, LARES_VERB_ARG_PREFIX } from "@lararium/mesh/lar-uris";
-import { wireWitness, KILO_POINTER, type WireWiki } from "../wire-pass.js";
 
 // ---------------------------------------------------------------------------
 // TW5 startup lifecycle
@@ -188,41 +187,26 @@ export function startup(): void {
   // The seat kilo's `wire` pass reads the graph through (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes `wire`).
   (tw.lares ??= {})["reactionGraph"] = graph;
 
-  // The records whose bodies declare a wire: the witness re-reads only when one of them, or the pointer, moves.
-  const owners = new Set<string>();
-  const view: WireWiki = {
-    fields: (t) => wiki.getTiddler(t)?.fields as Readonly<Record<string, unknown>> | undefined,
-    put: (f) => { wiki.addTiddler(f); },
-    remove: (t) => { wiki.deleteTiddler(t); },
-  };
-
   // Boot scan — extract papalohe bindings from all lar: tiddlers currently loaded. A floor carrier that declares a wire stands
   // whole already (the cut marks it `boot`, the mount opens it); a skinny title raises no ask and binds on its landing's `change`.
   const uris = wiki.filterTiddlers("[prefix[lar:]]");
   for (const uri of uris) {
     const bindings = bindingsFromUri(wiki, uri);
-    if (bindings.length > 0) { graph.updateUri(uri, bindings); owners.add(uri); }
+    if (bindings.length > 0) graph.updateUri(uri, bindings);
   }
-  if (owners.size > 0) wireWitness(view, graph);
 
   // Nalu hook — fires after TW5 coalesces a batch of addTiddler() calls.
   wiki.addEventListener("change", (changedTiddlers) => {
-    let moved = false;
     for (const uri of Object.keys(changedTiddlers)) {
-      if (uri === KILO_POINTER) moved = true;
       if (!uri.startsWith("lar:")) continue;
-
-      // A record that declared a wire, or declares one now, moves the witness; any other change leaves it standing.
-      const owned = owners.has(uri);
+      // The graph follows the record: a body declaring a wire binds it, one declaring none drops what it bound. Kilo's `wire`
+      // pass, granted in every wiki, delivers each one (no wire stands dark).
       const bindings = wiki.getTiddler(uri) ? bindingsFromUri(wiki, uri) : [];
-      if (bindings.length > 0) { graph.updateUri(uri, bindings); owners.add(uri); }
-      else { graph.removeUri(uri); owners.delete(uri); }
-      if (owned || bindings.length > 0) moved = true;
+      if (bindings.length > 0) graph.updateUri(uri, bindings);
+      else graph.removeUri(uri);
 
       fireReactionsForUri(wiki, graph, uri);
     }
-    // THE WITNESS: a wire standing in a wiki whose pointer names no `wire` pass lays WIRE_DARK aloud.
-    if (moved) wireWitness(view, graph);
   });
 }
 

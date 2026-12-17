@@ -2,9 +2,9 @@
  * kilo's `wire` and `grade` passes (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes), seated by
  * wiring.seats.wire-and-grade under "everywhere loaded, locally awake".
  *
- * WIRE: the reaction router keeps the graph and seats it (`$tw.lares.reactionGraph`); kilo's `wire` pass, woken only where the
- * pointer names `wire`, lands one msg under the target per source head. A pointer naming no `wire` delivers nothing, and the
- * router's witness lays WIRE_DARK aloud while a wire stands there (no wiki holds a wire whose pointer omits `wire`, silently).
+ * WIRE: the reaction router keeps the graph and seats it (`$tw.lares.reactionGraph`); kilo's `wire` pass runs wherever the
+ * vessel's triad grant stands (every wiki it boots), with no pointer naming it, and lands one msg under the target per source
+ * head. The pointer names the sprite passes alone; its words never gate delivery, so no wire stands dark.
  * GRADE: a slot child moving under a pointer naming `grade` lays ONE grade msg under its composed root (only where it lacks);
  * the grading hand hears it, awaits the grader, and raises or clears the one Alert rail.
  * Driven over a fake `$tw` whose wiki batches `change` on a microtask, every listener in registration order.
@@ -13,7 +13,8 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { startup as routerStartup, getReactionGraph } from "../src/modules/reaction-router.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
-import { papaloheMsgTitle, sourceHead, wireWitness, WIRE_DARK, type WireGraph } from "../src/wire-pass.js";
+import { papaloheMsgTitle, sourceHead, type WireGraph } from "../src/wire-pass.js";
+import { hasTriad, KILO_WIRE_SEAT, TRIAD_GRANT } from "../src/triad-grant-cap.js";
 import { gradeMsgTitle, gradePass, composedRootOf, GRADE_FROM } from "../src/grade-pass.js";
 import { armGradeHand } from "../src/meme-grade.js";
 import { placeMeme, wikiMemeSink, memeAlertTitle } from "../src/place-meme.js";
@@ -66,7 +67,7 @@ const WIRE = `<<~ kau slot=\`#a\` name=\`Lamp\`>>\n<<~ kau slot=\`#b\` name=\`Be
 const MSG = papaloheMsgTitle({ fromUri: A, toUri: B, listenable: "Lit", subscribable: "Ring" });
 
 /** Boot the router and kilo on one fake wiki, the router first (its `before` names kilo), as TW5 orders them. */
-function boot(passes: string | null) {
+function boot(passes: string | null, triad = true) {
   const wiki = fakeWiki();
   const lares: Record<string, unknown> = {};
   (globalThis as Record<string, unknown>)["$tw"] = { wiki, lares };
@@ -75,7 +76,9 @@ function boot(passes: string | null) {
   wiki.store.set(A, { title: A, state: "dark" });
   wiki.store.set(B, { title: B });
   routerStartup();
-  standKilo(wiki as unknown as KiloTw5Wiki, { wires: () => lares["reactionGraph"] as WireGraph | undefined });
+  if (triad) lares[TRIAD_GRANT] = true;
+  const standing = standKilo(wiki as unknown as KiloTw5Wiki, { triad: () => lares[TRIAD_GRANT] === true, wires: () => lares["reactionGraph"] as WireGraph | undefined });
+  lares[KILO_WIRE_SEAT] = standing.deliverAll;
   return { wiki, lares };
 }
 
@@ -87,8 +90,8 @@ describe("the wire pass: kilo delivers, the router keeps the graph", () => {
     expect(lares["reactionGraph"]).toBe(getReactionGraph());
   });
 
-  test("under a pointer naming `wire`: a write to A lands one msg under B; the same head writes nothing; no WIRE_DARK", async () => {
-    const { wiki } = boot("placement wire");
+  test("UNDER THE GRANT, a pointer naming no `wire`: a write to A lands one msg under B; the same head writes nothing", async () => {
+    const { wiki } = boot("placement talos vulcan");
     wiki.addTiddler({ title: A, state: "lit" });
     await settle();
     expect(wiki.store.get(MSG)).toEqual({
@@ -103,44 +106,35 @@ describe("the wire pass: kilo delivers, the router keeps the graph", () => {
     wiki.addTiddler({ title: A, state: "lit", modified: "20261216000000001" });
     await settle();
     expect(wiki.store.get(MSG)).toBe(before);
-    expect(wiki.store.has(WIRE_DARK)).toBe(false);
   });
 
-  test("RED WITHOUT: the router alone delivers nothing (no kilo pointer naming `wire`), and the witness stands aloud", async () => {
-    const { wiki } = boot("placement proposals");
-    expect(wiki.store.get(WIRE_DARK)?.["wires"]).toBe("1");
+  test("no pointer at all: the grant alone delivers (the default wiki's shape)", async () => {
+    const { wiki } = boot(null);
+    wiki.addTiddler({ title: A, state: "lit" });
+    await settle();
+    expect(wiki.store.has(MSG)).toBe(true);
+    expect(wiki.store.has("lar:///ha.ka.ba/lararium/kilo/wire-dark"), "no witness stands: no wire can stand dark").toBe(false);
+  });
+
+  test("RED WITHOUT: an island holding no triad grant delivers nothing, whatever its pointer names", async () => {
+    const { wiki } = boot("placement wire", false);
     wiki.addTiddler({ title: A, state: "lit" });
     await settle();
     expect(wiki.store.has(MSG)).toBe(false);
     expect(wiki.fired).toContainEqual(expect.objectContaining({ uri: A, listenable: "Lit" }));
   });
 
-  test("the pointer gaining `wire` clears the witness and wakes delivery; the wire leaving clears it too", async () => {
-    const { wiki } = boot(null);
-    expect(wiki.store.has(WIRE_DARK), "no pointer at all: the wire still stands dark").toBe(true);
-    wiki.addTiddler({ title: KILO_POINTER, kumu: "kilo", passes: "wire" });
-    await settle();
-    expect(wiki.store.has(WIRE_DARK)).toBe(false);
-    wiki.addTiddler({ title: A, state: "lit" });
-    await settle();
-    expect(wiki.store.has(MSG)).toBe(true);
-    wiki.addTiddler({ title: KILO_POINTER, kumu: "kilo", passes: "placement" });
-    await settle();
-    expect(wiki.store.has(WIRE_DARK)).toBe(true);
-    wiki.addTiddler({ title: CARRIER, text: "no wire now" });
-    await settle();
-    expect(wiki.store.has(WIRE_DARK)).toBe(false);
-  });
-
-  test("the witness alone: no wire, nothing stands; a wire under a pointer naming none stands once and rewrites nothing", () => {
-    const store = new Map<string, Record<string, unknown>>();
-    let writes = 0;
-    const w = { fields: (t: string) => store.get(t), put: (f: Record<string, unknown>) => { writes++; store.set(String(f["title"]), f); }, remove: (t: string) => { store.delete(t); } };
-    expect(wireWitness(w, { bindings: [] })).toBe(false);
-    const g = { bindings: [{ fromUri: A, toUri: B, listenable: "Lit", subscribable: "Ring" }] };
-    expect(wireWitness(w, g)).toBe(true);
-    expect(wireWitness(w, g)).toBe(true);
-    expect(writes).toBe(1);
+  test("THE GRANT'S LENDING delivers what changed before it stood: the cap asks kilo's seat for every standing wire", async () => {
+    const { wiki, lares } = boot(null, false);
+    wiki.store.set(A, { title: A, state: "lit" });
+    expect(wiki.store.has(MSG)).toBe(false);
+    const $tw = { wiki, lares };
+    const teardown = await hasTriad({ space: "default" }).onEa!({ tw5: { ready: true, $tw } } as never);
+    expect(lares[TRIAD_GRANT]).toBe(true);
+    expect(lares["space"]).toBe("default");
+    expect(wiki.store.get(MSG)?.["caused-by"]).toBe(sourceHead({ title: A, state: "lit" }));
+    (teardown as () => void)();
+    expect(lares[TRIAD_GRANT]).toBeUndefined();
   });
 });
 

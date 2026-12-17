@@ -24,7 +24,8 @@
 import { realpathSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath } from "node:url";
-import { realmTitleParams } from "./realm-title.js";
+import { realmTitleRead } from "./realm-title.js";
+import { islandBookAtDoor } from "./island-book-door.js";
 import { enqueue, outboxDir as outboxDirOf, OutboxUnseated, queuedWords } from "./outbox.js";
 
 /** The house's answer to one `call`, as the door reads it. */
@@ -123,8 +124,8 @@ function queued(sent: Record<string, unknown>, why: string, env: NodeJS.ProcessE
 
 /** THE ONE CALL (lares_mcp.py `_door`): send the address and params; read the answer for its class, its landing and its hand. */
 async function door(call: DoorCall, address: string, given: Record<string, unknown>, tool: RecordTool | null, env: NodeJS.ProcessEnv = process.env): Promise<unknown> {
-  // AN ABSOLUTE TITLE READS IN ITS ISLAND'S SPACE, as the CLI's own call does (realm-title.ts: the island book alone).
-  const realm = realmTitleParams(given);
+  // AN ABSOLUTE TITLE READS IN ITS ISLAND'S SPACE, as the CLI's own call does (realm-title.ts: the island book alone, read as records).
+  const realm = await realmTitleRead(given, () => islandBookAtDoor());
   if (realm.refusal !== undefined) throw new Refused(realm.refusal);
   const params = realm.params;
   const sent = { verb: address, params, surface: "mcp" };
