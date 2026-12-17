@@ -20,7 +20,9 @@
  * and reads it red, so the scan cannot pass by finding nothing.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, renameSync, symlinkSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
@@ -320,21 +322,20 @@ test("the forge borrows the host's claude-code and codex: read-only binds, compo
   const text = readFileSync(COMPOSE, "utf8");
   const forge = text.split("\n  forge-node:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
   assert.match(forge, /source: \$\{LARES_HOST_CLAUDE_BIN:-\$\{HOME\}\/\.local\/bin\/claude\}\s+target: \/opt\/host-claude\/bin\/claude\s+read_only: true\s+bind: \{ create_host_path: false \}/);
-  assert.match(forge, /source: \$\{LARES_HOST_CODEX_DIR:-\$\{HOME\}\/\.nvm\/versions\/node\/v[\d.]+\/lib\/node_modules\/@openai\/codex\}\s+target: \/opt\/host-codex\s+read_only: true\s+bind: \{ create_host_path: false \}/);
+  assert.match(forge, /source: \$\{LARES_HOST_NODE_MODULES_DIR:-\$\{HOME\}\/\.nvm\/versions\/node\/v[\d.]+\/lib\/node_modules\}\s+target: \/opt\/host-node-modules\s+read_only: true\s+bind: \{ create_host_path: false \}/);
   assert.match(forge, /PATH: \/opt\/host-claude\/bin:/);
   const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
-  assert.doesNotMatch(dockerfile, /@anthropic-ai\/claude-code|@openai\/codex/);
-  assert.match(dockerfile, /\/opt\/host-codex\/bin\/codex\.js/);
+  assert.doesNotMatch(dockerfile, /npm install -g.*(?:@anthropic-ai\/claude-code|@openai\/codex)/);
+  assert.match(dockerfile, /\/opt\/host-node-modules\/@openai\/codex\/bin\/codex\.js/);
 });
 
 test("the forge borrows the host's copilot CLI read-only, and its chatter home binds writable so its sessions rest on the host", () => {
   const text = readFileSync(COMPOSE, "utf8");
   const forge = text.split("\n  forge-node:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
-  assert.match(forge, /source: \$\{LARES_HOST_COPILOT_DIR:-\$\{HOME\}\/\.nvm\/versions\/node\/v[\d.]+\/lib\/node_modules\/@github\/copilot\}\s+target: \/opt\/host-copilot\s+read_only: true\s+bind: \{ create_host_path: false \}/);
   assert.match(forge, /source: \$\{HOME\}\/\.copilot\s+target: \/home\/forge\/\.copilot\n/);
   const dockerfile = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8");
-  assert.doesNotMatch(dockerfile, /@github\/copilot/);
-  assert.match(dockerfile, /\/opt\/host-copilot\/npm-loader\.js/);
+  assert.doesNotMatch(dockerfile, /npm install -g.*@github\/copilot/);
+  assert.match(dockerfile, /\/opt\/host-node-modules\/@github\/copilot\/npm-loader\.js/);
 });
 
 test("the forge user's home and its .cache stand in the image, owned by the uid:gid compose runs the forge as, so a borrowed CLI unpacks into ~/.cache", () => {
@@ -371,4 +372,24 @@ test("the forge binds the host's $LARES_HOUSE/lock writable at /lar/lock, so a f
   const bind = /source: \$\{LARES_HOUSE:\?[^}]*\}\/lock\s*\n\s*target: \/lar\/lock\s*\n/.exec(forge);
   assert.ok(bind, "the forge service binds LARES_HOUSE/lock at /lar/lock");
   assert.doesNotMatch(bind[0], /read_only/, "the lock bind stays writable for the forge user");
+});
+
+// Exercise the lookup shape across npm's package-directory replacement without requiring Docker.
+test("parent-mounted CLI paths follow package replacement", () => {
+  const root = mkdtempSync(join(tmpdir(), "forge-parent-bind-"));
+  try {
+    const modules = join(root, "node_modules");
+    for (const [scope, name, entry] of [["@openai", "codex", "bin/codex.js"], ["@github", "copilot", "npm-loader.js"]]) {
+      const pkg = join(modules, scope, name), script = join(pkg, entry);
+      mkdirSync(resolve(script, ".."), { recursive: true });
+      writeFileSync(script, "console.log('old')\n");
+      const link = join(root, name);
+      symlinkSync(script, link);
+      assert.equal(execFileSync(process.execPath, [link], { encoding: "utf8" }).trim(), "old");
+      renameSync(pkg, `${pkg}.old`);
+      mkdirSync(resolve(script, ".."), { recursive: true });
+      writeFileSync(script, "console.log('new')\n");
+      assert.equal(execFileSync(process.execPath, [link], { encoding: "utf8" }).trim(), "new");
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

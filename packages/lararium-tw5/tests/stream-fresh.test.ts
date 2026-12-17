@@ -6,7 +6,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/hearing
  */
 import { describe, expect, test } from "vitest";
-import { STREAM_STAGE } from "../src/stream-entries.js";
+import { STREAM_STAGE } from "../src/msg-log.js";
 import * as Hearing from "../src/stream-hearing.js";
 import { freshOf, sessionWriterOf, heardEntryOf } from "../src/stream-hearing.js";
 import * as Filters from "../src/filters/stream.js";

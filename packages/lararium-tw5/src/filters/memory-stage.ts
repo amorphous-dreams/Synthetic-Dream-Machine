@@ -32,7 +32,7 @@ import { gapEntries, pinInventory, retainEntries, type PinRead } from "../memory
 import { burnGate } from "../memory-burn-gate.js";
 import { aftermathPreview } from "../memory-aftermath.js";
 import { witnessEntries } from "../memory-witness.js";
-import { entryOf, headsOf, type StreamEntry } from "../stream-entries.js";
+import { entryOf, headsOf, type StreamEntry } from "../msg-log.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 const fieldsOf = (wiki: TW5Wiki, title: string): Fields | undefined => (wiki.getTiddler(title) as { fields?: Fields } | undefined)?.fields;

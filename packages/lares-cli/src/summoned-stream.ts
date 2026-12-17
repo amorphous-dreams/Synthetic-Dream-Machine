@@ -6,7 +6,7 @@
  * process's `lares msg` lands on its Spirit's one stream with none named, and `lares spirit ah add=` / `hum` land in the stream
  * the address names. Null where no summons started the process, or the word reads no pet.
  */
-import { readStream } from "@lararium/tw5/stream-entries";
+import { readStream } from "@lararium/tw5/breath-grammar";
 import { spaceOfIsland, streamRefOf, type IslandBook, type StreamRef } from "@lararium/mesh/spirit-summons";
 
 const split = (env: Readonly<Record<string, string | undefined>>): [string, string | undefined, number] => {

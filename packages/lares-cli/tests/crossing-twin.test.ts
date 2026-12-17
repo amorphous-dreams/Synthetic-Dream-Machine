@@ -45,8 +45,12 @@ function islands(home: Record<string, string> | null) {
         store.delete(k); deletes.push(k);
         return { ok: true, output: { decision: "removed" } } as never;
       }
-      const was = store.get(k) ?? { title: String(a["title"]), text: "" };
-      store.set(k, { ...was, text: `${was["text"] ?? ""}${String(a["append"] ?? "")}` });
+      const was = store.get(k);
+      // The put door's create-only law: a `create` put onto a standing title answers `exists` and moves nothing.
+      if (a["create"] === true && a["append"] === undefined && was !== undefined) return { ok: true, output: { decision: "exists" } } as never;
+      const base = was ?? { title: String(a["title"]), text: "" };
+      const text = typeof a["text"] === "string" ? a["text"] : `${base["text"] ?? ""}${String(a["append"] ?? "")}`;
+      store.set(k, { ...base, ...((a["fields"] as Record<string, string> | undefined) ?? {}), text });
       return { ok: true, output: { decision: "put" } } as never;
     },
   };
@@ -68,7 +72,11 @@ describe("the crossing's twin burns at the far hum", () => {
     await hum(w.ctx);
     expect(w.home()).toBeUndefined();
     expect(w.deletes).toEqual([`default|${STREAM}`]);
-    expect(w.far()!["text"]).toContain("orders\nlanded");
+    // The hum lands as the far stream's last entry (ah.lands.as-its-own-entry): the head keeps its brief, the entry holds the words.
+    expect(w.far()!["text"]).toBe("orders\n");
+    const entries = [...w.store.entries()].filter(([k]) => k.startsWith(`forge|${STREAM}/ah/`));
+    expect(entries).toHaveLength(1);
+    expect(entries[0]![1]).toMatchObject({ text: "landed", breath: "hum", bearing: "breath.burns.its-own-residue", writer: "agathodaemon-sprite-awakens" });
     expect(w.far()!["returned"]).toBe("2026-12-16T00:00:00.000Z");
   });
   it("a home record holding its own words or fields stays", async () => {

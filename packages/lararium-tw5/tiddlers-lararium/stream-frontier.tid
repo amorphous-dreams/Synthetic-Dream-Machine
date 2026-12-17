@@ -6,7 +6,7 @@ type: text/vnd.tiddlywiki
 
 <!-- the frontier (comms-ux-enacts landing 18): one has line per head from [lares.heads[]], each opening its stream. A
      stream that forked shows each head on its own line; the next writer names the fork. No clock and no `modified` sort
-     orders it: the heads read by stream, then title (stream-entries headsOf). -->
+     orders it: the heads read by stream, then title (msg-log headsOf). -->
 \whitespace trim
 <div class="lar-stream-frontier">
 <$list filter="[lares.heads[]]" variable="head" emptyMessage="<p class='lar-stream-empty'>no stream stands yet; &#96;lares msg note=…&#96; opens one</p>">

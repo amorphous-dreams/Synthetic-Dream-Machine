@@ -33,7 +33,7 @@ import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
 import { MSG_CALL_SEATS, birthHashOf, makeMsgReactor } from "../src/msg-verbs.js";
 import { shrineMsgTitle } from "../src/msg-wire.js";
-import { STREAM_STAGE } from "../src/stream-entries.js";
+import { STREAM_STAGE } from "../src/msg-log.js";
 import { CallRefusal, IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type CallFloor, type MacroCallParse } from "../src/modules/call.js";
 import { skinLines } from "../src/affordance-read.js";
 import { AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";

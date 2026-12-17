@@ -17,7 +17,8 @@
  * that word to (or lays `unreached` aloud). A hand's one-shot crosses to another island by the same wire road a standing wire
  * crosses by. A hostless `to=lar:///<root>/…` lands here, as a pet's shrine does.
  */
-import { STREAM_STAGE, isPlaceAddress, readStream } from "./stream-entries.js";
+import { STREAM_STAGE } from "./msg-log.js";
+import { isPlaceAddress, readStream } from "./breath-grammar.js";
 import { crossingOf, papaloheMsgTitle, type WireBinding } from "./wire-pass.js";
 
 /** What a msg fires at its source and what its target runs: the one msg shape's `listenable` and `subscribable`. */

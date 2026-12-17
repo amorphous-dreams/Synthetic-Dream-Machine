@@ -56,7 +56,7 @@ export const cursorPath = (session, stream, dir = join(tmpdir(), "lares-ewer")) 
 export function pourOnce({ env, session }, deps) {
   const at = summonedOf(env);
   if (at === null) return null;
-  const { wiresOn, pourPass, slotBodyOf } = deps.pass;
+  const { wiresOn, pourPass, slotBodyOf, streamTextOf } = deps.pass;
   const streams = deps.read(`[[${at.title}]] [prefix[${at.shrine}/]]`, at.recipe);
   if (streams === null || streams[at.title] === undefined) return null;
   const wires = wiresOn(at.title, streams[at.title]);
@@ -68,7 +68,10 @@ export function pourOnce({ env, session }, deps) {
     if (w.from.startsWith(`${at.shrine}#/`)) {
       const body = shrine === undefined ? null : slotBodyOf(String(shrine.text ?? ""), w.from.slice(at.shrine.length));
       if (body !== null) now[w.from] = body;
-    } else if (streams[w.from] !== undefined) now[w.from] = String(streams[w.from].text ?? "");
+    } else if (streams[w.from] !== undefined) {
+      // A stream's words: its head's brief, then each entry `<stream>/ah/<h8>` in the order it breathed, so a new breath pours once.
+      now[w.from] = typeof streamTextOf === "function" ? (streamTextOf(w.from, streams) ?? "") : String(streams[w.from].text ?? "");
+    }
   }
   const was = deps.load();
   deps.save(now);

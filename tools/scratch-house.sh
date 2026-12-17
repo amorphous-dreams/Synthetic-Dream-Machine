@@ -187,7 +187,7 @@ scratch_env() {
   export DOCKER_CONFIG=${DOCKER_CONFIG:-$account_home/.docker}
   # The shim and `dc` read the stage compose (the surface compose plus the keeper's test seat) through the shim's own compose-file name.
   export LARES_COMPOSE_FILE="$stage_file"
-  unset LAR_ROOT LARES_HOST_CLAUDE_BIN LARES_HOST_CODEX_DIR LARES_HOST_COPILOT_DIR LARES_FORGE_CHECKOUT
+  unset LAR_ROOT LARES_HOST_CLAUDE_BIN LARES_HOST_NODE_MODULES_DIR LARES_FORGE_CHECKOUT
 }
 dc() { docker compose --env-file "$env_file" -f "$stage_file" --profile pulama "$@"; }
 resolved_project() {

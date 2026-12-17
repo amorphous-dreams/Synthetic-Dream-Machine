@@ -6,7 +6,7 @@ type: text/vnd.tiddlywiki
 
 <!-- the inbox and compose (comms-ux-enacts landing 19). The reader names its stream once (its Spirit's pet, held at the config title
      below); the inbox lists [lares.inbox[<reader>]], each entry with a reply that fires `msg` with `re` naming the entry, so the
-     entry leaves the inbox when the reply lands (seen by direct naming in `re`, stream-entries). The compose form (to, about,
+     entry leaves the inbox when the reply lands (seen by direct naming in `re`, msg-log). The compose form (to, about,
      note) fires `msg` through <$action-call>. Drafts ride $:/state/lares/compose/… and never data; the answer lands at
      $:/state/lares/call/…. The view refreshes as records arrive over the mirror: TiddlyWiki re-renders on each change. -->
 \whitespace trim

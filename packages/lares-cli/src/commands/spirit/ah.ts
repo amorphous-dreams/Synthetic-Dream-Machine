@@ -4,7 +4,7 @@
 import { type HandReading } from "@lararium/node";
 
 import { spanOf } from "./wake.js";
-import { appendToStream, slots, summonedStreamOf } from "./slots.js";
+import { landAh, slots, summonedStreamOf } from "./slots.js";
 
 import { door } from "./door.js";
 import { summons } from "./summon.js";
@@ -15,7 +15,8 @@ import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, r
 
 import { STACK_SLOT, STREAMS_SLOT, capLine } from "@lararium/mesh/spirit-stack";
 
-import { STREAM_STAGE, noteFault, streamRootOf } from "@lararium/tw5/stream-entries";
+import { STREAM_STAGE, streamRootOf } from "@lararium/tw5/msg-log";
+import { noteFault } from "@lararium/tw5/breath-grammar";
 import { freshOf, heardEntryOf, sessionWriterOf, type HeardEntry } from "@lararium/tw5/stream-hearing";
 import { type FoldWrite } from "@lararium/tw5/memory-close-fold";
 
@@ -62,13 +63,16 @@ async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<numbe
   return 0;
 }
 
-/** Land words in this body's own stream tiddler, where its launch's address says it rests; never a guess off the pet. */
-async function streamAdd(args: ParsedArgs, pet: string, words: string): Promise<number> {
+/**
+ * Land words as one entry of this body's own stream (`<stream>/ah/<h8>`), where its launch's address says the stream rests; never
+ * a guess off the pet. The stream's head keeps its brief; the entry holds this breath's words alone.
+ */
+async function streamAdd(args: ParsedArgs, ctx: C, pet: string, words: string): Promise<number> {
   const at = summonedStreamOf(pet, process.env);
-  const receipt = await appendToStream(door, args, at, words.endsWith("\n") ? words : `${words}\n`);
+  const receipt = await landAh(door, args, at, words, { writer: pet, breath: "ah", now: ctx.now() });
   emit(args, {
     ok: true, data: { pet, stream: at.title, at: at.address, recipe: at.recipe, ...receipt },
-    human: () => console.log(`${String(receipt["decision"])}: ${at.address}`),
+    human: () => console.log(`${String(receipt["decision"])}: ${String(receipt["title"])} (in ${at.address})`),
   });
   return 0;
 }
@@ -84,7 +88,7 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   if (slot === null && args.options["add"] === undefined && (wordOf(args.options["file"]) !== null || typeof args.options["text"] === "string")) return await weaveBeat(args, ctx, pet);
   // NO SLOT, add= GIVEN (or the view named): the words land in this stream's own tiddler, `<shrine>/<bearing>`, never in the
   // `#/streams` view, which holds no words of its own (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers).
-  if ((slot === null || slot === STREAMS_SLOT) && typeof args.options["add"] === "string") return await streamAdd(args, pet, args.options["add"]);
+  if ((slot === null || slot === STREAMS_SLOT) && typeof args.options["add"] === "string") return await streamAdd(args, ctx, pet, args.options["add"]);
   if (slot === STREAMS_SLOT) throw new DoorUsage(`${STREAMS_SLOT} reads as a view over the shrine's stream tiddlers and holds no words; land words in your own stream: \`lares spirit ah ${pet} add=<words>\``);
   if (!slot || !/^#\/[^\s$]+$/.test(slot)) throw new DoorUsage(`slot='#/<name>' names the slot to true (\`lares spirit hum ${pet}\` lists them), or text=<one line> lands an ah on the stream`);
   const file = wordOf(args.options["file"]);
