@@ -36,6 +36,11 @@
  * that never ran. The hand sets it down under the lei and raises once more (above); where it holds no set-down, it answers refused
  * naming both digests.
  *
+ * THE RITE READS THE HEAD IT RAISES (vulcan.runs.the-fresh-rite): the hand runs kūkulu from `cli/current`, the release cut at the
+ * prior raise; the rite itself, right after its sync, builds the host CLI from the head and runs again from it where the code it
+ * loaded was built from older source (packages/lares-cli/src/rite-fresh.ts), and that run's answer is the last stdout line this hand
+ * reads. The hand needs no step of its own: the operator's terminal and the hand walk the one road.
+ *
  *   LAR_ROOT=<house> node tools/vulcan-raise.mjs [checkout=<dir>]   one reconcile, its lines on stdout
  */
 import { execFile, spawn } from 'node:child_process';

@@ -13,6 +13,9 @@
  *                   fast-forward (and where the checkout stands current yet a submodule's commit differs from its recorded
  *                   pin) each submodule is set to the pin the superproject records, never a newer one; a submodule holding
  *                   local or untracked changes stops the rite with one line naming it, and its work stays
+ *                   THE RITE READS THE HEAD IT RAISES (`./rite-fresh.ts`): where the code this rite runs was built from other
+ *                   source than the head holds, it builds the host CLI from the head and runs the same rite again from that
+ *                   build (one hand-over per head); a build that fails stops here, before anything spends or moves
  *   2. checkout     the checkout's head and branch
  *   3. stage        the host shim makes the image of the revision (the tag holds it, a kept rev tag takes the tag, or a
  *                   build from the commit; `rollback=` names the image that ran before, or an older revision, and never
@@ -64,6 +67,7 @@
  * mount reads it, so the raise serves the image's skins with no hand; the founding record never moves, and the engine stays held.
  */
 import { waitBoard, type BoardReading } from "./rite-board.js";
+import { RELEASE_UNBUILT, type FreshAnswer } from "./rite-fresh.js";
 import { compareGenesisDigests, ratchetWords, ratchetsDiffer, type GenesisDigests, seedRatchetStances, seedStanceWords } from "@lararium/mesh/genesis-compare";
 import type { IslandBreathRecord } from "@lararium/mesh/island-breath-verdict";
 
@@ -165,6 +169,12 @@ export interface RitePorts {
   checkout(): Promise<{ readonly head: string; readonly branch: string }>;
   /** Fetch and fast-forward the checkout (forward only); absent, the checkout stands as it stands. */
   sync?(): Promise<SyncAnswer>;
+  /**
+   * THE RITE READS THE HEAD IT RAISES (`./rite-fresh.ts`): after the sync, where the code this rite runs was built from other source
+   * than the checkout's head holds, build the host CLI from the head and run the same rite again from it; null where this run
+   * already stands for the head. Absent, the rite runs the code it loaded.
+   */
+  fresh?(head: string): Promise<FreshAnswer | null>;
   /** The shim's image step and its reading of the house (`rebuild image=true`); the answer carries its exit code. */
   stage(target: StageTarget): Promise<{ readonly code: number; readonly reading: StandReading | null }>;
   /** The shim's restand onto the image of the revision (`rebuild at=<rev>`, `keeper-to=<key>` where this rite carries a keeper
@@ -455,6 +465,8 @@ function handVerdict(f: HandFacts): string {
  */
 export async function riteKukulu(ports: RitePorts, opts: { readonly branch?: string; readonly face?: number; readonly rollback?: true | string }): Promise<{ code: number; data: Record<string, unknown> }> {
   const out = await raiseHouse(ports, opts);
+  // A RITE HANDED TO THE HEAD'S CODE: the fresh run spoke its own answer, seed line and step-in; this one adds nothing after it.
+  if (out.data["handed"] === true) return out;
   // THE SEED LINE rides only a raise that stood: a run that stopped, or one that waits on the hand before any raise, reads none.
   const done = out.code !== 0 || out.data["awaits"] === "hand" ? out : await seedAfterRaise(ports, out);
   ports.say(stepInLine(done.data, ports.tty ? ports.tty() : true));
@@ -556,6 +568,16 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   }
   const checkout = await ports.checkout();
   const branch = opts.branch ?? checkout.branch;
+  // THE RITE READS THE HEAD IT RAISES (vulcan.runs.the-fresh-rite): before the stage spends anything, a rite running code built
+  // from older source hands the raise to the head's own build, so a rite cure governs the very raise that lands it.
+  if (forward && ports.fresh) {
+    const fresh = await ports.fresh(checkout.head);
+    if (fresh !== null) {
+      ports.say(`kūkulu: ${fresh.line}`);
+      if (fresh.act === "stop") return { code: 1, data: { rite: RITE_KUKULU, branch, head: checkout.head, begun: false, stopped: "checkout", refusal: RELEASE_UNBUILT } };
+      return { code: fresh.code, data: { rite: RITE_KUKULU, branch, head: checkout.head, handed: true, root: fresh.root } };
+    }
+  }
   // THE IMAGE THIS RITE REPLACES, read before the stage moves its tag; every answer that raises names it.
   const prior = ports.prior ? await ports.prior().catch(() => null) : null;
   const target: StageTarget = forward ? { at: checkout.head } : opts.rollback === true ? { prior: true } : { at: opts.rollback as string };

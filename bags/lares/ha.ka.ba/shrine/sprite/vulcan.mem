@@ -69,6 +69,7 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 * otherwise `lares rite kukulu` runs ONCE for the head (never a docker stop first), marked `raising <head>` before it starts; it answers `raised <rev>` (the revision the house then stands on) or `refused <why>`, breathing `answered`. A `raising` mark whose rite ended short of the head answers `refused`, never a second rite.
 * ''The faces land'' (vulcan.lands.its-faces): a rite that stood the vessel and stopped at its landing (phase 8) names each begun half it left unlanded in its answer (`owed`: tessera, the begun half's head and image, its face). The hand lands each by those words (`lares rite land tessera=… head=… image=… face=…`), wears once where the fresh vessel answers `vessel-locked`, and answers `raised <rev>` only where every landing reads par; any other answers `refused`, naming the landing. The hand lands nothing the rite did not name, and never begins or abandons.
 * ''The image holds from stage to vessel'' (vulcan.roots.the-digest-split): the raise hand runs the rite from the release cut before that rite's own sync and stage, so a rite cure reaches the shim one raise before it reaches the rite. The shim therefore holds the digest itself: the stage (`rebuild image=true`) records the revision and the digest it read at `$LARES_HOUSE/run/kukulu-stage`; a raise of that revision naming no `digest=` holds the recorded one; the tag returns to the held digest before the down and again right before the vessel composes; no step-back moves it; and a vessel risen on another digest names both in the rite's kept log.
+* ''The rite reads the head it raises'' (vulcan.runs.the-fresh-rite): the gap the shim's hold covers closes at its source. Right after its sync, `lares rite kukulu` reads the build stamp its own tree carries against the checkout's source digest; where they differ it builds the host CLI from the head (`pnpm run build:host`: build, stamp, and the release cut) and runs the same rite line again from the tree stamped for the head (the release `cli/current` names, else the checkout's own build), carrying `LARES_RITE_FRESH=<head>` so the fresh run hands over no more, and answers that run. A build that fails stops at the sync (`kukulu-release-unbuilt`) before anything spends or moves. The step rides the rite, so the operator's terminal and the hand walk one road, and a rite cure governs the very raise that lands it.
 
 ''Live witness.'' After a landing, the trunk fact moves, the proposal stands asking, and the porch keeper's raise hand answers `raised <rev>` on it, with no hand typing kūkulu; a forge whose image holds still stands through the raise.
 
@@ -96,6 +97,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6t1Q71X9R5F-qgUzUW7XRuYJBlrzUxNJGokEc4Vn18c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VbBy68NHlAICI7WOKnYmGsi0VdgNKi8ag7FKs_M8BIg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

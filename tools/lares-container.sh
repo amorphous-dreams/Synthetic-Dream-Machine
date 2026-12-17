@@ -1627,6 +1627,8 @@ stand_house() {
 # `$HOUSE/run/kukulu-stage`, and a raise of that revision with no `digest=` holds the recorded one. The hold stands through the
 # whole stand: the tag returns to it right before the vessel's compose up (an act inside the stand, or beside it, may have moved
 # it), no step-back moves it, and after the up a vessel on another digest says both by name.
+# The rite now reads the head it raises (vulcan.runs.the-fresh-rite: after its sync it re-runs from the head's own build), so it
+# passes digest= itself; the recorded hold stays as the floor for any caller that names none.
 R_DIGEST=""
 stage_mark() { printf '%s/run/kukulu-stage' "$HOUSE"; }
 stage_mark_write() { # $1 = the revision, $2 = the digest the stage read

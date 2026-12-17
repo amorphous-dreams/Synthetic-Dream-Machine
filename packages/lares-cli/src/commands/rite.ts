@@ -35,16 +35,18 @@
 import { sendCustodyFrame } from "../custody-door.js";
 import { execFile, spawn } from "node:child_process";
 import { MessageChannel } from "node:worker_threads";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { createInterface } from "node:readline";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { builtRoot, repoRoot } from "@lararium/mesh/node";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { emitAnswer, exitFor, refuseUsage } from "../render.js";
 import { INTERRUPTED, priorImageRef, riteKukulu, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
 import { liveBoardReaders, readBoard } from "../rite-board.js";
+import { FRESH_ENV, freshRite, type FreshDeps } from "../rite-fresh.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
 import { storeFailure, storeVerb } from "../store-door.js";
 import { breathOf } from "../vessel-readiness-wait.js";
@@ -523,6 +525,51 @@ export function writePermanentMark(mark: PermanentMark, path: string | null = pe
   renameSync(`${path}.next`, path);
 }
 
+/** The build stamp a tree carries: the source digest its dist was built from (tools/stamp-build.mjs); null where none stands. */
+export function stampOf(tree: string): string | null {
+  try { return readFileSync(join(tree, "node_modules", ".lares-build", "source-digest"), "utf8").trim() || null; } catch { return null; }
+}
+
+/**
+ * THE FRESH STEP'S HOST HANDS (`../rite-fresh.ts`): the stamp this process's own tree carries against the checkout's source digest,
+ * `pnpm run build:host` in the checkout (its words on stderr, so the answer the hand reads stays the last stdout line), the release
+ * `cli/current` names, and the same rite line again from the tree stamped for the head.
+ */
+function hostFreshDeps(say: (line: string) => void): FreshDeps {
+  return {
+    handedFor: (process.env[FRESH_ENV] ?? "").trim(),
+    running: builtRoot,
+    checkout: CHECKOUT,
+    digest: async () => {
+      const tool = join(CHECKOUT, "tools", "stamp-build.mjs");
+      if (!existsSync(tool)) return null;
+      const { sourceDigest } = await import(pathToFileURL(tool).href) as { sourceDigest(dir: string): string };
+      return sourceDigest(join(CHECKOUT, "packages"));
+    },
+    stampOf,
+    build: () => new Promise((resolve) => {
+      const child = spawn("pnpm", ["--dir", CHECKOUT, "run", "--silent", "build:host"], { stdio: ["ignore", 2, 2] });
+      child.once("error", () => resolve(127));
+      child.once("close", (code) => resolve(code ?? 1));
+    }),
+    release: () => {
+      const house = hostHouseRoot();
+      if (!house.startsWith("/")) return null;
+      try { return realpathSync(join(house, "cli", "current")); } catch { return null; }
+    },
+    reexec: (tree, head) => new Promise((resolve) => {
+      // The fresh run answers on this process's own stdio; a Ctrl+C reaches it on the terminal, and this one waits for its end.
+      const hold = (): void => {};
+      process.on("SIGINT", hold);
+      const child = spawn(process.execPath, [join(tree, "packages", "lares-cli", "bin", "lares.mjs"), ...process.argv.slice(2)], { stdio: "inherit", env: { ...process.env, [FRESH_ENV]: head } });
+      const done = (code: number): void => { process.off("SIGINT", hold); resolve(code); };
+      child.once("error", () => done(127));
+      child.once("close", (code, signal) => done(code ?? (signal === "SIGINT" ? INTERRUPTED : 1)));
+    }),
+    say,
+  };
+}
+
 /** The host's ports: git in this checkout, this CLI again for a vessel entry (the bridge forwards it), and the checkout's shim. */
 function hostPorts(shim: string, say: (line: string) => void): RitePorts {
   return {
@@ -533,6 +580,7 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
     board: async () => { const r = liveBoardReaders(CHECKOUT, process.env["LAR_ROOT"] ?? ""); return readBoard(r.houseRoot === "" ? { ...r, houseRoot: "\0" } : r); },
     seedOffer: (head) => hostSeedOffer(head).catch(() => null),   // a read-only line never stops the rite
     sync: () => syncCheckout(CHECKOUT),
+    fresh: (head) => freshRite(head, hostFreshDeps(say)),
     checkout: async () => ({ head: await git(["rev-parse", "HEAD"]), branch: await git(["rev-parse", "--abbrev-ref", "HEAD"]) }),
     stage: (target) => stageShim(shim, target),
     raise: (revision, keeper, digest) => runShim(shim, ["rebuild", `at=${revision}`, "keep-after-landing=true", ...(keeper ? [`keeper-to=${keeper.to}`] : []), ...(digest ? [`digest=${digest}`] : [])]),
@@ -696,6 +744,8 @@ export async function cmdRite(args: ParsedArgs): Promise<number> {
     const rite = () => riteKukulu(hostPorts(shim, (line) => console.error(line)), { ...(branch === undefined ? {} : { branch }), ...(faceWord === undefined ? {} : { face: Number(faceWord) }), ...rollbackOf(args) });
     // kūkulu's own begun/resume record keeps a second hand from spending the same intent twice; no wave lock wraps it.
     const out = await rite();
+    // THE RITE HANDED TO THE HEAD'S CODE: the fresh run already spoke its answer on this stdio, so this one speaks none after it.
+    if (out.data["handed"] === true) return out.code;
     const kukuluMessage = "the kūkulu rite did not complete; the lines above name where it stopped";
     const settled = out.data["awaits"] === "hand" ? `lares rite kukulu: the house waits on your hand: ${String(out.data["hand"])} on a terminal` : out.data["awaits"] === "unlock" ? "lares rite kukulu: the house stands; the landing waits on the unlock" : "lares rite kukulu: the house stands";
     emitAnswer(args, out.code === 0
