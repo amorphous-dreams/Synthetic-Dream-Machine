@@ -1,11 +1,11 @@
 /**
  * `lares fleet join` — one face's fleet takes a new vessel of the same human (`@lararium/node` `commands/fleet-join`).
  *
- *   lares fleet join offer   [face=N] [out=FILE]         on the root holder: the face, its root key, a nonce,
+ *   lares fleet join offer   [out=FILE]                  on the root holder: the face, its root key, a nonce,
  *                                                            and the scopes the face stands at
  *   lares fleet join request <offer-file> [out=FILE]       on the joining PLACE: its face-scoped keys mint here,
  *                                                            and the join stays pending until its answer lands
- *   lares fleet join answer  <request-file> [face=N] [out=FILE] [sync-url=URL] [doc-url=URL]
+ *   lares fleet join answer  <request-file> [out=FILE] [sync-url=URL] [doc-url=URL]
  *                                                            on the root holder: the signed answer, with the gate
  *                                                            pin, the canon list and the face's sealed address secret
  *   lares fleet join land    <answer-file>                   on the joining place: the face lands
@@ -16,9 +16,9 @@
  * request named. The joinee reads the answer under the root key its kept offer named, so the courier carries that
  * key before the answer exists.
  *
- * `face=N` names which of the root holder's faces the join serves (unnamed: the one face standing open, else a refusal that lists them); the answer
- * names the same face its offer named. The index stays local to the root holder: the offer and the answer name the
- * face by its PersonaGroup and root key, so the joining vessel takes no `face=`.
+ * THE WORN FACE REACHES (lar:///ha.ka.ba/memory/rulings/the-worn-face-is-the-default-reach): the join serves the face the
+ * root holder wears (`lares wear N` turns it first), and the answer names the same face its offer named. The index stays
+ * local to the root holder: the offer and the answer name the face by its PersonaGroup and root key, so no line names one.
  *
  * Every act rides the store door. The joining vessel's three acts run INSIDE that vessel, standing and unlocked: its
  * keys mint where its key session lives, and no command opens the vessel key. The request's new face custody binds a
@@ -54,23 +54,6 @@ function emitFile(args: ParsedArgs, value: unknown, what: string): void {
   const at = resolve(out);
   writeFileSync(at, json, "utf8");
   console.log(`[lares fleet join] ${what} written to ${at}`);
-}
-
-/** The face a root holder's act names: `face=N`, a whole number from 0, or nothing (the one face standing open resolves in the node). */
-function faceOf(args: ParsedArgs): { face?: number } {
-  const raw = args.options["face"];
-  // A bare `face=` (or `--no-face`) names no index: it refuses rather than fall back to the founding face.
-  if (args.flags["face"] !== undefined) throw new FleetJoinRefused("face-malformed", "face= names a persona index: give it one, as `face=1`.");
-  if (raw === undefined) return {};
-  const face = typeof raw === "string" && /^(?:0|[1-9][0-9]{0,5})$/.test(raw) ? Number(raw) : Number.NaN;
-  if (!Number.isSafeInteger(face)) throw new FleetJoinRefused("face-malformed", `face= names a persona index: a whole number from 0, never ${JSON.stringify(raw)}.`);
-  return { face };
-}
-
-/** The joinee's acts (request, land, abandon) name no face: the face rides the offer, so a `face=` here would pass silently and mean nothing. */
-function refuseFaceOnJoinee(args: ParsedArgs, act: string): void {
-  if (args.options["face"] === undefined && args.flags["face"] === undefined) return;
-  throw new FleetJoinRefused("face-joinee", `\`lares fleet join ${act}\` takes no face=: the joinee never names a face — the face rides the offer, and \`face=N\` belongs to \`offer\` and \`answer\` on the root holder.`);
 }
 
 /** The joinee's acts run inside its own vessel: one that stands, unlocked, or a refusal by name before anything is asked. */
@@ -110,13 +93,12 @@ export async function cmdFleet(args: ParsedArgs): Promise<number> {
     const v = act as (typeof FLEET_VERBS.join)[number];
     switch (v) {
       case "offer": {
-        const { offer } = (await storeVerb("fleet-join-offer", { ...faceOf(args) })).output as { offer: unknown };
+        const { offer } = (await storeVerb("fleet-join-offer", {})).output as { offer: unknown };
         emitFile(args, offer, "offer");
         console.log("[lares fleet join] carry the offer to the joining vessel: `lares fleet join request <offer-file>`.");
         return 0;
       }
       case "request": {
-        refuseFaceOnJoinee(args, act);
         const offer = readJson(file, "offer");
         await requireJoineeVessel(act);
         const request = await joinRequest(offer);
@@ -127,13 +109,12 @@ export async function cmdFleet(args: ParsedArgs): Promise<number> {
       case "answer": {
         const syncUrl = args.options["sync-url"];
         const docUrl = args.options["doc-url"];
-        const { answer } = (await storeVerb("fleet-join-answer", { request: readJson(file, "request"), ...faceOf(args), ...(syncUrl ? { syncUrl } : {}), ...(docUrl ? { docUrl } : {}) })).output as { answer: unknown };
+        const { answer } = (await storeVerb("fleet-join-answer", { request: readJson(file, "request"), ...(syncUrl ? { syncUrl } : {}), ...(docUrl ? { docUrl } : {}) })).output as { answer: unknown };
         emitFile(args, answer, "answer");
         console.log("[lares fleet join] carry the answer to the joining vessel: `lares fleet join land <answer-file>`.");
         return 0;
       }
       case "land": {
-        refuseFaceOnJoinee(args, act);
         const answer = readJson(file, "answer");
         await requireJoineeVessel(act);
         await storeVerb("fleet-join-land", { answer });
@@ -141,7 +122,6 @@ export async function cmdFleet(args: ParsedArgs): Promise<number> {
         return 0;
       }
       case "abandon": {
-        refuseFaceOnJoinee(args, act);
         await requireJoineeVessel(act);
         const stood = (await storeVerb("fleet-join-abandon", {})).output["stood"] === true;
         console.log(stood ? "[lares fleet join] the pending join left this vessel." : "[lares fleet join] no join stood pending here.");

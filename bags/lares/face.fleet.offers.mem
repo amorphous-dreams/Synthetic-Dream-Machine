@@ -16,27 +16,25 @@ uri-path  = "face.fleet.offers"
 
 ! face.fleet.offers ~ the root holder's offer: the face, its root key, a nonce, its scopes
 
-`lares fleet join offer` runs on the root holder: it names the face (`face=N`, else the one face standing open, else a refusal listing them), its root key, a nonce and the scopes the face stands at, and writes the offer (`out=`) or prints it. The courier carries it to the joining vessel, which mints first.
+`lares fleet join offer` runs on the root holder: it names the face the root holder wears (`lares wear N` turns it first), its root key, a nonce and the scopes the face stands at, and writes the offer (`out=`) or prints it. The courier carries it to the joining vessel, which mints first.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ offer · face
+!! shows ~ offer
 
 ```memetic-wikitext
 <<has entity=`example` name=`offer` params=`out/offer.json ~ write the offer for the courier`>>
-<<has entity=`example` name=`face` params=`face/1 out/offer.json ~ offer face 1's fleet`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · out
+!! takes ~ out
 
 ```memetic-wikitext
-<<has entity=`arg` name=`face` params=`takes/index ~ which of the root holder's faces the join serves; absent, the one face standing open`>>
 <<has entity=`arg` name=`out` params=`takes/host-path ~ write the file the next vessel reads; absent, print it`>>
 ```
 
@@ -56,10 +54,9 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ face-malformed · face-absent · root-absent · refused
+!! refuses ~ face-absent · root-absent · refused
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`face-malformed` params=`cure/[[face.fleet.offers face/1]] ~ face= names a persona index, a whole number from 0`>>
 <<has entity=`refusal` name=`face-absent` params=`~ this vessel holds no face at that index`>>
 <<has entity=`refusal` name=`root-absent` params=`~ this vessel holds no PersonaGroup root`>>
 <<has entity=`refusal` name=`refused` params=`~ the offer refused by name (FleetJoinRefused, a store door refusal, or StoreHeld); the line names the code`>>
@@ -103,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;fJGQ4ddWthkghqEMZAmqHnw0A150infUloee2P8UTWA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ye2QI4QkqGTzF8Soi3iz2NXbZHrkxTPublFfxLW1QPQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

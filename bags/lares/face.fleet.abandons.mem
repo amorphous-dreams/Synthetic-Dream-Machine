@@ -50,11 +50,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ face-not-named · face-joinee · refused
+!! refuses ~ face-not-named · refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`face-not-named` params=`~ joins stand pending for several faces`>>
-<<has entity=`refusal` name=`face-joinee` params=`~ the joinee names no face; the face rides the offer, and face= belongs to offer and answer`>>
 <<has entity=`refusal` name=`refused` params=`~ the abandon refused by name (FleetJoinRefused, a store door refusal, or StoreHeld); the line names the code`>>
 ```
 
@@ -96,6 +95,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HF-_PPQ3QW2psjASotGCTs1B3H0NodzhHYZdCZYp8Lc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;X-B6B7BOdMMqipMqGt6zrMTljTqXih4xzvEVoWFTb14`>>
 
 <<^ code=`&#x0004;` to=`?`>>
