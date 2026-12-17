@@ -316,7 +316,7 @@ services:
         target: /opt/host-claude/bin/claude
         read_only: true
         bind: { create_host_path: false }
-      # Migration: set LARES_HOST_NODE_MODULES_DIR to the common parent (the former package-specific overrides no longer apply).
+      # LARES_HOST_NODE_MODULES_DIR names the common parent of both packages.
       # Live QA after deploying this bind: npm i -g @openai/codex@<same-version> on the host, then wake a codex-cli body
       # without recreating forge-node. This checks the real mount and login, beyond the simulated replacement witness.
       - type: bind
