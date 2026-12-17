@@ -12,7 +12,7 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench } from "./forge-reap.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD } from "./talos-land.mjs";
+import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD, benchReadies, readyInHerm } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
@@ -692,7 +692,9 @@ export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/rea
 }
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
-export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, back = handBack, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }), rests = streamRests } = {}) {
+/** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the herm's door. */
+export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInHerm });
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, back = handBack, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }), rests = streamRests, readies = readiesHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums and
@@ -708,6 +710,9 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
       await put(open.title, humFields(code, signal));
       await back({ ...open, result }, code, signal);
     }
+    // THE BENCH'S WORK LEAVES THE BENCH before any reap: its head pushes, and a head the trunk lacks readies for Talos's crest.
+    const bench = result?.bench ?? null, branch = result?.branch ?? open.ask?.branch ?? null;
+    if (bench && branch) await readies({ bench, branch }).then((r) => say(`${open.title}: ${r.why}`), (error) => say(`${open.title}: the bench's head readied nothing (${String(error?.message ?? error).replace(/\s+/g, " ").slice(0, 300)})`));
     await rests(open.title, stands).catch(() => {});
   };
   const exited = (code, signal) => { void ended(code, signal).catch(() => {}); };
