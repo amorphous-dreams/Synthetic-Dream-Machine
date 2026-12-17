@@ -65,10 +65,16 @@ export function bearingArgv(argv: readonly string[]): readonly string[] {
  */
 export const FACE_DOORS: ReadonlySet<string> = new Set([
   "wear",
-  // Doors whose face= names the face ACTED ON (its keys, custody, lei or seat) or still picks a reach: each leaves this list
-  // as its own landing renames or burns the param.
-  "found", "intent", "lei",
-  "rite", "vault",
+  // `found face=N name=P` mints a face, so no worn face can stand for it.
+  "found",
+  // `vault` acts on one face's custody (its key, its routes, its backup, its cards), a shut face's among them, which no wear
+  // reaches; a restore names the index a face lands at.
+  "vault",
+  // `rite` and `lei` echo the face a vessel-minted record belongs to (a kūkulu half's tessera, a pūlama-signed lei, the keep's
+  // one face) back across every lit face in one rite; each leaves as the vessel reads that face off the record itself.
+  "rite", "lei",
+  // `intent` awaits its keeper co-sign loop's shape decision.
+  "intent",
 ]);
 
 /** The refusal a `face=` answers on a door that takes none: the road to another face runs through `lares wear N`. */
