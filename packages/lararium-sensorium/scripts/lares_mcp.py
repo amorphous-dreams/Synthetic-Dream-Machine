@@ -167,6 +167,8 @@ ANALYZE_LENS_READS = {
 WATCH_ADDRESS = "lar:///engine.filter.watches"
 # THE MSG DOOR (lar:///engine.msg.lands, landings 14, 15 and 17) rides `act` too; a summoned process names its stream by default.
 MSG_ADDRESS = "lar:///engine.msg.lands"
+# A Spirit's pet by its grammar (lowercase letters, digits and hyphens; `#` carries the slot), as the msg door reads it.
+_SUMMONED_PET = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 
 # THE ORACLE CAST (lar:///library.oracle.speaks) — `oracle_cast`, the seat's act for the `oracle-cast` verb every vessel
 # answers: one I Ching cast by three coins a line, written by the vessel as one tiddler under `casts/`. The draw lives in
@@ -2021,12 +2023,13 @@ def build_mcp(coordinator: LaresCoordinator):
             raise SeatArgumentRefused("act: name an affordance `address`, e.g. lar:///engine.law.indexes")
         address = address.strip()
         params = _params({}, args)
-        # THE STREAM DEFAULTS FROM THE SUMMONS (comms-ux-enacts landing 17): a summoned instance's process carries its own name
-        # (`LARES_SUMMONED`, which the host launch cap sets), so its msgs land on its own stream with none named; a session no
-        # summons started names `stream` or meets the door's `stream-unnamed` with its cure.
+        # THE STREAM DEFAULTS FROM THE SUMMONS (comms-ux-enacts landing 17): a summoned process carries its Spirit's pet
+        # (`LARES_SUMMONED`, `<pet>@<stream address>`, which the host launch cap sets), so its msgs land on the Spirit's one
+        # stream with none named; a word that reads no pet names none, and a session no summons started names `stream` or meets
+        # the door's `stream-unnamed` with its cure.
         if address == MSG_ADDRESS and not params.get("stream"):
-            summoned = (os.environ.get("LARES_SUMMONED") or "").strip()
-            if summoned:
+            summoned = (os.environ.get("LARES_SUMMONED") or "").strip().split("@", 1)[0]
+            if _SUMMONED_PET.match(summoned):
                 params = {"stream": summoned, **params}
         if address == WATCH_ADDRESS:
             return _door(address, params, session=True)
