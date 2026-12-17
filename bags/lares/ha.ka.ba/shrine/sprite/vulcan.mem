@@ -68,6 +68,7 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 * the forge image moves (its closure at the head against the `lares.forge.closure` label the running forge carries), or reads unknown, while a body breathes in the forge or the bodies read unknown: `held <why>`;
 * otherwise `lares rite kukulu` runs ONCE for the head (never a docker stop first), marked `raising <head>` before it starts; it answers `raised <rev>` (the revision the house then stands on) or `refused <why>`, breathing `answered`. A `raising` mark whose rite ended short of the head answers `refused`, never a second rite.
 * ''The faces land'' (vulcan.lands.its-faces): a rite that stood the vessel and stopped at its landing (phase 8) names each begun half it left unlanded in its answer (`owed`: tessera, the begun half's head and image, its face). The hand lands each by those words (`lares rite land tessera=… head=… image=… face=…`), wears once where the fresh vessel answers `vessel-locked`, and answers `raised <rev>` only where every landing reads par; any other answers `refused`, naming the landing. The hand lands nothing the rite did not name, and never begins or abandons.
+* ''The image holds from stage to vessel'' (vulcan.roots.the-digest-split): the raise hand runs the rite from the release cut before that rite's own sync and stage, so a rite cure reaches the shim one raise before it reaches the rite. The shim therefore holds the digest itself: the stage (`rebuild image=true`) records the revision and the digest it read at `$LARES_HOUSE/run/kukulu-stage`; a raise of that revision naming no `digest=` holds the recorded one; the tag returns to the held digest before the down and again right before the vessel composes; no step-back moves it; and a vessel risen on another digest names both in the rite's kept log.
 
 ''Live witness.'' After a landing, the trunk fact moves, the proposal stands asking, and the porch keeper's raise hand answers `raised <rev>` on it, with no hand typing kūkulu; a forge whose image holds still stands through the raise.
 
@@ -95,6 +96,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2SgEtJSH-33dokzMOg7N7esTTUIR91-zaY4Jpx-yKd4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;6t1Q71X9R5F-qgUzUW7XRuYJBlrzUxNJGokEc4Vn18c`>>
 
 <<^ code=`&#x0004;` to=`?`>>
