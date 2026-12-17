@@ -47,12 +47,12 @@ describe("the index table", () => {
       "| are-discordians-serious.mem | 4817 | `ni:///sha-256;oVRoEeWZDiYjan3jYZKI60_81nM7LQi5lMj2Rk8oJKk` | //(unrecorded)// |",
       "| WHAT IS MAN by Mark Twain.txt | 570110 | `ni:///sha-256;Jo3Gsysz8RDZlzQtINr2EJsmlI874CouHdmze_GkBSI` | Project Gutenberg |",
     ].join("\n");
-    const rows = parseShelfTable(`! Library — x\n\n${table}\n`);
-    expect(rows.map((r) => [r.name, r.size, r.origin, r.licence])).toEqual([
+    const lines = parseShelfTable(`! Library — x\n\n${table}\n`);
+    expect(lines.map((r) => [r.name, r.size, r.origin, r.licence])).toEqual([
       ["are-discordians-serious.mem", 4817, undefined, undefined],
       ["WHAT IS MAN by Mark Twain.txt", 570110, "Project Gutenberg", undefined],
     ]);
-    expect(rows[0]!.cid).toMatch(/^[0-9a-f]{64}$/);
+    expect(lines[0]!.cid).toMatch(/^[0-9a-f]{64}$/);
   });
 
   test("★ render → parse round-trips every line, a `|` in a cell included ★", () => {
@@ -61,8 +61,8 @@ describe("the index table", () => {
       return { cid, name, kind: "k", size: text.length, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), ...more };
     };
     const entries = [e("b.txt", "bb", { origin: "a | b", licence: "public domain" }), e("a.txt", "a")];
-    const rows = parseShelfTable(renderShelfTable(entries));
-    expect(rows.map((r) => r.name)).toEqual(["a.txt", "b.txt"]);
-    expect(rows[1]).toEqual({ name: "b.txt", size: 2, cid: entries[0]!.cid, integrity: entries[0]!.integrity, origin: "a | b", licence: "public domain" });
+    const lines = parseShelfTable(renderShelfTable(entries));
+    expect(lines.map((r) => r.name)).toEqual(["a.txt", "b.txt"]);
+    expect(lines[1]).toEqual({ name: "b.txt", size: 2, cid: entries[0]!.cid, integrity: entries[0]!.integrity, origin: "a | b", licence: "public domain" });
   });
 });

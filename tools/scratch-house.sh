@@ -240,15 +240,13 @@ stage_dirs() {
 
 # THE SEEDS: one leaf of each kind an operator's house carries beyond the forge's realm wiki, so the founding's pours meet the
 # real house's shape: a second realm's wiki leaf (wikiLeavesOf), that realm's bag leaf, the canon its wiki rides over
-# (bagLeavesOf), the h0 face's personal leaf (the face pool's `personal/<slug>/` pour), and the library realm's bag leaf, which
-# pours into `bags/library` and reads on the DAEMON recipe through the library rung (library-rests-as-a-realm, L1b). Each line
-# names the recipe the witness reads it on, the leaf under the house root, the one tiddler's title, then the witness's reading.
+# (bagLeavesOf), and the h0 face's personal leaf (the face pool's `personal/<slug>/` pour). Each line names the wiki slug, the
+# leaf under the house root, the one tiddler's title, then the witness's reading for it.
 seed_leaves() {
   printf '%s\n' \
     "notes realms/notes/wikis/notes scratch-seed-realm-wiki realm wiki notes poured" \
     "notes realms/notes/bags/notes scratch-seed-realm-bag realm bag notes poured" \
-    "notes faces/$pet/personal/notes scratch-seed-h0-personal h0 personal notes poured" \
-    "default realms/library/bags/library scratch-seed-library-rung library rung reads on default"
+    "notes faces/$pet/personal/notes scratch-seed-h0-personal h0 personal notes poured"
 }
 # A seed's text names its own title, so a read that echoes back only the asked-for title never matches it.
 seed_text() { printf 'the %s seed rests poured' "$1"; }
@@ -321,7 +319,7 @@ witness_scene() {
     while read -r s_slug s_dir s_title _; do
       [ -f "$s_house/$s_dir/$s_title.tid" ] || die "witness before: the stage laid no seed $s_title under $s_house/$s_dir"
     done < <(seed_leaves)
-    wit "seeds rest on disk (realm wiki, bag, personal, library rung)" ok
+    wit "seeds rest on disk (realm wiki, bag, personal)" ok
     return 0
   fi
   [ "$phase" = after ] || die "phase= wants before or after"
