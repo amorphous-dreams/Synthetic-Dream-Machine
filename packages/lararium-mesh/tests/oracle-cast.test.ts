@@ -136,21 +136,27 @@ describe("oracle-cast — King Wen numbering, 1 to 64", () => {
     expect(hexagramOf("100010")).toMatchObject({ number: 3, lower: "zhen", upper: "kan" });
   });
 
-  test("the King Wen figures agree with the house's imported readings, and name where a page draws another", () => {
+  test("the King Wen figures agree with the house's imported readings in one spelling, and name where a page draws another", () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const shelf = join(here, "../../../bags/crossroads/ha.ka.ba/lares/library/oracles");
+    const shelf = join(here, "../../../bags/lares/ha.ka.ba/lares/library/oracles");
     let read = 0;
     const slips: string[] = [];
+    const spelled = /^"[01]( [01]){5}"$/;
     for (const source of ["doa", "e-jing"]) {
-      // The projector writes a digit-only field bare where TOML reads it back whole (`hexagram = 1`, `lines = 111111`) and
-      // quotes the rest (`"000001"`); each reading here takes either spelling.
+      // ONE FORM: a figure rides as six bits joined by spaces, always quoted (`lines = "1 1 0 0 1 1"`), the spelling a cast keeps
+      // in its own `lines`. A bare digit run (`111111`) reads as a TOML integer, so the meta writer left it bare beside the quoted
+      // `"000001"`; the spaced form reads as a string to every reader and holds one spelling through every write-back.
       for (const file of readdirSync(join(shelf, source)).filter((f) => /^hexagram-\d\d\.mem$/.test(f))) {
         const text = readFileSync(join(shelf, source, file), "utf8");
         const n = Number(/^hexagram\s*=\s*"?(\d+)"?/m.exec(text)?.[1]);
-        const lines = /^lines\s*=\s*"?([01]{6})"?/m.exec(text)?.[1];
-        expect(lines, `${source}/${file}`).toBe(figureOf(n));
-        const page = /^page-lines\s*=\s*"?([01]{6})"?/m.exec(text)?.[1];
-        if (page !== undefined) slips.push(`${source}:${n}->${hexagramOf(page).number}`);
+        const raw = /^lines\s*=\s*(.*)$/m.exec(text)?.[1]?.trim() ?? "";
+        expect(raw, `${source}/${file} lines`).toMatch(spelled);
+        expect(raw.replace(/[" ]/g, ""), `${source}/${file}`).toBe(figureOf(n));
+        const pageRaw = /^page-lines\s*=\s*(.*)$/m.exec(text)?.[1]?.trim();
+        if (pageRaw !== undefined) {
+          expect(pageRaw, `${source}/${file} page-lines`).toMatch(spelled);
+          slips.push(`${source}:${n}->${hexagramOf(pageRaw.replace(/[" ]/g, "")).number}`);
+        }
         read += 1;
       }
     }

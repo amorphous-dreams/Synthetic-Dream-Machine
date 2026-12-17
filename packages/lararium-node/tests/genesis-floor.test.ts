@@ -108,6 +108,20 @@ describe("genesis floor carrier cut", () => {
     expect(slugs).toEqual(expect.arrayContaining(["elyncia", "lararium", "lares", "sdm"]));
   });
 
+  test("RED: every oracle shelf rests in a bag the floor keys, so a consult reaches it with no pack (the crossroads board keys none)", async () => {
+    const { genesisFloorSlugs } = await import("../src/genesis-floor.js");
+    const { readdirSync, existsSync } = await import("node:fs");
+    const slugs = genesisFloorSlugs(REPO);
+    const shelves: string[] = [];
+    for (const slug of readdirSync(join(REPO, "bags"))) {
+      const oracles = join(REPO, "bags", slug, "ha.ka.ba/lares/library/oracles");
+      if (!existsSync(oracles)) continue;
+      for (const kind of readdirSync(oracles)) if (existsSync(join(oracles, kind, "index.mem"))) shelves.push(`${slug}:${kind}`);
+    }
+    expect(shelves.sort()).toEqual(["lares:doa", "lares:e-jing"]);
+    for (const shelf of shelves) expect(slugs, shelf).toContain(shelf.split(":")[0]);
+  });
+
   test("refuses a title carried by both bags while the two-bag control cuts", () => {
     fixture([realA], [realC]);
     expect(() => cutGenesisFloor(opts(root))).not.toThrow();
