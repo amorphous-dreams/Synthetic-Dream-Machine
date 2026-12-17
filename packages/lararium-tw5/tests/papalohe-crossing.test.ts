@@ -27,9 +27,9 @@ const WIRE = `<<~ papalohe from=\`${STREAM}\` to=\`${SHRINE_FAR}\` listenable=\`
 const MSG = papaloheMsgTitle({ fromUri: STREAM, toUri: SHRINE, listenable: "moved", subscribable: "fold" });
 
 type Store = Map<string, Record<string, unknown>>;
-const label = (owner: string, slug: string, space = slug): [string, Record<string, unknown>] => {
+const label = (owner: string, slug: string, space = slug, petname = slug): [string, Record<string, unknown>] => {
   const title = islandLabelTitle(owner, slug);
-  return [title, { title, owner, slug, petname: slug, space }];
+  return [title, { title, owner, slug, petname, space }];
 };
 /** The labels the plugin ships to every wiki. */
 const SHIPPED = (): Array<[string, Record<string, unknown>]> => [label("worn", "default"), label("forge", "forge")];
@@ -90,6 +90,35 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     expect(crossingOf(SHRINE_FAR)).toEqual({ place: "default", local: SHRINE });
     expect(crossingOf(SHRINE), "a local address crosses nothing").toBeNull();
     expect(crossingOf("lar://mara:operator@crossroads/operator.weighs.deps"), "a session form crosses nothing").toBeNull();
+  });
+
+  test("a realm prefix rides beside the authority: the wiki's own realm strips, any other owner stays in place", () => {
+    expect(crossingOf(`forge:${SHRINE_FAR}`, "forge"), "the reader's own realm strips").toEqual({ place: "default", local: SHRINE });
+    expect(crossingOf(`kahu:${SHRINE_FAR}`, "forge"), "another realm keeps its prefix for the book").toEqual({ place: "kahu:default", local: SHRINE });
+    expect(crossingOf(`https:${SHRINE_FAR}`), "a shore owner keeps its prefix").toEqual({ place: "https:default", local: SHRINE });
+    expect(crossingOf("lar://default.kahu/ha.ka.ba/x"), "a dotted slug never stands").toBeNull();
+    expect(crossingOf(`kahu:forge:${SHRINE_FAR}`), "a stacked prefix never stands").toBeNull();
+    expect(crossingOf(`lar:${SHRINE_FAR}`), "lar never names an owner").toBeNull();
+  });
+
+  test("a wire leaving its realm reads the source record's namespace: its own realm fires, another reads unreached until its (owner, slug) label stands as a record", () => {
+    const run = (to: string, extra: Array<[string, Record<string, unknown>]> = []) => {
+      const wire = `<<~ papalohe from=\`${STREAM}\` to=\`${to}\` listenable=\`moved\` subscribable=\`fold\`>>`;
+      const forge: Store = new Map([...SHIPPED(), ...extra, [CARRIER, { title: CARRIER, text: wire }], [STREAM, { title: STREAM, breath: "om", namespace: "forge" }]]);
+      const f = stand(forge, "forge");
+      forge.set(STREAM, { title: STREAM, breath: "hum", namespace: "forge" });
+      f.change({ [STREAM]: { modified: true } });
+      return { msg: forge.get(MSG)!, crossings: f.fired.filter((e) => e["listenable"] === CROSS_LISTENABLE), head: sourceHead({ title: STREAM, breath: "hum", namespace: "forge" }) };
+    };
+    const own = run(`forge:${SHRINE_FAR}`);
+    expect(own.msg).toMatchObject({ place: "default", "msg-to": SHRINE, fired: own.head });
+    expect(own.crossings).toHaveLength(1);
+    const far = run(`kahu:${SHRINE_FAR}`);
+    expect(far.msg).toMatchObject({ place: "kahu:default", unreached: unreachedMark("kahu:default", far.head) });
+    expect(far.crossings).toEqual([]);
+    const labelled = run(`kahu:${SHRINE_FAR}`, [label("kahu", "default", "kahu-notes", "kahu-notes")]);
+    expect(labelled.msg).toMatchObject({ place: "kahu:default", fired: labelled.head });
+    expect(labelled.crossings[0]).toMatchObject({ args: { recipe: "kahu-notes", title: MSG } });
   });
 
   test("NO POINTER NAMES `wire`: the grant alone delivers and crosses; the fire lays `fired`, the far wiki's answer lays `crossed`", () => {

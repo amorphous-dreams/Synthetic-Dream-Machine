@@ -88,6 +88,16 @@ describe("an absolute title reads in the space its island word binds, through th
     expect(realmTitleParams({ title: "lar://elsewhere/ha.ka.ba/x" }, book)).toEqual({ params: { title: "lar:///ha.ka.ba/x", recipe: "far-wiki" } });
   });
 
+  test("a realm prefix rides beside the authority: the book reads `<owner>:<slug>`, and words the ruling never stands refuse by name", () => {
+    expect(realmTitleOf(`kahu:lar://notes/${STREAM}#/intent`)).toEqual({ island: "kahu:notes", title: `${HOSTLESS}#/intent` });
+    const book = islandBookOf({ labels: { "kahu:notes": "notes" } });
+    expect(realmTitleParams({ title: `kahu:lar://notes/${STREAM}` }, book)).toEqual({ params: { title: HOSTLESS, recipe: "notes" } });
+    expect(realmTitleParams({ title: `kahu:lar://notes/${STREAM}` }, BOOK)).toEqual({ refusal: expect.stringMatching(/^address-out-of-reach: .*names the island kahu:notes/) });
+    for (const [word, why] of [[`lar:lar://forge/${STREAM}`, /owner-lar/], [`kahu:forge:lar://notes/${STREAM}`, /stacked-prefix/], [`lar://notes.kahu/${STREAM}`, /dotted-slug/]] as const) {
+      expect(realmTitleParams({ title: word }, BOOK), word).toEqual({ refusal: expect.stringMatching(new RegExp(`^address-never-stands: .*${why.source}`)) });
+    }
+  });
+
   test("CONTROL: a hostless title and a plain title pass untouched", async () => {
     expect(await sent(["get", `title=${HOSTLESS}`, "recipe=forge"])).toEqual({ title: HOSTLESS, recipe: "forge" });
     expect(await sent(["get", "title=Room 4"])).toEqual({ title: "Room 4" });

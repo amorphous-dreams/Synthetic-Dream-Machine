@@ -17,6 +17,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
+import { TRUNK_FACT } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
 
@@ -187,6 +188,9 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
  * `append(title, text)`, `provision(bench)`, `refresh(branch)` (fetch the trunk and the branch into the mirror), `claim(bench)`,
  * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite).
  */
+/** Vulcan's trunk fact a landing lays: the head the trunk names now, at the forge. Pure. */
+export const trunkFactOf = (landed) => ({ head: String(landed), branch: TRUNK, place: "forge-node" });
+
 export async function land(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
   const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, now = () => new Date() } = hands;
@@ -204,6 +208,9 @@ export async function land(open, hands) {
         if (stream) await append(stream, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, ...verdict })}\n`).catch(() => {});
       }
     }
+    // THE TRUNK MOVED: the landing lays Vulcan's trunk fact, so kilo's pass hears it and proposes the raise
+    // (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise). A contained crest moved nothing.
+    if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(TRUNK_FACT, trunkFactOf(verdict.landed)).catch(() => {});
     // THE LANDING FOLDS EACH ARM'S STREAM, after its verdict line lands there (the line rides into git with the ashes).
     if (verdict.outcome === "landed" && folds !== null) {
       for (const h of heads) { const stream = streamOf(h.branch); if (stream) await fold(stream, verdict.landed ?? h.sha, { ...folds, now }).catch(() => {}); }

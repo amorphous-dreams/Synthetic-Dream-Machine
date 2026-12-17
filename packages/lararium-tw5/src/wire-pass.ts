@@ -14,6 +14,7 @@
  * laying `crossed` on this msg: the receipt reads arrival, never the fire (`papalohe-cross.ts`).
  */
 import { arrivalAnswer, crossingAsk, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./papalohe-cross.js";
+import { qualifiedLarOf, realmOfRecord } from "@lararium/mesh/realm-prefix";
 
 /** The segment that seats a wire's msgs under its target instance's address. */
 export const PAPALOHE_MSG_SEGMENT = "/msg/";
@@ -68,19 +69,20 @@ export function papaloheMsgTitle(b: Pick<WireBinding, "fromUri" | "toUri" | "lis
   return `${b.toUri}${PAPALOHE_MSG_SEGMENT}${b.subscribable}/${hash53(`${b.fromUri}\0${b.listenable}`)}`;
 }
 
-/** An island-named address: `lar://<island>/<path>` (the island word as the island book reads it; a session form's authority
- *  carries `:` or `@` and never matches). */
-const ISLAND_ADDRESS = /^lar:\/\/([a-z][a-z0-9-]{0,62})\/([^/].*)$/;
-
 /**
- * THE CROSSING: a wire end naming an island (`lar://<island>/<path>`, lar:///ha.ka.ba/memory/rulings/who-at-island) reads as its
- * local address (`lar:///<path>`) at `place` `<island>`. Every other end answers null: it rests in this wiki, and its msg lands
- * here. The island word names a standpoint, never a realm or a recipe: the pass reads the space it reaches through the one island
- * book (its `cross` port). Pure.
+ * THE CROSSING: a wire end naming another space (`lar://<slug>/<path>`, lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one)
+ * reads as its local address (`lar:///<path>`) at `place` `<slug>`. A realm prefix rides beside the authority
+ * (`<realm>:lar://<slug>/<path>`, lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing), read through the one parser
+ * (`@lararium/mesh` `readQualifiedLar`): a prefix naming the wiki's own realm (`realm`, the source record's `namespace`) strips; a
+ * prefix naming any other owner keeps it in `place` (`<owner>:<slug>`), for the island book to reach or leave unreached aloud. A
+ * hostless end, a speaker's session form and a word reading as no lar URI answer null: it rests in this wiki, and its msg lands
+ * here. Pure.
  */
-export function crossingOf(uri: string): { readonly place: string; readonly local: string } | null {
-  const m = ISLAND_ADDRESS.exec(uri);
-  return m ? { place: m[1]!, local: `lar:///${m[2]!}` } : null;
+export function crossingOf(uri: string, realm: string | null = null): { readonly place: string; readonly local: string } | null {
+  const lar = qualifiedLarOf(uri);
+  if (lar === null || lar.slug === null || lar.who !== null) return null;
+  const place = lar.owner === null || lar.owner === realm ? lar.slug : `${lar.owner}:${lar.slug}`;
+  return { place, local: `lar:///${lar.path}${lar.fragment === null ? "" : `#${lar.fragment}`}` };
 }
 
 /**
@@ -102,10 +104,11 @@ export function deliverWires(wiki: WireWiki, graph: Pick<WireGraph, "bindingsFro
   const source = wiki.fields(uri);
   if (!source) return [];
   const head = sourceHead(source);
+  const realm = realmOfRecord(source);
   const written: string[] = [];
   for (const b of graph.bindingsFrom(uri)) {
     if (b.toUri === uri) continue;
-    const crossing = crossingOf(b.toUri);
+    const crossing = crossingOf(b.toUri, realm);
     const to = crossing?.local ?? b.toUri;
     const title = papaloheMsgTitle({ ...b, toUri: to });
     if (title === uri) continue;

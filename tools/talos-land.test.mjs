@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE } from "./talos-land.mjs";
 import { askOf } from "./forge-launch.mjs";
+import { TRUNK_FACT } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const g = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } }).trim();
 
@@ -83,6 +84,8 @@ test("a green head lands on the trunk, and the verdict lands on the record and i
     assert.equal(v.outcome, "landed");
     assert.equal(g(w.origin, "log", "-1", "--format=%s", "develop"), "fold", "the arm's commit stands on the trunk");
     assert.deepEqual(h.puts[0].fields, { breath: "landed", landed: v.landed });
+    // THE TRUNK MOVED (vulcan #/raise): the landing lays Vulcan's trunk fact at the landed head, so kilo's pass proposes the raise.
+    assert.deepEqual(h.puts.find((p) => p.title === TRUNK_FACT)?.fields, { head: v.landed, branch: "develop", place: "forge-node" });
     assert.equal(h.appends[0].title, "lar:///ha.ka.ba/shrine/spirit/uluwehi/fold.sends.a-double", "the verdict lands in the arm's own stream tiddler, never a side stream or the #/streams view");
     assert.match(h.appends[0].text, /\[06:30\] Talos: landed bench\/uluwehi\/fold\.sends\.a-double@[0-9a-f]+ on develop as [0-9a-f]+ \(gates: alpha suite, witnesses\)/);
     assert.ok(h.ran.includes("npx vitest run") && h.ran.includes("bash tools/witness-all.sh --except-apart"));
@@ -153,6 +156,7 @@ test("a head the trunk already contains answers landed as contained, never refus
     const v = await land(ask(`bench/p/n.o.ne@${sha}`), h);
     assert.equal(v.outcome, "landed", "crest-fc3a45383dc798db read refused here: a head develop held");
     assert.equal(g(w.origin, "rev-parse", "develop"), before, "a contained crest pushes nothing");
+    assert.ok(!h.puts.some((p) => p.title === TRUNK_FACT), "a contained crest moved no trunk, so it lays no trunk fact");
     assert.deepEqual(h.puts[0].fields, { breath: "landed", landed: before.slice(0, 10), contained: "yes", why: `contained: every commit of bench/p/n.o.ne@${sha} already stands on develop@${before.slice(0, 10)}` });
     assert.match(h.appends[0].text, /Talos: landed bench\/p\/n\.o\.ne@[0-9a-f]+: contained, develop@[0-9a-f]{10} already holds its every commit\./);
     assert.deepEqual(h.ran, [], "no gate runs for a contained crest");
@@ -169,7 +173,8 @@ test("a crest of two heads picks both in order and lands them as one push, a ver
     const v = await land(ask(`bench/ahi/a.lands.first@${a}`, `bench/kai/b.lands.second@${b}`), h);
     assert.equal(v.outcome, "landed");
     assert.deepEqual(g(w.origin, "log", "-2", "--format=%s", "develop").split("\n"), ["second", "first"]);
-    assert.deepEqual(h.puts.map((p) => p.fields), [{ breath: "landed", landed: v.landed }], "one answer, on the crest's own record");
+    assert.deepEqual(h.puts.filter((p) => p.title !== TRUNK_FACT).map((p) => p.fields), [{ breath: "landed", landed: v.landed }], "one answer, on the crest's own record");
+    assert.deepEqual(h.puts.filter((p) => p.title === TRUNK_FACT).map((p) => p.fields.head), [v.landed], "one trunk fact, at the one push's head");
     assert.deepEqual(h.appends.map((x) => x.title), ["lar:///ha.ka.ba/shrine/spirit/ahi/a.lands.first", "lar:///ha.ka.ba/shrine/spirit/kai/b.lands.second"]);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

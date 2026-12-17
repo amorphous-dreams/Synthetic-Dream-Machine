@@ -144,7 +144,8 @@ export function islandLabelOf(fields: Readonly<Record<string, unknown>> | undefi
 }
 /**
  * THE BOOK FROM ITS RECORDS: every label record a reader's wiki holds, read in title order; a petname two records claim binds the
- * first (owner, slug) key in that order. The ring and cabals join as `islandBookOf` reads them.
+ * first (owner, slug) key in that order. Each label answers its petname and its prefixed word `<owner>:<slug>`. The ring and cabals
+ * join as `islandBookOf` reads them.
  */
 export function islandBookOfRecords(records: Iterable<Readonly<Record<string, unknown>>>, opts: {
   readonly ring?: IslandRing | null;
@@ -154,5 +155,19 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
   const read = [...records].map(islandLabelOf).filter((l): l is IslandLabel => l !== null)
     .sort((a, b) => `${a.owner}/${a.slug}`.localeCompare(`${b.owner}/${b.slug}`));
   for (const l of read) if (!Object.prototype.hasOwnProperty.call(labels, l.petname)) labels[l.petname] = l.space;
-  return islandBookOf({ labels, ...(opts.ring !== undefined ? { ring: opts.ring } : {}), ...(opts.cabals ? { cabals: opts.cabals } : {}) });
+  const book = islandBookOf({ labels, ...(opts.ring !== undefined ? { ring: opts.ring } : {}), ...(opts.cabals ? { cabals: opts.cabals } : {}) });
+  // THE PREFIXED WORD (realm-prefixes-the-crossing): `<owner>:<slug>` names the label its (owner, slug) key rests at, the word a
+  // crossing lays in `place` and a door reads off `<owner>:lar://<slug>/…`. It reads the label's island; it lists no second one.
+  const byKey = new Map<string, string>(read.map((l) => [`${l.owner}:${l.slug}`, l.petname]));
+  const islandOf = (word: string | null | undefined): Island | null => {
+    const w = String(word ?? "").trim();
+    const pet = byKey.get(w);
+    return book.islandOf(w) ?? (pet === undefined ? null : book.islandOf(pet));
+  };
+  return Object.freeze({
+    islands: book.islands,
+    islandOf,
+    spaceOf: (word: string | null | undefined, here = "default") => (!word ? here : islandOf(word)?.space ?? null),
+    petnames: book.petnames,
+  });
 }

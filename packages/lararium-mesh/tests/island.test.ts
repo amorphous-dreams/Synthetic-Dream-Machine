@@ -73,6 +73,10 @@ describe("the island book rests as records, keyed by (owner, slug)", () => {
     expect(islandBookOfRecords(SHIPPED).spaceOf("herm")).toBeNull();
     expect(islandBookOfRecords([...SHIPPED, rec("house", "herm")]).spaceOf("herm")).toBe("herm");
     expect(islandBookOfRecords([...SHIPPED, rec("elyncia", "referee", { petname: "referees" })]).spaceOf("referees")).toBe("referee");
+    // realm-prefixes-the-crossing: the prefixed word `<owner>:<slug>` reads the label resting at that key, and lists no second island
+    const prefixed = islandBookOfRecords([...SHIPPED, rec("kahu", "notes", { petname: "kahu-notes" })]);
+    expect([prefixed.spaceOf("kahu:notes"), prefixed.spaceOf("forge:forge"), prefixed.spaceOf("kahu:forge")]).toEqual(["notes", "forge", null]);
+    expect(prefixed.petnames()).toEqual(["default", "forge", "kahu-notes"]);
   });
   it("the space's word is its recipe name: `default` names the worn face's wiki, as hostless reads", () => {
     const book = islandBookOfRecords(SHIPPED);

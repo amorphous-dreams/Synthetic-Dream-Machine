@@ -14,18 +14,35 @@
  * daemon wiki's through the door; kilo's `wire` pass reads its own wiki's in the VM). A `recipe=` naming another space refuses by name (the call named two wikis); a word the book binds
  * no space to refuses as out of reach. A hostless title, a session-form authority (`alias:grant@host`) or any word that
  * names no island passes untouched.
+ *
+ * A REALM PREFIXES THE CROSSING (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing): `<owner>:lar://<slug>/<path>` reads
+ * through the one parser (`@lararium/mesh` `readQualifiedLar`) and asks the book for `<owner>:<slug>`, the word kilo's `wire` pass
+ * lays in `place` for the same end. A word the ruling never stands (`lar` as owner, a stacked prefix, a dotted slug) refuses by name.
  */
 import { ISLAND_WORD, type IslandBook } from "@lararium/mesh/spirit-summons";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 
 /** The params a call sends once an absolute title reads hostless, or the refusal that names why it cannot. */
 export type RealmTitleRead = { readonly params: Record<string, unknown>; readonly refusal?: undefined } | { readonly refusal: string; readonly params?: undefined };
 
-/** An absolute title read apart: the island its authority names and the hostless title; null where it names none. */
-export function realmTitleOf(title: unknown): { readonly island: string; readonly title: string } | null {
+/** Why a title reads as an address the ruling never stands, by name. */
+const NEVER_STANDS: Readonly<Record<string, string>> = {
+  "owner-lar": "`lar` never names an owner",
+  "stacked-prefix": "one owner prefix at most",
+  "dotted-slug": "a wiki slug carries zero dots",
+};
+
+/**
+ * An absolute title read apart: the island word its authority names (`<owner>:<slug>` where an owner prefix rides beside it) and
+ * the hostless title; `{ never }` where the title spells an address the ruling never stands; null where it names no island.
+ */
+export function realmTitleOf(title: unknown): { readonly island: string; readonly title: string } | { readonly never: string } | null {
   if (typeof title !== "string") return null;
-  const m = /^lar:\/\/([^/]+)\/(.+)$/s.exec(title.trim());
-  if (m === null || !ISLAND_WORD.test(m[1]!)) return null;
-  return { island: m[1]!, title: `lar:///${m[2]}` };
+  const read = readQualifiedLar(title);
+  if (!read.ok) return read.refusal in NEVER_STANDS ? { never: `${read.refusal} (${NEVER_STANDS[read.refusal]})` } : null;
+  const { owner, who, slug, path, fragment } = read.lar;
+  if (slug === null || who !== null || (owner === null && !ISLAND_WORD.test(slug))) return null;
+  return { island: owner === null ? slug : `${owner}:${slug}`, title: `lar:///${path}${fragment === null ? "" : `#${fragment}`}` };
 }
 
 const blank = (v: unknown): boolean => v === undefined || v === null || v === "";
@@ -34,11 +51,12 @@ const blank = (v: unknown): boolean => v === undefined || v === null || v === ""
 export function realmTitleParams(params: Readonly<Record<string, unknown>>, book: IslandBook): RealmTitleRead {
   const read = realmTitleOf(params["title"]);
   if (read === null) return { params: { ...params } };
+  if ("never" in read) return { refusal: `address-never-stands: title=${String(params["title"])} reads ${read.never} (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing); write <realm>:lar://<slug>/<path>` };
   const said = String(params["title"]);
   const space = book.spaceOf(read.island);
   if (space === null) {
     const islands = book.petnames();
-    return { refusal: `address-out-of-reach: title=${said} names the island ${read.island}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot); read the hostless title=${read.title} with the recipe that holds it` };
+    return { refusal: `address-out-of-reach: title=${said} names the island ${read.island}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<slug>/…); read the hostless title=${read.title} with the recipe that holds it` };
   }
   const named = params["recipe"];
   if (!blank(named) && named !== space) {
