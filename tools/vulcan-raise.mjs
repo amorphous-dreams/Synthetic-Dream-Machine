@@ -8,7 +8,8 @@
  * the house, lays them as Vulcan's facts where they moved (so kilo's pass hears the trunk moving), then answers the raise.
  *
  * THE GATES, in order (each a hand's reading; an unknown never licenses a raise that could end a body):
- *   the house already stands on the head    -> `raised <rev>`, no rite runs (a hand raised it first)
+ *   a rite runs for a raise this hand began, or over a house already on the head -> the hand waits for that rite's end, then reads again
+ *   the house already stands on the head    -> `raised <rev>`, no rite runs (a hand raised it first), once no half rests begun there
  *   a rite already runs                     -> `held <why>`, the proposal keeps breathing `ask`; the next wake reads again
  *   a rite this hand began (`raising`) ended short of the head -> `refused <why>`, never a second rite for the head
  *   the forge image moves (or reads unknown) while a body breathes there (or the bodies read unknown) -> `held <why>`
@@ -20,6 +21,12 @@
  * words (`lares rite land tessera=… head=… image=… face=…`); where the fresh vessel answers `vessel-locked` it wears once
  * (`lares wear`, which dials the pūlama) and lands again. Every landing at par answers raised; any other answers refused, naming
  * the landing that refused. The hand never begins on its own, and lands or sets down nothing the rite did not name.
+ *
+ * RAISED MEANS LANDED (raise-leaves-halves-begun): the house's revision says a vessel stood, never that its lei landed. Before this
+ * hand answers raised off the revision, or refuses a rite that stopped with the vessel standing on the head, it reads the halves
+ * resting begun at that head (`lares rite receipts rite=kukulu`): each one over the image the vessel runs it lands, and once all
+ * land at par it writes the permanent mark the next rite reads. Halves that read nowhere, bind an image no vessel ran, or wait for
+ * a face no lit face holds answer refused by name. A half begun at another head belongs to the next rite, which settles it.
  *
  * BEGUN-STALE NEVER STALLS A SELF-RAISE (rite.abandons.by-the-lei): the hand holds the kūkulu lei's grant as any seat does, so a
  * begun half the rite names it can neither land at its own head and the running image nor resume, it sets down by the rite's own
@@ -50,8 +57,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOUSE_FACT, RAISE, TRUNK_FACT, raiseAskOf, sameRevision } from '../packages/lararium-tw5/src/vulcan-pass.ts';
+import { markPathOf, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeClosure, forgeInputs } from './raise-plan.mjs';
 
+/** The env word a rite this hand runs carries: the hand's own pid, so the raise's tail never ends the keeper that runs it. */
+export const PORCH_RAISING = 'PORCH_RAISING';
 /** The shore dir the raise proposal rests in (a stream of Vulcan's shrine). */
 export const RAISE_DIR = 'ha.ka.ba/shrine/sprite/vulcan';
 export const TRUNK = 'develop';
@@ -142,6 +152,25 @@ export async function landOwed(owed, { land, wear }) {
   return { ok: true, landed, why: '' };
 }
 
+/** A half's face as the answers name it. Pure. */
+const faceName = (o) => o.face ?? (Number.isInteger(o.ordinal) ? `h${o.ordinal}` : o.tessera.slice(0, 12));
+
+/**
+ * THE HALVES A RAISE LEFT BEGUN AT ITS HEAD, from the lei's own read (`standing`: halves a lit face lands; `pending`: the whole
+ * debt): `{owed}` the hand lands, or `{why}` naming what no landing takes (a read that answered nothing, a face that stands shut, an
+ * image no vessel ran). A half begun at another head counts for neither. Pure.
+ */
+export function restingAt(rests, { head, ran }) {
+  if (rests === null) return { why: `the begun halves read unknown, so whether the raise onto ${short(head)} landed reads unknown (read them: lares rite receipts rite=kukulu branch=${TRUNK})` };
+  const here = rests.pending.filter((p) => sameRevision(p.head, head));
+  const landable = new Map(rests.standing.map((o) => [o.tessera, o]));
+  for (const p of here) {
+    if (!landable.has(p.tessera)) return { why: `${faceName(p)} (tessera ${p.tessera.slice(0, 12)}) rests begun at ${short(head)} and waits for its face to stand again` };
+    if (ran === null || p.image !== ran) return { why: `the begun half ${faceName(p)} (tessera ${p.tessera.slice(0, 12)}) binds ${p.image || 'no image'}, an image no vessel ran (the vessel runs ${ran ?? 'an image that reads nowhere'})` };
+  }
+  return { owed: here.map((p) => landable.get(p.tessera)) };
+}
+
 /** The kūkulu refusals that name a debt the run could not resume (`setDown` names each half a lit face holds). */
 export const DEBT_REFUSALS = new Set(['kukulu-begun-stale', 'kukulu-begun-unmatched']);
 
@@ -197,11 +226,32 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
  * The keeper: `reconcile()` reads once and answers, serialized (a wake during a reconcile runs one more after it). Ports:
  * `read(title)` -> fields|null, `put(title, fields)`, `trunk()` -> sha|null, `house()` -> rev|null, `rite()` -> a running rite's
  * word|null, `forgeMoves(head)` -> bool|null, `bodies()` -> string[]|null, `kukulu()` -> {ok, why}, `say(line)`; `abandon(o)` and
- * `ranImage()` (the digest the vessel runs) seat the clearing, which runs only where `abandon` stands.
+ * `ranImage()` (the digest the vessel runs) seat the clearing, which runs only where `abandon` stands. `halves()` ->
+ * {standing, pending}|null reads the lei's debt, `mark(m)` writes the permanent mark, and `riteEnds()` resolves once no rite runs.
  */
 export function raiseKeeper(ports) {
-  const { read, put, trunk, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { read, put, trunk, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
+  /** Every half landed at par: the permanent mark names the head and the image they bound, as the rite's own landing writes it. */
+  const markLanded = async (head, landedHalves) => {
+    const image = landedHalves[0]?.image;
+    if (!image) return;
+    await mark({ head: landedHalves[0].head ?? head, image, branch: TRUNK }).catch((error) => say(`${short(head)}: the permanent mark did not write (${lastLine(error)}); the landing stands`));
+  };
+  /** Read and land what rests begun at the head the house stands on: null where nothing rests, else landOwed's answer. */
+  const settle = async (head) => {
+    if (halves === null || land === null) return null;
+    let rests = await halves().catch(() => null);
+    if (rests === null && await wear().catch(() => false)) rests = await halves().catch(() => null);
+    const at = restingAt(rests, { head, ran: await ranImage().catch(() => null) });
+    if (at.why !== undefined) { say(`${short(head)}: ${at.why}`); return { ok: false, landed: [], why: at.why }; }
+    if (at.owed.length === 0) return null;
+    say(`${short(head)}: the house stands on the head and ${at.owed.length} half(s) rest begun there; the hand lands each`);
+    const done = await landOwed(at.owed, { land, wear });
+    say(`${short(head)}: ${done.ok ? `landed ${done.landed.join(', ')} at par` : done.why}`);
+    if (done.ok) await markLanded(head, at.owed);
+    return done;
+  };
   const once = async () => {
     const [head, rev] = [await trunk().catch(() => null), await house().catch(() => null)];
     // THE FACTS: the trunk moving is what wakes kilo's pass; each lands only where it moved.
@@ -211,8 +261,24 @@ export function raiseKeeper(ports) {
     const open = raiseAskOf(fields);
     if (open === null) return { outcome: 'none' };
     if (ran.has(open.head)) return { outcome: 'ran' };
-    const gate = raiseGate({ head: open.head, house: rev, rite: await rite().catch(() => null), forgeMoves: await forgeMoves(open.head).catch(() => null), bodies: await bodies().catch(() => null), pending: /^raising /.test(fields?.answer ?? '') });
-    if (gate.act === 'answer') { await put(RAISE, gate.fields); say(`${short(open.head)}: ${gate.fields.answer}`); return { outcome: 'answered', ...gate.fields }; }
+    const pending = /^raising /.test(fields?.answer ?? '');
+    const running = await rite().catch(() => null);
+    // A RITE STILL WALKING THIS RAISE speaks first: the vessel stands before its halves land, so the revision alone reads too early.
+    if (running && riteEnds !== null && (pending || sameRevision(open.head, rev))) {
+      say(`${short(open.head)}: a rite still runs (${running}); the hand reads again once it ends`);
+      await riteEnds();
+      return once();
+    }
+    const gate = raiseGate({ head: open.head, house: rev, rite: running, forgeMoves: await forgeMoves(open.head).catch(() => null), bodies: await bodies().catch(() => null), pending });
+    if (gate.act === 'answer') {
+      const settled = sameRevision(open.head, rev) ? await settle(open.head) : null;
+      const answer = settled === null ? gate.fields
+        : settled.ok ? { ...gate.fields, why: `${gate.fields.why}; the hand landed ${settled.landed.join(', ')}, which rested begun` }
+        : { breath: 'answered', answer: `refused ${settled.why}`, why: `the house stands on ${short(open.head)}, and a half of its raise rests unlanded` };
+      await put(RAISE, answer);
+      say(`${short(open.head)}: ${answer.answer}`);
+      return { outcome: 'answered', ...answer };
+    }
     if (gate.act === 'hold') {
       const answer = `held ${gate.why}`;
       if (fields?.answer !== answer) await put(RAISE, { answer });
@@ -256,8 +322,11 @@ export function raiseKeeper(ports) {
       say(`${short(open.head)}: the rite left ${owed.length} begun half(s) unlanded (${r.data?.refusal ?? r.data?.awaits ?? 'owed'}); the hand lands each by its words`);
       landed = await landOwed(owed, { land, wear });
       say(`${short(open.head)}: ${landed.ok ? `landed ${landed.landed.join(', ')} at par` : landed.why}`);
+      if (landed.ok) await markLanded(open.head, owed);
     }
     const after = await house().catch(() => null);
+    // A RITE THAT STOPPED WITH THE VESSEL STANDING ON THE HEAD may name no half it left: the hand reads them itself.
+    if (!r.ok && landed === null && sameRevision(open.head, after)) landed = await settle(open.head);
     const answer = raiseAnswer({ head: open.head, ran: r, house: after, landed, cleared: clearedBy });
     if (after) await put(HOUSE_FACT, { revision: after, place: 'host-seat' }).catch(() => {});
     await put(RAISE, answer);
@@ -303,7 +372,7 @@ async function procCmdlines() {
 }
 
 /** The host's hands over its checkout and docker; the door through `lares` on PATH (or `LARES_BIN`). */
-export function hostHands({ checkout, env = process.env, runDir = null } = {}) {
+export function hostHands({ checkout, env = process.env, runDir = null, house = null } = {}) {
   const bin = (env.LARES_BIN ?? '').trim();
   const lares = (args) => (bin ? run(process.execPath, [bin, ...args]) : run('lares', args));
   const laresCmd = (args) => (bin ? [process.execPath, [bin, ...args]] : ['lares', args]);
@@ -315,6 +384,20 @@ export function hostHands({ checkout, env = process.env, runDir = null } = {}) {
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${TRUNK}`])).split(/\s+/)[0] || null,
     house: async () => { const id = await containerOf('lares'); return id ? (await labelOf(id, 'org.opencontainers.image.revision')) || null : null; },
     rite: async () => riteOf(await procCmdlines()),
+    riteEnds: async () => {
+      // clockless: E — the rite's own end, by the kernel's word on every cmdline, wakes the hand; the pace only re-reads it, and no deadline gives up.
+      while (riteOf(await procCmdlines()) !== null) await new Promise((r) => setTimeout(r, 1000));
+    },
+    // THE LEI'S DEBT on the trunk's line, read and never moved: null where the vessel answers no whole reading.
+    halves: async () => {
+      let text;
+      try { text = await lares(['rite', 'receipts', 'rite=kukulu', `branch=${TRUNK}`, 'face=0', 'json=true']); } catch (error) { text = error?.stdout ?? ''; }
+      try {
+        const a = JSON.parse(String(text).trim().split('\n').filter(Boolean).at(-1) ?? '');
+        return a?.ok === true && Array.isArray(a.data?.standing) && Array.isArray(a.data?.pending) ? { standing: a.data.standing, pending: a.data.pending } : null;
+      } catch { return null; }
+    },
+    mark: async (m) => { if (!house) throw new Error('no house root names the mark\'s file'); writeMarkAt(markPathOf(house), m); },
     // THE FORGE IMAGE MOVES where the head's forge closure differs from the label the running forge's image carries.
     forgeMoves: async (head) => {
       const id = await containerOf('forge-node');
@@ -342,7 +425,7 @@ export function hostHands({ checkout, env = process.env, runDir = null } = {}) {
     // its stopping lines: a refusal never loses its cause to a two-line tail.
     kukulu: async (head = '') => {
       const dataOf = (text) => { try { return JSON.parse(String(text ?? '').trim().split('\n').filter(Boolean).at(-1) ?? '')?.data ?? null; } catch { return null; } };
-      return keptRun(laresCmd(['rite', 'kukulu']), { runDir, name: `kukulu-${short(head) || 'head'}`, dataOf });
+      return keptRun(laresCmd(['rite', 'kukulu']), { runDir, name: `kukulu-${short(head) || 'head'}`, dataOf, env: { ...env, [PORCH_RAISING]: String(process.pid) } });
     },
     land: async (o) => {
       let text;
@@ -394,8 +477,9 @@ export function keptRun([cmd, args], { runDir = null, name = 'run', dataOf = () 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = Object.fromEntries(process.argv.slice(2).map((s) => { const i = s.indexOf('='); return [s.slice(0, i), s.slice(i + 1)]; }));
   const checkout = resolve(args.checkout || process.cwd());
-  const runDir = raiseRunDir((process.env.LAR_ROOT ?? '').trim());
+  const house = (process.env.LAR_ROOT ?? '').trim() || null;
+  const runDir = raiseRunDir(house);
   delete process.env.LAR_ROOT;
-  const r = await raiseKeeper(hostHands({ checkout, runDir })).reconcile();
+  const r = await raiseKeeper(hostHands({ checkout, runDir, house })).reconcile();
   if (r.outcome === 'none') console.log('vulcan-raise: no raise reads open');
 }

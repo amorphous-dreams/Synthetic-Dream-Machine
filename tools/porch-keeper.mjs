@@ -20,6 +20,11 @@
  *     owner record names (where it still lives), then starts ONE keeper, detached, on the released CLI tree `cli/current` resolves
  *     to now (its `lares` rides `LARES_BIN`), its output in the run room's log.
  *
+ * THE RAISE NEVER ENDS THE KEEPER THAT RUNS IT (raise-leaves-halves-begun): where the rite runs under this keeper's own raise hand, that
+ * tail stands inside the keeper's own child, and stopping the keeper there would end the hand before the rite lands its halves. The
+ * rite carries the hand's pid (`PORCH_RAISING`); a stand that reads the standing keeper's own pid there stops nothing and leaves
+ * `run/porch/stand.owed`, and the keeper runs the stand itself once its raise has answered.
+ *
  * ONE KEEPER PER HOUSE, BY THE FORGE'S OWNER LAW (`ownerRecord`: pid, start tick, host): a keeper claims `<house>/run/porch/keeper.owner`
  * as it starts, and refuses where the record names another keeper the kernel still holds. Its yin rides the next raise: the stand
  * replaces the owner record and truncates the log, and a dead keeper reads dark by its start tick, never by a clock.
@@ -33,7 +38,8 @@ import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, str
 import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
 import { launchPorch } from './porch-launch.mjs';
 import { streamAddressOf } from './summon-launch.mjs';
-import { hostHands, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
+import { PORCH_RAISING, hostHands, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
+export { PORCH_RAISING };
 
 /** The shore dir the porch reads: the shrines' streams alone (lands belong to the forge). */
 export const PORCH_DIRS = [STREAM_DIR];
@@ -66,6 +72,8 @@ export const putAnswerOn = (island, [cmd, lead] = laresCall()) => (title, fields
 export const porchRun = house => join(house, 'run', 'porch');
 export const PORCH_OWNER = 'keeper.owner';
 export const PORCH_LOG = 'keeper.log';
+/** The mark a stand leaves where the standing keeper runs the raise it was called from. */
+export const PORCH_STAND_OWED = 'stand.owed';
 const HOST = hostname();
 const BIN = join('packages', 'lares-cli', 'bin', 'lares.mjs');
 
@@ -114,6 +122,11 @@ export async function standPorch({ house, keeper = fileURLToPath(import.meta.url
   const run = porchRun(house);
   mkdirSync(run, { recursive: true });
   const was = porchStanding(house, { probe, host });
+  if (was.state === 'standing' && String(was.pid) === (env[PORCH_RAISING] ?? '').trim()) {
+    writeFileSync(join(run, PORCH_STAND_OWED), `${was.pid}\n`);
+    return { pid: was.pid, replaced: null, release: null, deferred: true };
+  }
+  rmSync(join(run, PORCH_STAND_OWED), { force: true });
   if (was.state === 'standing') {
     try { kill(was.pid, 'SIGTERM'); } catch { /* it went between the read and the stop */ }
     // clockless: E — the stopped keeper's death, by the kernel's word on its pid, wakes the stand; the pace only re-reads it, and no deadline gives up.
@@ -126,10 +139,22 @@ export async function standPorch({ house, keeper = fileURLToPath(import.meta.url
   let child;
   try {
     child = start(process.execPath, [keeper], { detached: true, stdio: ['ignore', log, log],
-      env: { ...env, LAR_ROOT: house, PORCH_RELEASE: release ?? '', ...(bin ? { LARES_BIN: bin } : {}) } });
+      env: { ...outsideRaise(env), LAR_ROOT: house, PORCH_RELEASE: release ?? '', ...(bin ? { LARES_BIN: bin } : {}) } });
   } finally { closeSync(log); }
   child.unref?.();
   return { pid: child.pid, replaced: was.state === 'standing' ? was.pid : null, release };
+}
+
+/** An env clear of the raise's word, so what it starts never reads as standing inside a raise. Pure. */
+const outsideRaise = env => { const out = { ...env }; delete out[PORCH_RAISING]; return out; };
+/** Whether a raise this keeper ran left its stand owed. */
+export const standOwed = house => existsSync(join(porchRun(house), PORCH_STAND_OWED));
+/** Run the stand a raise left owed, detached and outside that raise: it stops this keeper and starts the next. Answers whether one ran. */
+export function restandOwed(house, { keeper = fileURLToPath(import.meta.url), env = process.env, start = spawn } = {}) {
+  if (!standOwed(house)) return false;
+  rmSync(join(porchRun(house), PORCH_STAND_OWED), { force: true });
+  start(process.execPath, [keeper, 'stand'], { detached: true, stdio: ['ignore', 'inherit', 'inherit'], env: { ...outsideRaise(env), LAR_ROOT: house } }).unref?.();
+  return true;
 }
 
 /** Answer one porch ask: start its body, or land the refusal on its wake. The body's own breaths land through `land`. */
@@ -164,7 +189,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (root === '') { console.error('porch: HouseRootUnnamed: name the house root: LAR_ROOT=<house> node tools/porch-keeper.mjs'); process.exitCode = 2; }
   else if (process.argv[2] === 'stand') {
     const r = await standPorch({ house: resolve(root) });
-    console.error(`porch: the keeper stands beside the raise (pid ${r.pid}${r.replaced ? `, replacing ${r.replaced}` : ''}; ${r.release ? `release ${r.release}` : 'no release cut: the host lares'}); its log rests at ${join(porchRun(resolve(root)), PORCH_LOG)}`);
+    if (r.deferred) console.error(`porch: keeper ${r.pid} runs this very raise, so it stands through it; it stands again on the new release once the raise has answered`);
+    else console.error(`porch: the keeper stands beside the raise (pid ${r.pid}${r.replaced ? `, replacing ${r.replaced}` : ''}; ${r.release ? `release ${r.release}` : 'no release cut: the host lares'}); its log rests at ${join(porchRun(resolve(root)), PORCH_LOG)}`);
   }
   else {
     const house = resolve(root), shore = resolve(args.shore || join(house, 'realms', 'forge', 'wikis', 'forge'));
@@ -177,8 +203,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     let held = claim.ok;
     if (!held) { console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
     const keeper = porchKeeper({ shore, house, island });
-    const raise = raiseKeeper(hostHands({ checkout: keeperCheckout(), runDir: porchRun(house) }));
-    const raiseOnce = () => void raise.reconcile().catch(error => console.error(`vulcan-raise: the reconcile broke (${error.message}); the next wake reads again`));
+    const raise = raiseKeeper(hostHands({ checkout: keeperCheckout(), runDir: porchRun(house), house }));
+    const raiseOnce = () => void raise.reconcile().catch(error => console.error(`vulcan-raise: the reconcile broke (${error.message}); the next wake reads again`)).finally(() => restandOwed(house));
     if (held) try { watch(shore, { recursive: true }, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
     catch (error) { held = false; console.error(`porch: the shore ${shore} took no watch (${error.message}); stand it once the forge wiki projects there`); process.exitCode = 2; }
     if (held) { console.log(`porch: standing over ${shore} (island ${island}); the raise hand stands beside it`); raiseOnce(); await keeper.reconcile(); }

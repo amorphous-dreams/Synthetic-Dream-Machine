@@ -286,3 +286,77 @@ test('CONTROL: a half no lit face holds waits for its face: the hand clears noth
   assert.match(clearingOf({ refusal: 'kukulu-begun-stale', stale: [], setDown: [] }).why, /named no half/);
   assert.deepEqual(abandonArgs(OWED[1]), ['rite', 'land', 'abandon=true', `tessera=${T1}`, 'face=1']);
 });
+
+// ── raise-leaves-halves-begun (live at 34d52c2fd81f): the raise's tail ended the keeper that held the hand, the fresh keeper met the
+// house on the head and answered raised off its revision alone, and three halves rested begun with no landing and no mark.
+/** A keeper that meets a raise another hand began: the house on `stands`, the halves resting on the lei, a rite that may still run. */
+function metHouse({ stands = HEAD, answer = `raising ${HEAD.slice(0, 10)}`, rests = { standing: OWED, pending: OWED }, ran = IMG, running = 0, lands = () => ({ ok: true, par: true }), kukulu = null } = {}) {
+  const h = house({ stands });
+  h.wiki.put({ ...raiseProposalOf({ head: HEAD }, { revision: OLD }), answer });
+  const calls = [], marks = [];
+  let left = running, read = 0;
+  h.keeper = raiseKeeper({
+    read: async (t) => h.wiki.get(t) ?? null,
+    put: async (t, f) => { h.wiki.put({ ...(h.wiki.get(t) ?? {}), ...f, title: t }); },
+    trunk: async () => HEAD, house: async () => h.state.stands, forgeMoves: async () => false, bodies: async () => [],
+    rite: async () => (left > 0 ? 'pid 7: lares rite kukulu' : null),
+    riteEnds: async () => { calls.push('rite ends'); left = 0; h.state.stands = HEAD; },
+    kukulu: async () => { h.state.rites++; h.state.stands = HEAD; return kukulu ?? assert.fail('no second rite runs for one head'); },
+    halves: async () => { calls.push('halves'); read++; return typeof rests === 'function' ? rests(read) : rests; },
+    land: async (o) => { calls.push(landArgs(o).join(' ')); return lands(o); },
+    wear: async () => { calls.push('wear'); return true; },
+    mark: async (m) => { marks.push(m); },
+    ranImage: async () => ran,
+    say: (line) => h.state.lines.push(line),
+  });
+  return { ...h, calls, marks };
+}
+const LANDS = OWED.map((o) => landArgs(o).join(' '));
+
+test('RED: a house met on the head with its halves begun: the hand lands each, writes the permanent mark, and only then answers raised', async () => {
+  const h = metHouse();
+  assert.equal((await h.keeper.reconcile()).outcome, 'answered');
+  assert.deepEqual(h.calls, ['halves', ...LANDS]);
+  assert.deepEqual(h.marks, [{ head: HEAD, image: IMG, branch: 'develop' }]);
+  assert.equal(h.wiki.get(RAISE).answer, `raised ${HEAD.slice(0, 10)}`);
+  assert.match(h.wiki.get(RAISE).why, /the hand landed h0, h1/);
+});
+
+test('RED: a rite still running for the head ends before the hand reads anything: no raised answer stands ahead of its landing', async () => {
+  const h = metHouse({ stands: OLD, running: 1, rests: { standing: [], pending: [] } });
+  await h.keeper.reconcile();
+  assert.deepEqual(h.calls, ['rite ends', 'halves']);
+  assert.equal(h.state.rites, 0);
+  assert.equal(h.wiki.get(RAISE).answer, `raised ${HEAD.slice(0, 10)}`);
+  assert.deepEqual(h.marks, [], 'the rite that landed wrote its own mark');
+});
+
+test('RED: halves the hand cannot land answer refused by name: unread, bound to an image no vessel ran, held by no lit face, or refused at the landing', async () => {
+  const answerOf = async (over) => { const h = metHouse(over); await h.keeper.reconcile(); assert.deepEqual(h.marks, []); return h; };
+  const unread = await answerOf({ rests: null });
+  assert.match(unread.wiki.get(RAISE).answer, /^refused .*begun halves read unknown/);
+  assert.deepEqual(unread.calls, ['halves', 'wear', 'halves'], 'one wear, one more read, never a loop');
+  assert.match((await answerOf({ ran: RAN })).wiki.get(RAISE).answer, /^refused .*h0.*binds .*no vessel ran/);
+  assert.match((await answerOf({ rests: { standing: [OWED[0]], pending: OWED } })).wiki.get(RAISE).answer, /^refused h1 .*waits for its face/);
+  assert.match((await answerOf({ lands: () => ({ ok: false, code: 'rite-abandoned', message: 'set down' }) })).wiki.get(RAISE).answer, /^refused the landing of h0/);
+});
+
+test('RED: a rite that stopped at its raise though the vessel stands on the head leaves halves it names nowhere: the hand reads them, lands and marks them', async () => {
+  const h = metHouse({ stands: OLD, answer: '', kukulu: { ok: false, why: "the shim's restand answered 1", data: { begun: true, landed: false, stopped: 'raise' } } });
+  const r = await h.keeper.reconcile();
+  assert.equal(r.outcome, 'raised');
+  assert.deepEqual(h.calls, ['halves', ...LANDS]);
+  assert.equal(h.marks.length, 1);
+  // CONTROL: nothing resting there leaves the rite's own refusal standing.
+  const none = metHouse({ stands: OLD, answer: '', rests: { standing: [], pending: [] }, kukulu: { ok: false, why: 'the keep refused', data: { begun: false, stopped: 'raise' } } });
+  assert.equal((await none.keeper.reconcile()).outcome, 'refused');
+  assert.equal(none.wiki.get(RAISE).answer, 'refused the keep refused');
+});
+
+test('CONTROL: a half begun at another head is no debt of this raise: the hand leaves it to the next rite and answers raised', async () => {
+  const other = OWED.map((o) => ({ ...o, head: OLD }));
+  const h = metHouse({ rests: { standing: other, pending: other } });
+  await h.keeper.reconcile();
+  assert.deepEqual(h.calls, ['halves']);
+  assert.equal(h.wiki.get(RAISE).answer, `raised ${HEAD.slice(0, 10)}`);
+});
