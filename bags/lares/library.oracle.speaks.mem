@@ -43,11 +43,9 @@ The heading `library` names where the consult reads: the oracle shelves rest amo
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ container · face · at · by · asking · uncertain · ground · caster · coins · fresh · seed · nonce
+!! takes ~ container · at · by · asking · uncertain · ground · caster · coins · fresh · seed · nonce
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
-
 ```memetic-wikitext
 <<has entity=`arg` name=`at` params=`takes/time needs/always skins/mcp,tw5,console ~ the time of the cast, as testimony; a caller names it, or the call host stamps it once`>>
 <<has entity=`arg` name=`by` params=`takes/kind default/e-jing skins/cli,mcp,console ~ the shelf consulted, library/oracles/<kind>/; its index declares the method`>>
@@ -136,7 +134,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///library.oracle.speaks
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///library.oracle.speaks]] omits/realm,face,at,fresh,seed,nonce ~ the seat; names the time at the call`>>
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///library.oracle.speaks]] omits/realm,at,fresh,seed,nonce ~ the seat; names the time at the call`>>
 ```
 
 <<~/ahu>>
@@ -175,6 +173,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q5s2W-RziXq10FJT4DUYNnx-Mfqpw7mQlge3gohDZL8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y2ySVDCW8qhU649rJ4VGOw2SmOpRaE3WrT96Au01i9c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

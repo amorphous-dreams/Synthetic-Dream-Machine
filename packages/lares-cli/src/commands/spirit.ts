@@ -188,8 +188,7 @@ export type FacePool = (face: number | null) => Promise<string>;
 /** THE POOL THE FACE HOLDS: the surface door's own face root (`faces/<pet name>`), as `lares surface commit` reads it. */
 const hostFacePool: FacePool = async (face) => {
   const doors = liveSurfaceDoors();
-  const asked = { command: "surface", positional: [], options: face === null ? {} : { face: String(face) }, flags: {} } as unknown as ParsedArgs;
-  return faceRoot(doors.projections(), (await doors.face(asked)).petname);
+  return faceRoot(doors.projections(), (await doors.face(face ?? undefined)).petname);
 };
 /** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({

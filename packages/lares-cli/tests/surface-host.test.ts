@@ -74,7 +74,7 @@ describe("where `lares surface` finds its house", () => {
   test("★ the route keeps `surface` on the host: no LAR_ROOT, the container house standing, nothing forwards ★", () => {
     const shim = "/checkout/tools/lares-container.sh";
     const envFile = join(home, ".lares", "lares-surface.env");
-    for (const argv of [["surface", "check"], ["surface", "open", "launch=true"], ["surface", "commit", "-m", "x"], ["surface", "init", "face=1"]]) {
+    for (const argv of [["surface", "check"], ["surface", "open", "launch=true"], ["surface", "commit", "-m", "x"], ["surface", "init"]]) {
       expect(decideRoute({ argv, env, fsProbe: { exists: (p) => p === envFile || p === shim }, tty: false, shim, commands: ["surface"] }), argv.join(" ")).toBe("local");
     }
     expect(commandScope("surface")).toBe("host");
@@ -84,24 +84,23 @@ describe("where `lares surface` finds its house", () => {
 describe("the face, as the host reads it", () => {
   test("★ the labels on disk name the face: the vessel is asked nothing ★", async () => {
     const doors = hostDoors();
-    expect(await doors.face(surfaceArgs(["open"]))).toEqual({ index: 0, petname: "Heron Lantern" });
-    expect(await doors.face(surfaceArgs(["open"], { face: "0" }))).toEqual({ index: 0, petname: "Heron Lantern" });
+    expect(await doors.face()).toEqual({ index: 0, petname: "Heron Lantern" });
+    expect(await doors.face(0)).toEqual({ index: 0, petname: "Heron Lantern" });
     expect(asked).toEqual([]);
   });
 
   test("several faces labelled and none named: the vessel resolves it through the forwarded door", async () => {
     writeFaceLabel({ relation: OWL, petname: "Owl Ember", handleIndex: 1 }, house);
     const doors = hostDoors(ask({ code: 0, out: `${JSON.stringify({ ok: true, data: { face: 1, petname: "Owl Ember" } })}\n` }));
-    expect(await doors.face(surfaceArgs(["open"]))).toEqual({ index: 1, petname: "Owl Ember" });
+    expect(await doors.face()).toEqual({ index: 1, petname: "Owl Ember" });
     expect(asked).toEqual([["surface", "face", "json=true"]]);
-    expect(await doors.face(surfaceArgs(["open"], { face: "1" }))).toEqual({ index: 1, petname: "Owl Ember" });
+    expect(await doors.face(1)).toEqual({ index: 1, petname: "Owl Ember" });
     expect(asked).toHaveLength(1);
   });
 
   test("a face no label names, with the vessel down: refuses by name", async () => {
-    expect(await cmdSurface(surfaceArgs(["open"], { face: "2" }), hostDoors())).toBe(1);
-    expect(asked).toEqual([["surface", "face", "json=true", "face=2"]]);
-    expect(rig.said()).toMatch(/surface-face-unanswered/);
+    await expect(hostDoors().face(2)).rejects.toThrow(/the face h2/);
+    expect(asked).toEqual([["surface", "face", "json=true"]]);
   });
 });
 

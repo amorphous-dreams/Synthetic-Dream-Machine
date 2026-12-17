@@ -107,7 +107,7 @@ Lines ride the `has` grammar and its `key/value` params; `[[…]]` brackets a va
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ container · face · json · mu · aperture
+!! takes ~ container · json · mu · aperture
 
 ''Shared args stand once, here.'' A carrier calls one by reference, never by copy: ``<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>``.
 
@@ -118,16 +118,6 @@ Lines ride the `has` grammar and its `key/value` params; `[[…]]` brackets a va
 ```memetic-wikitext
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default ~ the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it`>>
 <<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
-```
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/takes/face`>>
-
-!!! face ~ the lit face the act wears
-
-```memetic-wikitext
-<<has entity=`arg` name=`face` params=`takes/handle ~ the lit face this call wears, by handle or pet name`>>
 ```
 
 <<~/ahu>>
@@ -201,6 +191,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;W2ny5FL7oGIsR9P5UuQWWbrC5fmqNYnANjZ6gHqLFyg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ii5BiDg4lYS7XyxUHatZXx4K6Dm6UZ5gPj92ydW1whs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

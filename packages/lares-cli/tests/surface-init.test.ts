@@ -38,9 +38,9 @@ describe("lares surface init", () => {
     expect(existsSync(join(rig.scratch.root, ".gitconfig"))).toBe(false);
   });
 
-  test("--face N inits the named face's root", async () => {
+  test("init lays the worn face's root (`lares wear N` turns it first)", async () => {
     rig.wear({ index: 2, petname: "Moth" });
-    expect(await cmdSurface(surfaceArgs(["init"], { face: "2" }), rig.doors)).toBe(0);
+    expect(await cmdSurface(surfaceArgs(["init"]), rig.doors)).toBe(0);
     expect(existsSync(join(faceRoot(rig.projections, "Moth"), ".git"))).toBe(true);
   });
 
@@ -134,7 +134,7 @@ describe("lares surface init workspace=true", () => {
     expect(await cmdSurface(surfaceArgs(["init"], { workspace: "inner" }), rig.doors)).toBe(1);
     expect(rig.said()).toMatch(/surface-workspace-in-tree/);
     expect(existsSync(join(ws, ".git"))).toBe(false);
-    expect(await cmdSurface(surfaceArgs(["init"], { workspace: "inner", face: "1" }), rig.doors)).toBe(2);
+    expect(await cmdSurface(surfaceArgs(["init"], { workspace: "inner", realm: "Garden" }), rig.doors)).toBe(2);
   });
 });
 

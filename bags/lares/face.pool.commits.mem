@@ -33,13 +33,11 @@ uri-path  = "face.pool.commits"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · message · realm
-
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+!! takes ~ message · realm
 
 ```memetic-wikitext
 <<has entity=`arg` name=`message` params=`takes/seam ~ the seam, one slug (a-z, 0-9, -); also spelled -m`>>
-<<has entity=`arg` name=`realm` params=`takes/pet-name ~ the realm whose trees commit; never beside face`>>
+<<has entity=`arg` name=`realm` params=`takes/pet-name ~ the realm whose trees commit`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +104,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;H9iNJnI5HyBH_G-KFis5SwKv21fwJ238yxfSChKeLqE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Wrh0Sf6JHYXnfJyzDn9J-oDNRHzpE1XDPHSZSYHvPF8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

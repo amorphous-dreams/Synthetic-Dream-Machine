@@ -16,7 +16,7 @@ uri-path  = "face.pool.checks"
 
 ! face.pool.checks ~ check ~ a pool holds its own identity alone
 
-`lares surface check` reads the repo at the working directory (or the `face=N` pool) and refuses an index file or another face's root in the pool, a repo at the house root or config/, and an author or signing key another face's pool carries. A realm tree reads under the realm check; `realm=<realm pet name>` checks every tree the realm's wikis rest in. A breach exits 1 and names each, with its pool.
+`lares surface check` reads the repo at the working directory (a sibling face's pool checks from its own folder) and refuses an index file or another face's root in the pool, a repo at the house root or config/, and an author or signing key another face's pool carries. A realm tree reads under the realm check; `realm=<realm pet name>` checks every tree the realm's wikis rest in. A breach exits 1 and names each, with its pool.
 
 <<~/ahu>>
 
@@ -33,12 +33,10 @@ uri-path  = "face.pool.checks"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · realm
-
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+!! takes ~ realm
 
 ```memetic-wikitext
-<<has entity=`arg` name=`realm` params=`takes/pet-name ~ the realm whose pools to check; never beside face`>>
+<<has entity=`arg` name=`realm` params=`takes/pet-name ~ the realm whose pools to check`>>
 ```
 
 <<~/ahu>>
@@ -60,7 +58,7 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage · surface-no-repo · surface-no-pool · surface-check-breach
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.pool.checks]] ~ a stray word, a malformed realm, or realm beside face`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[face.pool.checks]] ~ a stray word or a malformed realm`>>
 <<has entity=`refusal` name=`surface-no-repo` params=`~ no git repository stands there`>>
 <<has entity=`refusal` name=`surface-no-pool` params=`cure/[[face.pool.lays]] ~ no pool of the realm stands yet`>>
 <<has entity=`refusal` name=`surface-check-breach` params=`~ the pool holds what another face or the house owns; each breach named`>>
@@ -104,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GE8KmMQvBSx0Abm2eHFOjirKeOQ6THT5x23Yr6cukPM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BLyFSNuJqZ7_E0hmqUz__k3dPs_42jP-CYB7d5LYYRw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

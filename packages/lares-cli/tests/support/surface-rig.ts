@@ -49,10 +49,7 @@ export function openSurfaceRig(): SurfaceRig {
   vi.spyOn(console, "warn").mockImplementation((...a: unknown[]) => { out.push(a.map(String).join(" ")); });
   vi.spyOn(process.stdout, "write").mockImplementation(((s: string | Uint8Array) => { out.push(String(s)); return true; }) as typeof process.stdout.write);
   const doors: SurfaceDoors = {
-    face: async (args: ParsedArgs) => {
-      const named = args.options["face"];
-      return named === undefined ? face : { index: Number(named), petname: face.petname };
-    },
+    face: async (answered?: number) => answered === undefined ? face : { index: answered, petname: face.petname },
     projections: () => projections,
     config: () => config,
     tree: () => tree,

@@ -104,9 +104,8 @@ describe("lares surface init realm=true", () => {
     expect(existsSync(realmRoot(rig.projections, "Forge"))).toBe(false);
   });
 
-  test("a malformed pet name, or --realm beside --face, refuses as usage", async () => {
+  test("a malformed pet name refuses as usage", async () => {
     expect(await run(["init"], { realm: "../faces" })).toBe(2);
-    expect(await run(["init"], { realm: "Garden", face: "0" })).toBe(2);
     expect(existsSync(join(realmRoot(rig.projections, "Garden"), ".git"))).toBe(false);
   });
 });

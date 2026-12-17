@@ -16,7 +16,7 @@ uri-path  = "face.label.reads"
 
 ! face.label.reads ~ face ~ the one line the host asks the vessel
 
-`lares surface face` answers the face the house resolves (the worn face, or `face=N`) and its pet name, as `h<N> <pet name>`. The host shim asks this line only for a face no label settles.
+`lares surface face` answers the face the house wears and its pet name, as `h<N> <pet name>`. The host shim asks this line only for a face no label settles.
 
 <<~/ahu>>
 
@@ -32,9 +32,7 @@ uri-path  = "face.label.reads"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face
-
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
+!! takes ~ none
 
 <<~/ahu>>
 
@@ -52,10 +50,9 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · surface-face-unnamed · surface-face-unanswered
+!! refuses ~ surface-face-unnamed · surface-face-unanswered
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[face.label.reads]] ~ a malformed face=`>>
 <<has entity=`refusal` name=`surface-face-unnamed` params=`~ no face label settles the face`>>
 <<has entity=`refusal` name=`surface-face-unanswered` params=`~ the vessel answered no face`>>
 ```
@@ -97,6 +94,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mEQs7n8eNITTYdjylu2BTLAhsmPgdk8_eh4IdWnejbw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xQcAHBzkxkv9uBHxJsDtJYuwa8jiZeI6GGVyM7EG2sw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

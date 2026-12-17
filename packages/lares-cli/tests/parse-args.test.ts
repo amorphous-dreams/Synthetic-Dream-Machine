@@ -77,7 +77,7 @@ describe("parseArgs: face= rides `lares wear` alone (rulings/the-worn-face-is-th
     }
   });
   test("★ a door verb naming face= refuses by name, its value never read ★", () => {
-    for (const line of [["wiki", "list", "face=1"], ["recall", "q", "face=1"], ["watch", "filter=x", "face=1"], ["wiki", "status", "face="]]) {
+    for (const line of [["wiki", "list", "face=1"], ["recall", "q", "face=1"], ["watch", "filter=x", "face=1"], ["wiki", "status", "face="], ["surface", "open", "face=1"]]) {
       expect(() => parseArgs(line), line.join(" ")).toThrow(/face-refused: lares \S+ takes no face=/);
     }
   });

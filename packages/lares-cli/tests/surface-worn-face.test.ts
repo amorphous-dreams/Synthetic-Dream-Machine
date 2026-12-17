@@ -1,9 +1,9 @@
 /**
- * surface-worn-face — `lares surface open` and `surface face` act as the WORN face when no `--face` names one.
+ * surface-worn-face — `lares surface open` and `surface face` act as the WORN face (rulings/the-worn-face-is-the-default-reach).
  *
  * Several faces may stand open while one stands worn (the daemon mount, `lares wear N`); the door reads the worn face
- * (`face.resolve` with `worn`), never the bare one-open-face resolution that refuses whenever several stand open. A
- * named face keeps riding as named.
+ * (`face.resolve` with `worn`), never the bare one-open-face resolution that refuses whenever several stand open. A door
+ * that already answered as a face (a spirit's burn) passes that index, and no resolution runs.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
 
@@ -18,20 +18,16 @@ vi.mock("@lararium/mesh/persona-petname", async (importOriginal) => {
 });
 
 import { LIVE_SURFACE_DOORS } from "../src/commands/surface.js";
-import type { ParsedArgs } from "../src/parse-args.js";
-
-const argsOf = (options: Record<string, string> = {}): ParsedArgs => ({ command: "surface", positional: ["open"], options, flags: {} }) as ParsedArgs;
-
 afterEach(() => { seam.calls.length = 0; });
 
 describe("the face `lares surface` acts as", () => {
-  test("★ no --face: the door asks the vessel for the WORN face ★", async () => {
-    expect(await LIVE_SURFACE_DOORS.face(argsOf())).toEqual({ index: 0, petname: "Heron Lantern" });
+  test("★ the door asks the vessel for the WORN face ★", async () => {
+    expect(await LIVE_SURFACE_DOORS.face()).toEqual({ index: 0, petname: "Heron Lantern" });
     expect(seam.calls).toEqual([["face.resolve", { worn: true }]]);
   });
 
-  test("--face N rides as named and asks no resolution", async () => {
-    expect((await LIVE_SURFACE_DOORS.face(argsOf({ face: "2" }))).index).toBe(2);
+  test("a face a door already answered as rides as answered and asks no resolution", async () => {
+    expect((await LIVE_SURFACE_DOORS.face(2)).index).toBe(2);
     expect(seam.calls).toEqual([]);
   });
 });

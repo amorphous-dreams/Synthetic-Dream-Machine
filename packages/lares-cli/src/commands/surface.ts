@@ -7,15 +7,18 @@
  * `tendPoolExclude`), a local author `<pet name> <slug>@face.invalid` with signing off, and a pre-commit hook that runs the pool check. Git always runs here with an empty global config and no system
  * config, so nothing this door writes or reads reaches past the pool.
  *
- *   - `init [face=N]`: make the worn (or named) face's root a pool; a second run changes nothing and says "already". The
+ *   - `init`: make the worn face's root a pool; a second run changes nothing and says "already". The
  *     vessel founds the same tree by itself, through the same init (`initFacePool`, `initRealmPool`), wherever it lays an entity
  *     root with none standing (`ensurePoolTree`); `init` re-tends a standing pool's author, exclude block and hook by hand.
- *   - `check [face=N]`: the pool check over the repo standing here (or the named face's pool); exit 1 names each breach.
- *   - `open [face=N] [launch=true]`: print (and run) `<editor> -n <face root> <realm pools>`; writes no workspace file. The
+ *   - `check`: the pool check over the repo standing here; exit 1 names each breach.
+ *   - `open [launch=true]`: print (and run) `<editor> -n <face root> <realm pools>`; writes no workspace file. The
  *     editor reads from the house config tiddler `$:/config/lares/surface/Editor` (`<config>/surface-editor.tid`), else the build standing on the PATH.
- *   - `commit [face=N] [-m <seam>]`: stage only the paths whose disk bytes equal the synced base, and commit them under a
+ *   - `commit [-m <seam>]`: stage only the paths whose disk bytes equal the synced base, and commit them under a
  *     `lar:` subject naming no face; a path standing off reads apart by name and stays unstaged. Never pushes.
- *   - `face [face=N]`: the face the house resolves and the pet name it wears (the host asks the vessel this alone).
+ *   - `face`: the face the house wears and its pet name (the host asks the vessel this alone).
+ *
+ * THE WORN FACE REACHES (lar:///ha.ka.ba/memory/rulings/the-worn-face-is-the-default-reach): every verb acts on the worn
+ * face's pool, and `lares wear N` turns the face first; `check` reads a sibling's pool from its own folder.
  *
  * ONE TREE PER ENTITY (operator ruling 2026-11-20: "Approve the new git entity root model."). A nameless entity (a face, a realm,
  * a bound workspace) owns ONE disk root, and that root holds ONE git tree. A wiki several of the operator's own faces share (a
@@ -55,8 +58,7 @@ import { parseShareFile, SHARE_CONFIG_FILE, type ShareEntry } from "@lararium/me
 import { WORKSPACE_NAME_RE } from "@lararium/mesh/working-layer";
 import { emit, refuseUsage } from "../render.js";
 import { helpLines } from "../command-help.js";
-import { faceOption, FaceOptionMalformed } from "../face-option.js";
-import { sealedAct } from "../sealed-act-door.js";
+import { wornFace } from "../face-option.js";
 import { openSyncedTree, readCarrierText } from "../ingest-core.js";
 import { sealedPetnameStore } from "../sealed-records.js";
 import { makeFleetPetnameStore } from "../daemon-persona-store.js";
@@ -75,19 +77,19 @@ export interface SurfaceFace { readonly index: number; readonly petname: string 
 
 /** What `lares surface` reads from the house, injectable for a scratch house. */
 export interface SurfaceDoors {
-  /** The current shore, scoped to the face the commit names; unread never implies zero. */
-  shore?(args: ParsedArgs): ReturnType<typeof readShoreList>;
-  /** The face the command acts as: `face=N`, else the worn one. */
-  face(args: ParsedArgs): Promise<SurfaceFace>;
+  /** The worn face's current shore; unread never implies zero. */
+  shore?(): ReturnType<typeof readShoreList>;
+  /** The face the command acts as: the worn one, or the face a door already answered as (`index`, never a person's param). */
+  face(index?: number): Promise<SurfaceFace>;
   /** The house root the face and realm roots stand under (`faces/`, `realms/`). */
   projections(): string;
   /** The house's config home. */
   config(): string;
   /** The vessel's Synced tree (the merge bases). */
   tree(): SyncedTree;
-  /** Read pending paths from the shore; an unread shore refuses rather than certifying removals. */
-  pending(face?: number): Promise<readonly string[]>;
-  /** Where the command runs (`check` with no `face=` reads the repo standing here). */
+  /** Read the worn face's pending paths from the shore; an unread shore refuses rather than certifying removals. */
+  pending(): Promise<readonly string[]>;
+  /** Where the command runs (`check` reads the repo standing here). */
   cwd(): string;
   /** Run a command line on this machine (`open launch=true`); answers its exit code, {@link EDITOR_ABSENT_EXIT} where no such binary stands. */
   launch(argv: readonly string[]): number;
@@ -106,14 +108,14 @@ const dirOrNull = (dir: string): string | null => { try { return statSync(dir).i
 
 /** The doors over the house LAR_ROOT names: the vessel's own reading, and a dev or scratch house's. */
 export const LIVE_SURFACE_DOORS: SurfaceDoors = {
-  shore: async (args) => {
+  shore: async () => {
     const did = await vesselDid();
-    return readShoreList(a => askShore(a, did), { op: "list", ...(args.options["face"] !== undefined ? { face: Number(args.options["face"]) } : {}) });
+    return readShoreList(a => askShore(a, did), { op: "list" });
   },
-  face: async (args) => {
-    // THE WORN FACE: with no `face=` the door acts as the face the operator wears (the daemon mount), so several faces
-    // standing open with one worn answer that one; the vessel refuses by name only when none stands worn.
-    const index = faceOption(args).face ?? (await sealedAct<{ face: number }>("face.resolve", { worn: true })).face;
+  face: async (answered) => {
+    // THE WORN FACE: the door acts as the face the operator wears (the daemon mount), so several faces standing open with one
+    // worn answer that one; the vessel refuses by name only when none stands worn.
+    const index = answered ?? await wornFace();
     const petname = await ownPersonaPetname(makeFleetPetnameStore(sealedPetnameStore()), index);
     if (petname === undefined || petname.trim() === "") throw new SurfaceRefused("surface-face-unnamed", `the face h${index} wears no pet name, so it makes no folder under faces/: name it (\`lares persona new ${index} name=<label>\`)`);
     return { index, petname };
@@ -121,8 +123,8 @@ export const LIVE_SURFACE_DOORS: SurfaceDoors = {
   projections: () => larHouseRoot(),
   config: () => larConfigHome(),
   tree: () => openSyncedTree(),
-  pending: async (face) => {
-    const answer = await askShore(face === undefined ? { op: "list" } : { op: "list", face }, await vesselDid());
+  pending: async () => {
+    const answer = await askShore({ op: "list" }, await vesselDid());
     if (!answer.ok || !Array.isArray(answer.output["pending"])) throw new SurfaceRefused("surface-shore-unread", answer.why ?? "the shore named no pending list");
     return pendingPaths(answer.output["pending"]);
   },
@@ -184,8 +186,9 @@ const SHIM_ASK: VesselAsk = (argv) => {
 };
 
 /**
- * THE FACE THE LABELS SETTLE: the one (index, pet name) the face labels under `projections` name, for `index` where the
- * command names one. None, or several (two faces, or one index under two pet names), settles nothing: null.
+ * THE FACE THE LABELS SETTLE: the one (index, pet name) the face labels under `projections` name, for `index` where a door
+ * already answered as one. None, or several (two faces, or one index under two pet names), settles nothing: null, and the
+ * vessel names the worn face.
  */
 export function labelledFace(projections: string, index?: number): SurfaceFace | null {
   const seen = new Map<string, SurfaceFace>();
@@ -196,29 +199,6 @@ export function labelledFace(projections: string, index?: number): SurfaceFace |
     seen.set(`${label.handleIndex}\0${petname}`, { index: label.handleIndex, petname });
   }
   return seen.size === 1 ? [...seen.values()][0]! : null;
-}
-
-/**
- * A PET NAME FOR `face=`: the pools key by pet name, so `face=Wren` names the face the labels under `projections` settle for it
- * (case-folded, NFC). The args come back with the index in its place, so every door below reads `face=N` as before. A word that
- * reads as a whole number, or no `face=`, passes unchanged; a name no label answers refuses, listing the pet names standing.
- */
-export function faceNamed(args: ParsedArgs, projections: string): ParsedArgs {
-  const word = args.options["face"];
-  if (word === undefined || /^(?:0|[1-9][0-9]*)$/.test(word)) return args;
-  const fold = (name: string): string => name.normalize("NFC").trim().toLowerCase();
-  const standing = new Map<string, number>();
-  for (const relation of labelledRelations(projections)) {
-    const label = readFaceLabel(relation, projections);
-    if (label !== null && label.petname.trim() !== "") standing.set(label.petname.normalize("NFC"), label.handleIndex);
-  }
-  const hits = [...standing].filter(([name]) => fold(name) === fold(word));
-  const indices = new Set(hits.map(([, index]) => index));
-  if (indices.size === 1) return { ...args, options: { ...args.options, face: String([...indices][0]) } };
-  const names = [...standing.keys()].sort().join(", ");
-  throw new SurfaceRefused("surface-face-unknown", indices.size > 1
-    ? `face=${word} names several faces (${hits.map(([n, i]) => `h${i} ${n}`).join(", ")}); name one by its index, as face=N`
-    : `face=${word} names no face's pet name here${names === "" ? " (no face label stands yet)" : `; the pet names standing: ${names}`}; name the face by its pet name or its index`);
 }
 
 /** One answer of the vessel's `surface face json=true`, as it rests on stdout's last line. */
@@ -247,8 +227,8 @@ export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: 
   const projections = house;
   const workspaces = hostWorkspaces(env);
   return {
-    shore: async (args) => {
-      const r = ask(["shore", "list", "json=true", ...(args.options["face"] !== undefined ? [`face=${args.options["face"]}`] : [])]);
+    shore: async () => {
+      const r = ask(["shore", "list", "json=true"]);
       type ShoreReply = { ok?: boolean; data?: { pending?: unknown; pendingCount?: unknown }; error?: { message?: string } };
       let answer: ShoreReply | null = null;
       try { answer = JSON.parse(r.out.trim().split("\n").pop() ?? "") as ShoreReply; } catch { /* unread below */ }
@@ -257,26 +237,25 @@ export function hostSurfaceDoors(house: string, ask: VesselAsk = SHIM_ASK, env: 
       }
       return { ok: false, output: {}, refusal: "shore-counts-unread", why: answer?.error?.message ?? `the vessel's shore list answered ${r.code} without a complete census` };
     },
-    face: async (args) => {
-      const named = faceOption(args).face;
-      const settled = labelledFace(projections, named);
+    face: async (answered) => {
+      const settled = labelledFace(projections, answered);
       if (settled !== null) return settled;
-      const line = ["surface", "face", "json=true", ...(named !== undefined ? [`face=${named}`] : [])];
+      const line = ["surface", "face", "json=true"];
       const r = ask(line);
       let answer: FaceAnswer | null = null;
       try { answer = JSON.parse(r.out.trim().split("\n").pop() ?? "") as FaceAnswer; } catch { answer = null; }
       const data = answer?.data;
-      if (answer?.ok === true && typeof data?.face === "number" && typeof data.petname === "string" && data.petname.trim() !== "") {
+      if (answer?.ok === true && typeof data?.face === "number" && (answered === undefined || data.face === answered) && typeof data.petname === "string" && data.petname.trim() !== "") {
         return { index: data.face, petname: data.petname };
       }
       if (answer?.ok === false && typeof answer.error?.code === "string") throw new SurfaceRefused(answer.error.code, String(answer.error.message ?? ""));
-      throw new SurfaceRefused("surface-face-unanswered", `no face label under ${join(projections, "config", FACE_LABELS_DIR)} settles ${named !== undefined ? `the face h${named}` : "the face"}, and the vessel answered \`lares ${line.join(" ")}\` with ${r.code}: stand the vessel (\`lares up\`), or name a labelled face (\`face=N\`)`);
+      throw new SurfaceRefused("surface-face-unanswered", `no face label under ${join(projections, "config", FACE_LABELS_DIR)} settles ${answered !== undefined ? `the face h${answered}` : "the worn face"}, and the vessel answered \`lares ${line.join(" ")}\` with ${r.code}: stand the vessel (\`lares up\`)`);
     },
     projections: () => projections,
     config: () => join(house, "config"),
     tree: () => new SyncedTree(syncedTreeDir(join(house, "hearth", "checkpoints", "projection"))),
-    pending: async (face) => {
-      const r = ask(["shore", "list", "json=true", ...(face === undefined ? [] : [`face=${face}`])]);
+    pending: async () => {
+      const r = ask(["shore", "list", "json=true"]);
       let answer: { ok?: boolean; data?: { pending?: unknown }; error?: { message?: string } };
       try { answer = JSON.parse(r.out.trim().split("\n").pop() ?? ""); } catch { throw new SurfaceRefused("surface-shore-unread", "the shore answered no readable list"); }
       if (r.code !== 0 || !answer.ok || !Array.isArray(answer.data?.pending)) throw new SurfaceRefused("surface-shore-unread", answer.error?.message ?? "the shore named no pending list");
@@ -771,13 +750,13 @@ const SUB_DOORS = SURFACE_VERBS;
 
 /** The face the house resolves and the pet name it wears: the one line the host asks the vessel. */
 async function cmdFace(args: ParsedArgs, doors: SurfaceDoors): Promise<number> {
-  const face = await doors.face(args);
+  const face = await doors.face();
   emit(args, { ok: true, data: { face: face.index, petname: face.petname }, human: () => console.log(`h${face.index} ${face.petname}`) });
   return 0;
 }
 
 async function cmdOpen(args: ParsedArgs, doors: SurfaceDoors): Promise<number> {
-  const face = await doors.face(args);
+  const face = await doors.face();
   const projections = doors.projections();
   const root = faceRoot(projections, face.petname);
   if (!existsSync(root)) throw new SurfaceRefused("surface-no-pool", `the face "${face.petname}" holds no root at ${root} yet: run \`lares surface init\``);
@@ -821,7 +800,6 @@ function realmOption(args: ParsedArgs, words = false): { readonly realm: string 
   const named = args.options["realm"];
   if (named === undefined) return { realm: null };
   if (typeof named !== "string" || faceSegmentRefusal(named) !== null) return { stray: `realm= names a realm's pet name (one folder: no '/', '\\', ':' or leading dot), never ${JSON.stringify(named)}` };
-  if (args.options["face"] !== undefined) return { stray: "realm= and face= name two pools: a realm pool belongs to no face, so name one" };
   return { realm: named };
 }
 
@@ -833,7 +811,7 @@ async function cmdCommit(args: ParsedArgs, doors: SurfaceDoors): Promise<number>
   if ("stray" in named) return refuseUsage(args, "surface commit", helpLines("surface commit"), named.stray);
   // A realm commits each tree its wikis rest in that stands on disk (its root, and any workspace a share entry binds), ONE commit
   // per tree; a standing root with no tree refuses.
-  const face = named.realm === null ? await doors.face(args) : null;
+  const face = named.realm === null ? await doors.face() : null;
   const roots = named.realm !== null
     ? realmPoolsOf(doors, named.realm).pools.filter((p) => dirOrNull(p.root) !== null).map((p) => p.root)
     : [faceRoot(doors.projections(), face!.petname)];
@@ -845,17 +823,13 @@ async function cmdCommit(args: ParsedArgs, doors: SurfaceDoors): Promise<number>
     const file = join(root, ...content.split("/"));
     return !rel.endsWith(KAPAE_EXT) && !existsSync(file) && bases.has(doors.basePath(file));
   }));
-  const pending = new Set<string>();
-  if (needsShore) {
-    for (const path of await doors.pending()) pending.add(path);
-    if (face !== null) for (const path of await doors.pending(face.index)) pending.add(path);
-  }
+  const pending = new Set<string>(needsShore ? await doors.pending() : []);
   const results = roots.map((root) => ({ root, ...surfaceCommit(root, tree, seam, (file) => doors.basePath(file), pending) }));
   const shore: string[] = [];
   if (results.some(r => r.apart.some(a => a.why.includes("lares shore")))) {
-    shore.push(`settle: \`lares shore settle${args.options["face"] !== undefined ? ` face=${args.options["face"]}` : ""}\` previews the current shore and asks one yes`);
+    shore.push("settle: `lares shore settle` previews the current shore and asks one yes");
     try {
-      const listed = await doors.shore?.(args);
+      const listed = await doors.shore?.();
       if (listed?.ok) shore.push(`${listed.pending.length} pending removal(s)`, ...settlementPreview(listed.pending, false));
       else shore.push(`shore counts unread: ${listed ? `${listed.refusal}: ${listed.why}` : "no census door answered"}; read \`lares shore\` before settling`);
     } catch (error) { shore.push(`shore counts unread: ${error instanceof Error ? error.message : String(error)}; read \`lares shore\` before settling`); }
@@ -949,11 +923,11 @@ async function cmdInit(args: ParsedArgs, doors: SurfaceDoors): Promise<number> {
   const workspace = args.options["workspace"];
   if (workspace !== undefined) {
     if (typeof workspace !== "string" || !WORKSPACE_NAME.test(workspace)) return refuseUsage(args, "surface init", helpLines("surface init"), `workspace= names a bound workspace (lower-case letters, digits, '.', '_' and '-'), never ${JSON.stringify(workspace)}`);
-    if (named.realm !== null || args.options["face"] !== undefined) return refuseUsage(args, "surface init", helpLines("surface init"), "workspace= names one pool: not beside face= or realm=");
+    if (named.realm !== null) return refuseUsage(args, "surface init", helpLines("surface init"), "workspace= names one pool: not beside realm=");
     return cmdInitWorkspace(args, doors, workspace);
   }
   if (named.realm !== null) return cmdInitRealm(args, doors, named.realm);
-  const face = await doors.face(args);
+  const face = await doors.face();
   const root = faceRoot(doors.projections(), face.petname);
   const result = surfaceInit(root, face.petname);
   emit(args, {
@@ -968,9 +942,8 @@ async function cmdInit(args: ParsedArgs, doors: SurfaceDoors): Promise<number> {
   return 0;
 }
 
-/** The repo top a check reads: the named face's pool, else the repo standing at the command's working directory. */
-async function checkTop(args: ParsedArgs, doors: SurfaceDoors): Promise<string> {
-  if (args.options["face"] !== undefined) return faceRoot(doors.projections(), (await doors.face(args)).petname);
+/** The repo top a check reads: the repo standing at the command's working directory. */
+function checkTop(doors: SurfaceDoors): string {
   const r = surfaceGit(doors.cwd(), ["rev-parse", "--show-toplevel"]);
   if (r.code !== 0) throw new SurfaceRefused("surface-no-repo", `no git repository stands at ${doors.cwd()}`);
   return r.out.trim();
@@ -980,9 +953,9 @@ async function cmdCheck(args: ParsedArgs, doors: SurfaceDoors): Promise<number> 
   const named = realmOption(args, true);
   if ("stray" in named) return refuseUsage(args, "surface check", helpLines("surface check"), named.stray);
   if (named.realm !== null) return cmdCheckRealm(args, doors, named.realm);
-  const top = await checkTop(args, doors);
+  const top = checkTop(doors);
   if (!existsSync(join(top, ".git"))) throw new SurfaceRefused("surface-no-repo", `no git repository stands at ${top}`);
-  const realm = args.options["face"] !== undefined ? null : realmAt(top, doors);
+  const realm = realmAt(top, doors);
   const { breaches, warnings } = realm !== null
     ? surfaceCheckRealm(top, realm, doors.projections(), doors.config())
     : { breaches: surfaceCheck(top, doors.projections(), doors.config()), warnings: [] as string[] };
@@ -1037,7 +1010,6 @@ export async function cmdSurface(args: ParsedArgs, doors: SurfaceDoors = liveSur
     return refuseUsage(args, "surface", helpLines("surface"), verb === undefined ? "name a sub-verb" : `unknown sub-verb "${verb}"`);
   }
   try {
-    args = faceNamed(args, doors.projections());
     const v = verb as (typeof SURFACE_VERBS)[number];
     switch (v) {
       case "init": return await cmdInit(args, doors);
@@ -1048,7 +1020,6 @@ export async function cmdSurface(args: ParsedArgs, doors: SurfaceDoors = liveSur
       default: return refuseUsage(args, "surface", helpLines("surface"), `unknown sub-verb "${tableCovers(v)}"`);
     }
   } catch (err) {
-    if (err instanceof FaceOptionMalformed) return refuseUsage(args, `surface ${verb}`, helpLines(`surface ${verb}`), err.message);
     if (err instanceof SurfaceRefused) {
       emit(args, { ok: false, error: { code: err.code, message: err.message }, human: () => console.error(`lares surface ${verb}: ${err.message}`) });
       return 1;
