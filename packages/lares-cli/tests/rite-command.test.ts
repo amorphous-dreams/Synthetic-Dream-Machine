@@ -18,7 +18,6 @@ import { genesisSeedCid } from "@lararium/node";
 import { hostSeedOfferPort } from "../src/seed-offered.js";
 import { parseArgs } from "../src/parse-args.js";
 import { RiteUsage, hostRefill, leiReading, hostEntryLine, ritePlan, rollbackOf, standingOf, standingEntryLine, syncCheckout } from "../src/commands/rite.js";
-import { storeVerbRidesWorn } from "../src/store-door.js";
 import { ADMIT_REFUSED, KUKULU_LEI_RETURNS, LEI_UNREAD_REFUSAL, kukuluHand, kukuluSeedLine, priorImageRef, riteKukulu, standingRoad, syncPlan, type HandFacts, type RitePorts, type RiteVerbAnswer, type StandReading } from "../src/rite-kukulu.js";
 import { decideRoute } from "../src/host-bridge.js";
 import { COMMAND_NAMES } from "../src/bin/lares.js";
@@ -1269,13 +1268,6 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(plan("receipts", "rite=kukulu", "branch=main")).toEqual({ verb: "rite-receipts", args: { rite: "kukulu", branch: "main" } });
     expect(plan("begin", "rite=kukulu", "branch=main", `head=${HEAD}`, `image=${IMAGE}`)).toEqual({ verb: "rite-begin", args: { rite: "kukulu", branch: "main", head: HEAD, image: IMAGE } });
     expect(plan("land", `tessera=${TESSERA}`, `head=${HEAD}`, `image=${IMAGE}`)).toEqual({ verb: "rite-land", args: { tessera: TESSERA, head: HEAD, image: IMAGE } });
-  });
-
-  it("RED (the blocker): with three faces lit and none named, the kūkulu's standing read rides the worn face's session as the begin and the offer do, never the refusal for several open; CONTROL: a plain receipts read still names its face", () => {
-    for (const [verb, args] of [["rite-begin", {}], ["rite-offer", {}], ["rite-receipts", { rite: "kukulu" }]] as const) expect(storeVerbRidesWorn(verb, args), verb).toBe(true);
-    expect(storeVerbRidesWorn("rite-receipts", {})).toBe(false);
-    // A LANDING NAMING NO FACE rides the worn face too: the hand-landing line a read with no raw debt names carries no ordinal.
-    expect(storeVerbRidesWorn("rite-land", {})).toBe(true);
   });
 
   it("RED (the third read): the landing names the image the raise actually ran, as the vessel reports it, never the digest captured before the raise; a moved tag says so and lands over the image that runs", async () => {

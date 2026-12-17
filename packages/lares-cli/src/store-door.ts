@@ -477,34 +477,16 @@ export function storeFailure(err: unknown, fallback = "error"): { readonly code:
 const KEY_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([...STORE_DOOR_FACE_VERBS, "persona-new", "fleet-join-request", "fleet-join-land", "fleet-join-abandon"]);
 
 /**
- * THE ENTRIES THAT RIDE THE WORN FACE: the kūkulu's begin and offer gather every lit face (one lei, one vouch apiece), so
- * naming no face they ride the face the operator WEARS (`face.resolve` worn, the mounted face), never a refusal for several open.
- * The kahua entries reach the worn face's stage (rulings/the-worn-face-is-the-default-reach): their line names no face, and a
- * pūlama landing names the face it signed for.
- */
-const WORN_SESSION_VERBS: ReadonlySet<StoreDoorVerb> = new Set<StoreDoorVerb>([
-  "rite-begin", "rite-offer", "rite-land", "rite-abandon",
-  "kahua-propose", "kahua-lift", "kahua-withdraw", "kahua-carry", "kahua-read",
-]);
-
-/**
- * Whether an entry naming no face rides the worn face's session: the kūkulu's begin and offer, and its standing read
- * (`rite-receipts` with `rite: kukulu`), each gathering every lit face, so several faces open (the house lights h0, h1 and h2)
- * never refuse it; a landing or an abandon that names no face (the hand line a read with no raw debt names); and every kahua
- * entry, whose line reaches the worn face's stage. A plain receipts read still resolves its one face.
- */
-export const storeVerbRidesWorn = (verb: StoreDoorVerb, args: Readonly<Record<string, unknown>>): boolean =>
-  WORN_SESSION_VERBS.has(verb) || (verb === "rite-receipts" && args["rite"] === "kukulu");
-
-/**
  * Run one entry of the store's door table: through the standing vessel when one stands, or here, holding the
  * store for the moment of the act (`storeDoorDirect`). An entry's `{ refused }` answer throws as `Refusal`, so the
  * command names it exactly as it names a refusal on either path; the answer comes back as the entry's own result,
  * with the door's `verb` echo set aside.
  *
  * EVERY ENTRY THAT ACTS AS A FACE RIDES A SESSION of that face on a running vessel (`STORE_DOOR_FACE_VERBS`): the face
- * the entry names (`face`, else `handleIndex`), else the one face the vessel resolves (`face.resolve`). An entry of the
- * place rides the maintenance frame, and with no vessel standing every entry runs here.
+ * the entry names (`face`, else `handleIndex`: data a caller read, as a pūlama landing's signer or a kūkulu half's own face),
+ * else THE WORN FACE (lar:///ha.ka.ba/memory/rulings/the-worn-face-is-the-default-reach: `face.resolve` worn, the mounted
+ * face), so several faces open never refuse an entry naming none. An entry of the place rides the maintenance frame, and
+ * with no vessel standing every entry runs here.
  */
 export async function storeVerb(
   verb: StoreDoorVerb,
@@ -525,7 +507,7 @@ export async function storeVerb(
   // THE FACE RESOLVES ONCE, here: the session opens on it and the entry carries it, so the entry never resolves again.
   const named = STORE_DOOR_FACE_VERBS.has(verb) ? storeVerbFace(args) : undefined;
   const face = daemonUp && STORE_DOOR_FACE_VERBS.has(verb)
-    ? named ?? (await sealedAct<{ face: number }>("face.resolve", storeVerbRidesWorn(verb, args) ? { worn: true } : {})).face
+    ? named ?? (await sealedAct<{ face: number }>("face.resolve", { worn: true })).face
     : undefined;
   // A WARD ACT names a one-use ref for the route a person typed at this terminal, bound to the act as the entry will read it (the
   // face included); the route itself rides no verb argument. An act a co-sign gate holds runs first with no route: the route gets
