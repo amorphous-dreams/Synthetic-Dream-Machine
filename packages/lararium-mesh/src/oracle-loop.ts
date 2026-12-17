@@ -4,8 +4,7 @@
  * THE PROCEDURE LIVES IN THE CARRIER, never here. The affordance carrier (`lar:///library.oracle.speaks`,
  * tagged with its address `lar:///library.oracle.speaks`) calls the slot of the law that owns the procedure from its own
  * `#/loop` (`<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/loop`>>`), and that slot's `has` lines name each
- * slot in order and what the house fills there (`fills/`); a cast runs no loop and claims no phase. The seat owes the record nothing: its talk-out runs
- * in its own turn. This module reads those lines and fills what the ask and the throw carry; it names no slot of its own.
+ * slot in order and what the house fills there (`fills/`); the seat's talk-out runs in its own turn. This module reads those lines and fills what the ask and the throw carry; it names no slot of its own.
  *
  * THE STACK FIRST, THE PACK THE FLOOR (`loopOfRungs`). The carrier that answers the address over the caller's view (a working
  * layer's above canon's, the stable seat or the bare root) hands its `#/loop` lines first; where it answers none, the lines the

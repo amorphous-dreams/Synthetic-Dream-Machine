@@ -4,7 +4,7 @@
  * the library shelf `by=` names (`library/oracles/<kind>/`, default `e-jing`), landed by the vessel once as a record
  * under `casts/`. The shelf's index declares its method (e-jing and doa: `three-coins`, the I Ching by three coins a line);
  * the door keeps the spelling `oracle cast` as its skin. `observe=` names the arm's context pointers and `uncertain=` the gathered
- * uncertainty; they fill the record's first slots, and the throw with its readings fills the last. The seat owes it nothing.
+ * uncertainty; they fill the record's first slots, and the throw with its readings fills the last.
  *
  * A CAST STANDS AS AN ACT. The vessel casts and lands the record once; reading it again never casts again. With no
  * `coins=` the vessel draws the coins through the platform's entropy door (`crypto.getRandomValues`); `coins=` hands

@@ -2,7 +2,7 @@
  * oracle-loop — the cast as the record of one consultation, its slots read from canon: the lines of
  * api/pono/oracle-loop#/loop name each slot, its order and its fill; the ask's pointers and uncertainty fill #/ground and
  * #/question; the throw fills #/figure and every reading (each distinct text quoted once, every source's credit beneath it)
- * fills #/readings. The cast claims no loop phase and the seat owes it nothing. No slot name lives in the module: these
+ * fills #/readings. No slot name lives in the module: these
  * tests read the canon file itself.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -52,7 +52,7 @@ describe("oracle-loop", () => {
     expect(line).toEqual({ entity: "arg", name: "asking", params: { takes: "words", cure: "a b c" }, tagline: "the query, named first" });
   });
 
-  test("the ask fills ground and question, the house fills figure and readings, and the seat owes the record nothing", () => {
+  test("the ask fills ground and question, the house fills figure and readings, and every slot holds the house's own words", () => {
     const filled = fillLoop(SLOTS, { observe: ["lar:///x/y", "spirit/lane"], uncertain: "two leans, neither grounded", asking: "which lane first?", cast: CAST, readings: READINGS });
     expect(filled.map((f) => f.slot)).toEqual(["#/ground", "#/question", "#/figure", "#/readings"]);
     expect(filled.some((f) => f.text.includes("owed"))).toBe(false);

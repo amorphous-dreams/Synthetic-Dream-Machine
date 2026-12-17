@@ -14,7 +14,7 @@
  *
  * THE CAST LANDS AS A RECORD OF THE ASK AND THE THROW (`api/pono/oracle-loop`). The verb reads the slots from the carrier that
  * answers `lar:///library.oracle.speaks` over the caller's stack: its `#/loop` calls the procedure's own `#/loop` (or carries
- * entries inline), whose entries name each slot, its order and what the house fills there; the seat owes the record nothing. THE STACK FIRST,
+ * entries inline), whose entries name each slot, its order and what the house fills there. THE STACK FIRST,
  * THE PACK THE FLOOR: the target's own stack answers (a carrier a working layer seats above canon, at the seat or the bare
  * root, shapes the act in canon's place), then the affordance pack this binary baked from the canon tree (the carrier's
  * resolved `loop` entries), so a house that holds no carrier still casts; the cast lands in the target as before, and its
