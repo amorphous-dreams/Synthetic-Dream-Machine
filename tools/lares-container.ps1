@@ -1020,9 +1020,10 @@ $script:BuiltRev = ''
 
 # THE OUTGOING IMAGE KEEPS A REVISION TAG (road rank 4l, RD3). Before a build moves the image tag, the image it held
 # takes `<repo>:rev-<12 hex of its revision label>` (`rev-unlabeled-<12 hex of its id>` where it names no revision).
-# After a build lands, the newest three revision tags stand and the rest untag, never a hand tag, an image a container
-# runs, or the image the pūlama admitted last or last raised. A prune only untags: the admission record stays.
-$RevTagsKept = 3
+# After a raise lands (a build, or a kept tag moved back), the standing image keeps its own revision tags and the newest
+# other image keeps ONE as the rollback (kīnā raise-images-accumulate); the rest untag, never a hand tag, an image a
+# container runs, or the image the pūlama admitted last or last raised. A prune only untags: the admission record stays.
+$RevTagsKept = 1
 function TagOutgoing {
   $line = ((& docker image inspect --format '{{.Id}}|{{ index .Config.Labels "org.opencontainers.image.revision" }}' $ImageRef 2>$null) -join '').Trim()
   if ($LASTEXITCODE -ne 0 -or -not $line) { [Console]::Error.WriteLine("lares-container: no image stands at $ImageRef yet, so no outgoing image takes a revision tag"); return }
@@ -1051,6 +1052,7 @@ function PruneRevTags {
   $admitted = PulamaAdmittedLast
   $raised = ''
   try { $raised = (Get-Content -Raw -LiteralPath (Join-Path (Join-Path (Join-Path $House 'hearth') 'pulama') 'image') -ErrorAction Stop).Trim() } catch {}
+  $stands = ImageId
   $lines = @()
   foreach ($t in $tags) {
     $t = "$t".Trim()
@@ -1062,6 +1064,8 @@ function PruneRevTags {
   }
   $n = 0
   foreach ($line in ($lines | Sort-Object -Property Created -Descending)) {
+    # A tag on the standing image names the house as it stands: it neither counts toward the rollback nor prunes.
+    if ($stands -and $line.Id -eq $stands) { continue }
     $n++
     if ($n -le $RevTagsKept) { continue }
     $named = "${ImageRepo}:$($line.Tag)"
@@ -1385,6 +1389,7 @@ function ResolveImage([string]$want) {
     if ($LASTEXITCODE -ne 0) { Die "the kept image $kept could not take the tag $ImageRef; it stands as it stood" }
     $script:RHow = 'kept'
     [Console]::Error.WriteLine("lares-container: $ImageRef now holds the kept image $kept; no build")
+    PruneRevTags
     return
   }
   if (-not $want) { Die "rebuild prior=true: the kept tag $kept no longer holds revision $short; nothing moved" }

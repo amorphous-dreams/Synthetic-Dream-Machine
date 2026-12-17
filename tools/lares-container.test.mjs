@@ -1766,7 +1766,8 @@ for (const [name, shim] of shims) {
     assert.match(cold.calls, /GIT_REV=|build lares forge-node/);
   });
 
-  // L4 (RD3): THE OUTGOING IMAGE KEEPS A REVISION TAG, and the newest three revision tags stand; the rest prune.
+  // L4 (RD3): THE OUTGOING IMAGE KEEPS A REVISION TAG, and the standing image plus ONE rollback stand; the rest prune
+  // (kīnā raise-images-accumulate: three kept tags plus the pūlama's holds left several GB per raise behind).
   test(`${name}: build tags the outgoing image lares-surface:rev-<short rev> before it moves the tag; an unlabeled one by its id; none standing tags nothing`, async () => {
     const labeled = await run(shim, ["build"], { env: { ...MOUNTS, FAKE_OUTGOING_REV: "0123456789abcdef0123456789abcdef01234567" }, checkout: "clean" });
     assert.equal(labeled.status, 0, labeled.stderr);
@@ -1780,7 +1781,7 @@ for (const [name, shim] of shims) {
     assert.doesNotMatch(none.calls, /^tag /m);
   });
 
-  test(`${name}: build keeps the newest three revision tags and prunes the rest, never a hand tag, an image a container runs, or the image the pūlama admitted last`, async () => {
+  test(`${name}: build keeps the standing image's tags and the newest one rollback and prunes the rest, never a hand tag, an image a container runs, or the image the pūlama admitted last`, async () => {
     const id = (c) => "sha256:" + c.repeat(64);
     const tags = ["rev-aaaaaaaaaaaa", "rev-bbbbbbbbbbbb", "rev-cccccccccccc", "rev-dddddddddddd", "rev-eeeeeeeeeeee", "rev-ffffffffffff", "rev-111111111111", "keep-me", "rev-handmade", "local"];
     const info = [
@@ -1792,13 +1793,14 @@ for (const [name, shim] of shims) {
     ].map((r) => r.join(" ")).join("\n");
     const admitted = JSON.stringify({ title: "$:/lares/pulama/admitted/" + "0".repeat(64), text: JSON.stringify({ body: { act: "image-admitted", image: id("e") }, sig: "x" }) });
     const r = await run(shim, ["build"], {
-      env: { ...MOUNTS, FAKE_IMAGE_TAGS: tags.join("\n"), FAKE_TAG_INFO: info, FAKE_RUNNING_IMAGES: id("d") },
+      env: { ...MOUNTS, FAKE_IMAGE_ID: id("a"), FAKE_IMAGE_TAGS: tags.join("\n"), FAKE_TAG_INFO: info, FAKE_RUNNING_IMAGES: id("d") },
       checkout: "clean",
       houseFiles: { [`hearth/pulama/records/${"ab".repeat(32)}.json`]: admitted, "hearth/pulama/image": id("1") + "\n" },
     });
     assert.equal(r.status, 0, r.stderr);
     const pruned = [...r.calls.matchAll(/^rmi (\S+)$/gm)].map((m) => m[1]);
-    assert.deepEqual(pruned, ["lares-surface:rev-ffffffffffff"], r.calls);
+    // rev-a rides the standing image and rev-b stands as the one rollback; c and f prune.
+    assert.deepEqual(pruned, ["lares-surface:rev-cccccccccccc", "lares-surface:rev-ffffffffffff"], r.calls);
     assert.ok(r.calls.indexOf(" build ") < r.calls.indexOf("rmi "), "the prune follows the build");
     assert.match(r.stderr, /pruned lares-surface:rev-ffffffffffff/);
     assert.match(r.stderr, /keeps lares-surface:rev-dddddddddddd: a container runs it/);
@@ -2102,6 +2104,12 @@ for (const [name, shim] of shims) {
     const back = lines.findIndex((l) => /^tag lares-surface:rev-[0-9a-f]{12} lares-surface:local$/.test(l));
     assert.ok(outgoing >= 0 && back > outgoing, `the outgoing image keeps its tag, then the kept one takes the tag:\n${kept.calls}`);
     assert.match(kept.stderr, /now holds the kept image lares-surface:rev-[0-9a-f]{12}; no build/);
+    // A KEPT TAG MOVED IS A RAISE LANDED TOO: the tags prune to the standing image and one rollback, after the tag moves.
+    const kinfo = "rev-@HEAD12@ 2026-11-19T00:00:00Z sha256:new\nrev-0123456789ab 2026-11-18T00:00:00Z sha256:out\nrev-cccccccccccc 2026-11-10T00:00:00Z sha256:ccc";
+    const kprune = await run(shim, ["rebuild", "image=true", "at=HEAD"], { checkout: "clean", env: { ...MOUNTS, FAKE_IMAGE_REV_LABEL: "0123456789abcdef0123456789abcdef01234567", FAKE_OUTGOING_REV: "0123456789abcdef0123456789abcdef01234567", FAKE_KEPT_LABEL: "@HEAD@", FAKE_IMAGE_ID: "sha256:new", FAKE_IMAGE_TAGS: "local\nrev-@HEAD12@\nrev-0123456789ab\nrev-cccccccccccc", FAKE_TAG_INFO: kinfo } });
+    assert.equal(kprune.status, 0, kprune.stderr);
+    assert.deepEqual([...kprune.calls.matchAll(/^rmi (\S+)$/gm)].map((m) => m[1]), ["lares-surface:rev-cccccccccccc"], kprune.calls);
+    assert.ok(kprune.calls.indexOf("lares-surface:local\n") < kprune.calls.indexOf("rmi "), "the prune follows the tag's move");
     const prior = await run(shim, ["rebuild", "image=true", "prior=true"], { checkout: "clean", env: { ...MOUNTS, FAKE_IMAGE_ID: "sha256:new", FAKE_IMAGE_TAGS: "local\nrev-@HEAD12@\nrev-bbbbbbbbbbbb", FAKE_TAG_INFO: "rev-@HEAD12@ 2026-11-19T00:00:00Z sha256:old\nrev-bbbbbbbbbbbb 2026-11-20T00:00:00Z sha256:new", FAKE_KEPT_LABEL: "@HEAD@", FAKE_IMAGE_REV_LABEL: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } });
     assert.equal(prior.status, 0, prior.stderr);
     assert.match(prior.calls, /^tag lares-surface:rev-[0-9a-f]{12} lares-surface:local$/m);

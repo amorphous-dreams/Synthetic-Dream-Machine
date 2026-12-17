@@ -686,6 +686,7 @@ resolve_image() { # $1 = a revision, or nothing for the prior image
     docker tag "$ri_kept" "$IMAGE_REF" || die "the kept image $ri_kept could not take the tag $IMAGE_REF; it stands as it stood"
     R_HOW=kept
     printf 'lares-container: %s now holds the kept image %s; no build\n' "$IMAGE_REF" "$ri_kept"
+    prune_rev_tags
     return 0
   fi
   [ -n "$1" ] || die "rebuild prior=true: the kept tag $ri_kept no longer holds revision $ri_short; nothing moved"

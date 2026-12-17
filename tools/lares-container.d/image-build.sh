@@ -10,10 +10,11 @@ BUILT_REV=""
 
 # THE OUTGOING IMAGE KEEPS A REVISION TAG (road rank 4l, RD3). Before a build moves the image tag, the image it held
 # takes `<repo>:rev-<12 hex of its revision label>` (`rev-unlabeled-<12 hex of its id>` where it names no revision), so
-# the house can step back by hand. After a build lands, the newest three revision tags stand and the rest untag, never a
+# the house can step back by hand. After a raise lands (a build, or a kept tag moved back), the standing image keeps its own
+# revision tags and the newest other image keeps ONE as the rollback (kīnā raise-images-accumulate); the rest untag, never a
 # hand tag (a tag this shim did not write), an image a container runs, or the image the pūlama admitted last or last
-# raised. A prune only untags: the pūlama's admission record of a pruned image stays in its state.
-REV_TAGS_KEPT=3
+# raised. A prune only untags (`docker rmi <tag>`, never a prune -a): the pūlama's admission record stays in its state.
+REV_TAGS_KEPT=1
 tag_outgoing() {
   t_line=$(docker image inspect --format '{{.Id}}|{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMAGE_REF" 2>/dev/null | tr -d '\r') || t_line=""
   [ -n "$t_line" ] || { printf 'lares-container: no image stands at %s yet, so no outgoing image takes a revision tag\n' "$IMAGE_REF" >&2; return 0; }
@@ -44,6 +45,7 @@ prune_rev_tags() {
   p_tags=$(docker image ls --format '{{.Tag}}' "$IMAGE_REPO" 2>/dev/null | tr -d '\r') || return 0
   p_admitted=$(pulama_admitted_last)
   p_raised=$(tr -d '\r\n' < "$HOUSE/hearth/pulama/image" 2>/dev/null) || p_raised=""
+  p_stands=$(docker image inspect --format '{{.Id}}' "$IMAGE_REF" 2>/dev/null | tr -d '\r') || p_stands=""
   p_lines=""
   for p_tag in $p_tags; do
     printf '%s' "$p_tag" | grep -Eq '^rev-([0-9a-f]{12}(-dirty)?|unlabeled-[0-9a-f]{1,12})$' || continue
@@ -55,6 +57,8 @@ prune_rev_tags() {
   [ -n "$p_lines" ] || return 0
   p_n=0
   printf '%s' "$p_lines" | LC_ALL=C sort -r | while read -r p_created p_id p_tag; do
+    # A tag on the standing image names the house as it stands: it neither counts toward the rollback nor prunes.
+    [ -z "$p_stands" ] || [ "$p_id" != "$p_stands" ] || continue
     p_n=$((p_n + 1))
     [ "$p_n" -gt "$REV_TAGS_KEPT" ] || continue
     if [ -n "$p_admitted" ] && [ "$p_id" = "$p_admitted" ]; then printf 'lares-container: keeps %s:%s: the pūlama admitted it last\n' "$IMAGE_REPO" "$p_tag" >&2; continue; fi
