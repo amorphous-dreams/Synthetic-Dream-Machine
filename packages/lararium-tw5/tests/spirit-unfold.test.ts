@@ -159,7 +159,7 @@ describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, 
     const [message] = e.wiki.filterTiddlers(`[[${HANDBACK}]meme-fold[],[1]]`);
     canonical(message!);
     expect(message).toMatch(/^instance\s+= "s-1"$/m);
-    expect(message).toContain(`<<~ has name=\`${HANDBACK}\` params=\`bytes/${new TextEncoder().encode(report).length} ~ the return of instance s-1\`>>\n\n\`${recordCommand(HANDBACK, "1")}\``);
+    expect(message).toContain(`<<~ has name=\`${HANDBACK}\` params=\`bytes/${new TextEncoder().encode(report).length} ~ the return of instance s-1\`>>\n\n\`${recordCommand(HANDBACK)}\``);
     expect(message).not.toContain("line 7 of a long report");
     expect(e.wiki.filterTiddlers("[[lar:///nobody.stands.here]meme-fold[]]")).toEqual([]);
   });

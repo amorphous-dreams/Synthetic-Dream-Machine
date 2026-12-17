@@ -1417,7 +1417,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(weaveCall("beat")).toContain("meme-fold[#/the-intent-drives]");
     expect(weaveCall("measure")).toContain("meme-fold[#/the-intent-drives #/two-hands #/close]");
     expect(weaveCall("arc")).toContain("meme-fold[#/the-intent-drives #/two-hands #/close #/slots #/hearing]");
-    expect(weaveCall("theme", "1")).toBe(`<$text text={{{ [[${WEAVE_URI}]meme-fold[*]] }}}/>`);
+    expect(weaveCall("theme")).toBe(`<$text text={{{ [[${WEAVE_URI}]meme-fold[*]] }}}/>`);
   });
 
   test("--aperture names the rank the call carries, by word, level or pair", async () => {
