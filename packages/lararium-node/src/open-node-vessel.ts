@@ -111,6 +111,7 @@ import {
   DAEMON_BAG_ID,
   BAG_IDS,
   islandEventAsk,
+  pathMAsk,
 } from "@lararium/mesh/lar-uris";
 import { recipeHostFacets, slugFromUri, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { registerCrossroadsPointer } from "@lararium/mesh/who-face";
@@ -5584,7 +5585,10 @@ async function prepareNodeBootOn(
     eventBus.subscribe<{ wikiId: string; listenable: string; payload: Record<string, string | number | boolean> }>(
       "worker.event",
       ({ listenable, payload }) => {
-        const ask = islandEventAsk(listenable, payload);
+        // PATH M PRESENTS AS THE WORN FACE: a crossing's one `tiddler-put` from a pool island's kilo pass carries the house that
+        // hosts it (`pathMAsk`); every other event rides as the island named it.
+        const read = islandEventAsk(listenable, payload);
+        const ask = pathMAsk(read, activeAtom ? `0x${activeAtom.key}` : "") ?? read;
         if (ask) {
           try { daemonVm.placeVerb(ask); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; console.log("[daemon] a worker event dropped: the island restarts"); }
         }

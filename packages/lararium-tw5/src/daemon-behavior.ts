@@ -46,6 +46,7 @@ import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { type CaptureEngine, type CapturePost } from "@lararium/mesh/capture/capture-engine";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { composeIsland } from "./island-caps.js";
+import { hasTriad } from "./triad-grant-cap.js";
 import { hasEngineWatch, hasHandBoundary, hasProjection } from "./has-island-watches.js";
 import { hasRenderedTiddlers } from "./rendered-tiddler.js";
 import { hasWaveShore } from "./wave-shore.js";
@@ -433,6 +434,8 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
     hasEngineWatch(),
     // A marked source renders into a live tiddler of its own, on the daemon wiki as on a pool wiki.
     hasRenderedTiddlers(),
+    // The triad stands here as in every wiki: the `wire` pass delivers and crosses by grant; this island answers to `default`.
+    hasTriad({ space: "default" }),
     // The daemon's own roads publish their waves to the herm, as a pool wiki's do.
     hasWaveShore(),
     hasCapture({

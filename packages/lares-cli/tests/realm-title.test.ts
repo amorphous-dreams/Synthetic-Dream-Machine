@@ -20,7 +20,8 @@ import { runDoorTool, type DoorCall } from "../src/mcp-door.js";
 import { parseArgs } from "../src/parse-args.js";
 import { realmTitleOf, realmTitleParams } from "../src/realm-title.js";
 import { summonedStreamRef } from "../src/summoned-stream.js";
-import { islandBookOf, spaceOfIsland } from "@lararium/mesh/spirit-summons";
+import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "@lararium/mesh/spirit-summons";
+import { seatLabelRead } from "../src/island-book-door.js";
 
 const STREAM = "ha.ka.ba/shrine/spirit/talos-sprite-awakens/talos.crest.hears-ci";
 const FORGE = `lar://forge/${STREAM}`;
@@ -41,7 +42,11 @@ function house(): string {
 afterAll(() => { for (const r of roots) rmSync(r, { recursive: true, force: true }); });
 const ROOT = house();
 
-const seat: CallSources = { read: () => { throw new Error("no file read"); }, stdin: async () => { throw new Error("no stdin read"); }, summoned: () => null };
+/** The label records the worn face's daemon wiki holds (the plugin's shipped labels), as the door reads them. */
+const LABELS = [{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }];
+const BOOK = islandBookOfRecords(LABELS);
+seatLabelRead(async () => LABELS);
+const seat: CallSources = { read: () => { throw new Error("no file read"); }, stdin: async () => { throw new Error("no stdin read"); }, summoned: () => null, book: async () => BOOK };
 const sent = async (argv: string[]): Promise<Record<string, unknown>> => ((await callPlan(parseArgs(argv), seat)).plan.args["params"] as Record<string, unknown>);
 
 function planted(): { call: DoorCall; seen: Record<string, unknown>[] } {
@@ -60,7 +65,7 @@ describe("an absolute title reads in the space its island word binds, through th
   test("the word names a space by its recipe name: the forge's, and `default` the worn face's wiki", async () => {
     expect(await sent(["get", `title=${FORGE}`, "face=1"])).toEqual({ title: HOSTLESS, recipe: "forge" });
     expect(await sent(["put", `title=${FORGE}`, "append=a line"])).toEqual({ title: HOSTLESS, recipe: "forge", append: "a line" });
-    expect(await sent(["get", `title=${HOME}`])).toEqual({ title: HOSTLESS, recipe: spaceOfIsland(null) });
+    expect(await sent(["get", `title=${HOME}`])).toEqual({ title: HOSTLESS, recipe: "default" });
   });
 
   test("RED without (realm-first), GREEN with: a realm standing under LAR_ROOT never leads the word", async () => {
@@ -77,7 +82,7 @@ describe("an absolute title reads in the space its island word binds, through th
   });
 
   test("a recipe naming another space refuses as crossed; a word the book binds none to refuses as out of reach", async () => {
-    expect(realmTitleParams({ title: FORGE, recipe: "default" })).toEqual({ refusal: expect.stringMatching(/^island-recipe-crossed: /) });
+    expect(realmTitleParams({ title: FORGE, recipe: "default" }, BOOK)).toEqual({ refusal: expect.stringMatching(/^island-recipe-crossed: /) });
     await expect(sent(["get", "title=lar://elsewhere/ha.ka.ba/x"])).rejects.toThrow(DoorUsage);
     const book = islandBookOf({ labels: { elsewhere: "far-wiki" } });
     expect(realmTitleParams({ title: "lar://elsewhere/ha.ka.ba/x" }, book)).toEqual({ params: { title: "lar:///ha.ka.ba/x", recipe: "far-wiki" } });
@@ -87,9 +92,9 @@ describe("an absolute title reads in the space its island word binds, through th
     expect(realmTitleOf(`kahu:lar://notes/${STREAM}#/intent`)).toEqual({ island: "kahu:notes", title: `${HOSTLESS}#/intent` });
     const book = islandBookOf({ labels: { "kahu:notes": "notes" } });
     expect(realmTitleParams({ title: `kahu:lar://notes/${STREAM}` }, book)).toEqual({ params: { title: HOSTLESS, recipe: "notes" } });
-    expect(realmTitleParams({ title: `kahu:lar://notes/${STREAM}` })).toEqual({ refusal: expect.stringMatching(/^address-out-of-reach: .*names the island kahu:notes/) });
+    expect(realmTitleParams({ title: `kahu:lar://notes/${STREAM}` }, BOOK)).toEqual({ refusal: expect.stringMatching(/^address-out-of-reach: .*names the island kahu:notes/) });
     for (const [word, why] of [[`lar:lar://forge/${STREAM}`, /owner-lar/], [`kahu:forge:lar://notes/${STREAM}`, /stacked-prefix/], [`lar://notes.kahu/${STREAM}`, /dotted-slug/]] as const) {
-      expect(realmTitleParams({ title: word }), word).toEqual({ refusal: expect.stringMatching(new RegExp(`^address-never-stands: .*${why.source}`)) });
+      expect(realmTitleParams({ title: word }, BOOK), word).toEqual({ refusal: expect.stringMatching(new RegExp(`^address-never-stands: .*${why.source}`)) });
     }
   });
 
@@ -119,8 +124,20 @@ describe("an absolute title reads in the space its island word binds, through th
 
   test("a summoned body's stream resolves alike: the book's space, a realm's folders deciding nothing", () => {
     const env = (address: string) => ({ LARES_SUMMONED: `talos-sprite-awakens@${address}`, LAR_ROOT: ROOT });
-    expect(summonedStreamRef(env(FORGE))?.recipe).toBe("forge");
-    expect(summonedStreamRef(env(HOME))?.recipe).toBe("default");
-    expect(summonedStreamRef(env(`lar://kahu/${STREAM}`))).toBeNull();
+    expect(summonedStreamRef(env(FORGE), BOOK)?.recipe).toBe("forge");
+    expect(summonedStreamRef(env(HOME), BOOK)?.recipe).toBe("default");
+    expect(summonedStreamRef(env(`lar://kahu/${STREAM}`), BOOK)).toBeNull();
+    // With no book in hand, the space's word names its recipe, and the door that takes the write answers for it.
+    expect(summonedStreamRef(env(`lar://kahu/${STREAM}`))?.recipe).toBe("kahu");
+  });
+
+  test("RED WITHOUT: a space added as a label record reads reachable at the next read, with no rebuild", async () => {
+    seatLabelRead(async () => [...LABELS, { title: islandLabelTitle("house", "herm") }]);
+    try {
+      const door = planted();
+      await runDoorTool(door.call, "get", { title: `lar://herm/${STREAM}` }, {});
+      expect(door.seen.map((p) => p["params"])).toEqual([{ title: HOSTLESS, recipe: "herm" }]);
+    } finally { seatLabelRead(async () => LABELS); }
+    await expect(runDoorTool(planted().call, "get", { title: `lar://herm/${STREAM}` }, {})).rejects.toThrow(/address-out-of-reach/);
   });
 });

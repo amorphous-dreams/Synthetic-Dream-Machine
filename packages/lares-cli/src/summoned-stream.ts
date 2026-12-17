@@ -7,7 +7,7 @@
  * the address names. Null where no summons started the process, or the word reads no pet.
  */
 import { readStream } from "@lararium/tw5/stream-entries";
-import { LOCAL_ISLANDS, spaceOfIsland, streamRefOf, type IslandBook, type StreamRef } from "@lararium/mesh/spirit-summons";
+import { spaceOfIsland, streamRefOf, type IslandBook, type StreamRef } from "@lararium/mesh/spirit-summons";
 
 const split = (env: Readonly<Record<string, string | undefined>>): [string, string | undefined, number] => {
   const word = (env["LARES_SUMMONED"] ?? "").trim();
@@ -30,12 +30,13 @@ export function summonedAddress(env: Readonly<Record<string, string | undefined>
 
 /**
  * The stream this body serves, read off its address: its title, its island, and the space this vessel runs to reach it; null where
- * none rides, or where its island stands out of this vessel's reach.
+ * none rides, or where its island stands out of the book's reach. The authority names a space, never a realm: with a `book` (its
+ * label records, read through the door) the word reads through it; with none, the space's word names its recipe, and the door that
+ * takes the write refuses a recipe no wiki answers by name.
  */
-export function summonedStreamRef(env: Readonly<Record<string, string | undefined>>, book: IslandBook = LOCAL_ISLANDS): (StreamRef & { readonly recipe: string }) | null {
+export function summonedStreamRef(env: Readonly<Record<string, string | undefined>>, book: IslandBook | null = null): (StreamRef & { readonly recipe: string }) | null {
   if (summonedStream(env) === null) return null;
   const ref = streamRefOf(split(env)[1]);
-  // THE ISLAND BOOK ALONE (crossing.reads.one-book): the authority names an island, never a realm.
-  const recipe = ref === null ? null : spaceOfIsland(ref.island, "default", book);
+  const recipe = ref === null ? null : book === null ? (ref.island ?? "default") : spaceOfIsland(ref.island, "default", book);
   return ref === null || recipe === null ? null : { ...ref, recipe };
 }
