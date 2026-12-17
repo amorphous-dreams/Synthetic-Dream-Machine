@@ -11,7 +11,7 @@ import { houseAsk } from "./house-door.js";
 import { readVerbOutcome } from "./verb-result.js";
 
 /** The fields a label record carries. */
-export const ISLAND_LABEL_FIELDS = ["petname", "space", "owner", "slug"] as const;
+export const ISLAND_LABEL_FIELDS = ["petname", "space", "owner", "slug", "group-kind", "group-id", "who", "nym"] as const;
 
 /** One read of the label records: the `wiki-filter` answer's entries, as records. */
 export type LabelRead = () => Promise<ReadonlyArray<Readonly<Record<string, unknown>>>>;

@@ -88,6 +88,15 @@ describe("an absolute title reads in the space its island word binds, through th
     expect(realmTitleParams({ title: "lar://elsewhere/ha.ka.ba/x" }, book)).toEqual({ params: { title: "lar:///ha.ka.ba/x", recipe: "far-wiki" } });
   });
 
+  test("THE HANDLE BOOK READS THROUGH who@ (island.book.wires-what-stands): `<who>@<slug>` reaches the space a handle label binds", () => {
+    expect(realmTitleOf(`lar://kaimana@kwln/${STREAM}`)).toEqual({ island: "kaimana@kwln", title: HOSTLESS });
+    expect(realmTitleOf("lar://mara:operator@crossroads/operator.weighs.deps"), "a session form names a speaker, never an island").toBeNull();
+    const kwln = { title: islandLabelTitle("kaimana", "kwln"), owner: "kaimana", slug: "kwln", petname: "kwln-home", who: "kaimana" };
+    const book = islandBookOfRecords([kwln]);
+    expect(realmTitleParams({ title: `lar://kaimana@kwln/${STREAM}` }, book)).toEqual({ params: { title: HOSTLESS, recipe: "kwln" } });
+    expect(realmTitleParams({ title: `lar://stranger@kwln/${STREAM}` }, book)).toEqual({ refusal: expect.stringMatching(/^address-out-of-reach: .*names the island stranger@kwln/) });
+  });
+
   test("a realm prefix rides beside the authority: the book reads `<owner>:<slug>`, and words the ruling never stands refuse by name", () => {
     expect(realmTitleOf(`kahu:lar://notes/${STREAM}#/intent`)).toEqual({ island: "kahu:notes", title: `${HOSTLESS}#/intent` });
     const book = islandBookOf({ labels: { "kahu:notes": "notes" } });

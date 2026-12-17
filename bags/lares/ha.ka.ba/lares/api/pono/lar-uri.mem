@@ -333,10 +333,14 @@ the forge wiki, `lar://default/…` the worn daemon face's memory-stage wiki, re
 Every hand that meets the word (a door's absolute title, a summons' stream address, kilo's `wire` pass crossing in a wiki VM)
 reads it through the reader's ISLAND BOOK alone, never through a realm's index. The book's labels rest as records in each wiki
 (`lar:///ha.ka.ba/lararium/islands/<owner>/<slug>`, keyed by owner and slug; `@lararium/mesh` `islandBookOfRecords`): a wiki VM reads
-its own wiki's, a Node seat the worn face's daemon wiki's through the door, and the ring's keys and the cabals' groups join a label
-by its key. A record added reads reachable at once. A prefixed word (`<owner>:lar://<slug>/…`) reads as the book word
-`<owner>:<slug>`, the label resting at that (owner, slug) key, never through a realm index in the authority. A word the book binds
-no space to refuses by name (`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
+its own wiki's, a Node seat the worn face's daemon wiki's through the door. Each island derives a label for every recipe its planes
+stand (`worn/<slug>`) and lays it as a shadow beside the shipped ones, so every space the vessel runs reads reachable by its own
+word; a record added reads reachable at once. The ring record (`lar:///ha.ka.ba/lararium/islands/ring`, the worn face's
+PersonaGroup the vessel's identity ring holds) keys every label under the fleet, and a label naming its own group (a cabal's
+shared space) keys by that group. A prefixed word (`<owner>:lar://<slug>/…`) reads as the book word `<owner>:<slug>`, the label
+resting at that (owner, slug) key, never through a realm index in the authority; a perspective word (`lar://<who>@<slug>/…`) reads
+as `<who>@<slug>`, the label naming that handle petname. A word the book binds no space to refuses by name
+(`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
 Witnesses: `packages/lares-cli/tests/realm-title.test.ts`, `packages/lararium-tw5/tests/papalohe-crossing.test.ts`,
 `packages/lararium-mesh/tests/island.test.ts`.
 
@@ -773,6 +777,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LyzIHBgTLAg0TVpgpo5MVsuWjedHtCG41WIcLmnR7ho`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gR8q0OUPQf3ltcpBFXLMV-ug2gG9Pm0dTDlcCy6MrZQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

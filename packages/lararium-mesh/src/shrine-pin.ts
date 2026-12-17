@@ -43,6 +43,8 @@ export const streamAt = (shrine: string, name: string): string => (name.startsWi
  * calls `<island>`. The authority slot names a standpoint (a group holding a space), never a realm, an owner or a recipe: realms
  * keep custody on bags and leave the address. A stream's address carries its island where it breathes apart from the reader's own.
  */
+/** An address's island word: `<space>` or `<who>@<space>` (who-at-island, a handle petname before the space), then the path. */
+const ISLAND_ADDRESS = /^lar:\/\/((?:[a-z][a-z0-9-]{0,62}@)?[a-z][a-z0-9-]{0,62})?\/(.*)$/;
 export interface StreamRef extends StreamParts { readonly island: string | null; readonly address: string }
 /** THE CARRIAGE ACT: a hostless `lar:///…` absolutizes to `lar://<island>/…` as it crosses; an address already absolute rides as written. */
 export const carriedAddress = (address: string, island: string | null | undefined): string =>
@@ -50,7 +52,7 @@ export const carriedAddress = (address: string, island: string | null | undefine
 /** A stream title as it crosses from `island` (none: it stays here, hostless). */
 export const streamAddressOf = (title: string, island: string | null | undefined): string => carriedAddress(title, island);
 /** The island an address names (`lar://<island>/…`), null where it names here (`lar:///…`) or reads no `lar:` address. */
-export const islandOf = (address: string | null | undefined): string | null => /^lar:\/\/([a-z][a-z0-9-]{0,62})\//.exec(String(address ?? "").trim())?.[1] ?? null;
+export const islandOf = (address: string | null | undefined): string | null => ISLAND_ADDRESS.exec(String(address ?? "").trim())?.[1] ?? null;
 /**
  * A READER STRIPS ONLY ITS OWN ISLAND: an address naming `own` (or here, hostless) reads back as the hostless title the reader holds;
  * an address naming any other island stays out of this reader's hands (null), left for the carrier that crosses (Iris).
@@ -63,7 +65,9 @@ export function hereAddressOf(address: string | null | undefined, own: string | 
 }
 export function streamRefOf(address: string | null | undefined): StreamRef | null {
   const word = String(address ?? "").trim();
-  const m = /^lar:\/\/([a-z][a-z0-9-]{0,62})?\/(.*)$/.exec(word);
+  // The authority reads the address grammar's island word: a space's word, or `<who>@<space>` (who-at-island), the space as the
+  // handle the reader's handle book binds `who` to names it; the island book's handle labels answer that word.
+  const m = ISLAND_ADDRESS.exec(word);
   if (m === null) return null;
   const parts = streamPartsOf(`lar:///${m[2]}`);
   return parts === null ? null : { ...parts, island: m[1] ?? null, address: word };
@@ -81,7 +85,7 @@ export const HOME_SPACE = "default";
  * through a realm's index. The book's DATA rests as records in each wiki (`ISLAND_LABEL_PREFIX`, `islandBookOfRecords`): the wiki
  * VM reads its own wiki's records, a Node seat reads the daemon wiki's through the door. No book stands in code.
  */
-export { ISLAND_LABEL_PREFIX, islandBookOfRecords, islandLabelOf, islandLabelTitle, type IslandLabel } from "./island.js";
+export { ISLAND_LABEL_PREFIX, ISLAND_RING_TITLE, WORN_OWNER, derivedIslandLabels, islandBookOfRecords, islandLabelOf, islandLabelTitle, islandRingOf, islandRingRecord, type IslandLabel } from "./island.js";
 /** The filter a reader runs to read the book's records (the shipped shadows and every authored label). */
 export const ISLAND_LABELS_FILTER = "[all[shadows+tiddlers]prefix[lar:///ha.ka.ba/lararium/islands/]sort[title]]";
 /**
