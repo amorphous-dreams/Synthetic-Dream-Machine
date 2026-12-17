@@ -55,7 +55,7 @@ your orders: <$list filter="[<at>suffix[#/intent]]" variable="r"><$text text=`la
 <!-- the breath, the card's spine: om reads, ah lands each act as it lands, hum ends the run, msg crosses; a run never suspends at a phase -->
 The breath: om reads before you act (your orders, your shrine's #/intent and #/kulana below, its streams, the operator's environment: <$text text=`lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm`/>; the seed, where your harness seated none: <$text text=`lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default$(faced)$ aperture=arc`/>); the intent drives, never the environment sheet.
 ah lands each act as it lands, never saved for the end, its words on stdin (the one road a breath's words ride; the answer echoes their head and length): <$text text=`lares spirit ah $(pet)$$(faced)$ <<'EOF'`/>, then what landed, its commit, what tested green, then EOF<$list filter="[<at>!is[blank]]" variable="any"> (it lands as its own tiddler under <$text text=<<at>>/>, never in the view)</$list><$list filter="[<at>is[blank]]" variable="any"> (with no stream, it lands in your shrine's own ah group)</$list>
-hum ends the run, carrying what stays open, its words on stdin, piped or in a heredoc (never a path: the answer echoes the head and length of what landed, so hum again where they read wrong): <$text text=`lares spirit hum $(pet)$$(bearing-arg)$$(faced)$ <<'EOF'`/>, then the words, then EOF<$list filter="[<act>!is[blank]]" variable="a"> (landed=&lt;head sha&gt; once your act's head stands in develop, so the act marks landed)</$list>
+hum ends the run, carrying what stays open, its words on stdin, piped or in a heredoc (never a path: the answer echoes the head and length of what landed, so hum again where they read wrong): <$text text=`lares spirit hum $(pet)$$(bearing-arg)$ <<'EOF'`/>, then the words, then EOF<$list filter="[<act>!is[blank]]" variable="a"> (landed=&lt;head sha&gt; once your act's head stands in develop, so the act marks landed)</$list>
 msg crosses to another stream, never folded into an ah: <$text text=`lares msg stream=$(pet)$ to=<pet> note='<one line>'$(faced)$`/>
 </$let>
 \end
@@ -195,7 +195,7 @@ Run the tests you write or touch until green, then push without force: <$text te
 
 \procedure waking-card.close()
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>> faced=<<waking-card.faced>>>
-Close: hum naming the pushed head, what tested green and what stays open: <$text text=`lares spirit hum $(pet)$$(bearing-arg)$$(faced)$ <<< '<head; tests; open>'`/>. Your lessons (gem: and hum · lines) fold into your shrine's #/kulana at landing.
+Close: hum naming the pushed head, what tested green and what stays open: <$text text=`lares spirit hum $(pet)$$(bearing-arg)$ <<< '<head; tests; open>'`/>. Your lessons (gem: and hum · lines) fold into your shrine's #/kulana at landing.
 </$let>
 \end
 
@@ -305,6 +305,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KabnfY4G8OwCUsA00Kbf1Truwu-Pz2Z9xj80gP_BrP4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jMIqGpFH1t--d0s4s--wcyFKdnXuRsbc7MwyGQor2yM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

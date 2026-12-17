@@ -214,7 +214,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain("errand note (the summoner's task for you): carry it");
     expect(card).toContain("your stream's words, read whole:\ndo the thing\nthen hum");
     expect(card).toContain(`(it lands as its own tiddler under ${crossing}, never in the view)`);
-    expect(card).toContain(`lares spirit hum ${PET} bearing=card.reads.whole face=1 <<'EOF', then the words, then EOF (landed=<head sha>`);
+    expect(card).toContain(`lares spirit hum ${PET} bearing=card.reads.whole <<'EOF', then the words, then EOF (landed=<head sha>`);
     expect(card).toContain(`you breathe ${SHRINE}/card.reads.whole.`);
     expect(card.indexOf("Your stream:")).toBeLessThan(card.indexOf("The breath:"));
     expect(card.indexOf("The breath:")).toBeLessThan(card.indexOf("The stack it holds"));

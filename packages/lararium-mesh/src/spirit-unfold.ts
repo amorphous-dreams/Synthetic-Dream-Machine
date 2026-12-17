@@ -98,13 +98,13 @@ export const cardRenderCommand = (card: string, face?: string | null): string =>
 /**
  * THE INSTANCE KEEPS NAMING ITS OWN FACE (plan/companion-context #/4): every command a wake hands back binds to the face that
  * answered it, so a turn of the mount leaves the instance's next call home. `face=<N>` joins each `lares spirit <verb> <pet>`
- * after its pet and each `recipe=default` that names no face yet; a null face leaves the text as it stands.
+ * after its pet (hum excepted: the hum lands on the stream the forge watches, whatever face the mount wears) and each `recipe=default` that names no face yet; a null face leaves the text as it stands.
  */
 export function faceBound(text: string, face: number | null): string {
   if (face === null) return text;
   const param = ` face=${face}`;
   return text
-    .replace(/(\blares spirit (?:om|ah|hum|hooili|residue|otakiage) [a-z0-9][a-z0-9-]{0,62})(?![a-z0-9-])(?! face=)/g, `$1${param}`)
+    .replace(/(\blares spirit (?:om|ah|hooili|residue|otakiage) [a-z0-9][a-z0-9-]{0,62})(?![a-z0-9-])(?! face=)/g, `$1${param}`)
     .replace(/(\brecipe=default)(?![\w-])(?! face=)/g, `$1${param}`);
 }
 
