@@ -179,12 +179,13 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
   const tr = (argv: string[], cwd = "/home/op") => translatePaths({ argv, cwd, home: "/home/op", mounts, fs });
   const ok = (argv: string[], cwd?: string) => { const r = tr(argv, cwd); if ("error" in r) throw new Error(r.error.lines.join("\n")); return r.argv; };
 
-  it("the mount table: six house classes under /lar, the checkout under /workspace", () => {
+  it("the mount table: five house classes under /lar, the checkout under /workspace; the library rests as a realm, never its own bind", () => {
     expect(mounts).toEqual(expect.arrayContaining([
       { host: `${H}/hearth`, container: "/lar/hearth" }, { host: `${H}/sensoriums`, container: "/lar/sensoriums" },
-      { host: `${H}/faces`, container: "/lar/faces" }, { host: `${H}/realms`, container: "/lar/realms" }, { host: `${H}/library`, container: "/lar/library" },
+      { host: `${H}/faces`, container: "/lar/faces" }, { host: `${H}/realms`, container: "/lar/realms" },
       { host: `${H}/config`, container: "/lar/config" }, { host: W, container: "/workspace" },
     ]));
+    expect(mounts.some((m) => m.container === "/lar/library")).toBe(false);
   });
 
   it("the env file names the mounts when the environment does not; the environment wins", () => {

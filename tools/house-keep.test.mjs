@@ -14,7 +14,7 @@
 //       `devices/` and no `house/`, and a tree with no origin reads unbacked by name and never stops the rest. A keep after
 //       that commits nothing and spends nothing, and `if-due=true` over the unmoved house keeps nothing.
 //   H4  THE RESTORE DRILL (founding runbook 11a): the kept house goes down after its census; a brand-new scratch house clones
-//       each origin into its own `faces/` and `realms/`, copies `config/` and `library/`, founds under the same pet-name, and
+//       each origin into its own `faces/` and `realms/` (the library realm among them), copies `config/`, founds under the same pet-name, and
 //       `census-drill` reads par against the census taken before the down.
 //
 // Each house stands under its own marked scratch LAR_ROOT through the test custody doors; no LAR_BAGS, no docker, and every
@@ -250,7 +250,7 @@ test("the keep pushes each owner tree to its own origin under a lei, names the t
     // ── H4: THE RESTORE DRILL: fresh clones of each origin, a brand-new founding, par ────────────────────────────
     const fresh = await standHouse("new", "steward", (root) => {
       for (const [rel, url] of origins) git(scratch, "clone", "-q", url, join(root, rel));
-      for (const dir of ["config", "library"]) if (existsSync(join(oldRoot, dir))) cpSync(join(oldRoot, dir), join(root, dir), { recursive: true });
+      for (const dir of ["config"]) if (existsSync(join(oldRoot, dir))) cpSync(join(oldRoot, dir), join(root, dir), { recursive: true });
       // THE IDENTITY-BOUND CONFIG leaves before the founding (founding runbook #/fresh-state); the share file and the consent stay.
       for (const rel of ["last-worn-face", "kukulu-permanent.json", "face-labels", "kahua-index.toml"]) rmSync(join(root, "config", rel), { recursive: true, force: true });
       for (const f of existsSync(join(root, "config")) ? readdirSync(join(root, "config")) : []) if (f.startsWith("standing-report.")) rmSync(join(root, "config", f), { force: true });

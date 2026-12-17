@@ -149,9 +149,9 @@ COPY --from=build /app/packages/lares-cli/package.json      ./packages/lares-cli
 RUN ln -s /app/packages/lares-cli/bin/lares.mjs /usr/local/bin/lares
 
 # THE HOUSE ROOT AND THE CORPUS (the deployment contract; docker-compose.surface.yml wires them):
-#   /lar        the house root (LAR_ROOT). Its hearth (vessel homes AND custody keys), sensoriums, faces, realms,
-#               library and config bind from the host's one house root; its cache and run stay inside the container. Never in a
-#               layer.
+#   /lar        the house root (LAR_ROOT). Its hearth (vessel homes AND custody keys), sensoriums, faces, realms (the
+#               library realm among them) and config bind from the host's one house root; its cache and run stay inside the
+#               container. Never in a layer.
 #   /workspace  the editable corpus — the public canon source the floor cuts, and the working mirrors beside it.
 # The image declares the bound classes and the corpus so an unmounted run lands in an anonymous volume, never in the
 # image layers. Created and chowned BEFORE the VOLUME lines: an anonymous volume copies its mount point's ownership
@@ -165,12 +165,11 @@ RUN ln -s /app/packages/lares-cli/bin/lares.mjs /usr/local/bin/lares
 # THE PŪLAMA'S DEVICE DIRECTORY (/pulama/device) rides a named volume the pūlama alone mounts: a hoʻāla lei's device key rests
 # there (packages/lararium-node/src/pulama-hoala.ts), each file 0600 under the keeper's uid. It stands node-owned and sticky,
 # world-writable, for the same first-mount reason as the socket directory; no vessel and no host path reaches it.
-RUN mkdir -p /lar/hearth /lar/sensoriums /lar/library /lar/config /lar/cache /lar/run /state /workspace /pulama/socket /pulama/device \
- && chown node:node /lar /lar/hearth /lar/sensoriums /lar/library /lar/config /state /workspace /pulama/socket /pulama/device \
+RUN mkdir -p /lar/hearth /lar/sensoriums /lar/config /lar/cache /lar/run /state /workspace /pulama/socket /pulama/device \
+ && chown node:node /lar /lar/hearth /lar/sensoriums /lar/config /state /workspace /pulama/socket /pulama/device \
  && chmod 1777 /lar/cache /lar/run /pulama/socket /pulama/device
 VOLUME /lar/hearth
 VOLUME /lar/sensoriums
-VOLUME /lar/library
 VOLUME /lar/config
 VOLUME /workspace
 

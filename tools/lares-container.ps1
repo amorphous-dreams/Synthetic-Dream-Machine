@@ -20,7 +20,7 @@
 # bind; never beside the compose file). LARES_WORKSPACE names the workspace the house lays canon from and projects into,
 # a projection target the operator names; for the Kahu cabal it names the repo checkout, the working surface
 # (founding-runbook#/prepare). LARES_HOUSE names the ONE host house root, absolute: its hearth, sensoriums,
-# projections, library and config bind under /lar, and this shim makes those five directories before a container stands. Keep every
+# faces, realms (the library realm among them), config and forge bind under /lar, and this shim makes those directories before a container stands. Keep every
 # mount inside the WSL distro's filesystem, never a Windows share. One lararium per HUMAN: nothing here names a face.
 # A VESSEL STANDS HOLDING NO KEY. Every start returns it to the floor, so after `up`, after `vessel stand`, and after
 # each restart this shim performs, it dials the pūlama (`wear`, detached: the dial carries no route); a dial the pūlama
@@ -60,7 +60,7 @@ function ValueOf([string]$name) {
 }
 $House = ValueOf 'LARES_HOUSE'
 if (-not [System.IO.Path]::IsPathRooted($House)) { Die "LARES_HOUSE ($House) reads relative — name the host house root by an absolute path" }
-$HouseClasses = @('hearth', 'sensoriums', 'faces', 'realms', 'library', 'config', 'forge')
+$HouseClasses = @('hearth', 'sensoriums', 'faces', 'realms', 'config', 'forge')
 # THE PŪLAMA (road L47e): the house always stands under its pūlama, the custody holder in its own container beside the vessel,
 # lit by the operator's own route (the founding, else `lares pulama light` on a terminal), outliving every vessel restart. Its private state rests under
 # LARES_HOUSE/hearth/pulama, so it keeps the operator's ownership and a founding's reset clears it with the hearth. Its socket rests in a named Docker volume the pūlama and
