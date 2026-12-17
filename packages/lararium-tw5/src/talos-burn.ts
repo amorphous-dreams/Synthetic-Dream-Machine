@@ -23,7 +23,8 @@
  *   unlanded     a crest the hand answered `refused` or `held` (`UNLANDED_BREATHS`): its verdict closed its stream and its flight
  *                read it, yet nothing of it landed. KAIROS: a later landing of any head on a branch it carried. A branch that moves to
  *                the trunk breaks the set it judged, and a head still owed rides again in a newer crest.
- *   would-burn   the dry list on a crest record. KAIROS: the next landing blanks it.
+ *   would-burn   the dry list on a crest record. KAIROS: the next landing blanks it and marks the crest `would-burn-passed`
+ *                (naming the landing that passed it), so a passed landing never retakes its list when its own blanking moves it.
  *
  * FIRST LIVE RUN DRY: until Talos's `#/kulana` carries a line `burn: live`, a landing burns nothing and writes what it would
  * burn on the crest record (`would-burn`). The operator flips the line after one dry list reads true; no agent flips it.
@@ -46,6 +47,8 @@ export interface BurnWiki {
 export const KULANA = `${TALOS_SHRINE}#/kulana`;
 /** The dry list a landing writes on its crest while the flag reads dry. */
 export const WOULD_BURN = "would-burn";
+/** The mark a blanked dry list leaves: the landing crest whose kairos passed it. A dry landing so marked fires no more. */
+export const WOULD_BURN_PASSED = "would-burn-passed";
 /** Every spirit's streams: `<root><pet>/<stream>`. */
 export const SPIRIT_STREAMS = "lar:///ha.ka.ba/shrine/spirit/";
 /** Where a stream's gem lines lift: `<root><pet>`. */
@@ -185,19 +188,26 @@ export function wouldBurnOf(plan: BurnPlan): string {
 export interface RunBurn { readonly burn: string; readonly rev: string }
 
 /**
- * THE LANDING EXHALES: the crest records in `titles` that read `landed` fire their burn. Every older crest's `would-burn` blanks
- * first (this is the next kairos). Dry (the default), the crest takes its `would-burn` and nothing else moves; live (`burn: live`
- * in Talos's kulana), the plan lands and each run fact crosses to the herm through `send`. Converges: a crest already carrying
- * the same dry list writes nothing, and a burned crest reads gone. Answers the crests it fired on.
+ * THE LANDING EXHALES: the crest records in `titles` that read `landed` fire their burn. Every other crest's `would-burn` blanks
+ * first (this lands the next kairos) and takes `would-burn-passed`. Dry (the default), the crest takes its `would-burn` and nothing
+ * else moves; live (`burn: live` in Talos's kulana), the plan lands and each run fact crosses to the herm through `send`.
+ * CONVERGES: a crest already carrying the same dry list writes nothing, a blank list writes nothing again, a burned crest reads
+ * gone, and a dry landing its successor passed fires no more, so two landed crests never trade the list through each other's
+ * change events (the blanking moves the older crest, and its move would otherwise re-fire it). Answers the crests it fired on.
  */
 export function crestLands(wiki: BurnWiki, titles: readonly string[], send: (cause: RunBurn) => void = () => {}): string[] {
-  const landed = titles.filter((t) => t.startsWith(CREST) && landedHeadsOf(wiki.get(t)).length > 0);
-  if (landed.length === 0) return [];
+  const moved = titles.filter((t) => t.startsWith(CREST));
+  if (moved.length === 0) return [];
   const live = burnLive(wiki.get(KULANA)?.["text"]);
+  const landed = moved.filter((t) => {
+    const f = wiki.get(t);
+    return landedHeadsOf(f).length > 0 && (live || !f?.[WOULD_BURN_PASSED]);
+  });
+  if (landed.length === 0) return [];
   for (const title of wiki.titles(CREST)) {
     if (landed.includes(title)) continue;
     const f = wiki.get(title);
-    if (f && (f[WOULD_BURN] ?? "") !== "") { const { [WOULD_BURN]: _, ...rest } = f; wiki.put(rest); }
+    if (f && (f[WOULD_BURN] ?? "") !== "") { const { [WOULD_BURN]: _, ...rest } = f; wiki.put({ ...rest, [WOULD_BURN_PASSED]: landed[0]! }); }
   }
   for (const title of landed) {
     const plan = burnPlanOf(wiki, title);

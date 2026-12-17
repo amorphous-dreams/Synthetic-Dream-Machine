@@ -61,17 +61,23 @@ export const talosWakes = (wiki: Pick<TalosWiki, "get">): boolean => passesOf(wi
 
 /** The slice of a TW5 wiki the adapter reaches. */
 export interface TalosTw5Wiki {
-  getTiddler(title: string): { fields: Record<string, unknown> } | undefined;
+  getTiddler(title: string): { fields: Record<string, unknown>; getFieldStrings?(): Record<string, string> } | undefined;
   addTiddler(fields: Record<string, unknown>): void;
   deleteTiddler(title: string): void;
   filterTiddlers(filter: string): string[];
 }
 
+/**
+ * The view reads every field as its string form where the tiddler carries TW5's own `getFieldStrings` (tags and lists stringify,
+ * dates take TW5's form), so a record put back from a read keeps its tags and stamps; a bare record keeps its string fields.
+ */
 export function talosWikiOf(wiki: TalosTw5Wiki): TalosWiki {
   return {
     get(title) {
       const t = wiki.getTiddler(title);
-      return t ? Object.fromEntries(Object.entries(t.fields).filter(([, v]) => typeof v === "string")) as Record<string, string> : undefined;
+      if (!t) return undefined;
+      if (typeof t.getFieldStrings === "function") return t.getFieldStrings();
+      return Object.fromEntries(Object.entries(t.fields).filter(([, v]) => typeof v === "string")) as Record<string, string>;
     },
     put(fields) { wiki.addTiddler({ ...fields }); },
     remove(title) { wiki.deleteTiddler(title); },

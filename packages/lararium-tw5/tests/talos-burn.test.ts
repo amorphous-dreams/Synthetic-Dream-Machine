@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { burnLive, burnPlanOf, crestLands, gemsOf, GEMS, KULANA, landedHeadsOf, WOULD_BURN, type BurnWiki, type RunBurn } from "../src/talos-burn.js";
+import { burnLive, burnPlanOf, crestLands, gemsOf, GEMS, KULANA, landedHeadsOf, WOULD_BURN, WOULD_BURN_PASSED, type BurnWiki, type RunBurn } from "../src/talos-burn.js";
 import { CREST, HEARD, RUN } from "../src/talos-pass.js";
 import { BENCH_FACT, PROPOSAL } from "../src/vulcan-pass.js";
 import { landWaves, hearRuns, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
 import { GitNalu } from "../src/talos-gates.js";
+import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
 type F = Record<string, string>;
 function memory(seed: F[] = []): BurnWiki & { store: Map<string, F> } {
@@ -176,5 +177,56 @@ describe("the herm hears the burn", () => {
     expect(forge.held.has(`${HEARD}ari/tide.turns.home`)).toBe(false);
     expect(ch.sent).toContainEqual({ burn: `${RUN}ari/tide.turns.home`, rev: SHA });
     deaf();
+  });
+});
+
+// ── a landing converges: two landed crests never trade the dry list back and forth (live: a forge worker pegged a core) ──
+
+describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () => {
+  it("one crest moving to landed settles in a bounded count of passes, and only the newest landing carries its dry list", async () => {
+    const engine = await bootTestWiki();
+    const wiki = engine.wiki as unknown as RunWiki;
+    const other = "bench/bo/sea.reads.far";
+    const seed = [
+      // an older landing, already holding its dry list; a whole-tier sweep landed on the trunk; one crest still flying
+      crest({ title: `${CREST}older`, "caused-by": `${other}@${SHA}`, [WOULD_BURN]: `herm burns ${RUN}bo/sea.reads.far@${SHA}` }),
+      crest({ title: `${CREST}sweep`, "caused-by": `develop@${SHA}`, subscribable: "sweep" }),
+      crest({ title: `${CREST}red`, breath: "refused", "caused-by": `${other}@${SHA}` }),
+      ...world({ crest: crest({ breath: "ask" }) }),
+    ];
+    for (const f of seed) wiki.addTiddler(f);
+    await new Promise((r) => setImmediate(r));
+    const crestWrites: string[] = [];
+    const add = wiki.addTiddler.bind(wiki);
+    wiki.addTiddler = (f) => { if (String(f["title"]).startsWith(CREST)) crestWrites.push(String(f["title"])); add(f); };
+    let passes = 0;
+    const gates = new GitNalu({ repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
+    let deaf: (() => void) | null = null;
+    // a pass that never settles chains on nextTick and starves every timer, so the ear leaves past the bound
+    deaf = hearRuns(wiki, channel(), gates, { hear: (moved) => { if (moved.length && ++passes > 40) { deaf?.(); deaf = null; } } });
+    crestWrites.length = 0;
+    wiki.addTiddler(crest());
+    for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
+    deaf?.();
+    expect(passes, `passes ${passes}, crest writes ${crestWrites.length}: ${crestWrites.slice(0, 8).join(", ")}`).toBeLessThanOrEqual(3);
+    expect(crestWrites.length).toBeLessThanOrEqual(4);
+    const field = (t: string) => wiki.getTiddler(t)?.fields[WOULD_BURN];
+    expect(field(`${CREST}k1`)).toContain(`herm burns ${RUN}ari/tide.turns.home`);
+    expect(wiki.getTiddler(`${CREST}older`)?.fields[WOULD_BURN_PASSED]).toBe(`${CREST}k1`);
+    expect(field(`${CREST}older`)).toBeUndefined();
+    expect(field(`${CREST}sweep`)).toBeUndefined();
+    expect(wiki.getTiddler(`${CREST}k1`)?.fields["tags"], "the dry write keeps the crest's tag").toEqual(["crest"]);
+  });
+
+  it("a second pass over unchanged inputs writes nothing, and a passed landing never retakes its list", () => {
+    const w = memory(world());
+    w.put(crest({ title: `${CREST}older`, "caused-by": `bench/bo/x@${SHA}`, [WOULD_BURN]: "burn y" }));
+    crestLands(w, [`${CREST}k1`]);
+    const after = JSON.stringify([...w.store]);
+    crestLands(w, [`${CREST}k1`]);
+    crestLands(w, [`${CREST}older`]);
+    crestLands(w, [`${CREST}k1`, `${CREST}older`]);
+    expect(JSON.stringify([...w.store])).toBe(after);
+    expect(w.get(`${CREST}older`)![WOULD_BURN]).toBeUndefined();
   });
 });
