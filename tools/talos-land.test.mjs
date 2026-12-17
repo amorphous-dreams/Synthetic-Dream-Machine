@@ -442,6 +442,16 @@ test("a re-wake asks a resting stream once per head, never a breathing one", () 
   assert.equal(rewakeFieldsOf(null, "abc", at), null);
 });
 
+test("the bake names the bench's own genesis, never the image's LAR_GENESIS", async () => {
+  const before = process.env.LAR_GENESIS;
+  process.env.LAR_GENESIS = "/app/genesis";
+  try {
+    const seen = [];
+    await bakeLanding("/forge/benches/b1", { git: async (args) => { if (args.includes("--quiet")) return; }, run: async (cmd, args, opts) => { seen.push(opts?.env?.LAR_GENESIS); } });
+    assert.deepEqual(seen, ["/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/"]);
+  } finally { if (before === undefined) delete process.env.LAR_GENESIS; else process.env.LAR_GENESIS = before; }
+});
+
 test("the bake commits what the build and bake wrote, nothing where they stood still, then reads parity", async () => {
   const w = await world();
   try {
