@@ -11,7 +11,8 @@
  *   - every scripted argv under tools/ and the plugin's hooks (`["vault", "status", …]`) in a file that parses JSON names
  *     `json=true` or `json=false` on its line, unless it rides a pty (a terminal reads prose either way).
  *
- * tools/lares-container.test.mjs drives the shim against a fake engine and parses no CLI answer, so it stands outside.
+ * tools/lares-container.test.mjs drives the shim against a fake engine, and tools/vulcan-raise.test.mjs drives the raise hand
+ * through fake hands (its `wear` and `halves` name injected functions); neither parses a CLI answer, so both stand outside.
  */
 import { describe, expect, test } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -75,7 +76,7 @@ function walk(dir: string, keep: (p: string) => boolean): string[] {
   return found;
 }
 
-const OUTSIDE = new Set(["tools/lares-container.test.mjs"]);
+const OUTSIDE = new Set(["tools/lares-container.test.mjs", "tools/vulcan-raise.test.mjs"]);
 
 describe("every parse site of a prose-first read names json=true", () => {
   test("the list names the reads the doors make prose-first", () => {
