@@ -1766,12 +1766,7 @@ def build_mcp(coordinator: LaresCoordinator):
 
     # ── the KAHUA namespace — an AI seat proposes, stages and reads its face's stage through a `seat` session ──
 
-    def _kahua_face(face: "int | None") -> "int | None":
-        if face is not None and (not isinstance(face, int) or isinstance(face, bool) or face < 0):
-            raise SeatArgumentRefused(f"kahua: `face` takes a whole persona index from 0, got {face!r}")
-        return face
-
-    def kahua_propose(proposals: list, face: "int | None" = None, session: "str | None" = None) -> dict:
+    def kahua_propose(proposals: list, session: "str | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///face.draft.proposes: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
         if not isinstance(proposals, list) or not proposals:
@@ -1779,9 +1774,9 @@ def build_mcp(coordinator: LaresCoordinator):
         args: dict = {"proposals": proposals}
         if session:
             args["session"] = session
-        return uds.session_act("kahua-propose", args, face=_kahua_face(face))
+        return uds.session_act("kahua-propose", args)
 
-    def kahua_get(title: "str | None" = None, history: bool = False, face: "int | None" = None,
+    def kahua_get(title: "str | None" = None, history: bool = False,
                   after: "str | None" = None, limit: "int | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///face.draft.reads: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
@@ -1800,7 +1795,7 @@ def build_mcp(coordinator: LaresCoordinator):
             args["after"] = after
         if limit is not None:
             args["limit"] = limit
-        return uds.session_act("kahua-read", args, face=_kahua_face(face))
+        return uds.session_act("kahua-read", args)
 
     # ── the DURABLE sensorium-lifecycle sub-verbs a seat runs — each mirrors `lares sense <verb>` and routes
     #    over the @daemon wire to the pure manifest.json reducer in open-node-vessel.ts. The hand verbs

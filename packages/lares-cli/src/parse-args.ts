@@ -67,7 +67,7 @@ export const FACE_DOORS: ReadonlySet<string> = new Set([
   "wear",
   // Doors whose face= names the face ACTED ON (its keys, custody, lei or seat) or still picks a reach: each leaves this list
   // as its own landing renames or burns the param.
-  "bare", "cabal", "circle", "edge", "fleet", "found", "handle", "host", "intent", "kahua", "lei", "meme", "nexus",
+  "cabal", "circle", "edge", "fleet", "found", "handle", "host", "intent", "lei", "meme", "nexus",
   "persona", "rite", "shore", "surface", "vault", "walk",
 ]);
 

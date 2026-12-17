@@ -38,8 +38,8 @@ describe("lares kahua", () => {
   });
 
   test("RED: a lift reads the staged entry's preview, then reaches the lift entry with the digest it names, its taint list and sources, and prints the entry's answer as JSON", async () => {
-    expect(await run("lift", "T", "face=1", `digest=${DIGEST}`, "taint=web:example,tool:search", `sources=${SOURCES}`)).toBe(0);
-    expect(seam.calls).toEqual([["kahua-read", { face: 1, action: "staged", title: "T" }], ["kahua-lift", { face: 1, title: "T", digest: DIGEST, taint: ["web:example", "tool:search"], sources: [{ title: "daemon/T", revision: "r1" }] }]]);
+    expect(await run("lift", "T", `digest=${DIGEST}`, "taint=web:example,tool:search", `sources=${SOURCES}`)).toBe(0);
+    expect(seam.calls).toEqual([["kahua-read", { action: "staged", title: "T" }], ["kahua-lift", { title: "T", digest: DIGEST, taint: ["web:example", "tool:search"], sources: [{ title: "daemon/T", revision: "r1" }] }]]);
     expect(JSON.parse(lines.join("\n"))).toEqual({ cid: CID, parent: null });
   });
 
@@ -70,14 +70,14 @@ describe("lares kahua", () => {
   });
 
   test("RED: the burned `stage` reaches no entry and names the put that stages now; CONTROL: the verb list carries no stage", async () => {
-    expect(await run("stage", "T", "face=1", "text=body")).toBe(1);
+    expect(await run("stage", "T", "text=body")).toBe(1);
     expect(vi.mocked(console.error).mock.calls.flat().join("\n")).toMatch(/kahua stage moved: stage through put: `lares put title=<T> recipe=default bag=daemon-<F> because=canon-copy-up/);
     expect(seam.calls).toEqual([]);
     expect(KAHUA_VERBS).not.toContain("stage");
   });
 
   test("RED: propose, withdraw, list and get reach their entries, and the burned `mint` answers the usage refusal; CONTROL: malformed JSON and a bare act refuse before the door", async () => {
-    expect(await run("mint", "face=0")).toBe(2);
+    expect(await run("mint")).toBe(2);
     const proposals = [{ title: "T", revision: "r1", text: "body", taint: [] }];
     expect(await run("propose", `proposals=${JSON.stringify(proposals)}`)).toBe(0);
     expect(await run("withdraw", CID)).toBe(0);
@@ -110,9 +110,9 @@ describe("lares kahua", () => {
 
   test("RED: `carry` reaches the carry entry with the cids it names, or `--all` for every earlier head; CONTROL: a carry naming neither, or both, refuses before the door", async () => {
     const CID2 = "d".repeat(64);
-    expect(await run("carry", CID, CID2, "face=1")).toBe(0);
+    expect(await run("carry", CID, CID2)).toBe(0);
     expect(await run("carry", "all=true")).toBe(0);
-    expect(seam.calls).toEqual([["kahua-carry", { face: 1, cids: [CID, CID2] }], ["kahua-carry", { all: true }]]);
+    expect(seam.calls).toEqual([["kahua-carry", { cids: [CID, CID2] }], ["kahua-carry", { all: true }]]);
     seam.calls = [];
     expect(await run("carry")).toBe(1);
     expect(await run("carry", CID, "all=true")).toBe(1);
@@ -132,12 +132,12 @@ describe("lares kahua under a pūlama: terms -> the pūlama's sign -> land", () 
 
   test("RED: `lift --terms` reaches the lift entry with `terms` (so the ward door asks no passphrase) and prints exactly ONE line the pūlama's sign takes", async () => {
     seam.output = { terms: { hand: "terms", kind: "kahua-act", key: "k", record: RECORD }, face: 1 };
-    expect(await run("lift", "T", "face=1", `digest=${DIGEST}`, "taint=none", "terms=true")).toBe(0);
-    expect(seam.calls.at(-1)).toEqual(["kahua-lift", { face: 1, title: "T", digest: DIGEST, taint: [], terms: true }]);
+    expect(await run("lift", "T", `digest=${DIGEST}`, "taint=none", "terms=true")).toBe(0);
+    expect(seam.calls.at(-1)).toEqual(["kahua-lift", { title: "T", digest: DIGEST, taint: [], terms: true }]);
     expect(lines).toEqual([JSON.stringify({ face: 1, kind: "kahua-act", record: RECORD })]);
   });
 
-  test("RED: `--land '<answer>'` lands the pūlama's signed record on the face it signed for, naming the preview's digest with no prompt; CONTROL: a refusal, another kind or another face lands nothing", async () => {
+  test("RED: `--land '<answer>'` lands the pūlama's signed record on the face it signed for, naming the preview's digest with no prompt; CONTROL: a refusal or another kind lands nothing, and a line naming face= refuses at the binder", async () => {
     seam.output = { cid: CID, parent: null, landed: true };
     const answer = JSON.stringify({ op: "sign", reading: "signed", face: 1, kind: "kahua-act", record: { body: RECORD, signer: "s", sig: "x" } });
     expect(await run("lift", "T", "taint=none", `land=${answer}`)).toBe(0);
@@ -151,11 +151,11 @@ describe("lares kahua under a pūlama: terms -> the pūlama's sign -> land", () 
       JSON.stringify({ op: "publish", reading: "signed", face: 1, kind: "kahua-act", record: {} }),
       "not json",
     ]) expect(await run("lift", "T", "taint=none", `land=${bad}`), bad).toBe(1);
-    expect(await run("lift", "T", "face=2", "taint=none", `land=${answer}`)).toBe(1);
+    expect(() => parseArgs(["kahua", "lift", "T", "face=2", "taint=none", `land=${answer}`])).toThrow(/face-refused: lares kahua/);
     expect(await run("stage", "T", "text=x", "terms=true")).toBe(1);
     expect(await run("lift", "T", "taint=none", "terms=true", `land=${answer}`)).toBe(1);
     expect(seam.calls.length).toBe(before);
-    expect(() => kahuaLanding(answer, 3)).toThrow(/h1/);
+    expect(kahuaLanding(answer).face).toBe(1);
   });
 
   test("CONTROL: a terms read whose act signs nothing (a replay) prints no terms line", async () => {

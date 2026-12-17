@@ -173,7 +173,7 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } } };
 }
 
-/** The face a receipt names, as the answer prints it (meme-shared's own words). */
+/** The face a receipt names, as the answer prints it. */
 const landedFace = (receipt: Record<string, unknown>): string => (typeof receipt["face"] === "number" ? ` (face h${receipt["face"]})` : "");
 
 /** The params a plan sent, by name. */

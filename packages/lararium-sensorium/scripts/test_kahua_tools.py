@@ -169,45 +169,43 @@ def test_kahua_propose_opens_a_seat_session_on_the_resolved_face_and_runs_the_pr
     assert any(f.get("op") == "session:close" for f in vessel.frames)
 
 
-def test_kahua_get_runs_the_read_entry_on_the_named_worn_face(vessel):
+def test_kahua_get_runs_the_read_entry_on_the_worn_face(vessel):
     vessel.answer = {"status": "done", "output": {"verb": "kahua-read", "items": []}}
     vessel.worn = 1
-    assert _tools()["kahua_get"](face=1) == {"items": []}
+    assert _tools()["kahua_get"]() == {"items": []}
     vessel.answer = {"status": "done", "output": {"verb": "kahua-read", "item": None, "history": []}}
-    assert _tools()["kahua_get"](title="T", history=True, face=1) == {"item": None, "history": []}
+    assert _tools()["kahua_get"](title="T", history=True) == {"item": None, "history": []}
     assert vessel.acts() == [{"act": "kahua-read", "args": {"action": "list"}},
                              {"act": "kahua-read", "args": {"action": "get", "title": "T", "history": True}}]
-    # The seat asks the vessel for the face it names; standing open, the seat opens it, marked as the AI seat.
-    assert [f["args"] for f in vessel.frames if f.get("op") == "act"] == [{"worn": True, "face": 1}] * 2
+    # The seat asks the vessel for the worn face and opens it, marked as the AI seat.
+    assert [f["args"] for f in vessel.frames if f.get("op") == "act"] == [{"worn": True}] * 2
     opened = [f for f in vessel.frames if f.get("op") == "session:open"]
     assert {f["faceRef"] for f in opened} == {"h1"} and all(f.get("seat") == "ai" for f in opened)
 
 
 def test_kahua_get_pages_and_refuses_history_without_a_title_before_the_wire(vessel):
     vessel.answer = {"status": "done", "output": {"items": [], "count": 0, "next": None}}
-    assert _tools()["kahua_get"](limit=2, face=1)["count"] == 0
+    assert _tools()["kahua_get"](limit=2)["count"] == 0
     assert vessel.acts() == [{"act": "kahua-read", "args": {"action": "list", "limit": 2}}]
     with pytest.raises(ValueError, match="history needs a title"):
-        _tools()["kahua_get"](history=True, face=1)
+        _tools()["kahua_get"](history=True)
     assert len(vessel.acts()) == 1
 
 
-def test_the_ai_seat_naming_an_open_lit_face_other_than_the_worn_one_opens_that_face(vessel):
-    # EACH SESSION WEARS ONE FACE INSIDE THE LIT SET: the client asks the vessel for the named face and lets the vessel's
-    # wall judge the set, never refusing a face for standing apart from the worn one.
-    vessel.answer = {"status": "done", "output": {"verb": "kahua-read", "items": []}}
-    vessel.worn = 2
-    assert _tools()["kahua_get"](face=1) == {"items": []}
-    assert _tools()["kahua_get"](title="T", face=0) == {"items": []}
-    opened = [f for f in vessel.frames if f.get("op") == "session:open"]
-    assert [(f["hand"], f["faceRef"], f.get("seat")) for f in opened] == [("seat", "h1", "ai"), ("seat", "h0", "ai")]
+def test_the_kahua_tools_take_no_face_the_worn_face_reaches(vessel):
+    # THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): no kahua tool names a face; `lares wear N` turns it.
+    with pytest.raises(TypeError):
+        _tools()["kahua_get"](face=1)
+    with pytest.raises(TypeError):
+        _tools()["kahua_propose"](proposals=[{"title": "T"}], face=1)
+    assert not vessel.frames
 
 
-def test_a_face_outside_the_lit_set_refuses_by_the_vessels_name(vessel):
-    vessel.lit = {2}
+def test_a_worn_face_outside_the_lit_set_refuses_by_the_vessels_name(vessel):
+    vessel.lit = {1}
     vessel.worn = 2
     with pytest.raises(uds.LaresVerbError, match="face-dark"):
-        _tools()["kahua_get"](face=1)
+        _tools()["kahua_get"]()
     assert not vessel.acts()
 
 
@@ -229,24 +227,16 @@ def test_with_several_faces_open_and_none_named_the_seat_acts_as_the_worn_face(v
     assert [f["faceRef"] for f in vessel.frames if f.get("op") == "session:open"] == ["h1"]
 
 
-def test_a_named_face_that_stands_shut_refuses_by_name_and_opens_no_session(vessel):
-    vessel.open = {1}
-    vessel.worn = 1
-    with pytest.raises(uds.LaresVerbError, match="face-not-open"):
-        _tools()["kahua_get"](face=2)
-    assert not any(f.get("op") == "session:open" for f in vessel.frames)
-
-
 def test_a_entry_refusal_and_a_session_refusal_raise_by_name(vessel):
     vessel.worn = 0
     vessel.answer = {"status": "done", "output": {"refused": "kahua-unpinned: the face pins no stage", "refusal": "KahuaRefused"}}
     with pytest.raises(uds.LaresVerbError, match="kahua-unpinned"):
-        _tools()["kahua_get"](face=0)
+        _tools()["kahua_get"]()
     vessel.refuse = "beyond-profile"
     with pytest.raises(uds.LaresVerbError, match="beyond-profile"):
-        _tools()["kahua_get"](title="T", face=0)
+        _tools()["kahua_get"](title="T")
     with pytest.raises(ValueError, match="proposals"):
-        _tools()["kahua_propose"](proposals=[], face=0)
+        _tools()["kahua_propose"](proposals=[])
 
 
 def test_the_seat_holds_no_stage_act_a_entry_stages_through_put(vessel):
