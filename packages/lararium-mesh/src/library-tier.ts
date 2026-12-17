@@ -140,13 +140,13 @@ const columns = ["Name", "Bytes", "Anchor", "Origin", "Licence"] as const;
  * wraps it in the carrier frame.
  */
 export function renderShelfTable(entries: readonly LibraryEntryMeta[]): string {
-  const rows = [...entries].sort((a, b) => a.name.localeCompare(b.name)).map((e) =>
+  const lines = [...entries].sort((a, b) => a.name.localeCompare(b.name)).map((e) =>
     `| ${cell(e.name)} | ${e.size} | \`${e.integrity}\` | ${e.origin ? cell(e.origin) : UNRECORDED} | ${e.licence ? cell(e.licence) : UNRECORDED} |`);
-  return [`| ${columns.join(" | ")} |`, `|${columns.map(() => "---").join("|")}|`, ...rows].join("\n");
+  return [`| ${columns.join(" | ")} |`, `|${columns.map(() => "---").join("|")}|`, ...lines].join("\n");
 }
 
 /** One index line as the table carries it, before the shelf's media law reads it. */
-export interface ShelfIndexRow {
+export interface ShelfIndexLine {
   readonly name:     string;
   readonly size:     number;
   readonly cid:      string;
@@ -156,18 +156,18 @@ export interface ShelfIndexRow {
 }
 
 /**
- * Read a kind's index table back into rows. Columns read BY HEADER, so a table carrying no Licence column reads
+ * Read a kind's index table back into its lines. Columns read BY HEADER, so a table carrying no Licence column reads
  * every licence absent. A line whose anchor carries no sha-256 digest, or whose name or bytes do not read, reads
  * absent: it cannot describe its body.
  */
-export function parseShelfTable(text: string): ShelfIndexRow[] {
+export function parseShelfTable(text: string): ShelfIndexLine[] {
   const lines = text.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|") && l.endsWith("|"));
   const split = (l: string): string[] => l.slice(1, -1).split("|").map((c) => c.trim());
   const headerAt = lines.findIndex((l) => split(l)[0] === "Name");
   if (headerAt < 0) return [];
   const header = split(lines[headerAt]!);
   const at = (k: (typeof columns)[number]): number => header.indexOf(k);
-  const out: ShelfIndexRow[] = [];
+  const out: ShelfIndexLine[] = [];
   for (const line of lines.slice(headerAt + 1)) {
     const cells = split(line);
     if (cells.every((c) => /^-+$/.test(c))) continue;
