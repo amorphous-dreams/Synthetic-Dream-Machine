@@ -28,3 +28,9 @@ export async function actingFace(args: ParsedArgs): Promise<number> {
   const { sealedAct } = await import("./sealed-act-door.js");
   return (await sealedAct<{ face: number }>("face.resolve", faceOption(args))).face;
 }
+
+/** The face the house wears: the default reach every command but `lares wear` acts as (rulings/the-worn-face-is-the-default-reach). */
+export async function wornFace(): Promise<number> {
+  const { sealedAct } = await import("./sealed-act-door.js");
+  return (await sealedAct<{ face: number }>("face.resolve", { worn: true })).face;
+}

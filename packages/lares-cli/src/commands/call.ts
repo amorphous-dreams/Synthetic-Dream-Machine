@@ -13,8 +13,8 @@
  *
  * WHAT CROSSES ON THIS SIDE, AND NOTHING ELSE: the bytes a terminal holds. `file=<path|->` names a host file (or stdin) whose
  * words become the put's `text`, a pointer kind staging its bytes into the content tier first (the blob law); `append=-` reads
- * the words to append from stdin (`append=<words>` rides as written); `face=N` names the session the call rides. The answer
- * prints by the carrier that shaped it: a record on its gradient, a page of entries, a receipt; any other answer prints its has
+ * the words to append from stdin (`append=<words>` rides as written). The call rides the worn face, and `recipe`, `realm` or a
+ * `lar://<island>/…` title reach another wiki. The answer prints by the carrier that shaped it: a record on its gradient, a page of entries, a receipt; any other answer prints its has
  * line and its data.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
@@ -138,15 +138,15 @@ export function beatOf(pet: string, given: { readonly stream?: unknown; readonly
 }
 
 /** The one plan a call line sends: `call` with the verb words joined, or the stdin sigil whole. */
-export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<{ readonly plan: DoorPlan; readonly face: string | null }> {
+export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<{ readonly plan: DoorPlan }> {
   const line = callLineOf(args);
-  const { face, ...given } = line.params;
+  const given = line.params;
   if (line.words[0] === "-") {
     if (line.words.length > 1) throw new DoorUsage("`lares -` reads one bracketed call sigil from stdin and takes no other word; params beside it fill what the sigil leaves out");
     const sigil = (await sources.stdin()).toString("utf8").trim();
     if (sigil === "") throw new DoorUsage("`lares -` read no call sigil on stdin (e.g. printf '<<~ lares get=`Room 4`>>' | lares -)");
     const params = await crossHost(given, sources);
-    return { plan: { verb: "call", args: { sigil, params, surface: "cli" } }, face: face ?? null };
+    return { plan: { verb: "call", args: { sigil, params, surface: "cli" } } };
   }
   const verb = line.words.join(" ").trim();
   if (verb === "") throw new DoorUsage("name a verb word, a skin spelling or an address before the params (e.g. `lares get title='Room 4'`)");
@@ -170,7 +170,7 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // A MSG'S `to` NAMING ANOTHER ISLAND (msg.names.another-island) reads its space through the same book; the address rides on whole.
   if (MSG_HEADS.has(verb)) { const to = await msgToRead(realm.params, book); if (to.refusal !== undefined) throw new DoorUsage(to.refusal); }
   const crossed = await crossHost(realm.params as Record<string, string>, sources);
-  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } }, face: face ?? null };
+  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } } };
 }
 
 /** The face a receipt names, as the answer prints it (meme-shared's own words). */
@@ -268,10 +268,9 @@ export async function queueCall(given: ParsedArgs, sources: CallSources, error: 
   if (head === null || !WRITE_HEADS.has(head)) return null;
   const { enqueue, queuedWords, OutboxUnseated } = await import("../outbox.js");
   const why = error instanceof Error ? error.message : String(error);
-  const face = planned.face === null ? undefined : Number(planned.face);
   let queued: ReturnType<typeof enqueue>;
   try {
-    queued = enqueue({ kind: "call", verb: planned.plan.verb, args: planned.plan.args, ...(face !== undefined && Number.isInteger(face) ? { face } : {}) }, { hand: "cli", why });
+    queued = enqueue({ kind: "call", verb: planned.plan.verb, args: planned.plan.args }, { hand: "cli", why });
   } catch (e) {
     if (e instanceof OutboxUnseated) return null;
     throw e;
@@ -307,9 +306,8 @@ function houseRootNamed(): string | null {
 
 async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<number> {
   {
-    const { plan, face } = await callPlan(given, sources);
-    // THE SESSION A CALL RIDES: `face=N` reaches the door's face reader as the session's face.
-    const args: ParsedArgs = face === null ? given : { ...given, options: { ...given.options, face } };
+    const { plan } = await callPlan(given, sources);
+    const args: ParsedArgs = given;
     // THE LONG LINE (landing 16): a watch holds its calls in a loop, one has line per change (`commands/watch-line.ts`).
     if (plan.args["verb"] === "watch") return await cmdWatchLine(args, plan);
     const params = paramsOf(plan);

@@ -114,7 +114,7 @@ describe("the meme door's argument law, no daemon", () => {
   });
   test("the family listing rides the call door: `lares get meme=true` sends its container and tree= as params", async () => {
     expect((await callPlan(parseArgs(["get", "meme=true", "bag=sdm"]), NO_SOURCES)).plan).toEqual(sent("get", { meme: "true", bag: "sdm" }));
-    expect((await callPlan(parseArgs(["get", "meme=true", "recipe=lares", "tree=true", "face=2"]), NO_SOURCES))).toEqual({ plan: sent("get", { meme: "true", recipe: "lares", tree: "true" }), face: "2" });
+    expect((await callPlan(parseArgs(["get", "meme=true", "recipe=lares", "tree=true"]), NO_SOURCES))).toEqual({ plan: sent("get", { meme: "true", recipe: "lares", tree: "true" }) });
   });
   test("a bag beside realm= names that bag's realm: both ride the call as written, for the VM to bind", async () => {
     const realm = "c1ab".repeat(16);
@@ -133,24 +133,14 @@ describe("lares put — a family's carrier and its slots ride the plain put", ()
     expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", text: "<<^ code=`&#x0001;`>> hello", bag: "sdm", base: "sha256:0" })]);
   });
 
-  test("EACH HAT REACHED BY NAME: `face=1` rides a session of face h1 (never the one-shot), and the answer names the face it landed in", async () => {
+  test("THE WORN FACE REACHES: a put rides the one-shot alone, and a `face=` crosses as a param for the vessel's binder to refuse", async () => {
     h.reply = landed;
-    const { code, json } = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", `file=${tmpFile("hello")}`, "bag=lar:///ha.ka.ba/bags/daemon-r1", "face=1")));
+    const { code } = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", `file=${tmpFile("hello")}`, "bag=lar:///ha.ka.ba/bags/daemon-r1")));
     expect(code).toBe(0);
-    expect(h.calls).toEqual([{ ...sent("put", { title: "lar:///t/x", text: "hello", bag: "lar:///ha.ka.ba/bags/daemon-r1" }), face: 1 }]);
-    expect(json).toMatchObject({ ok: true, data: { face: 1 } });
-  });
-
-  test("a SHUT face refuses `face-not-open` by name; a malformed `face=` refuses before any door opens", async () => {
-    h.refuse = "face-not-open: face h3 stands shut on this vessel (face-locked)";
-    const shut = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", `file=${tmpFile("x")}`, "face=3")));
-    expect(shut.code).not.toBe(0);
-    expect(shut.json).toMatchObject({ ok: false, error: { code: "face-not-open" } });
-    h.refuse = ""; h.calls.length = 0;
-    const malformed = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", `file=${tmpFile("x")}`, "face=one")));
-    expect(malformed.code).toBe(2);
-    expect(JSON.stringify(malformed.json)).toMatch(/face-malformed/);
-    expect(h.calls).toEqual([]);
+    expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", text: "hello", bag: "lar:///ha.ka.ba/bags/daemon-r1" })]);
+    h.calls.length = 0; h.reply = landed;
+    await said(() => cmdCall(callArgs("put", "title=lar:///t/x", `file=${tmpFile("x")}`, "face=1")));
+    expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", text: "x", face: "1" })]);
   });
 
   test("a CONFLICT answer exits as the conflict class; so does `exists` under create=true", async () => {
