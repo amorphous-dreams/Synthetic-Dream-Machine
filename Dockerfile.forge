@@ -74,10 +74,10 @@ ENV NODE_ENV=production LAR_ROOT=/lar LAR_ENGINE=host LAR_GENESIS=/app/genesis \
 # the pnpm store.
 RUN ln -s /checkout/tools /app/tools && ln -s /checkout/bags /app/bags
 # The forge borrows the host's claude-code, codex and copilot: compose binds them read-only at /opt/host-claude/bin/claude,
-# /opt/host-codex and /opt/host-copilot. The links and the rg wrapper below stand dangling until then; claude carries ripgrep inside and answers as
+# /opt/host-node-modules (the parent survives package reinstalls). The links and the rg wrapper below stand dangling until then; claude carries ripgrep inside and answers as
 # `rg` when ARGV0=rg.
-RUN ln -s /opt/host-codex/bin/codex.js /usr/local/bin/codex \
-    && ln -s /opt/host-copilot/npm-loader.js /usr/local/bin/copilot \
+RUN ln -s /opt/host-node-modules/@openai/codex/bin/codex.js /usr/local/bin/codex \
+    && ln -s /opt/host-node-modules/@github/copilot/npm-loader.js /usr/local/bin/copilot \
     && printf '#!/bin/sh\nARGV0=rg exec /opt/host-claude/bin/claude "$@"\n' > /usr/local/bin/rg && chmod 755 /usr/local/bin/rg
 # THE FORGE'S OWN CLOSURE (tools/raise-plan.mjs over the build's context): the shim compares it against the closure the next
 # build reads, so a vessel-only change leaves this image, and the forge container on it, standing through a raise.
