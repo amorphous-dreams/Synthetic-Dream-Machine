@@ -71,7 +71,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
       { title: "lar:///ha.ka.ba/shrine/spirit/quiet-circle", text: "! no stream breathes here" },
     ] });
   }, 60_000);
-  const render = (aperture: string): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture)!);
+  const render = (aperture: Parameters<typeof wakingCardCall>[1]): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture)!);
 
   test("CONTROL — the canon template stands in the wiki under its own title, its procedures in its text", () => {
     const text = String(e.wiki.getTiddler(WAKING_CARD_URI)?.fields.text ?? "");
@@ -229,7 +229,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
 
   test("TWO SEATS: a wake with no summons seats the familiar, whose card carries its shrine whole, its course, the circles and the seat law, never an arm's hum", () => {
     const HELD = "lar:///ha.ka.ba/memory/state/held-out-map";
-    const familiar = (aperture: string, course: string[] = [HELD, "lar:///ha.ka.ba/memory/state/never-written"]): string =>
+    const familiar = (aperture: Parameters<typeof wakingCardCall>[1], course: string[] = [HELD, "lar:///ha.ka.ba/memory/state/never-written"]): string =>
       e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, aperture, null, "1", { seat: "familiar", course })!);
     const card = familiar("arc");
     expect(card).toContain(`Waking card ~ ${PET} at arc · the familiar's seat`);
