@@ -21,9 +21,16 @@
  * (`lares wear`, which dials the pūlama) and lands again. Every landing at par answers raised; any other answers refused, naming
  * the landing that refused. The hand never begins, never abandons, and lands nothing the rite did not name.
  *
+ * THE RITE STAYS WHOLE (vulcan.keeps.the-rite-whole): the hand keeps kūkulu's whole output (stdout and stderr, in order) in one file
+ * under its run dir (`<house>/run/porch/kukulu-<head12>-<stamp>.log`), and its answer names that file and carries the stopping lines
+ * (the shim's and the rite's own last words), so a refusal never loses its cause. A begun half that binds an image NO VESSEL RAN
+ * (phase 8's rite-land-differs, the vessel running another digest) lands nowhere: landing it would rest a host half over an image
+ * that never ran. The hand answers refused naming both digests, and, once per head, begins no other rite.
+ *
  *   LAR_ROOT=<house> node tools/vulcan-raise.mjs [checkout=<dir>]   one reconcile, its lines on stdout
  */
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { createWriteStream, mkdirSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -56,12 +63,41 @@ export function raiseGate({ head, house, rite, forgeMoves, bodies, pending = fal
   return { act: 'raise' };
 }
 
+/**
+ * THE STOPPING LINES of a rite's whole output: the last `n` lines the shim (`lares-container:`) or the rite (`kūkulu:`) spoke, in
+ * order; where neither spoke, the last `n` lines that are not the JSON answer. Pure.
+ */
+export function stoppingLines(text, n = 4) {
+  const lines = String(text ?? '').split('\n').map((l) => l.trim()).filter((l) => l !== '' && !/^\{.*\}$/.test(l));
+  const own = lines.filter((l) => /^(lares-container:|kūkulu:|refused )/.test(l));
+  return (own.length > 0 ? own : lines).slice(-n).map((l) => l.replace(/\s+/g, ' ').slice(0, 300));
+}
+
+/** What the rite left whole: its output file and its stopping lines, as one clause for a why (empty where none). Pure. */
+const keptOf = (ran) => `${ran?.stops?.length ? `; its stopping lines: ${ran.stops.join(' | ')}` : ''}${ran?.log ? `; the whole output rests at ${ran.log}` : ''}`;
+
 /** The answer one kūkulu run lands (`landed`: the hand's landing of the halves the rite named owed, where it ran one). Pure. */
 export function raiseAnswer({ head, ran, house, landed = null }) {
-  if (landed !== null && !landed.ok) return { breath: 'answered', answer: `refused ${landed.why}`, why: `lares rite kukulu for ${short(head)} stopped at its landing, and the hand's landing refused` };
-  if (!ran.ok && landed === null) return { breath: 'answered', answer: `refused ${ran.why}`, why: `lares rite kukulu for ${short(head)} stopped` };
+  const log = ran?.log ? { log: ran.log } : {};
+  if (landed !== null && !landed.ok) return { breath: 'answered', answer: `refused ${landed.why}`, why: `lares rite kukulu for ${short(head)} stopped at its landing, and the hand's landing refused${keptOf(ran)}`, ...log };
+  if (!ran.ok && landed === null) return { breath: 'answered', answer: `refused ${ran.why}`, why: `lares rite kukulu for ${short(head)} stopped${keptOf(ran)}`, ...log };
   const hand = landed === null ? '' : `; the hand landed ${landed.landed.join(', ')} by the rite's words`;
-  return { breath: 'answered', answer: `raised ${short(house) || 'unread'}`, why: `${sameRevision(head, house) ? `the house stands on ${short(head)}` : `the rite ran; the house reads ${short(house) || 'unread'} against the head ${short(head)}`}${hand}` };
+  return { breath: 'answered', answer: `raised ${short(house) || 'unread'}`, why: `${sameRevision(head, house) ? `the house stands on ${short(head)}` : `the rite ran; the house reads ${short(house) || 'unread'} against the head ${short(head)}`}${hand}`, ...log };
+}
+
+/**
+ * THE HALVES NO VESSEL RAN: where the rite stopped at rite-land-differs, each owed half whose image differs from the image the
+ * raised vessel runs (`data.ran`), or every owed half where the rite names no image it ran (an unknown never licenses a landing).
+ * Answers {why} naming the first such half and both digests, or null where none binds an image no vessel ran. Pure.
+ */
+export function unranOf(data, owed = owedOf(data)) {
+  if (data?.refusal !== 'rite-land-differs') return null;
+  const ran = typeof data?.ran === 'string' && data.ran !== '' ? data.ran : null;
+  const unran = owed.filter((o) => ran === null || (o.image ?? '') !== ran);
+  if (unran.length === 0) return null;
+  const o = unran[0];
+  const face = o.face ?? (Number.isInteger(o.ordinal) ? `h${o.ordinal}` : o.tessera.slice(0, 12));
+  return { faces: unran.map((u) => u.face ?? u.tessera.slice(0, 12)), why: `the begun half ${face} (tessera ${o.tessera.slice(0, 12)}) binds ${o.image || 'no image'}, an image no vessel ran (the vessel runs ${ran ?? 'an image the rite never named'}); the hand lands no half over it and begins no other rite for this head` };
 }
 
 /** The halves a kūkulu answer names owed at its landing (phase 8), each with a tessera; empty where it names none. Pure. */
@@ -119,11 +155,16 @@ export function raiseKeeper(ports) {
     ran.add(open.head);
     await put(RAISE, { answer: `raising ${short(open.head)}` });
     say(`${short(open.head)}: lares rite kukulu runs`);
-    const r = await kukulu().catch((error) => ({ ok: false, why: lastLine(error) }));
+    const r = await kukulu(open.head).catch((error) => ({ ok: false, why: lastLine(error) }));
+    if (r.log) say(`${short(open.head)}: the rite's whole output rests at ${r.log}`);
     // PHASE 8 LEFT HALVES OWED: the hand lands each by the rite's own words, then reads the house.
     const owed = land ? owedOf(r.data) : [];
+    const unran = land ? unranOf(r.data, owed) : null;
     let landed = null;
-    if (owed.length > 0) {
+    if (unran !== null) {
+      say(`${short(open.head)}: ${unran.why}`);
+      landed = { ok: false, landed: [], why: unran.why };
+    } else if (owed.length > 0) {
       say(`${short(open.head)}: the rite left ${owed.length} begun half(s) unlanded (${r.data?.refusal ?? r.data?.awaits ?? 'owed'}); the hand lands each by its words`);
       landed = await landOwed(owed, { land, wear });
       say(`${short(open.head)}: ${landed.ok ? `landed ${landed.landed.join(', ')} at par` : landed.why}`);
@@ -174,9 +215,10 @@ async function procCmdlines() {
 }
 
 /** The host's hands over its checkout and docker; the door through `lares` on PATH (or `LARES_BIN`). */
-export function hostHands({ checkout, env = process.env } = {}) {
+export function hostHands({ checkout, env = process.env, runDir = null } = {}) {
   const bin = (env.LARES_BIN ?? '').trim();
   const lares = (args) => (bin ? run(process.execPath, [bin, ...args]) : run('lares', args));
+  const laresCmd = (args) => (bin ? [process.execPath, [bin, ...args]] : ['lares', args]);
   return {
     read: async (title) => {
       try { return JSON.parse(await lares(['get', `title=${title}`, 'recipe=forge', 'json=true']))?.data?.tiddler?.fields ?? null; } catch { return null; }
@@ -208,9 +250,11 @@ export function hostHands({ checkout, env = process.env } = {}) {
       return out.trim().split(',').filter(Boolean);
     },
     // THE RITE'S OWN ANSWER rides its last stdout line (`{ok, data}`): the owed landing reads off it.
-    kukulu: async () => {
+    // THE RITE'S WHOLE OUTPUT rests in one file under the run dir (stdout and stderr in the order they came), and the answer carries
+    // its stopping lines: a refusal never loses its cause to a two-line tail.
+    kukulu: async (head = '') => {
       const dataOf = (text) => { try { return JSON.parse(String(text ?? '').trim().split('\n').filter(Boolean).at(-1) ?? '')?.data ?? null; } catch { return null; } };
-      try { const out = await lares(['rite', 'kukulu']); return { ok: true, data: dataOf(out) }; } catch (error) { return { ok: false, why: lastLine({ stderr: error?.stderr, message: error?.message }), data: dataOf(error?.stdout) }; }
+      return keptRun(laresCmd(['rite', 'kukulu']), { runDir, name: `kukulu-${short(head) || 'head'}`, dataOf });
     },
     land: async (o) => {
       let text;
@@ -222,10 +266,39 @@ export function hostHands({ checkout, env = process.env } = {}) {
   };
 }
 
+/** The run dir the hand keeps the rite's output in: `<house>/run/porch`, beside the porch keeper's own log; null with no house. */
+export const raiseRunDir = (house) => (house ? join(resolve(house), 'run', 'porch') : null);
+
+/**
+ * ONE RUN KEPT WHOLE: spawn `[cmd, args]`, write stdout and stderr in arrival order to `<runDir>/<name>-<stamp>.log` (no file where
+ * no run dir names one, or it cannot open), and answer {ok, why, data, log, stops}: `why` the stopping lines' last, `data` the
+ * JSON answer on stdout's last line. No clock cuts it.
+ */
+export function keptRun([cmd, args], { runDir = null, name = 'run', dataOf = () => null, start = spawn, env = undefined } = {}) {
+  let log = null, file = null;
+  if (runDir) {
+    try { mkdirSync(runDir, { recursive: true }); log = join(runDir, `${name}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`); file = createWriteStream(log); file.on('error', () => { file = null; }); } catch { log = null; file = null; }
+  }
+  return new Promise((ok) => {
+    let out = '', all = '';
+    const child = start(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], ...(env ? { env } : {}) });
+    const take = (stream, isOut) => stream?.setEncoding('utf8').on('data', (chunk) => { all += chunk; if (isOut) out += chunk; file?.write(chunk); });
+    take(child.stdout, true); take(child.stderr, false);
+    const done = (code, error = null) => {
+      const stops = stoppingLines(all);
+      const end = () => ok(code === 0 ? { ok: true, data: dataOf(out), log, stops } : { ok: false, why: stops.at(-1) ?? lastLine(error ?? `exit ${code}`), data: dataOf(out), log, stops });
+      if (file) { file.write(`\n[exit ${code}]\n`); file.end(end); } else end();
+    };
+    child.once('error', (error) => done(127, error));
+    child.once('close', (code, signal) => done(code ?? (signal ? 128 : 1)));
+  });
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = Object.fromEntries(process.argv.slice(2).map((s) => { const i = s.indexOf('='); return [s.slice(0, i), s.slice(i + 1)]; }));
   const checkout = resolve(args.checkout || process.cwd());
+  const runDir = raiseRunDir((process.env.LAR_ROOT ?? '').trim());
   delete process.env.LAR_ROOT;
-  const r = await raiseKeeper(hostHands({ checkout })).reconcile();
+  const r = await raiseKeeper(hostHands({ checkout, runDir })).reconcile();
   if (r.outcome === 'none') console.log('vulcan-raise: no raise reads open');
 }

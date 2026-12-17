@@ -142,6 +142,8 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       `case " $* " in *"lares.pulama.closure"*) case " $* " in *"image inspect"*) printf '%s\\n' "\${FAKE_IMAGE_CLOSURE:-}";; *) if [ -n "\${FAKE_PULAMA_B_ID:-}" ] && [ "$last" = "\${FAKE_PULAMA_B_ID}" ]; then printf '%s\\n' "\${FAKE_IMAGE_CLOSURE:-}"; else printf '%s\\n' "\${FAKE_PULAMA_CLOSURE:-}"; fi;; esac; exit 0;; esac\n` +
       // A KEPT IMAGE (`<repo>:rev-<12 hex>`): its id, where a test names one apart from the tag's; its revision label, where a
       // test names one; none stands otherwise.
+      // THE STAGED IMAGE BY DIGEST (rebuild digest=): it stands here where FAKE_STAGED_PRESENT names it, else no image answers.
+      `case " $* " in *"image inspect --format {{.Id}} sha256:"*) if [ "$last" = "\${FAKE_STAGED_PRESENT:-}" ]; then printf '%s\\n' "$last"; exit 0; fi; exit 1;; esac\n` +
       `case " $* " in *"image inspect --format {{.Id}} "*":rev-"*) if [ -n "\${FAKE_KEPT_ID:-}" ]; then printf '%s\\n' "\${FAKE_KEPT_ID}"; exit 0; fi;; esac\n` +
       `case " $* " in *"image inspect"*"org.opencontainers.image.revision"*":rev-"*) [ -n "\${FAKE_KEPT_LABEL:-}" ] || exit 1; printf '%s\\n' "\${FAKE_KEPT_LABEL}"; exit 0;; esac\n` +
       // The vessel's own image (FAKE_VESSEL_IMAGE) reads FAKE_VESSEL_REV_LABEL where a test names one; every other image the tag's label.
@@ -3628,3 +3630,47 @@ test("quoting gate: pwsh parses lares-container.ps1 with no error", { skip: !hav
   const r = spawnSync("pwsh", ["-NoProfile", "-Command", script], { encoding: "utf8" });
   assert.equal(r.status, 0, `the ps1 parse fails at:\n${r.stdout}${r.stderr}`);
 });
+
+// THE RITE STAYS WHOLE (vulcan.keeps.the-rite-whole): the raise holds the digest the begun halves bind, and the rite's own restand
+// with no terminal takes the same-image restart an AI seat takes where the census cannot answer.
+{
+  const STANDING = { ...MOUNTS, FAKE_RUNNING_ID: "vessel" };
+  const CLEAN = "census: clean — no save waits in memory, and no carrier's reconcile failed";
+  const HELD = '{"ok":true,"data":{"door":{"op":"custody","unlocked":true}}}';
+  const STAGED = "sha256:" + "b".repeat(64);
+  const fakeHostCli = async (rc) => {
+    const d = await mkdtemp(join(tmpdir(), "lares-whole-cli-"));
+    const f = join(d, "lares");
+    await writeFile(f, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\nexit ${rc}\n`);
+    await chmod(f, 0o755);
+    return f;
+  };
+  const walk = { ...KEEPER, ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CUSTODY_OUTPUT: HELD, FAKE_IMAGE_REV_LABEL: "@HEAD@", LARES_KEEP_WORKSPACE: "house-backup" };
+  test("sh: RED rebuild-holds-the-staged-digest: the tag moved to another image of the same revision and the staged image stands nowhere: the rebuild stops before anything moves, naming both digests", async () => {
+    const r = await run(SH, ["rebuild", `digest=${STAGED}`], { checkout: "clean", env: { ...walk } });
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, new RegExp(`rebuild stops before anything moves: the begun halves bind ${STAGED} \\(the image the stage read for \\w{12}\\), and lares-surface:local now holds sha256:feedface`));
+    assert.doesNotMatch(r.calls, /vessel census|down --remove-orphans| stop lares|up -d --wait lares|(^|\s)tag /, r.calls);
+  });
+  test("sh: RED rebuild-holds-the-staged-digest: where the staged image still stands with the revision's label, the tag returns to it before the down; CONTROL: a tag on the staged digest moves nothing", async () => {
+    const cli = await fakeHostCli(0);
+    const r = await run(SH, ["rebuild", `digest=${STAGED}`], { checkout: "clean", env: { ...walk, FAKE_STAGED_PRESENT: STAGED, LARES_HOST_CLI: cli } });
+    const tag = r.calls.search(new RegExp(`(^|\\s)tag ${STAGED} lares-surface:local`)), census = r.calls.indexOf("vessel census json=false");
+    assert.ok(tag >= 0 && (census < 0 || tag < census), `the tag returns before the down:\n${r.calls}`);
+    assert.match(r.stderr, new RegExp(`lares-surface:local moved to sha256:feedface since the stage; the tag returns to ${STAGED}`));
+    const same = await run(SH, ["rebuild", `digest=${STAGED}`], { checkout: "clean", env: { ...walk, FAKE_IMAGE_ID: STAGED, LARES_HOST_CLI: cli } });
+    assert.doesNotMatch(same.calls, /(^|\s)tag sha256:/);
+    assert.doesNotMatch(same.stderr, /since the stage|begun halves bind/);
+    const bad = await run(SH, ["rebuild", "digest=feedface"], { checkout: "clean", env: { ...walk } });
+    assert.equal(bad.status, 2);
+    assert.match(bad.stderr, /rebuild digest= wants the image the begun halves bind/);
+  });
+  test("sh: RED rebuild-restarts-a-silent-census-with-no-terminal: the rite's restand from a hand's seat with no terminal restarts the vessel on its own image once and reads the census again, as an AI seat does", { skip: SUITE_SEAT && !HAVE_UNSHARE }, async () => {
+    const cli = await fakeHostCli(0);
+    const r = await run(SH, ["rebuild"], { checkout: "clean", env: { ...walk, FAKE_CENSUS_OUTPUT: "", FAKE_CENSUS_RC: "2", FAKE_CENSUS_AFTER_RESTART: CLEAN, LARES_HOST_CLI: cli } });
+    assert.doesNotMatch(r.stderr, /down refuses: the census could not answer/, r.stderr);
+    const restart = r.calls.indexOf(" restart lares"), down = r.calls.search(/down --remove-orphans| stop lares/);
+    assert.ok(restart >= 0 && down > restart, `one same-image restart, then the down:\n${r.calls}`);
+    assert.equal((r.calls.match(/ restart lares/g) ?? []).length, 1);
+  });
+}

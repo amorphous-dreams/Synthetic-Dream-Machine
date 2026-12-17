@@ -1605,6 +1605,27 @@ stand_house() {
   if [ -n "$r_worn" ]; then r_wearing="wearing h$r_worn"; else r_wearing="no face worn (wear one: \`tools/lares-container.sh wear N\`)"; fi
   printf 'lares-container: the house stands on revision %s, %s; keep: %s\n' "${r_rev:-unlabeled}" "$r_wearing" "${KEEP_SAID:-none ran}" >&2
 }
+# THE RAISE STANDS THE IMAGE THE BEGIN BOUND (vulcan.keeps.the-rite-whole). The rite's stage reads the tag's digest and its begun
+# halves bind that digest; the raise then resolves the tag again by its REVISION LABEL alone (`resolve_image` reads `stood` where the
+# label matches). Any act between the two that moves the tag to another image of the same revision (another seat's build of that
+# commit, an `up` or hoʻāla stepping the tag back to an admitted image, a kept tag re-pointed) passed that check silently, and the
+# vessel rose on a digest no begun half names: phase 8 then read rite-land-differs (live, 417f2af7004c, three raises). With
+# `digest=` the raise holds the staged image by digest: a tag that moved returns to it where that image still stands here (with the
+# same revision label), and where it stands nowhere the rebuild stops BEFORE anything moves, naming both digests.
+R_DIGEST=""
+hold_staged_digest() {
+  [ -n "$R_DIGEST" ] || return 0
+  hs_now=$(image_id) || hs_now=""
+  [ "$hs_now" != "$R_DIGEST" ] || return 0
+  hs_short=$(printf '%s' "$R_REV" | cut -c1-12)
+  hs_have=$(docker image inspect --format '{{.Id}}' "$R_DIGEST" 2>/dev/null | tr -d '\r') || hs_have=""
+  if [ "$hs_have" = "$R_DIGEST" ] && [ "$(label_of "$R_DIGEST")" = "$R_REV" ]; then
+    docker tag "$R_DIGEST" "$IMAGE_REF" || die "rebuild stops before anything moves: $IMAGE_REF moved to ${hs_now:-no image} since the stage, and the staged image $R_DIGEST could not take the tag back; nothing moved"
+    printf 'lares-container: rebuild: %s moved to %s since the stage; the tag returns to %s, the image of %s the begun halves bind\n' "$IMAGE_REF" "${hs_now:-no image}" "$R_DIGEST" "$hs_short" >&2
+    return 0
+  fi
+  die "rebuild stops before anything moves: the begun halves bind $R_DIGEST (the image the stage read for $hs_short), and $IMAGE_REF now holds ${hs_now:-no image}; the staged image stands nowhere here, so no vessel could run what the halves bind (nothing moved; the next \`lares rite kukulu\` stages again)"
+}
 rebuild_verb() {
   r_at=HEAD; r_at_given=""; r_prior=""; r_image=""
   while [ "$#" -gt 0 ]; do
@@ -1613,14 +1634,16 @@ rebuild_verb() {
       prior=true) r_prior=yes; shift ;;
       image=true) r_image=yes; shift ;;
       keep-after-landing=true) R_KEEP_LATER=yes; shift ;;
+      digest=*) printf '%s' "${1#digest=}" | grep -Eq '^sha256:[0-9a-f]{64}$' || die "rebuild digest= wants the image the begun halves bind (sha256:<64 hex>), as the stage read it"; R_DIGEST=${1#digest=}; shift ;;
       keeper-to=*) printf '%s' "${1#keeper-to=}" | grep -Eq '^[0-9a-f]{64}$' || die "rebuild keeper-to= wants the successor's key (64 hex), as keeper-stand printed it"; R_KEEPER_TO=${1#keeper-to=}; shift ;;
-      *) die "rebuild takes at=<rev>, prior=true, image=true, keep-after-landing=true and keeper-to=<key>, and \"$1\" names none of them" ;;
+      *) die "rebuild takes at=<rev>, prior=true, image=true, keep-after-landing=true, keeper-to=<key> and digest=<sha256>, and \"$1\" names none of them" ;;
     esac
   done
   [ -z "$r_prior" ] || [ -z "$r_at_given" ] || die "rebuild takes at=<rev> or prior=true, never both"
   IN_REBUILD=yes
   # Every line the image step prints rides stderr, so stdout carries the reading alone.
   if [ -n "$r_prior" ]; then resolve_image "" >&2; else resolve_image "$r_at" >&2; fi
+  hold_staged_digest
   offer_drop_stale
   if [ -n "$r_image" ]; then print_reading; return 0; fi
   stand_house

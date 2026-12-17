@@ -169,7 +169,7 @@ export interface RitePorts {
   stage(target: StageTarget): Promise<{ readonly code: number; readonly reading: StandReading | null }>;
   /** The shim's restand onto the image of the revision (`rebuild at=<rev>`, `keeper-to=<key>` where this rite carries a keeper
    *  move); the answer carries its exit code. */
-  raise(revision: string, keeper?: { readonly to: string }): Promise<number>;
+  raise(revision: string, keeper?: { readonly to: string }, digest?: string): Promise<number>;
   /**
    * THE KEEPER MOVE (the keeper tally): stand the successor keeper beside the lit one and read the one-handoff key it offers and the
    * closure its host reads (`keeper-stand`), before the offer, so the vouches name the move; null where none stood. Absent, no rite
@@ -796,8 +796,12 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
       ports.say(`kūkulu: the vessel runs another head or image (${landImage === "" ? "no digest" : landImage}) than the rite began at, so no host half rests for ${differs.join(", ")}; conferre reads the begun half red (landed-absent)`);
       const wayBack = prior === null ? undefined : wayBackCommand(prior);
       if (wayBack !== undefined) ports.say(`kūkulu: to raise the replaced image ${prior!.tag} again, run: ${wayBack}`);
+      // A HALF BOUND TO AN IMAGE NO VESSEL RAN answers by name (vulcan.keeps.the-rite-whole): its landing would rest a host half over
+      // an image that never ran, so the answer carries the image the vessel runs (`ran`), and the raise hand lands none of them.
+      const unran = faces.filter((f) => differs.includes(f.face) && f.image !== undefined && f.image !== "" && f.image !== landImage);
+      if (unran.length > 0) ports.say(`kūkulu: ${unran.map((f) => f.face).join(", ")} bind${unran.length === 1 ? "s" : ""} ${unran[0]!.image}, an image no vessel ran (the vessel runs ${landImage === "" ? "no digest" : landImage}); no hand lands ${unran.length === 1 ? "it" : "them"} over that image`);
       ports.say(`kūkulu: the begun halves name what lands; a hand lands each by their words: ${landCallOf(faces.filter((f) => differs.includes(f.face)))}`);
-      return { code: 1, data: { ...data, begun: true, landed: false, par: false, refusal: "rite-land-differs", ...owedOf(faces.filter((f) => differs.includes(f.face))), ...(wayBack === undefined ? {} : { wayBack }) } };
+      return { code: 1, data: { ...data, begun: true, landed: false, par: false, refusal: "rite-land-differs", ...(landImage === "" ? {} : { ran: landImage }), ...owedOf(faces.filter((f) => differs.includes(f.face))), ...(wayBack === undefined ? {} : { wayBack }) } };
     }
     ports.say(par ? "kūkulu: landed; conferre reads every face's tessera par" : "kūkulu: landed at another head or image than the rite began at; conferre reads a tessera red");
     // THE PERMANENT MARK AT PAR: the landing stands permanent, so the next run's supersede reads it before any label or digest.
@@ -992,7 +996,9 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     }
   }
   if (restandStops(r)) ports.say(STOP_FLUSHES_LINE);
-  const raised = await ports.raise(head, keeperMove ? { to: keeperMove.to } : undefined);
+  // THE RAISE HOLDS THE STAGED DIGEST (vulcan.keeps.the-rite-whole): the begun halves bind r.image, so the shim stands that image
+  // or stops before anything moves; a tag another act moved to another image of the same revision never splits the rite.
+  const raised = await ports.raise(head, keeperMove ? { to: keeperMove.to } : undefined, /^sha256:[0-9a-f]{64}$/.test(r.image) ? r.image : undefined);
   if (!(await raiseReady(raised))) {
     // A CTRL+C at a prompt the restand asks (the light, the admit) ends the shim by the signal: the begun halves and
     // the offer rest where they stood, and the next run reads them and resumes.
