@@ -220,11 +220,11 @@ describe("the fold's pure core", () => {
 });
 
 describe("faceBound: a wake's handed commands keep naming the face that answered (plan/companion-context S3)", () => {
-  test("the face joins each spirit command after its pet (--face), each call's recipe=default naming none (face=N) and each door's --recipe default; a bound command stays as it stands", () => {
+  test("the face joins each spirit command after its pet but the hum (--face), each call's recipe=default naming none (face=N) and each door's --recipe default; a bound command stays as it stands", () => {
     const text = "Return: lares spirit hum lares-alpha instance=s-1\n"
       + `${slotCommand("lar:///x", "#/kulana", "1")} · lares get title=lar:///y recipe=default aperture=arc · lares wiki render lar:///z recipe=default form=text · \`lares spirit hum lares-alpha\`, lares spirit om lares-alpha face=1`;
-    expect(faceBound(text, 1)).toBe("Return: lares spirit hum lares-alpha face=1 instance=s-1\n"
-      + `${slotCommand("lar:///x", "#/kulana", "1")} · lares get title=lar:///y recipe=default face=1 aperture=arc · lares wiki render lar:///z recipe=default face=1 form=text · \`lares spirit hum lares-alpha face=1\`, lares spirit om lares-alpha face=1`);
+    expect(faceBound(text, 1)).toBe("Return: lares spirit hum lares-alpha instance=s-1\n"
+      + `${slotCommand("lar:///x", "#/kulana", "1")} · lares get title=lar:///y recipe=default face=1 aperture=arc · lares wiki render lar:///z recipe=default face=1 form=text · \`lares spirit hum lares-alpha\`, lares spirit om lares-alpha face=1`);
     expect(faceBound(text, null)).toBe(text);
   });
 });

@@ -1,9 +1,9 @@
 /**
- * oracle-cast-verb — the `oracle-cast` verb every vessel answers: a cast stands as an ACT that lands once as an OODA-HA meme
- * under `casts/`, through the meme door's own gate, its slots read from canon (the carrier's `#/loop` calls
- * api/pono/oracle-loop#/loop; the rig stands both slots from the canon files themselves), and answers the cast with the
+ * oracle-cast-verb — the `oracle-cast` verb every vessel answers: a cast stands as an ACT that lands once as the record of one consultation
+ * under `casts/`, through the meme door's own gate, its slots read from canon (the carrier's `#/record` calls
+ * api/pono/oracle-record#/record; the rig stands both slots from the canon files themselves), and answers the cast with the
  * readings the wiki holds for it. The coins draw through the platform's entropy door, or a person types six. The caller
- * names the time; the verb reads no clock. The loop's shape reads from the carrier the target's stack seats (a bare-root
+ * names the time; the verb reads no clock. The record's shape reads from the carrier the target's stack seats (a bare-root
  * carrier above the seat answers in canon's place), then the baked pack as the floor, and the answer names the carrier slot
  * that shaped it; `by` names the library shelf whose index declares the method.
  */
@@ -14,7 +14,7 @@ import { bagUri } from "@lararium/mesh/lar-uris";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { ORACLE_THROW_STANDS, askingCastTitle, askingId, readingTitle } from "@lararium/mesh/oracle-cast";
-import { LOOP_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, loopSlots, parseHasLines } from "@lararium/mesh/oracle-loop";
+import { RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-record";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { bookedAsker, makeOracleCastReactor, type PackedConsult } from "../src/oracle-cast-verb.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -35,19 +35,19 @@ function canonSlot(rel: string, slot: string): string {
   const body = text.indexOf("\n", open) + 1;
   return text.slice(body, text.indexOf("<<~/ahu>>", body)).trim();
 }
-const CARRIER_LOOP = canonSlot("afford/library.oracle.speaks.mem", LOOP_SLOT);
-const LOOP_CALL = kaheaTarget(CARRIER_LOOP)!;
-const LOOP_ENTRIES = canonSlot("api/pono/oracle-loop.mem", LOOP_SLOT);
-const SLOT_NAMES = loopSlots(parseHasLines(LOOP_ENTRIES)).map((s) => s.name);
-/** The loop entries as the bake resolves them into the pack: the law slot's `has` lines. */
-const PACKED_LOOP = LOOP_ENTRIES.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
+const CARRIER_RECORD = canonSlot("afford/library.oracle.speaks.mem", RECORD_SLOT);
+const LOOP_CALL = kaheaTarget(CARRIER_RECORD)!;
+const RECORD_ENTRIES = canonSlot("api/pono/oracle-record.mem", RECORD_SLOT);
+const SLOT_NAMES = recordSlots(parseHasLines(RECORD_ENTRIES)).map((s) => s.name);
+/** The record entries as the bake resolves them into the pack: the law slot's `has` lines. */
+const PACKED_RECORD = RECORD_ENTRIES.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<<has "));
 const SHELVES = {
   "e-jing": { title: "lar:///ha.ka.ba/lares/library/oracles/e-jing/index", method: "three-coins" },
   doa: { title: "lar:///ha.ka.ba/lares/library/oracles/doa/index", method: "three-coins" },
 };
-/** A pack seated for the rig: the shelves alone by default, so the loop reads from the wiki the rig stands. */
+/** A pack seated for the rig: the shelves alone by default, so the record shape reads from the wiki the rig stands. */
 const seated = (pack: Partial<PackedConsult> | null): (() => Promise<PackedConsult | null>) =>
-  async () => (pack === null ? null : { loop: [], shelves: SHELVES, ...pack });
+  async () => (pack === null ? null : { record: [], shelves: SHELVES, ...pack });
 
 const ctxOf = (composite: CompositeStore): VerbContext => ({
   daemon: composite,
@@ -58,14 +58,14 @@ const ctxOf = (composite: CompositeStore): VerbContext => ({
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
   async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, unknown>> } = {}) {
     const doa15 = readingTitle("doa", 15);
-    const loop = opts.canon === false ? [] : [
+    const record = opts.canon === false ? [] : [
       { title: ORACLE_CARRIER, text: "", "$origin-bag": DAEMON },
-      { title: `${ORACLE_CARRIER}${LOOP_SLOT}`, text: CARRIER_LOOP, "$origin-bag": DAEMON },
+      { title: `${ORACLE_CARRIER}${RECORD_SLOT}`, text: CARRIER_RECORD, "$origin-bag": DAEMON },
       { title: LOOP_CALL.uri, text: "", "$origin-bag": DAEMON },
-      { title: `${LOOP_CALL.uri}${LOOP_CALL.slot ?? LOOP_SLOT}`, text: LOOP_ENTRIES, "$origin-bag": DAEMON },
+      { title: `${LOOP_CALL.uri}${LOOP_CALL.slot ?? RECORD_SLOT}`, text: RECORD_ENTRIES, "$origin-bag": DAEMON },
     ];
     const engine = await bootTestWiki({ tiddlers: [
-      ...loop,
+      ...record,
       { title: WORKING_POINTER, text: DAEMON },
       { title: doa15, caption: "15. Turn Me On Dead Man", source: "DOA.html", license: "Kopyleft 2022", attribution: "DOA", "$origin-bag": DAEMON },
       { title: `${doa15}#/reading`, text: "! 15\n\nA reading.", "$origin-bag": DAEMON },
@@ -237,11 +237,11 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
-  test("RED: the cast lands as a record whose slots read from canon, the ask filling the first and the throw the last; the seat owes nothing", async () => {
+  test("RED: the cast lands as the record of one consultation whose slots read from canon: ground, question, figure, readings; the seat owes nothing", async () => {
     const r = await rig();
     const out = await r.cast({
       recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT,
-      uncertain: "two leans, neither grounded", observe: ["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"],
+      uncertain: "two leans, neither grounded", ground: ["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"],
     }, r.ctx);
     expect(out).toMatchObject({ band: "answered", created: true, replayed: false, uncertain: "two leans, neither grounded" });
     const title = String(out["title"]);
@@ -252,24 +252,24 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(slotText(SLOT_NAMES[1]!)).toContain("two leans, neither grounded");
     // The cast points at the library (2a1945b3b): the reading and its credit ride transclusions, never copies.
     const doa15 = "lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-15";
-    expect(slotText(SLOT_NAMES[2]!)).toContain(`{{${doa15}#/reading}}`);
-    expect(slotText(SLOT_NAMES[2]!)).toContain(`{{${doa15}!!license}}`);
-    expect(slotText(SLOT_NAMES[2]!)).not.toContain("A reading.");
+    expect(slotText(SLOT_NAMES[3]!)).toContain(`{{${doa15}#/reading}}`);
+    expect(slotText(SLOT_NAMES[3]!)).toContain(`{{${doa15}!!license}}`);
+    expect(slotText(SLOT_NAMES[3]!)).not.toContain("A reading.");
     expect(SLOT_NAMES.some((s) => slotText(s).includes("owed"))).toBe(false);
     expect((out["next"] as Record<string, unknown>)["append"]).toBeUndefined();
   }, 60_000);
 
   test("RED: a replay names the uncertainty the record kept, and the replay's own words never rewrite it", async () => {
     const r = await rig();
-    const first = await r.cast({ recipe: "default", caster: "operator", asking: "which lane first?", uncertain: "the first words", observe: "a b", at: AT }, r.ctx);
+    const first = await r.cast({ recipe: "default", caster: "operator", asking: "which lane first?", uncertain: "the first words", ground: "a b", at: AT }, r.ctx);
     const again = await r.cast({ recipe: "default", caster: "operator", asking: "which lane first?", uncertain: "other words", at: AT }, r.ctx);
-    expect(again).toMatchObject({ replayed: true, title: first["title"], uncertain: "the first words", observe: ["a", "b"] });
+    expect(again).toMatchObject({ replayed: true, title: first["title"], uncertain: "the first words", ground: ["a", "b"] });
     expect(String(r.engine.wiki.getTiddler(`${String(first["title"])}${SLOT_NAMES[1]}`)?.fields["text"])).not.toContain("other words");
   }, 60_000);
 
-  test("RED: a target wiki with no loop entries still casts: the shape reads from the baked pack, and the cast lands in the target", async () => {
-    const r = await rig({ canon: false, packed: seated({ loop: PACKED_LOOP }) });
-    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", uncertain: "two leans", observe: ["lar:///x/y"], at: AT }, r.ctx);
+  test("RED: a target wiki with no record entries still casts: the shape reads from the baked pack, and the cast lands in the target", async () => {
+    const r = await rig({ canon: false, packed: seated({ record: PACKED_RECORD }) });
+    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", uncertain: "two leans", ground: ["lar:///x/y"], at: AT }, r.ctx);
     expect(out).toMatchObject({ band: "answered", created: true, by: "e-jing", method: "three-coins" });
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual(SLOT_NAMES);
     expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}${SLOT_NAMES[1]}`)?.fields["text"])).toContain("two leans");
@@ -308,34 +308,34 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
-  test("RED: a carrier seated at the bare root with one more loop slot shapes the act record in canon's place, and the answer's has line names it", async () => {
-    const witness = "<<has entity=`slot` name=`#/witness` params=`phase/↺ fills/uncertain ~ the uncertainty a working layer re-reads`>>";
+  test("RED: a carrier seated at the bare root with one more record slot shapes the act record in canon's place, and the answer's has line names it", async () => {
+    const witness = "<<has entity=`slot` name=`#/witness` params=`fills/uncertain ~ the uncertainty a working layer re-reads`>>";
     const r = await rig({ extra: [
       { title: ORACLE_AFFORDANCE, text: "", "$origin-bag": DAEMON },
-      { title: `${ORACLE_AFFORDANCE}${LOOP_SLOT}`, text: `${LOOP_ENTRIES}\n${witness}`, "$origin-bag": DAEMON },
+      { title: `${ORACLE_AFFORDANCE}${RECORD_SLOT}`, text: `${RECORD_ENTRIES}\n${witness}`, "$origin-bag": DAEMON },
     ] });
-    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", observe: ["lar:///x/y"], at: AT }, r.ctx);
+    const out = await r.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", ground: ["lar:///x/y"], at: AT }, r.ctx);
     expect((out["slots"] as Array<{ slot: string }>).map((s) => s.slot)).toEqual([...SLOT_NAMES, "#/witness"]);
     expect(String(r.engine.wiki.getTiddler(`${String(out["title"])}#/witness`)?.fields["text"])).toContain("which lane first?");
-    expect(out["carrier"]).toMatchObject({ carrier: `${ORACLE_AFFORDANCE}${LOOP_SLOT}`, bag: DAEMON });
-    expect(String(out["has"])).toContain(`carrier/${ORACLE_AFFORDANCE}${LOOP_SLOT}`);
+    expect(out["carrier"]).toMatchObject({ carrier: `${ORACLE_AFFORDANCE}${RECORD_SLOT}`, bag: DAEMON });
+    expect(String(out["has"])).toContain(`carrier/${ORACLE_AFFORDANCE}${RECORD_SLOT}`);
     expect(String(out["has"])).toContain(`bag/${DAEMON}`);
     // CONTROL: the canon seat answers where no bare root stands; the floor names the pack where the stack answers nothing.
     const canon = await rig();
     const seat = await canon.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, canon.ctx);
-    expect(seat["carrier"]).toMatchObject({ carrier: `${ORACLE_CARRIER}${LOOP_SLOT}`, bag: DAEMON });
-    const floor = await rig({ canon: false, packed: seated({ loop: PACKED_LOOP, carrier: ORACLE_CARRIER, hash: "sha256-floor" }) });
+    expect(seat["carrier"]).toMatchObject({ carrier: `${ORACLE_CARRIER}${RECORD_SLOT}`, bag: DAEMON });
+    const floor = await rig({ canon: false, packed: seated({ record: PACKED_RECORD, carrier: ORACLE_CARRIER, hash: "sha256-floor" }) });
     const fell = await floor.cast({ recipe: "default", caster: "operator", coins: "889688", asking: "which lane first?", at: AT }, floor.ctx);
-    expect(fell["carrier"]).toEqual({ carrier: `${ORACLE_CARRIER}${LOOP_SLOT}`, bag: "pack", base: "sha256-floor" });
+    expect(fell["carrier"]).toEqual({ carrier: `${ORACLE_CARRIER}${RECORD_SLOT}`, bag: "pack", base: "sha256-floor" });
     expect(String(fell["has"])).toContain("bag/pack");
   }, 60_000);
 
-  test("RED: where the stack and the pack both answer no loop entries, the cast refuses before any coin draws, and nothing moves", async () => {
-    const r = await rig({ canon: false, packed: seated({ loop: [] }) });
+  test("RED: where the stack and the pack both answer no record entries, the cast refuses before any coin draws, and nothing moves", async () => {
+    const r = await rig({ canon: false, packed: seated({ record: [] }) });
     let reason = "ran";
     try { await r.cast({ recipe: "default", caster: "operator", asking: "q", at: AT }, r.ctx); }
     catch (e) { reason = isVerbRefusal(e) ? e.reason : String(e); }
-    expect(reason).toBe("oracle-loop-unread");
+    expect(reason).toBe("oracle-record-unread");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 });

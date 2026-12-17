@@ -42,7 +42,7 @@ describe("the line reader", () => {
     expect(bodyOf("!! takes ~ a · b\n\nonly prose")).toEqual(["only prose"]);
     expect(kaheaTitles("<<~ kahea ahu slot=`#/takes/container` to=`lar:///ha.ka.ba/lares/api/pono/affordance`>>"))
       .toEqual(["lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container"]);
-    expect(edgesOf("!! edges\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop`>>")).toEqual(["lar:///ha.ka.ba/lares/api/pono/oracle-loop"]);
+    expect(edgesOf("!! edges\n<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle-record`>>")).toEqual(["lar:///ha.ka.ba/lares/api/pono/oracle-record"]);
   });
 });
 

@@ -86,29 +86,29 @@ def test_a_house_refusal_crosses_the_seat_in_its_own_words(daemon):
 
 
 def test_the_uncertainty_and_the_pointers_ride_the_wire_to_fill_the_first_slots(daemon):
-    # The cast lands as a record of the ask and the throw: `observe` fills #/observe and `uncertain` fills #/orient beside the asking.
+    # The cast lands as a record of the ask and the throw: `ground` fills #/ground and `uncertain` fills #/orient beside the asking.
     daemon.output = {"band": "answered", "slots": []}
     _act()(recipe="default", asking="which lane first?", uncertain="two leans, neither grounded",
-           observe="lar:///ha.ka.ba/memory/plan/x  spirit/lane")
+           ground="lar:///ha.ka.ba/memory/plan/x  spirit/lane")
     args = daemon.wire()["args"]
     assert args["uncertain"] == "two leans, neither grounded"
-    assert args["observe"] == ["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"]
-    _act()(recipe="default", asking="which lane first?", observe=["a", " ", "b"])
-    assert daemon.wire()["args"]["observe"] == ["a", "b"]
+    assert args["ground"] == ["lar:///ha.ka.ba/memory/plan/x", "spirit/lane"]
+    _act()(recipe="default", asking="which lane first?", ground=["a", " ", "b"])
+    assert daemon.wire()["args"]["ground"] == ["a", "b"]
 
 
 def test_pointers_that_read_wrong_refuse_at_the_seat_and_blank_words_ride_as_none(daemon):
     with pytest.raises(SeatArgumentRefused):
-        _act()(recipe="default", asking="q", observe=[1, 2])
+        _act()(recipe="default", asking="q", ground=[1, 2])
     daemon.output = {"band": "answered"}
-    _act()(recipe="default", asking="q", uncertain="  ", observe=[])
+    _act()(recipe="default", asking="q", uncertain="  ", ground=[])
     args = daemon.wire()["args"]
-    assert "uncertain" not in args and "observe" not in args
+    assert "uncertain" not in args and "ground" not in args
 
 
 def test_one_act_takes_the_uncertainty_and_no_unfold_axis():
     # ONE act: the cast takes the uncertainty itself; no unfold axis rides it.
     import inspect
     takes = set(inspect.signature(_act()).parameters)
-    assert {"uncertain", "observe"} <= takes
+    assert {"uncertain", "ground"} <= takes
     assert "unfold" not in takes

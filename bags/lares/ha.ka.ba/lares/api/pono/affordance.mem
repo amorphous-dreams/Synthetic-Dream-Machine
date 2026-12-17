@@ -44,7 +44,7 @@ No older seat answers: no forwarder stands at the former `afford` titles, and ev
 
 ''A slot put over a canon family (measured 2026-11-27, stack#1: the floor build's door over a read-only canon layer and a working layer, in one process under a scratch root; the probe modelled the island adaptor's routing of each non-foam change to the working layer, so a live vessel's shore gives the confirming read).'' A text put on one slot of a family whose every member rests in read-only canon answers `decision: put` in the working bag, and the three-way gate re-lands the whole family in the wiki (`landed` names every member). Only the members the wiki now holds otherwise than canon move: the edited slot and the root (its reseal moves its record). Under the shore's foam rule those two copy up to the working layer, and every untouched slot stays in canon by reference, so the family stands split across two layers and recomposes whole under a new canonical hash, the root's has line naming the working layer. A field put on the root copies up the root alone. A family reveal (`family: true`, `mode: reveal`) retracts the working members and canon's carrier returns byte for byte, its canonical hash equal to the one read before the put. A first edit copies up what it moves, never the whole family.
 
-''Routes, loops, cures and words read the live stack.'' Spelling to address, per surface, derives from the `#/skins` of the carrier that answers each address over the caller's view (`routesOf`, `lararium-tw5/src/affordance-read.ts`), so a working-layer skin line moves a route and a reveal returns canon's. A call resolves its bearing through the API surface's own filter, `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.bearing[]match<bearing>]`, so what the surface shows equals what the door does: a carrier a layer seats without the tag routes nowhere and the call refuses `act-unlisted`, naming the listing as its cure; a record that skins no surface (an alias) routes nothing. A verb that lands an act record reads its `#/loop` lines from the same carrier first. The terminal and the seat ask a standing wiki for every word they show: `lares help` renders the house skin's `afford/skin/cli` and `afford/index` through `lares wiki render` (lar:///engine.wiki.renders), the seat renders `afford/skin/mcp` and the menu through the same verb, and a line's params bind at the vessel's `call` against the carrier its stack resolves. No copy of a carrier's words stands beside the wiki; a house standing down renders none. Every answer names the carrier that answered, `carrier/<title> bag/<bag> base/<hash>` on its has line.
+''Routes, loops, cures and words read the live stack.'' Spelling to address, per surface, derives from the `#/skins` of the carrier that answers each address over the caller's view (`routesOf`, `lararium-tw5/src/affordance-read.ts`), so a working-layer skin line moves a route and a reveal returns canon's. A call resolves its bearing through the API surface's own filter, `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.bearing[]match<bearing>]`, so what the surface shows equals what the door does: a carrier a layer seats without the tag routes nowhere and the call refuses `act-unlisted`, naming the listing as its cure; a record that skins no surface (an alias) routes nothing. A verb that lands an act record reads its `#/record` lines from the same carrier first. The terminal and the seat ask a standing wiki for every word they show: `lares help` renders the house skin's `afford/skin/cli` and `afford/index` through `lares wiki render` (lar:///engine.wiki.renders), the seat renders `afford/skin/mcp` and the menu through the same verb, and a line's params bind at the vessel's `call` against the carrier its stack resolves. No copy of a carrier's words stands beside the wiki; a house standing down renders none. Every answer names the carrier that answered, `carrier/<title> bag/<bag> base/<hash>` on its has line.
 
 ''A renamed address (early alpha).'' A rename moves the carrier whole to its new seat and sweeps every reference; no alias record stands at the old address, which answers nothing (the operator's word 2026-11-27: alpha burns aliases, never flags them off). The signed alias record of Domain Affordances law 4 (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/domain-affordances#/four-laws`>>) waits on the pono guards' return.
 
@@ -56,7 +56,7 @@ No older seat answers: no forwarder stands at the former `afford` titles, and ev
 
 <<~ ahu slot=`#/slots`>>
 
-!! slots ~ head · shows · takes · gate · refuses · answers · loop · skins · edges
+!! slots ~ head · shows · takes · gate · refuses · answers · record · skins · edges
 
 The slot set stays closed and runs in loop order, so a paged whole-read, cut on slot boundaries, stops at a phase edge. An absent slot says "nothing to say here", never a fault, except `#/head` and `#/skins`.
 
@@ -67,7 +67,7 @@ The slot set stays closed and runs in loop order, so a paged whole-read, cut on 
 <<has entity=`slot` name=`#/gate` params=`phase/◇ line/gate ~ testimony: seat or hand, the ocap species asked, whether the act holds a key`>>
 <<has entity=`slot` name=`#/refuses` params=`phase/◇ line/refusal ~ every refusal code, each with its cure as a neutral call`>>
 <<has entity=`slot` name=`#/answers` params=`phase/▶ line/band ~ every band the act answers, its exit class and its envelope fields`>>
-<<has entity=`slot` name=`#/loop` params=`phase/▶ line/kahea ~ the act shape: a call to the law that owns the procedure`>>
+<<has entity=`slot` name=`#/record` params=`phase/▶ line/kahea ~ the act shape: a call to the law that owns the procedure`>>
 <<has entity=`slot` name=`#/skins` params=`phase/↺ line/skin ~ one nested slot per surface: the spelling, and only the names that break the rule`>>
 <<has entity=`slot` name=`#/edges` params=`phase/↺ line/loulou ~ the canon law the affordance enacts, and its tests' law module`>>
 ```
@@ -178,11 +178,11 @@ The two dials cross: `aperture=pulse mu=!0` one line asserted · `aperture=measu
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/loop`>>
+<<~ ahu slot=`#/record`>>
 
-!! loop ~ an act record by declaration
+!! record ~ an act record by declaration
 
-A carrier declares its act shape or declares none. A `#/loop` slot calls the slot of the law that owns the procedure (``<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop#/loop`>>``), and that slot's lines name each act slot, its phase and what the house fills there (`fills/`). The presence of `#/loop` decides whether a run lands an act record; nobody keeps a list of procedural affordances.
+A carrier declares its act shape or declares none. A `#/record` slot calls the slot of the law that owns the procedure (``<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/oracle-record#/record`>>``), and that slot's lines name each act slot, its phase and what the house fills there (`fills/`). The presence of `#/record` decides whether a run lands an act record; nobody keeps a list of procedural affordances.
 
 A verb that lands an act record MUST read its slot names, their order and their asks from the procedure's lines as the caller's stack seats them (the carrier that answers the address, a working layer's above canon's), the baked pack the floor, and MUST hold no procedure prose of its own. The act's answer names the carrier slot whose lines shaped it. The act record tags the affordance address and lands once at the act through the one tiddler door.
 
@@ -196,11 +196,11 @@ A verb that lands an act record MUST read its slot names, their order and their 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/ahu`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/kahea`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
-<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle-loop`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/oracle-record`>>
 <<~ loulou uri=`lar:///library.oracle.speaks`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gj6sJvw7kh_6WDQ3cfN2yhzIu1Ywn2xrbIyCCN1AHUA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9pGnVlzHay_A3-2W8ktn0GySTJPmgWIGSsTY_sMmq7E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

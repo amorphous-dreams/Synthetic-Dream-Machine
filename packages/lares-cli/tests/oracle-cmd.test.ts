@@ -70,7 +70,7 @@ describe("lares oracle cast", () => {
     const cast = castFromCoins([8, 8, 9, 6, 8, 8], { caster: "operator", at: AT });
     h.reply = {
       band: "answered", replayed: true, decision: "exists", created: false, title: "t", cast: castRecord(cast), text: castText(cast), readings: [],
-      uncertain: "the first words", slots: [{ slot: "#/decide", phase: "◇" }],
+      uncertain: "the first words", slots: [{ slot: "#/figure" }],
       next: { read: "lares get title=t aperture=measure" },
       note: ORACLE_THROW_STANDS,
     };
