@@ -166,13 +166,59 @@ function objectIn(stores: readonly string[], name: string, depth: number): GitOb
   return fail(`no store holds ${name}`);
 }
 
-/** Read one object by name from a git dir, and hold its bytes to that name. */
-export async function readGitObject(gitDir: string, name: string): Promise<GitObject> {
+/** Read one object by name from a git dir, and hold its bytes to that name; the synchronous core every read shares. */
+function readGitObjectSync(gitDir: string, name: string): GitObject {
   if (!NAME.test(name)) throw new Unreadable("an object name reads as 40 or 64 hex digits");
   const object = objectIn(objectStores(gitDir), name, 0);
   const hashed = createHash(name.length === 40 ? "sha1" : "sha256").update(`${object.type} ${object.data.length}\0`).update(object.data).digest("hex");
   if (hashed !== name) throw new Unreadable(`the bytes under ${name} hash to another name`);
   return object;
+}
+
+/** Read one object by name from a git dir, and hold its bytes to that name. */
+export async function readGitObject(gitDir: string, name: string): Promise<GitObject> {
+  return readGitObjectSync(gitDir, name);
+}
+
+/** The oid a tree names for one entry, or null where it names none; refuses an entry that leads anywhere but a blob or a tree. */
+function treeEntry(tree: Buffer, want: string, width: number): { readonly mode: string; readonly oid: string } | null {
+  let at = 0;
+  while (at < tree.length) {
+    const space = tree.indexOf(0x20, at), nul = tree.indexOf(0, space);
+    if (space < 0 || nul < 0 || nul + 1 + width > tree.length) fail("a tree entry ends early");
+    const mode = tree.subarray(at, space).toString("latin1"), name = tree.subarray(space + 1, nul).toString("utf8");
+    const oid = tree.subarray(nul + 1, nul + 1 + width).toString("hex");
+    at = nul + 1 + width;
+    if (name === want) return { mode, oid };
+  }
+  return null;
+}
+
+/**
+ * THE BLOB A COMMIT HOLDS AT A PATH, read out of the checkout's object store: commit -> its tree -> each segment's entry -> the
+ * blob, every object hashed back to its name on the way. The path reads as realm-relative segments: an empty one, `.`, `..` or a
+ * leading `/` refuses, and so does an entry the path reaches that holds no regular blob (a tree, a link, a submodule). Like the
+ * rest of this module it spawns nothing, so a vessel with no git binary and a CLI with no vessel read alike.
+ */
+export function readGitBlobAt(checkout: string, commit: string, path: string): Buffer {
+  const segments = path.split("/");
+  if (path === "" || segments.some((s) => s === "" || s === "." || s === "..")) throw new Unreadable(`"${path}" reads as no path inside a tree`);
+  const gitDir = gitDirOf(checkout) ?? fail(`no git dir stands at ${checkout}`);
+  const head = readGitObjectSync(gitDir, commit);
+  if (head.type !== "commit") fail(`${commit} names a ${head.type}, never a commit`);
+  let oid = /^tree ([0-9a-f]+)\n/.exec(head.data.subarray(0, 80).toString("latin1"))?.[1] ?? fail("the commit names no tree");
+  const width = commit.length / 2;
+  for (const [i, segment] of segments.entries()) {
+    const tree = readGitObjectSync(gitDir, oid);
+    if (tree.type !== "tree") fail(`${segments.slice(0, i).join("/")} names a ${tree.type}, never a tree`);
+    const entry = treeEntry(tree.data, segment, width) ?? fail(`${commit} holds nothing at ${segments.slice(0, i + 1).join("/")}`);
+    const last = i === segments.length - 1;
+    if (last ? !/^100(644|755)$/.test(entry.mode) : entry.mode !== "40000") fail(`${commit} holds no ${last ? "regular blob" : "tree"} at ${segments.slice(0, i + 1).join("/")} (mode ${entry.mode})`);
+    oid = entry.oid;
+  }
+  const blob = readGitObjectSync(gitDir, oid);
+  if (blob.type !== "blob") fail(`${path} at ${commit} names a ${blob.type}, never a blob`);
+  return blob.data;
 }
 
 /**
