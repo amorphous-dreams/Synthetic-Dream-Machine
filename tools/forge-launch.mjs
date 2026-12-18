@@ -16,7 +16,7 @@ import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
-import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
+import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves } from "./forge-pin.mjs";
 
@@ -190,16 +190,19 @@ const claimed = new Set();
 export const claimBench = (bench) => { claimed.add(bench); return bench; };
 export const claimHeld = (bench, evidence) => { if (evidence?.logged) claimed.delete(bench); return claimed.has(bench); };
 /**
- * THE BUILD CACHE SHEDS AFTER EACH REAP (kīnā forge-build-cache-never-evicts): inside the forge, the benches that still stand
- * after the reap name the keys the cache keeps (`evictUnheld`); every other entry leaves. Outside the forge it reads nothing.
+ * THE BUILD CACHE SHEDS AFTER EACH REAP (kīnā forge-build-cache-never-evicts): inside the forge, the benches and pins that still
+ * stand after the reap, and each mirror's trunk head (the ref its forge-wiki trunk names, read off the commit), name the keys
+ * the cache keeps (`evictUnheld`); every other entry leaves, and no clock enters the choice. A trunk that will not read keeps
+ * every entry. Outside the forge it reads nothing.
  */
-export async function shedBuildCache({ env = process.env, say = console.log, sources = defaultSources({ env }), list = (mirror) => exec("git", ["-C", mirror, "worktree", "list", "--porcelain"]).then((r) => r.stdout), evict = evictUnheld } = {}) {
+export async function shedBuildCache({ env = process.env, say = console.log, sources = defaultSources({ env }), list = (mirror) => exec("git", ["-C", mirror, "worktree", "list", "--porcelain"]).then((r) => r.stdout), trunk = async (mirror) => `refs/remotes/origin/${await readForgeTrunk(await seatOf(mirror))}`, evict = evictUnheld } = {}) {
   if ((env.LARES_FORGE_HOME ?? "").trim() === "") return null;
-  const trees = [];
+  const trees = [], heads = [];
   for (const { repo, roots, orphans } of sources) {
     if (!orphans) continue;
     let porcelain;
     try { porcelain = await list(repo); } catch (error) { say(`build-cache: every entry stays (${repo} lists no worktrees: ${String(error?.message ?? error).replace(/\s+/g, " ")})`); return null; }
+    try { heads.push({ gitDir: repo, rev: await trunk(repo) }); } catch (error) { say(`build-cache: every entry stays (${repo} names no trunk: ${String(error?.message ?? error).replace(/\s+/g, " ")})`); return null; }
     // Every tree under a root counts, the forge's detached pins too: a pin stands on trunk's head and builds through this cache.
     for (const line of String(porcelain).split("\n")) {
       const bench = line.startsWith("worktree ") ? line.slice("worktree ".length) : null;
@@ -207,7 +210,7 @@ export async function shedBuildCache({ env = process.env, say = console.log, sou
     }
   }
   const root = env.LARES_BUILD_CACHE?.trim() || (sources.find((s) => s.orphans)?.roots[0] ? join(sources.find((s) => s.orphans).roots[0], ".build-cache") : null);
-  return evict({ root, trees, say });
+  return evict({ root, trees, heads, say });
 }
 export async function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`), shed = shedBuildCache) {
   if (sweeping) return false;
