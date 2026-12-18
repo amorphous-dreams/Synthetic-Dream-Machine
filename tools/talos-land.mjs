@@ -193,6 +193,9 @@ export async function bakeLanding(bench, { run, git }) {
   // name before its default, so the landing names the bench's genesis/ for both the bake and the parity read.
   const env = { ...process.env, LAR_GENESIS: join(bench, GENESIS) };
   await run("pnpm", ["--filter", "@lararium/node", "build:genesis"], { cwd: bench, env });
+  // The bake rewrites the tw5 plugin files the tw5 stamp digests, so the landing re-stamps that package, as the familiar's hand
+  // did after each bake; type-parity (CI's rest cell) otherwise reads the landed dist as stale.
+  await run("node", ["tools/stamp-build.mjs", ".", "--pkg", "lararium-tw5"], { cwd: bench, env });
   await git(["-C", bench, "add", "-u"]);
   if (existsSync(join(bench, GENESIS))) await git(["-C", bench, "add", "-A", "--", GENESIS]);
   let moved = false;
@@ -510,7 +513,7 @@ export function foldHands() {
 // ── A BODY'S END READIES ITS HEAD (talos.carries.the-whole-landing) ─────────────────────────────────────────────────────────────
 // A crest forms only from a run fact, and only tools/bench-gate.mjs wrote one, so a stream that pushed and hummed never reached
 // Talos: the familiar's hand merged each hummed bench itself. Now the forge, at a body's end (a hum, or a death), pushes what the
-// bench holds, so no commit sits private on a bench through its reap, and lays the head's run fact in the herm naming
+// bench holds, so no commit sits private on a bench through its reap, and lays the head's run fact in the forge wiki naming
 // `build=landing` (talos-pass.ts `LANDING_BUILDS`): the landing builds, bakes and reads parity, and CI judges after.
 
 /** The run fact a body's end lays for a pushed head. Pure. */
@@ -538,8 +541,11 @@ export async function benchReadies({ bench, branch }, { git, ready, trunk: trunk
   await ready(branch, endFactOf({ rev: head, tree, branch, touches, seat }));
   return { pushed: true, readied: true, why: `${branch}@${head.slice(0, 10)} readied for Talos` };
 }
-/** The herm's run-fact door, as tools/bench-gate.mjs `putRun` writes it: one fact per bench, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`). */
-export const readyInHerm = (branch, fact) => exec("lares", ["put", `title=$:/state/lares/ready/${String(branch).slice("bench/".length)}`, "recipe=herm", `fields=${JSON.stringify(fact)}`]);
+/** The wiki a run fact rests in: the forge wiki, where kilo's talos pass reads it (land.hand.reads-one). */
+export const RUN_RECIPE = "forge";
+/** The run-fact door's argv, as tools/bench-gate.mjs `putRunArgs` writes it: one fact per bench, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`). Pure. */
+export const readyArgsOf = (branch, fact) => ["put", `title=$:/state/lares/ready/${String(branch).slice("bench/".length)}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify(fact)}`];
+export const readyInForge = (branch, fact) => exec("lares", readyArgsOf(branch, fact));
 
 /**
  * THE RESEAT: a run fact naming no (forge, repo) stands no gates (talos-pass.ts `unreadyWhy`), so the walk reads each such fact's
@@ -623,7 +629,7 @@ async function seatMain() {
   const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=[tag[${CREST_TAG}]]`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
   const at = await seatOf(process.cwd(), hands.git);
   // THE RESEAT, host side: each bench of the checkout whose run fact names no seat reads it again off its own origin.
-  const reseated = await reseatRuns({ benches: async () => worktreesOf(await hands.git(["-C", process.cwd(), "worktree", "list", "--porcelain"])), read: async (title) => (await doorRead(title, "herm"))?.fields ?? null, seatOf: (bench) => seatOf(bench, hands.git), put: (title, fields) => readyInHerm(`bench/${title.slice("$:/state/lares/ready/".length)}`, fields) });
+  const reseated = await reseatRuns({ benches: async () => worktreesOf(await hands.git(["-C", process.cwd(), "worktree", "list", "--porcelain"])), read: async (title) => (await doorRead(title, RUN_RECIPE))?.fields ?? null, seatOf: (bench) => seatOf(bench, hands.git), put: (title, fields) => readyInForge(`bench/${title.slice("$:/state/lares/ready/".length)}`, fields) });
   for (const t of reseated) console.log(`talos-seat: reseated ${t}`);
   const walked = await seatLands({ titles: listed, read: async (title) => (await doorRead(title, "forge"))?.fields ?? null, walk: (open) => land(open, hands), put: hands.put, at });
   for (const v of walked) console.log(`talos-seat: ${v.title}: ${v.outcome}${v.why ? ` (${v.why})` : ""}`);

@@ -89,7 +89,7 @@ describe("the island's own port", () => {
     const { sent, channel } = fake();
     const s = store();
     const leave = mount({ floorJudge: true, tw5: { ready: true, $tw: { wiki: s.tw } } }, channel);
-    expect(sent).toEqual([WAVE_ASK, { roll: [] }]);
+    expect(sent, "RED the herm relays no run facts: the forge wiki holds them").toEqual([WAVE_ASK]);
     channel.onmessage!({ data: WAVE_ASK });
     expect(s.writes()).toBe(0);
     leave();

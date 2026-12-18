@@ -12,7 +12,7 @@ import { TALOS_ERA_TITLE, seatOfFields, talosEra, type ForgeRepo, type TalosEra 
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
 import type { BenchAnswer, BenchVotum, GitNalu, GitNaluDoors, GitVerdict } from "./talos-gates.js";
 
-/** The run fact's title root, in the herm: `<root><pet>/<bearing>`, one per bench. */
+/** The run fact's title root, in the forge wiki: `<root><pet>/<bearing>`, one per bench. */
 export const RUN = "$:/state/lares/ready/";
 /** What Talos heard, in the forge wiki: `<root><pet>/<bearing>`, one per bench as its run fact. */
 export const HEARD = "$:/state/lares/talos/heard/";
