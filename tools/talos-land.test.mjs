@@ -630,3 +630,27 @@ test("RED a run fact naming no seat reads again off its bench: the walk names th
   assert.deepEqual(puts[0].fields, { ...facts["$:/state/lares/ready/ahi/a.b.c"], forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" });
   assert.deepEqual(await reseatRuns(ports), [], "a reseated fact reads whole next pass");
 });
+
+test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole: the land walk merges onto it, the seat's trunk fact names it, and a bench readies off it", async () => {
+  const TRUNK = "dev/sdm-integration";
+  const w = await world(TRUNK);
+  try {
+    const sha = await w.arm("bench/ahi/slash.rides.whole", { "README": "slash\n" });
+    const bare = ask(`bench/ahi/slash.rides.whole@${sha}`);
+    const h = hands(w, { trunk: TRUNK });
+    const v = await land({ ...bare, ask: { ...bare.ask, target: null } }, h);
+    assert.equal(v.outcome, "landed", v.why);
+    assert.equal(g(w.origin, "rev-parse", `${TRUNK}^2`), sha, "the head merges onto the slashed trunk");
+    assert.equal(g(w.origin, "log", "-1", "--format=%s", TRUNK), mergeMessage("bench/ahi/slash.rides.whole", TRUNK));
+    assert.deepEqual(h.puts.find((p) => p.title === trunkFactTitle(seatNow))?.fields, { head: v.landed, branch: TRUNK, ...seatNow, place: "forge-node" });
+    assert.match(h.appends[0].text, / on dev\/sdm-integration as [0-9a-f]+/);
+    const branch = "bench/ahi/slash.readies";
+    g(w.work, "fetch", "origin"); g(w.work, "checkout", "-B", branch, `origin/${TRUNK}`);
+    await writeFile(join(w.work, "README"), "ready\n"); g(w.work, "commit", "-am", "ready");
+    const git = async (args) => g(w.work, ...args.slice(2));
+    const readied = [];
+    const r = await benchReadies({ bench: w.work, branch }, { git, trunk: () => TRUNK, ready: async (b, fact) => { readied.push(fact); } });
+    assert.equal(r.readied, true, r.why);
+    assert.equal(readied[0].branch, branch);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});

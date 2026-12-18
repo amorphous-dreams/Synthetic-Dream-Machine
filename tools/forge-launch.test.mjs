@@ -1162,3 +1162,22 @@ test("RED the forge's first pass lists every bench worktree of every mirror it h
   const listed = await benchesHere({ repos });
   equal(JSON.stringify(listed), JSON.stringify([{ bench: realpathSync(bench), branch: "bench/ahi/a.b.c" }]));
 });
+
+test("RED a bench cuts off a trunk holding `/`: the mirror's refspecs carry it whole and the bench stands on its tip", async (t) => {
+  const { provisionBench } = await import("./forge-launch.mjs");
+  const TRUNK = "dev/sdm-integration";
+  const root = await mkdtemp(join(tmpdir(), "forge-slash-trunk-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const remote = join(root, "remote.git"), source = join(root, "source"), checkout = join(root, "checkout");
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  git("init", "--bare", remote); git("init", "-b", TRUNK, source);
+  git("-C", source, "config", "user.email", "test@example.invalid"); git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", TRUNK); git("clone", "--no-checkout", remote, checkout);
+  const benches = join(root, "benches"); await mkdir(benches);
+  const read = [];
+  const bench = await provisionBench("bench/ahi/slash.cuts", { checkout, repos: join(root, "repos"), benches, trunk: (at) => { read.push(at); return TRUNK; }, provision: async () => {} });
+  equal(git("-C", bench, "rev-parse", "HEAD"), git("-C", source, "rev-parse", TRUNK), "the bench stands on the slashed trunk's tip");
+  equal(git("-C", bench, "rev-parse", "--abbrev-ref", "HEAD"), "bench/ahi/slash.cuts");
+  equal(read.length, 1);
+});

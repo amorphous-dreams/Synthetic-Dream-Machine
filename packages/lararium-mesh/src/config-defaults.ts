@@ -158,6 +158,14 @@ export const FORGE_REPOS: readonly ForgeRepoEntry[] = [
     forge: NODE_FORGE, repo: "amorphous-dreams-TiddlyWiki5", trunk: "develop", origin: "git@github.com:amorphous-dreams/TiddlyWiki5.git",
     note: "The house's TiddlyWiki5 fork: the node forge cuts its benches from `develop` and Talos lands them there; it shares its upstream's shas, so its crests key on this seat.",
   },
+  {
+    forge: NODE_FORGE, repo: "joshuafontany-VSCode-TW5-Syntax", trunk: "dev", origin: "git@github.com:joshuafontany/VSCode-TW5-Syntax.git",
+    note: "The TW5 syntax extension: hot changes land on `dev` and releases cut from `main`; the node forge cuts its benches from `dev` and Talos lands them there.",
+  },
+  {
+    forge: NODE_FORGE, repo: "amorphous-dreams-mempalace", trunk: "dev/sdm-integration", origin: "git@github.com:amorphous-dreams/mempalace.git",
+    note: "The house's mempalace fork, a sensorium dependency: hot changes land on its `dev/` series at `dev/sdm-integration` (the house's submodule pin rides it) and releases cut from `main`.",
+  },
 ];
 
 /** The seat a record's `forge` and `repo` fields name, or null where it names neither whole. Pure. */
