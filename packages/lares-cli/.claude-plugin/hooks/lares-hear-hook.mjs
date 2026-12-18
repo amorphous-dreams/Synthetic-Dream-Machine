@@ -12,7 +12,8 @@
  *   UserPromptSubmit  the same hearing, for the gap between turns.
  *   Stop              a pending count alone (`systemMessage`), the cursor unmoved; it never blocks the stop.
  *
- * A body no summons names (`LARES_SUMMONED` absent) hears nothing. Every read rides the body's own CLI hand (`lares get …
+ * A body no summons names (`LARES_SUMMONED` absent) hears nothing; an arm (its input names `agent_id`) hears the stream its
+ * start recorded (lar:///iris.arm.wakes), and nothing where none stands. Every read rides the body's own CLI hand (`lares get …
  * json=true`, or LARES_BIN's script); any fault leaves the hook silent and exits 0: hearing never stops a tool call.
  */
 import { spawnSync } from "node:child_process";
@@ -20,7 +21,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contextAnswer, eventOf, hostOf, noticeAnswer, sessionOf } from "./lares-host-core.mjs";
 import { hearOnce, pendingLine, saidOf, summonedOf } from "./lares-hear-core.mjs";
-import { hookInput } from "./lares-spirit-core.mjs";
+import { hookInput, liveArmWake, summonedEnv } from "./lares-spirit-core.mjs";
 
 /** One door call's ceiling; the item's timeout (20 s) holds the reads, the write and the ewer's pour. */
 const DOOR_MS = 6_000;
@@ -46,12 +47,12 @@ export const liveDoors = {
 };
 
 /** The ewer's pour, where this checkout carries it (a hook beside a bare `lares` install carries no ewer). */
-async function ewerPour(session) {
+async function ewerPour(session, env = process.env) {
   const at = new URL("../../../../tools/ewer-pour.mjs", import.meta.url);
   if (!existsSync(fileURLToPath(at))) return null;
   try {
     const ewer = await import(at.href);
-    const text = await ewer.pour({ env: process.env, session: session ?? "" });
+    const text = await ewer.pour({ env, session: session ?? "" });
     return text === null ? null : ewer.ewerText(text);
   } catch { return null; }
 }
@@ -67,7 +68,7 @@ export async function hear(input, env, argv, deps = { doors: liveDoors, ewer: ew
     return pending > 0 ? noticeAnswer(host, pendingLine(at, pending)) : null;
   }
   if (event !== "PostToolUse" && event !== "UserPromptSubmit") return null;
-  const poured = event === "PostToolUse" ? await deps.ewer(sessionOf(input)) : null;
+  const poured = event === "PostToolUse" ? await deps.ewer(sessionOf(input), env) : null;
   // THE CALL'S OWN WORDS: a line this very call landed in the stream reads as this body's own ah, never heard back.
   const said = event === "PostToolUse" ? saidOf(input) : "";
   const { block } = hearOnce(at, deps.doors, { said, skip: (title) => poured !== null && poured.includes(title) });
@@ -79,7 +80,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     let raw = "";
     try { raw = readFileSync(0, "utf8"); } catch { /* no input */ }
-    const line = await hear(hookInput(raw), process.env, process.argv);
+    const input = hookInput(raw);
+    // An arm's tool call (its input names `agent_id`) hears the stream its start recorded, never its parent's.
+    const line = await hear(input, summonedEnv(input, process.env, liveArmWake()), process.argv);
     if (line !== null) process.stdout.write(`${line}\n`);
   } catch { /* silent */ }
   process.exitCode = 0;
