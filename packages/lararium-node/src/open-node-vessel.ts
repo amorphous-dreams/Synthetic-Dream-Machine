@@ -185,7 +185,7 @@ import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
-import { foundingKey, heldBlobReader, heldEverywhere, shedCensusClearedCas, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
+import { foundingKey, heldBlobReader, shedCensusClearedCas, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
 import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/offering-records";
@@ -5569,9 +5569,13 @@ async function prepareNodeBootOn(
       const life = storeClaim.life;
       // THE REALM'S CLOCK RIDES THE DAEMON DOCUMENT (its board): each change of that document wakes one read of the pace.
       const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, onRealmChange: (wake) => { let off = (): void => {}; let left = false; void readDaemonDoc().then((h) => { if (left) return; h.on("change", wake); off = () => { h.off("change", wake); }; wake(); }, () => {}); return () => { left = true; off(); }; }, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line),
-        // THE STAND PACES ONE SHED (kīnā cas-sweep-never-paced): each blob that rested before this life and that no live record,
-        // genesis cid, pin or held ref names leaves the replica cache, gated on no realm feed.
-        stand: { rested: restedBeforeLife, held: () => new Set(existsSync(join(heldHomes.realmRoot, ".git")) ? heldEverywhere(heldHomes.realmRoot).keys() : []) } });
+        // THE STAND PACES ONE SHED (kīnā cas-sweep-never-paced), after the census's held-refs ingest above: a blob that rested
+        // before this life leaves the replica cache only where git re-derives it (held refs, offerings, the library's heads) and
+        // no live record, genesis cid or pin names it; a blob git cannot re-derive stays.
+        stand: { rested: restedBeforeLife, rederives: (() => {
+          const held = heldBlobReader(heldHomes.realmRoot), offered = offeredBlobReader(larRealmsHome()), library = libraryBlobReader(larRealmsHome());
+          return (cid: string): boolean => held(cid) !== null || offered(cid) !== null || library(cid) !== null;
+        })() } });
       stood.push({ what: "the CAS sweep's realm subscription", down: () => sweep.stop() });
     }
 

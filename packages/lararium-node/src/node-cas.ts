@@ -655,12 +655,13 @@ export interface InstallCasSweepOptions {
    *  reading the sweep does — one clock for every cooling on the vessel. */
   readonly paceCell?:  RealmPaceCell;
   /**
-   * THE STAND'S SHED (kīnā cas-sweep-never-paced): the stand paces one sweep of its own, gated on no realm feed. `rested`
-   * names the blobs the cache held before this life began (read before the boot stages anything), so a body this life
-   * staged waits for its record; `held` names every body a `refs/held/*` ref carries. Once, at install, each rested blob no
-   * record, protect cid, standing pin or held ref names leaves the cache: git re-derives every body the house still reads.
+   * THE STAND'S SHED (kīnā cas-sweep-never-paced), loss-free by construction: the stand paces one shed of its own, gated on no
+   * realm feed. `rested` names the blobs the cache held before this life began (read before the boot stages anything), so a
+   * body this life staged waits for its record; `rederives` answers whether git re-derives a cid (a `refs/held/*` tree,
+   * `refs/offered/*`, a head the cid index names). Once, at install, a rested blob leaves only where git re-derives it AND no
+   * record, protect cid or standing pin names it; a blob git cannot re-derive never leaves, whatever names it.
    */
-  readonly stand?:     { readonly rested: ReadonlySet<string>; readonly held: () => ReadonlySet<string> };
+  readonly stand?:     { readonly rested: ReadonlySet<string>; readonly rederives: (cid: string) => boolean };
 }
 
 export interface CasSweepInstalled {
@@ -792,11 +793,18 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
         const references = casReferences([...(await opts.references())]);
         const sizes = new Map(listCasBlobs(opts.casDir).map((b) => [b.cid, b.size] as const));
         const r = casSweep({
-          casDir: opts.casDir, references, protect: new Set([...opts.protect, ...stand.held()]), pins: opts.pins(),
-          currentLife: opts.currentLife(), grace: 1, ageOf: (cid) => (stand.rested.has(cid) ? 1 : 0),
+          casDir: opts.casDir, references, protect: opts.protect, pins: opts.pins(),
+          currentLife: opts.currentLife(), grace: 1, ageOf: (cid) => (stand.rested.has(cid) ? 1 : 0), dryRun: true,
         });
-        const bytes = r.swept.reduce((n, cid) => n + (sizes.get(cid) ?? 0), 0);
-        opts.log(`[cas-sweep] the stand shed ${r.swept.length} blob(s) no live record names (${bytes} bytes freed) · pinned ${r.pinned.length} · retained ${r.kept.length + r.protected.length}`);
+        const swept: string[] = [];
+        let unrederived = 0;
+        for (const cid of r.swept) {
+          if (!stand.rederives(cid)) { unrederived++; continue; }
+          unlinkSync(join(opts.casDir, cid));
+          swept.push(cid);
+        }
+        const bytes = swept.reduce((n, cid) => n + (sizes.get(cid) ?? 0), 0);
+        opts.log(`[cas-sweep] the stand shed ${swept.length} blob(s) git re-derives and no live record names (${bytes} bytes freed) · ${unrederived} unnamed blob(s) git cannot re-derive stay · pinned ${r.pinned.length}`);
       } catch (err) {
         opts.log(`[cas-sweep] the stand shed nothing (${(err as Error)?.message ?? err})`);
       }
