@@ -9,9 +9,9 @@
  *   founding  `refs/held/founding/<set>`   the engine, plugins and index envelopes the founding record names; `<set>` reads
  *                                           the sha-256 over its sorted member cids, so a re-founding keys a ref of its own
  *
- * A body develop's genesis carries (`durableGenesisBodies`: the tip of develop, or the founding commit the seed witness pins)
- * rests in the checkout's own git and takes no copy under any ref; only an image founding, a shallow or bench-only pin, and a
- * checkout cut's own delta write bodies here.
+ * A founding member develop's genesis carries (`durableGenesisBodies`: the tip of develop, or the founding commit the seed
+ * witness pins) rests in the checkout's own git and takes no copy under the founding ref; an image founding and a shallow or
+ * bench-only pin copy as before. A floor ref keeps its whole closure, so every crossing carries whole.
  *   floor     `refs/held/floor/<manifest>` a floor's whole closure: manifest, plugins offering and each plugin blob, each record
  *                                           index and each envelope an index names (a checkout cut, an accept's floor, its
  *                                           base and prior, a superseded seed floor, a released manifest)
@@ -256,7 +256,7 @@ export interface HoldReading {
   readonly counted:  number;
   readonly ingested: readonly string[];
   readonly laid:     readonly string[];
-  /** The cids that rest in the checkout's git for good (`durableGenesisBodies`): counted, laid where the cache lacks them, never copied. */
+  /** The founding cids that rest in the checkout's git for good (`durableGenesisBodies`): counted, laid where the cache lacks them, never copied. */
   readonly rested:   readonly string[];
   readonly missing:  readonly { readonly class: HeldClass; readonly cid: string }[];
 }
@@ -302,7 +302,9 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   // miss, and each body reads by its oid and hashes back to the cid.
   let genesisHistory: Map<string, string> | null = null;
   // WHAT REST IN THE CHECKOUT'S GIT FOR GOOD reads once per census: develop's tips and the pinned founding commit, one ls-tree each.
-  const durable = homes.genesisGit ? durableGenesisBodies(homes.genesisGit, homes.genesisPin) : new Map<string, string>();
+  // Only the founding class rests uncopied: a floor ref keeps its whole closure, so a peer fetching `refs/held/floor/<x>` reads
+  // every body it names (git's content addressing stores a body shared across refs once in the pack).
+  const durable = cls === "founding" && homes.genesisGit ? durableGenesisBodies(homes.genesisGit, homes.genesisPin) : new Map<string, string>();
   const rested: string[] = [];
   const fromGenesisGit = (cid: string): Uint8Array | null => {
     if (!homes.genesisGit) return null;

@@ -10,7 +10,8 @@
  *   · a promoted body holds under `refs/held/promoted/<cid>` at its put
  *   · a peer fetches the held refs and reads every body
  *   · a genesis body a later bake pruned reads from the checkout's own history (lar:///iris.genesis.rests-in-git)
- *   · a body develop's genesis carries (at its tip or the pinned founding commit) rests in the checkout's git, never copied
+ *   · a founding member develop's genesis carries (at its tip or the pinned commit) rests in the checkout's git, never copied;
+ *     a floor ref keeps its whole closure
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -234,7 +235,7 @@ describe("a pruned genesis body reads from the checkout's own history", () => {
   });
 });
 
-describe("a body develop's genesis carries rests in the checkout's git, never copied into a held ref", () => {
+describe("a founding member develop's genesis carries rests in the checkout's git; a floor keeps its whole closure", () => {
   const c = (cwd: string, ...args: string[]) => git(cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...args);
   /** A checkout whose `develop` commits `bodies` under genesis/cas; the founding pin names that commit. */
   function developCheckout(bodies: readonly { cid: string; bytes: Uint8Array }[]): { readonly checkout: string; readonly pin: string } {
@@ -282,18 +283,15 @@ describe("a body develop's genesis carries rests in the checkout's git, never co
     expect(reading.ingested).toEqual([engine.cid]);
   });
 
-  test("a floor hold carries only the checkout cut's own delta; every member develop's genesis ships rests there", async () => {
+  test("a floor ref keeps its whole closure, the members develop's genesis carries included: every crossing carries whole", async () => {
     const parts = await floorParts(["plugin one"]);
     const genesisCut = cutOne(parts.offering.cid, "the genesis floor's lares record");
     const { checkout } = developCheckout([parts.offering, ...parts.blobs, ...membersOf(genesisCut)]);
-    const houseCut = cutOne(parts.offering.cid, "a checkout edit the genesis never carried");
     const { homes } = scratchVessel();
-    const readings = holdStagedFloors(membersOf(houseCut), { ...homes, genesisGit: checkout });
+    const readings = holdStagedFloors(membersOf(genesisCut), { ...homes, genesisGit: checkout });
     expect(readings.flatMap((r) => r.missing)).toEqual([]);
-    const held = heldEntries(homes.realmRoot, heldRef("floor", houseCut.manifestCid));
-    const genesisMembers = new Set([parts.offering.cid, ...parts.blobs.map((b) => b.cid), ...membersOf(genesisCut).map((m) => m.cid)]);
-    expect([...held.keys()].some((cid) => genesisMembers.has(cid))).toBe(false);
-    expect(held.has(houseCut.manifestCid)).toBe(true);
-    expect(readings.flatMap((r) => r.rested).length).toBeGreaterThan(0);
+    expect(readings.flatMap((r) => r.rested)).toEqual([]);
+    const held = heldEntries(homes.realmRoot, heldRef("floor", genesisCut.manifestCid));
+    for (const cid of [parts.offering.cid, ...parts.blobs.map((b) => b.cid), ...membersOf(genesisCut).map((m) => m.cid)]) expect(held.has(cid)).toBe(true);
   });
 });
