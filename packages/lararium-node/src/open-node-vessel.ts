@@ -78,9 +78,9 @@ import { wardRootSigner } from "./ward-signer.js";
 import { provenPlaneUrls, registerFacePlanesForRelay } from "./face-plane-registration.js";
 import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
-import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome } from "./vessel-paths.js";
+import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome, larRealmsHome } from "./vessel-paths.js";
 import { readHouseConfig } from "./house-config-read.js";
 import { CARRIAGE_RADIUS_TITLE, SIBLING_HERMS_TITLE, configList, configNumber, configValue, type ConfigReading } from "@lararium/mesh/config-defaults";
 import { makeConfigCell } from "./config-cell.js";
@@ -185,6 +185,10 @@ import type { MountManifest } from "@lararium/mesh/open-vessel-core";
 import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
+import { libraryBlobReader, tendLibrary } from "./library-store.js";
+import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
+import { offeringHand } from "./offering-hand.js";
+import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/offering-records";
 import { breathDirFromEnv } from "./island-breath.js";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
@@ -2635,7 +2639,29 @@ async function prepareNodeBootOn(
   const houseCanon = seatHouseCanonFromCheckout();
   const casData: IslandCasData = { cidDir, corpusCasDir, houseCanon, household: houseCanonIsHousehold(), breathDir: breathDirFromEnv() };
   const hermShore = hermCasTransitFromEnv();
-  const resolveCid = makeNodeCasResolver({ cidDir, corpusCasDir, shore: hermShore });
+  // THE LIBRARY SHELVES ride as the third local tier: an island's `cas:want` for a shelf body reads the library realm's git at the
+  // commit its index line pins (`libraryBlobReader`, the reader the sleeping CLI cast calls too), the realms home fixed here.
+  // THE OFFERINGS ride as the fourth: a body some realm holds on offer reads out of that realm's git, so the replica cache drops
+  // whole and the house still reads it; a body the shore carries in offers itself to the receiving realm before the cache takes it.
+  // THE OFFERING HAND (offering-hand.ts) carries every arrival: the body rests in git before the put answers, and one `offered`
+  // record lands in the herm, where kilo's `offering` pass hears it and asks the fold at kairos. Its records ride the herm's write
+  // door, bound once the pools stand armed (below); `hermAsk` stands later in this boot and the hand asks it only after that bind.
+  const receivingRealm = join(larRealmsHome(), RECEIVING_REALM);
+  const offering = offeringHand({ ask: (verb, args) => hermAsk(verb, args), realmsHome: larRealmsHome, log: (line) => console.warn(line) });
+  // The fold an ask names runs here, one realm at a time in arrival order, so two asks never cut two folds over one realm at once.
+  let folding: Promise<unknown> = Promise.resolve();
+  const answerFold = (realm: string | null): void => {
+    if (realm === null) return;
+    folding = folding.then(() => offering.fold(realm)).then((f) => {
+      if (f && f.wave !== null && (f.folded.length + f.taken.length + f.returned.length) > 0) {
+        console.log(`[offerings] ${realm}: wave ${f.wave} · folded ${f.folded.length} · taken ${f.taken.length} · returned ${f.returned.length} · held ${f.held.length}`);
+      }
+    }, (e: unknown) => { console.warn(`[offerings] ${realm}: the fold faulted: ${e instanceof Error ? e.message : String(e)}`); });
+  };
+  const resolveCid = makeNodeCasResolver({
+    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()),
+    offer: (bytes) => { if (realmTakesOfferings(receivingRealm)) offering.arrive(bytes, { origin: "shore" }); },
+  });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.
   if (hermShore) console.log(`[carriage] fetch door open — the herm shore · cid/ ${cidDir}`);
 
@@ -4765,6 +4791,8 @@ async function prepareNodeBootOn(
     // whose gestures would place verbs). The holder replays this registration on every re-opened island.
     daemonVm.onVerbEvent((e) => {
       if (e.listenable === undefined) return;
+      // A fold ask fired where the daemon island mounts the herm reaches the same fold hand.
+      if (e.listenable === OFFERING_FOLD_EVENT) { answerFold(typeof e.args["realm"] === "string" ? foldRealmOf(`${OFFERING_FOLD}${e.args["realm"]}`) : null); return; }
       const ask = noiAsk({ verb: e.verb, args: e.args, requestedBy: e.listenable, listenable: e.listenable, ...(e.fromUri !== undefined ? { fromUri: e.fromUri } : {}), origin: e.origin }, activeAtom ? `0x${activeAtom.key}` : "");
       // A CROSSING THAT MISSES THE SHAPE SAYS SO: an ask reading no noi shape logs its drop, so an origin never reads `fired`
       // over a drop no line names.
@@ -5392,6 +5420,12 @@ async function prepareNodeBootOn(
     // the herm wiki island holds no such verb), once the pools stand armed (progress, never a clock): every fact the boot meter
     // holds, then each new one.
     void poolsArmedNow.then(() => loadBill.bind(hermDoors.loadBill));
+    // THE OFFERED RECORDS LAND through the same door once the pools stand armed; then the stand's ONE offering act, the recovery
+    // read: each offering no fold carries whose record a crash dropped takes its record again, so the next kairos folds it. The
+    // stand folds nothing itself (lar:///offering.folds.at-kairos).
+    void poolsArmedNow.then(() => offering.bind()).then(() => offering.recover()).then((laid) => {
+      if (laid.length > 0) console.log(`[offerings] the stand recovered ${laid.length} offered record(s) a crash dropped`);
+    }, (e: unknown) => { console.warn(`[offerings] the recovery read faulted: ${e instanceof Error ? e.message : String(e)}`); });
     const doors = storeDoorReactors({
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
@@ -5413,6 +5447,12 @@ async function prepareNodeBootOn(
       // PŪLAMA HEARS THE LEI: each lei act's face board lands in the herm's state layer through the herm's write door, as the
       // restand proposal rides (kilo's pulama pass).
       leiBoard: hermDoors.leiBoard,
+      // A KEEP THAT BEGAN names the keep as kairos for each realm holding a git store, so kilo's `offering` pass asks the fold.
+      keepBegun: (cut) => {
+        let pets: string[] = [];
+        try { pets = readdirSync(larRealmsHome()).sort(); } catch { /* no realm stands yet */ }
+        for (const pet of pets) void offering.kairos(pet, "keep", cut);
+      },
       // The key side of a removal answers a SOVEREIGN vessel alone: the facts read the sealed roster, and a
       // floor's island holds no veil.
       ...(sovereign ? { seatDuties: (facts) => askSeatDutiesAsVessel(facts).answer } : {}),
@@ -5694,6 +5734,8 @@ async function prepareNodeBootOn(
     eventBus.subscribe<{ wikiId: string; listenable: string; payload: Record<string, string | number | boolean> }>(
       "worker.event",
       ({ listenable, payload }) => {
+        // THE FOLD ASK kilo's `offering` pass fires from the herm island reaches the vessel's fold hand, never a daemon verb.
+        if (listenable === OFFERING_FOLD_EVENT) { answerFold(foldRealmOf(String(payload["uri"] ?? ""))); return; }
         // NOI PRESENTS AS THE WORN FACE: a crossing's one `tiddler-put` from a pool island's kilo pass carries the house that
         // hosts it (`noiAsk`); every other event rides as the island named it.
         const ask = islandEventPlaced(listenable, payload, activeAtom?.key ?? null);
@@ -5770,6 +5812,24 @@ async function prepareNodeBootOn(
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
     healPoolTrees(projectionRoot, (line) => console.log(`[pools] ${line}`));
+    // THE LIBRARY TENDS ITSELF AT EACH STAND, after the heal founds its tree: every shelf scanned, each line pinned to the commit
+    // carrying its body and verified against git, a lost projection written back, one commit where a byte moved (lar:///library.tends.its-shelves).
+    try {
+      const tended = tendLibrary();
+      if (tended.why) console.log(`[library] ${tended.why}`);
+      if (tended.committed) {
+        console.log(`[library] the tend committed ${tended.committed.slice(0, 12)}`);
+        // A BAG'S FREEZE IS KAIROS: the tend froze shelf bodies into the library realm's git, so the realm names a `freeze` and
+        // kilo's `offering` pass asks the fold over every body offered since (the fact lands once the herm door binds).
+        void offering.kairos(RECEIVING_REALM, "freeze", tended.committed);
+      }
+      for (const k of tended.kinds) {
+        const named = ([["pinned", k.pinned], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
+          .filter(([, l]) => l.length > 0).map(([w, l]) => `${w} ${l.join(", ")}`);
+        for (const b of k.broken) named.push(`broken ${b.name}: ${b.why}`);
+        if (named.length > 0) console.log(`[library] ${k.kind}: ${named.join(" · ")}`);
+      }
+    } catch (e) { console.warn(`[library] the tend faulted: ${e instanceof Error ? e.message : String(e)}`); }
     readWorkspaces = () => workspaceFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedSlugs(), realms: realmPlacement(projectionRoot).realms() });
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.

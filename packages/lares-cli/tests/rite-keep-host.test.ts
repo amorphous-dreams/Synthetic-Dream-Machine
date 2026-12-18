@@ -18,6 +18,8 @@
  *   KT9  a secret-shaped session file stays out of the commit, in place, named with its cure;
  *   KT10 a spent lei refuses first, before the mirror, the scan or the flush; a refill strung inline lets the keep go on once;
  *   KT11 the face the vessel half acted as rides every entry after the cut and the by-hand landing; a code reads once;
+ *   KT12 a backed realm whose offerings fold its origin has not heard keeps, even under `if-due=true` over standing trees: the
+ *        fold rides `refs/offerings` to the origin and the realm lays `refs/remotes/origin/offerings`, the peer's last-heard fold;
  *   KH8, KH17, KH19 the host's workspace pairs and the secret-shape guard, as before.
  *
  * Real git over scratch repos; the vessel's entries answer from a recorded fake that derives the cut off the same trees.
@@ -27,7 +29,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { keepCutOf, keepTreesOf, treesStandPushed } from "@lararium/node";
+import { OFFERINGS_PEER_REF, foldOfferings, heardOfferingsRef, keepCutOf, keepTreesOf, offerBody, treesStandPushed } from "@lararium/node";
 import { riteKeepHost, secretShapes, workspaceFromPairs, type GitAnswer, type KeepHostPorts } from "../src/rite-keep-host.js";
 import { KeepRefused } from "../src/rite-keep.js";
 import type { ShoreFlushReading } from "../src/shore-core.js";
@@ -486,5 +488,19 @@ describe("the keep rite flushes every shore before the cut", () => {
     const quiet = await riteKeepHost({ ...r2.ports, flush: async () => null }, { workspace: "backup" });
     expect(quiet.code).toBe(0);
     expect(r2.said.join("\n")).toMatch(/keep: the shore's flush answered nothing \(`lares shore flush` reads it\); the keep goes on/);
+  });
+
+  test("KT12 RED: a realm's fold its origin has not heard rides refs/offerings there, and the realm lays the peer's last-heard fold", async () => {
+    const r = rig();
+    expect((await riteKeepHost(r.ports, { workspace: "backup", sessions: false })).code).toBe(0);
+    offerBody(r.herm.dir, new TextEncoder().encode("an upload waiting for its bag"));
+    const fold = foldOfferings(r.herm.dir).commit!;
+    const due = await riteKeepHost(r.ports, { workspace: "backup", sessions: false, ifDue: true });
+    expect(due.data, JSON.stringify(due.data)).toMatchObject({ due: true, offerings: [{ tree: "realms/herm", pushed: true }] });
+    expect(runGit(r.herm.bare!, ["rev-parse", "-q", "--verify", OFFERINGS_PEER_REF]).stdout.trim()).toBe(fold);
+    expect(must(r.herm.dir, "rev-parse", heardOfferingsRef("origin"))).toBe(fold);
+    // CONTROL: the origin heard this fold, so the next if-due keep owes nothing.
+    const idle = await riteKeepHost(r.ports, { workspace: "backup", sessions: false, ifDue: true });
+    expect(idle.data).toMatchObject({ kept: false, due: false });
   });
 });

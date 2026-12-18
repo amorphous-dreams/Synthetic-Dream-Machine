@@ -18,8 +18,10 @@
  *   5. the sessions' push  `git add devices/<name>-<id8>`, ONE commit `keep <cut>` under the keep's own neutral name
  *                    ({@link KEEP_AUTHOR}), fetch, rebase onto the upstream, ONE push. The backup repo carries devices/ alone
  *   6. the trees     each owner tree that names an `origin` and holds a commit its tracking ref lacks pushes its branch there;
- *                    a tree that names none reads UNBACKED and the keep names the cure; a push one tree refuses never stops
- *                    the others
+ *                    a realm whose offerings fold (`refs/offerings`) its origin never heard pushes the fold there too (under
+ *                    `refs/lares/offerings`, since a remote refuses a one-level ref) and lays
+ *                    `refs/remotes/origin/offerings`, the peer's last-heard fold the realm's sync window reads; a tree that names
+ *                    none reads UNBACKED and the keep names the cure; a push one tree refuses never stops the others
  *   7. rite-land     IN THE VESSEL, once every backed tree and the sessions stand pushed: land each keep tessera owed at the cut
  *
  * NO PUSH WITHOUT A SPENT RETURN. The keep lei lives in the vessel's store, so with the vessel down the vessel half answers
@@ -37,7 +39,7 @@
 import { existsSync, lstatSync, realpathSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
-import { larHearthHome, larWorkspacesHome, type KeepTree } from "@lararium/node";
+import { OFFERINGS_PEER_REF, heardOfferingsRef, larHearthHome, larWorkspacesHome, treeOwesPush, type KeepTree } from "@lararium/node";
 import { fileChunks, secretShapesStreamed } from "./secret-scan-stream.js";
 import { configuredKeepSessions } from "./keep-config.js";
 import { DEVICES_DIR, SessionsRefused, mirrorSessions, readDevice, readOrMintDevice, sessionSources, type KeepDevice, type SessionSources } from "./keep-sessions.js";
@@ -301,7 +303,7 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     const unbacked = trees.filter((t) => t.origin === null);
     base["unbacked"] = unbacked.map((t) => t.rel);
     for (const t of unbacked) ports.say(`keep: ${t.rel} names no origin, so it stays unbacked; seat its private repo: git -C ${t.dir} remote add origin <url>`);
-    const owing = trees.filter((t) => t.origin !== null && t.head !== null && t.pushed !== t.head);
+    const owing = trees.filter((t) => t.origin !== null && treeOwesPush(t));
 
     /** The keep tesserae conferre reads begun and never landed at this workspace and cut: each names a return already spent. */
     const owedAt = async (): Promise<string[]> => {
@@ -363,12 +365,28 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     // ── 6. THE TREES: each backed tree whose tracking ref lacks its commit pushes its branch to its origin ───────
     stage = "push";
     const pushedTrees: { tree: string; pushed: boolean; refusal?: string }[] = [];
+    const refusalOf = (r: GitAnswer): string => (r.stderr.trim() || r.stdout.trim()).split("\n")[0] ?? `git push answered ${r.code}`;
+    const pushedFolds: { tree: string; pushed: boolean; refusal?: string }[] = [];
     for (const t of owing) {
-      if (t.branch === null) { pushedTrees.push({ tree: t.rel, pushed: false, refusal: "the tree stands on no branch" }); continue; }
-      const r = await ports.git(t.dir, ["push", "-q", "origin", `HEAD:refs/heads/${t.branch}`]);
-      pushedTrees.push(r.code === 0 ? { tree: t.rel, pushed: true } : { tree: t.rel, pushed: false, refusal: (r.stderr.trim() || r.stdout.trim()).split("\n")[0] ?? `git push answered ${r.code}` });
+      if (t.head !== null && t.pushed !== t.head) {
+        if (t.branch === null) pushedTrees.push({ tree: t.rel, pushed: false, refusal: "the tree stands on no branch" });
+        else {
+          const r = await ports.git(t.dir, ["push", "-q", "origin", `HEAD:refs/heads/${t.branch}`]);
+          pushedTrees.push(r.code === 0 ? { tree: t.rel, pushed: true } : { tree: t.rel, pushed: false, refusal: refusalOf(r) });
+        }
+      }
+      // THE OFFERINGS FOLD rides beside the branch: each fold re-cuts parentless, so the push forces the one ref, and the realm then
+      // lays the fold its origin heard, which its sync window reads as that peer's last-heard wave.
+      if (t.offerings !== null && t.offeringsHeard !== t.offerings) {
+        const r = await ports.git(t.dir, ["push", "-q", "origin", `+${t.offerings}:${OFFERINGS_PEER_REF}`]);
+        const heard = r.code === 0 ? await ports.git(t.dir, ["update-ref", heardOfferingsRef("origin"), t.offerings]) : r;
+        pushedFolds.push(heard.code === 0 ? { tree: t.rel, pushed: true } : { tree: t.rel, pushed: false, refusal: refusalOf(heard) });
+      }
     }
     base["trees"] = pushedTrees;
+    if (pushedFolds.length > 0) base["offerings"] = pushedFolds;
+    for (const p of pushedFolds) ports.say(p.pushed ? `keep: ${p.tree} carried its offerings fold to its origin` : `keep: ${p.tree} did not carry its offerings fold (${p.refusal!}); the other trees went on`);
+    pushedTrees.push(...pushedFolds.filter((p) => !p.pushed));
     for (const p of pushedTrees) ports.say(p.pushed ? `keep: ${p.tree} pushed to its origin` : `keep: ${p.tree} did not push (${p.refusal!}); the other trees went on`);
     const refusedTrees = pushedTrees.filter((p) => !p.pushed);
     if (refusedTrees.length > 0) throw new HostRefused("keep-push-refused", `${refusedTrees.length} tree(s) did not push: ${refusedTrees.map((p) => `${p.tree} (${p.refusal!})`).join("; ")}; no landing writes`);

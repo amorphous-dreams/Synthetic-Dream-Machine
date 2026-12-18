@@ -74,8 +74,8 @@ describe("composable resource caps — independent siting off the corpus root", 
     // it stays OUT of the tracked tree that `bags`/`wikis`/`genesis` sit in. A corpus root must not drag
     // it along; only its own override moves it.
     for (const k of ["LAR_BAGS", "LAR_WIKIS", "LAR_GENESIS", "LAR_CAS"]) delete process.env[k];
-    expect(larCasDir()).toBe(join(larDataDir(), "cas"));
-    // It sits BESIDE the store under the vessel-state home, never as a sibling of bags/wikis/genesis.
+    expect(larCasDir()).toBe(join(larDataDir(), "replica", "cas"));
+    // It rests replica-fated under the vessel-state home, never as a sibling of bags/wikis/genesis.
     expect(larCasDir()).not.toBe(join("/corpus", "cas"));
     expect(larCasDir().startsWith(larDataDir())).toBe(true);
   });

@@ -38,9 +38,10 @@ export type { BagSighting, BagMoveOutcome } from "./bag-declare.js";
 // (`<root>/realms/library/shelves/<kind>/<name>`), fetched by file pet-name or by cid through each kind's index.
 export {
   LibraryRefusal, libraryShelvesHome, libraryBagHome, libraryShelfDir, libraryIndexHome, libraryIndexPath,
-  resolveLibraryRef, readLibraryBody, acquireIntoLibrary, listShelves, listShelf, verifyShelf, writeLibraryIndex,
+  resolveLibraryRef, readLibraryBody, readLibraryBlob, libraryBlobReader, tendLibrary, acquireIntoLibrary, listShelves, listShelf, verifyShelf, writeLibraryIndex,
+  LIBRARY_REALM,
 } from "./library-store.js";
-export type { AcquireOutcome, AcquireOptions, LibraryBodyRead, LibraryVerdict } from "./library-store.js";
+export type { AcquireOutcome, AcquireOptions, LibraryBodyRead, LibraryVerdict, LibraryTendReading, ShelfTend } from "./library-store.js";
 
 // The per-daemon resource-override reader + the composable daemon resource caps (`<root>/config/config.json`
 // sites bags/genesis/cas away from the repo-relative default; genesis artifacts stay checked-in by default).
@@ -237,7 +238,7 @@ export { leafPourOf, mintsAtPour, realmLeafOutside, pourOutcomeOf, pourOwesSeats
 export { QUIET_POUR, joinPours, type PourReading } from "./ingest-scan.js";
 export { faceLeafShelf, wikiLeavesOf, type WikiLeaf } from "./wiki-leaves.js";
 // The trees the keep carries off the machine: each owner root's own history and the `origin` it pushes to.
-export { keepTreesOf, keepTreeAt, keepCutOf, treesStandPushed, backedTrees, unbackedTrees, refOid, remoteUrl, type KeepTree } from "./keep-trees.js";
+export { keepTreesOf, keepTreeAt, keepCutOf, treesStandPushed, treeOwesPush, backedTrees, unbackedTrees, refOid, remoteUrl, type KeepTree } from "./keep-trees.js";
 export { readHouseConfig } from "./house-config-read.js";
 export { makeConfigCell, type ConfigAsk, type ConfigCell, type ConfigCellSpec } from "./config-cell.js";
 export { parseTidCarrier, readBackTempCarriers, TempLayerHousekeeper, tempAuditPath } from "./temp-layer.js";
@@ -561,6 +562,9 @@ export {
 } from "./custody-session.js";
 export type { CustodyUnlock, CustodyStatus, CustodyStatusEntry } from "./custody-session.js";
 export { casDirForStorage, readCasBlobFromFs, readVerifiedCasBlobFromFs, listCasBlobs, casSweep, readCasPins, writeCasPins, pinCas, releaseCas } from "./node-cas.js";
+export { offerBody, readOffered, listOfferings, offeredBlobReader, foldOfferings, realmTakesOfferings, heardOfferingsRef, peerSyncWindow, takenInAnyRealm, unfoldedOfferings, RECEIVING_REALM, OFFERED_REFS, OFFERINGS_FOLD_REF, OFFERINGS_PEER_REF, type FoldReading, type FoldOptions } from "./offering.js";
+export { offeringHand, type OfferingHand, type OfferingHandPorts, type Arrival } from "./offering-hand.js";
+export { vesselCasCacheDir } from "./vessel-homes.js";
 export type { CasSweepOptions, CasSweepResult } from "./node-cas.js";
 export { readGenesisCasManifest, genesisProtectSet, genesisCasDir, genesisSeedCid, genesisSeedFileBytes,
   readGenesisEngineCid, readGenesisPluginsCid,

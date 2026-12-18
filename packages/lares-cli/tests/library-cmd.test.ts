@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { dispatch } from "../src/bin/lares.js";
 
@@ -17,9 +18,19 @@ async function run(argv: string[]): Promise<{ code: number; out: string; err: st
   finally { lo.mockRestore(); le.mockRestore(); }
 }
 
+/** The scratch library realm stands as its own git history, as every house's does: git serves each body. */
+function realmHistory(house: string): void {
+  const dir = join(house, "realms", "library");
+  mkdirSync(dir, { recursive: true });
+  const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+  for (const args of [["init", "-q", "-b", "main"], ["config", "--local", "user.name", "library"], ["config", "--local", "user.email", "library@realm.invalid"]]) {
+    execFileSync("git", ["-C", dir, ...args], { env });
+  }
+}
+
 let root: string;
 const savedRoot = process.env["LAR_ROOT"];
-beforeEach(() => { root = mkdtempSync(join(tmpdir(), "lares-library-cmd-")); process.env["LAR_ROOT"] = root; });
+beforeEach(() => { root = mkdtempSync(join(tmpdir(), "lares-library-cmd-")); process.env["LAR_ROOT"] = root; realmHistory(root); });
 afterEach(() => {
   if (savedRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = savedRoot;
   rmSync(root, { recursive: true, force: true });

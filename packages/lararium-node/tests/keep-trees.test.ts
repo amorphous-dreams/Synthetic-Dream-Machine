@@ -6,6 +6,8 @@
  *   T2  a commit packed into `packed-refs` reads the same as a loose one;
  *   T3  the keep's cut moves when a backed tree commits, and stays when only an unbacked one does;
  *   T4  a tree stands pushed once its tracking ref holds its commit; every backed tree pushed, the keep owes nothing;
+ *   T6  a realm's offerings fold rides the cut: a fold the origin has not heard moves the cut and leaves the tree unpushed, and the
+ *       peer's last-heard fold (`refs/remotes/origin/offerings`) holding it stands the tree pushed again;
  *   T5  THE RESTORE: the backed trees cloned out of their bare remotes into a fresh house root read every leaf the pour reads
  *       (`wikiLeavesOf`), and a fresh house mints each of them at the pour (`mintsAtPour`).
  */
@@ -14,6 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { keepCutOf, keepTreesOf, treesStandPushed } from "../src/keep-trees.js";
+import { foldOfferings, heardOfferingsRef, offerBody } from "../src/offering.js";
 import { wikiLeavesOf } from "../src/wiki-leaves.js";
 import { mintsAtPour } from "../src/founding-pour.js";
 import { commitFile, git, ownerTree } from "./support/keep-trees-rig.js";
@@ -64,6 +67,22 @@ describe("the keep's trees", () => {
     expect(treesStandPushed(after)).toBe(true);
     commitFile(a.dir, "wikis/steward-notes/next.tid", "title: next\n\nnext\n");
     expect(treesStandPushed(keepTreesOf(root))).toBe(false);
+  });
+
+  test("T6 RED: a fold the origin has not heard moves the cut and owes a push; CONTROL: the heard fold stands pushed", () => {
+    const herm = ownerTree(root, "realms/herm", { origin: true });
+    git(herm.dir, "push", "-q", "origin", "HEAD:refs/heads/main");
+    git(herm.dir, "update-ref", "refs/remotes/origin/main", git(herm.dir, "rev-parse", "HEAD"));
+    expect(treesStandPushed(keepTreesOf(root))).toBe(true);
+    const before = keepCutOf(keepTreesOf(root));
+    offerBody(herm.dir, new TextEncoder().encode("a body on offer"));
+    const fold = foldOfferings(herm.dir).commit!;
+    const trees = keepTreesOf(root);
+    expect(trees[0]).toMatchObject({ offerings: fold, offeringsHeard: null });
+    expect(keepCutOf(trees)).not.toBe(before);
+    expect(treesStandPushed(trees)).toBe(false);
+    git(herm.dir, "update-ref", heardOfferingsRef("origin"), fold);
+    expect(treesStandPushed(keepTreesOf(root))).toBe(true);
   });
 
   test("T5 RED: the backed trees cloned into a fresh root read every leaf the pour reads, and a fresh house mints each", () => {

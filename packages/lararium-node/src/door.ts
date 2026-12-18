@@ -14,6 +14,8 @@ export {
   larHarvestStagingDir, larStructurePalaceDir, larFormPalaceDir, larSensoriumsHome,
 } from "./vessel-paths.js";
 export { loadLaresConfig, runtimeCasOverride } from "./lares-config.js";
+export { vesselCasCacheDir } from "./vessel-homes.js";
+export { offerBody, readOffered, realmTakesOfferings, RECEIVING_REALM } from "./offering.js";
 export { resolveGenesis } from "./genesis-resolve.js";
 export { ownPeerKind } from "./hand-act-gate.js";
 export { labelledRelations, readFaceLabel } from "./face-labels.js";
