@@ -12,11 +12,11 @@
  *           under its floor or past its ceiling, and names it.
  *   KILL    SIGTERM to the group (the group's own exit ends the run; no clock sends a SIGKILL), when C: falls under the floor or a stop signals the gate;
  *           a signal the gate receives forwards to the group.
- *   ANSWER  `last/<holder>` and `gauge/<key>` land in the herm with the code, the verdict and the bytes; the verdict line
+ *   ANSWER  `last/<holder>` lands in the herm with the code, the verdict and the bytes; the verdict line
  *           prints; the command's code exits.
  *
  * DARK: where no door answers (a kūkulu, a dark house) the run still holds the floor's lock and runs metered, marked dark;
- * its `last/<holder>` and gauge entries land in the herm's projection, which the house ingests at its next stand.
+ * its `last/<holder>` entry lands in the herm's projection, which the house ingests at its next stand.
  */
 import { recheckAfter } from "./recheck-cadence.js";
 import { spawn, spawnSync } from "node:child_process";
@@ -282,8 +282,6 @@ export function writeProjected(houseRoot: string, fields: Record<string, string>
   return file;
 }
 
-/** The gauge record of one run: its bytes written, kept beside the printed line in the herm's own projection (never a face stage). */
-export const gaugeTitleOf = (key: string): string => `${FLOOR_ROOT}/gauge/${key}`;
 export const lastTitleOf = (holder: string): string => `${FLOOR_ROOT}/last/${encodeURIComponent(holder)}`;
 
 export interface RunDeps {
@@ -361,8 +359,8 @@ const hearStop = (onStop: () => void): (() => void) => {
  *
  * THE HOLD IS THE KERNEL'S: the gate takes the floor lock (the step-in's
  * flock), waiting where another run holds it and naming that holder; the kernel frees it the instant the gate ends or dies, so
- * no record, watch or long poll keeps the floor. A stop reaches the gate as a signal on its own key's pid. The verdict records
- * (`last/<holder>`, `gauge/<key>`) still land in the herm through the record door, or in its projection where none answers.
+ * no record, watch or long poll keeps the floor. A stop reaches the gate as a signal on its own key's pid. The verdict record
+ * (`last/<holder>`) still lands in the herm through the record door, or in its projection where none answers.
  */
 export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> {
   const { house, facts = LIVE_FACTS, say = (s) => console.error(s) } = deps;
@@ -433,7 +431,8 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
     await release?.();
   }
 
-  // THE ANSWER: the holder's last verdict and the run's gauge, through the record door, or into the projection where none takes them.
+  // THE ANSWER: the holder's last verdict (bytes written included), through the record door, or into the projection where none
+  // takes it. No per-run copy lands beside it: a `gauge/<key>` per run grew write-only, and `last/<holder>` carries the same entry.
   const verdict = verdictOf(r);
   const memFacts: Record<string, string> = {};
   if (memAtAsk.available !== null) memFacts["mem-available"] = String(memAtAsk.available);
@@ -442,12 +441,8 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
   if (!inside) {
     const lastTook = band === "admitted" && await house.put(lastTitleOf(line.holder), { ...entry, band: "admitted" }).catch(() => false);
     if (!lastTook) band = "dark";
-    const gaugeTook = band === "admitted" && await house.put(gaugeTitleOf(key), entry).catch(() => false);
     if (!lastTook && deps.houseRoot) {
       try { say(`floor: the dark run's record lands at ${writeProjected(deps.houseRoot, { title: lastTitleOf(line.holder), ...entry, band: "dark" })}`); } catch (err) { say(`floor: the dark run's record could not land (${(err as Error).message})`); }
-    }
-    if (!gaugeTook && deps.houseRoot) {
-      try { writeProjected(deps.houseRoot, { title: gaugeTitleOf(key), ...entry }); } catch (err) { say(`floor: the gauge could not land (${(err as Error).message})`); }
     }
   }
   say(verdictLine(key, r, line, band));
