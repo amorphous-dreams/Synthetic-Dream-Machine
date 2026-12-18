@@ -15,6 +15,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { houseRoot } from "./cli-release.mjs";
 
 export const FLOOR_KEY_ENV = "LARES_FLOOR_KEY";
 const CHECKOUT_BIN = fileURLToPath(new URL("../packages/lares-cli/bin/lares.mjs", import.meta.url));
@@ -54,11 +55,22 @@ function mainCheckoutBin(root = fileURLToPath(new URL("..", import.meta.url))) {
   } catch { return null; }
 }
 
-/** The `lares` a tool enters the floor through: LARES_BIN where named, else this checkout's own bin once it stands built.
- *  A fresh branch worktree holds no dist, so its bin answers "not built yet" and the floor never opens (the very bench
+/** The house's cut release of `lares` (`$LARES_HOUSE/cli/current`, tools/cli-release.mjs), or null where no host house stands named. */
+function releaseBin(env) {
+  const house = houseRoot(env);
+  return house ? join(house, "cli", "current", "packages/lares-cli/bin/lares.mjs") : null;
+}
+
+/** The `lares` a tool enters the floor through: LARES_BIN where named, else the house's cut release, else this checkout's own
+ *  bin once it stands built. THE GATE RUNS FROM BYTES NO BUILD REWRITES: a build under the floor clears each dist it rebuilds
+ *  (tools/build-cache.mjs), so a second heavy tool entering through that same tree's bin dies at import (exit 1, a dist file
+ *  missing) and never reaches the lock it would wait on; a release lands whole beside the others and moves `current` by one
+ *  rename. A fresh branch worktree holds no dist, so its bin answers "not built yet" and the floor never opens (the very bench
  *  `provision-worktree.mjs --existing` builds); there the main checkout's built bin stands in. */
-export function laresBin(env = process.env, { built = (bin) => existsSync(join(dirname(bin), "../dist/src/bin/lares.js")), main = mainCheckoutBin } = {}) {
+export function laresBin(env = process.env, { built = (bin) => existsSync(join(dirname(bin), "../dist/src/bin/lares.js")), main = mainCheckoutBin, release = () => releaseBin(env) } = {}) {
   if (env.LARES_BIN?.trim()) return env.LARES_BIN.trim();
+  const cut = release();
+  if (cut && built(cut)) return cut;
   if (built(CHECKOUT_BIN)) return CHECKOUT_BIN;
   const other = main();
   return other && built(other) ? other : CHECKOUT_BIN;
