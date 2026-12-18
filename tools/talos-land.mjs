@@ -258,12 +258,13 @@ export function landArgsOf(argv) {
 }
 /**
  * CI's witness cells in the bench: each cell through ci-cells.mjs into one log dir, then `verify-witnesses` over it, the gate CI's
- * Witnesses job reads (a cell's exit alone misses its `must` lines). The env drops LAR_ROOT and LARES_HOUSE and names a scratch HOME,
- * as a CI runner holds none of the operator's house. A red throws carrying `cell`. The ports: `run(cmd, args, opts)`, `scratch()`.
+ * Witnesses job reads (a cell's exit alone misses its `must` lines). The env drops LAR_ROOT and LARES_HOUSE, names a scratch HOME
+ * and carries `CI=true`, as GitHub's runner does: it holds none of the operator's house, and a witness that reads a house root
+ * under CI (disk-witness) stands its own scratch one. A red throws carrying `cell`. The ports: `run(cmd, args, opts)`, `scratch()`.
  */
 export async function witnessCells(bench, { run, scratch, env = process.env }) {
   const { LAR_ROOT: _root, LARES_HOUSE: _house, ...rest } = env;
-  const rootless = { ...rest, HOME: await scratch() };
+  const rootless = { ...rest, HOME: await scratch(), CI: "true" };
   const out = await scratch();
   const step = async (cell, args) => {
     try { await run(process.execPath, ["tools/ci-cells.mjs", ...args], { cwd: bench, env: rootless }); }

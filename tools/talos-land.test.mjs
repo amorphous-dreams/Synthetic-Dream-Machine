@@ -715,6 +715,7 @@ test("RED the witness cells run as CI runs them: each cell by ci-cells.mjs in th
     assert.equal(r.env.LAR_ROOT, undefined); assert.equal(r.env.LARES_HOUSE, undefined);
     assert.notEqual(r.env.HOME, "/home/x", "a scratch HOME, as a CI runner meets none of the operator's");
     assert.equal(r.env.PATH, "/bin");
+    assert.equal(r.env.CI, "true", "RED the runner's own mark: disk-witness reads its scratch house root under CI, never the operator's");
   }
   const red = async (cmd, args) => { if (args.includes("rest")) throw Object.assign(new Error("exit 1"), { stdout: "witness-all: 1 red" }); };
   await assert.rejects(witnessCells("/bench", { run: red, scratch: async () => "/s", env }), (e) => e.cell === "rest");
