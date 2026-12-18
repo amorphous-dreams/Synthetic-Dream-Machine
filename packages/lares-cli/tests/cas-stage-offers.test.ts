@@ -1,0 +1,43 @@
+/**
+ * cas-stage-offers — a body the stager receives rests in the receiving realm's git before the stage answers, so the replica
+ * cache may drop whole and the body still reads (lar:///ha.ka.ba/memory/state/git-cas-owed, step 5).
+ */
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { readOffered } from "@lararium/node/door";
+import { stageBodyToCas } from "../src/cas-stage.js";
+
+let root: string;
+const saved = { root: process.env["LAR_ROOT"], cas: process.env["LAR_CAS"] };
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "cas-stage-offers-"));
+  process.env["LAR_ROOT"] = root;
+  delete process.env["LAR_CAS"];
+});
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+  if (saved.root === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = saved.root;
+  if (saved.cas === undefined) delete process.env["LAR_CAS"]; else process.env["LAR_CAS"] = saved.cas;
+});
+
+describe("the stager offers each staged body to the receiving realm", () => {
+  test("a staged pointer body rests as refs/offered/<cid> in the library realm, and the cache drops whole", () => {
+    const realm = join(root, "realms", "library");
+    mkdirSync(realm, { recursive: true });
+    execFileSync("git", ["init", "-q"], { cwd: realm });
+    const staged = stageBodyToCas("an uploaded picture's bytes", { type: "image/png" });
+    expect(staged.staged).toBe(true);
+    rmSync(join(root, "hearth", "vessel", "replica", "cas"), { recursive: true, force: true });
+    expect(Buffer.from(readOffered(realm, staged.cid)!).toString("utf8")).toBe("an uploaded picture's bytes");
+  });
+
+  test("a house whose realm holds no git yet stages into the cache alone", () => {
+    const staged = stageBodyToCas("no realm stands", { type: "image/png" });
+    expect(staged.staged).toBe(true);
+    expect(readOffered(join(root, "realms", "library"), staged.cid)).toBeNull();
+  });
+});

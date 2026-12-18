@@ -6,7 +6,7 @@ import { basename, dirname } from "node:path";
  * ── TWO NAMES IN THE ENVIRONMENT ────────────────────────────────────────────────────────────────
  *   `LAR_PULAMA_SOCKET`  the unix socket a pūlama answers at. Set, the vessel seats a `PulamaHolder` over it and keeps no
  *                        key of its own. Unset or blank, the vessel builds the in-process holder, as every suite, the
- *                        offline CLI and a herm do.
+ *                        host CLI and a herm do.
  *   `LAR_KUKULU_OFFER`   a file holding what this kūkulu wears: `{ "lei": …, "vouch": … }`, the kūkulu lei the operator's
  *                        hand strung and the vouch the standing vessel signed. The host writes it before it raises the
  *                        image. Unset, or a file that does not read, offers nothing, and the pūlama refuses `kukulu-unvouched`.

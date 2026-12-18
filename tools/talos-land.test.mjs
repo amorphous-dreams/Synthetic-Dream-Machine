@@ -3,11 +3,16 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, memSealDriverOf } from "./talos-land.mjs";
+import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { BENCH_ROOT, NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+
+/** The tree this suite runs from, built: the shore a walk merges memes with. */
+const SHORE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 // The seat the current world's mirror clones: each crest names it, as the talos pass writes it off the run fact.
 let seatNow = null;
@@ -785,6 +790,40 @@ test("RED a sweep reads CI through a tree pinned to the landed sha, then removes
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
+// A CREST'S PARALLEL DRAFT ASKS NOTHING (talos.crest.reads-one-record): the CRDT stands a losing write as `Draft of '<crest>' by
+// <actor>`, which keeps the crest's tag and breath; no listing walks it, and no answer lands on it.
+test("RED every crest listing reads live crests only: a draft breathing held or ask asks neither the seat nor the forge", async () => {
+  const { SEAT_FILTER } = await import("./talos-land.mjs");
+  const { CREST } = await import("../packages/lararium-tw5/src/vulcan-pass.ts");
+  const crest = "lar:///ha.ka.ba/shrine/sprite/talos/crest-07f6311b111df03d";
+  const live = { title: crest, tags: "crest", breath: "held", subscribable: "land", "caused-by": "bench/p/a.b@abc1234", target: "develop", forge: NODE_FORGE, repo: "r" };
+  const draft = { ...live, title: `Draft of '${crest}' by 70760ce405e9220f0976bf5c4efea269`, "draft.of": crest, "draft.title": crest, "lar-conflict-fields": "*" };
+  assert.notEqual(seatAskOf(live), null);
+  assert.equal(seatAskOf(draft), null, "the host seat walks no draft");
+  assert.notEqual(askOf({ ...live, breath: "ask" }), null);
+  assert.equal(askOf({ ...draft, breath: "ask" }), null, "the forge takes no draft as an ask");
+  assert.equal(askOf({ ...live, breath: "ask", "draft.of": crest }), null, "a draft reads by its draft.of, whatever its title");
+  assert.equal(SEAT_FILTER, `[prefix[${CREST}]!is[draft]]`, "the seat lists the crest root, drafts aside");
+});
+
+test("RED a walk logs one line per answer with its heads: landed, contained, refused, held", async () => {
+  const { walkLine } = await import("./talos-land.mjs");
+  const open = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-161bf77a42367c9f", ask: { heads: [{ branch: "bench/p/a.b", sha: "abc1234" }, { branch: "bench/q/c.d", sha: "def5678" }] } };
+  const at = "lar:///ha.ka.ba/shrine/sprite/talos/crest-161bf77a42367c9f";
+  assert.equal(walkLine(open, { outcome: "landed", landed: "0bfd4ad72d" }), `${at}: landed bench/p/a.b@abc1234 bench/q/c.d@def5678 as 0bfd4ad72d`);
+  assert.equal(walkLine(open, { outcome: "landed", contained: true, landed: "0bfd4ad72d", why: "contained: every commit" }), `${at}: contained bench/p/a.b@abc1234 bench/q/c.d@def5678 at 0bfd4ad72d`);
+  assert.equal(walkLine(open, { outcome: "refused", red: ["bench/q/c.d"], why: "the merge conflicts" }), `${at}: refused bench/p/a.b@abc1234 bench/q/c.d@def5678 (red bench/q/c.d): the merge conflicts`);
+  assert.equal(walkLine(open, { outcome: "held", gate: "tools/*.test.mjs", why: "host gate" }), `${at}: held bench/p/a.b@abc1234 bench/q/c.d@def5678 for tools/*.test.mjs: host gate`);
+  const { actOn } = await import("./forge-launch.mjs");
+  const said = [];
+  await actOn({ ...open, kind: "land" }, async () => {}, { talos: async () => ({ outcome: "landed", contained: true, landed: "0bfd4ad72d" }), say: (l) => said.push(l) });
+  assert.deepEqual(said, [`${at}: contained bench/p/a.b@abc1234 bench/q/c.d@def5678 at 0bfd4ad72d`], "a landed walk writes its line");
+  said.length = 0;
+  await actOn({ ...open, kind: "land" }, async () => {}, { talos: async () => { throw new Error("ENOENT x.tid"); }, say: (l) => said.push(l) });
+  assert.equal(said.length, 1);
+  assert.match(said[0], /: refused bench\/p\/a\.b@abc1234 bench\/q\/c\.d@def5678: talos-hand-broken: ENOENT x\.tid$/);
+});
+
 // ONE ROAD FOR EVERY ARM (forge.readies.every-bench, the operator 2026-12-18): the forge readies any pushed `bench/<pet>/<bearing>`
 // head its mirror's fetch finds that the trunk lacks and no live body holds, so an arm that pushed from the host and a hummed body
 // reach Talos by the same `build=landing` run fact; no arm lays its own.
@@ -886,4 +925,40 @@ test("RED a body's end pushes its bench yet readies no head its seat's kapae rec
     const ready = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => "develop", aside: async () => ({ head, state: "ready" }), ready: async (record) => { readied.push(record.head); } });
     assert.equal(ready.readied, true, "a ready record at the head sets nothing aside");
   } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE WALK MERGES MEMES WITH A BUILT SHORE IT ALREADY HOLDS (talos.walk.merges-memes): the mirror names the seal driver as the
+// reality tunnel installs it (a path the worktree top resolves), and a land bench cut from the mirror carries the driver's file
+// but no build, so the driver there leaves every seal conflict standing. The walk names the driver of the tree it runs from.
+test("RED a crest of two heads that each re-seal one .mem in its own slot lands both: the walk merges with its own tree's built shore", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { stampCarrier, verifyBcc } = await distModule(SHORE, "packages/lararium-memetic-frame/dist/index.js", "talos-land.test", "pnpm --filter @lararium/memetic-frame build");
+  const { CARRIER_TYPE } = await distModule(SHORE, "packages/lararium-mesh/dist/carrier-type.js", "talos-land.test", "pnpm --filter @lararium/mesh build");
+  const TITLE = "lar:///ha.ka.ba/lares/test/walk-merges-memes";
+  const carrier = (lines) => stampCarrier(["<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",
+    `<<^ code=\`&#x0001;\` from=\`?\` to=\`${TITLE}\`>>`, "<<^ code=`&#x0002;`>>", "", "```toml meta", `title = "${TITLE}"`, `type  = "${CARRIER_TYPE}"`, "```", "",
+    ...lines, "", "<<^ code=`&#x0003;`>>", "", "<<^ code=`&#x0004;` to=`?`>>", ""].join("\n"));
+  const BODY = ["! Walk merge", "", "The first paragraph holds.", "", "The middle paragraph holds.", "", "The last paragraph holds."];
+  const edit = (at, line) => BODY.map((l, i) => (i === at ? line : l));
+  const w = await world();
+  try {
+    await mkdir(join(w.work, "tools"), { recursive: true });
+    await writeFile(join(w.work, ".gitattributes"), "*.mem text eol=lf merge=mem-seal\n");
+    await writeFile(join(w.work, "tools/mem-merge-driver.mjs"), readFileSync(join(SHORE, "tools/mem-merge-driver.mjs"), "utf8"));
+    await writeFile(join(w.work, "c.mem"), carrier(BODY));
+    g(w.work, "add", "-A"); g(w.work, "commit", "-m", "carrier"); g(w.work, "push", "origin", "develop");
+    g(w.mirror, "config", "merge.mem-seal.driver", "node tools/mem-merge-driver.mjs %O %A %B %P %L");
+    const a = await w.arm("bench/ahi/a.reseals.first", { "c.mem": carrier(edit(2, "The first paragraph moved on a.")) });
+    const b = await w.arm("bench/kai/b.reseals.last", { "c.mem": carrier(edit(6, "The last paragraph moved on b.")) });
+    const h = hands(w);
+    const v = await land(ask(`bench/ahi/a.reseals.first@${a}`, `bench/kai/b.reseals.last@${b}`), h);
+    assert.equal(v.outcome, "landed", v.why);
+    const landed = g(w.origin, "show", "develop:c.mem");
+    assert.ok(landed.includes("The first paragraph moved on a.") && landed.includes("The last paragraph moved on b."), "both slots land");
+    assert.equal(verifyBcc(landed + "\n"), "ok", "the landed carrier stands sealed");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("the seal driver a walk names runs from the shore's own tree, its path quoted for the shell", () => {
+  assert.equal(memSealDriverOf("/a b/tree"), `${JSON.stringify(process.execPath)} "/a b/tree/tools/mem-merge-driver.mjs" %O %A %B %P %L`);
 });

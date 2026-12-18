@@ -128,7 +128,7 @@ test('the surface rehearsal seats the harness route in its stage override alone,
     assert.match(over, /NODE_OPTIONS: "--import=file:\/\/\/app\/tools\/test-ward-route.mjs"/);
     assert.match(over, /services:\n  pulama: \*stage-seat\n  pulama-b: \*stage-seat\n$/);
     assert.equal((over.match(/NODE_OPTIONS:/g) ?? []).length, 1, 'one anchor seats every keeper');
-    assert.doesNotMatch(over, /^  lares:|^  forge-node:|^  offline:/m, 'no vessel, forge or offline service takes the seat');
+    assert.doesNotMatch(over, /^  lares:|^  forge-node:/m, 'no vessel or forge service takes the seat');
     // The tools bind and the marker bind both read only.
     assert.match(over, /target: \/app\/tools\n      read_only: true/);
     assert.match(over, /target: \/lar\/\.lar-test-scratch\n      read_only: true/);

@@ -12,8 +12,8 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench } from "./forge-reap.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, doorRead, readyInForge, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
-import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, doorRead, readyInForge, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
+import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf } from "./forge-config.mjs";
 import { seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
 
@@ -327,12 +327,12 @@ const checks = {
     } catch (error) { return waitExpired(error) || (await socketAnswers() ? false : "door"); }
   },
   door: socketAnswers,
-  // PER BODY: each cap's ground reads on its own (true, or the why that names what lacks); the forge stands while one body has ground.
+  // PER BODY: each cap's ground reads on its own (true, or the why that names what lacks); the forge stands with or without one.
   "launch caps": async () => Object.fromEntries(Object.keys(LAUNCH_CAPS).map((cap) => [cap, capGround(cap)])),
 };
 
 // A probe ends on its own answer or where the asker leaves (`signal`); no span bounds it.
-// `launch caps` may answer a map of cap -> true | why: the relation holds while any body has ground, and the map rides the receipt so a wake for a groundless body refuses by that body's name and its why.
+// `launch caps` may answer a map of cap -> true | why: the relation holds with any map, a forge of no hands included, and the map rides the receipt so a wake for a groundless body refuses by that body's name and its why.
 // ONE PROBE IN FLIGHT: every ask a shore pass takes shares the house's own probe, so a shore holding many asks dials the ground once,
 // never once per ask (28 asks at a boot once spawned 28 `lares get` that filled the forge's memory and starved its health check).
 const probing = new WeakMap();
@@ -348,10 +348,10 @@ async function probeOnce(probes, signal) {
   for (const relation of Object.keys(cures)) {
     try {
       const result = await probes[relation]({ signal });
-      if (result !== null && typeof result === "object") {
-        bodies = result;
-        if (!Object.values(result).some((answered) => answered === true)) return broken(relation);
-      } else if (result !== true) return broken(result === "door" ? "door" : relation);
+      // A bodies map stands the forge whatever it holds: health reads the forge and its door, never a hand (operator ruling
+      // 2026-12-18), so a forge with no login or binary stands, and each summons refuses by its own cap's name (`bodyRefusal`).
+      if (result !== null && typeof result === "object") bodies = result;
+      else if (result !== true) return broken(result === "door" ? "door" : relation);
     } catch { return broken(relation); }
   }
   return bodies ? { ok: true, bodies } : { ok: true };
@@ -523,6 +523,8 @@ export function streamAskOf(fields, place = FORGE_PLACE, realm = FORGE_REALM) {
 // A crest's open-ask read stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts); a stream's stands here: the keeper
 // speaks its line FROM THE STREAM, never a prompt it carries, and seats its home and bench.
 export function askOf(fields) {
+  // A parallel draft keeps its target's breath, yet asks nothing (vulcan-pass.ts `isDraft`).
+  if (isDraft(fields)) return null;
   const stream = streamAskOf(fields);
   if (stream === null) {
     const open = recordAskOf(fields);
@@ -750,8 +752,11 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
   // A land act answers on the crest on every exit: hands that throw before the walk (talos-land.mjs `land` guards the walk itself)
   // land `refused` with their words, so the crest never keeps breathing `ask` behind a refusal only this log names.
   if (open.kind === "land") {
-    try { await talos(open, put); }
-    catch (error) { await put(open.title, landFields({ outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` })); }
+    // Every answer says one line with its heads (talos-land.mjs `walkLine`): a landed walk writes one as a refused one does.
+    let verdict;
+    try { verdict = await talos(open, put); }
+    catch (error) { verdict = { outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` }; await put(open.title, landFields(verdict)); }
+    say(walkLine(open, verdict));
     return;
   }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });

@@ -23,11 +23,17 @@
  *   unlanded     a crest the hand answered `refused` or `held` (`UNLANDED_BREATHS`): its verdict closed its stream and its flight
  *                read it, yet nothing of it landed. KAIROS: a later landing of any head on a branch it carried. A branch that moves to
  *                the trunk breaks the set it judged, and a head still owed rides again in a newer crest.
- *   would-burn   the dry list on a crest record. KAIROS: the next landing blanks it and marks the crest `would-burn-passed`
- *                (naming the landing that passed it), so a passed landing never retakes its list when its own blanking moves it.
+ *   dry list     `$:/state/lares/talos/would-burn`, the one record the dry burn writes. KAIROS: the next landing rewrites it, and
+ *                a live landing burns it.
+ *
+ * ONE WRITER PER CREST (talos.crest.reads-one-record): the pass writes a crest once, as it asks; the land hand alone answers on
+ * it; the burn removes it whole and never puts a field on it. The burn's dry list once rode the crest itself and blanked every
+ * older crest's list at each landing, so every engine the forge wiki composes (each one wakes this pass, wiki-engine.ts
+ * `composeWikiEngine`) rewrote crest records from its own view while the land hand answered them through the door: concurrent
+ * writers on one record, and the CRDT stood the losers as `Draft of '<crest>' by <actor>`.
  *
  * FIRST LIVE RUN DRY: until Talos's `#/kulana` carries a line `burn: live`, a landing burns nothing and writes what it would
- * burn on the crest record (`would-burn`). The ruling lar:///ha.ka.ba/memory/rulings/burn-live-when-fully-featured holds it dry: the
+ * burn on the dry list's own record (`DRY_LIST`). The ruling lar:///ha.ka.ba/memory/rulings/burn-live-when-fully-featured holds it dry: the
  * familiar writes the line, as the operator's act approved ahead, once the sprites stand fully featured and one dry list reads true.
  */
 
@@ -47,10 +53,10 @@ export interface BurnWiki {
 
 /** Where Talos's kulana stands live in the forge wiki: the flag line reads here. */
 export const KULANA = `${TALOS_SHRINE}#/kulana`;
-/** The dry list a landing writes on its crest while the flag reads dry. */
+/** The field that carries the dry list. */
 export const WOULD_BURN = "would-burn";
-/** The mark a blanked dry list leaves: the landing crest whose kairos passed it. A dry landing so marked fires no more. */
-export const WOULD_BURN_PASSED = "would-burn-passed";
+/** The one record the dry burn writes: `crest` names the newest landing, `would-burn` its list. No crest record carries it. */
+export const DRY_LIST = "$:/state/lares/talos/would-burn";
 /** Every spirit's streams: `<root><pet>/<stream>`. */
 export const SPIRIT_STREAMS = "lar:///ha.ka.ba/shrine/spirit/";
 /** Where a stream's gem lines lift: `<root><pet>`. */
@@ -182,33 +188,24 @@ export function wouldBurnOf(plan: BurnPlan): string {
 }
 
 /**
- * THE LANDING EXHALES: the crest records in `titles` that read `landed` fire their burn. Every other crest's `would-burn` blanks
- * first (this lands the next kairos) and takes `would-burn-passed`. Dry (the default), the crest takes its `would-burn` and nothing
- * else moves; live (`burn: live` in Talos's kulana), the plan lands.
- * CONVERGES: a crest already carrying the same dry list writes nothing, a blank list writes nothing again, a burned crest reads
- * gone, and a dry landing its successor passed fires no more, so two landed crests never trade the list through each other's
- * change events (the blanking moves the older crest, and its move would otherwise re-fire it). Answers the crests it fired on.
+ * THE LANDING EXHALES: the crest records in `titles` that read `landed` fire their burn. Dry (the default), the newest landing's
+ * plan rewrites the dry list's own record and nothing else moves; live (`burn: live` in Talos's kulana), the plan lands and the
+ * dry list burns with it. The burn puts no field on any crest, so its writes move no crest and fire no second pass.
+ * CONVERGES: a dry list already naming the same crest and list writes nothing, and a burned crest reads gone. Answers the crests
+ * it fired on.
  */
 export function crestLands(wiki: BurnWiki, titles: readonly string[]): string[] {
   const moved = titles.filter((t) => t.startsWith(CREST));
   if (moved.length === 0) return [];
   const live = burnLive(wiki.get(KULANA)?.["text"]);
-  const landed = moved.filter((t) => {
-    const f = wiki.get(t);
-    return landedHeadsOf(f).length > 0 && (live || !f?.[WOULD_BURN_PASSED]);
-  });
+  const landed = moved.filter((t) => landedHeadsOf(wiki.get(t)).length > 0);
   if (landed.length === 0) return [];
-  for (const title of wiki.titles(CREST)) {
-    if (landed.includes(title)) continue;
-    const f = wiki.get(title);
-    if (f && (f[WOULD_BURN] ?? "") !== "") { const { [WOULD_BURN]: _, ...rest } = f; wiki.put({ ...rest, [WOULD_BURN_PASSED]: landed[0]! }); }
-  }
   for (const title of landed) {
     const plan = burnPlanOf(wiki, title);
     if (!live) {
-      const crest = wiki.get(title)!;
       const list = wouldBurnOf(plan);
-      if (crest[WOULD_BURN] !== list) wiki.put({ ...crest, [WOULD_BURN]: list });
+      const was = wiki.get(DRY_LIST);
+      if (was?.["crest"] !== title || was[WOULD_BURN] !== list) wiki.put({ title: DRY_LIST, crest: title, [WOULD_BURN]: list });
       continue;
     }
     for (const { home, lines } of plan.lift) {
@@ -222,6 +219,7 @@ export function crestLands(wiki: BurnWiki, titles: readonly string[]): string[] 
       wiki.put(Object.fromEntries(Object.entries(was).filter(([k]) => !fields.includes(k))));
     }
     for (const t of plan.remove) wiki.remove(t);
+    if (wiki.get(DRY_LIST)) wiki.remove(DRY_LIST);
   }
   return landed;
 }

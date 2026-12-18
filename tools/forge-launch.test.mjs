@@ -538,15 +538,24 @@ test("a bench its owner still provisions stays held; a dead owner's half-made be
   equal(rebuilt, 2);
 });
 
-test("launch caps read per body: one answering body keeps the forge healthy, none breaks it", async () => {
+test("launch caps read per body: a forge with no hands stands healthy, and a summons there refuses by the cap's name", async () => {
   const { readiness } = await import("./forge-launch.mjs");
   const base = { ground: async () => true, door: async () => true };
   const some = await readiness({ ...base, "launch caps": async () => ({ "claude-cli": false, "codex-cli": true, "copilot-cli": false }) });
   equal(some.ok, true);
   deepStrictEqual(some.bodies, { "claude-cli": false, "codex-cli": true, "copilot-cli": false });
-  const none = await readiness({ ...base, "launch caps": async () => ({ "claude-cli": false, "codex-cli": false }) });
-  equal(none.code, "forge-relation-broken");
-  equal(none.relation, "launch caps");
+  // HEALTH READS THE FORGE AND ITS DOOR, NEVER A HAND (operator ruling 2026-12-18): a scratch forge with no login and no binary
+  // stands healthy, its bodies map naming each lack, as a dark forge never blocks.
+  const lacks = { "claude-cli": "no login rests at /home/forge/.claude/.credentials.json", "codex-cli": "`codex` resolves on no PATH entry of the forge", "copilot-cli": "`copilot` resolves on no PATH entry of the forge" };
+  const none = await readiness({ ...base, "launch caps": async () => lacks });
+  equal(none.ok, true);
+  deepStrictEqual(none.bodies, lacks);
+  let started = 0;
+  const refused = await answer({ ...ask, cap: "codex-cli" }, async () => { started++; }, async () => none, undefined, async (r) => r);
+  equal(refused.code, "forge-body-broken");
+  equal(refused.cap, "codex-cli");
+  ok(refused.message.includes("`codex` resolves on no PATH entry"), refused.message);
+  equal(started, 0);
 });
 
 test("a wake for a silent body refuses by that body's name; a wake for an answering body starts", async () => {

@@ -121,32 +121,7 @@ test("qa reads a named harness image as given, and builds it only when that tag 
   assert.match(absent.calls, /build qa/);
 });
 
-// The two witnesses that bake a surface image hold the same law; a text pin keeps a later edit from
-// returning either to the absent-only build.
-const IMAGE_LAW = [
-  ["tools/household-https-witness.sh", "HOUSEHOLD_IMAGE"],
-  ["tools/harbor-walk-witness.sh", "HARBOR_IMAGE"],
-];
-
-export function buildsFromTree(text, variable) {
-  const set = /^BUILD_FROM_TREE=yes$/m.test(text);
-  const cleared = new RegExp(`^\\[ -z "\\$\\{${variable}:-\\}" \\] \\|\\| BUILD_FROM_TREE=$`, "m").test(text);
-  const gated = /if \[ -n "\$BUILD_FROM_TREE" \] \|\| ! docker image inspect/.test(text);
-  return set && cleared && gated;
-}
-
-test("the surface witnesses build their image from the tree unless their image variable names one", async () => {
-  for (const [file, variable] of IMAGE_LAW) {
-    assert.ok(buildsFromTree(await readFile(join(ROOT, file), "utf8"), variable), file);
-  }
-});
-
-test("CONTROL: a planted witness with the absent-only build fails the image law", () => {
-  const planted = 'IMAGE=${HARBOR_IMAGE:-lares-surface:local}\nif ! docker image inspect "$IMAGE" >/dev/null 2>&1; then\n  build\nfi\n';
-  assert.equal(buildsFromTree(planted, "HARBOR_IMAGE"), false);
-  const lawful = 'BUILD_FROM_TREE=yes\n[ -z "${HARBOR_IMAGE:-}" ] || BUILD_FROM_TREE=\nif [ -n "$BUILD_FROM_TREE" ] || ! docker image inspect "$IMAGE" >/dev/null 2>&1; then\n';
-  assert.equal(buildsFromTree(lawful, "HARBOR_IMAGE"), true);
-});
+// The two witnesses that bake a surface image build it under their own tag, never the live one: tools/witness-image.test.mjs.
 
 test("every verb honors BROWSER_CI_PROJECT; the default project is lares-browser-ci", async () => {
   const named = await run(["restart"], { BROWSER_CI_PROJECT: "harbor-rigger" });

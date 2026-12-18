@@ -34,6 +34,13 @@ import { join } from "node:path";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { isOversizedBody, ridesAsPointer, mediaTypeFromExt } from "@lararium/mesh/content-handle";
 import { larCasDir } from "./env.js";
+import { HouseRootUnnamed, RECEIVING_REALM, larRealmsHome, offerBody, realmTakesOfferings } from "@lararium/node/door";
+
+/** The receiving realm's root under the house root standing now, or null where no house root stands named. */
+function receivingRealm(): string | null {
+  try { return join(larRealmsHome(), RECEIVING_REALM); }
+  catch (err) { if (err instanceof HouseRootUnnamed) return null; throw err; }
+}
 
 /** The `_lar_cas` override and the `.meta` type declaration read off text the gesture already holds: both stand in the node's
  *  ingest machinery (`ingest-scan`), which the vessel's own waves read too. */
@@ -84,6 +91,12 @@ export function stageBodyToCas(text: string, opts: StageCarrierOpts = {}): Stage
   // Un-flagged utf8 under the wall → inline (no CAS blob). Only a pointer or the wall's transport stages.
   if (!skinny && !isOversizedBody(size)) return { cid: "", size, skinny: false, staged: false };
   const cid = sha256HexBytesSync(bytes);
+  // THE BODY RESTS IN GIT BEFORE THE PUT ANSWERS: a received body no head carries yet offers itself to the receiving realm
+  // (`refs/offered/<cid>`), so the replica cache below may drop whole and the body still rests. A house whose realm stands
+  // with no git store yet (a scratch root before its first stand), or a stager sited by `LAR_CAS` alone with no house root
+  // named, holds the body in the cache alone.
+  const realm = receivingRealm();
+  if (realm !== null && realmTakesOfferings(realm)) offerBody(realm, bytes);
   const dir = larCasDir();
   mkdirSync(dir, { recursive: true });
   const path = join(dir, cid);

@@ -15,14 +15,28 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
 import { BENCH_KAPAE, BENCH_READY, BENCH_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
-import { sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
+
+/** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */
+export const SHORE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+/**
+ * THE WALK MERGES MEMES WITH A BUILT SHORE IT ALREADY HOLDS (talos.walk.merges-memes): `.gitattributes` names `*.mem
+ * merge=mem-seal`, and the mirror's driver spells `node tools/mem-merge-driver.mjs`, which git runs at the worktree top. A land
+ * bench stands unbuilt while it merges, so that driver finds no shore and every seal conflict stays conflicted. Each merge
+ * therefore names the driver of the tree the walk runs from (`git -c`), which reads its own tree's build: driver and shore come
+ * from one built tree. A crest that changes the merge code or the driver changes only the bench's copy, so the pair under the
+ * walk never skews mid-crest (a shore built in the bench at its base would pair the trunk's build with whatever driver the
+ * earlier heads merged in); the crest's own merge code merges once it lands and the forge's tree takes it. Pure.
+ */
+export const memSealDriverOf = (shore) => `${JSON.stringify(process.execPath)} ${JSON.stringify(join(shore, "tools/mem-merge-driver.mjs"))} %O %A %B %P %L`;
 
 /** The witness fleet every landing runs, whatever it touched: CI's own roster (ci-cells.mjs, the `rest` cell), where a witness enrols by existing. */
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
@@ -333,7 +347,7 @@ export async function land(open, hands) {
 
 async function walkCrest(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date() } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date(), shore = SHORE } = hands;
   const heads = open.ask?.heads ?? [];
   // THE CREST NAMES ITS SEAT: the (forge, repo) its heads ride; a crest naming none lands nothing and says so.
   const at = seatOfFields(open.ask);
@@ -377,12 +391,13 @@ async function walkCrest(open, hands) {
     // Each head MERGES in the crest's order (`--no-ff`, as the familiar's hand landed every bench), so a resolution an arm made
     // when it merged the trunk in rides with its work; a pick of its non-merge commits replayed each and re-conflicted there.
     // A head the trunk already holds brings nothing.
+    // Every merge names the walk's own tree's seal driver, whose build the bench lacks (`memSealDriverOf`).
     let brought = 0;
     for (const h of heads) {
       try { await git(["-C", bench, "cat-file", "-e", `${h.sha}^{commit}`]); }
       catch { return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
       try { await git(["-C", bench, "merge-base", "--is-ancestor", h.sha, "HEAD"]); continue; } catch { /* the head brings work */ }
-      try { await git(["-C", bench, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch, trunk), h.sha]); }
+      try { await git(["-C", bench, "-c", `merge.mem-seal.driver=${memSealDriverOf(shore)}`, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch, trunk), h.sha]); }
       catch (error) {
         const conflicted = (await git(["-C", bench, "diff", "--name-only", "--diff-filter=U"]).catch(() => "")).split("\n").filter(Boolean);
         if (conflicted.length && genesisOnly(conflicted)) {
@@ -498,6 +513,20 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
   const stop = ciGateOf([{ ...head, sha, ...reading }]);
   if (stop) return answer(stop.outcome === "refused" ? { outcome: "refused", why: `${stop.why}: fix forward` } : stop);
   return answer({ outcome: "landed", landed: head.sha, why: `CI reads ${head.branch}@${sha.slice(0, 10)} green: ${reading.why}` });
+}
+
+/**
+ * THE WALK SAYS ITS ANSWER (talos.crest.reads-one-record): one forge log line per answer, naming the crest, the outcome, and its
+ * heads in order, so a landed crest never reads as a hang. Pure.
+ */
+export function walkLine(open, verdict) {
+  const about = (open?.ask?.heads ?? []).map((h) => `${h.branch}@${h.sha}`).join(" ") || "no head";
+  const why = verdict?.why ? `: ${String(verdict.why).replace(/\s+/g, " ")}` : "";
+  const outcome = verdict?.outcome ?? "refused";
+  if (outcome === "landed" && verdict.contained) return `${open.title}: contained ${about} at ${verdict.landed}`;
+  if (outcome === "landed") return `${open.title}: landed ${about} as ${verdict.landed ?? "an unnamed head"}`;
+  if (outcome === "held") return `${open.title}: held ${about} for ${verdict.gate ?? "a host gate"}${why}`;
+  return `${open.title}: refused ${about}${verdict?.red?.length ? ` (red ${verdict.red.join(" ")})` : ""}${why}`;
 }
 
 /** ONE SHIP AT A TIME: Talos walks one landing to its end before the next, so two greens never race the trunk. */
@@ -706,9 +735,11 @@ export function worktreesOf(porcelain) {
 // lacks), and answers on the crest record itself, so the pass hears the answer as the record moving (talos-pass.ts crestDoors).
 // Once no crest still reads held, the seat's hand act reads `answered`.
 
-/** The land ask a held crest carries, as the walk reads it, or null where the record holds no held crest. Pure. */
+/** The filter the host seat lists crests by: live crests only, each parallel draft aside (vulcan-pass.ts `CREST_FILTER`). */
+export const SEAT_FILTER = CREST_FILTER;
+/** The land ask a held crest carries, as the walk reads it, or null where the record holds no held crest (a draft holds none). Pure. */
 export function seatAskOf(fields) {
-  if (!fields || fields.breath !== "held" || !String(fields.tags ?? "").split(/\s+/).includes(CREST_TAG)) return null;
+  if (!fields || isDraft(fields) || fields.breath !== "held" || !String(fields.tags ?? "").split(/\s+/).includes(CREST_TAG)) return null;
   const heads = String(fields["caused-by"] ?? "").split(/\s+/).flatMap((about) => { const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(about); return m ? [{ branch: m[1], sha: m[2] }] : []; });
   return { title: fields.title, asked: fields.asked ?? "", kind: "land", ask: { heads, target: fields.target || null, forge: fields.forge ?? null, repo: fields.repo ?? null } };
 }
@@ -746,7 +777,7 @@ export async function seatHands({ checkout = process.cwd() } = {}) {
 
 async function seatMain() {
   const hands = await seatHands();
-  const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=[tag[${CREST_TAG}]]`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
+  const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=${SEAT_FILTER}`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
   const at = await seatOf(process.cwd(), hands.git);
   const walked = await seatLands({ titles: listed, read: async (title) => (await doorRead(title, "forge"))?.fields ?? null, walk: (open) => land(open, hands), put: hands.put, at });
   for (const v of walked) console.log(`talos-seat: ${v.title}: ${v.outcome}${v.why ? ` (${v.why})` : ""}`);

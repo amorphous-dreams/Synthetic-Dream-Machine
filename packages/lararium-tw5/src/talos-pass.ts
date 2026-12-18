@@ -183,7 +183,8 @@ export function talosPass(wiki: TalosWiki): void {
 // in the forge wiki's working layer, and waits on that record: the hand (tools/talos-land.mjs, through the forge's shore) answers
 // on it, and the pass hears the answer as the record moving. A red crest bisects through the same road: each smaller crest the
 // gates ask is its own msg. A crest already answered answers again from its record, so a restart re-offering the same heads
-// re-reads, never re-runs.
+// re-reads, never re-runs. ONE WRITER PER CREST (talos.crest.reads-one-record): the pass writes a crest once, where none stands;
+// the land hand answers on it; the burn (talos-burn.ts) only removes it whole.
 
 /** Talos's shrine: its root stands as canon in the lares bag, its act streams land live in the forge wiki. */
 export const TALOS_SHRINE = "lar:///ha.ka.ba/shrine/sprite/talos";

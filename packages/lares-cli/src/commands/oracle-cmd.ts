@@ -20,7 +20,8 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { libraryBagHome } from "@lararium/node";
+import { libraryBagHome, readLibraryBody } from "@lararium/node";
+import { libraryRef } from "@lararium/mesh/library-tier";
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
 import { hex } from "@lararium/mesh/crypto";
 import {
@@ -102,7 +103,12 @@ function offlineShelf(kind: string): string {
 
 interface Reading { title: string; absent?: boolean; caption?: string; attribution?: string; license?: string; source?: string; text?: string }
 
-/** Read the library realm's carrier families using the same deserializer as the vessel. */
+/**
+ * Read each reading the cast names with the vessel's own deserializer, its bytes SERVED FROM GIT: the kind's index line names
+ * `hexagram-NN.mem` -> (realm, commit, path), and the reader takes the blob out of the realm's object store and re-hashes it
+ * (lar:///ha.ka.ba/memory/rulings/no-offline-container: with no vessel standing, the CLI reads git-cas itself). The shelf
+ * projection never answers a word.
+ */
 async function offlineCast(plan: DoorPlan): Promise<Record<string, unknown>> {
   const ask = { caster: String(plan.args["caster"]), at: String(plan.args["at"]) };
   const coins = plan.args["coins"] as readonly unknown[] | undefined;
@@ -118,8 +124,9 @@ async function offlineCast(plan: DoorPlan): Promise<Record<string, unknown>> {
   const { deserializeCarrier } = await import("@lararium/tw5");
   const readings = castReadingTitles(cast).map((title) => {
     const relative = title.slice("lar:///ha.ka.ba/lares/library/oracles/".length);
-    const path = join(realmShelves(), `${relative}.mem`);
-    const records = deserializeCarrier(readFileSync(path, "utf8"), { title }).records;
+    const slash = relative.indexOf("/");
+    const body = readLibraryBody(libraryRef(relative.slice(0, slash), `${relative.slice(slash + 1)}.mem`));
+    const records = deserializeCarrier(Buffer.from(body.bytes).toString("utf8"), { title }).records;
     const root = records.find((record) => record["title"] === title);
     const slot = records.find((record) => record["title"] === `${title}#/reading`);
     if (!root || !slot) throw new Error(`offline oracle: carrier lacks reading ${title}`);

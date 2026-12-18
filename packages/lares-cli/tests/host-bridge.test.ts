@@ -442,14 +442,14 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
 
-  it("with no vessel standing the offline door carries the same argv and names", () => {
+  it("with no vessel standing the shim's void refusal passes through: code 3, the stand as its cure, no container run", () => {
     const b = bench({ running: false });
     try {
       const r = spawnSync(process.execPath, [BIN, "persona", "list"], { env: { ...b.env, TERM: "dumb" }, encoding: "utf8" });
-      expect(r.status, r.stderr).toBe(0);
-      const run = calls(b).find((c) => c.includes("run"))!;
-      expect(run.slice(-2)).toEqual(["persona", "list"]);
-      expect(run).toContain("TERM");
+      expect(r.status, r.stderr).toBe(3);
+      expect(r.stderr).toMatch(/band\/void refused\/vessel-dark/);
+      expect(r.stderr).toMatch(/^<<~ lares vessel stand>>$/m);
+      expect(calls(b).some((c) => c.includes("run"))).toBe(false);
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
 
@@ -571,17 +571,6 @@ describe.skipIf(!builtExists)("a lone SIGTERM to the host process leaves nothing
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
 
-  it("offline door: the compose client ends, and the shim removes the named run container", async () => {
-    const { b, ended, sleeperAlive } = await lone("SIGHUP", false);
-    try {
-      expect(ended.signal === "SIGHUP" || ended.code === 129, `the host process ended ${JSON.stringify(ended)}`).toBe(true);
-      expect(sleeperAlive).toBe(false);
-      const run = calls(b).find((c) => c.includes("run"))!;
-      const name = run[run.indexOf("--name") + 1];
-      expect(name).toMatch(/^lares-offline-[0-9a-f]+$/);
-      expect(calls(b).some((c) => c.includes("rm") && c.includes(name)), JSON.stringify(calls(b))).toBe(true);
-    } finally { rmSync(b.dir, { recursive: true, force: true }); }
-  });
 });
 
 describe("crashReading — an unnamed house root reads in two lines, no stack", () => {

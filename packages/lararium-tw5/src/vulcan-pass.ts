@@ -69,6 +69,13 @@ export const VULCAN_FROM = "lar:///ha.ka.ba/lararium/kilo/vulcan";
 /** The tags an ask carries: a wake a body answers, a crest msg the talos pass sends the land hand. */
 export const WAKE_TAG = "wake";
 export const CREST_TAG = "crest";
+/**
+ * A PARALLEL DRAFT ASKS NOTHING (talos.crest.reads-one-record): the CRDT stands a losing concurrent write as `Draft of '<title>'
+ * by <actor>` carrying `draft.of`, and it keeps its target's tag and breath; it waits on a person's settling, never on a hand. Pure.
+ */
+export const isDraft = (fields: Fields | null | undefined): boolean => (fields?.["draft.of"] ?? "") !== "";
+/** The filter every crest listing reads: the crest root, each parallel draft aside. */
+export const CREST_FILTER = `[prefix[${CREST}]!is[draft]]`;
 
 export type Fields = Readonly<Record<string, string>>;
 
@@ -388,7 +395,7 @@ export type OpenAsk =
  * child already ended breathes `hum`, answered or not, so a lost answer put never re-spawns a body that ran. Pure.
  */
 export function askOf(fields: Fields | null | undefined): OpenAsk | null {
-  if (typeof fields?.["title"] !== "string" || fields["breath"] !== "ask") return null;
+  if (typeof fields?.["title"] !== "string" || fields["breath"] !== "ask" || isDraft(fields)) return null;
   const tags = tagsOf(fields["tags"]);
   const asked = fields["asked"] || "";
   const opt = (key: string): string | null => ((fields[key] ?? "") === "" ? null : fields[key]!);

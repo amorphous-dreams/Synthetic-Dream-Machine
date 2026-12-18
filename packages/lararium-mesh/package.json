@@ -680,6 +680,10 @@
       "import": "./dist/load-bill.js",
       "types": "./dist/load-bill.d.ts"
     },
+    "./offering-records": {
+      "import": "./dist/offering-records.js",
+      "types": "./dist/offering-records.d.ts"
+    },
     "./floor-pin": {
       "import": "./dist/floor-pin.js",
       "types": "./dist/floor-pin.d.ts"
