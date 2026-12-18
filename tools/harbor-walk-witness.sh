@@ -28,9 +28,12 @@
 #
 #   HARBOR_PROJECT  compose project name (default lares-harbor-walk)
 #   HARBOR_PORT     loopback port the vessel publishes (default 5460; 5400-5499)
-#   HARBOR_IMAGE    the product image. Unset, the witness builds lares-surface:local from THIS tree on every run (the layer
-#                   cache makes an unchanged tree cheap), so a stale local tag never meets newer code. Set, the witness
-#                   reads that image as given, and builds it from the tree only when the tag stands absent.
+#   HARBOR_IMAGE    a named product image, read as given and never built; absent, the witness refuses. Unset, the witness
+#                   builds THIS tree on every run (the layer cache keeps an unchanged tree cheap) under its own tag,
+#                   `lares-surface-witness:<project>-<12 hex of the tree's source digest>`, and removes that tag at its end.
+#                   It never writes `lares-surface:local` (the tag the house's shim stands the vessel from) nor any `rev-*`
+#                   tag; the product shim it drives keeps its outgoing tags under the witness's own repository
+#                   (kīnā raise-rerun-splits-the-digest).
 #   GIT_REV         the confirmed checkout revision to bake into a newly built image's revision label.
 set -eu
 
@@ -38,9 +41,14 @@ HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(dirname -- "$HERE")
 PROJECT=${HARBOR_PROJECT:-lares-harbor-walk}
 PORT=${HARBOR_PORT:-5460}
-IMAGE=${HARBOR_IMAGE:-lares-surface:local}
-BUILD_FROM_TREE=yes
-[ -z "${HARBOR_IMAGE:-}" ] || BUILD_FROM_TREE=
+OWN_TAG=""
+if [ -n "${HARBOR_IMAGE:-}" ]; then IMAGE=$HARBOR_IMAGE
+else
+  TREE_HEX=$(node "$HERE/witness-image-tag.mjs" "$ROOT") || { printf 'harbor-walk-witness: the tree names no source digest\n' >&2; exit 2; }
+  OWN_TAG=lares-surface-witness:$PROJECT-$TREE_HEX
+  IMAGE=$OWN_TAG
+fi
+OWN_BUILT=""
 FILE="$ROOT/docker-compose.surface.yml"
 FAILURES=0
 SCRATCH_HOUSE=""
@@ -71,7 +79,10 @@ drop_scratch() {
   [ -z "$OVERLAY" ] || rm -f -- "$OVERLAY" "$OVERLAY.part"
   SCRATCH_HOUSE=""; SCRATCH_WORKSPACE=""; OVERLAY=""
 }
-trap drop_scratch EXIT HUP INT TERM
+# The witness's own tag goes once its project stands down; a tag it never built (another run's project refused it) stays.
+drop_own_tag() { [ -z "$OWN_BUILT" ] || docker rmi "$OWN_TAG" >/dev/null 2>&1 || :; OWN_BUILT=""; }
+finish() { drop_scratch; drop_own_tag; }
+trap finish EXIT HUP INT TERM
 
 # A fresh house root and workspace, staged through the test door, and the overlay that binds its marker.
 new_scratch() {
@@ -119,8 +130,11 @@ boot_log() { docker logs --since "$(started_at)" "$(compose ps -q lares)" 2>&1; 
 if [ -n "$(compose ps -a -q 2>/dev/null)" ]; then
   printf 'harbor-walk-witness: project %s already stands; pick another HARBOR_PROJECT\n' "$PROJECT" >&2; exit 2
 fi
-if [ -n "$BUILD_FROM_TREE" ] || ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  docker build -f "$ROOT/Dockerfile" --target serve --build-arg "GIT_REV=${GIT_REV:-unknown}" -t "$IMAGE" "$ROOT"
+if [ -n "$OWN_TAG" ]; then
+  OWN_BUILT=yes
+  docker build -f "$ROOT/Dockerfile" --target serve --build-arg "GIT_REV=${GIT_REV:-unknown}" -t "$OWN_TAG" "$ROOT"
+elif ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  printf 'harbor-walk-witness: HARBOR_IMAGE %s stands absent; the witness builds only its own tag\n' "$IMAGE" >&2; exit 2
 fi
 
 # The scanners prove themselves on a known positive before any leg trusts them.

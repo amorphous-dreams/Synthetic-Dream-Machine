@@ -31,8 +31,8 @@ The operator ruled on 2026-10-26 to close open work before the founding bake. Th
 * ''Stays.'' The TiddlyWiki5 submodule's own `bin/ci-test.sh` installs engines for upstream's CI, outside this repository's workflows.
 
 !!! The household witness image
-* ''`household-https-witness` builds `lares-surface:local` from this tree on every run'' when `HOUSEHOLD_IMAGE` stands unset, so a stale local tag never meets newer code (the layer cache keeps an unchanged tree cheap). A set `HOUSEHOLD_IMAGE` reads as given and builds only when the tag stands absent.
-* `tools/harbor-walk-witness.sh` holds the same line with `HARBOR_IMAGE` (#/bundle-two).
+* ''`household-https-witness` builds this tree on every run under its own tag'' when `HOUSEHOLD_IMAGE` stands unset: `lares-surface-witness:<project>-<12 hex of the tree's source digest>` (`tools/witness-image-tag.mjs`), removed at the run's end, so a stale tag never meets newer code and the run never moves `lares-surface:local`, the tag the house's shim stands the vessel from, nor writes any `rev-*` tag. A set `HOUSEHOLD_IMAGE` names a product image, read as given and never built; absent, the witness refuses. A run that once built `lares-surface:local` beside a raise split the rite's digest and stood the house down (kīnā raise-rerun-splits-the-digest).
+* `tools/harbor-walk-witness.sh` holds the same line with `HARBOR_IMAGE` (#/bundle-two); `tools/witness-image.test.mjs` pins both against a fake engine.
 
 !!! The `custody-frames` U1 leak
 * ''The cause.'' U1's control read `loadActivePersonaIndex().catch(() => undefined)`. That reader infers the one face standing open, and it opens the seated custody, which refuses outside a scratch root. Under a real `HOME` the refusal fell into the `catch` and the assertion read green by accident; under a scratch `HOME` or `LAR_ROOT` the custody opened, an earlier vector's face stood open, and the reader answered `0`.
@@ -54,7 +54,7 @@ The operator ruled on 2026-10-26 to close open work before the founding bake. Th
 
 !!! Closed
 * ''`G38` The stream manifest stands as one shape in both languages.'' The Python writer (`sensorium.py`) declares `lifecycle` in every stream manifest: it mirrors `deriveLifecycle` at mint, `set_stream_ephemeral` recomputes it when `ephemeral` flips, and a declared `tombstone` stays. The reader (`sensorium.ts`) requires a declared state and refuses an absent one by name; the derivation fallback burned. The builder keeps its mint-time default, which writes the field. Python tests pin the writer and the setter; the node tests pin the refusal beside its control.
-* ''`tools/harbor-walk-witness.sh` builds from the tree'' with `HARBOR_IMAGE` unset, as the household witness does.
+* ''`tools/harbor-walk-witness.sh` builds from the tree'' with `HARBOR_IMAGE` unset, under its own tag, as the household witness does (#/bundle-one).
 * ''The `held-out-steps` test names its actor.'' The plan test read `git config user.name`, which a scratch `HOME` lacks; it now names `GITHUB_ACTOR` as the runner does, and the file reads green under a scratch `HOME`.
 
 !!! Readings, no change owed
@@ -91,7 +91,7 @@ The operator ruled on 2026-10-26 to close open work before the founding bake. Th
 
 !!! Closed
 * ''Every workflow job carries `timeout-minutes`, and every Playwright install its own.'' A capless job ran under the runner's 360-minute default. Each cap clears the slowest of the last ten green runs with margin (Test 100 against a 71-minute green, Witnesses 40, an e2e shard 50), and the one-minute jobs carry 10 to 20; each `playwright install` step carries ten minutes after an engine cache whose key names the Playwright version, and that step cap catches a stalled CDN. A reusable-workflow call (`ci.yml`'s `e2e`) takes none, since its called jobs carry their own. `tools/workflow-law.test.mjs` reads every workflow and fails by job and step name, with a planted capless workflow as its control.
-* ''`tools/browser-ci.sh` builds the walk image from the tree on every `qa` run'' with `BROWSER_CI_HARNESS_IMAGE` unset; a named tag reads as given and builds only when absent. The image bakes the walks, so a standing default tag ran an older tree's walk bytes. `browser-ci.test.mjs` plants a standing tag as the red and pins the build before the run, and a text pin holds `household-https-witness.sh` and `harbor-walk-witness.sh` to their build-from-tree gate.
+* ''`tools/browser-ci.sh` builds the walk image from the tree on every `qa` run'' with `BROWSER_CI_HARNESS_IMAGE` unset; a named tag reads as given and builds only when absent. The image bakes the walks, so a standing default tag ran an older tree's walk bytes. `browser-ci.test.mjs` plants a standing tag as the red and pins the build before the run, and `witness-image.test.mjs` holds `household-https-witness.sh` and `harbor-walk-witness.sh` to their own-tag build (#/bundle-one).
 * ''`tools/evergreen-boundary.mjs` reads three more shapes.'' A comment that names its lane, wave or slice (`Wave C`, `slice 2`, `this lane`) reads as narration; the `#` comments of the workflows, the Dockerfile and the root compose files join the narration corpus; `canon-dated-history` counts a verb of history within 40 characters of an ISO date in live canon, and a date with a ruling or correction marker (`RULED`, `ruled`, `ruling`, `CORRECTION`, `CORRECTED`) within 40 characters carries provenance and reads nothing. Each carries a planted red and a lawful control in the self-test.
 * ''The finds stand cured'' outside the fenced files: the source, tool and workflow comments, and fourteen live-canon carriers that dated a landing or a burn (two dated corrections stay as provenance). The node identity header names five sealed records and no selector; the Kahu realm's group seam names its road item `P21`.
 * ''The road's true-up'' rides its own commits, one concern each, named in the lane's hand-back.
@@ -139,6 +139,6 @@ Operator, 2026-10-28: the old shapes and shape gates are design-time crud that t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;B_EhZtVfQL3A1tcPgxFJlkSLGzOCJ9It7Z6BHoFLxeU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KPxBPv7wqkxi7mJHB6A7M1jRG1ipcatCBvQkHUh0ftE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

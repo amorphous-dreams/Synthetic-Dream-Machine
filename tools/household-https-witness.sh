@@ -45,9 +45,12 @@
 #   HOUSEHOLD_PROJECT   compose project name (default lares-household-https)
 #   HOUSEHOLD_TLS_PORT  loopback port the terminator publishes (default 5471; 5400-5499)
 #   HOUSEHOLD_PORT      loopback port the vessel publishes (default 5470; 5400-5499)
-#   HOUSEHOLD_IMAGE     the product image. Unset, the witness builds lares-surface:local from THIS tree on every run (the
-#                       layer cache makes an unchanged tree cheap), so a stale local tag never meets newer code. Set, the
-#                       witness reads that image as given, and builds it from the tree only when the tag stands absent.
+#   HOUSEHOLD_IMAGE     a named product image, read as given and never built; absent, the witness refuses. Unset, the
+#                       witness builds THIS tree on every run (the layer cache keeps an unchanged tree cheap) under its own
+#                       tag, `lares-surface-witness:<project>-<12 hex of the tree's source digest>`, and removes that tag at
+#                       its end. It never writes `lares-surface:local` (the tag the house's shim stands the vessel from) nor
+#                       any `rev-*` tag: a witness run beside a raise once moved the live tag under the rite, and the house
+#                       stood down (kīnā raise-rerun-splits-the-digest).
 #   HOUSEHOLD_TOOLS     the staging tools the test door mounts (default this checkout's tools/)
 #   HOUSEHOLD_PEBBLE_IMAGE / HOUSEHOLD_CHALLTESTSRV_IMAGE   the test authority (defaults pinned below)
 set -eu
@@ -57,9 +60,14 @@ ROOT=$(dirname -- "$HERE")
 PROJECT=${HOUSEHOLD_PROJECT:-lares-household-https}
 TLS_PORT=${HOUSEHOLD_TLS_PORT:-5471}
 PORT=${HOUSEHOLD_PORT:-5470}
-IMAGE=${HOUSEHOLD_IMAGE:-lares-surface:local}
-BUILD_FROM_TREE=yes
-[ -z "${HOUSEHOLD_IMAGE:-}" ] || BUILD_FROM_TREE=
+OWN_TAG=""
+if [ -n "${HOUSEHOLD_IMAGE:-}" ]; then IMAGE=$HOUSEHOLD_IMAGE
+else
+  TREE_HEX=$(node "$HERE/witness-image-tag.mjs" "$ROOT") || { printf 'household-https-witness: the tree names no source digest\n' >&2; exit 2; }
+  OWN_TAG=lares-surface-witness:$PROJECT-$TREE_HEX
+  IMAGE=$OWN_TAG
+fi
+OWN_BUILT=""
 TOOLS=${HOUSEHOLD_TOOLS:-$ROOT/tools}
 PEBBLE_IMAGE=${HOUSEHOLD_PEBBLE_IMAGE:-ghcr.io/letsencrypt/pebble:2.10.1}
 CHALLTESTSRV_IMAGE=${HOUSEHOLD_CHALLTESTSRV_IMAGE:-ghcr.io/letsencrypt/pebble-challtestsrv:2.10.1}
@@ -88,7 +96,10 @@ drop_scratch() {
   fi
   SCRATCH=""
 }
-trap drop_scratch EXIT HUP INT TERM
+# The witness's own tag goes once its project stands down; a tag it never built (another run's project refused it) stays.
+drop_own_tag() { [ -z "$OWN_BUILT" ] || docker rmi "$OWN_TAG" >/dev/null 2>&1 || :; OWN_BUILT=""; }
+finish() { drop_scratch; drop_own_tag; }
+trap finish EXIT HUP INT TERM
 
 result() {
   label=$1; shift
@@ -112,8 +123,11 @@ if [ -n "$(docker ps -a -q --filter "label=com.docker.compose.project=$PROJECT" 
    || [ -n "$(docker network ls -q --filter "label=com.docker.compose.project=$PROJECT" 2>/dev/null)" ]; then
   printf 'household-https-witness: project %s already stands; pick another HOUSEHOLD_PROJECT\n' "$PROJECT" >&2; exit 2
 fi
-if [ -n "$BUILD_FROM_TREE" ] || ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  docker build -f "$ROOT/Dockerfile" --target serve -t "$IMAGE" "$ROOT"
+if [ -n "$OWN_TAG" ]; then
+  OWN_BUILT=yes
+  docker build -f "$ROOT/Dockerfile" --target serve -t "$OWN_TAG" "$ROOT"
+elif ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  printf 'household-https-witness: HOUSEHOLD_IMAGE %s stands absent; the witness builds only its own tag\n' "$IMAGE" >&2; exit 2
 fi
 
 SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/household-https.XXXXXX")
