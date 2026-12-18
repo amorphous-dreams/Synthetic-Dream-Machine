@@ -76,6 +76,12 @@ export interface BenchAnswer {
   /** the target's sha after a green landing. */
   readonly sha?: string;
   readonly note?: string;
+  /**
+   * THE CREST LEFT UNANSWERED (talos.ready.crests-whole): the record the offer waited on left the wiki before any hand answered
+   * it (a `lares delete`), so it carries no verdict. Every head it carried that still stands live leaves the flight and queues
+   * again, gathering whole with the heads queued behind it on the next wave.
+   */
+  readonly gone?: true;
 }
 
 export type GitVerdictKind = "landed" | "red" | "bounced" | "held" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand";
@@ -361,6 +367,11 @@ export class GitNalu {
     this.heldCount += heads.length;
   }
 
+  /** A crest gone unanswered speaks no verdict: each head it carried that still stands live queues again for the next wave. */
+  private regather(heads: readonly GitHead[]): void {
+    for (const h of heads) if (this.live.get(h.branch) === h) this.nalu.enqueue(h);
+  }
+
   private forget(h: GitHead): void {
     this.live.delete(h.branch);
     for (const title of this.unanswered.get(h.branch) ?? [h.entry]) this.seen.delete(title);
@@ -393,6 +404,7 @@ export class GitNalu {
     let count = 0;
     const gate = async (heads: readonly GitHead[], isolated: boolean): Promise<void> => {
       const answer = await this.offerSmall(heads);
+      if (answer.gone) return this.regather(heads);
       if (answer.held) return this.heldFor(heads, answer.held, answer.note);
       const redBranches = answer.green ? new Set<string>() : new Set(answer.red ?? heads.map((h) => h.branch));
       const refused = heads.filter((h) => redBranches.has(h.branch));
