@@ -313,12 +313,23 @@ export function raiseAskOf(fields: Fields | null | undefined): { title: string; 
 }
 
 /**
+ * THE RAISE ANSWERS ITS HEAD (vulcan.raise.answers-its-head): a proposal breathing `answered` whose answer reads `raised <rev>` at
+ * another revision than its `caused-by` holds no answer for the head it asks (an answer for an older head landed over a newer
+ * ask), so the pass and the hand ask that head again. A refusal, or `raised` at the head itself (prefix-safe), stands. Pure.
+ */
+export function raiseAnsweredOff(fields: Fields | null | undefined): boolean {
+  if (!fields || fields["breath"] !== "answered") return false;
+  const m = /^raised\s+(\S+)/.exec(fields["answer"] ?? "");
+  return m !== null && !sameRevision(m[1], fields["caused-by"]);
+}
+
+/**
  * The trunk this wiki's entry names for one (forge, repo) (`$:/config/lares/forge/<forge>/repo/<repo>`, its `trunk` field); an
  * absent entry refuses (`TrunkUnnamed`). Pure over the wiki.
  */
 export const trunkOf = (wiki: Pick<VulcanWiki, "get">, at: ForgeRepo): string => forgeTrunk(wiki.get(forgeRepoTitle(at)), at);
 
-/** Write the one raise proposal where the facts ask one and none stands for that head. Answers whether it wrote. */
+/** Write the one raise proposal where the facts ask one and none stands answered for that head. Answers whether it wrote. */
 export function raisePass(wiki: Pick<VulcanWiki, "get" | "put">): Record<string, string> | null {
   // THE HOUSE'S SEAT picks the trunk fact: the house raises off the repo it builds from, never another seat's landing.
   const house = wiki.get(HOUSE_FACT);
@@ -327,7 +338,7 @@ export function raisePass(wiki: Pick<VulcanWiki, "get" | "put">): Record<string,
   const want = raiseProposalOf(wiki.get(trunkFactTitle(seat)), house, () => trunkOf(wiki, seat));
   if (want === null) return null;
   const was = wiki.get(RAISE);
-  if (was !== undefined && sameRevision(was["caused-by"], want["caused-by"])) return null;
+  if (was !== undefined && sameRevision(was["caused-by"], want["caused-by"]) && !raiseAnsweredOff(was)) return null;
   wiki.put(want);
   return want;
 }

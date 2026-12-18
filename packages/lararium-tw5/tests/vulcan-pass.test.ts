@@ -12,7 +12,7 @@ import {
   askOf, benchDecision, wakeHoldOf, benchFactTitle, bytesOf, decide, diskGaugeOf, diskTitle, digestOf, dockerDfOf, duOf, gitObjectsOf, inside, memoryWiki,
   openAsksOf, plainPath, proposalTitle, vulcanPass, vulcanWakes, wakesOf,
   BENCH_FACT, CREST, DISK, DISK_KINDS, KILO_POINTER, PROPOSAL, STREAMS, VULCAN_FROM, WAKE, type Fields,
-  raiseAskOf, raisePass, raiseProposalOf, sameRevision, trunkOf, HOUSE_FACT, RAISE, RAISE_PLACE, TRUNK_FACTS,
+  raiseAnsweredOff, raiseAskOf, raisePass, raiseProposalOf, sameRevision, trunkOf, HOUSE_FACT, RAISE, RAISE_PLACE, TRUNK_FACTS,
 } from "../src/vulcan-pass.js";
 
 const fact = (bench: string, extra: Record<string, string> = {}): Fields => ({
@@ -296,6 +296,21 @@ describe("a landed head the house does not stand on asks one raise", () => {
     expect(raisePass(built)).toMatchObject({ "caused-by": LANDED, forge: NODE_FORGE, repo: tw5.repo });
     // a house fact naming no seat licenses no raise
     expect(raisePass(memoryWiki([trunk(), { title: HOUSE_FACT, revision: STANDS }]))).toBeNull();
+  });
+
+  test("RED THE RAISE ANSWERS ITS HEAD (vulcan.raise.answers-its-head): a proposal answered raised at another revision than it asked reads unanswered, so the pass asks again", () => {
+    // live 2026-12-18: asked c8b80a1b4b, answered `raised d1995fa75a`, breathing answered; the house stood on d1995fa75a and no raise followed
+    const stale = { ...raiseProposalOf(trunk(), house())!, breath: "answered", answer: `raised ${STANDS}` };
+    expect(raiseAnsweredOff(stale)).toBe(true);
+    const wiki = memoryWiki([trunk(), house(), stale]);
+    expect(raisePass(wiki)).toMatchObject({ "caused-by": LANDED, breath: "ask", asked: LANDED });
+    expect(raiseAskOf(wiki.get(RAISE))?.head).toBe(LANDED);
+    // CONTROL: raised at the head it asked (prefix-safe) stands, and a refusal stands, so neither asks twice
+    for (const answer of [`raised ${LANDED.slice(0, 10)}`, `raised ${LANDED}`, "refused the fast-forward refused"]) {
+      const done = { ...raiseProposalOf(trunk(), house())!, breath: "answered", answer };
+      expect(raiseAnsweredOff(done)).toBe(false);
+      expect(raisePass(memoryWiki([trunk(), house(), done]))).toBeNull();
+    }
   });
 
   test("the hand reads an open raise only where it breathes ask at its seat", () => {

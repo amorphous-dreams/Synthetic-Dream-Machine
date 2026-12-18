@@ -16,6 +16,10 @@
  *   otherwise `lares rite kukulu` runs ONCE for the head -> `raised <rev>` (the revision the house then stands on) or
  *       `refused <why>`; either answer breathes `answered`, and the hand never runs the rite for that head again.
  *
+ * THE RAISE ANSWERS ITS HEAD (vulcan.raise.answers-its-head): `raised <rev>` lands only where `<rev>` names the head asked; a
+ * rite that leaves the house on another revision answers `refused`, naming both. Each answer carries the `caused-by` it answers,
+ * so a head that landed mid-rite keeps its own ask, and the hand reads the trunk again before it rests.
+ *
  * THE FACES LAND (vulcan.lands.its-faces): a rite that stood the vessel and stopped at phase 8 (rite-land) with begun halves
  * unlanded names each in its answer (`owed`: tessera, the begun half's head and image, its face). The hand lands each by those
  * words (`lares rite land tessera=… head=… image=… face=…`); where the fresh vessel answers `vessel-locked` it wears once
@@ -61,7 +65,7 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HOUSE_FACT, RAISE, raiseAskOf, raiseProposalOf, sameRevision } from '../packages/lararium-tw5/src/vulcan-pass.ts';
+import { HOUSE_FACT, RAISE, raiseAnsweredOff, raiseAskOf, raiseProposalOf, sameRevision } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 import { trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
 import { markPathOf, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeClosure, forgeInputs } from './raise-plan.mjs';
@@ -114,7 +118,9 @@ export function raiseAnswer({ head, ran, house, landed = null, cleared = null })
   if (landed !== null && !landed.ok) return { breath: 'answered', answer: `refused ${landed.why}`, why: `lares rite kukulu for ${short(head)} stopped at its landing${first}, and the hand's landing refused${keptOf(ran)}`, ...log };
   if (!ran.ok && landed === null) return { breath: 'answered', answer: `refused ${ran.why}`, why: `lares rite kukulu for ${short(head)} stopped${first}${keptOf(ran)}`, ...log };
   const hand = `${cleared === null ? '' : `; the hand cleared ${cleared.join(', ')} under the lei and raised once more`}${landed === null ? '' : `; the hand landed ${landed.landed.join(', ')} by the rite's words`}`;
-  return { breath: 'answered', answer: `raised ${short(house) || 'unread'}`, why: `${sameRevision(head, house) ? `the house stands on ${short(head)}` : `the rite ran; the house reads ${short(house) || 'unread'} against the head ${short(head)}`}${hand}`, ...log };
+  // THE RAISE ANSWERS ITS HEAD: `raised` names the head asked, never another revision the rite left standing.
+  if (!sameRevision(head, house)) return { breath: 'answered', answer: `refused the rite for ${short(head)} ended with the house on ${short(house) || 'unread'}`, why: `lares rite kukulu for ${short(head)} ran, yet the house reads ${short(house) || 'unread'}${hand}${keptOf(ran)}`, ...log };
+  return { breath: 'answered', answer: `raised ${short(house)}`, why: `the house stands on ${short(head)}${hand}`, ...log };
 }
 
 /**
@@ -279,11 +285,15 @@ export function raiseKeeper(ports) {
     // where it hears, writes the same record first and this write stands aside.
     let fields = await read(RAISE);
     const proposal = raiseProposalOf(await read(trunkFactTitle(at)), await read(HOUSE_FACT));
-    if (proposal !== null && !sameRevision(fields?.['caused-by'], proposal['caused-by'])) { await put(RAISE, proposal); fields = await read(RAISE); }
+    if (proposal !== null && (!sameRevision(fields?.['caused-by'], proposal['caused-by']) || raiseAnsweredOff(fields))) { await put(RAISE, proposal); fields = await read(RAISE); }
     const open = raiseAskOf(fields);
     if (open === null) return { outcome: 'none' };
     if (ran.has(open.head)) return { outcome: 'ran' };
-    const pending = /^raising /.test(fields?.answer ?? '');
+    // A `raising` mark counts for the head it names alone: one left over an older head never refuses the head now asked.
+    const pending = sameRevision(/^raising\s+(\S+)/.exec(fields?.answer ?? '')?.[1], open.head);
+    // THE RAISE ANSWERS ITS HEAD: every answer carries the head it answers, so one landing over a newer ask (a head that landed
+    // mid-rite) leaves that ask's head unanswered, and the pass and the next read ask it again.
+    const answerFor = (answer) => ({ ...answer, 'caused-by': open.head, asked: open.asked });
     const running = await rite().catch(() => null);
     // A RITE STILL WALKING THIS RAISE speaks first: the vessel stands before its halves land, so the revision alone reads too early.
     if (running && riteEnds !== null && (pending || sameRevision(open.head, rev))) {
@@ -297,7 +307,7 @@ export function raiseKeeper(ports) {
       const answer = settled === null ? gate.fields
         : settled.ok ? { ...gate.fields, why: `${gate.fields.why}; the hand landed ${settled.landed.join(', ')}, which rested begun` }
         : { breath: 'answered', answer: `refused ${settled.why}`, why: `the house stands on ${short(open.head)}, and a half of its raise rests unlanded` };
-      await put(RAISE, answer);
+      await put(RAISE, answerFor(answer));
       say(`${short(open.head)}: ${answer.answer}`);
       return { outcome: 'answered', ...answer };
     }
@@ -324,7 +334,7 @@ export function raiseKeeper(ports) {
       say(`${short(open.head)}: ${done.ok ? `cleared ${done.cleared.join(', ')}` : done.why}`);
       if (!done.ok) {
         const answer = { breath: 'answered', answer: `refused ${done.why}`, why: `lares rite kukulu for ${short(open.head)} stopped at a begun half it cannot resume (${r.data?.refusal}), and the hand's clearing refused${keptOf(r)}`, ...(r.log ? { log: r.log } : {}) };
-        await put(RAISE, answer);
+        await put(RAISE, answerFor(answer));
         say(`${short(open.head)}: ${answer.answer}`);
         return { outcome: 'refused', ...answer };
       }
@@ -351,8 +361,11 @@ export function raiseKeeper(ports) {
     if (!r.ok && landed === null && sameRevision(open.head, after)) landed = await settle(open.head);
     const answer = raiseAnswer({ head: open.head, ran: r, house: after, landed, cleared: clearedBy });
     if (after) await put(HOUSE_FACT, { revision: after, place: 'host-seat' }).catch(() => {});
-    await put(RAISE, answer);
+    await put(RAISE, answerFor(answer));
     say(`${short(open.head)}: ${answer.answer}`);
+    // A NEWER TRUNK HEAD ASKS AGAIN: a head that landed while this rite ran reads now, never after a wake that may not come.
+    const now = await trunk().catch(() => null);
+    if (now && !sameRevision(now, open.head)) { say(`${short(open.head)}: the trunk moved to ${short(now)} while the rite ran; the hand reads it`); return once(); }
     return { outcome: answer.answer.startsWith('raised') ? 'raised' : 'refused', ...answer };
   };
   let running = null, again = false;
