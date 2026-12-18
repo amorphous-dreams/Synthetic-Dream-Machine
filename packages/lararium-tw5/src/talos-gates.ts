@@ -17,7 +17,7 @@ import { overlapRounds, pathsOverlap } from "@lararium/mesh/wave-crest";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
 export interface GitInboxEntry {
-  /** the entry's own title; verdicts name it in `re`. */
+  /** the entry's own title; verdicts name it in `caused-by`. */
   readonly title: string;
   /** the head's owner (the pet whose stream the entry rides); verdicts address it in `to`. */
   readonly owner: string;
@@ -40,7 +40,7 @@ export interface VotumHead {
   readonly owner: string;
   /** the newest entry naming this branch. */
   readonly entry: string;
-  /** every entry naming this branch that no verdict has answered yet; a verdict names them all in `re`. */
+  /** every entry naming this branch that no verdict has answered yet; a verdict names them all in `caused-by`. */
   readonly entries: readonly string[];
 }
 
@@ -80,7 +80,7 @@ export interface BenchAnswer {
 
 export type GitVerdictKind = "landed" | "red" | "bounced" | "held" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand";
 
-/** A verdict entry: re= the head's entry, to= its owner (a crest or raise verdict names no head). */
+/** A verdict entry: caused-by= the head's entry, to= its owner (a crest or raise verdict names no head). */
 export interface GitVerdict {
   readonly kind: GitVerdictKind;
   readonly repo: string;

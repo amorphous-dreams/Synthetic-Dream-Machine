@@ -105,7 +105,7 @@ if (["preview", "review"].includes(verb)) {
       if (!stop.resolver) throw new Error(`stop ${stop.title} lacks its appointed resolver`);
       const receipt = `${opts.request}/route/${ash.recordHash({ stop: stop.title, version: stop.version, resolver: stop.resolver }).replace("sha256-", "")}`;
       if (live.fields(receipt)?.status === "sent") continue;
-      const sent = answer(["msg", `stream=${opts.stream}`, `to=${stop.resolver}`, `re=${stop.title}`, `about=${opts.request}`, "note=!! Stop signal - read source and release the exact version"]);
+      const sent = answer(["msg", `stream=${opts.stream}`, `to=${stop.resolver}`, `caused-by=${stop.title}`, `about=${opts.request}`, "note=!! Stop signal - read source and release the exact version"]);
       const routed = answer(["put", `title=${receipt}`, "create=true", `fields=${JSON.stringify({ "memory-kind": "log", status: "sent", stop: stop.title, "stop-version": stop.version, resolver: stop.resolver, message: sent.title })}`]);
       if (!["put", "exists", "noop"].includes(routed?.decision)) throw new Error("stop route receipt refused");
     }

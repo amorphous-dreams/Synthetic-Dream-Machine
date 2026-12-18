@@ -20,11 +20,10 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave
  */
-import { parseTitleList } from "@lararium/mesh/field-form";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { GateMeter, breathingGate, type GateMeasure } from "@lararium/mesh/nalu";
 import { takeCrest } from "@lararium/mesh/wave-crest";
-import { chainOf } from "./msg-log.js";
+import { causedByOf, chainOf } from "./msg-log.js";
 import { readStream } from "./breath-grammar.js";
 
 /** Where each Spirit's heard cursor rests (`seat/<pet>/<pet>`): the memory stage's seat class. */
@@ -38,7 +37,7 @@ export interface HeardEntry {
   readonly title: string;
   readonly stream: string;
   readonly prev: string | null;
-  readonly re: readonly string[];
+  readonly causedBy: readonly string[];
   readonly note: string;
   readonly writer: string;
 }
@@ -71,9 +70,8 @@ export function heardEntryOf(title: string, fields: Readonly<Record<string, unkn
   const note = fieldText(fields["note"]).trim();
   if (stream === "" || note === "") return null;
   const prev = fieldText(fields["prev"]).trim();
-  const re = Array.isArray(fields["re"]) ? (fields["re"] as unknown[]).map(String) : [...(parseTitleList(fieldText(fields["re"])) ?? [])];
   const writer = fieldText(fields["writer"]).trim();
-  return { title, stream, prev: prev === "" ? null : prev, re, note, writer: writer === "" ? stream : writer };
+  return { title, stream, prev: prev === "" ? null : prev, causedBy: causedByOf(fields), note, writer: writer === "" ? stream : writer };
 }
 
 /**
@@ -153,7 +151,7 @@ export function crestOf(unread: readonly HeardEntry[], reader: string, depth: nu
 
 /**
  * THE CLOSE'S DEBT (weave#/close). A finding opens its note with `finding:`; its id reads the eight hex its title carries
- * (`<root>-<h8>-<slug>`). A partner's finding stands answered once any entry the closer writes, in any stream, names it in `re`
+ * (`<root>-<h8>-<slug>`). A partner's finding stands answered once any entry the closer writes, in any stream, names it in `caused-by`
  * or quotes its id or its whole title in the note.
  */
 export const FINDING = /^\s*finding:/i;
@@ -165,9 +163,9 @@ export function entryIdOf(title: string): string | null {
   return m === null ? null : m[1]!;
 }
 
-/** True where `answer` names `finding` in `re` or quotes its id or title. */
+/** True where `answer` names `finding` in `caused-by` or quotes its id or title. */
 const answers = (answer: HeardEntry, finding: HeardEntry): boolean => {
-  if (answer.re.includes(finding.title) || answer.note.includes(finding.title)) return true;
+  if (answer.causedBy.includes(finding.title) || answer.note.includes(finding.title)) return true;
   const id = entryIdOf(finding.title);
   return id !== null && answer.note.includes(id);
 };

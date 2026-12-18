@@ -685,7 +685,7 @@ describe("hum: a stream's return, the one door every fire runs", () => {
     expect(error(held).code).toBe("return-unanswered");
     expect(error(held).message).toContain(FINDING);
     expect(error(held).message).toContain("luna: finding: the crest line drops the writer");
-    expect(error(held).message).toContain(`lares msg stream=om-wright re=${FINDING} note=`);
+    expect(error(held).message).toContain(`lares msg stream=om-wright caused-by=${FINDING} note=`);
     expect(h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.unanswered"))!.args["filter"]).toBe(`[lares.unanswered[om-wright],[${MEMORY_PREFIX}seat/om-wright/om-wright]]`);
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
     expect(seam.asks).toEqual([]);
@@ -1961,7 +1961,7 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
   });
 
   test("RED: a reply that names the asked entry settles it; --slot names another slot", async () => {
-    stage({ entries: graph([entry(`${S}tern-r`, { stream: "tern", prev: `${S}tern-t`, re: `${S}lares-alpha-cccccccc-c`, note: "answered" })]), slotTexts: { "#/intent": "!! Intent" } });
+    stage({ entries: graph([entry(`${S}tern-r`, { stream: "tern", prev: `${S}tern-t`, "caused-by": `${S}lares-alpha-cccccccc-c`, note: "answered" })]), slotTexts: { "#/intent": "!! Intent" } });
     const r = await run(humStreams({ slot: "#/intent" }));
     expect(fd(r)["folded"]).toEqual([`${S}lares-alpha-bbbbbbbb-b`, `${S}lares-alpha-cccccccc-c`]);
     expect(String(slotPuts()[0]!.args["title"])).toBe(`${URI}#/intent`);
@@ -1991,7 +1991,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     entry(`${M}seat/lares-alpha/3`, { status: "revoked" }),
     entry(e("11111111", "claim"), { stream: "lares-alpha", writer: "lares-alpha:writer", note: "claim: built the leaf" }),
     entry(e("22222222", "finding"), { stream: "lares-alpha", writer: "lares-alpha:reader", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
-    entry(e("33333333", "answer"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("22222222", "finding"), re: e("22222222", "finding"), note: "answer: it runs now" }),
+    entry(e("33333333", "answer"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("22222222", "finding"), "caused-by": e("22222222", "finding"), note: "answer: it runs now" }),
     entry(e("44444444", "ruling"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
     entry(e("55555555", "close"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("44444444", "ruling"), note: "closed: the head" }),
     entry(`${M}aftermath/lares-alpha/note`, { text: "a note", "memory-protection": "human" }),

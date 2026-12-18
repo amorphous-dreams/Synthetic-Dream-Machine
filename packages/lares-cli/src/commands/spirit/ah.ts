@@ -178,7 +178,7 @@ async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Pr
     const lines = [
       fresh.length === 0 ? `Weave ${pet}: no sibling ah stands.` : `Weave ${pet}: ${fresh.length + waiting} sibling ah${fresh.length + waiting === 1 ? "" : "s"}${waiting > 0 ? ` (the newest ${fresh.length} below; ${waiting} older stand under the shrine)` : ""}:`,
       ...fresh.map((e) => `  ${whereOf(e)}/ah/${tailOf(e.title)} · ${redactedText(e.note)}`),
-      inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${pet} re=<title> note=<line>\`):`,
+      inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${pet} caused-by=<title> note=<words>\`):`,
       ...inbox.map((e) => `  ${tailOf(e.title)} · from ${e.from} · ${redactedText(e.note).slice(0, ECHO_HEAD)}`),
     ];
     return { stream: pet, fresh, inbox, lines };
@@ -210,7 +210,7 @@ async function openCluesLine(args: ParsedArgs, stream: string): Promise<string |
 }
 
 /** The fields a stream entry's listing reads in one filter call per page: the log graph's edges, its note, its tags. */
-const STREAM_FIELDS = ["title", "stream", "prev", "re", "to", "note", "tags"] as const;
+const STREAM_FIELDS = ["title", "stream", "prev", "caused-by", "to", "note", "tags"] as const;
 /** The most pages a stream listing walks; a graph past it reads partial, and a partial graph folds nothing. */
 const STREAM_PAGES = 256;
 /** The slot settled entries fold into where `slot=` names none: the shrine's `#/kulana`, where every distill lands. */

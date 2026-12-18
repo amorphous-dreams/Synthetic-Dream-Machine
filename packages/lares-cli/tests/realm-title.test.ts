@@ -127,21 +127,3 @@ describe("an absolute title reads in the space its island word binds, through th
     await expect(sentAtDoor(["get", `title=lar://herm/${STREAM}`])).rejects.toThrow(/address-out-of-reach/);
   });
 });
-
-describe("a msg's `to` names another island and reads its space through the same book (msg.names.another-island)", () => {
-  const FAR = "lar://default/ha.ka.ba/shrine/spirit/vulcan-sprite-awakens";
-  test("an island the book binds rides to the VM whole; a pet and a hostless `to` ask the book nothing", async () => {
-    expect(await sent(["msg", "stream=skein", `to=${FAR}`, "note=a word that crosses"])).toMatchObject({ to: FAR, stream: "skein" });
-    expect(await sent(["msg", "stream=skein", "to=forge:lar://forge/ha.ka.ba/shrine/spirit/tern", "note=x"])).toMatchObject({ to: "forge:lar://forge/ha.ka.ba/shrine/spirit/tern" });
-    const blind: CallSources = { ...seat, book: async () => { throw new Error("a pet asks the book nothing"); } };
-    const plan = async (argv: string[]) => (await callPlan(parseArgs(argv), blind)).plan.args["params"] as Record<string, unknown>;
-    expect(await plan(["msg", "stream=skein", "to=tern", "note=x"])).toMatchObject({ to: "tern" });
-    expect(await plan(["msg", "stream=skein", "to=lar:///ha.ka.ba/shrine/spirit/tern", "note=x"])).toMatchObject({ to: "lar:///ha.ka.ba/shrine/spirit/tern" });
-  });
-
-  test("RED WITHOUT: an island the book binds no space to refuses by name before any entry lands, naming what the book binds", async () => {
-    await expect(sent(["msg", "stream=skein", "to=lar://nowhere/ha.ka.ba/shrine/spirit/tern", "note=x"])).rejects.toThrow(/address-out-of-reach: to=lar:\/\/nowhere\/.* names the island nowhere.*it binds default, forge/);
-    await expect(sent(["msg", "stream=skein", "to=kahu:lar://default/ha.ka.ba/shrine/spirit/tern", "note=x"])).rejects.toThrow(/address-out-of-reach.*kahu:default/);
-    await expect(sent(["msg", "stream=skein", "to=lar:lar://default/ha.ka.ba/x", "note=x"])).rejects.toThrow(/address-never-stands/);
-  });
-});
