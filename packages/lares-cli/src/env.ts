@@ -25,7 +25,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { standingPath, standingPlace } from "@lararium/mesh/rendezvous-path";
 import { repoRoot } from "@lararium/mesh/node";
-import { HouseRootUnnamed, larDataDir, larHouseRoot, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride } from "@lararium/node/door";
+import { HouseRootUnnamed, larDataDir, larHouseRoot, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride, vesselCasCacheDir } from "@lararium/node/door";
 import { relayedPlaceDid, rendezvousRelayed } from "./vessel-dial.js";
 import { udsSocketPresent } from "./local-connector.js";
 
@@ -107,13 +107,12 @@ export function larGenesisDir(): string {
 }
 
 /**
- * The CAS dir — `LAR_CAS`, else `<vessel-state>/cas` (larDataDir-adjacent). The content-addressed
- * store holds RUNTIME vessel state, never the corpus/repo: its blobs rebuild from the `bags/` carriers
- * on each seed, so they stay OUT of the tracked tree. `bags`/`wikis`/`genesis` root off the corpus;
- * the CAS roots off the vessel-state home (like the store) — the one resource cap that is state, not corpus.
+ * The CAS cache — `LAR_CAS`, else `<vessel-state>/replica/cas` (`vesselCasCacheDir`, replica-fated). It holds bytes some git
+ * head re-derives, so a rebuild drops it whole; a body the stager receives rests first as an offering in its realm's git
+ * (`stageBodyToCas`), and only then lands here for a fast read.
  */
 export function larCasDir(): string {
-  return runtimeCasOverride() ?? join(larDataDir(), "cas");   // LAR_CAS → config.vessel.cas → <state>/cas
+  return runtimeCasOverride() ?? vesselCasCacheDir(larDataDir());   // LAR_CAS → config.vessel.cas → <state>/replica/cas
 }
 
 /** Daemon WS port — LAR_PORT or 8080. */

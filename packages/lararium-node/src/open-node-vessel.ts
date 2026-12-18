@@ -78,7 +78,7 @@ import { wardRootSigner } from "./ward-signer.js";
 import { provenPlaneUrls, registerFacePlanesForRelay } from "./face-plane-registration.js";
 import { enabledIntentRelayFaces } from "./intent-relay-ring.js";
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from "fs";
 import { publishWikiRender, trackedTreeRoots, type RenderFile } from "./render-output.js";
 import { larBootstrapPath, larCatalogUrlPath, larHouseRoot, larConfigHome, larWorkspacesHome, larHearthHome, larRealmsHome } from "./vessel-paths.js";
 import { readHouseConfig } from "./house-config-read.js";
@@ -186,6 +186,7 @@ import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
+import { RECEIVING_REALM, foldOfferings, offerBody, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { breathDirFromEnv } from "./island-breath.js";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
@@ -2632,7 +2633,13 @@ async function prepareNodeBootOn(
   const hermShore = hermCasTransitFromEnv();
   // THE LIBRARY SHELVES ride as the third local tier: an island's `cas:want` for a shelf body reads the library realm's git at the
   // commit its index line pins (`libraryBlobReader`, the reader the sleeping CLI cast calls too), the realms home fixed here.
-  const resolveCid = makeNodeCasResolver({ cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()) });
+  // THE OFFERINGS ride as the fourth: a body some realm holds on offer reads out of that realm's git, so the replica cache drops
+  // whole and the house still reads it; a body the shore carries in offers itself to the receiving realm before the cache takes it.
+  const receivingRealm = join(larRealmsHome(), RECEIVING_REALM);
+  const resolveCid = makeNodeCasResolver({
+    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()),
+    offer: (bytes) => { if (realmTakesOfferings(receivingRealm)) offerBody(receivingRealm, bytes); },
+  });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.
   if (hermShore) console.log(`[carriage] fetch door open — the herm shore · cid/ ${cidDir}`);
 
@@ -5780,6 +5787,19 @@ async function prepareNodeBootOn(
         if (named.length > 0) console.log(`[library] ${k.kind}: ${named.join(" · ")}`);
       }
     } catch (e) { console.warn(`[library] the tend faulted: ${e instanceof Error ? e.message : String(e)}`); }
+    // THE OFFERINGS FOLD AT THE STAND, one wave, after the tend's commits so a body a bag took reads as taken: each realm folds every
+    // body it holds on offer into one commit under `refs/offerings`, and returns each untaken one past one wave and the sync window
+    // (lar:///offering.rests.in-git). The stand counts as kairos here; no clock paces it.
+    let realmPets: string[] = [];
+    try { realmPets = readdirSync(larRealmsHome()).sort(); } catch { /* no realm stands yet */ }
+    for (const pet of realmPets) {
+      try {
+        const f = foldOfferings(join(larRealmsHome(), pet));
+        if (f.wave !== null && (f.folded.length + f.taken.length + f.returned.length) > 0) {
+          console.log(`[offerings] ${pet}: wave ${f.wave} · folded ${f.folded.length} · taken ${f.taken.length} · returned ${f.returned.length} · held ${f.held.length}`);
+        }
+      } catch (e) { console.warn(`[offerings] ${pet}: the fold faulted: ${e instanceof Error ? e.message : String(e)}`); }
+    }
     readWorkspaces = () => workspaceFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedSlugs(), realms: realmPlacement(projectionRoot).realms() });
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.

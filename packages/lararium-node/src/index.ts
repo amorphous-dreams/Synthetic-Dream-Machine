@@ -562,6 +562,8 @@ export {
 } from "./custody-session.js";
 export type { CustodyUnlock, CustodyStatus, CustodyStatusEntry } from "./custody-session.js";
 export { casDirForStorage, readCasBlobFromFs, readVerifiedCasBlobFromFs, listCasBlobs, casSweep, readCasPins, writeCasPins, pinCas, releaseCas } from "./node-cas.js";
+export { offerBody, readOffered, listOfferings, offeredBlobReader, foldOfferings, realmTakesOfferings, RECEIVING_REALM, OFFERED_REFS, OFFERINGS_FOLD_REF, type FoldReading, type FoldOptions } from "./offering.js";
+export { vesselCasCacheDir } from "./vessel-homes.js";
 export type { CasSweepOptions, CasSweepResult } from "./node-cas.js";
 export { readGenesisCasManifest, genesisProtectSet, genesisCasDir, genesisSeedCid, genesisSeedFileBytes,
   readGenesisEngineCid, readGenesisPluginsCid,

@@ -24,18 +24,20 @@ import { type CabalRealmMaintenanceProvenance } from "@lararium/mesh/cabal-realm
 import { runtimeCasOverride } from "./lares-config.js";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { larDataDir } from "./vessel-paths.js";
+import { vesselCasCacheDir } from "./vessel-homes.js";
 
-/** The CAS dir for a vessel rooted at `storageDir` (`<root>/hearth/vessel` → `<root>/hearth/vessel/cas`). The
+/** The CAS cache for a vessel rooted at `storageDir` (`<root>/hearth/vessel` → `<root>/hearth/vessel/replica/cas`, replica-fated:
+ *  `vesselCasCacheDir`). The
  *  runtime-cas OVERRIDE (`LAR_CAS` → `config.vessel.cas`) wins when sited — the SAME lever the CLI stager
  *  (`larCasDir`) honors, so ONE dir holds the blob the CLI stages and the blob a worker resolveByCid-reads.
  *  Absent → the storage-rooted default. A lever moving only one side diverges the two silently. */
 export function casDirForStorage(storageDir: string): string {
-  return runtimeCasOverride() ?? join(storageDir, "cas");
+  return runtimeCasOverride() ?? vesselCasCacheDir(storageDir);
 }
 
 /**
  * The CORPUS CAS dir — where the operator gesture stages oversized carrier bodies: `LAR_CAS`, else the vessel's own
- * `<LAR_ROOT>/hearth/vessel/cas` (the dir the CLI stager, `larCasDir`, names), else none. The ONE env read of it: a vessel calls it ONCE at construction and hands the dir on (the pool, the daemon island's
+ * `<LAR_ROOT>/hearth/vessel/replica/cas` (the dir the CLI stager, `larCasDir`, names), else none. The ONE env read of it: a vessel calls it ONCE at construction and hands the dir on (the pool, the daemon island's
  * workerData, the record's `cas`); nothing reads the env again at ask time.
  */
 export function corpusCasDirFromEnv(): string | null {
@@ -245,20 +247,27 @@ export function hermCasTransitFromEnv(env: NodeJS.ProcessEnv = process.env): Cas
 }
 
 /**
- * The vessel's `cas` capability over its CAS dirs, fixed at construction: the runtime `cid/` dir first, the CORPUS store
- * (staged carrier bodies) as its second tier, then the Herm shore where one stands (write-through into `cid/`). Every
+ * The vessel's `cas` capability over its CAS dirs, fixed at construction: the replica cache first, the CORPUS store
+ * (staged carrier bodies) as its second tier, the library's git and every realm's offerings after, then the Herm shore where one
+ * stands (offered into git, then written through into the cache). Every
  * local hit re-verifies against its own address, so a two-dir lookup never widens trust. Reads no env.
  */
 export function makeNodeCasResolver(opts: {
   readonly cidDir: string; readonly corpusCasDir: string | null; readonly shore: CasTransitTransport | null;
   /** The library shelves' git reader (`libraryBlobReader`): a third local tier, read in place and never copied into `cidDir`. */
   readonly library?: (cid: string) => Uint8Array | null;
+  /** Every realm's offerings (`offeredBlobReader`): the fourth local tier, read in place, so a cache dropped whole refetches an
+   *  offered body from git. */
+  readonly offered?: (cid: string) => Uint8Array | null;
+  /** Where a body the shore carried in rests before the cache takes it (`offerBody` into the receiving realm): a peer's blob
+   *  ahead of its bag rests in git, never in the replica cache alone. */
+  readonly offer?: (bytes: Uint8Array) => void;
 }): (cid: string) => Promise<Uint8Array | null> {
-  const { cidDir, corpusCasDir, shore, library } = opts;
+  const { cidDir, corpusCasDir, shore, library, offered, offer } = opts;
   const local = (cid: string): Uint8Array | null =>
-    readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null) ?? library?.(cid) ?? null;
+    readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null) ?? library?.(cid) ?? offered?.(cid) ?? null;
   if (!shore) return async (cid) => local(cid);
-  return makeCidResolver(local, shore, (cid, bytes) => { writeCasEntriesFs([{ cid, bytes }], cidDir); });
+  return makeCidResolver(local, shore, (cid, bytes) => { offer?.(bytes); writeCasEntriesFs([{ cid, bytes }], cidDir); });
 }
 
 /**
