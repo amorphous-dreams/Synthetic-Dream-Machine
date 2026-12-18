@@ -1207,6 +1207,31 @@ test("RED every wake fetches each mirror and readies its pushed bench heads; a b
   deepStrictEqual(seen, ["fetch /m/r.git", "readying node/r walking", "walk r /m/r.git lua:true ahi:false kai:false records:t-r", "lift t", "readied", "lifted", "readying node/r rested"]);
 });
 
+test("RED THE FORGE WAITS FOR ITS ISLANDS: a walk whose wiki read answers the house stood down names its wait once and walks again, paced, until the wiki reads", async () => {
+  const { pushedReadying, STANDS_DOWN_PACE_MS, STANDS_DOWN_PACE_CAP_MS } = await import("./forge-launch.mjs");
+  const AT = { forge: "node", repo: "r" }, seen = [], paces = [];
+  let downFor = 3, walked = false;
+  const walkOnce = pushedReadying({
+    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }],
+    fetch: async () => {}, benches: async () => [], live: () => false, records: async () => [], lift: async () => {},
+    walk: async () => {
+      if (downFor-- > 0) throw new Error("the forge wiki did not answer $:/config/lares/forge/node/repo/r: the house stands down (no projection under /lar/faces or /lar/realms holds $:/config/lares/forge/node/repo/r, and the house stands down)");
+      walked = true; return [{ readied: true, why: "readied" }];
+    },
+    readying: async () => {},
+    sleep: async (ms) => { paces.push(ms); },
+    say: (line) => seen.push(line),
+  });
+  await walkOnce();
+  // The paced re-walks ride their own chain (the sweep that woke the first walk never waits on the house's islands).
+  for (let turn = 0; turn < 100 && !(walked && seen.length >= 3); turn++) await new Promise((resolve) => setImmediate(resolve));
+  deepStrictEqual(paces, [STANDS_DOWN_PACE_MS, STANDS_DOWN_PACE_MS * 2, Math.min(STANDS_DOWN_PACE_MS * 4, STANDS_DOWN_PACE_CAP_MS)]);
+  equal(seen.filter((line) => /stands down/.test(line)).length, 1, seen.join("\n"));
+  ok(/^r: the forge wiki answers that the house stands down \(its islands still load\); the pushed walk waits and reads again, paced from 2s/.test(seen[0]), seen[0]);
+  ok(!seen.some((line) => /readied nothing/.test(line)), seen.join("\n"));
+  deepStrictEqual(seen.slice(1), ["readied", "r: the forge wiki reads after 3 paced waits; the pushed walk ran"]);
+});
+
 test("RED THE BURST RIDES WHOLE: a walk that throws still rests its seat's readying record, and the record's argv names the seat", async () => {
   const { pushedReadying } = await import("./forge-launch.mjs");
   const { readyingArgsOf } = await import("./talos-land.mjs");

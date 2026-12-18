@@ -730,10 +730,13 @@ export function pushedReadying({
   ready = readyInForge,
   lift = liftBench,
   readying = (at, state) => exec("lares", readyingArgsOf(at, state)),
+  sleep = pause,
   say = (line) => console.log(`forge: ${line}`),
 } = {}) {
-  let running = null, again = false;
+  let running = null, again = false, waits = 0, waiting = false, downAt = [];
+  // A mirror whose wiki read answers the house stood down rests out of this walk's words: the wait speaks for it, once.
   const once = async () => {
+    const down = [];
     for (const { at, mirror } of await mirrors()) {
       try {
         await fetch(mirror);
@@ -741,15 +744,42 @@ export function pushedReadying({
         await readying(at, READYING_WALKS);
         try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, held: async (branch) => worked.includes(branch) })) if (r.readied || r.lifted) say(r.why); }
         finally { await readying(at, READYING_RESTS); }
-      } catch (error) { say(`${at.repo}: the pushed benches readied nothing (${String(error?.message ?? error).replace(/\s+/g, " ").slice(0, 300)})`); }
+      } catch (error) {
+        if (standsDown(error)) down.push(at.repo);
+        else say(`${at.repo}: the pushed benches readied nothing (${String(error?.message ?? error).replace(/\s+/g, " ").slice(0, 300)})`);
+      }
     }
+    return down;
   };
-  return () => {
+  // THE FORGE WAITS FOR ITS ISLANDS: the door answers before the house loads its wikis, so a walk can read the house stood down
+  // under an answering door. That walk walks again on its own paced chain (doubling to a cap) until the forge wiki reads; the
+  // wake that started it never waits on the chain, and a wake between two paces walks at once.
+  const rewalk = () => {
+    if (waiting) return;
+    const ms = Math.min(STANDS_DOWN_PACE_MS * 2 ** waits, STANDS_DOWN_PACE_CAP_MS);
+    if (waits === 0) say(`${downAt.join(", ")}: the forge wiki answers that the house stands down (its islands still load); the pushed walk waits and reads again, paced from ${ms / 1000}s`);
+    waits++; waiting = true;
+    void sleep(ms).then(() => { waiting = false; return walker(); });
+  };
+  const walker = () => {
     if (running) { again = true; return running; }
-    running = (async () => { do { again = false; await once(); } while (again); })().finally(() => { running = null; });
+    running = (async () => { let down; do { again = false; down = await once(); } while (again); return down; })()
+      .then((down) => {
+        running = null;
+        if (down.length > 0) { downAt = down; rewalk(); return; }
+        if (waits > 0) say(`${downAt.join(", ")}: the forge wiki reads after ${waits} paced waits; the pushed walk ran`);
+        waits = 0; downAt = [];
+      }, (error) => { running = null; throw error; });
     return running;
   };
+  return walker;
 }
+/** A door read that answered for no wiki: the house's own await words (forge-config.mjs `forgeRecord`, house-down-get.ts). Pure. */
+export const standsDown = (error) => /the house stands down/.test(String(error?.message ?? error));
+/** The first pace a walk spends waiting for the house's wikis to load under an answering door; each wait doubles it. */
+export const STANDS_DOWN_PACE_MS = 2_000;
+/** The widest pace between two walks that wait for the wikis. */
+export const STANDS_DOWN_PACE_CAP_MS = 60_000;
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
