@@ -19,7 +19,7 @@ import { cutFloor, floorCutMembers, floorIndexEnvelopeCids, type FloorCut } from
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { HELD_REFS, foundingKey, heldBlobReader, heldCensusRefusal, heldEntries, heldRef, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes } from "../src/held-git.js";
+import { HELD_REFS, foundingKey, heldBlobReader, heldCensusRefusal, heldEntries, heldRef, holdNamed, holdStagedFloors, holdingRealm, shedCensusClearedCas, type HeldHomes } from "../src/held-git.js";
 import { nodePromoteCas } from "../src/promoted-store.js";
 
 const roots: string[] = [];
@@ -163,5 +163,36 @@ describe("every class rests in git at its write", () => {
     git(peer, "init", "-q");
     git(peer, "fetch", "-q", homes.realmRoot, `+${HELD_REFS}/*:${HELD_REFS}/*`);
     expect(heldBlobReader(peer)(engine.cid)).toEqual(engine.bytes);
+  });
+});
+
+describe("the census-cleared vessel/cas dir burns once the founding rests in git", () => {
+  test("RED: with every founding body under refs/held, the stand burns <storage>/cas whole and names what it freed", () => {
+    const { storage, homes } = scratchVessel();
+    const engine = body("/* the engine a founding names */"), plugin = body("/* its plugin */");
+    ship(homes.genesisCasDir, [engine, plugin]);
+    const named = [engine.cid, plugin.cid];
+    const legacy = join(storage, "cas");
+    mkdirSync(legacy, { recursive: true });
+    ship(legacy, [engine, plugin, body("a superseded floor index")]);
+    // Before the census holds the founding in git, the dir stays and the answer names the bodies git lacks.
+    const early = shedCensusClearedCas(storage, homes, named);
+    expect(early).toEqual({ burned: false, why: "2 founding body(ies) rest outside refs/held" });
+    expect(existsSync(legacy)).toBe(true);
+    expect(holdNamed("founding", foundingKey(named), named, homes).missing).toEqual([]);
+    const shed = shedCensusClearedCas(storage, homes, named);
+    expect(shed).toMatchObject({ burned: true, files: 3 });
+    expect(existsSync(legacy)).toBe(false);
+    expect(existsSync(homes.cacheDir)).toBe(true);
+    // Once burned, no dir stands and the shed answers nothing.
+    expect(shedCensusClearedCas(storage, homes, named)).toBeNull();
+  });
+
+  test("CONTROL: a cache sited at <storage>/cas (the runtime override) never burns", () => {
+    const { storage, homes } = scratchVessel();
+    const legacy = join(storage, "cas");
+    mkdirSync(legacy, { recursive: true });
+    expect(shedCensusClearedCas(storage, { ...homes, cacheDir: legacy }, [])).toEqual({ burned: false, why: "the replica cache rests there" });
+    expect(existsSync(legacy)).toBe(true);
   });
 });

@@ -740,3 +740,49 @@ describe("installCasSweep — the daemon names its protect set to a reader (the 
     installed.stop();
   });
 });
+
+describe("the stand's shed — the replica cache drops what no live record names, paced by the stand itself", () => {
+  test("RED: with no realm pace, the stand sheds each blob that rested before this life and that no record, genesis, pin or held ref names; one line names what left", async () => {
+    const named = blob("a body a live record names");
+    const genesisBody = blob("a genesis body");
+    const heldBody = blob("a body a held ref carries");
+    const pinned = blob("a pinned body");
+    const stale = blob("a body nothing names any more");
+    const fresh = blob("a body this life staged, its record not landed yet");
+    writeCasEntriesFs([named, genesisBody, heldBody, pinned, stale, fresh], casDir);
+    const lines: string[] = [];
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
+      registry: fakeRegistry(), casDir,
+      references: async () => [pointer("bag", "Named", named.cid)],
+      protect: new Set([genesisBody.cid]),
+      pins: () => [{ cid: pinned.cid, tier: "veil", holder: "operator" }],
+      currentLife: () => LIFE,
+      realmClock: () => null,
+      log: (line) => lines.push(line),
+      stand: { rested: new Set([named.cid, genesisBody.cid, heldBody.cid, pinned.cid, stale.cid]), held: () => new Set([heldBody.cid]) },
+    });
+    try {
+      await sweep.settled();
+      expect(listCasBlobs(casDir).map((b) => b.cid).sort()).toEqual([named.cid, genesisBody.cid, heldBody.cid, pinned.cid, fresh.cid].sort());
+      expect(lines.filter((l) => l.startsWith("[cas-sweep] the stand shed"))).toEqual([expect.stringMatching(/^\[cas-sweep\] the stand shed 1 blob\(s\) no live record names \(\d+ bytes freed\)/)]);
+    } finally { sweep.stop(); }
+  });
+
+  test("CONTROL: a stand whose reference read faults sheds nothing and names the fault", async () => {
+    const stale = blob("a body nothing names");
+    writeCasEntriesFs([stale], casDir);
+    const lines: string[] = [];
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
+      registry: fakeRegistry(), casDir,
+      references: async () => { throw new Error("composite unread"); },
+      protect: new Set(), pins: () => [], currentLife: () => LIFE, realmClock: () => null,
+      log: (line) => lines.push(line),
+      stand: { rested: new Set([stale.cid]), held: () => new Set() },
+    });
+    try {
+      await sweep.settled();
+      expect(existsSync(join(casDir, stale.cid))).toBe(true);
+      expect(lines.join("\n")).toMatch(/the stand shed nothing \(composite unread\)/);
+    } finally { sweep.stop(); }
+  });
+});

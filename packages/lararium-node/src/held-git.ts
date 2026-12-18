@@ -25,8 +25,8 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/blob-carriage
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
+import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
@@ -278,4 +278,26 @@ export function heldCensusRefusal(readings: readonly HoldReading[], homes: HeldH
   return `[held] a live record names CAS member(s) no home holds: ${missing.map((m) => `${m.class} ${m.cid}`).join(", ")} — ` +
     `no ${HELD_REFS} ref in ${homes.realmRoot}, the replica cache (${homes.cacheDir}) nor the shipped genesis` +
     `${homes.genesisCasDir ? ` (${homes.genesisCasDir})` : ""} carries them; offer those exact bytes before starting a worker`;
+}
+
+/** What the census-cleared dir's shed did: null where no dir stands; kept with why; or burned with what it freed. */
+export type CasDirShed = null | { readonly burned: false; readonly why: string } | { readonly burned: true; readonly files: number; readonly bytes: number };
+
+/**
+ * THE CENSUS-CLEARED `vessel/cas` DIR BURNS (kīnā cas-sweep-never-paced): the flat blob dir beside the vessel's homes carries
+ * nothing the house reads, since the replica cache (`vessel/replica/cas`) and the held refs carry every live body. Once the
+ * stand's census reads clean and every founding body resolves from `refs/held/*`, the dir leaves whole, one time; a founding
+ * body outside git keeps it. A cache the runtime override sites at that very path never burns.
+ */
+export function shedCensusClearedCas(storageDir: string, homes: Pick<HeldHomes, "realmRoot" | "cacheDir">, founding: Iterable<string>): CasDirShed {
+  const dir = join(storageDir, "cas");
+  if (!existsSync(dir)) return null;
+  if (resolve(dir) === resolve(homes.cacheDir)) return { burned: false, why: "the replica cache rests there" };
+  const held = existsSync(join(homes.realmRoot, ".git")) ? heldEverywhere(homes.realmRoot) : new Map<string, string>();
+  const outside = [...new Set(founding)].filter((cid) => !held.has(cid.toLowerCase()));
+  if (outside.length > 0) return { burned: false, why: `${outside.length} founding body(ies) rest outside ${HELD_REFS}` };
+  let files = 0, bytes = 0;
+  for (const name of readdirSync(dir)) { try { bytes += statSync(join(dir, name)).size; files++; } catch { /* gone between the read and the stat */ } }
+  rmSync(dir, { recursive: true, force: true });
+  return { burned: true, files, bytes };
 }

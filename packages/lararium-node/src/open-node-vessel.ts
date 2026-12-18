@@ -183,9 +183,9 @@ import type { HeldSaves } from "@lararium/mesh/sealed-doc-store";
 import type { MountManifest } from "@lararium/mesh/open-vessel-core";
 import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
-import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
+import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
-import { foundingKey, heldBlobReader, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
+import { foundingKey, heldBlobReader, heldEverywhere, shedCensusClearedCas, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
 import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/offering-records";
@@ -2636,6 +2636,9 @@ async function prepareNodeBootOn(
   // floor's closure, promoted code) rests under `refs/held/<class>/<key>` in the holding realm's git at its write, beside the
   // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis.
   const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir) };
+  // THE BLOBS THAT RESTED BEFORE THIS LIFE (kīnā cas-sweep-never-paced): read before the boot stages anything, so the stand's
+  // shed (`installCasSweep` `stand`) weighs only these, and a body this life stages waits for its record.
+  const restedBeforeLife = new Set(listCasBlobs(cidDir).map((b) => b.cid));
   const corpusCasDir = corpusCasDirFromEnv();
   // THE HOUSE CANON SEATS HERE, off the checkout's disk-sourced holdings (`seatHouseCanonFromCheckout`), before any island
   // spawns: every island is handed the same slugs.
@@ -3520,6 +3523,11 @@ async function prepareNodeBootOn(
       // document holds count at the boot's floor collect (`collectFloors`), where that document reads.
       const heldFloors = new Set([...floorsHeldOf(islandHandle.doc(), undefined), genesisFloorCidOf(islandHandle.doc()), house.cid()].filter((c): c is string => c !== null));
       census([...heldFloors].map((m) => holdNamed("floor", m, [m], heldHomes)), "floor");
+      // THE CENSUS-CLEARED DIR BURNS ONCE (held-git.ts `shedCensusClearedCas`): both censuses read clean above, so where every
+      // founding body resolves from the held refs, the flat `cas/` dir beside the vessel's homes leaves whole.
+      const casDirShed = shedCensusClearedCas(storageDir, heldHomes, founding);
+      if (casDirShed?.burned) console.log(`[openNodeVessel] held: the census-cleared ${join(storageDir, "cas")} burned · ${casDirShed.files} file(s), ${casDirShed.bytes} bytes freed`);
+      else if (casDirShed) console.log(`[openNodeVessel] held: ${join(storageDir, "cas")} stays (${casDirShed.why})`);
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.
@@ -5560,7 +5568,10 @@ async function prepareNodeBootOn(
       // Each sweep takes it, so a `held=true` pin reads against the life that stands, never a re-read of disk.
       const life = storeClaim.life;
       // THE REALM'S CLOCK RIDES THE DAEMON DOCUMENT (its board): each change of that document wakes one read of the pace.
-      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, onRealmChange: (wake) => { let off = (): void => {}; let left = false; void readDaemonDoc().then((h) => { if (left) return; h.on("change", wake); off = () => { h.off("change", wake); }; wake(); }, () => {}); return () => { left = true; off(); }; }, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line) });
+      const sweep = installCasSweep({ registry, casDir: cidDir, paceCell: realmPaceCell, onRealmChange: (wake) => { let off = (): void => {}; let left = false; void readDaemonDoc().then((h) => { if (left) return; h.on("change", wake); off = () => { h.off("change", wake); }; wake(); }, () => {}); return () => { left = true; off(); }; }, references: () => assembly.composite.entries(), protect: (() => { for (const cid of genesisProtect) sweepProtect.add(cid); return sweepProtect; })(), pins: () => readCasPins(cidDir), currentLife: () => life, realmClock: async () => { const doc = (await readDaemonDoc()).doc(); const realm = wornMount?.meshCabalDocIdHex ?? null; return realm && doc ? realmMaintenanceFromBoard(doc, realm) : null; }, log: (line) => console.log(line),
+        // THE STAND PACES ONE SHED (kīnā cas-sweep-never-paced): each blob that rested before this life and that no live record,
+        // genesis cid, pin or held ref names leaves the replica cache, gated on no realm feed.
+        stand: { rested: restedBeforeLife, held: () => new Set(existsSync(join(heldHomes.realmRoot, ".git")) ? heldEverywhere(heldHomes.realmRoot).keys() : []) } });
       stood.push({ what: "the CAS sweep's realm subscription", down: () => sweep.stop() });
     }
 
