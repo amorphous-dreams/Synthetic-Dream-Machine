@@ -462,7 +462,7 @@ const SHED_FAMILIES = ["seat/", "lane-head/", "forge/", "aftermath/", "aftermath
 /** The families that name a lane at all: a bare `work/` design record (a rite's own words) never makes a candidate. */
 const LANE_FAMILIES = ["seat/", "lane-head/"] as const;
 /** The fields the lane's fold reads off each trace: the log graph's edges, its note and writer, its marks, its text. */
-export const LANE_FIELDS = ["title", "stream", "prev", "re", "to", "note", "writer", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;
+export const LANE_FIELDS = ["title", "stream", "prev", "caused-by", "to", "note", "writer", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;
 
 /** A lane the sweep wonders about, with the head sha its `lane-head` record names (a pointer only: git reads the commit). */
 export interface LandedCandidate { readonly lane: string; readonly about: string | null }

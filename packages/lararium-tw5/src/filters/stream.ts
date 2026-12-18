@@ -8,9 +8,9 @@ module-type: filteroperator
  *
  *   [lares.heads[]]                    each stream's heads: an entry no other entry of its stream names as `prev`
  *   [lares.heads[lares-alpha]]         one stream's heads (a stream reads its Spirit's pet, never a `#`); two read a fork
- *   [lares.inbox[lares-alpha]]         entries addressed to that Spirit that no entry of its stream names in `re`
- *   [lares.clues[open]]                entries carrying `drift-ward` and `about` that no entry names in `re`, the pin still standing
- *   [lares.clues[contacted]]           clues some entry names in `re` (that entry's note carries the result)
+ *   [lares.inbox[lares-alpha]]         entries addressed to that Spirit that no entry of its stream names in `caused-by`
+ *   [lares.clues[open]]                entries carrying `drift-ward` and `about` that no entry names in `caused-by`, the pin still standing
+ *   [lares.clues[contacted]]           clues some entry names in `caused-by` (that entry's note carries the result)
  *   [lares.clues[moot]]                unnamed clues whose `about` moved off its pinned hash, or left
  *   [lares.clues[open],[skein]]        one stream's open clues
  *   [lares.clues[open],[],[<title>]]   the open clues whose `about` names that title, any stream
@@ -25,7 +25,7 @@ module-type: filteroperator
  *                                      third operand names the closer, else the seat's holder closes
  *
  * Each reads its input titles (the whole wiki where the operator opens a run) as the candidates, and the whole wiki it runs on
- * as the graph, so a narrowed input (`[prefix[…]lares.heads[]]`) still reads every `prev` and `re` that names a candidate. At
+ * as the graph, so a narrowed input (`[prefix[…]lares.heads[]]`) still reads every `prev` and `caused-by` that names a candidate. At
  * the tiddler door the wiki holds the caller's view alone, so an entry behind another face's wall names nothing and counts for
  * nothing. `!` answers the input the operator would drop. No clock and no `modified` sort decides an answer
  * (`msg-log`, the leaf the msg door reads too).
@@ -37,7 +37,6 @@ module-type: filteroperator
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../msg-log.js";
-import { parseTitleList } from "@lararium/mesh/field-form";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
 import { HEARD_FIELD, crestOf, depthOf, heardEntryOf, paceOf, seatNamed, unansweredOf, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
@@ -139,47 +138,6 @@ function livingLanes(source: TW5FilterSource, operator: TW5FilterOperator, optio
   return answered(operator, titles, livingLanesOf(titles, fieldsOf, world));
 }
 
-/** Topic entries read over the visible causal graph. A supersedes edge itself establishes succession. */
-function scent(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
-  const wiki = options.wiki;
-  const graph = graphOf(wiki);
-  const byTitle = new Map(graph.map(entry => [entry.title, entry]));
-  const parents = (title: string): string[] => {
-    const entry = byTitle.get(title);
-    if (!entry) return [];
-    const raw = wiki.getTiddler(title)?.fields["supersedes"];
-    const supersedes = Array.isArray(raw) ? raw.map(String) : [...(parseTitleList(typeof raw === "string" ? raw : "") ?? [])];
-    return [...(entry.prev ? [entry.prev] : []), ...entry.re, ...supersedes];
-  };
-  const ancestors = new Map<string, Set<string>>();
-  for (const entry of graph) {
-    const seen = new Set<string>([entry.title]);
-    const todo = parents(entry.title);
-    while (todo.length) { const title = todo.pop()!; if (seen.has(title)) continue; seen.add(title); todo.push(...parents(title)); }
-    seen.delete(entry.title); ancestors.set(entry.title, seen);
-  }
-  const topic = (operator.operand || "").trim();
-  const topical = graph.filter(e => topic !== "" && wiki.getTiddler(e.title)?.fields["topic"] === topic);
-  const { titles, entries } = inputOf(source, wiki);
-  const candidates = new Set(entries.map(e => e.title));
-  const sorted = topical.filter(e => candidates.has(e.title)).sort((a, b) => {
-    const d = (ancestors.get(b.title)?.size ?? 0) - (ancestors.get(a.title)?.size ?? 0);
-    return d || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0);
-  });
-  const strengths = new Map<string, string>();
-  for (const entry of sorted) {
-    const later = topical.filter(other => other.stream !== entry.stream && ancestors.get(other.title)?.has(entry.title));
-    const replaced = topical.some(other => {
-      if (!ancestors.get(other.title)?.has(entry.title)) return false;
-      const raw = wiki.getTiddler(other.title)?.fields["supersedes"];
-      return (Array.isArray(raw) ? raw.map(String) : [...(parseTitleList(typeof raw === "string" ? raw : "") ?? [])]).includes(entry.title);
-    });
-    strengths.set(entry.title, String(replaced ? 0 : Math.max(0.05, Math.pow(0.8, later.length))));
-  }
-  (wiki as unknown as Record<string, unknown>)["laresScentStrength"] = strengths;
-  return answered(operator, titles, sorted.map(e => e.title));
-}
-
 /** An operand by its place, resolved to text (TiddlyWiki hands each resolved, as a string; a spec object reads its value). */
 function operandAt(operator: TW5FilterOperator, i: number): string | null {
   const raw = (operator.operands as unknown[] | undefined)?.[i] ?? (i === 0 ? operator.operand : undefined);
@@ -238,4 +196,4 @@ function unanswered(source: TW5FilterSource, operator: TW5FilterOperator, option
   return pickedFrom(source, unansweredOf(heardGraphOf(options.wiki), reading.stream, closer).map((entry) => entry.title));
 }
 
-export { since as "lares.since", heard as "lares.heard", unanswered as "lares.unanswered", scent, heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };
+export { since as "lares.since", heard as "lares.heard", unanswered as "lares.unanswered", heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };

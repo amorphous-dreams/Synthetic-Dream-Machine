@@ -101,10 +101,10 @@ export function answerLines(question: string, record: string): string[] {
   return scored.sort((a, b) => b.hits - a.hits || a.i - b.i).slice(0, 3).sort((a, b) => a.i - b.i).map((r) => r.line);
 }
 
-/** MOVE 3: a beat marked `question` that no entry names in its `re` proposes an answer read from its Spirit's own record. */
+/** MOVE 3: a beat marked `question` that no entry names in its `caused-by` proposes an answer read from its Spirit's own record. */
 function questionWants(wiki: KiloWiki): Want[] {
   const entries = wiki.titles(STREAM).map((title) => ({ title, f: wiki.get(title) })).filter((e): e is { title: string; f: Fields } => e.f !== undefined);
-  const answered = new Set(entries.flatMap((e) => parseTitleList(e.f["re"] ?? "")));
+  const answered = new Set(entries.flatMap((e) => parseTitleList(e.f["caused-by"] ?? "")));
   return entries.filter((e) => e.f["mode"] === "question" && !answered.has(e.title)).map(({ title, f }) => {
     const spirit = (f["stream"] ?? "").trim();
     const record = [`${ROOT}forge/${spirit}`, `${SHRINE}${spirit}`].find((r) => wiki.get(r) !== undefined) ?? `${ROOT}forge/${spirit}`;
