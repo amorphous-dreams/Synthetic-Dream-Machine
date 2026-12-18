@@ -1123,3 +1123,26 @@ test("the forge's wakes ride the door: actOn's probe defaults to the riding read
   ok(/export async function actOn\(open, put = putAnswer, \{ launch = run, probe = wakeReadiness,/.test(src));
   ok(/export const wakeReadiness = rideDoor\(readiness\)/.test(src));
 });
+
+test("RED Talos's hands stand over the crest's seat: the mirror its entry's origin names, refreshed on that seat's trunk", async (t) => {
+  const { talosHandsHere } = await import("./forge-launch.mjs");
+  const { forgeRepoTitle } = await import("../packages/lararium-mesh/src/config-defaults.ts");
+  const root = await mkdtemp(join(tmpdir(), "forge-seat-hands-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const remote = join(root, "tw5.git"), source = join(root, "source");
+  git("init", "--bare", remote); git("init", "-b", "lares", source);
+  git("-C", source, "config", "user.email", "test@example.invalid"); git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "lares");
+  const at = { forge: "node", repo: "amorphous-dreams-TiddlyWiki5" };
+  const read = async (title) => (title === forgeRepoTitle(at) ? { trunk: "lares", origin: remote } : null);
+  const repos = join(root, "repos"), benches = join(root, "benches"); await mkdir(benches);
+  const hands = await talosHandsHere(at, { repos, benches, read });
+  equal(hands.mirror, join(repos, `${at.repo}.git`), "one mirror per seat, named by its repo");
+  await hands.refresh("lares");
+  equal(git("-C", hands.mirror, "rev-parse", "refs/remotes/origin/lares"), git("-C", source, "rev-parse", "lares"), "the mirror clones the seat's origin");
+  equal(await hands.trunk(at), "lares");
+  const { rejects } = await import("node:assert/strict");
+  await rejects(talosHandsHere({ forge: "node", repo: "nobody-nothing" }, { repos, benches, read }), /names its origin/);
+});

@@ -14,7 +14,8 @@ import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD, benchReadies, readyInHerm } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
-import { NODE_FORGE, readForgeTrunk, repoNameOf } from "./forge-config.mjs";
+import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf } from "./forge-config.mjs";
+import { seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -653,26 +654,34 @@ export async function streamRests(title, stands, { twin = burnHomeTwin, folds = 
   return { folded: false };
 }
 
-/** Talos's hands in this forge: the mirror's own lock over every worktree move, the bench volume, the shared provisioning. */
+/**
+ * Talos's hands in this forge for ONE seat: the mirror of the repo the crest names (`<repos>/<repo>.git`, cloning the origin its
+ * forge entry names), the mirror's own lock over every worktree move, the bench volume, the shared provisioning, and the trunk
+ * read off that seat's entry. `read(title)` reads the forge wiki (the tree's shadow answering where it holds none).
+ */
 const walkLand = talosWalk();
-export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches" } = {}) {
-  const { origin, mirror } = await mirrorPath(checkout, repos);
+export async function talosHandsHere(at, { repos = "/lar/realms/forge/repos", benches = "/forge/benches", read = forgeRecord } = {}) {
+  const origin = String((await forgeLayers(forgeRepoTitle(at), read))?.origin ?? "").trim();
+  if (!origin) throw new Error(`no origin stands for repo ${at.repo} on forge ${at.forge}: \`${forgeRepoTitle(at)}\` names its origin`);
+  const mirror = join(repos, `${at.repo}.git`);
+  const trunk = () => readForgeTrunk(at, read);
   const hands = forgeHands({
     mirror, benches,
-    refresh: async (branch) => { const trunk = await readForgeTrunk(seatOfOrigin(origin)); return withMirrorLock(mirror, () => refreshLocked(origin, mirror, [branch], trunk)); },
+    refresh: async (branch) => { const named = await trunk(); return withMirrorLock(mirror, () => refreshLocked(origin, mirror, [branch], named)); },
     provision: async (bench) => { const { args, env } = provisionInvocation(bench, "bench/talos/land"); await exec(process.execPath, args, { env, maxBuffer: 64 * 1024 * 1024 }); },
     claim: claimBench, release: (bench) => claimed.delete(bench),
   });
   const raw = hands.git;
   // A worktree add or remove on the mirror takes the mirror's lock, as every cut and reap does.
   hands.git = (args) => args[0] === "-C" && args[1] === mirror && args[2] === "worktree" ? withMirrorLock(mirror, () => raw(args)) : raw(args);
+  hands.trunk = (named) => readForgeTrunk(named, read);
   return hands;
 }
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the herm's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInHerm });
-export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }), rests = streamRests, readies = readiesHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, rests = streamRests, readies = readiesHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums. A

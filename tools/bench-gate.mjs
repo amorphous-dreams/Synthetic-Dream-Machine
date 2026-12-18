@@ -240,7 +240,7 @@ export function owedSteps({ owed, weights = {}, touched = [], root = ROOT, expan
  *  lane's own touched test files and any explicitly named packages whole. */
 export const TIERS = Object.freeze(["small", "whole"]);
 /** The tier a run takes: the `--tier` a caller names, else the era's (alpha runs small, beta whole). `era()` reads only where
- *  no flag names one, so a named tier needs no house root. Pure over its ports. */
+ *  no flag names one, so a named tier reads no forge wiki. Pure over its ports. */
 export function gateTier(flag, era) {
   if (flag !== undefined) {
     if (!TIERS.includes(flag)) throw new Error(`bench-gate: --tier reads "${flag}"; name one of ${TIERS.join(", ")}`);
@@ -453,11 +453,11 @@ const git = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
  *  `tree` names what the run read ("" where unstaged edits rode in it), `staged` what the bench stages as it ends, `branch` the
  *  arm's bench branch (Talos queues that ref's head), `touches` the paths the head changes against the base (Talos's gates crest
  *  heads that share a file in sequence), `tier` the tier the run took (the pass reads a small-tier fact ready in alpha alone). */
-export function runFact(r, { rev, tree, staged, branch, touches = [], tier }) {
+export function runFact(r, { rev, tree, staged, branch, touches = [], tier, seat }) {
   const build = String(r.steps.find((s) => s.name === "build")?.code ?? "unrun");
   const held = r.held ?? [];
   const holds = held.length ? { held: held.map((h) => h.need).join(" "), seat: [...new Set(held.map((h) => h.seat))].join(" ") } : {};
-  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...(tier ? { tier } : {}), ...(touches.length ? { touches: touches.join(" ") } : {}), ...holds };
+  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...(tier ? { tier } : {}), ...(touches.length ? { touches: touches.join(" ") } : {}), ...(seat ? { forge: seat.forge, repo: seat.repo } : {}), ...holds };
 }
 
 /** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`), so two
@@ -550,8 +550,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   // THE TRUNK READS THE BENCH REPO'S ENTRY (the forge wiki's `$:/config/lares/forge/node/repo/<repo>`, for the repo the bench's
   // origin names): the merge step fetches it, and the base defaults to its origin head.
-  let trunk;
-  try { trunk = await readForgeTrunk(await seatOf(ROOT)); }
+  let trunk, seat;
+  try { seat = await seatOf(ROOT); trunk = await readForgeTrunk(seat); }
   catch (error) { console.error(`bench-gate: ${error.message}; the trunk reads off the forge wiki through the house's door`); process.exit(2); }
   const base = gateBase(flag("--base"), () => trunk);
   // THE ERA reads the forge wiki's `$:/config/lares/talos/era`, only where no --tier names the tier.
@@ -579,6 +579,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const staged = () => git(["write-tree"]).stdout.trim();
   const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["diff", "--quiet"]).status === 0 ? staged() : "";
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkTrunk(base, s.check) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });
-  if (pet) putRun(pet, bearing, runFact(r, { rev, tree, staged: staged(), branch, touches: paths, tier }));
+  if (pet) putRun(pet, bearing, runFact(r, { rev, tree, staged: staged(), branch, touches: paths, tier, seat }));
   process.exit(r.code);
 }
