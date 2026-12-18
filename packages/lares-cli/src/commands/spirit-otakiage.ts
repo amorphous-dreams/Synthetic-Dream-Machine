@@ -31,6 +31,7 @@ import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, 
 import { ASH_READY } from "@lararium/tw5/msg-log";
 import { findingsOf, foldedIds, laneFold, liftsOf, workFindingsOf, type FoldWorld, type Lift } from "@lararium/tw5/memory-close-fold";
 import { stringifyDate } from "@lararium/mesh/field-form";
+import { FLOOR_RECIPE, lastTitleOf } from "../floor-gate.js";
 import { SpiritRefusal, fieldsAndHashOf, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 
 /** One door call, as the spirit door carries it. */
@@ -386,6 +387,8 @@ export interface FinalHumAsk {
 export interface FinalHumAnswer {
   readonly lifts: Lift[]; readonly homes: string[];
   readonly otakiage: OtakiageAnswer | null; readonly refused: { readonly code: string; readonly message: string } | null;
+  /** The lane's floor verdict (`herm/floor/last/<lane>`): `removed`, `absent`, or the door's other answer. */
+  readonly floor: string;
 }
 
 /**
@@ -400,6 +403,8 @@ export interface FinalHumAnswer {
  *   MARK     each lifted entry takes `ash-ready`, folded into its home; every other trace of the lane, its work record among them,
  *            takes the mark too, for the git pin holds each whole.
  *   BURN     o-takiage takes the residue in the same scope (`lane:<lane>`), the lifted entries with it; a refusal rides the answer.
+ *   FLOOR    the herm's `last/<lane>` leaves: a summoned run holds the floor as its pet, the lane's own name, and its holder ends
+ *            here, causally (never by age). The verdict carries no gem (its line printed at the run), so nothing lifts first.
  */
 export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<FinalHumAnswer> {
   const R = ask.recipe;
@@ -451,7 +456,19 @@ export async function finalHum(door: OtakiageDoor, ask: FinalHumAsk): Promise<Fi
     if (!(e instanceof SpiritRefusal)) throw e;
     refused = { code: e.code, message: e.message };
   }
-  return { lifts, homes, otakiage, refused };
+  return { lifts, homes, otakiage, refused, floor: await shedFloorLast(door, ask.lane) };
+}
+
+/** Take the holder's floor verdict from the herm, base-checked; a dark herm or a raced write answers its word and burns nothing. */
+async function shedFloorLast(door: OtakiageDoor, holder: string): Promise<string> {
+  const title = lastTitleOf(holder);
+  try {
+    const got = await door("tiddler-get", { recipe: FLOOR_RECIPE, title });
+    if (!got["tiddler"]) return "absent";
+    const base = fieldsAndHashOf(got).hash;
+    const gone = await door("tiddler-delete", { recipe: FLOOR_RECIPE, title, ...(base === null ? {} : { base }) });
+    return String(gone["decision"] ?? "unanswered");
+  } catch (e) { return `unreached: ${e instanceof Error ? e.message : String(e)}`; }
 }
 
 // ── the landed sweep ──────────────────────────────────────

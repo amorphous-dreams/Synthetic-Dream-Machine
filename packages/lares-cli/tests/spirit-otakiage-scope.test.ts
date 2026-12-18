@@ -436,6 +436,27 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
     expect(String(h.store.get(`${N}finding/ferry#/findings`)?.["text"])).toContain("33333333 · ruling");
   });
 
+  // house-sheds-what-it-made (writers.leave-only-what-is-read): the floor gate's `last/<holder>` grew one record per holder and
+  // nothing reaped it (~280 dead holders). A summoned run holds as its pet, the lane's own name, so the lane's final hum takes the
+  // herm's `last/<lane>` with the rest of its bookkeeping: the holder ended causally, never by age.
+  test("RED: the final hum takes the lane's floor verdict from the herm; another holder's verdict stays", async () => {
+    const { finalHum } = await import("../src/commands/spirit-otakiage.js");
+    const FLOOR_LAST = "lar:///ha.ka.ba/herm/floor/last/";
+    bookkeeping();
+    put(`${FLOOR_LAST}ferry`, { holder: "ferry", verdict: "GREEN", code: "0" });
+    put(`${FLOOR_LAST}oar`, { holder: "oar", verdict: "RED", code: "1" });
+    const deletes: Array<Record<string, unknown>> = [];
+    const heard = async (verb: string, args: Record<string, unknown>) => { if (verb === "tiddler-delete") deletes.push(args); return answer(verb, args); };
+    const out = await finalHum(heard, { lane: "ferry", world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    expect(h.store.has(`${FLOOR_LAST}ferry`)).toBe(false);
+    expect(h.store.has(`${FLOOR_LAST}oar`)).toBe(true);
+    expect(deletes.filter((a) => a["title"] === `${FLOOR_LAST}ferry`).map((a) => a["recipe"])).toEqual(["herm"]);
+    expect(out.floor).toBe("removed");
+    // A lane that never ran gated finds none, and the hum reads on.
+    const again = await finalHum(door, { lane: "ferry", world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
+    expect(again.floor).toBe("absent");
+  });
+
   test("RED: scope=landed dry reads git's verdict, names what would shed, and writes nothing; the live run sheds each landed lane and leaves the rest", async () => {
     bookkeeping();
     put(`${M}seat/sail/1`, { status: "revoked" });
