@@ -2,7 +2,7 @@
 // The forge's hands: read the asks on its one shore, cut benches from the forge realm's mirror, start the caps, reap, and answer by records.
 import { execFile } from "node:child_process";
 import { access, appendFile, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -16,6 +16,7 @@ import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDE
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf, seatOf } from "./forge-config.mjs";
 import { seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves } from "./forge-pin.mjs";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -693,12 +694,16 @@ export const reseatHere = () => reseatRuns({ benches: benchesHere, read: async (
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInForge });
-export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, rests = streamRests, readies = readiesHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, rests = streamRests, readies = readiesHere, hold = () => () => {}, say = (line) => console.log(`forge: ${line}`) } = {}) {
+  // THE ACT HOLDS ITS TREE (tools/forge-pin.mjs): a land walk holds the pin it started on until it answers, a body until its end
+  // reaches this forge, so a re-pin waits for kairos and never hands a child new code under an old parent.
+  const release = hold();
   // A land act answers on the crest on every exit: hands that throw before the walk (talos-land.mjs `land` guards the walk itself)
   // land `refused` with their words, so the crest never keeps breathing `ask` behind a refusal only this log names.
   if (open.kind === "land") {
     try { await talos(open, put); }
     catch (error) { await put(open.title, landFields({ outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` })); }
+    finally { release(); }
     return;
   }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
@@ -720,9 +725,9 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
     if (bench && branch) await readies({ bench, branch }).then((r) => say(`${open.title}: ${r.why}`), (error) => say(`${open.title}: the bench's head readied nothing (${String(error?.message ?? error).replace(/\s+/g, " ").slice(0, 300)})`));
     await rests(open.title, stands).catch(() => {});
   };
-  const exited = (code, signal) => { void ended(code, signal).catch(() => {}); };
+  const exited = (code, signal) => { void ended(code, signal).catch(() => {}).finally(release); };
   try { result = await answer({ ...open.ask, breath: streamAddressOf(open.title, FORGE_REALM) }, launch, probe, provision, { exited }); await put(open.title, answerFields(open, result)); if (result?.code === "forge-relation-broken") await recordHandAct(result, put); }
-  finally { answered(); }
+  finally { answered(); if (result?.ok !== true) release(); }
 }
 
 /**
@@ -757,7 +762,7 @@ export const putCause = (error) => {
  * names its cause, and each pass puts the whole owed answer again (one put in flight per title) until a put lands or the shore
  * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
-export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), say = (line) => console.log(`forge: ${line}`) } = {}) {
+export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), admits = () => true, say = (line) => console.log(`forge: ${line}`) } = {}) {
   const taken = new Map(), owed = new Map(), flying = new Set();
   const flush = async (title) => {
     if (flying.has(title) || !owed.has(title)) return;
@@ -783,6 +788,8 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = as
     for (const title of [...taken.keys()]) if (!open.has(title)) taken.delete(title);
     for (const ask of asks) {
       if (taken.get(ask.title) === ask.asked) continue;
+      // A NEW PIN STANDS READY (tools/forge-pin.mjs): the ask stays untaken on the shore, and the re-exec'd forge takes it on its first pass.
+      if (!admits()) continue;
       taken.set(ask.title, ask.asked);
       say(`${ask.title}: taken (asked ${ask.asked || "unmarked"})`); // a take names itself, so a stranded ask reads unheard or hung, never both
       void Promise.resolve().then(() => act(ask, land)).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`));
@@ -873,8 +880,40 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     console.log(JSON.stringify(result));
     process.exitCode = result.ok ? 0 : 1;
   } else {
-    const door = doorKeeper({ alive: socketAnswers, wake: () => { armShore(); return keeper.reconcile(); } });
-    const keeper = shoreKeeper({ sweep: () => door.sweep() });
+    // THE FORGE RUNS ONE PINNED TREE (tools/forge-pin.mjs): a boot through the image's /app links (the checkout) cuts the pin at the
+    // trunk head before it takes any ask and re-execs on it; a pinned forge burns the older pins, works from its own tree, and
+    // hears the trunk after each act, re-pinning at kairos.
+    const tree = resolve(HERE, "..");
+    const running = pinHeadOf(tree);
+    if (running !== null) {
+      process.chdir(tree);
+      void mirrorPath().then(({ mirror }) => burnPins(tree, { mirror, lock: (work) => withMirrorLock(mirror, work) }))
+        .then((burned) => { for (const t of burned) console.log(`forge-pin: burned ${t}`); }, (error) => console.error(`forge-pin: the old pins stand (${error?.message ?? error})`));
+    }
+    const pin = pinKeeper({
+      running,
+      hear: async () => {
+        const mirror = await refreshMirror();
+        const { origin } = await mirrorPath();
+        const trunk = await readForgeTrunk(seatOfOrigin(origin));
+        return (await exec("git", ["-C", mirror, "rev-parse", "--verify", `refs/remotes/origin/${trunk}`])).stdout.trim();
+      },
+      moves: async (from, to) => pinMoves(from, to, { mirror: (await mirrorPath()).mirror }),
+      cut: async (head) => {
+        const { mirror } = await mirrorPath();
+        return cutPin(head, { mirror, lock: (work) => withMirrorLock(mirror, work), provision: async (at) => { const { args, env } = provisionInvocation(at, "bench/forge-pin"); await exec(process.execPath, args, { env, maxBuffer: 64 * 1024 * 1024 }); } });
+      },
+      exec: (next) => process.execve(process.execPath, [process.execPath, join(next, "tools", "forge-launch.mjs")], pinEnv(next)),
+    });
+    // A checkout boot takes no ask until its first hearing settles (the pin re-execs, or refuses and the forge runs on unpinned).
+    let heard = running !== null;
+    const door = doorKeeper({ alive: socketAnswers, wake: async () => {
+      armShore();
+      if (!heard) { await pin.attend(); heard = true; } else void pin.attend();
+      return keeper.reconcile();
+    } });
+    const hold = () => { const release = pin.hold(); return () => { release(); void pin.attend(); }; };
+    const keeper = shoreKeeper({ sweep: () => door.sweep(), admits: () => heard && pin.admits(), act: (ask, land) => actOn(ask, land, { hold }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;
     function armShore() {

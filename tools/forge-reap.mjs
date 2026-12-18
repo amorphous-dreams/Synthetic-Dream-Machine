@@ -167,7 +167,8 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
   const lay = (fact) => { try { if (!sameFact(wiki.get(fact.title), fact)) wiki.put(fact); return true; } catch (e) { out(`${fact.bench} · kept · fact unlaid (${e.message.replace(/\s+/g, ' ')})`); return false; } };
   for (const { repo, roots } of sources) {
     let trees;
-    try { trees = parseWorktrees(git(['worktree', 'list', '--porcelain', '-z'], repo)).filter(tree => tree.worktree && roots.some(root => inside(root, tree.worktree))); }
+    // A dot dir under a root holds the forge's own trees (its pins, tools/forge-pin.mjs), which their keeper burns: the reap passes them by, as the orphan sweep does.
+    try { trees = parseWorktrees(git(['worktree', 'list', '--porcelain', '-z'], repo)).filter(tree => tree.worktree && roots.some(root => inside(root, tree.worktree) && !relative(resolve(root), resolve(tree.worktree)).startsWith('.'))); }
     catch (e) { out(`${repo} · kept · ${e.message.replace(/\s+/g, ' ')}`); continue; }
     listed.add(repo);
     // develop's first-parent chain, read once per mirror: a head on it came in by no merge (a bench at its cut base), so it crests nothing.
