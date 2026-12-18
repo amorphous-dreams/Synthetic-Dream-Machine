@@ -12,9 +12,6 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hostHouseRoot } from './host-house.mjs';
-import { TALOS_ERA_TITLE, TRUNK_TITLE, talosEra, trunkName } from '../packages/lararium-mesh/src/config-defaults.ts';
-
-export { TALOS_ERA_TITLE, TRUNK_TITLE };
 
 const PREFIX = '$:/config/lares/';
 const SHADOWS = join(dirname(fileURLToPath(import.meta.url)), '..', 'packages', 'lararium-tw5', 'tiddlers-lararium');
@@ -67,21 +64,4 @@ export function configNumber(title, reading) {
   const value = Number(reading.text);
   if (reading.text === '' || !Number.isFinite(value) || value < 0) throw new Error(`${title} must read a non-negative number; got "${reading.text}"`);
   return value;
-}
-
-/**
- * THE ONE ERA TALOS'S FLOW READS (`$:/config/lares/talos/era`): `alpha` or `beta`, off the house's config home, else the shipped
- * default. The bench gate's default tier and the land hand's gate read it here; kilo's talos pass reads the same tiddler in its wiki.
- */
-export function readTalosEra(env = process.env, shadows = SHADOWS) {
-  return talosEra(readHouseConfig(TALOS_ERA_TITLE, env, shadows));
-}
-
-/**
- * THE TRUNK EVERY WORK BRANCH CUTS FROM AND LANDS ON (`$:/config/lares/trunk`), off the house's config home, else the shipped
- * `develop`. The bench gate, the land hand, Vulcan's raise and the forge's bench cut read it here; kilo's passes read the same
- * tiddler in their wiki.
- */
-export function readTrunk(env = process.env, shadows = SHADOWS) {
-  return trunkName(readHouseConfig(TRUNK_TITLE, env, shadows));
 }

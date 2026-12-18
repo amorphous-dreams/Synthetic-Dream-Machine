@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
 import { TRUNK_FACT } from "../packages/lararium-tw5/src/vulcan-pass.ts";
-import { readTalosEra, readTrunk } from "./house-config.mjs";
+import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 
 const exec = promisify(execFile);
 
@@ -228,18 +228,18 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
 /**
  * The domain arm's hands, as ports so a test drives them: `git(args, cwd)`, `run(cmd, args, opts)`, `put(title, fields)`,
  * `append(title, text)`, `provision(bench)`, `refresh(branch)` (fetch the trunk and the branch into the mirror), `claim(bench)`,
- * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite), `era()` (`alpha` | `beta`, the house's `$:/config/lares/talos/era`),
- * `trunk()` (the house's `$:/config/lares/trunk`, read where the crest names no target).
+ * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite), `era()` (`alpha` | `beta`, the forge wiki's `$:/config/lares/talos/era`),
+ * `trunk({ forge, repo })` (the trunk the forge wiki's entry names for the mirror's seat, read where the crest names no target).
  */
 /** Vulcan's trunk fact a landing lays: the head `trunk` names now, at the forge. Pure. */
 export const trunkFactOf = (landed, trunk) => ({ head: String(landed), branch: trunk, place: "forge-node" });
 
 export async function land(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = () => readTrunk(), now = () => new Date() } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date() } = hands;
   const heads = open.ask?.heads ?? [];
-  // THE CREST NAMES ITS TRUNK (its forge wiki's `$:/config/lares/trunk`, through the gates); a crest naming none takes the hand's.
-  const trunk = open.ask?.target || (await trunkHand());
+  // THE CREST NAMES ITS TRUNK (the gates read it off the forge wiki); a crest naming none reads the entry for the repo the mirror clones.
+  const trunk = open.ask?.target || (await trunkHand(await seatOf(mirror, git)));
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const answerBoth = async (verdict) => {
     await put(open.title, landFields(verdict));
@@ -404,10 +404,9 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   // The CI reader: GitHub's verdict on a pushed head, read from the mirror (its origin names the repository); the era picks when it reads.
   const ci = (branch, sha) => ciRead(branch, sha, { cwd: mirror });
   const bake = (bench) => bakeLanding(bench, { run, git });
-  // The era rides the house's config home (the forge sets LAR_ROOT=/lar), the same tiddler kilo's talos pass reads in its wiki.
-  const era = () => readTalosEra();
-  // The trunk rides the same config home, read where a crest names no target.
-  const trunk = () => readTrunk();
+  // The era and each repo's trunk ride the forge wiki, the records kilo's talos pass reads; the trunk reads where a crest names no target.
+  const era = () => readForgeEra();
+  const trunk = (at) => readForgeTrunk(at);
   const rewake = async (stream, sha) => {
     const live = await doorRead(stream, "forge");
     const fields = rewakeFieldsOf(live?.fields, sha);
@@ -466,17 +465,17 @@ export const endFactOf = ({ rev, tree, branch, touches }) => ({ rev, tree, stage
 
 /**
  * Push the bench's head to its own branch, then ready it where the trunk lacks it. The ports: `git(args)`, `ready(branch, fact)`,
- * `trunk()` (the house's `$:/config/lares/trunk`).
+ * `trunk({ forge, repo })` (the trunk the forge wiki's entry names for the repo the bench clones).
  * Answers what moved: `{ pushed, readied, why }`. A bench whose branch names no pet, or whose push the origin refuses, readies
  * nothing and says why; uncommitted work stays on the bench (the reap keeps a dirty bench).
  */
-export async function benchReadies({ bench, branch }, { git, ready, trunk: trunkHand = () => readTrunk() }) {
+export async function benchReadies({ bench, branch }, { git, ready, trunk: trunkHand = readForgeTrunk }) {
   const pet = petOf(branch);
   if (!bench || !pet || streamOf(branch) === null) return { pushed: false, readied: false, why: `${branch ?? "no branch"} names no arm's bench` };
   const head = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
   try { await git(["-C", bench, "push", "-q", "origin", `HEAD:refs/heads/${branch}`]); }
   catch (error) { return { pushed: false, readied: false, why: `the push of ${branch}@${head.slice(0, 10)} refused: ${lastLine(error)}` }; }
-  const trunk = await trunkHand();
+  const trunk = await trunkHand(await seatOf(bench, git));
   await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
   try { await git(["-C", bench, "merge-base", "--is-ancestor", head, `origin/${trunk}`]); return { pushed: true, readied: false, why: `${trunk} already holds ${head.slice(0, 10)}` }; }
   catch { /* the trunk lacks the head: ready it */ }

@@ -159,7 +159,7 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"), repos = join(root, "realms", "forge", "repos");
   await mkdir(benches);
-  const opts = { checkout, repos, benches, trunk: "develop", provision: async () => {} };
+  const opts = { checkout, repos, benches, trunk: () => "develop", provision: async () => {} };
   const bench = await provisionBench("bench/a", opts);
   const mirror = await refreshMirror(opts);
   equal(git("-C", bench, "rev-parse", "--git-common-dir"), mirror);
@@ -187,7 +187,7 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   match(recovered, /bench-/);
 });
 
-test("THE TRUNK READS ITS TIDDLER: a fresh bench cuts from the trunk `$:/config/lares/trunk` names, and a landed branch catches up to it", async (t) => {
+test("THE TRUNK READS EACH REPO'S ENTRY: a fresh bench cuts from the trunk its checkout's (forge, repo) names", async (t) => {
   const { provisionBench } = await import("./forge-launch.mjs");
   const root = await mkdtemp(join(tmpdir(), "forge-trunk-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -198,8 +198,11 @@ test("THE TRUNK READS ITS TIDDLER: a fresh bench cuts from the trunk `$:/config/
   await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "main"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"); await mkdir(benches);
-  const bench = await provisionBench("bench/main", { checkout, repos: join(root, "repos"), benches, trunk: "main", provision: async () => {} });
+  const seats = [];
+  const bench = await provisionBench("bench/main", { checkout, repos: join(root, "repos"), benches, trunk: (at) => { seats.push(at); return "main"; }, provision: async () => {} });
   equal(git("-C", bench, "rev-parse", "HEAD"), git("-C", source, "rev-parse", "main"));
+  const { NODE_FORGE, repoNameOf } = await import("../packages/lararium-mesh/src/config-defaults.ts");
+  deepStrictEqual(seats, [{ forge: NODE_FORGE, repo: repoNameOf(remote) }], "the cut asks the trunk of the repo the checkout's origin names, on the node forge");
 });
 
 test("a built branch bench with no body is adopted, while a bench whose body lives stays exclusive", async (t) => {
@@ -214,7 +217,7 @@ test("a built branch bench with no body is adopted, while a bench whose body liv
   await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"); await mkdir(benches);
-  const opts = { checkout, repos: join(root, "repos"), benches, trunk: "develop", provision: async (bench) => {
+  const opts = { checkout, repos: join(root, "repos"), benches, trunk: () => "develop", provision: async (bench) => {
     await mkdir(join(bench, "node_modules")); await writeFile(join(bench, "node_modules", ".modules.yaml"), "x"); await mkdir(join(bench, "dist"));
   } };
   const first = await provisionBench("bench/adopt", opts);
@@ -239,7 +242,7 @@ test("a resumed bench carries the origin's pushed head where the mirror's own br
   git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches");
   await mkdir(benches);
-  const opts = { checkout, repos: join(root, "repos"), benches, trunk: "develop", provision: async () => {} };
+  const opts = { checkout, repos: join(root, "repos"), benches, trunk: () => "develop", provision: async () => {} };
   // A refused cut leaves the mirror's bench/a at develop; a cure then lands on the origin's bench/a.
   await provisionBench("bench/a", { ...opts, provision: async () => { throw new Error("refused"); } }).catch(() => {});
   git("-C", source, "checkout", "-b", "bench/a");
@@ -275,7 +278,7 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   await writeFile(join(source, ".gitignore"), "/.lares/\n"); git("-C", source, "add", ".gitignore"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"), repos = join(root, "repos"); await mkdir(benches);
-  const opts = { checkout, repos, benches, trunk: "develop", provision: async () => {} };
+  const opts = { checkout, repos, benches, trunk: () => "develop", provision: async () => {} };
   const body = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
   t.after(() => body.kill());
   const prompt = "lares spirit om throwaway stream=lar:///ha.ka.ba/shrine/spirit/throwaway/throwaway.stream.runs";
@@ -318,7 +321,7 @@ test("the mirror fetches when a watched head moved and rests when none moved", a
   git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop");
   git("clone", "--no-checkout", remote, checkout);
-  const opts = { checkout, repos: join(root, "repos"), trunk: "develop" };
+  const opts = { checkout, repos: join(root, "repos"), trunk: () => "develop" };
   const mirror = await refreshMirror(opts);
   const stamp = async () => (await stat(join(mirror, "FETCH_HEAD"))).mtimeMs;
   const first = await stamp();
@@ -386,7 +389,7 @@ async function mirrorFixture(t, name) {
   await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"), repos = join(root, "repos"); await mkdir(benches);
-  return { root, checkout, benches, repos, trunk: "develop" };
+  return { root, checkout, benches, repos, trunk: () => "develop" };
 }
 
 test("a retry adopts its own half-made bench and finishes the provisioning", async (t) => {

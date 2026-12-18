@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { HouseRootUnnamed, configFileName, configNumber, readHouseConfig, readTalosEra, readTrunk, shippedConfig, TALOS_ERA_TITLE, TRUNK_TITLE } from './house-config.mjs';
+import { HouseRootUnnamed, configFileName, configNumber, readHouseConfig, shippedConfig } from './house-config.mjs';
 import { configHouse } from './floor-test-kit.mjs';
 
 const RADIUS = '$:/config/lares/carriage/radius';
@@ -39,26 +39,4 @@ test('the config home overrides; a blank or foreign file leaves the default', ()
   assert.equal(foreign.text, '1');
   assert.match(foreign.note, /holds no \$:\/config\/lares\/carriage\/radius tiddler/);
   assert.throws(() => configNumber(MAX_GB, { text: 'lots' }), /broker-max-gb must read a non-negative number/);
-});
-
-test('the talos era reads alpha by default and beta where the config home flips it', () => {
-  const root = mkdtempSync(join(tmpdir(), 'house-config-era-'));
-  try {
-    assert.equal(readTalosEra({ LAR_ROOT: root }), 'alpha');
-    mkdirSync(join(root, 'config'), { recursive: true });
-    writeFileSync(join(root, 'config', configFileName(TALOS_ERA_TITLE)), `title: ${TALOS_ERA_TITLE}\n\nbeta\n`);
-    assert.equal(readTalosEra({ LAR_ROOT: root }), 'beta');
-    assert.throws(() => readTalosEra({}), HouseRootUnnamed);
-  } finally { rmSync(root, { recursive: true, force: true }); }
-});
-
-test('the trunk reads develop by default and the config home names another', () => {
-  const root = mkdtempSync(join(tmpdir(), 'house-config-trunk-'));
-  try {
-    assert.equal(readTrunk({ LAR_ROOT: root }), 'develop');
-    mkdirSync(join(root, 'config'), { recursive: true });
-    writeFileSync(join(root, 'config', configFileName(TRUNK_TITLE)), `title: ${TRUNK_TITLE}\n\nmain\n`);
-    assert.equal(readTrunk({ LAR_ROOT: root }), 'main');
-    assert.throws(() => readTrunk({}), HouseRootUnnamed);
-  } finally { rmSync(root, { recursive: true, force: true }); }
 });
