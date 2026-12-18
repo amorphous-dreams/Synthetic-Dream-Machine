@@ -35,13 +35,13 @@ export function ahHomeOf(pet: string, env: Readonly<Record<string, string | unde
   return { title: shrine, recipe: RECIPE, address: shrine, root: true };
 }
 
-/** What one breath lands: its writer, the breath it answers (`ah`, or `hum` for the stream's last entry), its birth instant. */
-export interface AhBirth { readonly writer: string; readonly breath: EntryBreath; readonly now: Date }
+/** What one breath lands: the breath it answers (`ah`, or `hum` for the stream's last entry), its birth instant; the stream names who breathed. */
+export interface AhBirth { readonly breath: EntryBreath; readonly now: Date }
 
 /**
  * LAND ONE BREATH AS ITS OWN ENTRY (ah.lands.as-its-own-entry): the words land once at `<stream>/ah/<h8>`, in the wiki the
  * stream's address resolves to (the recipe that reaches it; a realm's name never stands as one), create-only, so no put ever
- * rewrites an entry and the stream's head stops growing. `h8` reads the stream, writer, breath and words (`ahBirthLine`), never
+ * rewrites an entry and the stream's head stops growing. `h8` reads the stream, breath and words (`ahBirthLine`), never
  * the instant: a retried breath lands on the title it already holds and answers `exists`, its first `created` standing.
  */
 export async function landAh(door: Door, args: ParsedArgs, at: { readonly title: string; readonly recipe: string }, words: string, birth: AhBirth): Promise<Record<string, unknown>> {
@@ -61,10 +61,10 @@ export function ahPutOf(at: { readonly title: string; readonly recipe: string },
   const text = words.replace(/\s+$/, "");
   if (text.trim() === "") throw new Error("a breath lands non-empty words");
   const created = stringifyDate(birth.now);
-  const h8 = sha256HexSync(ahBirthLine({ stream: at.title, writer: birth.writer, breath: birth.breath, words: text })).slice(0, 8);
+  const h8 = sha256HexSync(ahBirthLine({ stream: at.title, breath: birth.breath, words: text })).slice(0, 8);
   return {
     recipe: at.recipe, title: ahTitleOf(at.title, h8), create: true, text,
-    fields: { writer: birth.writer, bearing: bearingOfStream(at.title), breath: birth.breath, created },
+    fields: { bearing: bearingOfStream(at.title), breath: birth.breath, created },
   };
 }
 

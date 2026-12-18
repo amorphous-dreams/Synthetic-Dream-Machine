@@ -76,7 +76,8 @@ describe("the crossing's twin burns at the far hum", () => {
     expect(w.far()!["text"]).toBe("orders\n");
     const entries = [...w.store.entries()].filter(([k]) => k.startsWith(`forge|${STREAM}/ah/`));
     expect(entries).toHaveLength(1);
-    expect(entries[0]![1]).toMatchObject({ text: "landed", breath: "hum", bearing: "breath.burns.its-own-residue", writer: "agathodaemon-sprite-awakens" });
+    expect(entries[0]![1]).toMatchObject({ text: "landed", breath: "hum", bearing: "breath.burns.its-own-residue" });
+    expect(entries[0]![1]).not.toHaveProperty("writer");
     expect(w.far()!["returned"]).toBe("2026-12-16T00:00:00.000Z");
   });
   it("a home record holding its own words or fields stays", async () => {

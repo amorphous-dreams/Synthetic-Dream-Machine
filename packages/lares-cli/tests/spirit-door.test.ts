@@ -2100,9 +2100,9 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
   const OTHER = `${URI}/alpha.writes.warm`;
   const A = (stream: string, n: number) => `${stream}/ah/0000000${n}`;
   const ahs = (): Array<{ title: string; fields: Record<string, string> }> => [
-    { title: A(OTHER, 1), fields: { writer: "lares-alpha", breath: "ah", created: "20261217010000000", text: "warm: the filter lives in stream.ts" } },
-    { title: A(OWN, 2), fields: { writer: "lares-alpha", breath: "ah", created: "20261217020000000", text: "cold: red test up" } },
-    { title: A(URI, 3), fields: { writer: "lares-alpha", breath: "ah", created: "20261217030000000", text: "the familiar: the tail carries the news\nmore words" } },
+    { title: A(OTHER, 1), fields: { breath: "ah", created: "20261217010000000", text: "warm: the filter lives in stream.ts" } },
+    { title: A(OWN, 2), fields: { breath: "ah", created: "20261217020000000", text: "cold: red test up" } },
+    { title: A(URI, 3), fields: { breath: "ah", created: "20261217030000000", text: "the familiar: the tail carries the news\nmore words" } },
   ];
   const WEAVE = `[prefix[${URI}/]search:title:literal[/ah/]has[breath]sort[created]]`;
   function weaveStage(opts: { inbox?: Array<{ title: string; from: string; note: string }>; many?: number } = {}) {
@@ -2110,7 +2110,7 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
     const base = h.answer;
     h.answer = (verb, args) => {
       if (verb === "wiki-filter" && args["filter"] === WEAVE) {
-        const many = Array.from({ length: opts.many ?? 0 }, (_, n) => ({ title: A(OTHER, n + 4), fields: { writer: "lares-alpha", breath: "ah", created: `2026121704${String(n).padStart(2, "0")}00000`, text: `warm ah ${n + 4}` } }));
+        const many = Array.from({ length: opts.many ?? 0 }, (_, n) => ({ title: A(OTHER, n + 4), fields: { breath: "ah", created: `2026121704${String(n).padStart(2, "0")}00000`, text: `warm ah ${n + 4}` } }));
         return { entries: [...ahs(), ...many] };
       }
       if (verb === "msg" && args["read"] === "inbox") return { inbox: opts.inbox ?? [], total: (opts.inbox ?? []).length };
@@ -2126,7 +2126,10 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     const put = h.calls.find((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith(`${URI}/ah/`))!;
     expect(String(put.args["title"])).toMatch(new RegExp(`^${URI}/ah/[0-9a-f]{8}$`));
-    expect(put.args).toMatchObject({ recipe: "default", create: true, text: "landed abc\nsecond line", fields: { writer: "lares-alpha", breath: "ah" } });
+    expect(put.args).toMatchObject({ recipe: "default", create: true, text: "landed abc\nsecond line", fields: { breath: "ah" } });
+    // THE STREAM NAMES WHO BREATHED: no writer field lands, and the h8 hashes (stream, breath, words) alone.
+    expect((put.args["fields"] as Record<string, unknown>)["writer"]).toBeUndefined();
+    expect(String(put.args["title"])).toBe(`${URI}/ah/${createHash("sha256").update(JSON.stringify([URI, "ah", "landed abc\nsecond line"])).digest("hex").slice(0, 8)}`);
     expect(h.calls.filter((c) => c.verb === "msg" && c.args["read"] === undefined)).toEqual([]);
     const text = String(data(r)["text"]);
     expect(text).toContain('words landed: 22 chars, 2 lines · "landed abc"');
