@@ -1,10 +1,10 @@
 /**
  * floor-owes — RED FIRST (written by floor-owes, run by the familiar). The floor's ticket rule, driven end to end: the host
- * gathers a diff's facts, the wiki's fold answers the owed set, the bench gate plans the steps.
+ * gathers a diff's facts and the wiki's fold answers the owed set: the tests an arm runs before it pushes.
  *
  * THE REPLAY: the #585 landing (develop merge 31bd0e0c3) ran a narrow ticket and left two files red on develop,
  * `packages/lares-cli/tests/ingest-settles-every-entry.test.ts` and `packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts`.
- * Fed that merge's 19 source paths still standing, the rule owes both, and the gate's plan holds a step that runs each.
+ * Fed that merge's 18 source paths still standing, the rule owes both.
  * CONTROL entries stand beside each RED, so a rule that owes everything or nothing reads red here.
  */
 import test from "node:test";
@@ -13,7 +13,6 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { NODE_E2E, ROOT_E2E, VESSEL, checkOwes, owedSteps, plan, runGate, tracked } from "./bench-gate.mjs";
 import { DEVELOP, DOOR_ASK_BYTES, FOLD, ROOT, TABLE, askDoor, askFilter, checkoutJudge, filterDoor, edgesOf, gatherFacts, headerHolds, lines, owes, resolveLiteral, runFold, secsOf, tableDigest, tidText } from "./floor-owes.mjs";
 
 /** The source paths the #585 merge moved (`git diff --name-only 31bd0e0c3^1 31bd0e0c3`, tests and the inventory aside, the two files the shore cut burned and the one the lay burn took aside). */
@@ -29,8 +28,6 @@ const REPLAY_585 = [
 const MISSED_CLI = "packages/lares-cli/tests/ingest-settles-every-entry.test.ts";
 const MISSED_NODE_E2E = "packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts";
 
-/** Four of the cli package's own unit files (package-relative), for weights a plan can read against the live tree. */
-const CLI_TESTS = tracked("packages/lares-cli/tests/*.test.ts").slice(0, 4).map((p) => p.slice("packages/lares-cli/".length));
 const darkDoor = () => ({ ok: false, stdout: "", why: "no hearth on this bench" });
 const own = () => checkoutJudge(ROOT);
 /** The checkout's own fold over its own table and the given fact lines. */
@@ -38,7 +35,7 @@ const fold = (facts, view = "runs") => { const j = own(); return runFold(j.fold,
 /** The owed set for touched paths, by the checkout's own fold (the doors dark). */
 const owedFor = (paths) => owes({ root: ROOT, paths, door: darkDoor, judge: own });
 
-test("RED replay #585: the merge's 18 standing source paths owe both files its narrow ticket missed, and the gate's plan runs each", () => {
+test("RED replay #585: the merge's 18 standing source paths owe both files its narrow ticket missed", () => {
   assert.equal(REPLAY_585.length, 18);
   const owed = owedFor(REPLAY_585);
   assert.equal(owed.via, "develop checkout");
@@ -50,51 +47,28 @@ test("RED replay #585: the merge's 18 standing source paths owe both files its n
   assert.ok(e2eNode, "a trunk seam owes the whole node e2e set");
   assert.match(e2eNode.why, /trunk:/);
 
-  const steps = plan({ trunk: "develop", touched: [], owed });
-  const names = steps.map((s) => s.name);
-  assert.ok(names.indexOf("floor-owes") === 1 && names.indexOf("build") === 2, `the rule answers before the build: ${names.slice(0, 4).join(", ")}`);
-  assert.ok(steps.some((s) => s.cwd === "packages/lares-cli" && s.args.includes(MISSED_CLI.slice("packages/lares-cli/".length))), "no step in the cli package runs ingest-settles-every-entry");
-  const node = steps.find((s) => s.name === "e2e-node");
-  assert.ok(node, "the plan holds no node e2e step: the gate's tree walk drops every e2e/ path, the root of the lit-face miss");
-  assert.deepEqual(node.args, NODE_E2E.args, "the whole set runs: the config alone, no file list");
-  assert.equal(node.cwd, NODE_E2E.dir);
-  assert.ok(node.scratch, "a step that stands vessels runs under its own scratch LAR_ROOT");
-  assert.ok(tracked(`${NODE_E2E.dir}/${NODE_E2E.under}*.test.ts`).includes(MISSED_NODE_E2E), "the node e2e set lacks lit-face-home-wiki");
   assert.match(lines(owed).at(-1), /^owes=[0-9a-f]{64}$/);
 });
 
-test("CONTROL: prose owes nothing past the fixed floor; one leaf source owes its seam's guards and no whole set", () => {
+test("CONTROL: prose owes nothing; one leaf source owes its seam's guards and no whole set", () => {
   const prose = owedFor(["wtf/README.md", "wikis/workshop/ha.ka.ba/lares/docs/history/workshop/index.mem"]);
   assert.deepEqual([prose.refuse, prose.sets, prose.globs, prose.files], [[], [], [], []]);
-  assert.deepEqual(plan({ trunk: "develop", touched: [], owed: prose }).map((s) => s.name).filter((n) => /^(owed|heavy|e2e|vessel|witness)-/.test(n)), []);
   const leaf = owedFor(["packages/lares-cli/src/commands/kapae.ts"]);
   assert.deepEqual(leaf.refuse, []);
   assert.ok(!leaf.sets.some((s) => s.name === "e2e-node" || s.name.startsWith("pkg:")), `a leaf command owes no whole set: ${leaf.sets.map((s) => s.name).join(", ")}`);
   assert.ok(leaf.files.some((f) => f.path === "tests/e2e/tiddler-door.test.ts" && f.tier === "vessel"), "the door seam's e2e guard rides, in the vessel tier");
-  assert.ok(plan({ trunk: "develop", touched: [], owed: leaf }).some((s) => s.name === "e2e-root" && s.args.includes("e2e/tiddler-door.test.ts")));
 });
 
-test("RED R4: a touched source path in no seam names itself and runs the WHOLE gate (develop's table cannot seat a wave's new file first)", () => {
+test("RED R4: a touched source path in no seam names itself (develop's table cannot seat a wave's new file first)", () => {
   const planted = "packages/lararium-node/src/zz-planted-in-no-seam.ts";
   const owed = owedFor([planted, "packages/lararium-node/src/shore-verb.ts"]);
   assert.deepEqual(owed.refuse.map((r) => r.path), [planted]);
   assert.equal(owed.refuse[0].why, `floor-owes: ${planted} stands in no seam; add a MOVES entry to the seam table, then ask again`);
-  const said = [];
-  assert.equal(checkOwes(owed, (l) => said.push(l)), 0, "an unseated path widens; it never stops the gate");
-  assert.ok(said.some((l) => l.startsWith(`REFUSE ${planted}`)));
-  assert.match(said.at(-1), /stand in no seam on develop's table, so the gate runs whole/);
-  const whole = plan({ trunk: "develop", touched: ["packages/lararium-node"], owed }).map((s) => s.name);
-  assert.ok(whole.includes("heavy-lararium-node"), "the whole gate owes the touched package's heavy tier");
-  assert.ok(!whole.some((n) => n.startsWith("owed-")), "the whole gate rides the heavy tiers, never the narrow owed steps");
-  // CONTROL: the same lane without the planted path passes the step.
-  assert.equal(checkOwes(owedFor(["packages/lararium-node/src/shore-verb.ts"]), () => {}), 0);
 });
 
 test("RED: an unreadable fact owes MORE, never less; a hub and a barrel owe their package whole and the node e2e set", () => {
   assert.deepEqual(fold(["UNREAD diff"], "sets"), ["all", "e2e-node"]);
   assert.deepEqual(fold(["TOUCH packages/lares-cli/src/commands/kapae.ts", "UNREAD edges"], "sets"), ["all", "e2e-node"]);
-  const all = owedSteps({ owed: { via: "develop x", touched: [], refuse: [], globs: [], files: [], sets: [{ name: "all", why: "unread:diff" }, { name: "e2e-node", why: "unread:diff" }] }, weights: { "packages/lares-cli": { [CLI_TESTS[0]]: 9 } }, root: ROOT });
-  assert.ok(all.some((s) => s.name === "heavy-lares-cli") && all.some((s) => s.name === "e2e-node"));
   const edges = Array.from({ length: 40 }, (_, i) => `EDGE packages/lares-cli/tests/t${i}.test.ts packages/lares-cli/src/commands/kapae.ts`);
   assert.deepEqual(fold(["TOUCH packages/lares-cli/src/commands/kapae.ts", ...edges.slice(0, 39)], "sets"), [], "CONTROL: 39 direct tests make no hub");
   assert.deepEqual(fold(["TOUCH packages/lares-cli/src/commands/kapae.ts", ...edges], "sets"), ["e2e-node", "pkg:packages/lares-cli"]);
@@ -104,29 +78,11 @@ test("RED: an unreadable fact owes MORE, never less; a hub and a barrel owe thei
   assert.ok(fold(["TOUCH packages/lararium-node/src/uds-channel.ts"], "sets").includes("e2e-node"));
 });
 
-test("RED dark: where no fold answers, the gate fails wide (touched packages' heavy tier, the whole node e2e set); CONTROL: tools alone owe no e2e", () => {
+test("RED dark: where no fold answers, the owed set reads dark, never clean", () => {
   const dark = owes({ root: ROOT, paths: ["packages/lararium-mesh/src/sealed-rest.ts"], door: darkDoor, judge: () => { throw new Error("develop holds no fold"); } });
   assert.equal(dark.via, "dark");
   assert.match(dark.why, /^develop: develop holds no fold$/);
-  assert.equal(checkOwes(dark, () => {}), 0, "a dark answer refuses nothing; it widens");
   assert.match(lines(dark).at(-1), /^owes=dark/);
-  const weights = { "packages/lararium-mesh": Object.fromEntries(tracked("packages/lararium-mesh/tests/*.test.ts").slice(0, 3).map((p) => [p.slice("packages/lararium-mesh/".length), 30])) };
-  const steps = owedSteps({ owed: dark, weights, touched: ["packages/lararium-mesh"], root: ROOT });
-  assert.deepEqual(steps.map((s) => s.name), ["heavy-lararium-mesh", "e2e-node"]);
-  assert.deepEqual(steps[1].args, NODE_E2E.args);
-  const tools = owedSteps({ owed: { ...dark, touched: ["tools/x.mjs"] }, weights: {}, touched: [], root: ROOT });
-  assert.deepEqual(tools, []);
-  const blind = owedSteps({ owed: { ...dark, touched: [] }, weights: {}, touched: [], root: ROOT });
-  assert.deepEqual(blind.map((s) => s.name), ["e2e-node"], "no readable diff at all owes the node e2e set");
-});
-
-test("RED a fold naming a pytest file owes no vitest step: the pytest step runs it (heleuma 2026-12-16 gate)", () => {
-  // RED before: the owed rule named scripts/test_lares_mcp.py, the vitest step took it, and vitest read "No test files found"
-  // (heavy-lararium-sensorium exit 1, 0.6 s) while the gate's own pytest step ran the same file green.
-  const owed = { via: "develop x", touched: ["packages/lararium-sensorium"], refuse: [], globs: [], sets: [],
-    files: [{ path: "packages/lararium-sensorium/scripts/test_lares_mcp.py", tier: "owed" }] };
-  const steps = owedSteps({ owed, weights: {}, touched: ["packages/lararium-sensorium"], root: ROOT });
-  assert.deepEqual(steps.filter((s) => s.name.endsWith("lararium-sensorium")), []);
 });
 
 test("RED the door: an answer holds only where the fold's header leads it and counts the facts sent; else develop's fold answers", () => {
@@ -154,11 +110,10 @@ test("RED the door: an answer holds only where the fold's header leads it and co
   const unnamed = owes({ root: ROOT, paths, door: answering([good[0].replace(` table=${table}`, ""), good[1]]), judge: own });
   assert.equal(unnamed.via, "develop checkout", "an answer naming no table never answers either");
   assert.match(unnamed.why, /seam table \(unnamed\)/);
-  // Stale door AND no develop fold: the gate fails wide.
+  // Stale door AND no develop fold: the answer reads dark.
   const both = owes({ root: ROOT, paths, door: answering([good[0].replace(table, "0".repeat(64)), good[1]]), judge: own, fold: () => { throw new Error("no node"); } });
   assert.equal(both.via, "dark");
   assert.match(both.why, /^door: the wiki folds the seam table 000000000000.*; develop: no node$/);
-  assert.deepEqual(owedSteps({ owed: both, weights: {}, touched: [], root: ROOT }).map((s) => s.name), ["e2e-node"], "the cli moved, so the dark answer owes the whole node e2e set");
   // The fold's own digest equals the host's over one table, comments and blank lines included.
   assert.ok(fold(["TOUCH wtf/README.md"])[0].includes(` table=${table} `));
   assert.equal(headerHolds(good, sent), true);
@@ -198,46 +153,6 @@ test("RED edges: a test names a touched path through a relative import, a dist p
   // The live tree: the replay's real import lines reach the missed node e2e file at depth one.
   const live = gatherFacts({ root: ROOT, paths: ["packages/lararium-node/src/open-node-vessel.ts"] }).lines;
   assert.ok(live.some((l) => l.startsWith(`EDGE ${MISSED_NODE_E2E} packages/lararium-node/src/open-node-vessel.ts`)), "the head's own test files draw no edge to open-node-vessel");
-});
-
-test("RED the gate's plan: owed files past the swift tier ride `owed-<pkg>`, e2e files their own steps, VESSEL tool tests `vessel-tools`, globs expand, dark files stay unrun", () => {
-  // Live cli files: one measured swift, one measured heavy, and two the glob names (one never measured, one heavy).
-  const [QUICK, SLOW, UNMEASURED, GLOBBED] = CLI_TESTS;
-  const owed = {
-    via: "develop x", touched: [], refuse: [], sets: [{ name: "witness:custody-census-witness", why: "seam:vault" }],
-    globs: [{ glob: "packages/lares-cli/tests/shore-*.test.ts", why: "seam:shore" }],
-    files: [
-      { tier: "heavy", path: `packages/lares-cli/${SLOW}`, why: "edge" }, { tier: "swift", path: `packages/lares-cli/${QUICK}`, why: "edge" },
-      { tier: "vessel", path: "packages/lararium-node/tests/e2e/lit-face-home-wiki.test.ts", why: "edge" }, { tier: "vessel", path: "tests/e2e/smoke.test.ts", why: "seam" },
-      { tier: "vessel", path: `tools/${VESSEL[0]}`, why: "seam" }, { tier: "tool", path: "tools/floor-owes.test.mjs", why: "itself" },
-      { tier: "dark", path: "packages/lararium-web/tests/e2e/shore-writes.e2e.test.ts", why: "seam" }, { tier: "heavy", path: "packages/lararium-browser/tests/dim.test.ts", why: "edge" },
-      { tier: "heavy", path: "tests/harness/stop-child.test.ts", why: "seam:test-rig" },
-    ],
-  };
-  const steps = owedSteps({ owed, weights: { "packages/lares-cli": { [QUICK]: 0.3, [SLOW]: 12, [GLOBBED]: 20 }, tests: { "harness/stop-child.test.ts": 8 } }, root: ROOT, expand: (glob) => (glob.includes("shore-*") ? [`packages/lares-cli/${UNMEASURED}`, `packages/lares-cli/${GLOBBED}`] : []) });
-  const by = Object.fromEntries(steps.map((s) => [s.name, s]));
-  assert.deepEqual(Object.keys(by).sort(), ["e2e-node", "e2e-root", "owed-lararium-browser", "owed-lares-cli", "owed-tests", "vessel-tools", "witness-custody-census"]);
-  assert.deepEqual(by["owed-lares-cli"].args.filter((a) => a.startsWith("tests/")), [SLOW, GLOBBED].sort(), "the heavy owed file and the glob's heavy file ride; the swift and the never-measured ones already ride the swift step");
-  assert.deepEqual(by["e2e-node"].args, [...NODE_E2E.args, "tests/e2e/lit-face-home-wiki.test.ts"]);
-  assert.deepEqual(by["e2e-root"].args, [...ROOT_E2E.args, "e2e/smoke.test.ts"]);
-  assert.deepEqual(by["vessel-tools"].args, ["--test", `tools/${VESSEL[0]}`]);
-  assert.ok(by["owed-lararium-browser"].args.includes("--passWithNoTests"), "a dim package's named file outside the lit slice collects nothing, and that passes");
-  assert.ok(!by["owed-lares-cli"].args.includes("--passWithNoTests"), "CONTROL: a lit package still refuses an empty collection");
-  assert.deepEqual(by["witness-custody-census"].args, ["tools/custody-census-witness.sh"]);
-  assert.ok(!steps.some((s) => s.args.some((a) => a.includes("shore-writes.e2e"))), "a dark file reads receipted and unrun");
-  for (const name of ["e2e-node", "e2e-root", "vessel-tools"]) assert.ok(by[name].scratch, `${name} stands vessels under no scratch root`);
-  const said = [];
-  checkOwes({ ...owed, digest: "d".repeat(64) }, (l) => said.push(l));
-  assert.match(said.join("\n"), /^DARK 1 · owed and unrun, no lamp lit: packages\/lararium-web\/tests\/e2e\/shore-writes\.e2e\.test\.ts$/m);
-  // The verdict line carries the receipt.
-  assert.match(runGate([{ name: "a" }], () => 0, () => {}, { head: "abc", base: "def", owes: "0123456789abcdef" }).line, /^BENCH GATE GREEN at abc over develop def · 1 steps · \d+ s · owes=0123456789abcdef$/);
-  // CONTROL: the keeper's verdict plan and a caller holding no owed set keep the plan they had.
-  assert.ok(!plan({ touched: [], verdict: true, owed }).some((s) => s.name === "floor-owes" || s.name.startsWith("e2e-")));
-  assert.ok(!plan({ trunk: "develop", touched: [] }).some((s) => s.name === "floor-owes"));
-});
-
-test("the vessel roster: every VESSEL tool test of the gate reads vessel-tier in the seam table", () => {
-  for (const v of VESSEL) assert.deepEqual(fold([`TOUCH tools/${v}`]).filter((r) => r.startsWith("FILE ")), [`FILE vessel tools/${v} · itself`]);
 });
 
 // ── develop judges, never the lane ────────────────────────────────────────────────────────────────────────────────────

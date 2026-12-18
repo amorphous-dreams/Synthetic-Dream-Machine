@@ -6,7 +6,7 @@
  *
  * THE FAMILIES A CREST'S ARMS LAY, AND THE KAIROS THAT BURNS EACH (every match keys on the landed head's `<branch>@<sha>`, so a
  * newer push on the same branch keeps its own records):
- *   run fact     `$:/state/lares/ready/<pet>/<bearing>` in the forge wiki's state, where the bench gate puts it and kilo's talos
+ *   run fact     `$:/state/lares/ready/<pet>/<bearing>` in the forge wiki's state, where the forge readies it and kilo's talos
  *                pass reads it. KAIROS: its rev lands; the forge drops it while it still names the landed rev.
  *   heard mark   `$:/state/lares/talos/heard/<pet>` in the forge's state. KAIROS: its rev lands.
  *   vulcan fact  `$:/state/lares/vulcan/fact/<key>` and its proposal `$:/state/lares/vulcan/bench-<key>`, for the bench whose

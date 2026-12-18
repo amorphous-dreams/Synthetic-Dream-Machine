@@ -1081,8 +1081,7 @@ keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei lice
   fi
   [ "$kl_most" -eq 1 ] || die "pulama name-successor lei=: a lit face holds $kl_most devices (keeper-lei-cosign-owed), and a keeper lei hands the fire for one-device faces alone; no successor named: name the successor by hand on a terminal, which asks the co-sign: lares pulama name-successor"
   # THE LOCAL WITNESS READS, NEVER RUNS (ruling 2026-11-25-web2-annotates: web2 annotates, never decides). A bench verdict resting
-  # under the house's cache over the exact revision and tree the image carries (`node tools/bench-gate.mjs --verdict`, run on the
-  # floor beforehand) rides WHOLE to the keeper, which hashes those bytes itself and seals the hash into its signed commit. A verdict
+  # under the house's cache over the exact revision and tree the image carries rides WHOLE to the keeper, which hashes those bytes itself and seals the hash into its signed commit. A verdict
   # missing, red, or over another tree rides as its reading, and the raise goes on: the live raise judges. The rite runs no suite.
   kl_bench="$HOUSE/cache/bench/$kl_rev.json"
   kl_verdict=$(node -e 'const fs=require("fs"),c=require("crypto");const[f,rev,tree]=process.argv.slice(1);let b;try{b=fs.readFileSync(f,"utf8")}catch{console.log("unread");process.exit(0)}let v;try{v=JSON.parse(b)}catch{console.log("unread");process.exit(0)}if(!v||v.kind!=="lares-bench-verdict"||JSON.stringify(v)!==b){console.log("unread");process.exit(0)}if(v.rev!==rev||v.tree!==tree){console.log("differs");process.exit(0)}if(v.code!==0||!/^BENCH GATE GREEN/.test(String(v.line))){console.log("red");process.exit(0)}console.log("green sha256:"+c.createHash("sha256").update(b).digest("hex"))' "$kl_bench" "$kl_rev" "$kl_tree" 2>/dev/null | tr -d '\r')
@@ -1097,7 +1096,7 @@ keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei lice
     differs) kl_bench_said="the bench verdict over another tree (annotated)"
       printf 'lares-container: name-successor lei=: the bench verdict at %s names another revision or tree than %s (keeper-lei-bench-differs); an annotation, never a gate: the live raise judges\n' "$kl_bench" "$kl_rev" >&2 ;;
     *) kl_bench_said="no bench verdict (annotated)"
-      printf 'lares-container: name-successor lei=: no bench verdict rests over %s at %s (keeper-lei-bench-unread); an annotation, never a gate: the live raise judges (the floor writes one: lares floor run -- node tools/bench-gate.mjs --verdict %s)\n' "$kl_rev" "$kl_bench" "$kl_bench" >&2 ;;
+      printf 'lares-container: name-successor lei=: no bench verdict rests over %s at %s (keeper-lei-bench-unread); an annotation, never a gate: the live raise judges\n' "$kl_rev" "$kl_bench" >&2 ;;
   esac
   # CI DEMOTES TO ANNOTATION: where gh answers, its conclusion rides beside the vest (a red one prints loudly); a gh absent or a
   # GitHub unreachable reads `unread`, and neither blocks.

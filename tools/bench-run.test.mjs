@@ -64,7 +64,7 @@ test('RED: the shim keeps the exit codes: the command\'s own, 65 below the disk 
 
 test('RED: --ref budgets the bench beside the run: 4G plus the measured 2G bench, unless --budget-gb names another', () => {
   assert.equal(BENCH_GB, 2);
-  const o = parseArgs(['--ref', 'origin/develop', '--', 'node', 'tools/bench-gate.mjs']);
+  const o = parseArgs(['--ref', 'origin/develop', '--', 'node', 'tools/witness-all.sh']);
   assert.equal(o.ref, 'origin/develop');
   assert.equal(o.budgetGb, DEFAULT_BUDGET_GB + BENCH_GB);
   assert.equal(parseArgs(['--ref', 'x', '--budget-gb', '9', '--', 'y']).budgetGb, 9);

@@ -3,7 +3,6 @@
   "paths": [
     "tools/security-class-paths.json",
     "tools/cold-read-owed.mjs",
-    "tools/bench-gate.mjs",
     "packages/lararium-tw5/src/filters/security-class.ts",
     "tools/ci-verdict.mjs",
     "tools/ci-ignored-paths.json",

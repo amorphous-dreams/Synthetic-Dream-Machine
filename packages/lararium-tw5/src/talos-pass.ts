@@ -20,7 +20,7 @@ export const HEARD = "$:/state/lares/talos/heard/";
 /**
  * ONE FACT PER BENCH (talos.hands.back-whole): a run fact keys on the bench its branch names (`bench/<pet>/<bearing>` ->
  * `<pet>/<bearing>`), so two benches of one pet that end close each keep their head; neither drops the other's. Null where the
- * branch names no bench. tools/bench-gate.mjs `putRun` and tools/talos-land.mjs `readyInHerm` write the same key. Pure.
+ * branch names no bench. tools/talos-land.mjs `runTitleOf` writes the same key. Pure.
  */
 export function runKeyOf(branch: string | undefined): string | null {
   const m = /^bench\/([a-z0-9][a-z0-9-]{0,79})\/([a-zA-Z0-9][a-zA-Z0-9._-]{0,159})$/.exec(String(branch ?? ""));
@@ -34,15 +34,14 @@ export const TALOS_PASS = "talos";
 /**
  * A run fact's fields: `rev` and `tree` name what the run read, `staged` the tree the bench stages now, `build` the build's
  * exit code, `tests` one `<exit>:<name>` per test file or gate step that ran past the build (empty where none did), `branch`
- * the arm's bench branch the run read (`bench/<pet>/<bearing>`: the ref the forge cut and the arm pushes). A gate the floor
- * could not run rides `tests` as `held:<step>` (tools/bench-gate.mjs, tools/forge-holds.json), `held` naming its needs and
- * `seat` the host seat they await: HELD, never red, since the floor lacked the need and the change never read red there.
+ * the arm's bench branch the run read (`bench/<pet>/<bearing>`: the ref the forge cut and the arm pushes). The forge alone lays
+ * one (tools/talos-land.mjs `benchReadies` at a body's end, `pushedReadies` for every pushed bench head its mirror finds).
  * `touches` names the paths the head changes against the target (space-joined): the gates' `touches` door reads it, so heads
  * sharing a file crest in sequence. `tier` names the bench tier the run took (`small` | `whole`), so the era reads what judged it.
  * `forge` and `repo` name the bench's seat (the forge that hosts it, the repo its origin names): its head queues with that
  * seat's gates and lands on that seat's trunk.
  */
-export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests", "branch", "held", "seat", "touches", "tier", "forge", "repo"] as const;
+export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests", "branch", "touches", "tier", "forge", "repo"] as const;
 
 /** The era this wiki's `$:/config/lares/talos/era` names (`alpha` where it names none). Pure over the wiki. */
 export const eraOf = (wiki: Pick<TalosWiki, "get">): TalosEra => talosEra(wiki.get(TALOS_ERA_TITLE)?.["text"]);
@@ -92,7 +91,7 @@ export function talosWikiOf(wiki: TalosTw5Wiki): TalosWiki {
 }
 
 /**
- * The build word a body's end lays (tools/forge-launch.mjs `benchReadies`, talos.carries.the-whole-landing): the arm ran the tests it
+ * The build word every run fact the forge lays names (tools/talos-land.mjs `benchReadies`, `pushedReadies`): the arm ran the tests it
  * wrote or touched and hummed, and THE LANDING builds, bakes and reads parity, CI judging the pushed trunk after
  * (lar:///ha.ka.ba/memory/rulings/land-early-ci-delivers). Such a fact names no step it never ran, so its tests read owed, not red.
  */
@@ -111,7 +110,7 @@ export function unreadyWhy(fact: Fields | undefined, era: TalosEra = "alpha"): s
   if (!fact["tree"] || fact["tree"] !== fact["staged"]) return "tree moved";
   const tests = fact["tests"];
   if (tests === undefined) return "tests unnamed";
-  const red = tests.split(/\s+/).find((entry) => entry !== "" && !entry.startsWith("0:") && !entry.startsWith("held:"));
+  const red = tests.split(/\s+/).find((entry) => entry !== "" && !entry.startsWith("0:"));
   return red ? `test ${red}` : "";
 }
 
@@ -143,7 +142,7 @@ export function talosPass(wiki: TalosWiki): void {
     const why = unreadyWhy(fact, era);
     // a missing result keeps the rev and tree last judged, and reads no
     const judged = fact ?? was;
-    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", held: judged?.["held"] ?? "", seat: judged?.["seat"] ?? "", touches: judged?.["touches"] ?? "", forge: judged?.["forge"] ?? "", repo: judged?.["repo"] ?? "" };
+    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", touches: judged?.["touches"] ?? "", forge: judged?.["forge"] ?? "", repo: judged?.["repo"] ?? "" };
     if (was && Object.entries(heard).every(([key, value]) => was[key] === value)) continue;
     wiki.put(heard);
   }

@@ -569,22 +569,30 @@ export function foldHands() {
   };
 }
 
-// ── A BODY'S END READIES ITS HEAD (talos.carries.the-whole-landing) ─────────────────────────────────────────────────────────────
-// A crest forms only from a run fact, and only tools/bench-gate.mjs wrote one, so a stream that pushed and hummed never reached
-// Talos: the familiar's hand merged each hummed bench itself. Now the forge, at a body's end (a hum, or a death), pushes what the
-// bench holds, so no commit sits private on a bench through its reap, and lays the head's run fact in the forge wiki naming
-// `build=landing` (talos-pass.ts `LANDING_BUILDS`): the landing builds, bakes and reads parity, and CI judges after.
+// ── EVERY PUSHED BENCH READIES BY ONE ROAD (forge.readies.every-bench) ──────────────────────────────────────────────────────────
+// Talos hears a run fact, and the forge alone lays one: at a body's end (a hum, or a death) it pushes what the bench holds, so no
+// commit sits private on a bench through its reap, and at each wake it readies every pushed `bench/<pet>/<bearing>` head its
+// mirror's fetch finds that the trunk lacks and no live body holds (an arm that pushed from the host, a body whose end readied
+// nothing). Each fact names `build=landing` (talos-pass.ts `LANDING_BUILDS`): the landing builds, bakes and reads parity, and CI
+// judges after; its `tier` reads off the era (`small` in alpha, `whole` in beta), its `touches` off the head's change against the trunk.
 
-/** The run fact a body's end lays for a pushed head. Pure. */
-export const endFactOf = ({ rev, tree, branch, touches, seat }) => ({ rev, tree, staged: tree, build: "landing", tests: "", branch, ...(touches.length ? { touches: touches.join(" ") } : {}), forge: seat.forge, repo: seat.repo });
+/** The tier a landing-build fact names, off Talos's era: `whole` in beta, `small` in alpha. Pure. */
+export const tierOfEra = (era) => (era === "beta" ? "whole" : "small");
+/** The run fact a pushed head readies with. Pure. */
+export const endFactOf = ({ rev, tree, branch, touches, tier, seat }) => ({ rev, tree, staged: tree, build: "landing", tests: "", branch, ...(touches.length ? { touches: touches.join(" ") } : {}), tier, forge: seat.forge, repo: seat.repo });
+/** The run fact's title for a bench branch: one per bench, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`). Pure. */
+export const runTitleOf = (branch) => `$:/state/lares/ready/${String(branch).slice("bench/".length)}`;
+
+/** Whether `rev` stands in `ref`, through the `git` port (an ancestry read that throws reads as lacking). */
+const holds = async (git, dir, rev, ref) => { try { await git(["-C", dir, "merge-base", "--is-ancestor", rev, ref]); return true; } catch { return false; } };
 
 /**
  * Push the bench's head to its own branch, then ready it where the trunk lacks it. The ports: `git(args)`, `ready(branch, fact)`,
- * `trunk({ forge, repo })` (the trunk the forge wiki's entry names for the repo the bench clones).
+ * `trunk({ forge, repo })` (the trunk the forge wiki's entry names for the repo the bench clones), `era()`.
  * Answers what moved: `{ pushed, readied, why }`. A bench whose branch names no pet, or whose push the origin refuses, readies
  * nothing and says why; uncommitted work stays on the bench (the reap keeps a dirty bench).
  */
-export async function benchReadies({ bench, branch }, { git, ready, trunk: trunkHand = readForgeTrunk }) {
+export async function benchReadies({ bench, branch }, { git, ready, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
   const pet = petOf(branch);
   if (!bench || !pet || streamOf(branch) === null) return { pushed: false, readied: false, why: `${branch ?? "no branch"} names no arm's bench` };
   const head = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
@@ -593,17 +601,41 @@ export async function benchReadies({ bench, branch }, { git, ready, trunk: trunk
   const seat = await seatOf(bench, git);
   const trunk = await trunkHand(seat);
   await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
-  try { await git(["-C", bench, "merge-base", "--is-ancestor", head, `origin/${trunk}`]); return { pushed: true, readied: false, why: `${trunk} already holds ${head.slice(0, 10)}` }; }
-  catch { /* the trunk lacks the head: ready it */ }
+  if (await holds(git, bench, head, `origin/${trunk}`)) return { pushed: true, readied: false, why: `${trunk} already holds ${head.slice(0, 10)}` };
   const tree = (await git(["-C", bench, "rev-parse", "HEAD^{tree}"])).trim();
   const touches = (await git(["-C", bench, "diff", "--name-only", `origin/${trunk}...HEAD`])).split("\n").filter(Boolean);
-  await ready(branch, endFactOf({ rev: head, tree, branch, touches, seat }));
+  await ready(branch, endFactOf({ rev: head, tree, branch, touches, tier: tierOfEra(await eraHand()), seat }));
   return { pushed: true, readied: true, why: `${branch}@${head.slice(0, 10)} readied for Talos` };
+}
+
+/**
+ * Ready every pushed bench head one seat's mirror holds, after the caller's fetch: a head readies where the trunk lacks it, no live
+ * body holds its bench (`held(branch)`: that body's end readies it), and the forge wiki's run fact names another rev (`fact(title)`),
+ * so each head readies once. The ports: `git(args)`, `mirror` (the seat's bare mirror, origin's heads under `refs/remotes/origin/`),
+ * `held(branch)`, `fact(title)` -> fields|null, `ready(branch, fact)`, `trunk(at)`, `era()`. Answers each head it readied or held.
+ */
+export async function pushedReadies(at, { git, mirror, held, fact, ready, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
+  const trunk = `refs/remotes/origin/${await trunkHand(at)}`;
+  let tier = null;
+  const out = [];
+  for (const line of String(await git(["-C", mirror, "for-each-ref", "--format=%(objectname) %(refname)", "refs/remotes/origin/bench/"])).split("\n").filter(Boolean)) {
+    const [rev, ref] = line.split(" ");
+    const branch = ref.slice("refs/remotes/origin/".length);
+    if (streamOf(branch) === null || await holds(git, mirror, rev, trunk)) continue;
+    if (await held(branch)) { out.push({ branch, rev, readied: false, why: "a live body holds its bench; its end readies it" }); continue; }
+    if ((await fact(runTitleOf(branch)))?.rev === rev) continue;
+    const tree = (await git(["-C", mirror, "rev-parse", `${rev}^{tree}`])).trim();
+    const touches = (await git(["-C", mirror, "diff", "--name-only", `${trunk}...${rev}`])).split("\n").filter(Boolean);
+    tier ??= tierOfEra(await eraHand());
+    await ready(branch, endFactOf({ rev, tree, branch, touches, tier, seat: at }));
+    out.push({ branch, rev, readied: true, why: `${branch}@${rev.slice(0, 10)} readied for Talos` });
+  }
+  return out;
 }
 /** The wiki a run fact rests in: the forge wiki, where kilo's talos pass reads it (land.hand.reads-one). */
 export const RUN_RECIPE = "forge";
-/** The run-fact door's argv, as tools/bench-gate.mjs `putRunArgs` writes it: one fact per bench, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`). Pure. */
-export const readyArgsOf = (branch, fact) => ["put", `title=$:/state/lares/ready/${String(branch).slice("bench/".length)}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify(fact)}`];
+/** The run-fact door's argv: one fact per bench (`runTitleOf`). Pure. */
+export const readyArgsOf = (branch, fact) => ["put", `title=${runTitleOf(branch)}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify(fact)}`];
 export const readyInForge = (branch, fact) => exec("lares", readyArgsOf(branch, fact));
 
 /**

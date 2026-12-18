@@ -5,7 +5,6 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } fr
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runGate } from './bench-gate.mjs';
 import { configHouse } from './floor-test-kit.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -17,13 +16,6 @@ test('git guard refusal teaches a procedure', () => {
   const r = run(process.execPath, ['tools/git-guard.mjs'], { input: JSON.stringify({ tool_input: { command: 'git stash' }, cwd: root }) });
   assert.equal(r.status, 2, r.stderr);
   endsInPono(r.stderr);
-});
-
-test('bench-gate refusal teaches a procedure', () => {
-  const lines = [];
-  assert.equal(runGate([{ name: 'fixture' }], () => 1, line => lines.push(line)).code, 1);
-  assert.match(lines.join('\n'), /BENCH GATE REFUSES/);
-  endsInPono(lines.join('\n'));
 });
 
 test('evergreen witness refusal teaches a procedure', () => {

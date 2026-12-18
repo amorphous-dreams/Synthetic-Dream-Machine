@@ -84,20 +84,6 @@ async function plantPulamaTree(root) {
   await put("packages/lararium-mesh/src/index.ts", "export const m = 2;\n");
   await put("packages/lararium-web/package.json", '{"name":"@lararium/web"}\n');
   await put("packages/lararium-web/src/index.ts", "export const w = 3;\n");
-  // THE LOCAL WITNESS (ruling 2026-11-25-web2-annotates): a planted bench gate that names its call and writes the verdict a test
-  // scripts (FAKE_BENCH green · red · none), over the tree it runs in, as `node tools/bench-gate.mjs --verdict <file>` does.
-  await put("tools/bench-gate.mjs", `import { appendFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-const a = process.argv.slice(2);
-appendFileSync(process.env.CALL_LOG, "BENCH " + a.join(" ") + "\\n");
-const how = process.env.FAKE_BENCH ?? "green";
-const git = (r) => execFileSync("git", ["rev-parse", r], { encoding: "utf8" }).trim();
-const code = how === "red" ? 1 : 0;
-const line = code ? "BENCH GATE REFUSES: build (exit 1) · 4 s" : "BENCH GATE GREEN at " + git("HEAD").slice(0, 9) + " over develop - · 4 steps · 4 s";
-if (how !== "none") writeFileSync(a[a.indexOf("--verdict") + 1], JSON.stringify({ kind: "lares-bench-verdict", v: 1, rev: git("HEAD"), tree: git("HEAD^{tree}"), code, line, steps: [{ name: "build", code, secs: 4 }], secs: 4 }));
-console.log(line);
-process.exit(code);
-`);
 }
 
 async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, checkout, wornFace, houseFiles = {}, viaHarnessShell = false, rawSeat = false, unfounded = false, hostInput, input, refuseInput = false, hostName = "host.mem", hostSibling, fifo = false, hostCwd = false, origin = false, sync, readFiles = [] } = {}) {
@@ -2779,22 +2765,19 @@ test(`${name}: RED name-successor-lei-guards-the-spend: with no terminal and no 
   assert.notEqual(two.status, 0);
   assert.match(two.stderr, /\(keeper-lei-cosign-owed\)[\s\S]*lares pulama name-successor/);
   quiet(two);
-  // THE RITE RUNS NO SUITE: a missing verdict annotates and the frame goes, and the planted gate never runs.
+  // THE RITE RUNS NO SUITE: a missing verdict annotates and the frame goes.
   const none = await spend({ FAKE_IMAGE_CLOSURE: d });
   assert.equal(none.status, 0, none.stderr);
-  assert.doesNotMatch(none.calls, /^BENCH /m);
   assert.match(none.stderr.replace(/\s+/g, " "), /\(keeper-lei-bench-unread\); an annotation, never a gate/);
   assert.equal(frameOf(none)?.bench, null);
   const RED = { "cache/bench/@HEAD@.json": JSON.stringify({ kind: "lares-bench-verdict", v: 1, rev: "@HEAD@", tree: "@TREE@", code: 1, line: "BENCH GATE REFUSES: build (exit 1) · 4 s", steps: [{ name: "build", code: 1, secs: 4 }], secs: 4 }) };
   const red = await spend({ FAKE_IMAGE_CLOSURE: d }, true, RED);
   assert.equal(red.status, 0, red.stderr);
-  assert.doesNotMatch(red.calls, /^BENCH /m);
   assert.match(red.stderr.replace(/\s+/g, " "), /BENCH GATE REFUSES: build \(exit 1\)[\s\S]*\(keeper-lei-bench-red\); an annotation, never a gate/);
   assert.equal(frameOf(red)?.bench?.code, 1);
   const GREEN = { "cache/bench/@HEAD@.json": JSON.stringify({ kind: "lares-bench-verdict", v: 1, rev: "@HEAD@", tree: "@TREE@", code: 0, line: "BENCH GATE GREEN at x · 4 steps · 4 s", steps: [{ name: "build", code: 0, secs: 4 }], secs: 4 }) };
   const green = await spend({ FAKE_IMAGE_CLOSURE: d }, true, GREEN);
   assert.equal(green.status, 0, green.stderr);
-  assert.doesNotMatch(green.calls, /^BENCH /m);
   const f = frameOf(green);
   assert.ok(f, green.calls);
   assert.deepEqual({ ...f, rev: "r", tree: "t", bench: "v" }, { next: d, branch: "develop", rev: "r", tree: "t", recheck: "same", image: d, bench: "v", ci: "77:completed:success", devices: 1 });
