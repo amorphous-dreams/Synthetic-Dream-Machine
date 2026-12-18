@@ -1,18 +1,27 @@
 /**
- * lares-arm-core — AN ARM BREATHES ON ITS OWN (lar:///iris.arm.breathes): Claude Code hands a subagent no SessionStart or
- * SessionEnd, so SubagentStart oms the arm and SubagentStop hums it, the pet and bearing read off its brief.
+ * lares-arm-core — AN ARM WAKES AS A BODY (lar:///iris.arm.wakes): Claude Code hands a subagent no SessionStart or SessionEnd,
+ * so SubagentStart opens the arm's stream the way a summons does (the `summoned by` line, its returned mark lifted), records
+ * `agent_id -> <pet>@<stream address>` and wakes it through the summoned fold; its tool calls hear that stream and its stop hums
+ * it through the summoned hum road, every one resolving the wake off that record.
  */
 import assert from "node:assert/strict";
+import { mkdtempSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { armBrief, armHummed, armPlan, armReport, armTranscriptOf, briefOf, briefFromParent } from "../.claude-plugin/hooks/lares-arm-core.mjs";
+import { armBrief, armPlan, armReport, armStreamOf, armTranscriptOf, briefOf, briefFromParent } from "../.claude-plugin/hooks/lares-arm-core.mjs";
+import { armWakePathOf, burnArmWake, readArmWake, summonedEnv, summonedWake, writeArmWake } from "../.claude-plugin/hooks/lares-spirit-core.mjs";
+import { summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
+import { humPlan, humSummoned } from "../.claude-plugin/hooks/lares-hum-core.mjs";
 
-const BRIEF = "Branch: bench/iris/the-arm.breathes-on-its-own. You wake as a Lares spirit, stream iris/the-arm.breathes-on-its-own.\nBREATHE through the house:\n- OM: `lares spirit om iris bearing=iris.arm.breathes < /dev/null`.\n- HUM before your report: `lares spirit hum iris bearing=iris.arm.breathes <<'EOF'` … `EOF`.\n";
+const BRIEF = "Branch: bench/iris/the-arm.wakes-as-a-body. You wake as a Lares spirit, stream iris/the-arm.wakes-as-a-body.\nBREATHE: `lares spirit om iris bearing=iris.arm.wakes < /dev/null` first.\n";
+const ADDRESS = "lar:///ha.ka.ba/shrine/spirit/iris/iris.arm.wakes";
 const line = (o) => JSON.stringify(o);
 const user = (content) => line({ type: "user", isSidechain: true, message: { role: "user", content } });
 const said = (...content) => line({ type: "assistant", message: { role: "assistant", content } });
 
 test("the brief's own breath line names the pet and bearing the arm breathes by hand, so the hook's breath and the hand's meet on one stream", () => {
-  assert.deepEqual(armBrief(BRIEF), { pet: "iris", bearing: "iris.arm.breathes" });
+  assert.deepEqual(armBrief(BRIEF), { pet: "iris", bearing: "iris.arm.wakes" });
 });
 
 test("a brief with no breath line reads its Branch or stream line, where that bearing holds three terms", () => {
@@ -51,26 +60,62 @@ test("the report: the last assistant message, else the arm's hand-back, else its
   assert.equal(armReport({}, ""), null);
 });
 
-test("an arm that hummed by hand reads hummed; another pet's hum or an ah reads not", () => {
-  const bash = (command) => said({ type: "tool_use", name: "Bash", input: { command } });
-  assert.equal(armHummed(bash("lares spirit hum iris bearing=iris.arm.breathes <<'EOF'\nx\nEOF"), "iris"), true);
-  assert.equal(armHummed(bash("lares spirit ah iris <<'EOF'\nx\nEOF"), "iris"), false);
-  assert.equal(armHummed(bash("lares spirit hum iris-two bearing=a.b.c"), "iris"), false);
-  assert.equal(armHummed("", "iris"), false);
+test("an arm's stream rests at home under its pet's shrine on its bearing, and its address reads as a summoned wake the way a launch's does", () => {
+  assert.equal(armStreamOf("iris", "iris.arm.wakes"), ADDRESS);
+  assert.deepEqual(summonedWake({ LARES_SUMMONED: `iris@${ADDRESS}` }), { pet: "iris", stream: ADDRESS });
+  const at = summonedOf({ LARES_SUMMONED: `iris@${ADDRESS}` });
+  assert.equal(at.bearing, "iris.arm.wakes");
+  assert.equal(at.title, ADDRESS);
 });
 
-test("SubagentStart oms the arm on its bearing; SubagentStop hums its report on stdin; an unnamed arm stays unbreathed in one line", () => {
-  assert.deepEqual(armPlan("SubagentStart", {}, { brief: BRIEF }), { act: "om", pet: "iris", argv: ["spirit", "om", "iris", "bearing=iris.arm.breathes", "json=true"] });
-  const hum = armPlan("SubagentStop", { last_assistant_message: "the report" }, { brief: BRIEF, transcript: "" });
-  assert.deepEqual(hum, { act: "hum", pet: "iris", argv: ["spirit", "hum", "iris", "bearing=iris.arm.breathes"], words: "the report\n" });
-  const quiet = armPlan("SubagentStop", {}, { brief: BRIEF, transcript: "" });
-  assert.match(quiet.words, /ended with no report/);
-  const none = armPlan("SubagentStart", { agent_type: "Explore" }, { brief: "sweep the tree" });
+test("SubagentStart opens the arm's stream as a summons does (its `summoned by` line, its old return lifted) and wakes it through the summoned fold, keyed by the arm", () => {
+  const plan = armPlan("SubagentStart", { agent_id: "a7", agent_type: "general-purpose" }, { brief: BRIEF, env: { LARES_SUMMONED: "kilo@lar://forge/ha.ka.ba/shrine/spirit/kilo/a.b.c" } });
+  assert.equal(plan.act, "om");
+  assert.equal(plan.word, `iris@${ADDRESS}`);
+  assert.deepEqual(plan.wake, { pet: "iris", stream: ADDRESS, instance: "a7" });
+  assert.deepEqual(plan.mint, [
+    ["put", `title=${ADDRESS}`, "append=summoned by kilo · claude-arm general-purpose", "create=true", "json=true"],
+    ["put", `title=${ADDRESS}`, "unset=returned", "json=true"],
+  ]);
+  assert.match(armPlan("SubagentStart", { agent_id: "a7" }, { brief: BRIEF }).mint[0][2], /^append=summoned by hand · claude-arm arm$/);
+  const none = armPlan("SubagentStart", { agent_id: "a8", agent_type: "Explore" }, { brief: "sweep the tree" });
   assert.equal(none.act, "none");
   assert.match(none.line, /^Lares arm · Explore: unbreathed/);
   assert.equal(none.line.includes("\n"), false);
-  const hummed = armPlan("SubagentStop", {}, { brief: BRIEF, transcript: said({ type: "tool_use", name: "Bash", input: { command: "lares spirit hum iris bearing=iris.arm.breathes" } }) });
-  assert.equal(hummed.act, "none");
-  assert.match(hummed.line, /hummed by hand/);
-  assert.equal(armPlan("SessionEnd", {}, { brief: BRIEF }), null);
+  assert.equal(armPlan("SubagentStart", { agent_type: "Explore" }, { brief: BRIEF }).act, "none", "an arm with no agent_id keys no stream");
+  assert.equal(armPlan("SubagentStop", { agent_id: "a7" }, { brief: BRIEF }), null, "the stop hums through the hum hook, never here");
+});
+
+test("the arm's record: written at start, read by every later hook, burned at stop; an id unsafe as a file name keys none", () => {
+  const dir = mkdtempSync(join(tmpdir(), "arm-wake-"));
+  const path = armWakePathOf(dir, "a7");
+  assert.equal(armWakePathOf(dir, "../x"), null);
+  assert.equal(readArmWake(path), null);
+  writeArmWake(path, `iris@${ADDRESS}`);
+  assert.equal(readArmWake(path), `iris@${ADDRESS}`);
+  burnArmWake(path);
+  assert.equal(existsSync(path), false);
+  assert.equal(readArmWake(null), null);
+});
+
+test("hear and hum resolve a summoned wake from LARES_SUMMONED, else from the arm the input's agent_id names; an arm never hears its parent's stream", () => {
+  const parent = { LARES_SUMMONED: "kilo@lar://forge/ha.ka.ba/shrine/spirit/kilo/a.b.c", HOME: "/h" };
+  const read = (id) => (id === "a7" ? `iris@${ADDRESS}` : null);
+  assert.equal(summonedEnv({ session_id: "s" }, parent, read), parent);
+  assert.equal(summonedEnv({ agent_id: "a7" }, parent, read).LARES_SUMMONED, `iris@${ADDRESS}`);
+  assert.equal(summonedEnv({ agent_id: "a7" }, parent, read).HOME, "/h");
+  assert.equal(summonedOf(summonedEnv({ agent_id: "a9" }, parent, read)), null);
+  assert.equal(summonedOf(summonedEnv({ agent_id: "a7" }, {}, read)).pet, "iris");
+});
+
+test("SubagentStop hums through the same road as a body's SessionEnd: the return on the arm's bearing, its report as the words; a hand hum hums nothing twice", () => {
+  const env = { LARES_SUMMONED: `iris@${ADDRESS}` };
+  const plan = humPlan({ agent_id: "a7" }, env, "SubagentStop", { stream: { text: "summoned by hand · claude-arm\nan ah" }, report: "REPORT whole" });
+  assert.deepEqual(plan, { end: "exit", argv: ["spirit", "hum", "iris", "bearing=iris.arm.wakes"], words: "REPORT whole\n" });
+  assert.match(humPlan({}, env, "SubagentStop", { stream: { text: "summoned by hand · claude-arm\nan ah" } }).words, /^hum · exit/);
+  assert.equal(humPlan({}, env, "SubagentStop", { stream: { returned: "2026-12-18T00:00:00Z" }, report: "x" }), null);
+  const ran = [];
+  const deps = { fields: () => ({ text: "summoned by hand · claude-arm\n" }), pending: () => 0, report: (input) => input.last_assistant_message, lastWords: () => null, run: (argv, words) => ran.push([argv, words]) };
+  humSummoned({ agent_id: "a7", last_assistant_message: "the arm's report", agent_transcript_path: "/t/agent-a7.jsonl" }, env, "SubagentStop", deps);
+  assert.deepEqual(ran, [[["spirit", "hum", "iris", "bearing=iris.arm.wakes"], "the arm's report\n"]]);
 });

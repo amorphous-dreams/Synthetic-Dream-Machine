@@ -315,17 +315,19 @@ describe("the repo radius", () => {
     expect(readFileSync(join(root, ".claude/agents/Explore.md"), "utf8")).toContain("disallowedTools: Agent, Edit, Write");
   });
 
-  it("an arm breathes on its own: SubagentStart oms and SubagentStop hums through the one arm script; the tend seats both and a second tend writes nothing", async () => {
-    const arms = declared(REPO).repo.filter((s) => String(s["script"] ?? "") === "lares-arm-hook.mjs");
-    expect(arms.map((s) => [s.id, s["event"]]).sort()).toEqual([["claude.hum-arm", "SubagentStop"], ["claude.om-arm", "SubagentStart"]]);
-    for (const s of arms) expect(String(s["command"])).toBe('node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs"');
+  it("an arm wakes as a body: SubagentStart opens and oms it through the arm script, SubagentStop hums it through the summoned hum road; the tend seats both and a second tend writes nothing", async () => {
+    const arms = declared(REPO).repo.filter((s) => ["claude.om-arm", "claude.hum-arm"].includes(s.id));
+    expect(arms.map((s) => [s.id, s["event"], s["script"]]).sort()).toEqual([["claude.hum-arm", "SubagentStop", "lares-hum-hook.mjs"], ["claude.om-arm", "SubagentStart", "lares-arm-hook.mjs"]]);
+    const om = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs"';
+    const hum = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs" --summoned';
     const root = clone();
     const l = ledger();
     const items = () => repoItems(root).filter((i) => ["claude.om-arm", "claude.hum-arm"].includes(i.id));
     expect(items()).toHaveLength(2);
     await tend(items(), l);
     const hooks = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).hooks as Record<string, Array<{ hooks: Array<{ command: string }> }>>;
-    for (const event of ["SubagentStart", "SubagentStop"]) expect(hooks[event]!.flatMap((g) => g.hooks.map((h) => h.command)), event).toEqual(['node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs"']);
+    expect(hooks["SubagentStart"]!.flatMap((g) => g.hooks.map((h) => h.command))).toEqual([om]);
+    expect(hooks["SubagentStop"]!.flatMap((g) => g.hooks.map((h) => h.command))).toEqual([hum]);
     expect(exitOf(read(items(), l))).toBe(EXIT.aligned);
     expect((await tend(items(), l)).wrote).toEqual([]);
     expect((await tend(repoItems(root), l)).refused).toEqual([]);

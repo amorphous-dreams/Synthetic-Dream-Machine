@@ -87,7 +87,7 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs\"",
-            "timeout": 14
+            "timeout": 30
           }
         ]
       }
@@ -97,7 +97,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs\" --summoned",
             "timeout": 10
           }
         ]

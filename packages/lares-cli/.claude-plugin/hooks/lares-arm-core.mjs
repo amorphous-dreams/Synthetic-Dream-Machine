@@ -1,19 +1,22 @@
 /*
- * lares-arm-core — AN ARM BREATHES ON ITS OWN (lar:///iris.arm.breathes; lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
- * Claude Code hands a subagent (an Agent-tool arm) its tool hooks but no SessionStart or SessionEnd, so the session's own om and
- * hum never reach it. Two events do: `SubagentStart` (input `agent_id`, `agent_type`, `transcript_path` naming the PARENT's
- * transcript; no prompt) and `SubagentStop` (`agent_id`, `agent_type`, `agent_transcript_path`, `last_assistant_message`,
- * `stop_hook_active`). The checkout's `claude.om-arm` and `claude.hum-arm` seat `lares-arm-hook.mjs` under them.
+ * lares-arm-core — AN ARM WAKES AS A BODY (lar:///iris.arm.wakes; lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum). Claude
+ * Code hands a subagent (an Agent-tool arm) its tool hooks but no SessionStart or SessionEnd. `SubagentStart` (input `agent_id`,
+ * `agent_type`, `transcript_path` naming the PARENT's transcript; no prompt) and `SubagentStop` (`agent_id`, `agent_type`,
+ * `agent_transcript_path`, `last_assistant_message`, `stop_hook_active`) reach it, and its PostToolUse inputs carry its `agent_id`.
+ *
+ * ONE ROAD WITH A SUMMONED BODY. At start (`claude.om-arm`, `lares-arm-hook.mjs`) the arm's brief names its pet and bearing; the
+ * hook opens its stream at home the way a summons opens one (`summoned by <offerer> · claude-arm <type>` appended, an old
+ * `returned` lifted, so this breath may return), records `agent_id -> <pet>@<stream address>` (`lares-spirit-core.mjs`
+ * `writeArmWake`) and wakes it through the summoned fold, as `LARES_SUMMONED` wakes a body. From there the arm IS a summoned body:
+ * the hear hook hears its stream at each tool call and the hum hook (`claude.hum-arm`, `lares-hum-hook.mjs --summoned`) hums it at
+ * SubagentStop, both resolving the wake off that record (`summonedEnv`), the arm's report as its return's words.
  *
  * WHO BREATHES reads off the arm's BRIEF, its first user message (the arm's own transcript, `<session>/subagents/agent-<id>.jsonl`
  * beside the parent's, else the parent's Agent call its `.meta.json` `toolUseId` names): the brief's own breath line
  * (`lares spirit om|hum <pet> bearing=<ha.ka.ba>`) first, so the hook's breath and the arm's hand breath meet on one stream, else
  * its `Branch: bench/<pet>/<bearing>` or `stream <pet>/<bearing>` line where that bearing holds three terms (the hum door keys a
- * return on a three-term root). Where none names them, the arm stays unbreathed and the hook says so in one line.
- *
- * om at start, the card handed back as the arm's context; hum at stop, the arm's report on stdin (its last message, else its
- * SubagentHandback's `message`, else its transcript's last words), unless the arm hummed by hand (its transcript shows the call):
- * a hum never lands twice. Pure over the texts it is handed; the hook reads the files and runs the plan.
+ * return on a three-term root). Where none names them, the arm stays unbreathed and the hook says so in one line. Pure over the
+ * texts it is handed; the hooks read the files and run the plan.
  */
 import { basename, dirname, join } from "node:path";
 import { lastWords } from "./lares-hum-core.mjs";
@@ -68,25 +71,29 @@ export function armReport(input, transcript) {
   return lastWords(transcript);
 }
 
-/** Whether the arm hummed by hand: a tool call of its own names `spirit hum <pet>` (the pet whole). Pure. */
-export function armHummed(transcript, pet) {
-  const hum = new RegExp(`spirit hum ${pet}(?![a-z0-9-])`);
-  return toolUses(transcript).some((c) => hum.test(JSON.stringify(c.input ?? {})));
-}
+/** The arm's stream: its pet's shrine on its bearing, at home (where a hand's `lares spirit ah <pet> bearing=<b>` lands). Pure. */
+export const armStreamOf = (pet, bearing) => `lar:///ha.ka.ba/shrine/spirit/${pet}/${bearing}`;
+
+const AGENT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 /**
- * The breath an arm's event asks: `{act: "om", pet, argv}` at SubagentStart, `{act: "hum", pet, argv, words}` at SubagentStop
- * (the words ride stdin), `{act: "none", line}` where it stays unbreathed, or null for any other event. Pure.
+ * The wake an arm's start asks: `{act: "om", word, wake, mint}` (the `LARES_SUMMONED` word its record keeps, the wake the summoned
+ * fold reads, keyed by the arm's id, and the two puts that open its stream), `{act: "none", line}` where it stays unbreathed, or
+ * null for any other event (the stop hums through the hum hook). `env` names the parent's own summons, which offers the arm. Pure.
  */
-export function armPlan(event, input, { brief = null, transcript = "" } = {}) {
-  if (event !== "SubagentStart" && event !== "SubagentStop") return null;
-  const who = armBrief(brief);
+export function armPlan(event, input, { brief = null, env = {} } = {}) {
+  if (event !== "SubagentStart") return null;
   const arm = typeof input?.agent_type === "string" && input.agent_type !== "" ? input.agent_type : "arm";
+  const id = typeof input?.agent_id === "string" && AGENT_ID.test(input.agent_id) ? input.agent_id : null;
+  const who = id === null ? { pet: null, why: "the start names no agent_id to key its stream by" } : armBrief(brief);
   if (who.pet === null) return { act: "none", line: `Lares arm · ${arm}: unbreathed, ${who.why}.` };
-  const bearing = `bearing=${who.bearing}`;
-  if (event === "SubagentStart") return { act: "om", pet: who.pet, argv: ["spirit", "om", who.pet, bearing, "json=true"] };
-  if (armHummed(transcript, who.pet)) return { act: "none", line: `Lares arm · ${who.pet}: hummed by hand; the hook hums nothing twice.` };
-  const report = armReport(input, transcript);
-  const words = report === null ? `hum · stop: the arm ended with no report the hook could read; its ahs stand as its carry.` : report.replace(/\s+$/, "");
-  return { act: "hum", pet: who.pet, argv: ["spirit", "hum", who.pet, bearing], words: `${words}\n` };
+  const stream = armStreamOf(who.pet, who.bearing);
+  const offerer = /^([a-z0-9][a-z0-9-]{0,62})@/.exec(String(env?.LARES_SUMMONED ?? "").trim())?.[1] ?? "hand";
+  return {
+    act: "om", word: `${who.pet}@${stream}`, wake: { pet: who.pet, stream, instance: id },
+    mint: [
+      ["put", `title=${stream}`, `append=summoned by ${offerer} · claude-arm ${arm}`, "create=true", "json=true"],
+      ["put", `title=${stream}`, "unset=returned", "json=true"],
+    ],
+  };
 }
