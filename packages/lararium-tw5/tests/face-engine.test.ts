@@ -95,6 +95,22 @@ describe.skipIf(wikiSkip)(`a lit face's own engine answers the tiddler door${ski
     expect(engine.tw5.$tw.wiki.getTiddlerText("$:/temp/booted-over"), "TW5's startup pass reads the canon at boot").toBe(`canon of ${R1}`);
   }, 60_000);
 
+  test("E11 RED (talos.crest.rests-then-burns): an engine handed the island's receipt asker rests a put: the ask names its working document, and the put answers rested; CONTROL: an engine handed none answers rested:false by name", async () => {
+    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
+    const h1 = faceDocs(repo, R1, "Canon of h1");
+    const asked: string[][] = [];
+    const engine = await composeFaceEngine({ ...h1.source, askReceipt: async (ids) => { asked.push([...ids]); } });
+    downs.push(() => engine.close());
+    const put = await putAndLand(engine as never, h1.working, "Run fact of h1");
+    expect(put, "the vessel answered for the working document, so the put rests").toMatchObject({ decision: "put", bag: WORKING, rested: true });
+    expect(asked.flat(), "the ask names the working document the put wrote").toContain(h1.working.documentId);
+    const h2 = faceDocs(repo, R2, "Canon of h2");
+    const bare = await composeFaceEngine(h2.source); downs.push(() => bare.close());
+    const unrested = await putAndLand(bare as never, h2.working, "Run fact of h2");
+    expect(unrested, "CONTROL: no asker, no rest").toMatchObject({ decision: "put", rested: false });
+    expect(String(unrested["restWhy"])).toMatch(/no receipt capability/);
+  }, 60_000);
+
   test("E2 RED: two faces' engines stand apart", async () => {
     const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
     const h1 = faceDocs(repo, R1, "Canon of h1"), h2 = faceDocs(repo, R2, "Canon of h2");

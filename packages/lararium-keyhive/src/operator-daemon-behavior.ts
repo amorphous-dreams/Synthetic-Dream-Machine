@@ -845,6 +845,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         held: (slot) => ctx.handles.get(slot) ?? null,
         boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
         ...(wear ? { wear } : {}),
+        // A NAMED WIKI'S PUT RESTS (talos.crest.rests-then-burns): its documents ride this island's Repo, so the island's own
+        // receipt asker answers for them, naming the heads this Repo holds; a run fact then outlives a vessel restart.
+        ...(askReceipt ? { askReceipt: (ids: readonly string[]) => askReceipt(ids, gateCleared ? undefined : gateClear, islandHeadsOf(ctx.repo, ids)) } : {}),
       }, slug, need);
     }, reaches.writeSlot ? { seatOf: reaches.writeSlot } : {}));
   const litFaceTargetOf = (ctx: IslandContext) => {

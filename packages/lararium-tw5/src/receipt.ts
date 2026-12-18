@@ -16,9 +16,16 @@ import { replicaHeads } from "@lararium/mesh/island-repo-door";
 import { type IslandMsg_ReceiptRequest, type IslandToVesselMsg } from "@lararium/mesh/island-protocol";
 
 export interface ReceiptCapabilityDeps {
-  readonly post: (msg: IslandToVesselMsg) => void;
+  /** The island's own port to the vessel: the ask posts `receipt:request`, and `answer` hears `receipt:issued`. */
+  readonly post?: (msg: IslandToVesselMsg) => void;
+  /**
+   * THE ASK BY PROMISE, for a shore that hears no answer on its own port (a named wiki's engine on the daemon island): the
+   * island's receipt asker resolves once the vessel's store holds the documents at rest and rejects naming why not. It names the
+   * heads itself, off the island's Repo, so a handle here needs no `doc`.
+   */
+  readonly ask?: (documentIds: readonly string[]) => Promise<void>;
   /** The island's document handles by slot, read live. */
-  readonly handles: () => ReadonlyMap<string, { readonly documentId: string; doc(): unknown }>;
+  readonly handles: () => ReadonlyMap<string, { readonly documentId: string; doc?(): unknown }>;
   /** Flush the island's own store before the vessel is asked. */
   readonly flushOwn?: () => Promise<void>;
   readonly mintId?: () => string;
@@ -112,16 +119,24 @@ export function makeReceiptCapability(deps: ReceiptCapabilityDeps): ReceiptCapab
       if (!handle) return false;
       if (documentIds.includes(handle.documentId)) continue;
       documentIds.push(handle.documentId);
-      heads[handle.documentId] = replicaHeads(handle);
+      if (handle.doc) heads[handle.documentId] = replicaHeads(handle as { doc(): unknown });
     }
     try { await deps.flushOwn?.(); } catch (error) { console.warn(`[receipt] the island's own flush faulted: ${String(error)}`); }
     if (documentIds.length === 0) return true;
     if (closed) return false;
+    if (deps.ask) {
+      const asking = deps.ask(documentIds);
+      left();
+      try { await asking; return !closed; }
+      catch (error) { if (said) said.why = error instanceof Error ? error.message : String(error); return false; }
+    }
+    if (!deps.post) return false;
+    const post = deps.post;
     const requestId = mint();
     return await new Promise<boolean>((resolve) => {
       parked.set(requestId, (ok, why) => { if (said && why !== undefined) said.why = why; resolve(ok); });
       const ask: IslandMsg_ReceiptRequest = { type: "receipt:request", requestId, documentIds, heads };
-      try { deps.post(ask); }
+      try { post(ask); }
       catch { parked.delete(requestId); resolve(false); }
       left();
     });
