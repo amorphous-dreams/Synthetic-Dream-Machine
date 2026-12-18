@@ -147,7 +147,7 @@ new_scratch
 # Crossroads carries a public mirror on every hearth. Lares/lararium canon also
 # require Kahu admission; making a directory grants neither on this fresh house.
 mkdir -p "$SCRATCH_WORKSPACE/bags/crossroads"
-found_staged --hearth --name ci-face
+found_staged hearth=true name=ci-face
 lares up
 floor=$(boot_log)
 # A locked list may disclose public floor indices. Founding needs the key and
@@ -197,11 +197,11 @@ result 'leg 2: the faceless unlock opens the key onto a herm'   contains "$opene
 result 'leg 2: the faceless vessel stands as a herm'            contains "$log" 'live — wiki-less wayfarer'
 result 'leg 2: the faceless vessel composes no Lararium'        not_contains "$log" 'live — wiki:'
 faceless_rc=0
-faceless=$(persona_staged new 0 --name ci-face 2>&1) || faceless_rc=$?
+faceless=$(persona_staged new 0 name=ci-face 2>&1) || faceless_rc=$?
 result 'leg 2: a face refuses on a place with no seed charter' refusal_names "$faceless_rc" "$faceless" 'no seed charter stands here'
 [ "$faceless_rc" -ne 0 ] && contains "$faceless" 'no seed charter stands here' || printf 'faceless control response (exit %s): %s\n' "$faceless_rc" "$faceless"
 lares vessel stop
-found_staged --hearth --name ci-face
+found_staged hearth=true name=ci-face
 lares up
 result 'leg 2: the lifted boot rests at the floor'              contains "$(boot_log)" 'stands holding no vessel key'
 opened=$(unlock_staged 2>&1 || :)
