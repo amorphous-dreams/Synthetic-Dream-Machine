@@ -172,6 +172,9 @@ importers:
       '@noble/hashes':
         specifier: 2.4.0
         version: 2.4.0
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
     devDependencies:
       tsx:
         specifier: 4.23.15

@@ -38,8 +38,8 @@ export type EngineAct =
   | "side-load"
   /** an island's import of the vessel's rest (`seed-from-rest`) */
   | "seed-import"
-  /** the storage shore's check of one stored chunk (`prototype-key-shore` `refuseChunk`): a document chunk loads whole, and every
-   *  change of it decodes, at each read of the rest */
+  /** the storage shore's check of one stored chunk (`prototype-key-shore` `refuseChunk`): a clean chunk reads by its key column
+   *  with no load; a chunk whose keys spell a prototype key loads whole, and every change of it decodes */
   | "shore-check";
 
 /** One climb of the memory past the floor (`watchEngineSteps`), named by the call it crossed in, or by the next call where work

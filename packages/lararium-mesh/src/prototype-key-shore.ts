@@ -8,7 +8,8 @@
  * only; this shore refuses the bytes themselves, so the house never holds such a doc at all:
  *
  *   · `syncMessagePrototypeKey` reads a sync message's changes ahead of the Repo: a raw change by its ops,
- *     a document chunk (the form a first sync sends) by loading it into a SCRATCH doc and walking the view.
+ *     a document chunk (the form a first sync sends) by its KEY COLUMN alone (`chunkKeysClean`). Only a chunk whose
+ *     key column spells a prototype key loads into a SCRATCH doc (freed after) so the view and the ops name the fault.
  *   · `shoreInbound` seats that reading on one network adapter, keeping the adapter's identity (the peer
  *     arrival table keys on it), and drops a poisoned message with a named refusal.
  *   · `assertNoPrototypeKeys` guards a byte-load door (`load` of a snapshot) over the loaded view.
@@ -18,8 +19,9 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/stored-value
  */
-import { decodeChange, decodeSyncMessage, getAllChanges, load } from "@automerge/automerge";
-import { isPrototypeKey, prototypeKeyFault } from "./stored-value.js";
+import { decodeChange, decodeSyncMessage, free, getAllChanges, load } from "@automerge/automerge";
+import { inflateSync } from "fflate";
+import { PROTOTYPE_KEYS, isPrototypeKey, prototypeKeyFault } from "./stored-value.js";
 import { PROTOTYPE_KEY_CODE } from "./stored-record.js";
 import { VerbRefusal } from "./verb-refusal.js";
 import { markEngineActSync } from "./engine-raise-ledger.js";
@@ -34,11 +36,110 @@ export function chunkPrototypeKey(bytes: Uint8Array): string | null {
     const op = change.ops.find((o) => typeof o.key === "string" && isPrototypeKey(o.key));
     return op ? `change ${change.hash} writes a \`${String(op.key)}\` key` : null;
   } catch { /* not a raw change: a document chunk, read below */ }
+  // THE KEY COLUMN DECIDES FIRST: a chunk whose keys spell no prototype key answers null with no load. A whole-document load
+  // raises the engine's wasm memory to its working high water (~3 GiB for the daemon working bag), and wasm memory never shrinks.
+  if (chunkKeysClean(bytes)) return null;
+  let doc: unknown;
   try {
     // A document chunk reads through its OPERATIONS as well as its view: a string-valued `__proto__` leaves no trace in the view.
-    return docPrototypeKeyFault(load(bytes));
+    doc = load(bytes);
+    return docPrototypeKeyFault(doc);
   } catch {
     return null;
+  } finally {
+    if (doc !== undefined) try { free(doc as never); } catch { /* the scratch doc already stands freed */ }
+  }
+}
+
+// ── THE KEY COLUMN READ ───────────────────────────────────────────────────────────────────────────────
+// The automerge binary format: a chunk opens on four magic bytes, a four-byte checksum, a type byte (0 document, 1 change,
+// 2 deflated change) and a uleb128 body length. A document body carries its actors, its heads, the change columns' and the
+// op columns' (spec, length) tables, then the columns' data in table order. A column spec packs its id above bit 4, a
+// deflate flag at bit 3 and its value type in bits 0-2; every map key an op writes rests in the op key column (id 1) of
+// string type (5), as uleb-length-prefixed UTF-8, so a key spelled `__proto__` leaves those nine bytes in that column.
+
+const CHUNK_MAGIC = [0x85, 0x6f, 0x4a, 0x83] as const;
+const DEFLATE_FLAG = 0b1000;
+const OP_KEY_STRING_COLUMN = (1 << 4) | 5;
+const PROTOTYPE_KEY_BYTES = [...PROTOTYPE_KEYS].map((k) => new TextEncoder().encode(k));
+
+/** A bounded uleb128 and byte reader; any overrun throws, and the caller reads a throw as "not provably clean". */
+class ChunkReader {
+  constructor(readonly bytes: Uint8Array, public at: number) {}
+  uleb(): number {
+    let value = 0;
+    for (let shift = 0; shift < 53; shift += 7) {
+      const b = this.byte();
+      value += (b & 0x7f) * 2 ** shift;
+      if ((b & 0x80) === 0) return value;
+    }
+    throw new RangeError("uleb128 overruns 53 bits");
+  }
+  byte(): number {
+    if (this.at >= this.bytes.length) throw new RangeError("chunk overrun");
+    return this.bytes[this.at++]!;
+  }
+  take(n: number): Uint8Array {
+    if (n < 0 || this.at + n > this.bytes.length) throw new RangeError("chunk overrun");
+    const out = this.bytes.subarray(this.at, this.at + n);
+    this.at += n;
+    return out;
+  }
+}
+
+function holds(hay: Uint8Array, needle: Uint8Array): boolean {
+  outer: for (let i = 0; i + needle.length <= hay.length; i++) {
+    for (let j = 0; j < needle.length; j++) if (hay[i + j] !== needle[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+
+/** Whether a document chunk's body writes no prototype key: its op key column, inflated alone, spells none. */
+function documentKeysClean(body: Uint8Array): boolean {
+  const r = new ChunkReader(body, 0);
+  for (let n = r.uleb(); n > 0; n--) r.take(r.uleb());   // actors
+  r.take(32 * r.uleb());                                  // heads
+  const columns = (): Array<[number, number]> => { const out: Array<[number, number]> = []; for (let n = r.uleb(); n > 0; n--) out.push([r.uleb(), r.uleb()]); return out; };
+  const changeColumns = columns();
+  const opColumns = columns();
+  for (const [, length] of changeColumns) r.take(length);
+  for (const [spec, length] of opColumns) {
+    const data = r.take(length);
+    if ((spec & ~DEFLATE_FLAG) !== OP_KEY_STRING_COLUMN) continue;
+    const keys = spec & DEFLATE_FLAG ? inflateSync(data) : data;
+    if (PROTOTYPE_KEY_BYTES.some((k) => holds(keys, k))) return false;
+  }
+  return true;
+}
+
+/**
+ * Whether a run of chunks (a document chunk, change chunks, or both concatenated, as a store or a sync message hands them)
+ * provably writes no prototype key, read WITHOUT a load: a document chunk by its key column, a change chunk by `decodeChange`.
+ * False where a key may spell one, or where the bytes read as no chunk run this reader knows; the full read then answers.
+ */
+export function chunkKeysClean(bytes: Uint8Array): boolean {
+  try {
+    let at = 0;
+    while (at < bytes.length) {
+      const r = new ChunkReader(bytes, at);
+      if (CHUNK_MAGIC.some((m) => r.byte() !== m)) return false;
+      r.take(4);                                          // checksum
+      const type = r.byte();
+      const body = r.take(r.uleb());
+      if (type === 0) {
+        if (!documentKeysClean(body)) return false;
+      } else if (type === 1 || type === 2) {
+        const change = decodeChange(bytes.subarray(at, r.at));
+        if (change.ops.some((o) => typeof o.key === "string" && isPrototypeKey(o.key))) return false;
+      } else {
+        return false;
+      }
+      at = r.at;
+    }
+    return at > 0;
+  } catch {
+    return false;
   }
 }
 
@@ -150,8 +251,8 @@ const SHORED_STORAGE = new WeakSet<object>();
 
 function refuseChunk(key: readonly string[], data: Uint8Array | undefined): void {
   if (!data || key[1] === "sync-state") return;
-  // THE CHECK RAISES THE ONE ENGINE TOO (a document chunk loads whole): the seated ledger names it, so its raise never lands
-  // unnamed on the next load the boot meter bills.
+  // THE CHECK RIDES THE ONE ENGINE: a clean chunk reads by its key column with no load, and a chunk whose keys spell a
+  // prototype key loads whole; the seated ledger names that raise, so it never lands unnamed on the next load the boot meter bills.
   const fault = markEngineActSync("shore-check", key[0] ?? null, () => chunkPrototypeKey(data));
   if (fault) throw new VerbRefusal(PROTOTYPE_KEY_CODE, `${PROTOTYPE_KEY_CODE}: stored chunk ${key.join("/")}: ${fault} — a by-key map never holds one; the store's bytes refuse`);
 }
