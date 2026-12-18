@@ -55,11 +55,15 @@ export function startEngineWatch(ctx: IslandContext): (() => void) | undefined {
   if (!handle) return undefined;
 
   let lastAlertedSha: string | null = null;
+  // THE RECORD A FOLLOWED ENGINE BOOTED PAST (engine.follows.the-holder): a household's boot serves the engine its image's seed
+  // offers, past the founding record's core, which never moves. So the core the record names at ea reads as that passed record,
+  // never a waiting engine; only a move off it to a third engine alerts.
+  const passed = ownEntry(handle.doc()?.blobs, ENGINE_CORE_ID)?.sha256 ?? null;
 
   const check = (): void => {
     const entry = ownEntry(handle.doc()?.blobs, ENGINE_CORE_ID);
     if (!entry?.sha256) return;
-    if (entry.sha256 === ctx.engine.sha256) { lastAlertedSha = null; return; }   // the booted engine: a later move alerts afresh
+    if (entry.sha256 === ctx.engine.sha256 || entry.sha256 === passed) { lastAlertedSha = null; return; }   // the booted engine, or the record it booted past: a later move alerts afresh
     if (entry.sha256 === lastAlertedSha) return;             // already alerted this engine
     // The sha guard advances SYNCHRONOUSLY (coalesces repeat change-events for this engine to
     // one put), and a FAILED write never stays swallowed: the engine-waiting notice is an
@@ -103,6 +107,5 @@ export function startEngineWatch(ctx: IslandContext): (() => void) | undefined {
 
   const onChange = (): void => check();
   handle.on("change", onChange);
-  check();   // the doc may already carry a waiting epoch at ea (offline boot, late mount)
   return () => handle.off("change", onChange);
 }
