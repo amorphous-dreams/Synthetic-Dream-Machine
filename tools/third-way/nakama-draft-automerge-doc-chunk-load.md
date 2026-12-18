@@ -14,7 +14,7 @@ documents through automerge-repo. The draft stays unposted until the operator fi
 > | synthetic append-heavy (4,841 changes) | 130 / 275 / 1.82 | 130 / 282 / 1.92 |
 >
 > Round trips stay byte-identical and heads match across engines. Open before this draft speaks for us: the
-> plain-change rewrite reads `viewSameAsOriginal=false`, so its row of numbers speaks for a different view until the
+> plain-change rewrite reads `viewSameAsOriginal=false`, so its numbers speak for a different view until the
 > replay proves view-identical; and the wider grid (published 3.5.0, the 64-chunk repo patch) still runs. Table:
 > `lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17#/ab-0002`.
 
