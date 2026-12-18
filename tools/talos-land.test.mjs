@@ -841,11 +841,14 @@ test("RED the forge readies no pushed head a kapae names; a moved head reads pas
   const w = await world();
   try {
     const set = await w.arm("bench/ahi/set.down.once", { "README": "set down\n" });
+    const left = await w.arm("bench/kai/branch.left", { "README": "left\n" });
+    w.fetch();
+    g(w.origin, "branch", "-D", "bench/kai/branch.left");
     w.fetch();
     const by = "lar:///ha.ka.ba/memory/rulings/patch-retired";
     const records = new Map([
       [kapaeTitleOf("bench/ahi/set.down.once"), { title: kapaeTitleOf("bench/ahi/set.down.once"), head: set, why: "a measurement retired the patch", by, hash: "h1" }],
-      [kapaeTitleOf("bench/kai/branch.left"), { title: kapaeTitleOf("bench/kai/branch.left"), head: "f".repeat(40), why: "on the delete list", by, hash: "h2" }],
+      [kapaeTitleOf("bench/kai/branch.left"), { title: kapaeTitleOf("bench/kai/branch.left"), head: left, why: "on the delete list", by, hash: "h2" }],
     ]);
     const readied = [], lifted = [];
     const ports = {
@@ -865,6 +868,42 @@ test("RED the forge readies no pushed head a kapae names; a moved head reads pas
     assert.deepEqual(readied, [["bench/ahi/set.down.once", moved]], "a different head on the branch reads past the record");
     assert.ok(records.has(kapaeTitleOf("bench/ahi/set.down.once")), "the record stays while its branch stands; it binds its head alone");
   } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE KAPAE LIFTS ON ITS OWN MIRROR (talos.kapae.lifts, the operator 2026-12-18): the forge walks one pass per mirror, and every
+// pass reads every kapae record; a record lifts only on the mirror that holds its head commit once that mirror's remote refs lack
+// its branch. A mirror that never held the head leaves the record standing.
+test("RED a kapae record lifts only on the mirror that holds its head, once that mirror's branch left", async () => {
+  const { pushedReadies, kapaeTitleOf } = await import("./talos-land.mjs");
+  const w = await world();
+  const other = await world();
+  try {
+    const head = await w.arm("bench/ahi/owned.here", { "README": "owned\n" });
+    w.fetch();
+    const title = kapaeTitleOf("bench/ahi/owned.here");
+    const records = new Map([[title, { title, head, why: "set down", by: "talos/the-kapae.lifts-on-its-own-mirror", hash: "h1" }]]);
+    const lifted = [];
+    const ports = (mirror) => ({
+      git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror, trunk: () => "develop", era: () => "alpha",
+      held: async () => false, fact: async () => null, ready: async () => {},
+      kapae: async () => [...records.values()],
+      lift: async (record) => { lifted.push(record.title); records.delete(record.title); },
+    });
+    // 1. a two-mirror walk: mirror B never held the branch nor its head, so its pass keeps the record
+    await pushedReadies(seatNow, ports(w.mirror));
+    await pushedReadies(seatNow, ports(other.mirror));
+    assert.deepEqual(lifted, [], "a mirror that never held the head leaves the record standing");
+    // 3. the owning mirror with the branch present keeps it
+    assert.ok(records.has(title), "the owning mirror keeps the record while its branch stands");
+    // 2. the owning mirror with the branch pruned lifts it
+    g(w.origin, "branch", "-D", "bench/ahi/owned.here");
+    w.fetch();
+    await pushedReadies(seatNow, ports(other.mirror));
+    assert.deepEqual(lifted, [], "the foreign mirror still keeps it after the prune");
+    const out = await pushedReadies(seatNow, ports(w.mirror));
+    assert.deepEqual(lifted, [title], "the owning mirror lifts the record once its branch left");
+    assert.deepEqual(out.find((r) => r.lifted), { branch: "bench/ahi/owned.here", rev: head, readied: false, lifted: true, why: "bench/ahi/owned.here left the mirror; its kapae lifts" });
+  } finally { await rm(w.root, { recursive: true, force: true }); await rm(other.root, { recursive: true, force: true }); }
 });
 
 test("RED a body's end pushes its bench yet readies no head a kapae names", async () => {

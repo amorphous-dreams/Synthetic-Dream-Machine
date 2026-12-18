@@ -586,8 +586,8 @@ export const runTitleOf = (branch) => `$:/state/lares/ready/${String(branch).sli
 // THE BRANCH SETS ASIDE (talos.branch.sets-aside, the operator 2026-12-18): a remote delete rides the operator's hand under git-guard
 // and carries no reason, so the house speaks its own word. A kapae record in the forge wiki's state plane names the head the house
 // set down (`head`), why (`why`) and who (`by`: a ruling's `lar:` address or a stream); the forge readies no head it names. It binds
-// that head alone: a different head pushed on the branch reads past it, and the record lifts once its branch leaves the mirror's
-// remote refs (`pushedReadies`). talos-pass.ts `KAPAE` reads the same root.
+// that head alone: a different head pushed on the branch reads past it, and the record lifts once its branch leaves the remote refs
+// of the mirror that holds its head (`pushedReadies`). talos-pass.ts `KAPAE` reads the same root.
 
 /** The kapae root in the forge wiki: `<root><pet>/<bearing>`, keyed as the run fact (talos-pass.ts `KAPAE`). */
 export const KAPAE_ROOT = "$:/state/lares/kapae/branch/";
@@ -598,6 +598,8 @@ export const asideWhyOf = (record, rev) => (record?.head && record.head === rev 
 
 /** Whether `rev` stands in `ref`, through the `git` port (an ancestry read that throws reads as lacking). */
 const holds = async (git, dir, rev, ref) => { try { await git(["-C", dir, "merge-base", "--is-ancestor", rev, ref]); return true; } catch { return false; } };
+/** Whether the mirror at `dir` holds `rev` as a commit, through the `git` port (a read that throws reads as lacking). */
+const holdsCommit = async (git, dir, rev) => { try { await git(["-C", dir, "cat-file", "-e", `${rev}^{commit}`]); return true; } catch { return false; } };
 
 /**
  * Push the bench's head to its own branch, then ready it where the trunk lacks it and no kapae record names it. The ports:
@@ -627,7 +629,7 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, trunk
 /**
  * Ready every pushed bench head one seat's mirror holds, after the caller's fetch: a head readies where the trunk lacks it, no live
  * body holds its bench (`held(branch)`: that body's end readies it), and the forge wiki's run fact names another rev (`fact(title)`),
- * so each head readies once; a head a kapae record names readies nothing, and a record whose branch left the mirror lifts. The
+ * so each head readies once; a head a kapae record names readies nothing, and a record whose branch left the mirror holding its head lifts. The
  * ports: `git(args)`, `mirror` (the seat's bare mirror, origin's heads under `refs/remotes/origin/`), `held(branch)`, `fact(title)`
  * -> fields|null, `ready(branch, fact)`, `kapae()` -> every kapae record `{ title, head, why, by, hash }`, `lift(record)`, `trunk(at)`,
  * `era()`. Answers each head it readied, held or set aside, and each record it lifted.
@@ -653,9 +655,11 @@ export async function pushedReadies(at, { git, mirror, held, fact, ready, kapae,
     await ready(branch, endFactOf({ rev, tree, branch, touches, tier, seat: at }));
     out.push({ branch, rev, readied: true, why: `${branch}@${rev.slice(0, 10)} readied for Talos` });
   }
-  // THE KAPAE'S YIN: a record whose branch left the mirror's remote refs (the fetch prunes a deleted branch) lifts.
+  // THE KAPAE'S YIN: a record whose branch left the mirror's remote refs (the fetch prunes a deleted branch) lifts, on its own
+  // mirror alone: the forge walks one pass per mirror and each pass reads every record, so a mirror that never held the record's
+  // head commit leaves it standing (talos.kapae.lifts).
   for (const [title, record] of records) {
-    if (standing.has(title)) continue;
+    if (standing.has(title) || !record.head || !(await holdsCommit(git, mirror, record.head))) continue;
     await lift(record);
     const branch = `bench/${title.slice(KAPAE_ROOT.length)}`;
     out.push({ branch, rev: record.head ?? "", readied: false, lifted: true, why: `${branch} left the mirror; its kapae lifts` });

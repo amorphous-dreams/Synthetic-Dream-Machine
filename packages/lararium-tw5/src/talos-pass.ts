@@ -34,7 +34,7 @@ export const petOfRunKey = (key: string): string => key.split("/")[0]!;
  * address or a stream). A remote delete carries no reason, so the house speaks its own word: the forge readies no head a record
  * names (tools/talos-land.mjs `pushedReadies`, `benchReadies`), the pass gathers no run fact over it, and no crest carries it. The
  * record binds its head alone: a different head pushed on the branch reads past it, and the record leaves once its branch leaves
- * the forge mirror's remote refs (`pushedReadies` lifts it).
+ * the remote refs of the forge mirror holding its head (`pushedReadies` lifts it; a mirror that never held the head keeps it).
  */
 export const KAPAE = "$:/state/lares/kapae/branch/";
 
