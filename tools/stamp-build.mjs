@@ -32,6 +32,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, renameSync, rmSync, openSync, closeSync, constants as FS } from "node:fs";
 import { randomBytes } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { join, dirname, basename, resolve, relative } from "node:path";
 
 const REPO = resolve(process.argv[2] ?? ".");
@@ -97,9 +98,26 @@ export function stampPackage(repo, dir) {
   return digest;
 }
 
-/** Path + bytes of every source carrier, walked in a stable order. Mirrors sourceDigest in the CLI. */
+/**
+ * The build's outputs under `dir`, as the checkout's own ignore file names them: every untracked path git ignores, an ignored
+ * directory read whole (`dir/`), relative to `dir`. A build writes gitignored `.ts`/`.json` beside the source it reads (the tw5
+ * package's `dist-plugin/*.json`, `src/tw5-docs.generated.ts`); a digest that hashed them moved across every build, so the stamp a
+ * build wrote never matched the digest read before it. A tracked file stays source whatever the ignore file says, and the build
+ * rewrites the tracked generated ones (`generated-paths.ts#GENERATED`) byte for byte on a committed head; they carry the only
+ * trace of the `.tid` islands the walk never reads. Outside a repo no ignore file reads, and every carrier counts.
+ */
+function ignoredUnder(dir) {
+  const r = spawnSync("git", ["-C", dir, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"], { encoding: "utf8", maxBuffer: 64 << 20 });
+  if (r.status !== 0 || typeof r.stdout !== "string") return { has: () => false };
+  const files = new Set(), dirs = [];
+  for (const p of r.stdout.split("\0").filter(Boolean)) (p.endsWith("/") ? dirs.push(p) : files.add(p));
+  return { has: (rel) => files.has(rel) || dirs.some((d) => (rel + "/").startsWith(d)) };
+}
+
+/** Path + bytes of every source carrier, walked in a stable order; the build's own outputs (`ignoredUnder`) never enter. Mirrors sourceDigest in the CLI. */
 export function sourceDigest(dir) {
   const h = createHash("sha256");
+  const ignored = ignoredUnder(dir);
   const walk = (d) => {
     let entries;
     try { entries = readdirSync(d, { withFileTypes: true }); } catch { return; }
@@ -111,6 +129,7 @@ export function sourceDigest(dir) {
       // rebuild in every lane. The CLI's `build-freshness.ts#sourceDigest` imports this very function, so the two cannot drift.
       if (e.isDirectory() ? e.name === "tests" : /\.test\.(ts|mts|cts)$/.test(e.name)) continue;
       const full = join(d, e.name);
+      if (ignored.has(relative(dir, full))) continue;
       if (e.isDirectory()) { walk(full); continue; }
       if (!/\.(ts|mts|cts|json)$/.test(e.name)) continue;
       // The path enters the digest RELATIVE to the walk root: an absolute one would fold the
