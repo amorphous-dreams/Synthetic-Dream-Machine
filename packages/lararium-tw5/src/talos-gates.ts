@@ -17,7 +17,7 @@ import { overlapRounds, pathsOverlap } from "@lararium/mesh/wave-crest";
 
 /** One stream entry the target's inbox answers: a head asking to land. */
 export interface GitInboxEntry {
-  /** the entry's own title; verdicts name it in `re`. */
+  /** the entry's own title; verdicts name it in `caused-by`. */
   readonly title: string;
   /** the head's owner (the pet whose stream the entry rides); verdicts address it in `to`. */
   readonly owner: string;
@@ -40,15 +40,17 @@ export interface VotumHead {
   readonly owner: string;
   /** the newest entry naming this branch. */
   readonly entry: string;
-  /** every entry naming this branch that no verdict has answered yet; a verdict names them all in `re`. */
+  /** every entry naming this branch that no verdict has answered yet; a verdict names them all in `caused-by`. */
   readonly entries: readonly string[];
 }
 
 /** The bench votum the carrier offers and the herm answers once. */
 export interface BenchVotum {
-  /** `<host>/<owner>/<repo>` */
+  /** the forge whose benches the heads ride. */
+  readonly forge: string;
+  /** the repo the heads land in (@lararium/mesh `repoNameOf`, `<owner>-<repo>`). */
   readonly repo: string;
-  /** the target trunk the wave lands on (`$:/config/lares/trunk`). */
+  /** the target trunk the wave lands on (the forge wiki's entry for the gated repo). */
   readonly branch: string;
   /** small: one wave of heads; whole: the crest's full sweep over the target (no heads). */
   readonly tier: "small" | "whole";
@@ -78,7 +80,7 @@ export interface BenchAnswer {
 
 export type GitVerdictKind = "landed" | "red" | "bounced" | "held" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand";
 
-/** A verdict entry: re= the head's entry, to= its owner (a crest or raise verdict names no head). */
+/** A verdict entry: caused-by= the head's entry, to= its owner (a crest or raise verdict names no head). */
 export interface GitVerdict {
   readonly kind: GitVerdictKind;
   readonly repo: string;
@@ -108,13 +110,17 @@ export interface GitNaluDoors {
 }
 
 export interface GitNaluOptions {
-  /** `<host>/<owner>/<repo>` */
+  /** the forge whose benches these gates land. */
+  readonly forge: string;
+  /** the repo these gates land (@lararium/mesh `repoNameOf`): one gate per (forge, repo). */
   readonly repo: string;
-  /** the target trunk, or its reader, read at each use so a wiki's `$:/config/lares/trunk` turns it with no restart. */
+  /** the target trunk, or its reader, read at each use so an edit to the repo's forge entry turns it with no restart. */
   readonly branch: string | (() => string);
   readonly doors: GitNaluDoors;
   /** the host yield before each wave and between runs. */
   readonly yieldPort: () => Promise<void>;
+  /** whether a finished crest owes the house a raise, read as the crest ends: only the repo the house builds from raises it. */
+  readonly raises?: () => boolean;
 }
 
 /** Split `<branch>@<sha>` at its last `@` (a branch may carry `@` nowhere but the split holds anyway). */
@@ -134,7 +140,9 @@ const redAlone = (answer: BenchAnswer): string => {
 };
 
 export class GitNalu {
+  readonly forge: string;
   readonly repo: string;
+  private readonly raises_: () => boolean;
   private readonly trunk: string | (() => string);
   private readonly doors: GitNaluDoors;
   /** branch → the ref the newest entry names: the retryKey reads here. */
@@ -169,7 +177,9 @@ export class GitNalu {
   get branch(): string { return typeof this.trunk === "function" ? this.trunk() : this.trunk; }
 
   constructor(opts: GitNaluOptions) {
+    this.forge = opts.forge;
     this.repo = opts.repo;
+    this.raises_ = opts.raises ?? (() => true);
     this.trunk = opts.branch;
     this.doors = opts.doors;
     const { yieldPort } = opts;
@@ -359,7 +369,7 @@ export class GitNalu {
 
   /** One small-tier gate. */
   private offerSmall(heads: readonly GitHead[]): Promise<BenchAnswer> {
-    return this.doors.offer({ repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)) });
+    return this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)) });
   }
 
   /**
@@ -422,11 +432,11 @@ export class GitNalu {
     return count;
   }
 
-  /** The crest: the whole sweep over the target as it stands now; every verdict owes a raise for the repo. */
+  /** The crest: the whole sweep over the target as it stands now; every verdict owes a raise where the repo raises the house. */
   private async sweep(): Promise<void> {
     const landings = this.landings;
     try {
-      const answer = await this.doors.offer({ repo: this.repo, branch: this.branch, tier: "whole", heads: [], ...(this.lastSha ? { at: this.lastSha } : {}) });
+      const answer = await this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, tier: "whole", heads: [], ...(this.lastSha ? { at: this.lastSha } : {}) });
       try {
         if (answer.green) {
           this.doors.verdict({ kind: "crest-green", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads green" });
@@ -434,7 +444,7 @@ export class GitNalu {
           this.doors.verdict({ kind: "crest-red", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads red: fix forward" });
         }
       } finally {
-        this.raiseOwed = true;
+        if (this.raises_()) this.raiseOwed = true;
       }
     } finally {
       // a landing during this flight leaves the crest owed: one more runs over it

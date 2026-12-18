@@ -25,9 +25,9 @@ describe("a stream's words compose its head and its entries in the order they br
   const children: ShrineChild[] = [
     child(STREAM, { breath: "om", text: "summoned by hand · errand: carry it\n# ''First act.'' open" }),
     // Titles sort against birth order on purpose: the h8 names no order, `created` does.
-    child(`${STREAM}/ah/ffffffff`, { bearing: "streams.write.own-tiddler", breath: "ah", writer: "kahakaha", created: "20261217050000000", text: "one" }),
-    child(`${STREAM}/ah/00000000`, { bearing: "streams.write.own-tiddler", breath: "ah", writer: "kahakaha", created: "20261217050000001", text: "two\n# ''Second act.'' open" }),
-    child(`${STREAM}/ah/77777777`, { bearing: "streams.write.own-tiddler", breath: "hum", writer: "kahakaha", created: "20261217050000002", text: "three" }),
+    child(`${STREAM}/ah/ffffffff`, { bearing: "streams.write.own-tiddler", breath: "ah", created: "20261217050000000", text: "one" }),
+    child(`${STREAM}/ah/00000000`, { bearing: "streams.write.own-tiddler", breath: "ah", created: "20261217050000001", text: "two\n# ''Second act.'' open" }),
+    child(`${STREAM}/ah/77777777`, { bearing: "streams.write.own-tiddler", breath: "hum", created: "20261217050000002", text: "three" }),
     child(`${SHRINE}/msg/hear/0f68a1c4e484d5`, { "msg-to": SHRINE, text: "" }),
     child(`${SHRINE}/notes/2026-12-17`, { text: "a note" }),
   ];

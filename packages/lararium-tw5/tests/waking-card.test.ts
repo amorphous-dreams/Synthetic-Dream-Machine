@@ -4,7 +4,7 @@
  * wiki renders it for a Spirit's stream, folding each integrity by the wake's aperture.
  *
  * The suite boots a test wiki holding the canon template, the weave and working-procedures as they rest in bags/lares, plus a
- * fixture Spirit: its shrine (its #/intent and #/kulana, and the open acts in its course stream `<shrine>/course`), its heard cursor, and a stream whose partner
+ * fixture Spirit: its shrine (its #/intent and #/kulana, and the open acts in its course stream `<shrine>/course`), a seat record, and a stream whose partner
  * beats carry one finding the stream has not answered. It reads the render `wiki-render` gives the call om sends.
  *
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
@@ -16,7 +16,8 @@ import { WAKING_CARD_URI, WEAVE_OPEN, UNFOLD_RANKS, wakingCardCall } from "@lara
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { normalizeMemeSource } from "../src/meme-normalize.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
-import { SEAT_STAGE } from "../src/stream-hearing.js";
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
+const SEAT_STAGE = stageTitleOf("seat/");
 import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wiki.js";
 

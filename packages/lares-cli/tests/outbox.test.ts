@@ -134,12 +134,12 @@ describe("the CLI hand: a write that finds no door rests in the outbox and exits
     expect(listOutbox()).toHaveLength(1);
   });
 
-  it("a summoned msg queues on the summoned stream, as the door would have sent it", async () => {
+  it("a summoned msg queues carrying its summons word whole, as the door would have sent it", async () => {
     const sources = { read: () => Buffer.from(""), stdin: async () => Buffer.from(""), summoned: () => "iris-sprite-awakens@lar://forge/x" };
     await queueCall(parsed("msg", ["note=crest: one line"]), sources, new Error("no lares daemon"));
     const params = (listOutbox()[0]!.intent as unknown as { args: { params: Record<string, unknown> } }).args.params;
-    expect(params["stream"]).toBe("iris-sprite-awakens@lar://forge/x");
-    expect(params["writer"]).toBe("iris-sprite-awakens@lar://forge/x");
+    expect(params["summoned"]).toBe("iris-sprite-awakens@lar://forge/x");
+    expect(params["stream"]).toBeUndefined();
   });
 
   it("a hum's line rests whole with the report it read on stdin, beside a call entry in the one outbox", async () => {

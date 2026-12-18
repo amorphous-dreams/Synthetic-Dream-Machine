@@ -1,6 +1,6 @@
 /**
  * msg-log — the log graph's law, read with no wiki booted: a stream's root and entry titles, the note's one line, the
- * heads (no clock), and the inbox (seen by direct naming in `re`; a stream and an address read a pet, never `#<n>`).
+ * heads (no clock), and the inbox (seen by direct naming in `caused-by`; a stream and an address read a pet, never `#<n>`).
  *
  * Meme: lar:///engine.msg.lands
  */
@@ -11,7 +11,7 @@ import { birthHashOf } from "../src/msg-verbs.js";
 import { bareHashOf, pointerStands, recordHashOf } from "../src/pointer-stands.js";
 
 const entry = (title: string, stream: string, more: Partial<Omit<StreamEntry, "title" | "stream">> = {}): StreamEntry =>
-  ({ title, stream, prev: more.prev ?? null, re: more.re ?? [], to: more.to ?? null });
+  ({ title, stream, prev: more.prev ?? null, causedBy: more.causedBy ?? [], to: more.to ?? null });
 
 describe("a stream's titles", () => {
   test("RED: a stream name reads its Spirit's pet alone, and every parser refuses a #; its root and entries land under the stage root, three path segments and a two-segment stage path", () => {
@@ -37,12 +37,14 @@ describe("a stream's titles", () => {
     expect(slugOf("a".repeat(80))).toBe("msg");
   });
 
-  test("the birth hash reads the birth fields alone: the same birth, the same h8; a changed note, another", () => {
-    const birth = { stream: "skein", prev: null, re: [] as string[], to: null, about: null, note: "built" };
-    expect(birthHashOf(birth)).toMatch(/^[0-9a-f]{8}$/);
-    expect(birthHashOf({ ...birth })).toBe(birthHashOf(birth));
-    expect(birthHashOf({ ...birth, note: "built again" })).not.toBe(birthHashOf(birth));
-    expect(birthHashOf({ ...birth, re: ["x"] })).not.toBe(birthHashOf(birth));
+  test("RED: the one key reads (from, caused-by in canonical order, to, the whole words): a braid named in any order keys alike; new words key anew", () => {
+    const key = { from: "lar:///ha.ka.ba/shrine/spirit/skein", causedBy: ["b", "a"], to: "tern", words: "built" };
+    expect(birthHashOf(key)).toMatch(/^[0-9a-f]{8}$/);
+    expect(birthHashOf({ ...key, causedBy: ["a", "b", "a"] })).toBe(birthHashOf(key));
+    expect(birthHashOf({ ...key, words: "built\nand the floor ran it" })).not.toBe(birthHashOf(key));
+    expect(birthHashOf({ ...key, causedBy: ["a"] })).not.toBe(birthHashOf(key));
+    expect(birthHashOf({ ...key, from: "lar:///ha.ka.ba/shrine/spirit/kite" })).not.toBe(birthHashOf(key));
+    expect(birthHashOf({ ...key, to: null })).not.toBe(birthHashOf(key));
   });
 
   test("a note holds one line of 300 characters or fewer, never blank", () => {
@@ -68,18 +70,18 @@ describe("the log graph", () => {
     expect(inboxOf(before, before, "beta")).toEqual([sent.title]);
     expect(inboxOf(before, before, "alpha")).toEqual([]);
     expect(inboxOf(before, before, "gamma")).toEqual([]);
-    const reply = entryOf("beta-entry", { stream: "beta", bearing: "d.e.f", note: "heard", re: sent.title })!;
+    const reply = entryOf("beta-entry", { stream: "beta", bearing: "d.e.f", note: "heard", "caused-by": sent.title })!;
     const after = [sent, reply];
     expect(inboxOf(after, after, "beta")).toEqual([]);
     expect(inboxOf(after, after, "alpha")).toEqual([]);
     expect(inboxOf(after, after, "gamma")).toEqual([]);
     expect(headsOf(after, after, "alpha")).toEqual([sent.title]);
     expect(headsOf(after, after, "beta")).toEqual([reply.title]);
-    expect(reply.re).toEqual([sent.title]);
+    expect(reply.causedBy).toEqual([sent.title]);
   });
 
   test("an entry carries a stream and a note; a stream's root carries no note and reads as no entry", () => {
-    expect(entryOf("t", { stream: "skein", note: "n", prev: "p", re: "a [[b c]]", to: "lares-alpha" })).toEqual({ title: "t", stream: "skein", prev: "p", re: ["a", "b c"], to: "lares-alpha" });
+    expect(entryOf("t", { stream: "skein", note: "n", prev: "p", "caused-by": "a [[b c]]", to: "lares-alpha" })).toEqual({ title: "t", stream: "skein", prev: "p", causedBy: ["a", "b c"], to: "lares-alpha" });
     expect(entryOf("root", { stream: "skein", seat: "claude-code" })).toBeNull();
     expect(entryOf("plain", { text: "no stream" })).toBeNull();
   });
@@ -94,12 +96,12 @@ describe("the log graph", () => {
     expect(headsOf(all.slice(0, 1), all, "s")).toEqual([]);
   });
 
-  test("RED: the inbox reads entries addressed to the reader that no entry the reader writes names directly in re", () => {
+  test("RED: the inbox reads entries addressed to the reader that no entry the reader writes names directly in caused-by", () => {
     const x = entry("x", "skein", { to: "lares-alpha" });
     const y = entry("y", "skein", { to: "lares-alpha" });
     const z = entry("z", "skein", { to: "tern" });
-    const reply = entry("r", "lares-alpha", { re: ["x"] });
-    const indirect = entry("i", "lares-alpha", { re: ["r"] });
+    const reply = entry("r", "lares-alpha", { causedBy: ["x"] });
+    const indirect = entry("i", "lares-alpha", { causedBy: ["r"] });
     expect(inboxOf([x, y, z], [x, y, z], "lares-alpha")).toEqual(["x", "y"]);
     expect(inboxOf([x, y, z, reply], [x, y, z, reply], "lares-alpha")).toEqual(["y"]);
     expect(inboxOf([x, y, z], [x, y, z], "tern")).toEqual(["z"]);
@@ -110,7 +112,7 @@ describe("the log graph", () => {
     expect(addressedTo("lares-alpha#3", "lares-alpha")).toBe(false);
   });
 
-  test("a repository branch reads as an address; its inbox holds the heads no entry of any stream names in re (talos-gates)", () => {
+  test("a repository branch reads as an address; its inbox holds the heads no entry of any stream names in caused-by (talos-gates)", () => {
     const repo = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop";
     expect(isAddress(repo)).toBe(true);
     for (const bad of ["github.com/owner@develop", "github.com/o/r", "Host/o/r@b", "host/o/r@b", "github.com/o/r@"]) expect(isAddress(bad), bad).toBe(false);
@@ -118,7 +120,7 @@ describe("the log graph", () => {
     for (const ok of ["git.example.org/group/sub/game@main", "git.example.org:2222/o/r@main"]) expect(isAddress(ok), ok).toBe(true);
     const head = entry("h", "skein", { to: repo });
     const other = entry("o", "tern", { to: `${repo.slice(0, -"develop".length)}main` });
-    const verdict = entry("v", "lares-alpha", { to: "skein", re: ["h"] });
+    const verdict = entry("v", "lares-alpha", { to: "skein", causedBy: ["h"] });
     expect(inboxOf([head, other], [head, other], repo)).toEqual(["h"]);
     // the verdict names the head from the wave runner's stream: no stream writes as the repository, so any naming reads seen
     expect(inboxOf([head, other, verdict], [head, other, verdict], repo)).toEqual([]);
@@ -127,30 +129,30 @@ describe("the log graph", () => {
 });
 
 describe("hum's fold: the settled entries (landing 17)", () => {
-  test("RED: an entry settles once its stream moved past it, its addressee named it in re, and no unseen entry still answers it", () => {
-    // skein wakes forked off the summoner's head (re), works, and hands back on the summoner's stream, to the summoner.
+  test("RED: an entry settles once its stream moved past it, its addressee named it in caused-by, and no unseen entry still answers it", () => {
+    // skein wakes forked off the summoner's head (caused-by), works, and hands back on the summoner's stream, to the summoner.
     const head = entry("h", "lares-alpha");
-    const fork = entry("f", "skein", { re: ["h"] });
+    const fork = entry("f", "skein", { causedBy: ["h"] });
     const work = entry("w", "skein", { prev: "f" });
     const last = entry("l", "skein", { prev: "w" });
-    const back = entry("b", "lares-alpha", { prev: "h", to: "lares-alpha", re: ["l"] });
+    const back = entry("b", "lares-alpha", { prev: "h", to: "lares-alpha", causedBy: ["l"] });
     const all = [head, fork, work, last, back];
     // The heads (l, b) stay; f and w settle: no `to` asks a reader, and the hand-back that answers l stands apart from them.
     expect(settledOf(all, all, "skein")).toEqual(["f", "w"]);
     // h answers nothing unseen once the stream moves past it; b still waits on its reader, so a reply settles it.
     expect(settledOf(all, all, "lares-alpha")).toEqual(["h"]);
-    const seen = entry("s", "lares-alpha", { prev: "b", re: ["b"] });
+    const seen = entry("s", "lares-alpha", { prev: "b", causedBy: ["b"] });
     expect(settledOf([...all, seen], [...all, seen], "lares-alpha")).toEqual(["b", "h"]);
   });
 
   test("RED: an unseen entry answering one holds it, and an unread msg never settles", () => {
     const asked = entry("a", "skein");
     const next = entry("n", "skein", { prev: "a" });
-    const answer = entry("q", "tern", { re: ["a"], to: "skein" });
+    const answer = entry("q", "tern", { causedBy: ["a"], to: "skein" });
     expect(settledOf([asked, next, answer], [asked, next, answer], "skein")).toEqual([]);
-    const read = entry("r", "skein", { prev: "n", re: ["q"] });
+    const read = entry("r", "skein", { prev: "n", causedBy: ["q"] });
     expect(settledOf([asked, next, answer, read], [asked, next, answer, read], "skein")).toEqual(["a", "n"]);
-    // A msg to tern that tern never named in re stays unsettled, though its own stream moved past it.
+    // A msg to tern that tern never named in caused-by stays unsettled, though its own stream moved past it.
     const sent = entry("t", "skein", { prev: "r", to: "tern" });
     const after = entry("u", "skein", { prev: "t" });
     const all = [asked, next, answer, read, sent, after];
@@ -181,11 +183,11 @@ describe("the clue view: open, contacted, moot (comms-ux-enacts, the clue view)"
     expect(bareHashOf("partial:p2:sha256:cd")).toBe("sha256:cd");
   });
 
-  test("RED: open while no entry names it and its pin stands; contacted once an entry names it in re; moot once the pin moves, never by a clock", () => {
+  test("RED: open while no entry names it and its pin stands; contacted once an entry names it in caused-by; moot once the pin moves, never by a clock", () => {
     const c1 = clueOf("c1", fields("skein", { about: "T@h1", "drift-ward": "w1" }))!;
     const c2 = clueOf("c2", fields("skein", { prev: "c1", about: "T@h0", "drift-ward": "w2" }))!;
     const c3 = clueOf("c3", fields("tern", { about: "U@h9", "drift-ward": "w3" }))!;
-    const reply = entry("r", "lares-alpha", { re: ["c1"] });
+    const reply = entry("r", "lares-alpha", { causedBy: ["c1"] });
     const all = [c1.entry, c2.entry, c3.entry, reply];
     const stands = (p: Pointer): boolean => (p.title === "T" && p.hash === "h1") || (p.title === "U" && p.hash === "h9");
     const clues = [c1, c2, c3];

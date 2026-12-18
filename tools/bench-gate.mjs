@@ -15,7 +15,7 @@
  * data in `tools/vessel-tests.json`.
  *
  * ── THE STEPS (research/test-corpus-mu, "the bench gate") ────────────────────────────────────────
- *   merge-develop   the bench holds `origin/develop` (fetched now): the gate reads the sum, never the lane alone
+ *   merge-develop   the bench holds `origin/<trunk>` (fetched now): the gate reads the sum, never the lane alone
  *   build           `pnpm build`: every package built and the source digest stamped (the suites' dist guard reads it)
  *   witnesses-fast  `witness-all.sh --fast`: the static fleet without docker, the slow three, or the two that read the forge's
  *                   ground or the landing's bake (repo-tunnel, genesis-parity: LANDING, talos.mem #/kulana); typecheck-witness and
@@ -65,8 +65,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { enterFloor, laresBin } from "./floor-held.mjs";
 import { lines as owesLines, owes as floorOwes } from "./floor-owes.mjs";
-import { readTalosEra, readTrunk } from "./house-config.mjs";
-import { TRUNK_DEFAULT } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { PACKAGES, SWIFT_SECONDS, isE2e, readWeights } from "./unit-weights.mjs";
 
 export { PACKAGES, SWIFT_SECONDS, readWeights };
@@ -241,7 +240,7 @@ export function owedSteps({ owed, weights = {}, touched = [], root = ROOT, expan
  *  lane's own touched test files and any explicitly named packages whole. */
 export const TIERS = Object.freeze(["small", "whole"]);
 /** The tier a run takes: the `--tier` a caller names, else the era's (alpha runs small, beta whole). `era()` reads only where
- *  no flag names one, so a named tier needs no house root. Pure over its ports. */
+ *  no flag names one, so a named tier reads no forge wiki. Pure over its ports. */
 export function gateTier(flag, era) {
   if (flag !== undefined) {
     if (!TIERS.includes(flag)) throw new Error(`bench-gate: --tier reads "${flag}"; name one of ${TIERS.join(", ")}`);
@@ -249,7 +248,7 @@ export function gateTier(flag, era) {
   }
   return era() === "beta" ? "whole" : "small";
 }
-/** The base the gate holds the bench to: the `--base` a caller names, else `origin/<trunk>` (`$:/config/lares/trunk`). `trunk()`
+/** The base the gate holds the bench to: the `--base` a caller names, else `origin/<trunk>` (the bench repo's forge entry). `trunk()`
  *  reads only where no flag names a base. Pure over its port. */
 export function gateBase(flag, trunk) {
   return flag ?? `origin/${trunk()}`;
@@ -326,15 +325,16 @@ export function touchedTests(changed, root = ROOT, packages = PACKAGES) {
 }
 
 /**
- * THE ONE PLAN: the bench gate (merge-develop CHECKS the trunk, `trunk`, which `$:/config/lares/trunk` names) and the keeper's
+ * THE ONE PLAN: the bench gate (merge-develop CHECKS the trunk, `trunk`, which the bench repo's forge entry names) and the keeper's
  * `--verdict` (no merge, no fold).
  * whole: the fixed steps, the swift tier of every package, then what the ticket rule owes (`owed`, as `tools/floor-owes.mjs`
  *   answers it); with no `owed` the heavy files of the touched packages ride. `whole` names packages whose heavy files ride too.
  * small: the laws (the fast witnesses, LAW_TESTS, LAW_TOOLS) always; per package the swift suite of every touched package and
  *   every package built on one (withDependents: the swift files that import it), the touched files, each package `whole` names run whole; the lane's touched tool and Python test files (VESSEL aside).
  */
-export function plan({ tier = "whole", weights = readWeights(), touched = [], changed = [], whole = [], root = ROOT, verdict = false, owed, expand, python = pythonOf(), trunk = TRUNK_DEFAULT } = {}) {
+export function plan({ tier = "whole", weights = readWeights(), touched = [], changed = [], whole = [], root = ROOT, verdict = false, owed, expand, python = pythonOf(), trunk } = {}) {
   if (!TIERS.includes(tier)) throw new Error(`bench-gate: tier reads "${tier}"; name one of ${TIERS.join(", ")}`);
+  if (!verdict && !trunk) throw new Error("bench-gate: the plan names no trunk for its merge step; the bench repo's forge entry names it");
   const slug = (dir) => dir.split("/").pop();
   const folds = tier === "whole" && owed && !verdict;
   const steps = [
@@ -453,18 +453,20 @@ const git = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
  *  `tree` names what the run read ("" where unstaged edits rode in it), `staged` what the bench stages as it ends, `branch` the
  *  arm's bench branch (Talos queues that ref's head), `touches` the paths the head changes against the base (Talos's gates crest
  *  heads that share a file in sequence), `tier` the tier the run took (the pass reads a small-tier fact ready in alpha alone). */
-export function runFact(r, { rev, tree, staged, branch, touches = [], tier }) {
+export function runFact(r, { rev, tree, staged, branch, touches = [], tier, seat }) {
   const build = String(r.steps.find((s) => s.name === "build")?.code ?? "unrun");
   const held = r.held ?? [];
   const holds = held.length ? { held: held.map((h) => h.need).join(" "), seat: [...new Set(held.map((h) => h.seat))].join(" ") } : {};
-  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...(tier ? { tier } : {}), ...(touches.length ? { touches: touches.join(" ") } : {}), ...holds };
+  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...(tier ? { tier } : {}), ...(touches.length ? { touches: touches.join(" ") } : {}), ...(seat ? { forge: seat.forge, repo: seat.repo } : {}), ...holds };
 }
 
-/** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`), so two
- *  benches of one pet each keep their own; a put that fails says so and never moves the gate's exit. */
+/** The door argv that puts a bench's one run fact in the forge wiki, where kilo's talos pass reads it, keyed `<pet>/<bearing>`
+ *  (talos-pass.ts `runKeyOf`), so two benches of one pet each keep their own. Pure. */
+export const putRunArgs = (pet, bearing, fact) => ["put", `title=$:/state/lares/ready/${pet}/${bearing}`, "recipe=forge", `fields=${JSON.stringify(fact)}`];
+/** A bench on `bench/<pet>/<bearing>` puts its run fact; a put that fails says so and never moves the gate's exit. */
 function putRun(pet, bearing, fact) {
-  const put = spawnSync(process.execPath, [laresBin(), "put", `title=$:/state/lares/ready/${pet}/${bearing}`, "recipe=herm", `fields=${JSON.stringify(fact)}`], { cwd: ROOT, stdio: "inherit", timeout: 120_000 });
-  if (put.status !== 0) console.error(`bench-gate: the run fact for ${pet} did not land in the herm`);
+  const put = spawnSync(process.execPath, [laresBin(), ...putRunArgs(pet, bearing, fact)], { cwd: ROOT, stdio: "inherit", timeout: 120_000 });
+  if (put.status !== 0) console.error(`bench-gate: the run fact for ${pet} did not land in the forge wiki`);
 }
 
 /** The merge-develop check: fetch the trunk, then hold the bench to the base. */
@@ -548,14 +550,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`bench-gate: verdict over ${rev.slice(0, 12)} written to ${verdictFile}${moved ? " (void: the tracked tree moved)" : ""}`);
     process.exit(out.code);
   }
-  // THE TRUNK READS ITS TIDDLER (`$:/config/lares/trunk`): the merge step fetches it, and the base defaults to its origin head.
-  let trunk;
-  try { trunk = readTrunk(); }
-  catch (error) { console.error(`bench-gate: ${error.message}; the trunk reads off the house's config home`); process.exit(2); }
+  // THE TRUNK READS THE BENCH REPO'S ENTRY (the forge wiki's `$:/config/lares/forge/node/repo/<repo>`, for the repo the bench's
+  // origin names): the merge step fetches it, and the base defaults to its origin head.
+  let trunk, seat;
+  try { seat = await seatOf(ROOT); trunk = await readForgeTrunk(seat); }
+  catch (error) { console.error(`bench-gate: ${error.message}; the trunk reads off the forge wiki through the house's door`); process.exit(2); }
   const base = gateBase(flag("--base"), () => trunk);
+  // THE ERA reads the forge wiki's `$:/config/lares/talos/era`, only where no --tier names the tier.
   let tier;
-  try { tier = gateTier(flag("--tier"), () => readTalosEra()); }
-  catch (error) { console.error(`bench-gate: ${error.message.replace(/^bench-gate: /, "")}; name --tier small|whole where no house root stands`); process.exit(2); }
+  try { const era = flag("--tier") === undefined ? await readForgeEra() : undefined; tier = gateTier(flag("--tier"), () => era); }
+  catch (error) { console.error(`bench-gate: ${error.message.replace(/^bench-gate: /, "")}; name --tier small|whole where the forge wiki does not answer`); process.exit(2); }
   const changed = git(["diff", "--name-only", `${base}...HEAD`]);
   const paths = changed.status === 0 ? changed.stdout.split("\n").filter(Boolean) : [];
   const touched = touchedPackages(paths);
@@ -577,6 +581,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const staged = () => git(["write-tree"]).stdout.trim();
   const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["diff", "--quiet"]).status === 0 ? staged() : "";
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkTrunk(base, s.check) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });
-  if (pet) putRun(pet, bearing, runFact(r, { rev, tree, staged: staged(), branch, touches: paths, tier }));
+  if (pet) putRun(pet, bearing, runFact(r, { rev, tree, staged: staged(), branch, touches: paths, tier, seat }));
   process.exit(r.code);
 }

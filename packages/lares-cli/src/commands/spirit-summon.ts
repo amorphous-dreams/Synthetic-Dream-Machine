@@ -328,6 +328,8 @@ async function streamNotes(ctx: Pick<SummonCtx, "door">, label: string, uri: str
 }
 
 const FORGE_PREFIX = "$:/config/lares/forge/";
+/** The forge registry entries: the `kind` each carries names it a forge, so a (forge, repo) entry or a forge setting never stands as one. */
+const FORGE_REGISTRY = `[all[shadows+tiddlers]prefix[${FORGE_PREFIX}]field:kind[forge]]`;
 
 /** Walk every bounded filter page; a stalled cursor must never masquerade as a complete registry. */
 async function filterTitles(ctx: SummonCtx, filter: string): Promise<string[]> {
@@ -348,7 +350,7 @@ async function filterTitles(ctx: SummonCtx, filter: string): Promise<string[]> {
 /** Find the first forge that offers the launch's craft and cap and whose terms filter includes the pinned shrine. */
 async function selectForge(ctx: SummonCtx, launch: SummonLaunch): Promise<string> {
   const craft = FORGE_CRAFT;
-  const titles = (await filterTitles(ctx, `[all[shadows+tiddlers]prefix[${FORGE_PREFIX}]]`)).sort();
+  const titles = (await filterTitles(ctx, FORGE_REGISTRY)).sort();
   for (const title of titles) {
     const { fields } = await fieldsAt(ctx, "summon", title);
     const words = (value: string | undefined): string[] => (value ?? "").split(/\s+/).filter(Boolean);
@@ -549,7 +551,7 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   const stamp = ctx.now().toISOString();
   // THE HUM LANDS AS THE STREAM'S LAST ENTRY (ah.lands.as-its-own-entry): its words at `<stream>/ah/<h8>` under breath `hum`, the
   // same create-only landing every ah takes, so the head keeps its brief and never grows.
-  const answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { writer: ask.pet, breath: "hum", now: ctx.now() }));
+  const answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { breath: "hum", now: ctx.now() }));
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
   const landed = AH_LANDED.includes(decision);
   // THE HUM UNLAYS THE EWER'S WIRES: the breath that laid them ends here, so the stream pours nothing more.

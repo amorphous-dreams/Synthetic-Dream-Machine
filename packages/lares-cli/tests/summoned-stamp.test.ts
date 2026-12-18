@@ -1,9 +1,9 @@
 /**
  * seat-stamp.test.ts — A SUMMONED CALL STAMPS AS ITS SPIRIT (one-circle: the stream the summon forks).
  *
- * A process a summons started carries `LARES_SUMMONED` (the launch cap sets it): a put or msg carries its pet as `work=` (the
- * touch log), a msg its `stream=`, its `writer=` and, on its own stream, its heard cursor (`heard=<pet>`); a floor run holds as
- * its pet. A name the call gives wins; a call no summons started stamps nothing.
+ * A process a summons started carries `LARES_SUMMONED` (the launch cap sets it): a msg hands that word whole to the vessel as
+ * `summoned=`, which fills the stream and from (msg-verbs `summonedArgs`); a floor run holds as its pet.
+ * A name the call gives wins; a call no summons started stamps nothing.
  */
 import { describe, expect, test } from "vitest";
 import { callPlan, type CallSources } from "../src/commands/call.js";
@@ -15,39 +15,17 @@ const sources = (summoned: string | null = null): CallSources => ({
 });
 const call = (verb: string, params: Record<string, unknown>) => ({ verb: "call", args: { verb, params, surface: "cli" } });
 
-describe("a summoned call stamps as its Spirit", () => {
-  test("RED: a put carries nothing; a msg its stream, writer and heard cursor; a get carries none", async () => {
-    expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), sources("ferry"))).plan).toEqual(call("put", { title: "T", text: "x" }));
-    expect((await callPlan(parseArgs(["msg", "note=built"]), sources("ferry"))).plan).toEqual(call("msg", { note: "built", stream: "ferry", writer: "ferry", heard: "ferry" }));
+describe("a summoned msg hands its summons word to the vessel whole (msg-papalohe-one-model, one rule in the vessel)", () => {
+  const at = "lar://forge/ha.ka.ba/shrine/spirit/ferry/the-act";
+  test("RED: a msg carries the raw word as summoned and defaults no key itself; a put and a get carry none", async () => {
+    expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), sources(`ferry@${at}`))).plan).toEqual(call("put", { title: "T", text: "x" }));
+    expect((await callPlan(parseArgs(["msg", "to=kite", "note=built"]), sources(`ferry@${at}`))).plan).toEqual(call("msg", { to: "kite", note: "built", summoned: `ferry@${at}` }));
+    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=n"]), sources("ferry"))).plan).toEqual(call("msg", { stream: "tern", note: "n", summoned: "ferry" }));
     expect((await callPlan(parseArgs(["get", "title=T"]), sources("ferry"))).plan).toEqual(call("get", { title: "T" }));
   });
-  test("RED: a msg on another stream carries the writer and moves no cursor; a named writer or heard wins", async () => {
-    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=n"]), sources("ferry"))).plan).toEqual(call("msg", { stream: "tern", note: "n", writer: "ferry" }));
-    expect((await callPlan(parseArgs(["msg", "writer=own", "heard=tern", "note=n"]), sources("ferry"))).plan).toEqual(call("msg", { writer: "own", heard: "tern", note: "n", stream: "ferry" }));
-  });
-  test("a name the call gives wins; a call no summons started stamps nothing", async () => {
-    expect((await callPlan(parseArgs(["put", "title=T", "work=road"]), sources("ferry"))).plan).toEqual(call("put", { title: "T", work: "road" }));
-    expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), sources(null))).plan).toEqual(call("put", { title: "T", text: "x" }));
+  test("a summoned word the call names wins; a call no summons started carries none", async () => {
+    expect((await callPlan(parseArgs(["msg", "summoned=kite", "note=n"]), sources("ferry"))).plan).toEqual(call("msg", { summoned: "kite", note: "n" }));
     expect((await callPlan(parseArgs(["msg", "stream=tern", "note=n"]), sources(null))).plan).toEqual(call("msg", { stream: "tern", note: "n" }));
-  });
-});
-
-describe("a summoned msg names the stream it leaves (one-msg-shape)", () => {
-  const at = "lar://forge/ha.ka.ba/shrine/spirit/ferry/the-act";
-  const withAt = (summoned: string | null, address: string | null): CallSources => ({ ...sources(summoned), summonedAt: () => address });
-  test("RED: a msg from its own stream carries from=<its stream address>; a named from wins; another stream, a put and no summons carry none", async () => {
-    expect((await callPlan(parseArgs(["msg", "to=kite", "note=n"]), withAt("ferry", at))).plan).toEqual(call("msg", { to: "kite", note: "n", stream: "ferry", writer: "ferry", heard: "ferry", from: at }));
-    expect((await callPlan(parseArgs(["msg", "to=kite", "from=lar:///elsewhere", "note=n"]), withAt("ferry", at))).plan).toEqual(call("msg", { to: "kite", from: "lar:///elsewhere", note: "n", stream: "ferry", writer: "ferry", heard: "ferry" }));
-    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=n"]), withAt("ferry", at))).plan).toEqual(call("msg", { stream: "tern", note: "n", writer: "ferry" }));
-    expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), withAt("ferry", at))).plan).toEqual(call("put", { title: "T", text: "x" }));
-    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=n"]), withAt(null, null))).plan).toEqual(call("msg", { stream: "tern", note: "n" }));
-  });
-  test("the summons' address reads whole, or not at all", async () => {
-    const { summonedAddress } = await import("../src/summoned-stream.js");
-    expect(summonedAddress({ LARES_SUMMONED: `ferry@${at}` })).toBe(at);
-    expect(summonedAddress({ LARES_SUMMONED: "ferry" })).toBeNull();
-    expect(summonedAddress({ LARES_SUMMONED: "ferry@lar://forge/ha.ka.ba/shrine/spirit/kite/the-act" })).toBeNull();
-    expect(summonedAddress({})).toBeNull();
   });
 });
 
@@ -91,6 +69,6 @@ describe("a summoned body reads the stream it serves (wake.burns.into-the-stream
 
 test("a body message carries no wake provenance: breath stays the caller's own word", async () => {
   const src = sources("ferry");
-  expect((await callPlan(parseArgs(["msg", "note=n"]), src)).plan).toEqual(call("msg", { note: "n", stream: "ferry", writer: "ferry", heard: "ferry" }));
+  expect((await callPlan(parseArgs(["msg", "note=n"]), src)).plan).toEqual(call("msg", { note: "n", summoned: "ferry" }));
   expect((await callPlan(parseArgs(["get", "title=T"]), src)).plan).toEqual(call("get", { title: "T" }));
 });

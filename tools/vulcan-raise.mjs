@@ -56,10 +56,11 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HOUSE_FACT, RAISE, TRUNK_FACT, raiseAskOf, sameRevision } from '../packages/lararium-tw5/src/vulcan-pass.ts';
+import { HOUSE_FACT, RAISE, raiseAskOf, raiseProposalOf, sameRevision } from '../packages/lararium-tw5/src/vulcan-pass.ts';
+import { trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
 import { markPathOf, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeClosure, forgeInputs } from './raise-plan.mjs';
-import { readTrunk } from './house-config.mjs';
+import { forgeRecord, readForgeTrunk, seatOf } from './forge-config.mjs';
 
 /** The env word a rite this hand runs carries: the hand's own pid, so the raise's tail never ends the keeper that runs it. */
 export const PORCH_RAISING = 'PORCH_RAISING';
@@ -224,26 +225,26 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
 
 /**
  * The keeper: `reconcile()` reads once and answers, serialized (a wake during a reconcile runs one more after it). Ports:
- * `read(title)` -> fields|null, `put(title, fields)`, `trunk()` -> sha|null, `trunkName()` (the house's `$:/config/lares/trunk`), `house()` -> rev|null, `rite()` -> a running rite's
+ * `read(title)` -> fields|null, `put(title, fields)`, `trunk()` -> sha|null, `trunkName()` -> the trunk the forge wiki's entry names for the house's repo, `seat()` -> the (forge, repo) the house checkout clones, `house()` -> rev|null, `rite()` -> a running rite's
  * word|null, `forgeMoves(head)` -> bool|null, `bodies()` -> string[]|null, `kukulu()` -> {ok, why}, `say(line)`; `abandon(o)` and
  * `ranImage()` (the digest the vessel runs) seat the clearing, which runs only where `abandon` stands. `halves()` ->
  * {standing, pending}|null reads the lei's debt, `mark(m)` writes the permanent mark, and `riteEnds()` resolves once no rite runs.
  */
 export function raiseKeeper(ports) {
-  const { read, put, trunk, trunkName = () => readTrunk(), house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { read, put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
   /** Every half landed at par: the permanent mark names the head and the image they bound, as the rite's own landing writes it. */
   const markLanded = async (head, landedHalves) => {
     const image = landedHalves[0]?.image;
     if (!image) return;
-    await mark({ head: landedHalves[0].head ?? head, image, branch: trunkName() }).catch((error) => say(`${short(head)}: the permanent mark did not write (${lastLine(error)}); the landing stands`));
+    await mark({ head: landedHalves[0].head ?? head, image, branch: await trunkName() }).catch((error) => say(`${short(head)}: the permanent mark did not write (${lastLine(error)}); the landing stands`));
   };
   /** Read and land what rests begun at the head the house stands on: null where nothing rests, else landOwed's answer. */
   const settle = async (head) => {
     if (halves === null || land === null) return null;
     let rests = await halves().catch(() => null);
     if (rests === null && await wear().catch(() => false)) rests = await halves().catch(() => null);
-    const at = restingAt(rests, { head, ran: await ranImage().catch(() => null), branch: trunkName() });
+    const at = restingAt(rests, { head, ran: await ranImage().catch(() => null), branch: await trunkName() });
     if (at.why !== undefined) { say(`${short(head)}: ${at.why}`); return { ok: false, landed: [], why: at.why }; }
     if (at.owed.length === 0) return null;
     say(`${short(head)}: the house stands on the head and ${at.owed.length} half(s) rest begun there; the hand lands each`);
@@ -255,9 +256,17 @@ export function raiseKeeper(ports) {
   const once = async () => {
     const [head, rev] = [await trunk().catch(() => null), await house().catch(() => null)];
     // THE FACTS: the trunk moving is what wakes kilo's pass; each lands only where it moved.
-    if (head) { const was = await read(TRUNK_FACT); if (!sameRevision(was?.head, head)) { await put(TRUNK_FACT, { head, branch: trunkName(), place: 'host-seat' }); say(`trunk reads ${short(head)}`); } }
-    if (rev) { const was = await read(HOUSE_FACT); if ((was?.revision ?? '') !== rev) { await put(HOUSE_FACT, { revision: rev, place: 'host-seat' }); say(`house stands on ${short(rev)}`); } }
-    const fields = await read(RAISE);
+    // THE HOUSE'S SEAT: the checkout's (forge, repo) keys its trunk fact and rides the house fact, so the pass raises the house off
+    // that seat's trunk alone and another repo's landing raises nothing.
+    const at = await seat();
+    if (head) { const title = trunkFactTitle(at); const was = await read(title); if (!sameRevision(was?.head, head)) { await put(title, { head, branch: await trunkName(), forge: at.forge, repo: at.repo, place: 'host-seat' }); say(`trunk reads ${short(head)}`); } }
+    if (rev) { const was = await read(HOUSE_FACT); if ((was?.revision ?? '') !== rev || was?.forge !== at.forge || was?.repo !== at.repo) { await put(HOUSE_FACT, { revision: rev, forge: at.forge, repo: at.repo, place: 'host-seat' }); say(`house stands on ${short(rev)}`); } }
+    // THE HAND'S OWN TREE PROPOSES TOO: the same pure proposal kilo's pass writes, read off the facts just laid, lands where no
+    // proposal stands for the head, so a live wiki whose kilo lacks this tree's fact titles still hears the raise. The pass,
+    // where it hears, writes the same record first and this write stands aside.
+    let fields = await read(RAISE);
+    const proposal = raiseProposalOf(await read(trunkFactTitle(at)), await read(HOUSE_FACT));
+    if (proposal !== null && !sameRevision(fields?.['caused-by'], proposal['caused-by'])) { await put(RAISE, proposal); fields = await read(RAISE); }
     const open = raiseAskOf(fields);
     if (open === null) return { outcome: 'none' };
     if (ran.has(open.head)) return { outcome: 'ran' };
@@ -376,15 +385,18 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
   const bin = (env.LARES_BIN ?? '').trim();
   const lares = (args) => (bin ? run(process.execPath, [bin, ...args]) : run('lares', args));
   const laresCmd = (args) => (bin ? [process.execPath, [bin, ...args]] : ['lares', args]);
-  // THE TRUNK READS ITS TIDDLER (`$:/config/lares/trunk`, off the house's config home), at each use so an edit needs no restart.
-  const trunkName = () => readTrunk(env);
+  // THE TRUNK READS THE HOUSE REPO'S ENTRY: the forge wiki's `$:/config/lares/forge/node/repo/<repo>` for the repo the checkout's
+  // origin names, at each use so an edit needs no restart.
+  const seat = () => seatOf(checkout);
+  const trunkName = async () => readForgeTrunk(await seatOf(checkout), (title) => forgeRecord(title, laresCmd));
   return {
     trunkName,
+    seat,
     read: async (title) => {
       try { return JSON.parse(await lares(['get', `title=${title}`, 'recipe=forge', 'json=true']))?.data?.tiddler?.fields ?? null; } catch { return null; }
     },
     put: (title, fields) => lares(['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`]),
-    trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${trunkName()}`])).split(/\s+/)[0] || null,
+    trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
     house: async () => { const id = await containerOf('lares'); return id ? (await labelOf(id, 'org.opencontainers.image.revision')) || null : null; },
     rite: async () => riteOf(await procCmdlines()),
     riteEnds: async () => {
@@ -394,7 +406,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     // THE LEI'S DEBT on the trunk's line, read and never moved: null where the vessel answers no whole reading.
     halves: async () => {
       let text;
-      try { text = await lares(['rite', 'receipts', 'rite=kukulu', `branch=${trunkName()}`, 'face=0', 'json=true']); } catch (error) { text = error?.stdout ?? ''; }
+      try { text = await lares(['rite', 'receipts', 'rite=kukulu', `branch=${await trunkName()}`, 'face=0', 'json=true']); } catch (error) { text = error?.stdout ?? ''; }
       try {
         const a = JSON.parse(String(text).trim().split('\n').filter(Boolean).at(-1) ?? '');
         return a?.ok === true && Array.isArray(a.data?.standing) && Array.isArray(a.data?.pending) ? { standing: a.data.standing, pending: a.data.pending } : null;
@@ -408,7 +420,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
       const image = (await run('docker', ['inspect', '--format', '{{.Image}}', id])).trim();
       const label = await labelOf(image, 'lares.forge.closure', 'image');
       if (!label) return null;
-      await run('git', ['-C', checkout, 'fetch', '-q', 'origin', trunkName()]);
+      await run('git', ['-C', checkout, 'fetch', '-q', 'origin', await trunkName()]);
       const tree = await mkdtemp(join(tmpdir(), 'vulcan-raise-'));
       try {
         const dockerfile = await run('git', ['-C', checkout, 'show', `${head}:Dockerfile.forge`]);

@@ -28,8 +28,7 @@ import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
 import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
-import { summonedAddress, summonedStream } from "../summoned-stream.js";
-import { msgToRead, realmTitleRead } from "../realm-title.js";
+import { realmTitleRead } from "../realm-title.js";
 import { islandBookAtDoor } from "../island-book-door.js";
 import type { IslandBook } from "@lararium/mesh/spirit-summons";
 import { answerHouseDown } from "../house-down-get.js";
@@ -54,10 +53,8 @@ export function callLineOf(args: ParsedArgs): CallLine {
 export interface CallSources {
   readonly read: (path: string) => Buffer;
   readonly stdin: () => Promise<Buffer>;
-  /** The stream a summons started this process under (`LARES_SUMMONED`); absent or null: none. A test seats its own. */
+  /** The raw summons word (`LARES_SUMMONED`, `<pet>@<stream address>`) a msg hands the vessel whole; absent or null: none. A test seats its own. */
   readonly summoned?: () => string | null;
-  /** The address of the stream that summons serves (`LARES_SUMMONED`'s `@` half); absent or null: none. */
-  readonly summonedAt?: () => string | null;
   /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
   readonly work?: WorkPorts;
   /** The island book an absolute title reads through (its label records, through the door); absent: the live door's. */
@@ -65,8 +62,7 @@ export interface CallSources {
 }
 
 const LIVE_SOURCES: CallSources = {
-  summoned: () => summonedStream(process.env),
-  summonedAt: () => summonedAddress(process.env),
+  summoned: () => process.env["LARES_SUMMONED"]?.trim() || null,
   read: (path) => readFileSync(path),
   stdin: async () => {
     const chunks: Buffer[] = [];
@@ -130,13 +126,6 @@ export async function crossHost(params: Readonly<Record<string, string>>, source
   return { ...out, fields: JSON.stringify({ ...declared, ...pointer.fields }), unset: unset.join(",") };
 }
 
-/** What a summoned beat carries: its pet as writer, and on its own stream (named by its pet, or not named) the pet's heard cursor. */
-export function beatOf(pet: string, given: { readonly stream?: unknown; readonly writer?: unknown; readonly heard?: unknown }): { writer?: string; heard?: string } {
-  const named = typeof given.stream === "string" ? given.stream.trim() : "";
-  const own = named === "" || named === pet;
-  return { ...(given.writer === undefined ? { writer: pet } : {}), ...(own && given.heard === undefined ? { heard: pet } : {}) };
-}
-
 /** The one plan a call line sends: `call` with the verb words joined, or the stdin sigil whole. */
 export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOURCES): Promise<{ readonly plan: DoorPlan }> {
   const line = callLineOf(args);
@@ -150,24 +139,15 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   }
   const verb = line.words.join(" ").trim();
   if (verb === "") throw new DoorUsage("name a verb word, a skin spelling or an address before the params (e.g. `lares get title='Room 4'`)");
-  // THE STREAM DEFAULTS FROM THE SUMMONS (comms-ux-enacts landing 17): a msg naming no stream, from a process a summons started,
-  // writes as the summoned Spirit; a session no summons started meets the door's `stream-unnamed` with its cure.
-  const bySummons = sources.summoned?.() ?? null;
-  const summoned = MSG_HEADS.has(verb) && given["stream"] === undefined ? bySummons : null;
-  // THE BEAT'S WRITER AND CURSOR (weave#/hearing): a summoned msg names its pet as writer, and on its own stream moves the pet's
-  // own heard cursor (`heard=<pet>`, the msg door's per-spirit cursor); a value the call names wins.
-  const beat = MSG_HEADS.has(verb) && bySummons !== null && bySummons !== "" ? beatOf(bySummons, given) : {};
-  // THE SENDER (one-msg-shape): a summoned msg leaving its own stream names that stream's address as `from`, the shrine msg's
-  // `msg-from`, so the addressee hears which arm spoke and the sender's own ear never hears it back.
-  const at = MSG_HEADS.has(verb) && given["from"] === undefined && (given["stream"] === undefined || given["stream"] === bySummons) ? sources.summonedAt?.() ?? null : null;
-  const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...beat, ...(at === null ? {} : { from: at }) };
+  // THE SUMMONS RIDES WHOLE (msg-papalohe-one-model, one rule in the vessel): a msg hands the raw `LARES_SUMMONED` word on as
+  // `summoned`, and the vessel fills its stream and `from` off it; the terminal defaults no key itself.
+  const word = MSG_HEADS.has(verb) && given["summoned"] === undefined ? sources.summoned?.() ?? null : null;
+  const named = word === null ? { ...given } : { ...given, summoned: word };
   // AN ABSOLUTE TITLE READS IN ITS ISLAND'S SPACE (realm-title.ts): `lar://<island>/<path>` reads as `lar:///<path>` under the
   // recipe the island book binds the word to (the book alone, its labels read as records through the door, never a realm).
   const book = sources.book ?? (() => islandBookAtDoor());
   const realm = await realmTitleRead(named, book);
   if (realm.refusal !== undefined) throw new DoorUsage(realm.refusal);
-  // A MSG'S `to` NAMING ANOTHER ISLAND (msg.names.another-island) reads its space through the same book; the address rides on whole.
-  if (MSG_HEADS.has(verb)) { const to = await msgToRead(realm.params, book); if (to.refusal !== undefined) throw new DoorUsage(to.refusal); }
   const crossed = await crossHost(realm.params as Record<string, string>, sources);
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } } };
 }

@@ -1,5 +1,6 @@
 title: $:/config/lares/forge/node
 type: text/vnd.tiddlywiki
+kind: forge
 capabilities: node
 image: lares-forge:local
 bench-volume: /forge/benches

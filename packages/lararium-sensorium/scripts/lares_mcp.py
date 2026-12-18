@@ -165,10 +165,8 @@ ANALYZE_LENS_READS = {
 # and it names the face that bound it, so it rides a session of the seat's face, for that address alone. A cancel or a seat
 # that hangs up closes the socket and withdraws the hold.
 WATCH_ADDRESS = "lar:///engine.filter.watches"
-# THE MSG DOOR (lar:///engine.msg.lands, landings 14, 15 and 17) rides `act` too; a summoned process names its stream by default.
+# THE MSG DOOR (lar:///engine.msg.lands) rides `act` too; a summoned process hands its summons word to the vessel whole.
 MSG_ADDRESS = "lar:///engine.msg.lands"
-# A Spirit's pet by its grammar (lowercase letters, digits and hyphens; `#` carries the slot), as the msg door reads it.
-_SUMMONED_PET = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 
 # THE ORACLE CAST (lar:///library.oracle.speaks) — `oracle_cast`, the seat's act for the `oracle-cast` verb every vessel
 # answers: one I Ching cast by three coins a line, written by the vessel as one tiddler under `casts/`. The draw lives in
@@ -2025,14 +2023,12 @@ def build_mcp(coordinator: LaresCoordinator):
             raise SeatArgumentRefused("act: name an affordance `address`, e.g. lar:///engine.law.indexes")
         address = address.strip()
         params = _params({}, args)
-        # THE STREAM DEFAULTS FROM THE SUMMONS (comms-ux-enacts landing 17): a summoned process carries its Spirit's pet
-        # (`LARES_SUMMONED`, `<pet>@<stream address>`, which the host launch cap sets), so its msgs land on the Spirit's one
-        # stream with none named; a word that reads no pet names none, and a session no summons started names `stream` or meets
-        # the door's `stream-unnamed` with its cure.
-        if address == MSG_ADDRESS and not params.get("stream"):
-            summoned = (os.environ.get("LARES_SUMMONED") or "").strip().split("@", 1)[0]
-            if _SUMMONED_PET.match(summoned):
-                params = {"stream": summoned, **params}
+        # THE SUMMONS RIDES WHOLE (msg-papalohe-one-model, one rule in the vessel): a summoned process hands its raw
+        # `LARES_SUMMONED` word (`<pet>@<stream address>`, which the host launch cap sets) to the vessel as `summoned`, and the
+        # vessel fills the stream and from off it; this seat defaults no key itself.
+        summoned = (os.environ.get("LARES_SUMMONED") or "").strip()
+        if address == MSG_ADDRESS and summoned and "summoned" not in params:
+            params = {**params, "summoned": summoned}
         if address == WATCH_ADDRESS:
             return _door(address, params, session=True)
         return _door(address, params)

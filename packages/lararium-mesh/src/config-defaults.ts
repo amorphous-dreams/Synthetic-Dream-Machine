@@ -32,9 +32,6 @@ export const DISK_MAX_SPIRITS_TITLE = "$:/config/lares/disk/max-spirits";
 export const DISK_MAX_CODEX_TITLE = "$:/config/lares/disk/max-codex";
 export const MEMORY_PREWARM_TITLE = "$:/config/lares/sensorium/memory-prewarm";
 export const TALOS_ERA_TITLE = "$:/config/lares/talos/era";
-export const TRUNK_TITLE = "$:/config/lares/trunk";
-/** The trunk the house ships: every work branch cuts from it and lands on it where no tiddler names another. */
-export const TRUNK_DEFAULT = "develop";
 
 /** Every setting the house ships, by title. */
 export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
@@ -53,15 +50,6 @@ export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
   // Whether the vessel warms the memory sensorium's mempalace holder at boot: `on` warms it, anything else leaves it
   // cold until a first recall asks. Ships off while the sensorium stands deferred; the operator relights it here.
   [MEMORY_PREWARM_TITLE]: { text: "off", kind: "text" },
-  // The era Talos's flow reads (lar:///ha.ka.ba/shrine/sprite/talos#/kulana): the house always catfoods, and the era names how
-  // far the harnesses stand trusted. `alpha` readies a small-tier run, lands on the build, the bake and genesis parity, and
-  // CI judges the pushed trunk after (fix forward); `beta` readies only a whole-tier run and lands a head only on CI's verdict
-  // at that head. The bench gate's default tier, the talos pass's readiness and the land hand's gate all read it.
-  [TALOS_ERA_TITLE]: { text: "alpha", kind: "text" },
-  // The trunk every work branch cuts from and lands on (the operator, 2026-12-18): the bench gate merges it in, the land hand
-  // pushes to it, Vulcan raises off it and the forge cuts benches from it. A wiki resolving its own override names its own
-  // repo's trunk: a forge repo's wiki sets its tiddler, the house's config home sets the host tools'.
-  [TRUNK_TITLE]: { text: TRUNK_DEFAULT, kind: "text" },
 };
 
 /** The file an entry rests in, as a plugin shadow source and under `$LAR_ROOT/config/`: `config-<path joined by ->.tid`. */
@@ -122,14 +110,143 @@ export function configOn(reading: ConfigReading): boolean {
 export const TALOS_ERAS = ["alpha", "beta"] as const;
 export type TalosEra = (typeof TALOS_ERAS)[number];
 
-/** The era a reading names: `beta` alone (any case) flips it; every other word leaves the shipped `alpha` standing. */
-export function talosEra(reading: ConfigReading): TalosEra {
-  return reading.text.trim().toLowerCase() === "beta" ? "beta" : "alpha";
+/** The era a record's text names: `beta` alone (any case) flips it; every other word, or none, leaves the shipped `alpha`. */
+export function talosEra(text: string | undefined | null): TalosEra {
+  return String(text ?? "").trim().toLowerCase() === "beta" ? "beta" : "alpha";
 }
 
-/** The trunk a reading names: its first line, trimmed (a branch name carries no space); blank leaves the shipped `develop`. */
-export function trunkName(reading: ConfigReading): string {
-  return reading.text.split("\n")[0]!.trim() || TRUNK_DEFAULT;
+// ── EACH FORGE NAMES EACH REPO'S TRUNK (the operator, 2026-12-18) ──
+//
+// `main` stays GitHub's default and the release target; every work branch cuts from its repo's trunk and lands there. A forge
+// hosts benches of its kind from many repos at once, so the trunk resolves per (forge, repo): ONE entry per pair, titled under
+// the forge's own registry entry (`$:/config/lares/forge/<forge>`), its `trunk` field naming the branch and its `origin` the
+// remote a bench of that repo clones. The entries rest in the forge wiki, ONE home: the plugin ships each as a shadow, an entry
+// the operator writes there answers above it, and every hand (host or wiki VM) reads that wiki. An absent entry refuses by
+// title (`TrunkUnnamed`): no repo lands on a guessed branch.
+
+/** Every forge's registry entry titles under this prefix (`$:/config/lares/forge/<forge>`), each repo it hosts under `<forge>/repo/<repo>`. */
+export const FORGE_PREFIX = "$:/config/lares/forge/";
+/** The `kind` a forge's registry entry carries: a forge's selector reads this kind, never a field's absence. */
+export const FORGE_KIND = "forge";
+/** The `kind` each (forge, repo) entry carries. */
+export const FORGE_REPO_KIND = "forge-repo";
+/** The node forge (place `forge-node`): its hands cut, gate and land the benches of each repo it hosts. */
+export const NODE_FORGE = "node";
+/** The repo the house builds and raises from: Talos's gates land its heads and Vulcan raises the house off its trunk. */
+export const HOUSE_REPO = "amorphous-dreams-Synthetic-Dream-Machine";
+
+/** One bench's seat: the forge that hosts it and the repo it clones. */
+export interface ForgeRepo {
+  readonly forge: string;
+  readonly repo: string;
+}
+
+/** One shipped (forge, repo) entry: its trunk and the origin its benches clone. */
+export interface ForgeRepoEntry extends ForgeRepo {
+  readonly trunk: string;
+  readonly origin: string;
+  readonly note: string;
+}
+
+/** The entries the house ships; an operator adds a repo by writing its entry into the forge wiki. */
+export const FORGE_REPOS: readonly ForgeRepoEntry[] = [
+  {
+    forge: NODE_FORGE, repo: HOUSE_REPO, trunk: "develop", origin: "git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git",
+    note: "The house's own repo: the node forge cuts its benches from `develop`, Talos lands them there, and Vulcan raises the house off it; `main` takes releases.",
+  },
+  {
+    forge: NODE_FORGE, repo: "amorphous-dreams-TiddlyWiki5", trunk: "develop", origin: "git@github.com:amorphous-dreams/TiddlyWiki5.git",
+    note: "The house's TiddlyWiki5 fork: the node forge cuts its benches from `develop` and Talos lands them there; it shares its upstream's shas, so its crests key on this seat.",
+  },
+  {
+    forge: NODE_FORGE, repo: "joshuafontany-VSCode-TW5-Syntax", trunk: "dev", origin: "git@github.com:joshuafontany/VSCode-TW5-Syntax.git",
+    note: "The TW5 syntax extension: hot changes land on `dev` and releases cut from `main`; the node forge cuts its benches from `dev` and Talos lands them there.",
+  },
+  {
+    forge: NODE_FORGE, repo: "amorphous-dreams-mempalace", trunk: "dev/sdm-integration", origin: "git@github.com:amorphous-dreams/mempalace.git",
+    note: "The house's mempalace fork, a sensorium dependency: hot changes land on its `dev/` series at `dev/sdm-integration` (the house's submodule pin rides it) and releases cut from `main`.",
+  },
+];
+
+/** The seat a record's `forge` and `repo` fields name, or null where it names neither whole. Pure. */
+export function seatOfFields(fields: Readonly<Record<string, unknown>> | null | undefined): ForgeRepo | null {
+  const forge = String(fields?.["forge"] ?? "").trim(), repo = String(fields?.["repo"] ?? "").trim();
+  return forge && repo ? { forge, repo } : null;
+}
+/** Whether two seats name one (forge, repo). Pure. */
+export const sameSeat = (a: ForgeRepo | null | undefined, b: ForgeRepo | null | undefined): boolean => !!a && !!b && a.forge === b.forge && a.repo === b.repo;
+
+/** Where a landing lays the trunk it moved, one fact per seat: Vulcan raises the house off the fact its house's seat keys. */
+export const trunkFactTitle = ({ forge, repo }: ForgeRepo): string => `$:/state/lares/vulcan/trunk/${forge}/${repo}`;
+
+/** The entry a (forge, repo) pair titles under. */
+export const forgeRepoTitle = ({ forge, repo }: ForgeRepo): string => `${FORGE_PREFIX}${forge}/repo/${repo}`;
+
+/**
+ * A repo's name off its origin: the owner and the repo joined by `-` (`<owner>-<repo>`), so every spelling of one remote (ssh,
+ * https, with or without `.git`) names one repo, and two owners of one repo name keep two. The forge's mirror takes the same
+ * name with `.git` (tools/forge-launch.mjs `mirrorNameOf`).
+ */
+export function repoNameOf(origin: string): string {
+  const parts = String(origin).trim().replace(/\/+$/, "").replace(/\.git$/, "").split(/[/:]/).filter(Boolean).map((p) => p.replace(/[^a-zA-Z0-9._-]/g, "-"));
+  return parts.slice(-2).join("-") || "repo";
+}
+
+/** No entry names a trunk for this (forge, repo): the cure writes one. */
+export class TrunkUnnamed extends Error {
+  override name = "TrunkUnnamed";
+  readonly at: ForgeRepo;
+  constructor(at: ForgeRepo) {
+    super(`no trunk stands for repo ${at.repo} on forge ${at.forge}: write \`${forgeRepoTitle(at)}\` into the forge wiki with a \`trunk\` field (and its \`origin\`)`);
+    this.at = at;
+  }
+}
+
+/** The trunk an entry's fields name: the `trunk` field's first line, trimmed; an absent or blank one refuses (`TrunkUnnamed`). Pure. */
+export function forgeTrunk(fields: Readonly<Record<string, unknown>> | null | undefined, at: ForgeRepo): string {
+  const trunk = String(fields?.["trunk"] ?? "").split("\n")[0]!.trim();
+  if (trunk === "") throw new TrunkUnnamed(at);
+  return trunk;
+}
+
+/** The `.tid` file and bytes a shipped entry's shadow source carries. */
+export function forgeRepoShadow(entry: ForgeRepoEntry): { file: string; body: string } {
+  return {
+    file: configFileName(forgeRepoTitle(entry)),
+    body: `title: ${forgeRepoTitle(entry)}\ntype: text/vnd.tiddlywiki\ntrunk: ${entry.trunk}\nkind: ${FORGE_REPO_KIND}\nforge: ${entry.forge}\nrepo: ${entry.repo}\norigin: ${entry.origin}\n\n${entry.note}\n`,
+  };
+}
+
+/**
+ * THE FORGE WIKI'S OWN SETTINGS, by title: each rides that wiki alone, so no house-config entry and no `$LAR_ROOT/config` file
+ * carries it. The plugin ships each as a shadow; an override the operator writes there answers above it.
+ *
+ * `$:/config/lares/talos/era` names the era Talos's flow reads (lar:///ha.ka.ba/shrine/sprite/talos#/kulana): the house always
+ * catfoods, and the era names how far the harnesses stand trusted. `alpha` readies a small-tier run, lands on the build, the
+ * bake and genesis parity, and CI judges the pushed trunk after (fix forward); `beta` readies only a whole-tier run and lands a
+ * head only on CI's verdict at that head. The bench gate's default tier, the talos pass's readiness and the land hand's gate read it.
+ */
+export const FORGE_SETTINGS: Readonly<Record<string, string>> = {
+  [TALOS_ERA_TITLE]: "alpha",
+};
+
+/** The `.tid` file and bytes a forge setting's shadow source carries. */
+export function forgeSettingShadow(title: string): { file: string; body: string } {
+  const text = FORGE_SETTINGS[title];
+  if (text === undefined) throw new Error(`[config] ${title} names no forge setting`);
+  return { file: configFileName(title), body: `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${text}\n` };
+}
+
+/**
+ * The record the plugin's shadow layer answers for a forge-wiki title, or null where the plugin ships none: a (forge, repo)
+ * entry's fields, or a forge setting's text. A host hand reads it where the forge wiki answers not-found, since the shadow it
+ * reads ships in the same tree as the hand (the wiki answers the same record once a raise lays that tree's plugin). Pure.
+ */
+export function shippedForgeRecord(title: string): Record<string, string> | null {
+  const entry = FORGE_REPOS.find((e) => forgeRepoTitle(e) === title);
+  if (entry) return { title, kind: FORGE_REPO_KIND, forge: entry.forge, repo: entry.repo, trunk: entry.trunk, origin: entry.origin, text: entry.note };
+  const text = FORGE_SETTINGS[title];
+  return text === undefined ? null : { title, text };
 }
 
 /** The `.tid` bytes an entry's shadow source carries. */

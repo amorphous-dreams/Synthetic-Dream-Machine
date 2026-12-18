@@ -186,11 +186,11 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     await expect(callPlan(parseArgs(["-", "extra"]), stdin(sigil))).rejects.toThrow(DoorUsage);
   });
 
-  test("RED: a msg naming no stream writes as the Spirit a summons started (LARES_SUMMONED), signing writer= and moving its heard cursor; a named stream wins; other verbs never take one", async () => {
+  test("RED: a msg hands the raw summons word (LARES_SUMMONED) to the vessel as summoned, for the vessel to fill; other verbs never take one", async () => {
     const summoned: CallSources = { ...NO_SOURCES, summoned: () => "braid" };
-    expect((await callPlan(parseArgs(["msg", "note=built"]), summoned)).plan).toEqual(call("msg", { note: "built", stream: "braid", writer: "braid", heard: "braid" }));
-    expect((await callPlan(parseArgs(["lar:///engine.msg.lands", "mu=?0"]), summoned)).plan).toEqual(call("lar:///engine.msg.lands", { mu: "?0", stream: "braid", writer: "braid", heard: "braid" }));
-    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=built"]), summoned)).plan).toEqual(call("msg", { stream: "tern", note: "built", writer: "braid" }));
+    expect((await callPlan(parseArgs(["msg", "note=built"]), summoned)).plan).toEqual(call("msg", { note: "built", summoned: "braid" }));
+    expect((await callPlan(parseArgs(["lar:///engine.msg.lands", "mu=?0"]), summoned)).plan).toEqual(call("lar:///engine.msg.lands", { mu: "?0", summoned: "braid" }));
+    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=built"]), summoned)).plan).toEqual(call("msg", { stream: "tern", note: "built", summoned: "braid" }));
     expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), summoned)).plan).toEqual(call("put", { title: "T", text: "x" }));
     expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), summoned)).plan.args).not.toHaveProperty("params.work");
     expect((await callPlan(parseArgs(["get", "title=T"]), summoned)).plan).toEqual(call("get", { title: "T" }));

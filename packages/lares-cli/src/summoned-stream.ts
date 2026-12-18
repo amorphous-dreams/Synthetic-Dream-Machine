@@ -3,7 +3,7 @@
  * (`tools/summon-launch.mjs`) sets `LARES_SUMMONED` to the summoned Spirit's pet, then `@` and the address of the stream tiddler
  * the body serves (wake.burns.into-the-stream): `<pet>@lar://<island>/ha.ka.ba/shrine/spirit/<pet>/<stream>`, absolute where it
  * crosses (the stream breathes on another island than the body's own), never a recipe and never a wake record. A summoned
- * process's `lares msg` lands on its Spirit's one stream with none named, and `lares spirit ah` / `hum` (their words on stdin) land in the stream
+ * process's `lares msg` hands the word whole to the vessel (`summoned=`), and `lares spirit ah` / `hum` (their words on stdin) land in the stream
  * the address names. Null where no summons started the process, or the word reads no pet.
  */
 import { readStream } from "@lararium/tw5/breath-grammar";
@@ -20,12 +20,6 @@ export function summonedStream(env: Readonly<Record<string, string | undefined>>
   if (!pet || readStream(pet) === null || extra > 0) return null;
   if (address !== undefined && (streamRefOf(address) === null || streamRefOf(address)!.pet !== pet)) return null;
   return pet;
-}
-
-/** The address of the stream a summons started this process under (`<pet>@<address>`), or null where none rides whole. */
-export function summonedAddress(env: Readonly<Record<string, string | undefined>>): string | null {
-  const [, address, extra] = split(env);
-  return summonedStream(env) === null || address === undefined || extra > 0 ? null : address;
 }
 
 /**

@@ -13,12 +13,12 @@
  * segments past the root (`memory/stream/<x>`), the seed's URI anatomy, and reads as a two-segment stage path
  * (`stream/<x>`), the stage meme law.
  *
- * TWO EDGES, NEVER ONE. `prev` names the one entry before it in its own stream; `re` names zero or more entries it answers or
- * braids, in any stream. A stream's HEAD reads as an entry no other entry of that stream names as `prev`: no clock and no
+ * TWO EDGES, NEVER ONE. `prev` names the one entry before it in its own stream; `caused-by` names zero or more entries it
+ * answers or braids, in any stream, as a TW5 list (lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model). A stream's HEAD reads as an entry no other entry of that stream names as `prev`: no clock and no
  * `modified` sort decides it, so two writers on one stream leave two heads, a fork the next writer names.
  *
  * SEEN, WITHOUT FLAGS OR CLOCKS. An entry addressed to a stream counts as seen once an entry of the reading stream names it
- * directly in `re` (direct, never transitive). `to` names a Spirit (`lares-alpha`), a place by its `lar:` address (here,
+ * directly in `caused-by` (direct, never transitive). `to` names a Spirit (`lares-alpha`), a place by its `lar:` address (here,
  * another island's space, or a realm-prefixed crossing: msg.names.another-island) or a repository's branch. The inbox reads
  * over the reader's view alone, so an entry behind another face's wall never counts.
  *
@@ -64,7 +64,7 @@ export interface StreamEntry {
   readonly title: string;
   readonly stream: string;
   readonly prev: string | null;
-  readonly re: readonly string[];
+  readonly causedBy: readonly string[];
   readonly to: string | null;
 }
 
@@ -80,13 +80,18 @@ export function entryOf(title: string, fields: Readonly<Record<string, unknown>>
   if (stream === "" || fieldText(fields["note"]).trim() === "") return null;
   const prev = fieldText(fields["prev"]).trim();
   const to = fieldText(fields["to"]).trim();
-  const re = Array.isArray(fields["re"]) ? (fields["re"] as unknown[]).map(String) : [...(parseTitleList(fieldText(fields["re"])) ?? [])];
-  return { title, stream, prev: prev === "" ? null : prev, re, to: to === "" ? null : to };
+  return { title, stream, prev: prev === "" ? null : prev, causedBy: causedByOf(fields), to: to === "" ? null : to };
 }
 
-/** The titles a record names in `re`, entry or not: a return's `re` may name a shrine pin. */
-export const reOf = (fields: Readonly<Record<string, unknown>> | undefined): readonly string[] =>
-  fields === undefined ? [] : Array.isArray(fields["re"]) ? (fields["re"] as unknown[]).map(String) : [...(parseTitleList(fieldText(fields["re"])) ?? [])];
+/** The field a record names what it answers in: a TW5 list (lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model). */
+export const CAUSED_BY = "caused-by";
+
+/** The titles a record names in `caused-by`, entry or not: a return's `caused-by` may name a shrine pin. */
+export const causedByOf = (fields: Readonly<Record<string, unknown>> | undefined): readonly string[] =>
+  fields === undefined ? [] : Array.isArray(fields[CAUSED_BY]) ? (fields[CAUSED_BY] as unknown[]).map(String) : [...(parseTitleList(fieldText(fields[CAUSED_BY])) ?? [])];
+
+/** A cause list in its canonical order: each title once, sorted, so a braid keys by its causes and never by the order a hand named them. */
+export const canonicalCauses = (titles: readonly string[]): string[] => [...new Set(titles.map((t) => t.trim()).filter((t) => t !== ""))].sort();
 
 /**
  * THE HEADS: each entry of `candidates` that no entry of its own stream (among `all`) names as `prev`, ordered by stream, then
@@ -120,37 +125,37 @@ export const addressedTo = (to: string | null, me: string): boolean => to !== nu
 export const writesAs = (stream: string, me: string): boolean => stream === me;
 
 /**
- * THE INBOX: each entry of `candidates` addressed to `me` that no entry the reader writes (among `all`) names directly in `re`,
- * ordered by title. The shape `[field:to<me>] :except[field:stream<me>get[re]enlist-input[]]`.
+ * THE INBOX: each entry of `candidates` addressed to `me` that no entry the reader writes (among `all`) names directly in `caused-by`,
+ * ordered by title. The shape `[field:to<me>] :except[field:stream<me>get[caused-by]enlist-input[]]`.
  */
 export function inboxOf(candidates: readonly StreamEntry[], all: readonly StreamEntry[], me: string): string[] {
   const seen = new Set<string>();
-  // A repository branch writes no stream of its own: an entry any stream names in `re` (a verdict) reads as seen.
+  // A repository branch writes no stream of its own: an entry any stream names in `caused-by` (a verdict) reads as seen.
   const repo = isRepoAddress(me);
-  for (const entry of all) if (repo || writesAs(entry.stream, me)) for (const title of entry.re) seen.add(title);
+  for (const entry of all) if (repo || writesAs(entry.stream, me)) for (const title of entry.causedBy) seen.add(title);
   return candidates.filter((entry) => addressedTo(entry.to, me) && !seen.has(entry.title)).map((entry) => entry.title).sort();
 }
 
 /** The tag `hum` leaves on each entry it folds into a shrine: the entry stays, and o-takiage may sweep it (comms-ux-enacts landing 17). */
 export const ASH_READY = "ash-ready";
 
-/** True where some entry a reader of `to` writes names `entry` directly in `re`: an addressed entry read as seen. */
+/** True where some entry a reader of `to` writes names `entry` directly in `caused-by`: an addressed entry read as seen. */
 function seenBy(entry: StreamEntry, all: readonly StreamEntry[]): boolean {
   if (entry.to === null) return true;
-  return all.some((other) => writesAs(other.stream, entry.to!) && other.re.includes(entry.title));
+  return all.some((other) => writesAs(other.stream, entry.to!) && other.causedBy.includes(entry.title));
 }
 
 /**
  * THE SETTLED ENTRIES (`hum`'s fold, comms-ux-enacts landing 17): each entry of `candidates` that a stream written as `me`
  * holds, that stands as no head of its stream, that its addressee has seen (an entry with no `to` needs no reader), and that no
- * unseen entry still answers (names it in `re`). A head stays out: the stream's next entry follows it. Ordered by title. No clock
+ * unseen entry still answers (names it in `caused-by`). A head stays out: the stream's next entry follows it. Ordered by title. No clock
  * decides; the same records answer the same set.
  */
 export function settledOf(candidates: readonly StreamEntry[], all: readonly StreamEntry[], me: string): string[] {
   const heads = new Set(headsOf(all, all));
   return candidates
     .filter((entry) => writesAs(entry.stream, me) && !heads.has(entry.title) && seenBy(entry, all))
-    .filter((entry) => !all.some((other) => other.re.includes(entry.title) && !seenBy(other, all)))
+    .filter((entry) => !all.some((other) => other.causedBy.includes(entry.title) && !seenBy(other, all)))
     .map((entry) => entry.title)
     .sort();
 }
@@ -160,8 +165,8 @@ export function settledOf(candidates: readonly StreamEntry[], all: readonly Stre
  * `drift-ward` names the joint that breaks first on outside contact, beside the `about` it points at (`<title>@<hash>`). The
  * ledger stands as a VIEW over those entries, never as entries of its own:
  *
- *   open       no entry names the clue in `re`, and its `about` still stands at the pinned hash
- *   contacted  some entry names it in `re`; that entry's note carries the result
+ *   open       no entry names the clue in `caused-by`, and its `about` still stands at the pinned hash
+ *   contacted  some entry names it in `caused-by`; that entry's note carries the result
  *   moot       no entry names it, and its `about` title hashes otherwise, or stands nowhere
  *
  * A contact outranks a moved pin: once tested, the clue's answer stands in the history whatever its pointer did since. The pin
@@ -186,9 +191,9 @@ export function clueOf(title: string, fields: Readonly<Record<string, unknown>> 
   return about === "" || ward === "" ? null : { entry, about, ward };
 }
 
-/** The entries (among `all`) that name the clue in `re`: its contacts, ordered by title. */
+/** The entries (among `all`) that name the clue in `caused-by`: its contacts, ordered by title. */
 export const contactsOf = (clue: StreamClue, all: readonly StreamEntry[]): string[] =>
-  all.filter((other) => other.title !== clue.entry.title && other.re.includes(clue.entry.title)).map((other) => other.title).sort();
+  all.filter((other) => other.title !== clue.entry.title && other.causedBy.includes(clue.entry.title)).map((other) => other.title).sort();
 
 /** A clue's state: contacted where an entry names it, else open while its pointer stands, else moot. */
 export function clueStateOf(clue: StreamClue, all: readonly StreamEntry[], stands: (pointer: Pointer) => boolean): ClueState {

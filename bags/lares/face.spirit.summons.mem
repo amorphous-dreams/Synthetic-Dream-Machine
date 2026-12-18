@@ -45,7 +45,7 @@ EVERY YANG NAMES ITS YIN (the operator's ruling of that name in the memory stage
 <<has entity=`arg` name=`to` params=`takes/pet needs/required ~ the Spirit's pet, the stream the msg wakes`>>
 <<has entity=`arg` name=`bearing` params=`takes/bearing needs/required ~ the three-term ha.ka.ba root the stream takes; it tells two streams of one Spirit apart`>>
 <<has entity=`arg` name=`shrine` params=`takes/ref needs/required ~ the offering Spirit's shrine pinned by its canonical hash, <uri>@<hash>`>>
-<<has entity=`arg` name=`stream` params=`takes/stream ~ the summoner's stream, its pet, whose head the summoned entry names in re; absent, LARES_SUMMONED`>>
+<<has entity=`arg` name=`stream` params=`takes/stream ~ the summoner's stream, its pet, whose head the summoned entry names in caused-by; absent, LARES_SUMMONED`>>
 <<has entity=`arg` name=`cap` params=`takes/cap ~ the launch cap: claude-cli (default), codex-cli, or copilot-cli (doors-only alone)`>>
 <<has entity=`arg` name=`model` params=`takes/model ~ the model the launch names`>>
 <<has entity=`arg` name=`workdir` params=`takes/host-path ~ the launch's working directory`>>
@@ -133,6 +133,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lXy3kQeBCb7SAOPEiVvHKUWQ2oiF5TCukSRgVWTZBlQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Gr567m28SNdeiaTQ39QaMUO_VZuNx3C0nsrU2KdpyK8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

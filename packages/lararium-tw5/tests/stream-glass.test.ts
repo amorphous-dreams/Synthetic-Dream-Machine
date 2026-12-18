@@ -20,7 +20,7 @@ const OTHER = `${STREAM_STAGE}braid-0d0d0d0d-elsewhere`;
 const FIXTURE: Array<Record<string, string>> = [
   { title: ROOT, stream: "skein", seat: "claude-code" },
   { title: A, stream: "skein", note: "the first entry", modified: "20261128120000000", text: "Ink-Clerk (Lorekeeper): a span stays inline" },
-  { title: B, stream: "skein", note: "the second entry", prev: A, re: OTHER, about: "lar:///ha.ka.ba/memory/state/course", aperture: "6/beat", "drift-ward": "a clue", modified: "20261128100000000" },
+  { title: B, stream: "skein", note: "the second entry", prev: A, "caused-by": OTHER, about: "lar:///ha.ka.ba/memory/state/course", aperture: "6/beat", "drift-ward": "a clue", modified: "20261128100000000" },
   { title: C, stream: "skein", note: "the forked entry", prev: A, modified: "20261128110000000" },
   { title: OTHER, stream: "braid", note: "an entry elsewhere", to: "skein" },
 ];
@@ -49,7 +49,7 @@ describe.skipIf(wikiSkip)(`the frontier and the stream render in the house engin
     expect(html).toContain("braid");
   });
 
-  test("RED: the stream view orders by prev, never by modified, and shows note, about, re, panel and text", () => {
+  test("RED: the stream view orders by prev, never by modified, and shows note, about, caused-by, panel and text", () => {
     const html = render("lar:///ha.ka.ba/lararium/tw5/stream/view", ROOT);
     const at = (s: string): number => html.indexOf(s);
     expect(at("the second entry")).toBeGreaterThan(-1);
@@ -57,7 +57,7 @@ describe.skipIf(wikiSkip)(`the frontier and the stream render in the house engin
     expect(at("the forked entry")).toBeGreaterThan(at("the second entry"));
     expect(html).toContain("fork: another head");
     expect(html).toContain("lar-stream-about");
-    expect(html).toContain("lar-stream-re");
+    expect(html).toContain("lar-stream-caused-by");
     expect(html).toContain("aperture=`6/beat`");
     expect(html).toContain("a span stays inline");
     expect(html).not.toContain("an entry elsewhere");   // another stream's entry stays out

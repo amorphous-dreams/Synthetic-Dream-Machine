@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync, realpathSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
@@ -159,7 +159,7 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"), repos = join(root, "realms", "forge", "repos");
   await mkdir(benches);
-  const opts = { checkout, repos, benches, trunk: "develop", provision: async () => {} };
+  const opts = { checkout, repos, benches, trunk: () => "develop", provision: async () => {} };
   const bench = await provisionBench("bench/a", opts);
   const mirror = await refreshMirror(opts);
   equal(git("-C", bench, "rev-parse", "--git-common-dir"), mirror);
@@ -187,7 +187,7 @@ test("library mirror cuts exclusive linked benches and fetches without moving he
   match(recovered, /bench-/);
 });
 
-test("THE TRUNK READS ITS TIDDLER: a fresh bench cuts from the trunk `$:/config/lares/trunk` names, and a landed branch catches up to it", async (t) => {
+test("THE TRUNK READS EACH REPO'S ENTRY: a fresh bench cuts from the trunk its checkout's (forge, repo) names", async (t) => {
   const { provisionBench } = await import("./forge-launch.mjs");
   const root = await mkdtemp(join(tmpdir(), "forge-trunk-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -198,8 +198,11 @@ test("THE TRUNK READS ITS TIDDLER: a fresh bench cuts from the trunk `$:/config/
   await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "main"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"); await mkdir(benches);
-  const bench = await provisionBench("bench/main", { checkout, repos: join(root, "repos"), benches, trunk: "main", provision: async () => {} });
+  const seats = [];
+  const bench = await provisionBench("bench/main", { checkout, repos: join(root, "repos"), benches, trunk: (at) => { seats.push(at); return "main"; }, provision: async () => {} });
   equal(git("-C", bench, "rev-parse", "HEAD"), git("-C", source, "rev-parse", "main"));
+  const { NODE_FORGE, repoNameOf } = await import("../packages/lararium-mesh/src/config-defaults.ts");
+  deepStrictEqual(seats, [{ forge: NODE_FORGE, repo: repoNameOf(remote) }], "the cut asks the trunk of the repo the checkout's origin names, on the node forge");
 });
 
 test("a built branch bench with no body is adopted, while a bench whose body lives stays exclusive", async (t) => {
@@ -214,7 +217,7 @@ test("a built branch bench with no body is adopted, while a bench whose body liv
   await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"); await mkdir(benches);
-  const opts = { checkout, repos: join(root, "repos"), benches, trunk: "develop", provision: async (bench) => {
+  const opts = { checkout, repos: join(root, "repos"), benches, trunk: () => "develop", provision: async (bench) => {
     await mkdir(join(bench, "node_modules")); await writeFile(join(bench, "node_modules", ".modules.yaml"), "x"); await mkdir(join(bench, "dist"));
   } };
   const first = await provisionBench("bench/adopt", opts);
@@ -239,7 +242,7 @@ test("a resumed bench carries the origin's pushed head where the mirror's own br
   git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches");
   await mkdir(benches);
-  const opts = { checkout, repos: join(root, "repos"), benches, trunk: "develop", provision: async () => {} };
+  const opts = { checkout, repos: join(root, "repos"), benches, trunk: () => "develop", provision: async () => {} };
   // A refused cut leaves the mirror's bench/a at develop; a cure then lands on the origin's bench/a.
   await provisionBench("bench/a", { ...opts, provision: async () => { throw new Error("refused"); } }).catch(() => {});
   git("-C", source, "checkout", "-b", "bench/a");
@@ -275,7 +278,7 @@ test("a summoned bench holds while its body lives or its summons stands open, re
   await writeFile(join(source, ".gitignore"), "/.lares/\n"); git("-C", source, "add", ".gitignore"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"), repos = join(root, "repos"); await mkdir(benches);
-  const opts = { checkout, repos, benches, trunk: "develop", provision: async () => {} };
+  const opts = { checkout, repos, benches, trunk: () => "develop", provision: async () => {} };
   const body = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });
   t.after(() => body.kill());
   const prompt = "lares spirit om throwaway stream=lar:///ha.ka.ba/shrine/spirit/throwaway/throwaway.stream.runs";
@@ -318,7 +321,7 @@ test("the mirror fetches when a watched head moved and rests when none moved", a
   git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop");
   git("clone", "--no-checkout", remote, checkout);
-  const opts = { checkout, repos: join(root, "repos"), trunk: "develop" };
+  const opts = { checkout, repos: join(root, "repos"), trunk: () => "develop" };
   const mirror = await refreshMirror(opts);
   const stamp = async () => (await stat(join(mirror, "FETCH_HEAD"))).mtimeMs;
   const first = await stamp();
@@ -386,7 +389,7 @@ async function mirrorFixture(t, name) {
   await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
   git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "develop"); git("clone", "--no-checkout", remote, checkout);
   const benches = join(root, "benches"), repos = join(root, "repos"); await mkdir(benches);
-  return { root, checkout, benches, repos, trunk: "develop" };
+  return { root, checkout, benches, repos, trunk: () => "develop" };
 }
 
 test("a retry adopts its own half-made bench and finishes the provisioning", async (t) => {
@@ -1119,4 +1122,62 @@ test("the forge's wakes ride the door: actOn's probe defaults to the riding read
   const src = readFileSync(new URL("./forge-launch.mjs", import.meta.url), "utf8");
   ok(/export async function actOn\(open, put = putAnswer, \{ launch = run, probe = wakeReadiness,/.test(src));
   ok(/export const wakeReadiness = rideDoor\(readiness\)/.test(src));
+});
+
+test("RED Talos's hands stand over the crest's seat: the mirror its entry's origin names, refreshed on that seat's trunk", async (t) => {
+  const { talosHandsHere } = await import("./forge-launch.mjs");
+  const { forgeRepoTitle } = await import("../packages/lararium-mesh/src/config-defaults.ts");
+  const root = await mkdtemp(join(tmpdir(), "forge-seat-hands-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const remote = join(root, "tw5.git"), source = join(root, "source");
+  git("init", "--bare", remote); git("init", "-b", "lares", source);
+  git("-C", source, "config", "user.email", "test@example.invalid"); git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", "lares");
+  const at = { forge: "node", repo: "amorphous-dreams-TiddlyWiki5" };
+  const read = async (title) => (title === forgeRepoTitle(at) ? { trunk: "lares", origin: remote } : null);
+  const repos = join(root, "repos"), benches = join(root, "benches"); await mkdir(benches);
+  const hands = await talosHandsHere(at, { repos, benches, read });
+  equal(hands.mirror, join(repos, `${at.repo}.git`), "one mirror per seat, named by its repo");
+  await hands.refresh("lares");
+  equal(git("-C", hands.mirror, "rev-parse", "refs/remotes/origin/lares"), git("-C", source, "rev-parse", "lares"), "the mirror clones the seat's origin");
+  equal(await hands.trunk(at), "lares");
+  const { rejects } = await import("node:assert/strict");
+  await rejects(talosHandsHere({ forge: "node", repo: "nobody-nothing" }, { repos, benches, read }), /names its origin/);
+});
+
+test("RED the forge's first pass lists every bench worktree of every mirror it holds, by branch, for the run-fact reseat", async (t) => {
+  const { benchesHere } = await import("./forge-launch.mjs");
+  const root = await mkdtemp(join(tmpdir(), "forge-benches-here-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const repos = join(root, "repos"); await mkdir(repos);
+  const src = join(root, "src"); git("init", "-b", "develop", src);
+  git("-C", src, "config", "user.email", "t@e.invalid"); git("-C", src, "config", "user.name", "t");
+  await writeFile(join(src, "f"), "1\n"); git("-C", src, "add", "f"); git("-C", src, "commit", "-m", "1");
+  const mirror = join(repos, "a-b.git"); git("clone", "--bare", src, mirror);
+  const bench = join(root, "benches", "ahi"); git("-C", mirror, "worktree", "add", "-b", "bench/ahi/a.b.c", bench, "develop");
+  await mkdir(join(repos, "not-a-repo"));
+  const listed = await benchesHere({ repos });
+  equal(JSON.stringify(listed), JSON.stringify([{ bench: realpathSync(bench), branch: "bench/ahi/a.b.c" }]));
+});
+
+test("RED a bench cuts off a trunk holding `/`: the mirror's refspecs carry it whole and the bench stands on its tip", async (t) => {
+  const { provisionBench } = await import("./forge-launch.mjs");
+  const TRUNK = "dev/sdm-integration";
+  const root = await mkdtemp(join(tmpdir(), "forge-slash-trunk-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const remote = join(root, "remote.git"), source = join(root, "source"), checkout = join(root, "checkout");
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  git("init", "--bare", remote); git("init", "-b", TRUNK, source);
+  git("-C", source, "config", "user.email", "test@example.invalid"); git("-C", source, "config", "user.name", "test");
+  await writeFile(join(source, "file"), "first\n"); git("-C", source, "add", "file"); git("-C", source, "commit", "-m", "first");
+  git("-C", source, "remote", "add", "origin", remote); git("-C", source, "push", "origin", TRUNK); git("clone", "--no-checkout", remote, checkout);
+  const benches = join(root, "benches"); await mkdir(benches);
+  const read = [];
+  const bench = await provisionBench("bench/ahi/slash.cuts", { checkout, repos: join(root, "repos"), benches, trunk: (at) => { read.push(at); return TRUNK; }, provision: async () => {} });
+  equal(git("-C", bench, "rev-parse", "HEAD"), git("-C", source, "rev-parse", TRUNK), "the bench stands on the slashed trunk's tip");
+  equal(git("-C", bench, "rev-parse", "--abbrev-ref", "HEAD"), "bench/ahi/slash.cuts");
+  equal(read.length, 1);
 });

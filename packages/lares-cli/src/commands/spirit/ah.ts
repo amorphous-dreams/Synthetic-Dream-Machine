@@ -32,8 +32,8 @@ const RECIPE = SPIRIT_RECIPE;
 const INSTANCE = INSTANCE_ID;
 type Record_ = SpiritRecord;
 type Entry = SpiritTiddler;
-/** One sibling ah as the weave reads it: its title, the stream it breathed in (its parent), its writer, its words. */
-export interface HeardAh { readonly title: string; readonly stream: string; readonly writer: string; readonly note: string }
+/** One sibling ah as the weave reads it: its title, the stream it breathed in (its parent, who breathed), its words. */
+export interface HeardAh { readonly title: string; readonly stream: string; readonly note: string }
 export interface Hearing {
   readonly stream: string;
   readonly fresh: readonly HeardAh[];
@@ -77,7 +77,7 @@ async function ahLands(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   if (at.root) await foundedRecord(args, ctx, "ah", pet);
   // The words as they land: an entry keeps no trailing whitespace (ahPutOf), so the echo reads what stands.
   const words = redactedText(raw).replace(/\s+$/, "");
-  const receipt = await landAh(door, args, at, words, { writer: pet, breath: "ah", now: ctx.now() });
+  const receipt = await landAh(door, args, at, words, { breath: "ah", now: ctx.now() });
   const heard = await weaveHears(args, pet, at.root ? null : at.title);
   const lines = [`${String(receipt["decision"])}: ${String(receipt["title"])} (in ${at.address})`, `  ${landedEcho(words)}`, ...(heard === null ? [] : heard.lines)];
   emit(args, {
@@ -158,13 +158,13 @@ async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Pr
     const all: HeardAh[] = [];
     let after: string | null = null;
     for (let page = 0; page < STREAM_PAGES; page++) {
-      const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[prefix[${shrine}/]search:title:literal[${AH_SEGMENT}]has[breath]sort[created]]`, fields: ["title", "writer", "breath", "created", "text"], ...(after === null ? {} : { after }) } });
+      const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[prefix[${shrine}/]search:title:literal[${AH_SEGMENT}]has[breath]sort[created]]`, fields: ["title", "breath", "created", "text"], ...(after === null ? {} : { after }) } });
       if (!listed.ok) return null;
       for (const e of tiddlersOf(listed.output)) {
         const at = e.title.lastIndexOf(AH_SEGMENT);
         const words = typeof e.fields["text"] === "string" ? e.fields["text"] : "";
         if (at <= 0 || words.trim() === "") continue;
-        all.push({ title: e.title, stream: e.title.slice(0, at), writer: String(e.fields["writer"] ?? pet), note: headOf(words) });
+        all.push({ title: e.title, stream: e.title.slice(0, at), note: headOf(words) });
       }
       after = typeof listed.output["next"] === "string" && listed.output["next"] !== "" ? listed.output["next"] : null;
       if (after === null) break;
@@ -178,7 +178,7 @@ async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Pr
     const lines = [
       fresh.length === 0 ? `Weave ${pet}: no sibling ah stands.` : `Weave ${pet}: ${fresh.length + waiting} sibling ah${fresh.length + waiting === 1 ? "" : "s"}${waiting > 0 ? ` (the newest ${fresh.length} below; ${waiting} older stand under the shrine)` : ""}:`,
       ...fresh.map((e) => `  ${whereOf(e)}/ah/${tailOf(e.title)} · ${redactedText(e.note)}`),
-      inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${pet} re=<title> note=<line>\`):`,
+      inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${pet} caused-by=<title> note=<words>\`):`,
       ...inbox.map((e) => `  ${tailOf(e.title)} · from ${e.from} · ${redactedText(e.note).slice(0, ECHO_HEAD)}`),
     ];
     return { stream: pet, fresh, inbox, lines };
@@ -210,7 +210,7 @@ async function openCluesLine(args: ParsedArgs, stream: string): Promise<string |
 }
 
 /** The fields a stream entry's listing reads in one filter call per page: the log graph's edges, its note, its tags. */
-const STREAM_FIELDS = ["title", "stream", "prev", "re", "to", "note", "tags"] as const;
+const STREAM_FIELDS = ["title", "stream", "prev", "caused-by", "to", "note", "tags"] as const;
 /** The most pages a stream listing walks; a graph past it reads partial, and a partial graph folds nothing. */
 const STREAM_PAGES = 256;
 /** The slot settled entries fold into where `slot=` names none: the shrine's `#/kulana`, where every distill lands. */

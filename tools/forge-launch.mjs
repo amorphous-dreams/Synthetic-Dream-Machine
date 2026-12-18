@@ -12,9 +12,10 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench } from "./forge-reap.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD, benchReadies, readyInHerm } from "./talos-land.mjs";
+import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD, benchReadies, doorRead, readyInForge, reseatRuns, RUN_RECIPE, worktreesOf } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
-import { readTrunk } from "./house-config.mjs";
+import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf, seatOf } from "./forge-config.mjs";
+import { seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -26,14 +27,15 @@ export function benchPrefix(branch, root = "/forge/benches") {
 }
 
 // The checkout supplies only the remote's address; neither objects nor refs ever come from the checkout itself. The mirror
-// takes its name from what the address MEANS, its owner and its repo (`<owner>-<repo>.git`), so ownership and origin read
-// clear and every spelling of one repo (ssh, https, with or without `.git`) names one mirror; two owners of one repo name
-// keep two. The work door (packages/lares-cli/src/work-door.ts `mirrorNameOf`) spells it the same way.
+// takes its name from what the address MEANS, its repo's name (`<owner>-<repo>.git`, @lararium/mesh config-defaults
+// `repoNameOf`), so ownership and origin read clear and every spelling of one repo (ssh, https, with or without `.git`) names one
+// mirror; two owners of one repo name keep two. The work door (packages/lares-cli/src/work-door.ts `mirrorNameOf`) spells it the
+// same way, and the same name keys the repo's entry in the forge wiki (`$:/config/lares/forge/node/repo/<repo>`).
 export function mirrorNameOf(origin) {
-  const parts = String(origin).trim().replace(/\/+$/, "").replace(/\.git$/, "").split(/[/:]/).filter(Boolean).map((p) => p.replace(/[^a-zA-Z0-9._-]/g, "-"));
-  const named = parts.slice(-2).join("-") || "repo";
-  return `${named}.git`;
+  return `${repoNameOf(origin)}.git`;
 }
+/** The seat an origin's benches take on this forge: the node forge and the origin's repo. */
+export const seatOfOrigin = (origin) => ({ forge: NODE_FORGE, repo: repoNameOf(origin) });
 export async function mirrorPath(checkout = "/checkout", repos = "/lar/realms/forge/repos") {
   const origin = (await exec("git", ["-C", checkout, "remote", "get-url", "origin"])).stdout.trim();
   return { origin, mirror: join(repos, mirrorNameOf(origin)) };
@@ -131,8 +133,8 @@ async function headsMoved(origin, mirror, branches, trunk) {
   return mirrorNeedsFetch(remote, local);
 }
 
-// The trunk (`$:/config/lares/trunk`, off the house's config home) rides every refresh, read at each call where none is named.
-async function refreshLocked(origin, mirror, branches = [], trunk = readTrunk()) {
+// The trunk rides every refresh: the caller reads it off the forge wiki's entry for the origin's seat before the lock.
+async function refreshLocked(origin, mirror, branches, trunk) {
   let exists = true;
   try { await stat(mirror); } catch (error) { if (error.code === "ENOENT") exists = false; else throw error; }
   if (!exists) {
@@ -148,10 +150,11 @@ async function refreshLocked(origin, mirror, branches = [], trunk = readTrunk())
   return true;
 }
 
-// The kairos trigger can call the same refresh without creating a bench.
-export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = readTrunk() } = {}) {
+// The kairos trigger can call the same refresh without creating a bench. `trunk({ forge, repo })` reads the origin's trunk.
+export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = readForgeTrunk } = {}) {
   const { origin, mirror } = await mirrorPath(checkout, repos);
-  return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror, [], trunk); return mirror; });
+  const named = await trunk(seatOfOrigin(origin));
+  return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror, [], named); return mirror; });
 }
 
 // A fresh bench holds no build, so its own `lares` refuses. Provisioning therefore runs through the forge image's installed
@@ -226,9 +229,11 @@ async function fastForward(mirror, branch, onto = branch) {
   await exec("git", ["-C", mirror, "update-ref", `refs/heads/${branch}`, theirs, mine]);
 }
 
-async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk = readTrunk() } = {}) {
+async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk: trunkOf = readForgeTrunk } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
+  // THE BENCH'S TRUNK: the forge wiki's entry for the repo the checkout's origin names, read once before the lock.
+  const trunk = await trunkOf(seatOfOrigin(origin));
   const run = async (bench) => {
     if (provision) await provision(bench);
     else {
@@ -649,26 +654,46 @@ export async function streamRests(title, stands, { twin = burnHomeTwin, folds = 
   return { folded: false };
 }
 
-/** Talos's hands in this forge: the mirror's own lock over every worktree move, the bench volume, the shared provisioning. */
+/**
+ * Talos's hands in this forge for ONE seat: the mirror of the repo the crest names (`<repos>/<repo>.git`, cloning the origin its
+ * forge entry names), the mirror's own lock over every worktree move, the bench volume, the shared provisioning, and the trunk
+ * read off that seat's entry. `read(title)` reads the forge wiki (the tree's shadow answering where it holds none).
+ */
 const walkLand = talosWalk();
-export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches" } = {}) {
-  const { origin, mirror } = await mirrorPath(checkout, repos);
+export async function talosHandsHere(at, { repos = "/lar/realms/forge/repos", benches = "/forge/benches", read = forgeRecord } = {}) {
+  const origin = String((await forgeLayers(forgeRepoTitle(at), read))?.origin ?? "").trim();
+  if (!origin) throw new Error(`no origin stands for repo ${at.repo} on forge ${at.forge}: \`${forgeRepoTitle(at)}\` names its origin`);
+  const mirror = join(repos, `${at.repo}.git`);
+  const trunk = () => readForgeTrunk(at, read);
   const hands = forgeHands({
     mirror, benches,
-    refresh: (branch) => withMirrorLock(mirror, () => refreshLocked(origin, mirror, [branch])),
+    refresh: async (branch) => { const named = await trunk(); return withMirrorLock(mirror, () => refreshLocked(origin, mirror, [branch], named)); },
     provision: async (bench) => { const { args, env } = provisionInvocation(bench, "bench/talos/land"); await exec(process.execPath, args, { env, maxBuffer: 64 * 1024 * 1024 }); },
     claim: claimBench, release: (bench) => claimed.delete(bench),
   });
   const raw = hands.git;
   // A worktree add or remove on the mirror takes the mirror's lock, as every cut and reap does.
   hands.git = (args) => args[0] === "-C" && args[1] === mirror && args[2] === "worktree" ? withMirrorLock(mirror, () => raw(args)) : raw(args);
+  hands.trunk = (named) => readForgeTrunk(named, read);
   return hands;
 }
 
+/** Every bench worktree each mirror under `repos` holds, by its branch: the reseat's walk (talos-land.mjs `reseatRuns`). */
+export async function benchesHere({ repos = "/lar/realms/forge/repos" } = {}) {
+  const out = [];
+  for (const name of (await readdir(repos).catch(() => [])).filter((n) => n.endsWith(".git")).sort()) {
+    out.push(...worktreesOf(await exec("git", ["-C", join(repos, name), "worktree", "list", "--porcelain"]).then((r) => r.stdout, () => "")));
+  }
+  return out;
+}
+
+/** The forge's first pass rewrites each run fact naming no seat off its bench's own origin, so the gates hear every bench. */
+export const reseatHere = () => reseatRuns({ benches: benchesHere, read: async (title) => (await doorRead(title, RUN_RECIPE))?.fields ?? null, seatOf: (bench) => seatOf(bench), put: (title, fields) => readyInForge(`bench/${title.slice("$:/state/lares/ready/".length)}`, fields) });
+
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
-/** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the herm's door. */
-export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInHerm });
-export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => walkLand(o, { ...(await talosHandsHere()), put: p }), rests = streamRests, readies = readiesHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
+/** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
+export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInForge });
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, rests = streamRests, readies = readiesHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
   if (open.kind === "land") { await talos(open, put); return; }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums. A
@@ -852,6 +877,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
       catch (error) { if (!shoreSaid) { shoreSaid = true; console.error(`forge: the shore ${SHORE} took no watch (${error.message}); it arms at the door's next return`); } }
     }
     armShore();
+    void reseatHere().then((titles) => { for (const t of titles) console.log(`forge: reseated ${t}`); }, (error) => console.error(`forge: the run-fact reseat refused: ${error?.message ?? error}`));
     const { udsSocketPath } = await import("../packages/lares-cli/dist/src/local-connector.js");
     const socket = udsSocketPath();
     if (socket.startsWith("/")) watchDoor(socket, () => void door.read({ stood: true }));
