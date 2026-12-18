@@ -35,9 +35,10 @@ describe("the stager offers each staged body to the receiving realm", () => {
     expect(Buffer.from(readOffered(realm, staged.cid)!).toString("utf8")).toBe("an uploaded picture's bytes");
   });
 
-  test("a house whose realm holds no git yet stages into the cache alone", () => {
+  test("a house whose realm holds no git yet founds it, so the body rests on offer and the cache drops whole", () => {
     const staged = stageBodyToCas("no realm stands", { type: "image/png" });
     expect(staged.staged).toBe(true);
-    expect(readOffered(join(root, "realms", "library"), staged.cid)).toBeNull();
+    rmSync(join(root, "hearth", "vessel", "replica", "cas"), { recursive: true, force: true });
+    expect(Buffer.from(readOffered(join(root, "realms", "library"), staged.cid)!).toString("utf8")).toBe("no realm stands");
   });
 });

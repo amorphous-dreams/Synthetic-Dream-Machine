@@ -19,7 +19,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
-import { BENCH_KAPAE, BENCH_READY, BENCH_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { BENCH_KAPAE, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, BENCH_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
@@ -716,6 +716,8 @@ export async function benchesInForge(at) {
 export const liftBench = (record) => doorBurn(record.title, RUN_RECIPE, record.hash);
 /** The seat's bench record for a branch in the forge wiki, or null. */
 export const benchInForge = async (at, branch) => { const title = benchTitleOf(at, branch); return title === null ? null : (await doorRead(title, RUN_RECIPE))?.fields ?? null; };
+/** The readying record's door argv: one record per seat (@lararium/mesh `readyingTitleOf`), its `state` the walk's. Pure. */
+export const readyingArgsOf = (at, state) => ["put", `title=${readyingTitleOf(at)}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify({ state, forge: at.forge, repo: at.repo })}`];
 
 /** The non-bare worktrees `git worktree list --porcelain` names, each with its branch. Pure. */
 export function worktreesOf(porcelain) {

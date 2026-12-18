@@ -1445,8 +1445,8 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   test("the weave's open slots widen with the rank: pulse folds all, theme opens all", () => {
     expect(weaveCall("pulse")).toBe(`<$text text={{{ [[${WEAVE_URI}]meme-fold[]] }}}/>`);
     expect(weaveCall("beat")).toContain("meme-fold[#/the-intent-drives]");
-    expect(weaveCall("measure")).toContain("meme-fold[#/the-intent-drives #/two-hands #/close]");
-    expect(weaveCall("arc")).toContain("meme-fold[#/the-intent-drives #/two-hands #/close #/slots #/hearing]");
+    expect(weaveCall("measure")).toContain("meme-fold[#/the-intent-drives #/two-hands #/kuleana #/close]");
+    expect(weaveCall("arc")).toContain("meme-fold[#/the-intent-drives #/two-hands #/kuleana #/close #/slots #/hearing]");
     expect(weaveCall("theme")).toBe(`<$text text={{{ [[${WEAVE_URI}]meme-fold[*]] }}}/>`);
   });
 

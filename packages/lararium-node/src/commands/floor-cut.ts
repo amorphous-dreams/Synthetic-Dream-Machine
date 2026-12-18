@@ -20,7 +20,9 @@ import { floorReleaseEntriesFromBoard, foldFloorReleases } from "@lararium/mesh/
 import { floorCutMembers, floorSlugs, readFloorIndex, readFloorManifest, type FloorBlob, type FloorIndex } from "@lararium/mesh/floor-manifest";
 import { publicationDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { daemonBagsDir } from "../lares-config.js";
-import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../node-cas.js";
+import { readVerifiedCasBlobFromFs } from "../node-cas.js";
+import { holdStagedFloors, holdingRealm, type HeldHomes } from "../held-git.js";
+import { larRealmsHome } from "../vessel-paths.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { FloorRefused, nodeFloorPorts } from "./floor.js";
@@ -47,6 +49,9 @@ export interface FloorCutResult {
  */
 export async function runFloorCutOver(opts: {
   readonly casDir:      string;
+  /** The holding realm (`holdingRealm`): the cut's whole closure rests under `refs/held/floor/<manifest>` in its git, since the
+   *  checkout moves on and the accept that takes this cut keeps naming it (held-git.ts). */
+  readonly realmRoot:   string;
   readonly out:         string;
   readonly prior:       () => Promise<string | null>;
   /** The engine digest this vessel's genesis floor names; a prior whose engine differs refuses `floor-engine-unoffered`. Required. */
@@ -83,7 +88,7 @@ export async function runFloorCutOver(opts: {
     diff.push(floorCutDiff(slug, before, after));
   }
   const members = floorCutMembers(cut);
-  writeCasEntriesFs([...members.mount, ...members.envelopes], opts.casDir);
+  holdStagedFloors([...members.mount, ...members.envelopes], { realmRoot: opts.realmRoot, cacheDir: opts.casDir } satisfies HeldHomes);
   writeFileSync(opts.out, cut.manifestBytes);
   return { manifestCid: cut.manifestCid, prior, cut: floorSlugs(cut.manifest), moved, dropped, diff, out: opts.out };
 }
@@ -99,7 +104,7 @@ export async function runFloorCut(opts: {
   const board = await materializeSharedLarDoc(opts.repo, publicationDocUrl(nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey(), sealHome: home })), "board:publication");
   const casRead = async (cid: string) => readVerifiedCasBlobFromFs(cid, opts.casDir);
   const result = await runFloorCutOver({
-    casDir: opts.casDir, out: opts.out, repoRoot: dirname(resolve(bagsDir)),
+    casDir: opts.casDir, realmRoot: holdingRealm(larRealmsHome()), out: opts.out, repoRoot: dirname(resolve(bagsDir)),
     // The engine the genesis floor names: a cut carries the engine it stands on and never offers one.
     genesisEngine: async () => {
       const bytes = pinPorts.genesisManifest ? await casRead(pinPorts.genesisManifest) : null;

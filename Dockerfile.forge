@@ -67,11 +67,11 @@ COPY --from=forge-tools --chown=node:node /opt/forge-pnpm-cache /opt/forge-pnpm-
 ENV NODE_ENV=production LAR_ROOT=/lar LAR_ENGINE=host LAR_GENESIS=/app/genesis \
     LARES_FORGE_STORE_SEED=/opt/forge-pnpm-store pnpm_config_store_dir=/opt/forge-pnpm-store pnpm_config_cache_dir=/opt/forge-pnpm-cache
 # THE FORGE'S OWN TOOLS ARE BORROWED TOO, never baked (forge.outlives.the-raise): /app/tools and /app/bags link into the read-only
-# checkout bind beside /app/packages, so the entry (tools/forge-launch.mjs), every tool it imports, the boot seed the summon reads
-# from ../bags, and the sources they import from ../packages all resolve inside /checkout. A tool change moves no image: a raise
-# keeps the forge standing, and the change takes hold at the forge's next restart, a hand act once no body breathes
-# (`docker restart lares-surface-forge-node-1`). Only what the forge owns rides the image: the OS, git, node, the global CLIs,
-# the pnpm store.
+# checkout bind beside /app/packages, and the boot through them only cuts the forge's pin (forge.runs.a-pinned-tree,
+# tools/forge-pin.mjs): a detached worktree of the forge's own mirror at the trunk head, provisioned like a bench, which the
+# forge re-execs on. Its code and every child's code then come from that pin, never the live checkout; a trunk move past that
+# code re-pins at kairos with no hand restart. A tool change moves no image. Only what the forge owns rides the image: the OS,
+# git, node, the global CLIs, the pnpm store.
 RUN ln -s /checkout/tools /app/tools && ln -s /checkout/bags /app/bags
 # The forge borrows the host's claude-code, codex and copilot: compose binds them read-only at /opt/host-claude/bin/claude,
 # /opt/host-node-modules (the parent survives package reinstalls). The links and the rg wrapper below stand dangling until then; claude carries ripgrep inside and answers as

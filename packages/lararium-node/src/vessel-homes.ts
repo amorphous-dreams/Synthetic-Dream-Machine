@@ -16,9 +16,11 @@ export function vesselHomeDirs(storageDir: string): { readonly custody: string; 
 
 /**
  * The vessel's CAS cache: `<storageDir>/replica/cas`, replica-fated. It holds only bytes some git head re-derives (a realm's
- * pinned body, an offering's ref, the genesis floor the kindle lays at each stand), so a rebuild drops it whole and the next
- * read refetches through the git reader. A received body no head carries yet rests as an offering in its realm's git
- * (`offering.ts`), never here alone. Its three-letter name never reads as a two-letter document shard.
+ * pinned body, an offering's ref, a body a live record pins under `refs/held/*`, the genesis floor the kindle lays at each
+ * stand), so a rebuild drops it whole and the next read refetches through the git reader. A received body no head carries yet
+ * rests as an offering in its realm's git (`offering.ts`); a body the founding record, a held floor, a promotion ledger or a
+ * published offering pins rests under its held ref (`held-git.ts`); none rests here alone. Its three-letter name never reads
+ * as a two-letter document shard.
  */
 export function vesselCasCacheDir(storageDir: string): string {
   return join(vesselHomeDirs(storageDir).replica, "cas");

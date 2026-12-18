@@ -37,7 +37,8 @@ import { readPromotionApproval } from "@lararium/mesh/promotion-approval";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { readNexusDoc } from "../nexus-doc.js";
 import { readGenesisSeed } from "../genesis-artifact.js";
-import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../node-cas.js";
+import { readVerifiedCasBlobFromFs } from "../node-cas.js";
+import { holdStagedFloors, vesselHeldHomes } from "../held-git.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { heldSeatSigners } from "../held-quorum.js";
@@ -125,7 +126,8 @@ export async function runFloorRelease(opts: {
   if (!verdict.ok) {
     throw new NexusCabalError(`the release counts nothing here: ${describe(verdict.reason)}`);
   }
-  writeCasEntriesFs([{ cid: manifest, bytes: manifestBytes }], opts.casDir);
+  // The released manifest holds its floor's closure under `refs/held/floor/<manifest>`, read from this CAS (held-git.ts).
+  holdStagedFloors([{ cid: manifest, bytes: manifestBytes }], vesselHeldHomes(opts.casDir));
   board.change((draft) => writeFloorRelease(draft, release));
   return { nexus: core.nexus, release, counted: verdict.counted, threshold: verdict.threshold };
 }

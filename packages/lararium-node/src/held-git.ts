@@ -1,0 +1,281 @@
+/**
+ * held-git — every body a live record names and no head re-derives rests under a git ref in the realm that holds it.
+ *
+ * The replica cache (`vessel/replica/cas`) drops whole: it holds only bytes git re-derives. A received body no head carries
+ * rests as an offering (`offering.ts`, `refs/offered/<cid>`). A body a LIVE RECORD pins rests here instead, under a ref keyed
+ * by that record, in the receiving realm's git (the house's own body realm, `RECEIVING_REALM`), so a keep pushes it, a peer
+ * fetches it and the mesh replicates it; no flat blob dir stands beside git.
+ *
+ *   founding  `refs/held/founding/<set>`   the engine, plugins and index envelopes the founding record names; `<set>` reads
+ *                                           the sha-256 over its sorted member cids, so a re-founding keys a ref of its own
+ *   floor     `refs/held/floor/<manifest>` a floor's whole closure: manifest, plugins offering and each plugin blob, each record
+ *                                           index and each envelope an index names (a checkout cut, an accept's floor, its
+ *                                           base and prior, a superseded seed floor, a released manifest)
+ *   promoted  `refs/held/promoted/<cid>`   the code a promotion ledger pins by digest
+ *   offering  `refs/held/offering/<cid>`   a plugin offering this vessel published, keyed by its plugins cid
+ *
+ * Each ref names ONE parentless commit whose tree carries each body flat at its cid; a hold that adds bodies re-cuts that
+ * commit over the union (`git fast-import`, one process per hold). The cid stays sha-256 over the raw bytes, never git's oid;
+ * the tree entry's name joins the two, and every read hashes the bytes back to the cid before it answers.
+ *
+ * THE STAND'S CENSUS (`holdNamed`) walks each named root's closure by content, resolves every cid from the held refs, the
+ * replica cache and the shipped genesis, writes into git each body it found outside every ref (the ingest that carries a
+ * cache-only body home), lays each body the cache lacks back into it, and answers the misses by class and cid.
+ *
+ * Meme: lar:///ha.ka.ba/lares/docs/pono/blob-carriage
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { basename, join } from "node:path";
+import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
+import { readFloorOffering } from "@lararium/mesh/floor-offering";
+import { listGitRefs, readGitBlobByOid, readGitRef, readGitTreeBlobs } from "./git-tree-reader.js";
+import { FLOOR_INDEX_HEAD, FLOOR_MANIFEST_HEAD, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { RECEIVING_REALM } from "./offering.js";
+import { initRealmPool } from "./pool-tree.js";
+import { larRealmsHome } from "./vessel-paths.js";
+
+/** The ref namespace every held body rests under. */
+export const HELD_REFS = "refs/held";
+
+/** The class a held body rests under: the record kind that pins it. */
+export type HeldClass = "founding" | "floor" | "promoted" | "offering";
+
+/** The ref a class's pinning record keys: `refs/held/<class>/<key>`. */
+export const heldRef = (cls: HeldClass, key: string): string => `${HELD_REFS}/${cls}/${key}`;
+
+/** The founding ref's key: the sha-256 over the founding record's sorted member cids, one per line. */
+export const foundingKey = (cids: Iterable<string>): string => sha256HexBytesSync(Buffer.from([...new Set(cids)].sort().join("\n"), "utf8"));
+
+/** The realm whose git holds what a vessel's live records pin: the receiving realm under the realms home. */
+export const holdingRealm = (realmsHome: string): string => join(realmsHome, RECEIVING_REALM);
+
+/** Where a hold writes and the census reads: the holding realm's root, the replica cache, and the shipped genesis's `cas/` dir. */
+export interface HeldHomes {
+  readonly realmRoot:      string;
+  readonly cacheDir:       string;
+  readonly genesisCasDir?: string | null;
+}
+
+/** The homes a vessel's own holds take: the holding realm under the named house root, beside the cache `cacheDir` names. */
+export function vesselHeldHomes(cacheDir: string, genesisCasDir?: string | null): HeldHomes {
+  return { realmRoot: holdingRealm(larRealmsHome()), cacheDir, ...(genesisCasDir !== undefined ? { genesisCasDir } : {}) };
+}
+
+type Body = { readonly cid: string; readonly bytes: Uint8Array };
+const CID = /^[0-9a-f]{64}$/;
+
+/** A git act on the realm, its config and author fixed so the operator's global config never steers a held write. */
+function git(cwd: string, args: readonly string[], input?: Buffer): { readonly code: number; readonly out: Buffer; readonly err: string } {
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !k.startsWith("GIT_")) env[k] = v;
+  env["GIT_CONFIG_GLOBAL"] = "/dev/null";
+  env["GIT_CONFIG_NOSYSTEM"] = "1";
+  const r = spawnSync("git", [...args], { cwd, env, maxBuffer: 1024 * 1024 * 1024, ...(input !== undefined ? { input } : {}) });
+  return { code: r.status ?? -1, out: r.stdout ?? Buffer.alloc(0), err: r.stderr?.toString("utf8") ?? (r.error?.message ?? "") };
+}
+
+/** Found the holding realm's git where none stands yet, through the one pool init every realm takes. */
+function ensureRealmGit(realmRoot: string): void {
+  if (!existsSync(join(realmRoot, ".git", "HEAD"))) initRealmPool(realmRoot, basename(realmRoot));
+}
+
+/** The bodies a held ref carries now, as `cid -> blob oid`; none where the ref stands nowhere or its commit reads torn. */
+export function heldEntries(realmRoot: string, ref: string): Map<string, string> {
+  const commit = readGitRef(realmRoot, ref);
+  if (commit === null) return new Map();
+  try {
+    return new Map([...readGitTreeBlobs(realmRoot, commit)].filter(([name]) => CID.test(name)));
+  } catch { return new Map(); }
+}
+
+/** Every body any held ref carries, as `cid -> blob oid`, read through one tree per ref. */
+export function heldEverywhere(realmRoot: string): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const commit of new Set(listGitRefs(realmRoot, HELD_REFS).values())) {
+    try { for (const [cid, oid] of readGitTreeBlobs(realmRoot, commit)) if (CID.test(cid)) out.set(cid, oid); } catch { /* a torn ref holds nothing */ }
+  }
+  return out;
+}
+
+/**
+ * HOLD BODIES UNDER ONE REF: each body whose bytes hash to its cid joins the ref's commit, beside every body it carries already
+ * and each `link` (a cid another ref holds, named by its blob oid, so no byte crosses twice). The ref moves to one parentless
+ * commit over the union, through one `git fast-import`, before this answers. A hold that adds nothing writes nothing.
+ * Founds the realm's git where none stands. Throws where git refuses, so a write that called it answers the refusal.
+ */
+export function holdInGit(realmRoot: string, ref: string, bodies: readonly Body[], link: ReadonlyMap<string, string> = new Map()): { readonly written: number } {
+  ensureRealmGit(realmRoot);
+  const standing = heldEntries(realmRoot, ref);
+  const fresh = new Map<string, Uint8Array>();
+  for (const b of bodies) if (!standing.has(b.cid) && !fresh.has(b.cid) && sha256HexBytesSync(b.bytes) === b.cid) fresh.set(b.cid, b.bytes);
+  const linked = [...link].filter(([cid]) => !standing.has(cid) && !fresh.has(cid));
+  if (fresh.size === 0 && linked.length === 0) return { written: 0 };
+  const message = Buffer.from(`lar:///held.body.rests/hold — ${ref}: ${standing.size + fresh.size + linked.length} bod${standing.size + fresh.size + linked.length === 1 ? "y" : "ies"}\n`, "utf8");
+  const parts: Buffer[] = [
+    Buffer.from(`commit ${ref}\ncommitter lares <lares@ha.ka.ba> 0 +0000\ndata ${message.length}\n`, "utf8"), message,
+  ];
+  for (const [cid, oid] of [...standing, ...linked]) parts.push(Buffer.from(`M 100644 ${oid} ${cid}\n`, "utf8"));
+  for (const [cid, bytes] of fresh) {
+    parts.push(Buffer.from(`M 100644 inline ${cid}\ndata ${bytes.length}\n`, "utf8"), Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), Buffer.from("\n", "utf8"));
+  }
+  parts.push(Buffer.from("\ndone\n", "utf8"));
+  const r = git(realmRoot, ["fast-import", "--force", "--quiet", "--done"], Buffer.concat(parts));
+  if (r.code !== 0) throw new Error(`git fast-import over ${ref} in ${realmRoot} answered ${r.code}: ${r.err.trim()}`);
+  return { written: fresh.size + linked.length };
+}
+
+/** Many blobs by oid out of the realm's git through one `git cat-file --batch`; an oid git holds no blob under stays out. */
+function readBlobsBatch(realmRoot: string, oids: readonly string[]): Map<string, Buffer> {
+  const out = new Map<string, Buffer>();
+  if (oids.length === 0) return out;
+  const r = git(realmRoot, ["cat-file", "--batch"], Buffer.from(oids.join("\n") + "\n", "utf8"));
+  if (r.code !== 0) return out;
+  let at = 0;
+  while (at < r.out.length) {
+    const nl = r.out.indexOf(0x0a, at);
+    if (nl < 0) break;
+    const [oid, type, size] = r.out.subarray(at, nl).toString("latin1").split(" ");
+    if (type === undefined || size === undefined) { at = nl + 1; continue; } // `<oid> missing`
+    const n = Number(size);
+    if (type === "blob" && oid !== undefined) out.set(oid, r.out.subarray(nl + 1, nl + 1 + n));
+    at = nl + 1 + n + 1;
+  }
+  return out;
+}
+
+/**
+ * THE HELD TIER of the vessel's CAS: a cid any held ref carries reads out of the holding realm's git, hashed back to the cid.
+ * Each ref's tree reads once per commit; a ref that moves reads afresh.
+ */
+export function heldBlobReader(realmRoot: string): (cid: string) => Uint8Array | null {
+  const trees = new Map<string, Map<string, string>>();
+  return (cid) => {
+    const want = cid.toLowerCase();
+    if (!CID.test(want)) return null;
+    for (const commit of new Set(listGitRefs(realmRoot, HELD_REFS).values())) {
+      let tree = trees.get(commit);
+      if (tree === undefined) {
+        try { tree = readGitTreeBlobs(realmRoot, commit); } catch { tree = new Map(); }
+        trees.set(commit, tree);
+      }
+      const oid = tree.get(want);
+      if (oid === undefined) continue;
+      try {
+        const bytes = readGitBlobByOid(realmRoot, oid);
+        if (sha256HexBytesSync(bytes) === want) return new Uint8Array(bytes);
+      } catch { /* a blob that reads torn answers nothing here */ }
+    }
+    return null;
+  };
+}
+
+/** What one census read for one ref: how many cids it counted, which it carried into git or laid in the cache, which miss. */
+export interface HoldReading {
+  readonly ref:      string;
+  readonly counted:  number;
+  readonly ingested: readonly string[];
+  readonly laid:     readonly string[];
+  readonly missing:  readonly { readonly class: HeldClass; readonly cid: string }[];
+}
+
+type Node = { readonly cid: string; readonly as: "root" | "offering" | "index" | "leaf" };
+
+const opensWith = (bytes: Uint8Array, head: Buffer): boolean =>
+  bytes.length >= head.length && Buffer.from(bytes.buffer, bytes.byteOffset, head.length).equals(head);
+
+/** The cids a body names by its own content: a manifest's offering and indexes; an offering's blobs; an index's envelopes. */
+function closureOf(node: Node, bytes: Uint8Array): Node[] {
+  if (node.as === "offering") {
+    const read = readFloorOffering(bytes, node.cid);
+    return "refusal" in read ? [] : read.offering.blobs.map((b) => ({ cid: b.sha256, as: "leaf" as const }));
+  }
+  if (node.as === "index" || (node.as === "root" && opensWith(bytes, FLOOR_INDEX_HEAD))) {
+    try { return floorIndexEnvelopeCids(bytes, node.cid).map((cid) => ({ cid, as: "leaf" as const })); } catch { return []; }
+  }
+  if (node.as === "root" && opensWith(bytes, FLOOR_MANIFEST_HEAD)) {
+    const read = readFloorManifest(bytes);
+    if ("refusal" in read) return [];
+    return [{ cid: read.manifest.plugins, as: "offering" }, ...Object.values(read.manifest.records).map((cid) => ({ cid, as: "index" as const }))];
+  }
+  return [];
+}
+
+/**
+ * THE CENSUS OVER ONE PINNING RECORD: walk `roots` and their closure by content (a floor manifest names its offering and
+ * record indexes; an offering, its plugin blobs; an index, its envelopes), resolve each cid from `staged`, the held refs, the
+ * replica cache and the shipped genesis, and hold under `refs/held/<cls>/<key>` every cid the ref lacks: a body another ref
+ * carries links by oid, a body found outside git writes in (the ingest). Each body the cache lacks lays back into it. A cid no
+ * home holds reads `missing` under `cls`, and any closure behind it stays unread. Idempotent by content.
+ */
+export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, homes: HeldHomes, staged: ReadonlyMap<string, Uint8Array> = new Map()): HoldReading {
+  const ref = heldRef(cls, key);
+  const own = heldEntries(homes.realmRoot, ref);
+  const everywhere = existsSync(join(homes.realmRoot, ".git")) ? heldEverywhere(homes.realmRoot) : new Map<string, string>();
+  const verified = (cid: string, bytes: Uint8Array | undefined): Uint8Array | null => (bytes !== undefined && sha256HexBytesSync(bytes) === cid ? bytes : null);
+  const fresh: Body[] = [], link = new Map<string, string>(), lay: Body[] = [];
+  const missing: { class: HeldClass; cid: string }[] = [];
+  const seen = new Set<string>();
+  // THE WALK RUNS BY LEVEL, so each level's git reads ride one `git cat-file --batch`: a leaf git holds and the cache holds too
+  // reads no byte at all; every other body reads from the stage or the cache first, then git, then the shipped genesis.
+  let level: Node[] = [...new Set(roots)].map((cid) => ({ cid, as: "root" as const }));
+  while (level.length > 0) {
+    const nodes = level.filter((n) => { if (seen.has(n.cid)) return false; seen.add(n.cid); return true; });
+    const plan = nodes.map((n) => {
+      const oid = own.get(n.cid) ?? everywhere.get(n.cid);
+      const cached = existsSync(join(homes.cacheDir, n.cid));
+      const near = n.as === "leaf" && oid !== undefined ? null : verified(n.cid, staged.get(n.cid)) ?? (cached ? readVerifiedCasBlobFromFs(n.cid, homes.cacheDir) : null);
+      return { n, oid, cached, near };
+    });
+    const fromGit = readBlobsBatch(homes.realmRoot, plan.filter((p) => p.oid !== undefined && p.near === null && !(p.n.as === "leaf" && p.cached)).map((p) => p.oid!));
+    const next: Node[] = [];
+    for (const { n, oid, cached, near } of plan) {
+      if (oid !== undefined && !own.has(n.cid)) link.set(n.cid, oid);
+      if (n.as === "leaf" && oid !== undefined && cached) continue;
+      const git = oid !== undefined ? verified(n.cid, fromGit.get(oid)) : null;
+      const bytes = near ?? git ?? (oid === undefined && homes.genesisCasDir ? readVerifiedCasBlobFromFs(n.cid, homes.genesisCasDir) : null);
+      if (bytes === null) { link.delete(n.cid); missing.push({ class: cls, cid: n.cid }); continue; }
+      if (oid === undefined) fresh.push({ cid: n.cid, bytes });
+      if (!cached) lay.push({ cid: n.cid, bytes });
+      if (n.as !== "leaf") next.push(...closureOf(n, bytes));
+    }
+    level = next;
+  }
+  if (fresh.length > 0 || link.size > 0) holdInGit(homes.realmRoot, ref, fresh, link);
+  if (lay.length > 0) writeCasEntriesFs(lay, homes.cacheDir);
+  return { ref, counted: seen.size, ingested: fresh.map((b) => b.cid), laid: lay.map((b) => b.cid), missing };
+}
+
+/**
+ * HOLD BODIES AT THEIR WRITE: each lands in the replica cache the islands read and under `refs/held/<cls>/<key>` in the
+ * holding realm's git, both before this answers.
+ */
+export function holdBodies(cls: HeldClass, key: string, bodies: readonly Body[], homes: Pick<HeldHomes, "realmRoot" | "cacheDir">): void {
+  if (bodies.length === 0) return;
+  writeCasEntriesFs(bodies, homes.cacheDir);
+  holdInGit(homes.realmRoot, heldRef(cls, key), bodies);
+}
+
+/**
+ * HOLD A FLOOR STAGE AT ITS WRITE: the staged bodies land in the replica cache, and each floor manifest among them holds its
+ * whole closure under `refs/held/floor/<manifest>`, read from the stage, the held refs, the cache and the genesis. A member
+ * no home holds yet reads in the answer; the stand's census refuses on it.
+ */
+export function holdStagedFloors(bodies: readonly Body[], homes: HeldHomes): HoldReading[] {
+  if (bodies.length === 0) return [];
+  writeCasEntriesFs(bodies, homes.cacheDir);
+  const staged = new Map(bodies.map((b) => [b.cid, b.bytes] as const));
+  return bodies
+    .filter((b) => opensWith(b.bytes, FLOOR_MANIFEST_HEAD) && !("refusal" in readFloorManifest(b.bytes)))
+    .map((m) => holdNamed("floor", m.cid, [m.cid], homes, staged));
+}
+
+/** The stand's refusal where a census reads a miss, naming each class and cid and the homes it read; null where none misses. */
+export function heldCensusRefusal(readings: readonly HoldReading[], homes: HeldHomes): string | null {
+  const missing = readings.flatMap((r) => r.missing);
+  if (missing.length === 0) return null;
+  return `[held] a live record names CAS member(s) no home holds: ${missing.map((m) => `${m.class} ${m.cid}`).join(", ")} — ` +
+    `no ${HELD_REFS} ref in ${homes.realmRoot}, the replica cache (${homes.cacheDir}) nor the shipped genesis` +
+    `${homes.genesisCasDir ? ` (${homes.genesisCasDir})` : ""} carries them; offer those exact bytes before starting a worker`;
+}

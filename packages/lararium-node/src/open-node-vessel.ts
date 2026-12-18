@@ -152,7 +152,6 @@ import { crystallize } from "@lararium/mesh/crystallization";
 import { nexusIdentity, nexusScopeOrThrow, nexusIslandsBelow, type NexusIdentityAt } from "@lararium/mesh/nexus-identity";
 import { nexusAidOf, foundingRoster } from "@lararium/mesh/nexus-seal-seed";
 import { climbNexusBoards } from "@lararium/mesh/nexus-board-climb";
-import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { faceAtomKeyFromSeed, type FaceAtomKey } from "@lararium/mesh/face-atom";
 import { siblingPlaneMounts } from "@lararium/mesh/sibling-plane-mount";
 import { carriageFloorDutyOf, type PlaceSigner } from "@lararium/mesh/place-signer";
@@ -186,6 +185,7 @@ import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
+import { foundingKey, heldBlobReader, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
 import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/offering-records";
@@ -354,7 +354,7 @@ import { type MeshPalaceDoc } from "@lararium/mesh/mesh-palace";
 import { type FlowPullResult } from "@lararium/mesh/flow-read-client";
 import { gateReadingsFor, layStatementOn, flowFloorPinAt, vesselCarriagePull } from "./herm-carriage.js";
 import { readKeptAdmitBundles } from "./admit-bundle.js";
-import { readCasBlobFromFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { readCasBlobFromFs, readVerifiedCasBlobFromFs } from "./node-cas.js";
 import { checkoutFloorDir, checkoutFloorPorts, cutCheckoutFloor, floorCodeFieldsOf, lastVerifiedCheckoutFloor } from "./checkout-floor.js";
 import { houseFloor } from "./house-floor.js";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
@@ -2632,6 +2632,10 @@ async function prepareNodeBootOn(
   // The CAS dirs FIX HERE, at construction: the one runtime `cid/` dir and the CORPUS dir (the corpus store rides inside `cas`
   // as its second tier). The pool and the daemon island are handed them; no content read touches the environment afterward.
   const cidDir = casDirForStorage(storageDir);
+  // THE HELD HOMES (held-git.ts): every body a live record pins and no head re-derives (the founding record's members, each held
+  // floor's closure, promoted code) rests under `refs/held/<class>/<key>` in the holding realm's git at its write, beside the
+  // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis.
+  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir) };
   const corpusCasDir = corpusCasDirFromEnv();
   // THE HOUSE CANON SEATS HERE, off the checkout's disk-sourced holdings (`seatHouseCanonFromCheckout`), before any island
   // spawns: every island is handed the same slugs.
@@ -2643,6 +2647,7 @@ async function prepareNodeBootOn(
   // commit its index line pins (`libraryBlobReader`, the reader the sleeping CLI cast calls too), the realms home fixed here.
   // THE OFFERINGS ride as the fourth: a body some realm holds on offer reads out of that realm's git, so the replica cache drops
   // whole and the house still reads it; a body the shore carries in offers itself to the receiving realm before the cache takes it.
+  // THE HELD REFS ride as the fifth: a body a live record pins reads out of the holding realm's `refs/held/*` (held-git.ts).
   // THE OFFERING HAND (offering-hand.ts) carries every arrival: the body rests in git before the put answers, and one `offered`
   // record lands in the herm, where kilo's `offering` pass hears it and asks the fold at kairos. Its records ride the herm's write
   // door, bound once the pools stand armed (below); `hermAsk` stands later in this boot and the hand asks it only after that bind.
@@ -2659,7 +2664,7 @@ async function prepareNodeBootOn(
     }, (e: unknown) => { console.warn(`[offerings] ${realm}: the fold faulted: ${e instanceof Error ? e.message : String(e)}`); });
   };
   const resolveCid = makeNodeCasResolver({
-    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()),
+    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: heldBlobReader(heldHomes.realmRoot),
     offer: (bytes) => { if (realmTakesOfferings(receivingRealm)) offering.arrive(bytes, { origin: "shore" }); },
   });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.
@@ -3373,7 +3378,7 @@ async function prepareNodeBootOn(
       entries: async () => floorReleaseEntriesFromBoard(board.doc()), nexus: pick.nexus, genesisManifest: genesis,
       requiredBlobIds: floorRequiredBlobIds(islandDoc()?.blobs),
       fetchCas: async (cid) => readCasBlobFromFs(cid, cidDir),
-      stage: async (blobs) => { writeCasEntriesFs(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), cidDir); },
+      stage: async (blobs) => { holdStagedFloors(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), heldHomes); },
     });
   };
   // ONE ATTEMPT PER BOOT (`claimStagedFloor`): this boot's identity, minted once per open and never a time. A staged floor at
@@ -3391,7 +3396,7 @@ async function prepareNodeBootOn(
   // attempt, floor.mounts.what-it-stages), and the floor each cut stands on for the boot's par settlement. Every member stages in the
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
   const house = houseFloor({
-    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { writeCasEntriesFs(members, cidDir); for (const m of members) sweepProtect.add(m.cid); } }),
+    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); } }),
     codeOf: (manifest) => floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir)),
   });
   // Whether the boot stood a house floor code at all: the hints' re-cut arms only where it did.
@@ -3414,7 +3419,7 @@ async function prepareNodeBootOn(
     } catch (error) {
       // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
       const why = error instanceof Error ? error.message : String(error);
-      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { writeCasEntriesFs(members, runtimeCas); for (const m of members) sweepProtect.add(m.cid); });
+      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); });
       if (last.cid !== null) house.standOn(last.cid);
       checkoutFloorStanding = last.cid !== null
         ? `last verified checkout floor ${last.cid} stands; checkout cut refused: ${why}`
@@ -3492,26 +3497,29 @@ async function prepareNodeBootOn(
       if (manifest) {
         const casWritten = mirrorGenesisCasFs(manifest, genesisCasDir(genesisDir), runtimeCas);
         if (casWritten > 0) console.log(`[openNodeVessel] fs CAS: mirrored ${casWritten} blob(s) by CID from genesis/cas`);
-      } else {
-        // A persisted oracle permits restart without seed.json, but the worker may not
-        // start on CRDT metadata alone. Every named member must already stand in the
-        // local content-addressed store; otherwise an immutable source is owed.
-        const cids = genesisCasCidsFromFloor(islandHandle.doc()!);
-        const missing = cids.filter((cid) => {
-          const bytes = readCasBlobFromFs(cid, runtimeCas);
-          return bytes === null || sha256HexBytesSync(bytes) !== cid;
-        });
-        if (missing.length > 0) {
-          throw new Error(
-            `[openNodeVessel] persisted floor names missing CAS member(s): ${missing.join(", ")} — ` +
-            "provide the immutable genesis seed/CAS source before starting a worker",
-          );
-        }
       }
+      // THE STAND'S CENSUS (held-git.ts): the founding record keeps serving the engine, plugins and index envelopes it names after
+      // the image ships a newer seed, so the mirror above may carry none of them, and the cache drops whole. Each named member
+      // resolves from the holding realm's git, the cache or the shipped genesis; one found outside git writes in under
+      // `refs/held/founding/<set>`, one the cache lacks lays back into it, and a cid no home holds refuses the stand by class
+      // and cid, before any island asks for it.
+      const census = (readings: readonly HoldReading[], what: string): void => {
+        const ingested = readings.reduce((n, r) => n + r.ingested.length, 0), laid = readings.reduce((n, r) => n + r.laid.length, 0);
+        if (ingested + laid > 0) console.log(`[openNodeVessel] held: ${ingested} ${what} member(s) came to rest in git · ${laid} laid back into the cache`);
+        const refusal = heldCensusRefusal(readings, heldHomes);
+        if (refusal !== null) throw new Error(refusal);
+      };
+      const founding = genesisCasCidsFromFloor(islandHandle.doc()!);
+      census([holdNamed("founding", foundingKey(founding), founding, heldHomes)], "founding");
       // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
       // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
       // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
       await cutCheckoutFloorAtBoot(islandHandle.doc(), runtimeCas);
+      // EVERY FLOOR THE FLOOR DOCUMENT HOLDS joins the census once the boot's cut stands: the genesis floor, each recipe's mount
+      // entry and the house pointer, each with its whole closure under `refs/held/floor/<manifest>`. The accepts the daemon
+      // document holds count at the boot's floor collect (`collectFloors`), where that document reads.
+      const heldFloors = new Set([...floorsHeldOf(islandHandle.doc(), undefined), genesisFloorCidOf(islandHandle.doc()), house.cid()].filter((c): c is string => c !== null));
+      census([...heldFloors].map((m) => holdNamed("floor", m, [m], heldHomes)), "floor");
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.
@@ -3887,7 +3895,7 @@ async function prepareNodeBootOn(
               try { ward = cosignPortWitness(await loadNodeWardCosignPort(repo, catalogHandle.url, { group: personaGroupId })); } catch { /* the brake holds */ }
               return { group: personaGroupId, grant: f ? f.grant : () => false, device: (k) => devices.has(k), ward };
             },
-            stores: nodePromoteStores(personaGroupId), cas: nodePromoteCas(cidDir, promoteHolder),
+            stores: nodePromoteStores(personaGroupId), cas: nodePromoteCas(heldHomes, promoteHolder),
             // THE OWNER (road L23): this device's atom binds its ledger into each ward signature and signs the drops boot lands.
             atom: promoteAtom, epoch: () => readFace(personaKelChain ?? [], faceAnchor)?.lineage.at(-1)?.epoch ?? 0,
             wikiItems: promoteWikiItems({ repo, catalog: () => assembly.catalogHandle.doc() }), restart: restartWikiIsland,
@@ -3928,7 +3936,7 @@ async function prepareNodeBootOn(
           const core = promotePanelApi({ who,
             wikis: async () => ["daemon", ...vmManager.inspect().filter(slot => slot.temperature === "wela" && slot.wikiId !== "daemon").map(slot => slot.wikiId)],
             promotionsFor: (wiki, ward) => promotions({ wiki, ...nodePromoteStores(personaGroupId), who,
-              items: () => wiring.itemsOf(wiki), board: wiring.board, cas: nodePromoteCas(cidDir, atom.key),
+              items: () => wiring.itemsOf(wiki), board: wiring.board, cas: nodePromoteCas(heldHomes, atom.key),
               // The panel carries no ward route (its verbs ride the daemon document), so a bound commit refuses by name, toward the terminal.
               wardSigner: async () => {
                 const held = takeSummonedWard(ward);
@@ -5391,6 +5399,11 @@ async function prepareNodeBootOn(
         if (genesisHeld === "unreadable") { console.warn("[floor] the genesis protect set will not derive: superseded floor members stay"); return; }
         const houseCid = house.cid();
         const floors = [...floorsHeldOf(assembly.islandHandle.doc(), stateDoc), ...(houseCid ? [houseCid] : [])];
+        // EVERY HELD FLOOR RESTS IN GIT BEFORE THE COLLECT READS THE CACHE (held-git.ts): each accept's manifest, its local base and
+        // the prior it keeps for a red revert, with their closures, under `refs/held/floor/<manifest>`. A miss names class and cid.
+        const held = [...new Set(floors)].map((m) => holdNamed("floor", m, [m], heldHomes));
+        const refusal = heldCensusRefusal(held, heldHomes);
+        if (refusal !== null) console.warn(`[floor] ${refusal}`);
         const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
         if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);
         else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor member(s) left the CAS · ${r.kept.length} held`);
