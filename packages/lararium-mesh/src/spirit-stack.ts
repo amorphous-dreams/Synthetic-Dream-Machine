@@ -118,9 +118,13 @@ export function entryStreamOf(title: string): string | null {
 }
 /** A stream's bearing: the one title segment its tiddler holds past its shrine. */
 export const bearingOfStream = (stream: string): string => stream.slice(stream.lastIndexOf("/") + 1);
-/** The birth fields an entry's h8 reads, in one canonical line. */
-export const ahBirthLine = (birth: { readonly stream: string; readonly writer: string; readonly breath: EntryBreath; readonly created: string; readonly words: string }): string =>
-  JSON.stringify([birth.stream, birth.writer, birth.breath, birth.created, birth.words]);
+/**
+ * The fields an entry's h8 reads, in one canonical line: its stream, writer, breath and words, never its instant. A breath
+ * retried after a lost answer mints the same title and answers `exists`; different words mint a different title. The local
+ * `created` witness rides as a field and orders the stream (`streamAhsFilterOf`), never naming the entry (operator, 2026-12-18).
+ */
+export const ahBirthLine = (birth: { readonly stream: string; readonly writer: string; readonly breath: EntryBreath; readonly words: string }): string =>
+  JSON.stringify([birth.stream, birth.writer, birth.breath, birth.words]);
 
 /**
  * THE SHRINE'S KINDS READ FROM FIELDS (the shrine index; operator, 2026-12-17), never from a title past the shrine prefix:
