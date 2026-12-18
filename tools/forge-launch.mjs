@@ -723,7 +723,7 @@ export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOf
  * and every pushed `bench/<pet>/<bearing>` head it then holds readies for Talos where its trunk lacks it and no live body holds its
  * bench (talos-land.mjs `pushedReadies`): an arm that pushed from the host and a body whose end readied nothing reach Talos as a
  * hummed body does. A bench this process cut and no body has logged in yet holds as a live one. A head a kapae record names
- * readies nothing, and a record whose branch left the mirror lifts (talos.branch.sets-aside). One walk at a time; a wake during
+ * readies nothing, and a record whose branch left the mirror holding its head lifts (talos.branch.sets-aside, talos.kapae.lifts). One walk at a time; a wake during
  * one walks once more after it.
  */
 export function pushedReadying({
