@@ -351,6 +351,16 @@ test("the forge borrows the host's copilot CLI read-only, and its chatter home b
   assert.match(dockerfile, /\/opt\/host-node-modules\/@github\/copilot\/npm-loader\.js/);
 });
 
+test("the forge meets the one venv: the host's ~/.venv binds read-only at the forge's HOME/.venv, refusing a missing source, over the image's own python3 (lar:///iris.seat.stands-everywhere)", () => {
+  const text = readFileSync(COMPOSE, "utf8");
+  const forge = text.split("\n  forge-node:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
+  assert.match(forge, /HOME: \/home\/forge/);
+  assert.match(forge, /- type: bind\n\s+source: \$\{HOME\}\/\.venv\n\s+target: \/home\/forge\/\.venv\n\s+read_only: true\n\s+bind: \{ create_host_path: false \}\n/);
+  // The venv's `home` names the interpreter it rides: the forge's final stage lays Ubuntu's python3 (the host's 3.12) from apt.
+  const finalStage = readFileSync(DOCKERFILE.replace(/Dockerfile$/, "Dockerfile.forge"), "utf8").split(/^FROM /m).pop();
+  assert.match(finalStage, /apt-get install -y --no-install-recommends [^\n]*\bpython3\b/);
+});
+
 test("the forge user's home and its .cache stand in the image, owned by the uid:gid compose runs the forge as, so a borrowed CLI unpacks into ~/.cache", () => {
   const text = readFileSync(COMPOSE, "utf8");
   const forge = text.split("\n  forge-node:\n")[1].split(/\n  [a-z][a-z-]*:\s*(?:&[^\n]*)?\n/)[0];
