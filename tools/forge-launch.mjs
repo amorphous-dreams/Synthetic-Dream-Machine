@@ -12,7 +12,7 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench } from "./forge-reap.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, doorRead, readyInForge, reseatRuns, RUN_RECIPE, worktreesOf } from "./talos-land.mjs";
+import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, doorRead, readyInForge, reseatRuns, RUN_RECIPE, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf, seatOf } from "./forge-config.mjs";
 import { seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -690,6 +690,34 @@ export async function benchesHere({ repos = "/lar/realms/forge/repos" } = {}) {
 /** The forge's first pass rewrites each run fact naming no seat off its bench's own origin, so the gates hear every bench. */
 export const reseatHere = () => reseatRuns({ benches: benchesHere, read: async (title) => (await doorRead(title, RUN_RECIPE))?.fields ?? null, seatOf: (bench) => seatOf(bench), put: (title, fields) => readyInForge(`bench/${title.slice("$:/state/lares/ready/".length)}`, fields) });
 
+/**
+ * THE FORGE HEARS EVERY SEAT IT MIRRORS (talos.fold.hears-every-landing): each mirror `<repos>/<repo>.git` names the seat
+ * (`node`, `<repo>`), and each wake folds the streams whose heads that seat's trunk fact now names, `contains` reading the mirror
+ * after one fetch under its lock. The seat the forge's own checkout clones stands aside: the host's raise hand hears it. One
+ * hearing at a time; a wake during one hears once more after it.
+ */
+export async function mirrorsHere({ repos = "/lar/realms/forge/repos" } = {}) {
+  return (await readdir(repos).catch(() => [])).filter((n) => n.endsWith(".git")).sort().map((n) => ({ at: { forge: NODE_FORGE, repo: n.slice(0, -".git".length) }, mirror: join(repos, n) }));
+}
+export const foldingHere = (at, head, mirror) => trunkFolds(at, head, {
+  runs: forgeRuns, folds: foldHands(),
+  contains: containsOver(mirror, () => withMirrorLock(mirror, () => exec("git", ["-C", mirror, "fetch", "-q", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]))),
+});
+export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOfOrigin((await mirrorPath()).origin), read = async (title) => (await doorRead(title, FORGE_WIKI))?.fields ?? null, put = (title, fields) => exec("lares", ["put", `title=${title}`, `recipe=${FORGE_WIKI}`, `fields=${JSON.stringify(fields)}`]), folding = foldingHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
+  let running = null, again = false;
+  const once = async () => {
+    for (const h of await mirrorsHear({ mirrors, house: await house(), read, put, folding })) {
+      for (const stream of h.folded) say(`${h.at.repo}@${String(h.head).slice(0, 10)}: folded ${stream}`);
+      for (const b of h.broke) say(`${h.at.repo}@${String(h.head).slice(0, 10)}: the fold of ${b.stream} broke (${b.why}); the next wake reads it again`);
+    }
+  };
+  return () => {
+    if (running) { again = true; return running; }
+    running = (async () => { do { again = false; try { await once(); } catch (error) { say(`the trunk hearing refused: ${String(error?.message ?? error)}`); } } while (again); })().finally(() => { running = null; });
+    return running;
+  };
+}
+
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInForge });
@@ -874,7 +902,8 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     process.exitCode = result.ok ? 0 : 1;
   } else {
     const door = doorKeeper({ alive: socketAnswers, wake: () => { armShore(); return keeper.reconcile(); } });
-    const keeper = shoreKeeper({ sweep: () => door.sweep() });
+    const hear = trunkHearing();
+    const keeper = shoreKeeper({ sweep: () => door.sweep(async () => { await sweepBenches(); await hear(); }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;
     function armShore() {

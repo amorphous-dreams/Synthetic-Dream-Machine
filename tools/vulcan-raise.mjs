@@ -66,7 +66,7 @@ import { trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts
 import { markPathOf, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeClosure, forgeInputs } from './raise-plan.mjs';
 import { forgeRecord, readForgeTrunk, seatOf } from './forge-config.mjs';
-import { doorRead, foldHands, RUN_RECIPE, trunkFolds } from './talos-land.mjs';
+import { containsOver, foldHands, forgeRuns, hearTrunk, trunkFolds } from './talos-land.mjs';
 
 /** The env word a rite this hand runs carries: the hand's own pid, so the raise's tail never ends the keeper that runs it. */
 export const PORCH_RAISING = 'PORCH_RAISING';
@@ -269,13 +269,9 @@ export function raiseKeeper(ports) {
     if (head) { const title = trunkFactTitle(at); const was = await read(title); if (!sameRevision(was?.head, head)) { await put(title, { head, branch: await trunkName(), forge: at.forge, repo: at.repo, place: 'host-seat' }); say(`trunk reads ${short(head)}`); } }
     // THE FOLD HEARS THE LANDING: a trunk head no hearing folded yet folds every stream it now holds, then marks the fact.
     if (head && foldLanded !== null) {
-      const title = trunkFactTitle(at);
-      if (!sameRevision((await read(title))?.folded, head)) {
-        const heard = await foldLanded(at, head).catch((error) => ({ folded: [], waits: [], broke: [{ stream: 'the trunk', why: lastLine(error) }] }));
-        for (const stream of heard.folded) say(`${short(head)}: folded ${stream}`);
-        for (const b of heard.broke) say(`${short(head)}: the fold of ${b.stream} broke (${b.why}); the next wake reads the head again`);
-        if (heard.broke.length === 0) await put(title, { folded: head });
-      }
+      const heard = await hearTrunk(at, head, { read, put, folding: foldLanded });
+      for (const stream of heard?.folded ?? []) say(`${short(head)}: folded ${stream}`);
+      for (const b of heard?.broke ?? []) say(`${short(head)}: the fold of ${b.stream} broke (${b.why}); the next wake reads the head again`);
     }
     if (rev) { const was = await read(HOUSE_FACT); if ((was?.revision ?? '') !== rev || was?.forge !== at.forge || was?.repo !== at.repo) { await put(HOUSE_FACT, { revision: rev, forge: at.forge, repo: at.repo, place: 'host-seat' }); say(`house stands on ${short(rev)}`); } }
     // THE HAND'S OWN TREE PROPOSES TOO: the same pure proposal kilo's pass writes, read off the facts just laid, lands where no
@@ -474,20 +470,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
       return a?.ok === true ? { ok: true } : { ok: false, code: a?.error?.code, message: a?.error?.message };
     },
     // THE FOLD'S HEARING over the checkout's own git: the trunk fetched once, then each run fact's head read against it.
-    foldLanded: async (at, head) => {
-      let fetched = false;
-      const runs = async () => {
-        const titles = JSON.parse(await lares(['get', 'filter=[prefix[$:/state/lares/ready/]]', `recipe=${RUN_RECIPE}`, 'json=true']))?.data?.titles ?? [];
-        const out = [];
-        for (const title of titles) { const live = await doorRead(title, RUN_RECIPE); if (live) out.push({ title, ...live.fields }); }
-        return out;
-      };
-      const contains = async (rev, trunkHead) => {
-        if (!fetched) { await run('git', ['-C', checkout, 'fetch', '-q', 'origin', await trunkName()]); fetched = true; }
-        try { await run('git', ['-C', checkout, 'merge-base', '--is-ancestor', rev, trunkHead]); return true; } catch { return false; }
-      };
-      return trunkFolds(at, head, { runs, contains, folds: foldHands() });
-    },
+    foldLanded: async (at, head) => trunkFolds(at, head, { runs: forgeRuns, contains: containsOver(checkout, async () => run('git', ['-C', checkout, 'fetch', '-q', 'origin', await trunkName()])), folds: foldHands() }),
     // THE DIGEST THE VESSEL RUNS: the running lares container's own image, never the tag's.
     ranImage: async () => { const id = await containerOf('lares'); return id ? (await run('docker', ['inspect', '--format', '{{.Image}}', id])).trim() || null : null; },
   };
