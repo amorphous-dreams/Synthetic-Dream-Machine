@@ -3,7 +3,7 @@ import { SPIRIT_RECIPE, redactedText, shq, tiddlersOf } from "@lararium/mesh/spi
 import { SHRINE_KIND_FIELDS, streamWordsOf, streamsFilterOf, streamsViewText, type SpiritHold } from "@lararium/mesh/spirit-stack";
 import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
 import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
-import { actsOf, heardFilter, heardLine, openActLines, openActsLine, streamsOf, streamsReadOf, type WorkAct } from "../../wake-reads.js";
+import { actsOf, owedFilter, owedLine, openActLines, openActsLine, streamsOf, streamsReadOf, type WorkAct } from "../../wake-reads.js";
 import type { ParsedArgs } from "../../parse-args.js";
 const RECIPE = SPIRIT_RECIPE;
 
@@ -151,20 +151,20 @@ export const holderEntries = (stack: readonly SpiritHold[]): string | null =>
 export const spanRendered = (asked: UnfoldRank, ...ran: ReadonlyArray<UnfoldRank | null>): UnfoldRank =>
   ran.reduce<UnfoldRank>((low, r) => (r !== null && UNFOLD_RANKS.indexOf(r) < UNFOLD_RANKS.indexOf(low) ? r : low), asked);
 
-/** The stream's unread partner beats as a wake heard them: the stream, how many stand unread, and the line; null where none answers. */
-interface HeardRead { readonly stream: string; readonly unread: number; readonly line: string }
+/** The msgs a wake read owed: the reader, how many stand owed, and the line; null where none answers. */
+interface OwedRead { readonly reader: string; readonly owed: number; readonly line: string }
 /**
- * OM HEARS THE STREAM'S COMMS VIA TIDDLYWIKI (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): one filter read of `[lares.heard[<stream>]]`, the
- * partner beats past the Spirit's heard cursor at the reader's pace, compact at the wake's rank (`wake-reads`). A wiki whose skin
- * holds no heard operator, or a refusal, leaves the line out: the wake never stops for its hearing.
+ * OM READS WHAT ITS STREAM OWES, OFF THE SHRINE (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): one filter read of
+ * `[lares.owed[<reader>]]`, the msgs the shrine holds for the waking stream that no entry it wrote answers, compact at the wake's
+ * rank (`wake-reads`). A wiki whose skin holds no owed operator, or a refusal, leaves the line out: the wake never stops for it.
  */
-export async function heardOfWake(args: ParsedArgs, stream: string, seat: string | null, rank: UnfoldRank): Promise<HeardRead | null> {
+export async function owedOfWake(args: ParsedArgs, reader: string, rank: UnfoldRank): Promise<OwedRead | null> {
   try {
-    const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: heardFilter(stream, seat), fields: ["title", "note", "writer", "stream", "seat"] } });
+    const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: owedFilter(reader), fields: ["title", "note", "msg-from", "caused-by"] } });
     if (!listed.ok) return null;
-    const entries = tiddlersOf(listed.output);
-    const line = heardLine(stream, entries, rank, seat);
-    return line === null ? null : { stream, unread: entries.length, line };
+    const msgs = tiddlersOf(listed.output);
+    const line = owedLine(reader, msgs, rank);
+    return line === null ? null : { reader, owed: msgs.length, line };
   } catch {
     return null;
   }

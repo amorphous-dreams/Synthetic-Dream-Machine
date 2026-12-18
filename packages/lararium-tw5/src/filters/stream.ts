@@ -17,12 +17,9 @@ module-type: filteroperator
  *   [lares.living-lanes[]]             the input titles whose stream's lane lives: an open seat, or no landed `lane-head/<lane>` fact
  *                                      (`living-lanes`); a landed lane whose seat stands closed drops its streams from the profile's root
  *   [<head>lares.chain[]]              that head, then each entry its `prev` names, back to the stream's first (landing 18)
- *   [lares.since[<stream>]]            that stream's entries past the reader's seat cursor (the seat's `heard` field), in chain
- *                                      order, no count (weave#/hearing); a second operand names the seat (its record, or a pet for its first seat)
- *   [lares.heard[<stream>]]            the unread partner entries sliced by writer family through the nalu's crest, the depth
- *                                      the breathing gate sets at the reader's measured pace; the reader reads as the seat's holder
- *   [lares.unanswered[<stream>]]       the partner findings on the stream no entry of the closer answers (weave#/close); a
- *                                      third operand names the closer, else the seat's holder closes
+ *   [lares.owed[<reader>]]             the msgs the reader's shrine holds for it (a stream address, or a pet) that no entry its
+ *                                      stream wrote answers in `caused-by` (weave#/hearing; `shrine-hearing`)
+ *   [lares.owed[<reader>],[findings]]  of those, the partner findings a return answers first (weave#/close)
  *
  * Each reads its input titles (the whole wiki where the operator opens a run) as the candidates, and the whole wiki it runs on
  * as the graph, so a narrowed input (`[prefix[…]lares.heads[]]`) still reads every `prev` and `caused-by` that names a candidate. At
@@ -39,7 +36,7 @@ import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddl
 import { CLUE_STATES, chainOf, clueOf, cluesOf, entryOf, headsOf, inboxOf, type ClueState, type StreamClue, type StreamEntry } from "../msg-log.js";
 import { livingLanesOf } from "../living-lanes.js";
 import { pointerStands, type PinWiki } from "../pointer-stands.js";
-import { HEARD_FIELD, crestOf, depthOf, heardEntryOf, paceOf, seatNamed, unansweredOf, seatOfStream, sinceOf, streamNamed, type HeardEntry } from "../stream-hearing.js";
+import { owedOf, readerOf } from "../shrine-hearing.js";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -145,26 +142,6 @@ function operandAt(operator: TW5FilterOperator, i: number): string | null {
   return text === "" ? null : text;
 }
 
-/** Every entry the wiki holds, read for hearing. */
-function heardGraphOf(wiki: TW5Wiki): HeardEntry[] {
-  const out: HeardEntry[] = [];
-  wiki.each((tiddler, title) => { const entry = heardEntryOf(title, tiddler.fields as Fields); if (entry !== null) out.push(entry); });
-  return out;
-}
-
-/** The reading a hearing operator names: its stream, the reader's seat record and that seat's cursor. Null where no stream reads. */
-function readingOf(operator: TW5FilterOperator, wiki: TW5Wiki): { stream: string; seat: string | null; cursor: string | null; reader: string } | null {
-  const stream = streamNamed(operandAt(operator, 0) ?? "");
-  if (stream === null) return null;
-  const named = operandAt(operator, 1);
-  const seat = named === null ? seatOfStream(stream) : seatNamed(named);
-  const fields = seat === null ? undefined : wiki.getTiddler(seat)?.fields;
-  const heard = String(fields?.[HEARD_FIELD] ?? "").trim();
-  // THE READER: the seat's floor holder, the writer its beats carry; a seat with none reads as the stream itself.
-  const holder = String(fields?.["holder"] ?? "").trim();
-  return { stream, seat, cursor: heard === "" ? null : heard, reader: holder === "" ? stream : holder };
-}
-
 /** The input titles, kept in the order `picked` names them. */
 function pickedFrom(source: TW5FilterSource, picked: readonly string[]): string[] {
   const input = new Set<string>();
@@ -172,28 +149,13 @@ function pickedFrom(source: TW5FilterSource, picked: readonly string[]): string[
   return picked.filter((title) => input.has(title));
 }
 
-/** SINCE: the stream's entries past the reader's cursor, in chain order. No stream named answers nothing. */
-function since(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
-  const reading = readingOf(operator, options.wiki);
-  if (reading === null) return [];
-  return pickedFrom(source, sinceOf(heardGraphOf(options.wiki), reading.stream, reading.cursor).map((entry) => entry.title));
+/** OWED: the msgs the reader's shrine holds that its stream has not answered; `findings` narrows to the partner findings. A word naming no reader answers nothing. */
+function owed(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
+  const reader = readerOf(operandAt(operator, 0) ?? "");
+  if (reader === null) return [];
+  const records: Array<readonly [string, Fields]> = [];
+  options.wiki.each((tiddler, title) => { records.push([title, tiddler.fields as Fields]); });
+  return pickedFrom(source, owedOf(records, reader, { findings: operandAt(operator, 1) === "findings" }));
 }
 
-/** HEARD: the unread partner families the reader's pace admits, family by family. */
-function heard(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
-  const reading = readingOf(operator, options.wiki);
-  if (reading === null) return [];
-  const all = heardGraphOf(options.wiki);
-  const depth = depthOf(paceOf(all, reading.stream, reading.reader));
-  return pickedFrom(source, crestOf(sinceOf(all, reading.stream, reading.cursor), reading.reader, depth).map((entry) => entry.title));
-}
-
-/** UNANSWERED: the partner findings on the stream the closer has not answered, in chain order. The closer reads the third operand (the closing stream's holder), else the seat's holder. */
-function unanswered(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki }): string[] {
-  const reading = readingOf(operator, options.wiki);
-  if (reading === null) return [];
-  const closer = operandAt(operator, 2) ?? reading.reader;
-  return pickedFrom(source, unansweredOf(heardGraphOf(options.wiki), reading.stream, closer).map((entry) => entry.title));
-}
-
-export { since as "lares.since", heard as "lares.heard", unanswered as "lares.unanswered", heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };
+export { owed as "lares.owed", heads as "lares.heads", inbox as "lares.inbox", chain as "lares.chain", clues as "lares.clues", livingLanes as "lares.living-lanes" };

@@ -1,13 +1,13 @@
 /**
  * memory-close-fold — HUM FOLDS THE LANE (yin-cut 2026-12-03: the close only
  * closes; the fold rides a bare `lares spirit hum <pet>`, the stream's closing slot). The lane's traces (its
- * streams, heard cursors, invitation, aftermath request) fold by class; hum marks what folds `ash-ready`, and o-takiage
+ * streams, ear cursors, invitation, aftermath request) fold by class; hum marks what folds `ash-ready`, and o-takiage
  * stays the burn. Nothing here deletes.
  *
  * THE CLASSES (the work record's words):
- *   plain             claims, finding-less beats, heard cursors, stream roots, invitations, requests: one line per stream
+ *   plain             claims, finding-less beats, ear cursors, stream roots, invitations, requests: one line per stream
  *                     (and one for the other traces) lands in the shrine's slot, and each entry takes `ash-ready`.
- *   finding-answered  a `finding:` entry another writer answered: its own line, with its answer, lands in the lane's
+ *   finding-answered  a `finding:` entry another stream answered: its own line, with its answer, lands in the lane's
  *                     `finding/<lane>#/findings`, then the entry takes `ash-ready`.
  *   finding-open      a finding nobody answered: it stays.
  *   ruling · return · operator-words      stay.
@@ -23,7 +23,7 @@
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { laneHeadsNamed, laneLanded } from "./living-lanes.js";
 import { ASH_READY } from "./msg-log.js";
-import { entryIdOf, isFinding } from "./stream-hearing.js";
+import { entryIdOf, hostless, isFinding } from "./shrine-hearing.js";
 
 const ROOT = STAGE_ROOT;
 const STREAM = `${ROOT}stream/`;
@@ -53,10 +53,10 @@ export const findingsOf = (lane: string): string => `${ROOT}finding/${lane}#/fin
 /** The slot the work record once held its findings in; the final hum carries what stands there to `findingsOf`, so the work record burns whole into the git pin. */
 export const workFindingsOf = (lane: string): string => `${ROOT}forge/${lane}#/findings`;
 
-/** True where the entry's own words come from the operator: the operator's stream or writer, a quoted operator line, or words beyond the note. */
+/** True where the entry's own words come from the operator: the operator's stream, a quoted operator line, or words beyond the note. */
 function operatorWords(f: Fields): boolean {
-  const stream = text(f["stream"]).trim(), writer = text(f["writer"]).trim();
-  return /^operator(#|$)/.test(stream) || /^operator\b/.test(writer) || /\boperator\b[^"“”]{0,40}["“]/i.test(text(f["note"])) || text(f["text"]).trim() !== "";
+  const stream = text(f["stream"]).trim();
+  return /^operator(#|$)/.test(stream) || /\boperator\b[^"“”]{0,40}["“]/i.test(text(f["note"])) || text(f["text"]).trim() !== "";
 }
 
 /**
@@ -92,7 +92,7 @@ export function isLaneTrace(title: string, f: Fields | undefined, lane: string):
   return title.startsWith(`${SEAT}${lane}/`) || under("forge") || under("aftermath") || under("lane-head") || title === `${ROOT}aftermath-invitation/${lane}`;
 }
 
-/** The lane's records the fold classes: its streams (root and entries), its heard cursor, its work record. */
+/** The lane's records the fold classes: its streams (root and entries), its ear cursors, its work record. */
 function laneTitles(world: FoldWorld, lane: string): string[] {
   const near = [STREAM, SEAT, `${ROOT}forge/`, `${ROOT}aftermath/`, `${ROOT}aftermath-invitation/`, `${ROOT}lane-head/`].flatMap((p) => world.titles(`${p}${lane}`));
   return [...new Set(near)].filter((t) => world.get(t) !== undefined && isLaneTrace(t, world.get(t), lane)).sort();
@@ -111,11 +111,13 @@ export function classesOf(world: FoldWorld, lane: string): Classed[] {
     const cls = entryClassOf(f);
     if (cls !== "finding") return { title, cls };
     const id = entryIdOf(title);
-    const writer = text(f["writer"]).trim() || text(f["stream"]);
+    // WHO WROTE IT: the stream address it left from (`from`, any island's host dropped), else its pet's stream.
+    const sender = (r: Fields): string => hostless(text(r["from"]).trim()) || text(r["stream"]);
+    const writer = sender(f);
     const answer = entries.find((t) => {
       if (t === title) return false;
       const a = world.get(t) ?? {};
-      if ((text(a["writer"]).trim() || text(a["stream"])) === writer) return false;
+      if (sender(a) === writer) return false;
       return text(a["caused-by"]).includes(title) || text(a["note"]).includes(title) || (id !== null && text(a["note"]).includes(id));
     });
     return answer === undefined ? { title, cls: "finding-open" } : { title, cls: "finding-answered", answer: { title: answer, note: text(world.get(answer)?.["note"]).trim() } };

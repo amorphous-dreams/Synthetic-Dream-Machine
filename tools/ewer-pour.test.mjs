@@ -65,7 +65,7 @@ test("pours a sibling's lines as a pulse drop and a kulana move as a beat", () =
 test("a sibling's three ahs land as three entries, and the ewer pours each once (ah.lands.as-its-own-entry)", () => {
   const { st, deps } = island();
   pourOnce({ env, session: "s" }, deps);
-  const ah = (h8, created, text) => { st.streams[`${SIB}/ah/${h8}`] = { bearing: "island.names.the-space", breath: "ah", writer: "iris-sprite-awakens", created, text }; };
+  const ah = (h8, created, text) => { st.streams[`${SIB}/ah/${h8}`] = { bearing: "island.names.the-space", breath: "ah", created, text }; };
   // The h8 names no order: `created` does, so the second entry's title sorts first.
   ah("ffffffff", "20261217050000000", "first breath");
   const one = pourOnce({ env, session: "s" }, deps);

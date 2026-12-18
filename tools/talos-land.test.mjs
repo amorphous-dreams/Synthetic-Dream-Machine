@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf } from "./talos-land.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, repoNameOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 
@@ -531,7 +531,7 @@ test("the bake names the bench's own genesis, never the image's LAR_GENESIS", as
   try {
     const seen = [];
     await bakeLanding("/forge/benches/b1", { git: async (args) => { if (args.includes("--quiet")) return; }, run: async (cmd, args, opts) => { seen.push(opts?.env?.LAR_GENESIS); } });
-    assert.deepEqual(seen, ["/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/"]);
+    assert.deepEqual(seen, ["/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/"]);
   } finally { if (before === undefined) delete process.env.LAR_GENESIS; else process.env.LAR_GENESIS = before; }
 });
 
@@ -543,7 +543,8 @@ test("the bake commits what the build and bake wrote, nothing where they stood s
     const git = async (args) => g(w.work, ...args.slice(2));
     const still = await bakeLanding(w.work, { git, run: async (cmd, args) => { ran.push([cmd, ...args].join(" ")); } });
     assert.equal(still.moved, false);
-    assert.deepEqual(ran, ["pnpm --filter @lararium/node build:genesis", "bash tools/genesis-parity-witness.sh"]);
+    // RED the bake re-stamps the tw5 build it moved, so type-parity reads the landed dist as built from its source (the proof's red).
+    assert.deepEqual(ran, ["pnpm --filter @lararium/node build:genesis", "node tools/stamp-build.mjs . --pkg lararium-tw5", "bash tools/genesis-parity-witness.sh"]);
     const moved = await bakeLanding(w.work, { git, run: async (cmd) => { if (cmd === "pnpm") { await mkdir(join(w.work, "genesis"), { recursive: true }); await writeFile(join(w.work, "genesis/seed.json"), "{}\n"); await writeFile(join(w.work, "README"), "rebuilt\n"); } } });
     assert.equal(moved.moved, true);
     assert.equal(g(w.work, "log", "-1", "--format=%s"), BAKE_MESSAGE);
@@ -652,5 +653,72 @@ test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole:
     const r = await benchReadies({ bench: w.work, branch }, { git, trunk: () => TRUNK, ready: async (b, fact) => { readied.push(fact); } });
     assert.equal(r.readied, true, r.why);
     assert.equal(readied[0].branch, branch);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a body's end and the reseat read and write the run fact in the forge wiki, where Talos reads it", async () => {
+  const { readyArgsOf, RUN_RECIPE } = await import("./talos-land.mjs");
+  assert.equal(RUN_RECIPE, "forge");
+  assert.deepEqual(readyArgsOf("bench/ahi/a.b.c", { rev: "r" }), ["put", "title=$:/state/lares/ready/ahi/a.b.c", "recipe=forge", 'fields={"rev":"r"}']);
+});
+
+// THE ANSWER LANDS ON EVERY EXIT (talos.land.reads-its-bench, 2026-12-18): a forge whose loaded trunk reader opened a file its
+// live checkout no longer held threw out of the walk before its bench was cut, and the crest kept breathing `ask`.
+test("RED a walk that throws before its bench stands answers refused on the crest, naming why", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/ahi/a.throw", { "packages/alpha/src/a.ts": "export const a = 3;\n" });
+    const gone = "ENOENT: no such file or directory, open '/checkout/packages/lararium-tw5/tiddlers-lararium/config-trunk.tid'";
+    const h = hands(w);
+    h.refresh = async () => { throw Object.assign(new Error(gone), { code: "ENOENT" }); };
+    const verdict = await land(ask(`bench/ahi/a.throw@${a}`), h);
+    assert.equal(verdict.outcome, "refused");
+    assert.match(verdict.why, /talos-hand-broken: .*config-trunk\.tid/);
+    assert.equal(h.puts.at(-1).title, ask().title);
+    assert.equal(h.puts.at(-1).fields.breath, "refused");
+    // a crest naming no target reads its seat's trunk first; a trunk read that throws answers the same way
+    const t = hands(w);
+    t.trunk = async () => { throw new Error(gone); };
+    const open = ask(`bench/ahi/a.throw@${a}`);
+    const untargeted = await land({ ...open, ask: { ...open.ask, target: null } }, t);
+    assert.equal(untargeted.outcome, "refused");
+    assert.equal(t.puts.at(-1).fields.breath, "refused");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE WALK READS ITS BENCH: the forge's code tree links into the host's live checkout, which a hand moves under the running forge;
+// the CI reader the walk runs comes off the land bench's own tree, cut at the trunk it lands on.
+test("RED a beta landing reads CI through the land bench's own tree, never the forge's code tree", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/ahi/a.tree", { "packages/alpha/src/a.ts": "export const a = 4;\n" });
+    const trees = [];
+    const h = hands(w, { era: "beta", ci: async (_branch, _sha, tree) => { trees.push(tree); return { state: "green", why: "run 1" }; } });
+    const green = await land(ask(`bench/ahi/a.tree@${a}`), h);
+    assert.equal(green.outcome, "landed", green.why);
+    assert.equal(trees.length, 1);
+    assert.ok(typeof trees[0] === "string" && trees[0].startsWith(join(w.benches, "talos-")), `the reader names the land bench: ${trees[0]}`);
+    // the reader runs the tree's own tools/ci-verdict.mjs, in that tree
+    const tree = join(w.root, "tree");
+    await mkdir(join(tree, "tools"), { recursive: true });
+    await writeFile(join(tree, "tools/ci-verdict.mjs"), "process.stdout.write(JSON.stringify({ state: 'green', why: process.cwd() }));\n");
+    const read = await ciRead("develop", a, { tree });
+    assert.equal(read.state, "green");
+    assert.equal(read.why, tree);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE SWEEP READS A PINNED TREE: CI's reader runs from a detached tree cut at the landed trunk sha, never the forge's code tree
+// (the live checkout a hand moves); the tree leaves the mirror once the sweep answers.
+test("RED a sweep reads CI through a tree pinned to the landed sha, then removes it", async () => {
+  const w = await world();
+  try {
+    const trunk = g(w.origin, "rev-parse", "develop");
+    const sweep = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-feedfacefeedface", asked: "x", kind: "land", ask: { heads: [{ branch: "develop", sha: trunk }], target: "develop", forge: NODE_FORGE, repo: "r", sweep: true } };
+    const heads = [];
+    const h = hands(w, { ci: async (_branch, _sha, tree) => { heads.push(tree ? g(tree, "rev-parse", "HEAD") : null); return { state: "green", why: "run 5" }; } });
+    assert.equal((await land(sweep, h)).outcome, "landed");
+    assert.deepEqual(heads, [trunk], "the reader's tree stands at the landed sha");
+    assert.doesNotMatch(g(w.mirror, "worktree", "list"), /talos-sweep-/, "the pinned tree leaves once the sweep answers");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

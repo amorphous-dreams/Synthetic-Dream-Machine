@@ -1081,8 +1081,8 @@ def test_a_hand_address_refuses_with_its_cure_and_a_host_act_names_the_terminal(
 
 def test_msg_hands_the_summons_word_whole(monkeypatch):
     # msg-papalohe-one-model, one rule in the vessel: a summoned process carries LARES_SUMMONED (the host launch cap sets it,
-    # `<pet>@<stream address>`), and the seat hands that word to the vessel whole as `summoned`; it defaults no stream, from,
-    # writer or heard itself. A summoned word the call names wins, and a session no summons started hands none.
+    # `<pet>@<stream address>`), and the seat hands that word to the vessel whole as `summoned`; it defaults no stream or
+    # from itself. A summoned word the call names wins, and a session no summons started hands none.
     calls = []
     monkeypatch.setattr("lares_mcp.uds.call", lambda verb, args, **_kw: (calls.append((verb, args)), {"results": {"summary": {"ok": True, "output": {}}}})[1])
     act = build_mcp(DaemonCoordinator(wing="w"))._tool_manager.get_tool("act").fn  # noqa: SLF001 — the registered skin

@@ -551,7 +551,7 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   const stamp = ctx.now().toISOString();
   // THE HUM LANDS AS THE STREAM'S LAST ENTRY (ah.lands.as-its-own-entry): its words at `<stream>/ah/<h8>` under breath `hum`, the
   // same create-only landing every ah takes, so the head keeps its brief and never grows.
-  const answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { writer: ask.pet, breath: "hum", now: ctx.now() }));
+  const answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { breath: "hum", now: ctx.now() }));
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
   const landed = AH_LANDED.includes(decision);
   // THE HUM UNLAYS THE EWER'S WIRES: the breath that laid them ends here, so the stream pours nothing more.

@@ -3415,29 +3415,35 @@ describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`
     expect(String(first["title"])).toBe(`${STREAM_STAGE}skein-${key}-answered-both`);
   });
 
-  test("RED: ONE RULE IN THE VESSEL: summoned=<raw LARES_SUMMONED word> fills the stream, from, writer and heard cursor; a named value wins; a word naming no summons fills nothing", async () => {
+  test("RED: ONE RULE IN THE VESSEL: summoned=<raw LARES_SUMMONED word> fills the stream and from alone; a named value wins; a word naming no summons fills nothing", async () => {
     const r = await msgRig();
     const at = "lar://forge/ha.ka.ba/shrine/spirit/ferry/the-act";
     const own = await r.msg({ summoned: `ferry@${at}`, to: "kite", note: "built" });
-    expect(own).toMatchObject({ decision: "put", stream: "ferry", heard: "lar:///ha.ka.ba/memory/seat/ferry/ferry" });
-    expect(r.fieldsOf(String(own["title"]))).toMatchObject({ stream: "ferry", from: at, writer: "ferry", to: "kite" });
+    expect(own).toMatchObject({ decision: "put", stream: "ferry" });
+    expect(own["heard"]).toBeUndefined();
+    expect(r.fieldsOf(String(own["title"]))).toMatchObject({ stream: "ferry", from: at, to: "kite" });
+    expect(r.fieldsOf(String(own["title"]))?.["writer"]).toBeUndefined();
     expect(own["delivers"]).toBe(shrineMsgTitle("kite", at, String(own["title"])));
-    expect(r.fieldsOf("lar:///ha.ka.ba/memory/seat/ferry/ferry")?.["heard"]).toBe(own["title"]);
-    // Another stream: the writer rides, no from, no cursor.
+    // NO CURSOR: no seat record lands for a msg.
+    expect(r.fieldsOf("lar:///ha.ka.ba/memory/seat/ferry/ferry")).toBeUndefined();
+    // A reply naming no `to` still carries the stream it leaves, so the shrine reads it as that stream's answer (shrine-hearing).
+    const reply = await r.msg({ summoned: `ferry@${at}`, "caused-by": String(own["title"]), note: "answered" });
+    expect(r.fieldsOf(String(reply["title"]))).toMatchObject({ stream: "ferry", from: at });
+    // Another stream: no from.
     const other = await r.msg({ summoned: `ferry@${at}`, stream: "tern", to: "kite", note: "for tern" });
-    expect(other["heard"]).toBeUndefined();
-    expect(r.fieldsOf(String(other["title"]))).toMatchObject({ stream: "tern", writer: "ferry" });
+    expect(r.fieldsOf(String(other["title"]))).toMatchObject({ stream: "tern" });
     expect(r.fieldsOf(String(other["title"]))?.["from"]).toBeUndefined();
-    // A named from and writer win.
-    const named = await r.msg({ summoned: `ferry@${at}`, from: "lar:///elsewhere/a.b.c", writer: "ferry:bench", note: "named" });
-    expect(r.fieldsOf(String(named["title"]))).toMatchObject({ writer: "ferry:bench" });
+    // A named from wins.
+    const named = await r.msg({ summoned: `ferry@${at}`, from: "lar:///elsewhere/a.b.c", note: "named" });
+    expect(r.fieldsOf(String(named["title"]))).toMatchObject({ from: "lar:///elsewhere/a.b.c" });
     // A word that reads no summons (another pet's stream, a recipe, a wake record) fills nothing, and the door names the stream it needs.
     for (const bad of ["Ferry Weft", `ferry@lar://forge/ha.ka.ba/shrine/spirit/kite/the-act`, "ferry@lar:///ha.ka.ba/memory/wake/0123456789abcdef"]) {
       await expect(r.msg({ summoned: bad, note: "x" }), bad).rejects.toMatchObject({ reason: "stream-unnamed" });
     }
-    // The bare pet alone fills the stream and the cursor, with no from.
+    // The bare pet alone fills the stream, with no from.
     const bare = await r.msg({ summoned: "ferry", note: "bare pet" });
-    expect(r.fieldsOf(String(bare["title"]))).toMatchObject({ stream: "ferry", writer: "ferry" });
+    expect(r.fieldsOf(String(bare["title"]))).toMatchObject({ stream: "ferry" });
+    expect(r.fieldsOf(String(bare["title"]))?.["from"]).toBeUndefined();
   });
 
 
@@ -3605,11 +3611,11 @@ describe.skipIf(wikiSkip)(`one summoned msg lands identical fields through the t
       const out = await r.call(plan.verb, plan.params);
       await r.landed();
       const { created: _c, modified: _m, ...fields } = r.fieldsOf(String(out["title"]))!;
-      return { ...fields, "seat-heard": r.fieldsOf("lar:///ha.ka.ba/memory/seat/ferry/ferry")?.["heard"] ?? "" };
+      return fields;
     };
     const byCli = await landed(cli);
-    expect(byCli).toMatchObject({ stream: "ferry", from: "lar://forge/ha.ka.ba/shrine/spirit/ferry/the-act", writer: "ferry", to: "kite", text: words.note, "drift-ward": words["drift-ward"], "ooda-ha": words["ooda-ha"] });
-    expect(byCli["seat-heard"]).toBe(byCli["title"]);
+    expect(byCli).toMatchObject({ stream: "ferry", from: "lar://forge/ha.ka.ba/shrine/spirit/ferry/the-act", to: "kite", text: words.note, "drift-ward": words["drift-ward"], "ooda-ha": words["ooda-ha"] });
+    expect(byCli["writer"]).toBeUndefined();
     expect(await landed(seat)).toEqual(byCli);
   });
 });
@@ -3790,26 +3796,18 @@ describe.skipIf(wikiSkip)("a write lands its own record and nothing beside it", 
   });
 });
 
-describe.skipIf(wikiSkip)(`a beat advances its writer's seat cursor (weave#/hearing)${skipNote}`, () => {
-  const SEAT = "lar:///ha.ka.ba/memory/seat/skein/skein";
-  test("RED: msg heard=<seat> lands the entry, then sets the seat's heard field to it; writer= rides as the entry's writer", async () => {
+describe.skipIf(wikiSkip)(`a msg names no writer and moves no cursor (shrine-hearing)${skipNote}`, () => {
+  test("RED: writer= and heard= name no param the door takes and refuse by name; a msg lands no writer field and no seat record", async () => {
     const r = await msgRig();
-    await makeTiddlerPutReactor(r.opts)({ ...A, title: SEAT, fields: { holder: "skein:writer", stream: "skein" }, text: "instance: skein" }, ctx());
-    await r.landed();
-    const partner = String((await r.msg({ stream: "skein", writer: "skein:reader", note: "finding: a partner's word" }))["title"]);
-    // CONTROL: a beat naming no seat moves no cursor.
-    expect(r.fieldsOf(SEAT)?.["heard"]).toBeUndefined();
-    const beat = String((await r.msg({ stream: "skein", writer: "skein:writer", heard: SEAT, note: "a beat heard past it" }))["title"]);
-    expect(r.fieldsOf(beat)).toMatchObject({ writer: "skein:writer", prev: partner });
-    expect(r.fieldsOf(partner)?.["writer"]).toBe("skein:reader");
-    expect(r.fieldsOf(SEAT)).toMatchObject({ heard: beat, holder: "skein:writer", text: "instance: skein" });
-    // A seat named by its pet reads the pet's own seat (its Ha reads the pet), the same record.
-    const next = String((await r.msg({ stream: "skein", heard: "skein", note: "the next beat" }))["title"]);
-    expect(r.fieldsOf(SEAT)?.["heard"]).toBe(next);
-    // A dry beat lands nothing and moves no cursor.
-    await r.msg({ stream: "skein", heard: SEAT, note: "a dry beat", mu: "_0" });
-    expect(r.fieldsOf(SEAT)?.["heard"]).toBe(next);
-    await expect(r.msg({ stream: "skein", heard: "nowhere at all", note: "x" })).rejects.toMatchObject({ reason: "heard-malformed" });
-    await expect(r.msg({ stream: "skein", heard: "skein#1", note: "x" })).rejects.toMatchObject({ reason: "heard-malformed" });
+    await expect(r.msg({ stream: "skein", writer: "skein:reader", note: "x" })).rejects.toMatchObject({ reason: "param-unknown" });
+    await expect(r.msg({ stream: "skein", heard: "skein", note: "x" })).rejects.toMatchObject({ reason: "param-unknown" });
+    const first = String((await r.msg({ stream: "skein", note: "finding: a partner's word" }))["title"]);
+    const beat = await r.msg({ stream: "skein", note: "a beat after it" });
+    expect(beat["heard"]).toBeUndefined();
+    const fields = r.fieldsOf(String(beat["title"]))!;
+    expect(fields).toMatchObject({ prev: first });
+    expect(fields["writer"]).toBeUndefined();
+    expect(r.fieldsOf("lar:///ha.ka.ba/memory/seat/skein/skein")).toBeUndefined();
   });
+
 });

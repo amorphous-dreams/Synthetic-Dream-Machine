@@ -2,7 +2,7 @@
  * msg-verbs — `msg`, THE DOOR THAT LANDS ONE TURN CROSSING (the carrier lar:///engine.msg.lands, a candidate;
  * lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model).
  *
- *   msg { recipe, stream, note, to?, from?, caused-by?, about?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, ooda-ha?, drift-ward?, writer?, heard?, summoned?, seat?, model?, dry? }
+ *   msg { recipe, stream, note, to?, from?, caused-by?, about?, slug?, prev?, carry?, mode?, mood?, stance?, aperture?, ooda-ha?, drift-ward?, summoned?, seat?, model?, dry? }
  *       → { recipe, stream, title, prev, root, founded, decision, delivers?, place?, … the put's receipt }   one msg lands
  *   msg { recipe, stream, read: "inbox", about? } → { recipe, stream, inbox: [{ title, has, … }], total, clues: [{ title, has, about, ward }] }   (`mu=?0`)
  *   msg { recipe, stream, retract: true, title? } → { recipe, stream, title, decision: "retracted", withheld }   (`mu=00`)
@@ -21,8 +21,10 @@
  * new msg; a braid lands ONE msg, whatever order its causes were named in.
  *
  * ONE RULE IN THE VESSEL (`summonedArgs`): every door hands the raw `LARES_SUMMONED` word as `summoned`; the vessel fills the
- * stream, `from`, the writer and the heard cursor off it, and reads `to` through the island book this wiki's own label records hold
- * (`@lararium/mesh` `islandBookOfRecords`), refusing `address-out-of-reach` before any entry lands. No door defaults a key.
+ * stream and `from` off it, and reads `to` through the island book this wiki's own label records hold (`@lararium/mesh`
+ * `islandBookOfRecords`), refusing `address-out-of-reach` before any entry lands. No door defaults a key. The entry carries `from`
+ * wherever a sender names it, `to` or none, so the shrine reads a reply as its stream's answer (`shrine-hearing`); no writer field
+ * and no seat cursor ride a msg.
  *
  * THE ONE ROAD (lar:///ha.ka.ba/memory/rulings/one-msg-shape). The door writes the entry alone, carrying `from` beside `to`; kilo's
  * `wire` pass hears it land and reads it as a one-shot wire (`msg-wire.ts`), landing the one msg shape at the addressee's shrine
@@ -64,7 +66,6 @@ import { hasLine, param } from "./has-line.js";
 import { CAUSED_BY, canonicalCauses, causedByOf, clueOf, chainOf, cluesOf, entryOf, entryTitleOf, headsOf, inboxOf, noteLineOf, streamRootOf, type StreamClue, type StreamEntry } from "./msg-log.js";
 import { isAddress, readStream, slugOf } from "./breath-grammar.js";
 import { pointerStands, type PinWiki } from "./pointer-stands.js";
-import { HEARD_FIELD, seatNamed } from "./stream-hearing.js";
 import { msgLandingOf, msgTargetOf, shrineMsgTitle, shrineOf as shrineOfPet } from "./msg-wire.js";
 
 /** The msg carrier's address. */
@@ -162,8 +163,8 @@ export function summonsOf(raw: unknown): { readonly pet: string; readonly addres
 
 /**
  * THE SUMMONED CALL FILLED (one rule in the vessel): a msg carrying `summoned` writes as the summoned Spirit where it names no
- * stream; on its own stream it leaves from the summoned stream's address (`from`, the shrine msg's `msg-from`) and moves its own
- * heard cursor; it names the pet as writer. A value the call names wins, and a word that reads no summons fills nothing.
+ * stream, and on its own stream it leaves from the summoned stream's address (`from`, the shrine msg's `msg-from`). A value the
+ * call names wins, and a word that reads no summons fills nothing.
  */
 export function summonedArgs(args: Readonly<Record<string, unknown>>): Record<string, unknown> {
   const { summoned, ...rest } = args;
@@ -174,8 +175,6 @@ export function summonedArgs(args: Readonly<Record<string, unknown>>): Record<st
   return {
     ...rest, stream,
     ...(own && rest["from"] === undefined && summons.address !== null ? { from: summons.address } : {}),
-    ...(rest["writer"] === undefined ? { writer: summons.pet } : {}),
-    ...(own && rest["heard"] === undefined ? { heard: summons.pet } : {}),
   };
 }
 
@@ -310,13 +309,6 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   // CAUSED-BY, THE ONE BACKWARD EDGE (msg-papalohe-one-model): what this msg answers, one cause or a braid's several, as a TW5
   // list in canonical order, so a braid keys by its causes and never by the order a hand named them.
   const causedBy = canonicalCauses(listArg(args["causedBy"]));
-  const writer = lineOf(args, "writer", "writer");
-  // THE CURSOR A MSG MOVES (weave#/hearing): `heard` names the writer's seat, and once the entry lands that seat hears it.
-  const heardWord = lineOf(args, "heard", "heard");
-  const seat = heardWord === null ? null : seatNamed(heardWord);
-  if (heardWord !== null && seat === null) {
-    throw new CallRefusal("heard-malformed", `"${heardWord}" names no seat: heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<ha>) or by its pet (the pet's own seat)`, cureCall("msg", { stream, heard: "<pet>", note }));
-  }
   const sender = senderOf(args, stream);
   const from = sender ?? shrineOfPet(stream);
   const { recipe, view, wiki } = await readerViewOf(opts, args, ctx, "msg");
@@ -350,9 +342,8 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   if (prev !== null) fields["prev"] = prev;
   if (causedBy.length > 0) fields[CAUSED_BY] = stringifyList(causedBy);
   if (to !== null) fields["to"] = to;
-  if (to !== null && sender !== null) fields["from"] = sender;
+  if (sender !== null) fields["from"] = sender;
   if (about !== null) fields["about"] = about;
-  if (writer !== null) fields["writer"] = writer;
   for (const [arg, field] of PANEL) { const value = lineOf(args, arg, field); if (value !== null) fields[field] = value; }
   const root = streamRootOf(stream);
   const founds = view.getTiddler(root) === undefined;
@@ -379,12 +370,10 @@ async function land(opts: TiddlerVerbOptions, put: VerbReactor, args: Readonly<R
   }
   const landed = await put({ ...container, title, fields, create: true }, ctx);
   const stands = String(landed["decision"] ?? "") === "put";
-  // The seat hears the msg only once the msg stands: a refused or dry landing moves no cursor.
-  if (seat !== null && stands) await put({ ...containerOf(args), title: seat, fields: { [HEARD_FIELD]: title } }, ctx);
   // THE ONE ROAD: the wire pass lands the addressee's record off this entry, keyed by the entry the one key named; the door names
   // where it lands, and the island word the pass crosses to (`place`).
   const delivers = stands && target !== null ? shrineMsgTitle(to!, from, title) : null;
-  return answer(landed, { ...(seat === null ? {} : { heard: seat }), ...(delivers === null ? {} : { delivers }), ...(delivers === null || place === null ? {} : { place }) });
+  return answer(landed, { ...(delivers === null ? {} : { delivers }), ...(delivers === null || place === null ? {} : { place }) });
 }
 
 /** The msg door over one wiki's engine: inbox, retract, or a landing, as the call's depth names it. */

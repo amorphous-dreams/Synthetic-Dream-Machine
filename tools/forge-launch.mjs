@@ -12,7 +12,7 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench } from "./forge-reap.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD, benchReadies, doorRead, readyInHerm, reseatRuns, worktreesOf } from "./talos-land.mjs";
+import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, doorRead, readyInForge, reseatRuns, RUN_RECIPE, worktreesOf } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf, seatOf } from "./forge-config.mjs";
 import { seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -688,13 +688,19 @@ export async function benchesHere({ repos = "/lar/realms/forge/repos" } = {}) {
 }
 
 /** The forge's first pass rewrites each run fact naming no seat off its bench's own origin, so the gates hear every bench. */
-export const reseatHere = () => reseatRuns({ benches: benchesHere, read: async (title) => (await doorRead(title, "herm"))?.fields ?? null, seatOf: (bench) => seatOf(bench), put: (title, fields) => readyInHerm(`bench/${title.slice("$:/state/lares/ready/".length)}`, fields) });
+export const reseatHere = () => reseatRuns({ benches: benchesHere, read: async (title) => (await doorRead(title, RUN_RECIPE))?.fields ?? null, seatOf: (bench) => seatOf(bench), put: (title, fields) => readyInForge(`bench/${title.slice("$:/state/lares/ready/".length)}`, fields) });
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
-/** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the herm's door. */
-export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInHerm });
+/** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
+export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInForge });
 export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, rests = streamRests, readies = readiesHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
-  if (open.kind === "land") { await talos(open, put); return; }
+  // A land act answers on the crest on every exit: hands that throw before the walk (talos-land.mjs `land` guards the walk itself)
+  // land `refused` with their words, so the crest never keeps breathing `ask` behind a refusal only this log names.
+  if (open.kind === "land") {
+    try { await talos(open, put); }
+    catch (error) { await put(open.title, landFields({ outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` })); }
+    return;
+  }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums. A
   // body's words reach the house through its own hum alone; one that ended without it leaves its kept log, and nothing hums for it.

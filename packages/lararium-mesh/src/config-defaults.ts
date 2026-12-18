@@ -218,7 +218,7 @@ export function forgeRepoShadow(entry: ForgeRepoEntry): { file: string; body: st
 }
 
 /**
- * THE FORGE WIKI'S OWN SETTINGS, by title: each rides that wiki alone, so no house-config row and no `$LAR_ROOT/config` file
+ * THE FORGE WIKI'S OWN SETTINGS, by title: each rides that wiki alone, so no house-config entry and no `$LAR_ROOT/config` file
  * carries it. The plugin ships each as a shadow; an override the operator writes there answers above it.
  *
  * `$:/config/lares/talos/era` names the era Talos's flow reads (lar:///ha.ka.ba/shrine/sprite/talos#/kulana): the house always

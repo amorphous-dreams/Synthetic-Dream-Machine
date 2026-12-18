@@ -10,7 +10,8 @@ import { readFileSync } from "node:fs";
 import { WAKING_CARD_URI, wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
-import { SEAT_STAGE } from "../src/stream-hearing.js";
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
+const SEAT_STAGE = stageTitleOf("seat/");
 import { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wiki.js";
 
