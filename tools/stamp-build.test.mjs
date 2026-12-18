@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { packageStampPath, sourceDigest, stampPackage, stampWasm, wasmStampBody, wasmStampPath, writeStamp } from './stamp-build.mjs';
 
 function scratch() {
@@ -62,4 +63,48 @@ test('RED: a grammar wasm stamp lives beside its package, tracked, and stampWasm
   assert.equal(wasmStampPath(x.repo, 'a'), join(x.repo, 'packages', 'a', 'wasm.stamp'));
   assert.equal(readFileSync(wasmStampPath(x.repo, 'a'), 'utf8'), body);
   assert.equal(wasmStampBody(x.repo, 'a', 'g.wasm'), body);
+});
+
+// THE SOURCE DIGEST READS SOURCE ALONE. A build writes gitignored `.ts`/`.json` beside the source it reads (the tw5 package's
+// `dist-plugin/*.json`, `src/tw5-docs.generated.ts`); a digest that hashed them moved across every build, so a stamp written after
+// the build never matched the digest read before it, and every head handed over to a fresh rite once.
+function gitScratch() {
+  const root = mkdtempSync(join(tmpdir(), 'stamp-source-'));
+  const repo = join(root, 'repo'), pkg = join(repo, 'packages', 'a');
+  mkdirSync(join(pkg, 'src'), { recursive: true });
+  writeFileSync(join(pkg, '.gitignore'), 'dist-plugin/\nsrc/*.generated.ts\n'); // the package's own ignore file, as the tw5 package keeps
+  writeFileSync(join(pkg, 'package.json'), '{"name":"a"}');
+  writeFileSync(join(pkg, 'src', 'x.ts'), 'export const x = 1;\n');
+  const git = (...args) => execFileSync('git', ['-C', repo, ...args], { stdio: 'pipe' });
+  git('init', '-q'); git('add', '-A');
+  return { root, repo, pkg, git };
+}
+
+test('RED: a build that rewrites its gitignored outputs leaves the digest unmoved; a source edit moves it', (t) => {
+  const x = gitScratch(); t.after(() => rmSync(x.root, { recursive: true, force: true }));
+  const before = sourceDigest(join(x.repo, 'packages'));
+  mkdirSync(join(x.pkg, 'dist-plugin', 'lararium'), { recursive: true });
+  writeFileSync(join(x.pkg, 'dist-plugin', 'lares.json'), '{"built":1}');
+  writeFileSync(join(x.pkg, 'dist-plugin', 'lararium', 'module-manifest.json'), '{"built":1}');
+  writeFileSync(join(x.pkg, 'src', 'docs.generated.ts'), 'export const docs = [];\n');
+  assert.equal(sourceDigest(join(x.repo, 'packages')), before, 'the build outputs leave the workspace digest unmoved');
+  assert.equal(sourceDigest(x.pkg), sourceDigest(x.pkg), 'a per-package digest reads stable');
+  writeFileSync(join(x.pkg, 'dist-plugin', 'lares.json'), '{"built":2}');
+  assert.equal(sourceDigest(join(x.repo, 'packages')), before, 'a rebuild that rewrites them leaves it unmoved too');
+  writeFileSync(join(x.pkg, 'src', 'x.ts'), 'export const x = 2;\n');
+  assert.notEqual(sourceDigest(join(x.repo, 'packages')), before, 'a source edit moves the digest');
+});
+
+test('a tracked file under an ignore pattern still reads as source; a tree outside git reads every carrier', (t) => {
+  const x = gitScratch(); t.after(() => rmSync(x.root, { recursive: true, force: true }));
+  writeFileSync(join(x.pkg, 'src', 'tracked.generated.ts'), 'export const t = 1;\n');
+  x.git('add', '-f', 'packages/a/src/tracked.generated.ts');
+  const before = sourceDigest(join(x.repo, 'packages'));
+  writeFileSync(join(x.pkg, 'src', 'tracked.generated.ts'), 'export const t = 2;\n');
+  assert.notEqual(sourceDigest(join(x.repo, 'packages')), before, 'a tracked file moves the digest whatever the ignore file says');
+  const loose = mkdtempSync(join(tmpdir(), 'stamp-loose-')); t.after(() => rmSync(loose, { recursive: true, force: true }));
+  writeFileSync(join(loose, 'a.json'), '{}');
+  const bare = sourceDigest(loose);
+  writeFileSync(join(loose, 'a.json'), '{"moved":1}');
+  assert.notEqual(sourceDigest(loose), bare, 'outside a repo no ignore file reads, so every carrier counts');
 });
