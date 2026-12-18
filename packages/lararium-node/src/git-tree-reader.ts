@@ -291,3 +291,57 @@ export function readGitBlobByOid(checkout: string, oid: string): Buffer {
   if (blob.type !== "blob") fail(`${oid} names a ${blob.type}, never a blob`);
   return blob.data;
 }
+
+/**
+ * THE TOP-LEVEL ENTRIES A COMMIT'S TREE HOLDS, as `name -> blob oid`, read with no git binary and each object hashed back to its
+ * name. Only regular blobs answer; a sub-tree, a link or a submodule entry stays out. A holding ref's commit (`held-git.ts`)
+ * names each body flat at its cid, so one read answers every cid the ref holds.
+ */
+export function readGitTreeBlobs(checkout: string, commit: string): Map<string, string> {
+  const gitDir = gitDirOf(checkout) ?? fail(`no git dir stands at ${checkout}`);
+  const head = readGitObjectSync(gitDir, commit);
+  if (head.type !== "commit") fail(`${commit} names a ${head.type}, never a commit`);
+  const treeOid = /^tree ([0-9a-f]+)\n/.exec(head.data.subarray(0, 80).toString("latin1"))?.[1] ?? fail("the commit names no tree");
+  const tree = readGitObjectSync(gitDir, treeOid);
+  if (tree.type !== "tree") fail(`${treeOid} names a ${tree.type}, never a tree`);
+  const width = commit.length / 2, out = new Map<string, string>();
+  let at = 0;
+  while (at < tree.data.length) {
+    const space = tree.data.indexOf(0x20, at), nul = tree.data.indexOf(0, space);
+    if (space < 0 || nul < 0 || nul + 1 + width > tree.data.length) fail("a tree entry ends early");
+    const mode = tree.data.subarray(at, space).toString("latin1");
+    const name = tree.data.subarray(space + 1, nul).toString("utf8");
+    if (/^100(644|755)$/.test(mode)) out.set(name, tree.data.subarray(nul + 1, nul + 1 + width).toString("hex"));
+    at = nul + 1 + width;
+  }
+  return out;
+}
+
+/**
+ * EVERY REF UNDER A PREFIX in a checkout's git dir, as `ref -> oid`, read off disk with no git binary: `packed-refs` first, then
+ * each loose ref file beneath the prefix, a loose ref outranking its packed twin as git reads it. No git dir answers none.
+ */
+export function listGitRefs(checkout: string, prefix: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const gitDir = gitDirOf(checkout);
+  if (gitDir === null || prefix.split("/").some((s) => s === "" || s === "." || s === "..")) return out;
+  const commondir = join(gitDir, "commondir");
+  const common = existsSync(commondir) ? resolve(gitDir, readFileSync(commondir, "utf8").trim()) : gitDir;
+  try {
+    for (const line of readFileSync(join(common, "packed-refs"), "utf8").split("\n")) {
+      const [oid, name] = line.split(" ");
+      if (name !== undefined && name.startsWith(`${prefix}/`) && oid !== undefined && NAME.test(oid)) out.set(name, oid);
+    }
+  } catch { /* no packed refs stand */ }
+  const walk = (dir: string, ref: string): void => {
+    let names: string[];
+    try { names = readdirSync(dir); } catch { return; }
+    for (const name of names) {
+      const path = join(dir, name), at = `${ref}/${name}`;
+      if (statSync(path).isDirectory()) { walk(path, at); continue; }
+      try { const oid = readFileSync(path, "utf8").trim(); if (NAME.test(oid)) out.set(at, oid); } catch { /* a ref mid-write reads as none */ }
+    }
+  };
+  walk(join(common, prefix), prefix);
+  return out;
+}

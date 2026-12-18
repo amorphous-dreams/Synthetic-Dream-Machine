@@ -57,7 +57,8 @@ import { writeOfferingAnnounce } from "@lararium/mesh/offering-announce";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { readGenesisCasManifest } from "../genesis-artifact.js";
 import { FaceNotNamed, resolveFace } from "../face-selector.js";
-import { casDirForStorage, writeCasEntriesFs } from "../node-cas.js";
+import { casDirForStorage } from "../node-cas.js";
+import { holdBodies, vesselHeldHomes } from "../held-git.js";
 import {
   loadPersonaGroupRootVerifyingKey,
   loadVesselVerifyingKey,
@@ -281,8 +282,9 @@ export async function runNexusPublishPlugins(
   }
 
   // INTO THE PUBLISHER'S OWN CAS — `nexus offering inspect` and a joinee's take both read bytes held
-  // here, keyed by the SAME sha256 the offering's own descriptors declare.
-  writeCasEntriesFs(offering.blobs.map((b) => ({ cid: b.sha256, bytes: bytesByCid.get(b.sha256)! })), casDir);
+  // here, keyed by the SAME sha256 the offering's own descriptors declare. The source dir moves on and no head carries it, so
+  // each blob rests under `refs/held/offering/<pluginsCid>` in the holding realm's git beside the cache (held-git.ts).
+  holdBodies("offering", offering.pluginsCid, offering.blobs.map((b) => ({ cid: b.sha256, bytes: bytesByCid.get(b.sha256)! })), vesselHeldHomes(casDir));
 
   const vesselKey = await loadVesselVerifyingKey();
   const boardUrl = publicationDocUrl(nodeNexusIsland({ ownVesselKey: vesselKey }));

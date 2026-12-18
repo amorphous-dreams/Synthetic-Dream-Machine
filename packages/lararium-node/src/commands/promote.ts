@@ -16,6 +16,7 @@ import { type LarDoc } from "@lararium/mesh/base-doc";
 import { loadFaceFold, nodeWardCosignPortOf, IntentRefused, type FaceFold } from "./intent.js";
 import { makeCatalogAccessor } from "@lararium/tw5";
 import { nodePromoteCas, nodePromoteStores } from "../promoted-store.js";
+import { vesselHeldHomes } from "../held-git.js";
 
 export async function runPromoteVerb(opts: {
   repo: Repo; catalogUrl?: string; face?: number; action: PromoteCommandRequest["action"];
@@ -55,7 +56,7 @@ export async function runPromoteVerb(opts: {
         .flatMap(item => item.heads.map(head => ({ title: head.title, text: head.text, fields: head.fields, revision: head.cid, origin: head.origin })));
     },
     // The board reads under the co-sign witness: on a face of two devices, a lower stands only beside its spent co-sign.
-    board: async () => readPromoteBoard(await board.records(), { ...boardFace, ward: cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)) }), cas: nodePromoteCas(opts.casDir, signer.key),
+    board: async () => readPromoteBoard(await board.records(), { ...boardFace, ward: cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)) }), cas: nodePromoteCas(vesselHeldHomes(opts.casDir), signer.key),
     // THE WARD: a herm commit signs its record as the face root, opened fresh under this act's route; boot reads the grant.
     wardSigner: () => wardRootSigner(index, opts.ward, `a commit in ${wiki}`), face: { grant: (key: string) => face.currentSigner(key) },
     // THE DROP FLOOR (road L23): a bound record that leaves the ledger lands as a drop on the board, where no custody write reaches.

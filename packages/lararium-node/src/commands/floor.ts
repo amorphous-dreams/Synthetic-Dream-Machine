@@ -56,7 +56,8 @@ import { bootDaemonUrl } from "../boot-face-planes.js";
 import { readBootTiddlers } from "../vessel-private.js";
 import { readNexusDoc } from "../nexus-doc.js";
 import { charterHomeFor } from "../carried-set.js";
-import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../node-cas.js";
+import { readVerifiedCasBlobFromFs } from "../node-cas.js";
+import { holdStagedFloors, vesselHeldHomes } from "../held-git.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
 import { larBootstrapPath } from "../vessel-paths.js";
@@ -152,7 +153,8 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
       const bytes = new Uint8Array(await res.arrayBuffer());
       return sha256HexBytesSync(bytes) === cid ? bytes : null;
     },
-    stage: async (blobs) => { writeCasEntriesFs(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), opts.casDir); },
+    // Each floor the stage carries holds its whole closure under `refs/held/floor/<manifest>` beside the cache (held-git.ts).
+    stage: async (blobs) => { holdStagedFloors(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), vesselHeldHomes(opts.casDir)); },
     mount: {
       floorSwap: swap !== undefined,
       ...(swap ? { swap: async (manifest: string) => { swapped.push(...await swap(manifest)); } } : {}),
