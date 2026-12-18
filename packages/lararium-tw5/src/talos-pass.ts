@@ -28,6 +28,16 @@ export function runKeyOf(branch: string | undefined): string | null {
 }
 /** The pet a run key names: its first segment. Pure. */
 export const petOfRunKey = (key: string): string => key.split("/")[0]!;
+/**
+ * THE BRANCH SETS ASIDE (talos.branch.sets-aside, the operator 2026-12-18): a kapae record in the forge wiki's state plane,
+ * `<root><pet>/<bearing>`, names the head the house set down (`head`), why (`why`) and who set it down (`by`: a ruling's `lar:`
+ * address or a stream). A remote delete carries no reason, so the house speaks its own word: the forge readies no head a record
+ * names (tools/talos-land.mjs `pushedReadies`, `benchReadies`), the pass gathers no run fact over it, and no crest carries it. The
+ * record binds its head alone: a different head pushed on the branch reads past it, and the record leaves once its branch leaves
+ * the forge mirror's remote refs (`pushedReadies` lifts it).
+ */
+export const KAPAE = "$:/state/lares/kapae/branch/";
+
 /** The pass word a kilo pointer names to wake Talos. */
 export const TALOS_PASS = "talos";
 
@@ -132,14 +142,47 @@ export function talosFeed(wiki: TalosWiki, gatesFor: (at: ForgeRepo) => Pick<Git
   }
 }
 
+/** The kapae record that sets this head aside: the one its bench names whose `head` names `rev`; undefined for any other. Pure over the wiki. */
+export function setAsideOf(wiki: Pick<TalosWiki, "get">, branch: string | undefined, rev: string | undefined): Fields | undefined {
+  const key = runKeyOf(branch);
+  if (key === null || !rev) return undefined;
+  const aside = wiki.get(`${KAPAE}${key}`);
+  return aside?.["head"] === rev ? aside : undefined;
+}
+/** The words a set-aside head carries: who set it down, and why. Pure. */
+export const asideWhy = (aside: Fields): string => `set aside by ${aside["by"] || "an unnamed hand"}: ${aside["why"] || "no why named"}`;
+/** The heads a crest's `caused-by` carries, `<branch>@<sha>` each. Pure. */
+const causedHeads = (cause: string | undefined): Array<{ branch: string; sha: string }> =>
+  String(cause ?? "").split(/\s+/).flatMap((about) => { const at = about.lastIndexOf("@"); return at > 0 ? [{ branch: about.slice(0, at), sha: about.slice(at + 1) }] : []; });
+/** The words a crest refuses with where it carries set-aside heads, or "" where it carries none. Pure over the wiki. */
+function crestAsideWhy(wiki: Pick<TalosWiki, "get">, heads: ReadonlyArray<{ branch: string; sha: string }>): string {
+  return heads.flatMap((h) => { const aside = setAsideOf(wiki, h.branch, h.sha); return aside ? [`the crest drops ${h.branch}@${h.sha}, ${asideWhy(aside)}`] : []; }).join(" · ");
+}
+
+/**
+ * A crest still at `ask` that carries a set-aside head refuses on its own record, naming no culprit: the gates bisect it, the
+ * rest crest again without that head, and the set-aside head bounces alone. An answered crest stays as the hand left it.
+ */
+function dropAsideCrests(wiki: TalosWiki): void {
+  if (wiki.titles(KAPAE).length === 0) return;
+  for (const title of wiki.titles(CREST)) {
+    const crest = wiki.get(title);
+    if (crest?.["breath"] !== "ask") continue;
+    const why = crestAsideWhy(wiki, causedHeads(crest["caused-by"]));
+    if (why) wiki.put({ ...crest, breath: "refused", why });
+  }
+}
+
 export function talosPass(wiki: TalosWiki): void {
+  dropAsideCrests(wiki);
   const era = eraOf(wiki);
   const keys = new Set([...wiki.titles(RUN).map((t) => t.slice(RUN.length)), ...wiki.titles(HEARD).map((t) => t.slice(HEARD.length))]);
   for (const key of keys) {
     const fact = wiki.get(`${RUN}${key}`);
     const title = `${HEARD}${key}`;
     const was = wiki.get(title);
-    const why = unreadyWhy(fact, era);
+    const aside = setAsideOf(wiki, fact?.["branch"], fact?.["rev"]);
+    const why = aside ? asideWhy(aside) : unreadyWhy(fact, era);
     // a missing result keeps the rev and tree last judged, and reads no
     const judged = fact ?? was;
     const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", touches: judged?.["touches"] ?? "", forge: judged?.["forge"] ?? "", repo: judged?.["repo"] ?? "" };
@@ -240,6 +283,9 @@ export function crestDoors(wiki: TalosWiki): CrestDoors {
       // The whole-tier sweep rides its own msg, keyed on the trunk sha the last landing named; with none named, nothing landed to sweep.
       const msg = votum.tier === "whole" ? sweepMsgOf(votum) : votum.heads.length === 0 ? null : crestMsgOf(votum);
       if (msg === null) return Promise.reject(new Error(`talos: no ${votum.tier === "whole" ? "landed trunk sha names the whole-tier sweep" : "head rides the crest"}`));
+      // A head the house set aside forms no crest: the offer refuses naming no culprit, so the gates bisect it out.
+      const aside = crestAsideWhy(wiki, votum.heads);
+      if (aside) return Promise.resolve({ green: false, note: aside });
       const title = msg["title"]!;
       const was = wiki.get(title);
       const answered = crestAnswerOf(was);
