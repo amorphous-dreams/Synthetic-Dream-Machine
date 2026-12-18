@@ -80,10 +80,10 @@ test("RED the hand lays the house fact naming the checkout's seat and the trunk 
   assert.equal(vulcanPass(w).raise, null, "another seat's landed head asks the house no raise");
 });
 
-test("RED a forge wiki whose kilo pass predates the seat-keyed facts still hears the raise: the hand's own tree proposes it off the facts it laid", async () => {
+test("RED a forge wiki whose kilo pass reads no seat-keyed facts still hears the raise: the hand's own tree proposes it off the facts it laid", async () => {
   const wiki = memoryWiki();
   const state = { stands: OLD, rites: 0 };
-  // the put writes and NO pass hears it: a live wiki running kilo code from before this tree
+  // the put writes and NO pass hears it: a live wiki whose kilo code reads none of this tree's facts
   const keeper = raiseKeeper({
     read: async (t) => wiki.get(t) ?? null, put: async (t, f) => { wiki.put({ ...(wiki.get(t) ?? {}), ...f, title: t }); },
     trunk: async () => HEAD, trunkName: async () => 'develop', seat: async () => SEAT, house: async () => state.stands, rite: async () => null,
