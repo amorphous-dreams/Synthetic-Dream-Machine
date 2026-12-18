@@ -11,8 +11,8 @@ import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from 
 import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
-import { TRUNK_DEFAULT } from "@lararium/mesh/config-defaults";
-import { trunkOf } from "./vulcan-pass.js";
+import { forgeTrunk } from "@lararium/mesh/config-defaults";
+import { HOUSE_AT, trunkOf } from "./vulcan-pass.js";
 import { CREST, RUN, RUN_FIELDS, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
 import { crestLands, sameSha, type RunBurn } from "./talos-burn.js";
@@ -126,10 +126,11 @@ const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand 
  * (talos-pass.ts, the crest road); without them, the offer refuses by name and each head rests held on its ref. With the wiki, the
  * gates' own doors stand over it (talos-pass.ts `gateDoors`): heads the trunk holds read landed, heads sharing a file crest in
  * sequence, the contained and bounced verdicts land in the arm's stream, and the raise lands the familiar's hand act. The gates
- * target the trunk the wiki's `$:/config/lares/trunk` names, read at each use, so a forge repo's wiki names its own.
+ * land the house's own repo, so they target the trunk the wiki's entry names for it on the node forge (`HOUSE_AT`), read at each
+ * use; with no wiki, no entry stands and the read refuses (`TrunkUnnamed`).
  */
 export const talosGates = (repo: string, crests?: Pick<CrestDoors, "offer">, wiki?: TalosWiki): GitNalu => new GitNalu({
-  repo, branch: wiki ? () => trunkOf(wiki) : TRUNK_DEFAULT,
+  repo, branch: wiki ? () => trunkOf(wiki, HOUSE_AT) : () => forgeTrunk(undefined, HOUSE_AT),
   doors: { ...(wiki ? gateDoors(wiki) : { raise: unhanded, verdict: () => {} }), offer: crests ? (votum) => crests.offer(votum) : unhanded },
   yieldPort: yieldToHost,
 });

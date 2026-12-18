@@ -5,6 +5,7 @@
  * runs stands here too. Driven over the pass's own Map wiki.
  */
 import { describe, expect, test } from "vitest";
+import { HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoTitle } from "@lararium/mesh/config-defaults";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import {
@@ -268,15 +269,21 @@ describe("a landed head the house does not stand on asks one raise", () => {
     expect(reap.get(RAISE)?.["caused-by"]).toBe(LANDED);
   });
 
-  test("the trunk reads the wiki's `$:/config/lares/trunk`: develop where it names none, its own name where it names one", () => {
+  test("the trunk reads the forge wiki's entry for the node forge's house repo; a fact's own branch wins, and no entry refuses", () => {
     const { branch: _, ...bare } = trunk();
-    const wiki = memoryWiki([bare, house()]);
-    expect(trunkOf(wiki)).toBe("develop");
+    const at = { forge: NODE_FORGE, repo: HOUSE_REPO };
+    const entry = (name: string): Fields => ({ title: forgeRepoTitle(at), trunk: name });
+    const wiki = memoryWiki([bare, house(), entry("develop")]);
+    expect(trunkOf(wiki, at)).toBe("develop");
     expect(raisePass(wiki)?.["branch"]).toBe("develop");
-    const named = memoryWiki([bare, house(), { title: "$:/config/lares/trunk", text: "main" }]);
-    expect(trunkOf(named)).toBe("main");
+    const named = memoryWiki([bare, house(), entry("main")]);
+    expect(trunkOf(named, at)).toBe("main");
     expect(raisePass(named)?.["branch"]).toBe("main");
-    expect(raisePass(memoryWiki([trunk(), house(), { title: "$:/config/lares/trunk", text: "main" }]))?.["branch"]).toBe("develop");
+    expect(raisePass(memoryWiki([trunk(), house(), entry("main")]))?.["branch"]).toBe("develop");
+    expect(() => trunkOf(memoryWiki([]), at)).toThrow(TrunkUnnamed);
+    expect(() => raisePass(memoryWiki([bare, house()]))).toThrow(TrunkUnnamed);
+    // a global `$:/config/lares/trunk` names nothing: only the (forge, repo) entry seats a trunk
+    expect(() => trunkOf(memoryWiki([{ title: "$:/config/lares/trunk", text: "main" }]), at)).toThrow(TrunkUnnamed);
   });
 
   test("the hand reads an open raise only where it breathes ask at its seat", () => {

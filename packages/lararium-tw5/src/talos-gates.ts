@@ -48,7 +48,7 @@ export interface VotumHead {
 export interface BenchVotum {
   /** `<host>/<owner>/<repo>` */
   readonly repo: string;
-  /** the target trunk the wave lands on (`$:/config/lares/trunk`). */
+  /** the target trunk the wave lands on (the forge wiki's entry for the gated repo). */
   readonly branch: string;
   /** small: one wave of heads; whole: the crest's full sweep over the target (no heads). */
   readonly tier: "small" | "whole";
@@ -110,7 +110,7 @@ export interface GitNaluDoors {
 export interface GitNaluOptions {
   /** `<host>/<owner>/<repo>` */
   readonly repo: string;
-  /** the target trunk, or its reader, read at each use so a wiki's `$:/config/lares/trunk` turns it with no restart. */
+  /** the target trunk, or its reader, read at each use so an edit to the repo's forge entry turns it with no restart. */
   readonly branch: string | (() => string);
   readonly doors: GitNaluDoors;
   /** the host yield before each wave and between runs. */
