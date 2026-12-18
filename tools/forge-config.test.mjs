@@ -44,3 +44,43 @@ test('RED a stood-down house answers no record and no shadow: its await refuses 
   const found = JSON.stringify({ ok: true, data: { tiddler: { fields: { trunk: 'develop' } } } });
   assert.deepEqual(await forgeRecord('x', () => [process.execPath, ['-e', `process.stdout.write(${JSON.stringify(found)})`]]), { trunk: 'develop' });
 });
+
+// THE READERS WAIT THROUGH A RESTAND (lar:///vulcan.the-readers.wait-through-a-restand): the door answers before the house loads
+// its wikis, so a read can meet "the house stands down" under an answering door. Every forge reader waits that window out on ONE
+// paced wait (2s doubling to a 60s cap) and resumes once the wiki reads; any other refusal passes straight through.
+const STOOD_DOWN = 'the forge wiki did not answer $:/config/lares/talos/era: the house stands down (no projection holds it)';
+
+test('RED a stood-down read waits, paced and doubling to its cap, names its wait once and its end once, then answers what the wiki reads', async () => {
+  const { waitsThroughRestand, STANDS_DOWN_PACE_MS, STANDS_DOWN_PACE_CAP_MS } = await import('./forge-config.mjs');
+  const paces = [], seen = [];
+  let downFor = 6;
+  const answer = await waitsThroughRestand(async () => { if (downFor-- > 0) throw new Error(STOOD_DOWN); return 'beta'; },
+    { where: 'era', who: 'the crest pass', sleep: async (ms) => { paces.push(ms); }, say: (line) => seen.push(line) });
+  assert.equal(answer, 'beta');
+  assert.deepEqual(paces, [2, 4, 8, 16, 32, 64].map((n) => Math.min(STANDS_DOWN_PACE_MS * n / 2, STANDS_DOWN_PACE_CAP_MS)));
+  assert.equal(seen.length, 2, seen.join('\n'));
+  assert.match(seen[0], /^era: the forge wiki answers that the house stands down \(its islands still load\); the crest pass waits and reads again, paced from 2s$/);
+  assert.equal(seen[1], 'era: the forge wiki reads after 6 paced waits; the crest pass resumes');
+});
+
+test('RED a read the house answers at once spends no wait and says nothing; any other refusal throws through unwaited', async () => {
+  const { waitsThroughRestand } = await import('./forge-config.mjs');
+  const paces = [], seen = [];
+  const hands = { where: 'x', who: 'a reader', sleep: async (ms) => { paces.push(ms); }, say: (line) => seen.push(line) };
+  assert.equal(await waitsThroughRestand(async () => null, hands), null);
+  await assert.rejects(waitsThroughRestand(async () => { throw new Error('the forge wiki refused x: torn'); }, hands), /torn/);
+  assert.deepEqual([paces, seen], [[], []]);
+});
+
+test('RED a reader that already met the stood-down house starts on a pace; the title reader waits per title', async () => {
+  const { waitsThroughRestand, readsThroughRestand, STANDS_DOWN_PACE_MS } = await import('./forge-config.mjs');
+  const paces = [], seen = [];
+  const sleep = async (ms) => { paces.push(ms); };
+  assert.equal(await waitsThroughRestand(async () => 'walked', { where: 'r', who: 'the pushed walk', met: true, sleep, say: (line) => seen.push(line) }), 'walked');
+  assert.deepEqual(paces, [STANDS_DOWN_PACE_MS]);
+  assert.equal(seen[1], 'r: the forge wiki reads after 1 paced waits; the pushed walk resumes');
+  let down = 1;
+  const read = readsThroughRestand(async (title) => { if (down-- > 0) throw new Error(STOOD_DOWN); return { title }; }, { who: 'Talos', sleep, say: (line) => seen.push(line) });
+  assert.deepEqual(await read('$:/t'), { title: '$:/t' });
+  assert.match(seen[2], /^\$:\/t: the forge wiki answers that the house stands down/);
+});

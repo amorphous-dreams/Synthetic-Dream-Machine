@@ -38,6 +38,40 @@ export async function forgeRecord(title, cmd = (args) => ['lares', args]) {
   throw new Error(`the forge wiki refused ${title}: ${answer?.error?.message ?? 'no cause named'}`);
 }
 
+/** A door read that answered for no wiki: the house's own await words (`forgeRecord`, house-down-get.ts). Pure. */
+export const standsDown = (error) => /the house stands down/.test(String(error?.message ?? error));
+/** The first pace a reader spends waiting for the house's wikis to load under an answering door; each wait doubles it. */
+export const STANDS_DOWN_PACE_MS = 2_000;
+/** The widest pace between two reads that wait for the wikis. */
+export const STANDS_DOWN_PACE_CAP_MS = 60_000;
+// clockless: P — the pause spaces two reads of a stood-down wiki; the wiki's answer, never the clock, ends the wait.
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * THE READERS WAIT THROUGH A RESTAND (lar:///vulcan.the-readers.wait-through-a-restand): the door answers before the house loads
+ * its wikis, so a forge reader can meet "the house stands down" under an answering door. Every reader waits that window out on
+ * this ONE wait: `read()` reads again, paced (2s doubling to a 60s cap), until it answers, and the reader resumes with that
+ * answer. Any other refusal throws through unwaited. `met` names a reader that already met the stood-down house, so its wait
+ * opens on a pace. One line names the wait, one its end.
+ */
+export async function waitsThroughRestand(read, { where, who, met = false, sleep = pause, say = (line) => console.log(`forge: ${line}`) }) {
+  for (let waits = 0; ; met = true) {
+    if (met) {
+      const ms = Math.min(STANDS_DOWN_PACE_MS * 2 ** waits, STANDS_DOWN_PACE_CAP_MS);
+      if (waits === 0) say(`${where}: the forge wiki answers that the house stands down (its islands still load); ${who} waits and reads again, paced from ${ms / 1000}s`);
+      waits++;
+      await sleep(ms);
+    }
+    try {
+      const answer = await read();
+      if (waits > 0) say(`${where}: the forge wiki reads after ${waits} paced waits; ${who} resumes`);
+      return answer;
+    } catch (error) { if (!standsDown(error)) throw error; }
+  }
+}
+/** A title reader (`read(title)`, as `forgeRecord`) whose every read waits through a restand, named by its title. */
+export const readsThroughRestand = (read, { who, sleep, say }) => (title) => waitsThroughRestand(() => read(title), { where: title, who, sleep, say });
+
 /** One forge record: the wiki's own, else the shadow this tree ships. `read(title)` answers the wiki's fields or null. */
 export async function forgeLayers(title, read = forgeRecord) {
   return (await read(title)) ?? shippedForgeRecord(title);

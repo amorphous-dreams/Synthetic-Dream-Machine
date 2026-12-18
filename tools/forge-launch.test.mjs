@@ -1208,7 +1208,8 @@ test("RED every wake fetches each mirror and readies its pushed bench heads; a b
 });
 
 test("RED THE FORGE WAITS FOR ITS ISLANDS: a walk whose wiki read answers the house stood down names its wait once and walks again, paced, until the wiki reads", async () => {
-  const { pushedReadying, STANDS_DOWN_PACE_MS, STANDS_DOWN_PACE_CAP_MS } = await import("./forge-launch.mjs");
+  const { pushedReadying } = await import("./forge-launch.mjs");
+  const { STANDS_DOWN_PACE_MS, STANDS_DOWN_PACE_CAP_MS } = await import("./forge-config.mjs");
   const AT = { forge: "node", repo: "r" }, seen = [], paces = [];
   let downFor = 3, walked = false;
   const walkOnce = pushedReadying({
@@ -1229,7 +1230,55 @@ test("RED THE FORGE WAITS FOR ITS ISLANDS: a walk whose wiki read answers the ho
   equal(seen.filter((line) => /stands down/.test(line)).length, 1, seen.join("\n"));
   ok(/^r: the forge wiki answers that the house stands down \(its islands still load\); the pushed walk waits and reads again, paced from 2s/.test(seen[0]), seen[0]);
   ok(!seen.some((line) => /readied nothing/.test(line)), seen.join("\n"));
-  deepStrictEqual(seen.slice(1), ["readied", "r: the forge wiki reads after 3 paced waits; the pushed walk ran"]);
+  deepStrictEqual(seen.slice(1), ["readied", "r: the forge wiki reads after 3 paced waits; the pushed walk resumes"]);
+});
+
+// THE READERS WAIT THROUGH A RESTAND (lar:///vulcan.the-readers.wait-through-a-restand): Talos's crest pass and the trunk hearing
+// read the forge wiki on the same shared wait the pushed walk rides (forge-config.mjs `waitsThroughRestand`), so a restand window
+// never reads as a bench refusal nor as a refused hearing.
+const STOOD_DOWN = (title) => new Error(`the forge wiki did not answer ${title}: the house stands down (no projection holds ${title}, and the house stands down)`);
+
+test("RED Talos's crest pass waits through a restand: its origin and era reads wait paced until the wiki reads, never refusing the bench", async () => {
+  const { talosHandsHere } = await import("./forge-launch.mjs");
+  const { TALOS_ERA_TITLE, forgeRepoTitle } = await import("./forge-config.mjs");
+  const at = { forge: "node", repo: "r" }, seen = [], paces = [], down = new Map([[forgeRepoTitle(at), 2], [TALOS_ERA_TITLE, 3]]);
+  const read = async (title) => {
+    const left = down.get(title) ?? 0;
+    if (left > 0) { down.set(title, left - 1); throw STOOD_DOWN(title); }
+    return title === TALOS_ERA_TITLE ? { text: "beta" } : { trunk: "develop", origin: "/nowhere/r.git" };
+  };
+  const hands = await talosHandsHere(at, { repos: "/nowhere/repos", benches: "/nowhere/benches", read, sleep: async (ms) => { paces.push(ms); }, say: (line) => seen.push(line) });
+  equal(await hands.era(), "beta");
+  equal(await hands.trunk(at), "develop");
+  deepStrictEqual(paces, [2_000, 4_000, 2_000, 4_000, 8_000]);
+  ok(!seen.some((line) => /refused|talos-hand-broken/.test(line)), seen.join("\n"));
+  deepStrictEqual(seen.map((line) => line.replace(/;.*$/, "")), [
+    `${forgeRepoTitle(at)}: the forge wiki answers that the house stands down (its islands still load)`,
+    `${forgeRepoTitle(at)}: the forge wiki reads after 2 paced waits`,
+    `${TALOS_ERA_TITLE}: the forge wiki answers that the house stands down (its islands still load)`,
+    `${TALOS_ERA_TITLE}: the forge wiki reads after 3 paced waits`,
+  ]);
+});
+
+test("RED the trunk hearing waits through a restand: a stood-down trunk-fact read waits paced, then the hearing folds, never refusing", async () => {
+  const { trunkHearing } = await import("./forge-launch.mjs");
+  const at = { forge: "node", repo: "r" }, seen = [], paces = [], folded = [];
+  let downFor = 2;
+  const hear = trunkHearing({
+    mirrors: async () => [{ at, mirror: "/m/r.git" }],
+    house: async () => ({ forge: "node", repo: "the-house" }),
+    read: async (title) => { if (downFor-- > 0) throw STOOD_DOWN(title); return /trunk/.test(title) ? { head: "a".repeat(40) } : null; },
+    put: async () => {},
+    folding: async (seat, head) => { folded.push(head); return { folded: ["s"], waits: [], broke: [] }; },
+    sleep: async (ms) => { paces.push(ms); },
+    say: (line) => seen.push(line),
+  });
+  await hear();
+  deepStrictEqual(paces, [2_000, 4_000]);
+  deepStrictEqual(folded, ["a".repeat(40)]);
+  ok(!seen.some((line) => /refused/.test(line)), seen.join("\n"));
+  equal(seen.filter((line) => /stands down/.test(line)).length, 1, seen.join("\n"));
+  ok(seen.some((line) => /reads after 2 paced waits; the trunk hearing resumes$/.test(line)), seen.join("\n"));
 });
 
 test("RED THE BURST RIDES WHOLE: a walk that throws still rests its seat's readying record, and the record's argv names the seat", async () => {

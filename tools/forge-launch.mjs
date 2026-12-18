@@ -12,9 +12,9 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench } from "./forge-reap.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, doorRead, readyInForge, readyingArgsOf, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
+import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
-import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf } from "./forge-config.mjs";
+import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves } from "./forge-pin.mjs";
 
@@ -663,7 +663,10 @@ export async function streamRests(title, stands, { twin = burnHomeTwin, folds = 
  * read off that seat's entry. `read(title)` reads the forge wiki (the tree's shadow answering where it holds none).
  */
 const walkLand = talosWalk();
-export async function talosHandsHere(at, { repos = "/lar/realms/forge/repos", benches = "/forge/benches", read = forgeRecord } = {}) {
+export async function talosHandsHere(at, { repos = "/lar/realms/forge/repos", benches = "/forge/benches", read: wikiRead = forgeRecord, sleep, say } = {}) {
+  // THE CREST WAITS THROUGH A RESTAND: each forge-wiki read waits out a stood-down house (forge-config.mjs `waitsThroughRestand`),
+  // so the crest stays owed while the islands load and its pass resumes once the wiki reads; a restand never refuses a bench.
+  const read = readsThroughRestand(wikiRead, { who: "Talos's crest pass", sleep, say });
   const origin = String((await forgeLayers(forgeRepoTitle(at), read))?.origin ?? "").trim();
   if (!origin) throw new Error(`no origin stands for repo ${at.repo} on forge ${at.forge}: \`${forgeRepoTitle(at)}\` names its origin`);
   const mirror = join(repos, `${at.repo}.git`);
@@ -678,6 +681,7 @@ export async function talosHandsHere(at, { repos = "/lar/realms/forge/repos", be
   // A worktree add or remove on the mirror takes the mirror's lock, as every cut and reap does.
   hands.git = (args) => args[0] === "-C" && args[1] === mirror && args[2] === "worktree" ? withMirrorLock(mirror, () => raw(args)) : raw(args);
   hands.trunk = (named) => readForgeTrunk(named, read);
+  hands.era = () => readForgeEra(read);
   return hands;
 }
 
@@ -694,7 +698,10 @@ export const foldingHere = (at, head, mirror) => trunkFolds(at, head, {
   runs: forgeRuns, folds: foldHands(),
   contains: containsOver(mirror, () => withMirrorLock(mirror, () => exec("git", ["-C", mirror, "fetch", "-q", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]))),
 });
-export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOfOrigin((await mirrorPath()).origin), read = async (title) => (await doorRead(title, FORGE_WIKI))?.fields ?? null, put = (title, fields) => exec("lares", ["put", `title=${title}`, `recipe=${FORGE_WIKI}`, `fields=${JSON.stringify(fields)}`]), folding = foldingHere, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOfOrigin((await mirrorPath()).origin), read: wikiRead = forgeRecord, put = (title, fields) => exec("lares", ["put", `title=${title}`, `recipe=${FORGE_WIKI}`, `fields=${JSON.stringify(fields)}`]), folding = foldingHere, sleep, say = (line) => console.log(`forge: ${line}`) } = {}) {
+  // A trunk-fact read that meets a stood-down house waits it out (forge-config.mjs `waitsThroughRestand`), so the hearing resumes
+  // once the wiki reads; a refusal of any other kind still names itself below.
+  const read = readsThroughRestand(wikiRead, { who: "the trunk hearing", sleep, say });
   let running = null, again = false;
   const once = async () => {
     for (const h of await mirrorsHear({ mirrors, house: await house(), read, put, folding })) {
@@ -733,7 +740,7 @@ export function pushedReadying({
   sleep = pause,
   say = (line) => console.log(`forge: ${line}`),
 } = {}) {
-  let running = null, again = false, waits = 0, waiting = false, downAt = [];
+  let running = null, again = false, waiting = false;
   // A mirror whose wiki read answers the house stood down rests out of this walk's words: the wait speaks for it, once.
   const once = async () => {
     const down = [];
@@ -751,35 +758,25 @@ export function pushedReadying({
     }
     return down;
   };
-  // THE FORGE WAITS FOR ITS ISLANDS: the door answers before the house loads its wikis, so a walk can read the house stood down
-  // under an answering door. That walk walks again on its own paced chain (doubling to a cap) until the forge wiki reads; the
-  // wake that started it never waits on the chain, and a wake between two paces walks at once.
-  const rewalk = () => {
-    if (waiting) return;
-    const ms = Math.min(STANDS_DOWN_PACE_MS * 2 ** waits, STANDS_DOWN_PACE_CAP_MS);
-    if (waits === 0) say(`${downAt.join(", ")}: the forge wiki answers that the house stands down (its islands still load); the pushed walk waits and reads again, paced from ${ms / 1000}s`);
-    waits++; waiting = true;
-    void sleep(ms).then(() => { waiting = false; return walker(); });
-  };
-  const walker = () => {
+  const walkOnce = () => {
     if (running) { again = true; return running; }
-    running = (async () => { let down; do { again = false; down = await once(); } while (again); return down; })()
-      .then((down) => {
-        running = null;
-        if (down.length > 0) { downAt = down; rewalk(); return; }
-        if (waits > 0) say(`${downAt.join(", ")}: the forge wiki reads after ${waits} paced waits; the pushed walk ran`);
-        waits = 0; downAt = [];
-      }, (error) => { running = null; throw error; });
+    running = (async () => { let down; do { again = false; down = await once(); } while (again); return down; })().finally(() => { running = null; });
     return running;
   };
-  return walker;
+  // THE FORGE WAITS FOR ITS ISLANDS: the door answers before the house loads its wikis, so a walk can read the house stood down
+  // under an answering door. That walk walks again on the readers' one paced wait (forge-config.mjs `waitsThroughRestand`) until
+  // the forge wiki reads; the wake that started it never waits on the wait, and a wake between two paces walks at once.
+  return async () => {
+    const down = await walkOnce();
+    if (down.length === 0 || waiting) return down;
+    waiting = true;
+    const rewalk = async () => { const still = await walkOnce(); if (still.length > 0) throw new Error(`${still.join(", ")}: the house stands down`); };
+    void waitsThroughRestand(rewalk, { where: down.join(", "), who: "the pushed walk", met: true, sleep, say })
+      .catch((error) => say(`the pushed walk's wait refused: ${String(error?.message ?? error)}`))
+      .finally(() => { waiting = false; });
+    return down;
+  };
 }
-/** A door read that answered for no wiki: the house's own await words (forge-config.mjs `forgeRecord`, house-down-get.ts). Pure. */
-export const standsDown = (error) => /the house stands down/.test(String(error?.message ?? error));
-/** The first pace a walk spends waiting for the house's wikis to load under an answering door; each wait doubles it. */
-export const STANDS_DOWN_PACE_MS = 2_000;
-/** The widest pace between two walks that wait for the wikis. */
-export const STANDS_DOWN_PACE_CAP_MS = 60_000;
 
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
@@ -986,10 +983,13 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     }
     const pin = pinKeeper({
       running,
+      // The pin's trunk hearing reads the forge wiki on the readers' one wait (forge-config.mjs `waitsThroughRestand`): a restand
+      // holds the hearing until the wiki reads, never refusing it.
       hear: async () => {
-        const mirror = await refreshMirror();
+        const read = readsThroughRestand(forgeRecord, { who: "the pin's trunk hearing", say: (line) => console.log(`forge-pin: ${line}`) });
+        const mirror = await refreshMirror({ trunk: (at) => readForgeTrunk(at, read) });
         const { origin } = await mirrorPath();
-        const trunk = await readForgeTrunk(seatOfOrigin(origin));
+        const trunk = await readForgeTrunk(seatOfOrigin(origin), read);
         return (await exec("git", ["-C", mirror, "rev-parse", "--verify", `refs/remotes/origin/${trunk}`])).stdout.trim();
       },
       moves: async (from, to) => pinMoves(from, to, { mirror: (await mirrorPath()).mirror }),
