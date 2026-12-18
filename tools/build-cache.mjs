@@ -183,14 +183,17 @@ export function buildAll({ repo, packages, root, exec, say = console.log, keys =
 }
 
 /** The TW5 vendor render, restored where the submodule's bytes (and the render script) did not move. */
-export function vendor({ repo, root, exec, say = console.log }) {
-  const tw5 = join(repo, "packages", "lararium-tw5");
+export function vendorKey(repo) {
   const h = createHash("sha256");
   h.update(`${FORMAT}\0vendor\0${process.version}\0`);
   const sub = git(repo, ["-C", "TiddlyWiki5", "rev-parse", "HEAD"]);
   h.update(sub.status === 0 ? sub.stdout.trim() : "no-submodule-rev");
   for (const rel of ["packages/lararium-tw5/scripts/build-tw5-vendor.ts", "packages/lararium-tw5/package.json"]) { try { h.update(readFileSync(join(repo, rel))); } catch { /* absent */ } }
-  const key = h.digest("hex");
+  return h.digest("hex");
+}
+export function vendor({ repo, root, exec, say = console.log }) {
+  const tw5 = join(repo, "packages", "lararium-tw5");
+  const key = vendorKey(repo);
   const entry = root ? join(root, "tw5-vendor", key) : null;
   const outs = ["tw5-core"], files = ["src/generated-tw5-version.ts"];
   if (entry && existsSync(join(entry, "done"))) {
@@ -218,6 +221,46 @@ export function vendor({ repo, root, exec, say = console.log }) {
     if (gone.length) say(`build-cache: tw5 vendor trimmed ${gone.length} older entr${gone.length === 1 ? "y" : "ies"} (keeps ${KEEP})`);
   }
   return code;
+}
+
+/** The bytes a dir holds, its subdirs summed; an unreadable entry counts nothing. */
+function bytesUnder(path) {
+  try {
+    const st = statSync(path);
+    if (!st.isDirectory()) return st.size;
+    return readdirSync(path).reduce((n, name) => n + bytesUnder(join(path, name)), 0);
+  } catch { return 0; }
+}
+/**
+ * THE CACHE SHEDS WHAT NO STANDING HEAD CAN USE (kīnā forge-build-cache-never-evicts): each standing tree's package keys and
+ * vendor key name the entries a build there would hit; each package's newest write stays too (trunk's head, which no bench
+ * stands on, builds the newest). Every other entry leaves; a temp entry another build still writes stays. One line names
+ * what left. A tree whose keys will not read keeps every entry (no key set reads whole).
+ */
+export function evictUnheld({ root, trees, say = console.log }) {
+  if (!root || !existsSync(root)) return { evicted: 0, bytes: 0 };
+  const held = new Set();
+  for (const tree of trees) {
+    try {
+      for (const key of Object.values(keysOf(tree, workspacePackages(tree)))) held.add(key);
+      held.add(vendorKey(tree));
+    } catch (err) { say(`build-cache: every entry stays (the keys of ${tree} will not read: ${err.message})`); return { evicted: 0, bytes: 0 }; }
+  }
+  let evicted = 0, bytes = 0;
+  for (const pkg of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+    const dir = join(root, pkg.name);
+    const entries = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.includes(".tmp-")).map((e) => {
+      try { return [e.name, statSync(join(dir, e.name)).mtimeMs]; } catch { return null; }
+    }).filter(Boolean).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? 1 : -1));
+    for (const [name] of entries.slice(1)) {
+      if (held.has(name)) continue;
+      bytes += bytesUnder(join(dir, name));
+      rmSync(join(dir, name), { recursive: true, force: true });
+      evicted++;
+    }
+  }
+  if (evicted > 0) say(`build-cache: evicted ${evicted} entr${evicted === 1 ? "y" : "ies"} no standing head can use (${(bytes / 1048576).toFixed(1)} MB freed)`);
+  return { evicted, bytes };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

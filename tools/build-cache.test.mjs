@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { KEEP, buildAll, cacheRoot, keysOf, trim, vendor, workspacePackages } from "./build-cache.mjs";
+import { KEEP, buildAll, cacheRoot, evictUnheld, keysOf, trim, vendor, workspacePackages } from "./build-cache.mjs";
 
 /** A throwaway git repo of three packages: core <- mid <- top, each building `dist/out.js` from `src/a.ts`. */
 function fixture() {
@@ -173,4 +173,33 @@ test("the vendor write trims its entries too", () => {
   for (let i = 0; i < KEEP + 2; i++) { mkdirSync(join(f.root, "tw5-vendor", `old-${i}`), { recursive: true }); utimesSync(join(f.root, "tw5-vendor", `old-${i}`), 1000 + i, 1000 + i); }
   vendor({ repo: f.repo, root: f.root, exec, say: () => {} });
   assert.equal(readdirSync(join(f.root, "tw5-vendor")).length, KEEP);
+});
+
+test("RED the eviction keeps the entries a standing tree's keys name and each package's newest write; every other entry leaves, named in one line", () => {
+  const f = fixture();
+  run(f);
+  const keys = keysOf(f.repo, workspacePackages(f.repo));
+  const old = new Date(2_000_000_000), older = new Date(1_000_000_000);
+  for (const d of ["core", "mid", "top"]) {
+    utimesSync(join(f.root, d, keys[d]), older, older);
+    mkdirSync(join(f.root, d, `stale-${d}`, "dist"), { recursive: true });
+    writeFileSync(join(f.root, d, `stale-${d}`, "dist/out.js"), "x".repeat(100));
+    utimesSync(join(f.root, d, `stale-${d}`), old, old);
+    mkdirSync(join(f.root, d, `newest-${d}`), { recursive: true });
+  }
+  mkdirSync(join(f.root, "core", "mid.tmp-1"), { recursive: true });
+  const said = [];
+  const r = evictUnheld({ root: f.root, trees: [f.repo], say: (l) => said.push(l) });
+  for (const d of ["core", "mid", "top"]) {
+    assert.deepEqual(readdirSync(join(f.root, d)).sort(), [keys[d], ...(d === "core" ? ["mid.tmp-1"] : []), `newest-${d}`].sort());
+  }
+  assert.equal(r.evicted, 3);
+  assert.equal(said.length, 1);
+  assert.match(said[0], /build-cache: evicted 3 entr(y|ies) no standing head can use/);
+});
+
+test("RED with no cache root the eviction frees nothing and says nothing", () => {
+  const said = [];
+  assert.equal(evictUnheld({ root: null, trees: [], say: (l) => said.push(l) }).evicted, 0);
+  assert.deepEqual(said, []);
 });

@@ -740,3 +740,67 @@ describe("installCasSweep — the daemon names its protect set to a reader (the 
     installed.stop();
   });
 });
+
+describe("the stand's shed — loss-free: a replica blob leaves only where git re-derives it and no live record names it", () => {
+  test("with no realm pace, the stand sheds each rested blob git re-derives that no record, genesis or pin names; one line names what left", async () => {
+    const named = blob("a body a live record names, git holds it too");
+    const genesisBody = blob("a genesis body");
+    const pinned = blob("a pinned body");
+    const stale = blob("a body nothing names, a held ref carries it");
+    const fresh = blob("a body this life staged, its record not landed yet");
+    writeCasEntriesFs([named, genesisBody, pinned, stale, fresh], casDir);
+    const inGit = new Set([named.cid, genesisBody.cid, pinned.cid, stale.cid, fresh.cid]);
+    const lines: string[] = [];
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
+      registry: fakeRegistry(), casDir,
+      references: async () => [pointer("bag", "Named", named.cid)],
+      protect: new Set([genesisBody.cid]),
+      pins: () => [{ cid: pinned.cid, tier: "veil", holder: "operator" }],
+      currentLife: () => LIFE, realmClock: () => null,
+      log: (line) => lines.push(line),
+      stand: { rested: new Set([named.cid, genesisBody.cid, pinned.cid, stale.cid]), rederives: (cid) => inGit.has(cid) },
+    });
+    try {
+      await sweep.settled();
+      expect(listCasBlobs(casDir).map((b) => b.cid).sort()).toEqual([named.cid, genesisBody.cid, pinned.cid, fresh.cid].sort());
+      expect(lines.filter((l) => l.startsWith("[cas-sweep] the stand shed"))).toEqual([expect.stringMatching(/^\[cas-sweep\] the stand shed 1 blob\(s\) git re-derives and no live record names \(\d+ bytes freed\) · 0 unnamed/)]);
+    } finally { sweep.stop(); }
+  });
+
+  test("RED: a blob named only by a wiki outside the main composite, held by no ref, survives the shed", async () => {
+    const otherWikis = blob("a carrier body only a non-main wiki's record names");
+    writeCasEntriesFs([otherWikis], casDir);
+    const lines: string[] = [];
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
+      registry: fakeRegistry(), casDir,
+      // The main composite reads no record naming it: the naming record rests in another wiki's composite.
+      references: async () => [],
+      protect: new Set(), pins: () => [], currentLife: () => LIFE, realmClock: () => null,
+      log: (line) => lines.push(line),
+      stand: { rested: new Set([otherWikis.cid]), rederives: () => false },
+    });
+    try {
+      await sweep.settled();
+      expect(existsSync(join(casDir, otherWikis.cid))).toBe(true);
+      expect(lines.join("\n")).toMatch(/the stand shed 0 blob\(s\).*1 unnamed blob\(s\) git cannot re-derive stay/);
+    } finally { sweep.stop(); }
+  });
+
+  test("CONTROL: a stand whose reference read faults sheds nothing and names the fault", async () => {
+    const stale = blob("a body nothing names");
+    writeCasEntriesFs([stale], casDir);
+    const lines: string[] = [];
+    const sweep = installCasSweep({ onRealmChange: () => () => {},
+      registry: fakeRegistry(), casDir,
+      references: async () => { throw new Error("composite unread"); },
+      protect: new Set(), pins: () => [], currentLife: () => LIFE, realmClock: () => null,
+      log: (line) => lines.push(line),
+      stand: { rested: new Set([stale.cid]), rederives: () => true },
+    });
+    try {
+      await sweep.settled();
+      expect(existsSync(join(casDir, stale.cid))).toBe(true);
+      expect(lines.join("\n")).toMatch(/the stand shed nothing \(composite unread\)/);
+    } finally { sweep.stop(); }
+  });
+});

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { seedStreams, decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench } from './forge-reap.mjs';
-import { sweepBenches, claimBench, claimHeld } from './forge-launch.mjs';
+import { sweepBenches, claimBench, claimHeld, shedBuildCache } from './forge-launch.mjs';
 import { memoryWiki, vulcanPass, benchFactTitle, proposalTitle, KILO_POINTER, BENCH_FACT, PROPOSAL } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 
 // The forge wiki as a test stands it: a Map the hand writes through, no pointer naming vulcan, so the hand runs the pass itself.
@@ -368,4 +368,37 @@ test('forge sources sweep orphans; the scratch source never does', async () => {
 test('RED inside the forge the reap lists only its mirrors, never the cwd it runs in', () => {
   const sources = defaultSources({ cwd: '/app', env: { LARES_FORGE_HOME: '/home/forge' }, home: '/home/forge' });
   assert.ok(sources.every((s) => s.repo !== '/app'), JSON.stringify(sources));
+});
+
+test('RED a bench whose patches landed in develop under other shas, or whose branch left origin, reaps; one carrying an unlanded patch keeps', async () => {
+  const list = 'worktree /b/cherried\0HEAD c1\0branch refs/heads/bench/p/p.rebased.home\0\0worktree /b/gone\0HEAD g1\0branch refs/heads/bench/p/p.left.origin\0\0worktree /b/ahead\0HEAD a1\0branch refs/heads/bench/p/p.still.ahead\0\0';
+  const removed = [], lines = [];
+  const git = (args, where) => {
+    if (args[1] === 'list') return list;
+    if (args[0] === 'merge-base') throw Error('not an ancestor');
+    if (args[0] === 'cherry') return args[2] === 'c1' ? '- 1111\n- 2222\n' : args[2] === 'a1' ? '- 3333\n+ 4444\n' : '+ 5555\n';
+    if (args[0] === 'for-each-ref') return args.at(-1) === 'refs/heads/bench/p/p.left.origin' ? '[gone]\n' : '\n';
+    if (args[1] === 'remove') removed.push(args[3]);
+    return '';
+  };
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], crest: () => [], out: x => lines.push(x) });
+  assert.deepEqual(removed.sort(), ['/b/cherried', '/b/gone']);
+  assert.match(lines.join('\n'), /\/b\/ahead · kept · head neither/);
+});
+
+test('RED after the reap the sweep sheds the build cache, inside the forge alone, keyed by every tree still standing under a bench root', async () => {
+  const said = [];
+  let shedWith;
+  await sweepBenches(async ({ out }) => out('/b/x · reaped · closed'), (x) => said.push(x), async ({ say }) => { shedWith = true; say('build-cache: evicted 2 entries no standing head can use (1.0 MB freed)'); });
+  assert.equal(shedWith, true);
+  assert.deepEqual(said, ['/b/x · reaped · closed', 'build-cache: evicted 2 entries no standing head can use (1.0 MB freed)']);
+  const sources = [{ repo: '/m.git', roots: ['/forge/benches'], orphans: true }, { repo: '/cwd', roots: ['/s'] }];
+  const list = async () => 'worktree /m.git\nbare\n\nworktree /forge/benches/a\nHEAD h\nbranch refs/heads/bench/p/q\n\nworktree /forge/benches/.pin-1\nHEAD h\ndetached\n\nworktree /elsewhere/c\nHEAD h\n';
+  let asked;
+  const evict = (args) => { asked = args; return { evicted: 0, bytes: 0 }; };
+  assert.equal(await shedBuildCache({ env: {}, sources, list, evict }), null);
+  assert.equal(asked, undefined);
+  await shedBuildCache({ env: { LARES_FORGE_HOME: '/forge' }, sources, list, evict, say: () => {} });
+  assert.deepEqual(asked.trees, ['/forge/benches/a', '/forge/benches/.pin-1']);
+  assert.equal(asked.root, '/forge/benches/.build-cache');
 });

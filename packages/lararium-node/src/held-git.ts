@@ -382,3 +382,26 @@ export function heldCensusRefusal(readings: readonly HoldReading[], homes: HeldH
     `no ${HELD_REFS} ref in ${homes.realmRoot}, the replica cache (${homes.cacheDir}) nor the shipped genesis` +
     `${homes.genesisCasDir ? ` (${homes.genesisCasDir})` : ""} carries them; offer those exact bytes before starting a worker`;
 }
+
+/**
+ * WHAT THE CENSUS CAN LAY BACK, as one predicate the CAS shed reads (`installCasSweep` `stand`): a cid re-derives where a held
+ * ref carries it, the shipped genesis dir holds it, or the checkout's git history carries it under `genesis/cas/<cid>`
+ * (`genesisGitBodies`) ~ the very homes `holdNamed` reads, so a blob leaves the replica cache only where the next census can
+ * lay it back. Each answer hashes the bytes back to the cid; the history index reads once, on the first cid the nearer homes miss.
+ */
+export function heldRederives(homes: HeldHomes): (cid: string) => boolean {
+  const held = heldBlobReader(homes.realmRoot);
+  let history: Map<string, string> | null = null;
+  return (cid) => {
+    const want = cid.toLowerCase();
+    if (!CID.test(want)) return false;
+    if (held(want) !== null) return true;
+    if (homes.genesisCasDir && readVerifiedCasBlobFromFs(want, homes.genesisCasDir) !== null) return true;
+    if (!homes.genesisGit) return false;
+    history ??= genesisGitBodies(homes.genesisGit);
+    const oid = history.get(want);
+    if (oid === undefined) return false;
+    const read = readBlobsBatch(homes.genesisGit, [oid]).get(oid);
+    return read !== undefined && sha256HexBytesSync(new Uint8Array(read)) === want;
+  };
+}

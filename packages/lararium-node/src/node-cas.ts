@@ -678,6 +678,14 @@ export interface InstallCasSweepOptions {
   /** A cell the tick fills with the realm's pace, so a SYNC reader (the stowage's idle clock) rides the same
    *  reading the sweep does — one clock for every cooling on the vessel. */
   readonly paceCell?:  RealmPaceCell;
+  /**
+   * THE STAND'S SHED (kīnā cas-sweep-never-paced), loss-free by construction: the stand paces one shed of its own, gated on no
+   * realm feed. `rested` names the blobs the cache held before this life began (read before the boot stages anything), so a
+   * body this life staged waits for its record; `rederives` answers whether git re-derives a cid (a `refs/held/*` tree,
+   * `refs/offered/*`, a head the cid index names). Once, at install, a rested blob leaves only where git re-derives it AND no
+   * record, protect cid or standing pin names it; a blob git cannot re-derive never leaves, whatever names it.
+   */
+  readonly stand?:     { readonly rested: ReadonlySet<string>; readonly rederives: (cid: string) => boolean };
 }
 
 export interface CasSweepInstalled {
@@ -800,7 +808,33 @@ export function installCasSweep(opts: InstallCasSweepOptions): CasSweepInstalled
       draining = null;
     })();
   };
+  // The stand's shed rides the one chain, ahead of the first realm wake, so no verb's sweep runs beside it.
+  let standing: Promise<unknown> = Promise.resolve();
+  const stand = opts.stand;
+  if (stand) {
+    standing = chain = chain.then(async () => {
+      try {
+        const references = casReferences([...(await opts.references())]);
+        const sizes = new Map(listCasBlobs(opts.casDir).map((b) => [b.cid, b.size] as const));
+        const r = casSweep({
+          casDir: opts.casDir, references, protect: opts.protect, pins: opts.pins(),
+          currentLife: opts.currentLife(), grace: 1, ageOf: (cid) => (stand.rested.has(cid) ? 1 : 0), dryRun: true,
+        });
+        const swept: string[] = [];
+        let unrederived = 0;
+        for (const cid of r.swept) {
+          if (!stand.rederives(cid)) { unrederived++; continue; }
+          unlinkSync(join(opts.casDir, cid));
+          swept.push(cid);
+        }
+        const bytes = swept.reduce((n, cid) => n + (sizes.get(cid) ?? 0), 0);
+        opts.log(`[cas-sweep] the stand shed ${swept.length} blob(s) git re-derives and no live record names (${bytes} bytes freed) · ${unrederived} unnamed blob(s) git cannot re-derive stay · pinned ${r.pinned.length}`);
+      } catch (err) {
+        opts.log(`[cas-sweep] the stand shed nothing (${(err as Error)?.message ?? err})`);
+      }
+    });
+  }
   const unsubscribe = opts.onRealmChange(wake);
   wake();
-  return { sweep, settled: async () => { while (draining) await draining; }, stop: () => { stopped = true; unsubscribe(); } };
+  return { sweep, settled: async () => { await standing; while (draining) await draining; }, stop: () => { stopped = true; unsubscribe(); } };
 }
