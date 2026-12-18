@@ -11,7 +11,7 @@ import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import { reap, readBench, defaultSources } from "./forge-reap.mjs";
 import { evictUnheld } from "./build-cache.mjs";
-import { shedTmpBeforeBoot } from "./forge-tmp-shed.mjs";
+import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
@@ -999,8 +999,9 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     // THE FORGE RUNS ONE PINNED TREE (tools/forge-pin.mjs): a boot through the image's /app links (the checkout) cuts the pin at the
     // trunk head before it takes any ask and re-execs on it; a pinned forge burns the older pins, works from its own tree, and
     // hears the trunk after each act, re-pinning at kairos.
-    // THE BOOT SHEDS THE SCRATCH THAT RESTED BEFORE IT (kīnā door-tmp-never-clears): the socket dirs and every entry born since stay.
-    shedTmpBeforeBoot();
+    // THE LIFE SHEDS THE SCRATCH IT FOUND (kīnā door-tmp-never-clears): the first exec lists /tmp before it stages anything and
+    // sheds that listing, the socket dirs aside; a re-exec onto the pin inherits the life's mark and lists nothing.
+    shedRested({ rested: restingTmp() });
     const tree = resolve(HERE, "..");
     const running = pinHeadOf(tree);
     if (running !== null) {
