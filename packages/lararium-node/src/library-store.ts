@@ -399,7 +399,7 @@ export interface ShelfTend {
   readonly unindexed: readonly string[];
   /** Lines whose body neither git nor the shelf holds. */
   readonly orphans:   readonly string[];
-  /** Lines that stay unpinned: their bytes rest on the shelf, and no commit carries them yet (the realm's keep commits them). */
+  /** Lines that stay unpinned: the tend's body commit refused, so their bytes rest on the shelf in no commit. */
   readonly unpinned:  readonly string[];
   /** Pinned lines git serves no verified bytes for, each with what disagreed. */
   readonly broken:    readonly { readonly name: string; readonly why: string }[];
@@ -407,7 +407,7 @@ export interface ShelfTend {
 
 export interface LibraryTendReading {
   readonly kinds:     readonly ShelfTend[];
-  /** The one commit the tend made, or null where nothing moved. */
+  /** The last commit the tend made (the index, after any body commit), or null where nothing moved. */
   readonly committed: string | null;
   /** Why the tend did nothing at all, where it did nothing by name. */
   readonly why?:      string;
@@ -417,9 +417,9 @@ export interface LibraryTendReading {
  * TEND THE LIBRARY: scan every shelf the realm holds (each `shelves/<kind>/` dir and each kind's index carrier, read off the
  * disk and never off a list in code), and for each kind pin the lines that name no commit to the commit carrying their bytes,
  * verify every pinned line against the bytes git serves, project back each body whose shelf file left, and name what no
- * act may decide alone: a hand-edited projection, a file no line describes, a line no body answers. The index carriers it
- * re-renders commit ONCE, under the realm's own hooks, and only where a byte moved; a second tend over a tended realm moves
- * nothing and commits nothing. The vessel runs it at each stand beside the pools' heal, so a raise tends the live library
+ * act may decide alone: a hand-edited projection, a file no line describes, a line no body answers. A body its line names and
+ * no commit holds commits first; the index carriers it re-renders then commit once, under the realm's own hooks, and only
+ * where a byte moved; a second tend over a tended realm moves nothing and commits nothing. The vessel runs it at each stand beside the pools' heal, so a raise tends the live library
  * with no hand.
  */
 export function tendLibrary(): LibraryTendReading {
@@ -427,7 +427,24 @@ export function tendLibrary(): LibraryTendReading {
   if (!existsSync(join(realm, ".git"))) return { kinds: [], committed: null, why: `the library realm at ${realm} holds no git history; the pools' heal founds it` };
   const kinds: ShelfTend[] = [];
   const moved: string[] = [];
-  for (const kind of listShelves()) {
+  const shelves = listShelves();
+  // THE BODIES COMMIT FIRST: a line whose bytes rest on the shelf and in no commit takes its body into one commit under the
+  // realm's hooks, so the index pass below pins it. A line cannot name the commit that holds itself, so where a body moved the
+  // tend makes two commits, the bodies then the index; where none did, the index commit stands alone.
+  const loose = shelves.flatMap((kind) => listShelf(kind).filter((meta) => {
+    if (meta.rests || pinOf(kind, meta.name, meta.cid)) return false;
+    const body = join(libraryShelfDir(kind), meta.name);
+    return existsSync(body) && sha256HexBytesSync(readFileSync(body)) === meta.cid;
+  }).map((meta) => shelfPath(kind, meta.name)));
+  let bodies: string | null = null;
+  if (loose.length > 0) {
+    const added = poolGit(realm, ["add", "--", ...loose]);
+    if (added.code !== 0) return { kinds: [], committed: null, why: `git add of the loose bodies answered ${added.code}: ${added.err.trim()}` };
+    const done = poolGit(realm, ["commit", "-q", "-m", "lar:///library.tends.its-shelves/bodies — each body its index names and no commit held rests in the realm's history", "--", ...loose]);
+    if (done.code !== 0) return { kinds: [], committed: null, why: `the library realm refused the tend's body commit: ${(done.err || done.out).trim()}` };
+    bodies = poolGit(realm, ["rev-parse", "HEAD"]).out.trim();
+  }
+  for (const kind of shelves) {
     const dir = libraryShelfDir(kind);
     const t = { pinned: [] as string[], projected: [] as string[], drift: [] as string[], unindexed: [] as string[], orphans: [] as string[], unpinned: [] as string[], broken: [] as { name: string; why: string }[] };
     const lines = listShelf(kind).map((meta) => {
@@ -461,12 +478,12 @@ export function tendLibrary(): LibraryTendReading {
     }
     kinds.push({ kind, ...t });
   }
-  if (moved.length === 0) return { kinds, committed: null };
+  if (moved.length === 0) return { kinds, committed: bodies };
   const rel = moved.map((p) => relative(realm, p));
   const added = poolGit(realm, ["add", "--", ...rel]);
-  if (added.code !== 0) return { kinds, committed: null, why: `git add in the library realm answered ${added.code}: ${added.err.trim()}` };
-  if (poolGit(realm, ["diff", "--cached", "--quiet", "--", ...rel]).code === 0) return { kinds, committed: null };
+  if (added.code !== 0) return { kinds, committed: bodies, why: `git add in the library realm answered ${added.code}: ${added.err.trim()}` };
+  if (poolGit(realm, ["diff", "--cached", "--quiet", "--", ...rel]).code === 0) return { kinds, committed: bodies };
   const done = poolGit(realm, ["commit", "-q", "-m", "lar:///library.tends.its-shelves/index — each shelf's index pins its bodies to the commits that carry them", "--", ...rel]);
-  if (done.code !== 0) return { kinds, committed: null, why: `the library realm refused the tend's commit: ${(done.err || done.out).trim()}` };
+  if (done.code !== 0) return { kinds, committed: bodies, why: `the library realm refused the tend's commit: ${(done.err || done.out).trim()}` };
   return { kinds, committed: poolGit(realm, ["rev-parse", "HEAD"]).out.trim() };
 }

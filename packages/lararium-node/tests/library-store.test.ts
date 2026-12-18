@@ -342,6 +342,26 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     expect(readFileSync(b.path, "utf8")).toBe("a hand edit");
   });
 
+  test("RED: a body dropped on disk with its line commits under the tend and pins, so no body rests unpinned; a second tend commits nothing", () => {
+    unpinnedShelf();
+    writeFileSync(join(libraryShelfDir(kind), "c.txt"), "gamma", "utf8");
+    const line = `| c.txt | 5 | \`ni:///sha-256;${Buffer.from(sha("gamma"), "hex").toString("base64url")}\` | //(unpinned)// | //(unrecorded)// | //(unrecorded)// |`;
+    writeFileSync(libraryIndexPath(kind), readFileSync(libraryIndexPath(kind), "utf8") + line + "\n", "utf8");
+    const before = Number(realmGit("rev-list", "--count", "HEAD"));
+    const shelf = tendLibrary().kinds.find((k) => k.kind === kind)!;
+    expect(shelf.unpinned).toEqual([]);
+    expect(shelf.pinned).toEqual(["a.txt", "b.txt", "c.txt"]);
+    const rests = listShelf(kind).find((e) => e.name === "c.txt")!.rests!;
+    // A line cannot name the commit that holds itself: the body commits first, and the index pinning it commits right after.
+    expect(realmGit("cat-file", "blob", `${rests.commit}:${rests.path}`)).toBe("gamma");
+    expect(realmGit("rev-parse", "HEAD~1")).toBe(rests.commit);
+    expect(Number(realmGit("rev-list", "--count", "HEAD"))).toBe(before + 2);
+    expect(realmGit("status", "--porcelain", "--", `shelves/${kind}/c.txt`, "bags/library")).toBe("");
+    const head = realmGit("rev-parse", "HEAD");
+    expect(tendLibrary().committed).toBeNull();
+    expect(realmGit("rev-parse", "HEAD")).toBe(head);
+  });
+
   test("RED: a second tend moves nothing and commits nothing", () => {
     unpinnedShelf();
     tendLibrary();
