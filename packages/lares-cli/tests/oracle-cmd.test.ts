@@ -2,10 +2,13 @@
  * `lares oracle cast` — the CLI skin of the `oracle-cast` verb: one cast, written by the vessel as one tiddler. The line
  * plans the verb's args (the container, the operator's coins, the caster, the time the CLI reads once at its edge),
  * prints the reading plainly by default and the verb's own answer under `json=true`, and its help says the oracle widens
- * attention and never decides. A sleeping vessel's cast reads the library realm's shelves, which the suite stands as fixture
- * carriers under its scratch house (`$LAR_ROOT/realms/library/bags/library/…/oracles/<kind>/`).
+ * attention and never decides. A sleeping vessel's cast reads the library realm's shelves: each shelf's index under its
+ * scratch house (`$LAR_ROOT/realms/library/bags/library/…/oracles/<kind>/index.mem`) declares the method, and each reading
+ * serves from the realm's git history at the commit its kind's index line pins (`shelves/<kind>/hexagram-NN.mem`).
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, test, expect, vi } from "vitest";
 
@@ -34,7 +37,7 @@ vi.mock("../src/env.js", async (orig) => ({
 
 import { ORACLE_THROW_STANDS, castFromCoins, castRecord, castText } from "@lararium/mesh/oracle-cast";
 import { cmdOracle, oraclePlan } from "../src/commands/oracle-cmd.js";
-import { libraryBagHome } from "@lararium/node";
+import { acquireIntoLibrary, larLibraryRoot, libraryBagHome, libraryShelfDir } from "@lararium/node";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const AT = "2026-11-20T23:15:02.123Z";
@@ -63,18 +66,27 @@ function carrier(title: string, meta: readonly string[], body: string): string {
   ].join("\n");
 }
 beforeAll(() => {
+  const realm = larLibraryRoot();
+  mkdirSync(realm, { recursive: true });
+  const env = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_"))), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+  for (const args of [["init", "-q", "-b", "main"], ["config", "--local", "user.name", "library"], ["config", "--local", "user.email", "library@realm.invalid"]]) {
+    execFileSync("git", ["-C", realm, ...args], { env });
+  }
+  const incoming = mkdtempSync(join(tmpdir(), "oracle-shelf-in-"));
   for (const kind of ["doa", "e-jing"]) {
     const dir = join(libraryBagHome(), "ha.ka.ba/lares/library/oracles", kind);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "index.mem"), carrier(`${SHELF_PREFIX}${kind}/index`, ['method = "three-coins"'], `! The ${kind} fixture shelf`));
     for (let n = 1; n <= 64; n++) {
       const title = `${SHELF_PREFIX}${kind}/hexagram-${String(n).padStart(2, "0")}`;
-      writeFileSync(join(dir, `hexagram-${String(n).padStart(2, "0")}.mem`), carrier(title,
+      const file = join(incoming, `hexagram-${String(n).padStart(2, "0")}.mem`);
+      writeFileSync(file, carrier(title,
         [`attribution = "the ${kind} fixture after Robert Shea"`, `caption = "${n}. Fixture"`, 'license = "Kopyleft fixture"'],
         `<<~ ahu slot=\`#/reading\`>>\n\n! ${n}. Fixture\n\nThe ${kind} fixture reading ${n}.\n\n<<~/ahu>>`));
+      acquireIntoLibrary(file, { kind });
     }
   }
-});
+}, 120_000);
 const MINT = (): string => "n0";
 
 describe("lares oracle cast", () => {
@@ -232,6 +244,17 @@ describe("lares oracle cast", () => {
       .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?", by: "doa" });
     expect(oraclePlan(argv(["cast"], { recipe: "default", asking: "which road?", by: "e-jing" }), AT, MINT).args)
       .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?" });
+  });
+
+  test("RED: a sleeping vessel's readings serve from git at the pinned commit; CONTROL: a hand edit on every shelf projection changes no word", async () => {
+    h.offline = true;
+    for (let n = 1; n <= 64; n++) writeFileSync(join(libraryShelfDir("e-jing"), `hexagram-${String(n).padStart(2, "0")}.mem`), "a hand edit, no carrier at all", "utf8");
+    const r = await run(argv(["cast"], { recipe: "default", coins: "889688" }, { json: true }));
+    expect(r.exit, r.err).toBe(0);
+    for (const reading of JSON.parse(r.out).data.readings) {
+      if (!String(reading.title).includes("/e-jing/")) continue;
+      expect(reading.text).toMatch(/The e-jing fixture reading \d+\./);
+    }
   });
 
   test("RED: a sleeping vessel reads the library realm's shelves: --by doa casts, an unknown kind refuses by name with the shelves that stand", async () => {
