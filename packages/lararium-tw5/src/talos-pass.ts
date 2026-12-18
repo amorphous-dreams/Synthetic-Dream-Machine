@@ -172,10 +172,13 @@ export const LAND_PLACE = "forge-node";
 /** A crest's heads as its msg carries them, in order: `<branch>@<sha>` each, space-joined (the msg's `caused-by`). Pure. */
 export const crestCause = (votum: Pick<BenchVotum, "heads">): string => votum.heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
 
-/** The one msg a small-tier crest writes. One per (msg-from, caused-by, msg-to): the title hashes all three. Pure. */
+/** A crest's seat as its title hashes it: `<forge>/<repo>`, since a fork shares its upstream's shas. Pure. */
+const seatKeyOf = (votum: Pick<BenchVotum, "forge" | "repo">): string => `${votum.forge}/${votum.repo}`;
+
+/** The one msg a small-tier crest writes. One per (msg-from, seat, caused-by, msg-to): the title hashes all four. Pure. */
 export function crestMsgOf(votum: BenchVotum): Record<string, string> {
   const cause = crestCause(votum);
-  const key = sha256HexSync(`${TALOS_FROM}\n${cause}\n${LAND_HAND}`).slice(0, 16);
+  const key = sha256HexSync(`${TALOS_FROM}\n${seatKeyOf(votum)}\n${cause}\n${LAND_HAND}`).slice(0, 16);
   const n = votum.heads.length;
   return {
     title: `${CREST}${key}`, tags: CREST_TAG, breath: "ask", asked: key,
@@ -217,12 +220,12 @@ export interface CrestDoors {
 /**
  * THE WHOLE-TIER SWEEP as one msg (the alpha era, Talos #/kulana): after a landing, the land hand reads GitHub CI's verdict on the
  * trunk's head the landing named, and answers on this record as it answers a crest (`landed` green, `refused` red, `held` while CI
- * has not read it). One per landed trunk sha: `caused-by=<target>@<sha>`, `subscribable=sweep`. Pure.
+ * has not read it). One per seat and landed trunk sha: `caused-by=<target>@<sha>`, `subscribable=sweep`. Pure.
  */
 export function sweepMsgOf(votum: BenchVotum): Record<string, string> | null {
   if (!votum.at) return null;
   const cause = `${votum.branch}@${votum.at}`;
-  const key = sha256HexSync(`${TALOS_FROM}\nsweep ${cause}\n${LAND_HAND}`).slice(0, 16);
+  const key = sha256HexSync(`${TALOS_FROM}\n${seatKeyOf(votum)}\nsweep ${cause}\n${LAND_HAND}`).slice(0, 16);
   return {
     title: `${CREST}${key}`, tags: CREST_TAG, breath: "ask", asked: key,
     "msg-to": LAND_HAND, "msg-from": TALOS_FROM, "caused-by": cause, listenable: "crest-ready", subscribable: "sweep", place: LAND_PLACE,

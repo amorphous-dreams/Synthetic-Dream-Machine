@@ -237,7 +237,13 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     expect([SHORE_CREST, SHORE_CREST_TAG]).toEqual([CREST, CREST_TAG]);
     expect(msg["asked"]).toBe(msg["title"]!.slice(CREST.length));
     // one per (msg-from, caused-by, msg-to): the same heads name the same msg, another order another
-    expect(crestMsgOf({ forge: "node", repo: "x", branch: "develop", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] })["title"]).toBe(msg["title"]);
+    expect(crestMsgOf({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] })["title"]).toBe(msg["title"]);
+    // RED a fork shares its upstream's shas: one sha in two repos names two crests, each on its own (forge, repo)
+    const fork = crestMsgOf({ forge: "node", repo: "x", branch: "develop", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] });
+    expect(fork["title"]).not.toBe(msg["title"]);
+    expect([fork["forge"], fork["repo"]]).toEqual(["node", "x"]);
+    const swept = (repo: string) => sweepMsgOf({ forge: "node", repo, branch: "develop", tier: "whole", heads: [], at: "f00dcafe00" })!["title"];
+    expect(swept("r")).not.toBe(swept("x"));
     expect(crestMsgOf({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [head("bench/kai/d.e.f", "def5678"), head("bench/ahi/a.b.c", "abc1234")] })["title"]).not.toBe(msg["title"]);
   });
 
