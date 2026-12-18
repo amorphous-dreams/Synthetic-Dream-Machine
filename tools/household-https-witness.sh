@@ -45,9 +45,12 @@
 #   HOUSEHOLD_PROJECT   compose project name (default lares-household-https)
 #   HOUSEHOLD_TLS_PORT  loopback port the terminator publishes (default 5471; 5400-5499)
 #   HOUSEHOLD_PORT      loopback port the vessel publishes (default 5470; 5400-5499)
-#   HOUSEHOLD_IMAGE     the product image. Unset, the witness builds lares-surface:local from THIS tree on every run (the
-#                       layer cache makes an unchanged tree cheap), so a stale local tag never meets newer code. Set, the
-#                       witness reads that image as given, and builds it from the tree only when the tag stands absent.
+#   HOUSEHOLD_IMAGE     a named product image, read as given and never built; absent, the witness refuses. Unset, the
+#                       witness builds THIS tree on every run (the layer cache keeps an unchanged tree cheap) under its own
+#                       tag, `lares-surface-witness:<project>-<12 hex of the tree's source digest>`, and removes that tag at
+#                       its end. It never writes `lares-surface:local` (the tag the house's shim stands the vessel from) nor
+#                       any `rev-*` tag: a witness run beside a raise once moved the live tag under the rite, and the house
+#                       stood down (kīnā raise-rerun-splits-the-digest).
 #   HOUSEHOLD_TOOLS     the staging tools the test door mounts (default this checkout's tools/)
 #   HOUSEHOLD_PEBBLE_IMAGE / HOUSEHOLD_CHALLTESTSRV_IMAGE   the test authority (defaults pinned below)
 set -eu
@@ -57,9 +60,16 @@ ROOT=$(dirname -- "$HERE")
 PROJECT=${HOUSEHOLD_PROJECT:-lares-household-https}
 TLS_PORT=${HOUSEHOLD_TLS_PORT:-5471}
 PORT=${HOUSEHOLD_PORT:-5470}
-IMAGE=${HOUSEHOLD_IMAGE:-lares-surface:local}
-BUILD_FROM_TREE=yes
-[ -z "${HOUSEHOLD_IMAGE:-}" ] || BUILD_FROM_TREE=
+OWN_TAG=""
+if [ -n "${HOUSEHOLD_IMAGE:-}" ]; then IMAGE=$HOUSEHOLD_IMAGE
+else
+  TREE_HEX=$(node "$HERE/witness-image-tag.mjs" "$ROOT") || { printf 'household-https-witness: the tree names no source digest\n' >&2; exit 2; }
+  OWN_TAG=lares-surface-witness:$PROJECT-$TREE_HEX
+  IMAGE=$OWN_TAG
+fi
+OWN_BUILT=""
+ACCOUNT_HOME=$HOME
+export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
 TOOLS=${HOUSEHOLD_TOOLS:-$ROOT/tools}
 PEBBLE_IMAGE=${HOUSEHOLD_PEBBLE_IMAGE:-ghcr.io/letsencrypt/pebble:2.10.1}
 CHALLTESTSRV_IMAGE=${HOUSEHOLD_CHALLTESTSRV_IMAGE:-ghcr.io/letsencrypt/pebble-challtestsrv:2.10.1}
@@ -86,9 +96,13 @@ drop_scratch() {
     compose --profile https --profile issuer --profile witness down -v --remove-orphans >/dev/null 2>&1 || :
     rm -rf -- "$SCRATCH"
   fi
-  SCRATCH=""
+  # The scratch HOME and its house left with the scratch: the teardown's last acts run under the account's HOME again.
+  SCRATCH=""; HOME=$ACCOUNT_HOME; unset LARES_HOUSE
 }
-trap drop_scratch EXIT HUP INT TERM
+# The witness's own tag goes once its project stands down; a tag it never built (another run's project refused it) stays.
+drop_own_tag() { [ -z "$OWN_BUILT" ] || docker rmi "$OWN_TAG" >/dev/null 2>&1 || :; OWN_BUILT=""; }
+finish() { drop_scratch; drop_own_tag; }
+trap finish EXIT HUP INT TERM
 
 result() {
   label=$1; shift
@@ -112,8 +126,11 @@ if [ -n "$(docker ps -a -q --filter "label=com.docker.compose.project=$PROJECT" 
    || [ -n "$(docker network ls -q --filter "label=com.docker.compose.project=$PROJECT" 2>/dev/null)" ]; then
   printf 'household-https-witness: project %s already stands; pick another HOUSEHOLD_PROJECT\n' "$PROJECT" >&2; exit 2
 fi
-if [ -n "$BUILD_FROM_TREE" ] || ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
-  docker build -f "$ROOT/Dockerfile" --target serve -t "$IMAGE" "$ROOT"
+if [ -n "$OWN_TAG" ]; then
+  OWN_BUILT=yes
+  docker build -f "$ROOT/Dockerfile" --target serve -t "$OWN_TAG" "$ROOT"
+elif ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  printf 'household-https-witness: HOUSEHOLD_IMAGE %s stands absent; the witness builds only its own tag\n' "$IMAGE" >&2; exit 2
 fi
 
 SCRATCH=$(mktemp -d "${TMPDIR:-/tmp}/household-https.XXXXXX")
@@ -186,6 +203,13 @@ YAML
 # the engine makes it (`bind.create_host_path`) owned by root, and the scratch drop cannot remove it.
 mkdir -p "$SCRATCH/house/hearth" "$SCRATCH/house/sensoriums" "$SCRATCH/house/faces" "$SCRATCH/house/realms" "$SCRATCH/house/config"
 export LARES_HOUSE="$SCRATCH/house" LARES_WORKSPACE="$SCRATCH/workspace"
+# THE WITNESS STANDS ITS OWN SCRATCH HOUSE (operator ruling 2026-12-18): from here every act runs under a scratch HOME whose
+# env file names this run's project, house root, port and image, so nothing it drives reads the account's ~/.lares, its
+# hearth, its lei or its image tag. The engine keeps the account's own client config.
+mkdir -p "$SCRATCH/home/.lares"
+printf 'COMPOSE_PROJECT_NAME=%s\nLARES_HOUSE=%s\nLARES_PORT=%s\nLARES_IMAGE=%s\nLARES_WORKSPACE=%s\n' \
+  "$PROJECT" "$LARES_HOUSE" "$PORT" "$IMAGE" "$LARES_WORKSPACE" > "$SCRATCH/home/.lares/lares-surface.env"
+export HOME="$SCRATCH/home"
 export LARES_TLS_ZONE="$ZONE" LARES_TLS_NAME="$NAME"
 export LARES_TLS_DIR="$SCRATCH/tls" LARES_TLS_BIND=127.0.0.1 LARES_TLS_PORT="$TLS_PORT"
 export LARES_ISSUER_DNS=exec LARES_ACME_SERVER=https://pebble:14000/dir LARES_ISSUER_RESOLVERS=challtestsrv:8053
@@ -287,7 +311,11 @@ export LARES_TLS_CERT="$CERT" LARES_TLS_KEY="$KEY"
 # healthy, and the vessel's check reads ready or breathing. The vessel then says the phase that seats its readiness (herm
 # floor or hearth alike), and the
 # witness follows its log to that line; a vessel that exits first closes the log and the health check below reads red.
-compose --profile https up -d --wait lares terminator >/dev/null 2>&1 || :
+# A raise that fails keeps its own lines and the two services' last lines in the run's log, so a red below names its cause.
+if ! raised=$(compose --profile https up -d --wait lares terminator 2>&1); then
+  printf '%s\n' "$raised" | sed 's/^/    up: /'
+  compose --profile https logs --no-color --tail 40 lares terminator 2>&1 | sed 's/^/    log: /'
+fi
 node "$HERE/await-event.mjs" line='phase → verb-seat' -- docker logs --follow "$(compose ps -q lares)" >/dev/null 2>&1 || :
 
 reach() { host=$1; shift; curl -sS -m 10 --http1.1 --cacert "$SCRATCH/root.pem" --resolve "$host:$TLS_PORT:127.0.0.1" "$@"; }
