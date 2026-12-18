@@ -1919,14 +1919,14 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const waits: string[] = [];
     const book = loadBillBook({ place: () => ({ bag: "lar:///ha.ka.ba/wikis/daemon/working", sealed: true }), log: (line) => waits.push(line) });
     book.hear(reading);
-    await book.bind(hermPut((verb, args) => { expect(verb).toBe("tiddler-put"); return put(args, ctx()); }));
+    await book.bind(hermPut((verb, args) => { expect(verb).toBe("tiddler-put"); return put(args, ctx()); }, "herm"));
     expect(waits).toEqual([]);
     expect(book.owed()).toEqual([]);
     const title = `${LOAD_BILL}${reading.documentId}`;
     expect(herm.engine.wiki.getTiddler(title)?.fields).toMatchObject({ ops: "885488", "raised-bytes": "3167748096", sealed: "yes", bag: "lar:///ha.ka.ba/wikis/daemon/working" });
     expect(anchor.engine.wiki.tiddlerExists(title)).toBe(false);
     // The lei board and the restand proposal ride the same door, and land whole.
-    const door = hermPut((_verb, args) => put(args, ctx()));
+    const door = hermPut((_verb, args) => put(args, ctx()), "herm");
     await door(leiBoardVerb(1, [], "act-1", "hand"));
     expect(herm.engine.wiki.getTiddler(`${PULAMA_BOARD}h1`)?.fields).toMatchObject({ face: "1", "caused-by": "act-1", giver: "hand" });
     await door(restandProposalVerb({ act: "alert", kind: "reboot-pending", why: "the floor moved its code" } as never));

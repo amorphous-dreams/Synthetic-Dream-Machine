@@ -14,7 +14,6 @@
  *       the document overwrites it; a raise clears the state plane, and the next boot's loads lay the bill again.
  */
 import type { DocumentLoadReading } from "./island-repo.js";
-import { HERM_WIKI_SLUG } from "./wiki-recipe.js";
 
 /** Where the bill rests: the herm's state plane, withheld from every mirror and re-derived at each boot. */
 export const LOAD_BILL = "$:/state/lares/agathodaemon/load/";
@@ -48,17 +47,19 @@ export type DaemonAsk = (verb: string, args: Record<string, unknown>) => Promise
 
 /**
  * THE HERM'S WRITE DOOR for the vessel's own landings (the load bill, the lei board, the restand proposal): the daemon island's
- * `tiddler-put`, naming the herm wiki (`recipe: "herm"`), the road `lares put … recipe=herm` takes. The herm WIKI ISLAND's
- * verb table holds the residency verbs and `system-alert`, never `tiddler-put`, so a landing placed into that island answers
- * `no handler for "tiddler-put"` and never lands.
+ * `tiddler-put`, naming the herm wiki by its recipe slug, the road `lares put … recipe=herm` takes. EVERY wiki island, the herm
+ * alike, serves the same table (the residency action reactors and `system-alert`, wiki-behavior.ts); the record verbs
+ * (`tiddler-put` and its kin) ride the daemon island for every wiki, routed by `recipe`. A record landing placed onto a wiki
+ * island's verb road answers `no handler for "tiddler-put"` there as on any wiki. The caller names the slug, so this module
+ * imports no recipe table (the wiki plugin bundles it, and wiki-recipe's graph reaches the engine).
  *
  * The put door reads its args as a call, never as a record: `title` and `text` stand bare, and every other field rides in
  * `fields`, so a record's own `bag` (the bill's) never reads as the layer the put writes into.
  */
-export function hermPut(ask: DaemonAsk): (v: { readonly verb: "tiddler-put"; readonly args: Record<string, string> }) => Promise<unknown> {
+export function hermPut(ask: DaemonAsk, recipe: string): (v: { readonly verb: "tiddler-put"; readonly args: Record<string, string> }) => Promise<unknown> {
   return (v) => {
     const { title, text, ...fields } = v.args;
-    return ask(v.verb, { title, ...(text !== undefined ? { text } : {}), fields, recipe: HERM_WIKI_SLUG });
+    return ask(v.verb, { title, ...(text !== undefined ? { text } : {}), fields, recipe });
   };
 }
 

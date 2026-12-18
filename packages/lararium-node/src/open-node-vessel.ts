@@ -5370,7 +5370,7 @@ async function prepareNodeBootOn(
       const moved = moves.find((_m, i) => codeMoved[i] === true);
       if (moved) {
         const remount = floorRemountDecision({ floorSwap: false }, moved.to) as Extract<FloorRemount, { act: "alert" }>;
-        await proposeRestand(hermPut(hermAsk), remount, (line) => console.warn(line));
+        await proposeRestand(hermPut(hermAsk, HERM_WIKI_SLUG), remount, (line) => console.warn(line));
       }
       void collectFloors();
       return moves;
@@ -5381,7 +5381,7 @@ async function prepareNodeBootOn(
     // THE LOAD BILL LANDS IN THE HERM through the herm's write door (`hermPut`: the daemon's `tiddler-put`, `recipe: "herm"`;
     // the herm wiki island holds no such verb), once the pools stand armed (progress, never a clock): every fact the boot meter
     // holds, then each new one.
-    void poolsArmedNow.then(() => loadBill.bind(hermPut(hermAsk)));
+    void poolsArmedNow.then(() => loadBill.bind(hermPut(hermAsk, HERM_WIKI_SLUG)));
     const doors = storeDoorReactors({
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
@@ -5402,7 +5402,7 @@ async function prepareNodeBootOn(
       handStoreWiki: custodyHandStoreWiki(),
       // PŪLAMA HEARS THE LEI: each lei act's face board lands in the herm's state layer through the herm's write door, as the
       // restand proposal rides (kilo's pulama pass).
-      leiBoard: hermPut(hermAsk),
+      leiBoard: hermPut(hermAsk, HERM_WIKI_SLUG),
       // The key side of a removal answers a SOVEREIGN vessel alone: the facts read the sealed roster, and a
       // floor's island holds no veil.
       ...(sovereign ? { seatDuties: (facts) => askSeatDutiesAsVessel(facts).answer } : {}),
