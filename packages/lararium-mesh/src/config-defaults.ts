@@ -31,6 +31,7 @@ export const DISK_MIN_ROOT_GB_TITLE = "$:/config/lares/disk/min-root-gb";
 export const DISK_MAX_SPIRITS_TITLE = "$:/config/lares/disk/max-spirits";
 export const DISK_MAX_CODEX_TITLE = "$:/config/lares/disk/max-codex";
 export const MEMORY_PREWARM_TITLE = "$:/config/lares/sensorium/memory-prewarm";
+export const TALOS_ERA_TITLE = "$:/config/lares/talos/era";
 
 /** Every setting the house ships, by title. */
 export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
@@ -49,6 +50,11 @@ export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
   // Whether the vessel warms the memory sensorium's mempalace holder at boot: `on` warms it, anything else leaves it
   // cold until a first recall asks. Ships off while the sensorium stands deferred; the operator relights it here.
   [MEMORY_PREWARM_TITLE]: { text: "off", kind: "text" },
+  // The era Talos's flow reads (lar:///ha.ka.ba/shrine/sprite/talos#/kulana): the house always catfoods, and the era names how
+  // far the harnesses stand trusted. `alpha` readies a small-tier run, lands on the build, the bake and genesis parity, and
+  // CI judges the pushed trunk after (fix forward); `beta` readies only a whole-tier run and lands a head only on CI's verdict
+  // at that head. The bench gate's default tier, the talos pass's readiness and the land hand's gate all read it.
+  [TALOS_ERA_TITLE]: { text: "alpha", kind: "text" },
 };
 
 /** The file an entry rests in, as a plugin shadow source and under `$LAR_ROOT/config/`: `config-<path joined by ->.tid`. */
@@ -103,6 +109,15 @@ export function configList(reading: ConfigReading): string[] {
 /** A switch setting's standing answer: `on` alone lights it. */
 export function configOn(reading: ConfigReading): boolean {
   return reading.text.toLowerCase() === "on";
+}
+
+/** The two eras Talos's flow reads. */
+export const TALOS_ERAS = ["alpha", "beta"] as const;
+export type TalosEra = (typeof TALOS_ERAS)[number];
+
+/** The era a reading names: `beta` alone (any case) flips it; every other word leaves the shipped `alpha` standing. */
+export function talosEra(reading: ConfigReading): TalosEra {
+  return reading.text.trim().toLowerCase() === "beta" ? "beta" : "alpha";
 }
 
 /** The `.tid` bytes an entry's shadow source carries. */

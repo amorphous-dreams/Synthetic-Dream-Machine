@@ -8,6 +8,7 @@
  */
 
 import { sha256HexSync } from "@lararium/mesh/crypto";
+import { TALOS_ERA_TITLE, configValue, talosEra, type TalosEra } from "@lararium/mesh/config-defaults";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
 import type { BenchAnswer, BenchVotum, GitNalu, GitNaluDoors, GitVerdict } from "./talos-gates.js";
 
@@ -37,9 +38,12 @@ export const TALOS_PASS = "talos";
  * could not run rides `tests` as `held:<step>` (tools/bench-gate.mjs, tools/forge-holds.json), `held` naming its needs and
  * `seat` the host seat they await: HELD, never red, since the floor lacked the need and the change never read red there.
  * `touches` names the paths the head changes against the target (space-joined): the gates' `touches` door reads it, so heads
- * sharing a file crest in sequence.
+ * sharing a file crest in sequence. `tier` names the bench tier the run took (`small` | `whole`), so the era reads what judged it.
  */
-export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests", "branch", "held", "seat", "touches"] as const;
+export const RUN_FIELDS = ["rev", "tree", "staged", "build", "tests", "branch", "held", "seat", "touches", "tier"] as const;
+
+/** The era this wiki's `$:/config/lares/talos/era` names (`alpha` where it names none). Pure over the wiki. */
+export const eraOf = (wiki: Pick<TalosWiki, "get">): TalosEra => talosEra(configValue(TALOS_ERA_TITLE, wiki.get(TALOS_ERA_TITLE)?.["text"]));
 
 /** The arm's bench branch a heard record names for its pet, or null where it names none (a blank, or another ref). */
 export function benchBranchOf(pet: string, branch: string | undefined): string | null {
@@ -92,9 +96,13 @@ export function talosWikiOf(wiki: TalosTw5Wiki): TalosWiki {
  */
 export const LANDING_BUILDS = "landing";
 
-/** Why a run fact reads unready; empty where it reads ready. */
-export function unreadyWhy(fact: Fields | undefined): string {
+/**
+ * Why a run fact reads unready; empty where it reads ready. THE ERA JUDGES THE JUDGE (Talos #/kulana): in `alpha` a small-tier
+ * run, or a landing-build fact, readies its head and CI judges the pushed trunk after; in `beta` only a whole-tier run does.
+ */
+export function unreadyWhy(fact: Fields | undefined, era: TalosEra = "alpha"): string {
   if (!fact) return "no run";
+  if (era === "beta" && fact["tier"] !== "whole") return `the beta era reads a whole-tier run; this one ran ${fact["build"] === LANDING_BUILDS ? "no gate (landing)" : `the ${fact["tier"] || "unnamed"} tier`}`;
   if (fact["build"] === LANDING_BUILDS) return fact["tree"] && fact["tree"] === fact["staged"] ? "" : "tree moved";
   if (fact["build"] !== "0") return `build ${fact["build"] ?? "unrun"}`;
   if (!fact["tree"] || fact["tree"] !== fact["staged"]) return "tree moved";
@@ -120,12 +128,13 @@ export function talosFeed(wiki: TalosWiki, gates: Pick<GitNalu, "ingest" | "with
 }
 
 export function talosPass(wiki: TalosWiki): void {
+  const era = eraOf(wiki);
   const keys = new Set([...wiki.titles(RUN).map((t) => t.slice(RUN.length)), ...wiki.titles(HEARD).map((t) => t.slice(HEARD.length))]);
   for (const key of keys) {
     const fact = wiki.get(`${RUN}${key}`);
     const title = `${HEARD}${key}`;
     const was = wiki.get(title);
-    const why = unreadyWhy(fact);
+    const why = unreadyWhy(fact, era);
     // a missing result keeps the rev and tree last judged, and reads no
     const judged = fact ?? was;
     const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: judged?.["rev"] ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", held: judged?.["held"] ?? "", seat: judged?.["seat"] ?? "", touches: judged?.["touches"] ?? "" };
@@ -200,7 +209,7 @@ export interface CrestDoors {
 }
 
 /**
- * THE WHOLE-TIER SWEEP as one msg (the catfood era, Talos #/kulana): after a landing, the land hand reads GitHub CI's verdict on the
+ * THE WHOLE-TIER SWEEP as one msg (the alpha era, Talos #/kulana): after a landing, the land hand reads GitHub CI's verdict on the
  * trunk's head the landing named, and answers on this record as it answers a crest (`landed` green, `refused` red, `held` while CI
  * has not read it). One per landed trunk sha: `caused-by=<target>@<sha>`, `subscribable=sweep`. Pure.
  */

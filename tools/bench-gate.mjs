@@ -5,8 +5,11 @@
  * spirit pushes its branch and joins a wave, and the door runs `lares floor run -- node tools/bench-gate.mjs` once per wave
  * (outside a held run the gate re-enters the floor; `--list` reads and runs anywhere).
  *
- *   node tools/bench-gate.mjs [--list] [--base <ref>]
+ *   node tools/bench-gate.mjs [--list] [--base <ref>] [--tier small|whole]
  *   node tools/bench-gate.mjs --verdict <file>                           (the keeper's local witness; below)
+ *
+ * THE ERA PICKS THE TIER (`$:/config/lares/talos/era`, Talos #/kulana): with no `--tier`, an alpha house runs the small tier
+ * and a beta house the whole; the run fact names the tier it ran (`tier=`), so kilo's talos pass reads what judged the head.
  *
  * THE ONE PLAN: `plan()` below serves this gate (the small and whole tiers over a `bench-run --ref` bench). The seconds table and its re-measure live in `tools/unit-weights.mjs`; the vessel roster rides as
  * data in `tools/vessel-tests.json`.
@@ -62,6 +65,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { enterFloor, laresBin } from "./floor-held.mjs";
 import { lines as owesLines, owes as floorOwes } from "./floor-owes.mjs";
+import { readTalosEra } from "./house-config.mjs";
 import { PACKAGES, SWIFT_SECONDS, isE2e, readWeights } from "./unit-weights.mjs";
 
 export { PACKAGES, SWIFT_SECONDS, readWeights };
@@ -235,6 +239,15 @@ export function owedSteps({ owed, weights = {}, touched = [], root = ROOT, expan
 /** The bench tiers: `whole` runs the fixed floor, every package's swift tier and what the ticket rule owes; `small` runs the
  *  lane's own touched test files and any explicitly named packages whole. */
 export const TIERS = Object.freeze(["small", "whole"]);
+/** The tier a run takes: the `--tier` a caller names, else the era's (alpha runs small, beta whole). `era()` reads only where
+ *  no flag names one, so a named tier needs no house root. Pure over its ports. */
+export function gateTier(flag, era) {
+  if (flag !== undefined) {
+    if (!TIERS.includes(flag)) throw new Error(`bench-gate: --tier reads "${flag}"; name one of ${TIERS.join(", ")}`);
+    return flag;
+  }
+  return era() === "beta" ? "whole" : "small";
+}
 /** THE LAWS: repo-wide invariants that ride every small bench whatever the diff touches (a law one lane breaks reads red where
  *  the lane lands, never in the sweep after). Each reads the tree and nothing else, so each runs in seconds. The witnesses ride
  *  `witness-all.sh --fast`; these name the test files: per package, the files (relative to it; a trailing `*` takes a prefix), and the tools' own. */
@@ -432,12 +445,12 @@ const git = (args) => spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
  *  (`held:<step>` where the floor lacked a need, with `held` naming the needs and `seat` the seat they await).
  *  `tree` names what the run read ("" where unstaged edits rode in it), `staged` what the bench stages as it ends, `branch` the
  *  arm's bench branch (Talos queues that ref's head), `touches` the paths the head changes against the base (Talos's gates crest
- *  heads that share a file in sequence). */
-export function runFact(r, { rev, tree, staged, branch, touches = [] }) {
+ *  heads that share a file in sequence), `tier` the tier the run took (the pass reads a small-tier fact ready in alpha alone). */
+export function runFact(r, { rev, tree, staged, branch, touches = [], tier }) {
   const build = String(r.steps.find((s) => s.name === "build")?.code ?? "unrun");
   const held = r.held ?? [];
   const holds = held.length ? { held: held.map((h) => h.need).join(" "), seat: [...new Set(held.map((h) => h.seat))].join(" ") } : {};
-  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...(touches.length ? { touches: touches.join(" ") } : {}), ...holds };
+  return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...(tier ? { tier } : {}), ...(touches.length ? { touches: touches.join(" ") } : {}), ...holds };
 }
 
 /** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`), so two
@@ -506,8 +519,8 @@ const wroteOf = (s) => wroteBlocks.get(s.name);
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const flag = (n) => { const i = args.indexOf(n); return i === -1 ? undefined : args[i + 1]; };
-  const known = new Set(["--list", "--base", "--verdict"]);
-  const valued = new Set(["--base", "--verdict"]);
+  const known = new Set(["--list", "--base", "--verdict", "--tier"]);
+  const valued = new Set(["--base", "--verdict", "--tier"]);
   for (let i = 0; i < args.length; i++) {
     if (!known.has(args[i])) { console.error(`bench-gate: unknown argument ${args[i]}`); process.exit(2); }
     if (valued.has(args[i])) { if (!args[i + 1]) { console.error(`bench-gate: ${args[i]} wants a value`); process.exit(2); } i++; }
@@ -517,7 +530,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // THE FLOOR first: the keeper's witness builds and tests like any gate run, so it too runs on the work floor (`lares floor run`).
     enterFloor("bench-gate.mjs", args);
     // THE TREE IS THE SUM: no merge-develop, no fetch; a dirty tracked tree names no revision, so it refuses before any step.
-    if (args.includes("--base") || args.includes("--list")) { console.error("bench-gate: --verdict runs over the checkout's own revision; it takes no --base or --list"); process.exit(2); }
+    if (args.includes("--base") || args.includes("--list") || args.includes("--tier")) { console.error("bench-gate: --verdict runs over the checkout's own revision; it takes no --base, --list or --tier"); process.exit(2); }
     if (git(["status", "--porcelain", "--untracked-files=no"]).stdout.trim() !== "") { console.error("bench-gate: --verdict reads a clean tracked tree, and this checkout carries uncommitted changes; commit or drop them, then run it again"); process.exit(2); }
     const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["rev-parse", "HEAD^{tree}"]).stdout.trim();
     const r = runGate(holdSteps(plan({ verdict: true }), forgeHolds()), exec, console.log, { head: rev.slice(0, 9), base: "-", wrote: wroteOf });
@@ -529,12 +542,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(out.code);
   }
   const base = flag("--base") ?? "origin/develop";
+  let tier;
+  try { tier = gateTier(flag("--tier"), () => readTalosEra()); }
+  catch (error) { console.error(`bench-gate: ${error.message.replace(/^bench-gate: /, "")}; name --tier small|whole where no house root stands`); process.exit(2); }
   const changed = git(["diff", "--name-only", `${base}...HEAD`]);
-  const touched = changed.status === 0 ? touchedPackages(changed.stdout.split("\n").filter(Boolean)) : [];
+  const paths = changed.status === 0 ? changed.stdout.split("\n").filter(Boolean) : [];
+  const touched = touchedPackages(paths);
   // THE TICKET RULE: the diff's facts, folded by the wiki's `floor-owes` filter; an unreadable diff rides in as an UNREAD fact.
   const owed = floorOwes({ root: ROOT, base, head: "HEAD" });
-  const steps = holdSteps(plan({ touched, owed }), forgeHolds());
+  const steps = holdSteps(plan({ tier, touched, changed: paths, owed }), forgeHolds());
   if (args.includes("--list")) {
+    console.log(`bench-gate: the ${tier} tier`);
     checkOwes(owed);
     for (const s of steps) console.log(s.held ? `${s.name}: HELD for ${s.held.seat} (${s.held.files.join(", ")})` : s.check === "owes" ? `${s.name}: via ${owed.via}, ${owed.refuse.length} refused` : s.check ? `${s.name}: HEAD holds ${base}` : `${s.name}: ${s.cmd} ${s.args.length > 8 ? `${s.args.slice(0, 4).join(" ")} … (${s.args.length - 4} more)` : s.args.join(" ")} (in ${s.cwd})`);
     process.exit(0);
@@ -548,6 +566,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const staged = () => git(["write-tree"]).stdout.trim();
   const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["diff", "--quiet"]).status === 0 ? staged() : "";
   const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });
-  if (pet) putRun(pet, bearing, runFact(r, { rev, tree, staged: staged(), branch, touches: changed.status === 0 ? changed.stdout.split("\n").filter(Boolean) : [] }));
+  if (pet) putRun(pet, bearing, runFact(r, { rev, tree, staged: staged(), branch, touches: paths, tier }));
   process.exit(r.code);
 }

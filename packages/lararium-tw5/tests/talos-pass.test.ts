@@ -5,7 +5,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, runKeyOf, talosFeed, talosPass, unreadyWhy, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
+import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, runKeyOf, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
 import { askOf as openAskOf, CREST as SHORE_CREST, CREST_TAG as SHORE_CREST_TAG } from "../src/vulcan-pass.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { hearRuns, hearRunsWhileNamed, landWaves, talosGates, RUN_ASK, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
@@ -36,6 +36,38 @@ describe("ready reads over the run fact", () => {
     expect(unreadyWhy({ ...ended, tests: "" })).toBe("");
     expect(unreadyWhy({ ...ended, staged: "t2" })).toBe("tree moved");
     expect(unreadyWhy({ ...ended, tree: "" , staged: "" })).toBe("tree moved");
+  });
+
+  it("THE ERA JUDGES THE JUDGE: a small-tier run crests in alpha and stays unready in beta, where only a whole-tier run reads ready", () => {
+    const small = { ...green, tier: "small" };
+    expect(unreadyWhy(small, "alpha")).toBe("");
+    expect(unreadyWhy(small, "beta")).toMatch(/beta era reads a whole-tier run; this one ran the small tier/);
+    expect(unreadyWhy({ ...green, tier: "whole" }, "beta")).toBe("");
+    expect(unreadyWhy({ ...green, tier: "whole", build: "1" }, "beta")).toBe("build 1");
+    expect(unreadyWhy(green, "beta")).toMatch(/the unnamed tier/);
+    const { tests: _, ...ended } = { ...green, build: LANDING_BUILDS };
+    expect(unreadyWhy(ended, "beta")).toMatch(/ran no gate \(landing\)/);
+  });
+
+  it("the pass reads the era off the wiki's `$:/config/lares/talos/era`: alpha where it names none, beta where it says so", () => {
+    const key = "ahi/ahi.crosses.east";
+    const held = new Map<string, Record<string, string>>([[`${RUN}${key}`, { title: `${RUN}${key}`, ...green, tier: "small" }]]);
+    const wiki: TalosWiki = {
+      get: (t) => held.get(t),
+      put: (f) => { held.set(f["title"]!, { ...f }); },
+      remove: (t) => { held.delete(t); },
+      titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)),
+    };
+    expect(eraOf(wiki)).toBe("alpha");
+    talosPass(wiki);
+    expect(held.get(`${HEARD}${key}`)).toMatchObject({ ready: "yes" });
+    held.set("$:/config/lares/talos/era", { title: "$:/config/lares/talos/era", text: "beta" });
+    expect(eraOf(wiki)).toBe("beta");
+    talosPass(wiki);
+    expect(held.get(`${HEARD}${key}`)).toMatchObject({ ready: "no" });
+    held.set(`${RUN}${key}`, { title: `${RUN}${key}`, ...green, tier: "whole" });
+    talosPass(wiki);
+    expect(held.get(`${HEARD}${key}`)).toMatchObject({ ready: "yes" });
   });
 
   it("keeps one heard record per bench, writes nothing for a still pass, and reads no where the run left", () => {

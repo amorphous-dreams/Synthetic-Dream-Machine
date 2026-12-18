@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents, censusTests, runFact, HOLDS, HOST_SEAT, IMAGE_MARKS, canRun, forgeHolds, holdSteps, stepEnv } from "./bench-gate.mjs";
+import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents, censusTests, runFact, HOLDS, HOST_SEAT, IMAGE_MARKS, canRun, forgeHolds, holdSteps, stepEnv, gateTier } from "./bench-gate.mjs";
 
 test("the run fact names the build's exit and each other step's; a gate stopped before its build reads unrun", () => {
   const at = { rev: "r", tree: "t", staged: "t" };
@@ -12,6 +12,17 @@ test("the run fact names the build's exit and each other step's; a gate stopped 
   assert.equal(runFact({ steps: [] }, { ...at, branch: "bench/p/p.crosses.east" }).branch, "bench/p/p.crosses.east", "the arm's bench branch rides the fact, so Talos queues that ref");
   assert.equal(runFact({ steps: [] }, { ...at, touches: ["tools/a.mjs", "packages/x/b.ts"] }).touches, "tools/a.mjs packages/x/b.ts", "the head's paths ride the fact, so Talos's touches door reads them");
   assert.equal("touches" in runFact({ steps: [] }, at), false, "a fact naming no path carries no touches");
+  assert.equal(runFact({ steps: [] }, { ...at, tier: "small" }).tier, "small", "the fact names the tier that judged it");
+});
+
+test("THE ERA PICKS THE TIER: with no --tier an alpha house runs small and a beta house whole; a named tier reads no era", () => {
+  assert.equal(gateTier(undefined, () => "alpha"), "small");
+  assert.equal(gateTier(undefined, () => "beta"), "whole");
+  const unread = () => { throw new Error("no house root stands named"); };
+  assert.equal(gateTier("whole", unread), "whole", "a named tier never reads the era, so it needs no house root");
+  assert.equal(gateTier("small", unread), "small");
+  assert.throws(() => gateTier("medium", () => "alpha"), /name one of small, whole/);
+  assert.throws(() => gateTier(undefined, unread), /no house root/, "an unnamed house refuses rather than guessing the era");
 });
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {

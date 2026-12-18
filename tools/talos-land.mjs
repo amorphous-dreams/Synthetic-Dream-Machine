@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
 import { TRUNK_FACT } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { readTalosEra } from "./house-config.mjs";
 
 const exec = promisify(execFile);
 
@@ -158,8 +159,9 @@ export function seatActOf({ crest, gate, why }) {
 }
 
 /**
- * THE CREST'S GATE IN THE CATFOOD ERA (Talos #/kulana): GitHub's sharded CI judges each head the arm pushed, and the landing reads
- * that verdict (tools/ci-verdict.mjs), never a local suite. Every head must read green at its own sha: a red head refuses by name,
+ * THE CREST'S GATE IN THE BETA ERA (`$:/config/lares/talos/era`, Talos #/kulana): GitHub's sharded CI judges each head the arm
+ * pushed, and the landing reads that verdict (tools/ci-verdict.mjs) before its push, never a local suite. The beta flip drops
+ * `bench/**` from `.github/workflows/ci.yml`'s `branches-ignore` by hand, so a pushed bench head raises the run this gate reads. Every head must read green at its own sha: a red head refuses by name,
  * and a head nothing measured yet (`unread`), or a read that could not reach GitHub (`unreadable`), holds the crest for the host
  * seat, which reads again later and lands it. Pure over the readings, in the crest's order.
  */
@@ -171,7 +173,7 @@ export function ciGateOf(readings) {
   if (waits.length) return { outcome: "held", gate: `ci-verdict ${waits.map((r) => `${r.branch}@${r.sha}`).join(" ")}`, seat: HOST_SEAT, why: waits.map((r) => `CI reads ${r.branch}@${r.sha.slice(0, 10)} ${r.state}: ${r.why}`).join("; ") };
   return null;
 }
-/** The gate a catfood landing names: CI reads the pushed trunk after it lands (the whole-tier sweep), never ahead of the push. */
+/** The gate an alpha landing names: CI reads the pushed trunk after it lands (the whole-tier sweep), never ahead of the push. */
 export const CI_AFTER = "the genesis bake and its parity; CI reads the pushed trunk after";
 /** The one tree a landing takes a side on and re-cuts: genesis follows the tree as a build write. */
 export const GENESIS = "genesis/";
@@ -228,14 +230,14 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
 /**
  * The domain arm's hands, as ports so a test drives them: `git(args, cwd)`, `run(cmd, args, opts)`, `put(title, fields)`,
  * `append(title, text)`, `provision(bench)`, `refresh(branch)` (fetch the trunk and the branch into the mirror), `claim(bench)`,
- * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite).
+ * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite), `era()` (`alpha` | `beta`, the house's `$:/config/lares/talos/era`).
  */
 /** Vulcan's trunk fact a landing lays: the head the trunk names now, at the forge. Pure. */
 export const trunkFactOf = (landed) => ({ head: String(landed), branch: TRUNK, place: "forge-node" });
 
 export async function land(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, now = () => new Date() } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, era = () => "alpha", now = () => new Date() } = hands;
   const heads = open.ask?.heads ?? [];
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const answerBoth = async (verdict) => {
@@ -302,10 +304,23 @@ export async function land(open, hands) {
     gates = gatesOf(paths);
     try { await provision(bench); }
     catch (error) { return await answerBoth({ outcome: "refused", why: `the build refused: ${lastLine(error)}`, gates }); }
+    // THE ERA ROUTES THE GATE (Talos #/kulana), read at each landing so a flip needs no restart. With a CI hand: alpha pushes on
+    // the landing's own duty and CI judges the trunk after; beta reads CI's verdict at each head before the push. With none, the
+    // local suites and witnesses gate the push in either era.
+    const beta = ci !== null && (await era()) === "beta";
     if (ci !== null) {
-      // THE CATFOOD LANDING (lar:///ha.ka.ba/memory/rulings/land-early-ci-delivers): the push holds only on what the landing alone can
-      // do, the merge, the build, the genesis bake and genesis parity. CI judges the pushed trunk after, through the whole-tier sweep.
-      gates = { ...gates, ci: CI_AFTER };
+      if (beta) {
+        // THE BETA LANDING: every head reads green at its own sha before the push; a red head refuses by name, an unread one holds.
+        const readings = [];
+        for (const h of heads) readings.push({ ...h, ...(await ci(h.branch, h.sha).catch((error) => ({ state: "unreadable", why: lastLine(error) }))) });
+        gates = { ...gates, ci: CI_GATE };
+        const stop = ciGateOf(readings);
+        if (stop) return await answerBoth({ ...stop, gates });
+      } else {
+        // THE ALPHA LANDING (lar:///ha.ka.ba/memory/rulings/land-early-ci-delivers): the push holds only on what the landing alone
+        // can do, the merge, the build, the genesis bake and genesis parity. CI judges the pushed trunk after, through the sweep.
+        gates = { ...gates, ci: CI_AFTER };
+      }
       if (bake) {
         try { await bake(bench); }
         catch (error) { return await answerBoth({ outcome: "refused", why: `the genesis bake or its parity reads red: ${lastLine(error)}`, gates }); }
@@ -337,7 +352,7 @@ export async function land(open, hands) {
 }
 
 /**
- * THE WHOLE-TIER SWEEP (the catfood era, Talos #/kulana): after a landing, GitHub's sharded CI judges the trunk whole at the sha the
+ * THE WHOLE-TIER SWEEP (the alpha era, Talos #/kulana): after a landing, GitHub's sharded CI judges the trunk whole at the sha the
  * landing pushed, and the sweep reads that verdict on the record that asked: `landed` green, `refused` red (fix forward), `held` for
  * the host seat while CI has not read it. It speaks to no arm's stream. No CI hand: it holds for the seat by name.
  */
@@ -385,15 +400,17 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   // An arm's stream rests in the forge wiki: the verdict lands there, never on its home twin (a twin that took words never burns).
   const append = (title, text) => exec("lares", ["put", `title=${title}`, "recipe=forge", `append=${text}`]);
   const scratch = () => mkdtemp(join(benches, ".talos-lar-"));
-  // The catfood era's gate: CI's verdict on each pushed head, read from the mirror (its origin names the repository).
+  // The CI reader: GitHub's verdict on a pushed head, read from the mirror (its origin names the repository); the era picks when it reads.
   const ci = (branch, sha) => ciRead(branch, sha, { cwd: mirror });
   const bake = (bench) => bakeLanding(bench, { run, git });
+  // The era rides the house's config home (the forge sets LAR_ROOT=/lar), the same tiddler kilo's talos pass reads in its wiki.
+  const era = () => readTalosEra();
   const rewake = async (stream, sha) => {
     const live = await doorRead(stream, "forge");
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, folds: foldHands() };
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, folds: foldHands() };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */

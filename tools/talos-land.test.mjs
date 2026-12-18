@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf } from "./talos-land.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { TRUNK_FACT } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
@@ -35,11 +35,13 @@ async function world() {
   return { root, origin, work, mirror, benches, arm, fetch };
 }
 
-function hands(w, { red = null, ci = null } = {}) {
+function hands(w, { red = null, ci = null, era = "alpha" } = {}) {
   const real = forgeHands({ mirror: w.mirror, benches: w.benches, provision: async () => {}, refresh: async () => w.fetch(), claim: () => {}, release: () => {} });
   const puts = [], appends = [], ran = [], baked = [], rewoke = [];
   return {
     ...real, puts, appends, ran, baked, rewoke, folded: [], ci,
+    // The real era reads the house's config home; a test landing names its own.
+    era: () => era,
     // The real bake runs pnpm and the parity witness in the bench; a test landing records it.
     bake: async (bench) => { baked.push(bench); },
     rewake: async (stream, sha, why) => { rewoke.push({ stream, sha, why }); },
@@ -358,7 +360,7 @@ test("the home twin burns only where it reads twin-only, under the base it read"
   assert.deepEqual(removed, [[FOLD_STREAM, "sha256-home"]]);
 });
 
-// ── THE CATFOOD GATE: CI's verdict on each pushed head (Talos #/kulana) ──────────────────────────────────────────────────────
+// ── THE BETA GATE: CI's verdict on each pushed head (Talos #/kulana) ──────────────────────────────────────────────────────
 const ciOf = (states) => async (branch, sha) => ({ state: states[branch] ?? "green", why: `run 7 for ${sha.slice(0, 7)}` });
 
 test("the CI gate reads each pushed head: all green lands, a red head refuses by name, an unread head holds for the host seat", () => {
@@ -371,7 +373,7 @@ test("the CI gate reads each pushed head: all green lands, a red head refuses by
   assert.equal(held.gate, "ci-verdict c@abcdef0123456789 d@abcdef0123456789");
 });
 
-test("a catfood crest lands on the merge, the build and the bake, with no local suite, the tools/ host gate included", async () => {
+test("an alpha crest lands on the merge, the build and the bake, with no local suite, the tools/ host gate included", async () => {
   const w = await world();
   try {
     const a = await w.arm("bench/ahi/a.ci", { "packages/alpha/src/a.ts": "export const a = 7;\n", "tools/x.mjs": "1\n" }, "ci green");
@@ -402,6 +404,37 @@ test("CI never reads ahead of the push (land early, CI delivers): a head CI read
     assert.match(refused.why, /genesis bake or its parity reads red: .*DRIFT/);
     assert.equal(g(w.origin, "rev-parse", "develop"), before, "a red bake pushes nothing");
   } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("THE ERA ROUTES THE GATE: a beta crest reads CI at each head before the push; red refuses by name, unread holds, green lands", async () => {
+  const w = await world();
+  try {
+    const before = g(w.origin, "rev-parse", "develop");
+    const a = await w.arm("bench/ahi/a.beta", { "packages/alpha/src/a.ts": "export const a = 21;\n" });
+    const asked = [];
+    const reader = (states) => async (branch, sha) => { asked.push(`${branch}@${sha}`); return { state: states[branch] ?? "green", why: "run 9" }; };
+    const red = await land(ask(`bench/ahi/a.beta@${a}`), hands(w, { ci: reader({ "bench/ahi/a.beta": "red" }), era: "beta" }));
+    assert.equal(red.outcome, "refused");
+    assert.deepEqual(red.red, ["bench/ahi/a.beta"]);
+    assert.equal(red.gates.ci, CI_GATE);
+    assert.deepEqual(asked, [`bench/ahi/a.beta@${a}`], "beta reads CI at the pushed head, ahead of the push");
+    assert.equal(g(w.origin, "rev-parse", "develop"), before, "a red head pushes nothing");
+    const held = await land(ask(`bench/ahi/a.beta@${a}`), hands(w, { ci: reader({ "bench/ahi/a.beta": "unread" }), era: "beta" }));
+    assert.equal(held.outcome, "held");
+    assert.equal(held.seat, HOST_SEAT);
+    assert.equal(g(w.origin, "rev-parse", "develop"), before, "an unread head holds and pushes nothing");
+    const h = hands(w, { ci: reader({}), era: "beta" });
+    const green = await land(ask(`bench/ahi/a.beta@${a}`), h);
+    assert.equal(green.outcome, "landed", green.why);
+    assert.equal(g(w.origin, "rev-parse", "develop^2"), a);
+    assert.equal(h.baked.length, 1, "beta bakes genesis and reads its parity too");
+    assert.deepEqual(h.ran, [], "CI's verdict stands in for the local suites");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("the forge's real hands read the era off the house's config home", () => {
+  const src = readFileSync(new URL("./talos-land.mjs", import.meta.url), "utf8");
+  assert.match(src, /const era = \(\) => readTalosEra\(\);/);
 });
 
 test("a merge that conflicts only in genesis takes the trunk's side and lands, the bake re-cutting it; elsewhere it re-wakes the arm's stream", async () => {

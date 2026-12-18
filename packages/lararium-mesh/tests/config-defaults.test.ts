@@ -5,7 +5,7 @@
 import { describe, expect, test } from "vitest";
 import {
   BROKER_MAX_GB_TITLE, CARRIAGE_RADIUS_TITLE, CONFIG_DEFAULTS, DISK_MIN_C_GB_TITLE, MEMORY_PREWARM_TITLE, PERSONA_SLOTS_TITLE,
-  SIBLING_HERMS_TITLE, configFileName, configList, configNumber, configOn, configShadowBody, configValue,
+  SIBLING_HERMS_TITLE, TALOS_ERA_TITLE, configFileName, configList, configNumber, configOn, configShadowBody, configValue, talosEra,
 } from "../src/config-defaults.js";
 
 describe("config-defaults", () => {
@@ -46,6 +46,13 @@ describe("config-defaults", () => {
     expect(configOn(configValue(MEMORY_PREWARM_TITLE, " ON \n"))).toBe(true);
     expect(configOn(configValue(MEMORY_PREWARM_TITLE, "yes"))).toBe(false);
     expect(configFileName(MEMORY_PREWARM_TITLE)).toBe("config-sensorium-memory-prewarm.tid");
+  });
+
+  test("the talos era ships alpha, and `beta` alone flips it", () => {
+    expect(talosEra(configValue(TALOS_ERA_TITLE, undefined))).toBe("alpha");
+    expect(talosEra(configValue(TALOS_ERA_TITLE, " Beta \n"))).toBe("beta");
+    expect(talosEra(configValue(TALOS_ERA_TITLE, "gamma"))).toBe("alpha");
+    expect(configFileName(TALOS_ERA_TITLE)).toBe("config-talos-era.tid");
   });
 
   test("an unreadable source leaves the default and carries the cause", () => {
