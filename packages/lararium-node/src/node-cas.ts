@@ -94,6 +94,30 @@ export function writeCasEntriesFs(
 }
 
 /**
+ * LAY BODIES INTO THE REPLICA CACHE, UNFLUSHED (lar:///iris.genesis.rests-in-git): each body whose bytes hash to its cid and whose
+ * address holds no sound file lands through a temp beside it and one rename, with no fsync. The replica holds only bytes a git
+ * ref or the genesis re-derives, and every verified read hashes a file back to its cid, so a torn file reads absent and the
+ * next census lays it again; a flush per body cost a fresh replica ~30 s over the ~9,600 genesis bodies. Returns the count laid.
+ */
+export function layReplicaEntriesFs(
+  entries: readonly { readonly cid: string; readonly bytes: Uint8Array }[],
+  casDir:  string,
+): number {
+  mkdirSync(casDir, { recursive: true });
+  let laid = 0;
+  for (const { cid, bytes } of entries) {
+    if (sha256HexBytesSync(bytes) !== cid) continue;
+    const dst = join(casDir, cid);
+    if (existsSync(dst) && readVerifiedCasBlobFromFs(cid, casDir) !== null) continue;
+    const tmp = `${dst}.${process.pid}.tmp`;
+    writeFileSync(tmp, bytes);
+    renameSync(tmp, dst);
+    laid += 1;
+  }
+  return laid;
+}
+
+/**
  * Mirror a genesis artifact's CAS files (genesis/cas/<cid>) into a runtime CAS dir,
  * driven by the seed-derived inventory — the node face of the byte SOURCE. The inventory names
  * genesis/cas/ files as the byte source; the CID a worker later requests stays the

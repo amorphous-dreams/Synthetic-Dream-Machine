@@ -35,7 +35,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
 import { listGitRefs, readGitBlobByOid, readGitRef, readGitTreeBlobs } from "./git-tree-reader.js";
-import { FLOOR_INDEX_HEAD, FLOOR_MANIFEST_HEAD, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { FLOOR_INDEX_HEAD, FLOOR_MANIFEST_HEAD, layReplicaEntriesFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
 import { RECEIVING_REALM } from "./offering.js";
 import { initRealmPool } from "./pool-tree.js";
 import { larRealmsHome } from "./vessel-paths.js";
@@ -344,7 +344,7 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
     level = next;
   }
   if (fresh.length > 0 || link.size > 0) holdInGit(homes.realmRoot, ref, fresh, link);
-  if (lay.length > 0) writeCasEntriesFs(lay, homes.cacheDir);
+  if (lay.length > 0) layReplicaEntriesFs(lay, homes.cacheDir);
   return { ref, counted: seen.size, ingested: fresh.map((b) => b.cid), laid: lay.map((b) => b.cid), rested, missing };
 }
 
