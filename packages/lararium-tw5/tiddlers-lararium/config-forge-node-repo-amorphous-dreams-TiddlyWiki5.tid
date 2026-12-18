@@ -1,0 +1,9 @@
+title: $:/config/lares/forge/node/repo/amorphous-dreams-TiddlyWiki5
+type: text/vnd.tiddlywiki
+trunk: develop
+kind: forge-repo
+forge: node
+repo: amorphous-dreams-TiddlyWiki5
+origin: git@github.com:amorphous-dreams/TiddlyWiki5.git
+
+The house's TiddlyWiki5 fork: the node forge cuts its benches from `develop` and Talos lands them there; it shares its upstream's shas, so its crests key on this seat.

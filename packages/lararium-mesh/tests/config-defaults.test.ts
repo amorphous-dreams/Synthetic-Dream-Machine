@@ -91,6 +91,14 @@ describe("config-defaults", () => {
     expect(repoNameOf("https://github.com/amorphous-dreams/Synthetic-Dream-Machine/")).toBe(HOUSE_REPO);
   });
 
+  test("RED the house ships the TiddlyWiki5 fork's entry on the node forge, trunk develop, origin its mirror clones; only the repos the operator named ship", () => {
+    const tw5 = { forge: NODE_FORGE, repo: "amorphous-dreams-TiddlyWiki5" };
+    expect(shippedForgeRecord(forgeRepoTitle(tw5))).toMatchObject({ ...tw5, trunk: "develop", origin: "git@github.com:amorphous-dreams/TiddlyWiki5.git" });
+    expect(repoNameOf(shippedForgeRecord(forgeRepoTitle(tw5))!.origin as string)).toBe(tw5.repo);
+    expect(forgeRepoShadow(FORGE_REPOS.find((e) => e.repo === tw5.repo)!).file).toBe("config-forge-node-repo-amorphous-dreams-TiddlyWiki5.tid");
+    expect(FORGE_REPOS.map((e) => e.repo).sort()).toEqual([tw5.repo, HOUSE_REPO].sort());
+  });
+
   test("the house ships the SDM repo's entry on the node forge, trunk develop, and its shadow carries the fields", () => {
     const sdm = FORGE_REPOS.find((e) => e.forge === NODE_FORGE && e.repo === HOUSE_REPO)!;
     expect(sdm.trunk).toBe("develop");
