@@ -136,6 +136,7 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 * ''Answers its craft wakes on the shore:'' every wake Agathodaemon placed here gets its breath on its own record; a refusal re-arms only by a fresh ask.
 * ''Mints the breath token at wake:'' the wake record's id rides into the body inside the launch value it already passes, and stamps every envelope the breath lays (#/stigmergy).
 * ''Reaps:'' finished benches and stale worktrees, by recorded state (a body's pid under its start tick, an open wake, an unlanded head, unsaved work), never by age; and at a hum, the breath's own envelopes by its token, keeping the stream's root, its newest entry and every entry holding operator words or an unanswered finding.
+* ''Sheds, never by a clock'' (no-global-now: a clock paces and annotates, never decides): the forge's life lists its `/tmp` before it stages anything and sheds exactly that listing, its socket dirs aside, a re-exec onto the pin inheriting the life's mark and listing nothing (`tools/forge-tmp-shed.mjs`); the build cache keeps the entries a standing bench's or pin's keys and trunk's head name, the head's keys read off its commit through the one key function, and each write trims by a use ledger its writes and hits move (`tools/build-cache.mjs`).
 * ''Measures disk by kind:'' image layers, volumes, caches, git objects and the host disk each counted apart; stopping a forge frees compute, not disk.
 * ''Counts the operator's attention as a cost:'' every hand act the forge asks for (a compaction, an unlock, a credential grant, a host-seat gate) lands as one named record per relation at `lar:///ha.ka.ba/memory/forge/hand-acts/<relation>`, so the price of hospitality stays visible.
 * ''Stands a craft's forge only while its work runs;'' the image stays.
@@ -250,6 +251,6 @@ The sprites' web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] ca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uofeQVqY0IWPCvGqFRurW9A4CAhe2koNd6WAIhGGKL8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DuMMUglHpkLpyAKV4u5J6hZ8lE-S_N1nMn2huNZyepQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
