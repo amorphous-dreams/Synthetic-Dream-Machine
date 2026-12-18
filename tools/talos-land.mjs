@@ -216,10 +216,12 @@ export function rewakeFieldsOf(fields, sha, now = new Date()) {
 }
 
 /** One ci-verdict reading of a pushed head, through the reader's JSON door; an exit with no JSON reads `unreadable`. */
-export async function ciRead(branch, sha, { cwd } = {}) {
-  const script = new URL("./ci-verdict.mjs", import.meta.url).pathname;
+// THE READER RUNS FROM THE TREE IT JUDGES: `tree` names the land bench, whose own tools/ci-verdict.mjs runs there. The forge's code
+// tree links into the host's live checkout, which a hand moves under the running forge, so a walk with a bench never reads it.
+export async function ciRead(branch, sha, { cwd, tree = null } = {}) {
+  const script = tree ? join(tree, "tools", "ci-verdict.mjs") : new URL("./ci-verdict.mjs", import.meta.url).pathname;
   let stdout = "", why = "";
-  try { ({ stdout } = await exec(process.execPath, [script, "--branch", branch, "--head", sha, "--json"], { cwd, maxBuffer: 16 * 1024 * 1024 })); }
+  try { ({ stdout } = await exec(process.execPath, [script, "--branch", branch, "--head", sha, "--json"], { cwd: tree ?? cwd, maxBuffer: 16 * 1024 * 1024 })); }
   catch (error) { stdout = String(error?.stdout ?? ""); why = lastLine(error); }
   try { const v = JSON.parse(stdout); return { state: String(v.state), why: String(v.why ?? "") }; }
   catch { return { state: "unreadable", why: why || "ci-verdict answered no reading" }; }
@@ -238,7 +240,21 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
 /** Vulcan's trunk fact a landing lays for its seat: the head `trunk` names now, at the forge. Pure. */
 export const trunkFactOf = (landed, trunk, seat) => ({ head: String(landed), branch: trunk, forge: seat.forge, repo: seat.repo, place: "forge-node" });
 
+/**
+ * THE ANSWER LANDS ON EVERY EXIT: a walk that throws anywhere (a trunk read, the mirror's refresh, the bench's cut, before or
+ * after its own guards) answers `refused` on the crest with the throw's words, so no crest keeps breathing `ask` past its walk.
+ * A put that itself refuses throws on: the door that carries the answer broke, and the keeper owes it.
+ */
 export async function land(open, hands) {
+  try { return await walkCrest(open, hands); }
+  catch (error) {
+    const verdict = { outcome: "refused", why: `talos-hand-broken: ${lastLine(error)}` };
+    await hands.put(open.title, landFields(verdict));
+    return verdict;
+  }
+}
+
+async function walkCrest(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
   const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date() } = hands;
   const heads = open.ask?.heads ?? [];
@@ -324,7 +340,7 @@ export async function land(open, hands) {
       if (beta) {
         // THE BETA LANDING: every head reads green at its own sha before the push; a red head refuses by name, an unread one holds.
         const readings = [];
-        for (const h of heads) readings.push({ ...h, ...(await ci(h.branch, h.sha).catch((error) => ({ state: "unreadable", why: lastLine(error) }))) });
+        for (const h of heads) readings.push({ ...h, ...(await ci(h.branch, h.sha, bench).catch((error) => ({ state: "unreadable", why: lastLine(error) }))) });
         gates = { ...gates, ci: CI_GATE };
         const stop = ciGateOf(readings);
         if (stop) return await answerBoth({ ...stop, gates });
@@ -413,7 +429,8 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   const append = (title, text) => exec("lares", ["put", `title=${title}`, "recipe=forge", `append=${text}`]);
   const scratch = () => mkdtemp(join(benches, ".talos-lar-"));
   // The CI reader: GitHub's verdict on a pushed head, read from the mirror (its origin names the repository); the era picks when it reads.
-  const ci = (branch, sha) => ciRead(branch, sha, { cwd: mirror });
+  // A landing names its bench (`tree`), so the reader runs from the tree it judges; a sweep, standing no bench, reads from the mirror.
+  const ci = (branch, sha, tree = null) => ciRead(branch, sha, { cwd: mirror, tree });
   const bake = (bench) => bakeLanding(bench, { run, git });
   // The era and each repo's trunk ride the forge wiki, the records kilo's talos pass reads; the trunk reads where a crest names no target.
   const era = () => readForgeEra();
