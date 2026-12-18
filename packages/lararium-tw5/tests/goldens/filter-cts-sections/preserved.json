@@ -1382,7 +1382,7 @@
     ],
     "since": "5.5.0-prerelease",
     "context": {},
-    "host-bound": false
+    "host-bound": true
   },
   {
     "id": "preserved-125-search-124",
@@ -1817,6 +1817,6 @@
     ],
     "since": "5.5.0-prerelease",
     "context": {},
-    "host-bound": false
+    "host-bound": true
   }
 ]

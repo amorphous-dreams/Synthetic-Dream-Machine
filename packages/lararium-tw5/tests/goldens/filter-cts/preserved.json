@@ -7519,7 +7519,7 @@
     ],
     "since": "5.5.0-prerelease",
     "context": {},
-    "host-bound": false,
+    "host-bound": true,
     "world": "pono-small",
     "parse": [
       {
@@ -9190,7 +9190,7 @@
     ],
     "since": "5.5.0-prerelease",
     "context": {},
-    "host-bound": false,
+    "host-bound": true,
     "world": "pono-small",
     "parse": [
       {
