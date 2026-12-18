@@ -126,7 +126,7 @@ function landingHouse({ kukulu, lands }) {
   h.keeper = raiseKeeper({
     read: async (t) => h.wiki.get(t) ?? null,
     put: async (t, f) => { h.wiki.put({ ...(h.wiki.get(t) ?? {}), ...f, title: t }); vulcanPass(h.wiki); },
-    trunk: async () => HEAD, house: async () => h.state.stands, rite: async () => null, forgeMoves: async () => false, bodies: async () => [],
+    trunk: async () => HEAD, trunkName: () => "develop", house: async () => h.state.stands, rite: async () => null, forgeMoves: async () => false, bodies: async () => [],
     kukulu: async () => { h.state.rites++; h.state.stands = HEAD; return kukulu; },
     land: async (o) => { calls.push(landArgs(o).join(' ')); return lands(o, worn); },
     wear: async () => { worn++; return true; },
@@ -230,7 +230,7 @@ function clearingHouse({ runs, sets = () => ({ ok: true }), lands = () => ({ ok:
   h.keeper = raiseKeeper({
     read: async (t) => h.wiki.get(t) ?? null,
     put: async (t, f) => { h.wiki.put({ ...(h.wiki.get(t) ?? {}), ...f, title: t }); vulcanPass(h.wiki); },
-    trunk: async () => HEAD, house: async () => h.state.stands, rite: async () => null, forgeMoves: async () => false, bodies: async () => [],
+    trunk: async () => HEAD, trunkName: () => "develop", house: async () => h.state.stands, rite: async () => null, forgeMoves: async () => false, bodies: async () => [],
     kukulu: async () => { const r = runs[h.state.rites++] ?? assert.fail('no third rite runs for one head'); if (r.ok) h.state.stands = HEAD; calls.push('kukulu'); return r; },
     land: async (o) => { calls.push(landArgs(o).join(' ')); return lands(o); },
     abandon: async (o) => { calls.push(abandonArgs(o).join(' ')); return sets(o); },
