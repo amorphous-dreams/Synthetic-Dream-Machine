@@ -23,11 +23,23 @@ import {
 } from "@lararium/mesh/genesis-compare";
 import { genesisSeedCid, parseGenesisSeed, readGenesisSeedBytes } from "./genesis-artifact.js";
 
+/**
+ * The seed (offered) on disk: its CID, its reading per ratchet, whether the pin carries its skins (`onPin`) and its engine
+ * (`engineOnPin`), and whether this Nexus's engine follows its seeds (`engineFollows`: a household, no cadence inception).
+ */
+export interface FoundingSeedTruth {
+  readonly cid: string;
+  readonly ratchets: readonly RatchetDifference[];
+  readonly onPin?: boolean;
+  readonly engineOnPin?: boolean;
+  readonly engineFollows?: boolean;
+}
+
 export interface FoundingRecordTruths {
   /** The founding record's digests, recomputed from its own blobs. */
   readonly record: GenesisDigests;
   /** The seed (offered) on disk: its CID and its reading per ratchet, or null where no seed reads. */
-  readonly seed: { readonly cid: string; readonly ratchets: readonly RatchetDifference[]; readonly onPin?: boolean } | null;
+  readonly seed: FoundingSeedTruth | null;
   /** The floor pin and its reading per ratchet, or null where the caller held no pin. */
   readonly floorPin: { readonly manifestCid: string; readonly ratchets: readonly RatchetDifference[] } | null;
   /** Why the read could not fold, where it could not; absent on a clean read. */
@@ -50,6 +62,8 @@ export function readFoundingRecordTruths(input: {
   readonly record: GenesisRecordLike;
   readonly genesisDir: string | undefined;
   readonly floorPin?: FloorPinLike | null;
+  /** True where this Nexus's charter cites no cadence inception (a household): its engine follows the image's seed. */
+  readonly engineFollows?: boolean;
 }): FoundingRecordTruths {
   try {
     if (input.record === null || typeof input.record !== "object") throw new Error("no founding record reads (the island doc stands empty)");
@@ -57,13 +71,22 @@ export function readFoundingRecordTruths(input: {
     const read = compareSeedToFoundingRecord({ record: input.record, seed: seed?.body ?? null, floorPin: input.floorPin ?? null });
     return Object.freeze({
       record: read.record,
-      seed: seed && read.seed ? Object.freeze({ cid: seed.cid, ratchets: read.seed, ...(read.seedOnPin === true ? { onPin: true } : {}) }) : null,
+      seed: seed && read.seed ? Object.freeze({ cid: seed.cid, ratchets: read.seed, ...(read.seedOnPin === true ? { onPin: true } : {}),
+        ...(read.engineOnPin === true ? { engineOnPin: true } : {}), ...(input.engineFollows === true ? { engineFollows: true } : {}) }) : null,
       floorPin: input.floorPin && read.floorPin ? Object.freeze({ manifestCid: input.floorPin.manifestCid, ratchets: read.floorPin }) : null,
     });
   } catch (e) {
     const reason = (e instanceof Error ? e.message : String(e)).replace(/[\r\n]+/g, " ").trim() || "the fold refused";
     return Object.freeze({ record: NO_DIGESTS, seed: null, floorPin: null, unread: reason });
   }
+}
+
+/**
+ * Whether the pin carries the whole seed: its skins, and its engine where the seed moved one (a household's followed engine names
+ * the seed's on the pin; a cadence Nexus's held engine never does).
+ */
+export function seedWhollyOnPin(seed: Pick<FoundingSeedTruth, "ratchets" | "onPin" | "engineOnPin">): boolean {
+  return seed.onPin === true && (seed.engineOnPin === true || seed.ratchets.every((r) => r.ratchet !== "engine" || r.reading === "same"));
 }
 
 /** A digest shortened for a line: its tail, or `absent`. */
@@ -80,7 +103,7 @@ export function foundingRecordLine(truths: FoundingRecordTruths, opts: { readonl
   const record = `founding record: engine ${short(r.engine)} · grammar ${short(r.grammar)} · lararium ${short(r.lararium)} · plugins ${short(r.plugins)} · floor ${short(r.floor)}`;
   const seed = truths.seed === null
     ? "seed (offered): none reads"
-    : ratchetsDiffer(truths.seed.ratchets) && truths.seed.onPin === true && truths.seed.ratchets.every((r) => r.ratchet !== "engine" || r.reading === "same")
+    : ratchetsDiffer(truths.seed.ratchets) && seedWhollyOnPin(truths.seed)
       ? `seed (offered) ${truths.seed.cid}: the pin already carries this seed; serving stands on the founding record because mounts read the floor beside it`
     : ratchetsDiffer(truths.seed.ratchets)
       ? `seed (offered) ${truths.seed.cid}: a newer seed waits: ${ratchetWords(truths.seed.ratchets)} — the founding record keeps serving; lay moves canon, never the founding record`

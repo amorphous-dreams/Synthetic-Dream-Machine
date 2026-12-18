@@ -133,7 +133,7 @@ engines the corpus-kahu lineage contains'': Nexuses choose WHEN, never WHAT.
 names a threshold that operators hold, never a fourth base relation beside walking, contracting and
 seating (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-three-admissions`>>). The
 lineage carries its own inception, and a Nexus's joint founding cites that inception ONCE, seating the first
-cadence set. A household seed carries no cadence inception: it serves its one holder alone, and that holder's own hand bears its reboots. From there the lineage governs itself — its own per-seat pre-rotation (#/nexus-scale), and
+cadence set. A household seed carries no cadence inception: it serves its one holder alone, and that holder's own hand bears its reboots. ''The raise IS that reboot'', whichever hand runs it (an AI hand and a human one differ in affordances alone): the image's next boot takes the engine its seed offers as a local floor over the accept's base, beside the skins, forward only, and only where the core's bytes hash to the seed's own engine CID. From there the lineage governs itself — its own per-seat pre-rotation (#/nexus-scale), and
 its own threshold-signed seat events that seat and unseat cadence holders.
 
 ''ELIGIBILITY READS AS A PRESENTATION, never a roster.'' A candidate presents a counted operator admit
@@ -160,7 +160,7 @@ commits the citation. The cadence image names no Nexus AID. Every holder signs t
 binds those holders to the founding seats and checks each signature. A household seed carries `founding: null`
 and no cadence inception.
 
-''What the code holds'': `cadence-lineage.ts` signs and verifies the cadence inception. The joint founding cites one inception signed by both hearths; each hearth keeps its own `cadence-key` record. ''Owed in code'': cadence seat events and the offer verifier. The household seed cites none; its one holder chooses each reboot.
+''What the code holds'': `cadence-lineage.ts` signs and verifies the cadence inception. The joint founding cites one inception signed by both hearths; each hearth keeps its own `cadence-key` record. ''Owed in code'': cadence seat events and the offer verifier, so a Nexus whose charter cites a cadence inception holds its engine at the accept's base until that road lands (`floor-pin` `decideFloorAdopt`, stance `held`). The household seed cites none; its one holder chooses each reboot, and the boot's seed follow takes the seed's engine with its skins (`floor-pin` `adoptFloorSeed`, stance `follow`, the core hash pin), the founding record never moving.
 
 ''Still open'', each unruled:
 
@@ -708,6 +708,6 @@ keys, never a membership list — and needs no subsequent runtime authority tran
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j5g71H--pMmwEbU8YobQiKscnk1PlnL170P7erO_Gtg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qAnjtzXxIqbzt3GeMMlRUDj0ZnVW5WsLft-XJYqjEPs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

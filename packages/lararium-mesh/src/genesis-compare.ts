@@ -159,28 +159,34 @@ export function ratchetsDiffer(differences: readonly RatchetDifference[]): boole
 }
 
 /**
- * THE SEED'S STANCES (the follow lei, S0; operator ruling 2026-11-25 follow-lei-lands). Each ratchet a newer seed moves reads one
- * of two stances, each with the one runnable line that acts on it:
+ * THE SEED'S STANCES (the follow lei, S0; operator ruling 2026-11-25 follow-lei-lands; the engine follows the holder 2026-12-18).
+ * Each ratchet a newer seed moves reads one of two stances, each with the one runnable line that acts on it:
  *
- *   · `offer` ~ a skin (grammar, lararium, plugins, and the seed's floor that names them): the next boot of the image that
- *     carries it follows it by itself as a local floor over the accept's base (`@lararium/node` seed-follow), once per seed,
- *     forward only; the founding record never moves, and `lares vessel floor seed` reads what the image offers.
- *   · `held (engine)` ~ the engine stays behind its own cadence threshold, never the kahu quorum (kahu.mem #/engine-cadence);
- *     each device takes it only by its own reboot onto it, so a re-found takes it.
+ *   · `offer` ~ a skin (grammar, lararium, plugins, and the seed's floor that names them), and the engine of a HOUSEHOLD seed: the
+ *     next boot of the image that carries it follows it by itself as a local floor over the accept's base (`@lararium/node`
+ *     seed-follow), once per seed, forward only; the founding record never moves, and `lares vessel floor seed` reads what the image
+ *     offers. A household seed cites no cadence inception, so its one holder bears its own reboots (kahu.mem #/contract): the
+ *     raise that boots the image IS that holder's reboot, whichever hand runs it, and the engine follows only where its core bytes
+ *     hash to the seed's own engine CID.
+ *   · `held (engine)` ~ the engine of a Nexus whose charter cites a cadence inception: its cadence threshold offers the engine,
+ *     never the kahu quorum and never a seed, and each device takes an offered engine by its own reboot onto it.
  *
  * Absent reads as moved: a seed that names no digest for a ratchet offers no proof it stands same. Pure.
  */
 export type SeedStance = "offer" | "held (engine)";
 export interface SeedRatchetStance { readonly ratchet: GenesisRatchet; readonly stance: SeedStance; readonly next: string }
 
-/** The line that reads an offered skin: the seed the image offers beside the founding record; the image's next boot follows it. */
+/** The line that reads an offered ratchet: the seed the image offers beside the founding record; the image's next boot follows it. */
 export const SEED_OFFER_NEXT = "lares vessel floor seed";
 /** The line that reads the held engine: the seed entry of the floor status. */
 export const SEED_HELD_NEXT = "lares vessel floor status grain=seed";
 
-/** Each ratchet the seed moves, with its stance and its line; a same ratchet leaves the list. */
-export function seedRatchetStances(differences: readonly RatchetDifference[]): readonly SeedRatchetStance[] {
-  return Object.freeze(differences.filter((d) => d.reading !== "same").map((d) => Object.freeze(d.ratchet === "engine"
+/**
+ * Each ratchet the seed moves, with its stance and its line; a same ratchet leaves the list. `engineFollows` reads true for a
+ * household seed (its charter cites no cadence inception); absent or false, the engine reads held behind its Nexus's cadence.
+ */
+export function seedRatchetStances(differences: readonly RatchetDifference[], opts: { readonly engineFollows?: boolean } = {}): readonly SeedRatchetStance[] {
+  return Object.freeze(differences.filter((d) => d.reading !== "same").map((d) => Object.freeze(d.ratchet === "engine" && opts.engineFollows !== true
     ? { ratchet: d.ratchet, stance: "held (engine)" as const, next: SEED_HELD_NEXT }
     : { ratchet: d.ratchet, stance: "offer" as const, next: SEED_OFFER_NEXT })));
 }
@@ -190,9 +196,10 @@ export function seedStanceWords(stances: readonly SeedRatchetStance[]): string {
   const name = (r: GenesisRatchet): string => (r === "floor" ? "the seed's floor" : r);
   const offers = stances.filter((s) => s.stance === "offer");
   const held = stances.filter((s) => s.stance === "held (engine)");
+  const engineOffered = offers.some((s) => s.ratchet === "engine");
   return [
-    ...(offers.length > 0 ? [`offer: ${offers.map((s) => name(s.ratchet)).join(", ")} follow at the next boot by themselves, a local floor over the accept's base, forward only, and the founding record never moves (\`${SEED_OFFER_NEXT}\` reads them)`] : []),
-    ...(held.length > 0 ? [`held (engine): the engine stays behind its own cadence threshold, never the kahu quorum, and a re-found takes it (\`${SEED_HELD_NEXT}\`)`] : []),
+    ...(offers.length > 0 ? [`offer: ${offers.map((s) => name(s.ratchet)).join(", ")} follow at the next boot by themselves, a local floor over the accept's base, forward only, and the founding record never moves${engineOffered ? "; the household's one holder bears its own reboots, so the engine follows where its core bytes hash to the seed's engine CID" : ""} (\`${SEED_OFFER_NEXT}\` reads them)`] : []),
+    ...(held.length > 0 ? [`held (engine): this Nexus's cadence threshold offers its engine, never the kahu quorum and never a seed, and each device takes an offered engine by its own reboot (\`${SEED_HELD_NEXT}\`)`] : []),
   ].join(" · ");
 }
 
@@ -208,6 +215,11 @@ export interface SeedToFoundingRecord {
    * bytes: true where the boot's seed follow would answer unmoved; null where no seed, no pin or no offering read.
    */
   readonly seedOnPin: boolean | null;
+  /**
+   * Whether the pin's floor names the seed's own engine (a household's followed engine, or a seed that never moved it): true where
+   * the pinned manifest's engine fold equals the seed's; null where no seed or no pin read.
+   */
+  readonly engineOnPin: boolean | null;
 }
 
 /**
@@ -227,8 +239,14 @@ export function compareSeedToFoundingRecord(input: {
     const skins = onPin.filter((d) => d.ratchet === "grammar" || d.ratchet === "lararium" || d.ratchet === "plugins");
     seedOnPin = skins.length > 0 && skins.every((d) => d.reading === "same");
   }
+  let engineOnPin: boolean | null = null;
+  if (input.seed && input.floorPin) {
+    const seedEngine = foundingRecordDigests(input.seed).engine;
+    engineOnPin = seedEngine !== null && seedEngine === input.floorPin.manifest.engine;
+  }
   return Object.freeze({
     seedOnPin,
+    engineOnPin,
     record,
     seed: input.seed ? compareGenesisDigests(record, foundingRecordDigests(input.seed)) : null,
     floorPin: input.floorPin

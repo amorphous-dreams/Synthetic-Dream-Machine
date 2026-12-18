@@ -57,6 +57,26 @@ test("laresBin: an unbuilt branch worktree enters the floor through the main che
   assert.equal(laresBin({ LARES_BIN: "/x" }, { built: () => false, main }), "/x");
 });
 
+test("laresBin: the house's cut release stands first, so a build clearing this tree's dist never fells the gate a second heavy tool enters", () => {
+  const main = () => "/main/packages/lares-cli/bin/lares.mjs";
+  const cut = "/house/cli/current/packages/lares-cli/bin/lares.mjs";
+  assert.equal(laresBin({}, { built: () => true, main, release: () => cut }), cut);
+  assert.equal(laresBin({ LARES_HOUSE: "/house" }, { built: () => true, main }), cut);
+  assert.equal(laresBin({ LARES_BIN: "/x" }, { built: () => true, main, release: () => cut }), "/x");
+  // A release not yet cut (or no house named) leaves the tree's own built bin, else the main checkout's.
+  assert.notEqual(laresBin({}, { built: (b) => b !== cut, main, release: () => cut }), cut);
+  assert.equal(laresBin({}, { built: (b) => b === main(), main, release: () => null }), main());
+});
+
+test("RED: a second provision entering the floor while a held build clears this tree's dist reaches the lock, never an import failure", () => {
+  // The tree's own bin stands built but mid-rebuild; the release stands whole, so the gate loads from it.
+  const dir = mkdtempSync(join(tmpdir(), "floor-release-"));
+  const cut = join(dir, "cli/current/packages/lares-cli/bin/lares.mjs");
+  mkdirSync(join(dir, "cli/current/packages/lares-cli/dist/src/bin"), { recursive: true });
+  writeFileSync(join(dir, "cli/current/packages/lares-cli/dist/src/bin/lares.js"), "");
+  assert.equal(laresBin({ LARES_HOUSE: dir }), cut);
+});
+
 // RED-FIRST (floor-in-the-wiki): the tool wall reads the floor's key alone, and battery.sh and bench-lock.mjs burn.
 const TOOLS = fileURLToPath(new URL(".", import.meta.url));
 

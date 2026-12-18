@@ -36,7 +36,7 @@ export interface SeedRead {
  * (`noHouse`: the one-shot image run at `up` mounts no hearth, so the record reads at the next boot, never as a fault).
  */
 export type FoundingRecordReading =
-  | { readonly record: GenesisDigests; readonly follow?: SeedFollowed; readonly shadow?: SeedShadow }
+  | { readonly record: GenesisDigests; readonly follow?: SeedFollowed; readonly shadow?: SeedShadow; readonly engineFollows?: true }
   | { readonly unread: string }
   | { readonly noHouse: true };
 
@@ -96,12 +96,13 @@ export function readSeedOffered(genesisDir: string): SeedRead | null {
 
 /** The founding record as `floor status` answers it (`output.genesis`), or the reason none reads. */
 export function foundingRecordFromStatus(output: Record<string, unknown> | null, why: string): FoundingRecordReading {
-  const g = output?.["genesis"] as { record?: GenesisDigests; unread?: string } | undefined;
+  const g = output?.["genesis"] as { record?: GenesisDigests; unread?: string; seed?: { engineFollows?: unknown } | null } | undefined;
   if (typeof g?.unread === "string") return { unread: g.unread };
   if (g?.record) {
     const follow = followedOf(output?.["pinned"]);
     const shadow = shadowOf(output?.["floorShadow"]);
-    return { record: g.record, ...(follow ? { follow } : {}), ...(shadow ? { shadow } : {}) };
+    // A household's engine follows its seeds (its charter cites no cadence inception): the kūkulu's seed line names it so.
+    return { record: g.record, ...(follow ? { follow } : {}), ...(shadow ? { shadow } : {}), ...(g.seed?.engineFollows === true ? { engineFollows: true as const } : {}) };
   }
   return { unread: typeof output?.["refused"] === "string" ? output["refused"] as string : why };
 }
@@ -122,7 +123,7 @@ export async function floorSeedRead(opts: { readonly genesisDir: string; readonl
   const differences = compareGenesisDigests(reading.record, offered.digests);
   const ratchets = ratchetWords(differences);
   return {
-    genesis: opts.genesisDir, offered, offer: { record: reading.record, seed: offered, ...(reading.follow ? { follow: reading.follow } : {}) }, ratchets,
+    genesis: opts.genesisDir, offered, offer: { record: reading.record, seed: offered, ...(reading.follow ? { follow: reading.follow } : {}), ...(reading.engineFollows ? { engineFollows: true } : {}) }, ratchets,
     seed: reading.follow && reading.follow.receipt === offered.cid
       ? followedLine(offered.cid, reading.follow, reading.shadow)
       : ratchetsDiffer(differences)

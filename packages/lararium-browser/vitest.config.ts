@@ -49,6 +49,7 @@ const browserNode = {
       "tests/browser-bundle-closure.test.ts",
       "tests/browser-invite-seed.test.ts",
       "tests/browser-floor-pin.test.ts",
+      "tests/browser-engine-serving.test.ts",
       "tests/browser-floor-read.test.ts",
       "tests/browser-flow-nexus.test.ts",
       "tests/browser-gate-pins.test.ts",
