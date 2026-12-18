@@ -64,7 +64,7 @@ export async function cutPin(head, { mirror, root = PIN_ROOT, git = (args) => ex
   return tree;
 }
 
-/** Burn every pin but `keep` (the one this forge runs): the old trees leave through the mirror's worktree road. Answers the burned paths. */
+/** Burn every pin but `keep` (the one this forge runs): every other tree leaves through the mirror's worktree road. Answers the burned paths. */
 export async function burnPins(keep, { mirror, root = PIN_ROOT, git = (args) => exec("git", args), lock = (work) => work() } = {}) {
   const names = await readdir(root).catch(() => []);
   const burned = [];
@@ -111,7 +111,7 @@ export function pinKeeper({ running = null, hear, moves, cut, exec: reexec, say 
     attending = (async () => { do { again = false; try { await once(); } catch (error) { say(`the trunk hearing refused (${String(error?.message ?? error).replace(/\s+/g, " ")})`); } } while (again && !gone); })().finally(() => { attending = null; });
     return attending;
   };
-  /** An act holds the old tree until its release (idempotent); the last release opens kairos. */
+  /** An act holds the running tree until its release (idempotent); the last release opens kairos. */
   const hold = () => {
     holds++;
     let released = false;

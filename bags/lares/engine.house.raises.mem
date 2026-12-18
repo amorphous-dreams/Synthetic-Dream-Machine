@@ -87,7 +87,7 @@ Testimony: the door checks; this slot grants nothing.
 
 A raise recreates a container only where its own image moved (the id it runs against the id its tag names now) or its own service definition moved (its compose config hash), and only there (`tools/raise-plan.mjs`). Its lines name each service's act and why (`forge-node stands: its image unmoved (…), its service definition unmoved`) and one line names which images moved (`images: moved lares; unmoved forge-node`).
 
-''The forge outlives the raise.'' The forge image bakes no house code: its entry, its tools, the boot seed and the CLI tree ride the read-only checkout bind (`/app/{tools,bags,packages,genesis}` link into `/checkout`). Its closure (Dockerfile.forge's build text, its comments and blank lines dropped, and the context inputs it copies, a `package.json` read without its scripts) builds the forge only where it moved; an unmoved closure builds nothing, so the forge keeps its image and its container. A tool change takes hold at the forge's next restart, a hand act once no body breathes.
+''The forge outlives the raise.'' The forge image bakes no house code: its entry, its tools, the boot seed and the CLI tree ride the read-only checkout bind (`/app/{tools,bags,packages,genesis}` link into `/checkout`). Its closure (Dockerfile.forge's build text, its comments and blank lines dropped, and the context inputs it copies, a `package.json` read without its scripts) builds the forge only where it moved; an unmoved closure builds nothing, so the forge keeps its image and its container. The checkout only boots the forge: that boot cuts a pin, a worktree of the forge's mirror at the trunk head, and re-execs on it, and a trunk move past the pin's code re-pins at the next idle (forge.runs.a-pinned-tree, <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/the-bench`>>), so a tool change reaches the forge with no hand restart.
 
 ''The breath law narrows to the containers a raise recreates.'' A raise that recreates no forge ends no body, so the familiar raises while forge bodies breathe; where the plan would recreate the forge (its closure or its definition moved) and a body breathes, the forge holds and the rest of the raise stands without it (`holds forge-node: … lares up forge`). A wake that reads the vessel's socket gone while the vessel reboots waits for the socket's return within a bound (`tools/forge-launch.mjs` `rideDoor`, 180s) and names its wait on its stream (`door-waited`), refusing `forge-relation-broken` only where the socket never returns.
 
@@ -118,6 +118,6 @@ A raise recreates a container only where its own image moved (the id it runs aga
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ugif9DkqB_tJsdNUJTXLLk9RbpJhZT-x7dmoi8-R_Bc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aXtD4okr9Mr4gPLtiND6LyEZG5mWBbTLhXYU3CDypW0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

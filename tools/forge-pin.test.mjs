@@ -4,10 +4,12 @@ import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves } from "./forge-pin.mjs";
 import { actOn, shoreKeeper } from "./forge-launch.mjs";
 import { reap, seedStreams } from "./forge-reap.mjs";
+import { SHORE as TALOS_SHORE, memSealDriverOf } from "./talos-land.mjs";
 import { memoryWiki } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const run = promisify(execFile);
@@ -52,7 +54,7 @@ test("a walk started at pin A runs every child at A even after the checkout and 
     assert.equal(readFileSync(join(tree, "tools", "walk.mjs"), "utf8"), "A\n");
     assert.equal(env.LARES_BIN, join(tree, "packages", "lares-cli", "bin", "lares.mjs"));
     assert.equal(env.LAR_GENESIS, join(tree, "genesis"));
-    // A built pin answers as it stands; the next pin's env drops the old pin's PATH entry.
+    // A built pin answers as it stands; the next pin's env drops the prior pin's PATH entry.
     assert.equal(await cutPin(a, { mirror, root: pins, git, provision: async () => { throw new Error("no second provision"); } }), tree);
     const next = await cutPin(b, { mirror, root: pins, git, provision: provisionStub });
     assert.deepEqual(pinEnv(next, env, pins).PATH.split(delimiter).filter((d) => d.startsWith(pins)), [join(next, "node_modules", ".bin")]);
@@ -123,7 +125,7 @@ test("the forge's acts hold the pin: a land walk until it answers, a body until 
   const b = "b".repeat(40);
   const { keeper, execs } = keeperOf(b);
   let finishWalk;
-  const walking = actOn({ kind: "land", title: "crest" }, async () => {}, { hold: keeper.hold, talos: () => new Promise((r) => { finishWalk = r; }) });
+  const walking = actOn({ kind: "land", title: "crest" }, async () => {}, { hold: keeper.hold, say: () => {}, talos: () => new Promise((r) => { finishWalk = r; }) });
   await keeper.attend();
   assert.deepEqual(execs, []);
   finishWalk();
@@ -169,4 +171,40 @@ test("the reap passes the forge's pins by: a dot dir under a bench root names no
   assert.equal(n, 1);
   assert.ok(!lines.join("\n").includes(".forge-pin"));
   assert.deepEqual(removed, ["/b/dead"]);
+});
+
+test("a landing the walk lays moves the trunk mid-walk: the walk finishes on its pin, the next idle re-pins on the new head", async () => {
+  const a = "a".repeat(40), b = "b".repeat(40);
+  const { keeper, execs, cuts, move } = keeperOf(a, { running: a });
+  const hold = () => { const release = keeper.hold(); return () => { release(); void keeper.attend(); }; };
+  let landTrunk;
+  const walking = actOn({ kind: "land", title: "crest" }, async () => {}, { hold, say: () => {}, talos: () => new Promise((r) => { landTrunk = () => { move(b); r({ outcome: "landed" }); }; }) });
+  await keeper.attend();
+  assert.deepEqual([cuts, execs], [[], []]);
+  // The walk pushes its landing: the trunk (and its fact) now names b, and a sweep hears it while the walk still answers.
+  move(b);
+  await keeper.attend();
+  assert.deepEqual(cuts, [b]);
+  assert.deepEqual(execs, [], "the walk in flight keeps its pin");
+  assert.equal(keeper.admits(), false);
+  landTrunk();
+  await walking;
+  for (let i = 0; i < 20 && execs.length === 0; i++) await new Promise((r) => setImmediate(r));
+  assert.deepEqual(execs, [`/pins/${b}`]);
+});
+
+test("a trunk fact that moves with no act in flight re-pins at the next sweep's hearing", async () => {
+  const a = "a".repeat(40), c = "c".repeat(40);
+  const { keeper, execs, move } = keeperOf(a, { running: a });
+  await keeper.attend();
+  assert.deepEqual(execs, []);
+  move(c);
+  await keeper.attend();
+  assert.deepEqual(execs, [`/pins/${c}`]);
+});
+
+test("the walk's meme driver names the tree the walk's own code rests in, so a pinned forge merges with its pin's build", () => {
+  const tree = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  assert.equal(TALOS_SHORE, tree);
+  assert.ok(memSealDriverOf(TALOS_SHORE).includes(JSON.stringify(join(tree, "tools/mem-merge-driver.mjs"))));
 });
