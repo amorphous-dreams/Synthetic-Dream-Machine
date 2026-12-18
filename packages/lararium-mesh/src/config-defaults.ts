@@ -224,7 +224,7 @@ export function forgeRepoShadow(entry: ForgeRepoEntry): { file: string; body: st
  * `$:/config/lares/talos/era` names the era Talos's flow reads (lar:///ha.ka.ba/shrine/sprite/talos#/kulana): the house always
  * catfoods, and the era names how far the harnesses stand trusted. `alpha` readies a small-tier run, lands on the build, the
  * bake and genesis parity, and CI judges the pushed trunk after (fix forward); `beta` readies only a whole-tier run and lands a
- * head only on CI's verdict at that head. The bench gate's default tier, the talos pass's readiness and the land hand's gate read it.
+ * head only on CI's verdict at that head. The forge's run-fact tier, the talos pass's readiness and the land hand's gate read it.
  */
 export const FORGE_SETTINGS: Readonly<Record<string, string>> = {
   [TALOS_ERA_TITLE]: "alpha",

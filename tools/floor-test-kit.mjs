@@ -1,7 +1,6 @@
 /**
  * floor-test-kit — TheFloorTestNeverSeesItsFloor: a test of the floor runs hermetic against injected readings, whatever
- * floor runs it (the bench gate's tool-tests leg runs these files INSIDE a live floor run, beside every other tool test,
- * on a loaded and niced box). The floor's tool tests share the two helpers here, so one tested definition holds each law.
+ * floor runs it (a floor run may run these files beside every other tool test, on a loaded and niced box). The floor's tool tests share the two helpers here, so one tested definition holds each law.
  *
  *   exited(child)        the child's exit code, read off the child's OWN RECORD first. A bare `child.on('exit')` hung
  *                        the whole gate for 50 minutes (2026-11-26): a test awaited one holder's exit and only then
