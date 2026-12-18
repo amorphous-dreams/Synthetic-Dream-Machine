@@ -268,3 +268,31 @@ describe("a wait with no person at the keys ends on the seat's own word", () => 
   });
 });
 
+
+describe("the wait line names what holds the act (friction backlog: floor wait loops silent, name holders)", () => {
+  it("RED: a serving vessel that names the step its own act runs prints that step, never only 'waits behind the island'", async () => {
+    vi.mocked(udsAlive).mockResolvedValue(true);
+    let sentId = "";
+    vi.mocked(whoHolds).mockImplementation(async (_dir, requestId) => ({ phase: "serving" as const, holder: "vessel", message: "", inFlight: 1,
+      oldest: { verb: "rite-begin", ...(requestId !== undefined ? { requestId } : {}) }, held: true, step: { step: "loads face h1's fold", n: 4 } }));
+    let release!: () => void;
+    const answered = new Promise<void>((resolve) => { release = resolve; });
+    vi.mocked(invokeLocal).mockImplementation(async (_verb, _args, _by, opts) => { sentId = opts?.requestId ?? ""; await answered; return { status: "done", requestId: sentId }; });
+    const lines: string[] = [];
+    await throughStoreDoor({ verb: "rite-begin", args: {}, direct: async () => ({}), progressMs: 5, progress: (line) => { lines.push(line); if (lines.length === 2) release(); } });
+    expect(lines[0]).toContain("the vessel runs it: loads face h1's fold (step 4)");
+    expect(lines[0]).not.toContain("waits behind the island");
+    expect(lines[0]).toContain(sentId);
+  });
+
+  it("CONTROL: a vessel that names no step keeps the old line", async () => {
+    vi.mocked(udsAlive).mockResolvedValue(true);
+    vi.mocked(whoHolds).mockResolvedValue(SERVING);
+    let release!: () => void;
+    const answered = new Promise<void>((resolve) => { release = resolve; });
+    vi.mocked(invokeLocal).mockImplementation(async (_verb, _args, _by, opts) => { await answered; return { status: "done", requestId: opts?.requestId ?? "" }; });
+    const lines: string[] = [];
+    await throughStoreDoor({ verb: "seal", args: {}, direct: async () => ({}), progressMs: 5, progress: (line) => { lines.push(line); if (lines.length === 2) release(); } });
+    expect(lines[0]).toContain("waits behind the island");
+  });
+});

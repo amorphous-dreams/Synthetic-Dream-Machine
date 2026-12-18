@@ -23,7 +23,7 @@ import { SessionTable, sessionBinding, type SessionBinding, type Hand } from "@l
 import { faceScopedId } from "@lararium/mesh/face-scoped-id";
 import { switchSession, type SwitchIntent, type SwitchOutcome } from "@lararium/mesh/session-switch";
 import { ingestWaveRefusal } from "@lararium/mesh/ingest-wave-budget";
-import { answersUntracked, inCallScope, ridesAnswerRing, takeCallTouches, takeCallUntracked, READ_VERBS, type CallTouches } from "@lararium/mesh/call-touches";
+import { answersUntracked, inCallScope, ridesAnswerRing, takeCallSteps, takeCallTouches, takeCallUntracked, READ_VERBS, type CallStep, type CallTouches } from "@lararium/mesh/call-touches";
 import type { VisitTicket, WorkTicket } from "@lararium/mesh/face-lifecycle";
 import { ENGINE_TERMINATED, engineTerminatedRefusal } from "../engine-watch.js";
 import { AskBook } from "./ask-book.js";
@@ -47,6 +47,17 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     const landedAt = performance.now();
     if (landedAt - readAt < SLOW_DOOR_CALL_MS) return;
     log(`slow door call "${verb}" (request ${requestId}): ${Math.round(admittedAt - readAt)} ms from the read to the dispatch, ${Math.round(landedAt - admittedAt)} ms on the island until its outcome landed`);
+  };
+  /**
+   * A SESSION ACT THAT RAN LONG SAYS WHERE ITS TIME WENT, the same annotation as a door call's: its whole span, and each step it
+   * noted (`noteCallStep`) with the span that step held, so the log names the holder of a long act (a gate on the island, a face's
+   * load, a wiki walk). The trail always leaves its table here; an act under {@link SLOW_DOOR_CALL_MS} says nothing.
+   */
+  const noteSlowAct = (act: string, requestId: string, scoped: string, startedAt: number): void => {
+    const trail = takeCallSteps(scoped);
+    const endedAt = performance.now();
+    if (endedAt - startedAt < SLOW_DOOR_CALL_MS) return;
+    log(`slow session act "${act}" (request ${requestId}): ${Math.round(endedAt - startedAt)} ms from its admission to its answer${stepSpans(trail, startedAt, endedAt)}`);
   };
 
   // The verdict entries a write leaves wait in the vessel's answer store (`answer-home`), memory alone.
@@ -449,13 +460,14 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       let answer: Record<string, unknown>;
       ran = true;
       const owedSince = opts.restOwed ? opts.restOwed.mark() : null;
+      const startedAt = performance.now();
       try {
         // AN ACT RUNS IN ITS OWN SCOPE (`call-touches`): what it changes here tags it, and its answer carries the owed band.
         answer = await inCallScope(scoped, () => run(name, bound, worn));
       } catch (error) {
         log(`session act ${name} faulted for ${requestId}: ${error instanceof Error ? error.message : String(error)}`);
         answer = { status: "error", reason: "act-faulted" };
-      }
+      } finally { noteSlowAct(name, requestId, scoped, startedAt); }
       const actRest = await owedFor(owedSince, touchesOf(scoped, undefined), takeCallUntracked(scoped));
       if (actRest !== null) answer = { ...answer, rest: actRest };
       const status = answer["status"] === "error" ? "error" : "done";
@@ -964,4 +976,12 @@ export function startUdsChannel(opts: UdsChannelOptions): UdsChannel {
   const front = serveUdsFront({ claim: opts.claim, ...(opts.onLog ? { onLog: opts.onLog } : {}) });
   front.attach(makeUdsSeat(opts));
   return { close: () => front.close() };
+}
+
+/** Each step of a trail with the span it held (to the next step, or to the act's end), joined for one log line; none, nothing. */
+export function stepSpans(trail: readonly CallStep[], startedAt: number, endedAt: number): string {
+  if (trail.length === 0) return "";
+  const first = Math.round(trail[0]!.at - startedAt);
+  const spans = trail.map((s, i) => `${s.step} ${Math.round((trail[i + 1]?.at ?? endedAt) - s.at)} ms`);
+  return `; ${first > 0 ? `${first} ms before its first step, then ` : ""}${spans.join(" -> ")}`;
 }
