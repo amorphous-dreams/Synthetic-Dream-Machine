@@ -35,7 +35,8 @@ export interface FreshDeps {
   readonly running: string;
   /** The checkout the rite raises (`repoRoot`). */
   readonly checkout: string;
-  /** The checkout's source digest now (`stamp-build.mjs#sourceDigest` over its packages); null where it reads nowhere. */
+  /** The checkout's source digest now (`stamp-build.mjs#sourceDigest` over its packages); null where it reads nowhere. Read twice:
+   *  before the build (does the running code stand for the head?) and after it (which tree the build stamped). */
   digest(): Promise<string | null>;
   /** The build stamp a tree carries (`<tree>/node_modules/.lares-build/source-digest`); null where none stands. */
   stampOf(tree: string): string | null;
@@ -63,11 +64,17 @@ export async function freshRite(head: string, d: FreshDeps): Promise<FreshAnswer
   d.say(`kūkulu: the code this rite runs (${d.running}) came from other source than ${short(head)} holds, so the host CLI builds from the head (\`pnpm run build:host\`) and the rite runs again from it`);
   const code = await d.build().catch(() => 1);
   if (code !== 0) return { act: "stop", line: `the host CLI built from ${short(head)} failed (exit ${code}; above), so the rite stops before anything spends or moves: the rite never raises ${short(head)} on the code of an older release` };
+  // THE DIGEST THE BUILD LEFT. The walk reads outputs the build itself rewrites (the tw5 package's gitignored `dist-plugin/*.json`
+  // and `src/tw5-docs.generated.ts`), so before the build it reads the PRIOR raise's outputs and moves across the build; the stamp
+  // names the bytes the build left. Read before the build, the first rite after a landing found no tree stamped for it (live,
+  // 2026-12-18, 0822c013f5 and 4841db167f: `kukulu-release-unbuilt`), and a hand re-run passed, its digest read off the built tree.
+  const built = await d.digest().catch(() => null);
+  if (built === null) return { act: "stop", line: `the host CLI built from ${short(head)}, yet the checkout's source digest reads nowhere after the build, so the rite stops before anything spends or moves` };
   // THE TREE STAMPED FOR THE HEAD: the release just cut (the hand's and the operator's `lares`), else the checkout's own build (a
   // checkout that cuts no release: a linked worktree, or no LARES_HOUSE named).
   const release = d.release();
-  const root = [release, d.checkout].find((t): t is string => t !== null && d.stampOf(t) === digest);
-  if (root === undefined) return { act: "stop", line: `the host CLI built from ${short(head)}, yet no tree stands stamped for it (release ${release ?? "none"}, checkout ${d.checkout}), so the rite stops before anything spends or moves` };
+  const root = [release, d.checkout].find((t): t is string => t !== null && d.stampOf(t) === built);
+  if (root === undefined) return { act: "stop", line: `the host CLI built from ${short(head)}, yet no tree stands stamped for it (source ${short(built)}; release ${release ?? "none"} stamped ${short(release === null ? "none" : d.stampOf(release) ?? "none")}, checkout ${d.checkout} stamped ${short(d.stampOf(d.checkout) ?? "none")}), so the rite stops before anything spends or moves` };
   const ran = await d.reexec(root, head).catch(() => 1);
   return { act: "handed", code: ran, root, line: `the rite ran from code built before ${short(head)}, so it built the host CLI from the head and ran again from ${root}; that run's answer stands (exit ${ran})` };
 }

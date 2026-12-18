@@ -91,6 +91,26 @@ describe("freshRite: the rite hands a raise to code built from the head it raise
     expect(h.ran).toEqual([]);
   });
 
+  it("RED (live 2026-12-18, 4841db167f): a build that rewrites outputs the digest reads (dist-plugin json, generated ts) hands over to the release it stamped, read against the digest AFTER the build", async () => {
+    // The checkout holds the PRIOR raise's build outputs until the build rewrites them, so the digest moves across the build: the
+    // stamp names the bytes the build left, never the bytes it began from.
+    let built = false;
+    const h = host({ digest: async () => (built ? NEW : "digest-before-the-build-rewrites-its-outputs") });
+    const build = h.deps.build;
+    const a = await freshRite(HEAD, { ...h.deps, build: async () => { const code = await build(); built = true; return code; } });
+    expect(a).toMatchObject({ act: "handed", root: RELEASE });
+    expect(h.ran).toEqual([{ tree: RELEASE, head: HEAD }]);
+  });
+
+  it("a digest that reads nowhere after the build stops rather than run unread code", async () => {
+    let built = false;
+    const h = host({ digest: async () => (built ? null : NEW) });
+    const build = h.deps.build;
+    const a = await freshRite(HEAD, { ...h.deps, build: async () => { const code = await build(); built = true; return code; } });
+    expect(a).toMatchObject({ act: "stop" });
+    expect(h.ran).toEqual([]);
+  });
+
   it("the fresh run's exit is the answer (a Ctrl+C, a refusal)", async () => {
     const h = host({ reexec: async () => 130 });
     expect(await freshRite(HEAD, h.deps)).toMatchObject({ act: "handed", code: 130 });
