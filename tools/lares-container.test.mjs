@@ -10,19 +10,19 @@
  */
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, readdir, writeFile, chmod, rm, stat } from "node:fs/promises";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 
-/** The sh shim's whole text: the shim and every concern it sources from lares-container.d/, so a read pins the code wherever it moved. */
+/** A shim's whole text: the shim and every concern of its own tongue it sources from lares-container.d/, so a read pins the code wherever it moved. */
 async function shimText(shim) {
   const text = await readFile(shim, "utf8");
-  if (!shim.endsWith(".sh")) return text;
+  const tongue = shim.endsWith(".sh") ? ".sh" : ".ps1";
   const dir = join(resolve(shim, ".."), "lares-container.d");
-  const parts = (await readdir(dir).catch(() => [])).filter((f) => f.endsWith(".sh")).sort();
+  const parts = (await readdir(dir).catch(() => [])).filter((f) => f.endsWith(tongue)).sort();
   return [text, ...(await Promise.all(parts.map((f) => readFile(join(dir, f), "utf8"))))].join("\n");
 }
 
@@ -261,7 +261,7 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
       await mkdir(join(repo, "tools"), { recursive: true });
       script = join(repo, "tools", shim === SH ? "lares-container.sh" : "lares-container.ps1");
       await writeFile(script, await readFile(shim, "utf8"));
-      if (shim === SH) {
+      {
         const shards = join(repo, "tools", "lares-container.d");
         await mkdir(shards, { recursive: true });
         for (const file of await readdir(join(ROOT, "tools", "lares-container.d")))
@@ -3675,6 +3675,21 @@ test("quoting gate: pwsh parses lares-container.ps1 with no error", { skip: !hav
   const r = spawnSync("pwsh", ["-NoProfile", "-Command", script], { encoding: "utf8" });
   assert.equal(r.status, 0, `the ps1 parse fails at:\n${r.stdout}${r.stderr}`);
 });
+
+// Each PowerShell shard the ps1 dot-sources from lares-container.d/ parses on its own, as the shim does.
+const PS1_SHARDS = readdirSync(join(ROOT, "tools", "lares-container.d")).filter((f) => f.endsWith(".ps1")).sort();
+for (const shard of PS1_SHARDS) {
+  test(`quoting gate: no PowerShell double-quoted string in lares-container.d/${shard} holds an escape that breaks the parse`, () => {
+    const hits = ps1BadEscapes(readFileSync(join(ROOT, "tools", "lares-container.d", shard), "utf8"));
+    assert.deepEqual(hits, [], `tools/lares-container.d/${shard} holds a \`u the parser rejects (double the backtick, or single-quote the span):\n${hits.map((h) => `  line ${h}`).join("\n")}`);
+  });
+  test(`quoting gate: pwsh parses lares-container.d/${shard} with no error`, { skip: !havePwsh && "pwsh stands absent here; CI's ubuntu-latest runner carries it" }, () => {
+    const file = join(ROOT, "tools", "lares-container.d", shard);
+    const script = "$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseFile('" + file.replaceAll("'", "''") + "', [ref]$t, [ref]$e); foreach ($x in $e) { '{0}:{1}: {2}' -f $x.Extent.File, $x.Extent.StartLineNumber, $x.Message }; if ($e.Count -gt 0) { exit 1 }";
+    const r = spawnSync("pwsh", ["-NoProfile", "-Command", script], { encoding: "utf8" });
+    assert.equal(r.status, 0, `the ${shard} parse fails at:\n${r.stdout}${r.stderr}`);
+  });
+}
 
 // THE RITE STAYS WHOLE (vulcan.keeps.the-rite-whole): the raise holds the digest the begun halves bind, and the rite's own restand
 // with no terminal takes the same-image restart an AI seat takes where the census cannot answer.
