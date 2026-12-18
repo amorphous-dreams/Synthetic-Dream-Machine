@@ -9,6 +9,9 @@
  *   · a cid no home holds refuses by class and cid; bytes altered at rest never count
  *   · a promoted body holds under `refs/held/promoted/<cid>` at its put
  *   · a peer fetches the held refs and reads every body
+ *   · a genesis body a later bake pruned reads from the checkout's own history (lar:///iris.genesis.rests-in-git)
+ *   · a founding member develop's genesis carries (at its tip or the pinned commit) rests in the checkout's git, never copied;
+ *     a floor ref keeps its whole closure
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -19,7 +22,7 @@ import { cutFloor, floorCutMembers, floorIndexEnvelopeCids, type FloorCut } from
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { HELD_REFS, foundingKey, heldBlobReader, heldCensusRefusal, heldEntries, heldRef, holdNamed, holdStagedFloors, holdingRealm, shedCensusClearedCas, type HeldHomes } from "../src/held-git.js";
+import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRef, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes } from "../src/held-git.js";
 import { nodePromoteCas } from "../src/promoted-store.js";
 
 const roots: string[] = [];
@@ -166,33 +169,129 @@ describe("every class rests in git at its write", () => {
   });
 });
 
-describe("the census-cleared vessel/cas dir burns once the founding rests in git", () => {
-  test("RED: with every founding body under refs/held, the stand burns <storage>/cas whole and names what it freed", () => {
+describe("a pruned genesis body reads from the checkout's own history", () => {
+  /** A scratch checkout whose git tracks `genesis/cas`: one commit carries `bodies`, the next bake prunes them. */
+  function prunedCheckout(bodies: readonly { cid: string; bytes: Uint8Array }[]): string {
+    const checkout = mkdtempSync(join(tmpdir(), "genesis-git-")); roots.push(checkout);
+    git(checkout, "init", "-q");
+    const cas = join(checkout, GENESIS_CAS_PATH);
+    mkdirSync(cas, { recursive: true });
+    ship(cas, bodies);
+    git(checkout, "add", "-A");
+    git(checkout, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "bake one");
+    for (const b of bodies) rmSync(join(cas, b.cid));
+    writeFileSync(join(cas, ".keep"), "");
+    git(checkout, "add", "-A");
+    git(checkout, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "bake two prunes");
+    return checkout;
+  }
+
+  test("the census resolves a founding engine the tree no longer ships, and refuses it without the checkout", () => {
+    const engine = body("/* a superseded TW5 core the founding record still names */");
+    const checkout = prunedCheckout([engine]);
+    expect(genesisGitOf(join(checkout, "genesis"))).toBe(checkout);
+    expect(genesisGitOf(join(checkout, "elsewhere"))).toBeNull();
+    expect(genesisGitBodies(checkout).has(engine.cid)).toBe(true);
+    const named = [engine.cid];
+    const without = scratchVessel();
+    expect(holdNamed("founding", foundingKey(named), named, without.homes).missing).toEqual([{ class: "founding", cid: engine.cid }]);
     const { storage, homes } = scratchVessel();
-    const engine = body("/* the engine a founding names */"), plugin = body("/* its plugin */");
-    ship(homes.genesisCasDir, [engine, plugin]);
-    const named = [engine.cid, plugin.cid];
-    const legacy = join(storage, "cas");
-    mkdirSync(legacy, { recursive: true });
-    ship(legacy, [engine, plugin, body("a superseded floor index")]);
-    // Before the census holds the founding in git, the dir stays and the answer names the bodies git lacks.
-    const early = shedCensusClearedCas(storage, homes, named);
-    expect(early).toEqual({ burned: false, why: "2 founding body(ies) rest outside refs/held" });
-    expect(existsSync(legacy)).toBe(true);
-    expect(holdNamed("founding", foundingKey(named), named, homes).missing).toEqual([]);
-    const shed = shedCensusClearedCas(storage, homes, named);
-    expect(shed).toMatchObject({ burned: true, files: 3 });
-    expect(existsSync(legacy)).toBe(false);
-    expect(existsSync(homes.cacheDir)).toBe(true);
-    // Once burned, no dir stands and the shed answers nothing.
-    expect(shedCensusClearedCas(storage, homes, named)).toBeNull();
+    const reading = holdNamed("founding", foundingKey(named), named, { ...homes, genesisGit: checkout });
+    expect(reading.missing).toEqual([]);
+    expect(reading.ingested).toEqual([engine.cid]);
+    dropReplica(storage);
+    expect(heldBlobReader(homes.realmRoot)(engine.cid)).toEqual(engine.bytes);
   });
 
-  test("CONTROL: a cache sited at <storage>/cas (the runtime override) never burns", () => {
+  test("a body only a merge brought in, and a later bake pruned, still reads", () => {
+    const checkout = prunedCheckout([body("the first bake's member")]);
+    const merged = body("/* a plugin only the merge's own bake carried */");
+    const c = (...args: string[]) => git(checkout, "-c", "user.name=t", "-c", "user.email=t@t", ...args);
+    const trunk = git(checkout, "rev-parse", "--abbrev-ref", "HEAD");
+    c("checkout", "-qb", "side");
+    writeFileSync(join(checkout, "side.txt"), "side");
+    c("add", "-A"); c("commit", "-qm", "side");
+    c("checkout", "-q", trunk);
+    c("merge", "-q", "--no-commit", "side");
+    ship(join(checkout, GENESIS_CAS_PATH), [merged]);
+    c("add", "-A"); c("commit", "-qm", "merge re-bakes");
+    rmSync(join(checkout, GENESIS_CAS_PATH, merged.cid));
+    c("add", "-A"); c("commit", "-qm", "the next bake prunes it");
+    expect(genesisGitBodies(checkout).has(merged.cid)).toBe(true);
+    const { homes } = scratchVessel();
+    expect(holdNamed("founding", foundingKey([merged.cid]), [merged.cid], { ...homes, genesisGit: checkout }).missing).toEqual([]);
+  });
+
+  test("a history blob that fails its cid never counts", () => {
+    const honest = body("an honest body");
+    const checkout = prunedCheckout([honest]);
+    const forged = "f".repeat(64);
+    // A path that claims a cid its bytes never hash to.
+    writeFileSync(join(checkout, GENESIS_CAS_PATH, forged), "not the bytes that name");
+    git(checkout, "add", "-A");
+    git(checkout, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "a forged member");
+    const { homes } = scratchVessel();
+    expect(holdNamed("founding", foundingKey([forged]), [forged], { ...homes, genesisGit: checkout }).missing).toEqual([{ class: "founding", cid: forged }]);
+  });
+});
+
+describe("a founding member develop's genesis carries rests in the checkout's git; a floor keeps its whole closure", () => {
+  const c = (cwd: string, ...args: string[]) => git(cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...args);
+  /** A checkout whose `develop` commits `bodies` under genesis/cas; the founding pin names that commit. */
+  function developCheckout(bodies: readonly { cid: string; bytes: Uint8Array }[]): { readonly checkout: string; readonly pin: string } {
+    const checkout = mkdtempSync(join(tmpdir(), "genesis-durable-")); roots.push(checkout);
+    c(checkout, "init", "-q", "-b", "develop");
+    const cas = join(checkout, GENESIS_CAS_PATH);
+    mkdirSync(cas, { recursive: true });
+    ship(cas, bodies);
+    c(checkout, "add", "-A"); c(checkout, "commit", "-qm", "bake");
+    return { checkout, pin: git(checkout, "rev-parse", "HEAD") };
+  }
+
+  test("the founding census lays every member into the cache and writes no held copy", () => {
+    const engine = body("/* the founding core develop carries */"), plugin = body("/* a founding skin */");
+    const { checkout, pin } = developCheckout([engine, plugin]);
+    // The bake moves on: develop's tip no longer ships the founding pair, the pinned commit still does.
+    for (const b of [engine, plugin]) rmSync(join(checkout, GENESIS_CAS_PATH, b.cid));
+    writeFileSync(join(checkout, GENESIS_CAS_PATH, ".keep"), "");
+    c(checkout, "add", "-A"); c(checkout, "commit", "-qm", "the next bake prunes");
     const { storage, homes } = scratchVessel();
-    const legacy = join(storage, "cas");
-    mkdirSync(legacy, { recursive: true });
-    expect(shedCensusClearedCas(storage, { ...homes, cacheDir: legacy }, [])).toEqual({ burned: false, why: "the replica cache rests there" });
-    expect(existsSync(legacy)).toBe(true);
+    const named = [engine.cid, plugin.cid];
+    const reading = holdNamed("founding", foundingKey(named), named, { ...homes, genesisGit: checkout, genesisPin: pin });
+    expect(reading.missing).toEqual([]);
+    expect(reading.ingested).toEqual([]);
+    expect([...reading.rested].sort()).toEqual([...named].sort());
+    expect(heldEntries(homes.realmRoot, heldRef("founding", foundingKey(named))).size).toBe(0);
+    expect(readVerifiedCasBlobFromFs(engine.cid, homes.cacheDir)).toEqual(engine.bytes);
+    // The cache drops whole; the next census lays it back from the checkout, still holding no copy.
+    dropReplica(storage);
+    const again = holdNamed("founding", foundingKey(named), named, { ...homes, genesisGit: checkout, genesisPin: pin });
+    expect(again.ingested).toEqual([]);
+    expect(again.laid.sort()).toEqual([...named].sort());
+  });
+
+  test("a pin no durable ref reaches copies as before: a bench commit a burn may delete never stands for develop", () => {
+    const engine = body("/* a core only a bench carries */");
+    const { checkout } = developCheckout([body("develop's own member")]);
+    c(checkout, "checkout", "-qb", "bench/x");
+    ship(join(checkout, GENESIS_CAS_PATH), [engine]);
+    c(checkout, "add", "-A"); c(checkout, "commit", "-qm", "a bench bake");
+    const bench = git(checkout, "rev-parse", "HEAD");
+    const { homes } = scratchVessel();
+    const reading = holdNamed("founding", foundingKey([engine.cid]), [engine.cid], { ...homes, genesisGit: checkout, genesisPin: bench });
+    expect(reading.rested).toEqual([]);
+    expect(reading.ingested).toEqual([engine.cid]);
+  });
+
+  test("a floor ref keeps its whole closure, the members develop's genesis carries included: every crossing carries whole", async () => {
+    const parts = await floorParts(["plugin one"]);
+    const genesisCut = cutOne(parts.offering.cid, "the genesis floor's lares record");
+    const { checkout } = developCheckout([parts.offering, ...parts.blobs, ...membersOf(genesisCut)]);
+    const { homes } = scratchVessel();
+    const readings = holdStagedFloors(membersOf(genesisCut), { ...homes, genesisGit: checkout });
+    expect(readings.flatMap((r) => r.missing)).toEqual([]);
+    expect(readings.flatMap((r) => r.rested)).toEqual([]);
+    const held = heldEntries(homes.realmRoot, heldRef("floor", genesisCut.manifestCid));
+    for (const cid of [parts.offering.cid, ...parts.blobs.map((b) => b.cid), ...membersOf(genesisCut).map((m) => m.cid)]) expect(held.has(cid)).toBe(true);
   });
 });

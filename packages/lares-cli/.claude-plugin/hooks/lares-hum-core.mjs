@@ -4,7 +4,7 @@
  * rides the wiki, never a lossy hand-off summary, and the next stream oms and reads it first. A body a summons started
  * (`LARES_SUMMONED=<pet>@<stream address>`) hums through its own CLI hand:
  *
- *   exit        (Claude `SessionEnd`) where its stream holds no `returned` (its own hum never landed), the hook lands the return
+ *   exit        (Claude `SessionEnd`, and an arm's `SubagentStop`: lar:///iris.arm.wakes, the arm's report its words) where its stream holds no `returned` (its own hum never landed), the hook lands the return
  *               itself: `lares spirit hum <pet> bearing=<bearing>`, its words on stdin, naming the end, what moved on its pins
  *               unheard, and that its ahs stand as its carry. A body that hummed itself hums nothing twice.
  *   compaction  (Claude `PostCompact`) the harness's summary lands as the stream's carry: `lares spirit hum <pet> end=compaction`
@@ -31,13 +31,13 @@ import { summonedOf } from "./lares-hear-core.mjs";
 import { sessionOf } from "./lares-host-core.mjs";
 
 /** How a stream ends, by the event the host names. */
-export const HUM_ENDS = Object.freeze({ SessionEnd: "exit", PostCompact: "compaction", PreCompact: "compaction" });
+export const HUM_ENDS = Object.freeze({ SessionEnd: "exit", SubagentStop: "exit", PostCompact: "compaction", PreCompact: "compaction" });
 
 /** The session's instance (Claude and Codex `session_id`, Copilot `sessionId`), as the hum door keys a compaction's carry. */
 const instanceOf = (input) => { const id = sessionOf(input); return id === null ? [] : [`instance=${id}`]; };
 
-/** The transcript a compaction's input names (Claude and Codex `transcript_path`, Copilot `transcriptPath`), or null. */
-const transcriptOf = (input) => [input?.transcript_path, input?.transcriptPath].find((t) => typeof t === "string" && t !== "") ?? null;
+/** The transcript an end names (an arm's own `agent_transcript_path`, Claude and Codex `transcript_path`, Copilot `transcriptPath`), or null. */
+const transcriptOf = (input) => [input?.agent_transcript_path, input?.transcript_path, input?.transcriptPath].find((t) => typeof t === "string" && t !== "") ?? null;
 
 /** The words an exit the body never hummed lands in its stream: the end, what stays unheard, and where its carry stands. */
 export function exitWords(at, { reason = null, pending = 0 } = {}) {
@@ -131,7 +131,7 @@ export function rolloutSummary(text) {
  * words ride the hum's one road, stdin (ah.lands.everywhere: a breath's words never ride a param): the run hands them on a file
  * the detached hum reads as its stdin, never a pipe the hook leaves, which may close unread.
  */
-export function humPlan(input, env, event, { stream = null, pending = 0, summary = null, said = null } = {}) {
+export function humPlan(input, env, event, { stream = null, pending = 0, summary = null, said = null, report = null } = {}) {
   const at = summonedOf(env);
   const end = HUM_ENDS[event] ?? null;
   if (at === null || end === null) return null;
@@ -144,8 +144,10 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
   // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door refuses a second by name).
   if (stream !== null && typeof stream.returned === "string" && stream.returned.trim() !== "") return null;
   // A WAKE THAT LANDED NOTHING hums so by name (`refused: no door`); a stream the read never reached claims nothing either way.
+  // AN ARM'S REPORT IS ITS RETURN (`SubagentStop`, lar:///iris.arm.wakes): the words it handed its parent land in its stream.
   const landed = wakeWords(stream?.text);
-  const words = landed !== null && landed.length === 0
+  const words = typeof report === "string" && report.trim() !== "" ? `${report.replace(/\s+$/, "")}\n`
+    : landed !== null && landed.length === 0
     ? silentExitWords({ reason: input?.reason ?? null, said })
     : exitWords(at, { reason: input?.reason ?? null, pending });
   // The hum door keys a return on its BEARING (face.spirit.folds takes `bearing=`, never `stream=`): the stream's own root.
@@ -161,10 +163,11 @@ export function humSummoned(input, env, event, deps) {
   const at = summonedOf(env);
   if (at === null || !(event in HUM_ENDS)) return null;
   const exit = HUM_ENDS[event] === "exit";
-  let stream = null, pending = 0, summary = null, said = null;
+  let stream = null, pending = 0, summary = null, said = null, report = null;
   if (exit) {
     try { stream = deps.fields(at.title, at.recipe); } catch { stream = null; }
     try { pending = deps.pending?.(at) ?? 0; } catch { pending = 0; }
+    if (event === "SubagentStop") try { report = deps.report?.(input) ?? null; } catch { report = null; }
     // A wake that landed nothing hums its body's last words: read only then, off the transcript the end names.
     if (wakeWords(stream?.text)?.length === 0 && transcriptOf(input) !== null) {
       try { said = deps.lastWords?.(transcriptOf(input)) ?? null; } catch { said = null; }
@@ -173,7 +176,7 @@ export function humSummoned(input, env, event, deps) {
     // Before a compaction no summary exists: a PreCompact reads no transcript.
     try { summary = deps.summary?.(transcriptOf(input)) ?? null; } catch { summary = null; }
   }
-  const plan = humPlan(input, env, event, { stream, pending, summary, said });
+  const plan = humPlan(input, env, event, { stream, pending, summary, said, report });
   if (plan !== null) deps.run(plan.argv, plan.words);
   return plan;
 }

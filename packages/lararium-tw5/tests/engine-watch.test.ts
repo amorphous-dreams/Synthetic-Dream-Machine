@@ -172,10 +172,13 @@ describe("engine-watch", () => {
     stop?.();
   });
 
-  test("a doc already carrying a waiting epoch at ea alerts immediately", async () => {
-    const { handle } = fakeLarariumHandle({ sha256: "ddd444", version: "5.4.1" });
+  test("RED (engine.follows.the-holder): a founding record whose core differs at ea reads as the record a followed engine booted past, never a waiting engine; a later move to a third engine alerts", async () => {
+    const { handle, setCore } = fakeLarariumHandle({ sha256: "ddd444", version: "5.4.1" });
     const { composite, ctx } = makeCtx(handle);
     const stop = startEngineWatch(ctx);
+    await settle();
+    expect(await composite.get(ENGINE_WAITING_ALERT_TITLE)).toBeNull();
+    setCore({ sha256: "eee555", version: "5.5.1" });
     await settle();
     expect(await composite.get(ENGINE_WAITING_ALERT_TITLE)).not.toBeNull();
     stop?.();

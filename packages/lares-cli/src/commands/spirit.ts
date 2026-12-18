@@ -81,7 +81,7 @@ export { shrineCarrier } from "./spirit/summon.js";
 
 
 import { isCarrierType } from "@lararium/mesh/carrier-type";
-import { SHRINE_SLOTS, shrineSlotBody, MEMORY_PREFIX, PET_NAME, SPIRIT_RECIPE, SpiritRefusal, fieldsAndHashOf, shq, spiritRecordOf, spiritUnknown, cardRecordOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { SHRINE_SLOTS, intentAsk, intentUnseeded, shrineSlotBody, MEMORY_PREFIX, PET_NAME, SPIRIT_RECIPE, SpiritRefusal, fieldsAndHashOf, shq, spiritRecordOf, spiritUnknown, cardRecordOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 
 import { INTENT_SLOT, spiritOf } from "@lararium/mesh/spirit-stack";
 
@@ -160,15 +160,18 @@ async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft 
 }
 
 /**
- * A pet's record, founded where none answers: the starter shrine lands at the one root (the skeleton `om` prints, its entry naming
- * the verb that founded it), then the record reads back. A writing verb never refuses `spirit-unknown`.
+ * A pet's record, founded where none answers and an intent rides: the shrine lands at the one root, its `#/intent` the words the
+ * founding om named (`intent=`), then the record reads back. NO PET FOUNDS WITHOUT ITS INTENT: where none rides (an ah or a hum onto
+ * a pet no shrine answers, an om naming no `intent=`), the act refuses `spirit-intent-unseeded`, naming the om that seeds it.
  */
-async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: string): Promise<Record_> {
+async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: string, intent: string | null = null): Promise<Record_> {
   const standing = await resolveRecord(args, label, pet, true);
   if (standing !== null) return standing;
+  const seeded = intentAsk(pet, null, intent, false);
+  if (seeded.act !== "seed") throw intentUnseeded(pet, false);
   const at = ctx.now().toISOString().slice(0, 10);
   const words = SHRINE_SLOTS.map(([slot, prompt]) => {
-    const body = slot === INTENT_SLOT ? `! ${pet} ~ a spirit's intent\n\nFounded by \`lares spirit ${label}\` on ${at}; each instance reads it at om, speaks into its own stream at ah, distills into #/kulana at hum.` : shrineSlotBody(pet, slot, prompt);
+    const body = slot === INTENT_SLOT ? `${/^\s*!/.test(seeded.words) ? "" : `! ${pet} ~ `}${seeded.words}\n\n''Founded by'' \`lares spirit ${label}\` ''on'' ${at}.` : shrineSlotBody(pet, slot, prompt);
     return `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>`;
   }).join("\n\n");
   const receipt = await door(args, label, "tiddler-put", { recipe: RECIPE, title: spiritOf(pet), text: shrineCarrier(pet, words), create: true });
@@ -209,7 +212,7 @@ export type EdgeClose = (ask: EdgeAsk) => Promise<EdgeClosed | null>;
 
 // ── om ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine: (args: ParsedArgs, stream: string): Promise<string | null> => openCluesLine(args, stream), weaveHears: (args: ParsedArgs, pet: string, own: string | null): Promise<Hearing | null> => weaveHears(args, pet, own), readSlot, keyOf });
+const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine: (args: ParsedArgs, stream: string): Promise<string | null> => openCluesLine(args, stream), weaveHears: (args: ParsedArgs, pet: string, own: string | null): Promise<Hearing | null> => weaveHears(args, pet, own), readSlot, keyOf, mergeSlot });
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 

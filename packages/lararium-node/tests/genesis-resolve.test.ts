@@ -12,13 +12,15 @@
  * seed as an OFFER: the boot names it ratchet by ratchet ("a newer seed waits: ...") and boots, never refusing.
  * A torn witness still refuses by name.
  */
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { GENESIS_FLOOR_TIDDLER } from "@lararium/mesh/floor-manifest";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { afterEach, describe, expect, test } from "vitest";
-import { checkGenesisPin, genesisFoundingLine, pinGenesisSeed, resolveGenesis } from "../src/genesis-resolve.js";
+import { checkGenesisPin, genesisFoundingLine, pinGenesisSeed, readGenesisPinCommit, resolveGenesis } from "../src/genesis-resolve.js";
 import { genesisSeedCid, readGenesisSeedBytes } from "../src/genesis-artifact.js";
 
 const roots: string[] = [];
@@ -155,5 +157,36 @@ describe("every founding records the seed witness; a differing seed reads as an 
     pinGenesisSeed(storage, resolveGenesis({ corpusRoot: root, shippedRoot: buildA }));
     expect(checkGenesisPin(storage, resolveGenesis({ corpusRoot: root, shippedRoot: buildA })))
       .toBe(`[genesis seed] witnessed ${cidA} — this boot's seed matches the seed witness (self-consistency)`);
+  });
+});
+
+describe("the seed witness pins the checkout commit its genesis rests at (lar:///iris.genesis.rests-in-git)", () => {
+  const git = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } }).trim();
+  function checkoutWithSeed(): { readonly checkout: string; readonly genesis: string } {
+    const checkout = mkdtempSync(join(tmpdir(), "genesis-pin-commit-")); roots.push(checkout);
+    git(checkout, "init", "-q");
+    const genesis = join(checkout, "genesis");
+    mkdirSync(join(genesis, "cas"), { recursive: true });
+    writeFileSync(join(genesis, "seed.json"), JSON.stringify(seedBody("committed")));
+    git(checkout, "add", "-A"); git(checkout, "commit", "-qm", "bake");
+    return { checkout, genesis };
+  }
+
+  test("a founding over a committed seed names HEAD as its genesis commit", () => {
+    const { checkout, genesis } = checkoutWithSeed();
+    const store = mkdtempSync(join(tmpdir(), "genesis-pin-store-")); roots.push(store);
+    pinGenesisSeed(store, { dir: genesis, source: "shipped" });
+    expect(readGenesisPinCommit(store)).toBe(git(checkout, "rev-parse", "HEAD"));
+  });
+
+  test("a seed the checkout never committed, or a genesis with no git, pins no commit", () => {
+    const { genesis } = checkoutWithSeed();
+    writeFileSync(join(genesis, "seed.json"), JSON.stringify(seedBody("an uncommitted bake")));
+    const store = mkdtempSync(join(tmpdir(), "genesis-pin-store-")); roots.push(store);
+    pinGenesisSeed(store, { dir: genesis, source: "shipped" });
+    expect(readGenesisPinCommit(store)).toBeNull();
+    const bare = dirWithSeed("an image's genesis");
+    pinGenesisSeed(store, { dir: join(bare, "genesis"), source: "explicit" });
+    expect(readGenesisPinCommit(store)).toBeNull();
   });
 });

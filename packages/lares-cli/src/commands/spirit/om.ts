@@ -9,9 +9,11 @@ import { door, faceAnswered, openOwed, closeOwed } from "./door.js";
 
 
 
-import { INSTANCE_ID, LINEAGE_FIELDS, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, omText, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, INTENT_PARAM, LINEAGE_FIELDS, intentAsk, intentHeadingOf, streamSeedOf, slotMissing, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, omText, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
-import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, spiritOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
+import { summonedStreamRef } from "../../summoned-stream.js";
+import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, streamTitleOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
+import { SPIRIT_BEARING, streamInstanceOf } from "@lararium/mesh/spirit-summons";
 import { WAKING_CARD_URI, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
 
 
@@ -40,12 +42,57 @@ export function omOf<C extends { hand: () => HandReading; now: () => Date }>(dep
   fieldsOf: (args: ParsedArgs, label: string, title: string) => Promise<Record<string, string>>;
   petOf: (args: ParsedArgs, verb: string) => string;
   resolveRecord: (args: ParsedArgs, label: string, pet: string, soft?: boolean) => Promise<Record_ | null>;
-  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
+  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string, intent?: string | null) => Promise<Record_>;
   summonCtx: (args: ParsedArgs, ctx: C) => SummonCtx;
   openCluesLine: (args: ParsedArgs, stream: string) => Promise<string | null>;
   weaveHears: (args: ParsedArgs, pet: string, own: string | null) => Promise<Hearing | null>;
-} & Pick<ReturnType<typeof slots>, "readSlot" | "keyOf">) {
-const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, readSlot, keyOf } = deps;
+} & Pick<ReturnType<typeof slots>, "readSlot" | "keyOf" | "mergeSlot">) {
+const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine, weaveHears, readSlot, keyOf, mergeSlot } = deps;
+
+/**
+ * THE INTENT GATE (mantle.holds.intent): every om reads a shrine holding its `#/intent`, or seeds one. A pet no shrine answers
+ * founds only where `intent=` rides; a shrine whose `#/intent` stands blank takes the words `intent=` names; `intent=` onto a
+ * shrine that holds one refuses, naming it. A field-shaped card holds no shrine, so the gate reads it as it stands.
+ */
+async function intentHeld(args: ParsedArgs, ctx: C, found: Record_ | null, pet: string, named: string | null): Promise<{ rec: Record_; heading: string }> {
+  if (found === null) {
+    const rec = await foundedRecord(args, ctx, "om", pet, named);
+    return { rec, heading: intentHeadingOf((await readSlot(args, "om", rec, INTENT_SLOT))?.body) ?? pet };
+  }
+  if (found.kind === "card") return { rec: found, heading: intentHeadingOf(found.fields["intent"]) ?? pet };
+  const slot = await readSlot(args, "om", found, INTENT_SLOT);
+  const asked = intentAsk(pet, slot?.body ?? null, named, true);
+  if (asked.act === "read") return { rec: found, heading: intentHeadingOf(slot!.body)! };
+  if (slot === null) throw slotMissing(found, INTENT_SLOT);
+  await mergeSlot(args, found, INTENT_SLOT, { words: asked.words, base: null, who: pet });
+  return { rec: found, heading: intentHeadingOf(asked.words)! };
+}
+
+/**
+ * OM MAKES OR READS THE STREAM A BEARING NAMES (`bearing=`; the bearing carries the aspect, no `aspect=` rides): the child
+ * `<shrine>/<bearing>` opens on its aspect line, the aspect of the shrine's intent its three terms clarify, so no stream child
+ * stands blank; a child holding words reads as it stands. Keyed on pet and bearing alone, never the model: a relaunch on any
+ * model reads the same child and the same key.
+ */
+async function streamSeeded(args: ParsedArgs, pet: string, bearing: string, heading: string): Promise<string> {
+  const seed = streamSeedOf(pet, bearing, heading);
+  const stands = await fieldsOf(args, "om", seed.title);
+  if ((stands["text"] ?? "").trim() !== "") return seed.title;
+  const fresh = Object.keys(stands).length === 0;
+  const receipt = await door(args, "om", "tiddler-put", { recipe: RECIPE, title: seed.title, text: seed.words, ...(fresh ? { create: true, fields: { breath: "om" } } : {}) });
+  const decision = String(receipt["decision"] ?? "");
+  if (decision !== "put" && decision !== "noop" && decision !== "exists") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} seeding ${seed.title}; nothing woke. Read it: \`lares get title=${shq(seed.title)}\``, 4);
+  return seed.title;
+}
+
+/** The bearing an om names (`bearing=`, a three-term root), where no `stream=` names the stream outright; null where none rides. */
+function bearingAsk(args: ParsedArgs, pet: string): string | null {
+  if (wordOf(args.options["stream"]) !== null) return null;
+  const bearing = wordOf(args.options["bearing"]);
+  if (bearing === null) return null;
+  if (!SPIRIT_BEARING.test(bearing)) throw new DoorUsage(`bearing= names the stream's three-term ha.ka.ba root, the aspect of the intent it clarifies (got "${bearing}"): \`lares spirit om ${pet} bearing=<heading.angle.dynamic>\``);
+  return bearing;
+}
 /** Every carry under a spirit's keys with its lineage, newest first (one filter read); the carry named reads the instance's own last one where an instance asks, and its words where asked. */
 async function latestCarry(args: ParsedArgs, label: string, keys: readonly string[], words = false, instance: string | null = null): Promise<{ carry: Carry | null; entries: Entry[] }> {
   const listed = await door(args, label, "wiki-filter", { recipe: RECIPE, filter: carryFilter(keys), fields: [...LINEAGE_FIELDS] });
@@ -108,22 +155,20 @@ async function readTitle(args: ParsedArgs, rec: Record_ | null, pet: string, tit
 
 async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const given = petOf(args, "om");
+  const bearing = bearingAsk(args, given);
+  const intentWord = typeof args.options[INTENT_PARAM] === "string" ? args.options[INTENT_PARAM] : null;
   // A SUMMONED STREAM WAKES ON ITS STREAM (`stream=<shrine>/<stream>`; wake.speaks.the-nouns): the shrine reads live, no pin held,
-  // and the wake this process woke under names its act; their unfold leads the wake.
-  const summoned = await shrineWake(args, summonCtx(args, ctx), given);
-  // THE SEAT READS FROM THE WAKE (wake.reads.the-familiar-seat): a summons seats an ARM on its errand and bench; no summons seats
-  // THE FAMILIAR in the operator's own chat, never the model or the harness. The familiar's card renders at arc unless a hand names
-  // the aperture, so it carries the shrine's #/intent and #/kulana whole with the course; a pulse card leaves the intent home.
-  const seat: WakingSeat = summoned === null ? "familiar" : "arm";
+  // and the wake this process woke under names its act; their unfold leads the wake. A bearing's stream wakes the same road once
+  // the intent gate below seeds it.
+  let summoned = bearing === null ? await shrineWake(args, summonCtx(args, ctx), given) : null;
   const ask = foldAsk(args, "measure");
-  const cardRank: UnfoldRank = seat === "familiar" && !ask.named ? "arc" : ask.rank;
   const sourceWord = wordOf(args.options["source"]) ?? "startup";
   if (!(SOURCES as readonly string[]).includes(sourceWord)) throw new DoorUsage(`source= names one of ${SOURCES.join(", ")}; got "${sourceWord}"`);
   const source = sourceWord as Source;
   const named = wordOf(args.options["instance"]);
   if (named !== null && !INSTANCE.test(named)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
   // A summoned wake's session key derives from the pet and the stream, where the line names no `instance=`.
-  const instance = named ?? summoned?.tag.instance ?? null;
+  const instance = named ?? summoned?.tag.instance ?? (bearing === null ? null : streamInstanceOf(given, bearing));
   const title = typeof args.options["title"] === "string" ? args.options["title"] : null;
   const seated = await resolveRecord(args, "om", given, true);
   // THE WORN FACE REACHES BY DEFAULT (rulings/the-worn-face-is-the-default-reach): every command om hands back names no face, so
@@ -133,21 +178,33 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // The session's own counter decides held (`held=true`); no record orders instances.
   const held = args.flags["held"] === true ? "held" : instance === null ? null : "fresh";
   const turn = source === "precompact" ? { to: null, starter: null, line: null } : await readTitle(args, seated, given, title, held, source);
-  const found = turn.starter !== null ? null : turn.to ?? seated;
+  let found = turn.starter !== null ? null : turn.to ?? seated;
   const pet = turn.starter ?? turn.to?.pet ?? given;
+  // NO PET WAKES WITHOUT ITS INTENT: a wake naming a pet outright (never a title's offer, never a precompact's read) reads the
+  // shrine's #/intent, or seeds it from `intent=`, or refuses naming the act that seeds it; a bearing then makes or reads its stream.
+  if (source !== "precompact" && turn.starter === null) {
+    const held = await intentHeld(args, ctx, found, pet, intentWord);
+    found = held.rec;
+    if (bearing !== null) {
+      // A body a summons started on this stream (`LARES_SUMMONED`) reads it where the summons landed it, already opened on its aspect.
+      const own = summonedStreamRef(process.env);
+      const stream = own !== null && own.title === streamTitleOf(pet, bearing) ? own.address : await streamSeeded(args, pet, bearing, held.heading);
+      summoned = await shrineWake({ ...args, options: { ...args.options, stream } }, summonCtx(args, ctx), pet);
+    }
+  }
+  // THE SEAT READS FROM THE WAKE (wake.reads.the-familiar-seat): a summons or a bearing seats an ARM on its stream; no stream seats
+  // THE FAMILIAR in the operator's own chat, never the model or the harness. The familiar's card renders at arc unless a hand names
+  // the aperture, so it carries the shrine's #/intent and #/kulana whole with the course; a pulse card leaves the intent home.
+  const seat: WakingSeat = summoned === null ? "familiar" : "arm";
+  const cardRank: UnfoldRank = seat === "familiar" && !ask.named ? "arc" : ask.rank;
   if (found === null) {
-    // A first wake: no record yet. The instance reads the skeleton and lands its own shrine; a precompact hands back no shape.
-    // THE FIRST BREATH WRITES THE RECORD: a wake naming a pet outright (never a title's offer) founds the starter shrine, so the next ah and
-    // hum answer from this wake. A title's offer stays an offer until an ah lands: a title that came by itself founds nothing.
-    const foundedNow = source !== "precompact" && turn.starter === null;
-    if (foundedNow) await foundedRecord(args, ctx, "om", pet);
+    // No record and no gate: a title's offer prints the starter (it founds nothing), and a precompact hands back no shape.
     // THE SAME CARD A SEATED PET READS: the template renders for a pet with no record too, its empty states naming each next move;
     // only a wiki holding no template reads the weave alone.
     const startCard = source === "precompact" ? null : await cardOfWake(args, pet, pet, cardRank, null, summoned?.stream ?? null, seat);
     const weave: Weave | null = startCard !== null ? { rank: startCard.weave, text: startCard.text, folded: true } : source === "precompact" ? null : await weaveOf(args, bound.rank);
-    const foundedLine = foundedNow ? `Lares spirit om · ${pet}: this wake founded the starter shrine at ${spiritOf(pet)}; its slots hold their prompts, and \`lares spirit ah ${pet} slot=<slot> text=<words>\` answers each.` : null;
-    const text = source === "precompact" ? "" : ([summoned !== null && startCard === null ? streamFallback(summoned.stream) : null, turn.line, weave!.text, foundedLine, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
-    emit(args, { ok: true, data: { pet, starter: true, ...(foundedNow ? { founded: true } : {}), ...(weave === null ? {} : weaveData(weave)), ...(startCard === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: cardRank } }), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, chars: text.length, text }, human: () => console.log(text) });
+    const text = source === "precompact" ? "" : ([summoned !== null && startCard === null ? streamFallback(summoned.stream) : null, turn.line, weave!.text, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
+    emit(args, { ok: true, data: { pet, starter: true, ...(weave === null ? {} : weaveData(weave)), ...(startCard === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: cardRank } }), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
   const rec = found;
@@ -241,7 +298,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // The span line closes the wake, after the weave's hearing.
   const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
   emit(args, {
-    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: cardRank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(owed === null ? {} : { owes: { reader: owed.reader, msgs: owed.owed } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
+    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing, stream: summoned.stream.at, instance: summoned.tag.instance } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: cardRank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(owed === null ? {} : { owes: { reader: owed.reader, msgs: owed.owed } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
     human: () => console.log(text),
   });
   return 0;

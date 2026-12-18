@@ -185,7 +185,8 @@ import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
-import { foundingKey, heldBlobReader, shedCensusClearedCas, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
+import { foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
+import { readGenesisPinCommit } from "./genesis-resolve.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
 import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/offering-records";
@@ -465,7 +466,7 @@ import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
 import { casReferences } from "@lararium/mesh/cas";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
-import { seedFollower } from "./seed-follow.js";
+import { nodeEngineServing, seedFollower } from "./seed-follow.js";
 import { nodeFloorPorts } from "./commands/floor.js";
 
 /** The genesis dir when a caller sites none — resolves through the composable genesis cap
@@ -2634,8 +2635,9 @@ async function prepareNodeBootOn(
   const cidDir = casDirForStorage(storageDir);
   // THE HELD HOMES (held-git.ts): every body a live record pins and no head re-derives (the founding record's members, each held
   // floor's closure, promoted code) rests under `refs/held/<class>/<key>` in the holding realm's git at its write, beside the
-  // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis.
-  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir) };
+  // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis. A body develop's genesis
+  // carries (its tip, or the commit the seed witness pins) rests in the checkout's git and takes no copy (iris.genesis.rests-in-git).
+  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(dirname(genesisCasDir(genesisDir))), genesisPin: readGenesisPinCommit(storageDir) };
   // THE BLOBS THAT RESTED BEFORE THIS LIFE (kīnā cas-sweep-never-paced): read before the boot stages anything, so the stand's
   // shed (`installCasSweep` `stand`) weighs only these, and a body this life stages waits for its record.
   const restedBeforeLife = new Set(listCasBlobs(cidDir).map((b) => b.cid));
@@ -3364,6 +3366,14 @@ async function prepareNodeBootOn(
     nexuses: async () => floorPinsOf((await readDaemonDoc()).doc()).map((p) => p.nexus),
     ports: (aid) => nodeFloorPorts({ repo, sealHome, casDir: cidDir, floorKey: floorKeyRefusal, ...(aid !== undefined ? { aid } : {}) }),
   });
+  // THE ENGINE THE BOOT SERVES (engine.follows.the-holder): the founding record's core, else the image seed's core where the floor the
+  // daemon mounts names ITS engine and the runtime CAS holds bytes hashing to it (a household's followed engine, `servedEngineCore`).
+  // The daemon's first plugin resolve settles it once per boot; every island after it boots the same core.
+  let engineServedMoved: (() => void) | null = null;
+  const serving = nodeEngineServing({ genesisDir: genesisDir ?? defaultGenesisDir(), casDir: cidDir }, (served, recordCore, floorCid) => {
+    console.log(`[engine] the floor ${floorCid?.slice(0, 12)}… names the image seed's engine ${computeEngineCid(served.core).slice(0, 12)}…: this boot serves its core ${served.core.slice(0, 12)}… (its bytes hash to it), past the founding record's ${recordCore.slice(0, 12)}…`);
+    engineServedMoved?.();
+  });
   // THE PLACE'S FLOOR, PER RECIPE (`floor-pin`): each mount reads its recipe's slug -> realm -> Nexus off the vessel's ledger
   // (the home charter where no realm names one) and that Nexus's accept off the daemon document. A herm accepts nothing, so its
   // mounts show the carried head its leyline carries, stamped carried-unaccepted (canon over the genesis engine and plugins).
@@ -3477,38 +3487,31 @@ async function prepareNodeBootOn(
       if (!coreHash) throw new Error(`[openNodeVessel] TW5 core blob missing sha256; re-run build:genesis`);
       // Both truths, one line: the founding record beside the seed (offered) on disk, ratchet by ratchet (D1). Reads only.
       console.log(foundingRecordLine(readFoundingRecordTruths({ record: islandHandle.doc()!, genesisDir })));
-      const engineCid = computeEngineCid(coreHash);
       let lastBlessing: string | null = null;
       const reportBlessing = async () => {
+        // The engine the boot serves: the founding record's, until the daemon's floor settles a followed one.
+        const engineCid = computeEngineCid(serving.coreHash(coreHash));
         let line: string | null;
         try { line = await engineBlessingLine(repo, catalogHandle.url, ownNexusAid(), engineCid); }
         catch (error) { line = `[engine-bless] running ${engineCid}; lineage unread here (${error instanceof Error ? error.message : String(error)})`; }
         if (line && line !== lastBlessing) { lastBlessing = line; console.log(line); }
       };
       await reportBlessing();
+      engineServedMoved = () => { void reportBlessing().catch(() => {}); };
       // The floor may boot locked. Re-read after a face opens, without holding that open or the boot on the report.
       const stopBlessingWatch = watchCustodyOpened(() => { void reportBlessing().catch(() => {}); });
       stood.push({ what: "the engine blessing watch", down: () => { stopBlessingWatch(); } });
 
-      // Populate the fs CAS — every island worker pulls engine + plugin bytes by CID from
-      // this local CID plane, off the sync port. The genesis CRDT now carries METADATA only;
-      // the bytes ship as genesis/cas/<cid> files indexed by the immutable seed. Mirror exactly
-      // those into the runtime CAS the workers read via resolveByCid (the nodefs face of the
-      // browser vessel's OPFS fetch — isomorphic by composition).
-      const manifest = readGenesisCasManifest(genesisDir);
       const runtimeCas = cidDir;
-      if (manifest) {
-        const casWritten = mirrorGenesisCasFs(manifest, genesisCasDir(genesisDir), runtimeCas);
-        if (casWritten > 0) console.log(`[openNodeVessel] fs CAS: mirrored ${casWritten} blob(s) by CID from genesis/cas`);
-      }
       // THE STAND'S CENSUS (held-git.ts): the founding record keeps serving the engine, plugins and index envelopes it names after
-      // the image ships a newer seed, so the mirror above may carry none of them, and the cache drops whole. Each named member
+      // the image ships a newer seed, so genesis/cas may carry none of them, and the cache drops whole. Each named member
       // resolves from the holding realm's git, the cache or the shipped genesis; one found outside git writes in under
       // `refs/held/founding/<set>`, one the cache lacks lays back into it, and a cid no home holds refuses the stand by class
       // and cid, before any island asks for it.
       const census = (readings: readonly HoldReading[], what: string): void => {
         const ingested = readings.reduce((n, r) => n + r.ingested.length, 0), laid = readings.reduce((n, r) => n + r.laid.length, 0);
-        if (ingested + laid > 0) console.log(`[openNodeVessel] held: ${ingested} ${what} member(s) came to rest in git · ${laid} laid back into the cache`);
+        const rested = new Set(readings.flatMap((r) => r.rested)).size;
+        if (ingested + laid > 0) console.log(`[openNodeVessel] held: ${ingested} ${what} member(s) came to rest in git · ${laid} laid back into the cache · ${rested} rest in the checkout's git, uncopied`);
         const refusal = heldCensusRefusal(readings, heldHomes);
         if (refusal !== null) throw new Error(refusal);
       };
@@ -3523,11 +3526,15 @@ async function prepareNodeBootOn(
       // document holds count at the boot's floor collect (`collectFloors`), where that document reads.
       const heldFloors = new Set([...floorsHeldOf(islandHandle.doc(), undefined), genesisFloorCidOf(islandHandle.doc()), house.cid()].filter((c): c is string => c !== null));
       census([...heldFloors].map((m) => holdNamed("floor", m, [m], heldHomes)), "floor");
-      // THE CENSUS-CLEARED DIR BURNS ONCE (held-git.ts `shedCensusClearedCas`): both censuses read clean above, so where every
-      // founding body resolves from the held refs, the flat `cas/` dir beside the vessel's homes leaves whole.
-      const casDirShed = shedCensusClearedCas(storageDir, heldHomes, founding);
-      if (casDirShed?.burned) console.log(`[openNodeVessel] held: the census-cleared ${join(storageDir, "cas")} burned · ${casDirShed.files} file(s), ${casDirShed.bytes} bytes freed`);
-      else if (casDirShed) console.log(`[openNodeVessel] held: ${join(storageDir, "cas")} stays (${casDirShed.why})`);
+      // THE CENSUS LAYS THE CACHE; NO EAGER MIRROR (lar:///iris.genesis.rests-in-git): the walks above laid every founding member
+      // and every held floor's closure the cache lacked, read from git, the checkout or the shipped genesis. Only the image seed's
+      // own members the founding record never named (a newer image's core and skins the seed-follow and engine-serving read by
+      // CID off the runtime CAS) still lay here, from genesis/cas, so a house on its founding seed copies nothing at this step.
+      const manifest = readGenesisCasManifest(genesisDir);
+      if (manifest) {
+        const casWritten = mirrorGenesisCasFs(manifest, genesisCasDir(genesisDir), runtimeCas);
+        if (casWritten > 0) console.log(`[openNodeVessel] fs CAS: laid ${casWritten} image-seed blob(s) by CID from genesis/cas the census never reached`);
+      }
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.
@@ -4727,8 +4734,10 @@ async function prepareNodeBootOn(
     daemonHolder = await bootWait("daemon-island", "the daemon island's open: each joined face's custody read, the plugin resolve and the worker's start", standDaemonIsland({
       readJoinedFaces,
       resolvePlugins: async () => resolveNodeIslandPluginCids({
-        islandBlobs: assembly.islandHandle.doc()?.blobs,
-        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()))),
+        // The floor first: the engine the boot serves settles under it before the blob map reads (`engine-serving`).
+        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())))
+          .then(async (cid) => { await serving.settle(assembly.coreHash, cid); return cid; }),
+        islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
         onFloorReading: (reading) => { daemonFloorReading = reading; },
         onFloorFallback: logFloorFallback,
         recipe: { wikiSlug: "daemon" },
@@ -4761,7 +4770,7 @@ async function prepareNodeBootOn(
         // An admitted device whose replica does not yet hold the plane (it syncs from the fleet) resolves it as a mesh-shared
         // document, which waits for the sync, rather than reading the hearth-private "no reachable copy" under load.
         ...((sovereign === null && joinSyncUrl) || (bootstrap.personaUrl && !heldDocOf(repo, bootstrap.personaUrl)) ? { personaLate: true } : {}),
-        coreHash: assembly.coreHash,
+        coreHash: serving.coreHash(assembly.coreHash),
         ...(pluginCids.length ? { pluginCids } : {}),
         grants: {
           islandUrl: assembly.islandHandle.url,
@@ -5957,7 +5966,7 @@ async function prepareNodeBootOn(
       // which the founding record lacks, so the founding record's own blobs would read every followed floor as drift.
       imageSeedBlobs: () => readGenesisSeed(genesisDir)?.blobs ?? null,
       resolvePluginCids: async (recipe) => resolveNodeIslandPluginCids({
-        islandBlobs: assembly.islandHandle.doc()?.blobs,
+        islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
         recipe,
         // THE FLIP (3c): the floor this mount stands on supplies its plugin set; the founding record's boot set serves only where none resolves.
         floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
@@ -5988,7 +5997,7 @@ async function prepareNodeBootOn(
     wikiActivation = residencyWiring.wireToPool({
       daemon:        daemonVm,
       pool:          vmManager,
-      coreHash:      assembly.coreHash,
+      coreHash:      serving.coreHash(assembly.coreHash),
       islandUrl:     assembly.islandHandle.url,
       catalogHandle: assembly.catalogHandle,
     });

@@ -6,10 +6,11 @@
  *
  * THE FAMILIES A CREST'S ARMS LAY, AND THE KAIROS THAT BURNS EACH (every match keys on the landed head's `<branch>@<sha>`, so a
  * newer push on the same branch keeps its own records):
- *   bench record the crest's seat's record for the branch (config-defaults.ts `benchTitleOf`) in the forge wiki's state, where
- *                the forge readies it and kilo's talos pass reads it. KAIROS: its head lands; the burn drops it while it still
- *                reads `ready` at the landed head (a kapae record never crests, and a newer head keeps its own record).
- *   heard mark   `$:/state/lares/talos/heard/<key>` in the forge's state, keyed as the bench record. KAIROS: its rev lands.
+ *   bench slot   the crest's seat's slot in the branch's stream child (`<stream>#/bench/<forge>/<repo>`, config-defaults.ts
+ *                `benchTitleOf`) in the forge wiki, where the forge readies it and kilo's talos pass reads it. KAIROS: its head
+ *                lands; the burn drops it while it still reads `ready` at the landed head (a kapae slot never crests, and a newer
+ *                head keeps its own slot).
+ *   heard mark   `$:/state/lares/talos/heard/<key>` in the forge's state, keyed on the slot's seat and branch. KAIROS: its rev lands.
  *   vulcan fact  `$:/state/lares/vulcan/fact/<key>` and its proposal `$:/state/lares/vulcan/bench-<key>`, for the bench whose
  *                `branch` and `head` name the landed head. KAIROS: the head lands (the reap hand lays the fact again from the
  *                host if the bench still stands; the reap kairos clears it after).
@@ -145,7 +146,7 @@ export function burnPlanOf(wiki: BurnWiki, crestTitle: string): BurnPlan {
     const named = benchOf(branch);
     if (!named) continue;
     const { pet, stream } = named;
-    // the seat's bench record and its heard mark, while each still names the landed head
+    // the seat's bench slot and its heard mark, while each still names the landed head
     const run = benchTitleOf(at, branch), heard = heardTitleOf(at, branch);
     if (run === null || heard === null) continue;
     const fact = wiki.get(run);

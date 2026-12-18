@@ -11,7 +11,7 @@ import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from 
 import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
-import { BENCH_ROOT, forgeTrunk, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
+import { forgeTrunk, isBenchSlot, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
 import { HOUSE_FACT, trunkOf } from "./vulcan-pass.js";
 import { CREST, READYING, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
@@ -107,9 +107,9 @@ export const talosGates = (at: ForgeRepo, crests?: Pick<CrestDoors, "offer">, wi
 });
 
 /**
- * Talos's ear over the forge wiki: each seat's bench branch keeps one bench record there (the forge readies it:
+ * Talos's ear over the forge wiki: each seat's bench branch keeps one bench slot there, in the stream child its branch names (the forge readies it:
  * tools/talos-land.mjs `benchReadies`, `pushedReadies`; the glass sets it aside), and each change to one, or to a seat's readying record, judges again, so the record
- * the wiki holds stands as the whole evidence. A landed crest burns its heads' ready records in the same wiki (talos-burn.ts). Talos's gates stand here, on the host side (the wiki VM
+ * the wiki holds stands as the whole evidence. A landed crest burns its heads' ready slots in the same wiki (talos-burn.ts). Talos's gates stand here, on the host side (the wiki VM
  * holds no AbortController), and queue each ready head with its seat's gates: `gatesFor(at)` stands one per (forge, repo) the
  * first time a head names it, and the leave disposes every one.
  */
@@ -140,8 +140,8 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
       crests?.hear(moved);
       crestLands(burnView, moved);
     }
-    // a bench record moving judges again (a head set aside withdraws from its gates), as a seat's readying record resting does
-    if (titles.some((t) => t.startsWith(BENCH_ROOT) || t.startsWith(READYING))) judge();
+    // a bench slot moving judges again (a head set aside withdraws from its gates), as a seat's readying record resting does
+    if (titles.some((t) => isBenchSlot(t) || t.startsWith(READYING))) judge();
   };
   wiki.addEventListener("change", hear);
   judge();

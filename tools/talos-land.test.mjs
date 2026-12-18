@@ -1,5 +1,6 @@
 // Talos's first cut over real git: an origin, the forge's bare mirror, an arm's pushed branch. The build and the suites ride ports.
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,7 +10,7 @@ import { test } from "node:test";
 import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, memSealDriverOf } from "./talos-land.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
-import { BENCH_ROOT, NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 
 /** The tree this suite runs from, built: the shore a walk merges memes with. */
 const SHORE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -721,12 +722,13 @@ test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole:
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
-test("RED a body's end writes the seat's ONE bench record in the forge wiki, where Talos reads it, titled by seat and branch", async () => {
-  const { readyArgsOf, RUN_RECIPE } = await import("./talos-land.mjs");
+test("RED a body's end writes the seat's bench slot into the stream child its branch names, in the forge wiki where Talos reads it", async () => {
+  const { readyArgsOf, RUN_RECIPE, benchFilterOf } = await import("./talos-land.mjs");
   assert.equal(RUN_RECIPE, "forge");
   const record = { ...seatNow, branch: "bench/ahi/a.b.c", head: "r" };
-  assert.deepEqual(readyArgsOf(record), ["put", `title=${benchTitleOf(seatNow, "bench/ahi/a.b.c")}`, "recipe=forge", `fields=${JSON.stringify(record)}`]);
-  assert.throws(() => readyArgsOf({ ...record, repo: "" }), /names no bench record/);
+  assert.deepEqual(readyArgsOf(record), ["put", `title=lar:///ha.ka.ba/shrine/spirit/ahi/a.b.c#/bench/${seatWordOf(seatNow)}`, "recipe=forge", `fields=${JSON.stringify(record)}`]);
+  assert.throws(() => readyArgsOf({ ...record, repo: "" }), /names no bench slot/);
+  assert.equal(benchFilterOf("field:state[ready]"), "[prefix[lar:///ha.ka.ba/shrine/spirit/]regexp[#/bench/]field:state[ready]]", "every bench slot under every shrine, one step narrowing it");
 });
 
 // THE ANSWER LANDS ON EVERY EXIT (talos.land.reads-its-bench, 2026-12-18): a walk that throws before its bench stands still
@@ -788,6 +790,47 @@ test("RED a sweep reads CI through a tree pinned to the landed sha, then removes
     assert.deepEqual(heads, [trunk], "the reader's tree stands at the landed sha");
     assert.doesNotMatch(g(w.mirror, "worktree", "list"), /talos-sweep-/, "the pinned tree leaves once the sweep answers");
   } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE CI READ FINDS ITS TREE (talos.ci-read.finds-its-tree): the forge's reap sweeps every clean, landed, unclaimed worktree, and
+// a sweep's pinned tree reads clean and landed by design, so the reap took it between two paced reads and the next read spawned
+// in a cwd gone (`spawn node ENOENT`), holding every landing. The sweep claims its tree for its whole wait and cuts it again at the
+// landed sha where it stands absent before a read; a read whose tree stands absent says so in words a hand can act on.
+test("RED a sweep claims its pinned tree through every read and re-cuts it at the landed sha where a reap took it", async () => {
+  const w = await world();
+  try {
+    const trunk = g(w.origin, "rev-parse", "develop");
+    const sweep = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-feedfacefeedface", asked: "x", kind: "land", ask: { heads: [{ branch: "develop", sha: trunk }], target: "develop", forge: NODE_FORGE, repo: "r", sweep: true } };
+    const claimed = new Set(), heads = [], held = [];
+    const states = ["unread", "green"];
+    const h = {
+      ...hands(w, { ci: async (_branch, _sha, tree) => {
+        held.push(claimed.has(tree));
+        heads.push(existsSync(tree) ? g(tree, "rev-parse", "HEAD") : null);
+        // the reap's act on a clean landed bench: the worktree leaves the mirror between the reads
+        g(w.mirror, "worktree", "remove", "--force", tree);
+        return { state: states.shift(), why: "run 7" };
+      } }),
+      claim: (bench) => { claimed.add(bench); return bench; },
+      release: (bench) => { claimed.delete(bench); },
+    };
+    const v = await land(sweep, h);
+    assert.equal(v.outcome, "landed", v.why);
+    assert.deepEqual(heads, [trunk, trunk], "each read finds its tree standing at the landed sha");
+    assert.deepEqual(held, [true, true], "the tree stands claimed while the reader reads it");
+    assert.equal(claimed.size, 0, "the claim leaves once the sweep answers");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a CI read whose tree stands absent names the absent tree, never a bare spawn ENOENT", async () => {
+  const root = await mkdtemp(join(tmpdir(), "talos-gone-"));
+  const gone = join(root, "reaped");
+  const read = await ciRead("develop", "82788b4708", { tree: gone });
+  assert.equal(read.state, "unreadable");
+  assert.match(read.why, new RegExp(`no tree stands at ${gone.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+  assert.match(read.why, /82788b4708/);
+  assert.doesNotMatch(read.why, /ENOENT/);
+  await rm(root, { recursive: true, force: true });
 });
 
 // A CREST'S PARALLEL DRAFT ASKS NOTHING (talos.crest.reads-one-record): the CRDT stands a losing write as `Draft of '<crest>' by
@@ -859,7 +902,7 @@ test("RED a pushed bench head with no body readies once; a head the trunk holds 
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
-// ONE BENCH, ONE RECORD (talos.bench.one-record, the operator 2026-12-18): a seat's bench branch keeps one record, `state` naming
+// THE BENCH RESTS ON ITS BEARING (mantle.holds.intent, the operator 2026-12-18): a seat's bench branch keeps one slot in its stream child, `state` naming
 // `ready` or `kapae`. The forge readies no head a kapae record names, a different head pushed on the branch overwrites the record at
 // `ready` (the set-aside falls out), and the forge removes every record of its own seat whose branch left that seat's mirror: no
 // commit lookup, and another seat's record never lifts on this mirror.

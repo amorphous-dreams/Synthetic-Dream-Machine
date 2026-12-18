@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
-import { BENCH_KAPAE, BENCH_READY, BENCH_ROOT, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, benchTitleOf, forgeRepoTitle, readyingTitleOf, READYING_RESTS, READYING_WALKS, seatWordOf } from "@lararium/mesh/config-defaults";
+import { BENCH_KAPAE, BENCH_READY, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, benchKeyOf, benchTitleOf, forgeRepoTitle, readyingTitleOf, READYING_RESTS, READYING_WALKS, seatWordOf } from "@lararium/mesh/config-defaults";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, setAsideOf, heardTitleOf, petOfBench, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
@@ -776,15 +776,14 @@ describe("RED one bench, one record", () => {
   };
   const record = (at: { forge: string; repo: string }, fields: Record<string, string> = {}) => ({ title: benchTitleOf(at, branch)!, seat: seatWordOf(at), forge: at.forge, repo: at.repo, branch, head: "r1", state: BENCH_READY, tree: "t1", staged: "t1", build: LANDING_BUILDS, tests: "", tier: "small", ...fields });
 
-  it("titles one record per (seat, branch) under the bench root, a hash no reader parses; a seat or branch it lacks titles none", () => {
+  it("titles one slot per (seat, branch) in the stream child the branch names; a seat or branch it lacks titles none", () => {
     const here = benchTitleOf(SEAT, branch)!, there = benchTitleOf(TW5, branch)!;
-    expect(here.startsWith(BENCH_ROOT)).toBe(true);
-    expect(here).toMatch(/^\$:\/state\/lares\/bench\/[0-9a-f]{16}$/);
+    expect(here).toBe(`lar:///ha.ka.ba/shrine/spirit/ahi/ahi.crosses.east#/bench/${seatWordOf(SEAT)}`);
     expect(here).toBe(benchTitleOf({ ...SEAT }, branch));
     expect(there, "two repos sharing a bench name keep two records").not.toBe(here);
     expect(benchTitleOf(SEAT, "develop")).toBeNull();
     expect(benchTitleOf({ forge: "", repo: HOUSE_REPO }, branch)).toBeNull();
-    expect(heardTitleOf(SEAT, branch)).toBe(`${HEARD}${here.slice(BENCH_ROOT.length)}`);
+    expect(heardTitleOf(SEAT, branch)).toBe(`${HEARD}${benchKeyOf(SEAT, branch)}`);
   });
 
   it("the pass judges only a ready record: a kapae record at its head reads set aside, and a record naming no state reads unready", () => {

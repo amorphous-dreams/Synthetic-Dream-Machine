@@ -2,7 +2,7 @@
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { stampCarrier } from "@lararium/memetic-frame";
-import { SPIRIT_RECIPE, SpiritRefusal, secretCount, shq, shrineSource, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { SPIRIT_RECIPE, SpiritRefusal, intentHeadingOf, intentUnseeded, secretCount, shq, shrineSource, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { spiritOf } from "@lararium/mesh/spirit-stack";
 import type { HandReading } from "@lararium/node";
 import { DoorUsage, wordOf } from "../door-call.js";
@@ -37,7 +37,7 @@ async function newShrine(args: ParsedArgs, pet: string): Promise<number> {
   const file = wordOf(args.options["file"]);
   const text = typeof args.options["text"] === "string" ? args.options["text"] : null;
   if (Number(file !== null) + Number(text !== null) !== 1 || args.options["slot"] !== undefined || args.options["add"] !== undefined) {
-    throw new DoorUsage(`new=true lands a whole shrine from one source: file=<path|-> or text=<words> (no slot=, no add=); \`lares spirit om ${pet}\` prints the skeleton`);
+    throw new DoorUsage(`new=true lands a whole shrine from one source: file=<path|-> or text=<words> (no slot=, no add=); or found it in one line with its intent: \`lares spirit om ${pet} intent='<what this spirit wants>'\``);
   }
   const standing = await resolveRecord(args, "ah", pet, true);
   if (standing !== null) {
@@ -51,6 +51,8 @@ async function newShrine(args: ParsedArgs, pet: string): Promise<number> {
     throw new SpiritRefusal("spirit-exists", `spirit-exists: a record already stands at ${one}${at["pet"] ? `, naming the pet "${at["pet"]}"` : ", naming no pet"}, so new=true lands nothing over it. Read it: \`lares get title=${shq(one)}\`, then rename it away (\`lares rename title=${shq(one)} to=<new title>\`) or choose another pet name`, 4);
   }
   const words = file !== null ? await sourceText("file", file) : text!;
+  // NO PET FOUNDS WITHOUT ITS INTENT: a whole shrine whose `#/intent` holds no words lands nothing.
+  if (intentHeadingOf(/<<~ ahu slot=`#\/intent`>>([\s\S]*?)<<~\/ahu>>/.exec(words)?.[1] ?? null) === null) throw intentUnseeded(pet, false);
   const shapes = secretCount(words);
   if (shapes > 0) throw new SpiritRefusal("spirit-secret-shaped", `spirit-secret-shaped: the shrine holds ${shapes} secret-shaped string(s), so nothing landed; clear them, then land it again: \`lares spirit ah ${pet} new=true file=<scrubbed path>\``, 4);
   const carrier = shrineCarrier(pet, words);

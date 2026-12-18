@@ -316,21 +316,41 @@ describe("the pet name resolves the record", () => {
     expect(error(r).message).toContain("lares get filter=");
   });
 
-  test("hum on a lane whose writers only beat through lares msg founds the record from its stream family, then folds", async () => {
+  test("RED (mantle.holds.intent): hum on a lane whose writers only beat through lares msg founds nothing without an intent", async () => {
     stage({ kind: "none", entries: [{ title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, fields: { title: `${MEMORY_PREFIX}stream/lane-sheds-2-aaa`, stream: "lane-sheds-2", note: "beat" } }] });
     const r = await run(argv(["hum", "lane-sheds-2"]));
-    expect(r.exit).toBe(0);
-    expect(shrinePuts().map((c) => c.args["title"])).toEqual([`lar:///ha.ka.ba/shrine/spirit/lane-sheds-2`]);
-    expect(h.calls.some((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes(`[prefix[${MEMORY_PREFIX}stream/lane-sheds-2-]`))).toBe(true);
+    expect(error(r).code).toBe("spirit-intent-unseeded");
+    expect(error(r).message).toContain("lares spirit om lane-sheds-2 intent=");
+    expect(shrinePuts()).toEqual([]);
   });
 
-  test("om on a pet no record answers founds the starter shrine at the first breath, so ah and hum answer from the first wake", async () => {
+  test("RED (mantle.holds.intent): om on a pet no record answers refuses, naming #/intent and the om that seeds it; intent= founds it", async () => {
     stage({ kind: "none" });
-    const r = await run(argv(["om", "fresh-pet"]));
-    expect(r.exit).toBe(0);
+    const bare = await run(argv(["om", "fresh-pet"]));
+    expect(bare.exit).toBe(4);
+    expect(error(bare).code).toBe("spirit-intent-unseeded");
+    expect(error(bare).message).toContain("#/intent");
+    expect(error(bare).message).toContain("lares spirit om fresh-pet intent='<what this spirit wants>'");
+    expect(shrinePuts()).toEqual([]);
+    const seeded = await run(argv(["om", "fresh-pet"], { intent: "carry the ferry across" }));
+    expect(seeded.exit, JSON.stringify(seeded.printed)).toBe(0);
     expect(shrinePuts().map((c) => c.args["title"])).toEqual([`lar:///ha.ka.ba/shrine/spirit/fresh-pet`]);
-    expect(data(r)).toMatchObject({ pet: "fresh-pet", starter: true, founded: true });
-    expect(String(data(r)["text"])).toContain("founded the starter shrine");
+    expect(String(shrinePuts()[0]!.args["text"])).toContain("! fresh-pet ~ carry the ferry across");
+    expect(data(seeded)).toMatchObject({ pet: "fresh-pet" });
+    expect(data(seeded)["starter"]).toBeUndefined();
+  });
+
+  test("RED (mantle.holds.intent): intent= onto a shrine holding its #/intent refuses, naming the intent; a blank #/intent takes the words", async () => {
+    stage({ slotTexts: { "#/intent": "! lares-alpha ~ read PR 412 cold" } });
+    const stands = await run(argv(["om", "lares-alpha"], { intent: "something else" }));
+    expect(error(stands).code).toBe("spirit-intent-stands");
+    expect(error(stands).message).toContain('"lares-alpha ~ read PR 412 cold"');
+    expect(slotPuts()).toEqual([]);
+    stage({ slotTexts: { "#/intent": "" } });
+    expect(error(await run(argv(["om", "lares-alpha"]))).code).toBe("spirit-intent-unseeded");
+    const seeded = await run(argv(["om", "lares-alpha"], { intent: "! lares-alpha ~ hold the gate" }));
+    expect(seeded.exit, JSON.stringify(seeded.printed)).toBe(0);
+    expect(slotPuts().map((c) => [c.args["title"], c.args["text"]])).toEqual([[`${URI}#/intent`, "! lares-alpha ~ hold the gate"]]);
   });
 
   test("om never founds a record under a title's offer, nor at a precompact read", async () => {
@@ -348,13 +368,12 @@ describe("the pet name resolves the record", () => {
     expect(shrinePuts()).toEqual([]);
   });
 
-  test("ah on a pet with no shrine founds the starter at the one root, then writes", async () => {
+  test("RED (mantle.holds.intent): ah on a pet with no shrine founds nothing, naming the om that seeds its intent", async () => {
     stage({ kind: "none" });
     const r = await run(argv(["ah", "nobody"], { slot: "#/kulana", text: "y" }));
-    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    const founding = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === "lar:///ha.ka.ba/shrine/spirit/nobody");
-    expect(founding?.args["create"]).toBe(true);
-    expect(String(founding?.args["text"])).toContain("Founded by `lares spirit ah`");
+    expect(error(r).code).toBe("spirit-intent-unseeded");
+    expect(error(r).message).toContain("lares spirit om nobody intent=");
+    expect(shrinePuts()).toEqual([]);
   });
 
   test("RED (one road): a bare ah's words ride stdin alone: add=, text= and file= refuse by name, an empty stdin refuses, and no door opens", async () => {
@@ -945,16 +964,24 @@ describe("om reads by source and reads the carry as testimony", () => {
 });
 
 describe("a first wake writes its own shrine", () => {
-  test("om with no record answers the starter skeleton and the command that lands it", async () => {
+  test("a title's offer answers the starter skeleton and the acts that found it with its intent", async () => {
     stage({ kind: "none" });
-    const r = await run(argv(["om", "lares-awakens"]));
+    const r = await run(argv(["om", "lares-alpha"], { instance: "s-1", title: "Lares Awakens" }));
     expect(r.exit).toBe(0);
     expect(data(r)["starter"]).toBe(true);
     const text = String(data(r)["text"]);
     for (const slot of ["#/intent", "#/kulana", "#/streams"]) expect(text).toContain(`slot=\`${slot}\``);
     for (const slot of ["#/entry", "#/work-drives", "#/grant", "#/attention", "#/open", "#/orders", "#/carry-shape", "#/instances"]) expect(text).not.toContain(`slot=\`${slot}\``);
     expect(text).toContain("lares spirit ah lares-awakens new=true file=-");
+    expect(text).toContain("lares spirit om lares-awakens intent='<what this spirit wants>'");
     expect(text).not.toContain("#/voice");
+  });
+
+  test("RED (mantle.holds.intent): ah new=true lands no shrine whose #/intent holds no words", async () => {
+    stage({ kind: "none" });
+    const blank = { command: "spirit", positional: ["ah", "lares-awakens"], options: { text: "<<~ ahu slot=`#/intent`>>\n\n<<~/ahu>>" }, flags: { json: true, new: true } } as unknown as ParsedArgs;
+    expect(error(await run(blank)).code).toBe("spirit-intent-unseeded");
+    expect(shrinePuts()).toEqual([]);
   });
 
   test("ah --new wraps the slot blocks in the house frame, reseals, and lands it once", async () => {
@@ -1368,9 +1395,9 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(seated)).toMatchObject({ aperture: "pulse", span: "arc", card: { aperture: "arc" } });
   });
 
-  test("RED: a pet with no record reads the same card as a seated pet, rendered after the starter shrine stands", async () => {
+  test("RED: a title's offer reads the same card as a seated pet, above its starter", async () => {
     stage({ kind: "none", weave: "<<the weave at measure>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nNo work stands in lares-alpha's shrine yet; its next move: lares spirit found work=lares-alpha lead='<course item words>'" });
-    const r = await run(argv(["om", "lares-alpha"]));
+    const r = await run(argv(["om", "lares-alpha"], { instance: "s-1", title: "Lares Awakens" }));
     expect(data(r)["starter"]).toBe(true);
     const text = String(data(r)["text"]);
     expect(text).toContain("! Waking card ~ lares-alpha at measure");
@@ -1406,9 +1433,9 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect((data(r)["stack"] as unknown[]).length).toBe(1);
   });
 
-  test("a first wake reads the weave above its starter shrine", async () => {
+  test("a title's offer reads the weave above its starter shrine", async () => {
     stage({ kind: "none", weave: "<<the weave at measure>>" });
-    const r = await run(argv(["om", "lares-alpha"]));
+    const r = await run(argv(["om", "lares-alpha"], { instance: "s-1", title: "Lares Awakens" }));
     expect(data(r)["starter"]).toBe(true);
     const text = String(data(r)["text"]);
     expect(text).toContain("<<the weave at measure>>");
@@ -1460,19 +1487,17 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(String(data(r)["carrier"]).length).toBe(20_000);
   });
 
-  test("RED: a lone card wakes nothing: with no record at the one address, om reads the starter and never a spirit-card/ or mask-card/ seat", async () => {
+  test("RED: a lone card wakes nothing: with no record at the one address, om refuses for want of an intent and never reads a spirit-card/ or mask-card/ seat", async () => {
     stage({ kind: "none", carrier: "<<a lone card as a carrier>>" });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
-    expect(r.exit).toBe(0);
-    expect(data(r)["starter"]).toBe(true);
-    expect(String(data(r)["text"])).not.toContain("<<a lone card as a carrier>>");
+    expect(error(r).code).toBe("spirit-intent-unseeded");
+    expect(JSON.stringify(r.printed)).not.toContain("<<a lone card as a carrier>>");
     expect(h.calls.filter((c) => /\/kahua\/memory\/(?:spirit|mask)-card\//.test(String(c.args["title"] ?? "")))).toEqual([]);
   });
 
-  test("a pet no record and no card answers still reads its starter shrine", async () => {
+  test("a pet no record and no card answers founds no shrine without its intent", async () => {
     stage({ kind: "none" });
-    const r = await run(argv(["om", "lares-alpha"]));
-    expect(data(r)["starter"]).toBe(true);
+    expect(error(await run(argv(["om", "lares-alpha"]))).code).toBe("spirit-intent-unseeded");
   });
 
   test("the slot fold burned: a bare hum moves no slot line (dated, settled or gem), and no ash ledger takes a put", async () => {

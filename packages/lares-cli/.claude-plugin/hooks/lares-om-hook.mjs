@@ -7,7 +7,7 @@
  * A SUMMONED BODY WAKES ITS STREAM. Where the launch's mark stands (`LARES_SUMMONED=<pet>[@<stream address>]`, any host), the
  * body's own CLI hand reads `lares spirit om <pet> stream=<address>` and hands its fold back as context: the fold leads with the
  * waking card (lar:///ha.ka.ba/lares/templates/waking-card), which carries the stream's orders, its words and the breath it owes,
- * the same card every seat reads. A forge body carries no LARES_HOUSE, so the checkout's container shim stands no road there; the
+ * the same card every seat reads (`summonedFold`, the one fold an arm wakes by too: lares-arm-hook.mjs). A forge body carries no LARES_HOUSE, so the checkout's container shim stands no road there; the
  * CLI reaches the vessel on its own socket.
  *
  * ELSE THE FAMILIAR WAKES FROM ITS CARD. Its group stands first in the event's list, so its context leads (Claude Code runs an
@@ -23,29 +23,15 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { contextAnswer, hostOf, sessionOf } from "./lares-host-core.mjs";
+import { contextAnswer, hostOf } from "./lares-host-core.mjs";
 import {
   OM_BUDGET_MS, omSeatOf, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
-  readState, sessionCounter, settle, shimRun, spiritArgv, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
+  readState, sessionCounter, settle, shimRun, spiritArgv, summonedFold, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
 } from "./lares-spirit-core.mjs";
 import { spawnRead } from "./lares-wake-core.mjs";
 
 /** A summoned wake's om budget; with its TERM grace (2 s) it ends inside the item's 14 s. */
 const SUMMONED_OM_BUDGET_MS = 9_500;
-
-/** A summoned body wakes its stream on its own CLI hand: the om fold, which leads with the waking card (its orders, its words, its breath). */
-async function summonedFold(wake, input) {
-  const by = `lares spirit om ${wake.pet}${wake.stream === null ? "" : ` stream=${wake.stream}`}`;
-  try {
-    const session = sessionOf(input);
-    const instance = session === null ? [] : [`instance=${session}`];
-    const stream = wake.stream === null ? [] : [`stream=${wake.stream}`];
-    const result = await settle(spawnRead("lares", spiritArgv("om", wake.pet, ...stream, `source=${omSourceOf(input.source)}`, ...instance)), SUMMONED_OM_BUDGET_MS);
-    return omContext(wake.pet, result, null).replace(`read it by hand: lares spirit om ${wake.pet}`, `read it by hand: ${by}`);
-  } catch (err) {
-    return `Lares spirit om: the wake faulted (${err?.message ?? err}); read it by hand: ${by}`;
-  }
-}
 
 let raw = "";
 try { raw = readFileSync(0, "utf8"); } catch { /* An empty input reads as a startup. */ }
@@ -59,7 +45,7 @@ const projectSettings = (() => {
 })();
 const seat = omSeatOf({ argv: process.argv, env: process.env, host, projectSettings });
 const wake = summonedWake(process.env);
-if (seat === "summoned" && wake !== null) say(await summonedFold(wake, input));
+if (seat === "summoned" && wake !== null) say(await summonedFold(wake, input, (argv) => spawnRead("lares", argv), SUMMONED_OM_BUDGET_MS));
 else if (seat === "familiar") try {
   const title = typeof input.session_title === "string" && input.session_title.trim() !== "" ? input.session_title : null;
   const path = sessionCounter(input);
@@ -76,10 +62,10 @@ else if (seat === "familiar") try {
       const instance = typeof input.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : [];
       const result = await settle(run(spiritArgv("om", pet, `source=${source}`, ...instance, ...(holdsPet({ source, held }, pet) ? ["held=true"] : []), ...(title !== null && !titleCarriesSlot(title) ? [`title=${title}`] : []))), OM_BUDGET_MS);
       const answer = parseAnswer(result?.stdout);
-      // Only an answer the door gave whole names the pet this session wears; a timeout or a refusal records nothing, and a
-      // starter (an offer, no record yet) records no pet until a record stands.
+      // Only an answer the door gave whole names the pet this session wears; a timeout or a refusal (a pet whose shrine holds no
+      // #/intent refuses, naming the om that seeds it) records nothing, and a starter (a title's offer) records no pet until a record stands.
       if (answer?.ok === true) {
-        const worn = answer.data?.starter === true && answer.data?.founded !== true ? null : typeof answer.data?.pet === "string" ? answer.data.pet : pet;
+        const worn = answer.data?.starter === true ? null : typeof answer.data?.pet === "string" ? answer.data.pet : pet;
         updateState(path, (cur) => ({
           ...cur, ...(worn !== null ? { pet: worn, offer: null } : { offer: typeof answer.data?.pet === "string" ? answer.data.pet : pet }), ...(title !== null ? { title } : {}),
           ...(Number.isSafeInteger(answer.data?.every) ? { every: answer.data.every } : {}),

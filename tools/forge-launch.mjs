@@ -738,8 +738,8 @@ export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOf
  * EVERY PUSHED BENCH READIES BY ONE ROAD (forge.readies.every-bench): each wake, each mirror under `repos` fetches under its lock,
  * and every pushed `bench/<pet>/<bearing>` head it then holds readies for Talos where its trunk lacks it and no live body holds its
  * bench (talos-land.mjs `pushedReadies`): an arm that pushed from the host and a body whose end readied nothing reach Talos as a
- * hummed body does. A bench this process cut and no body has logged in yet holds as a live one. A head its seat's kapae record
- * names readies nothing, and every record of the seat whose branch left that seat's mirror lifts (talos.bench.one-record). One walk
+ * hummed body does. A bench this process cut and no body has logged in yet holds as a live one. A head its seat's kapae slot
+ * names readies nothing, and every slot of the seat whose branch left that seat's mirror lifts (mantle.holds.intent). One walk
  * at a time; a wake during one walks once more after it. THE BURST RIDES WHOLE: each mirror's walk stands its seat's readying
  * record `walking` before its first fact and `rested` after its last (`readyingArgsOf`), so Talos queues the walk's heads together
  * and crests them in one wave.
