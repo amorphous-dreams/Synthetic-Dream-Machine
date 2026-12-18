@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { burnLive, burnPlanOf, crestLands, gemsOf, GEMS, KULANA, landedHeadsOf, WOULD_BURN, WOULD_BURN_PASSED, type BurnWiki } from "../src/talos-burn.js";
-import { CREST, HEARD, RUN } from "../src/talos-pass.js";
+import { benchTitleOf } from "@lararium/mesh/config-defaults";
+import { CREST, heardTitleOf } from "../src/talos-pass.js";
 import { BENCH_FACT, PROPOSAL } from "../src/vulcan-pass.js";
 import { hearRuns, type RunWiki } from "../src/wave-shore.js";
 import { GitNalu } from "../src/talos-gates.js";
@@ -21,11 +22,15 @@ function memory(seed: F[] = []): BurnWiki & { store: Map<string, F> } {
 const SHA = "abcdef1234567890abcdef1234567890abcdef12";
 const BRANCH = "bench/ari/tide.turns.home";
 const STREAM = "lar:///ha.ka.ba/shrine/spirit/ari/tide.turns.home";
-const crest = (over: F = {}): F => ({ title: `${CREST}k1`, tags: "crest", breath: "landed", landed: "f00dfeed00", "caused-by": `${BRANCH}@${SHA}`, ...over });
+const R = { forge: "node", repo: "r" };
+/** The crest's seat's bench record and heard mark for a branch. */
+const RUN = (branch = BRANCH): string => benchTitleOf(R, branch)!;
+const HEARD = (branch = BRANCH): string => heardTitleOf(R, branch)!;
+const crest = (over: F = {}): F => ({ title: `${CREST}k1`, tags: "crest", breath: "landed", landed: "f00dfeed00", "caused-by": `${BRANCH}@${SHA}`, ...R, ...over });
 const world = (over: { crest?: F; stream?: F; kulana?: string } = {}): F[] => [
   over.crest ?? crest(),
-  { title: `${RUN}ari/tide.turns.home`, rev: SHA, branch: BRANCH, build: "0" },
-  { title: `${HEARD}ari/tide.turns.home`, rev: SHA, branch: BRANCH, ready: "yes" },
+  { title: RUN(), head: SHA, state: "ready", seat: "node/r", ...R, branch: BRANCH, build: "0" },
+  { title: HEARD(), rev: SHA, branch: BRANCH, ready: "yes" },
   { title: `${BENCH_FACT}b1`, bench: "/forge/benches/b1", branch: BRANCH, head: SHA, landed: "no" },
   { title: `${PROPOSAL}b1`, "msg-to": "/forge/benches/b1", subscribable: "keep" },
   { title: `${BENCH_FACT}b2`, bench: "/forge/benches/b2", branch: "bench/other/x", head: SHA },
@@ -56,7 +61,7 @@ describe("a crest lands: the forge exhales", () => {
     const before = new Map(w.store);
     expect(crestLands(w, [`${CREST}k1`])).toEqual([`${CREST}k1`]);
     const list = w.get(`${CREST}k1`)![WOULD_BURN]!;
-    for (const t of [`${RUN}ari/tide.turns.home`, `${HEARD}ari/tide.turns.home`, `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(list).toContain(`burn ${t}`);
+    for (const t of [RUN(), HEARD(), `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(list).toContain(`burn ${t}`);
     expect(list).not.toContain(`${BENCH_FACT}b2`);
     expect(list).toContain(`strip ${STREAM} (bench msg-to pid)`);
     expect(list).toContain(`lift 1 gem line to ${GEMS}ari`);
@@ -71,7 +76,7 @@ describe("a crest lands: the forge exhales", () => {
   it("live: burns the families, the run fact among them, keeps the words and lifts the gems", () => {
     const w = memory(world({ kulana: "!! Where Talos stands\nburn: live\n" }));
     crestLands(w, [`${CREST}k1`]);
-    for (const t of [`${RUN}ari/tide.turns.home`, `${HEARD}ari/tide.turns.home`, `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(w.get(t)).toBeUndefined();
+    for (const t of [RUN(), HEARD(), `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(w.get(t)).toBeUndefined();
     expect(w.get(`${BENCH_FACT}b2`)).toBeDefined();
     expect(w.get(STREAM)).toEqual({ title: STREAM, breath: "hum", shrine: "lar:///ha.ka.ba/shrine/spirit/ari", text: "the work\n* gem: the shore keeps one bench per arm\nmore words" });
     expect(w.get(`${GEMS}ari`)!["text"]).toBe("* tide.turns.home · the shore keeps one bench per arm");
@@ -80,15 +85,28 @@ describe("a crest lands: the forge exhales", () => {
   it("keeps a newer push's records and a breathing body's summons", () => {
     const newer = "1111111222222233333334444444555555566666";
     const w = memory(world({ kulana: "burn: live", stream: { title: STREAM, breath: "om", pid: "7", text: "gem: still lifts" } }));
-    w.put({ title: `${RUN}ari/tide.turns.home`, rev: newer, branch: BRANCH, build: "0" });
-    w.put({ title: `${HEARD}ari/tide.turns.home`, rev: newer, branch: BRANCH, ready: "yes" });
+    w.put({ title: RUN(), head: newer, state: "ready", ...R, branch: BRANCH, build: "0" });
+    w.put({ title: HEARD(), rev: newer, branch: BRANCH, ready: "yes" });
     const plan = burnPlanOf(w, `${CREST}k1`);
     expect(plan.breathing).toEqual([STREAM]);
     crestLands(w, [`${CREST}k1`]);
-    expect(w.get(`${RUN}ari/tide.turns.home`)!["rev"]).toBe(newer);
-    expect(w.get(`${HEARD}ari/tide.turns.home`)!["rev"]).toBe(newer);
+    expect(w.get(RUN())!["head"]).toBe(newer);
+    expect(w.get(HEARD())!["rev"]).toBe(newer);
     expect(w.get(STREAM)!["pid"]).toBe("7");
     expect(w.get(`${GEMS}ari`)!["text"]).toBe("* tide.turns.home · still lifts");
+  });
+
+  it("burns only the crest's own seat's ready record: a kapae record, or the same bench name on another repo, stays", () => {
+    const other = { forge: "node", repo: "another-repo" };
+    const w = memory(world({ kulana: "burn: live" }));
+    w.put({ title: benchTitleOf(other, BRANCH)!, head: SHA, state: "ready", ...other, branch: BRANCH });
+    crestLands(w, [`${CREST}k1`]);
+    expect(w.get(RUN())).toBeUndefined();
+    expect(w.get(benchTitleOf(other, BRANCH)!), "another repo's record keeps its own landing").toBeDefined();
+    const set = memory(world({ kulana: "burn: live" }));
+    set.put({ ...set.get(RUN())!, state: "kapae", why: "set down", by: "the operator" });
+    crestLands(set, [`${CREST}k1`]);
+    expect(set.get(RUN()), "a kapae record lifts only when its branch leaves the mirror").toBeDefined();
   });
 
   it("lifts a gem once, and the next landing blanks the last dry list", () => {
@@ -125,7 +143,7 @@ describe("a crest lands: the forge exhales", () => {
 
   it("fires on nothing that has not landed", () => {
     const w = memory(world({ crest: crest({ breath: "ask" }) }));
-    expect(crestLands(w, [`${CREST}k1`, `${RUN}ari/tide.turns.home`])).toEqual([]);
+    expect(crestLands(w, [`${CREST}k1`, RUN()])).toEqual([]);
     expect(w.get(`${CREST}k1`)![WOULD_BURN]).toBeUndefined();
   });
 });
@@ -154,8 +172,8 @@ describe("the forge hears the land hand's answer", () => {
     const deaf = hearRuns(forge.wiki, () => gates, { hear: () => {} });
     forge.wiki.addTiddler({ ...crest() });
     expect(forge.held.has(`${CREST}k1`)).toBe(false);
-    expect(forge.held.has(`${HEARD}ari/tide.turns.home`)).toBe(false);
-    expect(forge.held.has(`${RUN}ari/tide.turns.home`)).toBe(false);
+    expect(forge.held.has(HEARD())).toBe(false);
+    expect(forge.held.has(RUN())).toBe(false);
     deaf();
   });
 });
@@ -169,7 +187,7 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     const other = "bench/bo/sea.reads.far";
     const seed = [
       // an older landing, already holding its dry list; a whole-tier sweep landed on the trunk; one crest still flying
-      crest({ title: `${CREST}older`, "caused-by": `${other}@${SHA}`, [WOULD_BURN]: `burn ${RUN}bo/sea.reads.far` }),
+      crest({ title: `${CREST}older`, "caused-by": `${other}@${SHA}`, [WOULD_BURN]: `burn ${RUN(other)}` }),
       crest({ title: `${CREST}sweep`, "caused-by": `develop@${SHA}`, subscribable: "sweep" }),
       crest({ title: `${CREST}red`, breath: "refused", "caused-by": `${other}@${SHA}` }),
       ...world({ crest: crest({ breath: "ask" }) }),
@@ -191,7 +209,7 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     expect(passes, `passes ${passes}, crest writes ${crestWrites.length}: ${crestWrites.slice(0, 8).join(", ")}`).toBeLessThanOrEqual(3);
     expect(crestWrites.length).toBeLessThanOrEqual(4);
     const field = (t: string) => wiki.getTiddler(t)?.fields[WOULD_BURN];
-    expect(field(`${CREST}k1`)).toContain(`burn ${RUN}ari/tide.turns.home`);
+    expect(field(`${CREST}k1`)).toContain(`burn ${RUN()}`);
     expect(wiki.getTiddler(`${CREST}older`)?.fields[WOULD_BURN_PASSED]).toBe(`${CREST}k1`);
     expect(field(`${CREST}older`)).toBeUndefined();
     expect(field(`${CREST}sweep`)).toBeUndefined();

@@ -8,8 +8,11 @@
  * house standing hands it the body of `$LAR_ROOT/config/<slug>.tid` (`readHouseConfig`). Blank or absent text leaves the
  * default standing; text the entry's kind cannot read falls to the default and the note names the title.
  *
- * Imports nothing: the plugin build and every vessel read it.
+ * Imports only the hash a bench record's title takes (`benchTitleOf`): the plugin build, every vessel and the host tools read it.
  */
+
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils.js";
 
 /** How an entry's text reads: one whole non-negative number, one non-negative number, a list of words, or text verbatim. */
 export type ConfigKind = "whole" | "number" | "list" | "text";
@@ -175,6 +178,27 @@ export function seatOfFields(fields: Readonly<Record<string, unknown>> | null | 
 }
 /** Whether two seats name one (forge, repo). Pure. */
 export const sameSeat = (a: ForgeRepo | null | undefined, b: ForgeRepo | null | undefined): boolean => !!a && !!b && a.forge === b.forge && a.repo === b.repo;
+
+/**
+ * ONE BENCH, ONE RECORD (talos.bench.one-record, the operator 2026-12-18): a seat's bench branch keeps ONE record in the forge
+ * wiki's state plane, overwritten in place (Vulcan's law). Its title hashes the seat and the branch, as a crest hashes its heads,
+ * so no reader parses a title: each reads the record's fields (`[field:seat[<forge>/<repo>]field:branch[<branch>]]`), and two
+ * repos that share a bench name keep two records. The fields carry `seat`, `forge`, `repo`, `branch`, `head`, `state`
+ * (`ready` · `kapae`), `why`, `by`, and the run's `tree`, `staged`, `build`, `tests`, `touches` and `tier`.
+ */
+export const BENCH_ROOT = "$:/state/lares/bench/";
+/** The two states a bench record holds: the forge readied its head, or the house set that head aside. */
+export const BENCH_READY = "ready";
+export const BENCH_KAPAE = "kapae";
+/** A seat as one word, `<forge>/<repo>`: a bench record's `seat` field, and what its title hashes. Pure. */
+export const seatWordOf = ({ forge, repo }: ForgeRepo): string => `${forge}/${repo}`;
+/** Whether a branch names an arm's bench, `bench/<pet>/<bearing>`. Pure. */
+export const isBenchBranch = (branch: unknown): branch is string => /^bench\/[a-z0-9][a-z0-9-]{0,79}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}$/.test(String(branch ?? ""));
+/** The bench record's title for a seat's bench branch, or null where the seat names no forge and repo or the branch no bench. Pure. */
+export function benchTitleOf(at: ForgeRepo | null | undefined, branch: unknown): string | null {
+  if (!at?.forge || !at.repo || !isBenchBranch(branch)) return null;
+  return `${BENCH_ROOT}${bytesToHex(sha256(utf8ToBytes(`${seatWordOf(at)}\n${branch}`))).slice(0, 16)}`;
+}
 
 /** Where a landing lays the trunk it moved, one fact per seat: Vulcan raises the house off the fact its house's seat keys. */
 export const trunkFactTitle = ({ forge, repo }: ForgeRepo): string => `$:/state/lares/vulcan/trunk/${forge}/${repo}`;
