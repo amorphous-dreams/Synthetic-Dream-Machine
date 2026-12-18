@@ -19,14 +19,16 @@
  * files its build rewrote replay by copy, so the tracked tree carries them as a build would have left them. A MISS removes
  * `dist/` BEFORE the build runs, so its own rewrite lands on fresh files.
  *
- * THE KEEP. Each write trims its package's entries to the newest `KEEP` (lar:///ha.ka.ba/kina/forge-build-cache-never-evicts:
- * 83 tw5 entries once held 2.0 GB). An entry's mtime orders them, never a deadline: the write sets it, a hit renews it, and the
- * entry a write just made always stays. A temp entry another build still writes stays out of the count.
+ * THE KEEP. Each write trims its package's entries to the `KEEP` its USE LEDGER names first (lar:///ha.ka.ba/kina/forge-build-cache-never-evicts:
+ * 83 tw5 entries once held 2.0 GB). The ledger (`.uses` in the package's entry dir) lists keys in the order the cache last
+ * used them: a write and a hit each move their key to its front, so causal use orders the keep, never a clock (no-global-now:
+ * an mtime an attacker sets moves nothing). The entry a write just made always stays; an entry the ledger never named sorts
+ * last. A temp entry another build still writes stays out of the count.
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { surfaceValue } from "./host-house.mjs";
 
@@ -46,17 +48,82 @@ export function cacheRoot(env = process.env) {
 
 const git = (cwd, args) => spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 1 << 28 });
 
+/**
+ * THE TREE A KEY READS. A key folds bytes a tree holds; the tree reads either a checkout's disk (`worktreeOf`) or a commit in
+ * a git dir (`headTreeOf`), so trunk's head computes its keys through the same key function a bench does. Each reader answers
+ * `packageDirs()`, `read(rel)` (bytes, or a throw where the tree holds none), `tracked(prefix)` (the sorted tracked paths),
+ * `vendorFiles(dir)` (the rendered TW5 vendor's names, or null) and `submodule()` (the TiddlyWiki5 commit, or null).
+ */
+export function worktreeOf(repo) {
+  return {
+    packageDirs: () => readdirSync(join(repo, "packages"), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name),
+    read: (rel) => readFileSync(join(repo, rel)),
+    tracked: (prefix) => { const listed = git(repo, ["ls-files", "-z", "--", prefix]); return listed.status === 0 ? listed.stdout.split("\0").filter(Boolean).sort() : []; },
+    vendorFiles: (dir) => { const at = join(repo, "packages", dir, "tw5-core"); return existsSync(at) ? readdirSync(at).sort() : null; },
+    submodule: () => { const sub = git(repo, ["-C", "TiddlyWiki5", "rev-parse", "HEAD"]); return sub.status === 0 ? sub.stdout.trim() : null; },
+  };
+}
+/** A commit's tree in a git dir (a bare mirror serves): its blobs read through one `cat-file --batch` per prefix; the TW5
+ *  vendor, untracked in every tree, reads from the cache's own vendor entry for the commit's vendor key (`vendorRoot`). */
+export function headTreeOf(gitDir, rev, { vendorRoot = null } = {}) {
+  const g = (args, input) => spawnSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: 1 << 30 });
+  const parsed = g(["rev-parse", "--verify", "-q", `${rev}^{commit}`]);
+  if (parsed.status !== 0) throw new Error(`${rev} names no commit in ${gitDir}`);
+  const commit = parsed.stdout.toString().trim();
+  const listed = g(["ls-tree", "-r", "-z", "--full-tree", commit]);
+  if (listed.status !== 0) throw new Error(`the tree of ${commit} will not list in ${gitDir}`);
+  const entries = new Map();
+  for (const line of listed.stdout.toString("utf8").split("\0").filter(Boolean)) {
+    const tab = line.indexOf("\t"), [, type, sha] = line.slice(0, tab).split(" ");
+    entries.set(line.slice(tab + 1), { type, sha });
+  }
+  const blobs = new Map();
+  const load = (paths) => {
+    const want = paths.filter((p) => !blobs.has(p) && entries.get(p)?.type === "blob");
+    if (want.length === 0) return;
+    const out = g(["cat-file", "--batch"], want.map((p) => `${entries.get(p).sha}\n`).join(""));
+    if (out.status !== 0) throw new Error(`the blobs of ${commit} will not read in ${gitDir}`);
+    let at = 0;
+    for (const p of want) {
+      const nl = out.stdout.indexOf(10, at);
+      const size = Number(out.stdout.subarray(at, nl).toString().split(" ")[2]);
+      blobs.set(p, out.stdout.subarray(nl + 1, nl + 1 + size));
+      at = nl + 1 + size + 1;
+    }
+  };
+  let vendorDir;
+  const tree = {
+    commit,
+    packageDirs: () => [...new Set([...entries.keys()].filter((p) => p.startsWith("packages/")).map((p) => p.split("/")[1]))],
+    read: (rel) => {
+      const vendor = /^packages\/([^/]+)\/tw5-core\/([^/]+)$/.exec(rel);
+      if (vendor && tree.vendorFiles(vendor[1])) return readFileSync(join(vendorDir, vendor[2]));
+      load([rel]);
+      if (!blobs.has(rel)) throw new Error(`${rel} rests in no blob of ${commit}`);
+      return blobs.get(rel);
+    },
+    tracked: (prefix) => { const under = [...entries.keys()].filter((p) => p.startsWith(`${prefix}/`) && entries.get(p).type === "blob").sort(); load(under); return under; },
+    vendorFiles: (dir) => {
+      if (dir !== "lararium-tw5" || !vendorRoot) return null;
+      vendorDir ??= join(vendorRoot, "tw5-vendor", vendorKey(tree), "tw5-core");
+      return existsSync(vendorDir) ? readdirSync(vendorDir).sort() : null;
+    },
+    submodule: () => (entries.get("TiddlyWiki5")?.type === "commit" ? entries.get("TiddlyWiki5").sha : null),
+  };
+  return tree;
+}
+const treeOf = (repo) => (typeof repo === "string" ? worktreeOf(repo) : repo);
+
 /** Every workspace package under `packages/` that carries a build script: { dir, name, deps: [dir...] }, in a build order
- *  (a package after every workspace package it depends on). */
+ *  (a package after every workspace package it depends on). `repo` names a checkout, or a tree reader stands in its place. */
 export function workspacePackages(repo, { host = false } = {}) {
-  const root = join(repo, "packages");
+  const tree = treeOf(repo);
   const all = [];
-  for (const e of readdirSync(root, { withFileTypes: true })) {
-    if (!e.isDirectory()) continue;
+  for (const dir of tree.packageDirs()) {
     let pkg;
-    try { pkg = JSON.parse(readFileSync(join(root, e.name, "package.json"), "utf8")); } catch { continue; }
+    try { pkg = JSON.parse(tree.read(`packages/${dir}/package.json`).toString("utf8")); } catch { continue; }
     if (typeof pkg.name !== "string") continue;
-    all.push({ dir: e.name, name: pkg.name, build: pkg.scripts?.build ?? null, wants: Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.optionalDependencies, ...pkg.peerDependencies }) });
+    all.push({ dir, name: pkg.name, build: pkg.scripts?.build ?? null, wants: Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.optionalDependencies, ...pkg.peerDependencies }) });
   }
   const byName = new Map(all.map((p) => [p.name, p]));
   const withDeps = all.map((p) => ({ ...p, deps: p.wants.filter((n) => byName.has(n)).map((n) => byName.get(n).dir) }));
@@ -73,20 +140,18 @@ export function workspacePackages(repo, { host = false } = {}) {
 
 /** The digest of one package's own inputs: path and bytes of every tracked file under it, plus its vendor blob. */
 export function ownDigest(repo, dir) {
+  const tree = treeOf(repo);
   const h = createHash("sha256");
-  const listed = git(repo, ["ls-files", "-z", "--", `packages/${dir}`]);
-  const files = listed.status === 0 ? listed.stdout.split("\0").filter(Boolean).sort() : [];
-  const add = (rel) => { try { h.update(rel); h.update("\0"); h.update(readFileSync(join(repo, rel))); h.update("\0"); } catch { h.update(`${rel}:absent\0`); } };
-  for (const f of files) add(f);
-  const vendor = join(repo, "packages", dir, "tw5-core");
-  if (existsSync(vendor)) for (const f of readdirSync(vendor).sort()) add(relative(repo, join(vendor, f)));
+  const add = (rel) => { try { h.update(rel); h.update("\0"); h.update(tree.read(rel)); h.update("\0"); } catch { h.update(`${rel}:absent\0`); } };
+  for (const f of tree.tracked(`packages/${dir}`)) add(f);
+  for (const f of tree.vendorFiles(dir) ?? []) add(`packages/${dir}/tw5-core/${f}`);
   return h.digest("hex");
 }
 
 /** Every package's key, folding its upstream keys; `packages` come in build order. */
 export function keysOf(repo, packages, { node = process.version, own = ownDigest } = {}) {
   let lock = "";
-  try { lock = createHash("sha256").update(readFileSync(join(repo, "pnpm-lock.yaml"))).digest("hex"); } catch { /* none */ }
+  try { lock = createHash("sha256").update(treeOf(repo).read("pnpm-lock.yaml")).digest("hex"); } catch { /* none */ }
   const keys = {};
   for (const p of packages) {
     const h = createHash("sha256");
@@ -111,21 +176,33 @@ const entryOf = (root, dir, key) => join(root, dir, key);
 /** The entries each package keeps: enough for the benches standing at once on nearby heads, few enough to stay small. */
 export const KEEP = 4;
 
-/** Trim one package's entry dir to its newest `keep` entries by mtime, `fresh` (the entry just written) always among them; returns the names removed. */
-export function trim(dir, keep = KEEP, fresh = null) {
-  let aged;
+/** The use ledger's file in a package's entry dir: its keys, the latest use first. */
+export const USES = ".uses";
+/** The keys a package's ledger names, the latest use first; an absent or broken ledger names none. */
+export function usesOf(dir) {
+  try { const uses = JSON.parse(readFileSync(join(dir, USES), "utf8")); return Array.isArray(uses) ? uses.filter((k) => typeof k === "string") : []; } catch { return []; }
+}
+/** Move a key to the ledger's front, written whole by rename; two builds racing lose at most one move, and a lost move costs a
+ *  rebuild, never a byte the cache alone holds. */
+export function used(dir, key) {
   try {
-    aged = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.includes(".tmp-")).map((e) => {
-      try { return [e.name, statSync(join(dir, e.name)).mtimeMs]; } catch { return null; }
-    }).filter(Boolean);
-  } catch { return []; }
-  aged.sort((a, b) => (a[0] === fresh ? -1 : b[0] === fresh ? 1 : b[1] - a[1] || (a[0] < b[0] ? 1 : -1)));
-  const gone = aged.slice(keep).map(([name]) => name);
+    mkdirSync(dir, { recursive: true });
+    const tmp = join(dir, `${USES}.tmp-${process.pid}`);
+    writeFileSync(tmp, JSON.stringify([key, ...usesOf(dir).filter((k) => k !== key)]));
+    renameSync(tmp, join(dir, USES));
+  } catch { /* an unwritable ledger orders nothing new; the trim still keeps the fresh entry */ }
+}
+/** Trim one package's entry dir to the `keep` entries its use ledger names first, `fresh` (the entry just written) always among
+ *  them, an entry the ledger never named last; returns the names removed. */
+export function trim(dir, keep = KEEP, fresh = null) {
+  let names;
+  try { names = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.includes(".tmp-")).map((e) => e.name); } catch { return []; }
+  const order = usesOf(dir), rank = (name) => (name === fresh ? -1 : order.includes(name) ? order.indexOf(name) : order.length);
+  names.sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1));
+  const gone = names.slice(keep);
   for (const name of gone) rmSync(join(dir, name), { recursive: true, force: true });
   return gone;
 }
-/** A hit renews its entry's place in the keep order; an entry another trim just took reads as no renewal. */
-const renew = (entry) => { try { const now = new Date(); utimesSync(entry, now, now); } catch { /* gone: the restore already read it */ } };
 
 /** Seat a hit: `dist/` copied (an inode the bench owns alone), the rewritten files replayed. */
 export function restore(repo, dir, entry) {
@@ -163,7 +240,7 @@ export function buildAll({ repo, packages, root, exec, say = console.log, keys =
     const entry = root ? entryOf(root, p.dir, keys[p.dir]) : null;
     if (entry && existsSync(join(entry, "files.json"))) {
       restore(repo, p.dir, entry);
-      renew(entry);
+      used(join(root, p.dir), keys[p.dir]);
       say(`build-cache: ${p.name} HIT ${keys[p.dir].slice(0, 12)} (sources did not move; build skipped)`);
       did.push({ dir: p.dir, hit: true, code: 0 });
       continue;
@@ -174,9 +251,9 @@ export function buildAll({ repo, packages, root, exec, say = console.log, keys =
     did.push({ dir: p.dir, hit: false, code });
     if (code !== 0) return { code, did };
     if (entry) {
-      try { save(repo, p.dir, entry, movedFiles(repo, p.dir)); } catch (err) { say(`build-cache: ${p.name} not saved (${err.message})`); }
+      try { save(repo, p.dir, entry, movedFiles(repo, p.dir)); used(join(root, p.dir), keys[p.dir]); } catch (err) { say(`build-cache: ${p.name} not saved (${err.message})`); }
       const gone = trim(join(root, p.dir), KEEP, keys[p.dir]);
-      if (gone.length) say(`build-cache: ${p.name} trimmed ${gone.length} older entr${gone.length === 1 ? "y" : "ies"} (keeps ${KEEP})`);
+      if (gone.length) say(`build-cache: ${p.name} trimmed ${gone.length} entr${gone.length === 1 ? "y" : "ies"} its use ledger names past the keep (keeps ${KEEP})`);
     }
   }
   return { code: 0, did };
@@ -184,11 +261,11 @@ export function buildAll({ repo, packages, root, exec, say = console.log, keys =
 
 /** The TW5 vendor render, restored where the submodule's bytes (and the render script) did not move. */
 export function vendorKey(repo) {
+  const tree = treeOf(repo);
   const h = createHash("sha256");
   h.update(`${FORMAT}\0vendor\0${process.version}\0`);
-  const sub = git(repo, ["-C", "TiddlyWiki5", "rev-parse", "HEAD"]);
-  h.update(sub.status === 0 ? sub.stdout.trim() : "no-submodule-rev");
-  for (const rel of ["packages/lararium-tw5/scripts/build-tw5-vendor.ts", "packages/lararium-tw5/package.json"]) { try { h.update(readFileSync(join(repo, rel))); } catch { /* absent */ } }
+  h.update(tree.submodule() ?? "no-submodule-rev");
+  for (const rel of ["packages/lararium-tw5/scripts/build-tw5-vendor.ts", "packages/lararium-tw5/package.json"]) { try { h.update(tree.read(rel)); } catch { /* absent */ } }
   return h.digest("hex");
 }
 export function vendor({ repo, root, exec, say = console.log }) {
@@ -200,7 +277,7 @@ export function vendor({ repo, root, exec, say = console.log }) {
     rmSync(join(tw5, "tw5-core"), { recursive: true, force: true });
     cpSync(join(entry, "tw5-core"), join(tw5, "tw5-core"), { recursive: true });
     for (const f of files) cpSync(join(entry, f), join(tw5, f));
-    renew(entry);
+    used(join(root, "tw5-vendor"), key);
     say(`build-cache: tw5 vendor HIT ${key.slice(0, 12)} (the submodule did not move; render skipped)`);
     return 0;
   }
@@ -216,9 +293,10 @@ export function vendor({ repo, root, exec, say = console.log }) {
       writeFileSync(join(tmp, "done"), "1");
       rmSync(entry, { recursive: true, force: true });
       renameSync(tmp, entry);
+      used(join(root, "tw5-vendor"), key);
     } catch (err) { say(`build-cache: tw5 vendor not saved (${err.message})`); }
     const gone = trim(join(root, "tw5-vendor"), KEEP, key);
-    if (gone.length) say(`build-cache: tw5 vendor trimmed ${gone.length} older entr${gone.length === 1 ? "y" : "ies"} (keeps ${KEEP})`);
+    if (gone.length) say(`build-cache: tw5 vendor trimmed ${gone.length} entr${gone.length === 1 ? "y" : "ies"} its use ledger names past the keep (keeps ${KEEP})`);
   }
   return code;
 }
@@ -233,26 +311,26 @@ function bytesUnder(path) {
 }
 /**
  * THE CACHE SHEDS WHAT NO STANDING HEAD CAN USE (kīnā forge-build-cache-never-evicts): each standing tree's package keys and
- * vendor key name the entries a build there would hit; each package's newest write stays too (trunk's head, which no bench
- * stands on, builds the newest). Every other entry leaves; a temp entry another build still writes stays. One line names
- * what left. A tree whose keys will not read keeps every entry (no key set reads whole).
+ * vendor key name the entries a build there would hit, and each trunk head (`heads`: `{ gitDir, rev }`, trunk's head in its
+ * mirror, which no bench stands on) names its keys through the same key function, read off its commit (`headTreeOf`). Every
+ * other entry leaves, whatever clock it carries; a temp entry another build still writes stays. One line names what left. A
+ * tree or head whose keys will not read keeps every entry (no key set reads whole).
  */
-export function evictUnheld({ root, trees, say = console.log }) {
+export function evictUnheld({ root, trees, heads = [], say = console.log }) {
   if (!root || !existsSync(root)) return { evicted: 0, bytes: 0 };
   const held = new Set();
-  for (const tree of trees) {
+  const readers = [...trees.map((tree) => [tree, () => tree]), ...heads.map(({ gitDir, rev }) => [`${gitDir}@${rev}`, () => headTreeOf(gitDir, rev, { vendorRoot: root })])];
+  for (const [name, open] of readers) {
     try {
+      const tree = open();
       for (const key of Object.values(keysOf(tree, workspacePackages(tree)))) held.add(key);
       held.add(vendorKey(tree));
-    } catch (err) { say(`build-cache: every entry stays (the keys of ${tree} will not read: ${err.message})`); return { evicted: 0, bytes: 0 }; }
+    } catch (err) { say(`build-cache: every entry stays (the keys of ${name} will not read: ${err.message})`); return { evicted: 0, bytes: 0 }; }
   }
   let evicted = 0, bytes = 0;
   for (const pkg of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory())) {
     const dir = join(root, pkg.name);
-    const entries = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.includes(".tmp-")).map((e) => {
-      try { return [e.name, statSync(join(dir, e.name)).mtimeMs]; } catch { return null; }
-    }).filter(Boolean).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? 1 : -1));
-    for (const [name] of entries.slice(1)) {
+    for (const name of readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.includes(".tmp-")).map((e) => e.name)) {
       if (held.has(name)) continue;
       bytes += bytesUnder(join(dir, name));
       rmSync(join(dir, name), { recursive: true, force: true });

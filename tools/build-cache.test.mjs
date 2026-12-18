@@ -4,7 +4,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { KEEP, buildAll, cacheRoot, evictUnheld, keysOf, trim, vendor, workspacePackages } from "./build-cache.mjs";
+import { KEEP, USES, buildAll, cacheRoot, evictUnheld, headTreeOf, keysOf, trim, usesOf, vendor, vendorKey, workspacePackages } from "./build-cache.mjs";
+
+const FUTURE = new Date("2999-01-01T00:00:00Z"), PAST = new Date("1971-01-01T00:00:00Z");
 
 /** A throwaway git repo of three packages: core <- mid <- top, each building `dist/out.js` from `src/a.ts`. */
 function fixture() {
@@ -140,7 +142,7 @@ test("the web build's Pronaos receipt, written outside the package, replays on a
 });
 
 // THE CACHE SHEDS ITS WEIGHT (lar:///ha.ka.ba/kina/forge-build-cache-never-evicts): 83 tw5 entries, 2.0 GB, one per source hash.
-test("each write trims its package to the newest KEEP entries, and the entry it just wrote always stays", () => {
+test("each write trims its package to the KEEP entries its use ledger names latest, and the entry it just wrote always stays", () => {
   const f = fixture();
   const packages = workspacePackages(f.repo);
   for (let i = 0; i < KEEP + 3; i++) {
@@ -149,53 +151,98 @@ test("each write trims its package to the newest KEEP entries, and the entry it 
   }
   const keys = keysOf(f.repo, packages);
   for (const dir of ["core", "mid", "top"]) {
-    const entries = readdirSync(join(f.root, dir));
+    const entries = readdirSync(join(f.root, dir)).filter((n) => n !== USES);
     assert.equal(entries.length, KEEP, dir);
     assert.ok(entries.includes(keys[dir]), `${dir} keeps the entry it just wrote`);
   }
 });
 
-test("trim keeps the fresh entry and the newest by the write's own order; an in-flight temp entry stays out of the count", () => {
+test("RED trim keeps the fresh entry and the latest the use ledger names, whatever clock the entries carry; an in-flight temp entry stays out of the count", () => {
   const root = mkdtempSync(join(tmpdir(), "trim-"));
   const names = ["a", "b", "c", "d", "e", "f"];
-  names.forEach((n, i) => { mkdirSync(join(root, n)); utimesSync(join(root, n), 1000 + i, 1000 + i); });
+  // An attacker's clock: the entries the ledger names latest read born in the far past, the rest in the far future.
+  names.forEach((n, i) => { mkdirSync(join(root, n)); utimesSync(join(root, n), i < 3 ? FUTURE : PAST, i < 3 ? FUTURE : PAST); });
+  writeFileSync(join(root, USES), JSON.stringify(["f", "e", "d", "c"]));
   mkdirSync(join(root, "z.tmp-42"));
-  utimesSync(join(root, "z.tmp-42"), 1, 1);
   const gone = trim(root, 3, "a");
   assert.deepEqual(gone.sort(), ["b", "c", "d"]);
-  assert.deepEqual(readdirSync(root).sort(), ["a", "e", "f", "z.tmp-42"]);
+  assert.deepEqual(readdirSync(root).filter((n) => n !== USES).sort(), ["a", "e", "f", "z.tmp-42"]);
+});
+
+test("RED a hit moves its key to the ledger's front, so the next trim keeps it however old its clock reads", () => {
+  const f = fixture();
+  const packages = workspacePackages(f.repo);
+  run(f);
+  const first = keysOf(f.repo, packages).core;
+  for (let i = 1; i < KEEP; i++) { writeFileSync(join(f.repo, "packages/core/src/a.ts"), `export const core = ${i};`); run(f); }
+  writeFileSync(join(f.repo, "packages/core/src/a.ts"), "export const core = 1;");
+  spawnSync("git", ["checkout", "--", "packages/core/src/a.ts"], { cwd: f.repo });
+  run(f);
+  assert.equal(usesOf(join(f.root, "core"))[0], first);
+  utimesSync(join(f.root, "core", first), PAST, PAST);
+  writeFileSync(join(f.repo, "packages/core/src/a.ts"), "export const core = 99;");
+  run(f);
+  assert.ok(readdirSync(join(f.root, "core")).includes(first), "the hit's entry stays");
 });
 
 test("the vendor write trims its entries too", () => {
   const f = fixture();
   mkdirSync(join(f.repo, "packages/lararium-tw5/src"), { recursive: true });
   const exec = () => { mkdirSync(join(f.repo, "packages/lararium-tw5/tw5-core"), { recursive: true }); writeFileSync(join(f.repo, "packages/lararium-tw5/tw5-core/c.js"), "core"); writeFileSync(join(f.repo, "packages/lararium-tw5/src/generated-tw5-version.ts"), "v"); return 0; };
-  for (let i = 0; i < KEEP + 2; i++) { mkdirSync(join(f.root, "tw5-vendor", `old-${i}`), { recursive: true }); utimesSync(join(f.root, "tw5-vendor", `old-${i}`), 1000 + i, 1000 + i); }
+  for (let i = 0; i < KEEP + 2; i++) mkdirSync(join(f.root, "tw5-vendor", `old-${i}`), { recursive: true });
   vendor({ repo: f.repo, root: f.root, exec, say: () => {} });
-  assert.equal(readdirSync(join(f.root, "tw5-vendor")).length, KEEP);
+  assert.equal(readdirSync(join(f.root, "tw5-vendor")).filter((n) => n !== USES).length, KEEP);
 });
 
-test("RED the eviction keeps the entries a standing tree's keys name and each package's newest write; every other entry leaves, named in one line", () => {
+test("trunk's head computes through the same key function off its commit: a bench on that head and the commit name one key set", () => {
+  const f = fixture();
+  const fromDisk = keysOf(f.repo, workspacePackages(f.repo));
+  const head = headTreeOf(join(f.repo, ".git"), "HEAD");
+  assert.deepEqual(keysOf(head, workspacePackages(head)), fromDisk);
+  assert.equal(vendorKey(head), vendorKey(f.repo));
+  assert.throws(() => headTreeOf(join(f.repo, ".git"), "refs/remotes/origin/none"), /names no commit/);
+});
+
+test("RED the eviction keeps the entries a standing tree's keys and trunk's head name, whatever clock any entry carries; every other entry leaves, named in one line", () => {
   const f = fixture();
   run(f);
-  const keys = keysOf(f.repo, workspacePackages(f.repo));
-  const old = new Date(2_000_000_000), older = new Date(1_000_000_000);
+  const benchKeys = keysOf(f.repo, workspacePackages(f.repo));
+  // Trunk moves on past the bench: its head's core (and so mid and top) key differs, and no tree stands on it.
+  const trunk = mkdtempSync(join(tmpdir(), "trunk-"));
+  spawnSync("git", ["clone", "-q", f.repo, trunk]);
+  writeFileSync(join(trunk, "packages/core/src/a.ts"), "export const core = 7;");
+  spawnSync("git", ["-c", "user.email=a@b", "-c", "user.name=t", "commit", "-qam", "trunk"], { cwd: trunk });
+  spawnSync("git", ["fetch", "-q", trunk, "+HEAD:refs/remotes/origin/develop"], { cwd: f.repo });
+  const trunkKeys = keysOf(trunk, workspacePackages(trunk));
   for (const d of ["core", "mid", "top"]) {
-    utimesSync(join(f.root, d, keys[d]), older, older);
-    mkdirSync(join(f.root, d, `stale-${d}`, "dist"), { recursive: true });
-    writeFileSync(join(f.root, d, `stale-${d}`, "dist/out.js"), "x".repeat(100));
-    utimesSync(join(f.root, d, `stale-${d}`), old, old);
-    mkdirSync(join(f.root, d, `newest-${d}`), { recursive: true });
+    assert.notEqual(trunkKeys[d], benchKeys[d]);
+    mkdirSync(join(f.root, d, trunkKeys[d]), { recursive: true });
+    // An attacker's clock: the held entries read born in the far past, the unheld one in the far future.
+    utimesSync(join(f.root, d, benchKeys[d]), PAST, PAST);
+    utimesSync(join(f.root, d, trunkKeys[d]), PAST, PAST);
+    mkdirSync(join(f.root, d, `unheld-${d}`, "dist"), { recursive: true });
+    writeFileSync(join(f.root, d, `unheld-${d}`, "dist/out.js"), "x".repeat(100));
+    utimesSync(join(f.root, d, `unheld-${d}`), FUTURE, FUTURE);
   }
   mkdirSync(join(f.root, "core", "mid.tmp-1"), { recursive: true });
   const said = [];
-  const r = evictUnheld({ root: f.root, trees: [f.repo], say: (l) => said.push(l) });
+  const r = evictUnheld({ root: f.root, trees: [f.repo], heads: [{ gitDir: join(f.repo, ".git"), rev: "refs/remotes/origin/develop" }], say: (l) => said.push(l) });
   for (const d of ["core", "mid", "top"]) {
-    assert.deepEqual(readdirSync(join(f.root, d)).sort(), [keys[d], ...(d === "core" ? ["mid.tmp-1"] : []), `newest-${d}`].sort());
+    assert.deepEqual(readdirSync(join(f.root, d)).filter((n) => n !== USES).sort(), [benchKeys[d], trunkKeys[d], ...(d === "core" ? ["mid.tmp-1"] : [])].sort());
   }
   assert.equal(r.evicted, 3);
   assert.equal(said.length, 1);
   assert.match(said[0], /build-cache: evicted 3 entr(y|ies) no standing head can use/);
+});
+
+test("RED a trunk head whose keys will not read keeps every entry", () => {
+  const f = fixture();
+  run(f);
+  mkdirSync(join(f.root, "core", "unheld"), { recursive: true });
+  const said = [];
+  assert.equal(evictUnheld({ root: f.root, trees: [f.repo], heads: [{ gitDir: join(f.repo, ".git"), rev: "refs/remotes/origin/none" }], say: (l) => said.push(l) }).evicted, 0);
+  assert.ok(readdirSync(join(f.root, "core")).includes("unheld"));
+  assert.match(said[0], /every entry stays/);
 });
 
 test("RED with no cache root the eviction frees nothing and says nothing", () => {

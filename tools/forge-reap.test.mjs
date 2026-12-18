@@ -396,9 +396,22 @@ test('RED after the reap the sweep sheds the build cache, inside the forge alone
   const list = async () => 'worktree /m.git\nbare\n\nworktree /forge/benches/a\nHEAD h\nbranch refs/heads/bench/p/q\n\nworktree /forge/benches/.pin-1\nHEAD h\ndetached\n\nworktree /elsewhere/c\nHEAD h\n';
   let asked;
   const evict = (args) => { asked = args; return { evicted: 0, bytes: 0 }; };
-  assert.equal(await shedBuildCache({ env: {}, sources, list, evict }), null);
+  const trunk = async (mirror) => `refs/remotes/origin/develop@${mirror}`;
+  assert.equal(await shedBuildCache({ env: {}, sources, list, trunk, evict }), null);
   assert.equal(asked, undefined);
-  await shedBuildCache({ env: { LARES_FORGE_HOME: '/forge' }, sources, list, evict, say: () => {} });
+  await shedBuildCache({ env: { LARES_FORGE_HOME: '/forge' }, sources, list, trunk, evict, say: () => {} });
   assert.deepEqual(asked.trees, ['/forge/benches/a', '/forge/benches/.pin-1']);
+  // Trunk's head, which no bench stands on, holds its keys too: the ref its trunk names in each mirror.
+  assert.deepEqual(asked.heads, [{ gitDir: '/m.git', rev: 'refs/remotes/origin/develop@/m.git' }]);
   assert.equal(asked.root, '/forge/benches/.build-cache');
+});
+
+test('RED a mirror whose trunk will not read keeps every build-cache entry', async () => {
+  const sources = [{ repo: '/m.git', roots: ['/forge/benches'], orphans: true }];
+  const said = [];
+  let asked;
+  const r = await shedBuildCache({ env: { LARES_FORGE_HOME: '/forge' }, sources, list: async () => 'worktree /m.git\nbare\n', trunk: async () => { throw new Error('the house stands down'); }, evict: (a) => { asked = a; }, say: (l) => said.push(l) });
+  assert.equal(r, null);
+  assert.equal(asked, undefined);
+  assert.match(said[0], /build-cache: every entry stays \(\/m\.git names no trunk: the house stands down\)/);
 });
