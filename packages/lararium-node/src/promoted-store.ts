@@ -8,7 +8,8 @@ import { EMPTY_KAPAE_LOCAL, decodeKapaeLocal, encodeKapaeLocal } from "@lararium
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { readCustodyRecord, updateCustodyRecord, writeCustodyRecord } from "./custody-seat.js";
 import { personaGroupDigest } from "./persona-group-file.js";
-import { pinCas, writeCasEntriesFs } from "./node-cas.js";
+import { pinCas } from "./node-cas.js";
+import { holdBodies, type HeldHomes } from "./held-git.js";
 import type { KapaeLocal } from "@lararium/mesh/promote-kapae";
 import type { PromotionLedger } from "@lararium/mesh/promote";
 
@@ -43,12 +44,17 @@ export function nodePromoteStores(group: string): { ledger: Entries<PromotionLed
   };
 }
 
-export function nodePromoteCas(casDir: string, holder: string): { put(digest: string, bytes: Uint8Array): void; pin(digest: string): void } {
+/**
+ * The promoted code's CAS: a promotion ledger pins each body by digest after the wiki item it came from moves on, so no head
+ * re-derives it. Each body rests under `refs/held/promoted/<digest>` in the holding realm's git at its put, and lands in the
+ * replica cache the islands read (lar:///iris.founding.rests-in-git); the pin rides beside the cache.
+ */
+export function nodePromoteCas(homes: Pick<HeldHomes, "realmRoot" | "cacheDir">, holder: string): { put(digest: string, bytes: Uint8Array): void; pin(digest: string): void } {
   return {
     put(digest, bytes) {
       if (sha256HexBytesSync(bytes) !== digest) throw new Error(`cas-digest-mismatch: ${digest}`);
-      writeCasEntriesFs([{ cid: digest, bytes }], casDir);
+      holdBodies("promoted", digest, [{ cid: digest, bytes }], homes);
     },
-    pin(digest) { pinCas(casDir, { cid: digest, tier: "veil", holder }); },
+    pin(digest) { pinCas(homes.cacheDir, { cid: digest, tier: "veil", holder }); },
   };
 }

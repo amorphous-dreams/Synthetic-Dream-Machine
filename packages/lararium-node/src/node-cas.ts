@@ -259,13 +259,16 @@ export function makeNodeCasResolver(opts: {
   /** Every realm's offerings (`offeredBlobReader`): the fourth local tier, read in place, so a cache dropped whole refetches an
    *  offered body from git. */
   readonly offered?: (cid: string) => Uint8Array | null;
+  /** The holding realm's held refs (`heldBlobReader`): the fifth local tier, so a body a live record pins (a founding member, a
+   *  held floor's closure, promoted code) refetches from git once the cache drops whole. */
+  readonly held?: (cid: string) => Uint8Array | null;
   /** Where a body the shore carried in rests before the cache takes it (`offerBody` into the receiving realm): a peer's blob
    *  ahead of its bag rests in git, never in the replica cache alone. */
   readonly offer?: (bytes: Uint8Array) => void;
 }): (cid: string) => Promise<Uint8Array | null> {
-  const { cidDir, corpusCasDir, shore, library, offered, offer } = opts;
+  const { cidDir, corpusCasDir, shore, library, offered, held, offer } = opts;
   const local = (cid: string): Uint8Array | null =>
-    readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null) ?? library?.(cid) ?? offered?.(cid) ?? null;
+    readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null) ?? library?.(cid) ?? offered?.(cid) ?? held?.(cid) ?? null;
   if (!shore) return async (cid) => local(cid);
   return makeCidResolver(local, shore, (cid, bytes) => { offer?.(bytes); writeCasEntriesFs([{ cid, bytes }], cidDir); });
 }
@@ -424,9 +427,9 @@ export interface FloorCollectResult {
 }
 
 /** The floor-index bytes' canonical head: `canonText` sorts `format` before `records`, so every index opens with it. */
-const FLOOR_INDEX_HEAD = Buffer.from(`{"format":${JSON.stringify(FLOOR_INDEX_FORMAT)},"records":`, "utf8");
+export const FLOOR_INDEX_HEAD = Buffer.from(`{"format":${JSON.stringify(FLOOR_INDEX_FORMAT)},"records":`, "utf8");
 /** The manifest bytes' canonical head: `canonText` sorts `engine` first. */
-const FLOOR_MANIFEST_HEAD = Buffer.from(`{"engine":`, "utf8");
+export const FLOOR_MANIFEST_HEAD = Buffer.from(`{"engine":`, "utf8");
 
 const opensWith = (path: string, head: Buffer): boolean => {
   let bytes: Buffer;
