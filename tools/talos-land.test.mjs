@@ -638,14 +638,14 @@ test("a body's end pushes what its bench holds and readies a head the trunk lack
     const readied = [];
     const git = async (args) => g(w.work, ...args.slice(2));
     const seats = [];
-    const r = await benchReadies({ bench: w.work, branch }, { git, trunk: (at) => { seats.push(at); return "develop"; }, ready: async (bench, fact) => { readied.push([bench, fact]); } });
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: (at) => { seats.push(at); return "develop"; }, ready: async (bench, fact) => { readied.push([bench, fact]); } });
     assert.equal(r.readied, true, r.why);
     assert.deepEqual(seats, [{ forge: NODE_FORGE, repo: repoNameOf(w.origin) }], "the bench's trunk reads off the entry for the repo it clones");
     assert.deepEqual([readied[0][1].forge, readied[0][1].repo], [NODE_FORGE, repoNameOf(w.origin)], "the run fact names the bench's seat, so its head queues with that seat's gates");
     assert.equal(g(w.origin, "rev-parse", branch), head, "no commit sits private on the bench through its reap");
     const tree = g(w.work, "rev-parse", "HEAD^{tree}");
-    assert.deepEqual(readied, [[branch, endFactOf({ rev: head, tree, branch, touches: ["packages/alpha/src/a.ts"], seat: seatNow })]]);
-    assert.deepEqual(readied[0][1], { rev: head, tree, staged: tree, build: "landing", tests: "", branch, touches: "packages/alpha/src/a.ts", ...seatNow });
+    assert.deepEqual(readied, [[branch, endFactOf({ rev: head, tree, branch, touches: ["packages/alpha/src/a.ts"], tier: "small", seat: seatNow })]]);
+    assert.deepEqual(readied[0][1], { rev: head, tree, staged: tree, build: "landing", tests: "", branch, touches: "packages/alpha/src/a.ts", tier: "small", ...seatNow });
     g(w.work, "checkout", "develop"); g(w.work, "merge", "--ff-only", head); g(w.work, "push", "origin", "develop"); g(w.work, "checkout", branch);
     const again = await benchReadies({ bench: w.work, branch }, { git, trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
     assert.deepEqual([again.pushed, again.readied], [true, false]);
@@ -725,7 +725,7 @@ test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole:
     await writeFile(join(w.work, "README"), "ready\n"); g(w.work, "commit", "-am", "ready");
     const git = async (args) => g(w.work, ...args.slice(2));
     const readied = [];
-    const r = await benchReadies({ bench: w.work, branch }, { git, trunk: () => TRUNK, ready: async (b, fact) => { readied.push(fact); } });
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => TRUNK, ready: async (b, fact) => { readied.push(fact); } });
     assert.equal(r.readied, true, r.why);
     assert.equal(readied[0].branch, branch);
   } finally { await rm(w.root, { recursive: true, force: true }); }
@@ -795,5 +795,40 @@ test("RED a sweep reads CI through a tree pinned to the landed sha, then removes
     assert.equal((await land(sweep, h)).outcome, "landed");
     assert.deepEqual(heads, [trunk], "the reader's tree stands at the landed sha");
     assert.doesNotMatch(g(w.mirror, "worktree", "list"), /talos-sweep-/, "the pinned tree leaves once the sweep answers");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// ONE ROAD FOR EVERY ARM (forge.readies.every-bench, the operator 2026-12-18): the forge readies any pushed `bench/<pet>/<bearing>`
+// head its mirror's fetch finds that the trunk lacks and no live body holds, so an arm that pushed from the host and a hummed body
+// reach Talos by the same `build=landing` run fact; no arm lays its own.
+test("RED a pushed bench head with no body readies once; a head the trunk holds never readies; a held head waits; touches names the changed paths", async () => {
+  const { pushedReadies } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const host = await w.arm("bench/ahi/host.pushes.alone", { "packages/alpha/src/a.ts": "export const a = 2;\n", "tools/x.mjs": "x\n" });
+    const breathing = await w.arm("bench/lua/body.still.breathes", { "README": "breathing\n" });
+    const landed = await w.arm("bench/kai/trunk.took.it", { "README": "landed\n" });
+    g(w.work, "push", "origin", `${landed}:refs/heads/develop`);
+    await w.arm("lane/not-a-bench", { "README": "lane\n" });
+    w.fetch();
+    const facts = {}, readied = [];
+    const git = async (args) => execFileSync("git", args, { encoding: "utf8" });
+    const ports = (era = "alpha") => ({
+      git, mirror: w.mirror, trunk: () => "develop", era: () => era,
+      held: async (branch) => branch === "bench/lua/body.still.breathes",
+      fact: async (title) => facts[title] ?? null,
+      ready: async (branch, fact) => { readied.push([branch, fact]); facts[`$:/state/lares/ready/${branch.slice("bench/".length)}`] = fact; },
+    });
+    const first = await pushedReadies(seatNow, ports());
+    const tree = g(w.mirror, "rev-parse", `${host}^{tree}`);
+    assert.deepEqual(readied, [["bench/ahi/host.pushes.alone", { rev: host, tree, staged: tree, build: "landing", tests: "", branch: "bench/ahi/host.pushes.alone", touches: "packages/alpha/src/a.ts tools/x.mjs", tier: "small", ...seatNow }]], "only the bodiless head the trunk lacks readies, its touches the paths it changes against the trunk");
+    assert.deepEqual(first.find((r) => r.branch === "bench/lua/body.still.breathes"), { branch: "bench/lua/body.still.breathes", rev: breathing, readied: false, why: "a live body holds its bench; its end readies it" });
+    assert.ok(!first.some((r) => r.branch === "bench/kai/trunk.took.it" && r.readied), "a head the trunk holds never readies");
+    await pushedReadies(seatNow, ports());
+    assert.equal(readied.length, 1, "a head already readied readies once");
+    const moved = await w.arm("bench/ahi/host.pushes.alone", { "README": "moved\n" });
+    w.fetch();
+    await pushedReadies(seatNow, ports("beta"));
+    assert.deepEqual([readied.length, readied[1][1].rev, readied[1][1].tier], [2, moved, "whole"], "a moved head readies again, its tier read off the era");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

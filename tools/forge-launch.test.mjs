@@ -1195,3 +1195,18 @@ test("RED a land act whose hands throw answers refused on the crest, naming why"
   equal(puts[0][1].breath, "refused");
   ok(/talos-hand-broken: .*x\.tid/.test(puts[0][1].why), puts[0][1].why);
 });
+
+test("RED every wake fetches each mirror and readies its pushed bench heads; a bench a live body works holds its head for that body's end", async () => {
+  const { pushedReadying } = await import("./forge-launch.mjs");
+  const AT = { forge: "node", repo: "r" }, seen = [];
+  const walkOnce = pushedReadying({
+    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }],
+    fetch: async (mirror) => { seen.push(`fetch ${mirror}`); },
+    benches: async () => [{ bench: "/b/lua", branch: "bench/lua/body.breathes" }, { bench: "/b/ahi", branch: "bench/ahi/body.hummed" }],
+    live: (bench) => bench === "/b/lua",
+    walk: async (at, { mirror, held }) => { seen.push(`walk ${at.repo} ${mirror} lua:${await held("bench/lua/body.breathes")} ahi:${await held("bench/ahi/body.hummed")} kai:${await held("bench/kai/host.pushed")}`); return [{ readied: true, why: "readied" }]; },
+    say: (line) => seen.push(line),
+  });
+  await walkOnce();
+  deepStrictEqual(seen, ["fetch /m/r.git", "walk r /m/r.git lua:true ahi:false kai:false", "readied"]);
+});
