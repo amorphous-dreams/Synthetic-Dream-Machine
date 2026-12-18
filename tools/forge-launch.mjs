@@ -327,12 +327,12 @@ const checks = {
     } catch (error) { return waitExpired(error) || (await socketAnswers() ? false : "door"); }
   },
   door: socketAnswers,
-  // PER BODY: each cap's ground reads on its own (true, or the why that names what lacks); the forge stands while one body has ground.
+  // PER BODY: each cap's ground reads on its own (true, or the why that names what lacks); the forge stands with or without one.
   "launch caps": async () => Object.fromEntries(Object.keys(LAUNCH_CAPS).map((cap) => [cap, capGround(cap)])),
 };
 
 // A probe ends on its own answer or where the asker leaves (`signal`); no span bounds it.
-// `launch caps` may answer a map of cap -> true | why: the relation holds while any body has ground, and the map rides the receipt so a wake for a groundless body refuses by that body's name and its why.
+// `launch caps` may answer a map of cap -> true | why: the relation holds with any map, a forge of no hands included, and the map rides the receipt so a wake for a groundless body refuses by that body's name and its why.
 // ONE PROBE IN FLIGHT: every ask a shore pass takes shares the house's own probe, so a shore holding many asks dials the ground once,
 // never once per ask (28 asks at a boot once spawned 28 `lares get` that filled the forge's memory and starved its health check).
 const probing = new WeakMap();
@@ -348,10 +348,10 @@ async function probeOnce(probes, signal) {
   for (const relation of Object.keys(cures)) {
     try {
       const result = await probes[relation]({ signal });
-      if (result !== null && typeof result === "object") {
-        bodies = result;
-        if (!Object.values(result).some((answered) => answered === true)) return broken(relation);
-      } else if (result !== true) return broken(result === "door" ? "door" : relation);
+      // A bodies map stands the forge whatever it holds: health reads the forge and its door, never a hand (operator ruling
+      // 2026-12-18), so a forge with no login or binary stands, and each summons refuses by its own cap's name (`bodyRefusal`).
+      if (result !== null && typeof result === "object") bodies = result;
+      else if (result !== true) return broken(result === "door" ? "door" : relation);
     } catch { return broken(relation); }
   }
   return bodies ? { ok: true, bodies } : { ok: true };
