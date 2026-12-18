@@ -1,3 +1,4 @@
+import { heldEntries, heldRef } from "../src/held-git.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,8 +29,9 @@ function fixture() {
   const prior = releaseFloor("prior");
   writeCasEntriesFs([...prior.cas].map(([cid, bytes]) => ({ cid, bytes })), casDir);
   const code = { engine: prior.manifest.engine, plugins: prior.manifest.plugins };
-  const opts = { repoRoot, casDir, out: join(root, "release.json"), prior: async () => prior.manifestCid, genesisEngine: () => code.engine };
-  return { root, repoRoot, casDir, path, code, opts };
+  const realmRoot = join(root, "realms", "library");
+  const opts = { repoRoot, casDir, realmRoot, out: join(root, "release.json"), prior: async () => prior.manifestCid, genesisEngine: () => code.engine };
+  return { root, repoRoot, casDir, realmRoot, path, code, opts };
 }
 
 describe("release cut shares the build and boot envelope", () => {
@@ -45,6 +47,7 @@ describe("release cut shares the build and boot envelope", () => {
     const members = floorCutMembers(baked);
     for (const member of [...members.mount, ...members.envelopes]) {
       expect(readVerifiedCasBlobFromFs(member.cid, f.casDir)).toEqual(member.bytes);
+      expect(heldEntries(f.realmRoot, heldRef("floor", release.manifestCid)).has(member.cid)).toBe(true);
       expect(readCheckoutFloorMember(floorDir, member.cid)).toEqual(member.bytes);
     }
     expect(await resolveFloorWhole(release.manifestCid, async (cid) => readVerifiedCasBlobFromFs(cid, f.casDir), { required: [PLUGIN] })).toHaveProperty("offering");

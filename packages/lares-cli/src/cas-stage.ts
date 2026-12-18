@@ -34,7 +34,7 @@ import { join } from "node:path";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { isOversizedBody, ridesAsPointer, mediaTypeFromExt } from "@lararium/mesh/content-handle";
 import { larCasDir } from "./env.js";
-import { HouseRootUnnamed, RECEIVING_REALM, larRealmsHome, offerBody, realmTakesOfferings } from "@lararium/node/door";
+import { HouseRootUnnamed, RECEIVING_REALM, initRealmPool, larRealmsHome, offerBody, realmTakesOfferings } from "@lararium/node/door";
 
 /** The receiving realm's root under the house root standing now, or null where no house root stands named. */
 function receivingRealm(): string | null {
@@ -92,11 +92,14 @@ export function stageBodyToCas(text: string, opts: StageCarrierOpts = {}): Stage
   if (!skinny && !isOversizedBody(size)) return { cid: "", size, skinny: false, staged: false };
   const cid = sha256HexBytesSync(bytes);
   // THE BODY RESTS IN GIT BEFORE THE PUT ANSWERS: a received body no head carries yet offers itself to the receiving realm
-  // (`refs/offered/<cid>`), so the replica cache below may drop whole and the body still rests. A house whose realm stands
-  // with no git store yet (a scratch root before its first stand), or a stager sited by `LAR_CAS` alone with no house root
-  // named, holds the body in the cache alone.
+  // (`refs/offered/<cid>`), so the replica cache below may drop whole and the body still rests. A realm that holds no git
+  // store yet (a scratch root before its first stand) founds it here, through the one pool init the stand's heal runs too.
+  // A stager sited by `LAR_CAS` alone, with no house root named, holds the body in the cache alone.
   const realm = receivingRealm();
-  if (realm !== null && realmTakesOfferings(realm)) offerBody(realm, bytes);
+  if (realm !== null) {
+    if (!realmTakesOfferings(realm)) initRealmPool(realm, RECEIVING_REALM);
+    offerBody(realm, bytes);
+  }
   const dir = larCasDir();
   mkdirSync(dir, { recursive: true });
   const path = join(dir, cid);
