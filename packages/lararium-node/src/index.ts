@@ -597,5 +597,6 @@ export { seatReadBackStandIn, readBackStandInSeated } from "./seal-ceremony.js";
 export { diskCapture, captureWikiOf, captureDraftTitle, readCarrierAt, pointerBodyAt, movedFields, type DiskCaptureDeps, type CaptureWiki } from "./disk-capture.js";
 
 export { FLOOR_WORDS, FLOOR_GRAINS, readFloorDrifts, entryInGrain, floorEntryLine, floorCardFor, floorCardTitle, type FloorWord, type FloorGrain, type FloorDriftEntry, type FloorCard, type FloorLagInput } from "./floor-card.js";
+export { seedWhollyOnPin, type FoundingSeedTruth } from "./genesis-truths.js";
 export { VESSEL_LIVE_LOG, SHORE_ASH_DIR, openVesselLogSink, otakiageLiveLog, tapProcessStreams, mintBootId, type VesselLogSink, type VesselLogSinkOptions } from "./vessel-log-sink.js";
 export { askPulamaHand, pulamaHandPath } from "./pulama-hand-client.js";

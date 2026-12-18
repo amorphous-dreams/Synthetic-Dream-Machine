@@ -888,6 +888,18 @@ describe("the kūkulu names the seed the image offers beside the founding record
     expect(out).toMatchObject({ code: 0, data: { seed: { cid: "5".repeat(64), ratchets: "engine same · grammar moved · lararium same · plugins same · floor same" } } });
   });
 
+  it("RED (engine.follows.the-holder): a household's moved engine reads as an offer the raise's boot follows, pinned by its core's hash; a cadence Nexus's still reads held", () => {
+    const engineMoved = { cid: seed.cid, digests: { ...seed.digests, engine: "e2" } };
+    const household = kukuluSeedLine(HEAD, { record, seed: engineMoved, engineFollows: true });
+    expect(household).toContain("offer: engine, grammar follow at the next boot by themselves");
+    expect(household).toContain("the engine follows where its core bytes hash to the seed's engine CID");
+    expect(household).not.toContain("held (engine)");
+    expect(household).not.toContain("re-found");
+    const cadence = kukuluSeedLine(HEAD, { record, seed: engineMoved });
+    expect(cadence).toContain("held (engine): this Nexus's cadence threshold offers its engine");
+    expect(cadence).not.toContain("re-found");
+  });
+
   it("restand-log-read L4: a seed the pin already followed reads as followed, never as an offer the adopt would hold", () => {
     const follow = { receipt: seed.cid, manifest: "f".repeat(64), state: "committed" };
     const line = kukuluSeedLine(HEAD, { record, seed, follow });

@@ -460,7 +460,7 @@ import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
 import { casReferences } from "@lararium/mesh/cas";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
-import { seedFollower } from "./seed-follow.js";
+import { seedFollower, servedEngineAt, servedIslandBlobs, type ServedEngine } from "./seed-follow.js";
 import { nodeFloorPorts } from "./commands/floor.js";
 
 /** The genesis dir when a caller sites none — resolves through the composable genesis cap
@@ -3320,6 +3320,20 @@ async function prepareNodeBootOn(
     nexuses: async () => floorPinsOf((await readDaemonDoc()).doc()).map((p) => p.nexus),
     ports: (aid) => nodeFloorPorts({ repo, sealHome, casDir: cidDir, floorKey: floorKeyRefusal, ...(aid !== undefined ? { aid } : {}) }),
   });
+  // THE ENGINE THE BOOT SERVES (engine.follows.the-holder): the founding record's core, else the image seed's core where the floor the
+  // daemon mounts names ITS engine and the runtime CAS holds bytes hashing to it (a household's followed engine, `servedEngineCore`).
+  // The daemon's first plugin resolve settles it once per boot; every island after it boots the same core.
+  let servedEngine: ServedEngine | null = null;
+  let engineServedMoved: (() => void) | null = null;
+  const serveEngineUnder = (recordCore: string, floorCid: string | null): ServedEngine => {
+    if (servedEngine !== null) return servedEngine;
+    servedEngine = servedEngineAt({ floorCid, recordCore, genesisDir: genesisDir ?? defaultGenesisDir(), casDir: cidDir });
+    if (servedEngine.source === "followed") {
+      console.log(`[engine] the floor ${floorCid?.slice(0, 12)}… names the image seed's engine ${computeEngineCid(servedEngine.core).slice(0, 12)}…: this boot serves its core ${servedEngine.core.slice(0, 12)}… (its bytes hash to it), past the founding record's ${recordCore.slice(0, 12)}…`);
+      engineServedMoved?.();
+    }
+    return servedEngine;
+  };
   // THE PLACE'S FLOOR, PER RECIPE (`floor-pin`): each mount reads its recipe's slug -> realm -> Nexus off the vessel's ledger
   // (the home charter where no realm names one) and that Nexus's accept off the daemon document. A herm accepts nothing, so its
   // mounts show the carried head its leyline carries, stamped carried-unaccepted (canon over the genesis engine and plugins).
@@ -3433,15 +3447,17 @@ async function prepareNodeBootOn(
       if (!coreHash) throw new Error(`[openNodeVessel] TW5 core blob missing sha256; re-run build:genesis`);
       // Both truths, one line: the founding record beside the seed (offered) on disk, ratchet by ratchet (D1). Reads only.
       console.log(foundingRecordLine(readFoundingRecordTruths({ record: islandHandle.doc()!, genesisDir })));
-      const engineCid = computeEngineCid(coreHash);
       let lastBlessing: string | null = null;
       const reportBlessing = async () => {
+        // The engine the boot serves: the founding record's, until the daemon's floor settles a followed one.
+        const engineCid = computeEngineCid(servedEngine?.core ?? coreHash);
         let line: string | null;
         try { line = await engineBlessingLine(repo, catalogHandle.url, ownNexusAid(), engineCid); }
         catch (error) { line = `[engine-bless] running ${engineCid}; lineage unread here (${error instanceof Error ? error.message : String(error)})`; }
         if (line && line !== lastBlessing) { lastBlessing = line; console.log(line); }
       };
       await reportBlessing();
+      engineServedMoved = () => { void reportBlessing().catch(() => {}); };
       // The floor may boot locked. Re-read after a face opens, without holding that open or the boot on the report.
       const stopBlessingWatch = watchCustodyOpened(() => { void reportBlessing().catch(() => {}); });
       stood.push({ what: "the engine blessing watch", down: () => { stopBlessingWatch(); } });
@@ -4675,8 +4691,10 @@ async function prepareNodeBootOn(
     daemonHolder = await bootWait("daemon-island", "the daemon island's open: each joined face's custody read, the plugin resolve and the worker's start", standDaemonIsland({
       readJoinedFaces,
       resolvePlugins: async () => resolveNodeIslandPluginCids({
-        islandBlobs: assembly.islandHandle.doc()?.blobs,
-        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()))),
+        // The floor first: the engine the boot serves settles under it before the blob map reads (`serveEngineUnder`).
+        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())))
+          .then((cid) => { serveEngineUnder(assembly.coreHash, cid); return cid; }),
+        islandBlobs: servedIslandBlobs(assembly.islandHandle.doc()?.blobs, servedEngine),
         onFloorReading: (reading) => { daemonFloorReading = reading; },
         onFloorFallback: logFloorFallback,
         recipe: { wikiSlug: "daemon" },
@@ -4709,7 +4727,7 @@ async function prepareNodeBootOn(
         // An admitted device whose replica does not yet hold the plane (it syncs from the fleet) resolves it as a mesh-shared
         // document, which waits for the sync, rather than reading the hearth-private "no reachable copy" under load.
         ...((sovereign === null && joinSyncUrl) || (bootstrap.personaUrl && !heldDocOf(repo, bootstrap.personaUrl)) ? { personaLate: true } : {}),
-        coreHash: assembly.coreHash,
+        coreHash: servedEngine?.core ?? assembly.coreHash,
         ...(pluginCids.length ? { pluginCids } : {}),
         grants: {
           islandUrl: assembly.islandHandle.url,
@@ -5859,7 +5877,7 @@ async function prepareNodeBootOn(
       // which the founding record lacks, so the founding record's own blobs would read every followed floor as drift.
       imageSeedBlobs: () => readGenesisSeed(genesisDir)?.blobs ?? null,
       resolvePluginCids: async (recipe) => resolveNodeIslandPluginCids({
-        islandBlobs: assembly.islandHandle.doc()?.blobs,
+        islandBlobs: servedIslandBlobs(assembly.islandHandle.doc()?.blobs, servedEngine),
         recipe,
         // THE FLIP (3c): the floor this mount stands on supplies its plugin set; the founding record's boot set serves only where none resolves.
         floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
@@ -5890,7 +5908,7 @@ async function prepareNodeBootOn(
     wikiActivation = residencyWiring.wireToPool({
       daemon:        daemonVm,
       pool:          vmManager,
-      coreHash:      assembly.coreHash,
+      coreHash:      servedEngine?.core ?? assembly.coreHash,
       islandUrl:     assembly.islandHandle.url,
       catalogHandle: assembly.catalogHandle,
     });
