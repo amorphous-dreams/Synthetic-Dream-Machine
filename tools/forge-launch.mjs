@@ -12,10 +12,10 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench } from "./forge-reap.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, doorRead, readyInForge, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
+import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, doorRead, readyInForge, readyingArgsOf, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf } from "./forge-config.mjs";
-import { seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { READYING_RESTS, READYING_WALKS, seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves } from "./forge-pin.mjs";
 
 const exec = promisify(execFile);
@@ -715,7 +715,9 @@ export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOf
  * bench (talos-land.mjs `pushedReadies`): an arm that pushed from the host and a body whose end readied nothing reach Talos as a
  * hummed body does. A bench this process cut and no body has logged in yet holds as a live one. A head its seat's kapae record
  * names readies nothing, and every record of the seat whose branch left that seat's mirror lifts (talos.bench.one-record). One walk
- * at a time; a wake during one walks once more after it.
+ * at a time; a wake during one walks once more after it. THE BURST RIDES WHOLE: each mirror's walk stands its seat's readying
+ * record `walking` before its first fact and `rested` after its last (`readyingArgsOf`), so Talos queues the walk's heads together
+ * and crests them in one wave.
  */
 export function pushedReadying({
   mirrors = mirrorsHere,
@@ -727,6 +729,7 @@ export function pushedReadying({
   records = benchesInForge,
   ready = readyInForge,
   lift = liftBench,
+  readying = (at, state) => exec("lares", readyingArgsOf(at, state)),
   say = (line) => console.log(`forge: ${line}`),
 } = {}) {
   let running = null, again = false;
@@ -735,7 +738,9 @@ export function pushedReadying({
       try {
         await fetch(mirror);
         const worked = (await benches(mirror)).filter((b) => live(b.bench)).map((b) => b.branch);
-        for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, held: async (branch) => worked.includes(branch) })) if (r.readied || r.lifted) say(r.why);
+        await readying(at, READYING_WALKS);
+        try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, held: async (branch) => worked.includes(branch) })) if (r.readied || r.lifted) say(r.why); }
+        finally { await readying(at, READYING_RESTS); }
       } catch (error) { say(`${at.repo}: the pushed benches readied nothing (${String(error?.message ?? error).replace(/\s+/g, " ").slice(0, 300)})`); }
     }
   };

@@ -203,6 +203,17 @@ export function benchTitleOf(at: ForgeRepo | null | undefined, branch: unknown):
 /** Where a landing lays the trunk it moved, one fact per seat: Vulcan raises the house off the fact its house's seat keys. */
 export const trunkFactTitle = ({ forge, repo }: ForgeRepo): string => `$:/state/lares/vulcan/trunk/${forge}/${repo}`;
 
+/**
+ * THE BURST RIDES WHOLE (talos.crest.gathers-again): where the forge's readying walk over one seat's mirror stands, one record per
+ * seat whose `state` reads `walking` while the walk lays its run facts and `rested` once it ends. Each fact lands its own put, so
+ * Talos holds that seat's heard heads off the gates while the walk stands, and the burst queues whole when it rests.
+ */
+export const READYING_ROOT = "$:/state/lares/talos/readying/";
+/** The record's `state` while the walk lays its facts, and once it ends. */
+export const READYING_WALKS = "walking";
+export const READYING_RESTS = "rested";
+export const readyingTitleOf = ({ forge, repo }: ForgeRepo): string => `${READYING_ROOT}${forge}/${repo}`;
+
 /** The entry a (forge, repo) pair titles under. */
 export const forgeRepoTitle = ({ forge, repo }: ForgeRepo): string => `${FORGE_PREFIX}${forge}/repo/${repo}`;
 

@@ -1200,8 +1200,25 @@ test("RED every wake fetches each mirror and readies its pushed bench heads; a b
     walk: async (at, { mirror, held, records, lift }) => { seen.push(`walk ${at.repo} ${mirror} lua:${await held("bench/lua/body.breathes")} ahi:${await held("bench/ahi/body.hummed")} kai:${await held("bench/kai/host.pushed")} records:${(await records()).map((r) => r.title).join(",")}`); await lift({ title: "t" }); return [{ readied: true, why: "readied" }, { readied: false, why: "set aside" }, { readied: false, lifted: true, why: "lifted" }]; },
     records: async (at) => [{ title: `t-${at.repo}` }],
     lift: async (record) => { seen.push(`lift ${record.title}`); },
+    readying: async (at, state) => { seen.push(`readying ${at.forge}/${at.repo} ${state}`); },
     say: (line) => seen.push(line),
   });
   await walkOnce();
-  deepStrictEqual(seen, ["fetch /m/r.git", "walk r /m/r.git lua:true ahi:false kai:false records:t-r", "lift t", "readied", "lifted"]);
+  deepStrictEqual(seen, ["fetch /m/r.git", "readying node/r walking", "walk r /m/r.git lua:true ahi:false kai:false records:t-r", "lift t", "readied", "lifted", "readying node/r rested"]);
+});
+
+test("RED THE BURST RIDES WHOLE: a walk that throws still rests its seat's readying record, and the record's argv names the seat", async () => {
+  const { pushedReadying } = await import("./forge-launch.mjs");
+  const { readyingArgsOf } = await import("./talos-land.mjs");
+  const AT = { forge: "node", repo: "r" }, seen = [];
+  const walkOnce = pushedReadying({
+    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }],
+    fetch: async () => {}, benches: async () => [], live: () => false, records: async () => [], lift: async () => {},
+    walk: async () => { throw new Error("the mirror broke"); },
+    readying: async (at, state) => { seen.push(state); },
+    say: (line) => seen.push(line),
+  });
+  await walkOnce();
+  deepStrictEqual(seen, ["walking", "rested", "r: the pushed benches readied nothing (the mirror broke)"]);
+  deepStrictEqual(readyingArgsOf(AT, "walking"), ["put", "title=$:/state/lares/talos/readying/node/r", "recipe=forge", `fields=${JSON.stringify({ state: "walking", forge: "node", repo: "r" })}`]);
 });
