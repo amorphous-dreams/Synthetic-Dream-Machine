@@ -12,16 +12,13 @@ import { ENGINE_CORE_ID, type LarBlobEntry } from "./base-doc.js";
 import { sha256HexBytesSync } from "./crypto.js";
 import { readFloorManifest } from "./floor-manifest.js";
 import { servedEngineCore, type ServedEngineSource } from "./floor-pin.js";
-import { GENESIS_CID_ENGINE_TIDDLER, computeEngineCid } from "./genesis-doc.js";
+import { GENESIS_CID_ENGINE_TIDDLER, computeEngineCid, type GenesisSeed } from "./genesis-doc.js";
 import { ownEntry } from "./stored-value.js";
 
 const HEX64 = /^[0-9a-f]{64}$/;
 
-/** A seed as the serving reads it: its witness tiddlers and its blob map. */
-export interface ServingSeed {
-  readonly tiddlers?: Record<string, unknown> | null;
-  readonly blobs?: Record<string, LarBlobEntry> | null;
-}
+/** A seed as the serving reads it: the genesis seed's witness tiddlers and blob map, either standing absent. */
+export type ServingSeed = Partial<Pick<GenesisSeed, "blobs" | "tiddlers">>;
 
 /**
  * The seed's core, pinned to its own engine witness: the core blob's sha256 where it folds to the seed's `genesis-cid-engine`;
