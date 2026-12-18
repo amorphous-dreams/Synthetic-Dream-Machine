@@ -615,3 +615,18 @@ test("the whole-tier sweep reads CI's verdict on the landed trunk head and answe
     assert.deepEqual(wait.puts.map((p) => p.title), ["lar:///ha.ka.ba/shrine/sprite/talos/crest-5eed", SEAT_ACT]);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
+
+test("RED a run fact naming no seat reads again off its bench: the walk names the bench's (forge, repo) from its own origin and rewrites the fact, once", async () => {
+  const { reseatRuns } = await import("./talos-land.mjs");
+  const facts = {
+    "$:/state/lares/ready/ahi/a.b.c": { rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "", branch: "bench/ahi/a.b.c" },
+    "$:/state/lares/ready/lua/d.e.f": { rev: "r2", tree: "t2", staged: "t2", build: "0", tests: "", branch: "bench/lua/d.e.f", forge: "node", repo: "amorphous-dreams-TiddlyWiki5" },
+  };
+  const benches = [{ bench: "/forge/benches/ahi", branch: "bench/ahi/a.b.c" }, { bench: "/forge/benches/lua", branch: "bench/lua/d.e.f" }, { bench: "/forge/benches/kai", branch: "bench/kai/g.h.i" }, { bench: "/x", branch: "develop" }];
+  const puts = [], asked = [];
+  const ports = { benches: async () => benches, read: async (t) => facts[t] ?? null, seatOf: async (bench) => { asked.push(bench); return { forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" }; }, put: async (title, fields) => { puts.push({ title, fields }); facts[title] = fields; } };
+  assert.deepEqual(await reseatRuns(ports), ["$:/state/lares/ready/ahi/a.b.c"]);
+  assert.deepEqual(asked, ["/forge/benches/ahi"], "only a seatless fact's bench reads its origin");
+  assert.deepEqual(puts[0].fields, { ...facts["$:/state/lares/ready/ahi/a.b.c"], forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" });
+  assert.deepEqual(await reseatRuns(ports), [], "a reseated fact reads whole next pass");
+});
