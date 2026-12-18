@@ -5,7 +5,7 @@
  * the herm (or its projection where no door answers).
  */
 import { describe, expect, test } from "vitest";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -208,7 +208,7 @@ describe("a dark run", () => {
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 3"], { holder: "lares-alpha" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
     expect(code).toBe(3);
     expect(events).toEqual(["took", "released"]);
-    const file = projectionFileOf(root, lastTitleOf("lares-alpha"));
+    const file = projectionFileOf(root, lastTitleOf("lares-alpha"))!;
     expect(file).toMatch(/\/realms\/herm\/wikis\/herm\/ha\.ka\.ba\/herm\/floor\/last\/lares-alpha\.tid$/);
     expect(readFileSync(file, "utf8")).toMatch(/verdict: RED[\s\S]*band: dark/);
     expect(readFileSync(file, "utf8")).toMatch(/wrote-bytes: \d*/);
@@ -217,18 +217,21 @@ describe("a dark run", () => {
   });
 
   // vulcan-benches: since the bind cut the forge holds no hearth and no herm realm, only its own (`realms/forge`), so a dark
-  // run there wrote into a projection it never held (EACCES) and read green while writing nothing.
-  test("a hearthless root (the forge) lands its dark record and gauge in the forge realm it holds, never the herm's", async () => {
+  // run there wrote into a projection it never held (EACCES) and read green while writing nothing. house-sheds-what-it-made
+  // (writers.leave-only-what-is-read): the cure then sent the record into the forge wiki, where no reader reads herm titles, and
+  // it rotted there (38 records); a dark record goes where its reader reads (the herm) or nowhere, so a hearthless root writes none.
+  test("a hearthless root (the forge) lands no dark record: its reader reads the herm, which the root never holds", async () => {
     const root = mkdtempSync(join(tmpdir(), "floor-forge-"));
+    mkdirSync(join(root, "realms", "forge", "wikis", "forge"), { recursive: true });
     const said: string[] = [];
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "ferry" }, "u"), { house: fakeHouse(false).house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
     expect(code).toBe(0);
-    const file = projectionFileOf(root, lastTitleOf("ferry"));
-    expect(file).toMatch(/\/realms\/forge\/wikis\/forge\/ha\.ka\.ba\/herm\/floor\/last\/ferry\.tid$/);
-    expect(readFileSync(file, "utf8")).toMatch(/verdict: GREEN[\s\S]*band: dark/);
-    expect(existsSync(join(root, "realms", "forge", "wikis", "forge", "ha.ka.ba", "herm", "floor", "gauge"))).toBe(false);
+    expect(projectionFileOf(root, lastTitleOf("ferry"))).toBeNull();
+    expect(readdirSync(join(root, "realms", "forge", "wikis", "forge"))).toEqual([]);
     expect(existsSync(join(root, "realms", "herm"))).toBe(false);
     expect(said.some((s) => /could not land/.test(s))).toBe(false);
+    expect(said.some((s) => /rests only in this line/.test(s))).toBe(true);
+    expect(said.at(-1)).toMatch(/GREEN[\s\S]*\[dark\]/);
   });
 
   test("a lit run writes nothing into the projection (herm-logs)", async () => {
@@ -238,7 +241,7 @@ describe("a dark run", () => {
     expect(code).toBe(0);
     expect(map.get(lastTitleOf("door"))).toMatchObject({ holder: "door", verdict: "GREEN", "wrote-bytes": expect.any(String) });
     expect([...map.keys()].some((t) => t.includes("/floor/gauge/"))).toBe(false);
-    expect(existsSync(projectionFileOf(root, lastTitleOf("door")))).toBe(false);
+    expect(existsSync(projectionFileOf(root, lastTitleOf("door"))!)).toBe(false);
   });
 });
 

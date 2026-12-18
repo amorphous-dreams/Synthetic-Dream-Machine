@@ -259,22 +259,25 @@ export function verdictLine(key: string, r: RunResult, line: FloorLine, band: st
   return `floor: ${verdict} run=${key}${mark} wrote=${gb(r.wroteBytes)}G c-drop=${gb(r.cDropBytes)}G · ${why} · ${line.command.join(" ")}${at}${r.free0 === null ? " (no C: here: unmetered)" : ""}`;
 }
 
-/** The realm a dark record rests in under a house root: the herm's own where the root holds the hearth; a hearthless root (the
- *  forge, since its bind cut) holds only its own realm, `realms/forge`, so the record rests in the forge wiki there. */
-export function darkRealmOf(houseRoot: string): string {
-  return existsSync(join(houseRoot, "hearth")) ? FLOOR_RECIPE : "forge";
+/** The realm a dark record rests in under a house root: the herm, where its reader (the floor ledger, `lares floor`) reads, and
+ *  only where the root holds the hearth. A hearthless root (the forge, since its bind cut) holds no herm, so the record rests
+ *  nowhere: written into the forge wiki it rotted unread. */
+export function darkRealmOf(houseRoot: string): string | null {
+  return existsSync(join(houseRoot, "hearth")) ? FLOOR_RECIPE : null;
 }
 
-/** The dark road's file for a ledger title, under the house root: `<root>/realms/<realm>/wikis/<realm>/<path>.tid`. */
-export function projectionFileOf(houseRoot: string, title: string): string {
+/** The dark road's file for a ledger title, under the house root: `<root>/realms/herm/wikis/herm/<path>.tid`; null where no herm stands. */
+export function projectionFileOf(houseRoot: string, title: string): string | null {
   const path = title.replace(/^lar:\/\/\//, "");
   const realm = darkRealmOf(houseRoot);
-  return join(houseRoot, "realms", realm, "wikis", realm, `${path}.tid`);
+  return realm === null ? null : join(houseRoot, "realms", realm, "wikis", realm, `${path}.tid`);
 }
 
-/** Write one record as a `.tid` into the realm's projection (the dark road): the house ingests it at its next stand. */
-export function writeProjected(houseRoot: string, fields: Record<string, string>): string {
+/** Write one record as a `.tid` into the herm's projection (the dark road): the house ingests it at its next stand. Answers the
+ *  file, or null where the root holds no herm and the record rests only in the printed line. */
+export function writeProjected(houseRoot: string, fields: Record<string, string>): string | null {
   const file = projectionFileOf(houseRoot, fields["title"]!);
+  if (file === null) return null;
   mkdirSync(dirname(file), { recursive: true });
   const { text = "", ...head } = fields;
   const lines = Object.entries(head).map(([k, v]) => `${k}: ${v.replace(/\n/g, " ")}`);
@@ -442,7 +445,10 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
     const lastTook = band === "admitted" && await house.put(lastTitleOf(line.holder), { ...entry, band: "admitted" }).catch(() => false);
     if (!lastTook) band = "dark";
     if (!lastTook && deps.houseRoot) {
-      try { say(`floor: the dark run's record lands at ${writeProjected(deps.houseRoot, { title: lastTitleOf(line.holder), ...entry, band: "dark" })}`); } catch (err) { say(`floor: the dark run's record could not land (${(err as Error).message})`); }
+      try {
+        const landed = writeProjected(deps.houseRoot, { title: lastTitleOf(line.holder), ...entry, band: "dark" });
+        say(landed === null ? "floor: the dark run's record rests only in this line (the root holds no herm to read it)" : `floor: the dark run's record lands at ${landed}`);
+      } catch (err) { say(`floor: the dark run's record could not land (${(err as Error).message})`); }
     }
   }
   say(verdictLine(key, r, line, band));
