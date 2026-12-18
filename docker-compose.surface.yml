@@ -349,6 +349,15 @@ services:
       - type: bind
         source: ${HOME}/.copilot
         target: /home/forge/.copilot
+      # THE ONE VENV (lar:///iris.seat.stands-everywhere): the host's ~/.venv binds read-only at the forge's HOME/.venv, where the
+      # lares MCP seat's resolver reads it (`resolveLaresSurface`, native form). Its `home` (/usr/bin, python 3.12) answers in this
+      # Ubuntu 24.04 image's own python3, so the venv's mcp, chromadb and mempalace deps import here as on the host; the seat
+      # reads mempalace itself off the checkout (/checkout/mempalace, PYTHONPATH). Refuses loud at up where the host stands none.
+      - type: bind
+        source: ${HOME}/.venv
+        target: /home/forge/.venv
+        read_only: true
+        bind: { create_host_path: false }
       - type: bind
         source: ${HOME}/.gitconfig
         target: /home/forge/.gitconfig
