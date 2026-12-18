@@ -3,6 +3,21 @@
 To: the Automerge maintainers and Ink & Switch. From: a downstream user that keeps TiddlyWiki records in Automerge
 documents through automerge-repo. The draft stays unposted until the operator files it.
 
+> **House status (operator, 2026-12-18; strike before posting).** We keep INVESTIGATING 0002 and keep vendoring it for
+> now (`third-party/automerge/0002-…true-op-span-.patch`, the 3.5.0 pin). The first A/B (stock automerge-repo
+> `loadDoc`, a fresh process per cell, median of 3) reads 0002 load-bearing on live history and neutral elsewhere:
+>
+> | fixture | E1 = 3.5.0 + 0001 (wasm MB / peak RSS MB / load s) | E2 = + 0002 |
+> |---|---|---|
+> | the live daemon doc (5,707 changes, 950,669 ops) | 3,040.8 / 3,319 / 4.12 | 155.4 / 428 / 2.01 |
+> | the same history rewritten as plain changes | 175.9 / 447 / 2.09 | 160.1 / 430 / 2.35 |
+> | synthetic append-heavy (4,841 changes) | 130 / 275 / 1.82 | 130 / 282 / 1.92 |
+>
+> Round trips stay byte-identical and heads match across engines. Open before this draft speaks for us: the
+> plain-change rewrite reads `viewSameAsOriginal=false`, so its row of numbers speaks for a different view until the
+> replay proves view-identical; and the wider grid (published 3.5.0, the 64-chunk repo patch) still runs. Table:
+> `lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17#/ab-0002`.
+
 Thank you for Automerge 3. Its columnar in-memory model makes our store practical. This report describes one
 load-time memory spike we traced from end to end. It includes a small reproduction, the source chain, a 53-line patch
 we run in our own fork, and one question about the storage format. We wrote it to help, and we know you may already
