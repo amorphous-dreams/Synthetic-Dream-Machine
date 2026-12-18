@@ -11,7 +11,8 @@
  * stands as a fixture too (a carrier whose `#/record` calls a law naming four slots): canon's own record words meet the verb
  * in oracle-cast-verb.test.ts, and this witness reads no checkout `.mem` as text. One cast per shelf kind lands its record in
  * the daemon wiki, whose readings slot transcludes the shelf's reading, and renders to the shelf's own words where the
- * library wiki composes it.
+ * library wiki composes it. The inline words the answer carries serve as BODIES by cid: the shelf's index line names the cid,
+ * and `resolveByCid` answers the bytes the scratch realm's git holds at the pinned commit, read through the node's own reader.
  */
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,6 +27,8 @@ import { RECORD_SLOT, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } 
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeOracleCastReactor } from "../src/oracle-cast-verb.js";
+import { libraryIndexTitle, renderShelfTable } from "@lararium/mesh/library-tier";
+import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -61,6 +64,16 @@ function standShelf(kind: string): void {
     `<<~ ahu slot=\`#/reading\`>>\n\n! ䷎ 15. Modesty\n\n${proseOf(kind)}\n\n<<~/ahu>>`), "utf8");
 }
 for (const kind of KINDS) standShelf(kind);
+
+/** Each reading's bytes by cid, as the realm's git serves them, and the shelf index line naming that cid. */
+const BODIES = new Map<string, Uint8Array>();
+function shelfIndex(kind: string): Rec {
+  const body = new Uint8Array(readFileSync(join(realmShelf(kind), "hexagram-15.mem")));
+  const cid = sha256HexBytesSync(body);
+  BODIES.set(cid, body);
+  const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind, size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "b".repeat(40), path: `shelves/${kind}/hexagram-15.mem` } }]);
+  return { title: libraryIndexTitle(kind), text: `! Library — ${kind}\n\n${table}\n`, "$origin-bag": LIBRARY_BAG };
+}
 
 /** Every record a carrier stands, read through the vessel's own deserializer and seated in the bag that holds it. */
 function seated(records: Array<Record<string, unknown>>, bag: string): Rec[] {
@@ -123,13 +136,13 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the libr
       composite.addLayer({ bagId: LARES_BAG, store: new MemoryTiddlerStore(LARES_BAG), writable: false });
       composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
       // THE LIBRARY WIKI: the realm's canon bag, read-only, the only layer that holds the shelf.
-      const library = await bootTestWiki({ tiddlers: [...shelf, { title: WORKING_POINTER, text: LIBRARY_BAG }] });
+      const library = await bootTestWiki({ tiddlers: [...shelf, shelfIndex(kind), { title: WORKING_POINTER, text: LIBRARY_BAG }] });
       const libraryComposite = new CompositeStore();
       libraryComposite.addLayer({ bagId: LIBRARY_BAG, store: new MemoryTiddlerStore(LIBRARY_BAG), writable: false });
       const wikis = { of: async (slug: string) => (slug === ORACLE_LIBRARY_RECIPE ? { tw5: library, composite: libraryComposite } : null) };
       expect(engine.wiki.filterTiddlers(`[prefix[${SHELF_PREFIX}]]`), "the daemon wiki holds no shelf").toEqual([]);
       // NO PACK: the vessel's daemon registers the verb with no `packed` source; the library wiki answers alone.
-      const cast = makeOracleCastReactor({ composite, tw5: engine, wikis }, {});
+      const cast = makeOracleCastReactor({ composite, tw5: engine, wikis, resolveByCid: async (cid) => BODIES.get(cid) ?? null }, {});
       const out = await cast({ recipe: "default", by: kind, caster: "operator", coins: "889688", asking: `which road, by ${kind}?`, uncertain: "two roads, neither walked", at: AT }, ctxOf(composite));
       expect(out).toMatchObject({ band: "answered", created: true, method: "three-coins" });
       // The answer carries the library's words inline, read through the library wiki.

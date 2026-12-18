@@ -15,7 +15,7 @@ const scratch = (fn) => {
   const dir = mkdtempSync(join(tmpdir(), 'scratch-house-'));
   try { fn(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
 };
-const standIns = ['.claude', '.codex', '.copilot', '.ssh', '.gitconfig', '.ssh-agent-stand-in', '.local/bin/claude',
+const standIns = ['.claude', '.codex', '.copilot', '.venv', '.ssh', '.gitconfig', '.ssh-agent-stand-in', '.local/bin/claude',
   '.nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex', '.nvm/versions/node/v24.15.0/lib/node_modules/@github/copilot'];
 
 test('the tool parses', () => {

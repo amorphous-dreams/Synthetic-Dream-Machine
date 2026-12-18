@@ -17,8 +17,8 @@ module-type: startup
  *       Agathodaemon sprite's shrine; the porch and forge keepers hear the stream asking and launch.
  *   proposals (`../kilo.ts`): a seat mirror, lane-head fact, Spirit stream entry, dial entry or the held-out map moving (or a
  *       hand moving `$:/state/lares/kilo`) runs `proposePass`, each proposal opened on `$:/StoryList`.
- *   talos (`../talos-pass.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a run fact, a heard record or the
- *       pointer moving runs `talosPass`; the forge wiki's pointer names it. Talos's judgment (`../talos-gates.ts`) seats at
+ *   talos (`../talos-pass.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a run fact, a heard record, a kapae
+ *       record or the pointer moving runs `talosPass`; the forge wiki's pointer names it. Talos's judgment (`../talos-gates.ts`) seats at
  *       `$tw.lares.talos`; the host side feeds it (`../wave-shore.ts`).
  *   vulcan (`../vulcan-pass.ts`, lar:///ha.ka.ba/shrine/sprite/vulcan #/kulana): a bench fact, a proposal, a disk gauge, a wake
  *       stream, the trunk or house fact, the raise proposal or the pointer moving runs `vulcanPass`, which proposes reap or keep per
@@ -47,6 +47,10 @@ module-type: startup
  *   pulama (`../pulama-pass.ts`): a lei board (`$:/state/lares/pulama/board/h<face>`, the vessel's lei act landing it), a lei view
  *       or the pointer moving runs `pulamaPass`; the herm wiki's pointer names it. Each live lei's view stands; each whose lei left
  *       the board burns.
+ *   offering (`../offering-pass.ts`, lar:///ha.ka.ba/memory/state/git-cas-owed step 5): an offered record, a kairos fact, a fold
+ *       msg, a wave record or the pointer moving runs `offeringPass`; the herm wiki's pointer names it. At kairos (a bag's freeze,
+ *       the realm's keep, a wave's crest) it asks the vessel's fold hand for ONE commit over every body offered since, firing the
+ *       ask as a verse event through the `fold` grant (the wiki's `dispatchEvent`).
  *   compact (`../compact-pass.ts`, lar:///ha.ka.ba/shrine/sprite/agathodaemon #/kulana): a load-bill fact
  *       (`$:/state/lares/agathodaemon/load/…`, the vessel's boot meter landing it), a compaction proposal or the pointer moving runs
  *       `compactPass`; the herm wiki's pointer names it. Each bag past the compaction line stands ONE proposal aimed at the
@@ -55,7 +59,7 @@ module-type: startup
 import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
 import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
-import { talosPass, HEARD, RUN, TALOS_PASS } from "../talos-pass.js";
+import { talosPass, HEARD, KAPAE, RUN, TALOS_PASS } from "../talos-pass.js";
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, type WireCross, type WireGraph } from "../wire-pass.js";
@@ -65,6 +69,8 @@ import { withMsgWires } from "../msg-wire.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import { compactPass, COMPACT_PASS, COMPACT_PROPOSAL, LOAD_BILL } from "../compact-pass.js";
+import { offeringHears, offeringPass, OFFERING_PASS, type OfferingAsk } from "../offering-pass.js";
+import { VERSE_EVENT } from "../papalohe-cross.js";
 import * as gates from "../talos-gates.js";
 import { vulcanPass, BENCH_FACT, DISK, HOUSE_FACT, PROPOSAL as VULCAN_PROPOSAL, RAISE, STREAMS as VULCAN_STREAMS, TRUNK_FACTS, VULCAN_PASS } from "../vulcan-pass.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
@@ -114,7 +120,11 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
  * `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the crossing port the `wire` pass fires noi through (the
  * island book its own records hold, its own space word and the wiki's `dispatchEvent`).
  */
-export interface KiloGrants { readonly floorJudge?: () => boolean; readonly triad?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross }
+export interface KiloGrants {
+  readonly floorJudge?: () => boolean; readonly triad?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross;
+  /** Where the `offering` pass fires a fold ask: the wiki's `dispatchEvent` as a verse event, which the vessel's fold hand hears. */
+  readonly fold?: (ask: OfferingAsk) => void;
+}
 
 /** The island book this wiki's own label records hold, read at the moment of a crossing (a record added reads at once). */
 export function islandBookOfWiki(wiki: Pick<KiloTw5Wiki, "getTiddler" | "filterTiddlers">) {
@@ -143,11 +153,12 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const proposing = passes.has("proposals") && titles.some((t) => t.startsWith(SEAT) || t.startsWith(LANE_HEAD) || t.startsWith(STREAM) || t.startsWith(DIALS_ROOT) || t === HELD_OUT_MAP || t === KILO_STATE
       // a wave inside its band, with no proposal standing over it, asks no pass
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
-    const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(RUN) || t.startsWith(HEARD)));
+    const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(RUN) || t.startsWith(HEARD) || t.startsWith(KAPAE)));
     const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)
       || t.startsWith(TRUNK_FACTS) || t === HOUSE_FACT || t === RAISE));
     const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
     const compacting = passes.has(COMPACT_PASS) && (pointer || titles.some((t) => t.startsWith(LOAD_BILL) || t.startsWith(COMPACT_PROPOSAL)));
+    const offering = passes.has(OFFERING_PASS) && (pointer || titles.some(offeringHears));
     // The aftermath pass reads the lanes the change moved; a hand's counter asks the whole walk.
     const walking = passes.has(AFTERMATH_PASS) && (pointer || titles.includes(TRIGGER_STATE));
     const lanes = passes.has(AFTERMATH_PASS) && !walking ? titles.map(laneOfChange).filter((l): l is string => l !== null) : [];
@@ -157,7 +168,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const graph = triad ? withMsgWires(grants.wires?.(), raw.fields) : undefined;
     const sources = graph ? titles.filter((t) => t.startsWith("lar:")) : [];
     const slots = passes.has(GRADE_PASS) ? titles.filter((t) => composedRootOf(t) !== null) : [];
-    if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending && !compacting && !walking && lanes.length === 0 && !judging
+    if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending && !compacting && !offering && !walking && lanes.length === 0 && !judging
       && sources.length === 0 && slots.length === 0) return;
     busy = true;
     try {
@@ -168,6 +179,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
       if (forging) vulcanPass(view);
       if (lending) pulamaPass(view);
       if (compacting) compactPass(view);
+      if (offering) offeringPass(view, grants.fold);
       if (walking || lanes.length > 0) triggerPass(view, walking ? undefined : lanes);
       if (judging) floorHear(view, titles);
       if (graph && sources.length > 0) wirePass(raw, graph, sources, grants.cross);
@@ -201,7 +213,7 @@ export function startup(): void {
       spaceOf: (island: string) => islandBookOfWiki(wiki).spaceOf(island),
       here: () => { const w = tw!.lares?.[SPACE_WORD]; return typeof w === "string" ? w : null; },
       fire: (type, event) => wiki.dispatchEvent!(type, event),
-    } satisfies WireCross } : {}),
+    } satisfies WireCross, fold: (ask: OfferingAsk) => wiki.dispatchEvent!(VERSE_EVENT, ask) } : {}),
   });
   ($tw!.lares ??= {})[KILO_WIRE_SEAT] = standing.deliverAll;
 }

@@ -24,6 +24,7 @@ uri-path  = "ha.ka.ba/shrine/sprite/vulcan"
 The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make on them, Talos-Sprite guards onto the branch (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/vulcan-sprite`>> carries the duty whole).
 
 * ''Readies'' benches before an arm wakes, from the freshly fetched trunk.
+* ''Readies every pushed head for Talos'' by one road: a body's end pushes its bench and readies the head, and each wake readies every pushed bench head a mirror's fetch finds that the trunk lacks and no live body holds; no arm lays its own run fact (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/talos#/kulana`>>).
 * ''Answers its craft wakes'' on the forge's shore, each breath on its own record; a refusal re-arms only by a fresh ask.
 * ''Reaps'' finished benches by recorded state (a body's pid under its start tick, an open wake, an unlanded head, unsaved work), never by age.
 * ''Raises the house onto a landed head'': a trunk head the house does not stand on asks one raise, and a hand outside the vessel answers it (<<~ loulou uri=`#/raise`>>).
@@ -47,6 +48,10 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 ''The hand answers the pass.'' The reap hand lays its facts, then reaps a bench only where a standing proposal reads `reap` AND its `caused-by` matches the reads the hand just laid; a proposal not yet answered, or answering older reads, keeps the bench until a later sweep finds it answered. The wake holds read from the summoned streams (`lar:///ha.ka.ba/shrine/spirit/…`, `subscribable: om`, not refused), the same view in the hand and in kilo.
 
+''One road readies every arm (forge.readies.every-bench).'' The forge lays every run fact Talos hears (`$:/state/lares/ready/<pet>/<bearing>` in the forge wiki): at a body's end, after its hum or death lands, `tools/forge-launch.mjs` `actOn` pushes the bench's head to its own branch and readies it where the trunk lacks it (`tools/talos-land.mjs` `benchReadies`); and each wake's sweep, after the reap and the trunk hearing, fetches every mirror under its lock and readies each pushed `bench/<pet>/<bearing>` head the trunk lacks, where no live body (or a cut no body has logged in yet) holds its bench and the run fact names another rev (`pushedReadying` over `pushedReadies`). Each fact names `build=landing`, `touches` (the head's change against the trunk, read from the mirror) and `tier` off Talos's era.
+
+''A set-aside head readies nothing (talos.branch.sets-aside).'' Before either road readies a head, it reads the bench's kapae record in the forge wiki (`$:/state/lares/kapae/branch/<pet>/<bearing>`): where its `head` names the head in hand, the body's end still pushes the bench, so no commit sits private through the reap, yet lays no run fact, and the wake's sweep skips that head and says who set it down and why. A different head on the branch reads past the record, and the sweep lifts each record whose branch the mirror's pruned fetch no longer holds (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/talos#/kulana`>> carries the record whole).
+
 ''Owed:'' a seat that runs `tools/vulcan-disk.mjs` (the host holds docker; the forge holds the benches, the store and the mirrors, so each place reads the kinds it can and a host read would overwrite the docker kinds the forge leaves unreadable).
 ''Owed:'' gauges per place: one gauge per kind keys by kind alone, so the host's read and the forge's read of the same kind overwrite each other.
 ''Owed:'' the operator's attention as a cost: `lar:///ha.ka.ba/memory/forge/hand-acts/trust` stands as one record per relation, but `hand-acts/ground` stands nowhere and no compaction, unlock or host-seat relation lands yet.
@@ -67,7 +72,8 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 * the house already stands on the head: `raised <rev>`, no rite runs, once no half rests begun at that head;
 * a rite already runs on the host: `held <why>`, the proposal keeps breathing `ask` and the next wake reads again;
 * the forge image moves (its closure at the head against the `lares.forge.closure` label the running forge carries), or reads unknown, while a body breathes in the forge or the bodies read unknown: `held <why>`;
-* otherwise `lares rite kukulu` runs ONCE for the head (never a docker stop first), marked `raising <head>` before it starts; it answers `raised <rev>` (the revision the house then stands on) or `refused <why>`, breathing `answered`. A `raising` mark whose rite ended short of the head answers `refused`, never a second rite.
+* otherwise `lares rite kukulu` runs ONCE for the head (never a docker stop first), marked `raising <head>` before it starts; it answers `raised <rev>` (the revision the house then stands on) or `refused <why>`, breathing `answered`. A `raising` mark whose rite ended short of the head answers `refused`, never a second rite; a mark naming another head refuses nothing.
+* ''The raise answers its head'' (vulcan.raise.answers-its-head): `raised <rev>` lands only where `<rev>` names the head asked (prefix-safe); a rite that ends with the house on another revision answers `refused`, naming both. Every answer carries the `caused-by` and `asked` it answers, so an answer for an older head never stands on a newer ask: a head that landed while the rite ran asks again, and the hand reads it before it rests. A proposal that reads `raised` at another revision than its `caused-by` holds no answer, and the pass asks its head again.
 * ''The faces land'' (vulcan.lands.its-faces): a rite that stood the vessel and stopped at its landing (phase 8) names each begun half it left unlanded in its answer (`owed`: tessera, the begun half's head and image, its face). The hand lands each by those words (`lares rite land tessera=… head=… image=… face=…`), wears once where the fresh vessel answers `vessel-locked`, and answers `raised <rev>` only where every landing reads par; any other answers `refused`, naming the landing.
 * ''Raised means landed'' (raise-leaves-halves-begun): the house's revision says a vessel stood, never that its lei landed. Before the hand answers `raised` off the revision, or refuses a rite that stopped with the vessel standing on the head, it reads the halves resting begun there (`lares rite receipts rite=kukulu`), lands each one over the image the vessel runs, and at par writes the permanent mark the next rite reads. Halves that read nowhere, bind an image no vessel ran, or wait for a shut face answer `refused` by name.
 * ''A begin the vessel already stands lands first'': where a rite at a newer head meets a half begun at another head over the very image the vessel runs, it lands that half at its own head, marks it permanent, then begins its own; it refuses `kukulu-begun-stale` only where a half can neither land nor be superseded.
@@ -100,6 +106,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aWqqcqcMQApOzRwY-9uOb5ZvID8pVoPHw8PcOw_qQTc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;g_MymCp5p9W3G8sHMExUDVsCogRpHTHqWp2xvqYziuE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

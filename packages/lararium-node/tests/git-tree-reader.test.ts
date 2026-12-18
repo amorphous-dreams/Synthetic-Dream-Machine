@@ -12,7 +12,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HandStoreRefused } from "@lararium/mesh/hand-store-tiddlers";
-import { readGitObject, treeOfHead } from "../src/git-tree-reader.js";
+import { readGitBlobAt, readGitObject, treeOfHead } from "../src/git-tree-reader.js";
 import { gitTreeOf } from "../src/commands/rite.js";
 
 let dir: string;
@@ -79,5 +79,33 @@ describe("vessel-reads-the-tree-without-git", () => {
     const [head] = commits(1);
     expect(await gitTreeOf(head!, [dir])).toBe(git("rev-parse", `${head}^{tree}`));
     expect(readFileSync(join(import.meta.dirname, "..", "src", "commands", "rite.ts"), "utf8")).not.toMatch(/child_process|execFile/);
+  });
+});
+
+describe("the reader serves a blob at (commit, path)", () => {
+  test("RED: a nested path reads at each commit as `git cat-file blob <commit>:<path>` answers, loose and then packed", () => {
+    mkdirSync(join(dir, "shelves", "a kind"), { recursive: true });
+    const heads: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      writeFileSync(join(dir, "shelves", "a kind", "The Fly.txt"), `revision ${i}\n`);
+      git("add", "-A"); git("commit", "-q", "-m", `r${i}`);
+      heads.push(git("rev-parse", "HEAD"));
+    }
+    const want = (h: string): Buffer => execFileSync("git", ["-C", dir, "cat-file", "blob", `${h}:shelves/a kind/The Fly.txt`]);
+    for (const h of heads) expect(readGitBlobAt(dir, h, "shelves/a kind/The Fly.txt").equals(want(h)), h).toBe(true);
+    git("repack", "-a", "-d", "-f"); git("prune-packed");
+    for (const h of heads) expect(readGitBlobAt(dir, h, "shelves/a kind/The Fly.txt").equals(want(h)), h).toBe(true);
+  });
+
+  test("RED: a path the commit holds no blob at refuses: absent, a tree, a traversal; CONTROL: a commit no store holds refuses", () => {
+    mkdirSync(join(dir, "shelves"), { recursive: true });
+    writeFileSync(join(dir, "shelves", "a.txt"), "a");
+    git("add", "-A"); git("commit", "-q", "-m", "one");
+    const head = git("rev-parse", "HEAD");
+    for (const bad of ["shelves/b.txt", "shelves", "../shelves/a.txt", "/shelves/a.txt", "shelves//a.txt", ""]) {
+      expect(() => readGitBlobAt(dir, head, bad), bad).toThrow();
+    }
+    expect(() => readGitBlobAt(dir, "e".repeat(40), "shelves/a.txt")).toThrow();
+    expect(() => readGitBlobAt(join(dir, "absent"), head, "shelves/a.txt")).toThrow();
   });
 });

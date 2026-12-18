@@ -7,10 +7,3 @@ services:
     command: ["tail", "-f", "/dev/null"]
     volumes:
       - ./node:/usr/local/bin/node:ro
-  offline:
-    image: busybox:1.37
-    profiles: [offline]
-    init: true
-    entrypoint: ["/usr/local/bin/node", "packages/lares-cli/bin/lares.mjs"]
-    volumes:
-      - ./node:/usr/local/bin/node:ro

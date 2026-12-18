@@ -14,7 +14,7 @@
 /** Where the shard records rest; the rest of a title reads as the tracked path (`tools/…`). */
 export const FORGE_SHARD_PREFIX = "lar:///ha.ka.ba/forge/synthetic-dream-machine/shard/";
 
-/** The globs the house's runners walk by themselves (`bench-gate`, `witness-all`, CI): no file needs to name these. */
+/** The globs the house's runners walk by themselves (`witness-all`, CI): no file needs to name these. */
 export const RUNNER_GLOBS: readonly string[] = Object.freeze(["tools/*.test.mjs", "tools/*witness*.sh"]);
 
 /** A directory a shard names reaches its files only while it holds this many shards or fewer (`forge-shards` NARROW). */

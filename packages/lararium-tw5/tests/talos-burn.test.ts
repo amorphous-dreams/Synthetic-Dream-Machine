@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { burnLive, burnPlanOf, crestLands, gemsOf, GEMS, KULANA, landedHeadsOf, WOULD_BURN, WOULD_BURN_PASSED, type BurnWiki } from "../src/talos-burn.js";
+import { burnLive, burnPlanOf, crestLands, DRY_LIST, gemsOf, GEMS, KULANA, landedHeadsOf, WOULD_BURN, type BurnWiki } from "../src/talos-burn.js";
 import { CREST, HEARD, RUN } from "../src/talos-pass.js";
 import { BENCH_FACT, PROPOSAL } from "../src/vulcan-pass.js";
 import { hearRuns, type RunWiki } from "../src/wave-shore.js";
@@ -51,21 +51,23 @@ describe("the flag and the folds", () => {
 });
 
 describe("a crest lands: the forge exhales", () => {
-  it("dry by default: writes would-burn on the crest and burns nothing", () => {
+  it("RED dry by default: the list rides the burn's own record, the crest never moves, and nothing burns", () => {
     const w = memory(world());
     const before = new Map(w.store);
     expect(crestLands(w, [`${CREST}k1`])).toEqual([`${CREST}k1`]);
-    const list = w.get(`${CREST}k1`)![WOULD_BURN]!;
+    expect(w.get(`${CREST}k1`), "one writer per crest: the burn never writes the crest the land hand answers").toEqual(before.get(`${CREST}k1`));
+    expect(w.get(DRY_LIST)!["crest"]).toBe(`${CREST}k1`);
+    const list = w.get(DRY_LIST)![WOULD_BURN]!;
     for (const t of [`${RUN}ari/tide.turns.home`, `${HEARD}ari/tide.turns.home`, `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(list).toContain(`burn ${t}`);
     expect(list).not.toContain(`${BENCH_FACT}b2`);
     expect(list).toContain(`strip ${STREAM} (bench msg-to pid)`);
     expect(list).toContain(`lift 1 gem line to ${GEMS}ari`);
     expect(list, "RED the run fact rests in the forge alone: no herm burns").not.toContain("herm burns");
-    for (const [t, f] of before) if (t !== `${CREST}k1`) expect(w.get(t)).toEqual(f);
+    for (const [t, f] of before) expect(w.get(t)).toEqual(f);
     // converges: the same list writes nothing again
-    const again = w.get(`${CREST}k1`);
+    const again = w.get(DRY_LIST);
     crestLands(w, [`${CREST}k1`]);
-    expect(w.get(`${CREST}k1`)).toBe(again);
+    expect(w.get(DRY_LIST)).toBe(again);
   });
 
   it("live: burns the families, the run fact among them, keeps the words and lifts the gems", () => {
@@ -91,13 +93,23 @@ describe("a crest lands: the forge exhales", () => {
     expect(w.get(`${GEMS}ari`)!["text"]).toBe("* tide.turns.home · still lifts");
   });
 
-  it("lifts a gem once, and the next landing blanks the last dry list", () => {
+  it("RED lifts a gem once, and the next landing's list replaces the last, no older crest moving", () => {
     const w = memory(world());
     w.put({ title: `${GEMS}ari`, text: "* tide.turns.home · the shore keeps one bench per arm" });
-    w.put({ title: `${CREST}old`, breath: "landed", "caused-by": "", [WOULD_BURN]: "burn x" });
+    const old = { title: `${CREST}old`, breath: "landed", "caused-by": "" };
+    w.put(old);
+    w.put({ title: DRY_LIST, crest: `${CREST}old`, [WOULD_BURN]: "burn x" });
     crestLands(w, [`${CREST}k1`]);
-    expect(w.get(`${CREST}old`)![WOULD_BURN]).toBeUndefined();
-    expect(w.get(`${CREST}k1`)![WOULD_BURN]).not.toContain("lift");
+    expect(w.get(`${CREST}old`)).toEqual(old);
+    expect(w.get(DRY_LIST)!["crest"]).toBe(`${CREST}k1`);
+    expect(w.get(DRY_LIST)![WOULD_BURN]).not.toContain("lift");
+  });
+
+  it("RED live: the last dry list burns with the landing, and no answered crest takes a write", () => {
+    const w = memory(world({ kulana: "burn: live" }));
+    w.put({ title: DRY_LIST, crest: `${CREST}old`, [WOULD_BURN]: "burn x" });
+    crestLands(w, [`${CREST}k1`]);
+    expect(w.get(DRY_LIST)).toBeUndefined();
   });
 
   it("a later landing on a branch burns the refused and held crests that carried it, and no other", () => {
@@ -119,14 +131,14 @@ describe("a crest lands: the forge exhales", () => {
     const w = memory(world());
     w.put({ title: `${CREST}red`, breath: "refused", "caused-by": `${BRANCH}@${SHA}` });
     crestLands(w, [`${CREST}k1`]);
-    expect(w.get(`${CREST}k1`)![WOULD_BURN]).toContain(`burn ${CREST}red`);
+    expect(w.get(DRY_LIST)![WOULD_BURN]).toContain(`burn ${CREST}red`);
     expect(w.get(`${CREST}red`)).toBeDefined();
   });
 
   it("fires on nothing that has not landed", () => {
     const w = memory(world({ crest: crest({ breath: "ask" }) }));
     expect(crestLands(w, [`${CREST}k1`, `${RUN}ari/tide.turns.home`])).toEqual([]);
-    expect(w.get(`${CREST}k1`)![WOULD_BURN]).toBeUndefined();
+    expect(w.get(DRY_LIST)).toBeUndefined();
   });
 });
 
@@ -163,13 +175,14 @@ describe("the forge hears the land hand's answer", () => {
 // ── a landing converges: two landed crests never trade the dry list back and forth (live: a forge worker pegged a core) ──
 
 describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () => {
-  it("one crest moving to landed settles in a bounded count of passes, and only the newest landing carries its dry list", async () => {
+  it("RED one crest moving to landed settles in one pass, the burn writing no crest, and only the newest landing names the dry list", async () => {
     const engine = await bootTestWiki();
     const wiki = engine.wiki as unknown as RunWiki;
     const other = "bench/bo/sea.reads.far";
     const seed = [
       // an older landing, already holding its dry list; a whole-tier sweep landed on the trunk; one crest still flying
-      crest({ title: `${CREST}older`, "caused-by": `${other}@${SHA}`, [WOULD_BURN]: `burn ${RUN}bo/sea.reads.far` }),
+      crest({ title: `${CREST}older`, "caused-by": `${other}@${SHA}` }),
+      { title: DRY_LIST, crest: `${CREST}older`, [WOULD_BURN]: `burn ${RUN}bo/sea.reads.far` },
       crest({ title: `${CREST}sweep`, "caused-by": `develop@${SHA}`, subscribable: "sweep" }),
       crest({ title: `${CREST}red`, breath: "refused", "caused-by": `${other}@${SHA}` }),
       ...world({ crest: crest({ breath: "ask" }) }),
@@ -188,25 +201,27 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     wiki.addTiddler(crest());
     for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
     deaf?.();
-    expect(passes, `passes ${passes}, crest writes ${crestWrites.length}: ${crestWrites.slice(0, 8).join(", ")}`).toBeLessThanOrEqual(3);
-    expect(crestWrites.length).toBeLessThanOrEqual(4);
-    const field = (t: string) => wiki.getTiddler(t)?.fields[WOULD_BURN];
-    expect(field(`${CREST}k1`)).toContain(`burn ${RUN}ari/tide.turns.home`);
-    expect(wiki.getTiddler(`${CREST}older`)?.fields[WOULD_BURN_PASSED]).toBe(`${CREST}k1`);
-    expect(field(`${CREST}older`)).toBeUndefined();
-    expect(field(`${CREST}sweep`)).toBeUndefined();
-    expect(wiki.getTiddler(`${CREST}k1`)?.fields["tags"], "the dry write keeps the crest's tag").toEqual(["crest"]);
+    expect(passes, `passes ${passes}, crest writes ${crestWrites.length}: ${crestWrites.slice(0, 8).join(", ")}`).toBe(1);
+    expect(crestWrites, "one writer per crest: the land hand's answer alone moves a crest; the burn writes none").toEqual([`${CREST}k1`]);
+    expect(wiki.getTiddler(DRY_LIST)?.fields["crest"]).toBe(`${CREST}k1`);
+    expect(wiki.getTiddler(DRY_LIST)?.fields[WOULD_BURN]).toContain(`burn ${RUN}ari/tide.turns.home`);
+    for (const t of [`${CREST}k1`, `${CREST}older`, `${CREST}sweep`]) expect(wiki.getTiddler(t)?.fields[WOULD_BURN]).toBeUndefined();
   });
 
-  it("a second pass over unchanged inputs writes nothing, and a passed landing never retakes its list", () => {
+  it("a second pass over unchanged inputs writes nothing", () => {
     const w = memory(world());
-    w.put(crest({ title: `${CREST}older`, "caused-by": `bench/bo/x@${SHA}`, [WOULD_BURN]: "burn y" }));
+    w.put(crest({ title: `${CREST}older`, "caused-by": `bench/bo/x@${SHA}` }));
     crestLands(w, [`${CREST}k1`]);
     const after = JSON.stringify([...w.store]);
     crestLands(w, [`${CREST}k1`]);
-    crestLands(w, [`${CREST}older`]);
-    crestLands(w, [`${CREST}k1`, `${CREST}older`]);
     expect(JSON.stringify([...w.store])).toBe(after);
-    expect(w.get(`${CREST}older`)![WOULD_BURN]).toBeUndefined();
+  });
+});
+
+describe("the crest root reads one way", () => {
+  it("the forge's ask read and the pass name one crest root", async () => {
+    const { CREST: ROOT, CREST_FILTER } = await import("../src/vulcan-pass.js");
+    expect(ROOT).toBe(CREST);
+    expect(CREST_FILTER).toBe(`[prefix[${CREST}]!is[draft]]`);
   });
 });

@@ -26,7 +26,7 @@
  * the table its change lands into, never the vessel's). Stale or dark doors, or facts too long for one ask: the fold's source and the seam
  * table come out of DEVELOP'S git objects (`refs/remotes/origin/develop`, never the lane's tree and never the bench's files)
  * and run in a child node, as the security-class judge runs its matcher. Where that fails too the answer reads `dark`, and
- * the bench gate fails wide (the heavy tier of every touched package plus the whole node e2e set).
+ * the owed set fails wide (the heavy tier of every touched package plus the whole node e2e set).
  *
  * LARES_BIN names another `lares`. Exit: 0 an owed set (an unplaced path reports its entry and passes) · 1 a dark answer · 2 usage.
  */

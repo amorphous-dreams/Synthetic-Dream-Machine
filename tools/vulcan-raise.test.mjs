@@ -13,6 +13,7 @@ import { HOUSE_REPO, NODE_FORGE, forgeRepoTitle, trunkFactTitle } from '../packa
 const SEAT = { forge: NODE_FORGE, repo: HOUSE_REPO };
 const TRUNK_FACT = trunkFactTitle(SEAT);
 
+const short10 = (r) => String(r ?? '').slice(0, 10);
 const HEAD = '1a2b3c4d5e6f708192a3b4c5d6e7f80912345678', OLD = '9f8e7d6c5b4a39281706f5e4d3c2b1a098765432';
 
 test('the gates read in order: the house on the head answers, a rite holds, a moving forge holds while bodies breathe', () => {
@@ -29,6 +30,15 @@ test('the gates read in order: the house on the head answers, a rite holds, a mo
 test('the answer names raised <rev> or refused <why>', () => {
   assert.equal(raiseAnswer({ head: HEAD, ran: { ok: true }, house: HEAD }).answer, `raised ${HEAD.slice(0, 10)}`);
   assert.equal(raiseAnswer({ head: HEAD, ran: { ok: false, why: 'the pūlama awaits a hand' }, house: OLD }).answer, 'refused the pūlama awaits a hand');
+});
+
+test('RED THE RAISE ANSWERS ITS HEAD: a rite that ran yet left the house on another revision answers refused naming both, never raised', () => {
+  const a = raiseAnswer({ head: HEAD, ran: { ok: true }, house: OLD });
+  assert.match(a.answer, /^refused /);
+  assert.match(a.answer, new RegExp(HEAD.slice(0, 10)));
+  assert.match(a.answer, new RegExp(OLD.slice(0, 10)));
+  assert.match(raiseAnswer({ head: HEAD, ran: { ok: true }, house: null }).answer, /^refused .*unread/);
+  assert.equal(raiseAnswer({ head: HEAD.slice(0, 10), ran: { ok: true }, house: HEAD }).answer, `raised ${HEAD.slice(0, 10)}`, 'a prefix names the same head');
 });
 
 test('a running rite reads off the cmdlines, never the hand itself', () => {
@@ -95,6 +105,26 @@ test("RED a forge wiki whose kilo pass lacks the seat-keyed facts still hears th
   assert.equal(wiki.get(RAISE)['caused-by'], HEAD);
 });
 
+test("RED THE FOLD HEARS THE LANDING: a trunk fact the familiar's hand laid wakes one fold per head, marked `folded` on the fact; a second wake folds nothing more, and a broken fold reads again", async () => {
+  const wiki = memoryWiki([{ title: TRUNK_FACT, head: HEAD, branch: 'develop', place: 'forge-node', ...SEAT }]);
+  const heard = [];
+  let breaks = 1;
+  const keeper = raiseKeeper({
+    read: async (t) => wiki.get(t) ?? null, put: async (t, f) => { wiki.put({ ...(wiki.get(t) ?? {}), ...f, title: t }); },
+    trunk: async () => HEAD, trunkName: async () => 'develop', seat: async () => SEAT, house: async () => HEAD, rite: async () => null,
+    forgeMoves: async () => false, bodies: async () => [], kukulu: async () => ({ ok: true }), say: () => {},
+    foldLanded: async (at, head) => { heard.push([at, head]); return breaks-- > 0 ? { folded: [], waits: [], broke: [{ stream: 's', why: 'door down' }] } : { folded: ['s'], waits: [], broke: [] }; },
+  });
+  await keeper.reconcile();
+  assert.deepEqual(heard, [[SEAT, HEAD]], 'the hand-laid fact names a head the hand never folded, so it folds');
+  assert.equal(wiki.get(TRUNK_FACT).folded, undefined, 'a broken fold leaves no mark');
+  await keeper.reconcile();
+  assert.equal(heard.length, 2, 'the next wake hears again');
+  assert.equal(wiki.get(TRUNK_FACT).folded, HEAD);
+  await keeper.reconcile();
+  assert.equal(heard.length, 2, 'a head already folded folds nothing more');
+});
+
 test("the host's hands read the trunk the forge wiki's entry names for the checkout's own (forge, repo)", () => {
   const src = readFileSync(new URL('./vulcan-raise.mjs', import.meta.url), 'utf8');
   assert.match(src, /const trunkName = async \(\) => readForgeTrunk\(await seatOf\(checkout\), \(title\) => forgeRecord\(title, laresCmd\)\);/);
@@ -130,6 +160,49 @@ test('a held raise keeps breathing ask and raises on the wake after the bodies e
   const again = house({ forgeMoves: true, bodies: [] });
   again.wiki.put(h.wiki.get(TRUNK_FACT)); again.wiki.put(h.wiki.get(HOUSE_FACT)); again.wiki.put(h.wiki.get(RAISE));
   assert.equal((await again.keeper.reconcile()).outcome, 'raised');
+});
+
+// live 2026-12-18: the hand ran kūkulu for d1995fa75a; c8b80a1b4b landed mid-rite and the pass re-asked; the hand's answer for
+// d1995fa75a then landed on the c8b80a1b4b proposal (`asked: c8b80a1b4b`, `raised d1995fa75a`, answered), and no raise followed.
+const NEWER = '2b3c4d5e6f708192a3b4c5d6e7f8091234567890';
+function movingHouse() {
+  const h = house();
+  let trunk = HEAD;
+  h.keeper = raiseKeeper({
+    read: async (t) => h.wiki.get(t) ?? null,
+    put: async (t, f) => { h.wiki.put({ ...(h.wiki.get(t) ?? {}), ...f, title: t }); vulcanPass(h.wiki); },
+    trunk: async () => trunk, trunkName: async () => 'develop', seat: async () => SEAT, house: async () => h.state.stands, rite: async () => null,
+    forgeMoves: async () => false, bodies: async () => [],
+    kukulu: async (head) => {
+      h.state.rites++;
+      if (h.state.rites === 1) { trunk = NEWER; h.wiki.put({ ...h.wiki.get(TRUNK_FACT), head: NEWER }); vulcanPass(h.wiki); }
+      h.state.stands = head;
+      return { ok: true };
+    },
+    say: (line) => h.state.lines.push(line),
+  });
+  return h;
+}
+
+test('RED THE RAISE ANSWERS ITS HEAD: a head landing mid-rite never takes the older head\'s answer; the newer head asks again and raises', async () => {
+  const h = movingHouse();
+  const seen = [];
+  const put = h.wiki.put;
+  h.wiki.put = (f) => { put(f); const r = h.wiki.get(RAISE); if (f.title === RAISE && r?.breath === 'answered') seen.push([r['caused-by'], r.asked, r.answer]); };
+  await h.keeper.reconcile();
+  for (const [cause, asked, answer] of seen) {
+    const rev = /^raised (\S+)/.exec(answer)?.[1];
+    if (rev) assert.ok(rev && cause.startsWith(rev) && asked.startsWith(rev), `an answer raised ${rev} stood on a proposal asking ${short10(asked)}`);
+  }
+  assert.equal(h.state.rites, 2, 'the newer head asks again and its own rite runs');
+  assert.deepEqual([h.wiki.get(RAISE)['caused-by'], h.wiki.get(RAISE).breath, h.wiki.get(RAISE).answer], [NEWER, 'answered', `raised ${NEWER.slice(0, 10)}`]);
+});
+
+test('RED a raising mark for another head never refuses the head the proposal now asks', async () => {
+  const h = house();
+  h.wiki.put({ ...raiseProposalOf({ head: HEAD, branch: 'develop' }, { revision: OLD, ...SEAT }), answer: `raising ${OLD.slice(0, 10)}` });
+  assert.equal((await h.keeper.reconcile()).outcome, 'raised');
+  assert.equal(h.state.rites, 1);
 });
 
 test('a house already on the trunk asks no raise and runs no rite', async () => {

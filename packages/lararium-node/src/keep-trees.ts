@@ -11,6 +11,11 @@
  * THE KEEP'S CUT names one point across the backed trees: the sha-256 over each backed tree's `<rel> <commit>` line, sorted by
  * rel. The vessel derives it itself from the disk when a keep spends its lei, so a return never rests on a cut its spender chose.
  * A tree whose tracking ref already holds its commit stands PUSHED; where every backed tree stands pushed, the keep owes nothing.
+ *
+ * THE OFFERINGS FOLD RIDES THE CUT (lar:///offering.folds.at-kairos): a realm's `refs/offerings` (`offering.ts`, the one commit
+ * carrying every body offered there) joins its tree's cut line where it stands, and the tree stands pushed only once its origin's
+ * last-heard fold (`refs/remotes/origin/offerings`, laid by the host half after the push) names it. So a fold moves the cut, the
+ * keep spends a return for it, and the host half carries it; a tree with no fold keeps the cut line it always read.
  */
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -30,6 +35,10 @@ export interface KeepTree {
   readonly origin: string | null;
   /** The commit `refs/remotes/origin/<branch>` holds, as the last push or fetch left it; null where none stands. */
   readonly pushed: string | null;
+  /** The offerings fold commit `refs/offerings` names; null where no fold stands. */
+  readonly offerings: string | null;
+  /** The fold the origin last heard, `refs/remotes/origin/offerings`; null where it heard none. */
+  readonly offeringsHeard: string | null;
 }
 
 const OID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
@@ -80,7 +89,9 @@ export function keepTreeAt(dir: string, rel: string): KeepTree | null {
   const head = sym === null ? (OID.test(headText) ? headText : null) : refOid(gitDir, sym[1]!);
   const origin = remoteUrl(gitDir);
   const pushed = origin === null || branch === null ? null : refOid(gitDir, `refs/remotes/origin/${branch}`);
-  return { rel, dir, branch, head, origin, pushed };
+  const offerings = refOid(gitDir, "refs/offerings");
+  const offeringsHeard = origin === null ? null : refOid(gitDir, "refs/remotes/origin/offerings");
+  return { rel, dir, branch, head, origin, pushed, offerings, offeringsHeard };
 }
 
 /**
@@ -104,13 +115,17 @@ export const backedTrees = (trees: readonly KeepTree[]): KeepTree[] => trees.fil
 /** The trees that name no `origin`: the ones the keep names unbacked. */
 export const unbackedTrees = (trees: readonly KeepTree[]): KeepTree[] => trees.filter((t) => t.origin === null);
 
-/** THE KEEP'S CUT: the sha-256 (64 hex) over each backed tree's `<rel> <commit>` line, sorted by rel. */
+/** THE KEEP'S CUT: the sha-256 (64 hex) over each backed tree's `<rel> <commit>` line (`<rel> <commit> <fold>` where an offerings
+ *  fold stands), sorted by rel. */
 export function keepCutOf(trees: readonly KeepTree[]): string {
-  const lines = backedTrees(trees).map((t) => `${t.rel} ${t.head ?? "-"}\n`).sort();
+  const lines = backedTrees(trees).map((t) => `${t.rel} ${t.head ?? "-"}${t.offerings !== null ? ` ${t.offerings}` : ""}\n`).sort();
   return createHash("sha256").update(lines.join("")).digest("hex");
 }
 
-/** Whether every backed tree's tracking ref already holds its commit: the keep then owes no push. */
+/** Whether a backed tree owes its origin a push: a commit its tracking ref lacks, or an offerings fold its origin never heard. */
+export const treeOwesPush = (t: KeepTree): boolean => (t.head !== null && t.pushed !== t.head) || (t.offerings !== null && t.offeringsHeard !== t.offerings);
+
+/** Whether every backed tree's tracking ref already holds its commit and its fold: the keep then owes no push. */
 export function treesStandPushed(trees: readonly KeepTree[]): boolean {
-  return backedTrees(trees).every((t) => t.head === null || t.pushed === t.head);
+  return backedTrees(trees).every((t) => !treeOwesPush(t));
 }

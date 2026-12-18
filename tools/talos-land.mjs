@@ -15,13 +15,28 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
 import { sameSeat, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
+import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
+
+/** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */
+export const SHORE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+/**
+ * THE WALK MERGES MEMES WITH A BUILT SHORE IT ALREADY HOLDS (talos.walk.merges-memes): `.gitattributes` names `*.mem
+ * merge=mem-seal`, and the mirror's driver spells `node tools/mem-merge-driver.mjs`, which git runs at the worktree top. A land
+ * bench stands unbuilt while it merges, so that driver finds no shore and every seal conflict stays conflicted. Each merge
+ * therefore names the driver of the tree the walk runs from (`git -c`), which reads its own tree's build: driver and shore come
+ * from one built tree. A crest that changes the merge code or the driver changes only the bench's copy, so the pair under the
+ * walk never skews mid-crest (a shore built in the bench at its base would pair the trunk's build with whatever driver the
+ * earlier heads merged in); the crest's own merge code merges once it lands and the forge's tree takes it. Pure.
+ */
+export const memSealDriverOf = (shore) => `${JSON.stringify(process.execPath)} ${JSON.stringify(join(shore, "tools/mem-merge-driver.mjs"))} %O %A %B %P %L`;
 
 /** The witness fleet every landing runs, whatever it touched: CI's own roster (ci-cells.mjs, the `rest` cell), where a witness enrols by existing. */
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
@@ -99,7 +114,7 @@ export function foldLine({ stream, sha, day, lessons }) {
 }
 
 /**
- * A LANDED STREAM FOLDS (agathodaemon.folds.at-landing): KAIROS, its head lands. Its lessons append to its shrine's `#/kulana`,
+ * A LANDED STREAM FOLDS (agathodaemon.folds.at-landing): KAIROS, its head lands, and the trunk's hearing names it (`trunkFolds`). Its lessons append to its shrine's `#/kulana`,
  * then the stream tiddler burns under the base it read, and its home twin with it; git holds the ashes (the forge realm's mirror).
  * A stream whose body still breathes (`ask`, `om`) takes `landed=<sha>` and waits: its hum is then the fold's kairos (forge-launch.mjs
  * `actOn` folds a stream that rests naming `landed`). The hands: `read(title)` -> `{ fields, hash }` or null in the forge wiki,
@@ -143,6 +158,81 @@ export async function fold(stream, sha, { read, kulana, lay, burn, twin, mark, n
   await burn(stream, live.hash);
   await twin(stream).catch(() => false);
   return { folded: true };
+}
+
+/**
+ * THE FOLD HEARS THE LANDING, NOT THE ROAD THAT LANDED IT (talos.fold.hears-every-landing): where the house hears its trunk move
+ * (the raise hand's reconcile for the host checkout's seat, tools/vulcan-raise.mjs; the forge's wake for every seat it mirrors,
+ * tools/forge-launch.mjs `trunkHearing`), every run fact of
+ * that seat whose head the trunk `head` now contains folds its arm's stream, whichever hand merged it: the crest walk, or the
+ * familiar's own `git merge` and push. A fact naming another seat stands aside; a fact naming none rides the ancestry read alone.
+ * The fold names the bench head that landed. A stream already folded reads absent, and a breathing one already marked keeps its
+ * mark, so a second hearing writes nothing. The ports: `runs()` -> run facts' fields, `contains(rev, head)` -> whether the trunk
+ * holds the rev, `folds` the fold's hands. Answers the streams it folded, the breathing ones it left to their hum, and each fold
+ * that broke (the caller reads the head again at its next wake).
+ */
+export async function trunkFolds(at, head, { runs, contains, folds, now = () => new Date() }) {
+  const out = { folded: [], waits: [], broke: [] };
+  for (const fact of await runs()) {
+    const seat = seatOfFields(fact);
+    if (seat !== null && !sameSeat(seat, at)) continue;
+    const rev = String(fact?.rev ?? "");
+    const stream = streamOf(fact?.branch);
+    if (stream === null || !/^[0-9a-f]{7,40}$/.test(rev) || !(await contains(rev, head))) continue;
+    try {
+      const done = await fold(stream, rev.slice(0, 10), { ...folds, now });
+      if (done.folded) out.folded.push(stream);
+      else if (done.why !== "absent") out.waits.push(stream);
+    } catch (error) { out.broke.push({ stream, why: lastLine(error) }); }
+  }
+  return out;
+}
+
+/**
+ * ONE HEARING PER TRUNK HEAD: a head whose trunk fact already reads `folded=<head>` folds nothing more; otherwise `folding(at, head)`
+ * (a `trunkFolds` over the git that holds the seat) folds, and the fact takes `folded=<head>` once no fold broke, so a fold that
+ * broke reads again at the next wake. Answers the hearing, or null where the head already stood folded. The ports: `read(title)`
+ * -> fields|null, `put(title, fields)`.
+ */
+export async function hearTrunk(at, head, { read, put, folding }) {
+  const title = trunkFactTitle(at);
+  if (!head || sameRevision((await read(title))?.folded, head)) return null;
+  const heard = await folding(at, head).catch((error) => ({ folded: [], waits: [], broke: [{ stream: "the trunk", why: lastLine(error) }] }));
+  if (heard.broke.length === 0) await put(title, { folded: head });
+  return heard;
+}
+
+/**
+ * EVERY SEAT HEARD WHERE ITS GIT STANDS: the forge hears each seat it mirrors off that seat's trunk fact, its `contains` reading
+ * that mirror, and stands aside for the seat the host checkout holds (`house`), which the raise hand hears; no seat folds twice.
+ * The ports: `mirrors()` -> [{ at, mirror }], `folding(at, head, mirror)`, `read`, `put`. Answers each seat's hearing.
+ */
+export async function mirrorsHear({ mirrors, house, read, put, folding }) {
+  const out = [];
+  for (const { at, mirror } of await mirrors()) {
+    if (sameSeat(at, house)) continue;
+    const head = String((await read(trunkFactTitle(at)))?.head ?? "").trim();
+    const heard = await hearTrunk(at, head, { read, put, folding: (seat, h) => folding(seat, h, mirror) });
+    if (heard !== null) out.push({ at, head, ...heard });
+  }
+  return out;
+}
+
+/** Every run fact the forge wiki holds, with its title: the trunk hearing's `runs` port. */
+export async function forgeRuns() {
+  const { stdout } = await exec("lares", ["get", "filter=[prefix[$:/state/lares/ready/]]", `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const out = [];
+  for (const title of JSON.parse(stdout)?.data?.titles ?? []) { const live = await doorRead(title, RUN_RECIPE); if (live) out.push({ title, ...live.fields }); }
+  return out;
+}
+/** A `contains(rev, head)` over one git dir: `fetch()` once before the first read, then the ancestry read. */
+export function containsOver(gitDir, fetch) {
+  let fetched = null;
+  return async (rev, head) => {
+    fetched ??= fetch();
+    await fetched;
+    try { await exec("git", ["-C", gitDir, "merge-base", "--is-ancestor", rev, head]); return true; } catch { return false; }
+  };
 }
 
 /**
@@ -235,6 +325,7 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
  * `append(title, text)`, `provision(bench)`, `refresh(branch)` (fetch the trunk and the branch into the mirror), `claim(bench)`,
  * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite), `era()` (`alpha` | `beta`, the forge wiki's `$:/config/lares/talos/era`),
  * `trunk({ forge, repo })` (the trunk the forge wiki's entry names for the crest's seat, read where the crest names no target).
+ * The walk folds no stream: it lays the trunk fact, and the trunk's hearing folds every head that landed (`trunkFolds`).
  * The hands stand over the crest's seat: their mirror clones the repo the crest names (tools/forge-launch.mjs `talosHandsHere`).
  */
 /** Vulcan's trunk fact a landing lays for its seat: the head `trunk` names now, at the forge. Pure. */
@@ -256,7 +347,7 @@ export async function land(open, hands) {
 
 async function walkCrest(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date() } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date(), shore = SHORE } = hands;
   const heads = open.ask?.heads ?? [];
   // THE CREST NAMES ITS SEAT: the (forge, repo) its heads ride; a crest naming none lands nothing and says so.
   const at = seatOfFields(open.ask);
@@ -274,18 +365,16 @@ async function walkCrest(open, hands) {
     if (verdict.outcome === "held") await put(SEAT_ACT, seatActOf({ crest: open.title, gate: verdict.gate, why: verdict.why })).catch(() => {});
     // A lone head's verdict is its own; a landed crest lands every head and a held crest holds every head. A red crest of many
     // bisects, so it speaks to no arm yet.
+    // THE TRUNK MOVED: the landing lays Vulcan's trunk fact before any verdict line, so kilo's pass hears it and proposes the
+    // raise (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise), and the verdict line's own shore event wakes a trunk hearing that
+    // finds the fact standing: the hearing folds each arm's stream with its verdict line in it (`hearTrunk`). A contained crest
+    // moved nothing.
+    if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at)).catch(() => {});
     if (heads.length === 1 || verdict.outcome !== "refused") {
       for (const h of heads) {
         const stream = streamOf(h.branch);
         if (stream) await append(stream, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, trunk, ...verdict })}\n`).catch(() => {});
       }
-    }
-    // THE TRUNK MOVED: the landing lays Vulcan's trunk fact, so kilo's pass hears it and proposes the raise
-    // (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise). A contained crest moved nothing.
-    if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at)).catch(() => {});
-    // THE LANDING FOLDS EACH ARM'S STREAM, after its verdict line lands there (the line rides into git with the ashes).
-    if (verdict.outcome === "landed" && folds !== null) {
-      for (const h of heads) { const stream = streamOf(h.branch); if (stream) await fold(stream, verdict.landed ?? h.sha, { ...folds, now }).catch(() => {}); }
     }
     return verdict;
   };
@@ -302,12 +391,13 @@ async function walkCrest(open, hands) {
     // Each head MERGES in the crest's order (`--no-ff`, as the familiar's hand landed every bench), so a resolution an arm made
     // when it merged the trunk in rides with its work; a pick of its non-merge commits replayed each and re-conflicted there.
     // A head the trunk already holds brings nothing.
+    // Every merge names the walk's own tree's seal driver, whose build the bench lacks (`memSealDriverOf`).
     let brought = 0;
     for (const h of heads) {
       try { await git(["-C", bench, "cat-file", "-e", `${h.sha}^{commit}`]); }
       catch { return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
       try { await git(["-C", bench, "merge-base", "--is-ancestor", h.sha, "HEAD"]); continue; } catch { /* the head brings work */ }
-      try { await git(["-C", bench, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch, trunk), h.sha]); }
+      try { await git(["-C", bench, "-c", `merge.mem-seal.driver=${memSealDriverOf(shore)}`, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch, trunk), h.sha]); }
       catch (error) {
         const conflicted = (await git(["-C", bench, "diff", "--name-only", "--diff-filter=U"]).catch(() => "")).split("\n").filter(Boolean);
         if (conflicted.length && genesisOnly(conflicted)) {
@@ -425,6 +515,20 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
   return answer({ outcome: "landed", landed: head.sha, why: `CI reads ${head.branch}@${sha.slice(0, 10)} green: ${reading.why}` });
 }
 
+/**
+ * THE WALK SAYS ITS ANSWER (talos.crest.reads-one-record): one forge log line per answer, naming the crest, the outcome, and its
+ * heads in order, so a landed crest never reads as a hang. Pure.
+ */
+export function walkLine(open, verdict) {
+  const about = (open?.ask?.heads ?? []).map((h) => `${h.branch}@${h.sha}`).join(" ") || "no head";
+  const why = verdict?.why ? `: ${String(verdict.why).replace(/\s+/g, " ")}` : "";
+  const outcome = verdict?.outcome ?? "refused";
+  if (outcome === "landed" && verdict.contained) return `${open.title}: contained ${about} at ${verdict.landed}`;
+  if (outcome === "landed") return `${open.title}: landed ${about} as ${verdict.landed ?? "an unnamed head"}`;
+  if (outcome === "held") return `${open.title}: held ${about} for ${verdict.gate ?? "a host gate"}${why}`;
+  return `${open.title}: refused ${about}${verdict?.red?.length ? ` (red ${verdict.red.join(" ")})` : ""}${why}`;
+}
+
 /** ONE SHIP AT A TIME: Talos walks one landing to its end before the next, so two greens never race the trunk. */
 export function talosWalk(walk = land) {
   let tail = Promise.resolve();
@@ -452,7 +556,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk, folds: foldHands() };
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
@@ -472,7 +576,7 @@ export async function doorBurn(title, recipe, base) {
 export const homeTwinHands = () => ({ read: (title) => doorRead(title, HOME_RECIPE), remove: (title, hash) => doorBurn(title, HOME_RECIPE, hash) });
 /** Burn a forge stream's home twin where it reads twin-only. */
 export const burnHomeTwin = (title) => twinBurns(title, FORGE_REALM, homeTwinHands());
-/** The fold's real hands, over the house's doors. */
+/** The fold's real hands, over the house's doors: the forge's hum and the host's trunk hearing each reach them. */
 export function foldHands() {
   return {
     read: (title) => doorRead(title, "forge"),
@@ -494,42 +598,122 @@ export function foldHands() {
   };
 }
 
-// ── A BODY'S END READIES ITS HEAD (talos.carries.the-whole-landing) ─────────────────────────────────────────────────────────────
-// A crest forms only from a run fact, and only tools/bench-gate.mjs wrote one, so a stream that pushed and hummed never reached
-// Talos: the familiar's hand merged each hummed bench itself. Now the forge, at a body's end (a hum, or a death), pushes what the
-// bench holds, so no commit sits private on a bench through its reap, and lays the head's run fact in the forge wiki naming
-// `build=landing` (talos-pass.ts `LANDING_BUILDS`): the landing builds, bakes and reads parity, and CI judges after.
+// ── EVERY PUSHED BENCH READIES BY ONE ROAD (forge.readies.every-bench) ──────────────────────────────────────────────────────────
+// Talos hears a run fact, and the forge alone lays one: at a body's end (a hum, or a death) it pushes what the bench holds, so no
+// commit sits private on a bench through its reap, and at each wake it readies every pushed `bench/<pet>/<bearing>` head its
+// mirror's fetch finds that the trunk lacks and no live body holds (an arm that pushed from the host, a body whose end readied
+// nothing). Each fact names `build=landing` (talos-pass.ts `LANDING_BUILDS`): the landing builds, bakes and reads parity, and CI
+// judges after; its `tier` reads off the era (`small` in alpha, `whole` in beta), its `touches` off the head's change against the trunk.
 
-/** The run fact a body's end lays for a pushed head. Pure. */
-export const endFactOf = ({ rev, tree, branch, touches, seat }) => ({ rev, tree, staged: tree, build: "landing", tests: "", branch, ...(touches.length ? { touches: touches.join(" ") } : {}), forge: seat.forge, repo: seat.repo });
+/** The tier a landing-build fact names, off Talos's era: `whole` in beta, `small` in alpha. Pure. */
+export const tierOfEra = (era) => (era === "beta" ? "whole" : "small");
+/** The run fact a pushed head readies with. Pure. */
+export const endFactOf = ({ rev, tree, branch, touches, tier, seat }) => ({ rev, tree, staged: tree, build: "landing", tests: "", branch, ...(touches.length ? { touches: touches.join(" ") } : {}), tier, forge: seat.forge, repo: seat.repo });
+/** The run fact's title for a bench branch: one per bench, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`). Pure. */
+export const runTitleOf = (branch) => `$:/state/lares/ready/${String(branch).slice("bench/".length)}`;
+
+// THE BRANCH SETS ASIDE (talos.branch.sets-aside, the operator 2026-12-18): a remote delete rides the operator's hand under git-guard
+// and carries no reason, so the house speaks its own word. A kapae record in the forge wiki's state plane names the head the house
+// set down (`head`), why (`why`) and who (`by`: a ruling's `lar:` address or a stream); the forge readies no head it names. It binds
+// that head alone: a different head pushed on the branch reads past it, and the record lifts once its branch leaves the remote refs
+// of the mirror that holds its head (`pushedReadies`). talos-pass.ts `KAPAE` reads the same root.
+
+/** The kapae root in the forge wiki: `<root><pet>/<bearing>`, keyed as the run fact (talos-pass.ts `KAPAE`). */
+export const KAPAE_ROOT = "$:/state/lares/kapae/branch/";
+/** A bench branch's kapae title. Pure. */
+export const kapaeTitleOf = (branch) => `${KAPAE_ROOT}${String(branch).slice("bench/".length)}`;
+/** The words a set-aside head carries, or null where the record names another head (or none stands). Pure. */
+export const asideWhyOf = (record, rev) => (record?.head && record.head === rev ? `set aside by ${record.by || "an unnamed hand"}: ${record.why || "no why named"}` : null);
+
+/** Whether `rev` stands in `ref`, through the `git` port (an ancestry read that throws reads as lacking). */
+const holds = async (git, dir, rev, ref) => { try { await git(["-C", dir, "merge-base", "--is-ancestor", rev, ref]); return true; } catch { return false; } };
+/** Whether the mirror at `dir` holds `rev` as a commit, through the `git` port (a read that throws reads as lacking). */
+const holdsCommit = async (git, dir, rev) => { try { await git(["-C", dir, "cat-file", "-e", `${rev}^{commit}`]); return true; } catch { return false; } };
 
 /**
- * Push the bench's head to its own branch, then ready it where the trunk lacks it. The ports: `git(args)`, `ready(branch, fact)`,
- * `trunk({ forge, repo })` (the trunk the forge wiki's entry names for the repo the bench clones).
- * Answers what moved: `{ pushed, readied, why }`. A bench whose branch names no pet, or whose push the origin refuses, readies
- * nothing and says why; uncommitted work stays on the bench (the reap keeps a dirty bench).
+ * Push the bench's head to its own branch, then ready it where the trunk lacks it and no kapae record names it. The ports:
+ * `git(args)`, `ready(branch, fact)`, `aside(branch)` -> the branch's kapae record or null, `trunk({ forge, repo })` (the trunk
+ * the forge wiki's entry names for the repo the bench clones), `era()`. Answers what moved: `{ pushed, readied, why }`. A bench
+ * whose branch names no pet, or whose push the origin refuses, readies nothing and says why; uncommitted work stays on the bench
+ * (the reap keeps a dirty bench).
  */
-export async function benchReadies({ bench, branch }, { git, ready, trunk: trunkHand = readForgeTrunk }) {
+export async function benchReadies({ bench, branch }, { git, ready, aside, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
   const pet = petOf(branch);
   if (!bench || !pet || streamOf(branch) === null) return { pushed: false, readied: false, why: `${branch ?? "no branch"} names no arm's bench` };
   const head = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
   try { await git(["-C", bench, "push", "-q", "origin", `HEAD:refs/heads/${branch}`]); }
   catch (error) { return { pushed: false, readied: false, why: `the push of ${branch}@${head.slice(0, 10)} refused: ${lastLine(error)}` }; }
+  const setAside = asideWhyOf(await aside(branch), head);
+  if (setAside) return { pushed: true, readied: false, why: setAside };
   const seat = await seatOf(bench, git);
   const trunk = await trunkHand(seat);
   await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
-  try { await git(["-C", bench, "merge-base", "--is-ancestor", head, `origin/${trunk}`]); return { pushed: true, readied: false, why: `${trunk} already holds ${head.slice(0, 10)}` }; }
-  catch { /* the trunk lacks the head: ready it */ }
+  if (await holds(git, bench, head, `origin/${trunk}`)) return { pushed: true, readied: false, why: `${trunk} already holds ${head.slice(0, 10)}` };
   const tree = (await git(["-C", bench, "rev-parse", "HEAD^{tree}"])).trim();
   const touches = (await git(["-C", bench, "diff", "--name-only", `origin/${trunk}...HEAD`])).split("\n").filter(Boolean);
-  await ready(branch, endFactOf({ rev: head, tree, branch, touches, seat }));
+  await ready(branch, endFactOf({ rev: head, tree, branch, touches, tier: tierOfEra(await eraHand()), seat }));
   return { pushed: true, readied: true, why: `${branch}@${head.slice(0, 10)} readied for Talos` };
+}
+
+/**
+ * Ready every pushed bench head one seat's mirror holds, after the caller's fetch: a head readies where the trunk lacks it, no live
+ * body holds its bench (`held(branch)`: that body's end readies it), and the forge wiki's run fact names another rev (`fact(title)`),
+ * so each head readies once; a head a kapae record names readies nothing, and a record whose branch left the mirror holding its head lifts. The
+ * ports: `git(args)`, `mirror` (the seat's bare mirror, origin's heads under `refs/remotes/origin/`), `held(branch)`, `fact(title)`
+ * -> fields|null, `ready(branch, fact)`, `kapae()` -> every kapae record `{ title, head, why, by, hash }`, `lift(record)`, `trunk(at)`,
+ * `era()`. Answers each head it readied, held or set aside, and each record it lifted.
+ */
+export async function pushedReadies(at, { git, mirror, held, fact, ready, kapae, lift, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
+  const trunk = `refs/remotes/origin/${await trunkHand(at)}`;
+  const records = new Map((await kapae()).map((record) => [record.title, record]));
+  const standing = new Set();
+  let tier = null;
+  const out = [];
+  for (const line of String(await git(["-C", mirror, "for-each-ref", "--format=%(objectname) %(refname)", "refs/remotes/origin/bench/"])).split("\n").filter(Boolean)) {
+    const [rev, ref] = line.split(" ");
+    const branch = ref.slice("refs/remotes/origin/".length);
+    standing.add(kapaeTitleOf(branch));
+    if (streamOf(branch) === null || await holds(git, mirror, rev, trunk)) continue;
+    const setAside = asideWhyOf(records.get(kapaeTitleOf(branch)), rev);
+    if (setAside) { out.push({ branch, rev, readied: false, why: setAside }); continue; }
+    if (await held(branch)) { out.push({ branch, rev, readied: false, why: "a live body holds its bench; its end readies it" }); continue; }
+    if ((await fact(runTitleOf(branch)))?.rev === rev) continue;
+    const tree = (await git(["-C", mirror, "rev-parse", `${rev}^{tree}`])).trim();
+    const touches = (await git(["-C", mirror, "diff", "--name-only", `${trunk}...${rev}`])).split("\n").filter(Boolean);
+    tier ??= tierOfEra(await eraHand());
+    await ready(branch, endFactOf({ rev, tree, branch, touches, tier, seat: at }));
+    out.push({ branch, rev, readied: true, why: `${branch}@${rev.slice(0, 10)} readied for Talos` });
+  }
+  // THE KAPAE'S YIN: a record whose branch left the mirror's remote refs (the fetch prunes a deleted branch) lifts, on its own
+  // mirror alone: the forge walks one pass per mirror and each pass reads every record, so a mirror that never held the record's
+  // head commit leaves it standing (talos.kapae.lifts).
+  for (const [title, record] of records) {
+    if (standing.has(title) || !record.head || !(await holdsCommit(git, mirror, record.head))) continue;
+    await lift(record);
+    const branch = `bench/${title.slice(KAPAE_ROOT.length)}`;
+    out.push({ branch, rev: record.head ?? "", readied: false, lifted: true, why: `${branch} left the mirror; its kapae lifts` });
+  }
+  return out;
 }
 /** The wiki a run fact rests in: the forge wiki, where kilo's talos pass reads it (land.hand.reads-one). */
 export const RUN_RECIPE = "forge";
-/** The run-fact door's argv, as tools/bench-gate.mjs `putRunArgs` writes it: one fact per bench, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`). Pure. */
-export const readyArgsOf = (branch, fact) => ["put", `title=$:/state/lares/ready/${String(branch).slice("bench/".length)}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify(fact)}`];
+/** The run-fact door's argv: one fact per bench (`runTitleOf`). Pure. */
+export const readyArgsOf = (branch, fact) => ["put", `title=${runTitleOf(branch)}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify(fact)}`];
 export const readyInForge = (branch, fact) => exec("lares", readyArgsOf(branch, fact));
+/** Every kapae record the forge wiki holds, through the door: its fields with `title` and `hash` each. */
+export async function kapaeInForge() {
+  const { stdout } = await exec("lares", ["get", `filter=[prefix[${KAPAE_ROOT}]]`, `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const out = [];
+  for (const title of JSON.parse(stdout)?.data?.titles ?? []) {
+    const live = await doorRead(title, RUN_RECIPE);
+    if (live) out.push({ ...live.fields, title, hash: live.hash });
+  }
+  return out;
+}
+/** Lift one kapae record through a base-checked delete: a record moved since the read stays. */
+export const liftKapae = (record) => doorBurn(record.title, RUN_RECIPE, record.hash);
+/** The kapae record a bench branch's title holds in the forge wiki, or null. */
+export const asideInForge = async (branch) => (await doorRead(kapaeTitleOf(branch), RUN_RECIPE))?.fields ?? null;
 
 /**
  * THE RESEAT: a run fact naming no (forge, repo) stands no gates (talos-pass.ts `unreadyWhy`), so the walk reads each such fact's
@@ -570,9 +754,11 @@ export async function reseatRuns({ benches, read, seatOf: seatOfBench, put }) {
 // lacks), and answers on the crest record itself, so the pass hears the answer as the record moving (talos-pass.ts crestDoors).
 // Once no crest still reads held, the seat's hand act reads `answered`.
 
-/** The land ask a held crest carries, as the walk reads it, or null where the record holds no held crest. Pure. */
+/** The filter the host seat lists crests by: live crests only, each parallel draft aside (vulcan-pass.ts `CREST_FILTER`). */
+export const SEAT_FILTER = CREST_FILTER;
+/** The land ask a held crest carries, as the walk reads it, or null where the record holds no held crest (a draft holds none). Pure. */
 export function seatAskOf(fields) {
-  if (!fields || fields.breath !== "held" || !String(fields.tags ?? "").split(/\s+/).includes(CREST_TAG)) return null;
+  if (!fields || isDraft(fields) || fields.breath !== "held" || !String(fields.tags ?? "").split(/\s+/).includes(CREST_TAG)) return null;
   const heads = String(fields["caused-by"] ?? "").split(/\s+/).flatMap((about) => { const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(about); return m ? [{ branch: m[1], sha: m[2] }] : []; });
   return { title: fields.title, asked: fields.asked ?? "", kind: "land", ask: { heads, target: fields.target || null, forge: fields.forge ?? null, repo: fields.repo ?? null } };
 }
@@ -610,7 +796,7 @@ export async function seatHands({ checkout = process.cwd() } = {}) {
 
 async function seatMain() {
   const hands = await seatHands();
-  const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=[tag[${CREST_TAG}]]`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
+  const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=${SEAT_FILTER}`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
   const at = await seatOf(process.cwd(), hands.git);
   // THE RESEAT, host side: each bench of the checkout whose run fact names no seat reads it again off its own origin.
   const reseated = await reseatRuns({ benches: async () => worktreesOf(await hands.git(["-C", process.cwd(), "worktree", "list", "--porcelain"])), read: async (title) => (await doorRead(title, RUN_RECIPE))?.fields ?? null, seatOf: (bench) => seatOf(bench, hands.git), put: (title, fields) => readyInForge(`bench/${title.slice("$:/state/lares/ready/".length)}`, fields) });

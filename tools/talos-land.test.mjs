@@ -3,11 +3,16 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf, memSealDriverOf } from "./talos-land.mjs";
+import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, repoNameOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+
+/** The tree this suite runs from, built: the shore a walk merges memes with. */
+const SHORE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 // The seat the current world's mirror clones: each crest names it, as the talos pass writes it off the run fact.
 let seatNow = null;
@@ -44,7 +49,7 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
   const real = forgeHands({ mirror: w.mirror, benches: w.benches, provision: async () => {}, refresh: async () => w.fetch(), claim: () => {}, release: () => {} });
   const puts = [], appends = [], ran = [], baked = [], rewoke = [];
   return {
-    ...real, puts, appends, ran, baked, rewoke, folded: [], ci,
+    ...real, puts, appends, ran, baked, rewoke, ci,
     // The real era reads the forge wiki through the door; a test landing names its own.
     era: () => era,
     // The real trunk reads the forge wiki's entry for the seat it is handed; a test landing names its own and keeps each seat.
@@ -54,8 +59,6 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
     rewake: async (stream, sha, why) => { rewoke.push({ stream, sha, why }); },
     // A sweep paces its CI reads four minutes apart; a test reads its planted states with no pause.
     pause: async () => {},
-    // The real fold hands write the house; a test landing folds into its own record.
-    folds: { read: async () => null, kulana: async () => {}, burn: async () => {}, twin: async () => false, mark: async () => {} },
     put: async (title, fields) => { puts.push({ title, fields }); },
     append: async (title, text) => { appends.push({ title, text }); },
     run: async (cmd, args, opts) => { ran.push([cmd, ...args].join(" ")); if (red && [cmd, ...args].join(" ").includes(red)) throw Object.assign(new Error("red"), { stderr: "1 failed" }); },
@@ -290,7 +293,7 @@ test("the verdict line reads plain", () => {
 
 // ── agathodaemon.folds.at-landing: a landed stream folds into its shrine's #/kulana; its home twin burns ──────────────────────
 import * as landModule from "./talos-land.mjs";
-import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, KULANA_SLOT, laidText } from "./talos-land.mjs";
+import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, KULANA_SLOT, laidText, trunkFolds, mirrorsHear, containsOver } from "./talos-land.mjs";
 import { twinBurns, twinOnly } from "./summon-launch.mjs";
 import { readFileSync } from "node:fs";
 
@@ -370,24 +373,101 @@ test("a missing slot lays through its shrine root's text: the `kahea` call becom
   assert.equal(laidText("<<~ ahu slot=`#/kulana`>>\n\nold\n\n<<~/ahu>>", KULANA_SLOT, "x"), null);
 });
 
-test("the land hand folds each landed head's stream after its verdict lands there; a refused crest folds nothing", async () => {
+// ── talos.fold.hears-every-landing: the fold hears the trunk move, whichever hand merged the head ────────────────────────────
+/** Fold hands over a live store: a fold burns its stream, so a later read finds none. */
+function foldStore(streams) {
+  const live = new Map(streams.map((f) => [f.title, f]));
+  const said = { kulana: [], burned: [], marks: [] };
+  const hands = {
+    read: async (title) => (live.has(title) ? { fields: live.get(title), hash: `sha256-${title.length}` } : null),
+    kulana: async (pet, line) => { said.kulana.push([pet, line]); },
+    burn: async (title, hash) => { said.burned.push([title, hash]); live.delete(title); },
+    twin: async () => true,
+    mark: async (title, f) => { said.marks.push([title, f]); live.set(title, { ...live.get(title), ...f }); },
+  };
+  return { hands, said };
+}
+
+test("RED a head merged by a plain `git merge` folds its stream once the trunk is heard; a head the trunk lacks never folds; a second hearing folds nothing more", async () => {
+  const w = await world();
+  try {
+    const landedSha = await w.arm("bench/ferry/ferry.crosses.river", { "packages/alpha/src/b.ts": "export const b = 2;\n" });
+    const strandSha = await w.arm("bench/ferry/ferry.waits.ashore", { "packages/alpha/src/c.ts": "export const c = 3;\n" });
+    // THE FAMILIAR'S HAND: a plain merge onto the trunk and a push, no crest and no walk.
+    g(w.work, "checkout", "develop");
+    g(w.work, "merge", "--no-ff", "--no-edit", landedSha);
+    g(w.work, "push", "origin", "develop");
+    const head = g(w.work, "rev-parse", "HEAD");
+    const waiting = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.waits.ashore";
+    const { hands: folds, said } = foldStore([{ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }, { title: waiting, text: FOLD_TEXT, breath: "hum" }]);
+    const runs = async () => [
+      { title: "$:/state/lares/ready/ferry/ferry.crosses.river", rev: landedSha, branch: "bench/ferry/ferry.crosses.river", forge: seatNow.forge, repo: seatNow.repo },
+      { title: "$:/state/lares/ready/ferry/ferry.waits.ashore", rev: strandSha, branch: "bench/ferry/ferry.waits.ashore", forge: seatNow.forge, repo: seatNow.repo },
+      { title: "$:/state/lares/ready/ferry/elsewhere", rev: landedSha, branch: "bench/ferry/elsewhere", forge: seatNow.forge, repo: "another-repo" },
+    ];
+    const contains = async (rev, trunkHead) => { try { g(w.work, "merge-base", "--is-ancestor", rev, trunkHead); return true; } catch { return false; } };
+    const heard = await trunkFolds(seatNow, head, { runs, contains, folds, now: () => new Date("2026-12-18T09:00:00Z") });
+    assert.deepEqual(heard.folded, [FOLD_STREAM], "the hand-merged head folds; the stranded head and another seat's fact never do");
+    assert.deepEqual(heard.broke, []);
+    assert.equal(said.kulana.length, 1);
+    assert.match(said.kulana[0][1], new RegExp(`stream ferry\\.crosses\\.river, landed ${landedSha.slice(0, 10)}\\)`));
+    assert.deepEqual(said.burned.map(([t]) => t), [FOLD_STREAM]);
+    const again = await trunkFolds(seatNow, head, { runs, contains, folds });
+    assert.deepEqual([again.folded, said.kulana.length, said.burned.length, said.marks.length], [[], 1, 1, 0], "a second hearing folds and writes nothing");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a landing on a second repo's mirror folds its stream at the forge's hearing; the house seat stands aside for the raise hand; each head folds once", async () => {
+  const w = await world();
+  try {
+    const sha = await w.arm("bench/ferry/ferry.crosses.river", { "packages/alpha/src/b.ts": "export const b = 2;\n" });
+    g(w.work, "checkout", "develop"); g(w.work, "merge", "--no-ff", "--no-edit", sha); g(w.work, "push", "origin", "develop");
+    const head = g(w.work, "rev-parse", "HEAD");
+    const house = { forge: seatNow.forge, repo: "the-house-checkout" };
+    const facts = new Map([[TRUNK_FACT_NOW(), { head, branch: "develop", ...seatNow }], [trunkFactTitle(house), { head, branch: "develop", ...house }]]);
+    const read = async (t) => facts.get(t) ?? null;
+    const put = async (t, f) => { facts.set(t, { ...facts.get(t), ...f }); };
+    const { hands: folds, said } = foldStore([{ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }]);
+    const runs = async () => [{ title: "r", rev: sha, branch: "bench/ferry/ferry.crosses.river", ...seatNow }];
+    const fetches = [];
+    const folding = (at, h, mirror) => trunkFolds(at, h, { runs, folds, contains: containsOver(mirror, async () => { fetches.push(at.repo); w.fetch(); }) });
+    const mirrors = async () => [{ at: seatNow, mirror: w.mirror }, { at: house, mirror: w.mirror }];
+    const heard = await mirrorsHear({ mirrors, house, read, put, folding });
+    assert.deepEqual(heard.map((h) => [h.at.repo, h.folded]), [[seatNow.repo, [FOLD_STREAM]]], "the mirrored seat folds; the house seat never hears here");
+    assert.deepEqual(fetches, [seatNow.repo], "the mirror fetches before its ancestry read");
+    assert.equal(facts.get(TRUNK_FACT_NOW()).folded, head);
+    assert.equal(facts.get(trunkFactTitle(house)).folded, undefined, "the house seat's mark stays the raise hand's");
+    assert.deepEqual(await mirrorsHear({ mirrors, house, read, put, folding }), [], "a second wake folds nothing more");
+    assert.equal(said.kulana.length, 1);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("the trunk's hearing marks a breathing stream `landed` once, so its hum folds it; a fold that breaks names its stream and the rest still fold", async () => {
+  const breathing = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.still.crosses";
+  const { hands: folds, said } = foldStore([{ title: breathing, text: FOLD_TEXT, breath: "om" }, { title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }]);
+  const broken = { ...folds, kulana: async (pet, line) => { if (said.kulana.length === 0 && !said.broke) { said.broke = true; throw new Error("door down"); } return folds.kulana(pet, line); } };
+  const runs = async () => [
+    { title: "r1", rev: "a".repeat(40), branch: "bench/ferry/ferry.still.crosses" },
+    { title: "r2", rev: "b".repeat(40), branch: "bench/ferry/ferry.crosses.river" },
+  ];
+  const first = await trunkFolds({ forge: "node", repo: "r" }, "c".repeat(40), { runs, contains: async () => true, folds: broken });
+  assert.deepEqual(first.folded, []);
+  assert.deepEqual(first.broke.map((b) => b.stream), [FOLD_STREAM]);
+  assert.deepEqual(said.marks, [[breathing, { [LANDED_FIELD]: "a".repeat(10) }]]);
+  const second = await trunkFolds({ forge: "node", repo: "r" }, "c".repeat(40), { runs, contains: async () => true, folds: broken });
+  assert.deepEqual([second.folded, second.broke, said.marks.length], [[FOLD_STREAM], [], 1], "the broken fold folds on the next hearing; the mark stands once");
+});
+
+test("the land walk folds nothing: a landed crest leaves its arms' streams to the trunk's hearing", async () => {
   const w = await world();
   try {
     const sha = await w.arm("bench/ferry/ferry.crosses.river", { "packages/alpha/src/b.ts": "export const b = 2;\n" });
     const h = hands(w);
-    const { hands: folds, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
-    const order = [];
-    h.folds = { ...folds, kulana: async (...a) => { order.push("kulana"); await folds.kulana(...a); } };
-    const append = h.append; h.append = async (...a) => { order.push("append"); await append(...a); };
     const v = await land(ask(`bench/ferry/ferry.crosses.river@${sha}`), h);
     assert.equal(v.outcome, "landed");
-    assert.deepEqual(order, ["append", "kulana"], "the verdict line lands first, then the fold");
-    assert.match(said.kulana[0][1], new RegExp(`landed ${v.landed}\\)`));
-    assert.deepEqual(said.burned, [[FOLD_STREAM, "sha256-live"]]);
-    const refused = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
-    const h2 = hands(w); h2.folds = refused.hands;
-    assert.equal((await land(ask(`bench/ferry/ferry.crosses.river@${"f".repeat(40)}`), h2)).outcome, "refused");
-    assert.deepEqual(refused.said.kulana, []);
+    assert.equal("folds" in forgeHands({ mirror: w.mirror, benches: w.benches }), false, "the walk's hands carry no fold");
+    assert.ok(h.appends.some((a) => a.title === FOLD_STREAM), "the verdict line still lands in the arm's stream");
+    assert.ok(h.puts.some((p) => p.title === TRUNK_FACT_NOW()), "the trunk fact the hearing reads lands");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -563,18 +643,18 @@ test("a body's end pushes what its bench holds and readies a head the trunk lack
     const readied = [];
     const git = async (args) => g(w.work, ...args.slice(2));
     const seats = [];
-    const r = await benchReadies({ bench: w.work, branch }, { git, trunk: (at) => { seats.push(at); return "develop"; }, ready: async (bench, fact) => { readied.push([bench, fact]); } });
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: (at) => { seats.push(at); return "develop"; }, ready: async (bench, fact) => { readied.push([bench, fact]); } });
     assert.equal(r.readied, true, r.why);
     assert.deepEqual(seats, [{ forge: NODE_FORGE, repo: repoNameOf(w.origin) }], "the bench's trunk reads off the entry for the repo it clones");
     assert.deepEqual([readied[0][1].forge, readied[0][1].repo], [NODE_FORGE, repoNameOf(w.origin)], "the run fact names the bench's seat, so its head queues with that seat's gates");
     assert.equal(g(w.origin, "rev-parse", branch), head, "no commit sits private on the bench through its reap");
     const tree = g(w.work, "rev-parse", "HEAD^{tree}");
-    assert.deepEqual(readied, [[branch, endFactOf({ rev: head, tree, branch, touches: ["packages/alpha/src/a.ts"], seat: seatNow })]]);
-    assert.deepEqual(readied[0][1], { rev: head, tree, staged: tree, build: "landing", tests: "", branch, touches: "packages/alpha/src/a.ts", ...seatNow });
+    assert.deepEqual(readied, [[branch, endFactOf({ rev: head, tree, branch, touches: ["packages/alpha/src/a.ts"], tier: "small", seat: seatNow })]]);
+    assert.deepEqual(readied[0][1], { rev: head, tree, staged: tree, build: "landing", tests: "", branch, touches: "packages/alpha/src/a.ts", tier: "small", ...seatNow });
     g(w.work, "checkout", "develop"); g(w.work, "merge", "--ff-only", head); g(w.work, "push", "origin", "develop"); g(w.work, "checkout", branch);
-    const again = await benchReadies({ bench: w.work, branch }, { git, trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
+    const again = await benchReadies({ bench: w.work, branch }, { git, aside: async () => null, trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
     assert.deepEqual([again.pushed, again.readied], [true, false]);
-    assert.match((await benchReadies({ bench: w.work, branch: "develop" }, { git, trunk: () => "develop", ready: async () => {} })).why, /names no arm's bench/);
+    assert.match((await benchReadies({ bench: w.work, branch: "develop" }, { git, aside: async () => null, trunk: () => "develop", ready: async () => {} })).why, /names no arm's bench/);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -650,7 +730,7 @@ test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole:
     await writeFile(join(w.work, "README"), "ready\n"); g(w.work, "commit", "-am", "ready");
     const git = async (args) => g(w.work, ...args.slice(2));
     const readied = [];
-    const r = await benchReadies({ bench: w.work, branch }, { git, trunk: () => TRUNK, ready: async (b, fact) => { readied.push(fact); } });
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: () => TRUNK, ready: async (b, fact) => { readied.push(fact); } });
     assert.equal(r.readied, true, r.why);
     assert.equal(readied[0].branch, branch);
   } finally { await rm(w.root, { recursive: true, force: true }); }
@@ -662,8 +742,8 @@ test("RED a body's end and the reseat read and write the run fact in the forge w
   assert.deepEqual(readyArgsOf("bench/ahi/a.b.c", { rev: "r" }), ["put", "title=$:/state/lares/ready/ahi/a.b.c", "recipe=forge", 'fields={"rev":"r"}']);
 });
 
-// THE ANSWER LANDS ON EVERY EXIT (talos.land.reads-its-bench, 2026-12-18): a forge whose loaded trunk reader opened a file its
-// live checkout no longer held threw out of the walk before its bench was cut, and the crest kept breathing `ask`.
+// THE ANSWER LANDS ON EVERY EXIT (talos.land.reads-its-bench, 2026-12-18): a walk that throws before its bench stands still
+// answers on the crest, so no crest keeps breathing `ask` past a throw.
 test("RED a walk that throws before its bench stands answers refused on the crest, naming why", async () => {
   const w = await world();
   try {
@@ -721,4 +801,202 @@ test("RED a sweep reads CI through a tree pinned to the landed sha, then removes
     assert.deepEqual(heads, [trunk], "the reader's tree stands at the landed sha");
     assert.doesNotMatch(g(w.mirror, "worktree", "list"), /talos-sweep-/, "the pinned tree leaves once the sweep answers");
   } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// A CREST'S PARALLEL DRAFT ASKS NOTHING (talos.crest.reads-one-record): the CRDT stands a losing write as `Draft of '<crest>' by
+// <actor>`, which keeps the crest's tag and breath; no listing walks it, and no answer lands on it.
+test("RED every crest listing reads live crests only: a draft breathing held or ask asks neither the seat nor the forge", async () => {
+  const { SEAT_FILTER } = await import("./talos-land.mjs");
+  const { CREST } = await import("../packages/lararium-tw5/src/vulcan-pass.ts");
+  const crest = "lar:///ha.ka.ba/shrine/sprite/talos/crest-07f6311b111df03d";
+  const live = { title: crest, tags: "crest", breath: "held", subscribable: "land", "caused-by": "bench/p/a.b@abc1234", target: "develop", forge: NODE_FORGE, repo: "r" };
+  const draft = { ...live, title: `Draft of '${crest}' by 70760ce405e9220f0976bf5c4efea269`, "draft.of": crest, "draft.title": crest, "lar-conflict-fields": "*" };
+  assert.notEqual(seatAskOf(live), null);
+  assert.equal(seatAskOf(draft), null, "the host seat walks no draft");
+  assert.notEqual(askOf({ ...live, breath: "ask" }), null);
+  assert.equal(askOf({ ...draft, breath: "ask" }), null, "the forge takes no draft as an ask");
+  assert.equal(askOf({ ...live, breath: "ask", "draft.of": crest }), null, "a draft reads by its draft.of, whatever its title");
+  assert.equal(SEAT_FILTER, `[prefix[${CREST}]!is[draft]]`, "the seat lists the crest root, drafts aside");
+});
+
+test("RED a walk logs one line per answer with its heads: landed, contained, refused, held", async () => {
+  const { walkLine } = await import("./talos-land.mjs");
+  const open = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-161bf77a42367c9f", ask: { heads: [{ branch: "bench/p/a.b", sha: "abc1234" }, { branch: "bench/q/c.d", sha: "def5678" }] } };
+  const at = "lar:///ha.ka.ba/shrine/sprite/talos/crest-161bf77a42367c9f";
+  assert.equal(walkLine(open, { outcome: "landed", landed: "0bfd4ad72d" }), `${at}: landed bench/p/a.b@abc1234 bench/q/c.d@def5678 as 0bfd4ad72d`);
+  assert.equal(walkLine(open, { outcome: "landed", contained: true, landed: "0bfd4ad72d", why: "contained: every commit" }), `${at}: contained bench/p/a.b@abc1234 bench/q/c.d@def5678 at 0bfd4ad72d`);
+  assert.equal(walkLine(open, { outcome: "refused", red: ["bench/q/c.d"], why: "the merge conflicts" }), `${at}: refused bench/p/a.b@abc1234 bench/q/c.d@def5678 (red bench/q/c.d): the merge conflicts`);
+  assert.equal(walkLine(open, { outcome: "held", gate: "tools/*.test.mjs", why: "host gate" }), `${at}: held bench/p/a.b@abc1234 bench/q/c.d@def5678 for tools/*.test.mjs: host gate`);
+  const { actOn } = await import("./forge-launch.mjs");
+  const said = [];
+  await actOn({ ...open, kind: "land" }, async () => {}, { talos: async () => ({ outcome: "landed", contained: true, landed: "0bfd4ad72d" }), say: (l) => said.push(l) });
+  assert.deepEqual(said, [`${at}: contained bench/p/a.b@abc1234 bench/q/c.d@def5678 at 0bfd4ad72d`], "a landed walk writes its line");
+  said.length = 0;
+  await actOn({ ...open, kind: "land" }, async () => {}, { talos: async () => { throw new Error("ENOENT x.tid"); }, say: (l) => said.push(l) });
+  assert.equal(said.length, 1);
+  assert.match(said[0], /: refused bench\/p\/a\.b@abc1234 bench\/q\/c\.d@def5678: talos-hand-broken: ENOENT x\.tid$/);
+});
+
+// ONE ROAD FOR EVERY ARM (forge.readies.every-bench, the operator 2026-12-18): the forge readies any pushed `bench/<pet>/<bearing>`
+// head its mirror's fetch finds that the trunk lacks and no live body holds, so an arm that pushed from the host and a hummed body
+// reach Talos by the same `build=landing` run fact; no arm lays its own.
+test("RED a pushed bench head with no body readies once; a head the trunk holds never readies; a held head waits; touches names the changed paths", async () => {
+  const { pushedReadies } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const host = await w.arm("bench/ahi/host.pushes.alone", { "packages/alpha/src/a.ts": "export const a = 2;\n", "tools/x.mjs": "x\n" });
+    const breathing = await w.arm("bench/lua/body.still.breathes", { "README": "breathing\n" });
+    const landed = await w.arm("bench/kai/trunk.took.it", { "README": "landed\n" });
+    g(w.work, "push", "origin", `${landed}:refs/heads/develop`);
+    await w.arm("lane/not-a-bench", { "README": "lane\n" });
+    w.fetch();
+    const facts = {}, readied = [];
+    const git = async (args) => execFileSync("git", args, { encoding: "utf8" });
+    const ports = (era = "alpha") => ({
+      git, mirror: w.mirror, trunk: () => "develop", era: () => era,
+      held: async (branch) => branch === "bench/lua/body.still.breathes", kapae: async () => [], lift: async () => { throw new Error("no lift owed"); },
+      fact: async (title) => facts[title] ?? null,
+      ready: async (branch, fact) => { readied.push([branch, fact]); facts[`$:/state/lares/ready/${branch.slice("bench/".length)}`] = fact; },
+    });
+    const first = await pushedReadies(seatNow, ports());
+    const tree = g(w.mirror, "rev-parse", `${host}^{tree}`);
+    assert.deepEqual(readied, [["bench/ahi/host.pushes.alone", { rev: host, tree, staged: tree, build: "landing", tests: "", branch: "bench/ahi/host.pushes.alone", touches: "packages/alpha/src/a.ts tools/x.mjs", tier: "small", ...seatNow }]], "only the bodiless head the trunk lacks readies, its touches the paths it changes against the trunk");
+    assert.deepEqual(first.find((r) => r.branch === "bench/lua/body.still.breathes"), { branch: "bench/lua/body.still.breathes", rev: breathing, readied: false, why: "a live body holds its bench; its end readies it" });
+    assert.ok(!first.some((r) => r.branch === "bench/kai/trunk.took.it" && r.readied), "a head the trunk holds never readies");
+    await pushedReadies(seatNow, ports());
+    assert.equal(readied.length, 1, "a head already readied readies once");
+    const moved = await w.arm("bench/ahi/host.pushes.alone", { "README": "moved\n" });
+    w.fetch();
+    await pushedReadies(seatNow, ports("beta"));
+    assert.deepEqual([readied.length, readied[1][1].rev, readied[1][1].tier], [2, moved, "whole"], "a moved head readies again, its tier read off the era");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE BRANCH SETS ASIDE (talos.branch.sets-aside, the operator 2026-12-18): a kapae record at
+// `$:/state/lares/kapae/branch/<pet>/<bearing>` names the head the house set down; the forge readies no head it names, a
+// different head pushed on the branch reads past it, and the record lifts once its branch leaves the mirror's remote refs.
+test("RED the forge readies no pushed head a kapae names; a moved head reads past it; a record whose branch left the mirror lifts", async () => {
+  const { pushedReadies, kapaeTitleOf } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const set = await w.arm("bench/ahi/set.down.once", { "README": "set down\n" });
+    const left = await w.arm("bench/kai/branch.left", { "README": "left\n" });
+    w.fetch();
+    g(w.origin, "branch", "-D", "bench/kai/branch.left");
+    w.fetch();
+    const by = "lar:///ha.ka.ba/memory/rulings/patch-retired";
+    const records = new Map([
+      [kapaeTitleOf("bench/ahi/set.down.once"), { title: kapaeTitleOf("bench/ahi/set.down.once"), head: set, why: "a measurement retired the patch", by, hash: "h1" }],
+      [kapaeTitleOf("bench/kai/branch.left"), { title: kapaeTitleOf("bench/kai/branch.left"), head: left, why: "on the delete list", by, hash: "h2" }],
+    ]);
+    const readied = [], lifted = [];
+    const ports = {
+      git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror: w.mirror, trunk: () => "develop", era: () => "alpha",
+      held: async () => false, fact: async () => null,
+      ready: async (branch, fact) => { readied.push([branch, fact.rev]); },
+      kapae: async () => [...records.values()],
+      lift: async (record) => { lifted.push(record.title); records.delete(record.title); },
+    };
+    const first = await pushedReadies(seatNow, ports);
+    assert.deepEqual(readied, [], "a head a kapae names readies nothing");
+    assert.deepEqual(first.find((r) => r.branch === "bench/ahi/set.down.once"), { branch: "bench/ahi/set.down.once", rev: set, readied: false, why: `set aside by ${by}: a measurement retired the patch` });
+    assert.deepEqual(lifted, [kapaeTitleOf("bench/kai/branch.left")], "a record whose branch left the mirror's remote refs lifts; one whose branch stands stays");
+    const moved = await w.arm("bench/ahi/set.down.once", { "README": "pushed again\n" });
+    w.fetch();
+    await pushedReadies(seatNow, ports);
+    assert.deepEqual(readied, [["bench/ahi/set.down.once", moved]], "a different head on the branch reads past the record");
+    assert.ok(records.has(kapaeTitleOf("bench/ahi/set.down.once")), "the record stays while its branch stands; it binds its head alone");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE KAPAE LIFTS ON ITS OWN MIRROR (talos.kapae.lifts, the operator 2026-12-18): the forge walks one pass per mirror, and every
+// pass reads every kapae record; a record lifts only on the mirror that holds its head commit once that mirror's remote refs lack
+// its branch. A mirror that never held the head leaves the record standing.
+test("RED a kapae record lifts only on the mirror that holds its head, once that mirror's branch left", async () => {
+  const { pushedReadies, kapaeTitleOf } = await import("./talos-land.mjs");
+  const w = await world();
+  const other = await world();
+  try {
+    const head = await w.arm("bench/ahi/owned.here", { "README": "owned\n" });
+    w.fetch();
+    const title = kapaeTitleOf("bench/ahi/owned.here");
+    const records = new Map([[title, { title, head, why: "set down", by: "talos/the-kapae.lifts-on-its-own-mirror", hash: "h1" }]]);
+    const lifted = [];
+    const ports = (mirror) => ({
+      git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror, trunk: () => "develop", era: () => "alpha",
+      held: async () => false, fact: async () => null, ready: async () => {},
+      kapae: async () => [...records.values()],
+      lift: async (record) => { lifted.push(record.title); records.delete(record.title); },
+    });
+    // 1. a two-mirror walk: mirror B never held the branch nor its head, so its pass keeps the record
+    await pushedReadies(seatNow, ports(w.mirror));
+    await pushedReadies(seatNow, ports(other.mirror));
+    assert.deepEqual(lifted, [], "a mirror that never held the head leaves the record standing");
+    // 3. the owning mirror with the branch present keeps it
+    assert.ok(records.has(title), "the owning mirror keeps the record while its branch stands");
+    // 2. the owning mirror with the branch pruned lifts it
+    g(w.origin, "branch", "-D", "bench/ahi/owned.here");
+    w.fetch();
+    await pushedReadies(seatNow, ports(other.mirror));
+    assert.deepEqual(lifted, [], "the foreign mirror still keeps it after the prune");
+    const out = await pushedReadies(seatNow, ports(w.mirror));
+    assert.deepEqual(lifted, [title], "the owning mirror lifts the record once its branch left");
+    assert.deepEqual(out.find((r) => r.lifted), { branch: "bench/ahi/owned.here", rev: head, readied: false, lifted: true, why: "bench/ahi/owned.here left the mirror; its kapae lifts" });
+  } finally { await rm(w.root, { recursive: true, force: true }); await rm(other.root, { recursive: true, force: true }); }
+});
+
+test("RED a body's end pushes its bench yet readies no head a kapae names", async () => {
+  const w = await world();
+  try {
+    const branch = "bench/ahi/end.set.aside";
+    g(w.work, "checkout", "-B", branch, "origin/develop");
+    await writeFile(join(w.work, "README"), "set aside at the end\n");
+    g(w.work, "commit", "-am", "set aside");
+    const head = g(w.work, "rev-parse", "HEAD");
+    const git = async (args) => g(w.work, ...args.slice(2));
+    const asked = [];
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => "develop", aside: async (b) => { asked.push(b); return { head, why: "landed under another commit", by: "talos/the-branch.sets-aside" }; }, ready: async () => { throw new Error("no ready owed"); } });
+    assert.deepEqual(r, { pushed: true, readied: false, why: "set aside by talos/the-branch.sets-aside: landed under another commit" });
+    assert.deepEqual(asked, [branch]);
+    assert.equal(g(w.origin, "rev-parse", branch), head, "the push still lands, so no commit sits private through the reap");
+    const readied = [];
+    const past = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", trunk: () => "develop", aside: async () => ({ head: "0".repeat(40), why: "an older head", by: "x" }), ready: async (b, fact) => { readied.push(fact.rev); } });
+    assert.deepEqual([past.readied, readied], [true, [head]], "a kapae naming another head reads past this one");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE WALK MERGES MEMES WITH A BUILT SHORE IT ALREADY HOLDS (talos.walk.merges-memes): the mirror names the seal driver as the
+// reality tunnel installs it (a path the worktree top resolves), and a land bench cut from the mirror carries the driver's file
+// but no build, so the driver there leaves every seal conflict standing. The walk names the driver of the tree it runs from.
+test("RED a crest of two heads that each re-seal one .mem in its own slot lands both: the walk merges with its own tree's built shore", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { stampCarrier, verifyBcc } = await distModule(SHORE, "packages/lararium-memetic-frame/dist/index.js", "talos-land.test", "pnpm --filter @lararium/memetic-frame build");
+  const { CARRIER_TYPE } = await distModule(SHORE, "packages/lararium-mesh/dist/carrier-type.js", "talos-land.test", "pnpm --filter @lararium/mesh build");
+  const TITLE = "lar:///ha.ka.ba/lares/test/walk-merges-memes";
+  const carrier = (lines) => stampCarrier(["<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",
+    `<<^ code=\`&#x0001;\` from=\`?\` to=\`${TITLE}\`>>`, "<<^ code=`&#x0002;`>>", "", "```toml meta", `title = "${TITLE}"`, `type  = "${CARRIER_TYPE}"`, "```", "",
+    ...lines, "", "<<^ code=`&#x0003;`>>", "", "<<^ code=`&#x0004;` to=`?`>>", ""].join("\n"));
+  const BODY = ["! Walk merge", "", "The first paragraph holds.", "", "The middle paragraph holds.", "", "The last paragraph holds."];
+  const edit = (at, line) => BODY.map((l, i) => (i === at ? line : l));
+  const w = await world();
+  try {
+    await mkdir(join(w.work, "tools"), { recursive: true });
+    await writeFile(join(w.work, ".gitattributes"), "*.mem text eol=lf merge=mem-seal\n");
+    await writeFile(join(w.work, "tools/mem-merge-driver.mjs"), readFileSync(join(SHORE, "tools/mem-merge-driver.mjs"), "utf8"));
+    await writeFile(join(w.work, "c.mem"), carrier(BODY));
+    g(w.work, "add", "-A"); g(w.work, "commit", "-m", "carrier"); g(w.work, "push", "origin", "develop");
+    g(w.mirror, "config", "merge.mem-seal.driver", "node tools/mem-merge-driver.mjs %O %A %B %P %L");
+    const a = await w.arm("bench/ahi/a.reseals.first", { "c.mem": carrier(edit(2, "The first paragraph moved on a.")) });
+    const b = await w.arm("bench/kai/b.reseals.last", { "c.mem": carrier(edit(6, "The last paragraph moved on b.")) });
+    const h = hands(w);
+    const v = await land(ask(`bench/ahi/a.reseals.first@${a}`, `bench/kai/b.reseals.last@${b}`), h);
+    assert.equal(v.outcome, "landed", v.why);
+    const landed = g(w.origin, "show", "develop:c.mem");
+    assert.ok(landed.includes("The first paragraph moved on a.") && landed.includes("The last paragraph moved on b."), "both slots land");
+    assert.equal(verifyBcc(landed + "\n"), "ok", "the landed carrier stands sealed");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("the seal driver a walk names runs from the shore's own tree, its path quoted for the shell", () => {
+  assert.equal(memSealDriverOf("/a b/tree"), `${JSON.stringify(process.execPath)} "/a b/tree/tools/mem-merge-driver.mjs" %O %A %B %P %L`);
 });
