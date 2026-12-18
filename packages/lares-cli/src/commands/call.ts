@@ -140,7 +140,7 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   const verb = line.words.join(" ").trim();
   if (verb === "") throw new DoorUsage("name a verb word, a skin spelling or an address before the params (e.g. `lares get title='Room 4'`)");
   // THE SUMMONS RIDES WHOLE (msg-papalohe-one-model, one rule in the vessel): a msg hands the raw `LARES_SUMMONED` word on as
-  // `summoned`, and the vessel fills its stream, `from`, writer and heard cursor off it; the terminal defaults no key itself.
+  // `summoned`, and the vessel fills its stream and `from` off it; the terminal defaults no key itself.
   const word = MSG_HEADS.has(verb) && given["summoned"] === undefined ? sources.summoned?.() ?? null : null;
   const named = word === null ? { ...given } : { ...given, summoned: word };
   // AN ABSOLUTE TITLE READS IN ITS ISLAND'S SPACE (realm-title.ts): `lar://<island>/<path>` reads as `lar:///<path>` under the

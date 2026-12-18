@@ -2,7 +2,7 @@
  * seat-stamp.test.ts — A SUMMONED CALL STAMPS AS ITS SPIRIT (one-circle: the stream the summon forks).
  *
  * A process a summons started carries `LARES_SUMMONED` (the launch cap sets it): a msg hands that word whole to the vessel as
- * `summoned=`, which fills the stream, from, writer and heard cursor (msg-verbs `summonedArgs`); a floor run holds as its pet.
+ * `summoned=`, which fills the stream and from (msg-verbs `summonedArgs`); a floor run holds as its pet.
  * A name the call gives wins; a call no summons started stamps nothing.
  */
 import { describe, expect, test } from "vitest";

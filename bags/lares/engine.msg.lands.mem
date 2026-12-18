@@ -18,11 +18,11 @@ uri-path  = "engine.msg.lands"
 
 A msg carries one turn crossing between streams or spirits (lar:///ha.ka.ba/memory/rulings/msg-papalohe-one-model): its whole words, `to` and `from`, and the turn's chiasmus keys, the drift-ward and the open gauges (`mode`, `mood`, `mu`, `stance`, `aperture`, `ooda-ha`, lar:///ha.ka.ba/memory/rulings/msg-keeps-the-chiasmus). Its words ride whole (lar:///ha.ka.ba/memory/rulings/msg-carries-whole-words): `note` takes them multi-line and uncapped, they land in the entry's text wherever they run past one log line, and the entry's `note` field keeps the one line a log reads. `caused-by` names what the msg answers, one cause or a braid's several, as a TW5 list in canonical order.
 
-A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alpha`), the one stream every stream of that Spirit writes as the Spirit. With no `to` it lands on the caller's own stream; with `to` it addresses a Spirit by its pet, a place by its `lar:` address, or a repository's branch, and the entry carries `from` (the stream the msg leaves) beside `to`. The door writes the entry alone, never the addressee's record: kilo's `wire` pass hears the entry land and reads it as a one-shot wire, so the msg reaches its addressee by the one road every papalohe firing lands by, one record in the one msg shape at that Spirit's shrine (lar:///ha.ka.ba/memory/rulings/one-msg-shape): `<shrine>/msg/hear/<slug>` carrying `msg-to` (the shrine), `msg-from` (the entry's `from`, else the writer's shrine), `caused-by` (the entry), `listenable` `msg`, `subscribable` `hear`, and the note, `about` and the chiasmus keys as fields. The answer's `delivers` names where it lands. A `to` naming a place on another island (`lar://herm/ha.ka.ba/shrine/spirit/<pet>`, `<realm>:lar://<space>/…`) lands the msg here carrying `place`, and the pass fires the one noi verb to the space the island book binds that word to, laying `fired`, then `crossed` once the far space answers; the answer names `place` beside `delivers`.
+A msg lands one entry in the stream `stream` names: its Spirit's pet (`lares-alpha`), the one stream every stream of that Spirit writes as the Spirit. With no `to` it lands on the caller's own stream; with `to` it addresses a Spirit by its pet, a place by its `lar:` address, or a repository's branch. The entry carries `from` (the stream the msg leaves) wherever a sender names it, `to` or none, so a shrine reads a reply as that stream's answer (weave#/hearing). The door writes the entry alone, never the addressee's record: kilo's `wire` pass hears the entry land and reads it as a one-shot wire, so the msg reaches its addressee by the one road every papalohe firing lands by, one record in the one msg shape at that Spirit's shrine (lar:///ha.ka.ba/memory/rulings/one-msg-shape): `<shrine>/msg/hear/<slug>` carrying `msg-to` (the shrine), `msg-from` (the entry's `from`, else the writer's shrine), `caused-by` (the entry), `listenable` `msg`, `subscribable` `hear`, and the note, `about` and the chiasmus keys as fields. The answer's `delivers` names where it lands. A `to` naming a place on another island (`lar://herm/ha.ka.ba/shrine/spirit/<pet>`, `<realm>:lar://<space>/…`) lands the msg here carrying `place`, and the pass fires the one noi verb to the space the island book binds that word to, laying `fired`, then `crossed` once the far space answers; the answer names `place` beside `delivers`.
 
 ''The one key.'' A msg keys by (from, `caused-by` in canonical order, to, the whole words): its entry lands at `<root>-<h8>-<slug>`, `h8` the first eight hex of the SHA-256 over that key, and the addressee's msg keys by that entry. A sprite's rerun writes the same words and meets the entry standing (`exists`); a mind's follow-up writes new words and lands a new msg; a braid lands ONE msg whatever order its causes were named in. An edit of the note keeps the title.
 
-''One rule in the vessel.'' Every door hands the raw `LARES_SUMMONED` word (`<pet>@<stream address>`) as `summoned`, and the vessel reads it once: a msg naming no stream writes as the summoned pet; on its own stream it leaves from the summoned stream's address (`from`) and moves the pet's own heard cursor (`heard`); it names the pet as `writer`. A value the call names wins. The vessel reads `to` through the island book its own label records hold (`lar:///ha.ka.ba/lararium/islands/…`), and a word the book binds no space to refuses `address-out-of-reach` before any entry lands. No door defaults a key.
+''One rule in the vessel.'' Every door hands the raw `LARES_SUMMONED` word (`<pet>@<stream address>`) as `summoned`, and the vessel reads it once: a msg naming no stream writes as the summoned pet; on its own stream it leaves from the summoned stream's address (`from`). A value the call names wins. No writer field and no seat cursor ride a msg: the ewer pours each msg once, and an entry naming it in `caused-by` answers it. The vessel reads `to` through the island book its own label records hold (`lar:///ha.ka.ba/lararium/islands/…`), and a word the book binds no space to refuses `address-out-of-reach` before any entry lands. No door defaults a key.
 
 The first msg founds the stream's root at `lar:///ha.ka.ba/memory/stream/<pet>`, naming the stream's seat, face and model. `prev` names the one entry before it in its own stream, and the door takes the stream's one head for it; a stream showing two heads refuses `stream-forked` and names each head as a call.
 
@@ -52,7 +52,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · from · caused-by · about · slug · prev · carry · mode · mood · stance · aperture · ooda-ha · drift-ward · summoned · writer · heard · seat · model · title · container · mu
+!! takes ~ stream · note · to · from · caused-by · about · slug · prev · carry · mode · mood · stance · aperture · ooda-ha · drift-ward · summoned · seat · model · title · container · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 
@@ -78,9 +78,7 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`aperture` params=`takes/band ~ the turn's set panel: N/rank`>>
 <<has entity=`arg` name=`ooda-ha` params=`takes/band ~ the turn's set panel: the loop's band or tally`>>
 <<has entity=`arg` name=`drift-ward` params=`takes/words ~ the turn's set panel: the ward, in prose`>>
-<<has entity=`arg` name=`summoned` params=`takes/word ~ the raw LARES_SUMMONED word (<pet>@<stream address>) a door hands on whole; the vessel fills stream, from, writer and heard off it`>>
-<<has entity=`arg` name=`writer` params=`takes/words ~ who writes the entry, the seat's floor holder; lands as the entry's writer field, the family a crest slices by and a close reads; the vessel fills the summoned pet`>>
-<<has entity=`arg` name=`heard` params=`takes/seat ~ the writer's seat (its record, or a pet for its first seat): once the entry lands, the seat's heard cursor names it (weave#/hearing); the vessel fills the summoned pet on its own stream`>>
+<<has entity=`arg` name=`summoned` params=`takes/word ~ the raw LARES_SUMMONED word (<pet>@<stream address>) a door hands on whole; the vessel fills stream and from off it`>>
 <<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>
 <<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>
 <<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>
@@ -102,12 +100,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ stream-unnamed · stream-malformed · heard-malformed · stream-forked · prev-unknown · note-needed · to-malformed · from-malformed · address-out-of-reach · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored
+!! refuses ~ stream-unnamed · stream-malformed · stream-forked · prev-unknown · note-needed · to-malformed · from-malformed · address-out-of-reach · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet> note/<words>]] ~ a msg names the stream it writes as, or carries the summoned word that names it`>>
 <<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet> note/<words>]] ~ a stream reads its Spirit's pet by the pet-name grammar: lowercase letters, digits and hyphens, never a # (a # carries the slot)`>>
-<<has entity=`refusal` name=`heard-malformed` params=`~ heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<ha>) or by its pet`>>
 <<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>
 <<has entity=`refusal` name=`prev-unknown` params=`~ prev names no entry of the stream this view holds; read the stream's heads`>>
 <<has entity=`refusal` name=`note-needed` params=`cure/[[engine.msg.lands stream/<pet> note/<words>]] ~ a landing carries words`>>
@@ -187,6 +184,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rghlItFOvIP3cZoXs9iyrmEyHpGCCu5yAPDZZyh0ifA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;i9a9HDvexwbwEP_d7VKb3Bp4_MGVr6k88uvTbtunTbQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

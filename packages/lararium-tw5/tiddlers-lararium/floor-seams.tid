@@ -381,7 +381,7 @@ MOVES disk-shore m shore-votum*
 MOVES swarm-spirit-floor-queue t kilo* modules/kilo* wave-shore* talos-pass* talos-burn* pulama-pass* compact-pass* wire-pass* msg-wire* papalohe-cross* triad-grant-cap* grade-pass*
 MOVES island-vessel-boot t tag-index-holds* modules/tag-index-holds* change-event-cost*
 MOVES memory-stage t lane-found-verb* lane-founding* modules/lane-founding* living-lanes*
-MOVES verb-dispatch t stream-hearing*
+MOVES verb-dispatch t shrine-hearing*
 MOVES recovery-keep-backup c rite-board*
 MOVES verb-dispatch t dry-proof*
 MOVES memory-stage t otakiage-scope*

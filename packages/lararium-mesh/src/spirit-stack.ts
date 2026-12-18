@@ -97,8 +97,8 @@ export const streamsViewText = (streams: readonly StreamWords[]): string =>
  * EACH AH LANDS AS ITS OWN ENTRY (ah.lands.as-its-own-entry; operator, 2026-12-17): a breath's words land once at
  * `<shrine>/<bearing>/ah/<h8>` and never move again, so a stream costs its words in history and never a whole body per breath.
  * The stream's own tiddler keeps its head (the brief as its text; breath, asked, cap, place as fields) and stops growing. `h8`
- * reads the first eight hex of the SHA-256 over the entry's birth fields (its stream, writer, breath, birth instant and words),
- * minted once and never recomputed. Its fields: `writer`, `bearing` (the stream it breathes in), `breath` (`ah`, or `hum` for
+ * reads the first eight hex of the SHA-256 over the entry's birth fields (its stream, breath and words), minted once and never
+ * recomputed; the stream its title names says who breathed, so no writer field rides. Its fields: `bearing` (the stream it breathes in), `breath` (`ah`, or `hum` for
  * the stream's last entry), `created` (its birth instant, TW5's own date form, so `sort[created]` reads the order).
  */
 export const AH_SEGMENT = "/ah/";
@@ -119,12 +119,12 @@ export function entryStreamOf(title: string): string | null {
 /** A stream's bearing: the one title segment its tiddler holds past its shrine. */
 export const bearingOfStream = (stream: string): string => stream.slice(stream.lastIndexOf("/") + 1);
 /**
- * The fields an entry's h8 reads, in one canonical line: its stream, writer, breath and words, never its instant. A breath
+ * The fields an entry's h8 reads, in one canonical line: its stream (who breathed), breath and words, never its instant. A breath
  * retried after a lost answer mints the same title and answers `exists`; different words mint a different title. The local
  * `created` witness rides as a field and orders the stream (`streamAhsFilterOf`), never naming the entry (operator, 2026-12-18).
  */
-export const ahBirthLine = (birth: { readonly stream: string; readonly writer: string; readonly breath: EntryBreath; readonly words: string }): string =>
-  JSON.stringify([birth.stream, birth.writer, birth.breath, birth.words]);
+export const ahBirthLine = (birth: { readonly stream: string; readonly breath: EntryBreath; readonly words: string }): string =>
+  JSON.stringify([birth.stream, birth.breath, birth.words]);
 
 /**
  * THE SHRINE'S KINDS READ FROM FIELDS (the shrine index; operator, 2026-12-17), never from a title past the shrine prefix:

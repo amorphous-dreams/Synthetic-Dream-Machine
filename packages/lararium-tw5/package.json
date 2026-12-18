@@ -28,9 +28,9 @@
       "import": "./dist/breath-grammar.js",
       "types": "./dist/breath-grammar.d.ts"
     },
-    "./stream-hearing": {
-      "import": "./dist/stream-hearing.js",
-      "types": "./dist/stream-hearing.d.ts"
+    "./shrine-hearing": {
+      "import": "./dist/shrine-hearing.js",
+      "types": "./dist/shrine-hearing.d.ts"
     },
     "./kilo-pour": {
       "import": "./dist/kilo-pour.js",
