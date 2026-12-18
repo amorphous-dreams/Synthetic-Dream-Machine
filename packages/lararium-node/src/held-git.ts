@@ -26,7 +26,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
@@ -51,11 +51,52 @@ export const foundingKey = (cids: Iterable<string>): string => sha256HexBytesSyn
 /** The realm whose git holds what a vessel's live records pin: the receiving realm under the realms home. */
 export const holdingRealm = (realmsHome: string): string => join(realmsHome, RECEIVING_REALM);
 
-/** Where a hold writes and the census reads: the holding realm's root, the replica cache, and the shipped genesis's `cas/` dir. */
+/**
+ * Where a hold writes and the census reads: the holding realm's root, the replica cache, the shipped genesis's `cas/` dir, and
+ * the checkout whose git tracks that `genesis/` (`genesisGit`), so a genesis body a later bake pruned still reads from the
+ * repo's own history (lar:///iris.genesis.rests-in-git).
+ */
 export interface HeldHomes {
   readonly realmRoot:      string;
   readonly cacheDir:       string;
   readonly genesisCasDir?: string | null;
+  readonly genesisGit?:    string | null;
+}
+
+/** The tracked path every genesis body rests at in a checkout's git: `genesis/cas/<cid>`. */
+export const GENESIS_CAS_PATH = "genesis/cas";
+
+/**
+ * THE CHECKOUT THAT TRACKS A GENESIS DIR: the dir's parent where a git stands there (a `.git` dir, or a worktree's `.git` file)
+ * and the dir sits at `<checkout>/genesis`; null otherwise (an image's `/app/genesis` ships no `.git`).
+ */
+export function genesisGitOf(genesisDir: string | null | undefined): string | null {
+  if (!genesisDir || basename(genesisDir) !== "genesis") return null;
+  const checkout = dirname(genesisDir);
+  return existsSync(join(checkout, ".git")) ? checkout : null;
+}
+
+/**
+ * EVERY BODY GENESIS EVER CARRIED IN A CHECKOUT'S HISTORY, as `cid -> blob oid`: each blob any reachable commit added or
+ * removed under `genesis/cas/<cid>` (one `git log -m --raw` over every ref; `-m` reads a merge against each parent, so a body
+ * only a merge brought in still counts, and a removal names the oid it removed). A bake prunes a superseded engine, plugin or
+ * floor member from the tree; the commit that carried it keeps it. A shallow clone answers only the history it fetched; no git
+ * answers none.
+ */
+export function genesisGitBodies(checkout: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const r = git(checkout, ["log", "--all", "-m", "--no-renames", "--diff-filter=AD", "--format=", "--raw", "--no-abbrev", "--", GENESIS_CAS_PATH]);
+  if (r.code !== 0) return out;
+  for (const line of r.out.toString("utf8").split("\n")) {
+    // `:000000 100644 <old> <new> A\tgenesis/cas/<cid>` · `:100644 000000 <old> <new> D\t…`: the side that holds the blob
+    const tab = line.indexOf("\t");
+    if (tab < 0) continue;
+    const head = line.slice(0, tab).split(" ");
+    const oid = head[4] === "D" ? head[2] : head[3];
+    const cid = basename(line.slice(tab + 1));
+    if (oid !== undefined && CID.test(cid) && line.slice(tab + 1) === `${GENESIS_CAS_PATH}/${cid}`) out.set(cid, oid);
+  }
+  return out;
 }
 
 /** The homes a vessel's own holds take: the holding realm under the named house root, beside the cache `cacheDir` names. */
@@ -205,7 +246,7 @@ function closureOf(node: Node, bytes: Uint8Array): Node[] {
 /**
  * THE CENSUS OVER ONE PINNING RECORD: walk `roots` and their closure by content (a floor manifest names its offering and
  * record indexes; an offering, its plugin blobs; an index, its envelopes), resolve each cid from `staged`, the held refs, the
- * replica cache and the shipped genesis, and hold under `refs/held/<cls>/<key>` every cid the ref lacks: a body another ref
+ * replica cache, the shipped genesis and that genesis's checkout history (`genesisGit`), and hold under `refs/held/<cls>/<key>` every cid the ref lacks: a body another ref
  * carries links by oid, a body found outside git writes in (the ingest). Each body the cache lacks lays back into it. A cid no
  * home holds reads `missing` under `cls`, and any closure behind it stays unread. Idempotent by content.
  */
@@ -217,6 +258,17 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   const fresh: Body[] = [], link = new Map<string, string>(), lay: Body[] = [];
   const missing: { class: HeldClass; cid: string }[] = [];
   const seen = new Set<string>();
+  // THE CHECKOUT'S OWN HISTORY answers last, and only a cid every nearer home misses: its index reads once per census, on the first
+  // miss, and each body reads by its oid and hashes back to the cid.
+  let genesisHistory: Map<string, string> | null = null;
+  const fromGenesisGit = (cid: string): Uint8Array | null => {
+    if (!homes.genesisGit) return null;
+    genesisHistory ??= genesisGitBodies(homes.genesisGit);
+    const gOid = genesisHistory.get(cid);
+    if (gOid === undefined) return null;
+    const read = readBlobsBatch(homes.genesisGit, [gOid]).get(gOid);
+    return read === undefined ? null : verified(cid, new Uint8Array(read));
+  };
   // THE WALK RUNS BY LEVEL, so each level's git reads ride one `git cat-file --batch`: a leaf git holds and the cache holds too
   // reads no byte at all; every other body reads from the stage or the cache first, then git, then the shipped genesis.
   let level: Node[] = [...new Set(roots)].map((cid) => ({ cid, as: "root" as const }));
@@ -234,7 +286,7 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
       if (oid !== undefined && !own.has(n.cid)) link.set(n.cid, oid);
       if (n.as === "leaf" && oid !== undefined && cached) continue;
       const git = oid !== undefined ? verified(n.cid, fromGit.get(oid)) : null;
-      const bytes = near ?? git ?? (oid === undefined && homes.genesisCasDir ? readVerifiedCasBlobFromFs(n.cid, homes.genesisCasDir) : null);
+      const bytes = near ?? git ?? (oid === undefined && homes.genesisCasDir ? readVerifiedCasBlobFromFs(n.cid, homes.genesisCasDir) : null) ?? (oid === undefined ? fromGenesisGit(n.cid) : null);
       if (bytes === null) { link.delete(n.cid); missing.push({ class: cls, cid: n.cid }); continue; }
       if (oid === undefined) fresh.push({ cid: n.cid, bytes });
       if (!cached) lay.push({ cid: n.cid, bytes });

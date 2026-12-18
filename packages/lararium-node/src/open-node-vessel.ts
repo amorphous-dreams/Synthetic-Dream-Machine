@@ -185,7 +185,7 @@ import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
-import { foundingKey, heldBlobReader, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
+import { foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
 import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/offering-records";
@@ -2635,7 +2635,7 @@ async function prepareNodeBootOn(
   // THE HELD HOMES (held-git.ts): every body a live record pins and no head re-derives (the founding record's members, each held
   // floor's closure, promoted code) rests under `refs/held/<class>/<key>` in the holding realm's git at its write, beside the
   // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis.
-  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir) };
+  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(dirname(genesisCasDir(genesisDir))) };
   const corpusCasDir = corpusCasDirFromEnv();
   // THE HOUSE CANON SEATS HERE, off the checkout's disk-sourced holdings (`seatHouseCanonFromCheckout`), before any island
   // spawns: every island is handed the same slugs.
