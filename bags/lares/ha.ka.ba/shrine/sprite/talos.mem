@@ -24,8 +24,8 @@ uri-path  = "ha.ka.ba/shrine/sprite/talos"
 Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true ships land and turning the rest away. Vulcan-Sprite makes; Talos-Sprite sets the made work on a project's chosen branch (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/talos-sprite`>> carries the duty whole).
 
 * ''Hears an arm's run:'' an arm that pushed its head lands its run fact; kilo's talos pass hears it ready, the gates gather ready heads into a crest, and the crest goes out as one msg, an act stream of this shrine (#/streams).
-* ''Walks one ship at a time:'' cuts a land bench at the trunk's freshly fetched head, picks each head's own commits onto it in order, builds, and runs every gate the change touches.
-* ''Lands the green, turns away the red, holds the unrunnable:'' a green pick pushes to the trunk; a red gate refuses and names the gate; a gate the forge cannot run holds the landing for a host seat, never a silent skip.
+* ''Walks one ship at a time:'' cuts a land bench at the trunk's freshly fetched head, merges each head onto it `--no-ff` in order, builds, and runs every gate the change touches.
+* ''Lands the green, turns away the red, holds the unrunnable:'' a green landing pushes to the trunk; a red gate refuses and names the gate; a gate the forge cannot run holds the landing for a host seat, never a silent skip.
 * ''Answers by msg:'' the verdict lands on the crest's own record and as words in the asking arm's own stream, never a side stream in this shrine.
 
 <<~/ahu>>
@@ -53,6 +53,8 @@ Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true
 ''A hummed stream lands (talos.carries.the-whole-landing).'' A body's end, a hum or a death, readies its head with no hand: the forge pushes what the bench holds to its own branch before any reap, and where the trunk lacks that head lays its run fact in the herm naming `build=landing` (`tools/talos-land.mjs` `benchReadies`, from `tools/forge-launch.mjs` `actOn`); the pass reads such a fact ready, its tests owed to CI (`talos-pass.ts` `LANDING_BUILDS`). Read live 2026-12-17 before this: kilo's pointer named `talos`, yet the herm held no run fact and the forge no heard record, since only `tools/bench-gate.mjs` laid one.
 
 ''The landing.'' The land hand merges each head `--no-ff` in the crest's order, as the familiar's hand merged each bench, so a resolution an arm made when it merged the trunk in rides with its work. A conflict only under `genesis/` takes the trunk's side and the bake re-cuts it; a conflict elsewhere refuses by name and re-wakes the arm's own stream once per head (`rewoke=<sha>`), its verdict line standing there. Then the build, in beta CI's verdict at each head, the genesis bake (`pnpm --filter @lararium/node build:genesis`), one commit of what the build and the bake wrote, genesis parity, and the push (`bakeLanding`). In alpha CI reads nothing ahead of the push. A crest whose every commit the trunk already holds answers `landed` with `contained=yes`, never `refused`.
+
+''The host seat lands a named branch (land.hand.reads-one).'' A local arm's branch that names no bench (`msg-model`) walks the same landing from the familiar's checkout: `node tools/talos-land.mjs branch=<name>` (`target=<trunk>` where the forge wiki stands unread). Past the merge and the bake it runs CI's own witness cells (`tools/ci-cells.mjs` `WITNESS_CELLS`: `rest`, `self-tests`) in the bench with no house named, then the Witnesses gate over their logs (`witnessCells`); green pushes, and the trunk fact names `place=host-seat`. No crest record answers, and no arm's stream hears. The package test cells stay with CI after the push.
 
 ''CI heard back.'' The whole-tier sweep reads CI on the landed trunk sha over `tools/ci-verdict.mjs`, which answers its three `gh` reads over GitHub's REST door where no `gh` stands (`tools/gh-rest.mjs`; the repository reads public, a `GITHUB_TOKEN` rides where set). A run still running reads again four minutes apart, eight reads at most (GitHub's anonymous allowance), and never waits in the landing queue; a run that outlasts them holds for the host seat by name (`lar:///ha.ka.ba/memory/forge/hand-acts/host-seat`, cure `node tools/talos-land.mjs --seat`).
 
@@ -92,6 +94,6 @@ burn: dry
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;d4BQfLyQQLKVLcHQxW6pikaPUfxhvlB9Rvevuom09Ys`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C_MbKFMDzwcLwuTN7a4B-k2QC7joQWJPiwNvuWNRz0o`>>
 
 <<^ code=`&#x0004;` to=`?`>>

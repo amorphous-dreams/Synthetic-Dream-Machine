@@ -6,7 +6,7 @@
 // hand, `msg-from` the talos pass,
 // `caused-by=<branch>@<sha> …` the heads in order, `listenable=crest-ready`, `subscribable=land`, `place=forge-node`). The arm
 // never asks by hand: the `memory/land/<pet>-<bearing>` ask burned, since the crest road covers every head a run fact readies.
-// Talos cuts a land bench at the trunk's fresh head, picks each head's own commits onto it in order, builds, runs the gates the
+// Talos cuts a land bench at the trunk's fresh head, merges each head onto it `--no-ff` in order, builds, runs the gates the
 // change touches, and pushes the green to the trunk. It answers on the crest's record (breath `landed`, `refused` naming the
 // `red` heads where it can, or `held`), which the pass hears; a red crest naming no culprit bisects through smaller crests. A
 // lone head's verdict, and a landed crest's, also lands as words in each asking arm's OWN stream (its bench branch
