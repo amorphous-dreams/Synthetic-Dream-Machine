@@ -731,6 +731,10 @@ export * from "./spirit-witness.js";
 // A boot step names what it awaits and its measured span: the subpath lends what the barrel lends from its module.
 export * from "./boot-wait.js";
 
+// An offered body's record and its fold facts, and the engine a vessel serves its islands: each subpath lends what the barrel lends.
+export * from "./offering-records.js";
+export * from "./engine-serving.js";
+
 // These doors keep each public subpath aligned with the barrel.
 export * from "./island-breath-verdict-door.js";
 export * from "./shore-votum-door.js";

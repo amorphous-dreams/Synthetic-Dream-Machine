@@ -43,7 +43,11 @@ export interface HandStoreRecordIo {
   readonly read: (home: "identity", file: string) => Promise<Uint8Array | null>;
   readonly update: <T>(home: "identity", file: string, decide: (plaintext: Uint8Array | null) => { readonly plaintext: Uint8Array | null; readonly value: T }) => Promise<T>;
 }
-const CUSTODY_IO: HandStoreRecordIo = { read: readCustodyRecord, update: updateCustodyRecord };
+/** The custody seat's own doors, each called by name, so the port's default road reads as a sealed write at its call. */
+const custodyIo = (): HandStoreRecordIo => ({
+  read: (home, file) => readCustodyRecord(home, file),
+  update: (home, file, decide) => updateCustodyRecord(home, file, decide),
+});
 
 /** How many calls' opened views the port holds at once; the oldest leaves past it. */
 const VIEWS_BOUND = 4;
@@ -58,7 +62,7 @@ const VIEWS_BOUND = 4;
  * write or claim drops it, so its next read opens the record afresh and reads what it wrote. A claim (`writeNew`) still decides
  * inside one read-decide-write under the holder, never off the view. Outside every call each read opens the record afresh.
  */
-export function custodyHandStoreWiki(io: HandStoreRecordIo = CUSTODY_IO): HandStoreWikiPort {
+export function custodyHandStoreWiki(io: HandStoreRecordIo = custodyIo()): HandStoreWikiPort {
   const views = new Map<string, Promise<Map<string, string>>>();
   const open = async (): Promise<Map<string, string>> => parse(await io.read("identity", HAND_STORE_RECORDS_FILE));
   const records = (): Promise<Map<string, string>> => {

@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cmdCas } from "../src/commands/cas.js";
+import { larCasDir } from "../src/env.js";
 
 const CID = "a".repeat(64);
 let root = "";
@@ -31,7 +32,8 @@ afterEach(() => {
 });
 
 const vesselDir = (): string => join(root, "hearth", "vessel");
-const pinsFile = (): string => join(vesselDir(), "cas", ".pins.json");
+/** The pins sidecar rests in the CAS dir the CLI names under this root (the replica cache, `<hearth>/vessel/replica/cas`). */
+const pinsFile = (): string => join(larCasDir(), ".pins.json");
 
 async function pinHeld(): Promise<{ code: number; payload: { ok: boolean; data?: { pins: Array<{ cid: string; life?: string }> }; error?: { code: string } } }> {
   const lines: string[] = [];
