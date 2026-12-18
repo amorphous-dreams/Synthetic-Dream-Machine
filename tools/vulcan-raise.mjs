@@ -262,7 +262,7 @@ export function raiseKeeper(ports) {
     if (head) { const title = trunkFactTitle(at); const was = await read(title); if (!sameRevision(was?.head, head)) { await put(title, { head, branch: await trunkName(), forge: at.forge, repo: at.repo, place: 'host-seat' }); say(`trunk reads ${short(head)}`); } }
     if (rev) { const was = await read(HOUSE_FACT); if ((was?.revision ?? '') !== rev || was?.forge !== at.forge || was?.repo !== at.repo) { await put(HOUSE_FACT, { revision: rev, forge: at.forge, repo: at.repo, place: 'host-seat' }); say(`house stands on ${short(rev)}`); } }
     // THE HAND'S OWN TREE PROPOSES TOO: the same pure proposal kilo's pass writes, read off the facts just laid, lands where no
-    // proposal stands for the head, so a live wiki whose kilo predates this tree's fact titles still hears the raise. The pass,
+    // proposal stands for the head, so a live wiki whose kilo lacks this tree's fact titles still hears the raise. The pass,
     // where it hears, writes the same record first and this write stands aside.
     let fields = await read(RAISE);
     const proposal = raiseProposalOf(await read(trunkFactTitle(at)), await read(HOUSE_FACT));
