@@ -12,8 +12,8 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench } from "./forge-reap.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, doorRead, readyInForge, kapaeInForge, liftKapae, asideInForge, reseatRuns, RUN_RECIPE, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
-import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, doorRead, readyInForge, kapaeInForge, liftKapae, asideInForge, reseatRuns, RUN_RECIPE, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
+import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf, seatOf } from "./forge-config.mjs";
 import { seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
 
@@ -523,6 +523,8 @@ export function streamAskOf(fields, place = FORGE_PLACE, realm = FORGE_REALM) {
 // A crest's open-ask read stands in Vulcan's pass (packages/lararium-tw5/src/vulcan-pass.ts); a stream's stands here: the keeper
 // speaks its line FROM THE STREAM, never a prompt it carries, and seats its home and bench.
 export function askOf(fields) {
+  // A parallel draft keeps its target's breath, yet asks nothing (vulcan-pass.ts `isDraft`).
+  if (isDraft(fields)) return null;
   const stream = streamAskOf(fields);
   if (stream === null) {
     const open = recordAskOf(fields);
@@ -763,8 +765,11 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
   // A land act answers on the crest on every exit: hands that throw before the walk (talos-land.mjs `land` guards the walk itself)
   // land `refused` with their words, so the crest never keeps breathing `ask` behind a refusal only this log names.
   if (open.kind === "land") {
-    try { await talos(open, put); }
-    catch (error) { await put(open.title, landFields({ outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` })); }
+    // Every answer says one line with its heads (talos-land.mjs `walkLine`): a landed walk writes one as a refused one does.
+    let verdict;
+    try { verdict = await talos(open, put); }
+    catch (error) { verdict = { outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` }; await put(open.title, landFields(verdict)); }
+    say(walkLine(open, verdict));
     return;
   }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });

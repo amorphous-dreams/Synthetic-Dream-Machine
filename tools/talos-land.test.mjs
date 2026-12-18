@@ -803,6 +803,40 @@ test("RED a sweep reads CI through a tree pinned to the landed sha, then removes
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
+// A CREST'S PARALLEL DRAFT ASKS NOTHING (talos.crest.reads-one-record): the CRDT stands a losing write as `Draft of '<crest>' by
+// <actor>`, which keeps the crest's tag and breath; no listing walks it, and no answer lands on it.
+test("RED every crest listing reads live crests only: a draft breathing held or ask asks neither the seat nor the forge", async () => {
+  const { SEAT_FILTER } = await import("./talos-land.mjs");
+  const { CREST } = await import("../packages/lararium-tw5/src/vulcan-pass.ts");
+  const crest = "lar:///ha.ka.ba/shrine/sprite/talos/crest-07f6311b111df03d";
+  const live = { title: crest, tags: "crest", breath: "held", subscribable: "land", "caused-by": "bench/p/a.b@abc1234", target: "develop", forge: NODE_FORGE, repo: "r" };
+  const draft = { ...live, title: `Draft of '${crest}' by 70760ce405e9220f0976bf5c4efea269`, "draft.of": crest, "draft.title": crest, "lar-conflict-fields": "*" };
+  assert.notEqual(seatAskOf(live), null);
+  assert.equal(seatAskOf(draft), null, "the host seat walks no draft");
+  assert.notEqual(askOf({ ...live, breath: "ask" }), null);
+  assert.equal(askOf({ ...draft, breath: "ask" }), null, "the forge takes no draft as an ask");
+  assert.equal(askOf({ ...live, breath: "ask", "draft.of": crest }), null, "a draft reads by its draft.of, whatever its title");
+  assert.equal(SEAT_FILTER, `[prefix[${CREST}]!is[draft]]`, "the seat lists the crest root, drafts aside");
+});
+
+test("RED a walk logs one line per answer with its heads: landed, contained, refused, held", async () => {
+  const { walkLine } = await import("./talos-land.mjs");
+  const open = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-161bf77a42367c9f", ask: { heads: [{ branch: "bench/p/a.b", sha: "abc1234" }, { branch: "bench/q/c.d", sha: "def5678" }] } };
+  const at = "lar:///ha.ka.ba/shrine/sprite/talos/crest-161bf77a42367c9f";
+  assert.equal(walkLine(open, { outcome: "landed", landed: "0bfd4ad72d" }), `${at}: landed bench/p/a.b@abc1234 bench/q/c.d@def5678 as 0bfd4ad72d`);
+  assert.equal(walkLine(open, { outcome: "landed", contained: true, landed: "0bfd4ad72d", why: "contained: every commit" }), `${at}: contained bench/p/a.b@abc1234 bench/q/c.d@def5678 at 0bfd4ad72d`);
+  assert.equal(walkLine(open, { outcome: "refused", red: ["bench/q/c.d"], why: "the merge conflicts" }), `${at}: refused bench/p/a.b@abc1234 bench/q/c.d@def5678 (red bench/q/c.d): the merge conflicts`);
+  assert.equal(walkLine(open, { outcome: "held", gate: "tools/*.test.mjs", why: "host gate" }), `${at}: held bench/p/a.b@abc1234 bench/q/c.d@def5678 for tools/*.test.mjs: host gate`);
+  const { actOn } = await import("./forge-launch.mjs");
+  const said = [];
+  await actOn({ ...open, kind: "land" }, async () => {}, { talos: async () => ({ outcome: "landed", contained: true, landed: "0bfd4ad72d" }), say: (l) => said.push(l) });
+  assert.deepEqual(said, [`${at}: contained bench/p/a.b@abc1234 bench/q/c.d@def5678 at 0bfd4ad72d`], "a landed walk writes its line");
+  said.length = 0;
+  await actOn({ ...open, kind: "land" }, async () => {}, { talos: async () => { throw new Error("ENOENT x.tid"); }, say: (l) => said.push(l) });
+  assert.equal(said.length, 1);
+  assert.match(said[0], /: refused bench\/p\/a\.b@abc1234 bench\/q\/c\.d@def5678: talos-hand-broken: ENOENT x\.tid$/);
+});
+
 // ONE ROAD FOR EVERY ARM (forge.readies.every-bench, the operator 2026-12-18): the forge readies any pushed `bench/<pet>/<bearing>`
 // head its mirror's fetch finds that the trunk lacks and no live body holds, so an arm that pushed from the host and a hummed body
 // reach Talos by the same `build=landing` run fact; no arm lays its own.

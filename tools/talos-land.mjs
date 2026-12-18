@@ -21,7 +21,7 @@ import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
 import { sameSeat, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
-import { sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
 
@@ -515,6 +515,20 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
   return answer({ outcome: "landed", landed: head.sha, why: `CI reads ${head.branch}@${sha.slice(0, 10)} green: ${reading.why}` });
 }
 
+/**
+ * THE WALK SAYS ITS ANSWER (talos.crest.reads-one-record): one forge log line per answer, naming the crest, the outcome, and its
+ * heads in order, so a landed crest never reads as a hang. Pure.
+ */
+export function walkLine(open, verdict) {
+  const about = (open?.ask?.heads ?? []).map((h) => `${h.branch}@${h.sha}`).join(" ") || "no head";
+  const why = verdict?.why ? `: ${String(verdict.why).replace(/\s+/g, " ")}` : "";
+  const outcome = verdict?.outcome ?? "refused";
+  if (outcome === "landed" && verdict.contained) return `${open.title}: contained ${about} at ${verdict.landed}`;
+  if (outcome === "landed") return `${open.title}: landed ${about} as ${verdict.landed ?? "an unnamed head"}`;
+  if (outcome === "held") return `${open.title}: held ${about} for ${verdict.gate ?? "a host gate"}${why}`;
+  return `${open.title}: refused ${about}${verdict?.red?.length ? ` (red ${verdict.red.join(" ")})` : ""}${why}`;
+}
+
 /** ONE SHIP AT A TIME: Talos walks one landing to its end before the next, so two greens never race the trunk. */
 export function talosWalk(walk = land) {
   let tail = Promise.resolve();
@@ -740,9 +754,11 @@ export async function reseatRuns({ benches, read, seatOf: seatOfBench, put }) {
 // lacks), and answers on the crest record itself, so the pass hears the answer as the record moving (talos-pass.ts crestDoors).
 // Once no crest still reads held, the seat's hand act reads `answered`.
 
-/** The land ask a held crest carries, as the walk reads it, or null where the record holds no held crest. Pure. */
+/** The filter the host seat lists crests by: live crests only, each parallel draft aside (vulcan-pass.ts `CREST_FILTER`). */
+export const SEAT_FILTER = CREST_FILTER;
+/** The land ask a held crest carries, as the walk reads it, or null where the record holds no held crest (a draft holds none). Pure. */
 export function seatAskOf(fields) {
-  if (!fields || fields.breath !== "held" || !String(fields.tags ?? "").split(/\s+/).includes(CREST_TAG)) return null;
+  if (!fields || isDraft(fields) || fields.breath !== "held" || !String(fields.tags ?? "").split(/\s+/).includes(CREST_TAG)) return null;
   const heads = String(fields["caused-by"] ?? "").split(/\s+/).flatMap((about) => { const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(about); return m ? [{ branch: m[1], sha: m[2] }] : []; });
   return { title: fields.title, asked: fields.asked ?? "", kind: "land", ask: { heads, target: fields.target || null, forge: fields.forge ?? null, repo: fields.repo ?? null } };
 }
@@ -780,7 +796,7 @@ export async function seatHands({ checkout = process.cwd() } = {}) {
 
 async function seatMain() {
   const hands = await seatHands();
-  const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=[tag[${CREST_TAG}]]`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
+  const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=${SEAT_FILTER}`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
   const at = await seatOf(process.cwd(), hands.git);
   // THE RESEAT, host side: each bench of the checkout whose run fact names no seat reads it again off its own origin.
   const reseated = await reseatRuns({ benches: async () => worktreesOf(await hands.git(["-C", process.cwd(), "worktree", "list", "--porcelain"])), read: async (title) => (await doorRead(title, RUN_RECIPE))?.fields ?? null, seatOf: (bench) => seatOf(bench, hands.git), put: (title, fields) => readyInForge(`bench/${title.slice("$:/state/lares/ready/".length)}`, fields) });
