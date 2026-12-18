@@ -8,7 +8,6 @@
  * `done` or `landed` reads closed. The reader takes no clock and writes nothing; the line it gives back names the read that shows
  * the streams whole.
  */
-import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { streamsFilterOf, streamsSlotOf } from "@lararium/mesh/spirit-stack";
 import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 
@@ -80,9 +79,9 @@ export function openActLines(acts: readonly WorkAct[] | null, rank: UnfoldRank):
   return { lines: [...shown, ...more].join("\n"), scan: open.map((a) => a.text).join("\n") };
 }
 
-/** Who wrote an entry: its writer, else the stream or the seat that holds it, else a question mark the card never prints bare. */
+/** Who sent a record: a msg's `msg-from`, an entry's `from`, else its stream, else a question mark the card never prints bare. */
 export const authorOf = (fields: Readonly<Record<string, unknown>>): string => {
-  for (const key of ["writer", "stream", "seat"]) {
+  for (const key of ["msg-from", "from", "stream"]) {
     const word = String(fields[key] ?? "").trim();
     if (word !== "") return word;
   }
@@ -90,37 +89,25 @@ export const authorOf = (fields: Readonly<Record<string, unknown>>): string => {
 };
 
 /**
- * COMMS VIA TIDDLYWIKI (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): `[lares.heard[<stream>]]` answers the partner beats past the
- * seat's `heard` cursor, sliced by writer family at the reader's own pace. The wake names how many stand unread and each one's
- * writer and note, compact at the rank as the acts are; the read that shows them rides last. The read advances no cursor.
+ * WHAT A STREAM OWES, READ OFF ITS SHRINE (lar:///ha.ka.ba/lares/api/pono/weave#/hearing): `[lares.owed[<reader>]]` answers the
+ * msgs its shrine holds for the reader (a stream address, or a pet) that no entry its stream wrote answers in `caused-by`; the
+ * ewer pours each one whole as it lands, and hearing answers nothing. `[findings]` narrows to the partner findings a return
+ * answers first (weave#/close). The wake names how many stand owed and each one's sender and note, compact at the rank as the acts
+ * are; the read and the answer that clear them ride last. The read writes nothing.
  */
-export interface HeardBeat { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }
+export interface OwedMsg { readonly title: string; readonly fields: Readonly<Record<string, unknown>> }
 
-/** The hearing read: the Spirit's one stream (its pet), and the seat whose cursor it reads where one is named. */
-export const heardFilter = (stream: string, seat: string | null = null): string => `[lares.heard[${stream}]${seat === null ? "" : `,[${seat}]`}]`;
+/** The owed read: the reader (a stream address, or a pet), the partner findings alone where `findings` holds. */
+export const owedFilter = (reader: string, findings = false): string => `[lares.owed[${reader}]${findings ? ",[findings]" : ""}]`;
 
-/** The close read (weave#/close): the partner findings on the stream no entry of the closer answers, the seat's holder closing. */
-export const unansweredFilter = (stream: string, seat: string | null = null): string => `[lares.unanswered[${stream}]${seat === null ? "" : `,[${seat}]`}]`;
-
-export function heardLine(stream: string, entries: readonly HeardBeat[] | null, rank: UnfoldRank, seat: string | null = null): string | null {
-  if (entries === null) return null;
-  if (entries.length === 0) return `Nothing unread on ${stream}: your heard cursor holds every partner beat.`;
+export function owedLine(reader: string, msgs: readonly OwedMsg[] | null, rank: UnfoldRank): string | null {
+  if (msgs === null) return null;
+  if (msgs.length === 0) return `Nothing owed to ${reader}: every msg its shrine holds for it stands answered.`;
   const grain = ACT_GRAIN[rank];
-  const shown = entries.slice(0, grain.acts).map((entry) => {
-    const note = String(entry.fields["note"] ?? "").replace(/\s+/g, " ").trim();
-    return `${authorOf(entry.fields)}: ${cut(note, grain.chars)}`;
+  const shown = msgs.slice(0, grain.acts).map((msg) => {
+    const note = String(msg.fields["note"] ?? "").replace(/\s+/g, " ").trim();
+    return `${authorOf(msg.fields)}: ${cut(note, grain.chars)}`;
   });
-  const more = entries.length > shown.length && shown.length > 0 ? `; ${entries.length - shown.length} more` : "";
-  return `${entries.length} unread on ${stream}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · read them: lares get filter='${heardFilter(stream, seat)}' recipe=default`;
-}
-
-/** Where each Spirit's heard cursor stands: the memory stage's seat class (the msg door's `heard=<pet>`). */
-export const SEAT_PREFIX = stageTitleOf("seat/");
-/**
- * The cursor record a stream reads: hearing's per-spirit cursor, `seat/<pet>/<pet>`, the record the msg door's `heard=<pet>`
- * moves (`@lararium/tw5/stream-hearing` `seatOfStream`). A stream breaking the pet-name grammar reads none.
- */
-export function seatOf(stream: string): string | null {
-  const m = /^([a-z0-9][a-z0-9-]*)$/.exec(stream.trim());
-  return m === null ? null : `${SEAT_PREFIX}${m[1]}/${m[1]}`;
+  const more = msgs.length > shown.length && shown.length > 0 ? `; ${msgs.length - shown.length} more` : "";
+  return `${msgs.length} msg${msgs.length === 1 ? "" : "s"} owed to ${reader}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · answer one: lares msg caused-by=<title> note='<answer>' · read them: lares get filter='${owedFilter(reader)}' recipe=default`;
 }

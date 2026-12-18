@@ -121,7 +121,7 @@ describe("placePass: lays only what lacks on the owed stream, acts nowhere", () 
   });
   test("an owed act landed in an entry (`<stream>/ah/<h8>`) lays the msg on the stream it breathes in; the entry stays as it landed", () => {
     const line = owed("cap=claude-cli"), entry = `${STREAM}/ah/0123abcd`;
-    const landed = { title: entry, bearing: "bridge.reads.far-bank", breath: "ah", writer: "ferry", created: "20261217050000000", text: line };
+    const landed = { title: entry, bearing: "bridge.reads.far-bank", breath: "ah", created: "20261217050000000", text: line };
     const h = house([stream([]), landed]);
     expect(placePass(h.wiki).woke).toEqual([STREAM]);
     expect(h.store.get(STREAM)).toMatchObject({ "msg-to": STREAM, "caused-by": `${entry}@${actOf(line, entry).key}`, breath: "ask", act: "read-the-far-bank" });

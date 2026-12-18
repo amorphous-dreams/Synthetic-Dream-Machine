@@ -5,7 +5,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf } from "./talos-land.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, repoNameOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 
@@ -44,7 +44,7 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
   const real = forgeHands({ mirror: w.mirror, benches: w.benches, provision: async () => {}, refresh: async () => w.fetch(), claim: () => {}, release: () => {} });
   const puts = [], appends = [], ran = [], baked = [], rewoke = [];
   return {
-    ...real, puts, appends, ran, baked, rewoke, folded: [], ci,
+    ...real, puts, appends, ran, baked, rewoke, ci,
     // The real era reads the forge wiki through the door; a test landing names its own.
     era: () => era,
     // The real trunk reads the forge wiki's entry for the seat it is handed; a test landing names its own and keeps each seat.
@@ -54,8 +54,6 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
     rewake: async (stream, sha, why) => { rewoke.push({ stream, sha, why }); },
     // A sweep paces its CI reads four minutes apart; a test reads its planted states with no pause.
     pause: async () => {},
-    // The real fold hands write the house; a test landing folds into its own record.
-    folds: { read: async () => null, kulana: async () => {}, burn: async () => {}, twin: async () => false, mark: async () => {} },
     put: async (title, fields) => { puts.push({ title, fields }); },
     append: async (title, text) => { appends.push({ title, text }); },
     run: async (cmd, args, opts) => { ran.push([cmd, ...args].join(" ")); if (red && [cmd, ...args].join(" ").includes(red)) throw Object.assign(new Error("red"), { stderr: "1 failed" }); },
@@ -290,7 +288,7 @@ test("the verdict line reads plain", () => {
 
 // ── agathodaemon.folds.at-landing: a landed stream folds into its shrine's #/kulana; its home twin burns ──────────────────────
 import * as landModule from "./talos-land.mjs";
-import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, KULANA_SLOT, laidText } from "./talos-land.mjs";
+import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, KULANA_SLOT, laidText, trunkFolds, mirrorsHear, containsOver } from "./talos-land.mjs";
 import { twinBurns, twinOnly } from "./summon-launch.mjs";
 import { readFileSync } from "node:fs";
 
@@ -370,24 +368,101 @@ test("a missing slot lays through its shrine root's text: the `kahea` call becom
   assert.equal(laidText("<<~ ahu slot=`#/kulana`>>\n\nold\n\n<<~/ahu>>", KULANA_SLOT, "x"), null);
 });
 
-test("the land hand folds each landed head's stream after its verdict lands there; a refused crest folds nothing", async () => {
+// ── talos.fold.hears-every-landing: the fold hears the trunk move, whichever hand merged the head ────────────────────────────
+/** Fold hands over a live store: a fold burns its stream, so a later read finds none. */
+function foldStore(streams) {
+  const live = new Map(streams.map((f) => [f.title, f]));
+  const said = { kulana: [], burned: [], marks: [] };
+  const hands = {
+    read: async (title) => (live.has(title) ? { fields: live.get(title), hash: `sha256-${title.length}` } : null),
+    kulana: async (pet, line) => { said.kulana.push([pet, line]); },
+    burn: async (title, hash) => { said.burned.push([title, hash]); live.delete(title); },
+    twin: async () => true,
+    mark: async (title, f) => { said.marks.push([title, f]); live.set(title, { ...live.get(title), ...f }); },
+  };
+  return { hands, said };
+}
+
+test("RED a head merged by a plain `git merge` folds its stream once the trunk is heard; a head the trunk lacks never folds; a second hearing folds nothing more", async () => {
+  const w = await world();
+  try {
+    const landedSha = await w.arm("bench/ferry/ferry.crosses.river", { "packages/alpha/src/b.ts": "export const b = 2;\n" });
+    const strandSha = await w.arm("bench/ferry/ferry.waits.ashore", { "packages/alpha/src/c.ts": "export const c = 3;\n" });
+    // THE FAMILIAR'S HAND: a plain merge onto the trunk and a push, no crest and no walk.
+    g(w.work, "checkout", "develop");
+    g(w.work, "merge", "--no-ff", "--no-edit", landedSha);
+    g(w.work, "push", "origin", "develop");
+    const head = g(w.work, "rev-parse", "HEAD");
+    const waiting = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.waits.ashore";
+    const { hands: folds, said } = foldStore([{ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }, { title: waiting, text: FOLD_TEXT, breath: "hum" }]);
+    const runs = async () => [
+      { title: "$:/state/lares/ready/ferry/ferry.crosses.river", rev: landedSha, branch: "bench/ferry/ferry.crosses.river", forge: seatNow.forge, repo: seatNow.repo },
+      { title: "$:/state/lares/ready/ferry/ferry.waits.ashore", rev: strandSha, branch: "bench/ferry/ferry.waits.ashore", forge: seatNow.forge, repo: seatNow.repo },
+      { title: "$:/state/lares/ready/ferry/elsewhere", rev: landedSha, branch: "bench/ferry/elsewhere", forge: seatNow.forge, repo: "another-repo" },
+    ];
+    const contains = async (rev, trunkHead) => { try { g(w.work, "merge-base", "--is-ancestor", rev, trunkHead); return true; } catch { return false; } };
+    const heard = await trunkFolds(seatNow, head, { runs, contains, folds, now: () => new Date("2026-12-18T09:00:00Z") });
+    assert.deepEqual(heard.folded, [FOLD_STREAM], "the hand-merged head folds; the stranded head and another seat's fact never do");
+    assert.deepEqual(heard.broke, []);
+    assert.equal(said.kulana.length, 1);
+    assert.match(said.kulana[0][1], new RegExp(`stream ferry\\.crosses\\.river, landed ${landedSha.slice(0, 10)}\\)`));
+    assert.deepEqual(said.burned.map(([t]) => t), [FOLD_STREAM]);
+    const again = await trunkFolds(seatNow, head, { runs, contains, folds });
+    assert.deepEqual([again.folded, said.kulana.length, said.burned.length, said.marks.length], [[], 1, 1, 0], "a second hearing folds and writes nothing");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a landing on a second repo's mirror folds its stream at the forge's hearing; the house seat stands aside for the raise hand; each head folds once", async () => {
+  const w = await world();
+  try {
+    const sha = await w.arm("bench/ferry/ferry.crosses.river", { "packages/alpha/src/b.ts": "export const b = 2;\n" });
+    g(w.work, "checkout", "develop"); g(w.work, "merge", "--no-ff", "--no-edit", sha); g(w.work, "push", "origin", "develop");
+    const head = g(w.work, "rev-parse", "HEAD");
+    const house = { forge: seatNow.forge, repo: "the-house-checkout" };
+    const facts = new Map([[TRUNK_FACT_NOW(), { head, branch: "develop", ...seatNow }], [trunkFactTitle(house), { head, branch: "develop", ...house }]]);
+    const read = async (t) => facts.get(t) ?? null;
+    const put = async (t, f) => { facts.set(t, { ...facts.get(t), ...f }); };
+    const { hands: folds, said } = foldStore([{ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }]);
+    const runs = async () => [{ title: "r", rev: sha, branch: "bench/ferry/ferry.crosses.river", ...seatNow }];
+    const fetches = [];
+    const folding = (at, h, mirror) => trunkFolds(at, h, { runs, folds, contains: containsOver(mirror, async () => { fetches.push(at.repo); w.fetch(); }) });
+    const mirrors = async () => [{ at: seatNow, mirror: w.mirror }, { at: house, mirror: w.mirror }];
+    const heard = await mirrorsHear({ mirrors, house, read, put, folding });
+    assert.deepEqual(heard.map((h) => [h.at.repo, h.folded]), [[seatNow.repo, [FOLD_STREAM]]], "the mirrored seat folds; the house seat never hears here");
+    assert.deepEqual(fetches, [seatNow.repo], "the mirror fetches before its ancestry read");
+    assert.equal(facts.get(TRUNK_FACT_NOW()).folded, head);
+    assert.equal(facts.get(trunkFactTitle(house)).folded, undefined, "the house seat's mark stays the raise hand's");
+    assert.deepEqual(await mirrorsHear({ mirrors, house, read, put, folding }), [], "a second wake folds nothing more");
+    assert.equal(said.kulana.length, 1);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("the trunk's hearing marks a breathing stream `landed` once, so its hum folds it; a fold that breaks names its stream and the rest still fold", async () => {
+  const breathing = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.still.crosses";
+  const { hands: folds, said } = foldStore([{ title: breathing, text: FOLD_TEXT, breath: "om" }, { title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }]);
+  const broken = { ...folds, kulana: async (pet, line) => { if (said.kulana.length === 0 && !said.broke) { said.broke = true; throw new Error("door down"); } return folds.kulana(pet, line); } };
+  const runs = async () => [
+    { title: "r1", rev: "a".repeat(40), branch: "bench/ferry/ferry.still.crosses" },
+    { title: "r2", rev: "b".repeat(40), branch: "bench/ferry/ferry.crosses.river" },
+  ];
+  const first = await trunkFolds({ forge: "node", repo: "r" }, "c".repeat(40), { runs, contains: async () => true, folds: broken });
+  assert.deepEqual(first.folded, []);
+  assert.deepEqual(first.broke.map((b) => b.stream), [FOLD_STREAM]);
+  assert.deepEqual(said.marks, [[breathing, { [LANDED_FIELD]: "a".repeat(10) }]]);
+  const second = await trunkFolds({ forge: "node", repo: "r" }, "c".repeat(40), { runs, contains: async () => true, folds: broken });
+  assert.deepEqual([second.folded, second.broke, said.marks.length], [[FOLD_STREAM], [], 1], "the broken fold folds on the next hearing; the mark stands once");
+});
+
+test("the land walk folds nothing: a landed crest leaves its arms' streams to the trunk's hearing", async () => {
   const w = await world();
   try {
     const sha = await w.arm("bench/ferry/ferry.crosses.river", { "packages/alpha/src/b.ts": "export const b = 2;\n" });
     const h = hands(w);
-    const { hands: folds, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
-    const order = [];
-    h.folds = { ...folds, kulana: async (...a) => { order.push("kulana"); await folds.kulana(...a); } };
-    const append = h.append; h.append = async (...a) => { order.push("append"); await append(...a); };
     const v = await land(ask(`bench/ferry/ferry.crosses.river@${sha}`), h);
     assert.equal(v.outcome, "landed");
-    assert.deepEqual(order, ["append", "kulana"], "the verdict line lands first, then the fold");
-    assert.match(said.kulana[0][1], new RegExp(`landed ${v.landed}\\)`));
-    assert.deepEqual(said.burned, [[FOLD_STREAM, "sha256-live"]]);
-    const refused = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
-    const h2 = hands(w); h2.folds = refused.hands;
-    assert.equal((await land(ask(`bench/ferry/ferry.crosses.river@${"f".repeat(40)}`), h2)).outcome, "refused");
-    assert.deepEqual(refused.said.kulana, []);
+    assert.equal("folds" in forgeHands({ mirror: w.mirror, benches: w.benches }), false, "the walk's hands carry no fold");
+    assert.ok(h.appends.some((a) => a.title === FOLD_STREAM), "the verdict line still lands in the arm's stream");
+    assert.ok(h.puts.some((p) => p.title === TRUNK_FACT_NOW()), "the trunk fact the hearing reads lands");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -531,7 +606,7 @@ test("the bake names the bench's own genesis, never the image's LAR_GENESIS", as
   try {
     const seen = [];
     await bakeLanding("/forge/benches/b1", { git: async (args) => { if (args.includes("--quiet")) return; }, run: async (cmd, args, opts) => { seen.push(opts?.env?.LAR_GENESIS); } });
-    assert.deepEqual(seen, ["/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/"]);
+    assert.deepEqual(seen, ["/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/"]);
   } finally { if (before === undefined) delete process.env.LAR_GENESIS; else process.env.LAR_GENESIS = before; }
 });
 
@@ -543,7 +618,8 @@ test("the bake commits what the build and bake wrote, nothing where they stood s
     const git = async (args) => g(w.work, ...args.slice(2));
     const still = await bakeLanding(w.work, { git, run: async (cmd, args) => { ran.push([cmd, ...args].join(" ")); } });
     assert.equal(still.moved, false);
-    assert.deepEqual(ran, ["pnpm --filter @lararium/node build:genesis", "bash tools/genesis-parity-witness.sh"]);
+    // RED the bake re-stamps the tw5 build it moved, so type-parity reads the landed dist as built from its source (the proof's red).
+    assert.deepEqual(ran, ["pnpm --filter @lararium/node build:genesis", "node tools/stamp-build.mjs . --pkg lararium-tw5", "bash tools/genesis-parity-witness.sh"]);
     const moved = await bakeLanding(w.work, { git, run: async (cmd) => { if (cmd === "pnpm") { await mkdir(join(w.work, "genesis"), { recursive: true }); await writeFile(join(w.work, "genesis/seed.json"), "{}\n"); await writeFile(join(w.work, "README"), "rebuilt\n"); } } });
     assert.equal(moved.moved, true);
     assert.equal(g(w.work, "log", "-1", "--format=%s"), BAKE_MESSAGE);
@@ -652,5 +728,72 @@ test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole:
     const r = await benchReadies({ bench: w.work, branch }, { git, trunk: () => TRUNK, ready: async (b, fact) => { readied.push(fact); } });
     assert.equal(r.readied, true, r.why);
     assert.equal(readied[0].branch, branch);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a body's end and the reseat read and write the run fact in the forge wiki, where Talos reads it", async () => {
+  const { readyArgsOf, RUN_RECIPE } = await import("./talos-land.mjs");
+  assert.equal(RUN_RECIPE, "forge");
+  assert.deepEqual(readyArgsOf("bench/ahi/a.b.c", { rev: "r" }), ["put", "title=$:/state/lares/ready/ahi/a.b.c", "recipe=forge", 'fields={"rev":"r"}']);
+});
+
+// THE ANSWER LANDS ON EVERY EXIT (talos.land.reads-its-bench, 2026-12-18): a walk that throws before its bench stands still
+// answers on the crest, so no crest keeps breathing `ask` past a throw.
+test("RED a walk that throws before its bench stands answers refused on the crest, naming why", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/ahi/a.throw", { "packages/alpha/src/a.ts": "export const a = 3;\n" });
+    const gone = "ENOENT: no such file or directory, open '/checkout/packages/lararium-tw5/tiddlers-lararium/config-trunk.tid'";
+    const h = hands(w);
+    h.refresh = async () => { throw Object.assign(new Error(gone), { code: "ENOENT" }); };
+    const verdict = await land(ask(`bench/ahi/a.throw@${a}`), h);
+    assert.equal(verdict.outcome, "refused");
+    assert.match(verdict.why, /talos-hand-broken: .*config-trunk\.tid/);
+    assert.equal(h.puts.at(-1).title, ask().title);
+    assert.equal(h.puts.at(-1).fields.breath, "refused");
+    // a crest naming no target reads its seat's trunk first; a trunk read that throws answers the same way
+    const t = hands(w);
+    t.trunk = async () => { throw new Error(gone); };
+    const open = ask(`bench/ahi/a.throw@${a}`);
+    const untargeted = await land({ ...open, ask: { ...open.ask, target: null } }, t);
+    assert.equal(untargeted.outcome, "refused");
+    assert.equal(t.puts.at(-1).fields.breath, "refused");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE WALK READS ITS BENCH: the forge's code tree links into the host's live checkout, which a hand moves under the running forge;
+// the CI reader the walk runs comes off the land bench's own tree, cut at the trunk it lands on.
+test("RED a beta landing reads CI through the land bench's own tree, never the forge's code tree", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/ahi/a.tree", { "packages/alpha/src/a.ts": "export const a = 4;\n" });
+    const trees = [];
+    const h = hands(w, { era: "beta", ci: async (_branch, _sha, tree) => { trees.push(tree); return { state: "green", why: "run 1" }; } });
+    const green = await land(ask(`bench/ahi/a.tree@${a}`), h);
+    assert.equal(green.outcome, "landed", green.why);
+    assert.equal(trees.length, 1);
+    assert.ok(typeof trees[0] === "string" && trees[0].startsWith(join(w.benches, "talos-")), `the reader names the land bench: ${trees[0]}`);
+    // the reader runs the tree's own tools/ci-verdict.mjs, in that tree
+    const tree = join(w.root, "tree");
+    await mkdir(join(tree, "tools"), { recursive: true });
+    await writeFile(join(tree, "tools/ci-verdict.mjs"), "process.stdout.write(JSON.stringify({ state: 'green', why: process.cwd() }));\n");
+    const read = await ciRead("develop", a, { tree });
+    assert.equal(read.state, "green");
+    assert.equal(read.why, tree);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE SWEEP READS A PINNED TREE: CI's reader runs from a detached tree cut at the landed trunk sha, never the forge's code tree
+// (the live checkout a hand moves); the tree leaves the mirror once the sweep answers.
+test("RED a sweep reads CI through a tree pinned to the landed sha, then removes it", async () => {
+  const w = await world();
+  try {
+    const trunk = g(w.origin, "rev-parse", "develop");
+    const sweep = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-feedfacefeedface", asked: "x", kind: "land", ask: { heads: [{ branch: "develop", sha: trunk }], target: "develop", forge: NODE_FORGE, repo: "r", sweep: true } };
+    const heads = [];
+    const h = hands(w, { ci: async (_branch, _sha, tree) => { heads.push(tree ? g(tree, "rev-parse", "HEAD") : null); return { state: "green", why: "run 5" }; } });
+    assert.equal((await land(sweep, h)).outcome, "landed");
+    assert.deepEqual(heads, [trunk], "the reader's tree stands at the landed sha");
+    assert.doesNotMatch(g(w.mirror, "worktree", "list"), /talos-sweep-/, "the pinned tree leaves once the sweep answers");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

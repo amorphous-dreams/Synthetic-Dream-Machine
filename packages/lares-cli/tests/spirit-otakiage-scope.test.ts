@@ -371,8 +371,8 @@ describe("the final hum lifts the gems, then hands the residue to o-takiage (ota
     const { finalHum } = await import("../src/commands/spirit-otakiage.js");
     put(`${S}55555555-catma`, { stream: "ferry", note: "catma: the burn keeps its restore" });
     put(`${S}66666666-lesson`, { stream: "ferry", note: "lesson: commit the pool before a live delete" });
-    put(`${S}77777777-operator`, { stream: "ferry", writer: "operator", note: "operator said \"keep this\"" });
-    put(`${S}88888888-return`, { stream: "ferry", writer: "ferry:writer", note: "return: shas and tests" });
+    put(`${S}77777777-operator`, { stream: "ferry", note: "operator said \"keep this\"" });
+    put(`${S}88888888-return`, { stream: "ferry", from: "lar:///ha.ka.ba/shrine/spirit/ferry/writer.lands.work", note: "return: shas and tests" });
     put(`${M}reference/discordian-catmas#/entry`, { text: "* //An old catma.//" });
     const out = await finalHum(door, { lane, world: world(), recipe: "default", pool, facePool: undefined, span: "measure" });
     // THE LIFTS: each gem lands one line at its home, its id leading; no line links the entry it burns.
@@ -468,7 +468,7 @@ describe("the ash is the git history: every burn pins each record whole, and the
   test("RED: a lane burn pins fields, text and note whole in the pool's git; the restore reads them back equal, past the old 200-character line", async () => {
     const { readAsh } = await import("@lararium/node");
     const title = `${M}stream/ferry-44444444-claim`;
-    put(title, { stream: "ferry", writer: "ferry:writer", note: `claim: ${long}`, text: `${long}\nsecond line`, tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/kulana", modified: "20261202101010000" });
+    put(title, { stream: "ferry", from: "lar:///ha.ka.ba/shrine/spirit/ferry/writer.lands.work", note: `claim: ${long}`, text: `${long}\nsecond line`, tags: "ash-ready", folded: "lar:///ha.ka.ba/shrine/spirit/ferry#/kulana", modified: "20261202101010000" });
     const original = { ...h.store.get(title)! };
     const r = await run(argv({ scope: "lane:ferry", pool, day: "2026-12-04" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);

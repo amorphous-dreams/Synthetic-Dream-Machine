@@ -63,10 +63,10 @@ Each forge SHALL build `FROM` its craft's base plus the house's agent layer (lar
 * ''One bare mirror per repo,'' in the forge realm (`realms/forge/repos/<repo>.git`). A bench SHALL be a linked worktree off that mirror, made inside the forge's bench volume, never inside the operator's checkout.
 * ''Linked worktrees, not reference clones:'' one branch, one bench, matching git's own exclusivity, and the mirror's prune policy stays in the house's hands.
 * ''Shared git state carries rules before cleanup:'' a fetch never overwrites a live bench branch; object retention comes before any mirror GC; a bench a crashed body left gets reaped and pruned so its branch frees.
-* ''One arm owns its bench:'' the arm writes its bench alone, its own causal island, and any arm may read it; slices converge at Talos, collisions meeting at the pick, never at a lock.
+* ''One arm owns its bench:'' the arm writes its bench alone, its own causal island, and any arm may read it; slices converge at Talos, collisions meeting at the landing's merge, never at a lock.
 * ''A bench binds a worker arm, never a spirit:'' a thought arm (research, review, reading, door work) takes no bench, and its act never needs a forge (#/agathodaemon-sprite). Every worker arm works on `bench/<pet>/<t1.t2.t3>`, its bearing, which round-trips with the arm's ahu `#/<t1.t2.t3>` in the shrine; two arms of one spirit on two bearings hold two benches at once.
 * ''Ready before wake:'' the forge provisions and builds a bench before the arm wakes.
-* ''A bench keeps up with its trunk:'' a fresh bench cuts from the freshly fetched trunk; a bench kept across breaths merges the trunk at each wake, since a head landed by pick never reads as its ancestor.
+* ''A bench keeps up with its trunk:'' a fresh bench cuts from the freshly fetched trunk; a bench kept across breaths merges the trunk at each wake, so its next head carries every landing since and its own merge resolves what the trunk moved.
 * ''Shared forge state copies, never links:'' the build cache, the package store and every other place two benches share hand each bench its own copy, so one bench's compiler never writes through into another's.
 * ''Leave the bench clean:'' a hand-back releases the bench; the reaper removes it and frees its branch.
 
@@ -146,8 +146,8 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true ships land and turning the rest away (the forge wiki keeps his record: `lar:///ha.ka.ba/forge/talos-sprite`). Vulcan-Sprite makes; Talos-Sprite sets the made work on a project's chosen branch:
 * ''Hears an arm's run:'' an arm that pushed its head lands its run fact (`tools/bench-gate.mjs`); kilo's talos pass hears it ready, the gates gather ready heads into a crest, and the crest lands as one msg on the forge's shore, an act stream of Talos's shrine (`lar:///ha.ka.ba/shrine/sprite/talos/crest-<key>`, tag `crest`, breathing `ask`, `msg-to` the land hand, `msg-from` the talos pass, `caused-by=<branch>@<sha> …` in order, `listenable=crest-ready`, `subscribable=land`, `place=forge-node`). An arm asks no landing of its own. For paired work the arm lands its run once the reader's checklist line on that head stands in the shrine.
-* ''Walks one ship at a time:'' cuts a land bench at the trunk's freshly fetched head, picks the head's own commits onto it (a conflict refuses and names its files), builds, and runs every gate the change touches: each touched package's suite and the house's witnesses.
-* ''Lands the green, turns away the red, holds the unrunnable:'' a green pick pushes to the trunk; a red gate refuses and names the gate; a gate the forge cannot run holds the landing for a host seat, never a silent skip. A trunk that moved under the gate refuses the push, and the arm asks again.
+* ''Walks one ship at a time:'' cuts a land bench at the trunk's freshly fetched head, merges each head onto it `--no-ff` (a conflict outside `genesis/` refuses and names its files), builds, and runs every gate the change touches: each touched package's suite and the house's witnesses.
+* ''Lands the green, turns away the red, holds the unrunnable:'' a green landing pushes to the trunk; a red gate refuses and names the gate; a gate the forge cannot run holds the landing for a host seat, never a silent skip. A trunk that moved under the gate refuses the push, and the arm asks again.
 * ''Answers by msg:'' the verdict lands on the crest's own record and as words in the asking arm's own stream (`shrine/spirit/<pet>/<stream>`, the stream its bench branch `bench/<pet>/<stream>` names), never a side stream, so its next breath reads it.
 * ''Burns the crest's traces at landing:'' the land bench leaves at once; a landed head's breath envelopes and its arm's bench go at the arm's hum.
 * ''Two arms:'' the house arm, the decider (wave, crest and bisect over many heads, `packages/lararium-tw5/src/talos-gates.ts`, hearing through kilo's talos pass, which wakes where the forge wiki's pointer names it), runs as wiki code in the forge wiki with its memory as slots of its record, so a restart loses nothing; the domain arm, a thin forge hand (`tools/talos-land.mjs`: git in a land bench, the build, the suites, the push), never a new shim verb (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/house-laws#/one-call-shape`>>).
@@ -248,6 +248,6 @@ The sprites' web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] ca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;py28wIG-gNBGdEJ419Oh6CodBK-BtEBQfCIxkabzJRs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YfnOyy7ms2cpG0NRpom0ZaaaRcJqSPV1gN6v8WK4oR4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

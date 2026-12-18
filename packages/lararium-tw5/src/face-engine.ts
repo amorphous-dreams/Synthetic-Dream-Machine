@@ -30,6 +30,7 @@ import { crossFacePrivateRefusal, crossFaceViewSlots, CROSS_FACE_PRIVATE } from 
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
 import { layIslandComposition, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed, type IslandSeed } from "./island-seed.js";
+import { makeReceiptCapability } from "./receipt.js";
 import { bridgeWikiToAdaptor } from "./outbound-bridge.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import type { FloorBag, FloorHold } from "@lararium/mesh/floor-bag";
@@ -57,6 +58,13 @@ export interface FaceEngineSource {
   /** The floor's bags this engine lays beneath every layer, through the oracle's read face (`layIslandComposition`); a
    *  `FloorHold` swaps live, and the read face speaks each moved title to the engine. */
   readonly floorBags?: readonly FloorBag[] | FloorHold;
+  /**
+   * The island's receipt asker (the daemon's `askReceipt`): it resolves once the vessel's own store holds the named documents at
+   * rest, and rejects naming why not. Present, the engine's shore stands a receipt capability over its own documents, so a put
+   * answers `rested` only once the vessel's store answered for it; absent, a put answers `rested: false` by name, and its edit
+   * stands in the island's memory alone until the island's Repo syncs it.
+   */
+  readonly askReceipt?: (documentIds: readonly string[]) => Promise<void>;
 }
 
 /** One face's engine and the composition it answers over: the tiddler door's options for that face. */
@@ -96,10 +104,14 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
     throw new Error("face-engine-unseeded: the boot never asked for its seed (a FaceBoot hands its boot set to seedFor)");
   }
   const { adaptor } = mountIslandShore(tw5, laid, seed);
+  // THE ENGINE'S OWN RECEIPT: each document a binding names (a handle's, or the store's it stands on) answers for its rest
+  // through the island's asker; a binding naming none (a floor, a packed library) holds no replica, so a write there asks nothing.
+  const receipt = source.askReceipt ? makeReceiptCapability({ ask: source.askReceipt, handles: () => documentsOf(source.ready) }) : null;
+  if (receipt) adaptor.caps = { ...adaptor.caps, receipt };
   const unbridge = bridgeWikiToAdaptor(tw5, adaptor);
   let closed: Promise<void> | null = null;
   const close = (): Promise<void> => (closed ??= (async () => {
-    try { await adaptor.stop(); } finally { unbridge(); tw5.dispose(); }
+    try { await adaptor.stop(); } finally { receipt?.close(); unbridge(); tw5.dispose(); }
   })());
   try { await seedDrained(tw5); }
   catch (error) { await close().catch(() => {}); throw error; }
@@ -132,6 +144,16 @@ export interface CrossFaceViewGuard {
   readonly privateDocs: ReadonlySet<string>;
   /** What the deny set could not read (a source absent, a private record naming no document): the view refuses while any stands. */
   readonly unread?: readonly string[];
+}
+
+/** The documents a composition's bindings stand on, by slot: each binding whose document an id names. */
+function documentsOf(ready: readonly RecipeReadyBinding[]): Map<string, { readonly documentId: string }> {
+  const docs = new Map<string, { readonly documentId: string }>();
+  for (const binding of ready) {
+    const documentId = documentIdOf(binding);
+    if (documentId !== null) docs.set(binding.slot, { documentId });
+  }
+  return docs;
 }
 
 /** The document a binding resolves to: its handle's id, or the id its store stands on; null where none names it. */

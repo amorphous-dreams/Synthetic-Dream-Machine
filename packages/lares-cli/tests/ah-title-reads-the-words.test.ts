@@ -14,18 +14,18 @@ const later = new Date("2026-12-18T02:00:07.000Z");
 
 describe("ah title reads the words", () => {
   test("T1 a retried breath mints the title it already holds", () => {
-    const a = ahPutOf(at, "the floor reads par", { writer: "kilo", breath: "ah", now: first });
-    const b = ahPutOf(at, "the floor reads par", { writer: "kilo", breath: "ah", now: later });
+    const a = ahPutOf(at, "the floor reads par", { breath: "ah", now: first });
+    const b = ahPutOf(at, "the floor reads par", { breath: "ah", now: later });
     expect(b.title).toBe(a.title);
   });
   test("T2 different words mint a different title", () => {
-    const a = ahPutOf(at, "the floor reads par", { writer: "kilo", breath: "ah", now: first });
-    const b = ahPutOf(at, "the floor reads red", { writer: "kilo", breath: "ah", now: first });
+    const a = ahPutOf(at, "the floor reads par", { breath: "ah", now: first });
+    const b = ahPutOf(at, "the floor reads red", { breath: "ah", now: first });
     expect(b.title).not.toBe(a.title);
   });
   test("T3 each put carries its own created witness", () => {
-    const a = ahPutOf(at, "the floor reads par", { writer: "kilo", breath: "ah", now: first });
-    const b = ahPutOf(at, "the floor reads par", { writer: "kilo", breath: "ah", now: later });
+    const a = ahPutOf(at, "the floor reads par", { breath: "ah", now: first });
+    const b = ahPutOf(at, "the floor reads par", { breath: "ah", now: later });
     expect(a.fields.created).not.toBe(b.fields.created);
   });
 });

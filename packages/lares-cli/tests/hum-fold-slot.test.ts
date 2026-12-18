@@ -25,16 +25,16 @@ describe("a stream appends to its own shrine tiddler", () => {
     const title = "lar:///ha.ka.ba/shrine/spirit/kahakaha/streams.write.own-tiddler";
     const at = { title, recipe: "forge" };
     const t0 = new Date("2026-12-17T05:00:00.000Z");
-    await landAh(door, args, at, "first words\nand more\n", { writer: "kahakaha", breath: "ah", now: t0 });
-    await landAh(door, args, at, "second words", { writer: "kahakaha", breath: "ah", now: new Date(t0.getTime() + 1) });
-    await landAh(door, args, at, "what stays open", { writer: "kahakaha", breath: "hum", now: new Date(t0.getTime() + 2) });
+    await landAh(door, args, at, "first words\nand more\n", { breath: "ah", now: t0 });
+    await landAh(door, args, at, "second words", { breath: "ah", now: new Date(t0.getTime() + 1) });
+    await landAh(door, args, at, "what stays open", { breath: "hum", now: new Date(t0.getTime() + 2) });
     expect(calls).toHaveLength(3);
     const titles = calls.map((c) => String(c["title"]));
     for (const t of titles) expect(t).toMatch(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/ah/[0-9a-f]{8}$`));
     expect(new Set(titles).size).toBe(3);
     // No put ever names the head, and none appends: each entry rides create-only with its own words alone.
     for (const c of calls) { expect(c["title"]).not.toBe(title); expect(c["append"]).toBeUndefined(); expect(c["create"]).toBe(true); }
-    expect(calls[0]).toEqual({ recipe: "forge", title: titles[0], create: true, text: "first words\nand more", fields: { writer: "kahakaha", bearing: "streams.write.own-tiddler", breath: "ah", created: "20261217050000000" } });
+    expect(calls[0]).toEqual({ recipe: "forge", title: titles[0], create: true, text: "first words\nand more", fields: { bearing: "streams.write.own-tiddler", breath: "ah", created: "20261217050000000" } });
     expect(calls[1]!["text"]).toBe("second words");
     expect((calls[2]!["fields"] as Record<string, string>)["breath"]).toBe("hum");
   });
@@ -43,7 +43,7 @@ describe("a stream appends to its own shrine tiddler", () => {
     const titles: string[] = [];
     const door = async (_a: unknown, _l: string, _v: string, args: Record<string, unknown>) => { titles.push(String(args["title"])); return { decision: titles.length === 1 ? "put" : "exists" }; };
     const at = { title: "lar:///ha.ka.ba/shrine/spirit/kahakaha/streams.write.own-tiddler", recipe: "forge" };
-    const birth = { writer: "kahakaha", breath: "ah" as const, now: new Date("2026-12-17T05:00:00.000Z") };
+    const birth = { breath: "ah" as const, now: new Date("2026-12-17T05:00:00.000Z") };
     const one = await landAh(door, parseArgs([]), at, "words", birth);
     const two = await landAh(door, parseArgs([]), at, "words", birth);
     expect(titles[0]).toBe(titles[1]);
@@ -55,7 +55,7 @@ describe("a stream appends to its own shrine tiddler", () => {
     const args = parseArgs([]);
     const door = async () => ({ decision: "conflict" });
     const at = { title: "lar:///ha.ka.ba/shrine/spirit/kahakaha/stream", recipe: "default" };
-    const birth = { writer: "kahakaha", breath: "ah" as const, now: new Date() };
+    const birth = { breath: "ah" as const, now: new Date() };
     await expect(landAh(door, args, at, "  ", birth)).rejects.toThrow();
     await expect(landAh(door, args, at, "words", birth)).rejects.toThrow("spirit-write-refused");
   });

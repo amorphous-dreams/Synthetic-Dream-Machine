@@ -71,6 +71,8 @@ export interface WikiEngineDeps {
   readonly boot: FaceBoot;
   /** The island Repo's actor door. */
   readonly wear?: FaceActorDoor;
+  /** The island's receipt asker: the engine's puts rest once the vessel's store answers for their documents (`face-engine`). */
+  readonly askReceipt?: (documentIds: readonly string[]) => Promise<void>;
 }
 
 /** A named wiki's engine source: the face engine's source, and the bag a read gates on where no write layer stands. */
@@ -173,6 +175,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     ...(floorFollow ? { floorFollow } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),
     ...(deps.wear ? { wear: deps.wear } : {}),
+    ...(deps.askReceipt ? { askReceipt: deps.askReceipt } : {}),
     seat: write,
   };
 }
@@ -191,7 +194,7 @@ export async function composeWikiEngine(source: WikiEngineSource): Promise<WikiE
   const composed = { ...engine, gate: source.gate, writeLayer, seat: source.seat ?? null, close: () => { unfollow(); return engine.close(); } };
   const slug = source.recipe.wikiSlug;
   const run = engine.tw5.$tw.wiki as unknown as RunWiki;
-  const leave = slug === HERM_WIKI_SLUG ? landWaves(run, openWaveChannel()) : hearRunsWhileNamed(run, openWaveChannel);
+  const leave = slug === HERM_WIKI_SLUG ? landWaves(run, openWaveChannel()) : hearRunsWhileNamed(run);
   return { ...composed, close: () => { leave(); return composed.close(); } };
 }
 

@@ -1190,3 +1190,17 @@ test("RED a bench cuts off a trunk holding `/`: the mirror's refspecs carry it w
   equal(git("-C", bench, "rev-parse", "--abbrev-ref", "HEAD"), "bench/ahi/slash.cuts");
   equal(read.length, 1);
 });
+
+// A land act whose hands throw before the walk starts (the forge entry's read, the mirror's seat) answers on the crest itself, so
+// the crest never keeps breathing `ask` behind a refusal only the forge's log names (talos.land.reads-its-bench, 2026-12-18).
+test("RED a land act whose hands throw answers refused on the crest, naming why", async () => {
+  const { actOn } = await import("./forge-launch.mjs");
+  const puts = [];
+  const title = "lar:///ha.ka.ba/shrine/sprite/talos/crest-0123456789abcdef";
+  const open = { title, asked: "a", kind: "land", ask: { heads: [{ branch: "bench/ahi/a.b", sha: "0123456" }], target: "develop", forge: "node", repo: "r" } };
+  await actOn(open, async (t, fields) => { puts.push([t, fields]); }, { talos: async () => { throw new Error("ENOENT: no such file or directory, open '/checkout/x.tid'"); } });
+  equal(puts.length, 1);
+  equal(puts[0][0], title);
+  equal(puts[0][1].breath, "refused");
+  ok(/talos-hand-broken: .*x\.tid/.test(puts[0][1].why), puts[0][1].why);
+});

@@ -20,8 +20,8 @@ export const AFTERMATH = stageTitleOf("aftermath/");
 export const LANE_HEAD = stageTitleOf("lane-head/");
 /** The invitation a landed lane's stir writes (`memory-aftermath-pass.ts`); a finished burn takes it with its request. */
 const INVITATION = stageTitleOf("aftermath-invitation/");
-/** A seat mirror (`seat/<pet>/<ha>`): a familiar's card, which tells its yes from a face's. */
-const SEAT = stageTitleOf("seat/");
+/** A Spirit's shrine (`shrine/spirit/<pet>`): one spirit, one shrine, and it tells a familiar's yes from a face's. */
+const SHRINE = "lar:///ha.ka.ba/shrine/spirit/";
 type Fields = Readonly<Record<string, unknown>>;
 export interface AftermathRead {
   fields(title: string): Fields | undefined;
@@ -91,6 +91,7 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
   if (lanes.some(l => !slug.test(l))) throw new Error("aftermath: the lanes field names slugs only");
   const candidates = parseCandidates(text(req, "text"));
   const titles = read.titles();
+  const shrines = new Set(titles.filter(t => t.startsWith(SHRINE)));
   // THE LANDING PROOF: the fact the ancestry gate writes (`lane-head/<lane>`: the lane's head sits inside develop), read whole.
   const landedLane = (l: string): boolean => {
     return laneLanded(read.fields(`${LANE_HEAD}${l}`), l);
@@ -158,10 +159,10 @@ export function aftermathPreview(read: AftermathRead, profile: MemoryProfile, re
     if (c.duplicateOf && !duplicate) reasons.push("duplicate-log predicate failed; no yes can override it");
     if (duplicate) actor = `deterministic:duplicate-log:${face}`;
     // The face's own human answers the human yes; any spirit seated under the face answers the familiar yes (one mind, many bodies).
-    // A familiar signs as its pet alone (the pet-name law): the signer's heard cursor (seat/<pet>/) tells a familiar from a face, never a `#`.
+    // A familiar signs as its pet alone (the pet-name law): the signer's shrine (one spirit, one shrine) tells a familiar from a face, never a `#`.
     const named = human ? face : "";
     const address = /^lar:\/\/[a-z0-9][a-z0-9.-]*(?::[a-z0-9][a-z0-9.-]*)?@[a-z0-9][a-z0-9.-]*(?:\/\S*)?$/;
-    const seated = (by: string): boolean => by !== face && isPetName(by) && titles.some(t => t.startsWith(`${SEAT}${by}/`));
+    const seated = (by: string): boolean => by !== face && isPetName(by) && shrines.has(`${SHRINE}${by}`);
     const spirit = (by: string): boolean => address.test(by) || seated(by);
     const yes = titles.filter(t => t.startsWith(`${request}/yes/`)).filter(t => {
       const a = read.fields(t);
