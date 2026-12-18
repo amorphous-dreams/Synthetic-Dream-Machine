@@ -124,8 +124,6 @@ async function hands(root, state, boxHome) {
       process.env.LAR_ROOT = root; process.env.LARES_PYTHON = python;
       let entry;
       try {
-        const node = await import(pathToFileURL(join(CHECKOUT, "packages/lararium-node/dist/src/index.js")).href);
-        mkdirSync(node.memorySensoriumDir(), { recursive: true });
         const { resolveLaresSurface } = await import(pathToFileURL(join(CHECKOUT, "packages/lares-cli/dist/src/mcp-resolve.js")).href);
         entry = resolveLaresSurface(CHECKOUT);
       } finally {

@@ -7,7 +7,7 @@
  * authority as an ISLAND the vessel's book binds to a space. realm.holds.many-wikis read a realm first (its own index of wikis);
  * the recorded law un-does that (lar:///ha.ka.ba/memory/rulings/who-at-island: realms keep custody and leave the address; a SPACE
  * address names where a read lands; the operator, 2026-12-16: the authority names a SPACE, its recipe name serving as its word).
- * So the CLI, the door child and the summoned body read one book, the same book kilo's `wire` pass crosses through in the wiki VM,
+ * So the CLI and the summoned body read one book, the same book kilo's `wire` pass crosses through in the wiki VM,
  * and a realm folder standing under `LAR_ROOT` decides nothing.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -16,7 +16,6 @@ import { join } from "node:path";
 import { afterAll, describe, expect, test } from "vitest";
 import { callPlan, type CallSources } from "../src/commands/call.js";
 import { DoorUsage } from "../src/commands/door-call.js";
-import { runDoorTool, type DoorCall } from "../src/mcp-door.js";
 import { parseArgs } from "../src/parse-args.js";
 import { realmTitleOf, realmTitleParams } from "../src/realm-title.js";
 import { summonedStreamRef } from "../src/summoned-stream.js";
@@ -49,10 +48,9 @@ seatLabelRead(async () => LABELS);
 const seat: CallSources = { read: () => { throw new Error("no file read"); }, stdin: async () => { throw new Error("no stdin read"); }, summoned: () => null, book: async () => BOOK };
 const sent = async (argv: string[]): Promise<Record<string, unknown>> => ((await callPlan(parseArgs(argv), seat)).plan.args["params"] as Record<string, unknown>);
 
-function planted(): { call: DoorCall; seen: Record<string, unknown>[] } {
-  const seen: Record<string, unknown>[] = [];
-  return { seen, call: async (p) => { seen.push(p); return { ok: true, output: { title: (p["params"] as Record<string, unknown>)["title"] } }; } };
-}
+/** The plan the CLI sends where no book is planted: the book this process reads through the door (its label reader seated). */
+const atDoor: CallSources = { read: seat.read, stdin: seat.stdin, summoned: () => null };
+const sentAtDoor = async (argv: string[]): Promise<Record<string, unknown>> => ((await callPlan(parseArgs(argv), atDoor)).plan.args["params"] as Record<string, unknown>);
 
 describe("an absolute title reads in the space its island word binds, through the one book", () => {
   test("the pure read: an absolute title splits into its island and the hostless title; every other word names none", () => {
@@ -112,25 +110,6 @@ describe("an absolute title reads in the space its island word binds, through th
     expect(await sent(["get", "title=Room 4"])).toEqual({ title: "Room 4" });
   });
 
-  test("the door child reads alike: each record tool resolves through the book, whatever realms stand", async () => {
-    const env = { LAR_ROOT: ROOT };
-    const door = planted();
-    await runDoorTool(door.call, "get", { title: FORGE }, env);
-    await runDoorTool(door.call, "put", { title: FORGE, append: "x" }, env);
-    await runDoorTool(door.call, "delete", { title: FORGE }, env);
-    await runDoorTool(door.call, "rename", { title: FORGE, to: "lar:///ha.ka.ba/y" }, env);
-    await runDoorTool(door.call, "put", { title: HOME, append: "y" }, env);
-    expect(door.seen.map((p) => p["params"])).toEqual([
-      { title: HOSTLESS, recipe: "forge" },
-      { title: HOSTLESS, append: "x", recipe: "forge" },
-      { title: HOSTLESS, recipe: "forge" },
-      { title: HOSTLESS, to: "lar:///ha.ka.ba/y", recipe: "forge" },
-      { title: HOSTLESS, append: "y", recipe: "default" },
-    ]);
-    await expect(runDoorTool(door.call, "get", { title: FORGE, recipe: "default" }, env)).rejects.toThrow(/island-recipe-crossed/);
-    expect(door.seen).toHaveLength(5);
-  });
-
   test("a summoned body's stream resolves alike: the book's space, a realm's folders deciding nothing", () => {
     const env = (address: string) => ({ LARES_SUMMONED: `talos-sprite-awakens@${address}`, LAR_ROOT: ROOT });
     expect(summonedStreamRef(env(FORGE), BOOK)?.recipe).toBe("forge");
@@ -143,11 +122,9 @@ describe("an absolute title reads in the space its island word binds, through th
   test("RED WITHOUT: a space added as a label record reads reachable at the next read, with no rebuild", async () => {
     seatLabelRead(async () => [...LABELS, { title: islandLabelTitle("house", "herm") }]);
     try {
-      const door = planted();
-      await runDoorTool(door.call, "get", { title: `lar://herm/${STREAM}` }, {});
-      expect(door.seen.map((p) => p["params"])).toEqual([{ title: HOSTLESS, recipe: "herm" }]);
+      expect(await sentAtDoor(["get", `title=lar://herm/${STREAM}`])).toEqual({ title: HOSTLESS, recipe: "herm" });
     } finally { seatLabelRead(async () => LABELS); }
-    await expect(runDoorTool(planted().call, "get", { title: `lar://herm/${STREAM}` }, {})).rejects.toThrow(/address-out-of-reach/);
+    await expect(sentAtDoor(["get", `title=lar://herm/${STREAM}`])).rejects.toThrow(/address-out-of-reach/);
   });
 });
 

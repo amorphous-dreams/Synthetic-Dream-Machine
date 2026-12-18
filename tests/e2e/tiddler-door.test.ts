@@ -152,8 +152,6 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const prior = process.env["LAR_ROOT"];
     process.env["LAR_ROOT"] = lar.root;
     try {
-      const { memorySensoriumDir } = await import(NODE_DIST) as { memorySensoriumDir: () => string };
-      mkdirSync(memorySensoriumDir(), { recursive: true });
       const { resolveLaresMcp } = await import(RESOLVER) as { resolveLaresMcp: (clone: string) => Entry | null };
       const resolved = resolveLaresMcp(REPO_ROOT);
       if (resolved === null) throw new Error("the resolver found no seat (no interpreter holding mempalace?)");

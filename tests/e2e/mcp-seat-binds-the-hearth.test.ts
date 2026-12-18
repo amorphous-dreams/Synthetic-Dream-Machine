@@ -115,13 +115,10 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     mkdirSync(process.env["HOME"], { recursive: true });
     lar = await openStaged({ root, tag: "mcp-seat" });
     if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
-    // Resolve the seat as `lares home tend` does, for THIS hearth. The native form gates on a stood memory
-    // sensorium (`lares sense setup`); the seat itself opens no store, so the walk stands the directory.
+    // Resolve the seat as `lares home tend` does, for THIS hearth: the seat opens no store and needs no sensorium.
     const prior = process.env["LAR_ROOT"];
     process.env["LAR_ROOT"] = lar.root;
     try {
-      const { memorySensoriumDir } = await import(NODE_DIST) as { memorySensoriumDir: () => string };
-      mkdirSync(memorySensoriumDir(), { recursive: true });
       const { resolveLaresMcp } = await import(RESOLVER) as { resolveLaresMcp: (clone: string) => Entry | null };
       const resolved = resolveLaresMcp(REPO_ROOT);
       if (resolved === null) throw new Error("the resolver found no seat (no interpreter holding mempalace?)");

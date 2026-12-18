@@ -5,7 +5,7 @@
  * The house prints absolute addresses (`lar://forge/ha.ka.ba/shrine/spirit/…`, the who-at-island ruling: absolute where the record
  * breathes apart from the reader), and a body hands them straight back as a `title=`. No record carries that title: the record
  * stands at the hostless `lar:///<path>` inside the island's own space. So an absolute title reads as `lar:///<path>` under
- * `recipe=<the island's space>`, on the CLI and the door child alike.
+ * `recipe=<the island's space>` on the CLI.
  *
  * The authority word names a SPACE, a wiki its recipe defines, the recipe's name serving as its word (`lar://forge/…` the forge
  * wiki, `lar://default/…` the worn face's memory-stage wiki; the operator, 2026-12-16), and never a realm: realms keep custody on

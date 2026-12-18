@@ -28,10 +28,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { resolveLaresMcpSpawn } from "@lararium/mempalace";
-import { HouseRootUnnamed, larHouseRoot, memorySensoriumDir } from "@lararium/node";
-import { udsSocketPresent } from "./local-connector.js";
+import { HouseRootUnnamed, larHouseRoot } from "@lararium/node";
 
 export type WireAction = "wired" | "present" | "missing-script";
 
@@ -89,7 +87,7 @@ export function seatAbsentCause(): string {
   if (namedRoot() === null) return new HouseRootUnnamed().message;
   const relative = relativeHearth();
   if (relative !== null) return `LAR_ROOT names a relative hearth (${relative}); name it by an absolute path`;
-  return "lares_mcp.py, python or the sensorium stands absent; `lares mempalace install` and `lares sense setup` lay them down";
+  return "lares_mcp.py, or a python whose venv holds the seat's imports (`~/.venv`, or `LARES_PYTHON`), stands absent; `lares mempalace install` lays them down";
 }
 
 /**
@@ -198,7 +196,7 @@ export const AHO_VERB: readonly string[] = ["mcp", "aho"];
  * Null while no surface resolves, so a missing seat still reads its cause (`seatAbsentCause`).
  */
 export function resolveLaresMcp(clone: string): LaresMcpCommand | null {
-  if (resolveLaresSurface(clone) === null && resolveLaresDoor() === null) return null;
+  if (resolveLaresSurface(clone) === null) return null;
   // A container house may stand under another compose file and project than the clone's own: the entry carries the two
   // names the resolving shell held, since a harness's own environment holds neither.
   if (hearthSurfaceEnv() !== null) return { command: "lares", args: [...AHO_VERB], env: shimOverrides() };
@@ -220,8 +218,16 @@ export function resolveLaresMcp(clone: string): LaresMcpCommand | null {
  *              forwards `LAR_ROOT` by name (`exec -e LAR_ROOT`), its value the container's own root as the
  *              compose file names it. The image carries its own interpreter and pinned `mcp`.
  *   native     the entry spawns the clone's `lares_mcp.py` on THE venv (`~/.venv`, or `LARES_PYTHON`),
- *              with `LAR_ROOT` and the mempalace import root in its env; null while no sensorium stands
- *              under the hearth (`lares sense setup` stands it) or no interpreter holds mempalace.
+ *              with `LAR_ROOT` and the mempalace import root in its env; null while no interpreter holds
+ *              the seat's imports.
+ *
+ * ONE VENV, EVERY BODY (lar:///iris.seat.stands-everywhere). The native form serves every process that holds the vessel's
+ * socket on its own disk, and each meets the one venv by its own road: the host reads `~/.venv` itself; the vessel image
+ * names its own interpreter (`LARES_PYTHON=/usr/local/bin/python3`); each forge container reads the host's `~/.venv`, which
+ * compose binds read-only at `/home/forge/.venv` (the forge's HOME), where the forge image's Ubuntu python, the host's own
+ * 3.12, answers the venv's `home`. The seat stands whether or not a sensorium stands on this disk: its record tools ride
+ * the daemon door alone, and a sensorium act rides the same door to the daemon that owns the sensorium, which answers what
+ * stands there (the seat DELEGATES to the sensorium, never the reverse).
  *
  * `clone` names the MAIN clone (`mainCloneOf`), never the worktree a command runs from, so a lane's removal
  * strands no seat. Every path runs absolute: a harness spawns this with no venv active and no cwd guarantee.
@@ -245,40 +251,9 @@ export function resolveLaresSurface(clone: string): LaresMcpCommand | null {
   if (hearth === null || relativeHearth() !== null) return null;
   const { python, script, submoduleRoot, scriptPresent } = resolveLaresMcpSpawn(clone);
   if (python === null || !scriptPresent) return null;
-  if (!existsSync(memorySensoriumDir())) return null; // no sensorium stood — `lares sense setup` stands it
   return {
     command: python,
     args: [script],   // ROUTED: no --palace. The surface opens no store; it speaks to the daemon.
     env: { PYTHONPATH: submoduleRoot, LAR_ROOT: hearth },
   };
-}
-
-/** The door child's entry: `dist/src/mcp-door.js` beside this module in a build; from source (a test), the package's own build. */
-export function doorEntry(): string {
-  const beside = fileURLToPath(new URL("./mcp-door.js", import.meta.url));
-  return /[\\/]dist[\\/]src[\\/]mcp-door\.js$/.test(beside) ? beside : join(beside, "..", "..", "dist", "src", "mcp-door.js");
-}
-
-/** The ports the door child's resolution reads; a test plants its own. */
-export interface DoorProbe { readonly socket: () => boolean; readonly entry: () => string }
-const LIVE_DOOR_PROBE: DoorProbe = {
-  socket: () => { try { return udsSocketPresent(); } catch { return false; } },
-  entry: doorEntry,
-};
-
-/**
- * THE DOOR-RIDING CHILD (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/iris.stands.in-the-forge-surface): where no python
- * seat stands (no surface container, no venv holding `mcp`) and this disk holds the house's socket (a forge bench, a native
- * hearth with no sensorium seat laid down), the aho's child serves the lares tools over the CLI's own door (`mcp-door.ts`):
- * this Node, that module, the hearth's root in its env. Null where LAR_ROOT names no absolute root or no socket stands, so a
- * missing seat still reads its cause.
- */
-export function resolveLaresDoor(probe: DoorProbe = LIVE_DOOR_PROBE): LaresMcpCommand | null {
-  if (hearthSurfaceEnv() !== null) return null; // a container house: the image's seat, through compose
-  const hearth = namedRoot();
-  if (hearth === null || relativeHearth() !== null) return null;
-  if (!probe.socket()) return null;
-  const entry = probe.entry();
-  if (!existsSync(entry)) return null;
-  return { command: process.execPath, args: [entry], env: { LAR_ROOT: hearth } };
 }
