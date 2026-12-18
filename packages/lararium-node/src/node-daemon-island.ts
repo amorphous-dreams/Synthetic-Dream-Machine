@@ -27,12 +27,18 @@ import { larDataDir, larSealHome } from "./vessel-paths.js";
 import { readKahuCabalBoard } from "./commands/nexus-cabal.js";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import * as A from "@automerge/automerge";
+import { seatEngineStepWatch } from "@lararium/mesh/engine-raise-ledger";
 import { createEngineMeter } from "./engine-meter.js";
 
 // THE ISLAND'S OWN ENGINE METER (`engine-meter`): this worker runs its own isolate and so its own Automerge engine, the one
 // INGEST lands every wave in. Armed here, at load, while the heap stays small, it logs a line as that engine crosses each mark
 // of its ceiling; the vessel's health reads the main isolate's meter and every process wasm memory beside it.
 createEngineMeter({ isolate: "daemon island", log: (line) => console.warn(`[daemon] ${line}`) }).arm();
+// No door reads this isolate's raise ledger, so each engine call that grows its memory logs its own name and callers.
+const stepProbe = A.init<unknown>();
+seatEngineStepWatch(stepProbe, (line) => console.warn(`[daemon] ${line}`));
+A.free(stepProbe);
 
 // THE VEIL ARCHIVE RESTS IN THIS ISLAND'S OWN CUSTODY (custody follows the keys): keyhive seals each face's Archive under
 // the key its atom seed derives here and rests it beneath the island's rest grant (`sealedStore`), so no Archive crosses

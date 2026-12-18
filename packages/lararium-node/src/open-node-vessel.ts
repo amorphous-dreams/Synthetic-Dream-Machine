@@ -197,8 +197,8 @@ import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { SessionTable, sessionBinding } from "@lararium/mesh/session-contract";
 import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
 import { islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
-import { engineRaiseLedger, makeEngineRaiseLedger, markRepoStorageActs, seatEngineRaiseLedger } from "@lararium/mesh/engine-raise-ledger";
-import { loadRoadsOf, measureLoadRoads, LOAD_BUNDLE, type RestPart } from "./load-measure.js";
+import { engineRaiseLedger, markRepoStorageActs, seatEngineStepWatch } from "@lararium/mesh/engine-raise-ledger";
+import { loadRoadsOf, measureLoadRoads, LOAD_BUNDLE, LOAD_CAP_MB, type RestPart } from "./load-measure.js";
 import { loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
 import { isBagId } from "@lararium/mesh/lar-uris";
 import { peerArrivals } from "@lararium/mesh/peer-arrivals";
@@ -1962,7 +1962,10 @@ async function prepareNodeBootOn(
   // THE ENGINE RAISE LEDGER (`@lararium/mesh/engine-raise-ledger`): the meter below bills each load with the engine's whole raise
   // since its previous high water; the ledger names what raised it between (other loads, saves, folds, the sealed road's side
   // reads), act by act, and `bag-load-measure` reads it. One per isolate: a ledger already seated keeps its seat.
-  if (engineRaiseLedger() === null) seatEngineRaiseLedger(makeEngineRaiseLedger());
+  // Between the acts, each engine call that grows the memory names itself and its callers.
+  const stepProbe = A.init<unknown>();
+  seatEngineStepWatch(stepProbe, (line) => console.warn(`[lararium] ${line}`));
+  A.free(stepProbe);
   markRepoStorageActs(repo);
   const loadBill = loadBillBook({ place: billPlace, log: (line) => console.warn(line) });
   // THE BOOT METER (`watchDocumentLoads`): a load pays for its document's whole history at its peak, and the heaviest load sets
@@ -5309,6 +5312,7 @@ async function prepareNodeBootOn(
       const ledger = engineRaiseLedger()?.read() ?? null;
       const roads = a["roads"] === "none" ? [] : loadRoadsOf(a["roads"]);
       const bundle = Number.isInteger(Number(a["bundle"])) && Number(a["bundle"]) > 0 ? Number(a["bundle"]) : LOAD_BUNDLE;
+      const capMb = Number.isInteger(Number(a["cap"])) && Number(a["cap"]) > 0 ? Number(a["cap"]) : LOAD_CAP_MB;
       if (docs.length === 0) throw new Error(`bag-load-measure-unresolved: no document stands named for ${bagUrl} in this vessel (a device slot names its document once its face lights). Nothing read.`);
       const measured = [];
       for (const documentId of docs) {
@@ -5318,7 +5322,7 @@ async function prepareNodeBootOn(
         }
         const live = (repo.handles as Record<string, { isReady(): boolean } | undefined>)[documentId];
         if (parts.length === 0) { measured.push({ documentId, loadedHere: live?.isReady() ?? false, unread: "the rest holds no chunk of this document" }); continue; }
-        const m = await measureLoadRoads(parts, { roads, bundle, onRoad: (r) => console.log(`[bag-load-measure] ${documentId.slice(0, 12)}… ${r.road}: ${r.ok ? `+${Math.round((r.raisedBytes ?? 0) / 1048576)}MB in ${r.ms}ms` : `fell (${r.fell})`}`) });
+        const m = await measureLoadRoads(parts, { roads, bundle, capMb, onRoad: (r) => console.log(`[bag-load-measure] ${documentId.slice(0, 12)}… ${r.road}: ${r.ok ? `+${Math.round((r.raisedBytes ?? 0) / 1048576)}MB in ${r.ms}ms` : `fell (${r.fell})`}`) });
         measured.push({ documentId, loadedHere: live?.isReady() ?? false, ...m });
       }
       return { verb: "bag-load-measure", bagUrl: bagUrl || null, docs: measured, ledger };

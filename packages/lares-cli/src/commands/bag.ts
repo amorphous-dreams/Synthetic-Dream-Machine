@@ -18,7 +18,7 @@
  *   compact <url>                 — DXOS-style snapshot-restart; bounds history
  *   census <url> [top=<n>|all] [json=true]
  *                                 — which records hold the bag's history, ranked by the load bytes a boot pays for them
- *   load-measure <url> [roads=<a,b>|all|none] [bundle=<n>] [doc=<id>] [json=true]
+ *   load-measure <url> [roads=<a,b>|all|none] [bundle=<n>] [cap=<MiB>] [doc=<id>] [json=true]
  *                                 — what the bag's rested history raises a fresh engine by, road by road, beside the
  *                                   vessel engine's raise ledger since boot
  *   cas [all=true] [fetch=<cid>] [pin=<cid>] [release=<cid>] [sweep=true [dry-run=true]]
@@ -41,7 +41,7 @@ import { cmdCas } from "./cas.js";
 import { readVerbOutcome, summaryOutput } from "../verb-result.js";
 import { compactProposalTitle } from "@lararium/tw5/compact-pass";
 import { runVerb, verbFailure } from "../verb-call.js";
-import { exitFor } from "../render.js";
+import { exitFor, wantsJson } from "../render.js";
 import { cmdShare } from "./share-cmd.js";
 import { helpLines } from "../command-help.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -191,14 +191,14 @@ export async function cmdBagCensus(args: ParsedArgs, run: typeof runVerb = runVe
     return 4;
   }
   const result = summaryOutput(r) ?? {};
-  if (args.options["json"] === "true") console.log(JSON.stringify(result, null, 2));
+  if (wantsJson(args)) console.log(JSON.stringify(result, null, 2));
   else for (const line of censusLines(result)) console.log(line);
   return 0;
 }
 
 /** One road's reading in the `bag-load-measure` answer (`@lararium/node` `RoadReading`). */
 interface RoadReading {
-  readonly road: string; readonly ok: boolean; readonly raisedBytes?: number; readonly saveRaisedBytes?: number; readonly compressedBytes?: number;
+  readonly road: string; readonly ok: boolean; readonly raisedBytes?: number; readonly saveRaisedBytes?: number; readonly changesRaisedBytes?: number; readonly compressedBytes?: number;
   readonly ms?: number; readonly saveMs?: number; readonly maxRssBytes?: number; readonly calls?: number; readonly ops?: number; readonly changes?: number; readonly fell?: string;
 }
 
@@ -218,10 +218,12 @@ export function loadMeasureLines(answer: Record<string, unknown>): string[] {
     const cb = (sh["chunkBytes"] ?? {}) as Record<string, number>;
     out.push(`    rest:   ${mb(Number(d["bytes"] ?? 0))} · ${sh["snapshots"]} snapshot key(s) ${mb(Number(sh["snapshotBytes"] ?? 0))} · ${sh["incrementals"]} incremental key(s) ${mb(Number(sh["incrementalBytes"] ?? 0))}`);
     out.push(`    chunks: document ${chunks["document"] ?? 0} (${mb(cb["document"] ?? 0)}) · change ${chunks["change"] ?? 0} (${mb(cb["change"] ?? 0)}) · compressed-change ${chunks["compressed-change"] ?? 0} (${mb(cb["compressed-change"] ?? 0)})${(chunks["unknown"] ?? 0) > 0 ? ` · unframed ${chunks["unknown"]}` : ""} · largest ${mb(Number(sh["largestChunkBytes"] ?? 0))}`);
+    if (typeof d["capMb"] === "number") out.push(`    cap:    ${d["capMb"]} MiB per child (a road that falls under it wanted more)`);
     out.push(`    road         raise       time      calls  peak-rss   ops / changes`);
     for (const r of (d["roads"] as RoadReading[] | undefined) ?? []) {
       if (!r.ok) { out.push(`    ${r.road.padEnd(10)}  fell: ${r.fell ?? "?"}`); continue; }
-      const extra = r.road === "fold" ? `  · save +${mb(r.saveRaisedBytes ?? 0)} in ${r.saveMs ?? 0}ms → ${mb(r.compressedBytes ?? 0)} compressed` : "";
+      const extra = r.road === "fold" ? `  · save +${mb(r.saveRaisedBytes ?? 0)} in ${r.saveMs ?? 0}ms → ${mb(r.compressedBytes ?? 0)} compressed`
+        : r.changesRaisedBytes !== undefined ? `  · every change read +${mb(r.changesRaisedBytes)}` : "";
       out.push(`    ${r.road.padEnd(10)} ${mb(r.raisedBytes ?? 0).padStart(9)} ${`${((r.ms ?? 0) / 1000).toFixed(1)}s`.padStart(8)} ${String(r.calls ?? 0).padStart(9)} ${mb(r.maxRssBytes ?? 0).padStart(9)}   ${r.ops ?? 0} / ${r.changes ?? 0}${extra}`);
     }
     if (d["sameHeads"] === false) out.push(`    ⚠ the roads reached different heads`);
@@ -233,6 +235,9 @@ export function loadMeasureLines(answer: Record<string, unknown>): string[] {
     out.push(`    ${act.padEnd(12)} ${String(t.acts).padStart(6)} act(s)  raised ${mb(t.raisedBytes).padStart(9)}  largest ${mb(t.maxRaisedBytes)}`);
   }
   out.push(`    ${"between".padEnd(12)} ${"".padStart(6)}         raised ${mb(Number(l["gapBytes"] ?? 0)).padStart(9)}  (no seam names it: sync, renders, unwrapped engine work)`);
+  for (const st of (l["steps"] as Array<Record<string, unknown>> | undefined) ?? []) {
+    out.push(`    step @${(Number(st["at"] ?? 0) / 1000).toFixed(1)}s ${String(st["call"])} +${mb(Number(st["raisedBytes"] ?? 0))} -> ${mb(Number(st["engineBytes"] ?? 0))}  ${((st["stack"] as string[] | undefined) ?? []).slice(0, 3).join(" < ")}`);
+  }
   const entries = (l["entries"] as Array<Record<string, unknown>> | undefined) ?? [];
   for (const m of (l["meter"] as Array<Record<string, unknown>> | undefined) ?? []) {
     const before = entries.filter((e) => Number(e["seq"]) < Number(m["seq"]));
@@ -247,11 +252,11 @@ export async function cmdBagLoadMeasure(args: ParsedArgs, run: typeof runVerb = 
   const bagUrl = args.positional[0];
   const doc = args.options["doc"];
   if (!bagUrl && typeof doc !== "string") {
-    console.error("usage: lares bag load-measure <bag-url> [roads=chunkwise,bundles,compressed,one-call,fold|all|none] [bundle=<n>] [doc=<id>] [json=true]");
+    console.error("usage: lares bag load-measure <bag-url> [roads=chunkwise,bundles,compressed,one-call,fold|all|none] [bundle=<n>] [cap=<MiB>] [doc=<id>] [json=true]");
     return 2;
   }
   const pick: Record<string, unknown> = { ...(bagUrl ? { bagUrl } : {}) };
-  for (const k of ["roads", "bundle", "doc"]) if (typeof args.options[k] === "string") pick[k] = args.options[k];
+  for (const k of ["roads", "bundle", "cap", "doc"]) if (typeof args.options[k] === "string") pick[k] = args.options[k];
   let r;
   try {
     r = await run("bag-load-measure", pick, await did());
@@ -266,7 +271,7 @@ export async function cmdBagLoadMeasure(args: ParsedArgs, run: typeof runVerb = 
     return 4;
   }
   const result = summaryOutput(r) ?? {};
-  if (args.options["json"] === "true") console.log(JSON.stringify(result, null, 2));
+  if (wantsJson(args)) console.log(JSON.stringify(result, null, 2));
   else for (const line of loadMeasureLines(result)) console.log(line);
   return 0;
 }

@@ -22,6 +22,7 @@ import { decodeChange, decodeSyncMessage, getAllChanges, load } from "@automerge
 import { isPrototypeKey, prototypeKeyFault } from "./stored-value.js";
 import { PROTOTYPE_KEY_CODE } from "./stored-record.js";
 import { VerbRefusal } from "./verb-refusal.js";
+import { markEngineActSync } from "./engine-raise-ledger.js";
 
 export { PROTOTYPE_KEY_CODE } from "./stored-record.js";
 
@@ -149,7 +150,9 @@ const SHORED_STORAGE = new WeakSet<object>();
 
 function refuseChunk(key: readonly string[], data: Uint8Array | undefined): void {
   if (!data || key[1] === "sync-state") return;
-  const fault = chunkPrototypeKey(data);
+  // THE CHECK RAISES THE ONE ENGINE TOO (a document chunk loads whole): the seated ledger names it, so its raise never lands
+  // unnamed on the next load the boot meter bills.
+  const fault = markEngineActSync("shore-check", key[0] ?? null, () => chunkPrototypeKey(data));
   if (fault) throw new VerbRefusal(PROTOTYPE_KEY_CODE, `${PROTOTYPE_KEY_CODE}: stored chunk ${key.join("/")}: ${fault} — a by-key map never holds one; the store's bytes refuse`);
 }
 

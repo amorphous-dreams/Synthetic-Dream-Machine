@@ -21,6 +21,10 @@
  *   compressed  `A.load` of the fold's compressed document in a fresh engine: COMPACTION WITHOUT FORGETTING (every change
  *               kept, one document chunk)
  *
+ * THE CHILD CARRIES ITS OWN CEILING (`capMb`, V8's `--wasm-max-mem-pages`). A road that would raise the engine past it falls
+ * inside the child, with the engine's own fault for a reason, so the measure never presses the vessel past the cap: `fell`
+ * under a cap reads as "more than the cap".
+ *
  * A child the kernel ends (an OOM reaper, the wasm32 ceiling) answers its road as `fell` with its signal or code, never a
  * throw: the reading of the other roads stands. A child spends its road's memory in the vessel's own cgroup, so the heavy
  * roads run one at a time, lightest first.
@@ -34,6 +38,9 @@ export const LOAD_ROADS = ["chunkwise", "bundles", "compressed", "one-call", "fo
 export type LoadRoad = typeof LOAD_ROADS[number];
 /** The proposed patch's bundle: 64 framed chunks per call. */
 export const LOAD_BUNDLE = 64;
+
+/** The child's own ceiling on its engine, in MiB, where the caller names none. */
+export const LOAD_CAP_MB = 1024;
 
 /** One stored value of the rest, as the store keyed it: its role and its opened bytes. */
 export interface RestPart {
@@ -64,6 +71,8 @@ export interface RoadReading {
   readonly raisedBytes?: number;
   /** the fold alone: the save's own raise past the load's */
   readonly saveRaisedBytes?: number;
+  /** a whole-document road alone: `A.getAllChanges` past the load, the read the storage shore makes of every document chunk */
+  readonly changesRaisedBytes?: number;
   /** the fold alone: the compressed document's bytes */
   readonly compressedBytes?: number;
   readonly ms?: number;
@@ -83,6 +92,8 @@ export interface LoadMeasure {
   readonly bytes: number;
   readonly shape: RestShape;
   readonly bundle: number;
+  /** the ceiling each child's engine carried, in MiB */
+  readonly capMb: number;
   readonly roads: readonly RoadReading[];
   /** whether every road that answered reached the same heads */
   readonly sameHeads: boolean;
@@ -169,6 +180,7 @@ if (head.road === "fold") {
   out = { saveRaisedBytes: engine() - loaded, saveMs: Math.round(performance.now() - s0), compressedBytes: saved.length };
   await new Promise((resolve, reject) => { const w = createWriteStream(null, { fd: 3 }); w.on("error", reject); w.end(Buffer.from(saved.buffer, saved.byteOffset, saved.length), resolve); });
 }
+if (head.road === "one-call" || head.road === "compressed") { const at = engine(); A.getAllChanges(doc); out = { changesRaisedBytes: engine() - at }; }
 const st = A.stats(doc);
 process.stdout.write(JSON.stringify({ ok: true, raisedBytes: loaded - before, ms: Math.round(ms), calls, ops: st.numOps, changes: st.numChanges,
   heads: A.getHeads(doc).sort(), maxRssBytes: process.resourceUsage().maxRSS * 1024, ...out }));
@@ -182,9 +194,9 @@ export function engineUrl(): string {
 
 interface ChildRun { readonly reading: RoadReading; readonly folded: Uint8Array | null }
 
-function runRoad(road: LoadRoad, bytes: Uint8Array, frames: ReadonlyArray<{ start: number; end: number }>, bundle: number): Promise<ChildRun> {
+function runRoad(road: LoadRoad, bytes: Uint8Array, frames: ReadonlyArray<{ start: number; end: number }>, bundle: number, capMb: number): Promise<ChildRun> {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ["--input-type=module", "-e", CHILD, engineUrl()], { stdio: ["pipe", "pipe", "pipe", "pipe"] });
+    const child = spawn(process.execPath, [`--wasm-max-mem-pages=${Math.max(1, Math.min(4096, capMb)) * 16}`, "--input-type=module", "-e", CHILD, engineUrl()], { stdio: ["pipe", "pipe", "pipe", "pipe"] });
     const out: Buffer[] = [], err: Buffer[] = [], fold: Buffer[] = [];
     child.stdout!.on("data", (c: Buffer) => out.push(c));
     child.stderr!.on("data", (c: Buffer) => { if (err.reduce((n, b) => n + b.length, 0) < 8192) err.push(c); });
@@ -227,9 +239,10 @@ export function loadRoadsOf(raw: unknown): LoadRoad[] {
  * the fold's output where the fold ran first; asked alone, it runs the fold quietly to make its document (the fold's own
  * reading then rides along).
  */
-export async function measureLoadRoads(parts: readonly RestPart[], opts: { roads?: readonly LoadRoad[]; bundle?: number; onRoad?: (r: RoadReading) => void } = {}): Promise<LoadMeasure> {
+export async function measureLoadRoads(parts: readonly RestPart[], opts: { roads?: readonly LoadRoad[]; bundle?: number; capMb?: number; onRoad?: (r: RoadReading) => void } = {}): Promise<LoadMeasure> {
   const { shape, whole, frames } = restFrames(parts);
   const bundle = opts.bundle ?? LOAD_BUNDLE;
+  const capMb = opts.capMb ?? LOAD_CAP_MB;
   const asked = new Set(opts.roads ?? LOAD_ROADS);
   // The fold makes the compressed road's document, so it runs before it.
   const order: LoadRoad[] = ["chunkwise", "bundles", "one-call", "fold", "compressed"].filter((r) => asked.has(r as LoadRoad) || (r === "fold" && asked.has("compressed"))) as LoadRoad[];
@@ -240,14 +253,14 @@ export async function measureLoadRoads(parts: readonly RestPart[], opts: { roads
     if (road === "compressed") {
       run = folded === null
         ? { reading: { road, ok: false, fell: "no compressed document: the fold did not answer" }, folded: null }
-        : await runRoad(road, folded, [], bundle);
+        : await runRoad(road, folded, [], bundle, capMb);
     } else {
-      run = await runRoad(road, whole, frames, bundle);
+      run = await runRoad(road, whole, frames, bundle, capMb);
     }
     if (road === "fold") folded = run.folded;
     roads.push(run.reading);
     try { opts.onRoad?.(run.reading); } catch { /* a display never breaks the measure */ }
   }
   const heads = roads.filter((r) => r.ok && r.heads).map((r) => JSON.stringify(r.heads));
-  return { bytes: whole.length, shape, bundle, roads, sameHeads: new Set(heads).size <= 1 };
+  return { bytes: whole.length, shape, bundle, capMb, roads, sameHeads: new Set(heads).size <= 1 };
 }
