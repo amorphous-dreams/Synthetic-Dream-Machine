@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { burnLive, burnPlanOf, crestLands, gemsOf, GEMS, KULANA, landedHeadsOf, WOULD_BURN, WOULD_BURN_PASSED, type BurnWiki, type RunBurn } from "../src/talos-burn.js";
+import { burnLive, burnPlanOf, crestLands, gemsOf, GEMS, KULANA, landedHeadsOf, WOULD_BURN, WOULD_BURN_PASSED, type BurnWiki } from "../src/talos-burn.js";
 import { CREST, HEARD, RUN } from "../src/talos-pass.js";
 import { BENCH_FACT, PROPOSAL } from "../src/vulcan-pass.js";
-import { landWaves, hearRuns, type RunWiki, type WaveChannel } from "../src/wave-shore.js";
+import { hearRuns, type RunWiki } from "../src/wave-shore.js";
 import { GitNalu } from "../src/talos-gates.js";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 
@@ -60,7 +60,7 @@ describe("a crest lands: the forge exhales", () => {
     expect(list).not.toContain(`${BENCH_FACT}b2`);
     expect(list).toContain(`strip ${STREAM} (bench msg-to pid)`);
     expect(list).toContain(`lift 1 gem line to ${GEMS}ari`);
-    expect(list).toContain(`herm burns ${RUN}ari/tide.turns.home@${SHA}`);
+    expect(list, "RED the run fact rests in the forge alone: no herm burns").not.toContain("herm burns");
     for (const [t, f] of before) if (t !== `${CREST}k1`) expect(w.get(t)).toEqual(f);
     // converges: the same list writes nothing again
     const again = w.get(`${CREST}k1`);
@@ -68,15 +68,13 @@ describe("a crest lands: the forge exhales", () => {
     expect(w.get(`${CREST}k1`)).toBe(again);
   });
 
-  it("live: burns the families, keeps the words, lifts the gems, and crosses the run fact to the herm", () => {
+  it("live: burns the families, the run fact among them, keeps the words and lifts the gems", () => {
     const w = memory(world({ kulana: "!! Where Talos stands\nburn: live\n" }));
-    const sent: RunBurn[] = [];
-    crestLands(w, [`${CREST}k1`], (c) => sent.push(c));
+    crestLands(w, [`${CREST}k1`]);
     for (const t of [`${RUN}ari/tide.turns.home`, `${HEARD}ari/tide.turns.home`, `${BENCH_FACT}b1`, `${PROPOSAL}b1`, `${CREST}k1`]) expect(w.get(t)).toBeUndefined();
     expect(w.get(`${BENCH_FACT}b2`)).toBeDefined();
     expect(w.get(STREAM)).toEqual({ title: STREAM, breath: "hum", shrine: "lar:///ha.ka.ba/shrine/spirit/ari", text: "the work\n* gem: the shore keeps one bench per arm\nmore words" });
     expect(w.get(`${GEMS}ari`)!["text"]).toBe("* tide.turns.home · the shore keeps one bench per arm");
-    expect(sent).toEqual([{ burn: `${RUN}ari/tide.turns.home`, rev: SHA }]);
   });
 
   it("keeps a newer push's records and a breathing body's summons", () => {
@@ -132,7 +130,7 @@ describe("a crest lands: the forge exhales", () => {
   });
 });
 
-// ── the burn crosses the run channel: the herm drops its own fact while it names the landed rev ──
+// ── the burn fires off the forge wiki's own change: the land hand's answer moves the crest ──
 
 function tw(seed: F[] = []) {
   const held = new Map<string, F>(seed.map((f) => [f["title"]!, { ...f }]));
@@ -148,34 +146,16 @@ function tw(seed: F[] = []) {
   };
   return { held, wiki };
 }
-function channel(): WaveChannel & { sent: unknown[] } {
-  const sent: unknown[] = [];
-  return { sent, postMessage: (m) => { sent.push(m); }, onmessage: null, close: () => {} };
-}
 
-describe("the herm hears the burn", () => {
-  it("drops a run fact naming the landed rev, and keeps one naming another", () => {
-    const herm = tw([{ title: `${RUN}ari/tide.turns.home`, rev: SHA, branch: BRANCH }, { title: `${RUN}bo/x`, rev: "9999999aaaa", branch: "bench/bo/x" }]);
-    const ch = channel();
-    const leave = landWaves(herm.wiki, ch);
-    ch.onmessage!({ data: { burn: `${RUN}ari/tide.turns.home`, rev: SHA.slice(0, 10) } });
-    ch.onmessage!({ data: { burn: `${RUN}bo/x`, rev: SHA } });
-    ch.onmessage!({ data: { burn: "$:/elsewhere", rev: SHA } });
-    expect(herm.held.has(`${RUN}ari/tide.turns.home`)).toBe(false);
-    expect(herm.held.has(`${RUN}bo/x`)).toBe(true);
-    expect(ch.sent).toContainEqual({ run: `${RUN}ari/tide.turns.home` });
-    leave();
-  });
-
-  it("kilo's talos pass fires the burn when the land hand's answer moves the crest", () => {
+describe("the forge hears the land hand's answer", () => {
+  it("kilo's talos pass fires the burn when the land hand's answer moves the crest, the forge's run fact with it", () => {
     const forge = tw([...world({ kulana: "burn: live" }).filter((f) => !f["title"]!.startsWith(CREST)), crest({ breath: "ask" })]);
-    const ch = channel();
     const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
-    const deaf = hearRuns(forge.wiki, ch, () => gates, { hear: () => {} });
+    const deaf = hearRuns(forge.wiki, () => gates, { hear: () => {} });
     forge.wiki.addTiddler({ ...crest() });
     expect(forge.held.has(`${CREST}k1`)).toBe(false);
     expect(forge.held.has(`${HEARD}ari/tide.turns.home`)).toBe(false);
-    expect(ch.sent).toContainEqual({ burn: `${RUN}ari/tide.turns.home`, rev: SHA });
+    expect(forge.held.has(`${RUN}ari/tide.turns.home`)).toBe(false);
     deaf();
   });
 });
@@ -189,7 +169,7 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     const other = "bench/bo/sea.reads.far";
     const seed = [
       // an older landing, already holding its dry list; a whole-tier sweep landed on the trunk; one crest still flying
-      crest({ title: `${CREST}older`, "caused-by": `${other}@${SHA}`, [WOULD_BURN]: `herm burns ${RUN}bo/sea.reads.far@${SHA}` }),
+      crest({ title: `${CREST}older`, "caused-by": `${other}@${SHA}`, [WOULD_BURN]: `burn ${RUN}bo/sea.reads.far` }),
       crest({ title: `${CREST}sweep`, "caused-by": `develop@${SHA}`, subscribable: "sweep" }),
       crest({ title: `${CREST}red`, breath: "refused", "caused-by": `${other}@${SHA}` }),
       ...world({ crest: crest({ breath: "ask" }) }),
@@ -203,7 +183,7 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
     let deaf: (() => void) | null = null;
     // a pass that never settles chains on nextTick and starves every timer, so the ear leaves past the bound
-    deaf = hearRuns(wiki, channel(), () => gates, { hear: (moved) => { if (moved.length && ++passes > 40) { deaf?.(); deaf = null; } } });
+    deaf = hearRuns(wiki, () => gates, { hear: (moved) => { if (moved.length && ++passes > 40) { deaf?.(); deaf = null; } } });
     crestWrites.length = 0;
     wiki.addTiddler(crest());
     for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
@@ -211,7 +191,7 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     expect(passes, `passes ${passes}, crest writes ${crestWrites.length}: ${crestWrites.slice(0, 8).join(", ")}`).toBeLessThanOrEqual(3);
     expect(crestWrites.length).toBeLessThanOrEqual(4);
     const field = (t: string) => wiki.getTiddler(t)?.fields[WOULD_BURN];
-    expect(field(`${CREST}k1`)).toContain(`herm burns ${RUN}ari/tide.turns.home`);
+    expect(field(`${CREST}k1`)).toContain(`burn ${RUN}ari/tide.turns.home`);
     expect(wiki.getTiddler(`${CREST}older`)?.fields[WOULD_BURN_PASSED]).toBe(`${CREST}k1`);
     expect(field(`${CREST}older`)).toBeUndefined();
     expect(field(`${CREST}sweep`)).toBeUndefined();

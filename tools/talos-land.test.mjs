@@ -531,7 +531,7 @@ test("the bake names the bench's own genesis, never the image's LAR_GENESIS", as
   try {
     const seen = [];
     await bakeLanding("/forge/benches/b1", { git: async (args) => { if (args.includes("--quiet")) return; }, run: async (cmd, args, opts) => { seen.push(opts?.env?.LAR_GENESIS); } });
-    assert.deepEqual(seen, ["/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/"]);
+    assert.deepEqual(seen, ["/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/"]);
   } finally { if (before === undefined) delete process.env.LAR_GENESIS; else process.env.LAR_GENESIS = before; }
 });
 
@@ -543,7 +543,8 @@ test("the bake commits what the build and bake wrote, nothing where they stood s
     const git = async (args) => g(w.work, ...args.slice(2));
     const still = await bakeLanding(w.work, { git, run: async (cmd, args) => { ran.push([cmd, ...args].join(" ")); } });
     assert.equal(still.moved, false);
-    assert.deepEqual(ran, ["pnpm --filter @lararium/node build:genesis", "bash tools/genesis-parity-witness.sh"]);
+    // RED the bake re-stamps the tw5 build it moved, so type-parity reads the landed dist as built from its source (the proof's red).
+    assert.deepEqual(ran, ["pnpm --filter @lararium/node build:genesis", "node tools/stamp-build.mjs . --pkg lararium-tw5", "bash tools/genesis-parity-witness.sh"]);
     const moved = await bakeLanding(w.work, { git, run: async (cmd) => { if (cmd === "pnpm") { await mkdir(join(w.work, "genesis"), { recursive: true }); await writeFile(join(w.work, "genesis/seed.json"), "{}\n"); await writeFile(join(w.work, "README"), "rebuilt\n"); } } });
     assert.equal(moved.moved, true);
     assert.equal(g(w.work, "log", "-1", "--format=%s"), BAKE_MESSAGE);
@@ -653,4 +654,10 @@ test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole:
     assert.equal(r.readied, true, r.why);
     assert.equal(readied[0].branch, branch);
   } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a body's end and the reseat read and write the run fact in the forge wiki, where Talos reads it", async () => {
+  const { readyArgsOf, RUN_RECIPE } = await import("./talos-land.mjs");
+  assert.equal(RUN_RECIPE, "forge");
+  assert.deepEqual(readyArgsOf("bench/ahi/a.b.c", { rev: "r" }), ["put", "title=$:/state/lares/ready/ahi/a.b.c", "recipe=forge", 'fields={"rev":"r"}']);
 });

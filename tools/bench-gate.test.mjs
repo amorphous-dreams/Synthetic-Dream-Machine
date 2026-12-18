@@ -260,3 +260,9 @@ test("RED the image's marks: LAR_ENGINE and LAR_GENESIS (the forge image's own) 
   assert.deepEqual(env, { LAR_ROOT: "/lar", PATH: "/bin" });
   assert.deepEqual([...IMAGE_MARKS].sort(), ["LAR_ENGINE", "LAR_GENESIS"]);
 });
+
+// THE RUN FACT RESTS IN THE FORGE WIKI (land.hand.reads-one): Talos reads it there, so the gate puts it there, never in the herm.
+test("RED the gate's run fact door names the forge wiki, under the bench's `<pet>/<bearing>` key", async () => {
+  const { putRunArgs } = await import("./bench-gate.mjs");
+  assert.deepEqual(putRunArgs("ahi", "a.b.c", { rev: "r" }), ["put", "title=$:/state/lares/ready/ahi/a.b.c", "recipe=forge", 'fields={"rev":"r"}']);
+});
