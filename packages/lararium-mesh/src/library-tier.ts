@@ -17,10 +17,12 @@
  *   · THE FILE'S OWN NAME beneath it, never a hash-named directory: the realm pool's git content-addresses and
  *     dedupes each body already, and a human browsing the shelf reads what it holds. `cat` and `grep` work.
  *   · THE CID IN THE INDEX. The house cid (sha256 over the raw bytes, RFC-6920) and git's blob oid (a header
- *     hashed with the bytes) stay two identities, never fused: only the index line joins cid → (kind, name).
+ *     hashed with the bytes) stay two identities, never fused: only the index line joins cid → (realm, commit, path),
+ *     its Rests cell spelled `<realm>@<commit>:shelves/<kind>/<name>`. Git heads SERVE the bytes; the flat shelf file
+ *     projects them (lar:///ha.ka.ba/memory/rulings/library-shelves-project).
  *   · THE INDEX AS A CARRIER in the realm's bag folder, so the bag-leaf pour brings it into the canon bag
  *     `lar:///ha.ka.ba/bags/library` beside the oracle readings: one table per kind — name · bytes ·
- *     `ni:///sha-256` anchor · origin · licence — which a stranger audits with `sha256sum` alone.
+ *     `ni:///sha-256` anchor · rests · origin · licence — which a stranger audits with `sha256sum` and `git cat-file` alone.
  *
  * ── A REFERENCE NAMES, IT NEVER PATHS ────────────────────────────────────────────────────────────
  * `library:<kind>` names the shelf, `library:<kind>/<name>` one body by its file pet-name, and
@@ -99,6 +101,39 @@ export function libraryIndexTitle(kind: string): string {
   return `${LIBRARY_INDEX_PREFIX}${kind}`;
 }
 
+/**
+ * WHERE GIT HOLDS A BODY: the realm by pet name, the commit that carries it, and its realm-relative path. A line names a
+ * commit, never a bare head: the head moves and each island reads it as of its own last sync, while a commit names the same
+ * tree everywhere, so `cid -> (realm, commit, path)` resolves alike on every peer that holds the realm's history.
+ */
+export interface ShelfRests {
+  readonly realm:  string;
+  readonly commit: string;
+  readonly path:   string;
+}
+
+/** A commit's object name: 40 hex (SHA-1 history) or 64 hex (SHA-256 history). */
+const COMMIT_RE = /^[0-9a-f]{40}$|^[0-9a-f]{64}$/;
+
+/** The realm-relative path every body rests at: `shelves/<kind>/<name>`. */
+export function shelfPath(kind: string, name: string): string {
+  return `shelves/${kind}/${name}`;
+}
+
+/** Spell a pin as its index cell carries it: `<realm>@<commit>:<path>`, git's own `<commit>:<path>` behind the realm. */
+export function renderRests(r: ShelfRests): string {
+  return `${r.realm}@${r.commit}:${r.path}`;
+}
+
+/** Read a pin back; null where the cell names no realm, no commit, or a path that could leave its realm. */
+export function parseRests(cell: string): ShelfRests | null {
+  const m = /^([a-z0-9][a-z0-9._-]*)@([0-9a-f]+):(.+)$/.exec(cell.trim());
+  if (!m || !COMMIT_RE.test(m[2]!)) return null;
+  const path = m[3]!;
+  if (path.split("/").some((s) => s === "" || s === "." || s === "..")) return null;
+  return { realm: m[1]!, commit: m[2]!, path };
+}
+
 /** What one acquired body declares about itself, beside its bytes: one line of its kind's index. */
 export interface LibraryEntryMeta {
   /** The content address — hex sha256 over the raw bytes. Never git's blob oid. */
@@ -117,6 +152,8 @@ export interface LibraryEntryMeta {
   readonly origin?:   string;
   /** The terms the body travels under. Absent is a question, never a permission. */
   readonly licence?:  string;
+  /** Where git holds the bytes. Absent names an UNPINNED line: no commit carries the body yet, so no read serves it. */
+  readonly rests?:    ShelfRests;
 }
 
 /** The hex cid an RFC-6920 `ni:///sha-256;…` anchor carries, or null when it carries none. */
@@ -129,11 +166,13 @@ export function cidFromAnchor(anchor: string): string | null {
 
 /** What a cell renders when nobody recorded the value: said out loud, never left blank. */
 const UNRECORDED = "//(unrecorded)//";
+/** What the Rests cell renders while no commit carries the body. */
+const UNPINNED = "//(unpinned)//";
 
 /** A table cell holds no `|`; it rides as its entity and reads back whole. */
 const cell    = (s: string): string => s.replaceAll("|", "&#124;");
 const uncell  = (s: string): string => s.replaceAll("&#124;", "|");
-const columns = ["Name", "Bytes", "Anchor", "Origin", "Licence"] as const;
+const columns = ["Name", "Bytes", "Anchor", "Rests", "Origin", "Licence"] as const;
 
 /**
  * Render a kind's index table — the body of its carrier, one line per body, ascending by name. Pure: the caller
@@ -141,7 +180,7 @@ const columns = ["Name", "Bytes", "Anchor", "Origin", "Licence"] as const;
  */
 export function renderShelfTable(entries: readonly LibraryEntryMeta[]): string {
   const lines = [...entries].sort((a, b) => a.name.localeCompare(b.name)).map((e) =>
-    `| ${cell(e.name)} | ${e.size} | \`${e.integrity}\` | ${e.origin ? cell(e.origin) : UNRECORDED} | ${e.licence ? cell(e.licence) : UNRECORDED} |`);
+    `| ${cell(e.name)} | ${e.size} | \`${e.integrity}\` | ${e.rests ? `\`${cell(renderRests(e.rests))}\`` : UNPINNED} | ${e.origin ? cell(e.origin) : UNRECORDED} | ${e.licence ? cell(e.licence) : UNRECORDED} |`);
   return [`| ${columns.join(" | ")} |`, `|${columns.map(() => "---").join("|")}|`, ...lines].join("\n");
 }
 
@@ -153,6 +192,7 @@ export interface ShelfIndexLine {
   readonly integrity: string;
   readonly origin?:  string;
   readonly licence?: string;
+  readonly rests?:   ShelfRests;
 }
 
 /**
@@ -181,7 +221,9 @@ export function parseShelfTable(text: string): ShelfIndexLine[] {
       return v === undefined || v === "" || v === UNRECORDED ? undefined : uncell(v);
     };
     const origin = opt("Origin"), licence = opt("Licence");
-    out.push({ name, size, cid, integrity, ...(origin ? { origin } : {}), ...(licence ? { licence } : {}) });
+    // A Rests cell that reads as no pin leaves the line UNPINNED: listed and audited, and served by no read until a commit pins it.
+    const rests = at("Rests") < 0 ? null : parseRests(uncell((cells[at("Rests")] ?? "").replace(/^`|`$/g, "")));
+    out.push({ name, size, cid, integrity, ...(rests ? { rests } : {}), ...(origin ? { origin } : {}), ...(licence ? { licence } : {}) });
   }
   return out;
 }

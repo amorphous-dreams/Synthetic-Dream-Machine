@@ -101,6 +101,7 @@ function libraryShow(args: ParsedArgs): number {
       for (const e of entries) {
         console.log(`  ${e.name}`);
         console.log(`    ${(e.size / 1024).toFixed(0)} KiB · ${e.mediaType} · ${e.integrity}`);
+        console.log(`    rests: ${e.rests ? `${e.rests.realm}@${e.rests.commit}:${e.rests.path} (git serves it)` : `unpinned — \`lares library index ${kind}\` pins it once a commit carries it`}`);
         console.log(`    origin: ${e.origin ?? "(unrecorded — a survey should say so out loud)"}`);
         if (e.licence) console.log(`    licence: ${e.licence}`);
       }

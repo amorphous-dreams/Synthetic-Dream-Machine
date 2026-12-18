@@ -10,16 +10,20 @@
  *   · a reference names a shelf, a body by pet-name or a body by cid, re-checks the bytes before it answers,
  *     and refuses anything that could walk out of its shelf.
  *
- * Every test stands on its own scratch LAR_ROOT.
+ *   · git heads SERVE each body: an index line names cid -> (realm, commit, path), and a read takes the bytes out of the
+ *     realm's object store at that commit and re-hashes them; the flat shelf file projects, never the source.
+ *
+ * Every test stands on its own scratch LAR_ROOT, its library realm a scratch git repository.
  */
 import { afterEach, beforeEach, describe, test, expect } from "vitest";
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   LibraryRefusal, libraryShelvesHome, libraryShelfDir, libraryIndexPath, resolveLibraryRef, readLibraryBody,
-  acquireIntoLibrary, listShelves, listShelf, verifyShelf, writeLibraryIndex,
+  acquireIntoLibrary, listShelves, listShelf, verifyShelf, writeLibraryIndex, readLibraryBlob,
 } from "../src/library-store.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { larDataDir, larHearthHome, larLibraryRoot, larRealmsHome } from "../src/vessel-paths.js";
@@ -38,7 +42,18 @@ beforeEach(() => {
   setEnv("LAR_ROOT", root);
   src = join(root, "incoming");
   mkdirSync(src, { recursive: true });
+  realmGit("init", "-q", "-b", "main");
+  realmGit("config", "--local", "user.name", "library");
+  realmGit("config", "--local", "user.email", "library@realm.invalid");
+  realmGit("config", "--local", "commit.gpgsign", "false");
 });
+/** The scratch realm's own git, with no outside config read. */
+function realmGit(...args: string[]): string {
+  const dir = join(root, "realms", "library");
+  mkdirSync(dir, { recursive: true });
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
+  return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", env: { ...env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" } }).trim();
+}
 afterEach(() => {
   for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; delete saved[k]; }
   rmSync(root, { recursive: true, force: true });
@@ -74,7 +89,7 @@ describe("acquire lands a body on its shelf under its own name", () => {
     expect(readdirSync(libraryShelfDir("mark-twain"))).toEqual(["The Fly by Mark Twain.txt"]);
     const index = readFileSync(libraryIndexPath("mark-twain"), "utf8");
     expect(index).toContain("to=`lar:///ha.ka.ba/lares/library/mark-twain`");
-    expect(index).toContain("| The Fly by Mark Twain.txt | 6 | `" + out.meta.integrity + "` | Project Gutenberg | //(unrecorded)// |");
+    expect(index).toContain("| The Fly by Mark Twain.txt | 6 | `" + out.meta.integrity + "` | `library@" + out.meta.rests!.commit + ":shelves/mark-twain/The Fly by Mark Twain.txt` | Project Gutenberg | //(unrecorded)// |");
   });
 
   test("★ acquiring MOVES — leaving the original where it was cures nothing ★", () => {
@@ -119,18 +134,18 @@ describe("verify reads BYTES against each index line", () => {
     expect(verifyShelf("c").map((v) => [v.name, v.ok])).toEqual([["a.txt", true], ["b.txt", true]]);
   });
 
-  test("★ TAMPERED BYTES fail with the index untouched ★", () => {
+  test("★ TAMPERED PROJECTION bytes fail with the index untouched ★", () => {
     const out = acquireIntoLibrary(body("b.txt", "good"), { kind: "c" });
     writeFileSync(out.path, "tampered", "utf8");
     const [v] = verifyShelf("c");
     expect(v?.ok).toBe(false);
-    expect(v?.why).toMatch(/bytes digest/);
+    expect(v?.why).toMatch(/projection digests/);
   });
 
-  test("a line naming a body that does not stand fails", () => {
+  test("a line whose projection does not stand fails", () => {
     const out = acquireIntoLibrary(body("b.txt", "good"), { kind: "c" });
     rmSync(out.path);
-    expect(verifyShelf("c")[0]?.why).toMatch(/does not stand/);
+    expect(verifyShelf("c")[0]?.why).toMatch(/projection does not stand/);
   });
 
   test("a body with no index line reads as un-auditable rather than as fine", () => {
@@ -198,5 +213,73 @@ describe("a reference names a shelf, a body by pet-name, or a body by cid", () =
   test("sha256HexBytesSync agrees with node crypto over the bytes an acquire reads", () => {
     const p = body("pin.txt", "pin the digest");
     expect(sha256HexBytesSync(readFileSync(p))).toBe(sha("pin the digest"));
+  });
+});
+
+describe("git heads serve each body; the shelf file projects", () => {
+  test("RED: acquire commits the body, and its index line names (realm, commit, path) where git holds exactly those bytes", () => {
+    const out = acquireIntoLibrary(body("The Fly by Mark Twain.txt", "a body"), { kind: "mark-twain" });
+    expect(out.meta.rests?.realm).toBe("library");
+    expect(out.meta.rests?.path).toBe("shelves/mark-twain/The Fly by Mark Twain.txt");
+    expect(out.meta.rests?.commit).toMatch(/^[0-9a-f]{40}$/);
+    const atCommit = execFileSync("git", ["-C", join(root, "realms", "library"), "cat-file", "blob", `${out.meta.rests!.commit}:${out.meta.rests!.path}`]);
+    expect(createHash("sha256").update(atCommit).digest("hex")).toBe(out.meta.cid);
+    // CONTROL: the line reads back whole from the carrier, so the pin travels with the index.
+    expect(listShelf("mark-twain")[0]?.rests).toEqual(out.meta.rests);
+    expect(readFileSync(libraryIndexPath("mark-twain"), "utf8")).toContain("`library@" + out.meta.rests!.commit + ":shelves/mark-twain/The Fly by Mark Twain.txt`");
+  });
+
+  test("RED: a read serves the bytes out of git at the named commit, the projection gone or rewritten; CONTROL: the bytes hash to the cid", () => {
+    const out = acquireIntoLibrary(body("a.txt", "the frozen body"), { kind: "c" });
+    rmSync(out.path);
+    expect(Buffer.from(readLibraryBody("library:c/a.txt").bytes).toString("utf8")).toBe("the frozen body");
+    writeFileSync(out.path, "a hand edit on the projection", "utf8");
+    expect(Buffer.from(readLibraryBody(`library:c/${sha("the frozen body")}`).bytes).toString("utf8")).toBe("the frozen body");
+    // The realm head moves on; the line still names its own commit, so the read never follows the head.
+    realmGit("rm", "-q", "-f", "--", "shelves/c/a.txt"); realmGit("commit", "-q", "-m", "the head moves on");
+    expect(Buffer.from(readLibraryBlob(sha("the frozen body"))!).toString("utf8")).toBe("the frozen body");
+  });
+
+  test("RED: a line whose commit holds other bytes refuses, never answering bytes that miss their cid", () => {
+    const first = acquireIntoLibrary(body("a.txt", "first"), { kind: "c" });
+    acquireIntoLibrary(body("b.txt", "second"), { kind: "c" });
+    const second = listShelf("c").find((e) => e.name === "b.txt")!;
+    // Forge the a.txt line to name b.txt's path at its commit: the bytes there digest to another cid.
+    const carrier = readFileSync(libraryIndexPath("c"), "utf8").replace(`library@${first.meta.rests!.commit}:shelves/c/a.txt`, `library@${second.rests!.commit}:shelves/c/b.txt`);
+    writeFileSync(libraryIndexPath("c"), carrier, "utf8");
+    expect(() => readLibraryBody("library:c/a.txt")).toThrow(/digest/);
+    expect(readLibraryBlob(sha("first"))).toBeNull();
+  });
+
+  test("RED: readLibraryBlob answers any cid a kind's index pins, across every shelf, and null for a cid none names", () => {
+    acquireIntoLibrary(body("one.txt", "one"), { kind: "k1" });
+    acquireIntoLibrary(body("two.txt", "two"), { kind: "k2" });
+    expect(Buffer.from(readLibraryBlob(sha("two"))!).toString("utf8")).toBe("two");
+    expect(Buffer.from(readLibraryBlob(sha("one"))!).toString("utf8")).toBe("one");
+    expect(readLibraryBlob("f".repeat(64))).toBeNull();
+  });
+
+  test("RED: verify reads the git bytes, and flags a projection that drifts from them", () => {
+    const out = acquireIntoLibrary(body("a.txt", "good"), { kind: "c" });
+    expect(verifyShelf("c")[0]?.ok).toBe(true);
+    writeFileSync(out.path, "drift", "utf8");
+    expect(verifyShelf("c")[0]?.why).toMatch(/projection/);
+  });
+
+  test("RED: an unpinned line (no commit named) refuses a read by name; `index` pins it to the commit that carries its bytes", () => {
+    const out = acquireIntoLibrary(body("a.txt", "pin me"), { kind: "c" });
+    const pinned = out.meta.rests!.commit;
+    writeFileSync(libraryIndexPath("c"), readFileSync(libraryIndexPath("c"), "utf8").replace("`library@" + pinned + ":shelves/c/a.txt`", "//(unpinned)//"), "utf8");
+    expect(listShelf("c")[0]?.rests).toBeUndefined();
+    expect(() => readLibraryBody("library:c/a.txt")).toThrow(/names no commit/);
+    writeLibraryIndex("c");
+    expect(listShelf("c")[0]?.rests).toEqual({ realm: "library", commit: pinned, path: "shelves/c/a.txt" });
+  });
+
+  test("RED: acquire refuses where the library realm holds no git history, and leaves the source", () => {
+    rmSync(join(root, "realms", "library", ".git"), { recursive: true, force: true });
+    const file = body("a.txt", "b");
+    expect(() => acquireIntoLibrary(file, { kind: "c" })).toThrow(/git history/);
+    expect(existsSync(file)).toBe(true);
   });
 });
