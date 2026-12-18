@@ -691,7 +691,8 @@ describe("the return appends to the stream and joins the summoner's stream", () 
     expect(streamText("reader.cold.n2")).not.toContain("return:");
     const entries = entriesOf("reader.cold.n2");
     expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ breath: "hum", bearing: "reader.cold.n2", writer: PET });
+    expect(entries[0]).toMatchObject({ breath: "hum", bearing: "reader.cold.n2" });
+    expect(entries[0]).not.toHaveProperty("writer");
     expect(String(entries[0]!["text"])).toBe("three findings");
     expect(closed(back)).toMatchObject({ edge: addressOf("reader.cold.n2"), offerer: "lares-alpha", decision: "put" });
     expect(msgs()[0]!.args).toMatchObject({ stream: "lares-alpha", to: "lares-alpha", about: addressOf("reader.cold.n2") });

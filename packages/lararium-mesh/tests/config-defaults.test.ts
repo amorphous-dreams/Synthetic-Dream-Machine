@@ -50,7 +50,7 @@ describe("config-defaults", () => {
     expect(configFileName(MEMORY_PREWARM_TITLE)).toBe("config-sensorium-memory-prewarm.tid");
   });
 
-  test("the talos era rides the forge wiki alone: no house-config row and no config-home file name it; `beta` alone flips it", () => {
+  test("the talos era rides the forge wiki alone: no house-config entry and no config-home file name it; `beta` alone flips it", () => {
     expect(TALOS_ERA_TITLE in CONFIG_DEFAULTS).toBe(false);
     expect(() => configValue(TALOS_ERA_TITLE, "beta")).toThrow(/names no shipped setting/);
     expect(FORGE_SETTINGS[TALOS_ERA_TITLE]).toBe("alpha");

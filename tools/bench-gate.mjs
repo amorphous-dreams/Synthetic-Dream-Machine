@@ -460,11 +460,13 @@ export function runFact(r, { rev, tree, staged, branch, touches = [], tier, seat
   return { rev, tree, staged, build, tests: r.steps.filter((s) => s.name !== "build").map((s) => `${s.code}:${s.name}`).join(" "), ...(branch ? { branch } : {}), ...(tier ? { tier } : {}), ...(touches.length ? { touches: touches.join(" ") } : {}), ...(seat ? { forge: seat.forge, repo: seat.repo } : {}), ...holds };
 }
 
-/** A bench on `bench/<pet>/<bearing>` puts its one run fact in the herm, keyed `<pet>/<bearing>` (talos-pass.ts `runKeyOf`), so two
- *  benches of one pet each keep their own; a put that fails says so and never moves the gate's exit. */
+/** The door argv that puts a bench's one run fact in the forge wiki, where kilo's talos pass reads it, keyed `<pet>/<bearing>`
+ *  (talos-pass.ts `runKeyOf`), so two benches of one pet each keep their own. Pure. */
+export const putRunArgs = (pet, bearing, fact) => ["put", `title=$:/state/lares/ready/${pet}/${bearing}`, "recipe=forge", `fields=${JSON.stringify(fact)}`];
+/** A bench on `bench/<pet>/<bearing>` puts its run fact; a put that fails says so and never moves the gate's exit. */
 function putRun(pet, bearing, fact) {
-  const put = spawnSync(process.execPath, [laresBin(), "put", `title=$:/state/lares/ready/${pet}/${bearing}`, "recipe=herm", `fields=${JSON.stringify(fact)}`], { cwd: ROOT, stdio: "inherit", timeout: 120_000 });
-  if (put.status !== 0) console.error(`bench-gate: the run fact for ${pet} did not land in the herm`);
+  const put = spawnSync(process.execPath, [laresBin(), ...putRunArgs(pet, bearing, fact)], { cwd: ROOT, stdio: "inherit", timeout: 120_000 });
+  if (put.status !== 0) console.error(`bench-gate: the run fact for ${pet} did not land in the forge wiki`);
 }
 
 /** The merge-develop check: fetch the trunk, then hold the bench to the base. */

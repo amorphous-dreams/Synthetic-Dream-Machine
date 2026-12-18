@@ -187,15 +187,19 @@ describe("meme normalize — the check follows the body", () => {
     // body and BCC make that content independently inspectable and preserve a single carrier law.
     const bagCarriers = ["sdm", "crossroads", "elyncia", "lares", "elyncia-referee", "lararium"]
       .map((bag) => path.join(REPO, "bags", bag, "meta.mem"));
-    for (const src of bagCarriers) {
+    const copies = bagCarriers.map((src) => {
       const copy = path.join(dir, `meta-${path.basename(path.dirname(src))}.mem`);
       copyFileSync(src, copy);
       const before = readFileSync(copy, "utf8");
       expect(verifyBcc(before), `${src} must carry a checked bag-declaring body`).toBe("ok");
-      meme("normalize", copy);
-      expect(readFileSync(copy, "utf8"), `${src} drifted under normalization`).toBe(before);
-    }
-    // SIX binary spawns; the default 5s budget is the parallel suite's, not this law's.
+      return { src, copy, before };
+    });
+    // ONE SPAWN NORMALIZES ALL SIX: the verb takes every carrier it names, so the binary boots once.
+    const [first, ...rest] = copies.map((c) => c.copy);
+    expect(rest).toHaveLength(5);
+    meme("normalize", first!, rest);
+    for (const { src, copy, before } of copies) expect(readFileSync(copy, "utf8"), `${src} drifted under normalization`).toBe(before);
+    // One binary spawn; the default 5s budget is the parallel suite's, not this law's.
   }, 30_000);
 });
 

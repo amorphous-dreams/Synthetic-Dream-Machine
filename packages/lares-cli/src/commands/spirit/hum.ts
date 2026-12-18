@@ -24,7 +24,7 @@ import { emit } from "../../render.js";
 
 import { LANE_FIELDS, finalHum } from "../spirit-otakiage.js";
 import { DoorUsage, wordOf } from "../door-call.js";
-import { authorOf, seatOf, unansweredFilter } from "../../wake-reads.js";
+import { authorOf, owedFilter } from "../../wake-reads.js";
 
 import type { ParsedArgs } from "../../parse-args.js";
 
@@ -53,7 +53,7 @@ interface HumFold { readonly data: Record<string, unknown>; readonly lines: stri
 /**
  * THE WHOLE REST OF A BARE `hum <pet>` (close-folds before it: the close only closes).
  * The pet's own talk (stream entries the island's leaf classes plain or answered-finding, once `settledOf` reads them settled)
- * folds always; the lane's other traces (heard cursor, invitation, aftermath request) fold only where hum's own lane-head
+ * folds always; the lane's other traces (ear cursors, invitation, aftermath request) fold only where hum's own lane-head
  * gate reads the lane landed. Plain talk folds to one line per stream in `slot=` (default `#/kulana`, where every distill lands), each
  * answered finding lands its own line, with its answer, in the lane's `finding/<lane>#/findings`, an entry carrying a protection mark joins
  * the day's one ask record, and rulings, returns, operator words and open findings stay. Only once the lines land does each
@@ -301,7 +301,7 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
   if (landedHead !== null && !LANDED_HEAD.test(landedHead)) throw new DoorUsage(`landed= names the head that reached develop as a git sha, 7 to 40 hex (got "${landedHead}")`);
   // The words read off stdin and pass the strict guard before the door hears anything; the stream's findings read next.
   const read = await residueWords(args, `hum ${who.pet}${who.bearing === null ? "" : ` bearing=${who.bearing}`}`);
-  await answersAll(args, who.pet);
+  await answersAll(args, who.pet, who.bearing === null ? who.pet : `${spiritOf(who.pet)}/${who.bearing}`);
   const words = read.text, cut = read.cut;
   const stream = wordOf(args.options["stream"]);
   const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, stream, words });
@@ -356,15 +356,16 @@ async function markActLanded(args: ParsedArgs, shrinePet: string, act: string | 
 }
 
 /**
- * THE RETURN ANSWERS ALL FIRST (lar:///ha.ka.ba/lares/api/pono/weave#/close): before anything lands, the return reads its stream's
- * partner findings no entry of its own answers (`[lares.unanswered[<pet>]]`, the seat's holder closing), and refuses
- * `return-unanswered` naming each one and the beat that answers it, so no return lands over an unread finding.
+ * THE RETURN ANSWERS ALL FIRST (lar:///ha.ka.ba/lares/api/pono/weave#/close): before anything lands, the return reads the partner
+ * findings its shrine holds for the returning stream (a sibling arm's msg whose note opens `finding:`) that no entry the stream
+ * wrote answers in `caused-by` (`[lares.owed[<stream>],[findings]]`; the ewer's pour answers nothing), and refuses
+ * `return-unanswered` naming each one and the msg that answers it, so no return lands over an unanswered finding.
  */
-async function answersAll(args: ParsedArgs, pet: string): Promise<void> {
-  const open = tiddlersOf(await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: unansweredFilter(pet, seatOf(pet)), fields: ["title", "note", "writer", "stream", "seat"] }));
+async function answersAll(args: ParsedArgs, pet: string, reader: string): Promise<void> {
+  const open = tiddlersOf(await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: owedFilter(reader, true), fields: ["title", "note", "msg-from", "caused-by"] }));
   if (open.length === 0) return;
-  const named = open.map((entry) => `${entry.title} (${authorOf(entry.fields)}: ${String(entry.fields["note"] ?? "").replace(/\s+/g, " ").trim()})`);
-  throw new SpiritRefusal("return-unanswered", `return-unanswered: ${open.length} partner finding${open.length === 1 ? "" : "s"} on ${pet} stand${open.length === 1 ? "s" : ""} unanswered, so nothing landed: ${named.join("; ")}. Answer each with a msg, then return again: \`lares msg stream=${pet} caused-by=${open[0]!.title} note='<answer>'\``, 4);
+  const named = open.map((msg) => `${msg.title} (${authorOf(msg.fields)}: ${String(msg.fields["note"] ?? "").replace(/\s+/g, " ").trim()})`);
+  throw new SpiritRefusal("return-unanswered", `return-unanswered: ${open.length} partner finding${open.length === 1 ? "" : "s"} for ${reader} stand${open.length === 1 ? "s" : ""} unanswered, so nothing landed: ${named.join("; ")}. Answer each with a msg from this stream, then return again: \`lares msg stream=${pet} caused-by=${open[0]!.title} note='<answer>'\``, 4);
 }
 
 return { humDoor };

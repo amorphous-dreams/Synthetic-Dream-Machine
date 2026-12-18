@@ -6,9 +6,8 @@
  *
  * THE FAMILIES A CREST'S ARMS LAY, AND THE KAIROS THAT BURNS EACH (every match keys on the landed head's `<branch>@<sha>`, so a
  * newer push on the same branch keeps its own records):
- *   run fact     `$:/state/lares/ready/<pet>/<bearing>` in the herm's temp layer, copied into the forge by kilo's talos pass. KAIROS: its rev
- *                lands. The forge drops its copy, and the burn crosses to the herm as a cause (`{ burn, rev }` on the run
- *                channel): the herm drops its own fact while that fact still names the landed rev (landWaves).
+ *   run fact     `$:/state/lares/ready/<pet>/<bearing>` in the forge wiki's state, where the bench gate puts it and kilo's talos
+ *                pass reads it. KAIROS: its rev lands; the forge drops it while it still names the landed rev.
  *   heard mark   `$:/state/lares/talos/heard/<pet>` in the forge's state. KAIROS: its rev lands.
  *   vulcan fact  `$:/state/lares/vulcan/fact/<key>` and its proposal `$:/state/lares/vulcan/bench-<key>`, for the bench whose
  *                `branch` and `head` name the landed head. KAIROS: the head lands (the reap hand lays the fact again from the
@@ -27,7 +26,8 @@
  *                (naming the landing that passed it), so a passed landing never retakes its list when its own blanking moves it.
  *
  * FIRST LIVE RUN DRY: until Talos's `#/kulana` carries a line `burn: live`, a landing burns nothing and writes what it would
- * burn on the crest record (`would-burn`). The operator flips the line after one dry list reads true; no agent flips it.
+ * burn on the crest record (`would-burn`). The ruling lar:///ha.ka.ba/memory/rulings/burn-live-when-fully-featured holds it dry: the
+ * familiar writes the line, as the operator's act approved ahead, once the sprites stand fully featured and one dry list reads true.
  */
 
 import { CREST, HEARD, RUN, TALOS_SHRINE, runKeyOf } from "./talos-pass.js";
@@ -112,7 +112,7 @@ export function gemsOf(text: string | undefined): string[] {
   });
 }
 
-/** What one landing burns, strips, lifts and crosses to the herm. */
+/** What one landing burns, strips and lifts. */
 export interface BurnPlan {
   /** records that leave whole. */
   readonly remove: readonly string[];
@@ -120,8 +120,6 @@ export interface BurnPlan {
   readonly strip: readonly { readonly title: string; readonly fields: readonly string[] }[];
   /** gem lines each home takes (only lines it lacks). */
   readonly lift: readonly { readonly home: string; readonly lines: readonly string[] }[];
-  /** run facts the herm drops while each still names its rev. */
-  readonly herm: readonly { readonly title: string; readonly rev: string }[];
   /** streams whose body still breathes, so their summons fields wait for the hum. */
   readonly breathing: readonly string[];
 }
@@ -130,9 +128,9 @@ export interface BurnPlan {
 export function burnPlanOf(wiki: BurnWiki, crestTitle: string): BurnPlan {
   const crest = wiki.get(crestTitle);
   const heads = landedHeadsOf(crest);
-  const remove: string[] = [], strip: { title: string; fields: string[] }[] = [], herm: { title: string; rev: string }[] = [];
+  const remove: string[] = [], strip: { title: string; fields: string[] }[] = [];
   const lift: { home: string; lines: string[] }[] = [], breathing: string[] = [];
-  if (heads.length === 0) return { remove, strip, lift, herm, breathing };
+  if (heads.length === 0) return { remove, strip, lift, breathing };
   const facts = wiki.titles(BENCH_FACT).map((t) => [t, wiki.get(t)] as const);
   for (const { branch, sha } of heads) {
     const named = benchOf(branch);
@@ -144,8 +142,6 @@ export function burnPlanOf(wiki: BurnWiki, crestTitle: string): BurnPlan {
     const run = `${RUN}${key}`, heard = `${HEARD}${key}`;
     const fact = wiki.get(run);
     if (fact && fact["branch"] === branch && sameSha(fact["rev"], sha)) remove.push(run);
-    // the herm holds the cause and guards the rev itself, so it hears the burn even where the forge's copy moved on
-    herm.push({ title: run, rev: sha });
     const mark = wiki.get(heard);
     if (mark && mark["branch"] === branch && sameSha(mark["rev"], sha)) remove.push(heard);
     // Vulcan's bench fact and proposal for the bench whose head landed
@@ -170,7 +166,7 @@ export function burnPlanOf(wiki: BurnWiki, crestTitle: string): BurnPlan {
   // the refused and held crests this landing resolves: any carrying a head on a branch that just landed
   remove.push(...unlandedCrestsOn(wiki, new Set(heads.map((h) => h.branch)), crestTitle));
   remove.push(crestTitle);
-  return { remove: [...new Set(remove)].filter((t) => wiki.get(t) !== undefined), strip, lift, herm, breathing };
+  return { remove: [...new Set(remove)].filter((t) => wiki.get(t) !== undefined), strip, lift, breathing };
 }
 
 /** The dry list a plan reads as, one clause per act, ` · `-joined. Pure. */
@@ -179,23 +175,19 @@ export function wouldBurnOf(plan: BurnPlan): string {
     ...plan.remove.map((t) => `burn ${t}`),
     ...plan.strip.map((s) => `strip ${s.title} (${s.fields.join(" ")})`),
     ...plan.lift.map((l) => `lift ${l.lines.length} gem line${l.lines.length === 1 ? "" : "s"} to ${l.home}`),
-    ...plan.herm.map((h) => `herm burns ${h.title}@${h.rev}`),
     ...plan.breathing.map((s) => `keep ${s} summons (body breathes)`),
   ].join(" · ");
 }
 
-/** A run fact the herm drops while it names `rev`: the cause the forge sends across the run channel. */
-export interface RunBurn { readonly burn: string; readonly rev: string }
-
 /**
  * THE LANDING EXHALES: the crest records in `titles` that read `landed` fire their burn. Every other crest's `would-burn` blanks
  * first (this lands the next kairos) and takes `would-burn-passed`. Dry (the default), the crest takes its `would-burn` and nothing
- * else moves; live (`burn: live` in Talos's kulana), the plan lands and each run fact crosses to the herm through `send`.
+ * else moves; live (`burn: live` in Talos's kulana), the plan lands.
  * CONVERGES: a crest already carrying the same dry list writes nothing, a blank list writes nothing again, a burned crest reads
  * gone, and a dry landing its successor passed fires no more, so two landed crests never trade the list through each other's
  * change events (the blanking moves the older crest, and its move would otherwise re-fire it). Answers the crests it fired on.
  */
-export function crestLands(wiki: BurnWiki, titles: readonly string[], send: (cause: RunBurn) => void = () => {}): string[] {
+export function crestLands(wiki: BurnWiki, titles: readonly string[]): string[] {
   const moved = titles.filter((t) => t.startsWith(CREST));
   if (moved.length === 0) return [];
   const live = burnLive(wiki.get(KULANA)?.["text"]);
@@ -228,7 +220,6 @@ export function crestLands(wiki: BurnWiki, titles: readonly string[], send: (cau
       wiki.put(Object.fromEntries(Object.entries(was).filter(([k]) => !fields.includes(k))));
     }
     for (const t of plan.remove) wiki.remove(t);
-    for (const { title: run, rev } of plan.herm) send({ burn: run, rev });
   }
   return landed;
 }

@@ -27,7 +27,7 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { decodeChange, getChangesSince, hasHeads } from "@automerge/automerge";
+import { decodeChange, getChangesSince, getObjectId, hasHeads } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
@@ -378,6 +378,34 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
   /**
+   * Whether any of `titles` moved between `base` and the standing heads. The check reads the changes the base lacks
+   * (`getChangesSince`) and asks of each op whether it lands under a touched title: on the `tiddlers` map at that title's
+   * key, or on an object the title's record holds at the standing heads (its maps, lists and text objects). An op that
+   * replaced or dropped an object the record held at the base lands on that object's parent, so it reads too. Every op
+   * counts, a same-value rewrite and a conflict's concurrent value included, so nothing the visible value hides slips
+   * past; and the scan reads ops only, never building a second view of the document.
+   */
+  private _titlesMovedSince(base: readonly string[], titles: readonly string[]): boolean {
+    const standing = this.handle.doc();
+    if (!standing) return true;
+    const since = getChangesSince(standing, base as string[]);
+    if (since.length === 0) return false;
+    const keys = new Set(titles);
+    const tiddlersId = getObjectId(standing.tiddlers);
+    const held = new Set<string>();
+    for (const title of titles) {
+      const record = ownEntry(standing.tiddlers, title);
+      if (record !== null && typeof record === "object") _heldObjects(record as object, held);
+    }
+    for (const bytes of since) {
+      for (const op of decodeChange(bytes).ops) {
+        if (op.obj === "_root" ? op.key === "tiddlers" : op.obj === tiddlersId ? keys.has(op.key as string) : held.has(op.obj)) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
    * Synchronous current heads, in the raw hexadecimal form returned by getHeads(). THE HEADS READ ONCE PER DOCUMENT STATE:
    * the handle's heads cross through bs58check both ways, and the wiki shore asks every layer's heads per landed title, so
    * the answer stays with the document object it read. Every change hands the handle a new document object, and the next
@@ -560,6 +588,14 @@ export class AutomergeDocStore implements LarTiddlerStore {
       surfaced.set(title, new Set(met));
       await this._surfaceRemoval(title, record, met, origin, requestedBase);
     }
+    // THE WRITE READS ITS OWN TITLES. A stale base forks the whole history only where a title this write touches moved
+    // since that base; elsewhere the write lands plain at the current heads, under the writer's own actor. `changeAt`
+    // mints an isolation actor per fork, and a document chunk reserves every op written since the base for each one
+    // (the daemon working doc: 1,392 of 1,392 isolated writes touched no moved title). A moved title keeps the
+    // `changeAt` road unchanged, so a concurrent field value still merges beside the hand's.
+    const atBaseRoad = based && (surfaced.size > 0 || this._titlesMovedSince(requestedBase as string[], [
+      ...moved.map((record) => record.tiddler.title), ...movedTombstones, ...movedRetracts,
+    ]));
     const change = (doc: LarDoc) => {
       const tiddlers = doc.tiddlers as unknown as Record<string, MutableLarTiddlerRecord>;
       for (const record of moved) {
@@ -580,9 +616,9 @@ export class AutomergeDocStore implements LarTiddlerStore {
     try {
       if (faceActor !== undefined) {
         // A WORN FACE'S WRITE lands under the face's actor, a stale base at its base (the isolation form of that actor).
-        const made = this._own(origin, () => changeUnderActor(this.handle, faceActor, change, based ? requestedBase : undefined));
-        if (based && made) madeAt = made;
-      } else if (based) {
+        const made = this._own(origin, () => changeUnderActor(this.handle, faceActor, change, atBaseRoad ? requestedBase : undefined));
+        if (atBaseRoad && made) madeAt = made;
+      } else if (atBaseRoad) {
         const made = this._own(origin, () => this.handle.changeAt(encodeHeads(requestedBase as string[]), change));
         if (made) madeAt = Object.freeze([...decodeHeads(made)]);
       } else this._own(origin, () => this.handle.change(change));
@@ -594,8 +630,8 @@ export class AutomergeDocStore implements LarTiddlerStore {
     }
     const bag = this.bagId !== undefined ? { bag: this.bagId } : {};
     const heads = this._headsForEnvelope();
-    // WHERE THIS WRITE STANDS. A plain write sits on top of everything the doc held, so its change IS
-    // the doc's heads. A based write sits beside whatever landed after its base: `changeAt` names its
+    // WHERE THIS WRITE STANDS. A plain write (a stale-base one whose titles held still included) sits on top of
+    // everything the doc held, so its change IS the doc's heads. A based write sits beside whatever landed after its base: `changeAt` names its
     // change alone. The writer's next write of these titles builds on `writtenAt`, never on the merged
     // heads, so a run of writes from one hand never stands concurrent with itself and a remote edit it
     // has not seen stays concurrent with every one of them.
@@ -689,4 +725,19 @@ export class AutomergeDocStore implements LarTiddlerStore {
     return this.provider.addProjection({ onUriChanged: fn });
   }
 
+}
+
+/** Every object id `obj` holds, itself included: its maps and lists, and the text object behind each string field. */
+function _heldObjects(obj: object, into: Set<string>): void {
+  const id = getObjectId(obj);
+  if (!id) return;
+  into.add(id);
+  const list = Array.isArray(obj);
+  for (const key of Object.keys(obj)) {
+    const child = getObjectId(obj, list ? Number(key) : key);
+    if (!child) continue;
+    into.add(child);
+    const value = (obj as Record<string, unknown>)[key];
+    if (value !== null && typeof value === "object" && getObjectId(value)) _heldObjects(value, into);
+  }
 }
