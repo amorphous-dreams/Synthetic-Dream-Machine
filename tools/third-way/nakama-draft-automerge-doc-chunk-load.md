@@ -17,6 +17,11 @@ documents through automerge-repo. The draft stays unposted until the operator fi
 > plain-change rewrite reads `viewSameAsOriginal=false`, so its numbers speak for a different view until the
 > replay proves view-identical; and the wider grid (published 3.5.0, the 64-chunk repo patch) still runs. Table:
 > `lar:///ha.ka.ba/memory/finding/oom-root-2026-12-17#/ab-0002`.
+>
+> The full grid (`#/ab-grid`: published 3.5.0, + 0001, + 0002, each with and without a 64-chunk automerge-repo load
+> patch, 54 fresh runs, no OOM) adds: 0001 moves nothing at load (it answers retention across edits, which these runs
+> hold steady on every engine); the 64-chunk repo patch moves every cell by 1 MB or less, since the stored document
+> opens with one document chunk it cannot split. So 0002 carries the whole load-time cure on stored history.
 
 Thank you for Automerge 3. Its columnar in-memory model makes our store practical. This report describes one
 load-time memory spike we traced from end to end. It includes a small reproduction, the source chain, a 53-line patch
