@@ -26,7 +26,8 @@
  *                (naming the landing that passed it), so a passed landing never retakes its list when its own blanking moves it.
  *
  * FIRST LIVE RUN DRY: until Talos's `#/kulana` carries a line `burn: live`, a landing burns nothing and writes what it would
- * burn on the crest record (`would-burn`). The operator flips the line after one dry list reads true; no agent flips it.
+ * burn on the crest record (`would-burn`). The ruling lar:///ha.ka.ba/memory/rulings/burn-live-when-fully-featured holds it dry: the
+ * familiar writes the line, as the operator's act approved ahead, once the sprites stand fully featured and one dry list reads true.
  */
 
 import { CREST, HEARD, RUN, TALOS_SHRINE, runKeyOf } from "./talos-pass.js";
