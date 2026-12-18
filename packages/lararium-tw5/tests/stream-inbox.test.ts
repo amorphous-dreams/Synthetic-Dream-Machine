@@ -1,6 +1,6 @@
 /**
  * stream-inbox — the glass inbox and compose (comms-ux-enacts landing 19), as the house engine renders them: the inbox lists
- * [lares.inbox[<reader>]]; a scripted click on an entry's send fires `msg` through the call face with `re` naming the entry, and
+ * [lares.inbox[<reader>]]; a scripted click on an entry's send fires `msg` through the call face with `caused-by` naming the entry, and
  * once the reply's entry lands the entry leaves the inbox. A stub face stands in for the door (its own suites prove `msg`);
  * here the view's half reads alone: what it sends, and what the inbox reads after.
  *
@@ -51,7 +51,7 @@ describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen
     expect(html).not.toContain("a note to no one");
   });
 
-  test("RED: a reply's send fires msg with re naming the entry; when its entry lands, the entry leaves the inbox", async () => {
+  test("RED: a reply's send fires msg with caused-by naming the entry; when its entry lands, the entry leaves the inbox", async () => {
     const draft = `$:/state/lares/compose/reply/${ASK}`;
     e.wiki.addTiddler({ title: draft, note: "the north road holds" });
     const asked: Array<{ word: string; params: Record<string, unknown> }> = [];
@@ -59,7 +59,7 @@ describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen
     const real = lares.call;
     lares.call = async (word, params = {}) => {
       asked.push({ word, params });
-      e.wiki.addTiddler({ title: `${STREAM_STAGE}skein-0f0f0f0f-the-north-road`, stream: String(params["stream"]), note: String(params["note"]), re: `[[${String(params["re"])}]]` });
+      e.wiki.addTiddler({ title: `${STREAM_STAGE}skein-0f0f0f0f-the-north-road`, stream: String(params["stream"]), note: String(params["note"]), "caused-by": `[[${String(params["caused-by"])}]]` });
       return { band: "answered", human: "landed" };
     };
     try {
@@ -68,7 +68,7 @@ describe.skipIf(wikiSkip)(`the glass inbox fires msg and reads the reply as seen
       click!();
       await new Promise((resolve) => setTimeout(resolve, 0));
     } finally { lares.call = real; }
-    expect(asked).toEqual([{ word: "msg", params: { stream: "skein", note: "the north road holds", re: ASK } }]);
+    expect(asked).toEqual([{ word: "msg", params: { stream: "skein", note: "the north road holds", "caused-by": ASK } }]);
     expect(e.wiki.getTiddler(draft)).toBeUndefined();   // the draft rides state and leaves on send
     expect(inbox()).toEqual([]);
   });

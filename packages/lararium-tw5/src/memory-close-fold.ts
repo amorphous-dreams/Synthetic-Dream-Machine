@@ -116,7 +116,7 @@ export function classesOf(world: FoldWorld, lane: string): Classed[] {
       if (t === title) return false;
       const a = world.get(t) ?? {};
       if ((text(a["writer"]).trim() || text(a["stream"])) === writer) return false;
-      return text(a["re"]).includes(title) || text(a["note"]).includes(title) || (id !== null && text(a["note"]).includes(id));
+      return text(a["caused-by"]).includes(title) || text(a["note"]).includes(title) || (id !== null && text(a["note"]).includes(id));
     });
     return answer === undefined ? { title, cls: "finding-open" } : { title, cls: "finding-answered", answer: { title: answer, note: text(world.get(answer)?.["note"]).trim() } };
   });

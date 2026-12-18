@@ -13,25 +13,27 @@ test("the run fact names the build's exit and each other step's; a gate stopped 
   assert.equal(runFact({ steps: [] }, { ...at, touches: ["tools/a.mjs", "packages/x/b.ts"] }).touches, "tools/a.mjs packages/x/b.ts", "the head's paths ride the fact, so Talos's touches door reads them");
   assert.equal("touches" in runFact({ steps: [] }, at), false, "a fact naming no path carries no touches");
   assert.equal(runFact({ steps: [] }, { ...at, tier: "small" }).tier, "small", "the fact names the tier that judged it");
+  assert.deepEqual([runFact({ steps: [] }, { ...at, seat: { forge: "node", repo: "a-b" } })].map((f) => [f.forge, f.repo]), [["node", "a-b"]], "the fact names its bench's seat, so its head queues with that seat's gates");
 });
 
 test("THE ERA PICKS THE TIER: with no --tier an alpha house runs small and a beta house whole; a named tier reads no era", () => {
   assert.equal(gateTier(undefined, () => "alpha"), "small");
   assert.equal(gateTier(undefined, () => "beta"), "whole");
-  const unread = () => { throw new Error("no house root stands named"); };
-  assert.equal(gateTier("whole", unread), "whole", "a named tier never reads the era, so it needs no house root");
+  const unread = () => { throw new Error("the forge wiki did not answer"); };
+  assert.equal(gateTier("whole", unread), "whole", "a named tier never reads the era, so it needs no forge wiki");
   assert.equal(gateTier("small", unread), "small");
   assert.throws(() => gateTier("medium", () => "alpha"), /name one of small, whole/);
-  assert.throws(() => gateTier(undefined, unread), /no house root/, "an unnamed house refuses rather than guessing the era");
+  assert.throws(() => gateTier(undefined, unread), /did not answer/, "a silent forge wiki refuses rather than guessing the era");
 });
 
-test("THE TRUNK READS ITS TIDDLER: with no --base the gate holds the bench to origin/<trunk>, and the merge step checks that trunk", () => {
+test("THE TRUNK READS THE BENCH REPO'S ENTRY: with no --base the gate holds the bench to origin/<trunk>, and the merge step checks that trunk", () => {
   assert.equal(gateBase(undefined, () => "develop"), "origin/develop");
   assert.equal(gateBase(undefined, () => "main"), "origin/main");
-  const unread = () => { throw new Error("no house root stands named"); };
+  const unread = () => { throw new Error("the forge wiki did not answer"); };
   assert.equal(gateBase("origin/x", unread), "origin/x", "a named base never reads the trunk");
   assert.equal(plan({ touched: [], trunk: "main" })[0].check, "main");
-  assert.equal(plan({ touched: [] })[0].check, "develop");
+  assert.throws(() => plan({ touched: [] }), /names no trunk/, "a gate that merges names its trunk; none stands in");
+  assert.equal(plan({ touched: [], verdict: true })[0].name === "merge-develop", false, "the keeper's verdict merges nothing and names no trunk");
 });
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {
@@ -72,7 +74,7 @@ test("touchedPackages reads the diff's package dirs alone (a prefix twin never c
 });
 
 test("the live plan: the fixed steps in order, a swift step per package, the vessel self-tests left to CI", () => {
-  const steps = plan({ touched: [] });
+  const steps = plan({ trunk: "develop", touched: [] });
   assert.deepEqual(steps.slice(0, 5).map((s) => s.name), ["merge-develop", "build", "witnesses-fast", "carrier-pins", "tool-tests"]);
   assert.ok(steps[0].stop && steps[1].stop && !steps[2].stop);
   for (const v of VESSEL) assert.ok(existsSync(join(ROOT, "tools", v)), `the vessel roster names ${v}, which no longer stands`);
@@ -82,7 +84,7 @@ test("the live plan: the fixed steps in order, a swift step per package, the ves
   const swift = steps.filter((s) => s.name.startsWith("swift-"));
   assert.ok(swift.length >= PACKAGES.length - 1, `only ${swift.length} swift steps for ${PACKAGES.length} packages`);
   assert.equal(steps.filter((s) => s.name.startsWith("heavy-")).length, 0, "an untouched bench runs no heavy file");
-  const touched = plan({ touched: ["packages/lares-cli"] }).filter((s) => s.name.startsWith("heavy-"));
+  const touched = plan({ trunk: "develop", touched: ["packages/lares-cli"] }).filter((s) => s.name.startsWith("heavy-"));
   assert.deepEqual(touched.map((s) => s.name), ["heavy-lares-cli"]);
 });
 
@@ -118,7 +120,7 @@ test("RED small tier: touched test files and a named package whole; no swift swe
   assert.ok(cli.length > 0, "CONTROL: the cli package holds test files");
   const changed = ["tools/bench-gate.test.mjs", `tools/${VESSEL[0]}`, "tools/gone.test.mjs", "packages/lares-cli/src/x.ts", "packages/lares-cli/tests/gone.test.ts", ...cli.map((f) => `packages/lares-cli/${f}`)];
   assert.deepEqual(touchedTests(changed)["packages/lares-cli"], cli, "a source file and a deleted test file never ride as touched tests");
-  const steps = plan({ tier: "small", changed, whole: ["tests"], python: "py" });
+  const steps = plan({ trunk: "develop", tier: "small", changed, whole: ["tests"], python: "py" });
   const by = Object.fromEntries(steps.map((s) => [s.name, s]));
   assert.ok(!steps.some((s) => /^(swift|heavy|carrier)/.test(s.name)), "the small tier sweeps no package");
   for (const f of cli) assert.ok(by["touched-lares-cli"].args.includes(f), `${f} rides as a touched file`);
@@ -130,13 +132,13 @@ test("RED small tier: touched test files and a named package whole; no swift swe
 
 test("whole tier with whole=: the named package's heavy files ride even untouched", () => {
   const { heavy } = tiers(treeTests("packages/lares-cli"), readWeights()["packages/lares-cli"]);
-  const steps = plan({ tier: "whole", touched: [], whole: ["packages/lares-cli"] });
+  const steps = plan({ trunk: "develop", tier: "whole", touched: [], whole: ["packages/lares-cli"] });
   assert.equal(steps.some((s) => s.name === "heavy-lares-cli"), heavy.length > 0);
 });
 
 // THE LAWS RIDE EVERY SMALL BENCH; A PACKAGE RUNS ITS SWIFT SUITE WHERE IT OR ANYTHING UNDER IT MOVED.
 test("RED small tier: the laws ride a lane that touches nothing, and a tw5 change runs lares-cli's swift suite", () => {
-  const bare = plan({ tier: "small", changed: [], weights: {} });
+  const bare = plan({ trunk: "develop", tier: "small", changed: [], weights: {} });
   const names = bare.map((s) => s.name);
   assert.ok(names.includes("witnesses-fast") && !names.includes("typecheck"), "the fast witnesses carry the typecheck");
   assert.deepEqual(bare.find((s) => s.name === "tool-tests").args, ["--test", ...LAW_TOOLS]);
@@ -146,7 +148,7 @@ test("RED small tier: the laws ride a lane that touches nothing, and a tw5 chang
     assert.ok(step.args.some((a) => laws.some((l) => a.startsWith(l))), `${dir}: the law files lead the step`);
     assert.ok(step.args.length < 6 + treeTests(dir).length, `${dir}: untouched, only the laws ride`);
   }
-  const tw5 = plan({ tier: "small", changed: ["packages/lararium-tw5/src/x.ts"], weights: {} });
+  const tw5 = plan({ trunk: "develop", tier: "small", changed: ["packages/lararium-tw5/src/x.ts"], weights: {} });
   const cli = tw5.find((s) => s.name === "touched-lares-cli");
   assert.ok(cli.args.includes("tests/tiddler-door.test.ts"), "the dependent's swift suite rides");
   assert.ok(!tw5.some((s) => s.name === "touched-lararium-memetic-frame"), "a package tw5 builds on stays out");
@@ -161,14 +163,14 @@ test("RED small tier: the laws ride a lane that touches nothing, and a tw5 chang
 test("the census tests ride every small bench, whatever the diff touches", () => {
   const census = censusTests("packages/lararium-mesh");
   assert.ok(census.includes("tests/o-takiage-names.test.ts"), "a repo-wide text walk reads as a census test");
-  const steps = plan({ tier: "small", changed: ["tools/x.mjs"], weights: {} });
+  const steps = plan({ trunk: "develop", tier: "small", changed: ["tools/x.mjs"], weights: {} });
   const mesh = steps.find((s) => s.name === "touched-lararium-mesh");
   assert.ok(mesh && census.every((f) => mesh.args.includes(f)), "an untouched package still runs its census tests");
 });
 
 test("small tier runs touched Python tests and no untouched Python tests", () => {
   const file = "packages/lararium-sensorium/scripts/test_lares_mcp.py";
-  const steps = plan({ tier: "small", changed: [file], python: "py" });
+  const steps = plan({ trunk: "develop", tier: "small", changed: [file], python: "py" });
   assert.deepEqual(steps.find((s) => s.name === "pytest").args, ["-m", "pytest", "-q", file]);
 });
 
@@ -187,7 +189,7 @@ test("RED tmpfs scratch: the tool tests ride memory in both tiers; the directory
   const { mkdtempSync, existsSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   for (const tier of ["small", "whole"]) {
-    const steps = plan({ tier, changed: ["tools/x.test.mjs"], touched: [] });
+    const steps = plan({ trunk: "develop", tier, changed: ["tools/x.test.mjs"], touched: [] });
     const t = steps.find((s) => s.name === "tool-tests");
     if (tier === "whole") assert.equal(t?.tmpfs, true);
     else if (t) assert.equal(t.tmpfs, true);

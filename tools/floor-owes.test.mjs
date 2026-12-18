@@ -50,7 +50,7 @@ test("RED replay #585: the merge's 18 standing source paths owe both files its n
   assert.ok(e2eNode, "a trunk seam owes the whole node e2e set");
   assert.match(e2eNode.why, /trunk:/);
 
-  const steps = plan({ touched: [], owed });
+  const steps = plan({ trunk: "develop", touched: [], owed });
   const names = steps.map((s) => s.name);
   assert.ok(names.indexOf("floor-owes") === 1 && names.indexOf("build") === 2, `the rule answers before the build: ${names.slice(0, 4).join(", ")}`);
   assert.ok(steps.some((s) => s.cwd === "packages/lares-cli" && s.args.includes(MISSED_CLI.slice("packages/lares-cli/".length))), "no step in the cli package runs ingest-settles-every-entry");
@@ -66,12 +66,12 @@ test("RED replay #585: the merge's 18 standing source paths owe both files its n
 test("CONTROL: prose owes nothing past the fixed floor; one leaf source owes its seam's guards and no whole set", () => {
   const prose = owedFor(["wtf/README.md", "wikis/workshop/ha.ka.ba/lares/docs/history/workshop/index.mem"]);
   assert.deepEqual([prose.refuse, prose.sets, prose.globs, prose.files], [[], [], [], []]);
-  assert.deepEqual(plan({ touched: [], owed: prose }).map((s) => s.name).filter((n) => /^(owed|heavy|e2e|vessel|witness)-/.test(n)), []);
+  assert.deepEqual(plan({ trunk: "develop", touched: [], owed: prose }).map((s) => s.name).filter((n) => /^(owed|heavy|e2e|vessel|witness)-/.test(n)), []);
   const leaf = owedFor(["packages/lares-cli/src/commands/kapae.ts"]);
   assert.deepEqual(leaf.refuse, []);
   assert.ok(!leaf.sets.some((s) => s.name === "e2e-node" || s.name.startsWith("pkg:")), `a leaf command owes no whole set: ${leaf.sets.map((s) => s.name).join(", ")}`);
   assert.ok(leaf.files.some((f) => f.path === "tests/e2e/tiddler-door.test.ts" && f.tier === "vessel"), "the door seam's e2e guard rides, in the vessel tier");
-  assert.ok(plan({ touched: [], owed: leaf }).some((s) => s.name === "e2e-root" && s.args.includes("e2e/tiddler-door.test.ts")));
+  assert.ok(plan({ trunk: "develop", touched: [], owed: leaf }).some((s) => s.name === "e2e-root" && s.args.includes("e2e/tiddler-door.test.ts")));
 });
 
 test("RED R4: a touched source path in no seam names itself and runs the WHOLE gate (develop's table cannot seat a wave's new file first)", () => {
@@ -83,7 +83,7 @@ test("RED R4: a touched source path in no seam names itself and runs the WHOLE g
   assert.equal(checkOwes(owed, (l) => said.push(l)), 0, "an unseated path widens; it never stops the gate");
   assert.ok(said.some((l) => l.startsWith(`REFUSE ${planted}`)));
   assert.match(said.at(-1), /stand in no seam on develop's table, so the gate runs whole/);
-  const whole = plan({ touched: ["packages/lararium-node"], owed }).map((s) => s.name);
+  const whole = plan({ trunk: "develop", touched: ["packages/lararium-node"], owed }).map((s) => s.name);
   assert.ok(whole.includes("heavy-lararium-node"), "the whole gate owes the touched package's heavy tier");
   assert.ok(!whole.some((n) => n.startsWith("owed-")), "the whole gate rides the heavy tiers, never the narrow owed steps");
   // CONTROL: the same lane without the planted path passes the step.
@@ -233,7 +233,7 @@ test("RED the gate's plan: owed files past the swift tier ride `owed-<pkg>`, e2e
   assert.match(runGate([{ name: "a" }], () => 0, () => {}, { head: "abc", base: "def", owes: "0123456789abcdef" }).line, /^BENCH GATE GREEN at abc over develop def · 1 steps · \d+ s · owes=0123456789abcdef$/);
   // CONTROL: the keeper's verdict plan and a caller holding no owed set keep the plan they had.
   assert.ok(!plan({ touched: [], verdict: true, owed }).some((s) => s.name === "floor-owes" || s.name.startsWith("e2e-")));
-  assert.ok(!plan({ touched: [] }).some((s) => s.name === "floor-owes"));
+  assert.ok(!plan({ trunk: "develop", touched: [] }).some((s) => s.name === "floor-owes"));
 });
 
 test("the vessel roster: every VESSEL tool test of the gate reads vessel-tier in the seam table", () => {

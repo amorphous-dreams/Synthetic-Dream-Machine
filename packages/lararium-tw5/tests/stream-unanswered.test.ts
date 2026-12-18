@@ -1,7 +1,7 @@
 /**
  * stream-unanswered — a stream's close answers its partners first (lar:///ha.ka.ba/lares/api/pono/weave#/close): a partner's
  * finding (a note opening `finding:`) since the closer's cursor stands unanswered until an entry the closer writes names it in
- * `re` or quotes its id (the eight hex of its title) or its title. `[lares.unanswered[<stream>]]` answers those findings.
+ * `caused-by` or quotes its id (the eight hex of its title) or its title. `[lares.unanswered[<stream>]]` answers those findings.
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/close
  */
@@ -19,7 +19,7 @@ const MINE = T("bbbbbbb1", "finding-of-my-own");
 
 function streamOf(entries: ReadonlyArray<[title: string, writer: string, note: string, re?: string]>): Map<string, Rec> {
   const records = new Map<string, Rec>();
-  entries.forEach(([title, writer, note, re], i) => records.set(title, { fields: { stream: "weft", note, writer, ...(re ? { re } : {}), ...(i > 0 ? { prev: entries[i - 1]![0] } : {}) } }));
+  entries.forEach(([title, writer, note, re], i) => records.set(title, { fields: { stream: "weft", note, writer, ...(re ? { "caused-by": re } : {}), ...(i > 0 ? { prev: entries[i - 1]![0] } : {}) } }));
   return records;
 }
 const entries = (records: Map<string, Rec>): HeardEntry[] => [...records].map(([t, r]) => heardEntryOf(t, r.fields)).filter((e): e is HeardEntry => e !== null);
@@ -33,7 +33,7 @@ describe("a close answers its partners' findings first", () => {
     expect(entryIdOf("lar:///elsewhere")).toBeNull();
   });
 
-  test("RED: a partner finding stands until the closer names it in re or quotes its id or title; the closer's own findings never bind it", () => {
+  test("RED: a partner finding stands until the closer names it in caused-by or quotes its id or title; the closer's own findings never bind it", () => {
     const records = streamOf([
       [T("00000001", "start"), "me", "claims: the work"],
       [F1, "luna", "finding: one"],

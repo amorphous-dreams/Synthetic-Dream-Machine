@@ -14,7 +14,7 @@ function house() {
   put(`${root}stream/ferry`, { stream: "ferry", seat: "codex-cli" });
   put(s("11111111", "claim"), { stream: "ferry", writer: "ferry:writer", note: "claim: move 1 lands the fold" });
   put(s("22222222", "finding-the-test"), { stream: "ferry", writer: "ferry:reader", note: "finding: the test never runs" });
-  put(s("33333333", "answer"), { stream: "ferry", writer: "ferry:writer", note: "answer: the test runs now", re: s("22222222", "finding-the-test"), prev: s("11111111", "claim") });
+  put(s("33333333", "answer"), { stream: "ferry", writer: "ferry:writer", note: "answer: the test runs now", "caused-by": s("22222222", "finding-the-test"), prev: s("11111111", "claim") });
   put(s("44444444", "finding-open"), { stream: "ferry", writer: "ferry:reader", note: "finding: the cure names no command" });
   put(s("55555555", "ruling"), { stream: "ferry", writer: "ferry:writer", note: "ruling: the fold rides hum" });
   put(s("66666666", "operator"), { stream: "ferry", note: "operator said \"fold it\"" });

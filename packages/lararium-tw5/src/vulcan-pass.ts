@@ -27,11 +27,13 @@
  *       `bytes`, `of` (what the hand read), `readable`, `why`, `place`. YIN: overwritten in place at each read; the pass clears a
  *       gauge whose kind left `DISK_KINDS`.
  *
- *   `$:/state/lares/vulcan/trunk` the landed trunk as a hand read it: `head` (the sha the trunk names), `branch` (the trunk's name),
- *       `place`. The landing lays it (tools/talos-land.mjs, on a landed verdict) and the raise hand lays it from the remote it
- *       reads. YIN: overwritten in place at each read.
+ *   `$:/state/lares/vulcan/trunk/<forge>/<repo>` one landed trunk per seat as a hand read it: `head` (the sha the trunk names),
+ *       `branch` (the trunk's name), `forge`, `repo`, `place`. The landing lays its crest's seat's fact (tools/talos-land.mjs, on a
+ *       landed verdict) and the raise hand lays the house checkout's from the remote it reads. YIN: overwritten in place at each read.
  *   `$:/state/lares/vulcan/house` the revision the house stands on as the raise hand read it (the vessel image's revision
- *       label): `revision`, `place`. YIN: overwritten in place at each read.
+ *       label), and the seat the house builds from (its checkout's `forge` and `repo`): `revision`, `forge`, `repo`, `place`. The
+ *       pass raises the house off that seat's trunk fact alone, so a second repo's landing raises nothing. YIN: overwritten in
+ *       place at each read.
  *   `lar:///ha.ka.ba/shrine/sprite/vulcan/raise` THE RAISE PROPOSAL (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise), a stream of
  *       Vulcan's shrine on the forge's shore: where the trunk names a head the house does not stand on, the pass writes ONE msg
  *       in the one shape, `caused-by` the landed head, `msg-to` the house, `place` the raise hand's seat (`host-seat`),
@@ -42,7 +44,7 @@
  * The open-ask read the forge keeper runs (`askOf`) stands here too: which records ask the forge, and what each asks.
  */
 
-import { TRUNK_DEFAULT, TRUNK_TITLE, configValue, trunkName } from "@lararium/mesh/config-defaults";
+import { TrunkUnnamed, forgeRepoTitle, forgeTrunk, seatOfFields, trunkFactTitle, type ForgeRepo } from "@lararium/mesh/config-defaults";
 
 export const STAGE = "lar:///ha.ka.ba/memory/";
 /** Vulcan's derived plane: temp/state, withheld from every mirror, never a fleet's to share. */
@@ -70,8 +72,9 @@ export const CREST_TAG = "crest";
 
 export type Fields = Readonly<Record<string, string>>;
 
-/** The landed trunk as a hand read it, and the revision the house stands on (both host facts a hand lays). */
-export const TRUNK_FACT = `${VULCAN_STATE}trunk`;
+/** Each seat's landed trunk as a hand read it (`<root><forge>/<repo>`, @lararium/mesh `trunkFactTitle`), and the revision and
+ *  seat the house stands on (host facts a hand lays). */
+export const TRUNK_FACTS = `${VULCAN_STATE}trunk/`;
 export const HOUSE_FACT = `${VULCAN_STATE}house`;
 /** The one raise proposal: a stream of Vulcan's shrine, so it rests on the forge's shore where the raise hand hears it. */
 export const RAISE = `${VULCAN_SHRINE}/raise`;
@@ -278,17 +281,19 @@ export function sameRevision(a: string | undefined, b: string | undefined): bool
 
 /**
  * The raise proposal the trunk and house facts ask, or null where they ask none: no trunk head read, no house revision read (an
- * unread house never licenses a raise), or the house already stands on the head. `named` names the trunk where the fact names
- * no branch (the pass hands it the wiki's `$:/config/lares/trunk`). Pure.
+ * unread house never licenses a raise, nor one naming no seat), or the house already stands on the head. `named` reads the
+ * trunk where the fact names no branch (the pass hands it the house seat's entry in its wiki); with none handed, that read
+ * refuses (`TrunkUnnamed`). Pure.
  */
-export function raiseProposalOf(trunk: Fields | undefined, house: Fields | undefined, named: string = TRUNK_DEFAULT): Record<string, string> | null {
+export function raiseProposalOf(trunk: Fields | undefined, house: Fields | undefined, named?: () => string): Record<string, string> | null {
   const head = (trunk?.["head"] ?? "").trim(), revision = (house?.["revision"] ?? "").trim();
-  if (!/^[0-9a-f]{7,40}$/i.test(head) || revision === "") return null;
+  const seat = seatOfFields(house);
+  if (!/^[0-9a-f]{7,40}$/i.test(head) || revision === "" || seat === null) return null;
   if (sameRevision(head, revision)) return null;
   return {
     title: RAISE, "msg-to": RAISE_TO, "msg-from": VULCAN_FROM, "caused-by": head,
     listenable: "trunk-landed", subscribable: "raise", place: RAISE_PLACE,
-    breath: "ask", asked: head, branch: trunk?.["branch"] || named, revision,
+    breath: "ask", asked: head, branch: trunk?.["branch"] || (named ?? (() => { throw new TrunkUnnamed(seat); }))(), revision, forge: seat.forge, repo: seat.repo,
     why: `the trunk landed ${head.slice(0, 10)} and the house stands on ${revision.slice(0, 10)}`,
   };
 }
@@ -300,12 +305,19 @@ export function raiseAskOf(fields: Fields | null | undefined): { title: string; 
   return /^[0-9a-f]{7,40}$/i.test(head) ? { title: RAISE, head, asked: fields["asked"] ?? head } : null;
 }
 
-/** The trunk this wiki's `$:/config/lares/trunk` names (`develop` where it names none), so a forge repo's wiki names its own. Pure over the wiki. */
-export const trunkOf = (wiki: Pick<VulcanWiki, "get">): string => trunkName(configValue(TRUNK_TITLE, wiki.get(TRUNK_TITLE)?.["text"]));
+/**
+ * The trunk this wiki's entry names for one (forge, repo) (`$:/config/lares/forge/<forge>/repo/<repo>`, its `trunk` field); an
+ * absent entry refuses (`TrunkUnnamed`). Pure over the wiki.
+ */
+export const trunkOf = (wiki: Pick<VulcanWiki, "get">, at: ForgeRepo): string => forgeTrunk(wiki.get(forgeRepoTitle(at)), at);
 
 /** Write the one raise proposal where the facts ask one and none stands for that head. Answers whether it wrote. */
 export function raisePass(wiki: Pick<VulcanWiki, "get" | "put">): Record<string, string> | null {
-  const want = raiseProposalOf(wiki.get(TRUNK_FACT), wiki.get(HOUSE_FACT), trunkOf(wiki));
+  // THE HOUSE'S SEAT picks the trunk fact: the house raises off the repo it builds from, never another seat's landing.
+  const house = wiki.get(HOUSE_FACT);
+  const seat = seatOfFields(house);
+  if (seat === null) return null;
+  const want = raiseProposalOf(wiki.get(trunkFactTitle(seat)), house, () => trunkOf(wiki, seat));
   if (want === null) return null;
   const was = wiki.get(RAISE);
   if (was !== undefined && sameRevision(was["caused-by"], want["caused-by"])) return null;
@@ -362,10 +374,10 @@ export interface LaunchAsk { cap: string | null; prompt: string | null; cwd: str
 export interface CrestHead { readonly branch: string; readonly sha: string }
 /**
  * What a crest msg asks the land hand: its heads in order, the target trunk (null where the crest names none, so the land hand
- * reads its own `$:/config/lares/trunk`), the repo; `sweep` marks the whole-tier sweep (`subscribable=sweep`, its one head the
+ * reads the crest seat's entry in the forge wiki), the seat (`forge`, `repo`) whose mirror it lands through; `sweep` marks the whole-tier sweep (`subscribable=sweep`, its one head the
  * target at the landed sha).
  */
-export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string | null; readonly repo: string | null; readonly sweep?: true }
+export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string | null; readonly forge: string | null; readonly repo: string | null; readonly sweep?: true }
 export type OpenAsk =
   | { readonly title: string; readonly asked: string; readonly kind: "land"; readonly ask: CrestAsk }
   | { readonly title: string; readonly asked: string; readonly kind: "launch"; readonly ask: LaunchAsk };
@@ -383,7 +395,7 @@ export function askOf(fields: Fields | null | undefined): OpenAsk | null {
   if (tags.includes(CREST_TAG)) {
     const sweep = fields["subscribable"] === "sweep";
     if (fields["subscribable"] !== "land" && !sweep) return null;
-    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target"), repo: opt("repo"), ...(sweep ? { sweep: true as const } : {}) } };
+    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target"), forge: opt("forge"), repo: opt("repo"), ...(sweep ? { sweep: true as const } : {}) } };
   }
   if (!tags.includes(WAKE_TAG) || fields["place"] !== "forge-node") return null;
   return { title: fields["title"], asked, kind: "launch", ask: {

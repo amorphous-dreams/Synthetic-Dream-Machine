@@ -170,8 +170,8 @@ describe("the herm hears the burn", () => {
   it("kilo's talos pass fires the burn when the land hand's answer moves the crest", () => {
     const forge = tw([...world({ kulana: "burn: live" }).filter((f) => !f["title"]!.startsWith(CREST)), crest({ breath: "ask" })]);
     const ch = channel();
-    const gates = new GitNalu({ repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
-    const deaf = hearRuns(forge.wiki, ch, gates, { hear: () => {} });
+    const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
+    const deaf = hearRuns(forge.wiki, ch, () => gates, { hear: () => {} });
     forge.wiki.addTiddler({ ...crest() });
     expect(forge.held.has(`${CREST}k1`)).toBe(false);
     expect(forge.held.has(`${HEARD}ari/tide.turns.home`)).toBe(false);
@@ -200,10 +200,10 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     const add = wiki.addTiddler.bind(wiki);
     wiki.addTiddler = (f) => { if (String(f["title"]).startsWith(CREST)) crestWrites.push(String(f["title"])); add(f); };
     let passes = 0;
-    const gates = new GitNalu({ repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
+    const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { offer: () => new Promise(() => {}), raise: () => Promise.resolve(), verdict: () => {} }, yieldPort: () => Promise.resolve() });
     let deaf: (() => void) | null = null;
     // a pass that never settles chains on nextTick and starves every timer, so the ear leaves past the bound
-    deaf = hearRuns(wiki, channel(), gates, { hear: (moved) => { if (moved.length && ++passes > 40) { deaf?.(); deaf = null; } } });
+    deaf = hearRuns(wiki, channel(), () => gates, { hear: (moved) => { if (moved.length && ++passes > 40) { deaf?.(); deaf = null; } } });
     crestWrites.length = 0;
     wiki.addTiddler(crest());
     for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));

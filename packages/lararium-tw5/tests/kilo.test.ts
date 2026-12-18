@@ -115,10 +115,10 @@ describe("kilo move 3: a beat marked question proposes an answer read from the S
     proposePass(h.wiki);
     expect(h.store.get(`${PROPOSAL}answer/ferry-aaaa1111-where-does-the-bridge-stand`)!["text"]).toMatch(/No line of the record answers/);
   });
-  test("a beat answered in a later entry's re, or a beat not marked question, proposes nothing and a standing proposal withdraws", () => {
+  test("a beat answered in a later entry's caused-by, or a beat not marked question, proposes nothing and a standing proposal withdraws", () => {
     const h = house(); ask(h); proposePass(h.wiki);
     expect(proposals(h, "answer")).toHaveLength(1);
-    h.rec(`${STREAMS}ferry-bbbb2222-the-bridge-stands-north`, { stream: "ferry", note: "north", re: `${STREAMS}ferry-aaaa1111-where-does-the-bridge-stand` });
+    h.rec(`${STREAMS}ferry-bbbb2222-the-bridge-stands-north`, { stream: "ferry", note: "north", "caused-by": `${STREAMS}ferry-aaaa1111-where-does-the-bridge-stand` });
     proposePass(h.wiki);
     expect(proposals(h, "answer")).toEqual([]);
     const k = house(); ask(k, "ferry-cccc3333-a-beat", { mode: "sketch" }); proposePass(k.wiki);
@@ -182,7 +182,7 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
   test("the forge's pointer names placement and talos: a run fact lands a heard record and no proposal; a pointer naming none hears no run", async () => {
     const forge = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: KILO_POINTER, kumu: "kilo", passes: "placement talos" }] });
     standKilo(forge.wiki as unknown as KiloTw5Wiki);
-    forge.wiki.addTiddler({ title: `${RUN}ahi`, rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts", branch: "bench/ahi/ahi.crosses.east" });
+    forge.wiki.addTiddler({ title: `${RUN}ahi`, rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts", branch: "bench/ahi/ahi.crosses.east", forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" });
     forge.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     await new Promise((r) => setTimeout(r, 20));
     expect(forge.wiki.getTiddler(`${HEARD}ahi`)?.fields).toMatchObject({ ready: "yes", branch: "bench/ahi/ahi.crosses.east" });

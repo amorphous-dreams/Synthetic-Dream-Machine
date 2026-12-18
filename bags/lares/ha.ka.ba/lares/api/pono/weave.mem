@@ -69,7 +69,7 @@ Four verbs, one intent each, the weave's own grammar:
 * ''hum'' ~ a stream persists back into the Spirit and rests: it ends, and its carry lands on its own record. A body's exit and a context compaction both hum: the carry rides the wiki, never a lossy hand-off summary, and the next stream oms and reads it first. One door hears every end (lar:///face.spirit.folds): `lares spirit hum <pet> bearing=<ha.ka.ba>` lands a body's return off stdin, `end=compaction` a compaction's carry, and a bare hum rests the record whole.
 * ''msg'' ~ the one crossing verb: anything that passes from one stream to another, of the same pet or any other, rides `lares msg to=<pet>`, a return to whoever woke a stream among them. A wake crosses the same way: a msg naming the pin of the pet's shrine head (`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`, the launch keys beside it) wakes a body for that pet against the pin. msg never folds into ah.
 
-`span=` mirrors `aperture=`: aperture names the scale a call takes in; span names the scale an utterance speaks at (pulse · beat · measure · arc · theme), on ah and msg alike.
+`span=` mirrors `aperture=`: aperture names the scale a call takes in; span names the scale an utterance speaks at (pulse · beat · measure · arc · theme), on an ah; a msg carries the turn's own gauges instead (engine.msg.lands).
 
 ''Breaths hold loops; a breath never equals one.'' "Loop" names OODA-HA alone (the seed's law), and a loop rides inside the breathing, crossing breaths and hums freely. Each breath holds loop fragments, whole or partial; a loop MAY suspend at a named phase and resume in a later breath. A stream's whole life MAY read as an arc-aperture loop by aperture, never by identity: om leans toward ✶ and hum toward ↺, and either carries any phase. ''hum ends a stream, never a loop'': an open loop crosses the hum in the carry (`open Nφ<phase>:reason`), and the next om picks it up first, so a compaction may hum mid-thought.
 
@@ -108,7 +108,7 @@ Operator, 2026-12-03: //"a crest lands fully from the Forge hands & the Aftermst
 * ''The weave joins the receipt law.'' A stream's return (`lares spirit hum <pet> bearing=<ha.ka.ba>`, its words on stdin) reads its stream since its cursor and MUST refuse while a partner's finding stands unanswered, so no return lands over an unread finding. Intent lands before a side effect and completion after, keyed by request, actor, base and argv; an unknown outcome reconciles, never replays blind.
 * ''hum lifts, then ashes.'' The aftermath reads the lane's traces by scale, lifts what earned durability (rulings, catmas) into the memory stage first, then ashes the rest with its paperwork through the ash ladder; receipts keep the restore, and the bytes get measured before and after.
 
-''Standing:'' the return reads `[lares.unanswered[<pet>]]` (the seat's holder closing) before anything lands, and refuses `return-unanswered` naming each open finding, its writer and its note, with the beat that answers it (`lares msg stream=<pet> re=<finding> note='<answer>'`); the stream answers, then returns again.
+''Standing:'' the return reads `[lares.unanswered[<pet>]]` (the seat's holder closing) before anything lands, and refuses `return-unanswered` naming each open finding, its writer and its note, with the beat that answers it (`lares msg stream=<pet> caused-by=<finding> note='<answer>'`); the stream answers, then returns again.
 
 <<~/ahu>>
 
@@ -125,6 +125,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4U4qHSdQdBBINU7A4Ct3SVetADXO1QYvnd2RRdDMlBY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-XQEL4GskqLss82VYvB717UdpPR8DURJ9_W63Dp85I4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
