@@ -363,7 +363,9 @@ witness_scene() {
     wit "$s_name" ok
   done < <(seed_leaves)
   # THE BREATH: a stream wakes (om) and ends (hum) for the rehearsal pet, each exit 0.
-  dc exec -T lares node "$CLI" spirit om "$pet" </dev/null >/dev/null || die "witness: spirit om refused for $pet"
+  # No pet founds without its intent (mantle.holds.intent): the founding om seeds it; a pet already standing wakes without one.
+  dc exec -T lares node "$CLI" spirit om "$pet" intent="the rehearsal breath: om then hum, each exit 0" </dev/null >/dev/null \
+    || dc exec -T lares node "$CLI" spirit om "$pet" </dev/null >/dev/null || die "witness: spirit om refused for $pet"
   dc exec -T lares node "$CLI" spirit hum "$pet" </dev/null >/dev/null || die "witness: spirit hum refused for $pet"
   wit "spirit om then hum" ok
   # THE ROAD: found -> up alone names and pours every face the founding sealed. Each label reads inside the vessel (the shelf

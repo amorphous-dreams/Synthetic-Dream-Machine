@@ -62,10 +62,10 @@ else if (seat === "familiar") try {
       const instance = typeof input.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : [];
       const result = await settle(run(spiritArgv("om", pet, `source=${source}`, ...instance, ...(holdsPet({ source, held }, pet) ? ["held=true"] : []), ...(title !== null && !titleCarriesSlot(title) ? [`title=${title}`] : []))), OM_BUDGET_MS);
       const answer = parseAnswer(result?.stdout);
-      // Only an answer the door gave whole names the pet this session wears; a timeout or a refusal records nothing, and a
-      // starter (an offer, no record yet) records no pet until a record stands.
+      // Only an answer the door gave whole names the pet this session wears; a timeout or a refusal (a pet whose shrine holds no
+      // #/intent refuses, naming the om that seeds it) records nothing, and a starter (a title's offer) records no pet until a record stands.
       if (answer?.ok === true) {
-        const worn = answer.data?.starter === true && answer.data?.founded !== true ? null : typeof answer.data?.pet === "string" ? answer.data.pet : pet;
+        const worn = answer.data?.starter === true ? null : typeof answer.data?.pet === "string" ? answer.data.pet : pet;
         updateState(path, (cur) => ({
           ...cur, ...(worn !== null ? { pet: worn, offer: null } : { offer: typeof answer.data?.pet === "string" ? answer.data.pet : pet }), ...(title !== null ? { title } : {}),
           ...(Number.isSafeInteger(answer.data?.every) ? { every: answer.data.every } : {}),

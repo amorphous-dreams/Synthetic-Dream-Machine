@@ -2,17 +2,18 @@ title: lar:///ha.ka.ba/forge/benches
 type: text/vnd.tiddlywiki
 caption: every bench, ready or set aside
 
-<!-- ONE BENCH, ONE RECORD (talos.bench.one-record): each seat's bench branch keeps one record under `$:/state/lares/bench/`,
-     its title a hash of seat and branch, so this board reads the record's fields, never its title. The forge readies a record
-     and lifts it once its branch leaves that seat's mirror; Talos's pass judges it. The kapae button sets the head in hand aside
-     in place (`state`, `why`, `by`), the words typed beside it naming why; the lift sets it back to `ready`. A new head pushed on
-     the branch overwrites the record whole, so a set-aside binds its head alone. The forge wiki judges; this board renders and
+<!-- THE BENCH RESTS ON ITS BEARING (mantle.holds.intent): each seat's bench branch keeps its facts in the stream child the
+     branch names, one slot per seat (`lar:///ha.ka.ba/shrine/spirit/<pet>/<bearing>#/bench/<forge>/<repo>`), so this board reads
+     the shrine children's slots by their fields, never their titles. The forge readies a slot and lifts it once its branch leaves
+     that seat's mirror; Talos's pass judges it. The kapae button sets the head in hand aside in place (`state`, `why`, `by`), the
+     words typed beside it naming why, the same act a stream's put lands; the lift sets it back to `ready`. A new head pushed on
+     the branch overwrites the slot whole, so a set-aside binds its head alone. The forge wiki judges; this board renders and
      asks. -->
 \whitespace trim
 
 <table class="lar-bench-board">
 <tr><th>seat</th><th>branch</th><th>head</th><th>state</th><th>why</th><th>by</th><th></th></tr>
-<$list filter="[prefix[$:/state/lares/bench/]sort[branch]sort[seat]]">
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/spirit/]regexp[#/bench/]sort[branch]sort[seat]]">
 <$let draft={{{ [all[current]addprefix[$:/temp/lares/bench/why/]] }}}>
 <tr data-lar-bench={{!!branch}} data-lar-bench-state={{!!state}}>
 <td><$text text={{!!seat}}/></td>

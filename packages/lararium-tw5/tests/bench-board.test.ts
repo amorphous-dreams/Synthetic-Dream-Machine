@@ -1,6 +1,6 @@
 /**
- * bench-board — the glass board over the bench records (talos.bench.one-record), as the house engine renders it: every record under
- * the bench root lists by seat and branch; a scripted click on a ready record's kapae sets it aside in place, naming the words typed
+ * bench-board — the glass board over the bench slots (mantle.holds.intent, the bench rests on its bearing), as the house engine renders it: every slot under
+ * the shrine children lists by seat and branch; a scripted click on a ready record's kapae sets it aside in place, naming the words typed
  * beside it and the operator's hand, and the lift sets it back to ready. Two repos sharing a bench name keep two records of their own.
  *
  * Meme: lar:///ha.ka.ba/shrine/sprite/talos#/kulana

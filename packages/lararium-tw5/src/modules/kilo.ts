@@ -17,7 +17,7 @@ module-type: startup
  *       Agathodaemon sprite's shrine; the porch and forge keepers hear the stream asking and launch.
  *   proposals (`../kilo.ts`): a seat mirror, lane-head fact, Spirit stream entry, dial entry or the held-out map moving (or a
  *       hand moving `$:/state/lares/kilo`) runs `proposePass`, each proposal opened on `$:/StoryList`.
- *   talos (`../talos-pass.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a run fact, a heard record, a kapae
+ *   talos (`../talos-pass.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a bench slot (`<stream>#/bench/…`, ready or kapae), a heard
  *       record or the pointer moving runs `talosPass`; the forge wiki's pointer names it. Talos's judgment (`../talos-gates.ts`) seats at
  *       `$tw.lares.talos`; the host side feeds it (`../wave-shore.ts`).
  *   vulcan (`../vulcan-pass.ts`, lar:///ha.ka.ba/shrine/sprite/vulcan #/kulana): a bench fact, a proposal, a disk gauge, a wake
@@ -60,7 +60,7 @@ import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
 import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
 import { talosPass, HEARD, TALOS_PASS } from "../talos-pass.js";
-import { BENCH_ROOT } from "@lararium/mesh/config-defaults";
+import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, type WireCross, type WireGraph } from "../wire-pass.js";
@@ -154,7 +154,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const proposing = passes.has("proposals") && titles.some((t) => t.startsWith(SEAT) || t.startsWith(LANE_HEAD) || t.startsWith(STREAM) || t.startsWith(DIALS_ROOT) || t === HELD_OUT_MAP || t === KILO_STATE
       // a wave inside its band, with no proposal standing over it, asks no pass
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
-    const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_ROOT) || t.startsWith(HEARD)));
+    const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => isBenchSlot(t) || t.startsWith(HEARD)));
     const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)
       || t.startsWith(TRUNK_FACTS) || t === HOUSE_FACT || t === RAISE));
     const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));

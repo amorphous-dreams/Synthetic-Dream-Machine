@@ -31,6 +31,15 @@ vi.mock("../src/verb-call.js", async () => {
   const { shrineMsgTitle, shrineOf } = await import("@lararium/tw5/msg-wire");
   const { stringifyList } = await import("@lararium/mesh/field-form");
   const { createHash } = await import("node:crypto");
+  const slotsOfCarrier = (carrier: string): Array<{ slot: string; bytes: number; first: null }> =>
+    [...carrier.matchAll(/<<~ ahu slot=`([^`]+)`>>/g)].map((m) => ({ slot: m[1]!, bytes: 10, first: null }));
+  const slotOfCarrier = (carrier: string | undefined, slot: string): string | null => {
+    if (carrier === undefined) return null;
+    const at = carrier.indexOf(`<<~ ahu slot=\`${slot}\`>>`);
+    if (at < 0) return null;
+    const end = carrier.indexOf("<<~/ahu>>", at);
+    return end < 0 ? null : carrier.slice(at, end + "<<~/ahu>>".length);
+  };
   const canonical = (text: string): string => `sha256:${createHash("sha256").update(text).digest("hex")}`;
   const answer = (verb: string, args: Record<string, unknown>): Record<string, unknown> => {
     const faced = h.face === null ? {} : { face: h.face };
@@ -39,14 +48,20 @@ vi.mock("../src/verb-call.js", async () => {
       if (args["meme"] === true && typeof args["slot"] === "string") {
         // A SLOT'S MEME READ: the slot's own record text, under the hash a put at its title names as its base.
         const held = h.store.get(`${title}${args["slot"]}`);
+        // A family's slot reads off its carrier where no slot record stands apart (the real lens recomposes the family).
+        const framed = held === undefined ? slotOfCarrier(h.carriers.get(title), String(args["slot"])) : null;
+        if (framed !== null) return { ...faced, title, lens: "meme", meme: { slotText: framed, canonicalHash: canonical(h.carriers.get(title)!) } };
         return held === undefined ? { ...faced, title, meme: null } : { ...faced, title, lens: "meme", meme: { slotText: held.fields["text"], canonicalHash: `sha256-${`${title}${args["slot"]}`.slice(-6)}-${held.rev}` } };
       }
       if (args["meme"] === true) {
         const carrier = h.carriers.get(title);
-        return carrier === undefined ? { ...faced, title, tiddler: null } : { ...faced, title, lens: "meme", meme: { uri: title, text: carrier, canonicalHash: canonical(carrier), bytes: carrier.length, slots: [] }, next: null };
+        return carrier === undefined ? { ...faced, title, tiddler: null } : { ...faced, title, lens: "meme", meme: { uri: title, text: carrier, canonicalHash: canonical(carrier), bytes: carrier.length, slots: slotsOfCarrier(carrier) }, next: null };
       }
       const held = h.store.get(title);
-      return { ...faced, tiddler: held ? { fields: { title, ...held.fields }, hash: `sha256-${title.slice(-6)}-${held.rev}` } : null };
+      // A family's root reads its carrier type, as the real door answers it, so a shrine standing whole resolves as a record.
+      const typed = h.carriers.has(title) ? { type: "text/memetic-wikitext+tiddlywiki" } : null;
+      if (held === undefined && typed !== null) return { ...faced, tiddler: { fields: { title, ...typed }, hash: `sha256-${title.slice(-6)}-0` } };
+      return { ...faced, tiddler: held ? { fields: { title, ...held.fields, ...(typed ?? {}) }, hash: `sha256-${title.slice(-6)}-${held.rev}` } : null };
     }
     if (verb === "tiddler-put") {
       // A stream append (the summons's words, a body's ah): the words join the tiddler's text, which it makes where none stands.
@@ -151,7 +166,7 @@ import { seatLabelRead } from "../src/island-book-door.js";
 // The worn face's daemon wiki holds the plugin's shipped labels; the door reads them so (island-book-door.ts).
 seatLabelRead(async () => [{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
 import { COMMANDS } from "../src/bin/lares.js";
-import { shrinePinOf } from "@lararium/mesh/spirit-summons";
+import { shrinePinOf, streamInstanceOf, streamTagOf } from "@lararium/mesh/spirit-summons";
 import type { ParsedArgs } from "../src/parse-args.js";
 
 const M = "lar:///ha.ka.ba/memory/";
@@ -255,7 +270,7 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
     expect(text).toContain(`your stream: ${addressOf("reader.cold.n2")} (no waking card rendered; read it whole: lares get title='${addressOf("reader.cold.n2")}')`);
     expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === STREAM && c.args["recipe"] === "forge")).toBe(true);
   });
-  test("ONE CARD: a summoned wake leads with its rendered card, once, ahead of the starter, and names no fallback", async () => {
+  test("ONE CARD: a summoned wake leads with its rendered card, once, and names no fallback", async () => {
     h.carriers.set(OWN, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`);
     h.store.set(STREAM, { fields: { "msg-to": addressOf("reader.cold.n2"), subscribable: "om", place: "forge-node", breath: "om", text: "carry it" }, rev: 1 });
     h.card = `! Waking card ~ ${PET} at measure\n\nYour stream: ${addressOf("reader.cold.n2")}\nyour orders: lares get title='${addressOf("reader.cold.n2")}'\nyour stream's words, read whole:\ncarry it`;
@@ -263,9 +278,9 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
     const text = String(data(om)["text"]);
     expect(cardCall()).toContain(`words="""carry it`);
     expect(text.split("Your stream: ").length - 1).toBe(1);
-    // This stage seats no record, so the wake reads the starter: the card still leads it.
-    expect(text.indexOf("founded the starter shrine")).toBeGreaterThan(0);
-    expect(text.indexOf("Your stream: ")).toBeLessThan(text.indexOf("founded the starter shrine"));
+    // The shrine stands holding its intent, so the wake reads it seated: the card leads, and no starter rides.
+    expect(text.startsWith(`! Waking card ~ ${PET}`)).toBe(true);
+    expect(text).not.toContain("starter");
     expect(text).not.toContain("no waking card rendered");
   });
   test("a stream of another pet's shrine refuses as usage, and a shrine no carrier answers refuses shrine-unknown", async () => {
@@ -645,7 +660,7 @@ describe("the wake reads its own stream live, no pin and no mandate record", () 
     expect(text).toContain(`your stream: ${addressOf("reader.cold.n2")}`);
     expect(cardCall()).toContain(`at="""${addressOf("reader.cold.n2")}"""`);
     expect(cardCall()).toContain(`model="""claude-fable-5-2"""`);
-    expect(text).not.toContain("cold-reader#");
+    expect(text).not.toMatch(/cold-reader#[0-9]/);
   });
   test("a changed shrine stops nothing: the wake and another summons read it live", async () => {
     const pin = shrine();
@@ -801,5 +816,64 @@ describe("the island book alone reads a stream's authority, its labels as record
   });
   test("a word naming a realm reads no wiki of it; a word the book binds none to refuses island-out-of-reach", () => {
     expect(() => spaceOrRefuse("elyncia", at, book)).toThrow(/island-out-of-reach: .*reaches \(default, forge\)/);
+  });
+});
+
+describe("mantle.holds.intent: the shrine holds the intent, each stream's bearing clarifies an aspect of it", () => {
+  const OWN = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
+  const BEARING = "reader.cold.n7";
+  const CHILD = `${OWN}/${BEARING}`;
+  const ASPECT = `''Aspect.'' ${BEARING} clarifies ${PET}'s intent (Read PR 412 cold and hand back three findings.): it faces reader, meets it as cold, and carries n7.`;
+  afterEach(() => { vi.unstubAllEnvs(); });
+  /** The puts that write the child's words (a wake also lays its ewer wires there, a field alone). */
+  const childPuts = () => h.calls.filter((c) => c.verb === "tiddler-put" && c.args["title"] === CHILD && typeof c.args["text"] === "string");
+
+  test("RED: om bearing= makes the stream child, opening on the aspect its bearing clarifies, and wakes on it", async () => {
+    ownShrine();
+    const r = await run(argv(["om", PET], { bearing: BEARING }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(fieldsOf(CHILD)).toMatchObject({ text: ASPECT, breath: "om" });
+    expect(cardCall()).toContain(`at="""${CHILD}"""`);
+    expect(cardCall()).toContain(`words="""${ASPECT}`);
+    expect(data(r)["summons"]).toMatchObject({ shrine: OWN, bearing: BEARING, stream: CHILD, instance: streamInstanceOf(PET, BEARING) });
+  });
+
+  test("RED: a relaunch of the same pet and bearing on any model reads the same child and the same key, and rewrites nothing", async () => {
+    ownShrine();
+    const claude = await run(argv(["om", PET], { bearing: BEARING }));
+    // The child now holds its body's words beside the aspect; a Codex relaunch (any model: om reads none) reads it as it stands.
+    h.store.get(CHILD)!.fields["text"] = `${ASPECT}\nlanded the first act`;
+    const codex = await run(argv(["om", PET], { bearing: BEARING }));
+    expect(childPuts()).toHaveLength(1);
+    expect(fieldsOf(CHILD)!["text"]).toBe(`${ASPECT}\nlanded the first act`);
+    const keyOf = (r: { printed: Record<string, unknown> }) => (data(r)["summons"] as Record<string, unknown>)["instance"];
+    expect(keyOf(codex)).toBe(keyOf(claude));
+    // A summoned body on that stream (any launch cap: claude-cli, codex-cli) wakes on the same key the summons tag names.
+    const body = await run(argv(["om", PET], { stream: CHILD }));
+    expect(keyOf(body)).toBe(keyOf(claude));
+    expect(streamTagOf(PET, BEARING)!.instance).toBe(keyOf(claude));
+  });
+
+  test("RED: no stream child stands under a shrine holding no intent, and a malformed bearing refuses as usage", async () => {
+    h.carriers.set(OWN, "<<~ ahu slot=`#/intent`>>\n\n<<~/ahu>>\n<<~ ahu slot=`#/kulana`>>\n<<~/ahu>>");
+    const r = await run(argv(["om", PET], { bearing: BEARING }));
+    expect(error(r).code).toBe("spirit-intent-unseeded");
+    expect(error(r).message).toContain(`lares spirit om ${PET} intent=`);
+    expect(fieldsOf(CHILD)).toBeNull();
+    ownShrine();
+    expect(error(await run(argv(["om", PET], { bearing: "two.terms" }))).code).toBe("usage");
+  });
+
+  test("RED: a summons onto a shrine holding no intent refuses before anything lands; one onto a fresh stream opens it on its aspect", async () => {
+    const blank = shrine("<<~ ahu slot=`#/intent`>>\n\n<<~/ahu>>");
+    const cap = stub();
+    const refused = await run(summon(BEARING, blank, { note: "first task" }), { launch: cap.launch });
+    expect(error(refused).code).toBe("spirit-intent-unseeded");
+    expect(cap.asks).toHaveLength(0);
+    expect(fieldsOf(CHILD)).toBeNull();
+    const pin = shrine();
+    expect((await run(summon(BEARING, pin, { note: "first task" }), { launch: cap.launch })).exit).toBe(0);
+    expect(streamText(BEARING).split("\n")[0]).toBe(`''Aspect.'' ${BEARING} clarifies lares-alpha's intent (Read PR 412 cold and hand back three findings.): it faces reader, meets it as cold, and carries n7.`);
+    expect(streamText(BEARING)).toContain("errand: first task");
   });
 });

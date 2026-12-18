@@ -322,12 +322,14 @@ test("the hooks, spawned whole", async (t) => {
       spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-aw", compact_summary: "s" }));
       assert.ok(!calls().includes("lares-alpha"), calls());
     });
-    await t.test("om: a wake that founded its starter record (no offer) records the pet it founded", () => {
+    await t.test("om: a pet whose shrine holds no intent refuses; the hook records no pet and hands the refusal with the om that seeds it", () => {
       reset();
-      plant({ "vessel stand": UP, "spirit om fresh-pet": JSON.stringify({ ok: true, data: { starter: true, founded: true, pet: "fresh-pet", text: "founded" } }) });
-      spawn("lares-om-hook.mjs", ["fresh-pet"], at({ source: "startup", session_id: "s-fnd", session_title: "fresh-pet" }));
-      assert.equal(counter("s-fnd").pet, "fresh-pet");
-      assert.ok(!counter("s-fnd").offer);
+      const why = "spirit-intent-unseeded: no shrine stands for fresh-pet, so it holds no #/intent; nothing woke and nothing founded. Seed the intent on the founding om: `lares spirit om fresh-pet intent=<what this spirit wants>`";
+      // (The shim prints its answer inside single quotes, so this stand-in for the door's words carries none.)
+      plant({ "vessel stand": UP, "spirit om fresh-pet": JSON.stringify({ ok: false, error: { code: "spirit-intent-unseeded", message: why } }) });
+      const out = JSON.parse(spawn("lares-om-hook.mjs", ["fresh-pet"], at({ source: "startup", session_id: "s-fnd", session_title: "fresh-pet" })));
+      assert.ok(out.hookSpecificOutput.additionalContext.includes("lares spirit om fresh-pet intent=<what this spirit wants>"), out.hookSpecificOutput.additionalContext);
+      assert.equal(existsSync(join(counters, "stop-s-fnd.json")) ? counter("s-fnd").pet ?? null : null, null);
     });
     await t.test("om: the door's turn (the title's own record) names the pet the counter keeps", () => {
       reset();
