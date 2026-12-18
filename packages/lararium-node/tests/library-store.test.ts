@@ -27,7 +27,7 @@ import {
 } from "../src/library-store.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { makeNodeCasResolver } from "../src/node-cas.js";
-import { libraryBlobReader } from "../src/library-store.js";
+import { libraryBlobReader, tendLibrary } from "../src/library-store.js";
 import { larDataDir, larHearthHome, larLibraryRoot, larRealmsHome } from "../src/vessel-paths.js";
 
 const saved: Record<string, string | undefined> = {};
@@ -296,5 +296,64 @@ describe("the vessel's cas door reads the shelves through the same reader", () =
     expect(Buffer.from((await resolve(sha("a reading")))!).toString("utf8")).toBe("a reading");
     expect(await resolve("f".repeat(64))).toBeNull();
     expect(readdirSync(cidDir)).toEqual([]);
+  });
+});
+
+describe("the library tends itself: every shelf and every index, scanned, pinned, verified, committed once", () => {
+  /** A kind no code names: the tend finds it by scanning, or not at all. */
+  const kind = `k${Math.random().toString(36).slice(2, 8)}`;
+  /** A shelf laid by hand the way the old era left it: bodies committed, the index lines carrying no commit. */
+  function unpinnedShelf(): void {
+    const dir = libraryShelfDir(kind);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "a.txt"), "alpha", "utf8");
+    writeFileSync(join(dir, "b.txt"), "beta", "utf8");
+    writeFileSync(join(dir, "stray.txt"), "no line names me", "utf8");
+    realmGit("add", "-A"); realmGit("commit", "-q", "-m", "the old era's shelf");
+    const line = (name: string, text: string) => `| ${name} | ${Buffer.byteLength(text)} | \`ni:///sha-256;${Buffer.from(sha(text), "hex").toString("base64url")}\` | //(unpinned)// | //(unrecorded)// | //(unrecorded)// |`;
+    mkdirSync(join(libraryIndexPath(kind), ".."), { recursive: true });
+    writeFileSync(libraryIndexPath(kind), ["| Name | Bytes | Anchor | Rests | Origin | Licence |", "|---|---|---|---|---|---|",
+      line("a.txt", "alpha"), line("b.txt", "beta"), line("gone.txt", "a body nobody holds")].join("\n") + "\n", "utf8");
+  }
+
+  test("RED: a scan finds a kind no code names, pins each line whose body git carries, names the orphan line and the unindexed body, and commits once", () => {
+    unpinnedShelf();
+    const before = realmGit("rev-list", "--count", "HEAD");
+    const reading = tendLibrary();
+    const shelf = reading.kinds.find((k) => k.kind === kind)!;
+    expect(shelf.pinned).toEqual(["a.txt", "b.txt"]);
+    expect(shelf.orphans).toEqual(["gone.txt"]);
+    expect(shelf.unindexed).toEqual(["stray.txt"]);
+    expect(reading.committed).toMatch(/^[0-9a-f]{40}$/);
+    expect(Number(realmGit("rev-list", "--count", "HEAD"))).toBe(Number(before) + 1);
+    expect(realmGit("status", "--porcelain", "--", `bags/library`)).toBe("");
+    expect(Buffer.from(readLibraryBody(`library:${kind}/a.txt`).bytes).toString("utf8")).toBe("alpha");
+  });
+
+  test("RED: a body gone from the shelf projects again from git; CONTROL: a hand-edited projection stays as the hand left it, named as drift", () => {
+    const a = acquireIntoLibrary(body("a.txt", "alpha"), { kind });
+    const b = acquireIntoLibrary(body("b.txt", "beta"), { kind });
+    rmSync(a.path);
+    writeFileSync(b.path, "a hand edit", "utf8");
+    const shelf = tendLibrary().kinds.find((k) => k.kind === kind)!;
+    expect(shelf.projected).toEqual(["a.txt"]);
+    expect(readFileSync(a.path, "utf8")).toBe("alpha");
+    expect(shelf.drift).toEqual(["b.txt"]);
+    expect(readFileSync(b.path, "utf8")).toBe("a hand edit");
+  });
+
+  test("RED: a second tend moves nothing and commits nothing", () => {
+    unpinnedShelf();
+    tendLibrary();
+    const head = realmGit("rev-parse", "HEAD");
+    const again = tendLibrary();
+    expect(again.committed).toBeNull();
+    expect(again.kinds.find((k) => k.kind === kind)!.pinned).toEqual([]);
+    expect(realmGit("rev-parse", "HEAD")).toBe(head);
+  });
+
+  test("RED: a realm with no git history tends nothing and says so", () => {
+    rmSync(join(root, "realms", "library", ".git"), { recursive: true, force: true });
+    expect(tendLibrary()).toMatchObject({ committed: null, kinds: [], why: expect.stringMatching(/git history/) });
   });
 });

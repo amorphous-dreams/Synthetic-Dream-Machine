@@ -185,7 +185,7 @@ import type { MountManifest } from "@lararium/mesh/open-vessel-core";
 import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
-import { libraryBlobReader } from "./library-store.js";
+import { libraryBlobReader, tendLibrary } from "./library-store.js";
 import { breathDirFromEnv } from "./island-breath.js";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
@@ -5767,6 +5767,19 @@ async function prepareNodeBootOn(
     // none stands (the pools' one init, no remote), and a realm root lifts each tree nested below it with its history kept, so a
     // root laid before this step stood heals with no hand act; a standing tree's author, exclude and history stay as they stand.
     healPoolTrees(projectionRoot, (line) => console.log(`[pools] ${line}`));
+    // THE LIBRARY TENDS ITSELF AT EACH STAND, after the heal founds its tree: every shelf scanned, each line pinned to the commit
+    // carrying its body and verified against git, a lost projection written back, one commit where a byte moved (lar:///library.tends.its-shelves).
+    try {
+      const tended = tendLibrary();
+      if (tended.why) console.log(`[library] ${tended.why}`);
+      if (tended.committed) console.log(`[library] the tend committed ${tended.committed.slice(0, 12)}`);
+      for (const k of tended.kinds) {
+        const named = ([["pinned", k.pinned], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
+          .filter(([, l]) => l.length > 0).map(([w, l]) => `${w} ${l.join(", ")}`);
+        for (const b of k.broken) named.push(`broken ${b.name}: ${b.why}`);
+        if (named.length > 0) console.log(`[library] ${k.kind}: ${named.join(" · ")}`);
+      }
+    } catch (e) { console.warn(`[library] the tend faulted: ${e instanceof Error ? e.message : String(e)}`); }
     readWorkspaces = () => workspaceFolders({ projectionRoot, workspaces, sourcedSlugs: projection.sourcedSlugs(), realms: realmPlacement(projectionRoot).realms() });
     // A realm root takes its one tree where the mount lays a wiki or bag folder in it (a wiki minted, moved into a realm, or shared
     // in since the re-stand); each realm root is read once a boot.

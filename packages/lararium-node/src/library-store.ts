@@ -33,7 +33,7 @@
  */
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import {
   LIBRARY_INDEX_PREFIX, isShelfKind, isShelfName, libraryIndexTitle, libraryRef, parseLibraryRef, parseShelfTable, renderShelfTable,
   shelfPath, type LibraryEntryMeta, type ShelfRests,
@@ -384,4 +384,89 @@ export function writeLibraryIndex(kind: string, out?: string): string {
   });
   writeIndexCarrier(kind, lines, path);
   return path;
+}
+
+/** What one tend found and did on one shelf. Each list names bodies by their pet-names, ascending. */
+export interface ShelfTend {
+  readonly kind:      string;
+  /** Lines that named no commit and now name the one carrying their bytes. */
+  readonly pinned:    readonly string[];
+  /** Bodies git serves whose projection had left the shelf, written back from git. */
+  readonly projected: readonly string[];
+  /** Projections a hand changed: left as the hand left them, named so a person acquires or restores. */
+  readonly drift:     readonly string[];
+  /** Files on the shelf no line describes. */
+  readonly unindexed: readonly string[];
+  /** Lines whose body neither git nor the shelf holds. */
+  readonly orphans:   readonly string[];
+  /** Lines that stay unpinned: their bytes rest on the shelf, and no commit carries them yet (the realm's keep commits them). */
+  readonly unpinned:  readonly string[];
+  /** Pinned lines git serves no verified bytes for, each with what disagreed. */
+  readonly broken:    readonly { readonly name: string; readonly why: string }[];
+}
+
+export interface LibraryTendReading {
+  readonly kinds:     readonly ShelfTend[];
+  /** The one commit the tend made, or null where nothing moved. */
+  readonly committed: string | null;
+  /** Why the tend did nothing at all, where it did nothing by name. */
+  readonly why?:      string;
+}
+
+/**
+ * TEND THE LIBRARY: scan every shelf the realm holds (each `shelves/<kind>/` dir and each kind's index carrier, read off the
+ * disk and never off a list in code), and for each kind pin the lines that name no commit to the commit carrying their bytes,
+ * verify every pinned line against the bytes git serves, project back each body whose shelf file left, and name what no
+ * act may decide alone: a hand-edited projection, a file no line describes, a line no body answers. The index carriers it
+ * re-renders commit ONCE, under the realm's own hooks, and only where a byte moved; a second tend over a tended realm moves
+ * nothing and commits nothing. The vessel runs it at each stand beside the pools' heal, so a raise tends the live library
+ * with no hand.
+ */
+export function tendLibrary(): LibraryTendReading {
+  const realm = larLibraryRoot();
+  if (!existsSync(join(realm, ".git"))) return { kinds: [], committed: null, why: `the library realm at ${realm} holds no git history; the pools' heal founds it` };
+  const kinds: ShelfTend[] = [];
+  const moved: string[] = [];
+  for (const kind of listShelves()) {
+    const dir = libraryShelfDir(kind);
+    const t = { pinned: [] as string[], projected: [] as string[], drift: [] as string[], unindexed: [] as string[], orphans: [] as string[], unpinned: [] as string[], broken: [] as { name: string; why: string }[] };
+    const lines = listShelf(kind).map((meta) => {
+      const body = join(dir, meta.name);
+      const rests = meta.rests ?? pinOf(kind, meta.name, meta.cid);
+      if (!rests) {
+        (existsSync(body) && sha256HexBytesSync(readFileSync(body)) === meta.cid ? t.unpinned : t.orphans).push(meta.name);
+        return meta;
+      }
+      if (!meta.rests) t.pinned.push(meta.name);
+      const pinned = { ...meta, rests };
+      let bytes: Uint8Array;
+      try { bytes = servePinned(pinned, libraryRef(kind, meta.name)); }
+      catch (err) { t.broken.push({ name: meta.name, why: err instanceof Error ? err.message : String(err) }); return pinned; }
+      if (!existsSync(body)) {
+        mkdirSync(dir, { recursive: true });
+        atomicWriteFileSync(body, bytes);
+        t.projected.push(meta.name);
+      } else if (sha256HexBytesSync(readFileSync(body)) !== meta.cid) t.drift.push(meta.name);
+      return pinned;
+    });
+    if (existsSync(dir)) {
+      const named = new Set(lines.map((e) => e.name));
+      for (const n of readdirSync(dir).sort()) if (!named.has(n) && statSync(join(dir, n)).isFile()) t.unindexed.push(n);
+    }
+    const path = libraryIndexPath(kind);
+    const was = existsSync(path) ? readFileSync(path, "utf8") : null;
+    if (lines.length > 0 || was !== null) {
+      const now = renderLibraryIndex(kind, lines);
+      if (now !== was) { writeIndexCarrier(kind, lines, path); moved.push(path); }
+    }
+    kinds.push({ kind, ...t });
+  }
+  if (moved.length === 0) return { kinds, committed: null };
+  const rel = moved.map((p) => relative(realm, p));
+  const added = poolGit(realm, ["add", "--", ...rel]);
+  if (added.code !== 0) return { kinds, committed: null, why: `git add in the library realm answered ${added.code}: ${added.err.trim()}` };
+  if (poolGit(realm, ["diff", "--cached", "--quiet", "--", ...rel]).code === 0) return { kinds, committed: null };
+  const done = poolGit(realm, ["commit", "-q", "-m", "lar:///library.tends.its-shelves/index — each shelf's index pins its bodies to the commits that carry them", "--", ...rel]);
+  if (done.code !== 0) return { kinds, committed: null, why: `the library realm refused the tend's commit: ${(done.err || done.out).trim()}` };
+  return { kinds, committed: poolGit(realm, ["rev-parse", "HEAD"]).out.trim() };
 }
