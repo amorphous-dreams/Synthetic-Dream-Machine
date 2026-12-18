@@ -186,6 +186,7 @@ import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
 import { foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
+import { readGenesisPinCommit } from "./genesis-resolve.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
 import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/offering-records";
@@ -2634,8 +2635,9 @@ async function prepareNodeBootOn(
   const cidDir = casDirForStorage(storageDir);
   // THE HELD HOMES (held-git.ts): every body a live record pins and no head re-derives (the founding record's members, each held
   // floor's closure, promoted code) rests under `refs/held/<class>/<key>` in the holding realm's git at its write, beside the
-  // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis.
-  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(dirname(genesisCasDir(genesisDir))) };
+  // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis. A body develop's genesis
+  // carries (its tip, or the commit the seed witness pins) rests in the checkout's git and takes no copy (iris.genesis.rests-in-git).
+  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(dirname(genesisCasDir(genesisDir))), genesisPin: readGenesisPinCommit(storageDir) };
   const corpusCasDir = corpusCasDirFromEnv();
   // THE HOUSE CANON SEATS HERE, off the checkout's disk-sourced holdings (`seatHouseCanonFromCheckout`), before any island
   // spawns: every island is handed the same slugs.
@@ -3515,7 +3517,8 @@ async function prepareNodeBootOn(
       // and cid, before any island asks for it.
       const census = (readings: readonly HoldReading[], what: string): void => {
         const ingested = readings.reduce((n, r) => n + r.ingested.length, 0), laid = readings.reduce((n, r) => n + r.laid.length, 0);
-        if (ingested + laid > 0) console.log(`[openNodeVessel] held: ${ingested} ${what} member(s) came to rest in git · ${laid} laid back into the cache`);
+        const rested = new Set(readings.flatMap((r) => r.rested)).size;
+        if (ingested + laid > 0) console.log(`[openNodeVessel] held: ${ingested} ${what} member(s) came to rest in git · ${laid} laid back into the cache · ${rested} rest in the checkout's git, uncopied`);
         const refusal = heldCensusRefusal(readings, heldHomes);
         if (refusal !== null) throw new Error(refusal);
       };
