@@ -205,8 +205,9 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
     // THE KAIROS (outbox.ts): a call reaching the door pours what rests in the outbox first, oldest first.
     await pourOutbox();
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
-    // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`).
-    const down = (): number | null => answerHouseDown(["get", ...given.positional], houseRootNamed());
+    // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`). The parser
+    // lifts `json=true` off the line into a flag, so the line hands it back here: a caller that asked the envelope parses one.
+    const down = (): number | null => answerHouseDown(["get", ...given.positional, ...(given.flags["json"] === true ? ["json=true"] : [])], houseRootNamed());
     // stdin reads once: a write the door could not take rests in the outbox with the same bytes the call sent.
     const once = stdinOnce(sources);
     try { return await cmdCallLive(given, once); }
