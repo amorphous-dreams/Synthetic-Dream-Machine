@@ -16,7 +16,8 @@
  *   show <kind>                   one shelf's bodies, with anchors
  *   acquire <file> to=<kind>      take a body in (MOVES by default — moving is the point; keep=true copies)
  *   verify [<kind>]               re-digest the BYTES against each index line
- *   index <kind> [out=<p>]        re-render the kind's index carrier (in the realm, or to a path)
+ *   index [<kind>] [out=<p>]      tend every shelf the realm holds (no kind): pin each line a commit carries, name the rest;
+ *                                 with a kind, re-render that one carrier (in the realm, or to a path)
  *   path <kind>[/<name>|/<cid>]   resolve `library:<…>` for a caller that needs a path
  *
  * A reference NAMES, it never paths: `library:kumulipo/kumulipo-beckwith.mem` travels, a directory does not.
@@ -26,7 +27,7 @@
 
 import {
   larLibraryRoot, libraryShelfDir, acquireIntoLibrary, resolveLibraryRef,
-  listShelves, listShelf, verifyShelf, writeLibraryIndex,
+  listShelves, listShelf, verifyShelf, writeLibraryIndex, tendLibrary,
 } from "@lararium/node";
 import { LIBRARY_REF_PREFIX, libraryRef } from "@lararium/mesh/library-tier";
 import { existsSync } from "node:fs";
@@ -101,7 +102,7 @@ function libraryShow(args: ParsedArgs): number {
       for (const e of entries) {
         console.log(`  ${e.name}`);
         console.log(`    ${(e.size / 1024).toFixed(0)} KiB · ${e.mediaType} · ${e.integrity}`);
-        console.log(`    rests: ${e.rests ? `${e.rests.realm}@${e.rests.commit}:${e.rests.path} (git serves it)` : `unpinned — \`lares library index ${kind}\` pins it once a commit carries it`}`);
+        console.log(`    rests: ${e.rests ? `${e.rests.realm}@${e.rests.commit}:${e.rests.path} (git serves it)` : `unpinned — \`lares library index\` tends every shelf and pins it`}`);
         console.log(`    origin: ${e.origin ?? "(unrecorded — a survey should say so out loud)"}`);
         if (e.licence) console.log(`    licence: ${e.licence}`);
       }
@@ -156,6 +157,7 @@ function libraryVerify(args: ParsedArgs): number {
 }
 
 function libraryIndex(args: ParsedArgs): number {
+  if (!(args.positional[1] ?? "").trim()) return libraryTend(args);
   const kind = kindArg(args, "index");
   const path = writeLibraryIndex(kind, args.options["out"]);
   emit(args, {
@@ -163,6 +165,33 @@ function libraryIndex(args: ParsedArgs): number {
     human: () => console.log(`wrote the ${kind} index → ${path}`),
   });
   return 0;
+}
+
+/**
+ * `lares library index` with no kind: THE TEND WALK, the same one each vessel stand runs. It scans every shelf the realm holds
+ * (each `shelves/<kind>/` dir and each index carrier, read off the disk; no kind rides in code), pins each line a commit
+ * carries, commits each body its line names and no commit held, and names whatever no act may decide alone.
+ */
+function libraryTend(args: ParsedArgs): number {
+  if (args.options["out"]) throw new LibraryUsageError("`library index out=<p>` wants a shelf kind; the tend writes each carrier in the realm");
+  const reading = tendLibrary();
+  const refused = reading.kinds.length === 0 && reading.why !== undefined;
+  emit(args, {
+    ok: !refused,
+    ...(refused ? { error: { code: "error", message: reading.why! } } : {}),
+    data: { ...reading },
+    human: () => {
+      if (reading.why) console.log(reading.why);
+      console.log(`tended ${reading.kinds.length} shel${reading.kinds.length === 1 ? "f" : "ves"}${reading.committed ? `; the realm committed ${reading.committed.slice(0, 12)}` : "; nothing moved"}`);
+      for (const k of reading.kinds) {
+        const named = ([["pinned", k.pinned], ["bodied", k.bodied], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
+          .filter(([, l]) => l.length > 0).map(([w, l]) => `${w} ${l.join(", ")}`);
+        for (const b of k.broken) named.push(`broken ${b.name}: ${b.why}`);
+        if (named.length > 0) console.log(`  ${libraryRef(k.kind)}: ${named.join(" · ")}`);
+      }
+    },
+  });
+  return refused ? exitFor("error") : 0;
 }
 
 function libraryPath(args: ParsedArgs): number {

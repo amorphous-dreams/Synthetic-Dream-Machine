@@ -3,7 +3,7 @@
  * scratch LAR_ROOT.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
@@ -67,6 +67,23 @@ describe("lares library reads the realm", () => {
     const path = await run(["library", "path", "c/b.txt"]);
     expect(path.code).not.toBe(0);
     expect(path.err).toMatch(/digest/);
+  });
+
+  test("★ `index` with no kind tends every shelf the realm holds: each unpinned line pins to the commit carrying its bytes ★", async () => {
+    mkdirSync(join(root, "in"));
+    for (const [kind, name] of [["k1", "one.txt"], ["k2", "two.txt"]] as const) {
+      writeFileSync(join(root, "in", name), name, "utf8");
+      expect((await run(["library", "acquire", join(root, "in", name), `to=${kind}`])).code).toBe(0);
+      const carrier = join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", `${kind}.mem`);
+      writeFileSync(carrier, readFileSync(carrier, "utf8").replace(/`library@[0-9a-f]{40}:[^`]+`/, "//(unpinned)//"), "utf8");
+    }
+    const tend = await run(["library", "index"]);
+    expect(tend.code, tend.err).toBe(0);
+    expect(tend.out).toContain("library:k1: pinned one.txt");
+    expect(tend.out).toContain("library:k2: pinned two.txt");
+    for (const kind of ["k1", "k2"]) {
+      expect(readFileSync(join(root, "realms", "library", "bags", "library", "ha.ka.ba", "lares", "library", `${kind}.mem`), "utf8")).toMatch(/`library@[0-9a-f]{40}:shelves\//);
+    }
   });
 
   test("an empty realm lists no shelf", async () => {

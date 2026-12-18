@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "re-render a shelf's index carrier in the library realm, or to a path"
+role      = "tend every shelf's index carrier in the library realm, or re-render one to a path"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///library.index.writes"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -16,7 +16,9 @@ uri-path  = "library.index.writes"
 
 ! library.index.writes ~ the index travels; the bodies stay off every tracked tree
 
-`lares library index <kind> [out=<path>]` re-renders the kind's index carrier (one table line per body: name · bytes · `ni:///sha-256` anchor · origin · licence) through the canonical door, in place in the library realm's bag folder, or to `out=` where the operator names another path. The bodies never move.
+`lares library index` with no kind tends every shelf the realm holds: it scans each `shelves/<kind>/` dir and each index carrier off the disk, pins each line to the commit carrying its bytes, commits each body its line names and no commit holds, names drift, strays, orphans and each body it committed, and commits the realm once where a byte moved. Each vessel stand walks the same tend.
+
+`lares library index <kind> [out=<path>]` re-renders one kind's index carrier (one table line per body: name · bytes · `ni:///sha-256` anchor · rests · origin · licence) through the canonical door, in place in the library realm's bag folder, or to `out=` where the operator names another path. The bodies never move.
 
 <<~/ahu>>
 
@@ -25,6 +27,7 @@ uri-path  = "library.index.writes"
 !! shows ~ index
 
 ```memetic-wikitext
+<<has entity=`example` name=`index` params=` ~ tend every shelf and its index carrier in the realm`>>
 <<has entity=`example` name=`index` params=`kind/mark-twain ~ re-render one shelf's index carrier in the realm`>>
 ```
 
@@ -35,7 +38,7 @@ uri-path  = "library.index.writes"
 !! takes ~ kind · out
 
 ```memetic-wikitext
-<<has entity=`arg` name=`kind` params=`takes/name needs/required seat/1 as/<kind> ~ the shelf kind`>>
+<<has entity=`arg` name=`kind` params=`takes/name seat/1 as/<kind> ~ one shelf kind; absent, the tend walks every shelf`>>
 <<has entity=`arg` name=`out` params=`takes/host-path ~ another path the index lands at; absent, the realm's own index carrier`>>
 ```
 
@@ -58,7 +61,8 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ usage
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`usage` params=`cure/[[library.index.writes kind/mark-twain]] ~ no kind named`>>
+<<has entity=`refusal` name=`usage` params=`cure/[[library.index.writes kind/mark-twain]] ~ out named with no kind`>>
+<<has entity=`refusal` name=`error` params=`cure/[[lares surface init realm=library]] ~ the library realm holds no git history`>>
 ```
 
 <<~/ahu>>
@@ -68,6 +72,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ written
 
 ```memetic-wikitext
+<<has entity=`band` name=`tended` params=`exit/0 fields/[[kinds committed why]] ~ every shelf walked; each kind names pinned, bodied, projected, drift, unindexed, orphans, unpinned, broken`>>
 <<has entity=`band` name=`written` params=`exit/0 fields/[[kind path entries]] ~ the index landed at path`>>
 ```
 
@@ -98,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3W1InxVCvnDXfRKYkxxjBDWMw8qlCKiVkj5ev7-o4Yw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wuCE2n0O8DQNunEqvz-kAw1EBDhwDOTLzO3MirXJt7w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

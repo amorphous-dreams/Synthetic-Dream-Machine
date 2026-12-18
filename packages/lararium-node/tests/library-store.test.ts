@@ -268,14 +268,29 @@ describe("git heads serve each body; the shelf file projects", () => {
     expect(verifyShelf("c")[0]?.why).toMatch(/projection/);
   });
 
-  test("RED: an unpinned line (no commit named) refuses a read by name; `index` pins it to the commit that carries its bytes", () => {
+  test("RED: an unpinned line whose bytes the realm's head carries reads by scan, never refusing; `index` pins it to the commit that carries them", () => {
     const out = acquireIntoLibrary(body("a.txt", "pin me"), { kind: "c" });
     const pinned = out.meta.rests!.commit;
     writeFileSync(libraryIndexPath("c"), readFileSync(libraryIndexPath("c"), "utf8").replace("`library@" + pinned + ":shelves/c/a.txt`", "//(unpinned)//"), "utf8");
     expect(listShelf("c")[0]?.rests).toBeUndefined();
-    expect(() => readLibraryBody("library:c/a.txt")).toThrow(/names no commit/);
+    // The sleeping cast's road: no vessel tended the line, and the read still serves the bytes git carries, re-hashed.
+    expect(Buffer.from(readLibraryBody("library:c/a.txt").bytes).toString("utf8")).toBe("pin me");
+    expect(Buffer.from(readLibraryBlob(sha("pin me"))!).toString("utf8")).toBe("pin me");
+    expect(resolveLibraryRef("library:c/a.txt")).toBe(out.path);
+    expect(verifyShelf("c")[0]?.ok).toBe(true);
     writeLibraryIndex("c");
     expect(listShelf("c")[0]?.rests).toEqual({ realm: "library", commit: pinned, path: "shelves/c/a.txt" });
+  });
+
+  test("RED: an unpinned line whose bytes no commit carries refuses by name, and its cure names no shelf", () => {
+    const out = acquireIntoLibrary(body("a.txt", "committed"), { kind: "c" });
+    writeFileSync(libraryIndexPath("c"), readFileSync(libraryIndexPath("c"), "utf8").replace("`library@" + out.meta.rests!.commit + ":shelves/c/a.txt`", "//(unpinned)//"), "utf8");
+    writeFileSync(out.path, "loose bytes", "utf8");
+    const forged = readFileSync(libraryIndexPath("c"), "utf8").replace(out.meta.integrity, `ni:///sha-256;${Buffer.from(sha("loose bytes"), "hex").toString("base64url")}`);
+    writeFileSync(libraryIndexPath("c"), forged, "utf8");
+    expect(() => readLibraryBody("library:c/a.txt")).toThrow(/no commit at the library realm.s head carries its bytes/);
+    expect(() => readLibraryBody("library:c/a.txt")).toThrow(/`lares library index` tends every shelf/);
+    expect(readLibraryBlob(sha("loose bytes"))).toBeNull();
   });
 
   test("RED: acquire refuses where the library realm holds no git history, and leaves the source", () => {
@@ -322,6 +337,7 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     const reading = tendLibrary();
     const shelf = reading.kinds.find((k) => k.kind === kind)!;
     expect(shelf.pinned).toEqual(["a.txt", "b.txt"]);
+    expect(shelf.bodied).toEqual([]);
     expect(shelf.orphans).toEqual(["gone.txt"]);
     expect(shelf.unindexed).toEqual(["stray.txt"]);
     expect(reading.committed).toMatch(/^[0-9a-f]{40}$/);
@@ -351,6 +367,8 @@ describe("the library tends itself: every shelf and every index, scanned, pinned
     const shelf = tendLibrary().kinds.find((k) => k.kind === kind)!;
     expect(shelf.unpinned).toEqual([]);
     expect(shelf.pinned).toEqual(["a.txt", "b.txt", "c.txt"]);
+    // A body no commit carried never pins silently: the tend names each one it committed.
+    expect(shelf.bodied).toEqual(["c.txt"]);
     const rests = listShelf(kind).find((e) => e.name === "c.txt")!.rests!;
     // A line cannot name the commit that holds itself: the body commits first, and the index pinning it commits right after.
     expect(realmGit("cat-file", "blob", `${rests.commit}:${rests.path}`)).toBe("gamma");

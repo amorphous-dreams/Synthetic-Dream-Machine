@@ -270,6 +270,20 @@ export function readGitRef(checkout: string, ref: string): string | null {
   return null;
 }
 
+/**
+ * THE COMMIT A CHECKOUT'S HEAD NAMES, read off disk with no git binary: a symbolic HEAD (`ref: refs/heads/<b>`) follows its ref
+ * through `readGitRef`, a detached HEAD answers its own oid. A checkout with no git dir, or a branch with no commit yet, answers null.
+ */
+export function readGitHead(checkout: string): string | null {
+  const gitDir = gitDirOf(checkout);
+  if (gitDir === null) return null;
+  let head: string;
+  try { head = readFileSync(join(gitDir, "HEAD"), "utf8").trim(); } catch { return null; }
+  if (NAME.test(head)) return head;
+  const ref = /^ref:\s*(\S+)$/.exec(head)?.[1];
+  return ref === undefined ? null : readGitRef(checkout, ref);
+}
+
 /** The bytes of the blob an oid names in a checkout's store, hashed back to that oid; refuses an oid that names no blob. */
 export function readGitBlobByOid(checkout: string, oid: string): Buffer {
   const gitDir = gitDirOf(checkout) ?? fail(`no git dir stands at ${checkout}`);

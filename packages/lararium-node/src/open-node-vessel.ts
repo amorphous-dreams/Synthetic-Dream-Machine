@@ -5824,7 +5824,7 @@ async function prepareNodeBootOn(
         void offering.kairos(RECEIVING_REALM, "freeze", tended.committed);
       }
       for (const k of tended.kinds) {
-        const named = ([["pinned", k.pinned], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
+        const named = ([["pinned", k.pinned], ["bodied", k.bodied], ["projected", k.projected], ["drift", k.drift], ["unindexed", k.unindexed], ["orphans", k.orphans], ["unpinned", k.unpinned]] as const)
           .filter(([, l]) => l.length > 0).map(([w, l]) => `${w} ${l.join(", ")}`);
         for (const b of k.broken) named.push(`broken ${b.name}: ${b.why}`);
         if (named.length > 0) console.log(`[library] ${k.kind}: ${named.join(" · ")}`);
