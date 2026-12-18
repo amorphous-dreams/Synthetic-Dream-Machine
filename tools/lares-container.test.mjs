@@ -780,11 +780,18 @@ for (const [name, shim] of shims) {
     assert.doesNotMatch(r.calls, /(^| )-e (?!LARES_EXEC_TAG )/m);
   });
 
-  test(`${name}: a verb with no running vessel uses the offline door`, async () => {
-    const r = await run(shim, ["persona", "new", "0", "name=ci-face"], { env: MOUNTS });
-    assert.equal(r.status, 0, r.stderr);
-    assert.match(r.calls, /--profile offline run --rm (?:--name lares-offline-[0-9a-f]+ )?-T offline persona new 0 name=ci-face/);
-    assert.doesNotMatch(r.calls, /compose .*exec/);
+  // NO VESSEL, NO SECOND CONTAINER (iris#/outbox, operator ruling 2026-12-18): the content rests on disk, so a dark house raises
+  // no container to answer. A `get` answers from the projection at the host bridge; every other verb refuses on Iris's void band
+  // with the stand as its cure, since no outbox holds a write for the next light yet; and nothing runs beside the store.
+  test(`${name}: RED with no vessel standing a verb refuses on band/void with the stand cure, and no container runs`, async () => {
+    for (const argv of [["persona", "new", "0", "name=ci-face"], ["persona", "list"], ["oracle", "cast", "q=why"]]) {
+      const r = await run(shim, argv, { env: MOUNTS });
+      assert.equal(r.status, 3, `${argv.join(" ")}: ${r.stderr}`);
+      assert.match(r.stderr, new RegExp(`<<~ has name=\`${argv[0]}\` params=\`band/void refused/vessel-dark ~ `));
+      assert.match(r.stderr, /outbox/);
+      assert.match(r.stderr, /^<<~ lares vessel stand>>$/m);
+      assert.doesNotMatch(r.calls, /offline|\brun\b|compose .*exec/, argv.join(" "));
+    }
   });
 
   test(`${name}: found runs inside the keeper on a terminal; with none it refuses before the keeper stands`, async () => {
@@ -1112,10 +1119,24 @@ for (const [name, shim] of shims) {
     assert.doesNotMatch(r.calls, /offline/);
   });
 
-  test(`${name}: CONTROL vessel release with no vessel standing runs through the offline door`, async () => {
-    const r = await run(shim, ["vessel", "release", "4NMNnkMhL8jXrdJ9jamS2rUEaQDq", "fresh=true"], { env: MOUNTS });
-    assert.equal(r.status, 0, r.stderr);
-    assert.match(r.calls, /--profile offline run --rm (?:--name lares-offline-[0-9a-f]+ )?-T offline vessel release 4NMNnkMhL8jXrdJ9jamS2rUEaQDq fresh=true/);
+  // THE RELEASE CLAIMS THE STORE ON THE HOST: the hearth rests on this disk, and the store's presence claim (`.holder`) answers a
+  // container holder across the namespace wall, so the host CLI claims it over `$LARES_HOUSE` with no container raised.
+  test(`${name}: RED vessel release with no vessel standing runs the host CLI over the house root, and no container runs`, async () => {
+    const bin = await mkdtemp(join(tmpdir(), "lares-bin-"));
+    try {
+      const cli = join(bin, "lares.mjs");
+      await writeFile(cli, 'import { appendFileSync } from "node:fs";\nappendFileSync(process.env.CALL_LOG, `HOSTCLI LAR_ROOT=${process.env.LAR_ROOT} ${process.argv.slice(2).join(" ")}\\n`);\n');
+      const r = await run(shim, ["vessel", "release", "4NMNnkMhL8jXrdJ9jamS2rUEaQDq", "fresh=true"], { env: { ...MOUNTS, LARES_BIN: cli } });
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.calls, /^HOSTCLI LAR_ROOT=\/\S+ vessel release 4NMNnkMhL8jXrdJ9jamS2rUEaQDq fresh=true$/m);
+      assert.doesNotMatch(r.calls, /offline|\brun --rm/);
+    } finally { await rm(bin, { recursive: true, force: true }); }
+  });
+
+  test(`${name}: RED the offline container road stands burned: no offline service, no lares-offline run`, async () => {
+    const text = await shimText(shim);
+    assert.doesNotMatch(text, /lares-offline|'offline'|--profile offline|run --profile offline/);
+    assert.doesNotMatch(readFileSync(join(ROOT, "docker-compose.surface.yml"), "utf8"), /^  offline:|profiles: \[offline\]/m);
   });
 
   // THE STEP-IN READ ANSWERS ON A FALLEN VESSEL: a fallen engine answers no standing verdict, so the read asks none; it
