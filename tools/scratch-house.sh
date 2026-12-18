@@ -4,7 +4,7 @@
 #   tools/scratch-house.sh seat  home=<dir> house=<dir> [port=<n>] [project=<name>]
 #        writes <home>/.lares/lares-surface.env (its own compose project, house root, port and images) and an EMPTY stand-in
 #        for every forge bind under HOME (docker-compose.surface.yml's forge volumes): an exiting `claude` stub, empty codex and
-#        copilot package dirs, empty ~/.claude ~/.codex ~/.copilot ~/.ssh, an empty ~/.gitconfig, and an empty agent-socket
+#        copilot package dirs, empty ~/.claude ~/.codex ~/.copilot ~/.venv ~/.ssh, an empty ~/.gitconfig, and an empty agent-socket
 #        stand-in, and the stage compose (surface-stage.yml with its override) the keeper's staged founding stands on. The scratch forge stands with no hands: nothing here copies, links or binds the account's own credentials.
 #   tools/scratch-house.sh guard home=<dir>     the home guards alone (no env file read): the caller's static refusal of an unguarded home
 #   tools/scratch-house.sh check home=<dir>     the static refusals alone (no docker): prints the plan, or refuses by name
@@ -147,7 +147,7 @@ EOF
   stage_over_text "$house" > "$stage_over"
   mods=$home/.nvm/versions/node/v24.15.0/lib/node_modules
   mkdir -p "$home/.local/bin" "$mods/@openai/codex" "$mods/@github/copilot" \
-    "$home/.claude" "$home/.codex" "$home/.copilot" "$home/.ssh"
+    "$home/.claude" "$home/.codex" "$home/.copilot" "$home/.venv" "$home/.ssh"
   # The stub answers its name and refuses all work: the forge's launch-caps probe reads one body present (`--version`),
   # so forge-node stands healthy, and any launch the stub meets exits 1 having run nothing.
   printf '#!/bin/sh\n[ "$1" = --version ] && { echo "0.0.0 (scratch stand-in)"; exit 0; }\necho "scratch stand-in: no claude in a scratch forge" >&2\nexit 1\n' > "$home/.local/bin/claude"
@@ -166,12 +166,12 @@ check() {
   op_house=$(env_value LARES_HOUSE "$op_env")
   [ -z "$op_house" ] || ! same_path "$s_house" "$op_house" || die "the env file names the operator's house"
   mods=$home/.nvm/versions/node/v24.15.0/lib/node_modules
-  for p in .local/bin/claude .gitconfig .ssh-agent-stand-in .claude .codex .copilot .ssh \
+  for p in .local/bin/claude .gitconfig .ssh-agent-stand-in .claude .codex .copilot .venv .ssh \
     .nvm/versions/node/v24.15.0/lib/node_modules/@openai/codex .nvm/versions/node/v24.15.0/lib/node_modules/@github/copilot; do
     [ -e "$home/$p" ] || die "stand-in $p stands missing; run seat"
     [ ! -L "$home/$p" ] || die "stand-in $p reads as a link; a scratch home holds stand-ins, never links"
   done
-  for d in .claude .codex .copilot .ssh; do
+  for d in .claude .codex .copilot .venv .ssh; do
     [ -z "$(ls -A "$home/$d")" ] || die "stand-in $d holds files; a scratch forge stands with no hands"
   done
   [ ! -s "$home/.gitconfig" ] || die "stand-in .gitconfig holds content"

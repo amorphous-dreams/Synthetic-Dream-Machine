@@ -77,7 +77,8 @@ found_staged() {
 }
 
 drop_scratch() {
-  compose down --remove-orphans >/dev/null 2>&1 || :
+  # The keeper the shim stood (profile pulama) and the project's own volumes leave with the leg.
+  compose --profile pulama down -v --remove-orphans >/dev/null 2>&1 || :
   [ -z "$SCRATCH_HOUSE" ] || rm -rf -- "$SCRATCH_HOUSE"
   [ -z "$SCRATCH_WORKSPACE" ] || rm -rf -- "$SCRATCH_WORKSPACE"
   [ -z "$OVERLAY" ] || rm -f -- "$OVERLAY" "$OVERLAY.part"
@@ -98,6 +99,9 @@ new_scratch() {
   SCRATCH_HOUSE=$(mktemp -d "${TMPDIR:-/tmp}/harbor-house.XXXXXX")
   SCRATCH_WORKSPACE=$(mktemp -d "${TMPDIR:-/tmp}/harbor-workspace.XXXXXX")
   mkdir -p "$SCRATCH_HOUSE/hearth" "$SCRATCH_HOUSE/sensoriums" "$SCRATCH_HOUSE/faces" "$SCRATCH_HOUSE/realms" "$SCRATCH_HOUSE/config"
+  # The forge reads its realm's shore as ground; an operator's house keeps that root across a founding, and a scratch house
+  # seeds it empty, as tools/scratch-house.sh's stage does.
+  mkdir -p "$SCRATCH_HOUSE/realms/forge/wikis/forge" "$SCRATCH_HOUSE/forge/benches" "$SCRATCH_HOUSE/lock"
   export LARES_HOUSE="$SCRATCH_HOUSE" LARES_WORKSPACE="$SCRATCH_WORKSPACE"
   # THE LEG STANDS ITS OWN SCRATCH HOUSE (operator ruling 2026-12-18): `tools/scratch-house.sh seat` writes a scratch HOME
   # whose env file names this leg's project, house root and port, with an empty stand-in for every forge bind, and the product
@@ -117,7 +121,8 @@ new_scratch() {
   for svc in lares; do
     printf '  %s:\n    volumes:\n      - type: bind\n        source: %s/.lar-test-scratch\n        target: /lar/.lar-test-scratch\n        read_only: true\n' "$svc" "$SCRATCH_HOUSE" >> "$OVERLAY.part"
   done
-  docker compose -f "$FILE" -f "$OVERLAY.part" config > "$OVERLAY"
+  # The merged file keeps the keeper (profile pulama): the product shim stands the pūlama before the vessel.
+  docker compose --profile pulama -f "$FILE" -f "$OVERLAY.part" config > "$OVERLAY"
 }
 
 # Open the standing vessel's key through the test door and print the daemon's answer.
