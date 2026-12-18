@@ -5,11 +5,11 @@
  * the herm (or its projection where no door answers).
  */
 import { describe, expect, test } from "vitest";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, memAvailable, memPressure, projectionFileOf, lastTitleOf, gaugeTitleOf,
+  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, memAvailable, memPressure, projectionFileOf, lastTitleOf,
   STOP_SIGNAL, STOPPED_EXIT, type Fields, type FloorHouse, type FloorLock, type HostFacts,
 } from "../src/floor-gate.js";
 
@@ -93,13 +93,15 @@ describe("the line", () => {
 describe("the floor held by the kernel's flock", () => {
   const f = () => facts({ 30: [20, "s30"], 20: [1, "s20"] }, 30);
 
-  test("a run takes the lock, runs, frees it, and lands its verdict records: one config read and two puts, no ask and no watch", async () => {
+  // house-sheds-what-it-made (writers.leave-only-what-is-read): the per-run `gauge/<key>` copy grew one write-only record per run
+  // (518 and climbing, no reader); `last/<holder>` already carries the same entry, so the run lands that one alone.
+  test("a run takes the lock, runs, frees it, and lands its holder's verdict: one config read and one put, no ask, no watch, no per-run gauge", async () => {
     const { house, map, calls } = fakeHouse();
     const { lock, events } = fakeLock();
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "h" }, "u"), { house, facts: f(), lock, ...quiet });
     expect(code).toBe(0);
     expect(events).toEqual(["took", "released"]);
-    expect(calls).toEqual(["get lar:///ha.ka.ba/herm/floor/config", `put ${lastTitleOf("h")}`, `put ${gaugeTitleOf("30-s30")}`]);
+    expect(calls).toEqual(["get lar:///ha.ka.ba/herm/floor/config", `put ${lastTitleOf("h")}`]);
     expect(map.get(lastTitleOf("h"))).toMatchObject({ holder: "h", key: "30-s30", code: "0", verdict: "GREEN", band: "admitted" });
   });
 
@@ -197,7 +199,7 @@ describe("the floor held by the kernel's flock", () => {
 });
 
 describe("a dark run", () => {
-  test("no door answers: the run still holds the lock, runs metered, and its record and gauge land in the herm's projection", async () => {
+  test("no door answers: the run still holds the lock, runs metered, and its holder's record lands in the herm's projection, no per-run gauge beside it", async () => {
     const root = mkdtempSync(join(tmpdir(), "floor-dark-"));
     mkdirSync(join(root, "hearth"));
     const said: string[] = [];
@@ -206,28 +208,30 @@ describe("a dark run", () => {
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 3"], { holder: "lares-alpha" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
     expect(code).toBe(3);
     expect(events).toEqual(["took", "released"]);
-    const file = projectionFileOf(root, lastTitleOf("lares-alpha"));
+    const file = projectionFileOf(root, lastTitleOf("lares-alpha"))!;
     expect(file).toMatch(/\/realms\/herm\/wikis\/herm\/ha\.ka\.ba\/herm\/floor\/last\/lares-alpha\.tid$/);
     expect(readFileSync(file, "utf8")).toMatch(/verdict: RED[\s\S]*band: dark/);
-    const gauge = readFileSync(projectionFileOf(root, gaugeTitleOf("30-s30")), "utf8");
-    expect(gauge).toMatch(/holder: lares-alpha/);
-    expect(gauge).toMatch(/wrote-bytes: \d*/);
+    expect(readFileSync(file, "utf8")).toMatch(/wrote-bytes: \d*/);
+    expect(existsSync(join(root, "realms", "herm", "wikis", "herm", "ha.ka.ba", "herm", "floor", "gauge"))).toBe(false);
     expect(said.at(-1)).toMatch(/\[dark\]/);
   });
 
   // vulcan-benches: since the bind cut the forge holds no hearth and no herm realm, only its own (`realms/forge`), so a dark
-  // run there wrote into a projection it never held (EACCES) and read green while writing nothing.
-  test("a hearthless root (the forge) lands its dark record and gauge in the forge realm it holds, never the herm's", async () => {
+  // run there wrote into a projection it never held (EACCES) and read green while writing nothing. house-sheds-what-it-made
+  // (writers.leave-only-what-is-read): the cure then sent the record into the forge wiki, where no reader reads herm titles, and
+  // it rotted there (38 records); a dark record goes where its reader reads (the herm) or nowhere, so a hearthless root writes none.
+  test("a hearthless root (the forge) lands no dark record: its reader reads the herm, which the root never holds", async () => {
     const root = mkdtempSync(join(tmpdir(), "floor-forge-"));
+    mkdirSync(join(root, "realms", "forge", "wikis", "forge"), { recursive: true });
     const said: string[] = [];
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "ferry" }, "u"), { house: fakeHouse(false).house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
     expect(code).toBe(0);
-    const file = projectionFileOf(root, lastTitleOf("ferry"));
-    expect(file).toMatch(/\/realms\/forge\/wikis\/forge\/ha\.ka\.ba\/herm\/floor\/last\/ferry\.tid$/);
-    expect(readFileSync(file, "utf8")).toMatch(/verdict: GREEN[\s\S]*band: dark/);
-    expect(readFileSync(projectionFileOf(root, gaugeTitleOf("30-s30")), "utf8")).toMatch(/holder: ferry/);
+    expect(projectionFileOf(root, lastTitleOf("ferry"))).toBeNull();
+    expect(readdirSync(join(root, "realms", "forge", "wikis", "forge"))).toEqual([]);
     expect(existsSync(join(root, "realms", "herm"))).toBe(false);
     expect(said.some((s) => /could not land/.test(s))).toBe(false);
+    expect(said.some((s) => /rests only in this line/.test(s))).toBe(true);
+    expect(said.at(-1)).toMatch(/GREEN[\s\S]*\[dark\]/);
   });
 
   test("a lit run writes nothing into the projection (herm-logs)", async () => {
@@ -235,9 +239,9 @@ describe("a dark run", () => {
     const { house, map } = fakeHouse();
     const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "door" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, houseRoot: root, env: {}, ...quiet });
     expect(code).toBe(0);
-    expect(map.get(gaugeTitleOf("30-s30"))).toMatchObject({ holder: "door", verdict: "GREEN", "wrote-bytes": expect.any(String) });
-    expect(existsSync(projectionFileOf(root, gaugeTitleOf("30-s30")))).toBe(false);
-    expect(existsSync(projectionFileOf(root, lastTitleOf("door")))).toBe(false);
+    expect(map.get(lastTitleOf("door"))).toMatchObject({ holder: "door", verdict: "GREEN", "wrote-bytes": expect.any(String) });
+    expect([...map.keys()].some((t) => t.includes("/floor/gauge/"))).toBe(false);
+    expect(existsSync(projectionFileOf(root, lastTitleOf("door"))!)).toBe(false);
   });
 });
 

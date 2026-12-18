@@ -111,7 +111,8 @@ async function humFinal(args: ParsedArgs, ctx: C, pet: string, fold: HumFold): P
   for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);
   if (out.otakiage !== null) lines.push(`  o-takiage lane:${pet}: burned ${out.otakiage.burned.length}; held ${out.otakiage.held.length}; bytes ${out.otakiage.bytes.before} -> ${out.otakiage.bytes.after}${out.otakiage.ash === null ? "" : `; ash ${out.otakiage.slug} at ${out.otakiage.ash.slice(0, 12)}`}`);
   if (out.refused !== null) lines.push(`  o-takiage lane:${pet} refused: ${out.refused.message}`);
-  return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused }, lines };
+  if (out.floor !== "absent") lines.push(`  floor: the herm's last/${pet} verdict ${out.floor === "removed" ? "leaves with the lane" : `stays (${out.floor})`}`);
+  return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused, floor: out.floor }, lines };
 }
 
 /** The flags hum once took to pick its fold; a passed one answers a note naming the bare form, then runs bare. */
