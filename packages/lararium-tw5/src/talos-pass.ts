@@ -8,7 +8,7 @@
  */
 
 import { sha256HexSync } from "@lararium/mesh/crypto";
-import { TALOS_ERA_TITLE, seatOfFields, talosEra, type ForgeRepo, type TalosEra } from "@lararium/mesh/config-defaults";
+import { READYING_ROOT, READYING_WALKS, TALOS_ERA_TITLE, readyingTitleOf, seatOfFields, talosEra, type ForgeRepo, type TalosEra } from "@lararium/mesh/config-defaults";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
 import type { BenchAnswer, BenchVotum, GitNalu, GitNaluDoors, GitVerdict } from "./talos-gates.js";
 
@@ -114,10 +114,15 @@ export function unreadyWhy(fact: Fields | undefined, era: TalosEra = "alpha"): s
   return red ? `test ${red}` : "";
 }
 
+/** The title root every seat's readying record rests under: a move there judges again, as a run fact's does. */
+export const READYING = READYING_ROOT;
+
 /**
  * Each heard yes queues its head with its seat's gates (`gatesFor({ forge, repo })`), and each heard no withdraws it there. The
  * gates' offer rides the crest road below. A head rides the arm's own bench branch (`bench/<pet>/<bearing>`, the run fact's
- * `branch`); a heard record naming no branch or no seat queues nothing (its heard `why` names the missing seat).
+ * `branch`); a heard record naming no branch or no seat queues nothing (its heard `why` names the missing seat). THE BURST RIDES
+ * WHOLE: while the forge's readying walk over a seat stands `walking`, that seat's heard yeses wait off its gates, so the walk's
+ * facts, each its own put, queue together once the walk rests and ride one wave; a no still withdraws at once.
  */
 export function talosFeed(wiki: TalosWiki, gatesFor: (at: ForgeRepo) => Pick<GitNalu, "ingest" | "withdraw">): void {
   for (const title of wiki.titles(HEARD)) {
@@ -128,6 +133,7 @@ export function talosFeed(wiki: TalosWiki, gatesFor: (at: ForgeRepo) => Pick<Git
     if (branch === null || at === null) continue;
     const gates = gatesFor(at);
     if (heard?.["ready"] !== "yes") gates.withdraw(branch);
+    else if (wiki.get(readyingTitleOf(at))?.["state"] === READYING_WALKS) continue;
     else gates.ingest([{ title: `${title}@${heard["rev"]}`, owner: pet, about: `${branch}@${heard["rev"]}` }]);
   }
 }

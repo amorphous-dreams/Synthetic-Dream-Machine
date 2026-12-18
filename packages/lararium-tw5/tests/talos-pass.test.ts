@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
-import { HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoTitle } from "@lararium/mesh/config-defaults";
+import { HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoTitle, readyingTitleOf, READYING_RESTS, READYING_WALKS } from "@lararium/mesh/config-defaults";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, runKeyOf, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
@@ -403,6 +403,25 @@ describe("a heard yes never outlives its evidence", () => {
     expect(gates.stats()).toMatchObject({ queued: 0, live: 0 });
     run(green);
     expect(gates.stats()).toMatchObject({ queued: 1, live: 1 });
+  });
+
+  it("RED THE BURST RIDES WHOLE: two heads the forge readies in one walk crest together, though each fact lands its own put", async () => {
+    const forge = side();
+    const view = talosWikiOf(forge.wiki as unknown as TalosTw5Wiki);
+    const crests = crestDoors(view);
+    const turn = () => new Promise<void>((resolve) => setImmediate(resolve));
+    const gates = new GitNalu({ forge: SEAT.forge, repo: SEAT.repo, branch: "develop", doors: { ...gateDoors(view), offer: (v) => crests.offer(v) }, yieldPort: turn });
+    hearRuns(forge.wiki, () => gates, crests);
+    const walk = readyingTitleOf(SEAT);
+    forge.wiki.addTiddler({ title: walk, state: READYING_WALKS });
+    forge.wiki.addTiddler({ title: `${RUN}ahi/ahi.crosses.east`, ...green });
+    for (let i = 0; i < 5; i++) await turn(); // the walk's next put lands turns later, as a `lares put` does
+    forge.wiki.addTiddler({ title: `${RUN}kai/kai.crosses.west`, ...green, rev: "r2", tree: "t2", staged: "t2", branch: "bench/kai/kai.crosses.west" });
+    forge.wiki.addTiddler({ title: walk, state: READYING_RESTS });
+    for (let i = 0; i < 5; i++) await turn();
+    const asked = view.titles(CREST).map((t) => forge.held.get(t)!["caused-by"]);
+    expect(asked).toEqual(["bench/ahi/ahi.crosses.east@r1 bench/kai/kai.crosses.west@r2"]);
+    gates.dispose();
   });
 
   it("RED a run fact leaving the forge wiki withdraws its head", () => {
