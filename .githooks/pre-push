@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+# pre-push — a push that moves a bench branch speaks to the forge once it lands (tools/push-heard.mjs): a push to origin moves no
+# file on the forge's shore, so the hook hands the push's lines and the push's own pid to a detached hand, which waits for the push
+# to end, reads the heads origin then holds, and lays the seat's pushed record through the door. The hook never refuses a push: it
+# sends on every exit, and the hand's words rest in the git dir's push-heard.log.
+# Enable once per clone:  git config core.hooksPath .githooks
+#
+# The hand rides beside the hook (this hook's own checkout), so a worktree of any branch pushes through one hand.
+lines="$(cat)"
+case "$lines" in *" refs/heads/bench/"*) ;; *) exit 0 ;; esac
+hand="$(dirname "$0")/../tools/push-heard.mjs"
+[ -f "$hand" ] || exit 0
+log="$(git rev-parse --git-common-dir 2>/dev/null)/push-heard.log"
+printf '%s\n' "$lines" | nohup node "$hand" "remote=$2" "pid=$PPID" >>"$log" 2>&1 &
+exit 0

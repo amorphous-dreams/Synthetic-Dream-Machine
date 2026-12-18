@@ -513,6 +513,8 @@ export const STREAM_DIR = "ha.ka.ba/shrine/spirit";
 /**
  * Where asks rest on the shore: the streams asking a body, and the crest msgs the talos pass sends the land hand, each a stream of
  * Talos's shrine (`shrine/sprite/talos/crest-<key>`, the-forge #/talos-sprite); a stream there that asks nothing reads as no ask.
+ * A pushing hand's record rests there too (@lararium/mesh `pushedTitleOf`, tools/push-heard.mjs): it asks nothing, and its move
+ * wakes the keeper, whose sweep readies the pushed bench by the heads the mirror holds.
  */
 export const ASK_DIRS = [STREAM_DIR, "ha.ka.ba/shrine/sprite/talos"];
 /** The place a forge hand stands at: a stream asking it names `place=forge-node`. */
