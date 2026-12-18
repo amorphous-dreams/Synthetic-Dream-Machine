@@ -1205,8 +1205,25 @@ test("RED every wake fetches each mirror and readies its pushed bench heads; a b
     benches: async () => [{ bench: "/b/lua", branch: "bench/lua/body.breathes" }, { bench: "/b/ahi", branch: "bench/ahi/body.hummed" }],
     live: (bench) => bench === "/b/lua",
     walk: async (at, { mirror, held }) => { seen.push(`walk ${at.repo} ${mirror} lua:${await held("bench/lua/body.breathes")} ahi:${await held("bench/ahi/body.hummed")} kai:${await held("bench/kai/host.pushed")}`); return [{ readied: true, why: "readied" }]; },
+    readying: async (at, state) => { seen.push(`readying ${at.forge}/${at.repo} ${state}`); },
     say: (line) => seen.push(line),
   });
   await walkOnce();
-  deepStrictEqual(seen, ["fetch /m/r.git", "walk r /m/r.git lua:true ahi:false kai:false", "readied"]);
+  deepStrictEqual(seen, ["fetch /m/r.git", "readying node/r walking", "walk r /m/r.git lua:true ahi:false kai:false", "readied", "readying node/r rested"]);
+});
+
+test("RED THE BURST RIDES WHOLE: a walk that throws still rests its seat's readying record, and the record's argv names the seat", async () => {
+  const { pushedReadying } = await import("./forge-launch.mjs");
+  const { readyingArgsOf } = await import("./talos-land.mjs");
+  const AT = { forge: "node", repo: "r" }, seen = [];
+  const walkOnce = pushedReadying({
+    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }],
+    fetch: async () => {}, benches: async () => [], live: () => false,
+    walk: async () => { throw new Error("the mirror broke"); },
+    readying: async (at, state) => { seen.push(state); },
+    say: (line) => seen.push(line),
+  });
+  await walkOnce();
+  deepStrictEqual(seen, ["walking", "rested", "r: the pushed benches readied nothing (the mirror broke)"]);
+  deepStrictEqual(readyingArgsOf(AT, "walking"), ["put", "title=$:/state/lares/talos/readying/node/r", "recipe=forge", `fields=${JSON.stringify({ state: "walking", forge: "node", repo: "r" })}`]);
 });

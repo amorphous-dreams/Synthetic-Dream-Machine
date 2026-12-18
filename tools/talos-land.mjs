@@ -18,7 +18,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
-import { sameSeat, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { READYING_RESTS, READYING_WALKS, readyingTitleOf, sameSeat, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
@@ -637,6 +637,8 @@ export const RUN_RECIPE = "forge";
 /** The run-fact door's argv: one fact per bench (`runTitleOf`). Pure. */
 export const readyArgsOf = (branch, fact) => ["put", `title=${runTitleOf(branch)}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify(fact)}`];
 export const readyInForge = (branch, fact) => exec("lares", readyArgsOf(branch, fact));
+/** The readying record's door argv: one record per seat (@lararium/mesh `readyingTitleOf`), its `state` the walk's. Pure. */
+export const readyingArgsOf = (at, state) => ["put", `title=${readyingTitleOf(at)}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify({ state, forge: at.forge, repo: at.repo })}`];
 
 /**
  * THE RESEAT: a run fact naming no (forge, repo) stands no gates (talos-pass.ts `unreadyWhy`), so the walk reads each such fact's
