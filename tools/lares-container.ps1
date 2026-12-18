@@ -10,8 +10,9 @@
 # stops after the image and prints the reading as one JSON line; `keep-after-landing=true` leaves a keep a down left owed
 # (`run/keep-owed`) to `keep-owed`, which the rite runs once it lands its halves (it waits while a kūkulu half rests
 # unlanded). `vessel-image` prints the image the running vessel runs. The pūlama reads every route; this shim never reads or
-# types one. The CLI runs by exec while a vessel stands and through the offline door while none
-# stands. The host holds the engine: a verb that succeeds REPORTS the CLI's standing verdict as it leaves, asked by nothing
+# types one. The CLI runs by exec while a vessel stands; with none standing a verb refuses on Iris's void band (a `get`
+# answers from the projection at the host bridge, `vessel release` claims the store with the host CLI, `vessel read` reads
+# the hearth's files). The host holds the engine: a verb that succeeds REPORTS the CLI's standing verdict as it leaves, asked by nothing
 # (one line at config/standing-report.<LARES_EXEC_TAG>: attach | restand <reason> | unread; one CLI process per call; the exit
 # code stays the verb's own), and the shim restarts the vessel itself when the report reads `restand`. The image owns what its
 # CLI reports and this shim owns only reading it: an image that reports nothing gets one observe reading after the verb, so a
@@ -96,12 +97,10 @@ function Compose([string[]]$more) {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
-# A STOP NEVER STRANDS AN ACT INSIDE THE VESSEL. Docker forwards no signal to an exec'd process, and a killed
-# `compose run` client leaves its container running. An exec carries LARES_EXEC_TAG (by name, a random value of this
-# run) and a run names its container; when Ctrl+C stops the act before it ends, the finally block signals each vessel
-# process holding the tag, or stops and removes the named run container.
+# A STOP NEVER STRANDS AN ACT INSIDE THE VESSEL. Docker forwards no signal to an exec'd process. An exec carries
+# LARES_EXEC_TAG (by name, a random value of this run); when Ctrl+C stops the act before it ends, the finally block signals
+# each vessel process holding the tag.
 $env:LARES_EXEC_TAG = -join ((1..8) | ForEach-Object { '{0:x2}' -f (Get-Random -Maximum 256) })
-$RunName = "lares-offline-$($env:LARES_EXEC_TAG)"
 # The in-vessel stop: signal each process whose environment holds this run's tag.
 $StopScript = 'for p in /proc/[0-9]*; do pid=${p#/proc/}; [ "$pid" = "$$" ] && continue; if tr "\0" "\n" < "$p/environ" 2>/dev/null | grep -qx "LARES_EXEC_TAG=$2"; then kill -s "$1" "$pid" 2>/dev/null; fi; done'
 
@@ -111,7 +110,7 @@ $StopScript = 'for p in /proc/[0-9]*; do pid=${p#/proc/}; [ "$pid" = "$$" ] && c
 # runtime thread that holds no PowerShell runspace, so it lives in a small compiled class rather than a script block.
 # Windows, and a pwsh without the registration type, keep the finally alone.
 $script:SignalStop = $null
-function ArmSignalStop([string]$kind) {
+function ArmSignalStop {
   if (-not ($IsLinux -or $IsMacOS)) { return $null }
   if (-not ('System.Runtime.InteropServices.PosixSignalRegistration' -as [type])) { return $null }
   if (-not ('LaresSignalStop' -as [type])) {
@@ -124,9 +123,9 @@ public sealed class LaresSignalStop : IDisposable {
   static volatile bool stopping;
   public static bool Stopping { get { return stopping; } }
   readonly List<PosixSignalRegistration> regs = new List<PosixSignalRegistration>();
-  readonly string[] composeBase; readonly string kind; readonly string tag; readonly string runName; readonly string stop;
-  public LaresSignalStop(string[] composeBase, string kind, string tag, string runName, string stop) {
-    this.composeBase = composeBase; this.kind = kind; this.tag = tag; this.runName = runName; this.stop = stop;
+  readonly string[] composeBase; readonly string tag; readonly string stop;
+  public LaresSignalStop(string[] composeBase, string tag, string stop) {
+    this.composeBase = composeBase; this.tag = tag; this.stop = stop;
     regs.Add(PosixSignalRegistration.Create(PosixSignal.SIGTERM, ctx => Handle(ctx, "TERM", 143)));
     regs.Add(PosixSignalRegistration.Create(PosixSignal.SIGHUP, ctx => Handle(ctx, "HUP", 129)));
     regs.Add(PosixSignalRegistration.Create(PosixSignal.SIGQUIT, ctx => Handle(ctx, "QUIT", 131)));
@@ -142,30 +141,25 @@ public sealed class LaresSignalStop : IDisposable {
     ctx.Cancel = true;
     stopping = true;
     Run("pkill", new[] { "-TERM", "-P", Environment.ProcessId.ToString() });
-    if (kind == "run") {
-      Run("docker", new[] { "stop", "-t", "10", runName });
-      Run("docker", new[] { "rm", "-f", runName });
-    } else {
-      var args = new List<string> { "compose" }; args.AddRange(composeBase);
-      args.AddRange(new[] { "exec", "-T", "lares", "sh", "-c", stop, "stop", sig, tag });
-      Run("docker", args);
-    }
+    var args = new List<string> { "compose" }; args.AddRange(composeBase);
+    args.AddRange(new[] { "exec", "-T", "lares", "sh", "-c", stop, "stop", sig, tag });
+    Run("docker", args);
     Environment.Exit(code);
   }
   public void Dispose() { foreach (var r in regs) r.Dispose(); }
 }
 '@
   }
-  return [LaresSignalStop]::new([string[]]$Base, $kind, $env:LARES_EXEC_TAG, $RunName, $StopScript)
+  return [LaresSignalStop]::new([string[]]$Base, $env:LARES_EXEC_TAG, $StopScript)
 }
 
 # THE STANDING REPORT an exec'd verb leaves (`standing-report.ts`) rests at config/standing-report.<this run's tag>. Only the
 # CLI route reads it; every other exec drops it as it returns, so no report outlives its call.
 function ReportPath { if ($House) { return (Join-Path (Join-Path $House 'config') "standing-report.$($env:LARES_EXEC_TAG)") } return '' }
 function DropReport { $rp = ReportPath; if ($rp) { try { [System.IO.File]::Delete($rp) } catch {} } }
-function Act([string]$kind, [string[]]$more) {
+function Act([string[]]$more) {
   $ended = $false
-  $armed = ArmSignalStop $kind
+  $armed = ArmSignalStop
   try {
     if ($script:HostInputFile) {
       $psi = [System.Diagnostics.ProcessStartInfo]::new('docker')
@@ -190,21 +184,14 @@ function Act([string]$kind, [string[]]$more) {
     $ended = $true
   } finally {
     if ($null -ne $armed) { $armed.Dispose() }
-    if (-not $ended) {
-      if ($kind -eq 'run') {
-        & docker stop -t 10 $RunName *> $null
-        & docker rm -f $RunName *> $null
-      } else {
-        & docker compose @Base exec -T lares sh -c $StopScript stop INT $env:LARES_EXEC_TAG *> $null
-      }
-    }
+    if (-not $ended) { & docker compose @Base exec -T lares sh -c $StopScript stop INT $env:LARES_EXEC_TAG *> $null }
   }
   if ($LASTEXITCODE -ne 0 -and -not $script:ActKeepsExit) { exit $LASTEXITCODE }
 }
 # Set by the step-in read alone: Act hands a failed client's exit back in $LASTEXITCODE instead of ending the shim.
 $script:ActKeepsExit = $false
 
-# Whether a vessel stands. A `ps` that fails reads as UNKNOWN, never as "none stands": the offline door opens only
+# Whether a vessel stands. A `ps` that fails reads as UNKNOWN, never as "none stands": the host's release claims the store only
 # on a reading, so a broken engine never routes an act beside a live holder.
 function HasRunningVessel {
   $id = & docker compose @Base ps -q --status running lares
@@ -411,7 +398,7 @@ function HostRead([string]$why) {
   'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand''s, clears the count and frees each id held in flight), then `lares vessel stand`; with the vessel stopped, `lares vessel release <documentId> [keep=true|fresh=true]` ends a quarantine hold'
 }
 
-# `vessel read`: inside the container where docker reaches one, on the host where it reaches none. A fallen engine answers
+# `vessel read`: inside the standing vessel, on the host where none stands or docker reaches none. A fallen engine answers
 # no standing verdict, so the read asks none after it.
 function VesselRead([string[]]$rest) {
   $running = & docker compose @Base ps -q --status running lares
@@ -420,6 +407,7 @@ function VesselRead([string[]]$rest) {
   if ([string]::IsNullOrWhiteSpace(($running -join '')) -and $LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace(($restarting -join ''))) {
     HostRead 'the vessel container restarts, so no command reaches it'; exit 0
   }
+  if ([string]::IsNullOrWhiteSpace(($running -join ''))) { HostRead 'no vessel stands'; exit 0 }
   $script:ActKeepsExit = $true
   RouteCli (@('vessel') + $rest) $false
   $script:ActKeepsExit = $false
@@ -427,7 +415,7 @@ function VesselRead([string[]]$rest) {
   exit $LASTEXITCODE
 }
 
-# Any CLI verb: inside the standing vessel, else through the offline door. A verb that succeeds inside a standing
+# Any CLI verb: inside the standing vessel, else Iris's void refusal. A verb that succeeds inside a standing
 # vessel names the standing verdict as it leaves, and the shim lifts the vessel when the verdict asks for it.
 function RouteCli([string[]]$argv, [bool]$followUp) {
   $script:HostInputFile = $null
@@ -482,7 +470,7 @@ function RouteCli([string[]]$argv, [bool]$followUp) {
     DropReport
     $keeps = $script:ActKeepsExit
     if ($followUp) { $script:ActKeepsExit = $true }
-    Act 'exec' (@('exec', '-e', 'LARES_EXEC_TAG') + $PassEnv + $tty + @('lares', 'node', $Cli) + $argv)
+    Act (@('exec', '-e', 'LARES_EXEC_TAG') + $PassEnv + $tty + @('lares', 'node', $Cli) + $argv)
     $script:ActKeepsExit = $keeps
     $code = $LASTEXITCODE
     $report = ''
@@ -518,10 +506,13 @@ function RouteCli([string[]]$argv, [bool]$followUp) {
       }
     }
   } else {
-    [Console]::Error.WriteLine('lares-container: no vessel stands; this act runs offline on the store')
-    EnsureHouse
-    $tty = if ($script:HostInputFile) { @('-T') } else { $NoTty }
-    Act 'run' (@('--profile', 'offline', 'run', '--rm', '--name', $RunName) + $PassEnv + $tty + @('offline') + $argv)
+    # A DARK HOUSE RAISES NO SECOND CONTAINER (iris#/outbox, operator ruling 2026-12-18): its content rests on disk, where a `get`
+    # answers from the projection at the host bridge (house-down-get.ts), and no outbox holds a write for the next light yet. So
+    # every other verb refuses on Iris's void band with the stand as its cure, and nothing opens the store beside the vessel's own.
+    $asked = if ($argv.Count -gt 0) { $argv[0] } else { 'lares' }
+    [Console]::Error.WriteLine("<<~ has name=``$asked`` params=``band/void refused/vessel-dark ~ no vessel stands to answer it; a get answers from the projection on disk, and no outbox holds a write for the next light yet (iris#/outbox owed)``>>")
+    [Console]::Error.WriteLine('<<~ lares vessel stand>>')
+    exit 3
   }
   $script:HostInputFile = $null
 }
@@ -1769,7 +1760,9 @@ switch ($verb) {
         if (Test-Path -LiteralPath $bundle) { Die "pulama backup: $bundle already stands; move it aside (a cut never writes over one), then back up again" }
         Compose (@('--profile', 'pulama', 'exec') + $NoTty + @((PulamaSvc), 'node', $PulamaMain, 'backup', $rest[1]))
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        RouteCli @('vault', 'backup', "face=$($rest[1])", "out=/lar/config/face-$($rest[1]).bundle") $false
+        # The vessel's half asks no route: it cuts the body inside the standing vessel, and the pūlama seals the bundle whole.
+        Act (@('exec', '-e', 'LARES_EXEC_TAG') + $PassEnv + @('-T', 'lares', 'node', $Cli, 'vault', 'backup', "face=$($rest[1])", "out=/lar/config/face-$($rest[1]).bundle"))
+        DropReport
       }
       'rekey' {
         # rekey moves ONE slot (the vessel's tree, or face N's) to a new passphrase: the pūlama reads the slot's current route and
@@ -1822,12 +1815,18 @@ switch ($verb) {
     elseif ($sub -eq 'stop') { if ($rest.Count -ne 1) { Die 'vessel stop takes no option through this shim' }; Compose @('stop', 'lares') }
     # The step-in read asks no standing verdict after it: a fallen engine answers none, and the read reads its files.
     elseif ($sub -eq 'read') { VesselRead $rest }
-    # The release holds the store: a standing container refuses here, naming the stop; a stopped one takes the offline door.
+    # The release holds the store: a standing container refuses here, naming the stop; with the vessel stopped the host CLI
+    # claims the store over the hearth on this disk (its presence claim answers a container holder across the namespace wall).
     elseif ($sub -eq 'release') {
       # A paused container still holds the store (its process stands frozen mid-act), so it reads as standing here.
       $paused = & docker compose @Base ps -q --status paused lares
       if ((HasRunningVessel) -or -not [string]::IsNullOrWhiteSpace(($paused -join ''))) { Die 'vessel release holds the store, and a vessel stands; stop it first with `lares vessel stop`, then release again' }
-      RouteCli (@($verb) + $rest) $true
+      if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Die "vessel release claims the store with the host's node, and none answers here; nothing released" }
+      EnsureHouse
+      $hostCli = if ($env:LARES_BIN) { $env:LARES_BIN } else { Join-Path (Join-Path (Join-Path (Join-Path $Root 'packages') 'lares-cli') 'bin') 'lares.mjs' }
+      $env:LAR_ROOT = $House
+      & node $hostCli @(@($verb) + $rest)
+      exit $LASTEXITCODE
     }
     else { RouteCli (@($verb) + $rest) (-not $observing) }
   }

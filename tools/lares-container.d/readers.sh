@@ -32,13 +32,14 @@ host_read() { # $1 = why docker reaches no CLI
   printf '%s\n' 'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand'"'"'s, clears the count and frees each id held in flight), then `lares vessel stand`; with the vessel stopped, `lares vessel release <documentId> [keep=true|fresh=true]` ends a quarantine hold'
 }
 
-# `vessel read`: inside the container where docker reaches one, on the host where it reaches none. A fallen engine answers
+# `vessel read`: inside the standing vessel, on the host where none stands or docker reaches none. A fallen engine answers
 # no standing verdict, so the read asks none after it.
 vessel_read() {
   follow_up=""
   if ! vr_running=$(compose ps -q --status running lares 2>/dev/null); then host_read "docker compose ps failed"; return 0; fi
   vr_restarting=$(compose ps -q --status restarting lares 2>/dev/null) || vr_restarting=""
   if [ -z "$vr_running" ] && [ -n "$vr_restarting" ]; then host_read "the vessel container restarts, so no command reaches it"; return 0; fi
+  if [ -z "$vr_running" ]; then host_read "no vessel stands"; return 0; fi
   if route_cli vessel "$@"; then return 0; else vr_rc=$?; fi
   case "$vr_rc" in
     125|126|127) host_read "docker could not run the read (exit $vr_rc)"; return 0 ;;

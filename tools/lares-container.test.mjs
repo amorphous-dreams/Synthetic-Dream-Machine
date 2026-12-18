@@ -727,8 +727,6 @@ for (const [name, shim] of shims) {
     assert.ok(exec, r.calls);
     for (const n of ["NO_COLOR", "TERM", "COLORTERM", "LARES_DEBUG"]) assert.match(exec, new RegExp(`(^| )-e ${n}( |$)`));
     assert.doesNotMatch(r.calls, /xterm-256color|truecolor|s3cret|SOME_TOKEN/);
-    const offline = await run(shim, ["persona", "list"], { env: { ...MOUNTS, TERM: "dumb" } });
-    assert.match(offline.calls, /--profile offline run --rm --name lares-offline-[0-9a-f]+ -e TERM -T offline persona list/);
   });
 
   test(`${name}: a harness mark crosses into the vessel by name, so an AI shell's CLI asks as a seat (#231); an unmarked shell carries none`, async () => {
@@ -739,23 +737,19 @@ for (const [name, shim] of shims) {
     assert.ok(exec, r.calls);
     for (const n of Object.keys(marks)) assert.match(exec, new RegExp(`(^| )-e ${n}( |$)`));
     assert.doesNotMatch(r.calls, /seatbelt/, "the value never rides argv");
-    const offline = await run(shim, ["persona", "list"], { env: { ...MOUNTS, CLAUDECODE: "1" } });
-    assert.match(offline.calls, /--profile offline run --rm --name lares-offline-[0-9a-f]+ (?:-e \S+ )*-e CLAUDECODE /);
     const bare = await run(shim, ["vessel", "read"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
     assert.doesNotMatch(bare.calls, /-e (?:CLAUDECODE|CODEX_SANDBOX)/);
   });
 
   // THE HOST CHAIN CROSSES AS THE MARK (hitl-reads-a-hand): inside the vessel an exec'd process has parent pid 0, so the shim
   // reads its own host chain before any act. A harness shell that strips the mark from the shim it launches still sends the
-  // seat mark in, on the exec and on the offline run alike.
-  test(`${name}: RED a harness shell that strips the mark still sends -e CLAUDECODE into the vessel (exec and offline run)`, { skip: name === "ps1" && !havePwsh }, async () => {
+  // seat mark in on the exec.
+  test(`${name}: RED a harness shell that strips the mark still sends -e CLAUDECODE into the vessel`, { skip: name === "ps1" && !havePwsh }, async () => {
     const r = await run(shim, ["sense", "purge", "x", "approve=true"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" }, viaHarnessShell: true });
     assert.equal(r.status, 0, r.stderr);
     const exec = r.calls.split("\n").find((l) => / exec /.test(l) && / sense purge x approve=true$/.test(l));
     assert.ok(exec, r.calls);
     assert.match(exec, /(^| )-e CLAUDECODE( |$)/);
-    const offline = await run(shim, ["wiki", "retire", "x"], { env: MOUNTS, viaHarnessShell: true });
-    assert.match(offline.calls, /--profile offline run --rm --name lares-offline-[0-9a-f]+ (?:-e \S+ )*-e CLAUDECODE /);
   });
 
   test(`${name}: CONTROL the operator's shell carries the mark only where its own chain reads a harness`, { skip: name === "ps1" && !havePwsh }, async () => {
@@ -767,12 +761,10 @@ for (const [name, shim] of shims) {
     else assert.doesNotMatch(exec, /-e CLAUDECODE/, "an operator's shell with no harness on its chain carries none");
   });
 
-  test(`${name}: an act carries its stop handle: an exec its LARES_EXEC_TAG by name, a run its lares-offline-<tag> name`, async () => {
+  test(`${name}: an act carries its stop handle: an exec its LARES_EXEC_TAG by name`, async () => {
     const standing = await run(shim, ["vessel", "read"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
     assert.match(standing.calls, /exec -e LARES_EXEC_TAG -T lares node \S+ vessel read$/m);
     assert.doesNotMatch(standing.calls, /LARES_EXEC_TAG=/);
-    const offline = await run(shim, ["persona", "list"], { env: MOUNTS });
-    assert.match(offline.calls, /run --rm --name lares-offline-[0-9a-f]{16} -T offline persona list$/m);
   });
 
   test(`${name}: CONTROL with none of the names set, no -e rides`, async () => {
@@ -1110,7 +1102,7 @@ for (const [name, shim] of shims) {
   });
 
   // THE RELEASE HOLDS THE STORE, SO IT RUNS ONLY WITH THE VESSEL STOPPED: a standing container refuses by name, naming the
-  // exact stop, and nothing execs; a stopped one hands the act to the offline door, which claims the store for it.
+  // exact stop, and nothing execs; with the vessel stopped the host CLI claims the store for it.
   test(`${name}: vessel release refuses while a vessel stands, naming the stop, and execs nothing`, async () => {
     const r = await run(shim, ["vessel", "release", "4NMNnkMhL8jXrdJ9jamS2rUEaQDq", "keep=true"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
     assert.equal(r.status, 2, r.stderr);
@@ -1618,7 +1610,7 @@ for (const [name, shim] of shims) {
     assert.equal(beside.status, 0, beside.stderr);
   });
 
-  test(`${name}: up, found and the offline door make the house's bound classes before a container stands, and never the pūlama's socket directory (a named volume holds it, out of the host's reach)`, async () => {
+  test(`${name}: up and found make the house's bound classes before a container stands, and never the pūlama's socket directory (a named volume holds it, out of the host's reach)`, async () => {
     for (const argv of [["up"], ["found"]]) {
       const r = await run(shim, argv, { env: MOUNTS });
       // A founding with no terminal refuses after the classes stand (it reads the route inside the keeper).
@@ -1626,8 +1618,6 @@ for (const [name, shim] of shims) {
       assert.deepEqual(r.made, { hearth: true, sensoriums: true, faces: true, realms: true, config: true, forge: true, "pulama/socket": false });
       assert.doesNotMatch(r.stderr, /pulama\/socket/);
     }
-    const offline = await run(shim, ["vessel", "read"], { env: MOUNTS });
-    assert.deepEqual(offline.made, { hearth: true, sensoriums: true, faces: true, realms: true, config: true, forge: true, "pulama/socket": false });
     // UNDER ITS PŪLAMA, as every house stands: the shim makes its state directory and still no socket directory.
     const pulama = await run(shim, ["up"], { env: { ...MOUNTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"admitted":["sha256:feedface"],"ended":[]}' } });
     assert.equal(pulama.status, 0, pulama.stderr);
@@ -2212,21 +2202,21 @@ for (const [name, shim] of shims) {
 // A LONE SIGNAL TO THE SHIM: docker forwards none to an exec'd process and a killed `compose run` client leaves its
 // container running (tests/host-bridge-real-docker.test.ts measured it), so the shim's own stop must run on a TERM,
 // HUP or QUIT sent to its pid alone. The fake docker sleeps on the act and logs every call, the stop among them.
-async function loneSignal(shim, sig, { standing }) {
+async function loneSignal(shim, sig) {
   const dir = await mkdtemp(join(tmpdir(), "lares-container-sig-"));
   try {
     const log = join(dir, "calls.log");
     await writeFile(join(dir, "docker"), `#!/bin/sh\nprintf '%s\\n' "$*" >> "$CALL_LOG"\n` +
       `case " $* " in *" ps -q --status running lares "*) printf '%s' "\${FAKE_RUNNING_ID:-}"; exit 0;; esac\n` +
       `case " $* " in *" sh -c "*|*" stop "*|*" rm -f "*) exit 0;; esac\n` +
-      `case " $* " in *" exec "*|*" run "*) echo $$ > "$CALL_LOG.pid"; exec sleep 30;; esac\nexit 0\n`);
+      `case " $* " in *" exec "*) echo $$ > "$CALL_LOG.pid"; exec sleep 30;; esac\nexit 0\n`);
     await chmod(join(dir, "docker"), 0o755);
     const compose = join(dir, "docker-compose.surface.yml");
     await writeFile(compose, "services: {}\n");
     const home = join(dir, "home");
     await mkdir(join(home, ".lares"), { recursive: true });
     const env = { PATH: `${dir}:${process.env.PATH}`, CALL_LOG: log, HOME: home, LARES_COMPOSE_FILE: compose,
-      LARES_HOUSE: join(dir, "house"), LARES_WORKSPACE: "/w", ...(standing ? { FAKE_RUNNING_ID: "cid" } : {}) };
+      LARES_HOUSE: join(dir, "house"), LARES_WORKSPACE: "/w", FAKE_RUNNING_ID: "cid" };
     const cmd = shim === SH ? ["sh", [shim, "persona", "list"]] : ["pwsh", ["-NoProfile", "-File", shim, "persona", "list"]];
     const child = spawn(cmd[0], cmd[1], { env, stdio: "ignore" });
     const ended = new Promise((r) => child.on("exit", (code, signal) => r({ code, signal })));
@@ -2251,21 +2241,14 @@ const CODE = { SIGTERM: 143, SIGHUP: 129, SIGQUIT: 131 };
 for (const [name, shim] of shims) {
   for (const sig of ["SIGTERM", "SIGHUP"]) {
     test(`${name}: a lone ${sig} to the shim stops the tagged vessel process and leaves no compose client`, async () => {
-      const { exit, alive, calls } = await lone(shim, sig, true);
+      const { exit, alive, calls } = await lone(shim, sig);
       assert.ok(exit.signal === sig || exit.code === CODE[sig], JSON.stringify(exit));
       assert.equal(alive, false, "the fake compose client outlived the shim");
       assert.match(calls, new RegExp(`exec -T lares sh -c .* stop ${sig.slice(3)} [0-9a-f]{16}`));
     });
   }
-  test(`${name}: a lone SIGTERM over the offline door stops and removes the named run container`, async () => {
-    const { exit, alive, calls } = await lone(shim, "SIGTERM", false);
-    assert.ok(exit.signal === "SIGTERM" || exit.code === 143, JSON.stringify(exit));
-    assert.equal(alive, false);
-    assert.match(calls, /stop -t 10 lares-offline-[0-9a-f]{16}/);
-    assert.match(calls, /rm -f lares-offline-[0-9a-f]{16}/);
-  });
 }
-async function lone(shim, sig, standing) { return loneSignal(shim, sig, { standing }); }
+async function lone(shim, sig) { return loneSignal(shim, sig); }
 
 // ── THE PŪLAMA (road L47e): the house's custody holder standing in its own container beside the vessel ──
 const PULAMA_ENV = "LARES_HOUSE=@HOUSE@\nLARES_WORKSPACE=@HOUSE@/ws\n";

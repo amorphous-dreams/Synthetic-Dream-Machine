@@ -137,7 +137,7 @@ function scan(text) {
     if (!mount.test(terminator)) problems.push(`${label} bind is not read-only`);
   }
   if (/LARES_TLS_DIR|LARES_DNS_CREDENTIAL|PORKBUN|\/run\/dns/.test(nonComment(terminator) + nonComment(resolver) + nonComment(records))) problems.push("the edge names issuer material");
-  for (const name of ["lares", "offline", "herm"]) {
+  for (const name of ["lares", "herm"]) {
     if (profileOf(text, name).includes("https")) problems.push(`${name} carries https profile`);
     if (/depends_on:\s*[\s\S]{0,160}\b(?:terminator|resolver|records)\b/.test(serviceBlock(text, name))) problems.push(`${name} depends on the slot`);
   }
@@ -145,7 +145,7 @@ function scan(text) {
   const domains = [...nonCommentSlot.matchAll(/\b[a-z0-9-]+(?:\.[a-z0-9-]+){2,}\b/gi)].map((m) => m[0]).filter((d) => !/^\d+(?:\.\d+)+$/.test(d) && d !== "acme-v02.api.letsencrypt.org");
   // The reverse-mapping tree (`in-addr.arpa`, `ip6.arpa`) names address ranges, never a domain an operator holds.
   if (domains.some((d) => !/\.(?:test|example|invalid)$/i.test(d) && !/^(?:\d{1,3}\.)+in-addr\.arpa$|^(?:[0-9a-f]\.)+ip6\.arpa$/i.test(d) && !/^v?\d+(?:\.\d+){1,2}$/i.test(d))) problems.push(`slot contains a literal domain: ${domains.join(", ")}`);
-  for (const name of ["lares", "offline", "herm"]) {
+  for (const name of ["lares", "herm"]) {
     const block = serviceBlock(text, name);
     if (/LARES_DNS_|PORKBUN|\/run\/dns|LARES_TLS_DIR/.test(block)) problems.push(`${name} names issuer material`);
     if (profileOf(text, name).includes("issuer")) problems.push(`${name} carries issuer profile`);

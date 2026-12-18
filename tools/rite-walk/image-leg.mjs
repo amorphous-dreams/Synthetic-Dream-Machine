@@ -403,7 +403,7 @@ export function imageHands(scope, state) {
     },
     /** What compose itself resolves: the project, the vessel's image and published port, every bind source. Refuses outside the scope. */
     async proveScope() {
-      const r = await compose(["--profile", "pulama", "--profile", "offline", "config", "--format", "json"]);
+      const r = await compose(["--profile", "pulama", "config", "--format", "json"]);
       if (r.code !== 0) throw new RiteWalkRefusal(`compose resolves no configuration: ${lineOf(r.stderr)}`);
       const config = JSON.parse(r.stdout);
       const faults = [];
@@ -433,8 +433,8 @@ export function imageHands(scope, state) {
     /** Take down this project's containers and its named volumes (the pūlama's socket volume), and clear the base (`keepBase` leaves it standing). Answers what it left. */
     async teardown({ keepBase = false } = {}) {
       await hands.close();
-      const down = await compose(["--profile", "pulama", "--profile", "offline", "down", "--volumes", "--remove-orphans", "--timeout", "20"]);
-      const left = await compose(["--profile", "pulama", "--profile", "offline", "ps", "-a", "-q"]);
+      const down = await compose(["--profile", "pulama", "down", "--volumes", "--remove-orphans", "--timeout", "20"]);
+      const left = await compose(["--profile", "pulama", "ps", "-a", "-q"]);
       const log = hands.dockerLog();
       if (!keepBase) rmSync(scope.base, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
       return { downCode: down.code, containers: left.stdout.trim(), baseStands: existsSync(scope.base), log };
@@ -467,16 +467,16 @@ export const build = async (h) => {
 
 export const stageCustody = async (h) => {
   const tools = `${join(h.checkout, "tools")}:/app/tools:ro`;
-  const r = await h.compose(["--profile", "offline", "run", "--rm", "-T", "--entrypoint", "sh", "-v", `${h.scope.house}:/lar`, "-v", tools, "offline", "-ec",
+  const r = await h.compose(["run", "--rm", "--no-deps", "-T", "--entrypoint", "sh", "-v", `${h.scope.house}:/lar`, "-v", tools, "lares", "-ec",
     "node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar"]);
   const marker = existsSync(join(h.scope.house, ".lar-test-scratch"));
   return { ok: r.code === 0 && marker, answer: r.code === 0 ? `the marker stands at the house root: ${marker}; the custody tree stands under the published test route` : refusal(r) };
 };
 
 export const found = async (h) => {
-  const r = await h.compose(["--profile", "offline", "run", "--rm", "-T", "-v", `${join(h.checkout, "tools")}:/app/tools:ro`,
+  const r = await h.compose(["run", "--rm", "--no-deps", "-T", "-v", `${join(h.checkout, "tools")}:/app/tools:ro`,
     "-v", `${join(h.scope.house, ".lar-test-scratch")}:/lar/.lar-test-scratch:ro`, "-e", `NODE_OPTIONS=${TEST_ROUTE}`,
-    "offline", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"]);
+    "--entrypoint", "node", "lares", "packages/lares-cli/bin/lares.mjs", "found", "skip-build=true", "root=/lar", "genesis=/app/genesis", "hearth=true", `name=${STEWARD}`, "chair=dreamnet-kahu-0", "json=false"]);
   const text = h.said(r);
   return { ok: r.code === 0 && text.includes("the hearth stands"), answer: r.code === 0 ? lineOf(text, "the hearth stands") : refusal(r), measures: { seconds: Math.round(r.ms / 1000) } };
 };

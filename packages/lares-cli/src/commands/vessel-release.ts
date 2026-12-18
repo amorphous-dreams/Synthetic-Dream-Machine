@@ -11,7 +11,7 @@
  * refuses by name where a holder answers, naming the stop that frees it. A fall during boot frees the claim while its husk
  * stays up, so the release also reads the resting falls (`fallenHolder`): a fall whose process still lives holds the store
  * too, and refuses the same way, naming its pid. Through the host shim a standing container refuses
- * before anything execs, and a stopped one hands the act to the offline door.
+ * before anything execs, and with the vessel stopped the shim runs this act in the host CLI over the house root.
  */
 import { claimStore, fallenHolder, releaseQuarantinedDoc, StoreHeld, type QuarantineReleaseAct } from "@lararium/node";
 import { larDataDir } from "../env.js";
