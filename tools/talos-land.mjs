@@ -15,7 +15,8 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
 import { sameSeat, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -23,6 +24,19 @@ import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 
 const exec = promisify(execFile);
+
+/** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */
+export const SHORE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+/**
+ * THE WALK MERGES MEMES WITH A BUILT SHORE IT ALREADY HOLDS (talos.walk.merges-memes): `.gitattributes` names `*.mem
+ * merge=mem-seal`, and the mirror's driver spells `node tools/mem-merge-driver.mjs`, which git runs at the worktree top. A land
+ * bench stands unbuilt while it merges, so that driver finds no shore and every seal conflict stays conflicted. Each merge
+ * therefore names the driver of the tree the walk runs from (`git -c`), which reads its own tree's build: driver and shore come
+ * from one built tree. A crest that changes the merge code or the driver changes only the bench's copy, so the pair under the
+ * walk never skews mid-crest (a shore built in the bench at its base would pair the trunk's build with whatever driver the
+ * earlier heads merged in); the crest's own merge code merges once it lands and the forge's tree takes it. Pure.
+ */
+export const memSealDriverOf = (shore) => `${JSON.stringify(process.execPath)} ${JSON.stringify(join(shore, "tools/mem-merge-driver.mjs"))} %O %A %B %P %L`;
 
 /** The witness fleet every landing runs, whatever it touched: CI's own roster (ci-cells.mjs, the `rest` cell), where a witness enrols by existing. */
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
@@ -333,7 +347,7 @@ export async function land(open, hands) {
 
 async function walkCrest(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date() } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date(), shore = SHORE } = hands;
   const heads = open.ask?.heads ?? [];
   // THE CREST NAMES ITS SEAT: the (forge, repo) its heads ride; a crest naming none lands nothing and says so.
   const at = seatOfFields(open.ask);
@@ -377,12 +391,13 @@ async function walkCrest(open, hands) {
     // Each head MERGES in the crest's order (`--no-ff`, as the familiar's hand landed every bench), so a resolution an arm made
     // when it merged the trunk in rides with its work; a pick of its non-merge commits replayed each and re-conflicted there.
     // A head the trunk already holds brings nothing.
+    // Every merge names the walk's own tree's seal driver, whose build the bench lacks (`memSealDriverOf`).
     let brought = 0;
     for (const h of heads) {
       try { await git(["-C", bench, "cat-file", "-e", `${h.sha}^{commit}`]); }
       catch { return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
       try { await git(["-C", bench, "merge-base", "--is-ancestor", h.sha, "HEAD"]); continue; } catch { /* the head brings work */ }
-      try { await git(["-C", bench, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch, trunk), h.sha]); }
+      try { await git(["-C", bench, "-c", `merge.mem-seal.driver=${memSealDriverOf(shore)}`, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch, trunk), h.sha]); }
       catch (error) {
         const conflicted = (await git(["-C", bench, "diff", "--name-only", "--diff-filter=U"]).catch(() => "")).split("\n").filter(Boolean);
         if (conflicted.length && genesisOnly(conflicted)) {
