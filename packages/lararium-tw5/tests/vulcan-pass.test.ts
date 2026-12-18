@@ -11,7 +11,7 @@ import {
   askOf, benchDecision, wakeHoldOf, benchFactTitle, bytesOf, decide, diskGaugeOf, diskTitle, digestOf, dockerDfOf, duOf, gitObjectsOf, inside, memoryWiki,
   openAsksOf, plainPath, proposalTitle, vulcanPass, vulcanWakes, wakesOf,
   BENCH_FACT, CREST, DISK, DISK_KINDS, KILO_POINTER, PROPOSAL, STREAMS, VULCAN_FROM, WAKE, type Fields,
-  raiseAskOf, raisePass, raiseProposalOf, sameRevision, HOUSE_FACT, RAISE, RAISE_PLACE, TRUNK_FACT,
+  raiseAskOf, raisePass, raiseProposalOf, sameRevision, trunkOf, HOUSE_FACT, RAISE, RAISE_PLACE, TRUNK_FACT,
 } from "../src/vulcan-pass.js";
 
 const fact = (bench: string, extra: Record<string, string> = {}): Fields => ({
@@ -171,6 +171,8 @@ describe("the open ask", () => {
   test("a crest msg asks the land hand; the pass names every open ask its records hold", () => {
     const land = { title: `${CREST}c1`, tags: "crest", breath: "ask", subscribable: "land", "caused-by": "bench/p/x@abc1234", target: "develop" };
     expect(askOf(land)).toEqual({ title: land.title, asked: "", kind: "land", ask: { heads: [{ branch: "bench/p/x", sha: "abc1234" }], target: "develop", repo: null } });
+    const { target: _, ...untargeted } = land;
+    expect(askOf(untargeted)!.ask).toMatchObject({ target: null });
     expect(askOf({ title: "lar:///ha.ka.ba/memory/land/l1", tags: "land", breath: "ask", about: "bench/p/x@abc1234" })).toBeNull();
     expect(openAsksOf([ask, { ...ask, breath: "om" }, land, undefined]).map((a) => a.kind)).toEqual(["launch", "land"]);
     expect(vulcanPass(memoryWiki([ask, land])).asks.map((a) => a.title)).toEqual([ask.title, land.title]);
@@ -264,6 +266,17 @@ describe("a landed head the house does not stand on asks one raise", () => {
     const reap = memoryWiki([{ title: RAISE, "caused-by": LANDED, breath: "answered" }]);
     vulcanPass(reap);
     expect(reap.get(RAISE)?.["caused-by"]).toBe(LANDED);
+  });
+
+  test("the trunk reads the wiki's `$:/config/lares/trunk`: develop where it names none, its own name where it names one", () => {
+    const { branch: _, ...bare } = trunk();
+    const wiki = memoryWiki([bare, house()]);
+    expect(trunkOf(wiki)).toBe("develop");
+    expect(raisePass(wiki)?.["branch"]).toBe("develop");
+    const named = memoryWiki([bare, house(), { title: "$:/config/lares/trunk", text: "main" }]);
+    expect(trunkOf(named)).toBe("main");
+    expect(raisePass(named)?.["branch"]).toBe("main");
+    expect(raisePass(memoryWiki([trunk(), house(), { title: "$:/config/lares/trunk", text: "main" }]))?.["branch"]).toBe("develop");
   });
 
   test("the hand reads an open raise only where it breathes ask at its seat", () => {

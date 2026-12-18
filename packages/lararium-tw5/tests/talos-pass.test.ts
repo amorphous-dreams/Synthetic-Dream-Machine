@@ -362,6 +362,16 @@ describe("a heard yes never outlives its evidence", () => {
     expect(ear.sent).toEqual([RUN_ASK]);
   });
 
+  it("the gates target the forge wiki's `$:/config/lares/trunk`, read live: develop where it names none", () => {
+    const forge = side();
+    const gates = talosGates(FORGE_SLUG, undefined, talosWikiOf(forge.wiki as unknown as TalosTw5Wiki));
+    expect(gates.branch).toBe("develop");
+    forge.held.set("$:/config/lares/trunk", { title: "$:/config/lares/trunk", text: "main" });
+    expect(gates.branch).toBe("main");
+    expect(talosGates(FORGE_SLUG).branch).toBe("develop");
+    gates.dispose();
+  });
+
   it("queues a ready head with the gates once, withdraws it on a no, and queues it again on the same rev", () => {
     const doors = { offer: () => Promise.reject(new Error("unasked")), raise: () => Promise.reject(new Error("unasked")), verdict: () => {} };
     const gates = new GitNalu({ repo: "r", branch: "develop", doors, yieldPort: async () => {} });

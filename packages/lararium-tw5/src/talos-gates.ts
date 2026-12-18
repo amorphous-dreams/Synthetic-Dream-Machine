@@ -48,7 +48,7 @@ export interface VotumHead {
 export interface BenchVotum {
   /** `<host>/<owner>/<repo>` */
   readonly repo: string;
-  /** the target branch the wave lands on (develop). */
+  /** the target trunk the wave lands on (`$:/config/lares/trunk`). */
   readonly branch: string;
   /** small: one wave of heads; whole: the crest's full sweep over the target (no heads). */
   readonly tier: "small" | "whole";
@@ -110,8 +110,8 @@ export interface GitNaluDoors {
 export interface GitNaluOptions {
   /** `<host>/<owner>/<repo>` */
   readonly repo: string;
-  /** the target branch (develop). */
-  readonly branch: string;
+  /** the target trunk, or its reader, read at each use so a wiki's `$:/config/lares/trunk` turns it with no restart. */
+  readonly branch: string | (() => string);
   readonly doors: GitNaluDoors;
   /** the host yield before each wave and between runs. */
   readonly yieldPort: () => Promise<void>;
@@ -135,7 +135,7 @@ const redAlone = (answer: BenchAnswer): string => {
 
 export class GitNalu {
   readonly repo: string;
-  readonly branch: string;
+  private readonly trunk: string | (() => string);
   private readonly doors: GitNaluDoors;
   /** branch → the ref the newest entry names: the retryKey reads here. */
   private readonly refs = new Map<string, string>();
@@ -165,9 +165,12 @@ export class GitNalu {
   private raiseAsked = false;
   private crestWaiters: Array<() => void> = [];
 
+  /** The trunk the gates target, read now. */
+  get branch(): string { return typeof this.trunk === "function" ? this.trunk() : this.trunk; }
+
   constructor(opts: GitNaluOptions) {
     this.repo = opts.repo;
-    this.branch = opts.branch;
+    this.trunk = opts.branch;
     this.doors = opts.doors;
     const { yieldPort } = opts;
     const report = (error: unknown, at: unknown): void => console.error("[talos-gates] run failed", at, error);
@@ -388,7 +391,8 @@ export class GitNalu {
       count += landed.length;
       if (!refused.length) return;
       // The landing door identifies a target that moved under its gate in this line.
-      const moved = /develop moved from .+ to .+ under the gate/.test(answer.note ?? "");
+      const note = answer.note ?? "";
+      const moved = note.includes(`${this.branch} moved from `) && / moved from .+ to .+ under the gate/.test(note);
       if (moved || (!isolated && heads.length === 1)) {
         for (const h of refused) {
           this.headVerdict("red", h, answer.note ?? "the wave read red: push a fix to re-ride");
