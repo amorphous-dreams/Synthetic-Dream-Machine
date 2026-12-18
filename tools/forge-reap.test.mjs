@@ -362,3 +362,10 @@ test('forge sources sweep orphans; the scratch source never does', async () => {
   const sources = defaultSources({ cwd: '/repo', env: { LARES_HOUSE: house }, home: '/home/x' });
   assert.deepEqual(sources, [{ repo: join(house, 'realms', 'forge', 'repos', 'r.git'), roots: [join(house, 'forge', 'benches')], orphans: true }, { repo: '/repo', roots: ['/home/x/.lares-scratch'] }]);
 });
+
+// THE FORGE REAPS ITS OWN BENCH ROOT: inside the forge the process stands in /app, the image's code tree and no repository, so
+// its sources name the forge realm's mirrors alone and never list /app's worktrees (a `not a git repository` line each pass).
+test('RED inside the forge the reap lists only its mirrors, never the cwd it runs in', () => {
+  const sources = defaultSources({ cwd: '/app', env: { LARES_FORGE_HOME: '/home/forge' }, home: '/home/forge' });
+  assert.ok(sources.every((s) => s.repo !== '/app'), JSON.stringify(sources));
+});

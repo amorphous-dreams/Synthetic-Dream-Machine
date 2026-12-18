@@ -702,8 +702,23 @@ test("RED a beta landing reads CI through the land bench's own tree, never the f
     const tree = join(w.root, "tree");
     await mkdir(join(tree, "tools"), { recursive: true });
     await writeFile(join(tree, "tools/ci-verdict.mjs"), "process.stdout.write(JSON.stringify({ state: 'green', why: process.cwd() }));\n");
-    const read = await ciRead("develop", a, { cwd: w.mirror, tree });
+    const read = await ciRead("develop", a, { tree });
     assert.equal(read.state, "green");
     assert.equal(read.why, tree);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE SWEEP READS A PINNED TREE: CI's reader runs from a detached tree cut at the landed trunk sha, never the forge's code tree
+// (the live checkout a hand moves); the tree leaves the mirror once the sweep answers.
+test("RED a sweep reads CI through a tree pinned to the landed sha, then removes it", async () => {
+  const w = await world();
+  try {
+    const trunk = g(w.origin, "rev-parse", "develop");
+    const sweep = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-feedfacefeedface", asked: "x", kind: "land", ask: { heads: [{ branch: "develop", sha: trunk }], target: "develop", forge: NODE_FORGE, repo: "r", sweep: true } };
+    const heads = [];
+    const h = hands(w, { ci: async (_branch, _sha, tree) => { heads.push(tree ? g(tree, "rev-parse", "HEAD") : null); return { state: "green", why: "run 5" }; } });
+    assert.equal((await land(sweep, h)).outcome, "landed");
+    assert.deepEqual(heads, [trunk], "the reader's tree stands at the landed sha");
+    assert.doesNotMatch(g(w.mirror, "worktree", "list"), /talos-sweep-/, "the pinned tree leaves once the sweep answers");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

@@ -108,7 +108,9 @@ export function defaultSources({ cwd = process.cwd(), env = process.env, home = 
   const benches = inForge ? '/forge/benches' : house ? resolve(house, 'forge', 'benches') : null;
   // A forge source sweeps its orphan dirs too (`orphans`); the scratch root holds the operator's own dirs, so it never does.
   if (repos && benches) for (const mirror of mirrorsIn(repos)) sources.push({ repo: mirror, roots: [benches], orphans: true });
-  sources.push({ repo: cwd, roots: [resolve(home, '.lares-scratch')] });
+  // The scratch worktrees belong to the host's repository; inside the forge the cwd stands in /app, the image's code tree and
+  // no repository, so the forge reaps only its own mirrors' benches.
+  if (!inForge) sources.push({ repo: cwd, roots: [resolve(home, '.lares-scratch')] });
   return sources;
 }
 // THE CREST CLOSES THE CIRCLE (the ʻĀlana Circle, #/spirit-ontology): an arm's bench head that reads inside develop, merged in off
