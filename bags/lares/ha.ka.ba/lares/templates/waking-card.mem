@@ -33,12 +33,20 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \function waking-card.seated() [<seat>match[familiar]]
 \function waking-card.wide() [waking-card.rank[]match[arc]] [waking-card.rank[]match[theme]] +[first[]]
 
+\procedure waking-card.intent-head()
+<$let shrine=<<waking-card.shrine>> seed=`lares spirit om $(pet)$ intent='<what this spirit wants>'`>
+<!-- the shrine holds one clear intent, its heading at every rank; each stream clarifies an aspect of it (mantle.holds.intent) -->
+<$list filter="[<shrine>addsuffix[#/intent]get[text]splitregexp[\n]search-replace::regexp[^\s*!+\s*],[]trim[]!is[blank]first[]]" variable="heading" emptyMessage="""Your intent: none stands in your shrine's #/intent; seed it: <$text text=<<seed>>/>""">Your intent: <$text text=<<heading>>/></$list>
+</$let>
+\end
+
 \procedure waking-card.your-stream()
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
 <!-- a summoned stream's own integrity, at every rank: om hands the stream's address (`at`), the fields its tiddler carries and its words; the card names the read -->
 <$list filter="[<at>!is[blank]]" variable="any">
 Your stream: <$text text=<<at>>/><$list filter="[<model>!is[blank]]" variable="m"> · model <$text text=<<model>>/></$list> · you wake as <$text text=<<pet>>/>, serving the stream your wake names; its bench rides <$text text=<<branch>>/>.
-your orders: <$list filter="[<at>suffix[#/intent]]" variable="r"><$text text=`lares get title='$(shrine)$' recipe=default slot='#/intent' aperture=arc`/></$list><$list filter="[<at>!suffix[#/intent]prefix[lar:///]]" variable="r"><$text text=`lares get title='$(own)$' recipe=default`/></$list><$list filter="[<at>!suffix[#/intent]!prefix[lar:///]]" variable="r"><$text text=`lares get title='$(at)$'`/></$list>
+<$list filter="[<words>splitregexp[\n]trim[]prefix[''Aspect.'']first[]]" variable="aspect">your aspect (the part of the intent your bearing clarifies): <$text text={{{ [<aspect>removeprefix[''Aspect.'']trim[]] }}}/>
+</$list>your orders: <$list filter="[<at>suffix[#/intent]]" variable="r"><$text text=`lares get title='$(shrine)$' recipe=default slot='#/intent' aperture=arc`/></$list><$list filter="[<at>!suffix[#/intent]prefix[lar:///]]" variable="r"><$text text=`lares get title='$(own)$' recipe=default`/></$list><$list filter="[<at>!suffix[#/intent]!prefix[lar:///]]" variable="r"><$text text=`lares get title='$(at)$'`/></$list>
 <$list filter="[<act>!is[blank]]" variable="a">your act: <$text text=<<act>>/> · the act your wake names; read it in its stream
 </$list><$list filter="[<note>!is[blank]]" variable="n">errand note (the summoner's task for you): <$text text=<<note>>/>
 </$list><$list filter="[<about>!is[blank]]" variable="b">errand about (the summoner's task for you): <$text text=<<about>>/>
@@ -135,7 +143,7 @@ Your shrine index (<$text text=<<shrine>>/>; kinds read from fields):
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
 <!-- the #/streams view holds no words of its own: it reads the stream tiddlers `<shrine>/<stream>` -->
 <$let streams={{{ [waking-card.worded[]count[]] }}}>
-<$list filter="[<streams>!match[0]]" emptyMessage="""No stream stands in <$text text=<<pet>>/>'s shrine yet: an owed act rides <$text text=`# owed · <words>`/> in its #/intent, and kilo places it.""">The intent drives: read its streams, each breathing its one act by its bearing: <$text text=`lares get filter='[prefix[$(prefix)$]sort[title]]' recipe=default`/></$list>
+<$list filter="[<streams>!match[0]]" emptyMessage="""No stream stands in <$text text=<<pet>>/>'s shrine yet: an owed act rides <$text text=`# owed · <words>`/> in its #/intent, and kilo places it. Or open one on the aspect its bearing clarifies: <$text text=`lares spirit om $(pet)$ bearing=<heading.angle.dynamic>`/>""">The intent drives: read its streams, each breathing its one act by its bearing: <$text text=`lares get filter='[prefix[$(prefix)$]sort[title]]' recipe=default`/></$list>
 </$let>
 </$let>
 \end
@@ -296,10 +304,12 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 ! Waking card ~ <$text text=<<pet>>/> at <$text text=<<waking-card.rank>>/><$list filter="[waking-card.seated[]]" variable="seated"> · the familiar's seat</$list>
 
+<<waking-card.intent-head>>
+
 <<waking-card.your-stream>>
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;a4gCnKT9jVWx6_75Fh3X7SRIIlNop25jYF9lGAi1WHo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;QX0hW6UcZ6FMzbSWoUlvhBkiiBemgWngeb7SeYKkWds`>>
 
 <<^ code=`&#x0004;` to=`?`>>
