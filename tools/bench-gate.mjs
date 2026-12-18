@@ -65,7 +65,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { enterFloor, laresBin } from "./floor-held.mjs";
 import { lines as owesLines, owes as floorOwes } from "./floor-owes.mjs";
-import { readTalosEra } from "./house-config.mjs";
+import { readTalosEra, readTrunk } from "./house-config.mjs";
+import { TRUNK_DEFAULT } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { PACKAGES, SWIFT_SECONDS, isE2e, readWeights } from "./unit-weights.mjs";
 
 export { PACKAGES, SWIFT_SECONDS, readWeights };
@@ -248,6 +249,11 @@ export function gateTier(flag, era) {
   }
   return era() === "beta" ? "whole" : "small";
 }
+/** The base the gate holds the bench to: the `--base` a caller names, else `origin/<trunk>` (`$:/config/lares/trunk`). `trunk()`
+ *  reads only where no flag names a base. Pure over its port. */
+export function gateBase(flag, trunk) {
+  return flag ?? `origin/${trunk()}`;
+}
 /** THE LAWS: repo-wide invariants that ride every small bench whatever the diff touches (a law one lane breaks reads red where
  *  the lane lands, never in the sweep after). Each reads the tree and nothing else, so each runs in seconds. The witnesses ride
  *  `witness-all.sh --fast`; these name the test files: per package, the files (relative to it; a trailing `*` takes a prefix), and the tools' own. */
@@ -320,18 +326,19 @@ export function touchedTests(changed, root = ROOT, packages = PACKAGES) {
 }
 
 /**
- * THE ONE PLAN: the bench gate (merge-develop CHECKS develop) and the keeper's `--verdict` (no merge, no fold).
+ * THE ONE PLAN: the bench gate (merge-develop CHECKS the trunk, `trunk`, which `$:/config/lares/trunk` names) and the keeper's
+ * `--verdict` (no merge, no fold).
  * whole: the fixed steps, the swift tier of every package, then what the ticket rule owes (`owed`, as `tools/floor-owes.mjs`
  *   answers it); with no `owed` the heavy files of the touched packages ride. `whole` names packages whose heavy files ride too.
  * small: the laws (the fast witnesses, LAW_TESTS, LAW_TOOLS) always; per package the swift suite of every touched package and
  *   every package built on one (withDependents: the swift files that import it), the touched files, each package `whole` names run whole; the lane's touched tool and Python test files (VESSEL aside).
  */
-export function plan({ tier = "whole", weights = readWeights(), touched = [], changed = [], whole = [], root = ROOT, verdict = false, owed, expand, python = pythonOf() } = {}) {
+export function plan({ tier = "whole", weights = readWeights(), touched = [], changed = [], whole = [], root = ROOT, verdict = false, owed, expand, python = pythonOf(), trunk = TRUNK_DEFAULT } = {}) {
   if (!TIERS.includes(tier)) throw new Error(`bench-gate: tier reads "${tier}"; name one of ${TIERS.join(", ")}`);
   const slug = (dir) => dir.split("/").pop();
   const folds = tier === "whole" && owed && !verdict;
   const steps = [
-    ...(verdict ? [] : [{ name: "merge-develop", stop: true, check: "develop" }]),
+    ...(verdict ? [] : [{ name: "merge-develop", stop: true, check: trunk }]),
     ...(folds ? [{ name: "floor-owes", stop: true, check: "owes" }] : []),
     // LAW 3: the heleuma carriers commit BEFORE the host build reads them (the second commit after the build stays, for what the build moves).
     // Every package builds: lararium-node's weld test reads lararium-web's built dist, and a dependent's suite reads its sources' dists.
@@ -460,10 +467,10 @@ function putRun(pet, bearing, fact) {
   if (put.status !== 0) console.error(`bench-gate: the run fact for ${pet} did not land in the herm`);
 }
 
-/** The merge-develop check: fetch develop, then hold the bench to it. */
-function checkDevelop(base) {
-  const fetched = git(["fetch", "-q", "origin", "develop"]);
-  if (fetched.status !== 0) { console.error(`bench-gate: git fetch origin develop refused: ${fetched.stderr.trim()}`); return 1; }
+/** The merge-develop check: fetch the trunk, then hold the bench to the base. */
+function checkTrunk(base, trunk) {
+  const fetched = git(["fetch", "-q", "origin", trunk]);
+  if (fetched.status !== 0) { console.error(`bench-gate: git fetch origin ${trunk} refused: ${fetched.stderr.trim()}`); return 1; }
   const held = git(["merge-base", "--is-ancestor", base, "HEAD"]);
   if (held.status === 0) { console.log(`bench-gate: HEAD holds ${base} (${git(["rev-parse", "--short", base]).stdout.trim()})`); return 0; }
   console.error(`bench-gate: HEAD lacks ${base}; merge it in (\`git merge ${base}\`) so the gate reads the sum`);
@@ -541,7 +548,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`bench-gate: verdict over ${rev.slice(0, 12)} written to ${verdictFile}${moved ? " (void: the tracked tree moved)" : ""}`);
     process.exit(out.code);
   }
-  const base = flag("--base") ?? "origin/develop";
+  // THE TRUNK READS ITS TIDDLER (`$:/config/lares/trunk`): the merge step fetches it, and the base defaults to its origin head.
+  let trunk;
+  try { trunk = readTrunk(); }
+  catch (error) { console.error(`bench-gate: ${error.message}; the trunk reads off the house's config home`); process.exit(2); }
+  const base = gateBase(flag("--base"), () => trunk);
   let tier;
   try { tier = gateTier(flag("--tier"), () => readTalosEra()); }
   catch (error) { console.error(`bench-gate: ${error.message.replace(/^bench-gate: /, "")}; name --tier small|whole where no house root stands`); process.exit(2); }
@@ -550,7 +561,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const touched = touchedPackages(paths);
   // THE TICKET RULE: the diff's facts, folded by the wiki's `floor-owes` filter; an unreadable diff rides in as an UNREAD fact.
   const owed = floorOwes({ root: ROOT, base, head: "HEAD" });
-  const steps = holdSteps(plan({ tier, touched, changed: paths, owed }), forgeHolds());
+  const steps = holdSteps(plan({ tier, touched, changed: paths, owed, trunk }), forgeHolds());
   if (args.includes("--list")) {
     console.log(`bench-gate: the ${tier} tier`);
     checkOwes(owed);
@@ -565,7 +576,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, pet, bearing] = /^bench\/([^/]+)\/([^/]+)$/.exec(branch) ?? [];
   const staged = () => git(["write-tree"]).stdout.trim();
   const rev = git(["rev-parse", "HEAD"]).stdout.trim(), tree = git(["diff", "--quiet"]).status === 0 ? staged() : "";
-  const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkDevelop(base) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });
+  const r = runGate(steps, (s) => (s.check === "owes" ? checkOwes(owed) : s.check ? checkTrunk(base, s.check) : exec(s)), console.log, { head, base: git(["rev-parse", "--short", base]).stdout.trim(), owes: owed.digest.slice(0, 16), wrote: wroteOf });
   if (pet) putRun(pet, bearing, runFact(r, { rev, tree, staged: staged(), branch, touches: paths, tier }));
   process.exit(r.code);
 }

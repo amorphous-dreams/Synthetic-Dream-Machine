@@ -40,19 +40,29 @@ test("the porch keeper wakes the raise on Vulcan's shrine and on the streams", (
 });
 
 /** The forge wiki as the hand sees it: a Map whose puts merge, with kilo's vulcan pass hearing each put (the pointer names it). */
-function house({ trunk = HEAD, stands = OLD, rite = null, forgeMoves = false, bodies = [], kukulu = { ok: true } } = {}) {
+function house({ trunk = HEAD, stands = OLD, rite = null, forgeMoves = false, bodies = [], kukulu = { ok: true }, trunkName = 'develop' } = {}) {
   const wiki = memoryWiki();
   const state = { stands, rites: 0, lines: [] };
   const ports = {
     read: async (t) => wiki.get(t) ?? null,
     put: async (t, f) => { wiki.put({ ...(wiki.get(t) ?? {}), ...f, title: t }); vulcanPass(wiki); },
-    trunk: async () => trunk, house: async () => state.stands, rite: async () => rite,
+    trunk: async () => trunk, trunkName: () => trunkName, house: async () => state.stands, rite: async () => rite,
     forgeMoves: async () => forgeMoves, bodies: async () => bodies,
     kukulu: async () => { state.rites++; if (kukulu.ok) state.stands = trunk; return kukulu; },
     say: (line) => state.lines.push(line),
   };
   return { wiki, state, keeper: raiseKeeper(ports) };
 }
+
+test("THE TRUNK READS ITS TIDDLER: the trunk fact the hand lays names the trunk the house's `$:/config/lares/trunk` names", async () => {
+  const h = house({ trunkName: 'main' });
+  await h.keeper.reconcile();
+  assert.equal(h.wiki.get(TRUNK_FACT).branch, 'main');
+  assert.equal(h.wiki.get(RAISE).branch, 'main', 'the raise proposal carries the trunk the fact names');
+  const plain = house();
+  await plain.keeper.reconcile();
+  assert.equal(plain.wiki.get(TRUNK_FACT).branch, 'develop');
+});
 
 test('a landed head raises with no hand typing kukulu: the trunk fact wakes the pass, the hand runs the rite once and answers raised', async () => {
   const h = house();
@@ -298,7 +308,7 @@ function metHouse({ stands = HEAD, answer = `raising ${HEAD.slice(0, 10)}`, rest
   h.keeper = raiseKeeper({
     read: async (t) => h.wiki.get(t) ?? null,
     put: async (t, f) => { h.wiki.put({ ...(h.wiki.get(t) ?? {}), ...f, title: t }); },
-    trunk: async () => HEAD, house: async () => h.state.stands, forgeMoves: async () => false, bodies: async () => [],
+    trunk: async () => HEAD, trunkName: () => 'develop', house: async () => h.state.stands, forgeMoves: async () => false, bodies: async () => [],
     rite: async () => (left > 0 ? 'pid 7: lares rite kukulu' : null),
     riteEnds: async () => { calls.push('rite ends'); left = 0; h.state.stands = HEAD; },
     kukulu: async () => { h.state.rites++; h.state.stands = HEAD; return kukulu ?? assert.fail('no second rite runs for one head'); },

@@ -14,6 +14,7 @@ import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD, benchReadies, readyInHerm } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { readTrunk } from "./house-config.mjs";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -118,9 +119,9 @@ export function mirrorNeedsFetch(remoteHeads, mirrorHeads) {
   return Object.entries(remoteHeads).some(([ref, sha]) => mirrorHeads[ref] !== sha);
 }
 
-// Shore effector: read the origin's heads for the named branches and the mirror's remembered copies.
-async function headsMoved(origin, mirror, branches) {
-  const want = [...new Set(["develop", ...branches])];
+// Shore effector: read the origin's heads for the trunk and the named branches and the mirror's remembered copies.
+async function headsMoved(origin, mirror, branches, trunk) {
+  const want = [...new Set([trunk, ...branches])];
   const remote = {}, local = {};
   const out = (await exec("git", ["ls-remote", origin, ...want.map((b) => `refs/heads/${b}`)])).stdout;
   for (const line of out.trim().split("\n").filter(Boolean)) { const [sha, ref] = line.split(/\s+/); remote[ref.slice("refs/heads/".length)] = sha; }
@@ -130,7 +131,8 @@ async function headsMoved(origin, mirror, branches) {
   return mirrorNeedsFetch(remote, local);
 }
 
-async function refreshLocked(origin, mirror, branches = []) {
+// The trunk (`$:/config/lares/trunk`, off the house's config home) rides every refresh, read at each call where none is named.
+async function refreshLocked(origin, mirror, branches = [], trunk = readTrunk()) {
   let exists = true;
   try { await stat(mirror); } catch (error) { if (error.code === "ENOENT") exists = false; else throw error; }
   if (!exists) {
@@ -140,16 +142,16 @@ async function refreshLocked(origin, mirror, branches = []) {
     }
     catch (error) { await rm(mirror, { recursive: true, force: true }); throw error; }
   }
-  else if (!await headsMoved(origin, mirror, branches)) return false;
+  else if (!await headsMoved(origin, mirror, branches, trunk)) return false;
   // Never fetch into refs/heads: live worktrees hold those refs, including divergent local work.
   await exec("git", ["-C", mirror, "fetch", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]);
   return true;
 }
 
 // The kairos trigger can call the same refresh without creating a bench.
-export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos" } = {}) {
+export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = readTrunk() } = {}) {
   const { origin, mirror } = await mirrorPath(checkout, repos);
-  return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror); return mirror; });
+  return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror, [], trunk); return mirror; });
 }
 
 // A fresh bench holds no build, so its own `lares` refuses. Provisioning therefore runs through the forge image's installed
@@ -224,7 +226,7 @@ async function fastForward(mirror, branch, onto = branch) {
   await exec("git", ["-C", mirror, "update-ref", `refs/heads/${branch}`, theirs, mine]);
 }
 
-async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from } = {}) {
+async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk = readTrunk() } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
   const run = async (bench) => {
@@ -236,7 +238,7 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
   };
   // Under the lock: fetch, find a held bench or add a fresh worktree. Provisioning (the install) runs after the lock lifts.
   const cut = await withMirrorLock(mirror, async () => {
-    await refreshLocked(origin, mirror, [branch, ...(from ? [from] : [])]);
+    await refreshLocked(origin, mirror, [branch, ...(from ? [from] : [])], trunk);
     const list = (await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout;
     for (const entry of list.trim().split("\n\n")) {
       const lines = entry.split("\n");
@@ -264,10 +266,10 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
     // left it at its base); a branch holding work the origin lacks keeps its own head.
     if (local && remote) await fastForward(mirror, branch);
     // A branch whose every commit landed takes the trunk's head, so a reaped pet's next bench is not born behind.
-    if (local && !from) await fastForward(mirror, branch, "develop");
+    if (local && !from) await fastForward(mirror, branch, trunk);
     const bench = await mkdtemp(prefix);
     try {
-      await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : "refs/remotes/origin/develop"])]);
+      await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : `refs/remotes/origin/${trunk}`])]);
       await markOwned(bench);
     } catch (error) { await rm(bench, { recursive: true, force: true }); throw error; }
     return { bench, provision: true, fresh: true };

@@ -19,12 +19,10 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
 import { TRUNK_FACT } from "../packages/lararium-tw5/src/vulcan-pass.ts";
-import { readTalosEra } from "./house-config.mjs";
+import { readTalosEra, readTrunk } from "./house-config.mjs";
 
 const exec = promisify(execFile);
 
-/** The trunk every landing targets in this first cut. */
-export const TRUNK = "develop";
 /** The witness fleet every landing runs, whatever it touched: CI's own roster (ci-cells.mjs, the `rest` cell), where a witness enrols by existing. */
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
 /** The tag a crest msg carries (talos-pass.ts `CREST_TAG`). */
@@ -56,10 +54,10 @@ export function gatesOf(paths) {
 }
 
 /** The verdict line Talos lands in the asking spirit's working slot. Pure. */
-export function verdictLine({ at, about, outcome, landed, why, gates, contained }) {
+export function verdictLine({ at, about, outcome, landed, why, gates, contained, trunk }) {
   const ran = gates?.ci ? ` (gates: the build, ${gates.ci})` : gates ? ` (gates: ${[...gates.packages.map((p) => `${p} suite`), "witnesses", ...gates.host.map((h) => `${h} owed to the host`)].join(", ")})` : "";
-  if (outcome === "landed" && contained) return `[${at}] Talos: landed ${about}: contained, ${TRUNK}@${landed} already holds its every commit.`;
-  if (outcome === "landed") return `[${at}] Talos: landed ${about} on ${TRUNK} as ${landed}${ran}.`;
+  if (outcome === "landed" && contained) return `[${at}] Talos: landed ${about}: contained, ${trunk}@${landed} already holds its every commit.`;
+  if (outcome === "landed") return `[${at}] Talos: landed ${about} on ${trunk} as ${landed}${ran}.`;
   if (outcome === "held") return `[${at}] Talos: held ${about}: ${why}${ran}. The familiar's host seat runs the host gate and lands it.`;
   return `[${at}] Talos: refused ${about}: ${why}${ran}. Cure it on your bench, push, and ask again.`;
 }
@@ -179,8 +177,8 @@ export const CI_AFTER = "the genesis bake and its parity; CI reads the pushed tr
 export const GENESIS = "genesis/";
 /** Whether every conflicted path stands under genesis/, so the landing takes the trunk's side and the bake re-cuts it. Pure. */
 export const genesisOnly = (paths) => paths.length > 0 && paths.every((p) => p.startsWith(GENESIS));
-/** The merge subject a landing writes, as the familiar's hand wrote each (`git log --merges develop`). Pure. */
-export const mergeMessage = (branch) => `Merge remote-tracking branch 'origin/${branch}' into ${TRUNK}`;
+/** The merge subject a landing writes onto `trunk`, as the familiar's hand wrote each (`git log --merges <trunk>`). Pure. */
+export const mergeMessage = (branch, trunk) => `Merge remote-tracking branch 'origin/${branch}' into ${trunk}`;
 /** The subject of the commit that carries a landing's build writes and genesis bake. Pure. */
 export const BAKE_MESSAGE = "lar:///talos.carries.the-whole-landing/bake — the landing's build writes and genesis bake, re-cut from the merged tree";
 
@@ -230,15 +228,18 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
 /**
  * The domain arm's hands, as ports so a test drives them: `git(args, cwd)`, `run(cmd, args, opts)`, `put(title, fields)`,
  * `append(title, text)`, `provision(bench)`, `refresh(branch)` (fetch the trunk and the branch into the mirror), `claim(bench)`,
- * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite), `era()` (`alpha` | `beta`, the house's `$:/config/lares/talos/era`).
+ * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite), `era()` (`alpha` | `beta`, the house's `$:/config/lares/talos/era`),
+ * `trunk()` (the house's `$:/config/lares/trunk`, read where the crest names no target).
  */
-/** Vulcan's trunk fact a landing lays: the head the trunk names now, at the forge. Pure. */
-export const trunkFactOf = (landed) => ({ head: String(landed), branch: TRUNK, place: "forge-node" });
+/** Vulcan's trunk fact a landing lays: the head `trunk` names now, at the forge. Pure. */
+export const trunkFactOf = (landed, trunk) => ({ head: String(landed), branch: trunk, place: "forge-node" });
 
 export async function land(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, era = () => "alpha", now = () => new Date() } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = () => readTrunk(), now = () => new Date() } = hands;
   const heads = open.ask?.heads ?? [];
+  // THE CREST NAMES ITS TRUNK (its forge wiki's `$:/config/lares/trunk`, through the gates); a crest naming none takes the hand's.
+  const trunk = open.ask?.target || (await trunkHand());
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const answerBoth = async (verdict) => {
     await put(open.title, landFields(verdict));
@@ -249,12 +250,12 @@ export async function land(open, hands) {
     if (heads.length === 1 || verdict.outcome !== "refused") {
       for (const h of heads) {
         const stream = streamOf(h.branch);
-        if (stream) await append(stream, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, ...verdict })}\n`).catch(() => {});
+        if (stream) await append(stream, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, trunk, ...verdict })}\n`).catch(() => {});
       }
     }
     // THE TRUNK MOVED: the landing lays Vulcan's trunk fact, so kilo's pass hears it and proposes the raise
     // (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise). A contained crest moved nothing.
-    if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(TRUNK_FACT, trunkFactOf(verdict.landed)).catch(() => {});
+    if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(TRUNK_FACT, trunkFactOf(verdict.landed, trunk)).catch(() => {});
     // THE LANDING FOLDS EACH ARM'S STREAM, after its verdict line lands there (the line rides into git with the ashes).
     if (verdict.outcome === "landed" && folds !== null) {
       for (const h of heads) { const stream = streamOf(h.branch); if (stream) await fold(stream, verdict.landed ?? h.sha, { ...folds, now }).catch(() => {}); }
@@ -269,7 +270,7 @@ export async function land(open, hands) {
   claim(bench);
   let gates;
   try {
-    await git(["-C", mirror, "worktree", "add", "--detach", bench, `refs/remotes/origin/${TRUNK}`]);
+    await git(["-C", mirror, "worktree", "add", "--detach", bench, `refs/remotes/origin/${trunk}`]);
     const base = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
     // Each head MERGES in the crest's order (`--no-ff`, as the familiar's hand landed every bench), so a resolution an arm made
     // when it merged the trunk in rides with its work; a pick of its non-merge commits replayed each and re-conflicted there.
@@ -279,7 +280,7 @@ export async function land(open, hands) {
       try { await git(["-C", bench, "cat-file", "-e", `${h.sha}^{commit}`]); }
       catch { return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
       try { await git(["-C", bench, "merge-base", "--is-ancestor", h.sha, "HEAD"]); continue; } catch { /* the head brings work */ }
-      try { await git(["-C", bench, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch), h.sha]); }
+      try { await git(["-C", bench, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch, trunk), h.sha]); }
       catch (error) {
         const conflicted = (await git(["-C", bench, "diff", "--name-only", "--diff-filter=U"]).catch(() => "")).split("\n").filter(Boolean);
         if (conflicted.length && genesisOnly(conflicted)) {
@@ -290,7 +291,7 @@ export async function land(open, hands) {
           await git(["-C", bench, "commit", "--no-edit", "-q"]);
         } else {
           await git(["-C", bench, "merge", "--abort"]).catch(() => {});
-          const why = `the merge of ${h.branch}@${h.sha} into ${TRUNK} conflicts${conflicted.length ? ` in ${conflicted.join(", ")}` : ""} (${lastLine(error)}); merge ${TRUNK} into your branch`;
+          const why = `the merge of ${h.branch}@${h.sha} into ${trunk} conflicts${conflicted.length ? ` in ${conflicted.join(", ")}` : ""} (${lastLine(error)}); merge ${trunk} into your branch`;
           // A CONFLICT OUTSIDE GENESIS RE-WAKES THE STREAM THAT MADE IT, once per head, so its arm cures what only it can read.
           if (rewake) { const stream = streamOf(h.branch); if (stream) await rewake(stream, h.sha, why).catch(() => {}); }
           return await answerBoth({ outcome: "refused", red: [h.branch], why });
@@ -299,7 +300,7 @@ export async function land(open, hands) {
       brought++;
     }
     // CONTAINED: a crest whose every commit already stands on the trunk landed before it asked; it answers landed, never refused.
-    if (brought === 0) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${TRUNK}@${base.slice(0, 10)}` });
+    if (brought === 0) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${trunk}@${base.slice(0, 10)}` });
     const paths = (await git(["-C", bench, "diff", "--name-only", `${base}..HEAD`])).split("\n").filter(Boolean);
     gates = gatesOf(paths);
     try { await provision(bench); }
@@ -334,11 +335,11 @@ export async function land(open, hands) {
       catch (error) { return await answerBoth({ outcome: "refused", why: `the witness fleet reads red: ${lastLine(error)}`, gates }); }
       if (gates.host.length) return await answerBoth({ outcome: "held", gate: gates.host.join(" "), seat: HOST_SEAT, why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
     }
-    try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${TRUNK}`]); }
+    try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${trunk}`]); }
     catch (error) {
       // The gates retry a moved target on the head's own ref, so the line names the move in their words.
-      const now = (await git(["-C", mirror, "ls-remote", "origin", `refs/heads/${TRUNK}`]).catch(() => "")).split(/\s+/)[0] || "unknown";
-      return await answerBoth({ outcome: "refused", why: `${TRUNK} moved from ${base.slice(0, 10)} to ${now.slice(0, 10)} under the gate (${lastLine(error)})`, gates });
+      const now = (await git(["-C", mirror, "ls-remote", "origin", `refs/heads/${trunk}`]).catch(() => "")).split(/\s+/)[0] || "unknown";
+      return await answerBoth({ outcome: "refused", why: `${trunk} moved from ${base.slice(0, 10)} to ${now.slice(0, 10)} under the gate (${lastLine(error)})`, gates });
     }
     const landed = (await git(["-C", bench, "rev-parse", "--short=10", "HEAD"])).trim();
     return await answerBoth({ outcome: "landed", landed, gates });
@@ -405,12 +406,14 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   const bake = (bench) => bakeLanding(bench, { run, git });
   // The era rides the house's config home (the forge sets LAR_ROOT=/lar), the same tiddler kilo's talos pass reads in its wiki.
   const era = () => readTalosEra();
+  // The trunk rides the same config home, read where a crest names no target.
+  const trunk = () => readTrunk();
   const rewake = async (stream, sha) => {
     const live = await doorRead(stream, "forge");
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, folds: foldHands() };
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk, folds: foldHands() };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
@@ -462,21 +465,23 @@ export function foldHands() {
 export const endFactOf = ({ rev, tree, branch, touches }) => ({ rev, tree, staged: tree, build: "landing", tests: "", branch, ...(touches.length ? { touches: touches.join(" ") } : {}) });
 
 /**
- * Push the bench's head to its own branch, then ready it where the trunk lacks it. The ports: `git(args)`, `ready(branch, fact)`.
+ * Push the bench's head to its own branch, then ready it where the trunk lacks it. The ports: `git(args)`, `ready(branch, fact)`,
+ * `trunk()` (the house's `$:/config/lares/trunk`).
  * Answers what moved: `{ pushed, readied, why }`. A bench whose branch names no pet, or whose push the origin refuses, readies
  * nothing and says why; uncommitted work stays on the bench (the reap keeps a dirty bench).
  */
-export async function benchReadies({ bench, branch }, { git, ready }) {
+export async function benchReadies({ bench, branch }, { git, ready, trunk: trunkHand = () => readTrunk() }) {
   const pet = petOf(branch);
   if (!bench || !pet || streamOf(branch) === null) return { pushed: false, readied: false, why: `${branch ?? "no branch"} names no arm's bench` };
   const head = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
   try { await git(["-C", bench, "push", "-q", "origin", `HEAD:refs/heads/${branch}`]); }
   catch (error) { return { pushed: false, readied: false, why: `the push of ${branch}@${head.slice(0, 10)} refused: ${lastLine(error)}` }; }
-  await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${TRUNK}:refs/remotes/origin/${TRUNK}`]);
-  try { await git(["-C", bench, "merge-base", "--is-ancestor", head, `origin/${TRUNK}`]); return { pushed: true, readied: false, why: `${TRUNK} already holds ${head.slice(0, 10)}` }; }
+  const trunk = await trunkHand();
+  await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
+  try { await git(["-C", bench, "merge-base", "--is-ancestor", head, `origin/${trunk}`]); return { pushed: true, readied: false, why: `${trunk} already holds ${head.slice(0, 10)}` }; }
   catch { /* the trunk lacks the head: ready it */ }
   const tree = (await git(["-C", bench, "rev-parse", "HEAD^{tree}"])).trim();
-  const touches = (await git(["-C", bench, "diff", "--name-only", `origin/${TRUNK}...HEAD`])).split("\n").filter(Boolean);
+  const touches = (await git(["-C", bench, "diff", "--name-only", `origin/${trunk}...HEAD`])).split("\n").filter(Boolean);
   await ready(branch, endFactOf({ rev: head, tree, branch, touches }));
   return { pushed: true, readied: true, why: `${branch}@${head.slice(0, 10)} readied for Talos` };
 }
@@ -493,7 +498,7 @@ export const readyInHerm = (branch, fact) => exec("lares", ["put", `title=$:/sta
 export function seatAskOf(fields) {
   if (!fields || fields.breath !== "held" || !String(fields.tags ?? "").split(/\s+/).includes(CREST_TAG)) return null;
   const heads = String(fields["caused-by"] ?? "").split(/\s+/).flatMap((about) => { const m = /^(\S+)@([0-9a-f]{7,40})$/.exec(about); return m ? [{ branch: m[1], sha: m[2] }] : []; });
-  return { title: fields.title, asked: fields.asked ?? "", kind: "land", ask: { heads, target: fields.target ?? TRUNK, repo: fields.repo ?? null } };
+  return { title: fields.title, asked: fields.asked ?? "", kind: "land", ask: { heads, target: fields.target || null, repo: fields.repo ?? null } };
 }
 
 /**

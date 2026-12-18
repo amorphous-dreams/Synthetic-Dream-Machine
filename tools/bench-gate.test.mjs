@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents, censusTests, runFact, HOLDS, HOST_SEAT, IMAGE_MARKS, canRun, forgeHolds, holdSteps, stepEnv, gateTier } from "./bench-gate.mjs";
+import { LAW_TESTS, LAW_TOOLS, PACKAGES, ROOT, SMALL_PYTEST, SWIFT_SECONDS, VERDICT_KIND, VESSEL, plan, readWeights, runGate, tiers, tmpfsScratch, touchedPackages, touchedTests, treeTests, verdictOf, importersOf, withDependents, censusTests, runFact, HOLDS, HOST_SEAT, IMAGE_MARKS, canRun, forgeHolds, holdSteps, stepEnv, gateTier, gateBase } from "./bench-gate.mjs";
 
 test("the run fact names the build's exit and each other step's; a gate stopped before its build reads unrun", () => {
   const at = { rev: "r", tree: "t", staged: "t" };
@@ -23,6 +23,15 @@ test("THE ERA PICKS THE TIER: with no --tier an alpha house runs small and a bet
   assert.equal(gateTier("small", unread), "small");
   assert.throws(() => gateTier("medium", () => "alpha"), /name one of small, whole/);
   assert.throws(() => gateTier(undefined, unread), /no house root/, "an unnamed house refuses rather than guessing the era");
+});
+
+test("THE TRUNK READS ITS TIDDLER: with no --base the gate holds the bench to origin/<trunk>, and the merge step checks that trunk", () => {
+  assert.equal(gateBase(undefined, () => "develop"), "origin/develop");
+  assert.equal(gateBase(undefined, () => "main"), "origin/main");
+  const unread = () => { throw new Error("no house root stands named"); };
+  assert.equal(gateBase("origin/x", unread), "origin/x", "a named base never reads the trunk");
+  assert.equal(plan({ touched: [], trunk: "main" })[0].check, "main");
+  assert.equal(plan({ touched: [] })[0].check, "develop");
 });
 
 test("RED: a red step refuses by name and the later steps still run; CONTROL: all ok reads one green verdict line", () => {
