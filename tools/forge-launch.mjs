@@ -14,7 +14,7 @@ import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD, benchReadies, readyInHerm } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
-import { readTrunk } from "./house-config.mjs";
+import { NODE_FORGE, readForgeTrunk, repoNameOf } from "./forge-config.mjs";
 
 const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -26,14 +26,15 @@ export function benchPrefix(branch, root = "/forge/benches") {
 }
 
 // The checkout supplies only the remote's address; neither objects nor refs ever come from the checkout itself. The mirror
-// takes its name from what the address MEANS, its owner and its repo (`<owner>-<repo>.git`), so ownership and origin read
-// clear and every spelling of one repo (ssh, https, with or without `.git`) names one mirror; two owners of one repo name
-// keep two. The work door (packages/lares-cli/src/work-door.ts `mirrorNameOf`) spells it the same way.
+// takes its name from what the address MEANS, its repo's name (`<owner>-<repo>.git`, @lararium/mesh config-defaults
+// `repoNameOf`), so ownership and origin read clear and every spelling of one repo (ssh, https, with or without `.git`) names one
+// mirror; two owners of one repo name keep two. The work door (packages/lares-cli/src/work-door.ts `mirrorNameOf`) spells it the
+// same way, and the same name keys the repo's entry in the forge wiki (`$:/config/lares/forge/node/repo/<repo>`).
 export function mirrorNameOf(origin) {
-  const parts = String(origin).trim().replace(/\/+$/, "").replace(/\.git$/, "").split(/[/:]/).filter(Boolean).map((p) => p.replace(/[^a-zA-Z0-9._-]/g, "-"));
-  const named = parts.slice(-2).join("-") || "repo";
-  return `${named}.git`;
+  return `${repoNameOf(origin)}.git`;
 }
+/** The seat an origin's benches take on this forge: the node forge and the origin's repo. */
+export const seatOfOrigin = (origin) => ({ forge: NODE_FORGE, repo: repoNameOf(origin) });
 export async function mirrorPath(checkout = "/checkout", repos = "/lar/realms/forge/repos") {
   const origin = (await exec("git", ["-C", checkout, "remote", "get-url", "origin"])).stdout.trim();
   return { origin, mirror: join(repos, mirrorNameOf(origin)) };
@@ -131,8 +132,8 @@ async function headsMoved(origin, mirror, branches, trunk) {
   return mirrorNeedsFetch(remote, local);
 }
 
-// The trunk (`$:/config/lares/trunk`, off the house's config home) rides every refresh, read at each call where none is named.
-async function refreshLocked(origin, mirror, branches = [], trunk = readTrunk()) {
+// The trunk rides every refresh: the caller reads it off the forge wiki's entry for the origin's seat before the lock.
+async function refreshLocked(origin, mirror, branches, trunk) {
   let exists = true;
   try { await stat(mirror); } catch (error) { if (error.code === "ENOENT") exists = false; else throw error; }
   if (!exists) {
@@ -148,10 +149,11 @@ async function refreshLocked(origin, mirror, branches = [], trunk = readTrunk())
   return true;
 }
 
-// The kairos trigger can call the same refresh without creating a bench.
-export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = readTrunk() } = {}) {
+// The kairos trigger can call the same refresh without creating a bench. `trunk({ forge, repo })` reads the origin's trunk.
+export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = readForgeTrunk } = {}) {
   const { origin, mirror } = await mirrorPath(checkout, repos);
-  return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror, [], trunk); return mirror; });
+  const named = await trunk(seatOfOrigin(origin));
+  return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror, [], named); return mirror; });
 }
 
 // A fresh bench holds no build, so its own `lares` refuses. Provisioning therefore runs through the forge image's installed
@@ -226,9 +228,11 @@ async function fastForward(mirror, branch, onto = branch) {
   await exec("git", ["-C", mirror, "update-ref", `refs/heads/${branch}`, theirs, mine]);
 }
 
-async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk = readTrunk() } = {}) {
+async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk: trunkOf = readForgeTrunk } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
+  // THE BENCH'S TRUNK: the forge wiki's entry for the repo the checkout's origin names, read once before the lock.
+  const trunk = await trunkOf(seatOfOrigin(origin));
   const run = async (bench) => {
     if (provision) await provision(bench);
     else {
@@ -655,7 +659,7 @@ export async function talosHandsHere({ checkout = "/checkout", repos = "/lar/rea
   const { origin, mirror } = await mirrorPath(checkout, repos);
   const hands = forgeHands({
     mirror, benches,
-    refresh: (branch) => withMirrorLock(mirror, () => refreshLocked(origin, mirror, [branch])),
+    refresh: async (branch) => { const trunk = await readForgeTrunk(seatOfOrigin(origin)); return withMirrorLock(mirror, () => refreshLocked(origin, mirror, [branch], trunk)); },
     provision: async (bench) => { const { args, env } = provisionInvocation(bench, "bench/talos/land"); await exec(process.execPath, args, { env, maxBuffer: 64 * 1024 * 1024 }); },
     claim: claimBench, release: (bench) => claimed.delete(bench),
   });

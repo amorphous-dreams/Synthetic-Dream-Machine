@@ -3,6 +3,7 @@
 // `lares rite kukulu` once per head, never while a rite runs, never while a body breathes where the forge image moves.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { abandonArgs, clearingOf, keptRun, landArgs, owedOf, raiseAnswer, raiseRunDir, stoppingLines, unranOf, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
 import { raiseWakes } from './porch-keeper.mjs';
 import { HOUSE_FACT, RAISE, TRUNK_FACT, memoryWiki, raiseProposalOf, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
@@ -46,7 +47,7 @@ function house({ trunk = HEAD, stands = OLD, rite = null, forgeMoves = false, bo
   const ports = {
     read: async (t) => wiki.get(t) ?? null,
     put: async (t, f) => { wiki.put({ ...(wiki.get(t) ?? {}), ...f, title: t }); vulcanPass(wiki); },
-    trunk: async () => trunk, trunkName: () => trunkName, house: async () => state.stands, rite: async () => rite,
+    trunk: async () => trunk, trunkName: async () => trunkName, house: async () => state.stands, rite: async () => rite,
     forgeMoves: async () => forgeMoves, bodies: async () => bodies,
     kukulu: async () => { state.rites++; if (kukulu.ok) state.stands = trunk; return kukulu; },
     say: (line) => state.lines.push(line),
@@ -54,7 +55,7 @@ function house({ trunk = HEAD, stands = OLD, rite = null, forgeMoves = false, bo
   return { wiki, state, keeper: raiseKeeper(ports) };
 }
 
-test("THE TRUNK READS ITS TIDDLER: the trunk fact the hand lays names the trunk the house's `$:/config/lares/trunk` names", async () => {
+test("THE TRUNK READS THE HOUSE REPO'S ENTRY: the trunk fact the hand lays names the trunk its (async) trunk port reads", async () => {
   const h = house({ trunkName: 'main' });
   await h.keeper.reconcile();
   assert.equal(h.wiki.get(TRUNK_FACT).branch, 'main');
@@ -62,6 +63,11 @@ test("THE TRUNK READS ITS TIDDLER: the trunk fact the hand lays names the trunk 
   const plain = house();
   await plain.keeper.reconcile();
   assert.equal(plain.wiki.get(TRUNK_FACT).branch, 'develop');
+});
+
+test("the host's hands read the trunk the forge wiki's entry names for the checkout's own (forge, repo)", () => {
+  const src = readFileSync(new URL('./vulcan-raise.mjs', import.meta.url), 'utf8');
+  assert.match(src, /const trunkName = async \(\) => readForgeTrunk\(await seatOf\(checkout\), \(title\) => forgeRecord\(title, laresCmd\)\);/);
 });
 
 test('a landed head raises with no hand typing kukulu: the trunk fact wakes the pass, the hand runs the rite once and answers raised', async () => {
@@ -104,7 +110,7 @@ test('a house already on the trunk asks no raise and runs no rite', async () => 
 });
 
 test('the proposal the hand answers stands in the one msg shape the pass writes', () => {
-  const p = raiseProposalOf({ head: HEAD }, { revision: OLD });
+  const p = raiseProposalOf({ head: HEAD, branch: 'develop' }, { revision: OLD });
   assert.deepEqual([p['msg-to'], p.listenable, p.subscribable, p.place], ['lar:///ha.ka.ba/lararium/house', 'trunk-landed', 'raise', 'host-seat']);
 });
 
@@ -302,7 +308,7 @@ test('CONTROL: a half no lit face holds waits for its face: the hand clears noth
 /** A keeper that meets a raise another hand began: the house on `stands`, the halves resting on the lei, a rite that may still run. */
 function metHouse({ stands = HEAD, answer = `raising ${HEAD.slice(0, 10)}`, rests = { standing: OWED, pending: OWED }, ran = IMG, running = 0, lands = () => ({ ok: true, par: true }), kukulu = null } = {}) {
   const h = house({ stands });
-  h.wiki.put({ ...raiseProposalOf({ head: HEAD }, { revision: OLD }), answer });
+  h.wiki.put({ ...raiseProposalOf({ head: HEAD, branch: 'develop' }, { revision: OLD }), answer });
   const calls = [], marks = [];
   let left = running, read = 0;
   h.keeper = raiseKeeper({

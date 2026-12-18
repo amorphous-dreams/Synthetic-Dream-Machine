@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, endFactOf } from "./talos-land.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { TRUNK_FACT } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { NODE_FORGE, repoNameOf } from "../packages/lararium-mesh/src/config-defaults.ts";
 
 const g = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" } }).trim();
 
@@ -35,15 +36,15 @@ async function world(trunk = "develop") {
   return { root, origin, work, mirror, benches, arm, fetch };
 }
 
-function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop" } = {}) {
+function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", seats = [] } = {}) {
   const real = forgeHands({ mirror: w.mirror, benches: w.benches, provision: async () => {}, refresh: async () => w.fetch(), claim: () => {}, release: () => {} });
   const puts = [], appends = [], ran = [], baked = [], rewoke = [];
   return {
     ...real, puts, appends, ran, baked, rewoke, folded: [], ci,
-    // The real era reads the house's config home; a test landing names its own.
+    // The real era reads the forge wiki through the door; a test landing names its own.
     era: () => era,
-    // The real trunk reads the house's config home; a test landing names its own.
-    trunk: () => trunk,
+    // The real trunk reads the forge wiki's entry for the seat it is handed; a test landing names its own and keeps each seat.
+    trunk: (at) => { seats.push(at); return trunk; },
     // The real bake runs pnpm and the parity witness in the bench; a test landing records it.
     bake: async (bench) => { baked.push(bench); },
     rewake: async (stream, sha, why) => { rewoke.push({ stream, sha, why }); },
@@ -84,22 +85,26 @@ test("gates follow the paths: touched packages run their suites, witnesses alway
   assert.equal(streamOf("spirit/p"), null);
 });
 
-test("THE TRUNK READS ITS TIDDLER: a crest naming no target lands on the trunk the hand's config names, and one naming its target lands there", async () => {
+test("THE TRUNK READS EACH REPO'S ENTRY: a crest naming no target lands on the trunk its mirror's (forge, repo) names, and one naming its target lands there", async () => {
   const w = await world("main");
   try {
     const sha = await w.arm("bench/uluwehi/trunk.reads.main", { "packages/alpha/src/a.ts": "export const a = 3;\n" });
     const bare = ask(`bench/uluwehi/trunk.reads.main@${sha}`);
-    const h = hands(w, { trunk: "main" });
+    const seats = [];
+    const h = hands(w, { trunk: "main", seats });
     const v = await land({ ...bare, ask: { ...bare.ask, target: null } }, h);
     assert.equal(v.outcome, "landed");
+    assert.deepEqual(seats, [{ forge: NODE_FORGE, repo: repoNameOf(w.origin) }], "the hand asks the trunk of the repo its mirror clones, on the node forge");
     assert.equal(g(w.origin, "rev-parse", "main^2"), sha, "the head merges onto the trunk the config names");
     assert.equal(g(w.origin, "log", "-1", "--format=%s", "main"), mergeMessage("bench/uluwehi/trunk.reads.main", "main"));
     assert.deepEqual(h.puts.find((p) => p.title === TRUNK_FACT)?.fields, { head: v.landed, branch: "main", place: "forge-node" });
     assert.match(h.appends[0].text, / on main as [0-9a-f]+/);
     const again = await w.arm("bench/kai/trunk.rides.the-crest", { "README": "two\n" });
     const named = ask(`bench/kai/trunk.rides.the-crest@${again}`);
-    const v2 = await land({ ...named, ask: { ...named.ask, target: "main" } }, hands(w, { trunk: "develop" }));
-    assert.equal(v2.outcome, "landed", "the crest's own target outranks the hand's config");
+    const unasked = [];
+    const v2 = await land({ ...named, ask: { ...named.ask, target: "main" } }, hands(w, { trunk: "develop", seats: unasked }));
+    assert.equal(v2.outcome, "landed", "the crest's own target outranks the repo's entry");
+    assert.deepEqual(unasked, [], "a crest naming its target reads no entry");
     assert.equal(g(w.origin, "rev-parse", "main^2"), again);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
@@ -454,9 +459,10 @@ test("THE ERA ROUTES THE GATE: a beta crest reads CI at each head before the pus
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
-test("the forge's real hands read the era off the house's config home", () => {
+test("the forge's real hands read the era and each repo's trunk off the forge wiki", () => {
   const src = readFileSync(new URL("./talos-land.mjs", import.meta.url), "utf8");
-  assert.match(src, /const era = \(\) => readTalosEra\(\);/);
+  assert.match(src, /const era = \(\) => readForgeEra\(\);/);
+  assert.match(src, /const trunk = \(at\) => readForgeTrunk\(at\);/);
 });
 
 test("a merge that conflicts only in genesis takes the trunk's side and lands, the bake re-cutting it; elsewhere it re-wakes the arm's stream", async () => {
@@ -533,8 +539,10 @@ test("a body's end pushes what its bench holds and readies a head the trunk lack
     const head = g(w.work, "rev-parse", "HEAD");
     const readied = [];
     const git = async (args) => g(w.work, ...args.slice(2));
-    const r = await benchReadies({ bench: w.work, branch }, { git, trunk: () => "develop", ready: async (bench, fact) => { readied.push([bench, fact]); } });
+    const seats = [];
+    const r = await benchReadies({ bench: w.work, branch }, { git, trunk: (at) => { seats.push(at); return "develop"; }, ready: async (bench, fact) => { readied.push([bench, fact]); } });
     assert.equal(r.readied, true, r.why);
+    assert.deepEqual(seats, [{ forge: NODE_FORGE, repo: repoNameOf(w.origin) }], "the bench's trunk reads off the entry for the repo it clones");
     assert.equal(g(w.origin, "rev-parse", branch), head, "no commit sits private on the bench through its reap");
     const tree = g(w.work, "rev-parse", "HEAD^{tree}");
     assert.deepEqual(readied, [[branch, endFactOf({ rev: head, tree, branch, touches: ["packages/alpha/src/a.ts"] })]]);
