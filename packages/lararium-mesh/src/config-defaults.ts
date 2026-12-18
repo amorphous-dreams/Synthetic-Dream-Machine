@@ -235,6 +235,15 @@ export const READYING_WALKS = "walking";
 export const READYING_RESTS = "rested";
 export const readyingTitleOf = ({ forge, repo }: ForgeRepo): string => `${READYING_ROOT}${forge}/${repo}`;
 
+/**
+ * THE PUSH SPEAKS TO THE FORGE (forge.hears.push): a hand that pushes bench heads to a seat's origin lays one record per seat in
+ * Talos's shrine once origin holds them (tools/push-heard.mjs, which the pre-push hook starts). The record projects onto the forge's
+ * shore, where the forge's watch hears it and sweeps; the walk fetches and readies by the heads the mirror then holds, so the
+ * record wakes and never decides. It carries `forge`, `repo` and `heads` (`<branch>@<head>` words, `deleted` for a removed one).
+ */
+export const PUSHED_ROOT = "lar:///ha.ka.ba/shrine/sprite/talos/pushed/";
+export const pushedTitleOf = ({ forge, repo }: ForgeRepo): string => `${PUSHED_ROOT}${forge}/${repo}`;
+
 /** The entry a (forge, repo) pair titles under. */
 export const forgeRepoTitle = ({ forge, repo }: ForgeRepo): string => `${FORGE_PREFIX}${forge}/repo/${repo}`;
 
