@@ -31,6 +31,8 @@ export async function forgeRecord(title, cmd = (args) => ['lares', args]) {
   catch (error) { stdout = error?.stdout ?? ''; if (!stdout) throw new Error(`the forge wiki did not answer ${title}: ${String(error?.message ?? error).split('\n')[0]}`); }
   let answer;
   try { answer = JSON.parse(stdout); } catch { throw new Error(`the forge wiki answered ${title} with no JSON`); }
+  // A stood-down house answers its await, which speaks for no wiki: it refuses by name, so no shadow stands in for an entry the wiki may hold.
+  if (answer?.data?.['house-down'] === true) throw new Error(`the forge wiki did not answer ${title}: the house stands down (${answer.data.await?.why ?? 'no await named'})`);
   if (answer?.ok === true) return answer?.data?.tiddler?.fields ?? null;
   if (answer?.error?.code === 'not-found') return null;
   throw new Error(`the forge wiki refused ${title}: ${answer?.error?.message ?? 'no cause named'}`);

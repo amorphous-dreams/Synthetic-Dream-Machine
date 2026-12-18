@@ -2,7 +2,7 @@
 // rides the house's door, so these fakes name every port and no runner reads a house.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRepoTitle, readForgeEra, readForgeTrunk, seatOf } from './forge-config.mjs';
+import { NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, seatOf } from './forge-config.mjs';
 import { HOUSE_REPO } from '../packages/lararium-mesh/src/config-defaults.ts';
 
 const wiki = (records) => async (title) => records[title] ?? null;
@@ -34,4 +34,13 @@ test('RED a forge wiki holding no record answers the shipped layer this tree car
 test('the era reads the forge wiki record: alpha where none stands, beta where it names beta', async () => {
   assert.equal(await readForgeEra(wiki({})), 'alpha');
   assert.equal(await readForgeEra(wiki({ [TALOS_ERA_TITLE]: { text: 'beta\n' } })), 'beta');
+});
+
+test('RED a stood-down house answers no record and no shadow: its await refuses by name, never reading as a wiki that holds none', async () => {
+  // A door that answers the house-down envelope speaks for no wiki, so the shipped shadow never stands in for the operator's entry.
+  const down = JSON.stringify({ ok: true, data: { 'house-down': true, await: { why: 'the house stands down', read: 'read x', command: 'lares get title=x' } } });
+  const cmd = () => [process.execPath, ['-e', `process.stdout.write(${JSON.stringify(down)})`]];
+  await assert.rejects(forgeRecord('x', cmd), /stands down/);
+  const found = JSON.stringify({ ok: true, data: { tiddler: { fields: { trunk: 'develop' } } } });
+  assert.deepEqual(await forgeRecord('x', () => [process.execPath, ['-e', `process.stdout.write(${JSON.stringify(found)})`]]), { trunk: 'develop' });
 });
