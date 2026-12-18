@@ -311,7 +311,11 @@ export LARES_TLS_CERT="$CERT" LARES_TLS_KEY="$KEY"
 # healthy, and the vessel's check reads ready or breathing. The vessel then says the phase that seats its readiness (herm
 # floor or hearth alike), and the
 # witness follows its log to that line; a vessel that exits first closes the log and the health check below reads red.
-compose --profile https up -d --wait lares terminator >/dev/null 2>&1 || :
+# A raise that fails keeps its own lines and the two services' last lines in the run's log, so a red below names its cause.
+if ! raised=$(compose --profile https up -d --wait lares terminator 2>&1); then
+  printf '%s\n' "$raised" | sed 's/^/    up: /'
+  compose --profile https logs --no-color --tail 40 lares terminator 2>&1 | sed 's/^/    log: /'
+fi
 node "$HERE/await-event.mjs" line='phase → verb-seat' -- docker logs --follow "$(compose ps -q lares)" >/dev/null 2>&1 || :
 
 reach() { host=$1; shift; curl -sS -m 10 --http1.1 --cacert "$SCRATCH/root.pem" --resolve "$host:$TLS_PORT:127.0.0.1" "$@"; }
