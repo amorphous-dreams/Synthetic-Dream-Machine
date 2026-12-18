@@ -68,7 +68,9 @@
  * THE SEED THE IMAGE OFFERS (D1). The host says the seed (offered) at the head beside the founding record (the stored
  * genesis island), ratchet by ratchet (`seedOffer`, `kukuluSeedLine`). The rite itself moves no ratchet: the new vessel FOLLOWS the
  * seed its image offers at its boot (`seed-follow`, genesis-follows), once per seed, a local floor over the pin's base before any
- * mount reads it, so the raise serves the image's skins with no hand; the founding record never moves, and the engine stays held.
+ * mount reads it, so the raise serves the image's skins with no hand; the founding record never moves. A household's raise IS its
+ * one holder's reboot, whichever hand runs it, so its engine follows with the skins (pinned by its core's hash); a cadence Nexus
+ * holds the engine behind its cadence.
  */
 import { waitBoard, type BoardReading } from "./rite-board.js";
 import { RELEASE_UNBUILT, type FreshAnswer } from "./rite-fresh.js";
@@ -316,6 +318,8 @@ export interface SeedOffer {
   readonly seed: { readonly cid: string; readonly digests: GenesisDigests };
   /** The pin's local floor, where the house names one: the seed it followed (`receipt`), the floor it staged and its state. */
   readonly follow?: { readonly receipt: string; readonly manifest: string; readonly state: string };
+  /** True where the house's charter cites no cadence inception (a household): its engine follows the seed with the skins. */
+  readonly engineFollows?: boolean;
 }
 
 /**
@@ -329,7 +333,7 @@ export function kukuluSeedLine(head: string, offer: SeedOffer): string {
     return `kūkulu: the image at ${head} offers seed ${offer.seed.cid}: the pin already followed it (${offer.follow.state} on local floor ${offer.follow.manifest}); no offer waits, and the founding record keeps serving`;
   }
   return ratchetsDiffer(ratchets)
-    ? `kūkulu: the image at ${head} offers seed ${offer.seed.cid} beside the founding record: a newer seed waits: ${ratchetWords(ratchets)}; the founding record keeps serving, and the kūkulu moves no ratchet; ${seedStanceWords(seedRatchetStances(ratchets))}`
+    ? `kūkulu: the image at ${head} offers seed ${offer.seed.cid} beside the founding record: a newer seed waits: ${ratchetWords(ratchets)}; the founding record keeps serving, and the kūkulu moves no ratchet; ${seedStanceWords(seedRatchetStances(ratchets, { engineFollows: offer.engineFollows === true }))}`
     : `kūkulu: the image at ${head} offers seed ${offer.seed.cid}: same on every ratchet as the founding record`;
 }
 

@@ -241,6 +241,7 @@ import {
   fetchGenesisCasToOpfs,
   readCasBlobFromOpfs,
 }                                            from "./browser-genesis.js";
+import { browserEngineServing }             from "./browser-engine-serving.js";
 import {
   openBrowserDaemonVm,
 }                                            from "./open-browser-daemon-vm.js";
@@ -770,6 +771,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     daemonWorkerUrl, workerScriptUrl, onFrame, onControlResult, onCoherence, relayUrl, relayDial, floorCard, floorAnchor,
     admit, walkInvite, siblingHerms,
   } = opts;
+  // THE ENGINE THIS BOOT SERVES (engine.follows.the-holder): the node's road over the page's seed and the OPFS CAS, settled under
+  // the daemon's floor; every island after it boots the same core.
+  const serving = browserEngineServing(genesisSeed, { onFollowed: (served, recordCore) =>
+    console.log(`[lararium-browser] the daemon's floor names the image seed's engine: this boot serves its core ${served.core.slice(0, 12)}…, past the founding record's ${recordCore.slice(0, 12)}…`) });
   const emit = (p: LarOpenPhase) => onPhase?.(p);
   /** One ward act's route, asked of the page's ward dialog for this act alone; no dialog refuses by name. */
   const wardRouteFor = async (act: string): Promise<WardRoute> => {
@@ -2236,8 +2241,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
       const resolveDaemonPlugins = async () => {
         const daemonPluginResolution = await resolveBrowserIslandPluginCids({
-          islandBlobs: assembly.islandHandle.doc()?.blobs,
-          floorCid: await vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())),
+          // The floor first: the engine this boot serves settles under it before the blob map reads (`engine-serving`).
+          floorCid: await vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()))
+            .then(async (cid) => { await serving.settle(assembly.coreHash, cid); return cid; }),
+          islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
           recipe: { wikiSlug: "daemon" },
           lookup: browserOfferingLookup(publicationHandle!.doc()),
           promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
@@ -2386,7 +2393,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const openOnce = (pluginCids: readonly string[]) => openBrowserDaemonVm({
         caps: islandCaps,
         floorCid: daemonFloorCid,
-        repo, daemonUrl: social.daemonUrl, coreHash: assembly.coreHash,
+        repo, daemonUrl: social.daemonUrl, coreHash: serving.coreHash(assembly.coreHash),
         // The persona plane rides only when a face stands. A browser vessel normally holds one — it IS
         // a person's face — so absence here names an unfinished founding rather than a crossroads, and
         // the VM stands faceless instead of resolving a document nobody founded.
@@ -2851,7 +2858,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         resolvePluginCids: async (recipe) => {
           publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
           return resolveBrowserIslandPluginCids({
-            islandBlobs: assembly.islandHandle.doc()?.blobs,
+            islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
             floorCid: await vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())),
             recipe,
             lookup: browserOfferingLookup(publicationHandle.doc()),
@@ -2915,7 +2922,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       wikiActivation = residencyWiring.wireToPool({
         daemon,
         pool:          vmManager,
-        coreHash:      assembly.coreHash,
+        coreHash:      serving.coreHash(assembly.coreHash),
         islandUrl:     assembly.islandHandle.url,
         catalogHandle: assembly.catalogHandle,
       });

@@ -688,6 +688,10 @@
       "import": "./dist/floor-pin.js",
       "types": "./dist/floor-pin.d.ts"
     },
+    "./engine-serving": {
+      "import": "./dist/engine-serving.js",
+      "types": "./dist/engine-serving.d.ts"
+    },
     "./floor-registry": {
       "import": "./dist/floor-registry.js",
       "types": "./dist/floor-registry.d.ts"

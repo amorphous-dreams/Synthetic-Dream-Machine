@@ -191,9 +191,17 @@ describe("the seed offer entry names each moved ratchet's stance (follow-lei S0)
   test("skins read offer and the engine reads held, each with its own next action", () => {
     const entry = seedEntry([moved("engine"), moved("grammar"), moved("lararium"), same("plugins"), moved("floor")]);
     expect(entry.detail).toContain("offer: grammar, lararium, the seed's floor follow at the next boot by themselves");
-    expect(entry.detail).toContain("held (engine): the engine stays behind its own cadence threshold");
+    expect(entry.detail).toContain("held (engine): this Nexus's cadence threshold offers its engine, never the kahu quorum and never a seed");
     expect(entry.detail).toContain("lares vessel floor seed");
     expect(entry.detail).toContain("lares vessel floor status grain=seed");
+    expect(entry.next).toBe("lares vessel floor seed");
+  });
+
+  test("RED (engine.follows.the-holder): a household's moved engine reads offer with the skins, its next line the seed offer", () => {
+    const entry = readFloorDrifts({ seed: { cid: "c".repeat(64), ratchets: [moved("engine"), moved("grammar"), same("lararium"), same("plugins"), same("floor")], engineFollows: true }, shadow: null, lag: undefined })
+      .find((r) => r.word === "seed offer")!;
+    expect(entry.detail).toContain("offer: engine, grammar follow at the next boot by themselves");
+    expect(entry.detail).not.toContain("held (engine)");
     expect(entry.next).toBe("lares vessel floor seed");
   });
 

@@ -91,8 +91,9 @@ export type FloorMountReading =
 /**
  * THE FLIP (3c, follow-lei S1): the plugin set a mount loads beside the core, off the floor it stands on. The floor's plugins
  * offering resolves (verified, every id a mount needs present, every blob re-hashed; the snapshots stay the island's to read).
- * The engine stays island-supplied under a mount check: the island's core must fold to the floor's `engine`, else the island's
- * set serves and the reading names `engine-moved` (the engine stays behind its own cadence threshold). A floor that does not
+ * The engine rides the core the boot serves (`islandBlobs`' core: the founding record's, or a household's followed engine the
+ * host lays over it, `servedEngineCore`) under a mount check: that core must fold to the floor's `engine`, else the island's set
+ * serves and the reading names `engine-moved`. A floor that does not
  * resolve serves the island's set and names why (fork F3, default (a)). Never throws.
  */
 export async function floorMountSet(args: {
@@ -112,7 +113,7 @@ export async function floorMountSet(args: {
     const core = Object.values(args.islandBlobs ?? {}).find((b) => b?.id === ENGINE_CORE_ID)?.sha256;
     const engine = typeof core === "string" ? computeEngineCid(core) : null;
     if (engine !== opened.manifest.engine) {
-      return island(cid, `engine-moved: the floor names engine ${opened.manifest.engine}, the island's core folds to ${engine ?? "(no core)"}; the engine stays behind its own cadence threshold`);
+      return island(cid, `engine-moved: the floor names engine ${opened.manifest.engine}, the core this boot serves folds to ${engine ?? "(no core)"}`);
     }
     const entries = Object.values(args.islandBlobs ?? {}).filter((b): b is CasBlobLike & { id: string } => typeof b?.id === "string")
       .map((b) => { const kind = (b as { readonly kind?: unknown }).kind; return { id: b.id, ...(typeof kind === "string" ? { kind } : {}) }; });

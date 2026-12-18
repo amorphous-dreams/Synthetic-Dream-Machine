@@ -13,7 +13,8 @@ import { GENESIS_FLOOR_TIDDLER } from "@lararium/mesh/floor-manifest";
 import { type FloorFollowOutcome, type FloorPin, type FloorPinPorts } from "@lararium/mesh/floor-pin";
 import { FloorUnavailable } from "@lararium/mesh/floor-registry";
 import { FloorRefused } from "../src/commands/floor.js";
-import { followImageSeed, seedFloorOf, seedFollower } from "../src/seed-follow.js";
+import { GENESIS_CID_ENGINE_TIDDLER, computeEngineCid } from "@lararium/mesh/genesis-doc";
+import { followImageSeed, seedFloorOf, seedFollowLine, seedFollower } from "../src/seed-follow.js";
 
 const scratch: string[] = [];
 afterEach(() => { for (const d of scratch.splice(0)) rmSync(d, { recursive: true, force: true }); });
@@ -56,6 +57,29 @@ describe("the seed a genesis dir offers", () => {
     writeFileSync(join(h.genesisDir, "seed.json"), JSON.stringify({ tiddlers: {} }));
     expect(seedFloorOf(h.genesisDir)).toMatchObject({ why: expect.stringContaining("names no floor") });
     expect(seedFloorOf(join(h.root, "nonexistent-genesis"))).toMatchObject({ why: expect.stringContaining("no seed.json") });
+  });
+});
+
+describe("the seed's core, pinned to its own engine witness (engine.follows.the-holder)", () => {
+  const plantCore = (genesisDir: string, core: string, engine: string) => writeFileSync(join(genesisDir, "seed.json"), JSON.stringify({ format: "x",
+    tiddlers: { [GENESIS_FLOOR_TIDDLER]: { tiddler: { cid: "a".repeat(64) } }, [GENESIS_CID_ENGINE_TIDDLER]: { tiddler: { cid: engine } } },
+    blobs: { tiddlywikicore: { id: "tiddlywikicore", sha256: core } } }));
+
+  test("RED: the seed offers its core where that core folds to its engine witness; one that folds elsewhere, or no witness, offers none", () => {
+    const h = house();
+    const core = "c".repeat(64);
+    plantCore(h.genesisDir, core, computeEngineCid(core));
+    expect(seedFloorOf(h.genesisDir)).toMatchObject({ seedCore: core });
+    plantCore(h.genesisDir, core, computeEngineCid("d".repeat(64)));
+    expect(seedFloorOf(h.genesisDir)).toMatchObject({ seedCore: null });
+    h.plant("a".repeat(64));
+    expect(seedFloorOf(h.genesisDir)).toMatchObject({ seedCore: null });
+  });
+
+  test("RED: a follow that moved the engine says so: the engine follows with the skins, its core pinned; a held one names the cadence", () => {
+    const adopt = ADOPTED.adopt as Extract<typeof ADOPTED.adopt, { ok: true; moved: true }>;
+    expect(seedFollowLine("5".repeat(64), { confirmed: false, adopt: { ...adopt, moves: ["plugins", "engine"] } })).toContain("the engine follows with the skins, its core pinned to the seed's engine CID");
+    expect(seedFollowLine("5".repeat(64), { confirmed: false, adopt: { ...adopt, held: ["engine"] } })).toContain("the engine holds at the base's own, this Nexus's cadence offering it, never a seed");
   });
 });
 

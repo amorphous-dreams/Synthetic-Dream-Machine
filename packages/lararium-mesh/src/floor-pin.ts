@@ -50,6 +50,7 @@ import { ownEntry, plainRecordOrNull } from "./stored-value.js";
 import { GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorIndex, readFloorManifest, type FloorManifest } from "./floor-manifest.js";
 import { floorOfferingBlobsOf, resolveFloorOffering, resolveFloorWhole } from "./floor-offering.js";
 import { sha256HexBytesSync } from "./crypto.js";
+import { computeEngineCid } from "./genesis-doc.js";
 import { foldFloorReleases, type FloorRelease, type FloorReleaseRefused, type FloorReleaseStanding } from "./floor-release.js";
 
 /** The accept record's shape name: a reader tells an accept by `kind`, never by a counter. */
@@ -337,10 +338,22 @@ export const FLOOR_ADOPT_REFUSALS = [
 ] as const;
 export type FloorAdoptRefusal = (typeof FLOOR_ADOPT_REFUSALS)[number];
 
-/** The ratchets a local manifest moves past its base: the floor's plugins offering carries grammar, lararium and plugins alike. */
-export type FloorAdoptMove = "plugins";
-/** The ratchets an adopt holds at the base where the seed moved them: the engine rides its own cadence, never a follow. */
+/** The ratchets a local manifest moves past its base: the floor's plugins offering carries grammar, lararium and plugins alike, and
+ *  a household's seed carries its engine too. */
+export type FloorAdoptMove = "plugins" | "engine";
+/** The ratchets an adopt holds at the base where the seed moved them: a cadence Nexus's engine rides its cadence, never a follow. */
 export type FloorAdoptHold = "engine";
+/**
+ * How a Nexus's engine meets a seed (kahu.mem #/contract): `follow` where its charter cites no cadence inception (a household
+ * seed: its one holder bears its own reboots, so the raise that boots the image takes the seed's engine), `held` where a cadence
+ * inception stands (its cadence threshold offers the engine, never a seed).
+ */
+export type FloorEngineStance = "follow" | "held";
+
+/** The engine stance a Nexus reads off the cadence inception its charter cites: none (null) follows; one, or an unread charter, holds. */
+export function floorEngineStanceOf(cadence: string | null | undefined): FloorEngineStance {
+  return cadence === null ? "follow" : "held";
+}
 
 export type FloorAdoptDecision =
   | { readonly ok: true; readonly moved: false; readonly pin: FloorPin; readonly why: string }
@@ -350,29 +363,35 @@ export type FloorAdoptDecision =
 const priorOf = (pin: FloorPin): PriorFloorPin => Object.freeze({ release: pin.release, manifest: pin.manifest, base: pin.local?.base ?? null, receipt: pin.local?.receipt ?? null });
 
 /**
- * Decide an adopt: the local manifest over the pin's base (the base's engine and canon record indexes, the seed floor's plugins
- * offering), the receipt, the prior pin kept. Pure. The founding record never moves; the engine never adopts: a seed that moved it
- * still carries its skins over the base's engine, and the decision names the engine `held`; an adoption never stacks on an
- * unconfirmed one; a seed offering nothing past the pin lands nothing.
+ * Decide an adopt: the local manifest over the pin's base (the base's canon record indexes, the seed floor's plugins offering, and
+ * the engine its stance names: the seed's under `follow`, the base's under `held`), the receipt, the prior pin kept. Pure. The
+ * founding record never moves. A held engine still lets the seed's skins follow over the base's engine, and the decision names
+ * the engine `held`; an adoption never stacks on an unconfirmed one; a seed offering nothing past the pin lands nothing.
  */
-export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: FloorManifest; readonly seed: { readonly cid: string; readonly manifest: FloorManifest } }): FloorAdoptDecision {
+export function decideFloorAdopt(args: { readonly pin: FloorPin; readonly base: FloorManifest; readonly seed: { readonly cid: string; readonly manifest: FloorManifest }; readonly engine: FloorEngineStance }): FloorAdoptDecision {
   const { pin, base, seed } = args;
   if (pin.local?.state === "staged") {
     return { ok: false, refusal: "adopt-unconfirmed", detail: `the adoption of seed ${pin.local.receipt} stands staged; the boot that mounts it settles it first (confirmed at par, else reverted)` };
   }
+  const engineMoved = seed.manifest.engine !== base.engine;
+  const engine = args.engine === "follow" ? seed.manifest.engine : base.engine;
   const manifest: FloorManifest = {
-    format: base.format, engine: base.engine, plugins: seed.manifest.plugins, records: base.records,
+    format: base.format, engine, plugins: seed.manifest.plugins, records: base.records,
   };
   const manifestBytes = floorManifestBytes(manifest);
   const cid = sha256HexBytesSync(manifestBytes);
   const baseCid = floorPinBase(pin);
-  if (cid === pin.manifest) return { ok: true, moved: false, pin, why: "the pin already mounts this seed's plugins over its base" };
-  if (cid === baseCid || seed.manifest.plugins === base.plugins) return { ok: true, moved: false, pin, why: "the seed offers no plugins past the base" };
+  if (cid === pin.manifest) return { ok: true, moved: false, pin, why: "the pin already mounts this seed's plugins and engine over its base" };
+  if (cid === baseCid || (seed.manifest.plugins === base.plugins && engine === base.engine)) return { ok: true, moved: false, pin, why: "the seed offers nothing past the base" };
   const next: FloorPin = Object.freeze({ kind: FLOOR_PIN_KIND, nexus: pin.nexus, release: pin.release, manifest: cid, took: pin.took,
     local: Object.freeze({ base: baseCid, receipt: seed.cid, prior: priorOf(pin), state: "staged" as const }) });
-  // The engine holds at the base's own (its cadence, never a follow); the skins follow past it all the same.
-  const held: readonly FloorAdoptHold[] = seed.manifest.engine === base.engine ? [] : ["engine"];
-  return { ok: true, moved: true, prior: pin, pin: next, manifest, manifestBytes, moves: ["plugins"], held };
+  const moves: readonly FloorAdoptMove[] = [
+    ...(seed.manifest.plugins !== base.plugins ? ["plugins" as const] : []),
+    ...(engineMoved && args.engine === "follow" ? ["engine" as const] : []),
+  ];
+  // A cadence Nexus holds the engine at the base's own; the skins follow past it all the same.
+  const held: readonly FloorAdoptHold[] = engineMoved && args.engine === "held" ? ["engine"] : [];
+  return { ok: true, moved: true, prior: pin, pin: next, manifest, manifestBytes, moves, held };
 }
 
 export type FloorLocalAct = { readonly ok: true; readonly moved: boolean; readonly pin: FloorPin } | { readonly ok: false; readonly refusal: FloorAdoptRefusal; readonly detail: string };
@@ -469,6 +488,11 @@ export interface FloorPinPorts {
   readonly floorKey:        () => FloorKeyRefusal | null;
   /** The genesis floor's manifest CID (the island document's seed witness). */
   readonly genesisManifest: string;
+  /**
+   * The cadence inception digest this Nexus's charter cites: null for a household seed (its engine follows the image's seed);
+   * absent where this host reads no charter, and the engine then holds (`floorEngineStanceOf`).
+   */
+  readonly cadence?: string | null | undefined;
   /** The blob ids every mount needs, off this vessel's island (`floorRequiredBlobIds`): an accepted floor's offering keeps each. */
   readonly requiredBlobIds: readonly string[];
   /** The release entries in reach: a board replica, or a porch answer. */
@@ -543,15 +567,22 @@ export type FloorAdoptOutcome =
   | (Extract<FloorAdoptDecision, { ok: true; moved: false }> & { readonly applied: false })
   | (Extract<FloorAdoptDecision, { ok: true; moved: true }> & { readonly applied: boolean; readonly staged: readonly string[]; readonly remount: FloorRemount | null })
   | Extract<FloorAdoptDecision, { ok: false }>
-  | { readonly ok: false; readonly refusal: "floor-bytes-absent" | "floor-offering-refused" | "floor-offering-incomplete"; readonly detail: string };
+  | { readonly ok: false; readonly refusal: "floor-bytes-absent" | "floor-offering-refused" | "floor-offering-incomplete" | "floor-engine-unpinned"; readonly detail: string };
+
+/** The seed a follow adopts: its CID (the receipt), its floor manifest (the genesis witness), and its core blob's sha256 where it names one. */
+export interface FloorSeedOffer { readonly seedCid: string; readonly seedFloor: string; readonly seedCore?: string | null }
 
 /**
  * The seed adopt the boot's follow runs (`followSeedFloor`): the seed's floor (`seedFloor`, the manifest CID its genesis witness
  * names; `seedCid`, the receipt) over the accept's base, read from this vessel's CAS. Each Nexus adopts alone. It stages the local
  * manifest, moves the accept, and remounts by capability (a local floor moves the plugin offering, so each node island refuses the
  * live swap and carries the reboot alert). No hand verb reaches it; the boot's par settlement confirms or reverts what it stages.
+ *
+ * THE CORE HASH PIN. A household's engine follows the seed (`ports.cadence` null), and only by its bytes: the seed's core blob
+ * (`seedCore`) folds to the seed floor's `engine`, and this vessel's CAS holds bytes that hash to that core. Short of either, the
+ * adopt refuses `floor-engine-unpinned`, moves nothing, and marks no follow, so the next boot asks again.
  */
-export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seedCid: string; readonly seedFloor: string }): Promise<FloorAdoptOutcome> {
+export async function adoptFloorSeed(ports: FloorPinPorts, args: FloorSeedOffer): Promise<FloorAdoptOutcome> {
   const { pin } = floorPinOf(ports.home.doc(), ports.nexus, ports.genesisManifest);
   const readManifest = async (cid: string): Promise<FloorManifest | string> => {
     const bytes = await ports.fetchCas(cid).catch(() => null);
@@ -568,7 +599,18 @@ export async function adoptFloorSeed(ports: FloorPinPorts, args: { readonly seed
   if ("refusal" in offered) {
     return { ok: false, refusal: offered.refusal === "floor-absent" ? "floor-bytes-absent" : offered.refusal, detail: `${offered.refusal}: ${offered.reason}` };
   }
-  const decision = decideFloorAdopt({ pin, base, seed: { cid: args.seedCid, manifest: seed } });
+  const engine = floorEngineStanceOf(ports.cadence);
+  if (engine === "follow" && seed.engine !== base.engine) {
+    const core = args.seedCore ?? null;
+    if (core === null || !HEX64.test(core) || computeEngineCid(core) !== seed.engine) {
+      return { ok: false, refusal: "floor-engine-unpinned", detail: `the seed's floor names engine ${seed.engine}, and its core blob ${core ?? "(none named)"} folds elsewhere` };
+    }
+    const coreBytes = await ports.fetchCas(core).catch(() => null);
+    if (!coreBytes || sha256HexBytesSync(coreBytes) !== core) {
+      return { ok: false, refusal: "floor-engine-unpinned", detail: `the seed's core ${core} reads no bytes in this vessel's CAS that hash to it` };
+    }
+  }
+  const decision = decideFloorAdopt({ pin, base, seed: { cid: args.seedCid, manifest: seed }, engine });
   if (!decision.ok) return decision;
   if (!decision.moved) return { ...decision, applied: false };
   const staged = [decision.pin.manifest, seed.plugins, ...floorOfferingBlobsOf(offered.offering).map((b) => b.sha256)];
@@ -620,13 +662,14 @@ export type FloorFollowOutcome = { readonly already: true } | { readonly already
 /**
  * THE SEED FOLLOWS THE IMAGE (genesis-follows, operator 2026-11-28: "seamless automation, the operator may step in at any time").
  * A boot whose image offers a newer seed adopts it with no hand at each Nexus, before any mount reads the accept, so the raise
- * that stood the image also serves its skins, even where the seed moved the engine (the engine holds at the base). A staged
+ * that stood the image also serves its skins; a household (no cadence inception) takes the seed's engine with them, pinned by its
+ * core's hash, and a cadence Nexus holds the engine at the base while the skins follow. A staged
  * adoption of an EARLIER seed confirms first. The place follows each seed ONCE per Nexus: the follow record rests beside the accept
  * (`floor/followed/<Nexus>`), and a settlement that reverted this seed's staged floor stands as followed too, so a revert never
  * re-adopts. A refused adopt marks nothing: it moved nothing, so the next boot asks again. Every write passes the floor key's gate:
  * a refusal throws by name and the next boot asks again.
  */
-export async function followSeedFloor(ports: FloorPinPorts, seed: { readonly seedCid: string; readonly seedFloor: string }): Promise<FloorFollowOutcome> {
+export async function followSeedFloor(ports: FloorPinPorts, seed: FloorSeedOffer): Promise<FloorFollowOutcome> {
   if (readFloorFollowed(ports.home.doc(), ports.nexus) === seed.seedCid) return { already: true };
   const settled = readFloorSettlement(ports.home.doc(), ports.nexus);
   if (settled !== null && settled.act === "reverted" && settled.seed === seed.seedCid) return { already: true };
@@ -646,6 +689,30 @@ export async function followSeedFloor(ports: FloorPinPorts, seed: { readonly see
   }
   if (adopt.ok) landOnFloor(ports, (draft) => { writeFloorFollowed(draft, ports.nexus, seed.seedCid, adopt.moved ? "staged" : "unmoved"); });
   return { confirmed, adopt };
+}
+
+// ── the engine a boot serves ──────────────────────────────────────────────────────────────────────
+
+/** Where the core a boot serves came from: the founding record's own, or the image seed's (a household's followed engine). */
+export type ServedEngineSource = "record" | "followed";
+
+/**
+ * THE ENGINE A BOOT SERVES under the floor its daemon mounts. The founding record's core serves where it folds to the floor's
+ * `engine` (or no floor names one); else the image seed's core serves where IT folds there and `holds` answers true (this vessel's
+ * CAS holds bytes that hash to it): the household's followed engine, pinned by its core's hash. Else the record's core serves,
+ * and the mount reads `engine-moved` beside it (`floorMountSet`). Pure.
+ */
+export function servedEngineCore(args: {
+  readonly floorEngine: string | null;
+  readonly recordCore: string;
+  readonly seedCore: string | null;
+  holds(core: string): boolean;
+}): { readonly core: string; readonly source: ServedEngineSource } {
+  const record = { core: args.recordCore, source: "record" as const };
+  if (args.floorEngine === null || computeEngineCid(args.recordCore) === args.floorEngine) return record;
+  const seed = args.seedCore;
+  if (seed !== null && HEX64.test(seed) && computeEngineCid(seed) === args.floorEngine && args.holds(seed)) return { core: seed, source: "followed" };
+  return record;
 }
 
 // ── one attempt per boot, and the boot's par settlement (events only) ─────────────────────────────
