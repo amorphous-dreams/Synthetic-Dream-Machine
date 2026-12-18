@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { readFileSync, realpathSync, rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
@@ -1156,22 +1156,6 @@ test("RED Talos's hands stand over the crest's seat: the mirror its entry's orig
   await rejects(talosHandsHere({ forge: "node", repo: "nobody-nothing" }, { repos, benches, read }), /names its origin/);
 });
 
-test("RED the forge's first pass lists every bench worktree of every mirror it holds, by branch, for the run-fact reseat", async (t) => {
-  const { benchesHere } = await import("./forge-launch.mjs");
-  const root = await mkdtemp(join(tmpdir(), "forge-benches-here-"));
-  t.after(() => rm(root, { recursive: true, force: true }));
-  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-  const repos = join(root, "repos"); await mkdir(repos);
-  const src = join(root, "src"); git("init", "-b", "develop", src);
-  git("-C", src, "config", "user.email", "t@e.invalid"); git("-C", src, "config", "user.name", "t");
-  await writeFile(join(src, "f"), "1\n"); git("-C", src, "add", "f"); git("-C", src, "commit", "-m", "1");
-  const mirror = join(repos, "a-b.git"); git("clone", "--bare", src, mirror);
-  const bench = join(root, "benches", "ahi"); git("-C", mirror, "worktree", "add", "-b", "bench/ahi/a.b.c", bench, "develop");
-  await mkdir(join(repos, "not-a-repo"));
-  const listed = await benchesHere({ repos });
-  equal(JSON.stringify(listed), JSON.stringify([{ bench: realpathSync(bench), branch: "bench/ahi/a.b.c" }]));
-});
-
 test("RED a bench cuts off a trunk holding `/`: the mirror's refspecs carry it whole and the bench stands on its tip", async (t) => {
   const { provisionBench } = await import("./forge-launch.mjs");
   const TRUNK = "dev/sdm-integration";
@@ -1213,11 +1197,11 @@ test("RED every wake fetches each mirror and readies its pushed bench heads; a b
     fetch: async (mirror) => { seen.push(`fetch ${mirror}`); },
     benches: async () => [{ bench: "/b/lua", branch: "bench/lua/body.breathes" }, { bench: "/b/ahi", branch: "bench/ahi/body.hummed" }],
     live: (bench) => bench === "/b/lua",
-    walk: async (at, { mirror, held, kapae, lift }) => { seen.push(`walk ${at.repo} ${mirror} lua:${await held("bench/lua/body.breathes")} ahi:${await held("bench/ahi/body.hummed")} kai:${await held("bench/kai/host.pushed")} kapae:${(await kapae()).length}`); await lift({ title: "t" }); return [{ readied: true, why: "readied" }, { readied: false, why: "set aside" }, { readied: false, lifted: true, why: "lifted" }]; },
-    kapae: async () => [{ title: "t" }],
+    walk: async (at, { mirror, held, records, lift }) => { seen.push(`walk ${at.repo} ${mirror} lua:${await held("bench/lua/body.breathes")} ahi:${await held("bench/ahi/body.hummed")} kai:${await held("bench/kai/host.pushed")} records:${(await records()).map((r) => r.title).join(",")}`); await lift({ title: "t" }); return [{ readied: true, why: "readied" }, { readied: false, why: "set aside" }, { readied: false, lifted: true, why: "lifted" }]; },
+    records: async (at) => [{ title: `t-${at.repo}` }],
     lift: async (record) => { seen.push(`lift ${record.title}`); },
     say: (line) => seen.push(line),
   });
   await walkOnce();
-  deepStrictEqual(seen, ["fetch /m/r.git", "walk r /m/r.git lua:true ahi:false kai:false kapae:1", "lift t", "readied", "lifted"]);
+  deepStrictEqual(seen, ["fetch /m/r.git", "walk r /m/r.git lua:true ahi:false kai:false records:t-r", "lift t", "readied", "lifted"]);
 });

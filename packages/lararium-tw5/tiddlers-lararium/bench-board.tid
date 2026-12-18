@@ -1,0 +1,36 @@
+title: lar:///ha.ka.ba/forge/benches
+type: text/vnd.tiddlywiki
+caption: every bench, ready or set aside
+
+<!-- ONE BENCH, ONE RECORD (talos.bench.one-record): each seat's bench branch keeps one record under `$:/state/lares/bench/`,
+     its title a hash of seat and branch, so this board reads the record's fields, never its title. The forge readies a record
+     and lifts it once its branch leaves that seat's mirror; Talos's pass judges it. The kapae button sets the head in hand aside
+     in place (`state`, `why`, `by`), the words typed beside it naming why; the lift sets it back to `ready`. A new head pushed on
+     the branch overwrites the record whole, so a set-aside binds its head alone. The forge wiki judges; this board renders and
+     asks. -->
+\whitespace trim
+
+<table class="lar-bench-board">
+<tr><th>seat</th><th>branch</th><th>head</th><th>state</th><th>why</th><th>by</th><th></th></tr>
+<$list filter="[prefix[$:/state/lares/bench/]sort[branch]sort[seat]]">
+<$let draft={{{ [all[current]addprefix[$:/temp/lares/bench/why/]] }}}>
+<tr data-lar-bench={{!!branch}} data-lar-bench-state={{!!state}}>
+<td><$text text={{!!seat}}/></td>
+<td><code><$text text={{!!branch}}/></code></td>
+<td><code><$text text={{{ [{!!head}split[]first[10]join[]] }}}/></code></td>
+<td><$text text={{!!state}}/></td>
+<td><$text text={{!!why}}/></td>
+<td><$text text={{!!by}}/></td>
+<td>
+<$list filter="[all[current]field:state[ready]]" variable="-">
+<$edit-text tiddler=<<draft>> tag="input" placeholder="why set it aside"/>
+&#32;<$button class="lar-bench-kapae" data-lar-bench-kapae=<<currentTiddler>>><$action-setfield state="kapae" why={{{ [<draft>get[text]else[the operator set it aside]] }}} by="the operator's hand in the glass"/><$action-deletetiddler $tiddler=<<draft>>/>kapae</$button>
+</$list>
+<$list filter="[all[current]field:state[kapae]]" variable="-">
+<$button class="lar-bench-lift" data-lar-bench-lift=<<currentTiddler>>><$action-setfield state="ready" why="" by=""/>lift</$button>
+</$list>
+</td>
+</tr>
+</$let>
+</$list>
+</table>

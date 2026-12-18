@@ -6,9 +6,10 @@
  *
  * THE FAMILIES A CREST'S ARMS LAY, AND THE KAIROS THAT BURNS EACH (every match keys on the landed head's `<branch>@<sha>`, so a
  * newer push on the same branch keeps its own records):
- *   run fact     `$:/state/lares/ready/<pet>/<bearing>` in the forge wiki's state, where the forge readies it and kilo's talos
- *                pass reads it. KAIROS: its rev lands; the forge drops it while it still names the landed rev.
- *   heard mark   `$:/state/lares/talos/heard/<pet>` in the forge's state. KAIROS: its rev lands.
+ *   bench record the crest's seat's record for the branch (config-defaults.ts `benchTitleOf`) in the forge wiki's state, where
+ *                the forge readies it and kilo's talos pass reads it. KAIROS: its head lands; the burn drops it while it still
+ *                reads `ready` at the landed head (a kapae record never crests, and a newer head keeps its own record).
+ *   heard mark   `$:/state/lares/talos/heard/<key>` in the forge's state, keyed as the bench record. KAIROS: its rev lands.
  *   vulcan fact  `$:/state/lares/vulcan/fact/<key>` and its proposal `$:/state/lares/vulcan/bench-<key>`, for the bench whose
  *                `branch` and `head` name the landed head. KAIROS: the head lands (the reap hand lays the fact again from the
  *                host if the bench still stands; the reap kairos clears it after).
@@ -36,7 +37,8 @@
  * familiar writes the line, as the operator's act approved ahead, once the sprites stand fully featured and one dry list reads true.
  */
 
-import { CREST, HEARD, RUN, TALOS_SHRINE, runKeyOf } from "./talos-pass.js";
+import { BENCH_READY, benchTitleOf, seatOfFields } from "@lararium/mesh/config-defaults";
+import { CREST, TALOS_SHRINE, heardTitleOf } from "./talos-pass.js";
 import { BENCH_FACT, PROPOSAL } from "./vulcan-pass.js";
 
 type Fields = Readonly<Record<string, string>>;
@@ -138,16 +140,16 @@ export function burnPlanOf(wiki: BurnWiki, crestTitle: string): BurnPlan {
   const lift: { home: string; lines: string[] }[] = [], breathing: string[] = [];
   if (heads.length === 0) return { remove, strip, lift, breathing };
   const facts = wiki.titles(BENCH_FACT).map((t) => [t, wiki.get(t)] as const);
+  const at = seatOfFields(crest);
   for (const { branch, sha } of heads) {
     const named = benchOf(branch);
     if (!named) continue;
     const { pet, stream } = named;
-    // the run fact and its heard mark, while each still names the landed rev
-    const key = runKeyOf(branch);
-    if (key === null) continue;
-    const run = `${RUN}${key}`, heard = `${HEARD}${key}`;
+    // the seat's bench record and its heard mark, while each still names the landed head
+    const run = benchTitleOf(at, branch), heard = heardTitleOf(at, branch);
+    if (run === null || heard === null) continue;
     const fact = wiki.get(run);
-    if (fact && fact["branch"] === branch && sameSha(fact["rev"], sha)) remove.push(run);
+    if (fact && fact["branch"] === branch && fact["state"] === BENCH_READY && sameSha(fact["head"], sha)) remove.push(run);
     const mark = wiki.get(heard);
     if (mark && mark["branch"] === branch && sameSha(mark["rev"], sha)) remove.push(heard);
     // Vulcan's bench fact and proposal for the bench whose head landed
