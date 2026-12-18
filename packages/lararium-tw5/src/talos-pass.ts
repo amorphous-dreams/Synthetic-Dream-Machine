@@ -1,40 +1,43 @@
 /**
  * talos-pass: TALOS HEARS EACH BENCH'S RUN (lar:///ha.ka.ba/forge/talos-sprite), one of kilo's ports
- * (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo). Each seat's bench branch keeps ONE bench record (config-defaults.ts
- * `benchTitleOf`), overwritten in place; ready reads over that record and the pass never writes it. A pass keeps one heard record per bench in the wiki whose kilo pointer
+ * (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo). Each seat's bench branch keeps its facts in the stream child the
+ * branch names, one `#/bench` slot per seat (config-defaults.ts `benchTitleOf`), overwritten in place; ready reads over that slot
+ * and the pass never writes it. A pass keeps one heard record per bench slot in the wiki whose kilo pointer
  * names the `talos` pass (the forge wiki's), writes nothing where nothing moved, and acts nowhere: each ready crest goes out as
  * one msg record to the land hand (the crest road, below), a stream in Talos's own shrine, and the hand's answer on that record
  * comes back as what the pass hears. A leaf over any wiki that gets, puts, removes and lists titles; no wiki slug picks it.
  */
 
 import { sha256HexSync } from "@lararium/mesh/crypto";
-import { BENCH_KAPAE, BENCH_READY, BENCH_ROOT, READYING_ROOT, READYING_WALKS, TALOS_ERA_TITLE, benchTitleOf, isBenchBranch, readyingTitleOf, seatOfFields, talosEra, type ForgeRepo, type TalosEra } from "@lararium/mesh/config-defaults";
+import { BENCH_KAPAE, BENCH_READY, READYING_ROOT, READYING_WALKS, SPIRIT_ROOT, TALOS_ERA_TITLE, benchKeyOf, benchTitleOf, isBenchBranch, isBenchSlot, readyingTitleOf, sameSeat, seatOfFields, talosEra, type ForgeRepo, type TalosEra } from "@lararium/mesh/config-defaults";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
 import type { BenchAnswer, BenchVotum, GitNalu, GitNaluDoors, GitVerdict } from "./talos-gates.js";
 
-/** What Talos heard, in the forge wiki: `<root><key>`, one per bench record, keyed as that record's title is. */
+/** What Talos heard, in the forge wiki's state: `<root><key>`, one per bench slot, keyed on its seat and branch (`benchKeyOf`). */
 export const HEARD = "$:/state/lares/talos/heard/";
-/** The heard record's title for a seat's bench branch, or null where the pair titles no bench record. Pure. */
+/** The heard record's title for a seat's bench branch, or null where the pair titles no bench slot. Pure. */
 export function heardTitleOf(at: ForgeRepo | null | undefined, branch: unknown): string | null {
-  const bench = benchTitleOf(at, branch);
-  return bench === null ? null : `${HEARD}${bench.slice(BENCH_ROOT.length)}`;
+  const key = benchKeyOf(at, branch);
+  return key === null ? null : `${HEARD}${key}`;
 }
+/** Every bench slot the wiki holds, under every shrine (`<child>#/bench/<forge>/<repo>`), in title order. Pure over the wiki. */
+export const benchSlotsOf = (wiki: Pick<TalosWiki, "titles">): string[] => wiki.titles(SPIRIT_ROOT).filter(isBenchSlot);
 /** The pet a bench branch names (`bench/<pet>/<bearing>`), or null where it names no bench. Pure. */
 export const petOfBench = (branch: unknown): string | null => (isBenchBranch(branch) ? branch.split("/")[1]! : null);
 /**
- * THE BRANCH SETS ASIDE (talos.branch.sets-aside): a bench record at `state=kapae` names the head the house set down (`head`),
+ * THE BRANCH SETS ASIDE (talos.branch.sets-aside): a bench slot at `state=kapae` names the head the house set down (`head`),
  * why (`why`) and who set it down (`by`: a ruling's `lar:` address, a stream, or the operator's hand in the glass). A remote
  * delete carries no reason, so the house speaks its own word: the forge readies no head it names (tools/talos-land.mjs
- * `pushedReadies`, `benchReadies`), the pass gathers none, and no crest carries it. A different head pushed on the branch
- * overwrites the record at `ready`, so the set-aside falls out; the forge removes the record once its branch leaves its own
- * seat's mirror.
+ * `pushedReadies`, `benchReadies`), the pass gathers none, and no crest carries it. The stream and the operator set it aside by the
+ * same act, a put on the slot. A different head pushed on the branch overwrites the slot at `ready`, so the set-aside falls out;
+ * the forge lifts the slot once its branch leaves its own seat's mirror.
  */
 
 /** The pass word a kilo pointer names to wake Talos. */
 export const TALOS_PASS = "talos";
 
 /**
- * A bench record's fields: `seat` (`<forge>/<repo>`), `forge` and `repo` name the seat that hosts the bench, `branch` the arm's
+ * A bench slot's fields: `seat` (`<forge>/<repo>`), `forge` and `repo` name the seat that hosts the bench, `branch` the arm's
  * bench branch (`bench/<pet>/<bearing>`: the ref the forge cut and the arm pushes), `head` the commit it names, `state` whether
  * the forge readied that head (`ready`) or the house set it aside (`kapae`, with `why` and `by`). A ready record's run: `tree`
  * names the tree the run read, `staged` the tree the bench stages now, `build` the build's
@@ -95,7 +98,7 @@ export function talosWikiOf(wiki: TalosTw5Wiki): TalosWiki {
 export const LANDING_BUILDS = "landing";
 
 /**
- * Why a bench record reads unready; empty where it reads ready. Only a `ready` record stands to be judged. THE ERA JUDGES THE JUDGE (Talos #/kulana): in `alpha` a small-tier
+ * Why a bench slot reads unready; empty where it reads ready. Only a `ready` record stands to be judged. THE ERA JUDGES THE JUDGE (Talos #/kulana): in `alpha` a small-tier
  * run, or a landing-build fact, readies its head and CI judges the pushed trunk after; in `beta` only a whole-tier run does.
  */
 export function unreadyWhy(fact: Fields | undefined, era: TalosEra = "alpha"): string {
@@ -116,13 +119,30 @@ export function unreadyWhy(fact: Fields | undefined, era: TalosEra = "alpha"): s
 export const READYING = READYING_ROOT;
 
 /**
+ * THE SHRINE READS FORMED (mantle.holds.intent): one pet, one circle, until its intent lands as a crest. A pet's shrine reads formed
+ * on a seat where every bench slot its stream children hold there reads ready (`unreadyWhy` empty) or set aside (`kapae`): no
+ * bearing of the pet still owes that seat a run. Pure over the wiki.
+ */
+export function shrineFormed(wiki: Pick<TalosWiki, "get" | "titles">, pet: string, at: ForgeRepo): boolean {
+  const era = eraOf(wiki);
+  return benchSlotsOf(wiki).every((title) => {
+    const slot = wiki.get(title);
+    if (petOfBench(slot?.["branch"]) !== pet || !sameSeat(seatOfFields(slot), at)) return true;
+    return slot?.["state"] === BENCH_KAPAE || unreadyWhy(slot, era) === "";
+  });
+}
+
+/**
  * Each heard yes queues its head with its seat's gates (`gatesFor({ forge, repo })`), and each heard no withdraws it there. The
- * gates' offer rides the crest road below. A head rides the arm's own bench branch (`bench/<pet>/<bearing>`, the run fact's
+ * gates' offer rides the crest road below. A head rides the arm's own bench branch (`bench/<pet>/<bearing>`, the slot's
  * `branch`); a heard record naming no branch or no seat queues nothing (its heard `why` names the missing seat). THE BURST RIDES
  * WHOLE: while the forge's readying walk over a seat stands `walking`, that seat's heard yeses wait off its gates, so the walk's
- * facts, each its own put, queue together once the walk rests and ride one wave; a no still withdraws at once.
+ * facts, each its own put, queue together once the walk rests and ride one wave; a no still withdraws at once. TALOS GATHERS BY
+ * PET: a pet's yeses wait off a seat's gates until its shrine reads formed there (`shrineFormed`), so every bearing of one intent
+ * queues together and rides one crest.
  */
 export function talosFeed(wiki: TalosWiki, gatesFor: (at: ForgeRepo) => Pick<GitNalu, "ingest" | "withdraw">): void {
+  const formed = new Map<string, boolean>();
   for (const title of wiki.titles(HEARD)) {
     const heard = wiki.get(title);
     const branch = heard?.["branch"];
@@ -130,13 +150,16 @@ export function talosFeed(wiki: TalosWiki, gatesFor: (at: ForgeRepo) => Pick<Git
     const at = seatOfFields(heard);
     if (pet === null || !branch || at === null) continue;
     const gates = gatesFor(at);
-    if (heard?.["ready"] !== "yes") gates.withdraw(branch);
-    else if (wiki.get(readyingTitleOf(at))?.["state"] === READYING_WALKS) continue;
-    else gates.ingest([{ title: `${title}@${heard["rev"]}`, owner: pet, about: `${branch}@${heard["rev"]}` }]);
+    if (heard?.["ready"] !== "yes") { gates.withdraw(branch); continue; }
+    if (wiki.get(readyingTitleOf(at))?.["state"] === READYING_WALKS) continue;
+    const key = `${pet}\n${at.forge}/${at.repo}`;
+    if (!formed.has(key)) formed.set(key, shrineFormed(wiki, pet, at));
+    if (!formed.get(key)) continue;
+    gates.ingest([{ title: `${title}@${heard["rev"]}`, owner: pet, about: `${branch}@${heard["rev"]}` }]);
   }
 }
 
-/** The bench record that sets this head aside: the seat's record for the branch, at `kapae`, naming `rev`; undefined for any other. Pure over the wiki. */
+/** The bench slot that sets this head aside: the seat's slot for the branch, at `kapae`, naming `rev`; undefined for any other. Pure over the wiki. */
 export function setAsideOf(wiki: Pick<TalosWiki, "get">, at: ForgeRepo | null | undefined, branch: string | undefined, rev: string | undefined): Fields | undefined {
   const title = benchTitleOf(at, branch);
   if (title === null || !rev) return undefined;
@@ -158,7 +181,7 @@ function crestAsideWhy(wiki: Pick<TalosWiki, "get">, at: ForgeRepo | null, heads
  * rest crest again without that head, and the set-aside head bounces alone. An answered crest stays as the hand left it.
  */
 function dropAsideCrests(wiki: TalosWiki): void {
-  if (!wiki.titles(BENCH_ROOT).some((t) => wiki.get(t)?.["state"] === BENCH_KAPAE)) return;
+  if (!benchSlotsOf(wiki).some((t) => wiki.get(t)?.["state"] === BENCH_KAPAE)) return;
   for (const title of wiki.titles(CREST)) {
     const crest = wiki.get(title);
     if (crest?.["breath"] !== "ask") continue;
@@ -170,13 +193,20 @@ function dropAsideCrests(wiki: TalosWiki): void {
 export function talosPass(wiki: TalosWiki): void {
   dropAsideCrests(wiki);
   const era = eraOf(wiki);
-  const keys = new Set([...wiki.titles(BENCH_ROOT).map((t) => t.slice(BENCH_ROOT.length)), ...wiki.titles(HEARD).map((t) => t.slice(HEARD.length))]);
+  // each slot keys its heard mark on the seat and branch its fields name; a slot titled for another pair keys nothing
+  const slots = new Map<string, Fields>();
+  for (const title of benchSlotsOf(wiki)) {
+    const bench = wiki.get(title);
+    const key = benchKeyOf(seatOfFields(bench), bench?.["branch"]);
+    if (bench && key !== null && benchTitleOf(seatOfFields(bench), bench["branch"]) === title) slots.set(key, bench);
+  }
+  const keys = new Set([...slots.keys(), ...wiki.titles(HEARD).map((t) => t.slice(HEARD.length))]);
   for (const key of keys) {
-    const bench = wiki.get(`${BENCH_ROOT}${key}`);
+    const bench = slots.get(key);
     const title = `${HEARD}${key}`;
     const was = wiki.get(title);
     const why = bench?.["state"] === BENCH_KAPAE ? asideWhy(bench) : unreadyWhy(bench, era);
-    // a record that left keeps the head and tree last judged, and reads no
+    // a slot that left keeps the head and tree last judged, and reads no
     const judged = bench ?? was;
     const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: (bench ? bench["head"] : was?.["rev"]) ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", touches: judged?.["touches"] ?? "", forge: judged?.["forge"] ?? "", repo: judged?.["repo"] ?? "" };
     if (was && Object.entries(heard).every(([key, value]) => was[key] === value)) continue;

@@ -9,7 +9,7 @@ import { test } from "node:test";
 import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, memSealDriverOf } from "./talos-land.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
-import { BENCH_ROOT, NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 
 /** The tree this suite runs from, built: the shore a walk merges memes with. */
 const SHORE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -721,12 +721,13 @@ test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole:
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
-test("RED a body's end writes the seat's ONE bench record in the forge wiki, where Talos reads it, titled by seat and branch", async () => {
-  const { readyArgsOf, RUN_RECIPE } = await import("./talos-land.mjs");
+test("RED a body's end writes the seat's bench slot into the stream child its branch names, in the forge wiki where Talos reads it", async () => {
+  const { readyArgsOf, RUN_RECIPE, benchFilterOf } = await import("./talos-land.mjs");
   assert.equal(RUN_RECIPE, "forge");
   const record = { ...seatNow, branch: "bench/ahi/a.b.c", head: "r" };
-  assert.deepEqual(readyArgsOf(record), ["put", `title=${benchTitleOf(seatNow, "bench/ahi/a.b.c")}`, "recipe=forge", `fields=${JSON.stringify(record)}`]);
-  assert.throws(() => readyArgsOf({ ...record, repo: "" }), /names no bench record/);
+  assert.deepEqual(readyArgsOf(record), ["put", `title=lar:///ha.ka.ba/shrine/spirit/ahi/a.b.c#/bench/${seatWordOf(seatNow)}`, "recipe=forge", `fields=${JSON.stringify(record)}`]);
+  assert.throws(() => readyArgsOf({ ...record, repo: "" }), /names no bench slot/);
+  assert.equal(benchFilterOf("field:state[ready]"), "[prefix[lar:///ha.ka.ba/shrine/spirit/]regexp[#/bench/]field:state[ready]]", "every bench slot under every shrine, one step narrowing it");
 });
 
 // THE ANSWER LANDS ON EVERY EXIT (talos.land.reads-its-bench, 2026-12-18): a walk that throws before its bench stands still
@@ -859,7 +860,7 @@ test("RED a pushed bench head with no body readies once; a head the trunk holds 
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
-// ONE BENCH, ONE RECORD (talos.bench.one-record, the operator 2026-12-18): a seat's bench branch keeps one record, `state` naming
+// THE BENCH RESTS ON ITS BEARING (mantle.holds.intent, the operator 2026-12-18): a seat's bench branch keeps one slot in its stream child, `state` naming
 // `ready` or `kapae`. The forge readies no head a kapae record names, a different head pushed on the branch overwrites the record at
 // `ready` (the set-aside falls out), and the forge removes every record of its own seat whose branch left that seat's mirror: no
 // commit lookup, and another seat's record never lifts on this mirror.

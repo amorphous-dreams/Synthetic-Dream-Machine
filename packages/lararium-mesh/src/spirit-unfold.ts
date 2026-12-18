@@ -133,7 +133,7 @@ export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | 
   if (named !== "" && !PET.test(named)) return null;
   const wake = read?.stream ?? null;
   const own = wake === null ? "" : `${field("at", wake.at)}${field("act", wake.act)}${field("note", wake.note)}${field("about", wake.about)}${field("model", wake.model)}${attr("words", wake.words)}`;
-  const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}${read?.seat === "familiar" ? ` seat="familiar"` : ""}${attr("course", read?.course?.join("\n"))}${own}`;
+  const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}${read?.seat === "familiar" ? ` seat="familiar"` : ""}${attr("course", read?.course?.join("\n"))}${attr("bench", read?.bench)}${own}`;
   return `<$transclude $tiddler="${WAKING_CARD_URI}" $mode="inline" pet="${pet}" aperture="${rank}" stream="${named}"${extra}/>`;
 }
 
@@ -143,7 +143,7 @@ export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | 
  * woken in the operator's own chat with no summons sits as THE FAMILIAR, its card carrying the shrine, the course and the seat law.
  */
 export type WakingSeat = "arm" | "familiar";
-export interface WakingRead { readonly acts?: string | null; readonly scan?: string | null; readonly holders?: string | null; readonly weave?: UnfoldRank | null; readonly stream?: WakingStream | null; readonly seat?: WakingSeat; readonly course?: readonly string[] | null }
+export interface WakingRead { readonly acts?: string | null; readonly scan?: string | null; readonly holders?: string | null; readonly weave?: UnfoldRank | null; readonly stream?: WakingStream | null; readonly seat?: WakingSeat; readonly course?: readonly string[] | null; readonly bench?: string | null }
 /**
  * A summoned stream as its card reads it (the template's `your-stream` integrity): its address as it rests, the act and errand its
  * fields name, the model, and its own words. Each blank field renders no line.
@@ -169,4 +169,40 @@ export function unfoldWikitext(pet: string, aperture: string | null | undefined)
   const rank = unfoldRank(aperture === undefined || aperture === null || aperture.trim() === "" ? "measure" : aperture);
   if (rank === null) return refusal(`${UNFOLD_MACRO}: the aperture names one of ${UNFOLD_RANKS.join(" · ")}, a level 0..20, or the pair (10/measure)`);
   return `<$text text={{{ [[${pet}]${FOLD_OPERATOR}[${rank}]] }}}/>`;
+}
+
+/**
+ * THE BENCH ON THE CARD (mantle.holds.intent, bench.rests-on-its-bearing): a woken stream's `#/bench` slots, one per seat its bearing
+ * works (config-defaults.ts `benchTitleOf`), shown progressively at the card's aperture bands: pulse a state glyph per seat; beat
+ * the seat, head, ready or kapae, and why; measure the run (build, tests, touches, tier); arc and theme the crest the head rides
+ * (`crests`, the Talos crest msgs whose `caused-by` names `<branch>@<head>`). One line per seat; null where no slot stands. Pure.
+ */
+type BenchFields = Readonly<Record<string, string | undefined>>;
+/** The glyph each bench state shows at pulse. */
+export const BENCH_GLYPHS = Object.freeze({ ready: "\u25cf", kapae: "\u2298", other: "\u25cb" });
+const benchGlyph = (state: string | undefined): string => (state === "ready" ? BENCH_GLYPHS.ready : state === "kapae" ? BENCH_GLYPHS.kapae : BENCH_GLYPHS.other);
+const TOUCHES_SHOWN = 3;
+export function benchCardOf(slots: readonly BenchFields[], rank: UnfoldRank, crests: readonly BenchFields[] = []): string | null {
+  if (slots.length === 0) return null;
+  const sorted = [...slots].sort((a, b) => String(a["seat"] ?? "").localeCompare(String(b["seat"] ?? "")));
+  if (rank === "pulse") return `#/bench ${sorted.map((s) => benchGlyph(s["state"])).join(" ")}`;
+  return sorted.map((s) => {
+    const head = String(s["head"] ?? "").slice(0, 10) || "no head";
+    const state = s["state"] || "unnamed";
+    const why = s["state"] === "kapae" ? ` · set aside by ${s["by"] || "an unnamed hand"}: ${s["why"] || "no why named"}` : s["why"] ? ` · ${s["why"]}` : "";
+    const parts = [`${benchGlyph(s["state"])} ${s["seat"] ?? "?"} @${head} ${state}${why}`];
+    if (rank !== "beat") {
+      const touches = String(s["touches"] ?? "").split(/\s+/).filter(Boolean);
+      const shown = touches.slice(0, TOUCHES_SHOWN).join(" ");
+      const tests = String(s["tests"] ?? "").trim();
+      parts.push(`build ${s["build"] || "unrun"}`, tests === "" ? "tests owed to CI" : `tests ${tests}`, `touches ${touches.length}${shown ? `: ${shown}${touches.length > TOUCHES_SHOWN ? " …" : ""}` : ""}`, `tier ${s["tier"] || "unnamed"}`);
+    }
+    if (rank === "arc" || rank === "theme") {
+      const about = `${s["branch"] ?? ""}@${s["head"] ?? ""}`;
+      const rides = crests.find((c) => String(c["caused-by"] ?? "").split(/\s+/).includes(about) && c["forge"] === s["forge"] && c["repo"] === s["repo"]);
+      const key = String(rides?.["title"] ?? "").replace(/^.*\//, "");
+      parts.push(rides ? `rides ${key} (${rides["breath"] || "unanswered"})` : "rides no crest yet");
+    }
+    return parts.join(" · ");
+  }).join("\n");
 }

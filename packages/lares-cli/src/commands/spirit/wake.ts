@@ -1,7 +1,8 @@
 /** DAM: imports wiki door reads, wake laws and spirit render helpers; holds no state. */
 import { SPIRIT_RECIPE, redactedText, shq, tiddlersOf } from "@lararium/mesh/spirit-shrine";
 import { SHRINE_KIND_FIELDS, streamWordsOf, streamsFilterOf, streamsViewText, type SpiritHold } from "@lararium/mesh/spirit-stack";
-import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
+import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, benchCardOf, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
+import { BENCH_RECIPE, BENCH_SLOT, SPIRIT_ROOT } from "@lararium/mesh/config-defaults";
 import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
 import { actsOf, owedFilter, owedLine, openActLines, openActsLine, streamsOf, streamsReadOf, type WorkAct } from "../../wake-reads.js";
 import type { ParsedArgs } from "../../parse-args.js";
@@ -109,7 +110,7 @@ export const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri:
 export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
   // The work slot's acts ride in whole: om reads them off the shrine (one shape reader) and hands the template their lines.
   const acts = openActLines((await workActsOf(args, pet)), rank);
-  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course };
+  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course, bench: wake === null ? null : await benchOfWake(args, wake.at, rank) };
   const call = wakingCardCall(pet, rank, stream === pet ? null : stream, read);
   if (call === null) return null;
   try {
@@ -117,6 +118,51 @@ export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, 
     if (!answer.ok || typeof answer.output["text"] !== "string" || answer.output["truncated"] === true) return null;
     const text = answer.output["text"].replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
     return text === "" ? null : { text, weave: rank };
+  } catch {
+    return null;
+  }
+}
+
+/** Talos's crest msgs, in the forge wiki: a bench head rides the one whose `caused-by` names it (talos-pass.ts `CREST`). */
+const CREST_ROOT = "lar:///ha.ka.ba/shrine/sprite/talos/crest-";
+const BENCH_READ_FIELDS = ["title", "seat", "forge", "repo", "branch", "head", "state", "why", "by", "build", "tests", "touches", "tier"] as const;
+const CREST_READ_FIELDS = ["title", "breath", "caused-by", "forge", "repo"] as const;
+/**
+ * THE BENCH RESTS ON ITS BEARING (mantle.holds.intent): the reads that show a woken stream's `#/bench` slots, which rest in the
+ * forge wiki (config-defaults.ts `benchTitleOf`): the slots under the stream child, whatever realm its address names, and the
+ * crests a slot's head rides. Null where the address names no stream child (the shrine, a slot, a bare pet). Pure.
+ */
+export function benchReadsOf(at: string): { readonly recipe: string; readonly slots: string; readonly crests: (s: { branch?: string; head?: string }) => string } | null {
+  const stream = `lar:///${String(at).replace(/^lar:\/\/[a-z0-9-]*\//, "")}`;
+  const rest = stream.startsWith(SPIRIT_ROOT) ? stream.slice(SPIRIT_ROOT.length) : "";
+  if (!/^[a-z0-9][a-z0-9-]*\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(rest)) return null;
+  return {
+    recipe: BENCH_RECIPE,
+    slots: `[prefix[${stream}${BENCH_SLOT}/]]`,
+    crests: (s) => `[prefix[${CREST_ROOT}]search:caused-by:literal[${s.branch ?? ""}@${s.head ?? ""}]]`,
+  };
+}
+/**
+ * The woken stream's bench lines, folded to the card's band (@lararium/mesh `benchCardOf`): one filter read of its slots across
+ * the realm, and at arc and theme one read per slot of the crest its head rides. Null where none stands or the door refuses: the
+ * card then names the read that shows one, and the wake never stops for it.
+ */
+export async function benchOfWake(args: ParsedArgs, at: string, rank: UnfoldRank): Promise<string | null> {
+  const reads = benchReadsOf(at);
+  if (reads === null) return null;
+  try {
+    const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: reads.recipe, filter: reads.slots, fields: [...BENCH_READ_FIELDS] } });
+    if (!listed.ok) return null;
+    const slots = tiddlersOf(listed.output).map((t) => t.fields);
+    if (slots.length === 0) return null;
+    const crests: Record<string, string>[] = [];
+    if (rank === "arc" || rank === "theme") {
+      for (const s of slots) {
+        const rode = await tryDoor(args, { verb: "wiki-filter", args: { recipe: reads.recipe, filter: reads.crests(s), fields: [...CREST_READ_FIELDS] } });
+        if (rode.ok) crests.push(...tiddlersOf(rode.output).map((t) => t.fields));
+      }
+    }
+    return benchCardOf(slots, rank, crests);
   } catch {
     return null;
   }

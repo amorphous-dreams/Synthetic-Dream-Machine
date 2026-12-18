@@ -12,7 +12,7 @@ uri-path  = "ha.ka.ba/lares/templates/waking-card"
 wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 ```
 
-\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", act:"", note:"", about:"", model:"", words:"", seat:"arm", course:"")
+\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", act:"", note:"", about:"", model:"", words:"", seat:"arm", course:"", bench:"")
 \function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
 \function waking-card.grain() [waking-card.rank[]match[pulse]then[0]] ~[waking-card.rank[]match[beat]then[3]] ~[waking-card.rank[]match[measure]then[5]] ~[waking-card.rank[]match[arc]then[8]] ~[[999]]
 \function waking-card.weave-rank() [<weave>match[pulse]] [<weave>match[beat]] [<weave>match[measure]] [<weave>match[arc]] [<weave>match[theme]] ~[waking-card.rank[]]
@@ -45,7 +45,10 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 <!-- a summoned stream's own integrity, at every rank: om hands the stream's address (`at`), the fields its tiddler carries and its words; the card names the read -->
 <$list filter="[<at>!is[blank]]" variable="any">
 Your stream: <$text text=<<at>>/><$list filter="[<model>!is[blank]]" variable="m"> · model <$text text=<<model>>/></$list> · you wake as <$text text=<<pet>>/>, serving the stream your wake names; its bench rides <$text text=<<branch>>/>.
-<$list filter="[<words>splitregexp[\n]trim[]prefix[''Aspect.'']first[]]" variable="aspect">your aspect (the part of the intent your bearing clarifies): <$text text={{{ [<aspect>removeprefix[''Aspect.'']trim[]] }}}/>
+<!-- the bench rests on its bearing (mantle.holds.intent): om reads the stream's #/bench slots across the realm and hands their lines folded to this band; none standing names the read -->
+<$list filter="[<bench>!is[blank]]" variable="b" emptyMessage="""your bench (#/bench): none stands yet; the forge lays it when the bench's head pushes: <$text text=`lares get filter='[prefix[$(own)$#/bench/]]' recipe=forge`/>
+""">your bench (#/bench, the forge's facts on <$text text=<<branch>>/>): <$text text=<<bench>>/>
+</$list><$list filter="[<words>splitregexp[\n]trim[]prefix[''Aspect.'']first[]]" variable="aspect">your aspect (the part of the intent your bearing clarifies): <$text text={{{ [<aspect>removeprefix[''Aspect.'']trim[]] }}}/>
 </$list>your orders: <$list filter="[<at>suffix[#/intent]]" variable="r"><$text text=`lares get title='$(shrine)$' recipe=default slot='#/intent' aperture=arc`/></$list><$list filter="[<at>!suffix[#/intent]prefix[lar:///]]" variable="r"><$text text=`lares get title='$(own)$' recipe=default`/></$list><$list filter="[<at>!suffix[#/intent]!prefix[lar:///]]" variable="r"><$text text=`lares get title='$(at)$'`/></$list>
 <$list filter="[<act>!is[blank]]" variable="a">your act: <$text text=<<act>>/> · the act your wake names; read it in its stream
 </$list><$list filter="[<note>!is[blank]]" variable="n">errand note (the summoner's task for you): <$text text=<<note>>/>
@@ -310,6 +313,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QX0hW6UcZ6FMzbSWoUlvhBkiiBemgWngeb7SeYKkWds`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gc1KoQLU4l6SMUknmap2VU4ZybhSCURmCx5JL-_LjpI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
