@@ -68,6 +68,8 @@ else
   IMAGE=$OWN_TAG
 fi
 OWN_BUILT=""
+ACCOUNT_HOME=$HOME
+export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
 TOOLS=${HOUSEHOLD_TOOLS:-$ROOT/tools}
 PEBBLE_IMAGE=${HOUSEHOLD_PEBBLE_IMAGE:-ghcr.io/letsencrypt/pebble:2.10.1}
 CHALLTESTSRV_IMAGE=${HOUSEHOLD_CHALLTESTSRV_IMAGE:-ghcr.io/letsencrypt/pebble-challtestsrv:2.10.1}
@@ -94,7 +96,8 @@ drop_scratch() {
     compose --profile https --profile issuer --profile offline --profile witness down -v --remove-orphans >/dev/null 2>&1 || :
     rm -rf -- "$SCRATCH"
   fi
-  SCRATCH=""
+  # The scratch HOME and its house left with the scratch: the teardown's last acts run under the account's HOME again.
+  SCRATCH=""; HOME=$ACCOUNT_HOME; unset LARES_HOUSE
 }
 # The witness's own tag goes once its project stands down; a tag it never built (another run's project refused it) stays.
 drop_own_tag() { [ -z "$OWN_BUILT" ] || docker rmi "$OWN_TAG" >/dev/null 2>&1 || :; OWN_BUILT=""; }
@@ -206,6 +209,13 @@ YAML
 # the engine makes it (`bind.create_host_path`) owned by root, and the scratch drop cannot remove it.
 mkdir -p "$SCRATCH/house/hearth" "$SCRATCH/house/sensoriums" "$SCRATCH/house/faces" "$SCRATCH/house/realms" "$SCRATCH/house/config"
 export LARES_HOUSE="$SCRATCH/house" LARES_WORKSPACE="$SCRATCH/workspace"
+# THE WITNESS STANDS ITS OWN SCRATCH HOUSE (operator ruling 2026-12-18): from here every act runs under a scratch HOME whose
+# env file names this run's project, house root, port and image, so nothing it drives reads the account's ~/.lares, its
+# hearth, its lei or its image tag. The engine keeps the account's own client config.
+mkdir -p "$SCRATCH/home/.lares"
+printf 'COMPOSE_PROJECT_NAME=%s\nLARES_HOUSE=%s\nLARES_PORT=%s\nLARES_IMAGE=%s\nLARES_WORKSPACE=%s\n' \
+  "$PROJECT" "$LARES_HOUSE" "$PORT" "$IMAGE" "$LARES_WORKSPACE" > "$SCRATCH/home/.lares/lares-surface.env"
+export HOME="$SCRATCH/home"
 export LARES_TLS_ZONE="$ZONE" LARES_TLS_NAME="$NAME"
 export LARES_TLS_DIR="$SCRATCH/tls" LARES_TLS_BIND=127.0.0.1 LARES_TLS_PORT="$TLS_PORT"
 export LARES_ISSUER_DNS=exec LARES_ACME_SERVER=https://pebble:14000/dir LARES_ISSUER_RESOLVERS=challtestsrv:8053

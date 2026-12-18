@@ -21,11 +21,16 @@ const WITNESSES = [
   { file: "tools/harbor-walk-witness.sh", variable: "HARBOR_IMAGE", project: "lares-harbor-walk" },
 ];
 
-// The fake engine: no project stands, a build answers, `image inspect` answers only for INSPECT_OK, and the first act past the
+// The fake engine: no project stands, a build answers, `image inspect` answers (an id where a format asks) only for INSPECT_OK, and the first act past the
 // build (the household's pull, the harbor's seed run) refuses, so the witness exits through its trap.
+// Each call made while a house root stands exported also logs the HOME it ran under, that root, and the env file that HOME holds.
 const DOCKER = `#!/bin/sh
 printf '%s\\n' "$*" >> "$CALL_LOG"
+if [ -n "\${LARES_HOUSE:-}" ]; then
+  printf '%s|%s|%s|%s\\n' "$HOME" "$LARES_HOUSE" "$(sed -n 's/^LARES_HOUSE=//p' "$HOME/.lares/lares-surface.env" 2>/dev/null | tail -n 1)" "$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$HOME/.lares/lares-surface.env" 2>/dev/null | tail -n 1)" >> "$CALL_LOG.env"
+fi
 case "$*" in
+  "image inspect --format"*) [ "$INSPECT_OK" = yes ] || exit 1; echo "sha256:$(printf 'f%.0s' $(seq 64))" ;;
   "image inspect"*) [ "$INSPECT_OK" = yes ] || exit 1 ;;
   *" pull "*) echo "pull refused (fake engine)" >&2; exit 1 ;;
   "run "*) echo "run refused (fake engine)" >&2; exit 1 ;;
@@ -38,6 +43,7 @@ function walk(file, env = {}) {
   try {
     const log = join(dir, "calls.log");
     writeFileSync(log, "");
+    writeFileSync(`${log}.env`, "");
     for (const [name, body] of [["docker", DOCKER], ["curl", "#!/bin/sh\nexit 0\n"], ["openssl", "#!/bin/sh\nexit 0\n"]]) {
       writeFileSync(join(dir, name), body);
       chmodSync(join(dir, name), 0o755);
@@ -46,7 +52,8 @@ function walk(file, env = {}) {
       env: { PATH: `${dir}:${process.env.PATH}`, HOME: dir, TMPDIR: dir, CALL_LOG: log, ...env },
       encoding: "utf8",
     });
-    return { status: r.status, stderr: r.stderr, calls: readFileSync(log, "utf8").split("\n").filter(Boolean) };
+    const envs = readFileSync(`${log}.env`, "utf8").split("\n").filter(Boolean).map((l) => { const [home, house, envHouse, envProject] = l.split("|"); return { home, house, envHouse, envProject }; });
+    return { status: r.status, stderr: r.stderr, calls: readFileSync(log, "utf8").split("\n").filter(Boolean), envs, account: dir };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -80,6 +87,19 @@ for (const { file, variable, project } of WITNESSES) {
     assert.equal(absent.status, 2, absent.stderr);
     assert.match(absent.stderr, /product-image:named stands absent/);
     assert.equal(absent.calls.filter((c) => /^build /.test(c)).length, 0, "an absent named image refuses rather than builds");
+  });
+}
+
+for (const { file, project } of WITNESSES) {
+  test(`${file}: every engine call under a house root runs in a scratch HOME whose env file names that root, never the account's ~/.lares`, () => {
+    const r = walk(file);
+    assert.ok(r.envs.length > 0, `some engine call ran under a house root:\n${r.calls.join("\n")}\n${r.stderr}`);
+    for (const e of r.envs) {
+      assert.notEqual(e.home, r.account, "the engine never runs under the account's HOME once a house stands");
+      assert.equal(e.envHouse, e.house, "the scratch HOME's env file names the house the call runs under");
+      assert.equal(e.envProject, project, "the scratch HOME's env file names the witness's own project");
+      assert.ok(e.house.startsWith(r.account), "the house root rests in the run's scratch");
+    }
   });
 }
 

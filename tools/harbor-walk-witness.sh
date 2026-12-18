@@ -49,11 +49,15 @@ else
   IMAGE=$OWN_TAG
 fi
 OWN_BUILT=""
+OWN_FORGE=""
 FILE="$ROOT/docker-compose.surface.yml"
 FAILURES=0
 SCRATCH_HOUSE=""
 SCRATCH_WORKSPACE=""
 OVERLAY=""
+SCRATCH_HOME=""
+ACCOUNT_HOME=$HOME
+export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
 
 case "$PORT" in 54[0-9][0-9]) ;; *) printf 'harbor-walk-witness: port %s lies outside 5400-5499\n' "$PORT" >&2; exit 2 ;; esac
 
@@ -77,10 +81,15 @@ drop_scratch() {
   [ -z "$SCRATCH_HOUSE" ] || rm -rf -- "$SCRATCH_HOUSE"
   [ -z "$SCRATCH_WORKSPACE" ] || rm -rf -- "$SCRATCH_WORKSPACE"
   [ -z "$OVERLAY" ] || rm -f -- "$OVERLAY" "$OVERLAY.part"
-  SCRATCH_HOUSE=""; SCRATCH_WORKSPACE=""; OVERLAY=""
+  [ -z "$SCRATCH_HOME" ] || rm -rf -- "$SCRATCH_HOME"
+  SCRATCH_HOUSE=""; SCRATCH_WORKSPACE=""; OVERLAY=""; SCRATCH_HOME=""; HOME=$ACCOUNT_HOME; unset LARES_HOUSE
 }
 # The witness's own tag goes once its project stands down; a tag it never built (another run's project refused it) stays.
-drop_own_tag() { [ -z "$OWN_BUILT" ] || docker rmi "$OWN_TAG" >/dev/null 2>&1 || :; OWN_BUILT=""; }
+drop_own_tag() {
+  [ -z "$OWN_BUILT" ] || docker rmi "$OWN_TAG" >/dev/null 2>&1 || :
+  [ -z "$OWN_FORGE" ] || docker rmi "$OWN_FORGE" >/dev/null 2>&1 || :
+  OWN_BUILT=""; OWN_FORGE=""
+}
 finish() { drop_scratch; drop_own_tag; }
 trap finish EXIT HUP INT TERM
 
@@ -90,6 +99,15 @@ new_scratch() {
   SCRATCH_WORKSPACE=$(mktemp -d "${TMPDIR:-/tmp}/harbor-workspace.XXXXXX")
   mkdir -p "$SCRATCH_HOUSE/hearth" "$SCRATCH_HOUSE/sensoriums" "$SCRATCH_HOUSE/faces" "$SCRATCH_HOUSE/realms" "$SCRATCH_HOUSE/config"
   export LARES_HOUSE="$SCRATCH_HOUSE" LARES_WORKSPACE="$SCRATCH_WORKSPACE"
+  # THE LEG STANDS ITS OWN SCRATCH HOUSE (operator ruling 2026-12-18): `tools/scratch-house.sh seat` writes a scratch HOME
+  # whose env file names this leg's project, house root and port, with an empty stand-in for every forge bind, and the product
+  # shim runs under it, so it reads no account ~/.lares, hearth, lei or image tag, and its AI-seat gate reads a scratch house.
+  # The env file then names the witness's image and the forge image the account holds, by digest, so no up builds or moves a tag.
+  SCRATCH_HOME=$(mktemp -d "${TMPDIR:-/tmp}/harbor-home.XXXXXX")
+  HOME=$ACCOUNT_HOME DOCKER_CONFIG=$DOCKER_CONFIG bash "$ROOT/tools/scratch-house.sh" seat home="$SCRATCH_HOME" house="$SCRATCH_HOUSE" \
+    port="$PORT" project="$PROJECT" workspace="$SCRATCH_WORKSPACE" >/dev/null
+  printf 'LARES_IMAGE=%s\nLARES_FORGE_IMAGE=%s\n' "$IMAGE" "$FORGE_ID" >> "$SCRATCH_HOME/.lares/lares-surface.env"
+  export HOME="$SCRATCH_HOME" SSH_AUTH_SOCK="$SCRATCH_HOME/.ssh-agent-stand-in"
   docker run --rm --name "$PROJECT-seed" --user "$LARES_UID:$LARES_GID" \
     -v "$LARES_HOUSE:/lar" -v "$LARES_HOUSE/hearth:/lar/hearth" -v "$LARES_HOUSE/sensoriums:/lar/sensoriums" -v "$LARES_HOUSE/faces:/lar/faces" -v "$LARES_HOUSE/realms:/lar/realms" -v "$LARES_HOUSE/config:/lar/config" -v "$ROOT/tools:/app/tools:ro" --tmpfs /tmp:mode=1777 \
     --entrypoint sh "$IMAGE" -ec \
@@ -136,6 +154,10 @@ if [ -n "$OWN_TAG" ]; then
 elif ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
   printf 'harbor-walk-witness: HARBOR_IMAGE %s stands absent; the witness builds only its own tag\n' "$IMAGE" >&2; exit 2
 fi
+# The forge the shim's up stands beside the vessel: the account's forge image by digest, read and never retagged; absent, compose
+# builds it under the witness's own repository, removed at the run's end with the witness's own tag.
+FORGE_ID=$(docker image inspect --format '{{.Id}}' lares-forge:local 2>/dev/null | tr -d '\r') || FORGE_ID=""
+[ -n "$FORGE_ID" ] || { FORGE_ID=lares-surface-witness:$PROJECT-forge; OWN_FORGE=$FORGE_ID; }
 
 # The scanners prove themselves on a known positive before any leg trusts them.
 contains 'live — wiki: lares' 'live — wiki:' || { printf 'harbor-walk-witness: the contains scanner matches nothing\n' >&2; exit 2; }
