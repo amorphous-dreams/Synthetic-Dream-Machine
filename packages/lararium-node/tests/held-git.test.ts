@@ -22,7 +22,7 @@ import { cutFloor, floorCutMembers, floorIndexEnvelopeCids, type FloorCut } from
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRef, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes } from "../src/held-git.js";
+import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRederives, heldRef, holdBodies, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes } from "../src/held-git.js";
 import { nodePromoteCas } from "../src/promoted-store.js";
 
 const roots: string[] = [];
@@ -169,23 +169,23 @@ describe("every class rests in git at its write", () => {
   });
 });
 
-describe("a pruned genesis body reads from the checkout's own history", () => {
-  /** A scratch checkout whose git tracks `genesis/cas`: one commit carries `bodies`, the next bake prunes them. */
-  function prunedCheckout(bodies: readonly { cid: string; bytes: Uint8Array }[]): string {
-    const checkout = mkdtempSync(join(tmpdir(), "genesis-git-")); roots.push(checkout);
-    git(checkout, "init", "-q");
-    const cas = join(checkout, GENESIS_CAS_PATH);
-    mkdirSync(cas, { recursive: true });
-    ship(cas, bodies);
-    git(checkout, "add", "-A");
-    git(checkout, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "bake one");
-    for (const b of bodies) rmSync(join(cas, b.cid));
-    writeFileSync(join(cas, ".keep"), "");
-    git(checkout, "add", "-A");
-    git(checkout, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "bake two prunes");
-    return checkout;
-  }
+/** A scratch checkout whose git tracks `genesis/cas`: one commit carries `bodies`, the next bake prunes them. */
+function prunedCheckout(bodies: readonly { cid: string; bytes: Uint8Array }[]): string {
+  const checkout = mkdtempSync(join(tmpdir(), "genesis-git-")); roots.push(checkout);
+  git(checkout, "init", "-q");
+  const cas = join(checkout, GENESIS_CAS_PATH);
+  mkdirSync(cas, { recursive: true });
+  ship(cas, bodies);
+  git(checkout, "add", "-A");
+  git(checkout, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "bake one");
+  for (const b of bodies) rmSync(join(cas, b.cid));
+  writeFileSync(join(cas, ".keep"), "");
+  git(checkout, "add", "-A");
+  git(checkout, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "bake two prunes");
+  return checkout;
+}
 
+describe("a pruned genesis body reads from the checkout's own history", () => {
   test("the census resolves a founding engine the tree no longer ships, and refuses it without the checkout", () => {
     const engine = body("/* a superseded TW5 core the founding record still names */");
     const checkout = prunedCheckout([engine]);
@@ -235,6 +235,24 @@ describe("a pruned genesis body reads from the checkout's own history", () => {
   });
 });
 
+describe("the CAS shed reads the census's own homes as what re-derives", () => {
+  test("a body only the checkout's genesis history carries re-derives; one no home carries never does", () => {
+    const pruned = body("/* a core a later bake pruned from the tree */");
+    const checkout = prunedCheckout([pruned]);
+    const { homes } = scratchVessel();
+    const shipped = body("/* a member the shipped genesis dir holds */"), held = body("a body a held ref carries"), stray = body("a body no home carries");
+    ship(homes.genesisCasDir, [shipped]);
+    holdBodies("promoted", held.cid, [held], homes);
+    const rederives = heldRederives({ ...homes, genesisGit: checkout });
+    expect(rederives(pruned.cid)).toBe(true);
+    expect(rederives(shipped.cid)).toBe(true);
+    expect(rederives(held.cid)).toBe(true);
+    expect(rederives(stray.cid)).toBe(false);
+    // Without the checkout, the history body rests nowhere the census reads.
+    expect(heldRederives(homes)(pruned.cid)).toBe(false);
+  });
+});
+
 describe("a founding member develop's genesis carries rests in the checkout's git; a floor keeps its whole closure", () => {
   const c = (cwd: string, ...args: string[]) => git(cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...args);
   /** A checkout whose `develop` commits `bodies` under genesis/cas; the founding pin names that commit. */
@@ -267,7 +285,7 @@ describe("a founding member develop's genesis carries rests in the checkout's gi
     dropReplica(storage);
     const again = holdNamed("founding", foundingKey(named), named, { ...homes, genesisGit: checkout, genesisPin: pin });
     expect(again.ingested).toEqual([]);
-    expect(again.laid.sort()).toEqual([...named].sort());
+    expect([...again.laid].sort()).toEqual([...named].sort());
   });
 
   test("a pin no durable ref reaches copies as before: a bench commit a burn may delete never stands for develop", () => {

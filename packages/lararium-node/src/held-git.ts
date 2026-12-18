@@ -29,8 +29,8 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/blob-carriage
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, rmSync, statSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
@@ -383,24 +383,25 @@ export function heldCensusRefusal(readings: readonly HoldReading[], homes: HeldH
     `${homes.genesisCasDir ? ` (${homes.genesisCasDir})` : ""} carries them; offer those exact bytes before starting a worker`;
 }
 
-/** What the census-cleared dir's shed did: null where no dir stands; kept with why; or burned with what it freed. */
-export type CasDirShed = null | { readonly burned: false; readonly why: string } | { readonly burned: true; readonly files: number; readonly bytes: number };
-
 /**
- * THE CENSUS-CLEARED `vessel/cas` DIR BURNS (kīnā cas-sweep-never-paced): the flat blob dir beside the vessel's homes carries
- * nothing the house reads, since the replica cache (`vessel/replica/cas`) and the held refs carry every live body. Once the
- * stand's census reads clean and every founding body resolves from `refs/held/*`, the dir leaves whole, one time; a founding
- * body outside git keeps it. A cache the runtime override sites at that very path never burns.
+ * WHAT THE CENSUS CAN LAY BACK, as one predicate the CAS shed reads (`installCasSweep` `stand`): a cid re-derives where a held
+ * ref carries it, the shipped genesis dir holds it, or the checkout's git history carries it under `genesis/cas/<cid>`
+ * (`genesisGitBodies`) ~ the very homes `holdNamed` reads, so a blob leaves the replica cache only where the next census can
+ * lay it back. Each answer hashes the bytes back to the cid; the history index reads once, on the first cid the nearer homes miss.
  */
-export function shedCensusClearedCas(storageDir: string, homes: Pick<HeldHomes, "realmRoot" | "cacheDir">, founding: Iterable<string>): CasDirShed {
-  const dir = join(storageDir, "cas");
-  if (!existsSync(dir)) return null;
-  if (resolve(dir) === resolve(homes.cacheDir)) return { burned: false, why: "the replica cache rests there" };
-  const held = existsSync(join(homes.realmRoot, ".git")) ? heldEverywhere(homes.realmRoot) : new Map<string, string>();
-  const outside = [...new Set(founding)].filter((cid) => !held.has(cid.toLowerCase()));
-  if (outside.length > 0) return { burned: false, why: `${outside.length} founding body(ies) rest outside ${HELD_REFS}` };
-  let files = 0, bytes = 0;
-  for (const name of readdirSync(dir)) { try { bytes += statSync(join(dir, name)).size; files++; } catch { /* gone between the read and the stat */ } }
-  rmSync(dir, { recursive: true, force: true });
-  return { burned: true, files, bytes };
+export function heldRederives(homes: HeldHomes): (cid: string) => boolean {
+  const held = heldBlobReader(homes.realmRoot);
+  let history: Map<string, string> | null = null;
+  return (cid) => {
+    const want = cid.toLowerCase();
+    if (!CID.test(want)) return false;
+    if (held(want) !== null) return true;
+    if (homes.genesisCasDir && readVerifiedCasBlobFromFs(want, homes.genesisCasDir) !== null) return true;
+    if (!homes.genesisGit) return false;
+    history ??= genesisGitBodies(homes.genesisGit);
+    const oid = history.get(want);
+    if (oid === undefined) return false;
+    const read = readBlobsBatch(homes.genesisGit, [oid]).get(oid);
+    return read !== undefined && sha256HexBytesSync(new Uint8Array(read)) === want;
+  };
 }
