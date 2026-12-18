@@ -158,6 +158,8 @@ export interface StoreDoorDeps {
   readonly storageDir: string;
   /** Pūlama hears the lei: each lei act's face board rides into the herm wiki (`@lararium/mesh/pulama-board`); absent on a direct act. */
   readonly leiBoard?: (verb: ReturnType<typeof leiBoardVerb>) => Promise<unknown>;
+  /** A keep began at its cut: the vessel names the keep as kairos for each realm's offerings (`offering-hand.ts`); absent on a direct act. */
+  readonly keepBegun?: (cut: string) => void;
   readonly casDir?: string;
   readonly restartWiki?: (wiki: string) => Promise<void>;
   readonly sealHome:   string;
@@ -473,7 +475,7 @@ function storeDoorVerbsBare(deps: StoreDoorDeps): Record<StoreDoorVerb, Entry> {
     runHandStoreVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki), ...opt("ward", wardOf(args)),
       ...opt("board", deps.leiBoard ? async (face: number, leis: readonly LeiShowLine[], act: string, giver: LeiGiver) => deps.leiBoard!(leiBoardVerb(face, leis, act, giver)) : undefined) });
   const riteVerb = (action: RiteAction, args: Readonly<Record<string, unknown>>) =>
-    runRiteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki) });
+    runRiteVerb({ repo, ...opt("catalogUrl", deps.catalogUrl), ...opt("face", int(args["face"])), action, args, ...opt("wiki", deps.handStoreWiki), ...opt("keepBegun", deps.keepBegun) });
   return {
     "rite-begin": (args) => answer("rite-begin", () => riteVerb("begin", args)),
     "rite-land": (args) => answer("rite-land", () => riteVerb("land", args)),

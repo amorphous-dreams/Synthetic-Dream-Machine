@@ -297,6 +297,8 @@ export async function runRiteVerb(opts: {
   houseRoot?: string;
   /** The faces this vessel serves, by ordinal; the custody seat's unlocked faces where the caller seats none. */
   litOrdinals?: () => Promise<readonly number[]>;
+  /** Hears each keep that began, with the cut it spent a return at: the realms' offerings take it as kairos. */
+  keepBegun?: (cut: string) => void;
 }): Promise<Record<string, unknown>> {
   if (!opts.wiki) throw new HandStoreRefused("hand-store-no-daemon", "no standing daemon: a rite's records need the founded wiki");
   const str = (key: string): string => (typeof opts.args[key] === "string" ? opts.args[key] as string : "");
@@ -399,5 +401,9 @@ export async function runRiteVerb(opts: {
   let ward;
   try { ward = cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)); }
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
-  return { ...await beginRite(opts.wiki, { rite, branch: str("branch"), head: str("head"), tree }, trust, group, vessel, ward) };
+  const begun = { ...await beginRite(opts.wiki, { rite, branch: str("branch"), head: str("head"), tree }, trust, group, vessel, ward) };
+  // A KEEP THAT BEGAN IS KAIROS for every realm's offerings: the fold its ask cuts rides this keep's push where it lands first,
+  // the next keep's otherwise (the cut names the fold, so the next keep owes it).
+  if (rite === "keep") opts.keepBegun?.(tree);
+  return begun;
 }

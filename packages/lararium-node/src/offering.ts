@@ -39,6 +39,8 @@ export const RECEIVING_REALM = "library";
 export const OFFERED_REFS = "refs/offered";
 /** The ref the fold commit rides: one parentless commit, re-cut each wave. */
 export const OFFERINGS_FOLD_REF = "refs/offerings";
+/** Where the keep carries the fold on a peer: a remote refuses a one-level ref (`refs/offerings`), so the fold rests there under two. */
+export const OFFERINGS_PEER_REF = "refs/lares/offerings";
 /** The manifest the fold commit carries beside the bodies: `<cid> <first wave>` per line, then `wave <n>`. */
 const WAVES_FILE = "waves";
 const CID = /^[0-9a-f]{64}$/;
