@@ -95,6 +95,26 @@ test("RED a forge wiki whose kilo pass lacks the seat-keyed facts still hears th
   assert.equal(wiki.get(RAISE)['caused-by'], HEAD);
 });
 
+test("RED THE FOLD HEARS THE LANDING: a trunk fact the familiar's hand laid wakes one fold per head, marked `folded` on the fact; a second wake folds nothing more, and a broken fold reads again", async () => {
+  const wiki = memoryWiki([{ title: TRUNK_FACT, head: HEAD, branch: 'develop', place: 'forge-node', ...SEAT }]);
+  const heard = [];
+  let breaks = 1;
+  const keeper = raiseKeeper({
+    read: async (t) => wiki.get(t) ?? null, put: async (t, f) => { wiki.put({ ...(wiki.get(t) ?? {}), ...f, title: t }); },
+    trunk: async () => HEAD, trunkName: async () => 'develop', seat: async () => SEAT, house: async () => HEAD, rite: async () => null,
+    forgeMoves: async () => false, bodies: async () => [], kukulu: async () => ({ ok: true }), say: () => {},
+    foldLanded: async (at, head) => { heard.push([at, head]); return breaks-- > 0 ? { folded: [], waits: [], broke: [{ stream: 's', why: 'door down' }] } : { folded: ['s'], waits: [], broke: [] }; },
+  });
+  await keeper.reconcile();
+  assert.deepEqual(heard, [[SEAT, HEAD]], 'the hand-laid fact names a head the hand never folded, so it folds');
+  assert.equal(wiki.get(TRUNK_FACT).folded, undefined, 'a broken fold leaves no mark');
+  await keeper.reconcile();
+  assert.equal(heard.length, 2, 'the next wake hears again');
+  assert.equal(wiki.get(TRUNK_FACT).folded, HEAD);
+  await keeper.reconcile();
+  assert.equal(heard.length, 2, 'a head already folded folds nothing more');
+});
+
 test("the host's hands read the trunk the forge wiki's entry names for the checkout's own (forge, repo)", () => {
   const src = readFileSync(new URL('./vulcan-raise.mjs', import.meta.url), 'utf8');
   assert.match(src, /const trunkName = async \(\) => readForgeTrunk\(await seatOf\(checkout\), \(title\) => forgeRecord\(title, laresCmd\)\);/);
