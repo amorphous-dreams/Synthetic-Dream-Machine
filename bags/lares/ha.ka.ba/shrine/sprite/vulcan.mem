@@ -58,7 +58,7 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 !! The raise ~ a landed head raises with no hand typing kūkulu
 
-''Facts.'' Two host facts rest in the temp/state plane, each overwritten in place where it moved: `$:/state/lares/vulcan/trunk` (`head`, `branch`, `place`), laid by the landing (`tools/talos-land.mjs`, on a landed verdict that moved the trunk) and by the raise hand from the remote it reads; and `$:/state/lares/vulcan/house` (`revision`, `place`), the revision label of the vessel image the house runs, laid by the raise hand.
+''Facts.'' Host facts rest in the temp/state plane, each overwritten in place where it moved: one trunk fact per seat, `$:/state/lares/vulcan/trunk/<forge>/<repo>` (`head`, `branch`, `forge`, `repo`, `place`), laid by the landing for its crest's seat (`tools/talos-land.mjs`, on a landed verdict that moved the trunk) and by the raise hand for the house checkout's seat from the remote it reads; and `$:/state/lares/vulcan/house` (`revision`, `forge`, `repo`, `place`), the revision label of the vessel image the house runs and the seat the house builds from, laid by the raise hand. The pass raises the house off the trunk fact the house fact's seat keys, so another repo's landing raises nothing.
 
 ''The proposal.'' The trunk fact moving wakes the pass (no clock decides). Where the trunk names a head the house does not stand on, the pass writes ONE proposal at `lar:///ha.ka.ba/shrine/sprite/vulcan/raise`, a stream of this shrine on the forge's shore: the one msg shape, `msg-to` the house (`lar:///ha.ka.ba/lararium/house`), `msg-from` the pass, `caused-by` the landed head, `listenable=trunk-landed`, `subscribable=raise`, `place=host-seat`, breathing `ask` with `asked` the head. One proposal per head: a new head rewrites it whole, and the same head never rewrites it, so the hand's answer stands. An unread trunk or an unread house asks no raise. ''Yin:'' the next head overwrites it.
 
@@ -100,6 +100,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Kmb2vFBtDkAwzkxZnqo0HYRjxzDo1n39V0Xdchi4m4Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aWqqcqcMQApOzRwY-9uOb5ZvID8pVoPHw8PcOw_qQTc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
