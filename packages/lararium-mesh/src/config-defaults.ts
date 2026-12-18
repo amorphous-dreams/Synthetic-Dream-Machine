@@ -32,6 +32,9 @@ export const DISK_MAX_SPIRITS_TITLE = "$:/config/lares/disk/max-spirits";
 export const DISK_MAX_CODEX_TITLE = "$:/config/lares/disk/max-codex";
 export const MEMORY_PREWARM_TITLE = "$:/config/lares/sensorium/memory-prewarm";
 export const TALOS_ERA_TITLE = "$:/config/lares/talos/era";
+export const TRUNK_TITLE = "$:/config/lares/trunk";
+/** The trunk the house ships: every work branch cuts from it and lands on it where no tiddler names another. */
+export const TRUNK_DEFAULT = "develop";
 
 /** Every setting the house ships, by title. */
 export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
@@ -55,6 +58,10 @@ export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
   // CI judges the pushed trunk after (fix forward); `beta` readies only a whole-tier run and lands a head only on CI's verdict
   // at that head. The bench gate's default tier, the talos pass's readiness and the land hand's gate all read it.
   [TALOS_ERA_TITLE]: { text: "alpha", kind: "text" },
+  // The trunk every work branch cuts from and lands on (the operator, 2026-12-18): the bench gate merges it in, the land hand
+  // pushes to it, Vulcan raises off it and the forge cuts benches from it. A wiki resolving its own override names its own
+  // repo's trunk: a forge repo's wiki sets its tiddler, the house's config home sets the host tools'.
+  [TRUNK_TITLE]: { text: TRUNK_DEFAULT, kind: "text" },
 };
 
 /** The file an entry rests in, as a plugin shadow source and under `$LAR_ROOT/config/`: `config-<path joined by ->.tid`. */
@@ -118,6 +125,11 @@ export type TalosEra = (typeof TALOS_ERAS)[number];
 /** The era a reading names: `beta` alone (any case) flips it; every other word leaves the shipped `alpha` standing. */
 export function talosEra(reading: ConfigReading): TalosEra {
   return reading.text.trim().toLowerCase() === "beta" ? "beta" : "alpha";
+}
+
+/** The trunk a reading names: its first line, trimmed (a branch name carries no space); blank leaves the shipped `develop`. */
+export function trunkName(reading: ConfigReading): string {
+  return reading.text.split("\n")[0]!.trim() || TRUNK_DEFAULT;
 }
 
 /** The `.tid` bytes an entry's shadow source carries. */

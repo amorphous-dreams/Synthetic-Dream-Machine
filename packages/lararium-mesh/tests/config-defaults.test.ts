@@ -5,7 +5,7 @@
 import { describe, expect, test } from "vitest";
 import {
   BROKER_MAX_GB_TITLE, CARRIAGE_RADIUS_TITLE, CONFIG_DEFAULTS, DISK_MIN_C_GB_TITLE, MEMORY_PREWARM_TITLE, PERSONA_SLOTS_TITLE,
-  SIBLING_HERMS_TITLE, TALOS_ERA_TITLE, configFileName, configList, configNumber, configOn, configShadowBody, configValue, talosEra,
+  SIBLING_HERMS_TITLE, TALOS_ERA_TITLE, TRUNK_TITLE, configFileName, configList, configNumber, configOn, configShadowBody, configValue, talosEra, trunkName,
 } from "../src/config-defaults.js";
 
 describe("config-defaults", () => {
@@ -53,6 +53,12 @@ describe("config-defaults", () => {
     expect(talosEra(configValue(TALOS_ERA_TITLE, " Beta \n"))).toBe("beta");
     expect(talosEra(configValue(TALOS_ERA_TITLE, "gamma"))).toBe("alpha");
     expect(configFileName(TALOS_ERA_TITLE)).toBe("config-talos-era.tid");
+  });
+
+  test("the trunk ships develop, and a repo's tiddler names its own", () => {
+    expect(trunkName(configValue(TRUNK_TITLE, undefined))).toBe("develop");
+    expect(trunkName(configValue(TRUNK_TITLE, " main \n"))).toBe("main");
+    expect(configFileName(TRUNK_TITLE)).toBe("config-trunk.tid");
   });
 
   test("an unreadable source leaves the default and carries the cause", () => {
