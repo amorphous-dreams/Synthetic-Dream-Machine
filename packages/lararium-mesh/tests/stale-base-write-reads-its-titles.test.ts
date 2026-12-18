@@ -145,4 +145,19 @@ describe("a stale-base write reads its own titles", () => {
     expect(actorsBefore.has(change!.actor), "the write keeps the changeAt road").toBe(false);
     expect(change!.deps).toEqual(base);
   });
+
+  test("W6 CONTROL: a peer's concurrent same-value write merged in after the base counts as moved", async () => {
+    const { handle, store } = stand();
+    await store.put(rec(T, { text: "v0" }), engine);
+    const base = store.headsNow()!;
+    const peer = A.change(A.clone(handle.doc()!, { actor: "ee".repeat(16) }), (doc) => { (doc.tiddlers as any)[T].tiddler.text = "v0"; });
+    handle.update((doc) => A.merge(doc, peer));
+    await store.put(rec(OTHER, { text: "moved elsewhere" }), engine);
+    const before = hashes(handle.doc()!);
+    const actorsBefore = actors(handle.doc()!);
+    await store.put(rec(T, { text: "v1" }), engine, { base });
+    const [change] = added(before, handle.doc()!);
+    expect(actorsBefore.has(change!.actor), "the write keeps the changeAt road").toBe(false);
+    expect(store.parallelDrafts(T).length, "the peer's value stands beside the hand's").toBeGreaterThan(0);
+  });
 });

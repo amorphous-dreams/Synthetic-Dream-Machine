@@ -27,7 +27,7 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { decodeChange, diff, getChangesSince, hasHeads } from "@automerge/automerge";
+import { decodeChange, getChangesSince, getObjectId, hasHeads } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
@@ -378,16 +378,31 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
   /**
-   * Whether any of `titles` moved between `base` and the standing heads: the engine's diff names every op under a
-   * title's key, a same-value rewrite and a newly surfaced conflict included, so a concurrent op the visible value hides
-   * still counts as a move.
+   * Whether any of `titles` moved between `base` and the standing heads. The check reads the changes the base lacks
+   * (`getChangesSince`) and asks of each op whether it lands under a touched title: on the `tiddlers` map at that title's
+   * key, or on an object the title's record holds at the standing heads (its maps, lists and text objects). An op that
+   * replaced or dropped an object the record held at the base lands on that object's parent, so it reads too. Every op
+   * counts, a same-value rewrite and a conflict's concurrent value included, so nothing the visible value hides slips
+   * past; and the scan reads ops only, never building a second view of the document.
    */
   private _titlesMovedSince(base: readonly string[], titles: readonly string[]): boolean {
     const standing = this.handle.doc();
     if (!standing) return true;
-    const touched = new Set(titles);
-    return diff(standing, base as string[], this._headsOf(standing) as string[])
-      .some((patch) => patch.path[0] === "tiddlers" && (patch.path.length === 1 || touched.has(patch.path[1] as string)));
+    const since = getChangesSince(standing, base as string[]);
+    if (since.length === 0) return false;
+    const keys = new Set(titles);
+    const tiddlersId = getObjectId(standing.tiddlers);
+    const held = new Set<string>();
+    for (const title of titles) {
+      const record = ownEntry(standing.tiddlers, title);
+      if (record !== null && typeof record === "object") _heldObjects(record as object, held);
+    }
+    for (const bytes of since) {
+      for (const op of decodeChange(bytes).ops) {
+        if (op.obj === "_root" ? op.key === "tiddlers" : op.obj === tiddlersId ? keys.has(op.key as string) : held.has(op.obj)) return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -710,4 +725,19 @@ export class AutomergeDocStore implements LarTiddlerStore {
     return this.provider.addProjection({ onUriChanged: fn });
   }
 
+}
+
+/** Every object id `obj` holds, itself included: its maps and lists, and the text object behind each string field. */
+function _heldObjects(obj: object, into: Set<string>): void {
+  const id = getObjectId(obj);
+  if (!id) return;
+  into.add(id);
+  const list = Array.isArray(obj);
+  for (const key of Object.keys(obj)) {
+    const child = getObjectId(obj, list ? Number(key) : key);
+    if (!child) continue;
+    into.add(child);
+    const value = (obj as Record<string, unknown>)[key];
+    if (value !== null && typeof value === "object" && getObjectId(value)) _heldObjects(value, into);
+  }
 }
