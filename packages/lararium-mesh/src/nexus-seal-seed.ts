@@ -172,6 +172,17 @@ export function nexusAidOf(doc: NexusDoc | null | undefined): string | null {
 }
 
 /**
+ * The cadence inception a charter's genesis cites (kahu.mem #/engine-cadence): its digest for a joint founding, null for a household
+ * seed (its inception cites none: its one holder bears its own reboots), undefined where no genesis inception reads. A reader that
+ * gates the engine on it holds the engine on undefined.
+ */
+export function nexusCadenceOf(doc: NexusDoc | null | undefined): string | null | undefined {
+  const image = doc?.sealLineage?.[0]?.inception?.image;
+  if (image === undefined || image === null) return undefined;
+  return image.founding === null ? null : image.founding.cadence;
+}
+
+/**
  * The founding `KahuQuorumSeats`, folded from a loaded charter doc — the roster the antigen verifies against.
  * The doc IS the authority home. FAILS CLOSED: an absent doc, a wrong-kind doc, or a doc with no
  * established charter epoch yields an EMPTY key-set + empty epoch, so the multi-sig verifier's

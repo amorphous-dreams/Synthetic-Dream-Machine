@@ -17,7 +17,9 @@ import {
   FLOOR_PIN_KIND, adoptFloorSeed, confirmLocalFloor, followSeedFloor, decideFloorAccept, decideFloorAdopt, floorCidToMount, floorPinBase, floorPinOf,
   readFloorPin, readFloorFollowed, floorFollowedTitle, FLOOR_FOLLOWED_KIND, revertLocalFloor, writeFloorPin, type FloorPin, type FloorPinPorts,
   claimStagedFloor, settleStagedFloor, readFloorAttempt, readFloorSettlement, vesselFloorCid, STAGED_FLOOR_FAULTED_AT_BOOT,
+  floorEngineStanceOf, servedEngineCore,
 } from "../src/floor-pin.js";
+import { computeEngineCid } from "../src/genesis-doc.js";
 import type { FloorReleaseStanding } from "../src/floor-release.js";
 import type { FloorKeyRefusal } from "../src/floor-registry.js";
 
@@ -46,13 +48,13 @@ const RECEIPT = "5".repeat(64);
 const genesisPin: FloorPin = { kind: FLOOR_PIN_KIND, nexus: NEXUS, release: null, manifest: BASE.cid, took: [] };
 
 function memoryHome(doc: LarDoc = emptyLarDoc()) { return { changes: 0, doc: () => doc, change(fn: (d: LarDoc) => void) { this.changes += 1; fn(doc); } }; }
-function portsOver(home: ReturnType<typeof memoryHome>, nexus: string = NEXUS, floorKey: FloorKeyRefusal | null = null) {
+function portsOver(home: ReturnType<typeof memoryHome>, nexus: string = NEXUS, floorKey: FloorKeyRefusal | null = null, cadence?: string | null) {
   const cas = new Map<string, Uint8Array>([[BASE.cid, BASE.bytes], [SEED.cid, SEED.bytes], [SEED_ENGINE_MOVED.cid, SEED_ENGINE_MOVED.bytes],
     [OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes], [G1.sha256, G1.bytes], [G2.sha256, G2.bytes],
     [SEED_NEXT.cid, SEED_NEXT.bytes], [OFFER3.cid, OFFER3.bytes], [G3.sha256, G3.bytes], ...BASE_CAS]);
   const staged: string[] = []; const alerts: string[] = [];
   const ports: FloorPinPorts = {
-    home, nexus, floorKey: () => floorKey, genesisManifest: BASE.cid, requiredBlobIds: [LARES_MEMETIC_WIKITEXT_PLUGIN_URI],
+    home, nexus, floorKey: () => floorKey, genesisManifest: BASE.cid, requiredBlobIds: [LARES_MEMETIC_WIKITEXT_PLUGIN_URI], ...(cadence !== undefined ? { cadence } : {}),
     entries: async () => [], fetchCas: async (cid) => cas.get(cid) ?? null,
     stage: async (blobs) => { for (const b of blobs) { staged.push(b.cid); cas.set(b.cid, b.bytes); } },
     mount: { floorSwap: false, alert: (r) => { alerts.push(r.why); } },
@@ -78,7 +80,7 @@ describe("the local floor's shape", () => {
 
 describe("the adopt decision", () => {
   test("RED: an adopt over the base carries the base's engine and record indexes, the seed's plugins, the receipt and the prior pin", () => {
-    const d = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
+    const d = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m }, engine: "held" });
     expect(d.ok && d.moved).toBe(true);
     if (!d.ok || !d.moved) return;
     expect(readFloorManifest(d.manifestBytes)).toEqual({ manifest: { ...BASE_CUT.manifest, plugins: OFFER2.cid } });
@@ -89,21 +91,21 @@ describe("the adopt decision", () => {
   });
 
   test("RED: a seed that moved the engine still carries its skins over the base's engine, the engine named held; an unconfirmed adopt refuses a second; a replay lands nothing", () => {
-    const moved = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED_ENGINE_MOVED.m } });
+    const moved = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED_ENGINE_MOVED.m }, engine: "held" });
     expect(moved).toMatchObject({ ok: true, moved: true, moves: ["plugins"], held: ["engine"] });
     if (!moved.ok || !moved.moved) throw new Error("engine-moved adopt");
     expect(readFloorManifest(moved.manifestBytes)).toEqual({ manifest: { ...BASE_CUT.manifest, plugins: OFFER2.cid } });
-    const first = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
+    const first = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m }, engine: "held" });
     if (!first.ok || !first.moved) throw new Error("first adopt");
-    expect(decideFloorAdopt({ pin: first.pin, base: BASE.m, seed: { cid: "6".repeat(64), manifest: SEED.m } })).toMatchObject({ ok: false, refusal: "adopt-unconfirmed" });
+    expect(decideFloorAdopt({ pin: first.pin, base: BASE.m, seed: { cid: "6".repeat(64), manifest: SEED.m }, engine: "held" })).toMatchObject({ ok: false, refusal: "adopt-unconfirmed" });
     const confirmed = confirmLocalFloor(first.pin);
     if (!confirmed.ok) throw new Error("confirm");
-    expect(decideFloorAdopt({ pin: confirmed.pin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } })).toMatchObject({ ok: true, moved: false });
-    expect(decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: BASE.m } })).toMatchObject({ ok: true, moved: false });
+    expect(decideFloorAdopt({ pin: confirmed.pin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m }, engine: "held" })).toMatchObject({ ok: true, moved: false });
+    expect(decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: BASE.m }, engine: "held" })).toMatchObject({ ok: true, moved: false });
   });
 
   test("RED: confirm lands at par; revert lands the prior back as a forward record; CONTROL: neither moves a plain pin", () => {
-    const first = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
+    const first = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m }, engine: "held" });
     if (!first.ok || !first.moved) throw new Error("adopt");
     const c = confirmLocalFloor(first.pin);
     expect(c).toMatchObject({ ok: true, moved: true, pin: { manifest: first.pin.manifest, local: { state: "confirmed" } } });
@@ -117,7 +119,7 @@ describe("the adopt decision", () => {
     const releaseCid = "7".repeat(64);
     const standing = { standing: "released", head: { cid: releaseCid, body: { manifest: BASE.cid, prior: null } }, counted: [{ cid: releaseCid, body: { manifest: BASE.cid, prior: null } }], refused: [] } as unknown as FloorReleaseStanding;
     const onRelease: FloorPin = { ...genesisPin, release: releaseCid };
-    const first = decideFloorAdopt({ pin: onRelease, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
+    const first = decideFloorAdopt({ pin: onRelease, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m }, engine: "held" });
     if (!first.ok || !first.moved) throw new Error("adopt");
     expect(first.pin.release).toBe(releaseCid);
     expect(decideFloorAccept({ pin: first.pin, standing, target: releaseCid })).toMatchObject({ ok: true, moved: true, pin: { release: releaseCid, manifest: BASE.cid } });
@@ -153,7 +155,7 @@ describe("the cold read's answers (#577, S2)", () => {
   test("RED: a bare accept never lets a local floor go; only the named release does", () => {
     const releaseCid = "7".repeat(64);
     const standing = { standing: "released", head: { cid: releaseCid, body: { manifest: BASE.cid, prior: null } }, counted: [{ cid: releaseCid, body: { manifest: BASE.cid, prior: null } }], refused: [] } as unknown as FloorReleaseStanding;
-    const first = decideFloorAdopt({ pin: { ...genesisPin, release: releaseCid }, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m } });
+    const first = decideFloorAdopt({ pin: { ...genesisPin, release: releaseCid }, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED.m }, engine: "held" });
     if (!first.ok || !first.moved) throw new Error("adopt");
     expect(decideFloorAccept({ pin: first.pin, standing })).toMatchObject({ ok: true, moved: false });
     expect(decideFloorAccept({ pin: first.pin, standing, target: releaseCid })).toMatchObject({ ok: true, moved: true });
@@ -417,5 +419,82 @@ describe("one attempt per boot, and par settles a person's staged floor (F6, F7:
     expect(info.mock.calls.some(([line]) => String(line).includes("floor-unadmitted"))).toBe(true);
     expect(await vesselFloorCid(args(() => null) as never), "no admission read yet: the accept mounts").toBe(SEED.cid);
     info.mockRestore();
+  });
+});
+
+describe("the engine follows the holder (engine.follows.the-holder): a household's seed carries its engine, pinned by its core's hash", () => {
+  /** The image seed's core: its bytes, its sha256, and the seed floor naming its fold as the engine. */
+  const CORE = blob("tiddlywikicore-next");
+  const OLD_CORE = blob("tiddlywikicore-record");
+  const SEED_FOLLOW = manifestOf({ ...SEED.m, engine: computeEngineCid(CORE.sha256) });
+  const ENGINE_ONLY = manifestOf({ ...BASE.m, engine: computeEngineCid(CORE.sha256) });
+  const CADENCE = "a".repeat(64);
+  const householdPorts = (home: ReturnType<typeof memoryHome>, cadence: string | null | undefined) => {
+    const over = portsOver(home, NEXUS, null, cadence);
+    for (const m of [SEED_FOLLOW, ENGINE_ONLY]) over.cas.set(m.cid, m.bytes);
+    over.cas.set(CORE.sha256, CORE.bytes);
+    return over;
+  };
+
+  test("RED: the stance reads off the charter's cadence: none (a household seed) follows; one, or an unread charter, holds", () => {
+    expect(floorEngineStanceOf(null)).toBe("follow");
+    expect(floorEngineStanceOf(CADENCE)).toBe("held");
+    expect(floorEngineStanceOf(undefined)).toBe("held");
+  });
+
+  test("RED: a follow decision carries the seed's engine with its skins and names the engine a move, never held", () => {
+    const d = decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: SEED_FOLLOW.m }, engine: "follow" });
+    expect(d).toMatchObject({ ok: true, moved: true, moves: ["plugins", "engine"], held: [] });
+    if (!d.ok || !d.moved) throw new Error("follow adopt");
+    expect(readFloorManifest(d.manifestBytes)).toEqual({ manifest: { ...BASE_CUT.manifest, plugins: OFFER2.cid, engine: SEED_FOLLOW.m.engine } });
+    // An engine-only seed still moves a household: the skins stand same and the engine follows alone.
+    expect(decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: ENGINE_ONLY.m }, engine: "follow" })).toMatchObject({ ok: true, moved: true, moves: ["engine"] });
+    // CONTROL: held, that same engine-only seed offers nothing past the base.
+    expect(decideFloorAdopt({ pin: genesisPin, base: BASE.m, seed: { cid: RECEIPT, manifest: ENGINE_ONLY.m }, engine: "held" })).toMatchObject({ ok: true, moved: false });
+  });
+
+  test("RED: a household's boot follows the seed's engine: the pin's local floor names the seed's engine, its core pinned by hash", async () => {
+    const home = memoryHome();
+    const { ports } = householdPorts(home, null);
+    const out = await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED_FOLLOW.cid, seedCore: CORE.sha256 });
+    expect(out).toMatchObject({ confirmed: false, adopt: { ok: true, moved: true, applied: true, moves: ["plugins", "engine"], held: [] } });
+    const pin = floorPinOf(home.doc(), NEXUS, BASE.cid).pin;
+    const bytes = await ports.fetchCas(pin.manifest);
+    expect(bytes && readFloorManifest(bytes)).toEqual({ manifest: { ...BASE_CUT.manifest, plugins: OFFER2.cid, engine: SEED_FOLLOW.m.engine } });
+    expect(readFloorFollowed(home.doc(), NEXUS)).toBe(RECEIPT);
+  });
+
+  test("RED: the core hash pin refuses a household follow whose core folds elsewhere, names none, or reads no bytes hashing to it; nothing moves, nothing marks", async () => {
+    for (const [seedCore, drop] of [[OLD_CORE.sha256, false], [null, false], [CORE.sha256, true]] as const) {
+      const home = memoryHome();
+      const { ports, cas } = householdPorts(home, null);
+      if (drop) cas.set(CORE.sha256, OLD_CORE.bytes);
+      const out = await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED_FOLLOW.cid, seedCore });
+      expect(out).toMatchObject({ adopt: { ok: false, refusal: "floor-engine-unpinned" } });
+      expect(home.changes).toBe(0);
+      expect(readFloorFollowed(home.doc(), NEXUS)).toBeNull();
+    }
+  });
+
+  test("CONTROL: a cadence Nexus, or one whose charter reads unread, holds the engine at the base while the skins follow", async () => {
+    for (const cadence of [CADENCE, undefined]) {
+      const home = memoryHome();
+      const { ports } = householdPorts(home, cadence);
+      const out = await followSeedFloor(ports, { seedCid: RECEIPT, seedFloor: SEED_FOLLOW.cid, seedCore: CORE.sha256 });
+      expect(out).toMatchObject({ adopt: { ok: true, moved: true, applied: true, moves: ["plugins"], held: ["engine"] } });
+      const bytes = await ports.fetchCas(floorPinOf(home.doc(), NEXUS, BASE.cid).pin.manifest);
+      expect(bytes && readFloorManifest(bytes)).toEqual({ manifest: { ...BASE_CUT.manifest, plugins: OFFER2.cid } });
+    }
+  });
+
+  test("RED: the boot serves the image seed's core where the floor names its engine and the CAS holds its bytes; else the founding record's", () => {
+    const holds = (core: string) => core === CORE.sha256;
+    const followed = computeEngineCid(CORE.sha256);
+    expect(servedEngineCore({ floorEngine: followed, recordCore: OLD_CORE.sha256, seedCore: CORE.sha256, holds })).toEqual({ core: CORE.sha256, source: "followed" });
+    expect(servedEngineCore({ floorEngine: computeEngineCid(OLD_CORE.sha256), recordCore: OLD_CORE.sha256, seedCore: CORE.sha256, holds })).toEqual({ core: OLD_CORE.sha256, source: "record" });
+    expect(servedEngineCore({ floorEngine: null, recordCore: OLD_CORE.sha256, seedCore: CORE.sha256, holds })).toEqual({ core: OLD_CORE.sha256, source: "record" });
+    // CONTROL: bytes out of reach, or a seed core that folds elsewhere, serve the record (the mount then reads engine-moved).
+    expect(servedEngineCore({ floorEngine: followed, recordCore: OLD_CORE.sha256, seedCore: CORE.sha256, holds: () => false })).toEqual({ core: OLD_CORE.sha256, source: "record" });
+    expect(servedEngineCore({ floorEngine: followed, recordCore: OLD_CORE.sha256, seedCore: OLD_CORE.sha256, holds })).toEqual({ core: OLD_CORE.sha256, source: "record" });
   });
 });
