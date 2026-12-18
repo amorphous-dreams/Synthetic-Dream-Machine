@@ -50,6 +50,9 @@ COPY packages/lararium-web/package.json     packages/lararium-web/
 # The automerge engine installs from the vendored tarball the workspace override names (third-party/automerge/README.md);
 # the lock pins its integrity, so the install fetches no engine from the registry and needs no Rust toolchain.
 COPY third-party/automerge/automerge-3.5.0-split-capacity.tgz third-party/automerge/
+# automerge-repo installs with the house's one patch (`patchedDependencies`: its loadDoc and import apply a stored history in
+# bundles of chunks, never in one call; packages/lararium-mesh/tests/load-road.test.ts); the lock pins the patch's hash.
+COPY patches/ patches/
 
 RUN pnpm install --frozen-lockfile
 
