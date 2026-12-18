@@ -1102,7 +1102,7 @@ for (const [name, shim] of shims) {
   });
 
   // THE RELEASE HOLDS THE STORE, SO IT RUNS ONLY WITH THE VESSEL STOPPED: a standing container refuses by name, naming the
-  // exact stop, and nothing execs; with the vessel stopped the host CLI claims the store for it.
+  // exact stop, and nothing execs; with the vessel stopped the host CLI rests the ask the next stand acts.
   test(`${name}: vessel release refuses while a vessel stands, naming the stop, and execs nothing`, async () => {
     const r = await run(shim, ["vessel", "release", "4NMNnkMhL8jXrdJ9jamS2rUEaQDq", "keep=true"], { env: { ...MOUNTS, FAKE_RUNNING_ID: "cid" } });
     assert.equal(r.status, 2, r.stderr);
@@ -1111,8 +1111,8 @@ for (const [name, shim] of shims) {
     assert.doesNotMatch(r.calls, /offline/);
   });
 
-  // THE RELEASE CLAIMS THE STORE ON THE HOST: the hearth rests on this disk, and the store's presence claim (`.holder`) answers a
-  // container holder across the namespace wall, so the host CLI claims it over `$LARES_HOUSE` with no container raised.
+  // THE RELEASE ASKS ON THE HOST: the host CLI rests the hand's ask beside the store over `$LARES_HOUSE`, with no container
+  // raised and no store byte moved; the vessel's next stand acts it.
   test(`${name}: RED vessel release with no vessel standing runs the host CLI over the house root, and no container runs`, async () => {
     const bin = await mkdtemp(join(tmpdir(), "lares-bin-"));
     try {

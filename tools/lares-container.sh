@@ -1725,9 +1725,8 @@ case "$verb" in
       stop) [ "$#" -eq 1 ] || die "vessel stop takes no option through this shim"; ai_restand_gate "vessel stop"; compose stop lares ;;
       # THE STEP-IN READ asks no standing verdict after it: a fallen engine answers none, and the read reads its files.
       read) vessel_read "$@" ;;
-      # THE RELEASE HOLDS THE STORE: a standing container refuses here, naming the stop, before anything execs; with the vessel
-      # stopped the host CLI claims the store over the hearth on this disk (the store's presence claim answers a container
-      # holder across the namespace wall), and no container rises for it.
+      # THE RELEASE ASKS, THE STAND ACTS: a standing container refuses here, naming the stop, before anything execs; with the
+      # vessel stopped the host CLI rests the hand's ask beside the store (it moves no store byte), and the next stand acts it.
       release)
         # A PAUSED container still holds the store (its process stands frozen mid-act), so it reads as standing here.
         if running_vessel || [ -n "$(compose ps -q --status paused lares 2>/dev/null)" ]; then die "vessel release holds the store, and a vessel stands; stop it first with \`lares vessel stop\`, then release again"; fi

@@ -381,7 +381,7 @@ import { makeRecallHolder, type RecallHolder } from "./recall-holder.js";
 import { holderJobWaitRoad, makeContentPalace, type ContentPalace } from "./sensorium.js";
 import { multiGraphRecall, makeFormSearch, makeStructureSearch }  from "./sensorium-recall.js";
 import { waitHandle, resolveBootDoc, seatSealedRest } from "./repo-helpers.js";
-import { makeChildProcessDocLoadProbe, quarantineDoc, quarantineMoveLine, recoverCleanTail } from "./doc-load-probe.js";
+import { actReleaseAsks, makeChildProcessDocLoadProbe, quarantineDoc, quarantineMoveLine, recoverCleanTail, releaseAskLine } from "./doc-load-probe.js";
 import { listFaceOrdinals, listAnchoredPersonas, loadIdentityAnchors } from "./identity-anchors.js";
 import { openOutboxKey } from "./outbox-key.js";
 import { sweepFoundingSeeds } from "./face-atom-store.js";
@@ -762,6 +762,12 @@ export async function standNodeFloor(storageDir: string): Promise<NodeFloor> {
     onAwait: (heldBy) => console.log(`[lararium] the store waits on a direct act before this vessel opens it: ${heldBy}`),
   });
   console.log(`[lararium] this vessel holds its store at ${storeClaim.socketPath}`);
+  // THE HAND'S RELEASE ASKS: under this claim and before any Repo opens, each word the hand rested (`lares vessel release`)
+  // acts here and burns; a stand with no ask moves nothing.
+  for (const acted of actReleaseAsks(storageDir)) {
+    console.log(`[lararium] ${releaseAskLine(acted)}`);
+    if (!acted.ok) console.log("[lararium] <<~ lares vessel read>>");
+  }
   let released: Promise<void> | null = null;
   return { storageDir, storeClaim, release: () => (released ??= storeClaim.release()) };
 }

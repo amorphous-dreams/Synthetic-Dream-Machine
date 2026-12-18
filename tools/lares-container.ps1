@@ -395,7 +395,7 @@ function HostRead([string]$why) {
     }
   }
   foreach ($id in $held.Keys) { "held in quarantine: $id ($($held[$id]))" }
-  'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand''s, clears the count and frees each id held in flight), then `lares vessel stand`; with the vessel stopped, `lares vessel release <documentId> [keep=true|fresh=true]` ends a quarantine hold'
+  'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand''s, clears the count and frees each id held in flight), then `lares vessel stand`; with the vessel stopped, `lares vessel release <documentId> [keep=true|fresh=true]` asks the next stand to end a quarantine hold'
 }
 
 # `vessel read`: inside the standing vessel, on the host where none stands or docker reaches none. A fallen engine answers
@@ -1815,8 +1815,8 @@ switch ($verb) {
     elseif ($sub -eq 'stop') { if ($rest.Count -ne 1) { Die 'vessel stop takes no option through this shim' }; Compose @('stop', 'lares') }
     # The step-in read asks no standing verdict after it: a fallen engine answers none, and the read reads its files.
     elseif ($sub -eq 'read') { VesselRead $rest }
-    # The release holds the store: a standing container refuses here, naming the stop; with the vessel stopped the host CLI
-    # claims the store over the hearth on this disk (its presence claim answers a container holder across the namespace wall).
+    # The release asks, the stand acts: a standing container refuses here, naming the stop; with the vessel stopped the host CLI
+    # rests the hand's ask beside the store (it moves no store byte), and the next stand acts it.
     elseif ($sub -eq 'release') {
       # A paused container still holds the store (its process stands frozen mid-act), so it reads as standing here.
       $paused = & docker compose @Base ps -q --status paused lares

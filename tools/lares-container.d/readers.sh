@@ -29,7 +29,7 @@ host_read() { # $1 = why docker reaches no CLI
     [ -n "$hr_line" ] || continue
     printf 'held in quarantine: %s (%s)\n' "${hr_line%%=*}" "${hr_line#*=}"
   done
-  printf '%s\n' 'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand'"'"'s, clears the count and frees each id held in flight), then `lares vessel stand`; with the vessel stopped, `lares vessel release <documentId> [keep=true|fresh=true]` ends a quarantine hold'
+  printf '%s\n' 'hand act: `lares vessel stop` stops the vessel (a fallen engine reads the stop as the hand'"'"'s, clears the count and frees each id held in flight), then `lares vessel stand`; with the vessel stopped, `lares vessel release <documentId> [keep=true|fresh=true]` asks the next stand to end a quarantine hold'
 }
 
 # `vessel read`: inside the standing vessel, on the host where none stands or docker reaches none. A fallen engine answers
