@@ -39,6 +39,20 @@ export function dirtyOutsideGenerated(porcelainZ) {
 export function landingTargets(_branch) {
   return ['origin/develop'];
 }
+/** Every patch the head carries reads `-` in `git cherry <trunk> <head>`, so develop holds each under another sha; an empty or unreadable answer lands nothing. */
+export function patchesLanded(git, repo, head, trunk) {
+  for (const target of trunk) {
+    try {
+      const said = git(['cherry', target, head], repo).split('\n').map((l) => l.trim()).filter(Boolean);
+      if (said.length > 0 && said.every((l) => l.startsWith('-'))) return true;
+    } catch { /* unreadable: keep */ }
+  }
+  return false;
+}
+/** The branch tracks an origin branch the mirror's pruning fetch finds nowhere: git reads its upstream `[gone]`. */
+export function leftOrigin(git, repo, name) {
+  try { return git(['for-each-ref', '--format=%(upstream:track)', `refs/heads/${name}`], repo).trim() === '[gone]'; } catch { return false; }
+}
 function call(cmd, args, cwd) {
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (r.status !== 0) throw new Error((r.stderr || r.error?.message || `${cmd} exit ${r.status}`).trim());
@@ -189,6 +203,9 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
           for (const target of [...trunk, ...(name ? [`origin/${name}`] : [])]) {
             try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; intoTrunk = trunk.includes(target); break; } catch { /* unmerged or unreadable: keep */ }
           }
+          // THE BENCH LEAVES WHEN ITS STRAND LANDS (kīnā forge-benches-never-reap): develop may carry the strand's patches under
+          // other shas (a rebased landing), and a branch that left origin names a strand its keeper burned or landed.
+          if (!landed) landed = patchesLanded(git, repo, tree.HEAD, trunk) || (name !== null && leftOrigin(git, repo, name));
         }
         Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no', ...(body.failed ? { exit: body.failed } : {}) });
       } catch (e) { Object.assign(fact, { readable: 'no', why: e.message.replace(/\s+/g, ' ') }); }

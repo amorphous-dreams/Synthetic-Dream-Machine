@@ -369,3 +369,19 @@ test('RED inside the forge the reap lists only its mirrors, never the cwd it run
   const sources = defaultSources({ cwd: '/app', env: { LARES_FORGE_HOME: '/home/forge' }, home: '/home/forge' });
   assert.ok(sources.every((s) => s.repo !== '/app'), JSON.stringify(sources));
 });
+
+test('RED a bench whose patches landed in develop under other shas, or whose branch left origin, reaps; one carrying an unlanded patch keeps', async () => {
+  const list = 'worktree /b/cherried\0HEAD c1\0branch refs/heads/bench/p/p.rebased.home\0\0worktree /b/gone\0HEAD g1\0branch refs/heads/bench/p/p.left.origin\0\0worktree /b/ahead\0HEAD a1\0branch refs/heads/bench/p/p.still.ahead\0\0';
+  const removed = [], lines = [];
+  const git = (args, where) => {
+    if (args[1] === 'list') return list;
+    if (args[0] === 'merge-base') throw Error('not an ancestor');
+    if (args[0] === 'cherry') return args[2] === 'c1' ? '- 1111\n- 2222\n' : args[2] === 'a1' ? '- 3333\n+ 4444\n' : '+ 5555\n';
+    if (args[0] === 'for-each-ref') return args.at(-1) === 'refs/heads/bench/p/p.left.origin' ? '[gone]\n' : '\n';
+    if (args[1] === 'remove') removed.push(args[3]);
+    return '';
+  };
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], crest: () => [], out: x => lines.push(x) });
+  assert.deepEqual(removed.sort(), ['/b/cherried', '/b/gone']);
+  assert.match(lines.join('\n'), /\/b\/ahead · kept · head neither/);
+});
