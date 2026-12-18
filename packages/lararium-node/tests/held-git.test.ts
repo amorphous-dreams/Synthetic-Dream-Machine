@@ -267,7 +267,7 @@ describe("a founding member develop's genesis carries rests in the checkout's gi
     dropReplica(storage);
     const again = holdNamed("founding", foundingKey(named), named, { ...homes, genesisGit: checkout, genesisPin: pin });
     expect(again.ingested).toEqual([]);
-    expect(again.laid.sort()).toEqual([...named].sort());
+    expect([...again.laid].sort()).toEqual([...named].sort());
   });
 
   test("a pin no durable ref reaches copies as before: a bench commit a burn may delete never stands for develop", () => {
