@@ -1,0 +1,9 @@
+title: $:/config/lares/forge/node/repo/joshuafontany-VSCode-TW5-Syntax
+type: text/vnd.tiddlywiki
+trunk: dev
+kind: forge-repo
+forge: node
+repo: joshuafontany-VSCode-TW5-Syntax
+origin: git@github.com:joshuafontany/VSCode-TW5-Syntax.git
+
+The TW5 syntax extension: hot changes land on `dev` and releases cut from `main`; the node forge cuts its benches from `dev` and Talos lands them there.

@@ -103,8 +103,8 @@ vi.mock("../src/verb-call.js", async () => {
       const graph = [...h.store].map(([t, r]) => entryOf(t, r.fields)).filter((e): e is NonNullable<typeof e> => e !== null);
       return { ...faced, titles: headsOf(graph, graph, stream) };
     }
-    if (verb === "wiki-filter" && args["filter"] === "[all[shadows+tiddlers]prefix[$:/config/lares/forge/]]") {
-      return { ...faced, titles: [...h.store.keys()].filter((t) => t.startsWith("$:/config/lares/forge/")) };
+    if (verb === "wiki-filter" && args["filter"] === "[all[shadows+tiddlers]prefix[$:/config/lares/forge/]field:kind[forge]]") {
+      return { ...faced, titles: [...h.store].filter(([t, r]) => t.startsWith("$:/config/lares/forge/") && r.fields["kind"] === "forge").map(([t]) => t) };
     }
     const streams = /^\[prefix\[(lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/[^\]]+\/)\]sort\[title\]\]$/.exec(String(args["filter"] ?? ""));
     if (verb === "wiki-filter" && streams) {
@@ -215,7 +215,7 @@ const fieldsOf = (title: string) => h.store.get(title)?.fields ?? null;
 
 beforeEach(() => {
   h.store.clear(); h.carriers.clear(); h.face = null; h.msgs = 0; h.msgRefuse = null; h.card = "";
-  h.store.set("$:/config/lares/forge/node", { fields: { capabilities: "node", "launch-caps": "claude-cli codex-cli", terms: "[prefix[lar:///ha.ka.ba/shrine/spirit/]]" }, rev: 1 });
+  h.store.set("$:/config/lares/forge/node", { fields: { kind: "forge", capabilities: "node", "launch-caps": "claude-cli codex-cli", terms: "[prefix[lar:///ha.ka.ba/shrine/spirit/]]" }, rev: 1 });
 });
 afterEach(() => { h.calls.length = 0; });
 
@@ -466,6 +466,15 @@ describe("forge selection", () => {
     expect(hashed.message).not.toContain("summon cold-reader shrine");
     expect(error(await run(wakeMsg({ to: PET, shrine: pin }), { launch: cap.launch })).code).toBe("usage");
     expect(error(await run(summon("reader.cold", pin), { launch: cap.launch })).code).toBe("usage");
+    expect(cap.asks).toHaveLength(0);
+  });
+  test("the selector reads forge registry entries by their kind: a repo entry, however it reads, never stands as a forge", async () => {
+    h.store.get("$:/config/lares/forge/node")!.fields.kind = "forge-repo";
+    h.store.set("$:/config/lares/forge/node/repo/a-b", { fields: { kind: "forge-repo", forge: "node", repo: "a-b", trunk: "develop", capabilities: "node", "launch-caps": "claude-cli codex-cli", terms: "[prefix[lar:///ha.ka.ba/shrine/spirit/]]" }, rev: 1 });
+    const cap = stub();
+    const r = error(await run(summon("reader.cold.n2", shrine()), { launch: cap.launch }));
+    expect(r.code).toBe("forge-craft-unmatched");
+    expect(r.message).toContain("standing forges: none");
     expect(cap.asks).toHaveLength(0);
   });
   test("a forge must welcome the shrine as well as carry the craft", async () => {

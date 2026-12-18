@@ -1,0 +1,9 @@
+title: $:/config/lares/forge/node/repo/amorphous-dreams-Synthetic-Dream-Machine
+type: text/vnd.tiddlywiki
+trunk: develop
+kind: forge-repo
+forge: node
+repo: amorphous-dreams-Synthetic-Dream-Machine
+origin: git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git
+
+The house's own repo: the node forge cuts its benches from `develop`, Talos lands them there, and Vulcan raises the house off it; `main` takes releases.

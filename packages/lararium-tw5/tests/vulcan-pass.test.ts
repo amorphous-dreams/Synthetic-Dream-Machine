@@ -5,13 +5,14 @@
  * runs stands here too. Driven over the pass's own Map wiki.
  */
 import { describe, expect, test } from "vitest";
+import { HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoTitle, trunkFactTitle } from "@lararium/mesh/config-defaults";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import {
   askOf, benchDecision, wakeHoldOf, benchFactTitle, bytesOf, decide, diskGaugeOf, diskTitle, digestOf, dockerDfOf, duOf, gitObjectsOf, inside, memoryWiki,
   openAsksOf, plainPath, proposalTitle, vulcanPass, vulcanWakes, wakesOf,
   BENCH_FACT, CREST, DISK, DISK_KINDS, KILO_POINTER, PROPOSAL, STREAMS, VULCAN_FROM, WAKE, type Fields,
-  raiseAskOf, raisePass, raiseProposalOf, sameRevision, trunkOf, HOUSE_FACT, RAISE, RAISE_PLACE, TRUNK_FACT,
+  raiseAskOf, raisePass, raiseProposalOf, sameRevision, trunkOf, HOUSE_FACT, RAISE, RAISE_PLACE, TRUNK_FACTS,
 } from "../src/vulcan-pass.js";
 
 const fact = (bench: string, extra: Record<string, string> = {}): Fields => ({
@@ -170,7 +171,7 @@ describe("the open ask", () => {
   });
   test("a crest msg asks the land hand; the pass names every open ask its records hold", () => {
     const land = { title: `${CREST}c1`, tags: "crest", breath: "ask", subscribable: "land", "caused-by": "bench/p/x@abc1234", target: "develop" };
-    expect(askOf(land)).toEqual({ title: land.title, asked: "", kind: "land", ask: { heads: [{ branch: "bench/p/x", sha: "abc1234" }], target: "develop", repo: null } });
+    expect(askOf(land)).toEqual({ title: land.title, asked: "", kind: "land", ask: { heads: [{ branch: "bench/p/x", sha: "abc1234" }], target: "develop", forge: null, repo: null } });
     const { target: _, ...untargeted } = land;
     expect(askOf(untargeted)!.ask).toMatchObject({ target: null });
     expect(askOf({ title: "lar:///ha.ka.ba/memory/land/l1", tags: "land", breath: "ask", about: "bench/p/x@abc1234" })).toBeNull();
@@ -220,8 +221,9 @@ describe.skipIf(wikiSkip)(`kilo runs Vulcan's pass in a booted wiki where the po
 // shape, caused-by the head; the hand at the host seat answers it. No clock: the trunk fact moving wakes the pass.
 describe("a landed head the house does not stand on asks one raise", () => {
   const LANDED = "1a2b3c4d5e6f708192a3b4c5d6e7f80912345678", STANDS = "9f8e7d6c5b";
-  const trunk = (head = LANDED): Fields => ({ title: TRUNK_FACT, head, branch: "develop" });
-  const house = (revision = STANDS): Fields => ({ title: HOUSE_FACT, revision });
+  const SEAT = { forge: NODE_FORGE, repo: HOUSE_REPO };
+  const trunk = (head = LANDED, at = SEAT): Fields => ({ title: trunkFactTitle(at), head, branch: "develop", ...at });
+  const house = (revision = STANDS, at = SEAT): Fields => ({ title: HOUSE_FACT, revision, ...at });
 
   test("revisions match by prefix, never below seven hex", () => {
     expect(sameRevision(LANDED, LANDED.slice(0, 10))).toBe(true);
@@ -268,15 +270,32 @@ describe("a landed head the house does not stand on asks one raise", () => {
     expect(reap.get(RAISE)?.["caused-by"]).toBe(LANDED);
   });
 
-  test("the trunk reads the wiki's `$:/config/lares/trunk`: develop where it names none, its own name where it names one", () => {
+  test("the trunk reads the forge wiki's entry for the house fact's seat; a fact's own branch wins, and no entry refuses", () => {
     const { branch: _, ...bare } = trunk();
-    const wiki = memoryWiki([bare, house()]);
-    expect(trunkOf(wiki)).toBe("develop");
+    const entry = (name: string): Fields => ({ title: forgeRepoTitle(SEAT), trunk: name });
+    const wiki = memoryWiki([bare, house(), entry("develop")]);
+    expect(trunkOf(wiki, SEAT)).toBe("develop");
     expect(raisePass(wiki)?.["branch"]).toBe("develop");
-    const named = memoryWiki([bare, house(), { title: "$:/config/lares/trunk", text: "main" }]);
-    expect(trunkOf(named)).toBe("main");
+    const named = memoryWiki([bare, house(), entry("main")]);
+    expect(trunkOf(named, SEAT)).toBe("main");
     expect(raisePass(named)?.["branch"]).toBe("main");
-    expect(raisePass(memoryWiki([trunk(), house(), { title: "$:/config/lares/trunk", text: "main" }]))?.["branch"]).toBe("develop");
+    expect(raisePass(memoryWiki([trunk(), house(), entry("main")]))?.["branch"]).toBe("develop");
+    expect(() => trunkOf(memoryWiki([]), SEAT)).toThrow(TrunkUnnamed);
+    expect(() => raisePass(memoryWiki([bare, house()]))).toThrow(TrunkUnnamed);
+    // a global `$:/config/lares/trunk` names nothing: only the (forge, repo) entry seats a trunk
+    expect(() => trunkOf(memoryWiki([{ title: "$:/config/lares/trunk", text: "main" }]), SEAT)).toThrow(TrunkUnnamed);
+  });
+
+  test("RED a second repo's landing raises nothing: the house raises only off the trunk fact its own seat keys", () => {
+    const tw5 = { forge: NODE_FORGE, repo: "amorphous-dreams-TiddlyWiki5" };
+    const other = memoryWiki([trunk(LANDED, tw5), house()]);
+    expect(trunkFactTitle(tw5).startsWith(TRUNK_FACTS)).toBe(true);
+    expect(raisePass(other)).toBeNull();
+    // the house built from that repo raises off it, and the proposal names the seat
+    const built = memoryWiki([trunk(LANDED, tw5), house(STANDS, tw5)]);
+    expect(raisePass(built)).toMatchObject({ "caused-by": LANDED, forge: NODE_FORGE, repo: tw5.repo });
+    // a house fact naming no seat licenses no raise
+    expect(raisePass(memoryWiki([trunk(), { title: HOUSE_FACT, revision: STANDS }]))).toBeNull();
   });
 
   test("the hand reads an open raise only where it breathes ask at its seat", () => {
@@ -291,10 +310,11 @@ describe("a landed head the house does not stand on asks one raise", () => {
 describe.skipIf(wikiSkip)(`kilo hears the trunk moving and writes the raise${skipNote}`, () => {
   const settle = () => new Promise((r) => setTimeout(r, 20));
   test("the trunk fact landing beside a house fact earns one raise proposal", async () => {
-    const e = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo", passes: "placement talos vulcan" }, { title: HOUSE_FACT, revision: "9f8e7d6c5b" }] });
+    const at = { forge: NODE_FORGE, repo: HOUSE_REPO };
+    const e = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo", passes: "placement talos vulcan" }, { title: HOUSE_FACT, revision: "9f8e7d6c5b", ...at }] });
     standKilo(e.wiki as unknown as KiloTw5Wiki);
     expect(e.wiki.tiddlerExists(RAISE)).toBe(false);
-    e.wiki.addTiddler({ title: TRUNK_FACT, head: "1a2b3c4d5e6f7081", branch: "develop" });
+    e.wiki.addTiddler({ title: trunkFactTitle(at), head: "1a2b3c4d5e6f7081", branch: "develop", ...at });
     await settle();
     expect(e.wiki.getTiddler(RAISE)?.fields).toMatchObject({ "caused-by": "1a2b3c4d5e6f7081", subscribable: "raise", breath: "ask" });
   });

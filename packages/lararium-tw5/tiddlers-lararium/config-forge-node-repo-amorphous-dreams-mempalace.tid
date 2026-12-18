@@ -1,0 +1,9 @@
+title: $:/config/lares/forge/node/repo/amorphous-dreams-mempalace
+type: text/vnd.tiddlywiki
+trunk: dev/sdm-integration
+kind: forge-repo
+forge: node
+repo: amorphous-dreams-mempalace
+origin: git@github.com:amorphous-dreams/mempalace.git
+
+The house's mempalace fork, a sensorium dependency: hot changes land on its `dev/` series at `dev/sdm-integration` (the house's submodule pin rides it) and releases cut from `main`.

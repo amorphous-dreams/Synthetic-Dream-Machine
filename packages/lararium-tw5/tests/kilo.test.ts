@@ -182,7 +182,7 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
   test("the forge's pointer names placement and talos: a run fact lands a heard record and no proposal; a pointer naming none hears no run", async () => {
     const forge = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: KILO_POINTER, kumu: "kilo", passes: "placement talos" }] });
     standKilo(forge.wiki as unknown as KiloTw5Wiki);
-    forge.wiki.addTiddler({ title: `${RUN}ahi`, rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts", branch: "bench/ahi/ahi.crosses.east" });
+    forge.wiki.addTiddler({ title: `${RUN}ahi`, rev: "r1", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts", branch: "bench/ahi/ahi.crosses.east", forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" });
     forge.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     await new Promise((r) => setTimeout(r, 20));
     expect(forge.wiki.getTiddler(`${HEARD}ahi`)?.fields).toMatchObject({ ready: "yes", branch: "bench/ahi/ahi.crosses.east" });

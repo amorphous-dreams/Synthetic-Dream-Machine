@@ -17,6 +17,7 @@ function harness(opts: { contained?: (sha: string) => string | undefined; touche
   const verdicts: GitVerdict[] = [];
   const raised: string[] = [];
   const nalu = new GitNalu({
+    forge: "node",
     repo: "github.com/o/r",
     branch: "develop",
     yieldPort: async () => {},
@@ -222,7 +223,7 @@ describe("crest and raise", () => {
     const entry = (owner: string, about: string): GitInboxEntry => ({ title: `q${++n}`, owner, about });
     // hold the first wave's answer open so a head arrives during its flight
     const nalu = new GitNalu({
-      repo: "github.com/o/r", branch: "develop", yieldPort: async () => {},
+      forge: "node", repo: "github.com/o/r", branch: "develop", yieldPort: async () => {},
       doors: {
         offer: async (v) => {
           vota.push(v.tier);
