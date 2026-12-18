@@ -96,7 +96,22 @@ describe("config-defaults", () => {
     expect(shippedForgeRecord(forgeRepoTitle(tw5))).toMatchObject({ ...tw5, trunk: "develop", origin: "git@github.com:amorphous-dreams/TiddlyWiki5.git" });
     expect(repoNameOf(shippedForgeRecord(forgeRepoTitle(tw5))!.origin as string)).toBe(tw5.repo);
     expect(forgeRepoShadow(FORGE_REPOS.find((e) => e.repo === tw5.repo)!).file).toBe("config-forge-node-repo-amorphous-dreams-TiddlyWiki5.tid");
-    expect(FORGE_REPOS.map((e) => e.repo).sort()).toEqual([tw5.repo, HOUSE_REPO].sort());
+    expect(FORGE_REPOS.map((e) => e.repo).sort()).toEqual([tw5.repo, HOUSE_REPO, "joshuafontany-VSCode-TW5-Syntax", "amorphous-dreams-mempalace"].sort());
+  });
+
+  test("RED the dev-trunk repos ship: hot changes land on dev, releases cut from main, and a trunk holding `/` rides whole", () => {
+    for (const [repo, trunk, origin] of [
+      ["joshuafontany-VSCode-TW5-Syntax", "dev", "git@github.com:joshuafontany/VSCode-TW5-Syntax.git"],
+      ["amorphous-dreams-mempalace", "dev/sdm-integration", "git@github.com:amorphous-dreams/mempalace.git"],
+    ] as const) {
+      const at = { forge: NODE_FORGE, repo };
+      expect(shippedForgeRecord(forgeRepoTitle(at))).toMatchObject({ ...at, trunk, origin });
+      expect(repoNameOf(origin)).toBe(repo);
+      expect(forgeTrunk(shippedForgeRecord(forgeRepoTitle(at)), at)).toBe(trunk);
+      const entry = FORGE_REPOS.find((e) => e.repo === repo)!;
+      expect(forgeRepoShadow(entry).body).toContain(`\ntrunk: ${trunk}\n`);
+      expect(trunkFactTitle(at)).toBe(`$:/state/lares/vulcan/trunk/node/${repo}`);
+    }
   });
 
   test("the house ships the SDM repo's entry on the node forge, trunk develop, and its shadow carries the fields", () => {

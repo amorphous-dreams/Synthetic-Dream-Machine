@@ -242,6 +242,11 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     const fork = crestMsgOf({ forge: "node", repo: "x", branch: "develop", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234"), head("bench/kai/d.e.f", "def5678")] });
     expect(fork["title"]).not.toBe(msg["title"]);
     expect([fork["forge"], fork["repo"]]).toEqual(["node", "x"]);
+    // a trunk holding `/` rides the target field whole; the title stays one hashed segment
+    const slashed = crestMsgOf({ forge: "node", repo: "amorphous-dreams-mempalace", branch: "dev/sdm-integration", tier: "small", heads: [head("bench/ahi/a.b.c", "abc1234")] });
+    expect(slashed["title"]).toMatch(/^lar:\/\/\/ha\.ka\.ba\/shrine\/sprite\/talos\/crest-[0-9a-f]{16}$/);
+    expect(slashed["target"]).toBe("dev/sdm-integration");
+    expect(sweepMsgOf({ forge: "node", repo: "m", branch: "dev/sdm-integration", tier: "whole", heads: [], at: "f00dcafe00" })!["caused-by"]).toBe("dev/sdm-integration@f00dcafe00");
     const swept = (repo: string) => sweepMsgOf({ forge: "node", repo, branch: "develop", tier: "whole", heads: [], at: "f00dcafe00" })!["title"];
     expect(swept("r")).not.toBe(swept("x"));
     expect(crestMsgOf({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [head("bench/kai/d.e.f", "def5678"), head("bench/ahi/a.b.c", "abc1234")] })["title"]).not.toBe(msg["title"]);
