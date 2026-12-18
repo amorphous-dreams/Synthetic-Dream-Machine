@@ -20,7 +20,6 @@ import { promisify } from "node:util";
 import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
 import { sameSeat, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
-import { WITNESS_CELLS, cellIds } from "./ci-cells.mjs";
 
 const exec = promisify(execFile);
 
@@ -237,46 +236,11 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
  * The hands stand over the crest's seat: their mirror clones the repo the crest names (tools/forge-launch.mjs `talosHandsHere`).
  */
 /** Vulcan's trunk fact a landing lays for its seat: the head `trunk` names now, at the forge. Pure. */
-export const trunkFactOf = (landed, trunk, seat, place = "forge-node") => ({ head: String(landed), branch: trunk, forge: seat.forge, repo: seat.repo, place });
-
-// ── THE HOST SEAT LANDS A NAMED BRANCH (land.hand.reads-one) ────────────────────────────────────────────────────────────────────
-// A local arm's branch (a worktree under .claude/worktrees, `msg-model`, never a `bench/` crest) walks the same land: merge --no-ff,
-// genesis-only conflicts take the trunk's side, the bake and its parity, then CI's own witness cells (ci-cells.mjs `WITNESS_CELLS`,
-// `rest` and `self-tests`) and the Witnesses gate over their logs, run in the bench with no house named, as a CI runner meets
-// them. The push and the trunk fact follow green; the fact names the host seat as its place. One hand lands every arm.
-
-/** Where a host-seat landing stands: the trunk fact's `place` (vulcan-pass.ts `RAISE_PLACE`). */
-export const HOST_PLACE = "host-seat";
-/** The gate a host-seat landing names. */
-export const CELLS_GATE = `the genesis bake and its parity, then CI's witness cells (${cellIds(WITNESS_CELLS).join(", ")}) and their gate`;
-/** The land ask a named branch carries: one head, no crest record to answer. Pure. */
-export const branchAskOf = ({ branch, sha, at, target = null }) => ({ title: null, kind: "land", ask: { heads: [{ branch, sha }], target: target || null, forge: at.forge, repo: at.repo } });
-/** The host seat's argv in the house grammar (`branch=<name>`, `target=<trunk>` optional), or null where it names no branch. Pure. */
-export function landArgsOf(argv) {
-  const named = Object.fromEntries(argv.flatMap((a) => { const m = /^(branch|target)=(.+)$/.exec(a); return m ? [[m[1], m[2]]] : []; }));
-  return named.branch ? { branch: named.branch, target: named.target ?? null } : null;
-}
-/**
- * CI's witness cells in the bench: each cell through ci-cells.mjs into one log dir, then `verify-witnesses` over it, the gate CI's
- * Witnesses job reads (a cell's exit alone misses its `must` lines). The env drops LAR_ROOT and LARES_HOUSE, names a scratch HOME
- * and carries `CI=true`, as GitHub's runner does: it holds none of the operator's house, and a witness that reads a house root
- * under CI (disk-witness) stands its own scratch one. A red throws carrying `cell`. The ports: `run(cmd, args, opts)`, `scratch()`.
- */
-export async function witnessCells(bench, { run, scratch, env = process.env }) {
-  const { LAR_ROOT: _root, LARES_HOUSE: _house, ...rest } = env;
-  const rootless = { ...rest, HOME: await scratch(), CI: "true" };
-  const out = await scratch();
-  const step = async (cell, args) => {
-    try { await run(process.execPath, ["tools/ci-cells.mjs", ...args], { cwd: bench, env: rootless }); }
-    catch (error) { throw Object.assign(error, { cell }); }
-  };
-  for (const cell of cellIds(WITNESS_CELLS)) await step(cell, ["run-witness", cell, "--out", out]);
-  await step("witnesses-gate", ["verify-witnesses", "--artifacts-dir", out]);
-}
+export const trunkFactOf = (landed, trunk, seat) => ({ head: String(landed), branch: trunk, forge: seat.forge, repo: seat.repo, place: "forge-node" });
 
 export async function land(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, cells = null, place = "forge-node", era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date() } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date() } = hands;
   const heads = open.ask?.heads ?? [];
   // THE CREST NAMES ITS SEAT: the (forge, repo) its heads ride; a crest naming none lands nothing and says so.
   const at = seatOfFields(open.ask);
@@ -289,8 +253,7 @@ export async function land(open, hands) {
   const trunk = open.ask?.target || (await trunkHand(at));
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const answerBoth = async (verdict) => {
-    // A named branch's ask carries no crest record, so only a crest's verdict lands on one.
-    if (open.title) await put(open.title, landFields(verdict));
+    await put(open.title, landFields(verdict));
     // A held crest names the seat's hand act, so the operator's attention it costs stays visible (one record per relation).
     if (verdict.outcome === "held") await put(SEAT_ACT, seatActOf({ crest: open.title, gate: verdict.gate, why: verdict.why })).catch(() => {});
     // A lone head's verdict is its own; a landed crest lands every head and a held crest holds every head. A red crest of many
@@ -303,7 +266,7 @@ export async function land(open, hands) {
     }
     // THE TRUNK MOVED: the landing lays Vulcan's trunk fact, so kilo's pass hears it and proposes the raise
     // (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise). A contained crest moved nothing.
-    if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at, place)).catch(() => {});
+    if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at)).catch(() => {});
     // THE LANDING FOLDS EACH ARM'S STREAM, after its verdict line lands there (the line rides into git with the ashes).
     if (verdict.outcome === "landed" && folds !== null) {
       for (const h of heads) { const stream = streamOf(h.branch); if (stream) await fold(stream, verdict.landed ?? h.sha, { ...folds, now }).catch(() => {}); }
@@ -356,17 +319,8 @@ export async function land(open, hands) {
     // THE ERA ROUTES THE GATE (Talos #/kulana), read at each landing so a flip needs no restart. With a CI hand: alpha pushes on
     // the landing's own duty and CI judges the trunk after; beta reads CI's verdict at each head before the push. With none, the
     // local suites and witnesses gate the push in either era.
-    const beta = cells === null && ci !== null && (await era()) === "beta";
-    if (cells !== null) {
-      // THE HOST SEAT'S ROAD: the landing's own duty (the bake and its parity), then CI's witness cells, before the push.
-      gates = { ...gates, ci: CELLS_GATE };
-      if (bake) {
-        try { await bake(bench); }
-        catch (error) { return await answerBoth({ outcome: "refused", why: `the genesis bake or its parity reads red: ${lastLine(error)}`, gates }); }
-      }
-      try { await cells(bench); }
-      catch (error) { return await answerBoth({ outcome: "refused", why: `CI's ${error?.cell ?? "witness"} cell reads red: ${lastLine(error)}`, gates }); }
-    } else if (ci !== null) {
+    const beta = ci !== null && (await era()) === "beta";
+    if (ci !== null) {
       if (beta) {
         // THE BETA LANDING: every head reads green at its own sha before the push; a red head refuses by name, an unread one holds.
         const readings = [];
@@ -638,20 +592,4 @@ async function seatMain() {
   await rm(hands.benches, { recursive: true, force: true }).catch(() => {});
 }
 
-/** `branch=<name>`: the host seat lands one local branch by the walk above; exit 0 on landed, 1 otherwise. */
-async function branchMain({ branch, target }) {
-  const hands = await seatHands();
-  try {
-    const at = await seatOf(process.cwd(), hands.git);
-    const sha = (await hands.git(["-C", process.cwd(), "rev-parse", "--verify", `${branch}^{commit}`])).trim();
-    const v = await land(branchAskOf({ branch, sha, at, target }), { ...hands, place: HOST_PLACE, cells: (bench) => witnessCells(bench, hands) });
-    console.log(`talos-land: ${branch}@${sha.slice(0, 10)}: ${v.outcome}${v.landed ? ` as ${v.landed}` : ""}${v.why ? ` (${v.why})` : ""}`);
-    process.exitCode = v.outcome === "landed" ? 0 : 1;
-  } finally { await rm(hands.benches, { recursive: true, force: true }).catch(() => {}); }
-}
-
-if (process.argv[1] && new URL(import.meta.url).pathname === (await import("node:fs")).realpathSync(process.argv[1])) {
-  const named = landArgsOf(process.argv.slice(2));
-  if (named) await branchMain(named);
-  else if (process.argv.includes("--seat")) await seatMain();
-}
+if (process.argv[1] && new URL(import.meta.url).pathname === (await import("node:fs")).realpathSync(process.argv[1]) && process.argv.includes("--seat")) await seatMain();

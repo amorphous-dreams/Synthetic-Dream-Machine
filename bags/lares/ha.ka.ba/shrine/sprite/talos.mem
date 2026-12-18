@@ -54,8 +54,6 @@ Vulcan forged Talos, the bronze automaton who walked Crete's shore, letting true
 
 ''The landing.'' The land hand merges each head `--no-ff` in the crest's order, as the familiar's hand merged each bench, so a resolution an arm made when it merged the trunk in rides with its work. A conflict only under `genesis/` takes the trunk's side and the bake re-cuts it; a conflict elsewhere refuses by name and re-wakes the arm's own stream once per head (`rewoke=<sha>`), its verdict line standing there. Then the build, in beta CI's verdict at each head, the genesis bake (`pnpm --filter @lararium/node build:genesis`), one commit of what the build and the bake wrote, genesis parity, and the push (`bakeLanding`). In alpha CI reads nothing ahead of the push. A crest whose every commit the trunk already holds answers `landed` with `contained=yes`, never `refused`.
 
-''The host seat lands a named branch (land.hand.reads-one).'' A local arm's branch that names no bench (`msg-model`) walks the same landing from the familiar's checkout: `node tools/talos-land.mjs branch=<name>` (`target=<trunk>` where the forge wiki stands unread). Past the merge and the bake it runs CI's own witness cells (`tools/ci-cells.mjs` `WITNESS_CELLS`: `rest`, `self-tests`) in the bench with no house named, then the Witnesses gate over their logs (`witnessCells`); green pushes, and the trunk fact names `place=host-seat`. No crest record answers, and no arm's stream hears. The package test cells stay with CI after the push.
-
 ''CI heard back.'' The whole-tier sweep reads CI on the landed trunk sha over `tools/ci-verdict.mjs`, which answers its three `gh` reads over GitHub's REST door where no `gh` stands (`tools/gh-rest.mjs`; the repository reads public, a `GITHUB_TOKEN` rides where set). A run still running reads again four minutes apart, eight reads at most (GitHub's anonymous allowance), and never waits in the landing queue; a run that outlasts them holds for the host seat by name (`lar:///ha.ka.ba/memory/forge/hand-acts/host-seat`, cure `node tools/talos-land.mjs --seat`).
 
 ''Doors.'' Over the forge wiki the gates stand their own doors (`talos-pass.ts` `gateDoors`): `contained` reads a head a landed crest carried, so it answers landed before any crest forms; `touches` reads the paths the run fact names (`tools/bench-gate.mjs` writes `touches`), so heads sharing a file crest in sequence; the verdict door lands a line in the arm's own stream for the two verdicts no hand speaks (a contained head, a bounce past retries); the whole-tier sweep lands one `subscribable=sweep` msg per landed trunk sha, which the land hand answers by reading CI on that sha (`sweepLand`); the raise lands the familiar's hand act at `lar:///ha.ka.ba/memory/forge/hand-acts/raise` and reads `raise-awaits-hand`.
@@ -94,6 +92,6 @@ burn: dry
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1Pav5JD3PrNI6pMliJUiYBaykupwilHg3sFNt5Inks0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KCgKDQETfDSnA-EXMpVKI8yTEgHdeklWu-TaDFn-c9w`>>
 
 <<^ code=`&#x0004;` to=`?`>>
