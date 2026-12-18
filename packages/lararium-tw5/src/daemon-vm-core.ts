@@ -21,7 +21,7 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
  * Meme: lar:///ha.ka.ba/lararium/tw5/daemon-vm-core
  */
 
-import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
+import { inCallScope, noteCallStep, takeCallTouches } from "@lararium/mesh/call-touches";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { wearOf } from "@lararium/mesh/repo-wear";
 import { canonicalJson } from "@lararium/mesh/crypto";
@@ -891,7 +891,11 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       if (!registry) throw new Error(`[openDaemonVm] a face entry ran before mountMainVerbs — verb="${verb}"`);
       // A gate ends on the island's answer or on its exit, fault, error or teardown, each by name; no clock answers for it.
       // The asker's signal withdraws the gate ask; the act behind it never ran, since main runs it only after the gate answers.
+      // THE HOLDER NAMES ITS WORK: the gate waits behind whatever the island runs, so the step names what this vessel already asks it.
+      const ahead = waitsNow();
+      noteCallStep(`waits on the island's gate for ${verb}${ahead !== null ? ` (the vessel already waits on ${ahead})` : ""}`);
       await askIsland<true>("gate", (requestId) => mkDaemonGateVerbRequest({ requestId, verb, args, requestedBy: worn.presenter }), signal);
+      noteCallStep(`runs ${verb} on the vessel`);
       const requestId = newRequestId();
       // The invocation never rests (no outcome follows it), so it carries no clock.
       return runLocalVerb({

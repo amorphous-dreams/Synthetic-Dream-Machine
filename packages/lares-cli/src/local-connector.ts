@@ -201,6 +201,8 @@ export interface WhoHoldsAnswer {
   readonly inFlight?: number;
   /** SERVING, to a probe that named its request id: does the seat still hold that id in flight? */
   readonly held?: boolean;
+  /** SERVING, to a probe that named its request id: the step its own act runs now and how many it entered, where the act names one. */
+  readonly step?: { readonly step: string; readonly n: number };
 }
 
 export function whoHolds(dataDir?: string | null, requestId?: string): Promise<WhoHoldsAnswer | null> {
@@ -222,7 +224,7 @@ export function whoHolds(dataDir?: string | null, requestId?: string): Promise<W
       const nl = buf.indexOf("\n");
       if (nl === -1) return;
       try {
-        const line = JSON.parse(buf.slice(0, nl)) as { holder?: unknown; errorMessage?: unknown; serving?: unknown; inFlight?: unknown; oldest?: unknown; held?: unknown };
+        const line = JSON.parse(buf.slice(0, nl)) as { holder?: unknown; errorMessage?: unknown; serving?: unknown; inFlight?: unknown; oldest?: unknown; held?: unknown; step?: unknown };
         const holder = typeof line.holder === "string" ? line.holder : null;
         const message = typeof line.errorMessage === "string" ? line.errorMessage : "";
         // THE LIVE SEAT ANSWERS `serving` (the front answers the probe itself): a vessel that serves verbs, its act in
@@ -230,7 +232,9 @@ export function whoHolds(dataDir?: string | null, requestId?: string): Promise<W
         if (line.serving === true) {
           const o = line.oldest as { requestId?: unknown; verb?: unknown } | null | undefined;
           const oldest = o && typeof o === "object" ? { verb: typeof o.verb === "string" ? o.verb : "?", ...(typeof o.requestId === "string" ? { requestId: o.requestId } : {}) } : null;
-          done({ phase: "serving", holder, message, oldest, ...(typeof line.inFlight === "number" ? { inFlight: line.inFlight } : {}), ...(typeof line.held === "boolean" ? { held: line.held } : {}) });
+          const st = line.step as { step?: unknown; n?: unknown } | null | undefined;
+          const step = st && typeof st === "object" && typeof st.step === "string" && typeof st.n === "number" ? { step: st.step, n: st.n } : null;
+          done({ phase: "serving", holder, message, oldest, ...(typeof line.inFlight === "number" ? { inFlight: line.inFlight } : {}), ...(typeof line.held === "boolean" ? { held: line.held } : {}), ...(step !== null ? { step } : {}) });
           return;
         }
         done({ phase: "parked", holder, message });

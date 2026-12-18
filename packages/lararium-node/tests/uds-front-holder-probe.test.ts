@@ -15,6 +15,8 @@ import { join } from "node:path";
 import { createConnection, type Socket } from "node:net";
 import { claimStore } from "../src/owned-store.js";
 import { serveUdsFront } from "../src/uds-channel.js";
+import { inCallScope, noteCallStep, takeCallSteps } from "@lararium/mesh/call-touches";
+import { stepSpans } from "../src/uds-channel/seat.js";
 
 const dirs: string[] = [];
 const sockets: Socket[] = [];
@@ -85,6 +87,32 @@ describe("the live seat answers the holder probe as serving", () => {
     expect(after["inFlight"]).toBe(0);
     expect(after["oldest"]).toBeNull();
     await front.close();
+  });
+
+  test("RED: the probe names, to its own asker alone, the step its act runs now (the holder names its work, never a silent queue)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "uds-probe-"));
+    dirs.push(dir);
+    const claim = await claimStore(dir, { holder: "vessel" });
+    const front = serveUdsFront({ claim });
+    let reached!: () => void;
+    const handed = new Promise<void>((resolve) => { reached = resolve; });
+    // The seat runs the act under its face-scoped id and notes each step it enters, then holds it in flight.
+    const scoped = "0123456789abcdef0123456789abcdef-req-step";
+    front.attach({ handle: () => { inCallScope(scoped, () => { noteCallStep("derives the head's tree"); noteCallStep("loads face h1's fold"); }); reached(); }, close: () => {} });
+    await ask(claim.socketPath, { verb: "rite-begin", args: {}, requestId: "req-step" }, true);
+    await handed;
+    const own = await (await ask(claim.socketPath, { holder: "?", requestId: "req-step" })).line;
+    expect(own["step"]).toEqual({ step: "loads face h1's fold", n: 2 });
+    const stranger = await (await ask(claim.socketPath, { holder: "?" })).line;
+    expect(stranger["step"]).toBeUndefined();
+    expect(takeCallSteps(scoped).map((s) => s.step)).toEqual(["derives the head's tree", "loads face h1's fold"]);
+    await front.close();
+  });
+
+  test("a slow act's trail names each step with the span it held", () => {
+    expect(stepSpans([{ step: "waits on the island's gate", at: 10 }, { step: "loads face h1's fold", at: 4010 }], 0, 5010))
+      .toBe("; 10 ms before its first step, then waits on the island's gate 4000 ms -> loads face h1's fold 1000 ms");
+    expect(stepSpans([], 0, 9)).toBe("");
   });
 
   test("CONTROL: an unseated front (a recomposition) answers the probe held, not serving", async () => {

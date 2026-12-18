@@ -6,6 +6,7 @@
  */
 
 import type { Socket } from "node:net";
+import { callStepOf } from "@lararium/mesh/call-touches";
 import { PARK_LIMIT, type StoreClaim } from "../owned-store.js";
 import type { UdsFront, UdsSeat } from "./shapes.js";
 
@@ -93,17 +94,20 @@ export function serveUdsFront(a: {
    * THE HOLDER PROBE (`{holder:"?", requestId?}`) ANSWERS AT ONCE, from the front, whatever the seat is running: a seated
    * front reads `serving`; an unseated one (a recomposition) reads as held but not serving. It names the count in flight
    * and the oldest ask's verb, and the oldest's request id to its own asker alone; `held` answers whether the asker's
-   * own id still stands in flight, so a caller learns its act went without a clock. The probe dispatches nothing.
+   * own id still stands in flight, so a caller learns its act went without a clock. `step` names, to the asker alone, the step
+   * its own act runs now and how many it entered (`noteCallStep`), so its wait line names the work, never a silent queue.
+   * The probe dispatches nothing.
    */
   const answerProbe = (sock: Socket, asker: string | null): void => {
     const first = asks.entries().next().value;
     const oldest = first === undefined ? null : { verb: first[1].verb, ...(first[0] === asker ? { requestId: first[0] } : {}) };
     const serving = seat !== null && !stopped;
+    const step = asker !== null && asks.has(asker) ? callStepOf(asker) : null;
     const errorMessage = serving
       ? `the vessel (pid ${process.pid}) serves the store; ${asks.size} ask(s) in flight${oldest ? `, the oldest ${oldest.verb}${oldest.requestId ? ` (your request ${oldest.requestId})` : ""}` : ""}`
       : `a vessel (pid ${process.pid}) holds the store and recomposes; no seat serves verbs yet`;
     try {
-      sock.end(JSON.stringify({ holder: "vessel", serving, pid: process.pid, inFlight: asks.size, oldest, ...(asker !== null ? { held: asks.has(asker) } : {}), errorMessage }) + "\n");
+      sock.end(JSON.stringify({ holder: "vessel", serving, pid: process.pid, inFlight: asks.size, oldest, ...(asker !== null ? { held: asks.has(asker) } : {}), ...(step !== null ? { step } : {}), errorMessage }) + "\n");
     } catch { /* gone */ }
   };
   a.claim.serve((sock: Socket) => {

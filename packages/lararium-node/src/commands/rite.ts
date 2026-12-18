@@ -42,6 +42,7 @@ import {
   type TesseraReading,
 } from "@lararium/mesh/hand-store-tessera";
 import { cosignPortWitness } from "@lararium/mesh/ward-cosign-gate";
+import { noteCallStep } from "@lararium/mesh/call-touches";
 import { isHandStoreLeiRite, type HandStoreLeiRite } from "@lararium/mesh/hand-store-lei-rite";
 import { loadFaceFold, nodeWardCosignPortOf, IntentRefused, type FaceFold } from "./intent.js";
 import { treeOfHead } from "../git-tree-reader.js";
@@ -276,12 +277,14 @@ type RiteFace = KukuluOfferFace & { readonly vessel: HandStoreSignerPort };
  * group a vouch signs and the group a co-sign carries never part (`ward-cosign-face-fold`).
  */
 export async function riteFaceOf(repo: Repo, catalogUrl: string | undefined, ordinal: number): Promise<RiteFace> {
+  noteCallStep(`loads face h${ordinal}'s fold`);
   let fold: FaceFold;
   try { fold = await loadFaceFold(repo, catalogUrl, { index: ordinal }); }
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", `h${ordinal}: ${e.message}`); throw e; }
   const vesselKey = fold.signer.key.toLowerCase();
   const trust: HandStoreTrust = { hand: (key) => fold.face.currentSigner(key), vessel: (key) => key === vesselKey };
   const vessel: HandStoreSignerPort = { key: fold.signer.key, sign: (bytes) => fold.signer.sign(bytes) };
+  noteCallStep(`reads face h${ordinal}'s ward witness`);
   try { return { group: fold.group, trust, vessel, ward: cosignPortWitness(await nodeWardCosignPortOf(repo, fold)), devices: fold.projection.devices.length }; }
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", `h${ordinal}: ${e.message}`); throw e; }
 }
@@ -307,6 +310,7 @@ export async function runRiteVerb(opts: {
     // per face over the image the host named, then rests them where the next vessel reads them (`kukulu-offer`). It loads each
     // lit face itself, so no one face loads first.
     if (!str("branch") || !str("head") || !str("image")) throw new HandStoreRefused("rite-offer-malformed", "an offer names its branch, its head and the image the host built");
+    noteCallStep("derives the head's tree");
     const offerTree = await (opts.treeOf ?? gitTreeOf)(str("head"));
     const faces = await litOfferFaces(await (opts.litOrdinals ?? unlockedFaceOrdinals)(), (ordinal) => riteFaceOf(opts.repo, opts.catalogUrl, ordinal));
     // THE KEEPER MOVE rides the vouches where the host names one (`keeperTo`, `keeperNext`): the pūlama vests only inside it.
@@ -314,6 +318,7 @@ export async function runRiteVerb(opts: {
     if ((keeperTo === "") !== (keeperNext === "") || (keeperTo !== "" && (!/^[0-9a-f]{64}$/.test(keeperTo) || !/^sha256:[0-9a-f]{64}$/.test(keeperNext)))) {
       throw new HandStoreRefused("rite-offer-malformed", "a keeper move names the successor's key (64 hex) and the committed closure (sha256:<64 hex>) together");
     }
+    noteCallStep(`signs and rests the offer for ${faces.length} face(s)`);
     return { ...await writeKukuluOffer({
       wiki: opts.wiki, faces, branch: str("branch"), head: str("head"), tree: offerTree, image: str("image"),
       holder: await openedCustody(), path: opts.offerPath ?? kukuluOfferPath(),
@@ -326,6 +331,7 @@ export async function runRiteVerb(opts: {
   /** Each lit face's tesserae conferre reads red, under that face's own trust. */
   const redOf = async (ordinal: number): Promise<readonly TesseraReading[]> => {
     const face = await riteFaceOf(opts.repo, opts.catalogUrl, ordinal);
+    noteCallStep(`reads conferre over face h${ordinal}'s tesserae`);
     return (await conferre(wiki, face.trust, face.group)).red;
   };
   /** Each lit face's group, named by its face, so a raw entry (a pending half, a vouch) names the face that carries it. */
@@ -340,6 +346,7 @@ export async function runRiteVerb(opts: {
     // halves a lit face lands, and the resting offer's vouches, so the host resumes only what matches, and never re-begins.
     const lit = await (opts.litOrdinals ?? unlockedFaceOrdinals)();
     const faceOf = await facesOfGroups(lit);
+    noteCallStep("reads the line's pending begins");
     const pending = (await pendingBegins(wiki, "kukulu", branchOrAll)).map((p) => ({ ...p, ...(faceOf.has(p.group) ? { face: faceOf.get(p.group)! } : {}) }));
     let offerText: string | null = null;
     try { offerText = readFileSync(opts.offerPath ?? kukuluOfferPath(), "utf8"); } catch { offerText = null; }
@@ -349,6 +356,7 @@ export async function runRiteVerb(opts: {
   if (opts.action === "begin" && opts.args["rite"] === "kukulu") {
     // A KŪKULU BEGINS FOR EVERY LIT FACE OR FOR NONE: every face's return checks first, then each claims and rests its guest half.
     if (!str("branch") || !str("head")) throw new HandStoreRefused("rite-malformed", "a rite names its rite, its branch and the head it runs at");
+    noteCallStep("derives the head's tree");
     const at = { rite: "kukulu" as const, branch: str("branch"), head: str("head"), tree: await (opts.treeOf ?? gitTreeOf)(str("head")), ...(str("image") === "" ? {} : { image: str("image") }) };
     const lit = await (opts.litOrdinals ?? unlockedFaceOrdinals)();
     // A BEGIN ALREADY STANDING ON THE LINE spends nothing more: it refuses by name over the raw debt before any face's return is
@@ -358,15 +366,18 @@ export async function runRiteVerb(opts: {
     // their own faces, so the begin below reads only the debt that still stands.
     const named = str("supersedes").split(",").map((t) => t.trim()).filter((t) => /^[0-9a-f]{64}$/.test(t));
     const superseded = await supersedeBegins(wiki, named, at.head, at.branch, faceOf, (ordinal) => riteFaceOf(opts.repo, opts.catalogUrl, ordinal), opts.offerPath ?? kukuluOfferPath());
+    noteCallStep("reads the line's pending begins");
     refuseStandingBegin((await pendingBegins(wiki, "kukulu", at.branch)).map((p) => ({ ...p, ...(faceOf.has(p.group) ? { face: faceOf.get(p.group)! } : {}) })));
     return { ...await beginLitFaces(lit, async (ordinal) => {
       let face: RiteFace;
       try { face = await riteFaceOf(opts.repo, opts.catalogUrl, ordinal); }
       catch (e) { if (e instanceof HandStoreRefused) throw e; throw new HandStoreRefused("face-log-unreadable", `the lit face h${ordinal} loads no log: ${e instanceof Error ? e.message : String(e)}`); }
+      noteCallStep(`checks face h${ordinal}'s return`);
       return checkReturn(wiki, at, face.trust, face.group, face.vessel, face.ward, { orphan: true });
-    }, (checked) => beginChecked(wiki, checked)), ...(superseded.length > 0 ? { superseded } : {}) };
+    }, (checked) => { noteCallStep("claims a face's return and rests its guest half"); return beginChecked(wiki, checked); }), ...(superseded.length > 0 ? { superseded } : {}) };
   }
   let loaded: FaceFold;
+  noteCallStep(`loads face ${opts.face === undefined ? "(the worn one)" : `h${opts.face}`}'s fold`);
   try { loaded = await loadFaceFold(opts.repo, opts.catalogUrl, { index: opts.face }); }
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
   const { group, face, signer } = loaded;
@@ -397,10 +408,13 @@ export async function runRiteVerb(opts: {
   const rite = opts.args["rite"];
   if (!isHandStoreLeiRite(rite) || !str("branch") || !str("head")) throw new HandStoreRefused("rite-malformed", "a rite names its rite, its branch and the head it runs at");
   // The caller names the head; this vessel derives the tree, so a return never rests on a tree its spender chose.
+  noteCallStep(rite === "keep" ? "derives the cut across the owner trees" : "derives the head's tree");
   const tree = await riteTreeOf(rite, str("head"), opts.treeOf ?? gitTreeOf, () => keepCutAt(opts.houseRoot));
+  noteCallStep("reads the face's ward witness");
   let ward;
   try { ward = cosignPortWitness(await nodeWardCosignPortOf(opts.repo, loaded)); }
   catch (e) { if (e instanceof IntentRefused) throw new HandStoreRefused("face-log-unreadable", e.message); throw e; }
+  noteCallStep("claims the return and rests the guest half");
   const begun = { ...await beginRite(opts.wiki, { rite, branch: str("branch"), head: str("head"), tree }, trust, group, vessel, ward) };
   // A KEEP THAT BEGAN IS KAIROS for every realm's offerings: the fold its ask cuts rides this keep's push where it lands first,
   // the next keep's otherwise (the cut names the fold, so the next keep owes it).

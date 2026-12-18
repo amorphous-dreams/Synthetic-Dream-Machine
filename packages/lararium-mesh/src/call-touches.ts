@@ -115,6 +115,47 @@ export function takeCallTouches(id: string): CallTouches | null {
   return Object.fromEntries(tally);
 }
 
+/**
+ * THE STEP A CALL RUNS NOW (the holder names its work, never a silent queue): a long act notes each step it enters
+ * (`noteCallStep`), and the door's holder probe reads the one its asker's request stands on (`callStepOf`), so a wait line
+ * names the work the vessel does. Each step keeps its monotonic start, an annotation alone: the trail a slow act logs
+ * (`takeCallSteps`) says where its time went, and no reading here decides anything. A step noted outside every call names nothing.
+ */
+export interface CallStep { readonly step: string; readonly at: number }
+const stepTrails = new Map<string, CallStep[]>();
+const stepClock = (): number => (typeof performance !== "undefined" ? performance.now() : 0);
+
+/** Note the step the current call enters; outside every call it names nothing. */
+export function noteCallStep(step: string): void {
+  const id = runner.current();
+  if (id === undefined) return;
+  let trail = stepTrails.get(id);
+  if (trail === undefined) {
+    trail = [];
+    stepTrails.set(id, trail);
+    while (stepTrails.size > CALL_TOUCHES_BOUND) { stepTrails.delete(stepTrails.keys().next().value as string); dropped += 1; }
+  }
+  trail.push({ step, at: stepClock() });
+}
+
+/**
+ * The step a call stands on now, and how many it entered, by the asker's own request id: the call's id itself, or a face-scoped
+ * id (`<prefix>-<requestId>`) that ends in it. Null where the call noted none.
+ */
+export function callStepOf(requestId: string): { readonly step: string; readonly n: number } | null {
+  for (const [id, trail] of stepTrails) {
+    if (trail.length > 0 && (id === requestId || id.endsWith(`-${requestId}`))) return { step: trail.at(-1)!.step, n: trail.length };
+  }
+  return null;
+}
+
+/** Take (and forget) the steps call `id` entered, oldest first; empty where it noted none. */
+export function takeCallSteps(id: string): CallStep[] {
+  const trail = stepTrails.get(id);
+  stepTrails.delete(id);
+  return trail ?? [];
+}
+
 /** How many open tallies the bound dropped, for a census. */
 export function callTouchesDropped(): number { return dropped; }
 

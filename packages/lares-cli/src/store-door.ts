@@ -200,11 +200,15 @@ const readBack = (requestId: string, face?: number): string => face === undefine
   ? `Read it back: \`lares vessel request ${requestId}\`.`
   : `Read its receipt under request ${requestId} on a session of face h${face}.`;
 
-/** The progress line a serving wait prints: the vessel serves, the act waits behind the island, and the cure. */
+/**
+ * The progress line a serving wait prints: the vessel serves, the act waits behind the island, and the cure. Where the vessel
+ * names the step the act runs (`step`), the line names that work instead of the island: an operator sees work, never a silent queue.
+ */
 function servingLine(verb: string, requestId: string, met: WhoHoldsAnswer | null, interactive: boolean, face?: number): string {
+  const exit = interactive ? " Ctrl-C ends this wait, never the act." : " This wait goes on while the vessel holds the act.";
+  if (met?.step) return `[lares] the vessel serves; your act "${verb}" (request ${requestId}) stands in flight, and the vessel runs it: ${met.step.step} (step ${met.step.n}).${exit} ${readBack(requestId, face)}`;
   const oldest = met?.oldest;
   const ahead = oldest && oldest.requestId === undefined ? `; ${met?.inFlight ?? "some"} ask(s) in flight, the oldest a ${oldest.verb}` : oldest ? "; yours stands oldest in flight" : "";
-  const exit = interactive ? " Ctrl-C ends this wait, never the act." : " This wait goes on while the vessel holds the act.";
   return `[lares] the vessel serves; your act "${verb}" (request ${requestId}) waits behind the island${ahead}.${exit} ${readBack(requestId, face)}`;
 }
 
