@@ -21,9 +21,10 @@
  * calls `lares-config`. The ratchet fold comes from the mesh (`genesis-compare`), pure.
  */
 
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import {
   compareGenesisDigests,
   foundingRecordDigests,
@@ -81,13 +82,52 @@ function witnessDigests(value: unknown): GenesisDigests {
   return Object.freeze({ engine: at("engine"), grammar: at("grammar"), lararium: at("lararium"), plugins: at("plugins"), floor: at("floor") });
 }
 
-/** Record the seed witness a founding used, for EVERY seed source: the seed CID, where it stood, and its ratchet digests. */
+/** One git read in `cwd`, the operator's global config kept out; null where git refuses. */
+function gitLine(cwd: string, args: readonly string[]): string | null {
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && !k.startsWith("GIT_")) env[k] = v;
+  env["GIT_CONFIG_GLOBAL"] = "/dev/null";
+  const r = spawnSync("git", [...args], { cwd, env, encoding: "utf8" });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+
+/**
+ * THE COMMIT A GENESIS DIR RESTS AT (lar:///iris.genesis.rests-in-git): where the dir stands at `<checkout>/genesis` in a git
+ * checkout and its `seed.json` bytes equal the ones HEAD commits, HEAD names every body that seed names under
+ * `genesis/cas/<cid>` (the bake commits the seed and its CAS together). Null for an image's genesis (no `.git`) or an
+ * uncommitted bake.
+ */
+function genesisCommitAt(dir: string): string | null {
+  const absolute = resolve(dir);
+  if (basename(absolute) !== "genesis") return null;
+  const checkout = dirname(absolute);
+  if (!existsSync(join(checkout, ".git"))) return null;
+  const head = gitLine(checkout, ["rev-parse", "--verify", "HEAD^{commit}"]);
+  const committed = gitLine(checkout, ["rev-parse", "--verify", "HEAD:genesis/seed.json"]);
+  const onDisk = gitLine(checkout, ["hash-object", "--", join("genesis", "seed.json")]);
+  return head !== null && committed !== null && committed === onDisk ? head : null;
+}
+
+/**
+ * Record the seed witness a founding used, for EVERY seed source: the seed CID, where it stood, its ratchet digests, and the
+ * checkout commit its genesis rests at where one does (`genesisCommit`), so the stand's census reads the founding members from
+ * that commit and holds no copy of them.
+ */
 export function pinGenesisSeed(storageDir: string, resolution: GenesisResolution): void {
   rmSync(join(storageDir, SEED_WITNESS_FILE), { force: true });
   const seedCid = seedCidAt(resolution.dir);
   if (seedCid === null) return;
-  const witness = { seedCid, dir: resolution.dir, source: resolution.source, ratchets: seedDigestsAt(resolution.dir) };
+  const genesisCommit = genesisCommitAt(resolution.dir);
+  const witness = { seedCid, dir: resolution.dir, source: resolution.source, ratchets: seedDigestsAt(resolution.dir), ...(genesisCommit !== null ? { genesisCommit } : {}) };
   writeFileSync(join(storageDir, SEED_WITNESS_FILE), JSON.stringify(witness, null, 2) + "\n");
+}
+
+/** The checkout commit the seed witness pins, or null where the witness names none (an image founding, an unwitnessed store). */
+export function readGenesisPinCommit(storageDir: string): string | null {
+  try {
+    const held = JSON.parse(readFileSync(join(storageDir, SEED_WITNESS_FILE), "utf8")) as { genesisCommit?: unknown };
+    return typeof held.genesisCommit === "string" && /^[0-9a-f]{40,64}$/.test(held.genesisCommit) ? held.genesisCommit : null;
+  } catch { return null; }
 }
 
 /**
