@@ -587,7 +587,7 @@ export function foldHands() {
 export const tierOfEra = (era) => (era === "beta" ? "whole" : "small");
 /**
  * The ready record a pushed head writes, every field named: a write in place overwrites a set-aside whole (the door's put patches
- * the fields it names, so a blank `why` and `by` clear the old word). Pure.
+ * the fields it names, so a blank `why` and `by` clear a set-aside's words). Pure.
  */
 export const benchRecordOf = ({ head, tree, branch, touches, tier, seat }) => ({
   seat: seatWordOf(seat), forge: seat.forge, repo: seat.repo, branch, head, state: BENCH_READY, why: "", by: "",
