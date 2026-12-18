@@ -427,7 +427,7 @@ export function quarantineHoldOf(storageDir: string, documentId: string): Quaran
 }
 
 /** The hand act that ends a hold: the vessel door's own release (`lares vessel release`). */
-export const QUARANTINE_RELEASE_ACT = "with the vessel stopped (`lares vessel stop`), `lares vessel release <documentId>` returns the bytes (the next stand probes them again), `lares vessel release <documentId> keep=true` keeps what stands under the id, or `lares vessel release <documentId> fresh=true` starts a plane no sibling carries empty while the bytes stay aside";
+export const QUARANTINE_RELEASE_ACT = "with the vessel stopped (`lares vessel stop`), the hand asks and the next stand acts it: `lares vessel release <documentId>` returns the bytes (that stand probes them again), `lares vessel release <documentId> keep=true` keeps what stands under the id, or `lares vessel release <documentId> fresh=true` starts a plane no sibling carries empty while the bytes stay aside; then `lares vessel stand`";
 
 function heldVerdict(hold: QuarantineHold): ProbeResult {
   const m = hold.manifest;
@@ -456,7 +456,8 @@ function movedBytesOf(hold: QuarantineHold): string {
 }
 
 /**
- * THE HAND'S RELEASE OF A HELD ID. Run it with the vessel stopped: a live Repo would not see bytes move under it. Each act
+ * THE RELEASE OF A HELD ID, run by the vessel's own stand under its store claim before any id opens (`actReleaseAsks`), never
+ * by a hand outside it: a live Repo would not see bytes move under it. Each act
  * marks every unreleased manifest for the id released, so no later boot reads it held.
  *   `restored` moves the newest quarantined bytes back into the store; the next boot probes them again, so torn bytes
  *              condemn again.
@@ -525,6 +526,61 @@ export function releaseQuarantinedDoc(storageDir: string, documentId: string, ac
     atomicWriteFileSync(h.manifestPath, `${JSON.stringify(released, null, 2)}\n`);
   }
   return { ok: true, documentId, act, from, released: held.length };
+}
+
+/** One hand's word on a held id: which id, and which release act the vessel performs at its next stand. */
+export interface ReleaseAsk { readonly documentId: string; readonly act: QuarantineReleaseAct }
+
+/** The asks rest beside `.engine-falls`, in the store dir the stand already reads before it opens any id. */
+const RELEASE_ASKS_FILE = ".release-asks";
+export function releaseAsksPath(storageDir: string): string { return join(storageDir, RELEASE_ASKS_FILE); }
+
+const isAct = (v: unknown): v is QuarantineReleaseAct => v === "restored" || v === "fresh" || v === "kept";
+
+/** The asks resting in a store dir, oldest first; none where the file stands absent or reads torn. */
+export function readReleaseAsks(storageDir: string): ReleaseAsk[] {
+  let raw: string;
+  try { raw = readFileSync(releaseAsksPath(storageDir), "utf8"); } catch { return []; }
+  try {
+    const parsed = JSON.parse(raw) as { asks?: unknown };
+    if (!Array.isArray(parsed.asks)) return [];
+    return parsed.asks.flatMap((a: unknown) => {
+      const r = a as Record<string, unknown> | null;
+      return r !== null && typeof r === "object" && typeof r["documentId"] === "string" && isAct(r["act"]) ? [{ documentId: r["documentId"], act: r["act"] }] : [];
+    });
+  } catch { return []; }
+}
+
+/**
+ * THE HAND'S RELEASE KEEPS ONLY ITS WORD. It rests one ask per id (a later word on the same id replaces the earlier) and moves
+ * no doc dir, quarantine byte or manifest: a hand outside the vessel never writes the store. An id no hold names refuses here,
+ * and nothing rests.
+ */
+export function askQuarantineRelease(storageDir: string, documentId: string, act: QuarantineReleaseAct): { readonly ok: true; readonly asks: number } | { readonly ok: false; readonly why: string } {
+  if (unreleasedChain(readQuarantineManifests(storageDir), documentId).length === 0) return { ok: false, why: "no quarantine hold names this id" };
+  const asks = [...readReleaseAsks(storageDir).filter((a) => a.documentId !== documentId), { documentId, act }];
+  atomicWriteFileSync(releaseAsksPath(storageDir), `${JSON.stringify({ asks }, null, 2)}\n`);
+  return { ok: true, asks: asks.length };
+}
+
+/**
+ * THE STAND ACTS THE HAND'S WORD. Under the vessel's own store claim and before any id opens, each resting ask runs the release
+ * (`releaseQuarantinedDoc`), and the asks burn whole: a refused ask answers once, and the hand asks again from the state it names.
+ * A stand with no ask moves nothing.
+ */
+export function actReleaseAsks(storageDir: string): QuarantineRelease[] {
+  const asks = readReleaseAsks(storageDir);
+  if (asks.length === 0 && !existsSync(releaseAsksPath(storageDir))) return [];
+  const acted = asks.map((a) => releaseQuarantinedDoc(storageDir, a.documentId, a.act));
+  rmSync(releaseAsksPath(storageDir), { force: true });
+  return acted;
+}
+
+/** Iris's has line for one acted ask (iris#/answer, #/refusal): answered with its act, or void with what stood in the way. */
+export function releaseAskLine(r: QuarantineRelease): string {
+  return r.ok
+    ? `<<~ has name=\`${r.documentId}\` params=\`band/answered act/${r.act} released/${r.released} ~ the release the hand asked lands at this stand\`>>`
+    : `<<~ has name=\`${r.documentId}\` params=\`band/void refused/release-ask ~ ${r.why}\`>>`;
 }
 
 /** The line the boot that moves a document's bytes prints for the move alone; the plane's one DEGRADED line comes from

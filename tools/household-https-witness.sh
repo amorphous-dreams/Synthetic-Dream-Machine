@@ -93,7 +93,7 @@ compose() { docker compose -f "$FILE" -f "$SCRATCH/witness.compose.yml" "$@"; }
 
 drop_scratch() {
   if [ -n "$SCRATCH" ]; then
-    compose --profile https --profile issuer --profile offline --profile witness down -v --remove-orphans >/dev/null 2>&1 || :
+    compose --profile https --profile issuer --profile witness down -v --remove-orphans >/dev/null 2>&1 || :
     rm -rf -- "$SCRATCH"
   fi
   # The scratch HOME and its house left with the scratch: the teardown's last acts run under the account's HOME again.
@@ -189,15 +189,9 @@ services:
         source: $SCRATCH/witness
         target: /witness
         read_only: true
-  # The scratch marker rests at the house root, which the surface binds no part of: the vessel and its offline door read
+  # The scratch marker rests at the house root, which the surface binds no part of: the vessel and its founding run read
   # it through this one read-only file bind, so the test route seats (seed-test-custody stages the file first).
   lares:
-    volumes:
-      - type: bind
-        source: $SCRATCH/house/.lar-test-scratch
-        target: /lar/.lar-test-scratch
-        read_only: true
-  offline:
     volumes:
       - type: bind
         source: $SCRATCH/house/.lar-test-scratch
@@ -311,7 +305,7 @@ docker run --rm --name "$PROJECT-seed" --user "$LARES_UID:$LARES_GID" \
   'node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar' >/dev/null
 # The founding's face route comes from the harness explicitly (the product founds no face from a marker): the test tools mount and
 # the import ride this one run alone (seat-harness#/the-ward).
-compose --profile offline run --rm -T -v "$TOOLS:/app/tools:ro" -e NODE_OPTIONS=--import=file:///app/tools/test-ward-route.mjs offline found hearth=true name=household-witness skip-build=true root=/lar genesis=/app/genesis >/dev/null
+compose run --rm --no-deps -T -v "$TOOLS:/app/tools:ro" -e NODE_OPTIONS=--import=file:///app/tools/test-ward-route.mjs --entrypoint node lares packages/lares-cli/bin/lares.mjs found hearth=true name=household-witness skip-build=true root=/lar genesis=/app/genesis >/dev/null
 export LARES_TLS_CERT="$CERT" LARES_TLS_KEY="$KEY"
 # Docker's own health reading settles the raise (`up --wait`, as the host shim raises): the terminator's check answers
 # healthy, and the vessel's check reads ready or breathing. The vessel then says the phase that seats its readiness (herm

@@ -52,9 +52,9 @@
 #                                                string a HOʻĀLA LEI on this terminal (the pūlama reads the route): each host
 #                                                restart then relights the keeper with no route, one counted return each;
 #                                                `lei unstring rite=hoala` ends it at once, `lei show rite=hoala` reads it
-#   lares-container.sh <anything else>           run the lares CLI: inside the standing vessel, or through the offline
-#                                                door when no vessel stands (vault status|bind|unbind read their
-#                                                credential on that TTY)
+#   lares-container.sh <anything else>           run the lares CLI inside the standing vessel; with none standing it
+#                                                refuses on Iris's void band (`vessel release` alone claims the store on
+#                                                the host, and `vessel read` reads the hearth's files there)
 #
 # THE HOST `lares` COMES THROUGH HERE. With LAR_ROOT unset and the env file below standing, the host CLI hands every
 # vessel verb to this shim with the same argv (packages/lares-cli/src/host-bridge.ts), so `lares <verb>` from the host
@@ -90,8 +90,8 @@
 # line names what the keeper waits on. No flag, env var or pipe carries a credential, and this shim never reads one.
 #
 # ONE STORE DOOR. While a vessel stands the CLI runs by `compose exec`, sharing the daemon's /tmp (the UDS
-# rendezvous), uid and environment. With no vessel standing, one `compose run` of the `offline` service owns the
-# store for that act. So a hearth founds before `up`: `found hearth=true name=<label> faces=<pet>,…` (the Stable founding act:
+# rendezvous), uid and environment. With no vessel standing no second container rises: a `get` answers from the projection
+# on disk at the host bridge, and every other verb refuses with the stand as its cure (iris#/outbox). A hearth founds before `up`: `found hearth=true name=<label> faces=<pet>,…` (the Stable founding act:
 # the place, persona zero, its seed charter, each face it names), then up. The house always stands under its pūlama, so the founding
 # runs inside the keeper's container, reads the route once, and lights the keeper by it, so `up` asks no route. A place
 # standing already lifts the same way, with the vessel stopped first: the act holds the store.
@@ -178,7 +178,7 @@ done
 . "$HERE/lares-container.d/house-binds.sh"
 # shellcheck source=tools/lares-container.d/compose.sh
 . "$HERE/lares-container.d/compose.sh"
-# Whether a vessel stands. A `ps` that fails reads as UNKNOWN, never as "none stands": the offline door opens only
+# Whether a vessel stands. A `ps` that fails reads as UNKNOWN, never as "none stands": the host's release claims the store only
 # on a reading, so a broken engine never routes an act beside a live holder.
 running_vessel() {
   running_id=$(compose ps -q --status running lares) || die "cannot read the vessel's state (docker compose ps failed); nothing ran"
@@ -344,7 +344,7 @@ lift_vessel() {
   dial_or_name
 }
 
-# Any CLI verb: inside the standing vessel, else through the offline door. A verb that succeeds inside a standing
+# Any CLI verb: inside the standing vessel, else Iris's void refusal. A verb that succeeds inside a standing
 # vessel names the standing verdict as it leaves, and the shim lifts the vessel when the verdict asks for it. A caller
 # that asked for the reading itself (`observe=true`) gets that reading alone.
 follow_up=yes
@@ -435,19 +435,17 @@ route_cli() {
         if verdict_restand; then lift_vessel; fi ;;
     esac
   else
-    printf '%s\n' 'lares-container: no vessel stands; this act runs offline on the store' >&2
-    ensure_house
-    # shellcheck disable=SC2046
-    if [ -n "$stream_file" ]; then
-      exec 4<&3
-      exec 3< "$stream_file"
-      waited_run $(pass_env) -T offline "$@"
-      rc=$?
-      exec 3<&4
-      exec 4<&-
-      return "$rc"
-    else waited_run $(pass_env) $(tty_flag) offline "$@"; fi
+    # A DARK HOUSE RAISES NO SECOND CONTAINER (iris#/outbox, operator ruling 2026-12-18): its content rests on disk, where a `get`
+    # answers from the projection at the host bridge (house-down-get.ts), and no outbox holds a write for the next light yet. So
+    # every other verb refuses on Iris's void band with the stand as its cure, and nothing opens the store beside the vessel's own.
+    dark_refusal "$1"
+    return 3
   fi
+}
+# Iris's refusal shape (iris#/refusal): the has line names the verb asked and the band, the cure follows as a call.
+dark_refusal() { # $1 = the verb asked
+  # shellcheck disable=SC2016
+  printf '<<~ has name=`%s` params=`band/void refused/vessel-dark ~ no vessel stands to answer it; a get answers from the projection on disk, and no outbox holds a write for the next light yet (iris#/outbox owed)`>>\n<<~ lares vessel stand>>\n' "${1:-lares}" >&2
 }
 
 # shellcheck source=tools/lares-container.d/readers.sh
@@ -525,33 +523,25 @@ pass_env() {
   done
 }
 
-# A SIGNAL NEVER STRANDS AN ACT INSIDE THE VESSEL. Docker forwards no signal to an exec'd process, and a killed
-# `compose run` client leaves its container running (measured: tests/host-bridge-real-docker.test.ts). So every act
+# A SIGNAL NEVER STRANDS AN ACT INSIDE THE VESSEL. Docker forwards no signal to an exec'd process. So every act
 # runs as a WAITED child (its stdin handed on from fd 3, since an async child would read /dev/null), and TERM, HUP and
 # INT trap: the shim ends the compose client, stops what it started inside the vessel, then ends by the same signal.
 # An exec carries LARES_EXEC_TAG (by name, a random value of this run), and the stop signals each vessel process whose
-# environment holds that tag; a run names its container (lares-offline-<tag>), and the stop stops and removes it.
+# environment holds that tag.
 # Nothing detaches: the child stays in this terminal's foreground group, so a credential prompt keeps its TTY.
 LARES_EXEC_TAG=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
 export LARES_EXEC_TAG
-RUN_NAME="lares-offline-$LARES_EXEC_TAG"
 if { true <&0; } 2>/dev/null; then exec 3<&0; else exec 3</dev/null; fi
-act_kind=""; act_pid=""; caught=""
+act_pid=""; caught=""
 
 stop_act() { # $1 = the signal caught
   caught=$1
   kill -TERM "$act_pid" 2>/dev/null
-  if [ "$act_kind" = run ]; then
-    docker stop -t 10 "$RUN_NAME" >/dev/null 2>&1
-    docker rm -f "$RUN_NAME" >/dev/null 2>&1
-  else
-    # shellcheck disable=SC2016
-    compose exec -T lares sh -c 'for p in /proc/[0-9]*; do pid=${p#/proc/}; [ "$pid" = "$$" ] && continue; if tr "\0" "\n" < "$p/environ" 2>/dev/null | grep -qx "LARES_EXEC_TAG=$2"; then kill -s "$1" "$pid" 2>/dev/null; fi; done' stop "$caught" "$LARES_EXEC_TAG" </dev/null >/dev/null 2>&1
-  fi
+  # shellcheck disable=SC2016
+  compose exec -T lares sh -c 'for p in /proc/[0-9]*; do pid=${p#/proc/}; [ "$pid" = "$$" ] && continue; if tr "\0" "\n" < "$p/environ" 2>/dev/null | grep -qx "LARES_EXEC_TAG=$2"; then kill -s "$1" "$pid" 2>/dev/null; fi; done' stop "$caught" "$LARES_EXEC_TAG" </dev/null >/dev/null 2>&1
 }
 
-run_waited() { # $1 = exec|run; the rest = the compose argv
-  act_kind=$1; shift
+run_waited() { # the compose argv
   # THE TRAPS STAND BEFORE THE ACT: a signal that lands between the spawn and the traps would end this shell by default and
   # leave the act running. A signal caught before the act's pid is known stops it again once the pid is known.
   act_pid=""
@@ -579,9 +569,8 @@ run_waited() { # $1 = exec|run; the rest = the compose argv
 # route_cli reads it (`reported_exec`); every other exec drops it as it returns, so no report outlives its call.
 report_path() { if [ -n "$HOUSE" ]; then printf '%s/config/standing-report.%s' "$HOUSE" "$LARES_EXEC_TAG"; fi; }
 drop_report() { rp=$(report_path); [ -z "$rp" ] || rm -f -- "$rp" 2>/dev/null; return 0; }
-reported_exec() { run_waited exec exec -e LARES_EXEC_TAG "$@"; }
-waited_exec() { if run_waited exec exec -e LARES_EXEC_TAG "$@"; then we_rc=0; else we_rc=$?; fi; drop_report; return "$we_rc"; }
-waited_run() { run_waited run --profile offline run --rm --name "$RUN_NAME" "$@"; }
+reported_exec() { run_waited exec -e LARES_EXEC_TAG "$@"; }
+waited_exec() { if run_waited exec -e LARES_EXEC_TAG "$@"; then we_rc=0; else we_rc=$?; fi; drop_report; return "$we_rc"; }
 
 [ "$#" -gt 0 ] || die "usage: lares-container.sh up|down|reset|found|logs|build|rebuild|pulama|vessel stand|<lares verb…> (build builds the vessel image, every package, from a commit; rebuild is the restand \`lares rite kukulu\` walks)"
 verb=$1; shift
@@ -1736,12 +1725,14 @@ case "$verb" in
       stop) [ "$#" -eq 1 ] || die "vessel stop takes no option through this shim"; ai_restand_gate "vessel stop"; compose stop lares ;;
       # THE STEP-IN READ asks no standing verdict after it: a fallen engine answers none, and the read reads its files.
       read) vessel_read "$@" ;;
-      # THE RELEASE HOLDS THE STORE: a standing container refuses here, naming the stop, before anything execs; a stopped
-      # one hands the act to the offline door, whose CLI claims the store for it.
+      # THE RELEASE ASKS, THE STAND ACTS: a standing container refuses here, naming the stop, before anything execs; with the
+      # vessel stopped the host CLI rests the hand's ask beside the store (it moves no store byte), and the next stand acts it.
       release)
         # A PAUSED container still holds the store (its process stands frozen mid-act), so it reads as standing here.
         if running_vessel || [ -n "$(compose ps -q --status paused lares 2>/dev/null)" ]; then die "vessel release holds the store, and a vessel stands; stop it first with \`lares vessel stop\`, then release again"; fi
-        route_cli "$verb" "$@" ;;
+        command -v node >/dev/null 2>&1 || die "vessel release claims the store with the host's node, and none answers here; nothing released"
+        ensure_house
+        LAR_ROOT=$HOUSE node "${LARES_BIN:-$HERE/../packages/lares-cli/bin/lares.mjs}" "$verb" "$@" ;;
       rite) route_cli "$verb" "$@" ;;
       *) route_cli "$verb" "$@" ;;
     esac ;;

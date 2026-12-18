@@ -5,7 +5,7 @@
  * root, exactly as before. A host shell that names none, while the operator's container house stands
  * (`~/.lares/lares-surface.env`, the file `tools/lares-container.sh` and the MCP seat's resolver both read), FORWARDS
  * every vessel verb to the checkout's shim with the same argv: the shim execs the CLI inside the standing vessel, or
- * runs the offline door when none stands. A RECORD CALL never forwards (house-door.ts): it runs here and rides the vessel's
+ * refuses on Iris's void band when none stands (its content rests on disk; iris#/outbox). A RECORD CALL never forwards (house-door.ts): it runs here and rides the vessel's
  * own socket through a relay `docker exec` starts, or refuses by name with its cure; the daemon's UDS stays in the vessel's
  * own /tmp, and only bytes cross.
  *

@@ -1,6 +1,6 @@
 #!/bin/sh
 # harbor-walk-witness — the container vessel's first walk, through the host shim (tools/lares-container.sh),
-# with founding through the harness's explicit offline test door.
+# with founding through the harness's explicit one-shot test door.
 #
 #   LEG 1  the hearth before `up`: found hearth=true (the Stable founding act: the place, persona zero, its seed charter,
 #          the face) → up → unlock. The vessel boots once and rests at the floor holding no key; the unlock names
@@ -18,7 +18,7 @@
 # neither tool). The scratch marker rests at the house root, which the surface binds no part of, so each leg reads the
 # surface compose through a witness overlay that binds the marker alone, read-only, at /lar/.lar-test-scratch. The seeding
 # run binds each of the five classes by name as well: the image declares each one a volume, which would otherwise shadow
-# the house root's own directories under the one parent bind. Each founding mounts the tools and imports test-ward-route.mjs in that offline CLI process,
+# the house root's own directories under the one parent bind. Each founding mounts the tools and imports test-ward-route.mjs in that one-shot CLI process,
 # seating its ward, face route and read-back stand-in explicitly; the marker alone authorizes none of them.
 # EVERY BOOT RESTS AT THE FLOOR, and only a terminal opens a vessel key; the witness holds none, so
 # it opens each standing boot through the same test door (tools/unlock-staged-container.sh: the door's files ride
@@ -71,9 +71,9 @@ lares() { LARES_COMPOSE_FILE="${OVERLAY:-$FILE}" "$ROOT/tools/lares-container.sh
 # The product shim gathers from a terminal. This harness seats its own routes on each founding alone,
 # as household-https-witness does; neither the standing vessel nor the product shim loads the harness.
 found_staged() {
-  compose --profile offline run --rm -T -v "$ROOT/tools:/app/tools:ro" \
+  compose run --rm --no-deps -T -v "$ROOT/tools:/app/tools:ro" \
     -e NODE_OPTIONS=--import=file:///app/tools/test-ward-route.mjs \
-    offline found skip-build=true root=/lar genesis=/app/genesis "$@"
+    --entrypoint node lares packages/lares-cli/bin/lares.mjs found skip-build=true root=/lar genesis=/app/genesis "$@"
 }
 
 drop_scratch() {
@@ -114,10 +114,10 @@ new_scratch() {
     'node tools/test-scratch-marker.mjs /lar && node tools/seed-test-custody.mjs /lar'
   OVERLAY=$(mktemp "${TMPDIR:-/tmp}/harbor-compose.XXXXXX")
   printf 'services:\n' > "$OVERLAY.part"
-  for svc in lares offline; do
+  for svc in lares; do
     printf '  %s:\n    volumes:\n      - type: bind\n        source: %s/.lar-test-scratch\n        target: /lar/.lar-test-scratch\n        read_only: true\n' "$svc" "$SCRATCH_HOUSE" >> "$OVERLAY.part"
   done
-  docker compose --profile offline -f "$FILE" -f "$OVERLAY.part" config > "$OVERLAY"
+  docker compose -f "$FILE" -f "$OVERLAY.part" config > "$OVERLAY"
 }
 
 # Open the standing vessel's key through the test door and print the daemon's answer.
