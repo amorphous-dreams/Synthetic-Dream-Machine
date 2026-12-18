@@ -12,9 +12,9 @@ import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfSt
 import { reap, readBench } from "./forge-reap.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD, benchReadies, readyInHerm } from "./talos-land.mjs";
+import { talosWalk, forgeHands, burnHomeTwin, fold, foldHands, LANDED_FIELD, benchReadies, doorRead, readyInHerm, reseatRuns, worktreesOf } from "./talos-land.mjs";
 import { askOf as recordAskOf } from "../packages/lararium-tw5/src/vulcan-pass.ts";
-import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf } from "./forge-config.mjs";
+import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeTrunk, repoNameOf, seatOf } from "./forge-config.mjs";
 import { seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
 
 const exec = promisify(execFile);
@@ -678,6 +678,18 @@ export async function talosHandsHere(at, { repos = "/lar/realms/forge/repos", be
   return hands;
 }
 
+/** Every bench worktree each mirror under `repos` holds, by its branch: the reseat's walk (talos-land.mjs `reseatRuns`). */
+export async function benchesHere({ repos = "/lar/realms/forge/repos" } = {}) {
+  const out = [];
+  for (const name of (await readdir(repos).catch(() => [])).filter((n) => n.endsWith(".git")).sort()) {
+    out.push(...worktreesOf(await exec("git", ["-C", join(repos, name), "worktree", "list", "--porcelain"]).then((r) => r.stdout, () => "")));
+  }
+  return out;
+}
+
+/** The forge's first pass rewrites each run fact naming no seat off its bench's own origin, so the gates hear every bench. */
+export const reseatHere = () => reseatRuns({ benches: benchesHere, read: async (title) => (await doorRead(title, "herm"))?.fields ?? null, seatOf: (bench) => seatOf(bench), put: (title, fields) => readyInHerm(`bench/${title.slice("$:/state/lares/ready/".length)}`, fields) });
+
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the herm's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInHerm });
@@ -865,6 +877,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
       catch (error) { if (!shoreSaid) { shoreSaid = true; console.error(`forge: the shore ${SHORE} took no watch (${error.message}); it arms at the door's next return`); } }
     }
     armShore();
+    void reseatHere().then((titles) => { for (const t of titles) console.log(`forge: reseated ${t}`); }, (error) => console.error(`forge: the run-fact reseat refused: ${error?.message ?? error}`));
     const { udsSocketPath } = await import("../packages/lares-cli/dist/src/local-connector.js");
     const socket = udsSocketPath();
     if (socket.startsWith("/")) watchDoor(socket, () => void door.read({ stood: true }));

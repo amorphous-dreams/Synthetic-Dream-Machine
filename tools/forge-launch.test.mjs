@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { readFileSync, rmSync } from "node:fs";
+import { readFileSync, realpathSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { run } from "./summon-launch.mjs";
@@ -1145,4 +1145,20 @@ test("RED Talos's hands stand over the crest's seat: the mirror its entry's orig
   equal(await hands.trunk(at), "lares");
   const { rejects } = await import("node:assert/strict");
   await rejects(talosHandsHere({ forge: "node", repo: "nobody-nothing" }, { repos, benches, read }), /names its origin/);
+});
+
+test("RED the forge's first pass lists every bench worktree of every mirror it holds, by branch, for the run-fact reseat", async (t) => {
+  const { benchesHere } = await import("./forge-launch.mjs");
+  const root = await mkdtemp(join(tmpdir(), "forge-benches-here-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const repos = join(root, "repos"); await mkdir(repos);
+  const src = join(root, "src"); git("init", "-b", "develop", src);
+  git("-C", src, "config", "user.email", "t@e.invalid"); git("-C", src, "config", "user.name", "t");
+  await writeFile(join(src, "f"), "1\n"); git("-C", src, "add", "f"); git("-C", src, "commit", "-m", "1");
+  const mirror = join(repos, "a-b.git"); git("clone", "--bare", src, mirror);
+  const bench = join(root, "benches", "ahi"); git("-C", mirror, "worktree", "add", "-b", "bench/ahi/a.b.c", bench, "develop");
+  await mkdir(join(repos, "not-a-repo"));
+  const listed = await benchesHere({ repos });
+  equal(JSON.stringify(listed), JSON.stringify([{ bench: realpathSync(bench), branch: "bench/ahi/a.b.c" }]));
 });
