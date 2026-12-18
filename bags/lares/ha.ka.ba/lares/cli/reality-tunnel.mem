@@ -190,6 +190,28 @@ timeout = 10
 what = "a summoned body's compaction hums: the harness's summary lands as its stream's carry (`lares spirit hum <pet> end=compaction`, the summary on stdin, keyed by the session), started detached (`lares-postcompact-hook.mjs --summoned`)"
 
 [[repo]]
+id = "claude.om-arm"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "SubagentStart"
+script = "lares-arm-hook.mjs"
+command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs"'
+timeout = 30
+what = "an arm (an Agent-tool subagent, which Claude Code hands no SessionStart) wakes as a summoned body: its brief names the pet and bearing (its own breath line `lares spirit om <pet> bearing=<ha.ka.ba>` first, else `Branch: bench/<pet>/<bearing>` or `stream <pet>/<bearing>` on a three-term bearing); the hook opens its stream at home as a summons opens one (the `summoned by` line, an old `returned` lifted), records `agent_id -> <pet>@<stream address>` beside the session counters, and wakes it through the summoned fold (`lares spirit om <pet> stream=<address> instance=<agent_id>`), the card its context. Its tool calls then hear that stream (the hear hook resolves an arm's `agent_id` through that record). A brief that names none leaves the arm unbreathed, the hook saying so in one line (`lares-arm-hook.mjs`)"
+
+[[repo]]
+id = "claude.hum-arm"
+host = "claude"
+kind = "claude-hook"
+file = ".claude/settings.json"
+event = "SubagentStop"
+script = "lares-hum-hook.mjs"
+command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs" --summoned'
+timeout = 10
+what = "an arm hums as it stops (Claude Code hands it no SessionEnd) through a summoned body's own exit road: the wake read off the record its start laid, `lares spirit hum <pet> bearing=<b>` started detached, the arm's report on stdin (its last message, else its SubagentHandback's `message`, else its transcript's last words); a stream that already returned (the arm hummed by hand) hums nothing twice, the record burns, and the hook never blocks the stop (`lares-hum-hook.mjs --summoned`)"
+
+[[repo]]
 id = "claude.scout-explore"
 host = "claude"
 kind = "scout"
@@ -813,6 +835,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;PAROSVvMd7-k5zFurhAk4plrKMrqAtNPyMvKJfMvDDg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b-MM0MeB7UVNz7amvG3SO_h7d4v5mhpObfLgv_OT8zU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

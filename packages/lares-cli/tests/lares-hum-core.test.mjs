@@ -66,7 +66,7 @@ test("CODEX: an exit hums its return through the same plan a Claude exit takes",
 test("no summons, or an event that ends nothing, hums nothing", () => {
   assert.equal(humPlan({}, {}, "SessionEnd"), null);
   for (const event of ["Stop", "PostToolUse", "SessionStart"]) assert.equal(humPlan({}, ENV, event), null, event);
-  assert.deepEqual(Object.keys(HUM_ENDS), ["SessionEnd", "PostCompact", "PreCompact"]);
+  assert.deepEqual(Object.keys(HUM_ENDS), ["SessionEnd", "SubagentStop", "PostCompact", "PreCompact"]);
   assert.match(exitWords({}, {}), /^hum · exit \(session end\)/);
 });
 

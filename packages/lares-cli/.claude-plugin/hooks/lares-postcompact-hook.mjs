@@ -15,7 +15,7 @@ import { summonedHumDeps } from "./lares-hum-run.mjs";
 import { humSummoned } from "./lares-hum-core.mjs";
 import { eventOf } from "./lares-host-core.mjs";
 import {
-  LANDING_BUDGET_MS, hookInput, houseSession, parseAnswer, petOf, readState, sessionCounter, sessionPet, settle, shimRun,
+  LANDING_BUDGET_MS, hookInput, houseSession, liveArmWake, summonedEnv, parseAnswer, petOf, readState, sessionCounter, sessionPet, settle, shimRun,
   spiritArgv, updateState, vesselUp,
 } from "./lares-spirit-core.mjs";
 
@@ -25,7 +25,7 @@ if (process.argv[2] === "--summoned") {
     try { raw = readFileSync(0, "utf8"); } catch { /* An empty input lands nothing. */ }
     // The event: the host's own name (Claude, Codex `PostCompact`), else the argv's after `--summoned` (Copilot: `preCompact`).
     const input = hookInput(raw);
-    humSummoned(input, process.env, eventOf(input, process.argv[3] ?? "PostCompact") ?? "PostCompact", summonedHumDeps("hum-compaction"));
+    humSummoned(input, summonedEnv(input, process.env, liveArmWake()), eventOf(input, process.argv[3] ?? "PostCompact") ?? "PostCompact", summonedHumDeps("hum-compaction"));
   } catch { /* the summary stays in the transcript */ }
   process.exit(0);
 }

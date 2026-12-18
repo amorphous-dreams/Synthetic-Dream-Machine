@@ -69,6 +69,62 @@ export function summonedWake(env = process.env) {
   return { pet, stream };
 }
 
+/**
+ * THE WAKE A HOOK SERVES (lar:///iris.arm.wakes): a hook fired inside an arm (its input names `agent_id`, which Claude Code hands
+ * every tool hook a subagent fires) serves the stream its start recorded for that arm (`readArm(agent_id)`, the word
+ * `<pet>@<stream address>`), and nothing where none stands: an arm never hears or hums its parent's stream. Any other hook serves
+ * the launch's mark (`LARES_SUMMONED`) as it stands. Answers the env the summoned cores read. Pure over `readArm`.
+ */
+export function summonedEnv(input, env, readArm) {
+  const id = input?.agent_id;
+  if (typeof id !== "string" || id === "") return env;
+  let word = null;
+  try { word = readArm(id); } catch { word = null; }
+  return { ...env, LARES_SUMMONED: typeof word === "string" ? word : "" };
+}
+
+/** Where an arm's wake rests between its hooks: one record per arm beside the session counters, or null for an unsafe id. */
+export const armWakePathOf = (dir, agentId) => (typeof agentId === "string" && SESSION.test(agentId) ? join(dir, `arm-${agentId}.json`) : null);
+/** The arm's record path under the house's state dir (`stateDirOf`). */
+export const armWakePath = (agentId, env = process.env) => armWakePathOf(stateDirOf(env, surfaceText(env)), agentId);
+/** The word an arm's record holds, or null. */
+export function readArmWake(path) {
+  if (path === null) return null;
+  try { const w = JSON.parse(readFileSync(path, "utf8"))?.summoned; return typeof w === "string" && w !== "" ? w : null; } catch { return null; }
+}
+/** Lay an arm's record (temp, then rename). */
+export function writeArmWake(path, word) {
+  if (path === null) return;
+  try {
+    mkdirSync(dirname(path), { recursive: true });
+    const temp = `${path}.${process.pid}.tmp`;
+    writeFileSync(temp, `${JSON.stringify({ summoned: word })}\n`);
+    renameSync(temp, path);
+  } catch { /* an arm whose record cannot land hears nothing; its hand still breathes */ }
+}
+/** Burn an arm's record once its stop hummed. */
+export function burnArmWake(path) { if (path !== null) try { rmSync(path, { force: true }); } catch { /* already gone */ } }
+/** The live reader `summonedEnv` takes. */
+export const liveArmWake = (env = process.env) => (agentId) => readArmWake(armWakePath(agentId, env));
+
+/**
+ * A SUMMONED BODY WAKES ITS STREAM on its own CLI hand (`run(argv)` answers the spawn's result): the om fold, which leads with the
+ * waking card (its orders, its words, its breath), keyed by the wake's instance (an arm's id), else the session's. A launch's body
+ * and an arm wake by this one fold.
+ */
+export async function summonedFold(wake, input, run, budget) {
+  const by = `lares spirit om ${wake.pet}${wake.stream === null ? "" : ` stream=${wake.stream}`}`;
+  try {
+    const key = typeof wake.instance === "string" && wake.instance !== "" ? wake.instance : [input?.session_id, input?.sessionId].find((id) => typeof id === "string" && SESSION.test(id)) ?? null;
+    const instance = key === null ? [] : [`instance=${key}`];
+    const stream = wake.stream === null ? [] : [`stream=${wake.stream}`];
+    const result = await settle(run(spiritArgv("om", wake.pet, ...stream, `source=${omSourceOf(input?.source)}`, ...instance)), budget);
+    return omContext(wake.pet, result, null).replace(`read it by hand: lares spirit om ${wake.pet}`, `read it by hand: ${by}`);
+  } catch (err) {
+    return `Lares spirit om: the wake faulted (${err?.message ?? err}); read it by hand: ${by}`;
+  }
+}
+
 /** The arg a checkout's repo item passes the om hook (`claude.om-summoned`): wake a summoned body alone, never the familiar. */
 export const SUMMONED_ARG = "--summoned";
 
@@ -383,7 +439,7 @@ export function writeState(path, state, now = Date.now()) {
     writeFileSync(temp, `${JSON.stringify(state)}\n`);
     renameSync(temp, path);
     for (const name of readdirSync(dir)) {
-      if (!/^stop-.*\.json$/.test(name)) continue;
+      if (!/^(?:stop|arm)-.*\.json$/.test(name)) continue;
       const at = join(dir, name);
       try { if (now - statSync(at).mtimeMs > COUNTER_DAYS * 86_400_000) rmSync(at, { force: true }); } catch { /* a counter another hook moved */ }
     }

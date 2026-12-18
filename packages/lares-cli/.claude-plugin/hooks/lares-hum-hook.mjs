@@ -8,7 +8,8 @@
  *
  * A SUMMONED BODY (`--summoned` as the first argument, never a pet name, the seat a checkout's repo item names: `claude.hum-exit`) hums its own stream
  * instead (`lares-hum-core.mjs`): where its stream holds no `returned`, the hook lands the return through the body's own CLI hand,
- * detached. The plugin's and the home's seats (no argument, or the familiar's pet) keep the familiar's road alone, so a familiar
+ * detached. An arm (SubagentStop, `claude.hum-arm`) hums by this same road, its wake read off the record its start laid
+ * (lar:///iris.arm.wakes), its report the return's words. The plugin's and the home's seats (no argument, or the familiar's pet) keep the familiar's road alone, so a familiar
  * session in a checkout hums once.
  * Any fault exits 0: a session's end never stops for the house (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
  */
@@ -17,7 +18,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeSync } f
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { hookInput, houseSession, petOf, readState, sessionCounter, sessionPet, spiritArgv } from "./lares-spirit-core.mjs";
+import { armWakePath, burnArmWake, hookInput, houseSession, liveArmWake, petOf, readState, sessionCounter, sessionPet, spiritArgv, summonedEnv } from "./lares-spirit-core.mjs";
 import { summonedHumDeps } from "./lares-hum-run.mjs";
 import { humSummoned } from "./lares-hum-core.mjs";
 import { eventOf } from "./lares-host-core.mjs";
@@ -27,7 +28,10 @@ try { raw = readFileSync(0, "utf8"); } catch { /* An empty input hums nothing. *
 const input = hookInput(raw);
 if (process.argv[2] === "--summoned") {
   // The event: the host's own name (Claude, Codex), else the argv's after `--summoned` (Copilot hands none: `sessionEnd`).
-  try { humSummoned(input, process.env, eventOf(input, process.argv[3] ?? "SessionEnd") ?? "SessionEnd", summonedHumDeps("hum-exit")); } catch { /* the stream reads as it stands */ }
+  // AN ARM HUMS HERE TOO (`claude.hum-arm`, SubagentStop): its wake reads off the record its start laid, which burns once it hums.
+  const event = eventOf(input, process.argv[3] ?? "SessionEnd") ?? "SessionEnd";
+  try { humSummoned(input, summonedEnv(input, process.env, liveArmWake()), event, summonedHumDeps(event === "SubagentStop" ? "hum-arm" : "hum-exit")); } catch { /* the stream reads as it stands */ }
+  if (event === "SubagentStop") burnArmWake(armWakePath(input.agent_id));
   process.exit(0);
 }
 try {
