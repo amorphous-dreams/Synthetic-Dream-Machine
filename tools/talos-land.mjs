@@ -308,10 +308,13 @@ export function rewakeFieldsOf(fields, sha, now = new Date()) {
 /** One ci-verdict reading of a pushed head, through the reader's JSON door; an exit with no JSON reads `unreadable`. */
 // THE READER RUNS FROM THE TREE IT JUDGES: `tree` names the land bench or the sweep's tree pinned to the landed sha, whose own
 // tools/ci-verdict.mjs runs there. The forge's code tree links into the host's live checkout, which a hand moves under the running
-// forge, so no read runs from it.
+// forge, so no read runs from it. A tree standing absent (a reap took it, or no cut made it) reads `unreadable` in words naming
+// that tree and the sha to cut it at, never a bare `spawn node ENOENT` off the missing cwd.
 export async function ciRead(branch, sha, { tree }) {
+  const reader = join(tree, "tools", "ci-verdict.mjs");
+  if (!existsSync(reader)) return { state: "unreadable", why: `no tree stands at ${tree} holding tools/ci-verdict.mjs (a reap took it, or no cut made it); cut a tree at ${sha} and read again` };
   let stdout = "", why = "";
-  try { ({ stdout } = await exec(process.execPath, [join(tree, "tools", "ci-verdict.mjs"), "--branch", branch, "--head", sha, "--json"], { cwd: tree, maxBuffer: 16 * 1024 * 1024 })); }
+  try { ({ stdout } = await exec(process.execPath, [reader, "--branch", branch, "--head", sha, "--json"], { cwd: tree, maxBuffer: 16 * 1024 * 1024 })); }
   catch (error) { stdout = String(error?.stdout ?? ""); why = lastLine(error); }
   try { const v = JSON.parse(stdout); return { state: String(v.state), why: String(v.why ?? "") }; }
   catch { return { state: "unreadable", why: why || "ci-verdict answered no reading" }; }
@@ -483,7 +486,7 @@ async function walkCrest(open, hands) {
 export const SWEEP_READS = 8;
 export const SWEEP_PAUSE_MS = 4 * 60 * 1000;
 // clockless: P — the pause spaces two CI reads; the counted reads (SWEEP_READS) and the verdict, never the clock, end the wait.
-export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, pause = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, claim = () => {}, release = () => {}, pause = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   const head = open.ask?.heads?.[0];
   const answer = async (verdict) => {
     await put(open.title, landFields(verdict));
@@ -497,18 +500,31 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
   catch (error) { return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: `the sweep could not resolve ${head.sha}: ${lastLine(error)}` }); }
   // THE READER RUNS FROM A TREE PINNED TO THE LANDED SHA: a detached worktree off the mirror, cut as a landing cuts its bench, so
   // the sweep never runs the forge's code tree (the live checkout a hand moves). It leaves the mirror once the sweep reads.
+  // THE SWEEP HOLDS ITS TREE (talos.ci-read.finds-its-tree): the forge's reap takes every clean, landed, unclaimed worktree, and
+  // this one reads clean and landed by design, so the sweep claims it from its cut to its answer, as a landing claims its bench.
+  // Before each read the tree must stand: one the reap or an orphan sweep took anyway gets cut again at the landed sha.
   const tree = await mkdtemp(join(benches, "talos-sweep-"));
-  await rm(tree, { recursive: true, force: true });
+  claim(tree);
+  const pin = async () => {
+    if (existsSync(join(tree, ".git"))) return;
+    await rm(tree, { recursive: true, force: true });
+    // `--force` re-registers a path whose dir left while the mirror still lists it (an orphan sweep removes the dir alone).
+    await git(["-C", mirror, "worktree", "add", "--force", "--detach", tree, sha]);
+  };
+  const unpinned = (error) => answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: `the sweep could not pin a tree at ${sha.slice(0, 10)}: ${lastLine(error)}` });
   let reading;
   try {
-    try { await git(["-C", mirror, "worktree", "add", "--detach", tree, sha]); }
-    catch (error) { return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: `the sweep could not pin a tree at ${sha.slice(0, 10)}: ${lastLine(error)}` }); }
-    const read = () => ci(head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
+    const read = async () => {
+      try { await pin(); } catch (error) { return { unpinned: error }; }
+      return ci(head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
+    };
     reading = await read();
     for (let n = 1; reading.state === "unread" && n < SWEEP_READS; n++) { await pause(SWEEP_PAUSE_MS); reading = await read(); }
+    if (reading.unpinned) return unpinned(reading.unpinned);
   } finally {
     await git(["-C", mirror, "worktree", "remove", "--force", tree]).catch(() => {});
     await rm(tree, { recursive: true, force: true }).catch(() => {});
+    release(tree);
   }
   const stop = ciGateOf([{ ...head, sha, ...reading }]);
   if (stop) return answer(stop.outcome === "refused" ? { outcome: "refused", why: `${stop.why}: fix forward` } : stop);
