@@ -27,7 +27,7 @@ const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
 import { KEEPER_FACE, cosignedCommit, selfCosigned } from "../../lararium-mesh/tests/keeper-cosign-fixture.js";
 import { SESSION_DERIVES, fixtureRoute, fixtureSlots, litSet, openGate, standPulama, type PulamaFixture } from "./pulama-fixture.js";
 
-/** A LOCAL bench verdict as `node tools/bench-gate.mjs --verdict <file>` writes it, over one revision and its tree. */
+/** A LOCAL bench verdict document over one revision and its tree. */
 const benchVerdict = (rev: string, tree: string, code = 0) => ({ kind: "lares-bench-verdict", v: 1, rev, tree, code, line: code === 0 ? `BENCH GATE GREEN at ${rev.slice(0, 9)} · 5 steps · 61 s` : "BENCH GATE REFUSES: build (exit 1) · 9 s", steps: [{ name: "build", code, secs: 9 }], secs: code === 0 ? 61 : 9 });
 /** The hash the keeper names a verdict by: sha256 over the exact bytes the gate wrote (its JSON, as written). */
 const benchHash = (v: unknown) => `sha256:${createHash("sha256").update(JSON.stringify(v)).digest("hex")}`;

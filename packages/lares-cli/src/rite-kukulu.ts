@@ -286,13 +286,14 @@ export interface PriorImage {
 }
 
 /**
- * The tag the shim gives the outgoing image (`<repo>:rev-<12 hex of the revision label>`, `rev-unlabeled-<12 hex of the id>`
- * where the image names no revision), from the image ref the vessel stands from.
+ * The tag the shim gives the outgoing image (`<repo>:rev-<12 hex of the revision label>[-dirty]`, `rev-unlabeled-<12 hex of the
+ * id>` where the label names no commit, a tree build's `unknown` included), from the image ref the vessel stands from. The
+ * label test mirrors `tag_outgoing` in tools/lares-container.d/image-build.sh, so the rite names the tag the shim wrote.
  */
 export function priorImageRef(imageRef: string, revision: string, id: string): PriorImage {
   const repo = /:[^/]*$/.test(imageRef) ? imageRef.slice(0, imageRef.lastIndexOf(":")) : imageRef;
-  return revision.trim() !== ""
-    ? { revision, tag: `${repo}:rev-${revision.slice(0, 12)}` }
+  return /^[0-9a-f]{12,40}(-dirty)?$/.test(revision)
+    ? { revision, tag: `${repo}:rev-${revision.slice(0, 12)}${revision.endsWith("-dirty") ? "-dirty" : ""}` }
     : { revision: "unlabeled", tag: `${repo}:rev-unlabeled-${id.replace(/^sha256:/, "").slice(0, 12)}` };
 }
 

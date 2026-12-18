@@ -199,9 +199,9 @@ function stripTrailingComment(line) {
 export function ungatedSh(text, gated, roots = gatedRoots()) {
   const hits = [];
   // A vessel sub-door, or a root door after the CLI's own name (`lares`, `lares.mjs`, `lares.js`), a witness's CLI
-  // wrapper (`as_a`), a quoted span blanked to `""` (`run_b "…"`, `node "$REPO/bin/lares.mjs"`) or the offline service.
+  // wrapper (`as_a`), or a quoted span blanked to `""` (`run_b "…"`, `node "$REPO/bin/lares.mjs"`).
   const vesselDoor = new RegExp(`\\bvessel\\s+(${gated.join("|")})\\b`);
-  const rootDoor = roots.length ? new RegExp(`(?:\\blares(?:\\.mjs|\\.js)?|\\bas_[ab]|""|''|\\boffline)\\s+(${roots.join("|")})\\b`) : null;
+  const rootDoor = roots.length ? new RegExp(`(?:\\blares(?:\\.mjs|\\.js)?|\\bas_[ab]|""|'')\\s+(${roots.join("|")})\\b`) : null;
   const door = { test: (s) => vesselDoor.test(s) || (rootDoor !== null && rootDoor.test(s)) };
   const varNames = [...gatedShVarBindings(text, gated).keys()];
   const varDoor = varNames.length ? new RegExp(`\\bvessel\\s+["']?\\$\\{?(${varNames.join("|")})\\}?["']?`) : null;

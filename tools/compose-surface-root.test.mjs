@@ -187,7 +187,7 @@ test("the keep rule reaches the vessel: the standing vessel carries every name t
 });
 
 test("CONTROL: a lares service that carries no keep name reads red", () => {
-  const env = serviceEnvironment("services:\n  lares:\n    environment:\n      <<: *roots\n      LAR_PEERS: ${LAR_PEERS:-}\n  offline:\n    environment:\n      LARES_KEEP_WORKSPACE: ${LARES_KEEP_WORKSPACE:-}\n", "lares");
+  const env = serviceEnvironment("services:\n  lares:\n    environment:\n      <<: *roots\n      LAR_PEERS: ${LAR_PEERS:-}\n  herm:\n    environment:\n      LARES_KEEP_WORKSPACE: ${LARES_KEEP_WORKSPACE:-}\n", "lares");
   assert.deepEqual(env, { LAR_PEERS: "${LAR_PEERS:-}" });
 });
 
@@ -259,7 +259,7 @@ export function readPulamaSocketMount(text, dockerfile) {
     if (at[0].source !== PULAMA_SOCKET_VOLUME) refusals.push(`${service} mounts ${at[0].source} at /pulama/socket, not ${PULAMA_SOCKET_VOLUME}`);
   }
   if (!topLevelVolumes(text).includes(PULAMA_SOCKET_VOLUME)) refusals.push(`the compose declares no top-level ${PULAMA_SOCKET_VOLUME}`);
-  for (const service of ["offline", "herm"]) {
+  for (const service of ["herm"]) {
     if ((serviceVolumes(text, service) ?? []).some((v) => v.target === "/pulama/socket")) refusals.push(`${service} mounts the pūlama's socket`);
   }
   const made = /^RUN mkdir -p [^\n]*\\?[\s\S]*?(?=\n[A-Z]+ |\n#|\n\n)/m.exec(dockerfile)?.[0] ?? "";
@@ -505,8 +505,8 @@ export function unmetImageVolumes(text, dockerfile) {
 
 test("no service running the vessel image leaves an image VOLUME unmounted, so a recreate mints no anonymous volume", () => {
   const text = readFileSync(COMPOSE, "utf8");
-  const reached = ["lares", "pulama", "pulama-b", "offline", "herm"].filter((s) => serviceMounts(text, s)?.image?.includes("LARES_IMAGE"));
-  assert.deepEqual(reached, ["lares", "pulama", "pulama-b", "offline", "herm"], "the scan reads every service that runs the vessel image");
+  const reached = ["lares", "pulama", "pulama-b", "herm"].filter((s) => serviceMounts(text, s)?.image?.includes("LARES_IMAGE"));
+  assert.deepEqual(reached, ["lares", "pulama", "pulama-b", "herm"], "the scan reads every service that runs the vessel image");
   assert.ok(imageVolumes(readFileSync(DOCKERFILE, "utf8")).length > 0, "the scan reads the image's VOLUME lines");
   assert.deepEqual(unmetImageVolumes(text, readFileSync(DOCKERFILE, "utf8")), []);
 });
@@ -514,5 +514,5 @@ test("no service running the vessel image leaves an image VOLUME unmounted, so a
 test("CONTROL: an image VOLUME no service mounts reads red in every service running the image", () => {
   const planted = readFileSync(DOCKERFILE, "utf8").replace("VOLUME /workspace", "VOLUME /workspace\nVOLUME /lar/library");
   assert.deepEqual(unmetImageVolumes(readFileSync(COMPOSE, "utf8"), planted).filter((u) => u.endsWith("/lar/library")),
-    ["lares leaves /lar/library", "pulama leaves /lar/library", "pulama-b leaves /lar/library", "offline leaves /lar/library", "herm leaves /lar/library"]);
+    ["lares leaves /lar/library", "pulama leaves /lar/library", "pulama-b leaves /lar/library", "herm leaves /lar/library"]);
 });

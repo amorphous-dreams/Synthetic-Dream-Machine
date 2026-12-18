@@ -15,7 +15,7 @@ module-type: filteroperator
  * THROWS, and so does a title naming no record: an empty answer would read as nothing owed.
  *
  * The host gathers a checkout's facts and asks through the filter door (`tools/floor-owes.mjs`), so the rule runs here
- * alone; the bench gate plans its steps from the answer and holds no second fold.
+ * alone; the host hand holds no second fold.
  */
 import type { TW5FilterOperator, TW5FilterSource, TW5Wiki } from "../types/tiddlywiki.js";
 import { FLOOR_SEAMS, floorOwesEntries } from "../floor-owes.js";

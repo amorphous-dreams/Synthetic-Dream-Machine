@@ -24,6 +24,7 @@ uri-path  = "ha.ka.ba/shrine/sprite/vulcan"
 The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make on them, Talos-Sprite guards onto the branch (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/the-forge#/vulcan-sprite`>> carries the duty whole).
 
 * ''Readies'' benches before an arm wakes, from the freshly fetched trunk.
+* ''Readies every pushed head for Talos'' by one road: a body's end pushes its bench and readies the head, and each wake readies every pushed bench head a mirror's fetch finds that the trunk lacks and no live body holds; no arm lays its own run fact (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/talos#/kulana`>>).
 * ''Answers its craft wakes'' on the forge's shore, each breath on its own record; a refusal re-arms only by a fresh ask.
 * ''Reaps'' finished benches by recorded state (a body's pid under its start tick, an open wake, an unlanded head, unsaved work), never by age.
 * ''Raises the house onto a landed head'': a trunk head the house does not stand on asks one raise, and a hand outside the vessel answers it (<<~ loulou uri=`#/raise`>>).
@@ -46,6 +47,10 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 * ''Disk gauges'' `$:/state/lares/vulcan/disk/<kind>`, one per kind (benches, pnpm-store, docker-images, docker-volumes, build-cache, git-objects): `bytes`, `of` (what the hand read), `readable`/`why`, `place`; a kind the place cannot read stands unreadable with its cause. ''Yin:'' each read overwrites its gauge whole; the pass clears a gauge whose kind left the list.
 
 ''The hand answers the pass.'' The reap hand lays its facts, then reaps a bench only where a standing proposal reads `reap` AND its `caused-by` matches the reads the hand just laid; a proposal not yet answered, or answering older reads, keeps the bench until a later sweep finds it answered. The wake holds read from the summoned streams (`lar:///ha.ka.ba/shrine/spirit/…`, `subscribable: om`, not refused), the same view in the hand and in kilo.
+
+''One road readies every arm (forge.readies.every-bench).'' The forge lays every run fact Talos hears (`$:/state/lares/ready/<pet>/<bearing>` in the forge wiki): at a body's end, after its hum or death lands, `tools/forge-launch.mjs` `actOn` pushes the bench's head to its own branch and readies it where the trunk lacks it (`tools/talos-land.mjs` `benchReadies`); and each wake's sweep, after the reap and the trunk hearing, fetches every mirror under its lock and readies each pushed `bench/<pet>/<bearing>` head the trunk lacks, where no live body (or a cut no body has logged in yet) holds its bench and the run fact names another rev (`pushedReadying` over `pushedReadies`). Each fact names `build=landing`, `touches` (the head's change against the trunk, read from the mirror) and `tier` off Talos's era.
+
+''A set-aside head readies nothing (talos.branch.sets-aside).'' Before either road readies a head, it reads the bench's kapae record in the forge wiki (`$:/state/lares/kapae/branch/<pet>/<bearing>`): where its `head` names the head in hand, the body's end still pushes the bench, so no commit sits private through the reap, yet lays no run fact, and the wake's sweep skips that head and says who set it down and why. A different head on the branch reads past the record, and the sweep lifts each record whose branch the mirror's pruned fetch no longer holds (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/talos#/kulana`>> carries the record whole).
 
 ''Owed:'' a seat that runs `tools/vulcan-disk.mjs` (the host holds docker; the forge holds the benches, the store and the mirrors, so each place reads the kinds it can and a host read would overwrite the docker kinds the forge leaves unreadable).
 ''Owed:'' gauges per place: one gauge per kind keys by kind alone, so the host's read and the forge's read of the same kind overwrite each other.
@@ -100,6 +105,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aWqqcqcMQApOzRwY-9uOb5ZvID8pVoPHw8PcOw_qQTc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b7sEjRoBrfCVYafXgjaYECIeQLXOUAxzILdN5Ni33po`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -525,7 +525,7 @@ const REV = /^[0-9a-f]{40}$/;
 
 /**
  * THE LOCAL WITNESS (operator ruling 2026-11-25, //"web2 annotates, never decides"//): the host hands the bench verdict document
- * whole where one rests over the exact tree the image carries (`node tools/bench-gate.mjs --verdict`); the rite never runs the gate.
+ * whole where one rests over the exact tree the image carries; the rite runs no suite.
  * The keeper hashes those very bytes itself (the gate writes `JSON.stringify` of the document, so the parse round-trips them),
  * checks they name the testified revision and tree and read green, and seals the hash into its own signed commit; the vest names
  * it. A verdict missing, red, or over another tree rides the commit as its reading and blocks nothing: the live raise judges.
@@ -533,7 +533,7 @@ const REV = /^[0-9a-f]{40}$/;
  */
 export const BENCH_VERDICT_KIND = "lares-bench-verdict";
 export function keeperBenchVerdict(bench: unknown, rev: string, tree: string): { readonly hash: string; readonly line: string } | KeeperRefusal {
-  const cure = "the floor writes one over that tree (node tools/bench-run.mjs -- node tools/bench-gate.mjs --verdict <file>, in the checkout at the revision)";
+  const cure = "the live raise judges in its place";
   const v = typeof bench === "object" && bench !== null && !Array.isArray(bench) ? (bench as Record<string, unknown>) : null;
   if (v === null || v["kind"] !== BENCH_VERDICT_KIND || typeof v["line"] !== "string" || typeof v["code"] !== "number") return refuse("keeper-lei-bench-unread", `the host handed no bench verdict over ${rev}; ${cure}`);
   if (v["rev"] !== rev || v["tree"] !== tree) return refuse("keeper-lei-bench-differs", `the bench verdict names ${String(v["rev"])} (tree ${String(v["tree"])}), and the testimony names ${rev} (tree ${tree}); ${cure}`);

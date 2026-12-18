@@ -47,7 +47,7 @@ declare -A SLOW=(
   [law-mutants-witness]="134s — kills every mutant of the law tables"
 )
 
-# Witnesses that read the forge's ground or the landing's bake, never the change: the bench gate (`--fast`) leaves them to the
+# Witnesses that read the forge's ground or the landing's bake, never the change: `--fast` leaves them to the
 # landing's checkout (`tools/talos-land.mjs` runs `--except-apart`, which keeps them) and CI. talos.mem #/kulana names the law.
 declare -A LANDING=(
   [repo-tunnel-witness]="reads the checkout's own reality tunnel and git config (the mem-seal driver, hooksPath), which a bench cut from the forge's mirror never carries — the landing's checkout runs it"

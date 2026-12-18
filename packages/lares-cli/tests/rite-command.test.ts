@@ -827,6 +827,9 @@ describe("kukulu-offer-reaches-the-new-vessel (the host's step)", () => {
     expect(priorImageRef("lares-surface:local", "c".repeat(40), "sha256:" + "d".repeat(64))).toEqual({ revision: "c".repeat(40), tag: "lares-surface:rev-cccccccccccc" });
     expect(priorImageRef("lares-surface:local", "", "sha256:" + "d".repeat(64))).toEqual({ revision: "unlabeled", tag: "lares-surface:rev-unlabeled-dddddddddddd" });
     expect(priorImageRef("reg.io:5000/lares-surface", "c".repeat(40), "sha256:" + "d".repeat(64)).tag).toBe("reg.io:5000/lares-surface:rev-cccccccccccc");
+    // A label naming no commit (a tree build's `unknown`) reads unlabeled, as the shim tags it (kīnā raise-rerun-splits-the-digest).
+    expect(priorImageRef("lares-surface:local", "unknown", "sha256:" + "d".repeat(64))).toEqual({ revision: "unlabeled", tag: "lares-surface:rev-unlabeled-dddddddddddd" });
+    expect(priorImageRef("lares-surface:local", "c".repeat(40) + "-dirty", "sha256:" + "d".repeat(64)).tag).toBe("lares-surface:rev-cccccccccccc-dirty");
   });
 
   it("RED: the host names each face the offer vouches for, and each face whose line carries no lei waits by name", async () => {
