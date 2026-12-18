@@ -315,6 +315,23 @@ describe("the repo radius", () => {
     expect(readFileSync(join(root, ".claude/agents/Explore.md"), "utf8")).toContain("disallowedTools: Agent, Edit, Write");
   });
 
+  it("an arm breathes on its own: SubagentStart oms and SubagentStop hums through the one arm script; the tend seats both and a second tend writes nothing", async () => {
+    const arms = declared(REPO).repo.filter((s) => String(s["script"] ?? "") === "lares-arm-hook.mjs");
+    expect(arms.map((s) => [s.id, s["event"]]).sort()).toEqual([["claude.hum-arm", "SubagentStop"], ["claude.om-arm", "SubagentStart"]]);
+    for (const s of arms) expect(String(s["command"])).toBe('node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs"');
+    const root = clone();
+    const l = ledger();
+    const items = () => repoItems(root).filter((i) => ["claude.om-arm", "claude.hum-arm"].includes(i.id));
+    expect(items()).toHaveLength(2);
+    await tend(items(), l);
+    const hooks = JSON.parse(readFileSync(join(root, ".claude/settings.json"), "utf8")).hooks as Record<string, Array<{ hooks: Array<{ command: string }> }>>;
+    for (const event of ["SubagentStart", "SubagentStop"]) expect(hooks[event]!.flatMap((g) => g.hooks.map((h) => h.command)), event).toEqual(['node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs"']);
+    expect(exitOf(read(items(), l))).toBe(EXIT.aligned);
+    expect((await tend(items(), l)).wrote).toEqual([]);
+    expect((await tend(repoItems(root), l)).refused).toEqual([]);
+    expect((await tend(repoItems(root), l)).wrote).toEqual([]);
+  });
+
   it("a scout edited by hand without its marker refuses; a seed edit moves the projection", async () => {
     const root = clone();
     const l = ledger();
@@ -998,9 +1015,10 @@ describe("the home radius", () => {
     expect(d.home.filter((s) => /-hooks-owned$/.test(s.kind)).map((s) => s.id)).toEqual(OWNED);
   });
 
-  it("every script in the house's hooks folder stands declared by a home entry, or loaded by one an entry declares", () => {
+  it("every script in the house's hooks folder stands declared by a home or repo entry, or loaded by one an entry declares", () => {
     const d = declared(REPO);
-    const held = d.home.filter((s) => typeof s["script"] === "string").map((s) => String(s["script"]).split("/").at(-1)!);
+    // A repo entry names its script by its file name alone (`lares-arm-hook.mjs`, the arm's breath the checkout seats).
+    const held = [...d.home, ...d.repo].filter((s) => typeof s["script"] === "string").map((s) => String(s["script"]).split("/").at(-1)!).filter((h) => existsSync(join(REPO, d.hooks, h)));
     const loaded = (name: string): boolean => held.some((h) => readFileSync(join(REPO, d.hooks, h), "utf8").includes(name));
     const scripts = readdirSync(join(REPO, d.hooks)).filter((f) => f !== "hooks.json");
     expect(scripts.filter((f) => !held.includes(f) && !loaded(f))).toEqual([]);

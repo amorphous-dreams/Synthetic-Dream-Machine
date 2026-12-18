@@ -80,6 +80,28 @@
           }
         ]
       }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs\"",
+            "timeout": 14
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
