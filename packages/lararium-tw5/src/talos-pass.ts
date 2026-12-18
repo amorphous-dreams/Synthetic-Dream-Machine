@@ -298,7 +298,9 @@ export function crestDoors(wiki: TalosWiki): CrestDoors {
       for (const title of titles) {
         const resolvers = waiting.get(title);
         if (!resolvers) continue;
-        const answer = crestAnswerOf(wiki.get(title));
+        // a record that left unanswered frees its flight: its heads gather again (talos.ready.crests-whole)
+        const now = wiki.get(title);
+        const answer: BenchAnswer | null = now === undefined ? { green: false, gone: true, note: `${title} left unanswered: its heads gather again` } : crestAnswerOf(now);
         if (!answer) continue;
         waiting.delete(title);
         for (const resolve of resolvers) resolve(answer);
