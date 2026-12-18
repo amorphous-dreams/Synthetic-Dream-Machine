@@ -249,10 +249,14 @@ export function hermCasTransitFromEnv(env: NodeJS.ProcessEnv = process.env): Cas
  * (staged carrier bodies) as its second tier, then the Herm shore where one stands (write-through into `cid/`). Every
  * local hit re-verifies against its own address, so a two-dir lookup never widens trust. Reads no env.
  */
-export function makeNodeCasResolver(opts: { readonly cidDir: string; readonly corpusCasDir: string | null; readonly shore: CasTransitTransport | null }): (cid: string) => Promise<Uint8Array | null> {
-  const { cidDir, corpusCasDir, shore } = opts;
+export function makeNodeCasResolver(opts: {
+  readonly cidDir: string; readonly corpusCasDir: string | null; readonly shore: CasTransitTransport | null;
+  /** The library shelves' git reader (`libraryBlobReader`): a third local tier, read in place and never copied into `cidDir`. */
+  readonly library?: (cid: string) => Uint8Array | null;
+}): (cid: string) => Promise<Uint8Array | null> {
+  const { cidDir, corpusCasDir, shore, library } = opts;
   const local = (cid: string): Uint8Array | null =>
-    readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null);
+    readVerifiedCasBlobFromFs(cid, cidDir) ?? (corpusCasDir ? readVerifiedCasBlobFromFs(cid, corpusCasDir) : null) ?? library?.(cid) ?? null;
   if (!shore) return async (cid) => local(cid);
   return makeCidResolver(local, shore, (cid, bytes) => { writeCasEntriesFs([{ cid, bytes }], cidDir); });
 }

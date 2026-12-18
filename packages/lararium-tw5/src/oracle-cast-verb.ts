@@ -53,16 +53,20 @@
  * stays with the caller: `at` names the time of the cast as testimony, a call naming none refuses
  * (`oracle-cast-untimed`), and the time never names the cast.
  *
- * The answer carries the readings the library wiki holds for the hexagrams cast (`oracles/doa`, `oracles/e-jing`), each
- * read through the tiddler door's own get, labelled `asOf` the digest of the bytes read, and names the ones the library holds
- * none of. The throw stands and the reading stays open.
+ * The answer carries the readings the library shelves hold for the hexagrams cast (`oracles/doa`, `oracles/e-jing`), labelled
+ * `asOf` the digest of the readings read, and names the ones the shelves hold none of. ONE ROAD FOR EVERY BODY, vessel standing or
+ * sleeping: the library wiki answers the shelf's INDEX (`lar:///ha.ka.ba/lares/library/<kind>`, its line naming the body's cid),
+ * and the island's `resolveByCid` answers the BYTES, which the vessel serves from the library realm's git head at the commit the
+ * line pins (`readLibraryBlob` -> `readGitBlobAt`, the reader the sleeping CLI cast calls too). The verb re-hashes them against
+ * the cid before a word reads; the wiki's own reading records stand as the render view, never the source of the answer.
+ * The throw stands and the reading stays open.
  */
 
 import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { DoorBand } from "@lararium/mesh/door-band";
 import {
-  DEFAULT_ORACLE_KIND, KIND_RE, ORACLE_LIBRARY_RECIPE, ORACLE_THROW_STANDS, RUN_METHODS, askingCastTitle, askingId, castFromCoins, castFromLines,
+  DEFAULT_ORACLE_KIND, KIND_RE, ORACLE_LIBRARY_RECIPE, ORACLE_SHELF_PREFIX, ORACLE_THROW_STANDS, RUN_METHODS, askingCastTitle, askingId, castFromCoins, castFromLines,
   castReadingTitles, castRecord, castText, castThreeCoins, oracleShelfTitle, parseCoins, type LineValue, type OracleCast,
 } from "@lararium/mesh/oracle-cast";
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
@@ -70,6 +74,8 @@ import {
   RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, castMemeBody, castMeta, fillRecord, kaheaTarget, recordOfRungs, type CarrierReceipt, type CastReading, type RecordRead, type RecordRung,
 } from "@lararium/mesh/oracle-record";
 import { frameCarrier } from "@lararium/memetic-frame";
+import { libraryIndexTitle, parseShelfTable, type ShelfIndexLine } from "@lararium/mesh/library-tier";
+import { deserializeCarrier } from "./deserializer.js";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { hasLine, param } from "./has-line.js";
@@ -290,15 +296,32 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
       return held ? standingCast(held.fields) : null;
     };
 
+    // THE SHELF INDEX, read once per kind per call through the library wiki: a wiki out of reach reads as a shelf with no lines.
+    const indexes = new Map<string, Promise<readonly ShelfIndexLine[]>>();
+    const shelfLines = (source: string): Promise<readonly ShelfIndexLine[]> => {
+      if (!indexes.has(source)) indexes.set(source, quietly(async () => {
+        const held = (await get({ ...LIBRARY, title: libraryIndexTitle(source), fields: ["text"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
+        return parseShelfTable(String(held?.fields["text"] ?? ""));
+      }, [] as readonly ShelfIndexLine[]));
+      return indexes.get(source)!;
+    };
     const readingsOf = async (of: OracleCast): Promise<Array<Record<string, unknown>>> => {
       const out: Array<Record<string, unknown>> = [];
       for (const reading of castReadingTitles(of)) {
-        // THE LIBRARY ANSWERS EACH READING: a library wiki out of reach reads as a reading it holds none of.
-        const root = await quietly(async () => (await get({ ...LIBRARY, title: reading, fields: ["caption", "source", "license", "attribution"] }, ctx))["tiddler"] as { fields: Record<string, string> } | null, null);
+        // THE BODY SERVES BY CID: the index line names it, the island's cas door answers the bytes git holds, and bytes that
+        // miss their cid, a line the index lacks, or an island with no cas door each read as a reading the shelf holds none of.
+        const rest = reading.slice(ORACLE_SHELF_PREFIX.length);
+        const source = rest.slice(0, rest.indexOf("/"));
+        const line = (await shelfLines(source)).find((l) => l.name === `${rest.slice(source.length + 1)}.mem`);
+        const bytes = line && opts.resolveByCid ? await opts.resolveByCid(line.cid).catch(() => null) : null;
+        if (!line || !bytes || sha256HexBytesSync(bytes) !== line.cid) { out.push({ title: reading, absent: true }); continue; }
+        const records = deserializeCarrier(new TextDecoder().decode(bytes), { title: reading }).records;
+        const root = records.find((r) => r["title"] === reading);
+        const slot = records.find((r) => r["title"] === `${reading}#/reading`);
         if (!root) { out.push({ title: reading, absent: true }); continue; }
-        const slot = (await get({ ...LIBRARY, title: reading, slot: "#/reading" }, ctx))["tiddler"] as { fields: Record<string, string> } | null;
-        const { title: _title, ...named } = root.fields;
-        out.push({ title: reading, ...named, ...(slot?.fields["text"] !== undefined ? { text: slot.fields["text"] } : {}) });
+        const named: Record<string, unknown> = {};
+        for (const key of ["caption", "source", "license", "attribution"]) if (root[key] !== undefined) named[key] = String(root[key]);
+        out.push({ title: reading, ...named, ...(slot?.["text"] !== undefined ? { text: String(slot["text"]) } : {}) });
       }
       return out;
     };

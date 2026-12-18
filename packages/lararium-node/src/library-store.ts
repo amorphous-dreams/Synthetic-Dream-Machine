@@ -122,12 +122,12 @@ export interface LibraryBodyRead {
  * Serve one pinned line's bytes out of git: the realm's object store at the named commit and path, re-hashed against the
  * line's cid before they answer. Refuses an unpinned line, a store that holds nothing there, and bytes that miss the cid.
  */
-function servePinned(meta: LibraryEntryMeta, ref: string): Uint8Array {
+function servePinned(meta: LibraryEntryMeta, ref: string, realms: string = larRealmsHome()): Uint8Array {
   const rests = meta.rests;
   if (!rests) throw new LibraryRefusal(`${ref}: the ${meta.kind} index line names no commit; acquire commits a body, and \`lares library index ${meta.kind}\` pins a line whose bytes a commit already carries`);
   if (!isShelfKind(rests.realm)) throw new LibraryRefusal(`${ref}: the pin names no realm pet name ("${rests.realm}")`);
   let bytes: Uint8Array;
-  try { bytes = readGitBlobAt(join(larRealmsHome(), rests.realm), rests.commit, rests.path); }
+  try { bytes = readGitBlobAt(join(realms, rests.realm), rests.commit, rests.path); }
   catch (err) { throw new LibraryRefusal(`${ref}: git serves nothing at ${rests.realm}@${rests.commit}:${rests.path} (${err instanceof Error ? err.message : String(err)})`); }
   const actual = sha256HexBytesSync(bytes);
   if (actual !== meta.cid) throw new LibraryRefusal(`${ref}: the bytes git holds at ${rests.commit}:${rests.path} digest ${actual}; the index line claims ${meta.cid}`);
@@ -145,18 +145,35 @@ export function readLibraryBody(ref: string): LibraryBodyRead {
 }
 
 /**
- * The CAS face of the shelves: the bytes of the body any kind's index pins under `cid`, served from git and re-hashed, or
- * null where no pinned line names it or no pinned read verifies. The source a blob door reads; it serves no peer itself.
+ * The CAS face of the shelves, its realms home fixed when the reader forms: the bytes of the body any kind's index pins under
+ * `cid`, served from git and re-hashed, or null where no pinned line names it or no pinned read verifies. The vessel hands
+ * one to its record's `cas` (`makeNodeCasResolver`), so an island's `cas:want` reaches the same reader the CLI calls; it
+ * serves no peer itself (the Pronaos holds that road).
  */
-export function readLibraryBlob(cid: string): Uint8Array | null {
-  const want = cid.toLowerCase();
-  for (const kind of listShelves()) {
-    for (const meta of listShelf(kind)) {
-      if (meta.cid !== want || !meta.rests) continue;
-      try { return servePinned(meta, libraryRef(kind, meta.name)); } catch { /* another line may pin the same bytes */ }
+export function libraryBlobReader(realms: string): (cid: string) => Uint8Array | null {
+  const indexDir = join(realms, LIBRARY_REALM, "bags", "library", ...LIBRARY_INDEX_PREFIX.slice("lar:///".length).split("/").filter(Boolean));
+  return (cid) => {
+    const want = cid.toLowerCase();
+    let carriers: string[];
+    try { carriers = readdirSync(indexDir).filter((n) => n.endsWith(".mem")).sort(); } catch { return null; }
+    for (const carrier of carriers) {
+      const kind = carrier.slice(0, -".mem".length);
+      if (!isShelfKind(kind)) continue;
+      let lines: ReturnType<typeof parseShelfTable>;
+      try { lines = parseShelfTable(readFileSync(join(indexDir, carrier), "utf8")); } catch { continue; }
+      for (const line of lines) {
+        if (line.cid !== want || !line.rests) continue;
+        const meta = { ...line, kind, mediaType: "" } as LibraryEntryMeta;
+        try { return servePinned(meta, libraryRef(kind, line.name), realms); } catch { /* another line may pin the same bytes */ }
+      }
     }
-  }
-  return null;
+    return null;
+  };
+}
+
+/** The bytes of the body any kind's index pins under `cid`, read under the house root standing now; null where none verifies. */
+export function readLibraryBlob(cid: string): Uint8Array | null {
+  return libraryBlobReader(larRealmsHome())(cid);
 }
 
 /** The commit that carries `cid` at the body's shelf path: the newest one touching that path whose bytes verify, or null. */

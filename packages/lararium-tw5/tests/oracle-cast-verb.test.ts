@@ -5,8 +5,10 @@
  * readings the wiki holds for it. The coins draw through the platform's entropy door, or a person types six. The caller
  * names the time; the verb reads no clock. The record's shape reads from the carrier the target's stack seats (a bare-root
  * carrier above the seat answers in canon's place), then the baked pack as the floor, and the answer names the carrier slot
- * that shaped it; `by` names the library shelf whose index declares the method, read with every reading through the library
- * wiki (`recipe: library`), a wiki of its own beside the one the cast lands in.
+ * that shaped it; `by` names the library shelf whose index declares the method, read through the library wiki
+ * (`recipe: library`), a wiki of its own beside the one the cast lands in. Each reading's BODY serves by cid: the shelf's
+ * index (`lar:///ha.ka.ba/lares/library/<kind>`, read through the library wiki) names the cid, the island's `resolveByCid`
+ * answers the bytes (the vessel serves them from the library realm's git head), and the verb re-hashes them before a word reads.
  */
 import { readFileSync } from "node:fs";
 import { describe, test, expect } from "vitest";
@@ -16,6 +18,8 @@ import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
 import { ORACLE_THROW_STANDS, askingCastTitle, askingId, readingTitle } from "@lararium/mesh/oracle-cast";
 import { RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-record";
+import { libraryIndexTitle, renderShelfTable } from "@lararium/mesh/library-tier";
+import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { bookedAsker, makeOracleCastReactor, type PackedConsult } from "../src/oracle-cast-verb.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
@@ -57,6 +61,24 @@ const ctxOf = (composite: CompositeStore): VerbContext => ({
   cap: async () => ({ ok: true }),
 } as VerbContext);
 
+/** One reading's body as the shelf rests it: a carrier whose root names its credit and whose `#/reading` slot holds its words. */
+function readingBody(title: string, words: string): Uint8Array {
+  return new TextEncoder().encode([
+    "<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>", "",
+    `<<^ code=\`&#x0001;\` from=\`?\` to=\`${title}\`>>`, "<<^ code=`&#x0002;`>>", "",
+    "```toml meta", 'attribution = "DOA"', 'caption = "15. Turn Me On Dead Man"', 'license = "Kopyleft 2022"', 'source = "DOA.html"',
+    `title = "${title}"`, 'type = "text/memetic-wikitext+tiddlywiki"', "```", "",
+    `<<~ ahu slot=\`#/reading\`>>\n\n${words}\n\n<<~/ahu>>`, "", "<<^ code=`&#x0003;`>>", "", "<<^ code=`&#x0004;` to=`?`>>", "",
+  ].join("\n"));
+}
+
+/** The doa shelf's index record, as the library wiki holds it: one line naming the body's cid. */
+function doaIndex(body: Uint8Array): Record<string, string> {
+  const cid = sha256HexBytesSync(body);
+  const table = renderShelfTable([{ cid, name: "hexagram-15.mem", kind: "doa", size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "a".repeat(40), path: "shelves/doa/hexagram-15.mem" } }]);
+  return { title: libraryIndexTitle("doa"), text: `! Library — doa\n\n${table}\n`, "$origin-bag": LIBRARY_BAG };
+}
+
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
   async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, unknown>>; library?: Array<Record<string, string>> } = {}) {
     const doa15 = readingTitle("doa", 15);
@@ -71,20 +93,33 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
       { title: WORKING_POINTER, text: DAEMON },
       ...(opts.extra ?? []),
     ] });
-    // THE LIBRARY WIKI: the readings and any shelf index rest in the library realm's bag, a wiki of its own the consult reads.
+    // THE LIBRARY WIKI: each shelf's index rests in the library realm's bag, a wiki of its own the consult reads; the BODIES serve
+    // by cid through `resolveByCid`, as the vessel serves them from the realm's git head. The wiki's own reading record carries
+    // other words, so a reading that answers them would read off the wrong road.
+    const bodies = new Map<string, Uint8Array>();
+    const body = readingBody(doa15, "! 15\n\nA reading.");
+    bodies.set(sha256HexBytesSync(body), body);
     const library = await bootTestWiki({ tiddlers: [
       { title: WORKING_POINTER, text: LIBRARY_BAG },
-      { title: doa15, caption: "15. Turn Me On Dead Man", source: "DOA.html", license: "Kopyleft 2022", attribution: "DOA", "$origin-bag": LIBRARY_BAG },
-      { title: `${doa15}#/reading`, text: "! 15\n\nA reading.", "$origin-bag": LIBRARY_BAG },
+      doaIndex(body),
+      { title: doa15, caption: "a stale wiki record", "$origin-bag": LIBRARY_BAG },
+      { title: `${doa15}#/reading`, text: "words the wiki holds, never the body", "$origin-bag": LIBRARY_BAG },
       ...(opts.library ?? []),
     ] });
+    /** A new body for doa 15: its bytes serve by their own cid, and the index line moves to name it. */
+    const reseat = (words: string): void => {
+      const next = readingBody(doa15, words);
+      bodies.set(sha256HexBytesSync(next), next);
+      library.wiki.addTiddler(doaIndex(next));
+    };
+    const resolveByCid = async (cid: string): Promise<Uint8Array | null> => bodies.get(cid) ?? null;
     const libraryComposite = new CompositeStore();
     libraryComposite.addLayer({ bagId: LIBRARY_BAG, store: new MemoryTiddlerStore(LIBRARY_BAG), writable: false });
     const composite = new CompositeStore();
     composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
     const consult = { packed: opts.packed ?? seated({}) };
     const wikis = { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : null) };
-    return { engine, library, cast: makeOracleCastReactor({ composite, tw5: engine, wikis }, consult), ctx: ctxOf(composite) };
+    return { engine, library, bodies, reseat, cast: makeOracleCastReactor({ composite, tw5: engine, wikis, resolveByCid }, consult), ctx: ctxOf(composite) };
   }
 
   const refusalOf = async (r: Awaited<ReturnType<typeof rig>>, args: Record<string, unknown>): Promise<{ reason: string; message: string }> => {
@@ -117,6 +152,16 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(readings[0]).toMatchObject({ caption: "15. Turn Me On Dead Man", license: "Kopyleft 2022", text: "! 15\n\nA reading." });
     expect(readings[1]).toMatchObject({ absent: true });
     expect(String(out["text"])).toContain("Hexagram 15");
+  }, 60_000);
+
+  test("RED: a reading's body serves by cid and re-hashes: bytes that miss their cid read absent, never the wiki's record", async () => {
+    const r = await rig();
+    const [cid] = [...r.bodies.keys()];
+    r.bodies.set(cid!, new TextEncoder().encode("bytes that miss their cid"));
+    const out = await r.cast({ recipe: "default", coins: "889688", caster: "operator", at: AT }, r.ctx);
+    const readings = out["readings"] as Array<Record<string, unknown>>;
+    expect(readings[0]).toMatchObject({ absent: true });
+    expect(JSON.stringify(readings)).not.toContain("words the wiki holds");
   }, 60_000);
 
   test("a house cast draws through the platform's entropy door and says so", async () => {
@@ -223,7 +268,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const two = await r.cast({ recipe: "default", coins: "889688", caster: "operator", asking: "b", at: AT }, r.ctx);
     expect(String(one["asOf"])).toMatch(/^[0-9a-f]{16}$/);
     expect(two["asOf"]).toBe(one["asOf"]);
-    r.library.wiki.addTiddler({ title: `${readingTitle("doa", 15)}#/reading`, text: "! 15\n\nAnother reading.", "$origin-bag": LIBRARY_BAG });
+    r.reseat("! 15\n\nAnother reading.");
     const three = await r.cast({ recipe: "default", coins: "889688", caster: "operator", asking: "c", at: AT }, r.ctx);
     expect(three["asOf"]).not.toBe(one["asOf"]);
   }, 60_000);

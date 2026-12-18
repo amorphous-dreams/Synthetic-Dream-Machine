@@ -26,6 +26,8 @@ import {
   acquireIntoLibrary, listShelves, listShelf, verifyShelf, writeLibraryIndex, readLibraryBlob,
 } from "../src/library-store.js";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { makeNodeCasResolver } from "../src/node-cas.js";
+import { libraryBlobReader } from "../src/library-store.js";
 import { larDataDir, larHearthHome, larLibraryRoot, larRealmsHome } from "../src/vessel-paths.js";
 
 const saved: Record<string, string | undefined> = {};
@@ -281,5 +283,18 @@ describe("git heads serve each body; the shelf file projects", () => {
     const file = body("a.txt", "b");
     expect(() => acquireIntoLibrary(file, { kind: "c" })).toThrow(/git history/);
     expect(existsSync(file)).toBe(true);
+  });
+});
+
+describe("the vessel's cas door reads the shelves through the same reader", () => {
+  test("RED: the record's `cas` resolver answers a library body by cid from git after the runtime dir misses, its realms home fixed at construction; CONTROL: the runtime dir takes no copy", async () => {
+    acquireIntoLibrary(body("hexagram-15.mem", "a reading"), { kind: "doa" });
+    const cidDir = join(root, "hearth", "vessel", "cas");
+    mkdirSync(cidDir, { recursive: true });
+    const resolve = makeNodeCasResolver({ cidDir, corpusCasDir: null, shore: null, library: libraryBlobReader(join(root, "realms")) });
+    setEnv("LAR_ROOT", join(root, "elsewhere"));
+    expect(Buffer.from((await resolve(sha("a reading")))!).toString("utf8")).toBe("a reading");
+    expect(await resolve("f".repeat(64))).toBeNull();
+    expect(readdirSync(cidDir)).toEqual([]);
   });
 });
