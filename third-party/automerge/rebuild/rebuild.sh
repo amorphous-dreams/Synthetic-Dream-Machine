@@ -10,6 +10,8 @@ cd "$W/automerge"
 git checkout -b split-capacity js/automerge-3.5.0
 GIT_COMMITTER_DATE="Mon, 23 Nov 2026 04:37:04 -0800" git -c user.name=local -c user.email=local@localhost \
   am --committer-date-is-author-date "$V/0001-hexane-release-the-pre-split-capacity-when-splitting.patch"
+GIT_COMMITTER_DATE="Thu, 17 Dec 2026 12:00:00 -0800" git -c user.name=local -c user.email=local@localhost \
+  am --committer-date-is-author-date "$V/0002-automerge-reserve-each-loaded-change-s-true-op-span-.patch"
 cp "$V/Cargo.lock" rust/Cargo.lock
 cd javascript
 # upstream carries no javascript/package-lock.json, so `npm ci` refuses; install resolves the devDependency ranges
@@ -33,6 +35,6 @@ rc=0
 [ "$home_leak" = 0 ] || rc=1
 [ "$got_tgz" = "$want_tgz" ] || { echo "MISMATCH tgz"; rc=1; }
 [ "$got_wasm" = "$want_wasm" ] || { echo "MISMATCH wasm"; rc=1; }
-[ "$head" = 9590cde8db3cf6ac32f5a4ffa496a8415a1c218e ] || { echo "MISMATCH JS_GIT_HEAD"; rc=1; }
+[ "$head" = 088bb541a194ca2b0110686cdec13c85d9b42d7e ] || { echo "MISMATCH JS_GIT_HEAD"; rc=1; }
 [ $rc = 0 ] && echo "REPRODUCED"
 exit $rc

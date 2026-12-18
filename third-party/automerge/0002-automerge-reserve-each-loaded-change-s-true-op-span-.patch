@@ -1,0 +1,107 @@
+From 088bb541a194ca2b0110686cdec13c85d9b42d7e Mon Sep 17 00:00:00 2001
+From: local <local@localhost>
+Date: Thu, 17 Dec 2026 12:00:00 -0800
+Subject: [PATCH] automerge: reserve each loaded change's true op span, not its
+ inferred one
+
+A document chunk stores max_op per change and no op count; the load
+infers the count as max_op - max(deps' max_op). A change cut at an old
+base (change_at, isolated actor) starts at global max_op + 1, so the
+inferred count spans every op written after its base. On wasm each
+change builder reserves its whole count up front (VecEncoder::try_new),
+so a history of many stale-base changes reserves changes x doc-size
+slots: a 917k-op document reserved 43M slots (~3 GiB) to load.
+
+Before building, read the op and successor ids the op set holds and
+raise each change's start_op to the least counter it owns, so each
+reserve covers the change's true ops. The reserve stays fallible.
+---
+ .../automerge/src/op_set2/change/collector.rs | 44 +++++++++++++++++++
+ rust/automerge/src/op_set2/op_set.rs          |  9 ++++
+ 2 files changed, 53 insertions(+)
+
+diff --git a/rust/automerge/src/op_set2/change/collector.rs b/rust/automerge/src/op_set2/change/collector.rs
+index 9cbc1be..383472d 100644
+--- a/rust/automerge/src/op_set2/change/collector.rs
++++ b/rust/automerge/src/op_set2/change/collector.rs
+@@ -578,6 +578,7 @@ impl<'a> ChangeCollector<'a> {
+         for c in change_cols.iter() {
+             meta.push(c);
+         }
++        tighten_start_ops(&mut meta, op_set)?;
+         ChangeCollector::try_from_change_meta(meta, &op_set.actors)
+     }
+ 
+@@ -994,6 +995,49 @@ pub(crate) struct ChangeCols {
+     pub(crate) data: Vec<u8>,
+ }
+ 
++/// A document chunk stores each change's max_op and no op count, so `ChangeGraphCols::load` infers the count as
++/// `max_op - max(deps' max_op)`. A change cut at an old base (`change_at`, an isolated actor) takes
++/// `start_op = global max_op + 1` while its deps stay old, so the inferred count spans every op written after that base.
++/// On wasm each builder reserves its whole inferred count up front (`VecEncoder::try_new`), which made one 917k-op
++/// history reserve 43M slots (~3 GiB). This reads the ids the op set actually holds (each op's id and each successor
++/// id, where deletes live) and lowers each change's start_op to the least counter it really owns, so every reserve
++/// covers the change's true ops. A change owning no op takes `start_op = max_op + 1` (zero slots).
++fn tighten_start_ops(
++    meta: &mut [BuildChangeMetadata<'_>],
++    op_set: &OpSet,
++) -> Result<(), OutOfMemory> {
++    let mut order: Vec<usize> = Vec::new();
++    order.try_reserve(meta.len()).map_err(|_| OutOfMemory)?;
++    order.extend(0..meta.len());
++    order.sort_unstable_by(|a, b| {
++        let (a, b) = (&meta[*a], &meta[*b]);
++        a.actor.cmp(&b.actor).then(a.max_op.cmp(&b.max_op))
++    });
++    let mut least: Vec<u64> = Vec::new();
++    least.try_reserve(meta.len()).map_err(|_| OutOfMemory)?;
++    least.extend(meta.iter().map(|m| m.max_op + 1));
++    for id in op_set.op_and_succ_ids() {
++        let (actor, ctr) = (id.actor(), id.counter());
++        // the first change of this actor whose max_op reaches ctr owns it, if its range starts at or below ctr
++        let pos = order.partition_point(|i| {
++            let m = &meta[*i];
++            m.actor < actor || (m.actor == actor && m.max_op < ctr)
++        });
++        if let Some(i) = order.get(pos) {
++            let m = &meta[*i];
++            if m.actor == actor && m.start_op <= ctr && ctr < least[*i] {
++                least[*i] = ctr;
++            }
++        }
++    }
++    for (m, l) in meta.iter_mut().zip(least) {
++        if l > m.start_op {
++            m.start_op = l;
++        }
++    }
++    Ok(())
++}
++
+ #[cfg(all(feature = "wasm", target_family = "wasm"))]
+ const CAN_OOM: bool = true;
+ 
+diff --git a/rust/automerge/src/op_set2/op_set.rs b/rust/automerge/src/op_set2/op_set.rs
+index b91c2ea..1b5d60c 100644
+--- a/rust/automerge/src/op_set2/op_set.rs
++++ b/rust/automerge/src/op_set2/op_set.rs
+@@ -1267,6 +1267,15 @@ impl OpSet {
+         ValueIter::new(meta, value_raw)
+     }
+ 
++    /// Every op id the set names: each op's own id, then each successor id. A delete lives only as a successor, so a
++    /// change made of deletes shows its ids only in the second half.
++    pub(crate) fn op_and_succ_ids(&self) -> impl Iterator<Item = OpId> + '_ {
++        OpIdIter::new(self.cols.id_actor.iter(), self.cols.id_ctr.iter()).chain(OpIdIter::new(
++            self.cols.succ_actor.iter(),
++            self.cols.succ_ctr.iter(),
++        ))
++    }
++
+     pub(crate) fn id_iter_range(&self, range: &Range<usize>) -> OpIdIter<'_> {
+         OpIdIter::new(
+             self.cols.id_actor.iter_range(range.clone()),
+-- 
+2.43.0
+
