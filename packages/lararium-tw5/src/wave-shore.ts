@@ -13,7 +13,7 @@ import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
 import { forgeTrunk, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
 import { HOUSE_FACT, trunkOf } from "./vulcan-pass.js";
-import { CREST, RUN, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
+import { CREST, KAPAE, RUN, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
 import { crestLands } from "./talos-burn.js";
 
@@ -140,7 +140,8 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
       crests?.hear(moved);
       crestLands(burnView, moved);
     }
-    if (titles.some((t) => t.startsWith(RUN))) judge();
+    // a run fact or a kapae record moving judges again: a set-aside head withdraws from its gates
+    if (titles.some((t) => t.startsWith(RUN) || t.startsWith(KAPAE))) judge();
   };
   wiki.addEventListener("change", hear);
   judge();

@@ -1204,9 +1204,11 @@ test("RED every wake fetches each mirror and readies its pushed bench heads; a b
     fetch: async (mirror) => { seen.push(`fetch ${mirror}`); },
     benches: async () => [{ bench: "/b/lua", branch: "bench/lua/body.breathes" }, { bench: "/b/ahi", branch: "bench/ahi/body.hummed" }],
     live: (bench) => bench === "/b/lua",
-    walk: async (at, { mirror, held }) => { seen.push(`walk ${at.repo} ${mirror} lua:${await held("bench/lua/body.breathes")} ahi:${await held("bench/ahi/body.hummed")} kai:${await held("bench/kai/host.pushed")}`); return [{ readied: true, why: "readied" }]; },
+    walk: async (at, { mirror, held, kapae, lift }) => { seen.push(`walk ${at.repo} ${mirror} lua:${await held("bench/lua/body.breathes")} ahi:${await held("bench/ahi/body.hummed")} kai:${await held("bench/kai/host.pushed")} kapae:${(await kapae()).length}`); await lift({ title: "t" }); return [{ readied: true, why: "readied" }, { readied: false, why: "set aside" }, { readied: false, lifted: true, why: "lifted" }]; },
+    kapae: async () => [{ title: "t" }],
+    lift: async (record) => { seen.push(`lift ${record.title}`); },
     say: (line) => seen.push(line),
   });
   await walkOnce();
-  deepStrictEqual(seen, ["fetch /m/r.git", "walk r /m/r.git lua:true ahi:false kai:false", "readied"]);
+  deepStrictEqual(seen, ["fetch /m/r.git", "walk r /m/r.git lua:true ahi:false kai:false kapae:1", "lift t", "readied", "lifted"]);
 });
