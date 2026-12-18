@@ -126,6 +126,19 @@ describe("the floor pin beside the founding record", () => {
     expect(ratchetWords(read.seed!)).toContain("lararium moved · plugins same");
     expect(ratchetWords(read.floorPin!)).toBe("engine same · grammar same · lararium moved · plugins same · floor moved");
     expect(read.seedOnPin, "the pin carries the seed's skins").toBe(true);
+    expect(read.engineOnPin, "the pin names the seed's engine").toBe(true);
+  });
+
+  it("RED (engine.follows.the-holder): a seed whose engine moved reads its engine on the pin only where the pin's floor names the seed's engine", () => {
+    const seed = shipped();
+    const record = foundingRecordDigests(seed);
+    const next = "f".repeat(64);
+    const movedSeed = { ...seed, blobs: Object.fromEntries(Object.entries(seed.blobs).map(([k, b]) => [k, b.id === "tiddlywikicore" ? { ...b, sha256: next } : b])) };
+    const followed = compareSeedToFoundingRecord({ record: seed, seed: movedSeed, floorPin: { manifestCid: "a".repeat(64), manifest: { engine: foundingRecordDigests(movedSeed).engine!, plugins: "b".repeat(64) }, offering: null } });
+    expect(followed.engineOnPin).toBe(true);
+    const held = compareSeedToFoundingRecord({ record: seed, seed: movedSeed, floorPin: { manifestCid: "a".repeat(64), manifest: { engine: record.engine!, plugins: "b".repeat(64) }, offering: null } });
+    expect(held.engineOnPin).toBe(false);
+    expect(compareSeedToFoundingRecord({ record: seed, seed: movedSeed }).engineOnPin).toBeNull();
   });
 
   it("a pin whose offering did not read names grammar and plugins absent, never same", () => {
@@ -153,9 +166,24 @@ describe("the seed's stances: each moved ratchet reads offer or held (engine), w
     expect(words).toContain("offer: grammar, the seed's floor follow at the next boot by themselves, a local floor over the accept's base");
     expect(words).not.toContain("floor adopt");
     expect(words).toContain(`\`${SEED_OFFER_NEXT}\``);
-    expect(words).toContain("held (engine): the engine stays behind its own cadence threshold");
+    expect(words).toContain("held (engine): this Nexus's cadence threshold offers its engine, never the kahu quorum and never a seed");
     expect(words).toContain(`\`${SEED_HELD_NEXT}\``);
-    expect(words).not.toContain("only a re-found");
+    expect(words).not.toContain("re-found");
+  });
+
+  it("RED (engine.follows.the-holder): a household's moved engine reads offer beside the skins, its words naming the core hash pin; no held stance stands", () => {
+    const moved = compareGenesisDigests(record, { engine: "e2", grammar: "g2", lararium: "l1", plugins: "p1", floor: "f2" });
+    const stances = seedRatchetStances(moved, { engineFollows: true });
+    expect(stances).toEqual([
+      { ratchet: "engine", stance: "offer", next: SEED_OFFER_NEXT },
+      { ratchet: "grammar", stance: "offer", next: SEED_OFFER_NEXT },
+      { ratchet: "floor", stance: "offer", next: SEED_OFFER_NEXT },
+    ]);
+    const words = seedStanceWords(stances);
+    expect(words).toContain("offer: engine, grammar, the seed's floor follow at the next boot by themselves");
+    expect(words).toContain("the engine follows where its core bytes hash to the seed's engine CID");
+    expect(words).not.toContain("held (engine)");
+    expect(words).not.toContain("re-found");
   });
 
   it("CONTROL: a seed the same on every ratchet reads no stance, and an absent ratchet reads as an offer, never same", () => {

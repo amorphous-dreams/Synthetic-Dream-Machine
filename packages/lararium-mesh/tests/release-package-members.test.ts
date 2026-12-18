@@ -40,7 +40,7 @@ describe("the package's offline floor inventory", () => {
     const base = releaseFloor("accepted canon");
     const seed = releaseFloor("image canon");
     const out = decideFloorAdopt({ pin: genesisFloorPin("nexus", base.manifestCid), base: base.manifest,
-      seed: { cid: seed.manifestCid, manifest: { ...seed.manifest, plugins: "a".repeat(64) } } });
+      seed: { cid: seed.manifestCid, manifest: { ...seed.manifest, plugins: "a".repeat(64) } }, engine: "held" });
     expect(out).toMatchObject({ ok: true, moved: true, manifest: { records: base.manifest.records } });
   });
 

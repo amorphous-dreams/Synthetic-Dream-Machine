@@ -8,8 +8,8 @@ import { readFloorDrifts } from "../src/floor-card.js";
 const ratchets = (engine: "same" | "moved") => (["engine", "grammar", "lararium", "plugins", "floor"] as const).map((ratchet) => ({
   ratchet, record: "a", other: "b", reading: ratchet === "engine" ? engine : "moved" as const,
 }));
-const entryOf = (onPin: boolean | undefined, engine: "same" | "moved" = "same") => readFloorDrifts({
-  seed: { cid: "s".repeat(8), ratchets: ratchets(engine), ...(onPin === undefined ? {} : { onPin }) }, shadow: null, lag: undefined,
+const entryOf = (onPin: boolean | undefined, engine: "same" | "moved" = "same", more: { engineOnPin?: boolean; engineFollows?: boolean } = {}) => readFloorDrifts({
+  seed: { cid: "s".repeat(8), ratchets: ratchets(engine), ...(onPin === undefined ? {} : { onPin }), ...more }, shadow: null, lag: undefined,
 }).find((r) => r.word === "seed offer")!;
 
 describe("the seed entry reads the pin", () => {
@@ -35,6 +35,19 @@ describe("the seed entry reads the pin", () => {
     expect(entry.detail).not.toContain("a newer seed waits");
     expect(entry.detail).not.toContain("follow at the next boot");
     expect(entry.next).toBe("lares vessel floor status grain=seed");
+  });
+  test("RED (engine.follows.the-holder): a household pin naming the seed's engine carries the whole seed and reads level, never a held engine", () => {
+    const entry = entryOf(true, "moved", { engineOnPin: true, engineFollows: true });
+    expect(entry.state).toBe("level");
+    expect(entry.detail).toContain("the pin already carries this seed; serving stands on the founding record because");
+    expect(entry.detail).not.toContain("held (engine)");
+  });
+  test("RED (engine.follows.the-holder): a household pin carrying the skins and not yet the engine waits on the next boot's follow, never on a cadence", () => {
+    const entry = entryOf(true, "moved", { engineFollows: true });
+    expect(entry.state).toBe("drifts");
+    expect(entry.detail).toContain("its engine waits on the next boot's follow, pinned to the seed's engine CID");
+    expect(entry.detail).not.toContain("held (engine)");
+    expect(entry.next).toBe("lares vessel floor seed");
   });
   test("CONTROL: a moved engine with the skins off the pin still reads the offer and the held engine both", () => {
     const entry = entryOf(false, "moved");

@@ -38,7 +38,7 @@
  */
 import { ratchetWords, ratchetsDiffer, type GenesisDigests, type RatchetDifference } from "@lararium/mesh/genesis-compare";
 import { type FloorAcceptOutcome, type FloorStatus, type FloorMountMove, type FloorSettle } from "@lararium/mesh/floor-pin";
-import { FloorRefused, FLOOR_GRAINS, floorCardFor, floorEntryLine, readFloorDrifts, entryInGrain, type FloorCard, type FloorDriftEntry, type FloorGrain, type FloorLagInput } from "@lararium/node";
+import { FloorRefused, FLOOR_GRAINS, seedWhollyOnPin, type FoundingSeedTruth, floorCardFor, floorEntryLine, readFloorDrifts, entryInGrain, type FloorCard, type FloorDriftEntry, type FloorGrain, type FloorLagInput } from "@lararium/node";
 import { emit, exitFor } from "../render.js";
 import { storeVerb, storeFailure } from "../store-door.js";
 import { runVerb } from "../verb-call.js";
@@ -60,7 +60,7 @@ const short = (cid: string | null | undefined): string => (cid ? `${cid.slice(0,
 export type FloorStatusOutput = Partial<FloorStatus> & {
   readonly genesis?: {
     readonly record: GenesisDigests;
-    readonly seed: { readonly cid: string; readonly ratchets: readonly RatchetDifference[]; readonly onPin?: boolean } | null;
+    readonly seed: FoundingSeedTruth | null;
     readonly floorPin: { readonly manifestCid: string; readonly ratchets: readonly RatchetDifference[] } | null;
     readonly line: string;
     readonly unread?: string;
@@ -94,11 +94,14 @@ export function floorStatusLines(s: FloorStatusOutput, grain: FloorGrain = "all"
     lines.push(`  founding record: engine ${d(g.record.engine)} · grammar ${d(g.record.grammar)} · lararium ${d(g.record.lararium)} · plugins ${d(g.record.plugins)} · floor ${d(g.record.floor)}`);
     lines.push(g.seed === null
       ? "  seed (offered):  none reads"
-      : ratchetsDiffer(g.seed.ratchets) && g.seed.onPin === true && g.seed.ratchets.every((r) => r.ratchet !== "engine" || r.reading === "same")
+      : ratchetsDiffer(g.seed.ratchets) && seedWhollyOnPin(g.seed)
         ? `  seed (offered):  ${g.seed.cid} — the pin already carries this seed; serving stands on the founding record because mounts read the floor beside it`
-      // The follow holds the engine at the base's own and carries the skins all the same: a pin carrying them waits on the engine alone.
+      // A household's pin carrying the skins and not yet the engine waits on the next boot's follow; a cadence Nexus's follow holds
+      // the engine at the base's own and carries the skins all the same, so its pin waits on the engine alone.
+      : ratchetsDiffer(g.seed.ratchets) && g.seed.onPin === true && g.seed.engineFollows === true
+        ? `  seed (offered):  ${g.seed.cid} — the pin already carries this seed's skins; its engine waits on the next boot's follow, pinned to the seed's engine CID (${seedWords(g.seed.ratchets)})`
       : ratchetsDiffer(g.seed.ratchets) && g.seed.onPin === true
-        ? `  seed (offered):  ${g.seed.cid} — the pin already carries this seed's skins over the base's engine; the engine alone stays held behind its own cadence (${seedWords(g.seed.ratchets)})`
+        ? `  seed (offered):  ${g.seed.cid} — the pin already carries this seed's skins over the base's engine; the engine alone stays held behind this Nexus's cadence (${seedWords(g.seed.ratchets)})`
       : ratchetsDiffer(g.seed.ratchets)
         ? `  seed (offered):  ${g.seed.cid} — a newer seed waits: ${seedWords(g.seed.ratchets)}; the founding record keeps serving`
         : `  seed (offered):  ${g.seed.cid} — same on every ratchet`);

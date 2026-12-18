@@ -30,6 +30,7 @@
 import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import {
   acceptFloorRelease,
+  floorEngineStanceOf,
   genesisFloorCidOf,
   readFloorStatus,
   type FloorAcceptOutcome,
@@ -41,7 +42,7 @@ import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds, readFloorOffering } from "@lararium/mesh/floor-offering";
 import { materializeSharedLarDoc, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
-import { nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
+import { nexusAidOf, nexusCadenceOf } from "@lararium/mesh/nexus-seal-seed";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { floorKeyStandsOn } from "@lararium/mesh/secret-home";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
@@ -122,7 +123,8 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
     if (held === null) throw new FloorRefused("floor-no-charter", `this vessel holds no charter for ${opts.aid.slice(0, 18)}…, so it reads no board for that Nexus`);
     home = held;
   }
-  const nexus = nexusAidOf(readNexusDoc(home));
+  const charter = readNexusDoc(home);
+  const nexus = nexusAidOf(charter);
   if (nexus === null) throw new FloorRefused("floor-no-charter", "this vessel stands in no Nexus charter, so it holds no floor pin past genesis");
   // A place with no bootstrap holds no vessel to accept a floor: it refuses `floor-no-vessel` before any read.
   const daemonUrl = bootstrapDaemonUrl();
@@ -139,6 +141,8 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
   return {
     swapped,
     home: daemon, nexus, genesisManifest,
+    // The cadence its charter's genesis cites: none (a household seed) lets the engine follow the image's seed.
+    cadence: nexusCadenceOf(charter),
     floorKey: opts.floorKey ?? (() => floorKeyStandsOn(opts.repo) ? null : "vessel-locked"),
     requiredBlobIds: floorRequiredBlobIds(island?.blobs),
     entries: async () => floorReleaseEntriesFromBoard(board.doc()),
@@ -194,7 +198,8 @@ function pinnedFloorOf(manifestCid: string, casDir: string): FloorPinLike | null
 export async function runFloorStatus(opts: NodeFloorOptions): Promise<FloorStatusRead> {
   let status: FloorStatus | null = null;
   let nexusRefused: FloorRefused | null = null;
-  try { status = await readFloorStatus(await nodeFloorPorts(opts)); }
+  let engineFollows = false;
+  try { const ports = await nodeFloorPorts(opts); engineFollows = floorEngineStanceOf(ports.cadence) === "follow"; status = await readFloorStatus(ports); }
   catch (e) { if (!(e instanceof FloorRefused && e.refusal === "floor-no-charter")) throw e; nexusRefused = e; }
   // A store with no island has no founding record to read: the Nexus refusal (where one stands) names the place first.
   let island: LarDoc | undefined;
@@ -202,7 +207,7 @@ export async function runFloorStatus(opts: NodeFloorOptions): Promise<FloorStatu
   catch (e) { throw nexusRefused ?? e; }
   if (!island) throw nexusRefused ?? new FloorRefused("floor-no-genesis", "this vessel's floor island reads empty");
   const floorPin = status ? pinnedFloorOf(status.pinned.manifest, opts.casDir) : null;
-  const truths = readFoundingRecordTruths({ record: island, genesisDir: opts.genesisDir ?? daemonGenesisDir(), floorPin });
+  const truths = readFoundingRecordTruths({ record: island, genesisDir: opts.genesisDir ?? daemonGenesisDir(), floorPin, engineFollows });
   const pinNote = nexusRefused
     ? "none — this vessel stands in no Nexus charter, so the founding record's genesis floor serves"
     : `${status?.pinned.manifest ?? "?"} does not read from this vessel's CAS`;
