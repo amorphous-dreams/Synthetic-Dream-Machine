@@ -80,7 +80,7 @@ export function streamRefOf(address: string | null | undefined): StreamRef | nul
  */
 export const HOME_SPACE = "default";
 /**
- * THE ONE RESOLVER: every hand that meets `lar://<word>/…` (the CLI's absolute title and the door child's, the summons' stream
+ * THE ONE RESOLVER: every hand that meets `lar://<word>/…` (the CLI's absolute title, the summons' stream
  * address, kilo's `wire` pass crossing in the wiki VM) reads the word through the island book alone (`spaceOfIsland`), never
  * through a realm's index. The book's DATA rests as records in each wiki (`ISLAND_LABEL_PREFIX`, `islandBookOfRecords`): the wiki
  * VM reads its own wiki's records, a Node seat reads the daemon wiki's through the door. No book stands in code.

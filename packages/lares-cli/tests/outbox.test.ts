@@ -3,7 +3,7 @@
  *
  * When the house sleeps or sits down, a hand's put, msg or hum must not vanish or refuse wordless: a write that finds no door
  * rests on the body's disk, one file per write, its intent whole, names itself queued, and pours when a hand next reaches the
- * door. Both hands (the CLI and the MCP door child) share the one outbox.
+ * door. The CLI hand writes and pours the outbox.
  *
  * Every door here is planted; no test reaches a live house (a live `cmdCall` in a forge would find the vessel's socket).
  */
@@ -13,7 +13,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, OutboxUnseated, pour, pourLine, POURING_ENV, unhold, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
 import { pourBeforeCall } from "../src/outbox-live.js";
-import { answerFrame, runDoorTool, type DoorCall } from "../src/mcp-door.js";
 import { queueCall } from "../src/commands/call.js";
 import { queueSpiritLine } from "../src/commands/spirit.js";
 import { stdinWords, useStdin } from "../src/commands/spirit/words.js";
@@ -119,48 +118,6 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
   });
 });
 
-/** A planted door: it records each call and answers as told. */
-function planted(answer: (p: Record<string, unknown>) => Awaited<ReturnType<DoorCall>>): { call: DoorCall; sent: Record<string, unknown>[] } {
-  const sent: Record<string, unknown>[] = [];
-  return { sent, call: async (p) => { sent.push(p); return answer(p); } };
-}
-const silent = planted(() => ({ ok: false, silent: true, message: "door-silent: no house door answers this process" }));
-
-describe("the MCP hand: a write that finds no door rests in the outbox and answers queued", () => {
-  it("put on a silent door answers band/queued (before the outbox it refused door-silent and kept nothing); its call rests whole", async () => {
-    const out = await runDoorTool(silent.call, "put", { title: "Room 4", text: "hi", base: "sha256-abc" }, process.env) as Record<string, unknown>;
-    expect(out["decision"]).toBe("queued");
-    expect(out["band"]).toBe("queued");
-    expect(String(out["has"])).toMatch(/band\/queued/);
-    const [entry] = listOutbox();
-    expect(entry!.hand).toBe("mcp");
-    expect(entry!.base).toBe("sha256-abc");
-    expect(entry!.intent).toEqual({ kind: "call", verb: "call", args: { verb: "lar:///engine.record.puts", params: { title: "Room 4", text: "hi", base: "sha256-abc" }, surface: "mcp" } });
-  });
-
-  it("a msg through act queues on its own stream; a read on a silent door still refuses by name, keeping nothing", async () => {
-    const env = { ...process.env, LARES_SUMMONED: "iris-sprite-awakens@lar://forge/x" };
-    const out = await runDoorTool(silent.call, "act", { address: "lar:///engine.msg.lands", args: { note: "crest" } }, env) as Record<string, unknown>;
-    expect(out["decision"]).toBe("queued");
-    expect((listOutbox()[0]!.intent as unknown as { args: { params: Record<string, unknown> } }).args.params["stream"]).toBe("iris-sprite-awakens@lar://forge/x");
-    await expect(runDoorTool(silent.call, "get", { title: "Room 4" }, env)).rejects.toThrow(/door-silent/);
-    expect(listOutbox()).toHaveLength(1);
-  });
-
-  it("a refusal the house names (not a silent door) never queues", async () => {
-    const refused = planted(() => ({ ok: false, message: "cap-denied: the cap does not reach the bag" }));
-    await expect(runDoorTool(refused.call, "put", { title: "Room 4", text: "hi" }, process.env)).rejects.toThrow(/cap-denied/);
-    expect(listOutbox()).toEqual([]);
-  });
-
-  it("a tool call pours first: the pour's words ride the answer", async () => {
-    const live = planted(() => ({ ok: true, output: { decision: "put" } }));
-    const answer = await answerFrame(live.call, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "put", arguments: { title: "Room 4", text: "hi" } } }, process.env, async () => "outbox: poured 2") as { result: { content: { text: string }[]; isError: boolean } };
-    expect(answer.result.isError).toBe(false);
-    expect(answer.result.content.map((c) => c.text)).toContain("outbox: poured 2");
-  });
-});
-
 const parsed = (command: string, positional: string[]): ParsedArgs => ({ command, positional, options: {}, flags: {} });
 
 describe("the CLI hand: a write that finds no door rests in the outbox and exits queued", () => {
@@ -185,7 +142,7 @@ describe("the CLI hand: a write that finds no door rests in the outbox and exits
     expect(params["writer"]).toBe("iris-sprite-awakens@lar://forge/x");
   });
 
-  it("a hum's line rests whole with the report it read on stdin; the CLI and MCP hands share the one outbox", async () => {
+  it("a hum's line rests whole with the report it read on stdin, beside a call entry in the one outbox", async () => {
     // The hum read its words off stdin (the one road a breath's words ride) before the door answered nothing; the line keeps them.
     const argv = ["spirit", "hum", "iris-sprite-awakens", "bearing=iris.keeps.an-outbox"];
     useStdin(async () => "the report");
@@ -193,7 +150,7 @@ describe("the CLI hand: a write that finds no door rests in the outbox and exits
     const exit = await queueSpiritLine(parsed("spirit", ["hum", "iris-sprite-awakens"]), argv, stdinWords, "no lares daemon");
     useStdin(null);
     expect(exit).toBe(6);
-    await runDoorTool(silent.call, "put", { title: "Room 5", text: "x" }, process.env);
+    enqueue(putIntent("x"), { hand: "cli", why: "door-silent" });
     const kinds = listOutbox().map((e) => e.intent.kind).sort();
     expect(kinds).toEqual(["call", "line"]);
     const line = listOutbox().find((e) => e.intent.kind === "line")!.intent;

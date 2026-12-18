@@ -47,7 +47,7 @@ segment for a bag would enrol half the namespace.
 
 `[<owner>:]lar://[<who>@][<slug>]/<t1.t2.t3>/…` reads through ONE isomorphic parser (`readQualifiedLar`,
 `packages/lararium-mesh/src/realm-prefix.ts`), shared by the wiki VM (kilo's `wire` pass) and every Node seat (the CLI's absolute
-title, the door child). The inner `lar://…` stays untouched; the prefix names the owner (a realm or a face, one petname table) whose
+title). The inner `lar://…` stays untouched; the prefix names the owner (a realm or a face, one petname table) whose
 holdings it names (`lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing`).
 
 # ''One prefix at most, never `lar`, a slug with zero dots.'' The parser refuses each by name (`stacked-prefix`, `owner-lar`,
@@ -84,6 +84,6 @@ machinery-written fields would admit anything the machinery could produce.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/one-name-one-relation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Hkkn4I_ec9n0-dv2EMivZj9o1vG6qFUfNAnGKuaJXMk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;P2uHAO2JA9Ap5vapiQTPfSzl-MHGipQCfb45kMCjGag`>>
 
 <<^ code=`&#x0004;` to=`?`>>

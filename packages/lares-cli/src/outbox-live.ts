@@ -1,6 +1,6 @@
 /**
- * outbox-live — the outbox's live ports: the sender a pour rides (the house door the CLI and the door child share) and the
- * kairos both hands call before their own call (`pourBeforeCall`). The pure outbox (`outbox.ts`) holds no transport.
+ * outbox-live — the outbox's live ports: the sender a pour rides (the house door the CLI rides) and the kairos the CLI
+ * calls before its own call (`pourBeforeCall`). The pure outbox (`outbox.ts`) holds no transport.
  *
  * A CALL ENTRY rides the door with its own request id (minted at queue time): a face entry on a session of its face, every other
  * through `houseAsk`, the vessel's socket inside or the relay on the host. A LINE ENTRY replays the CLI line whole in a child

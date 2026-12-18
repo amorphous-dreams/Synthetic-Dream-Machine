@@ -20,9 +20,10 @@
  * nothing reads or writes a real `~/.lares`.
  */
 import { describe, it, expect, beforeEach, afterEach, onTestFinished } from "vitest";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { _resetPythonCache } from "@lararium/mempalace";
 import { memorySensoriumDir } from "@lararium/node";
 import { IMAGE_SEAT, hearthSurfaceEnv, resolveLaresMcp, resolveLaresSurface, seatAbsentCause } from "../src/mcp-resolve.js";
 import { homeItems, mainCloneOf } from "../src/reality-tunnel/catalog.js";
@@ -65,11 +66,10 @@ function surfaceEnv(): string {
   return file;
 }
 
-/** A scratch hearth root with its memory sensorium stood, as `lares sense setup` leaves it. */
+/** A scratch hearth root, no sensorium stood beneath it: the seat needs none. */
 function scratchHearth(): string {
   const root = join(dir, "hearth");
   process.env["LAR_ROOT"] = root;
-  mkdirSync(memorySensoriumDir(), { recursive: true });
   return root;
 }
 
@@ -112,10 +112,49 @@ describe("the seat names the hearth's root", () => {
     expect(dockerfile).toMatch(/^COPY --from=build \/app\/packages\/lararium-sensorium\/scripts \.\/packages\/lararium-sensorium\/scripts$/m);
   });
 
-  it("control: with no sensorium stood under the hearth, the native form still refuses (null)", () => {
+  it("RED: the seat stands with no sensorium under the hearth (the sensorium stands deferred, and the seat delegates to it, never the reverse); CONTROL: with no interpreter holding the seat's imports the native form refuses (null)", () => {
+    const priorPython = process.env["LARES_PYTHON"];
+    process.env["LARES_PYTHON"] ??= join(priorHome ?? "", ".venv", "bin", "python3");
+    onTestFinished(() => { if (priorPython === undefined) delete process.env["LARES_PYTHON"]; else process.env["LARES_PYTHON"] = priorPython; _resetPythonCache(); });
     const clone = fakeClone();
-    process.env["LAR_ROOT"] = join(dir, "bare-hearth");
+    const root = scratchHearth();
+    expect(existsSync(memorySensoriumDir())).toBe(false);
+    expect(resolveLaresMcp(clone)).toEqual({ command: "lares", args: ["mcp", "aho"], env: { LAR_ROOT: root } });
+    // No override and a scratch HOME holding no venv: no interpreter answers, so no seat resolves and the cause reads.
+    delete process.env["LARES_PYTHON"];
+    _resetPythonCache();
+    expect(resolveLaresSurface(clone)).toBeNull();
     expect(resolveLaresMcp(clone)).toBeNull();
+  });
+});
+
+describe("one venv stands the seat in every body (lar:///iris.seat.stands-everywhere)", () => {
+  /** The venv the host stands (`~/.venv`), read through the operator's own HOME or the override this shell names. */
+  const hostVenv = (): string => {
+    const named = process.env["LARES_PYTHON"];
+    return named !== undefined && named !== "" ? join(named, "..", "..") : join(priorHome ?? "", ".venv");
+  };
+
+  it("RED: inside a forge-shaped env (HOME the forge's own, no LARES_PYTHON, no surface env, LAR_ROOT the container's, no sensorium) the resolver names the python seat on HOME/.venv, the host's venv as compose binds it; CONTROL: the same env with no venv at HOME resolves none", () => {
+    const venv = hostVenv();
+    expect(existsSync(join(venv, "pyvenv.cfg")), `the host venv (${venv}) stands absent; \`lares mempalace install\` stands it`).toBe(true);
+    const priorPython = process.env["LARES_PYTHON"];
+    delete process.env["LARES_PYTHON"];
+    _resetPythonCache();
+    onTestFinished(() => { if (priorPython === undefined) delete process.env["LARES_PYTHON"]; else process.env["LARES_PYTHON"] = priorPython; _resetPythonCache(); });
+    const forgeHome = join(dir, "home-forge");
+    process.env["HOME"] = forgeHome;
+    mkdirSync(forgeHome, { recursive: true });
+    const clone = fakeClone();
+    const root = join(dir, "lar");
+    process.env["LAR_ROOT"] = root;
+    expect(hearthSurfaceEnv()).toBeNull();
+    expect(resolveLaresSurface(clone)).toBeNull();
+    // The bind compose lays: the host's venv, whole, at the forge's HOME/.venv.
+    symlinkSync(venv, join(forgeHome, ".venv"));
+    _resetPythonCache();
+    const seat = resolveLaresSurface(clone);
+    expect(seat).toEqual({ command: join(forgeHome, ".venv", "bin", "python3"), args: [join(clone, SEAT)], env: { PYTHONPATH: join(clone, "mempalace"), LAR_ROOT: root } });
   });
 });
 
@@ -138,7 +177,10 @@ describe("harness-seat-records-the-lares-verb-alone", () => {
     const clone = fakeClone();
     const root = scratchHearth();
     expect(resolveLaresMcp(clone)).toEqual({ command: "lares", args: ["mcp", "aho"], env: { LAR_ROOT: root } });
-    process.env["LAR_ROOT"] = join(dir, "bare-hearth");
+    // No interpreter answers (no override, and the scratch HOME holds no venv): no surface resolves.
+    delete process.env["LARES_PYTHON"];
+    _resetPythonCache();
+    onTestFinished(_resetPythonCache);
     expect(resolveLaresMcp(clone)).toBeNull();
   });
 });
@@ -243,10 +285,11 @@ describe("a missing seat names its own form's cause", () => {
   );
   const home = (): string => { const h = join(dir, "home"); mkdirSync(join(h, ".copilot"), { recursive: true }); return h; };
 
-  it("native: the cause names python, the script or the sensorium, and no compose file", () => {
+  it("native: the cause names python and the script, never a sensorium, and no compose file", () => {
     process.env["LAR_ROOT"] = join(dir, "native-hearth");
     const said = unreachable(home());
-    expect(said).toMatch(/sensorium/);
+    expect(said).toMatch(/python/);
+    expect(said).not.toMatch(/sensorium/);
     expect(said).not.toMatch(/compose/);
   });
 

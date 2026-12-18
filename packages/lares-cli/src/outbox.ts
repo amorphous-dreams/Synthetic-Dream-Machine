@@ -2,20 +2,20 @@
  * outbox — IRIS KEEPS AN OUTBOX (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/iris.keeps.an-outbox).
  *
  * THE PUKA IT CLOSES. When the house sleeps or sits down (the vessel stands down, restarts under a raise, or its door reads
- * gone), a hand's write refused wordless or vanished: the CLI's `put`/`msg` threw `daemon-unreachable`, the door child's tools
- * refused `door-silent`, and a body's closing `spirit hum` lost its report with the socket. Now a write that finds no door
+ * gone), a hand's write refused wordless or vanished: the CLI's `put`/`msg` threw `daemon-unreachable`, and a body's closing
+ * `spirit hum` lost its report with the socket. Now a write that finds no door
  * rests on the body's own disk, one file per write, its intent whole, and names itself QUEUED to the hand.
  *
- * TWO KINDS OF INTENT, ONE OUTBOX, BOTH HANDS. A `call` entry holds the vessel verb and its args as the door would have sent
- * them (a record write, a msg: one call); a `line` entry holds a CLI line whole (a spirit `ah`/`hum`: several calls the CLI
- * runs in order) and the stdin it carried. The CLI hand and the MCP door child write and pour the same directory.
+ * TWO KINDS OF INTENT, ONE OUTBOX. A `call` entry holds the vessel verb and its args as the door would have sent them (a
+ * record write, a msg: one call); a `line` entry holds a CLI line whole (a spirit `ah`/`hum`: several calls the CLI runs in
+ * order) and the stdin it carried. The CLI hand writes and pours the directory.
  *
  * IDEMPOTENT BY INTENT. An entry's file names the digest of its intent (kind, verb or line, params, face, stdin), so the same
  * write queued twice rests as one entry. Each entry mints its request id once, at queue time, and every pour sends that id:
  * a pour whose answer went missing re-sends a retry of the same request, never a second write.
  *
  * THE KAIROS, NEVER A CLOCK. Nothing here waits or polls. The outbox pours when a hand next reaches the door: the CLI's next
- * call, the door child's next tool call, and so the forge's dial-count wait too: a wake that rides the door through a vessel's restart starts a body whose first
+ * call, and so the forge's dial-count wait too: a wake that rides the door through a vessel's restart starts a body whose first
  * `lares spirit om` is that next call.
  * A poured entry burns. A door still silent stops the pour and keeps everything. A write the house refuses (a base it moved
  * past, a conflict, any refusal by name) keeps its entry, marked HELD with the refusal, for a hand to read and burn or re-send.
@@ -35,7 +35,7 @@ export type OutboxIntent =
 
 export interface OutboxEntry {
   readonly id: string;
-  /** The hand that queued it: `cli` or `mcp`. */
+  /** The hand that queued it (`cli`). */
   readonly hand: string;
   /** The request id every pour sends (minted once, at queue time). */
   readonly requestId: string;
@@ -191,7 +191,7 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
   return { landed, held, silent, resting: listOutbox(dir).length };
 }
 
-/** The decisions a write answers where nothing landed (mcp-door's UNLANDED): the pour holds such an entry. */
+/** The decisions a write answers where nothing landed (the seat's `unlanded_refusal` reads the same three): the pour holds such an entry. */
 const UNLANDED = new Set(["conflict", "exists", "refused"]);
 
 /** Read a call's answer for the pour: a write's unlanded decision holds, as a refusal does. */
@@ -208,7 +208,7 @@ export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?:
 
 /** The words a queued write hands back: where it rests and when it pours. */
 export function queuedWords(path: string, fresh: boolean): string {
-  return `${fresh ? "queued" : "already queued"} in the outbox at ${path}; it pours when a hand next reaches the door (the next lares call or MCP tool call)`;
+  return `${fresh ? "queued" : "already queued"} in the outbox at ${path}; it pours when a hand next reaches the door (the next lares call)`;
 }
 
 /** The pour's report in one line, or null where nothing moved. */
