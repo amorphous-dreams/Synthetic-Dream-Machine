@@ -50,11 +50,6 @@ export const CONFIG_DEFAULTS: Readonly<Record<string, ConfigDefault>> = {
   // Whether the vessel warms the memory sensorium's mempalace holder at boot: `on` warms it, anything else leaves it
   // cold until a first recall asks. Ships off while the sensorium stands deferred; the operator relights it here.
   [MEMORY_PREWARM_TITLE]: { text: "off", kind: "text" },
-  // The era Talos's flow reads (lar:///ha.ka.ba/shrine/sprite/talos#/kulana): the house always catfoods, and the era names how
-  // far the harnesses stand trusted. `alpha` readies a small-tier run, lands on the build, the bake and genesis parity, and
-  // CI judges the pushed trunk after (fix forward); `beta` readies only a whole-tier run and lands a head only on CI's verdict
-  // at that head. The bench gate's default tier, the talos pass's readiness and the land hand's gate all read it.
-  [TALOS_ERA_TITLE]: { text: "alpha", kind: "text" },
 };
 
 /** The file an entry rests in, as a plugin shadow source and under `$LAR_ROOT/config/`: `config-<path joined by ->.tid`. */
@@ -115,9 +110,9 @@ export function configOn(reading: ConfigReading): boolean {
 export const TALOS_ERAS = ["alpha", "beta"] as const;
 export type TalosEra = (typeof TALOS_ERAS)[number];
 
-/** The era a reading names: `beta` alone (any case) flips it; every other word leaves the shipped `alpha` standing. */
-export function talosEra(reading: ConfigReading): TalosEra {
-  return reading.text.trim().toLowerCase() === "beta" ? "beta" : "alpha";
+/** The era a record's text names: `beta` alone (any case) flips it; every other word, or none, leaves the shipped `alpha`. */
+export function talosEra(text: string | undefined | null): TalosEra {
+  return String(text ?? "").trim().toLowerCase() === "beta" ? "beta" : "alpha";
 }
 
 // ── EACH FORGE NAMES EACH REPO'S TRUNK (the operator, 2026-12-18) ──
@@ -131,6 +126,10 @@ export function talosEra(reading: ConfigReading): TalosEra {
 
 /** Every forge's registry entry titles under this prefix (`$:/config/lares/forge/<forge>`), each repo it hosts under `<forge>/repo/<repo>`. */
 export const FORGE_PREFIX = "$:/config/lares/forge/";
+/** The `kind` a forge's registry entry carries: a forge's selector reads this kind, never a field's absence. */
+export const FORGE_KIND = "forge";
+/** The `kind` each (forge, repo) entry carries. */
+export const FORGE_REPO_KIND = "forge-repo";
 /** The node forge (place `forge-node`): its hands cut, gate and land the benches of each repo it hosts. */
 export const NODE_FORGE = "node";
 /** The repo the house builds and raises from: Talos's gates land its heads and Vulcan raises the house off its trunk. */
@@ -156,6 +155,17 @@ export const FORGE_REPOS: readonly ForgeRepoEntry[] = [
     note: "The house's own repo: the node forge cuts its benches from `develop`, Talos lands them there, and Vulcan raises the house off it; `main` takes releases.",
   },
 ];
+
+/** The seat a record's `forge` and `repo` fields name, or null where it names neither whole. Pure. */
+export function seatOfFields(fields: Readonly<Record<string, unknown>> | null | undefined): ForgeRepo | null {
+  const forge = String(fields?.["forge"] ?? "").trim(), repo = String(fields?.["repo"] ?? "").trim();
+  return forge && repo ? { forge, repo } : null;
+}
+/** Whether two seats name one (forge, repo). Pure. */
+export const sameSeat = (a: ForgeRepo | null | undefined, b: ForgeRepo | null | undefined): boolean => !!a && !!b && a.forge === b.forge && a.repo === b.repo;
+
+/** Where a landing lays the trunk it moved, one fact per seat: Vulcan raises the house off the fact its house's seat keys. */
+export const trunkFactTitle = ({ forge, repo }: ForgeRepo): string => `$:/state/lares/vulcan/trunk/${forge}/${repo}`;
 
 /** The entry a (forge, repo) pair titles under. */
 export const forgeRepoTitle = ({ forge, repo }: ForgeRepo): string => `${FORGE_PREFIX}${forge}/repo/${repo}`;
@@ -191,8 +201,40 @@ export function forgeTrunk(fields: Readonly<Record<string, unknown>> | null | un
 export function forgeRepoShadow(entry: ForgeRepoEntry): { file: string; body: string } {
   return {
     file: configFileName(forgeRepoTitle(entry)),
-    body: `title: ${forgeRepoTitle(entry)}\ntype: text/vnd.tiddlywiki\ntrunk: ${entry.trunk}\norigin: ${entry.origin}\n\n${entry.note}\n`,
+    body: `title: ${forgeRepoTitle(entry)}\ntype: text/vnd.tiddlywiki\ntrunk: ${entry.trunk}\nkind: ${FORGE_REPO_KIND}\nforge: ${entry.forge}\nrepo: ${entry.repo}\norigin: ${entry.origin}\n\n${entry.note}\n`,
   };
+}
+
+/**
+ * THE FORGE WIKI'S OWN SETTINGS, by title: each rides that wiki alone, so no house-config row and no `$LAR_ROOT/config` file
+ * carries it. The plugin ships each as a shadow; an override the operator writes there answers above it.
+ *
+ * `$:/config/lares/talos/era` names the era Talos's flow reads (lar:///ha.ka.ba/shrine/sprite/talos#/kulana): the house always
+ * catfoods, and the era names how far the harnesses stand trusted. `alpha` readies a small-tier run, lands on the build, the
+ * bake and genesis parity, and CI judges the pushed trunk after (fix forward); `beta` readies only a whole-tier run and lands a
+ * head only on CI's verdict at that head. The bench gate's default tier, the talos pass's readiness and the land hand's gate read it.
+ */
+export const FORGE_SETTINGS: Readonly<Record<string, string>> = {
+  [TALOS_ERA_TITLE]: "alpha",
+};
+
+/** The `.tid` file and bytes a forge setting's shadow source carries. */
+export function forgeSettingShadow(title: string): { file: string; body: string } {
+  const text = FORGE_SETTINGS[title];
+  if (text === undefined) throw new Error(`[config] ${title} names no forge setting`);
+  return { file: configFileName(title), body: `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${text}\n` };
+}
+
+/**
+ * The record the plugin's shadow layer answers for a forge-wiki title, or null where the plugin ships none: a (forge, repo)
+ * entry's fields, or a forge setting's text. A host hand reads it where the forge wiki answers not-found, since the shadow it
+ * reads ships in the same tree as the hand (the wiki answers the same record once a raise lays that tree's plugin). Pure.
+ */
+export function shippedForgeRecord(title: string): Record<string, string> | null {
+  const entry = FORGE_REPOS.find((e) => forgeRepoTitle(e) === title);
+  if (entry) return { title, kind: FORGE_REPO_KIND, forge: entry.forge, repo: entry.repo, trunk: entry.trunk, origin: entry.origin, text: entry.note };
+  const text = FORGE_SETTINGS[title];
+  return text === undefined ? null : { title, text };
 }
 
 /** The `.tid` bytes an entry's shadow source carries. */

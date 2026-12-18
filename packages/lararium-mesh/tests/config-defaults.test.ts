@@ -6,7 +6,8 @@ import { describe, expect, test } from "vitest";
 import {
   BROKER_MAX_GB_TITLE, CARRIAGE_RADIUS_TITLE, CONFIG_DEFAULTS, DISK_MIN_C_GB_TITLE, MEMORY_PREWARM_TITLE, PERSONA_SLOTS_TITLE,
   SIBLING_HERMS_TITLE, TALOS_ERA_TITLE, configFileName, configList, configNumber, configOn, configShadowBody, configValue, talosEra,
-  FORGE_REPOS, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoShadow, forgeRepoTitle, forgeTrunk, repoNameOf,
+  FORGE_KIND, FORGE_REPO_KIND, FORGE_REPOS, FORGE_SETTINGS, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoShadow, forgeRepoTitle, forgeSettingShadow,
+  forgeTrunk, repoNameOf, seatOfFields, sameSeat, shippedForgeRecord, trunkFactTitle,
 } from "../src/config-defaults.js";
 
 describe("config-defaults", () => {
@@ -49,11 +50,31 @@ describe("config-defaults", () => {
     expect(configFileName(MEMORY_PREWARM_TITLE)).toBe("config-sensorium-memory-prewarm.tid");
   });
 
-  test("the talos era ships alpha, and `beta` alone flips it", () => {
-    expect(talosEra(configValue(TALOS_ERA_TITLE, undefined))).toBe("alpha");
-    expect(talosEra(configValue(TALOS_ERA_TITLE, " Beta \n"))).toBe("beta");
-    expect(talosEra(configValue(TALOS_ERA_TITLE, "gamma"))).toBe("alpha");
-    expect(configFileName(TALOS_ERA_TITLE)).toBe("config-talos-era.tid");
+  test("the talos era rides the forge wiki alone: no house-config row and no config-home file name it; `beta` alone flips it", () => {
+    expect(TALOS_ERA_TITLE in CONFIG_DEFAULTS).toBe(false);
+    expect(() => configValue(TALOS_ERA_TITLE, "beta")).toThrow(/names no shipped setting/);
+    expect(FORGE_SETTINGS[TALOS_ERA_TITLE]).toBe("alpha");
+    expect(talosEra(undefined)).toBe("alpha");
+    expect(talosEra(" Beta \n")).toBe("beta");
+    expect(talosEra("gamma")).toBe("alpha");
+    expect(forgeSettingShadow(TALOS_ERA_TITLE).body).toBe("title: $:/config/lares/talos/era\ntype: text/vnd.tiddlywiki\n\nalpha\n");
+  });
+
+  test("the shipped layer answers each forge record the plugin ships, as the forge wiki's shadow answers it; nothing else", () => {
+    const at = { forge: NODE_FORGE, repo: HOUSE_REPO };
+    expect(shippedForgeRecord(forgeRepoTitle(at))).toMatchObject({ kind: FORGE_REPO_KIND, forge: NODE_FORGE, repo: HOUSE_REPO, trunk: "develop" });
+    expect(shippedForgeRecord(TALOS_ERA_TITLE)).toEqual({ title: TALOS_ERA_TITLE, text: "alpha" });
+    expect(shippedForgeRecord(forgeRepoTitle({ forge: NODE_FORGE, repo: "someone-else" }))).toBeNull();
+  });
+
+  test("a record's seat reads its forge and repo fields; each seat keys its own trunk fact", () => {
+    expect(seatOfFields({ forge: "node", repo: "a-b" })).toEqual({ forge: "node", repo: "a-b" });
+    expect(seatOfFields({ forge: "node" })).toBeNull();
+    expect(seatOfFields(undefined)).toBeNull();
+    expect(sameSeat({ forge: "node", repo: "a-b" }, { forge: "node", repo: "a-b" })).toBe(true);
+    expect(sameSeat({ forge: "node", repo: "a-b" }, null)).toBe(false);
+    expect(trunkFactTitle({ forge: "node", repo: "a-b" })).toBe("$:/state/lares/vulcan/trunk/node/a-b");
+    expect(FORGE_KIND).toBe("forge");
   });
 
   test("each (forge, repo) names its trunk in one entry: the forge's prefix, then `repo/<repo>`, its `trunk` field", () => {
@@ -77,6 +98,7 @@ describe("config-defaults", () => {
     expect(shadow.file).toBe("config-forge-node-repo-amorphous-dreams-Synthetic-Dream-Machine.tid");
     expect(shadow.body).toMatch(/^title: \$:\/config\/lares\/forge\/node\/repo\/amorphous-dreams-Synthetic-Dream-Machine\n/);
     expect(shadow.body).toMatch(/\ntrunk: develop\n/);
+    expect(shadow.body).toMatch(/\nkind: forge-repo\nforge: node\nrepo: amorphous-dreams-Synthetic-Dream-Machine\n/);
     expect(shadow.body).toMatch(/\norigin: git@github.com:amorphous-dreams\/Synthetic-Dream-Machine.git\n/);
   });
 

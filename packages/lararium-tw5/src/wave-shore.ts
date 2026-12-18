@@ -11,8 +11,8 @@ import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from 
 import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
-import { forgeTrunk } from "@lararium/mesh/config-defaults";
-import { HOUSE_AT, trunkOf } from "./vulcan-pass.js";
+import { forgeTrunk, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
+import { HOUSE_FACT, trunkOf } from "./vulcan-pass.js";
 import { CREST, RUN, RUN_FIELDS, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
 import { crestLands, sameSha, type RunBurn } from "./talos-burn.js";
@@ -125,25 +125,33 @@ const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand 
  * The gates read no clock. With crest doors, each ready crest and each whole-tier sweep lands as one msg the land hand answers
  * (talos-pass.ts, the crest road); without them, the offer refuses by name and each head rests held on its ref. With the wiki, the
  * gates' own doors stand over it (talos-pass.ts `gateDoors`): heads the trunk holds read landed, heads sharing a file crest in
- * sequence, the contained and bounced verdicts land in the arm's stream, and the raise lands the familiar's hand act. The gates
- * land the house's own repo, so they target the trunk the wiki's entry names for it on the node forge (`HOUSE_AT`), read at each
- * use; with no wiki, no entry stands and the read refuses (`TrunkUnnamed`).
+ * sequence, the contained and bounced verdicts land in the arm's stream, and the raise lands the familiar's hand act. ONE GATE
+ * PER SEAT: the gates land one (forge, repo), so they target the trunk the wiki's entry names for that seat, read at each use
+ * (with no wiki, no entry stands and the read refuses, `TrunkUnnamed`), and a finished crest owes the house a raise only where
+ * the house fact names this seat as the repo the house builds from.
  */
-export const talosGates = (repo: string, crests?: Pick<CrestDoors, "offer">, wiki?: TalosWiki): GitNalu => new GitNalu({
-  repo, branch: wiki ? () => trunkOf(wiki, HOUSE_AT) : () => forgeTrunk(undefined, HOUSE_AT),
+export const talosGates = (at: ForgeRepo, crests?: Pick<CrestDoors, "offer">, wiki?: TalosWiki): GitNalu => new GitNalu({
+  forge: at.forge, repo: at.repo, branch: wiki ? () => trunkOf(wiki, at) : () => forgeTrunk(undefined, at),
   doors: { ...(wiki ? gateDoors(wiki) : { raise: unhanded, verdict: () => {} }), offer: crests ? (votum) => crests.offer(votum) : unhanded },
   yieldPort: yieldToHost,
+  raises: () => wiki !== undefined && sameSeat(seatOfFields(wiki.get(HOUSE_FACT)), at),
 });
 
 /**
  * The forge wiki's side of the channel: each run fact lands as the one record under its own title, and a landed crest sends each
  * of its heads' run facts back as a burn cause (the herm's side drops a fact while it names the landed rev). A copy held ahead of
  * this channel's opening proves nothing, so it drops and every heard record reads again; the herm's answer restores what stands.
- * Talos's gates stand here, on the host side (the wiki VM holds no AbortController), and queue each ready head.
+ * Talos's gates stand here, on the host side (the wiki VM holds no AbortController), and queue each ready head with its seat's
+ * gates: `gatesFor(at)` stands one per (forge, repo) the first time a head names it, and the leave disposes every one.
  */
-export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu, crests?: Pick<CrestDoors, "hear">): () => void {
+export function hearRuns(wiki: RunWiki, channel: WaveChannel, gatesFor: (at: ForgeRepo) => GitNalu, crests?: Pick<CrestDoors, "hear">): () => void {
   const held = (): string[] => wiki.filterTiddlers(`[prefix[${RUN}]]`);
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
+  const seats = new Map<string, GitNalu>();
+  const gates = (at: ForgeRepo): GitNalu => {
+    const key = `${at.forge}/${at.repo}`;
+    return seats.get(key) ?? seats.set(key, gatesFor(at)).get(key)!;
+  };
   const judge = (): void => { talosPass(view); talosFeed(view, gates); };
   // The crest titles this ear holds, kept true by each change event and by the burn's own writes, so a landing pass never
   // scans the whole wiki for the crest prefix (TW5's `prefix` walks every title).
@@ -178,22 +186,23 @@ export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu, cr
   };
   channel.unref?.();
   channel.postMessage(RUN_ASK);
-  return () => { if (crests) wiki.removeEventListener("change", answered); channel.onmessage = null; channel.close(); gates.dispose(); };
+  return () => { if (crests) wiki.removeEventListener("change", answered); channel.onmessage = null; channel.close(); for (const g of seats.values()) g.dispose(); };
 }
 
 /**
  * The talos pass wakes by the wiki's own kilo pointer, never its slug (lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo):
- * while the pointer names the `talos` pass the wiki hears runs over its own channel, fed to gates under `repo`; the pointer
- * dropping the pass closes them. Each ready crest lands as a msg the land hand answers (the crest road). Answers the leave.
+ * while the pointer names the `talos` pass the wiki hears runs over its own channel, fed to one gate per (forge, repo) the run
+ * facts name; the pointer dropping the pass closes them. Each ready crest lands as a msg the land hand answers (the crest road).
+ * Answers the leave.
  */
-export function hearRunsWhileNamed(wiki: RunWiki, open: () => WaveChannel, repo: string): () => void {
+export function hearRunsWhileNamed(wiki: RunWiki, open: () => WaveChannel): () => void {
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
   let deaf: (() => void) | null = null;
   const check = (): void => {
     const wakes = talosWakes(view);
     if (wakes && deaf === null) {
       const crests = crestDoors(view);
-      deaf = hearRuns(wiki, open(), talosGates(repo, crests, view), crests);
+      deaf = hearRuns(wiki, open(), (at) => talosGates(at, crests, view), crests);
     }
     else if (!wakes && deaf !== null) { deaf(); deaf = null; }
   };
@@ -215,7 +224,7 @@ export function hasWaveShore(open: () => WaveChannel = openWaveChannel): IslandC
       if (!ctx.floorJudge) {
         const shore = islandWaveShore(open());
         const leave = standIslandPort(underRoad(shore.port, () => ctx.recipe?.wikiSlug ?? ctx.wikiUri));
-        const deaf = wiki ? hearRunsWhileNamed(wiki, open, ctx.recipe?.wikiSlug ?? ctx.wikiUri) : undefined;
+        const deaf = wiki ? hearRunsWhileNamed(wiki, open) : undefined;
         return () => { deaf?.(); leave(); shore.close(); };
       }
       if (!wiki) return;

@@ -66,7 +66,7 @@ import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import { compactPass, COMPACT_PASS, COMPACT_PROPOSAL, LOAD_BILL } from "../compact-pass.js";
 import * as gates from "../talos-gates.js";
-import { vulcanPass, BENCH_FACT, DISK, HOUSE_FACT, PROPOSAL as VULCAN_PROPOSAL, RAISE, STREAMS as VULCAN_STREAMS, TRUNK_FACT, VULCAN_PASS } from "../vulcan-pass.js";
+import { vulcanPass, BENCH_FACT, DISK, HOUSE_FACT, PROPOSAL as VULCAN_PROPOSAL, RAISE, STREAMS as VULCAN_STREAMS, TRUNK_FACTS, VULCAN_PASS } from "../vulcan-pass.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
@@ -145,7 +145,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
     const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => t.startsWith(RUN) || t.startsWith(HEARD)));
     const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)
-      || t === TRUNK_FACT || t === HOUSE_FACT || t === RAISE));
+      || t.startsWith(TRUNK_FACTS) || t === HOUSE_FACT || t === RAISE));
     const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
     const compacting = passes.has(COMPACT_PASS) && (pointer || titles.some((t) => t.startsWith(LOAD_BILL) || t.startsWith(COMPACT_PROPOSAL)));
     // The aftermath pass reads the lanes the change moved; a hand's counter asks the whole walk.
