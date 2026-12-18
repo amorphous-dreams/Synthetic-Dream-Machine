@@ -13,22 +13,23 @@ test("the run fact names the build's exit and each other step's; a gate stopped 
   assert.equal(runFact({ steps: [] }, { ...at, touches: ["tools/a.mjs", "packages/x/b.ts"] }).touches, "tools/a.mjs packages/x/b.ts", "the head's paths ride the fact, so Talos's touches door reads them");
   assert.equal("touches" in runFact({ steps: [] }, at), false, "a fact naming no path carries no touches");
   assert.equal(runFact({ steps: [] }, { ...at, tier: "small" }).tier, "small", "the fact names the tier that judged it");
+  assert.deepEqual([runFact({ steps: [] }, { ...at, seat: { forge: "node", repo: "a-b" } })].map((f) => [f.forge, f.repo]), [["node", "a-b"]], "the fact names its bench's seat, so its head queues with that seat's gates");
 });
 
 test("THE ERA PICKS THE TIER: with no --tier an alpha house runs small and a beta house whole; a named tier reads no era", () => {
   assert.equal(gateTier(undefined, () => "alpha"), "small");
   assert.equal(gateTier(undefined, () => "beta"), "whole");
-  const unread = () => { throw new Error("no house root stands named"); };
-  assert.equal(gateTier("whole", unread), "whole", "a named tier never reads the era, so it needs no house root");
+  const unread = () => { throw new Error("the forge wiki did not answer"); };
+  assert.equal(gateTier("whole", unread), "whole", "a named tier never reads the era, so it needs no forge wiki");
   assert.equal(gateTier("small", unread), "small");
   assert.throws(() => gateTier("medium", () => "alpha"), /name one of small, whole/);
-  assert.throws(() => gateTier(undefined, unread), /no house root/, "an unnamed house refuses rather than guessing the era");
+  assert.throws(() => gateTier(undefined, unread), /did not answer/, "a silent forge wiki refuses rather than guessing the era");
 });
 
 test("THE TRUNK READS THE BENCH REPO'S ENTRY: with no --base the gate holds the bench to origin/<trunk>, and the merge step checks that trunk", () => {
   assert.equal(gateBase(undefined, () => "develop"), "origin/develop");
   assert.equal(gateBase(undefined, () => "main"), "origin/main");
-  const unread = () => { throw new Error("no house root stands named"); };
+  const unread = () => { throw new Error("the forge wiki did not answer"); };
   assert.equal(gateBase("origin/x", unread), "origin/x", "a named base never reads the trunk");
   assert.equal(plan({ touched: [], trunk: "main" })[0].check, "main");
   assert.throws(() => plan({ touched: [] }), /names no trunk/, "a gate that merges names its trunk; none stands in");

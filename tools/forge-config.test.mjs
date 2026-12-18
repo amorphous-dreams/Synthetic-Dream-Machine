@@ -22,6 +22,15 @@ test('a checkout, mirror or bench seats its origin repo on the node forge', asyn
   assert.deepEqual(await seatOf('/b', git), { forge: NODE_FORGE, repo: HOUSE_REPO });
 });
 
+test('RED a forge wiki holding no record answers the shipped layer this tree carries, as its shadow will once a raise lays it', async () => {
+  // the bootstrap: a hand on new code reads a live wiki whose plugin predates the entry; the tree's own shadow answers.
+  assert.equal(await readForgeTrunk({ forge: NODE_FORGE, repo: HOUSE_REPO }, wiki({})), 'develop');
+  // an override the operator wrote in the wiki answers above the shipped layer
+  assert.equal(await readForgeTrunk({ forge: NODE_FORGE, repo: HOUSE_REPO }, wiki({ [forgeRepoTitle({ forge: NODE_FORGE, repo: HOUSE_REPO })]: { trunk: 'next' } })), 'next');
+  // a repo no layer names still refuses
+  await assert.rejects(readForgeTrunk({ forge: NODE_FORGE, repo: 'someone-else' }, wiki({})), TrunkUnnamed);
+});
+
 test('the era reads the forge wiki record: alpha where none stands, beta where it names beta', async () => {
   assert.equal(await readForgeEra(wiki({})), 'alpha');
   assert.equal(await readForgeEra(wiki({ [TALOS_ERA_TITLE]: { text: 'beta\n' } })), 'beta');
