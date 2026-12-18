@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { GENESIS_FLOOR_TIDDLER, resolveFloor } from "@lararium/mesh/floor-manifest";
 import { mirrorGenesisCasFs, readVerifiedCasBlobFromFs } from "../src/node-cas.js";
 import { genesisCasDir, genesisProtectSet, readGenesisCasManifest } from "../src/genesis-artifact.js";
+import { foundingKey, holdNamed, holdingRealm } from "../src/held-git.js";
 
 const GENESIS = fileURLToPath(new URL("../../../genesis", import.meta.url));
 const dirs: string[] = [];
@@ -32,5 +33,17 @@ describe("the genesis floor's envelopes rest in the runtime CAS", () => {
     const protect = genesisProtectSet(GENESIS);
     if (protect === "unreadable") throw new Error("genesis protect set unreadable");
     for (const index of Object.values(floor.indexes)) for (const entry of Object.values(index)) expect(protect.has(entry.cid)).toBe(true);
+  });
+});
+
+describe("the census lays the cache; the boot mirrors no genesis eagerly (lar:///iris.genesis.rests-in-git)", () => {
+  test("a founding census over the tree's seed lays every body the mirror would, so the residual mirror after it lays nothing", () => {
+    const root = mkdtempSync(join(tmpdir(), "genesis-census-lays-")); dirs.push(root);
+    const runtime = join(root, "cas");
+    const named = readGenesisCasManifest(GENESIS)!.blobs.map((b) => b.cid);
+    const reading = holdNamed("founding", foundingKey(named), named, { realmRoot: holdingRealm(join(root, "realms")), cacheDir: runtime, genesisCasDir: genesisCasDir(GENESIS) });
+    expect(reading.missing).toEqual([]);
+    expect(reading.laid.length).toBeGreaterThan(named.length);
+    expect(mirrorGenesisCasFs(readGenesisCasManifest(GENESIS)!, genesisCasDir(GENESIS), runtime)).toBe(0);
   });
 });

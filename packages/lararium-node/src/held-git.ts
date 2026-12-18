@@ -8,6 +8,10 @@
  *
  *   founding  `refs/held/founding/<set>`   the engine, plugins and index envelopes the founding record names; `<set>` reads
  *                                           the sha-256 over its sorted member cids, so a re-founding keys a ref of its own
+ *
+ * A founding member develop's genesis carries (`durableGenesisBodies`: the tip of develop, or the founding commit the seed
+ * witness pins) rests in the checkout's own git and takes no copy under the founding ref; an image founding and a shallow or
+ * bench-only pin copy as before. A floor ref keeps its whole closure, so every crossing carries whole.
  *   floor     `refs/held/floor/<manifest>` a floor's whole closure: manifest, plugins offering and each plugin blob, each record
  *                                           index and each envelope an index names (a checkout cut, an accept's floor, its
  *                                           base and prior, a superseded seed floor, a released manifest)
@@ -31,7 +35,7 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
 import { listGitRefs, readGitBlobByOid, readGitRef, readGitTreeBlobs } from "./git-tree-reader.js";
-import { FLOOR_INDEX_HEAD, FLOOR_MANIFEST_HEAD, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { FLOOR_INDEX_HEAD, FLOOR_MANIFEST_HEAD, layReplicaEntriesFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
 import { RECEIVING_REALM } from "./offering.js";
 import { initRealmPool } from "./pool-tree.js";
 import { larRealmsHome } from "./vessel-paths.js";
@@ -61,6 +65,39 @@ export interface HeldHomes {
   readonly cacheDir:       string;
   readonly genesisCasDir?: string | null;
   readonly genesisGit?:    string | null;
+  /** The checkout commit the founding's seed witness pins (`genesisCommit`, `readGenesisPinCommit`); null for an image founding. */
+  readonly genesisPin?:    string | null;
+}
+
+/** The refs whose history never rewrites: a commit they reach keeps every genesis body it carried. */
+export const DURABLE_GENESIS_REFS = ["refs/heads/develop", "refs/remotes/origin/develop"] as const;
+
+/**
+ * THE GENESIS BODIES THAT REST IN THE CHECKOUT'S GIT FOR GOOD, as `cid -> blob oid`: every `genesis/cas/<cid>` the tip of a
+ * durable ref (`DURABLE_GENESIS_REFS`) carries, and every one the pinned founding commit carries where a durable ref reaches
+ * that commit. A held ref need copy none of them: the checkout's own history keeps the bytes, and each read hashes them back
+ * to the cid. A pin only a bench reaches, a shallow clone missing the pin, or no git at all answers nothing here, so the
+ * census copies as before.
+ */
+export function durableGenesisBodies(checkout: string, pin?: string | null): Map<string, string> {
+  const out = new Map<string, string>();
+  const refs = DURABLE_GENESIS_REFS.filter((ref) => git(checkout, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).code === 0);
+  if (refs.length === 0) return out;
+  const trees: string[] = [...refs];
+  if (pin && CID_OR_OID.test(pin) && refs.some((ref) => git(checkout, ["merge-base", "--is-ancestor", pin, ref]).code === 0)) trees.push(pin);
+  for (const tree of trees) {
+    const r = git(checkout, ["ls-tree", "-z", tree, `${GENESIS_CAS_PATH}/`]);
+    if (r.code !== 0) continue;
+    for (const entry of r.out.toString("utf8").split("\0")) {
+      // `100644 blob <oid>\tgenesis/cas/<cid>`
+      const tab = entry.indexOf("\t");
+      if (tab < 0) continue;
+      const [, type, oid] = entry.slice(0, tab).split(" ");
+      const cid = basename(entry.slice(tab + 1));
+      if (type === "blob" && oid !== undefined && CID.test(cid)) out.set(cid, oid);
+    }
+  }
+  return out;
 }
 
 /** The tracked path every genesis body rests at in a checkout's git: `genesis/cas/<cid>`. */
@@ -106,6 +143,7 @@ export function vesselHeldHomes(cacheDir: string, genesisCasDir?: string | null)
 
 type Body = { readonly cid: string; readonly bytes: Uint8Array };
 const CID = /^[0-9a-f]{64}$/;
+const CID_OR_OID = /^[0-9a-f]{40,64}$/;
 
 /** A git act on the realm, its config and author fixed so the operator's global config never steers a held write. */
 function git(cwd: string, args: readonly string[], input?: Buffer): { readonly code: number; readonly out: Buffer; readonly err: string } {
@@ -218,6 +256,8 @@ export interface HoldReading {
   readonly counted:  number;
   readonly ingested: readonly string[];
   readonly laid:     readonly string[];
+  /** The founding cids that rest in the checkout's git for good (`durableGenesisBodies`): counted, laid where the cache lacks them, never copied. */
+  readonly rested:   readonly string[];
   readonly missing:  readonly { readonly class: HeldClass; readonly cid: string }[];
 }
 
@@ -261,6 +301,11 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   // THE CHECKOUT'S OWN HISTORY answers last, and only a cid every nearer home misses: its index reads once per census, on the first
   // miss, and each body reads by its oid and hashes back to the cid.
   let genesisHistory: Map<string, string> | null = null;
+  // WHAT REST IN THE CHECKOUT'S GIT FOR GOOD reads once per census: develop's tips and the pinned founding commit, one ls-tree each.
+  // Only the founding class rests uncopied: a floor ref keeps its whole closure, so a peer fetching `refs/held/floor/<x>` reads
+  // every body it names (git's content addressing stores a body shared across refs once in the pack).
+  const durable = cls === "founding" && homes.genesisGit ? durableGenesisBodies(homes.genesisGit, homes.genesisPin) : new Map<string, string>();
+  const rested: string[] = [];
   const fromGenesisGit = (cid: string): Uint8Array | null => {
     if (!homes.genesisGit) return null;
     genesisHistory ??= genesisGitBodies(homes.genesisGit);
@@ -275,28 +320,34 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   while (level.length > 0) {
     const nodes = level.filter((n) => { if (seen.has(n.cid)) return false; seen.add(n.cid); return true; });
     const plan = nodes.map((n) => {
-      const oid = own.get(n.cid) ?? everywhere.get(n.cid);
+      // A body this ref already carries stays as it stands; any other body develop's genesis carries rests in the checkout's git.
+      const rests = own.has(n.cid) ? undefined : durable.get(n.cid);
+      const oid = rests !== undefined ? undefined : own.get(n.cid) ?? everywhere.get(n.cid);
       const cached = existsSync(join(homes.cacheDir, n.cid));
-      const near = n.as === "leaf" && oid !== undefined ? null : verified(n.cid, staged.get(n.cid)) ?? (cached ? readVerifiedCasBlobFromFs(n.cid, homes.cacheDir) : null);
-      return { n, oid, cached, near };
+      const known = oid !== undefined || rests !== undefined;
+      const near = n.as === "leaf" && known ? null : verified(n.cid, staged.get(n.cid)) ?? (cached ? readVerifiedCasBlobFromFs(n.cid, homes.cacheDir) : null);
+      return { n, oid, rests, cached, near };
     });
-    const fromGit = readBlobsBatch(homes.realmRoot, plan.filter((p) => p.oid !== undefined && p.near === null && !(p.n.as === "leaf" && p.cached)).map((p) => p.oid!));
+    const wanted = (p: (typeof plan)[number]) => p.near === null && !(p.n.as === "leaf" && p.cached);
+    const fromGit = readBlobsBatch(homes.realmRoot, plan.filter((p) => p.oid !== undefined && wanted(p)).map((p) => p.oid!));
+    const fromCheckout = homes.genesisGit ? readBlobsBatch(homes.genesisGit, plan.filter((p) => p.rests !== undefined && wanted(p)).map((p) => p.rests!)) : new Map<string, Buffer>();
     const next: Node[] = [];
-    for (const { n, oid, cached, near } of plan) {
+    for (const { n, oid, rests, cached, near } of plan) {
       if (oid !== undefined && !own.has(n.cid)) link.set(n.cid, oid);
-      if (n.as === "leaf" && oid !== undefined && cached) continue;
-      const git = oid !== undefined ? verified(n.cid, fromGit.get(oid)) : null;
+      if (rests !== undefined) rested.push(n.cid);
+      if (n.as === "leaf" && (oid !== undefined || rests !== undefined) && cached) continue;
+      const git = oid !== undefined ? verified(n.cid, fromGit.get(oid)) : rests !== undefined ? verified(n.cid, fromCheckout.get(rests)) : null;
       const bytes = near ?? git ?? (oid === undefined && homes.genesisCasDir ? readVerifiedCasBlobFromFs(n.cid, homes.genesisCasDir) : null) ?? (oid === undefined ? fromGenesisGit(n.cid) : null);
       if (bytes === null) { link.delete(n.cid); missing.push({ class: cls, cid: n.cid }); continue; }
-      if (oid === undefined) fresh.push({ cid: n.cid, bytes });
+      if (oid === undefined && rests === undefined) fresh.push({ cid: n.cid, bytes });
       if (!cached) lay.push({ cid: n.cid, bytes });
       if (n.as !== "leaf") next.push(...closureOf(n, bytes));
     }
     level = next;
   }
   if (fresh.length > 0 || link.size > 0) holdInGit(homes.realmRoot, ref, fresh, link);
-  if (lay.length > 0) writeCasEntriesFs(lay, homes.cacheDir);
-  return { ref, counted: seen.size, ingested: fresh.map((b) => b.cid), laid: lay.map((b) => b.cid), missing };
+  if (lay.length > 0) layReplicaEntriesFs(lay, homes.cacheDir);
+  return { ref, counted: seen.size, ingested: fresh.map((b) => b.cid), laid: lay.map((b) => b.cid), rested, missing };
 }
 
 /**

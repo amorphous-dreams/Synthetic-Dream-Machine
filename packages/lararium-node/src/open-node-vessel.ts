@@ -186,6 +186,7 @@ import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
 import { foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
+import { readGenesisPinCommit } from "./genesis-resolve.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
 import { OFFERING_FOLD, OFFERING_FOLD_EVENT, foldRealmOf } from "@lararium/mesh/offering-records";
@@ -2634,8 +2635,9 @@ async function prepareNodeBootOn(
   const cidDir = casDirForStorage(storageDir);
   // THE HELD HOMES (held-git.ts): every body a live record pins and no head re-derives (the founding record's members, each held
   // floor's closure, promoted code) rests under `refs/held/<class>/<key>` in the holding realm's git at its write, beside the
-  // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis.
-  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(dirname(genesisCasDir(genesisDir))) };
+  // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis. A body develop's genesis
+  // carries (its tip, or the commit the seed witness pins) rests in the checkout's git and takes no copy (iris.genesis.rests-in-git).
+  const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(dirname(genesisCasDir(genesisDir))), genesisPin: readGenesisPinCommit(storageDir) };
   const corpusCasDir = corpusCasDirFromEnv();
   // THE HOUSE CANON SEATS HERE, off the checkout's disk-sourced holdings (`seatHouseCanonFromCheckout`), before any island
   // spawns: every island is handed the same slugs.
@@ -3497,25 +3499,16 @@ async function prepareNodeBootOn(
       const stopBlessingWatch = watchCustodyOpened(() => { void reportBlessing().catch(() => {}); });
       stood.push({ what: "the engine blessing watch", down: () => { stopBlessingWatch(); } });
 
-      // Populate the fs CAS — every island worker pulls engine + plugin bytes by CID from
-      // this local CID plane, off the sync port. The genesis CRDT now carries METADATA only;
-      // the bytes ship as genesis/cas/<cid> files indexed by the immutable seed. Mirror exactly
-      // those into the runtime CAS the workers read via resolveByCid (the nodefs face of the
-      // browser vessel's OPFS fetch — isomorphic by composition).
-      const manifest = readGenesisCasManifest(genesisDir);
       const runtimeCas = cidDir;
-      if (manifest) {
-        const casWritten = mirrorGenesisCasFs(manifest, genesisCasDir(genesisDir), runtimeCas);
-        if (casWritten > 0) console.log(`[openNodeVessel] fs CAS: mirrored ${casWritten} blob(s) by CID from genesis/cas`);
-      }
       // THE STAND'S CENSUS (held-git.ts): the founding record keeps serving the engine, plugins and index envelopes it names after
-      // the image ships a newer seed, so the mirror above may carry none of them, and the cache drops whole. Each named member
+      // the image ships a newer seed, so genesis/cas may carry none of them, and the cache drops whole. Each named member
       // resolves from the holding realm's git, the cache or the shipped genesis; one found outside git writes in under
       // `refs/held/founding/<set>`, one the cache lacks lays back into it, and a cid no home holds refuses the stand by class
       // and cid, before any island asks for it.
       const census = (readings: readonly HoldReading[], what: string): void => {
         const ingested = readings.reduce((n, r) => n + r.ingested.length, 0), laid = readings.reduce((n, r) => n + r.laid.length, 0);
-        if (ingested + laid > 0) console.log(`[openNodeVessel] held: ${ingested} ${what} member(s) came to rest in git · ${laid} laid back into the cache`);
+        const rested = new Set(readings.flatMap((r) => r.rested)).size;
+        if (ingested + laid > 0) console.log(`[openNodeVessel] held: ${ingested} ${what} member(s) came to rest in git · ${laid} laid back into the cache · ${rested} rest in the checkout's git, uncopied`);
         const refusal = heldCensusRefusal(readings, heldHomes);
         if (refusal !== null) throw new Error(refusal);
       };
@@ -3530,6 +3523,15 @@ async function prepareNodeBootOn(
       // document holds count at the boot's floor collect (`collectFloors`), where that document reads.
       const heldFloors = new Set([...floorsHeldOf(islandHandle.doc(), undefined), genesisFloorCidOf(islandHandle.doc()), house.cid()].filter((c): c is string => c !== null));
       census([...heldFloors].map((m) => holdNamed("floor", m, [m], heldHomes)), "floor");
+      // THE CENSUS LAYS THE CACHE; NO EAGER MIRROR (lar:///iris.genesis.rests-in-git): the walks above laid every founding member
+      // and every held floor's closure the cache lacked, read from git, the checkout or the shipped genesis. Only the image seed's
+      // own members the founding record never named (a newer image's core and skins the seed-follow and engine-serving read by
+      // CID off the runtime CAS) still lay here, from genesis/cas, so a house on its founding seed copies nothing at this step.
+      const manifest = readGenesisCasManifest(genesisDir);
+      if (manifest) {
+        const casWritten = mirrorGenesisCasFs(manifest, genesisCasDir(genesisDir), runtimeCas);
+        if (casWritten > 0) console.log(`[openNodeVessel] fs CAS: laid ${casWritten} image-seed blob(s) by CID from genesis/cas the census never reached`);
+      }
 
       // Bootstrap URLs: the vessel's own social bootstrap answers for the place and every face. The
       // oracle answers for none of them.
