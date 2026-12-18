@@ -69,6 +69,7 @@ Each forge SHALL build `FROM` its craft's base plus the house's agent layer (lar
 * ''A bench keeps up with its trunk:'' a fresh bench cuts from the freshly fetched trunk; a bench kept across breaths merges the trunk at each wake, so its next head carries every landing since and its own merge resolves what the trunk moved.
 * ''Shared forge state copies, never links:'' the build cache, the package store and every other place two benches share hand each bench its own copy, so one bench's compiler never writes through into another's.
 * ''Leave the bench clean:'' a hand-back releases the bench; the reaper removes it and frees its branch.
+* ''The forge runs one pinned tree'' (forge.runs.a-pinned-tree, `tools/forge-pin.mjs`): the forge's own code and every child it spawns (each `lares` call, a build's `LARES_BIN`, a body's hooks and seed) come from ONE tree per boot, a detached worktree of the forge's mirror at the trunk head it heard, provisioned the way a bench provisions and resting at `.forge-pin/<head>` on the bench volume, where the reap passes it by. The live checkout only carries the boot that cuts the first pin and the origin the mirror fetches. The forge hears the trunk at its door's return and after each act; where the trunk moved past code the pin holds, it cuts the next pin beside the running one, takes no new ask once that pin stands built, and re-execs itself on it at kairos, once no land walk and no body it holds still runs. The re-exec'd forge burns the older pins. No hand restarts it.
 
 <<~/ahu>>
 
@@ -213,6 +214,7 @@ A summoned spirit travels like a guild journeyman: it presents its pinned shrine
 !! Seams, in order
 
 What stands between the forge as built and this design, nearest first:
+# The pinned tree hears the trunk only at the door's return and after each act it holds (#/the-bench); a hand landing while the forge idles waits for the next act to reach the pin. The forge's own trunk hearing (`trunkHearing`, `tools/talos-land.mjs`) names that moment once it lands.
 # The breath token on every envelope, then the burn at hum (#/stigmergy).
 # Talos's land walk runs in the forge (`tools/talos-land.mjs`); arms learn to ask it, and the familiar stops landing by hand.
 # Talos's two arms meet (built, `bench/agathodaemon-sprite-awakens/talos.hears.its-crest`): `talosFeed` ingests the heard heads into GitNalu (`talos-gates.ts`, built on the Nalu seats and `wave-crest`, seated in the forge wiki by kilo's talos pass); the offer door writes each crest as one msg (`shrine/sprite/talos/crest-<key>`, a stream of Talos's shrine, subscribable `land`, these heads in this order, `talos-pass.ts` `crestDoors`), the domain arm answers on that record (`landed`, or `refused` naming the `red` heads), and a red crest naming no culprit bisects by asking smaller crests, each its own msg. The domain arm reads no land ask. Owed: the whole-tier sweep and the raise still answer no hand, and the forge wiki's pointer must name `talos` before any of it runs.
@@ -248,6 +250,6 @@ The sprites' web: [[kilo|lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo]] ca
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YfnOyy7ms2cpG0NRpom0ZaaaRcJqSPV1gN6v8WK4oR4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;C7T5UBj5nKxhJemWWmtTEb_46qc5TAsrrcv0ht2fHK0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
