@@ -19,14 +19,11 @@ import { join } from "node:path";
 import { GENESIS_FLOOR_TIDDLER } from "@lararium/mesh/floor-manifest";
 import { followSeedFloor, type FloorFollowOutcome, type FloorPinPorts, type FloorSeedOffer } from "@lararium/mesh/floor-pin";
 import { floorRefusalOf } from "@lararium/mesh/floor-registry";
-import { GENESIS_CID_ENGINE_TIDDLER, computeEngineCid, type GenesisSeed } from "@lararium/mesh/genesis-doc";
-import { ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
+import { type GenesisSeed } from "@lararium/mesh/genesis-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { genesisSeedCid } from "./genesis-artifact.js";
 import { readVerifiedCasBlobFromFs } from "./node-cas.js";
-import { readFloorManifest } from "@lararium/mesh/floor-manifest";
-import { servedEngineCore, type ServedEngineSource } from "@lararium/mesh/floor-pin";
-import type { LarBlobEntry } from "@lararium/mesh/base-doc";
+import { engineServing, seedCoreOf, type EngineServing, type ServingSeed } from "@lararium/mesh/engine-serving";
 
 /**
  * The seed a genesis dir offers, as the follow asks for it: its CID (the receipt), its floor manifest (the genesis witness), and its
@@ -42,9 +39,7 @@ export function seedFloorOf(genesisDir: string): Required<FloorSeedOffer> | { re
   const witness = (title: string): unknown => (ownEntry(seed?.tiddlers, title) as { readonly tiddler?: { readonly cid?: unknown } } | undefined)?.tiddler?.cid;
   const floor = witness(GENESIS_FLOOR_TIDDLER);
   if (typeof floor !== "string" || !/^[0-9a-f]{64}$/.test(floor)) return { why: `the seed at ${genesisDir} names no floor (${GENESIS_FLOOR_TIDDLER})` };
-  const engine = witness(GENESIS_CID_ENGINE_TIDDLER);
-  const core = (ownEntry(seed?.blobs, ENGINE_CORE_ID) as { readonly sha256?: unknown } | undefined)?.sha256;
-  const seedCore = typeof core === "string" && /^[0-9a-f]{64}$/.test(core) && typeof engine === "string" && computeEngineCid(core) === engine ? core : null;
+  const seedCore = seedCoreOf(seed as ServingSeed | null);
   return { seedCid: genesisSeedCid(new Uint8Array(bytes)), seedFloor: floor, seedCore };
 }
 
@@ -124,35 +119,13 @@ export function seedFollower(args: SeedFollowArgs): () => Promise<void> {
   };
 }
 
-/** The engine a boot serves: the core's sha256, where it came from, and the seed's own core entry where the engine followed. */
-export interface ServedEngine { readonly core: string; readonly source: ServedEngineSource; readonly entry: LarBlobEntry | null }
-
 /**
- * THE ENGINE THE BOOT SERVES (engine.follows.the-holder), over the node's disk: the floor the daemon mounts (`floorCid`, read and
- * re-hashed from `casDir`), the founding record's core (`recordCore`), and the image's seed at `genesisDir` (its core, pinned to its
- * own engine witness, `seedFloorOf`). The seed's core serves only where the floor names ITS engine and `casDir` holds bytes hashing
- * to it (`servedEngineCore`); else the record's core serves. Never throws.
+ * The node's engine serving (`@lararium/mesh` `engine-serving`): the image seed at `genesisDir` and the runtime CAS at `casDir`, the
+ * two ports every vessel binds. The vessel settles it under the daemon's floor and hands its core and blob map to every island.
  */
-export function servedEngineAt(args: { readonly floorCid: string | null; readonly recordCore: string; readonly genesisDir: string; readonly casDir: string }): ServedEngine {
-  const bytes = args.floorCid ? readVerifiedCasBlobFromFs(args.floorCid, args.casDir) : null;
-  const read = bytes ? readFloorManifest(bytes) : null;
-  const offered = seedFloorOf(args.genesisDir);
-  const served = servedEngineCore({
-    floorEngine: read && "manifest" in read ? read.manifest.engine : null, recordCore: args.recordCore,
-    seedCore: "seedCore" in offered ? offered.seedCore : null,
-    holds: (core) => readVerifiedCasBlobFromFs(core, args.casDir) !== null,
-  });
-  if (served.source !== "followed") return { ...served, entry: null };
-  let entry: LarBlobEntry | null = null;
-  try {
-    const seed = JSON.parse(readFileSync(join(args.genesisDir, "seed.json"), "utf8")) as Partial<GenesisSeed> | null;
-    entry = (ownEntry(seed?.blobs, ENGINE_CORE_ID) as LarBlobEntry | undefined) ?? null;
-  } catch { entry = null; }
-  return { ...served, entry };
-}
-
-/** The island blob map with the served core laid over the founding record's: unchanged unless the engine followed. Pure. */
-export function servedIslandBlobs(blobs: Record<string, LarBlobEntry> | undefined, served: ServedEngine | null): Record<string, LarBlobEntry> | undefined {
-  if (!blobs || served?.source !== "followed") return blobs;
-  return { ...blobs, [ENGINE_CORE_ID]: { ...(ownEntry(blobs, ENGINE_CORE_ID) ?? {}), ...(served.entry ?? {}), id: ENGINE_CORE_ID, sha256: served.core } as LarBlobEntry };
+export function nodeEngineServing(args: { readonly genesisDir: string; readonly casDir: string }, onFollowed?: Parameters<typeof engineServing>[1]): EngineServing {
+  return engineServing({
+    seed: () => { try { return JSON.parse(readFileSync(join(args.genesisDir, "seed.json"), "utf8")) as ServingSeed; } catch { return null; } },
+    readBytes: (cid) => readVerifiedCasBlobFromFs(cid, args.casDir),
+  }, onFollowed);
 }

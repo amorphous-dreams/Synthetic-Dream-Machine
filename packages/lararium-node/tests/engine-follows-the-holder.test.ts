@@ -1,7 +1,7 @@
 /**
  * engine-follows-the-holder — THE FIRST BOOT ONTO THE FOLLOWED CORE, end to end over the node's disk. A household (its charter cites
  * no cadence inception) boots an image whose seed moved the engine: the seed follow stages a local floor naming the seed's engine in
- * the runtime CAS, the boot reads that floor and serves the seed's core (`servedEngineAt`), and the mount reads the floor whole
+ * the runtime CAS, the boot reads that floor and serves the seed's core (`nodeEngineServing`, the seam the vessel calls), and the mount reads the floor whole
  * (`floorMountSet` over the served blob map) — never `engine-moved`. The core hash pin holds the line: a core whose bytes the CAS
  * lacks, or a cadence Nexus, serves the founding record's core and its floor.
  */
@@ -16,10 +16,10 @@ import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { floorCidToMount, floorPinOf, followSeedFloor, type FloorPinPorts } from "@lararium/mesh/floor-pin";
 import { GENESIS_CID_ENGINE_TIDDLER, computeEngineCid } from "@lararium/mesh/genesis-doc";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
-import { floorMountSet } from "@lararium/mesh/surface-recipe";
+import { floorMountSet } from "@lararium/mesh/surface-recipe-door";
 import { restFloor } from "../../lararium-mesh/tests/floor-cut-fixture.js";
 import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { seedFloorOf, servedEngineAt, servedIslandBlobs } from "../src/seed-follow.js";
+import { nodeEngineServing, seedFloorOf } from "../src/seed-follow.js";
 
 const scratch: string[] = [];
 afterEach(() => { for (const d of scratch.splice(0)) rmSync(d, { recursive: true, force: true }); });
@@ -68,13 +68,20 @@ function household(opts: { readonly coreInCas?: boolean } = {}) {
   return { casDir, genesisDir, base, seedFloor, recordBlobs, doc, ports };
 }
 
-/** What the boot does after the follow: the daemon's floor, the served core, and the mount's reading over the served blob map. */
+/**
+ * What the boot does after the follow, through the seam the node vessel calls (`nodeEngineServing`): the daemon's floor settles
+ * the serving, then the island's core (`coreHash`) and the mount's blob map (`blobs`) read off it, as `openDaemonVm` and the pool do.
+ */
 async function boot(h: ReturnType<typeof household>) {
   const floorCid = floorCidToMount({ daemonDoc: h.doc, pick: { nexus: NEXUS }, genesis: h.base.cid }).cid;
-  const served = servedEngineAt({ floorCid, recordCore: OLD_CORE.sha256, genesisDir: h.genesisDir, casDir: h.casDir });
-  const blobs = servedIslandBlobs(h.recordBlobs, served);
+  const followed: string[] = [];
+  const serving = nodeEngineServing({ genesisDir: h.genesisDir, casDir: h.casDir }, (s) => { followed.push(s.core); });
+  expect(serving.coreHash(OLD_CORE.sha256), "before the daemon's floor settles it, the record's core").toBe(OLD_CORE.sha256);
+  const served = await serving.settle(OLD_CORE.sha256, floorCid);
+  expect(await serving.settle(OLD_CORE.sha256, null), "the first settle decides the boot").toBe(served);
+  const blobs = serving.blobs(h.recordBlobs);
   const mount = await floorMountSet({ floorCid, islandBlobs: blobs, readBytes: (cid) => readVerifiedCasBlobFromFs(cid, h.casDir) });
-  return { floorCid, served, blobs, mount };
+  return { floorCid, served, coreHash: serving.coreHash(OLD_CORE.sha256), blobs, mount, followed };
 }
 
 describe("the first boot onto the followed core (engine.follows.the-holder)", () => {
@@ -92,6 +99,8 @@ describe("the first boot onto the followed core (engine.follows.the-holder)", ()
     const b = await boot(h);
     expect(b.floorCid).toBe(pin.manifest);
     expect(b.served).toMatchObject({ core: NEW_CORE.sha256, source: "followed", entry: { version: "5.5.1" } });
+    expect(b.coreHash, "the core every island boots").toBe(NEW_CORE.sha256);
+    expect(b.followed).toEqual([NEW_CORE.sha256]);
     expect(b.blobs?.[ENGINE_CORE_ID]).toMatchObject({ sha256: NEW_CORE.sha256, version: "5.5.1" });
     expect(b.blobs?.[LARES_MEMETIC_WIKITEXT_PLUGIN_URI]).toEqual(h.recordBlobs[LARES_MEMETIC_WIKITEXT_PLUGIN_URI]);
     expect(b.mount.reading).toEqual({ source: "floor", manifest: pin.manifest });
@@ -118,7 +127,9 @@ describe("the first boot onto the followed core (engine.follows.the-holder)", ()
     const b = await boot(h);
     expect(b.floorCid, "no accept moved: genesis mounts").toBe(h.base.cid);
     expect(b.served).toMatchObject({ core: OLD_CORE.sha256, source: "record", entry: null });
+    expect(b.coreHash).toBe(OLD_CORE.sha256);
     expect(b.blobs).toBe(h.recordBlobs);
+    expect(b.followed).toEqual([]);
   });
 
   test("CONTROL: a cadence Nexus holds the engine: its skins follow, and the boot serves the founding record's core over a floor naming it", async () => {
@@ -128,6 +139,7 @@ describe("the first boot onto the followed core (engine.follows.the-holder)", ()
     expect(await followSeedFloor(h.ports("a".repeat(64)), seed)).toMatchObject({ adopt: { ok: true, moved: true, moves: ["plugins"], held: ["engine"] } });
     const b = await boot(h);
     expect(b.served).toMatchObject({ core: OLD_CORE.sha256, source: "record" });
+    expect(b.coreHash).toBe(OLD_CORE.sha256);
     expect(b.mount.reading).toMatchObject({ source: "floor" });
   });
 });
