@@ -154,6 +154,10 @@ export const FORGE_REPOS: readonly ForgeRepoEntry[] = [
     forge: NODE_FORGE, repo: HOUSE_REPO, trunk: "develop", origin: "git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git",
     note: "The house's own repo: the node forge cuts its benches from `develop`, Talos lands them there, and Vulcan raises the house off it; `main` takes releases.",
   },
+  {
+    forge: NODE_FORGE, repo: "amorphous-dreams-TiddlyWiki5", trunk: "develop", origin: "git@github.com:amorphous-dreams/TiddlyWiki5.git",
+    note: "The house's TiddlyWiki5 fork: the node forge cuts its benches from `develop` and Talos lands them there; it shares its upstream's shas, so its crests key on this seat.",
+  },
 ];
 
 /** The seat a record's `forge` and `repo` fields name, or null where it names neither whole. Pure. */
