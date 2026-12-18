@@ -10,10 +10,11 @@ BUILT_REV=""
 
 # THE OUTGOING IMAGE KEEPS A REVISION TAG (road rank 4l, RD3). Before a build moves the image tag, the image it held
 # takes `<repo>:rev-<12 hex of its revision label>` (`rev-unlabeled-<12 hex of its id>` where it names no revision), so
-# the house can step back by hand. After a build lands, the newest three revision tags stand and the rest untag, never a
+# the house can step back by hand. After a raise lands (a build, or a kept tag moved back), the standing image keeps its own
+# revision tags and the newest other image keeps ONE as the rollback (kīnā raise-images-accumulate); the rest untag, never a
 # hand tag (a tag this shim did not write), an image a container runs, or the image the pūlama admitted last or last
-# raised. A prune only untags: the pūlama's admission record of a pruned image stays in its state.
-REV_TAGS_KEPT=3
+# raised. A prune only untags (`docker rmi <tag>`, never a prune -a): the pūlama's admission record stays in its state.
+REV_TAGS_KEPT=1
 tag_outgoing() {
   t_line=$(docker image inspect --format '{{.Id}}|{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMAGE_REF" 2>/dev/null | tr -d '\r') || t_line=""
   [ -n "$t_line" ] || { printf 'lares-container: no image stands at %s yet, so no outgoing image takes a revision tag\n' "$IMAGE_REF" >&2; return 0; }
@@ -44,6 +45,7 @@ prune_rev_tags() {
   p_tags=$(docker image ls --format '{{.Tag}}' "$IMAGE_REPO" 2>/dev/null | tr -d '\r') || return 0
   p_admitted=$(pulama_admitted_last)
   p_raised=$(tr -d '\r\n' < "$HOUSE/hearth/pulama/image" 2>/dev/null) || p_raised=""
+  p_stands=$(docker image inspect --format '{{.Id}}' "$IMAGE_REF" 2>/dev/null | tr -d '\r') || p_stands=""
   p_lines=""
   for p_tag in $p_tags; do
     printf '%s' "$p_tag" | grep -Eq '^rev-([0-9a-f]{12}(-dirty)?|unlabeled-[0-9a-f]{1,12})$' || continue
@@ -55,6 +57,8 @@ prune_rev_tags() {
   [ -n "$p_lines" ] || return 0
   p_n=0
   printf '%s' "$p_lines" | LC_ALL=C sort -r | while read -r p_created p_id p_tag; do
+    # A tag on the standing image names the house as it stands: it neither counts toward the rollback nor prunes.
+    [ -z "$p_stands" ] || [ "$p_id" != "$p_stands" ] || continue
     p_n=$((p_n + 1))
     [ "$p_n" -gt "$REV_TAGS_KEPT" ] || continue
     if [ -n "$p_admitted" ] && [ "$p_id" = "$p_admitted" ]; then printf 'lares-container: keeps %s:%s: the pūlama admitted it last\n' "$IMAGE_REPO" "$p_tag" >&2; continue; fi
@@ -65,7 +69,7 @@ prune_rev_tags() {
     else printf 'lares-container: %s:%s could not prune; it stands\n' "$IMAGE_REPO" "$p_tag" >&2; fi
   done
 }
-# THE FLOOR TAKES IMAGE BUILDS TOO (mandate/floor-gate-1, operator Q4; floor-in-the-wiki#4). An image build writes as much as
+# THE FLOOR TAKES IMAGE BUILDS TOO (mandate/floor-gate-1, operator Q4; floor-in-the-wiki). An image build writes as much as
 # a test battery (the box's docker held ~54G, 22G of it build cache, the night the VHD died), so the compose build asks the
 # work floor like any heavy run: `lares floor run holder=image-build -- <compose build>` (the herm's one judge admits it by
 # C: headroom and the load against the cores; the host gate meters C: and stops the build below the disk floor; a dark
@@ -165,7 +169,15 @@ EOF
   tag_outgoing
   printf 'lares-container: building the vessel image (every package) from commit %s\n' "$b_short" >&2
   if [ -n "$ENV_ARGS" ]; then b_envf=$ENV_FILE; else b_envf=/dev/null; fi
-  if floor_run docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares $b_forge; then b_rc=0; else b_rc=$?; fi
+  # ONE REVISION, ONE IMAGE (raise-binds-a-vanished-image, live at 65a95e659ec8): two raises of one revision each asked the floor,
+  # and the second built again once the first had landed, so the tag moved to a fresh digest and the digest the first rite's halves
+  # bound left the host. The build reads the tag's label again once the floor grants it: where a build that held the floor meanwhile
+  # left the tag on this very revision, that image stands and no second build moves it. A tag already on the revision before the
+  # wait (a deliberate rebuild) builds as asked.
+  b_was=$(label_of "$IMAGE_REF")
+  # shellcheck disable=SC2016
+  if floor_run sh -c 'if [ "$3" != "$2" ] && [ "$(docker image inspect --format "{{ index .Config.Labels \"org.opencontainers.image.revision\" }}" "$1" 2>/dev/null | tr -d "\r")" = "$2" ]; then printf "lares-container: %s took the image of %s while this build waited for the floor; that image stands, and no second build moves the tag\n" "$1" "$(printf "%s" "$2" | cut -c1-12)" >&2; exit 0; fi; shift 3; exec "$@"' \
+    sh "$IMAGE_REF" "$b_rev" "$b_was" docker compose --env-file "$b_envf" -f "$COMPOSE_FILE_PATH" -f "$b_ov" build "$@" lares $b_forge; then b_rc=0; else b_rc=$?; fi
   prune_build_cache
   rm -rf -- "$b_ctx" "$b_ov"
   [ "$b_rc" -eq 0 ] || die "the build failed (above); $IMAGE_REF stands as it stood"

@@ -15,7 +15,7 @@
  * bytes and the same ask answer the same cast.
  *
  * A CAST STANDS AS AN ACT. `castFields` shapes the tiddler a cast writes, under the `casts/` prefix, naming the
- * readings the house imported (`oracles/doa`, `oracles/e-jing`); a surface writes it once, and re-rendering it never
+ * readings the library wiki holds (`oracles/doa`, `oracles/e-jing`); a surface writes it once, and re-rendering it never
  * casts again. The throw stands and the reading stays open.
  *
  * Platform-blind and pure.
@@ -45,6 +45,13 @@ export const CAST_TITLE_PREFIX = "lar:///ha.ka.ba/lares/oracle/casts/";
  * as a shelf, never a new address or a new verb.
  */
 export const ORACLE_SHELF_PREFIX = "lar:///ha.ka.ba/lares/library/oracles/";
+
+/**
+ * THE LIBRARY WIKI READS THE SHELVES. The library realm pours its carriers (`realms/library/bags/library/ha.ka.ba/lares/library/
+ * oracles/<kind>/`) into the library wiki's canon bag, and only that wiki stacks it; a consult reads each shelf's index and
+ * every reading through this recipe, whatever wiki the cast lands in.
+ */
+export const ORACLE_LIBRARY_RECIPE = "library";
 
 /** The shelf a consult names none for. */
 export const DEFAULT_ORACLE_KIND = "e-jing";
@@ -195,7 +202,7 @@ export function parseCoins(text: string): LineValue[] | null {
   return parts.map((p) => Number(p) as LineValue);
 }
 
-/** The title of a reading the house imported: `oracles/<source>/hexagram-NN`. */
+/** The title of a reading the library wiki holds: `oracles/<source>/hexagram-NN`. */
 export function readingTitle(source: ReadingSource, n: number): string {
   return `lar:///ha.ka.ba/lares/library/oracles/${source}/hexagram-${String(n).padStart(2, "0")}`;
 }

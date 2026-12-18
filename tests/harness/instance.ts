@@ -394,7 +394,7 @@ export async function growStagedQuorum(cli: (args: readonly string[]) => Promise
   const chairs = handles.length + 1;
   // The founding face (persona zero, the seed chair's holder) acts the roll: several faces stand open now, and a command
   // acts as the face it names.
-  const roll = await cli(["nexus", "seal", "rotate", "face=0", `cold-key=${code}`, `threshold=${String(Math.floor(chairs / 2) + 1)}`, "json=true"]);
+  const roll = await cli(["nexus", "seal", "rotate", `cold-key=${code}`, `threshold=${String(Math.floor(chairs / 2) + 1)}`, "json=true"]);
   if (roll.code !== 0) throw new Error(`seal rotate failed (${roll.code})\n${roll.stdout.slice(-400)}\n${roll.stderr.slice(-800)}`);
   const next = ((roll.json?.["data"] ?? {}) as { cards?: Array<{ code?: string }> }).cards?.map((c) => c.code ?? "").filter((c) => c.length > 0) ?? [];
   hearthCards.set(root, next.join(","));
@@ -729,7 +729,7 @@ export async function openStagedFleet(opts: { readonly bookSlug: string; readonl
         crossing.push(`A wiki init ${bookSlug} → ${minted.code}: ${minted.stdout.trim().slice(0, 200)}`);
         if (minted.code !== 0) throw new Error(`fleet: A minted no user book ${bookSlug} (${minted.code})\n${minted.stderr.slice(-600)}`);
         // The book registers at PUBLIC — the tier the carrier leg reads, and the only one it reads.
-        const reg = await A.cli(["nexus", "realm-bag", bookSlug, "face=0", "tier=public", "json=true"]);
+        const reg = await A.cli(["nexus", "realm-bag", bookSlug, "tier=public", "json=true"]);
         crossing.push(`A nexus realm-bag ${bookSlug} --tier public → ${reg.code}: ${reg.stdout.trim().slice(0, 200)}`);
         if (reg.code !== 0) throw new Error(`fleet: A registered no public book ${bookSlug} (${reg.code})\n${reg.stderr.slice(-600)}`);
       },
@@ -937,7 +937,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
     });
     let placeStands = true;
     try {
-      const offer = await A.cli(["fleet", "join", "offer", "face=0", `out=${files.offer}`]);
+      const offer = await A.cli(["fleet", "join", "offer", `out=${files.offer}`]);
       if (offer.code !== 0) throw new Error(`A: fleet join offer failed (${offer.code})\n${offer.stderr.slice(-2500)}`);
       const request = await cliB(["fleet", "join", "request", files.offer, `out=${files.request}`]);
       if (request.code !== 0) throw new Error(`B: fleet join request failed (${request.code})\n${request.stderr.slice(-2500)}`);
@@ -946,7 +946,7 @@ export async function openStagedJoinee(opts: JoineeOptions = {}): Promise<Staged
       const requestedDoc = (opts.dial ?? "pin+doc") === "pin+doc"
         ? (typeof opts.joinDocUrl === "function" ? await opts.joinDocUrl() : opts.joinDocUrl ?? laresA)
         : null;
-      const answer = await A.cli(["fleet", "join", "answer", files.request, "face=0", `sync-url=ws://127.0.0.1:${portA}/ws`,
+      const answer = await A.cli(["fleet", "join", "answer", files.request, `sync-url=ws://127.0.0.1:${portA}/ws`,
         ...(requestedDoc ? [`doc-url=${requestedDoc}`] : []), `out=${files.answer}`]);
       if (answer.code !== 0) throw new Error(`A: fleet join answer failed (${answer.code})\n${answer.stderr.slice(-2500)}`);
       await opts.beforeLand?.(cliB, files);

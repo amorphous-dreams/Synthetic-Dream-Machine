@@ -159,11 +159,10 @@ const slotOfBag = (file, slot) => {
   return m[1];
 };
 const OM_CARRIER = "lar:///face.spirit.wakes";
-/** The om carrier's live `#/takes`, and the affordance's face arg it calls in by kahea. */
+/** The om carrier's live `#/takes`. */
 const omReader = () => {
   const slots = {
     [`${OM_CARRIER}#/takes`]: slotOfBag("face.spirit.wakes.mem", "#/takes"),
-    ["lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face"]: slotOfBag("ha.ka.ba/lares/api/pono/affordance.mem", "#/takes/face"),
   };
   return { textOf: (t) => slots[t] };
 };

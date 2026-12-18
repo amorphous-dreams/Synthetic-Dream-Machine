@@ -37,9 +37,8 @@ An answer names only records this face reads and counts the rest (`withheld`); a
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · to · recipe · face · base · mu
+!! takes ~ title · to · recipe · base · mu
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
 ```memetic-wikitext
@@ -131,7 +130,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! rename
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/rename omits/face ~ the seat; answers the receipt and the referrers it relinked`>>
+<<has entity=`skin` name=`mcp` params=`spells/rename ~ the seat; answers the receipt and the referrers it relinked`>>
 ```
 
 <<~/ahu>>
@@ -147,6 +146,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WmcWmKEsGUXj7gUDr22gCTit4e7xnINhIxr1i0R67nU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;AgmRU5Do5lnyiiEiEXFZe_LmMuP1Xu_VDBhIAnt9bVY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

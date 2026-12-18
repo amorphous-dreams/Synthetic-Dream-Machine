@@ -1,7 +1,7 @@
 /**
  * `lares bag share` · `lares wiki share` — THE SHARE CONFIG's one door (sealed-store#/the-share-config).
  *
- *   lares bag share <bag> [read=<names>] [write=<names>] [read-remove=<names>] [write-remove=<names>] [note=<why>] [face=N]
+ *   lares bag share <bag> [read=<names>] [write=<names>] [read-remove=<names>] [write-remove=<names>] [note=<why>]
  *   lares wiki share <wiki> [read=<names>] [write=<names>] [read-remove=<names>] [write-remove=<names>] [note=<why>] [workspace=<name>]
  *
  * A LINE NAMES ITS DELTA: `read=`/`write=` add names beside the entry's standing ones, `read-remove=`/`write-remove=` take
@@ -15,8 +15,8 @@
  * ONE ENTRY PER SLUG: a share of the other kind over a standing entry refuses `share-kind-standing` and writes nothing; unshare
  * that entry first through its own kind's door (`remove=true`).
  *
- * Names are face PET-NAMES as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` (and `face=N`, which adds
- * face N to the readers) resolve to that face's pet-name, so an entry always names faces by pet-name. The entry writes through
+ * Names are face PET-NAMES as a title list (`a b [[c d]]`), `*` for every face, or empty; `hN` resolves to that face's
+ * pet-name, so an entry always names faces by pet-name. The entry writes through
  * to `$LAR_ROOT/config/share.tid` (it survives a re-founding; a person edits it by hand, and the next boot reconciles it in,
  * the file winning) and, with a vessel standing, into the vessel's fixed-title state (`share-set`); then the operator's hand lands it
  * (`share-apply`): each lit grantee takes the bag's entry by reference and a delegation from the owner's hive, and a grant whose
@@ -171,9 +171,7 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
     if (removing && !prior) { doors.err(`lares ${kind} share: no entry stands for ${slug}; read-remove= and write-remove= take names out of a standing entry`); return 2; }
     let read: string, write: string;
     try {
-      const faceOpt = args.options["face"];
-      const sugar = faceOpt !== undefined ? ` h${Number(faceOpt)}` : "";
-      read = shareDelta(prior?.read ?? "", petnamesOf(`${args.options["read"] ?? ""}${sugar}`, faces), petnamesOf(args.options["read-remove"] ?? "", faces));
+      read = shareDelta(prior?.read ?? "", petnamesOf(args.options["read"] ?? "", faces), petnamesOf(args.options["read-remove"] ?? "", faces));
       write = shareDelta(prior?.write ?? "", petnamesOf(args.options["write"] ?? "", faces), petnamesOf(args.options["write-remove"] ?? "", faces));
     } catch (e) { doors.err(`lares ${kind} share: ${e instanceof Error ? e.message : String(e)}`); return 2; }
     const note = args.options["note"] ?? prior?.note;

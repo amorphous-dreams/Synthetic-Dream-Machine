@@ -4,7 +4,7 @@ import { crestLanes, inScope, landingOf, parseScope, scopeWord, type Landing } f
 const root = "lar:///ha.ka.ba/memory/";
 const verdict = (h8: string, line: string) => ({
   title: `${root}stream/lares-alpha-00001-${h8}-landed`,
-  fields: { stream: "lares-alpha#00001", note: `${line.slice(0, 71)}…`, text: line },
+  fields: { stream: "lares-alpha", note: `${line.slice(0, 71)}…`, text: line },
 });
 const A = "a".repeat(40), B = "b".repeat(40), C = "c".repeat(40), D = "d".repeat(40);
 const ENTRIES = [

@@ -121,7 +121,10 @@ async function awaitLive(page: Page): Promise<void> {
  */
 async function joinFace(page: Page, face: number): Promise<string> {
   const offerFile = join(scratch, `offer-h${face}.json`), requestFile = join(scratch, `request-h${face}.json`), answerFile = join(scratch, `answer-h${face}.json`);
-  const offered = await hearth!.cli(["fleet", "join", "offer", `face=${face}`, `out=${offerFile}`]);
+  // The fleet join serves the face the hearth wears: it wears `face` for its offer and answer, then wears h0 again.
+  const wore = await hearth!.cli(["wear", String(face), "yes=true"]);
+  expect(wore.code, `${wore.stderr}\n${wore.stdout}`).toBe(0);
+  const offered = await hearth!.cli(["fleet", "join", "offer", `out=${offerFile}`]);
   expect(offered.code, `${offered.stderr}\n${offered.stdout}`).toBe(0);
   await openConsole(page);
   await page.locator("#admit-paste").fill(readFileSync(offerFile, "utf8"));
@@ -133,8 +136,10 @@ async function joinFace(page: Page, face: number): Promise<string> {
   }, undefined, { timeout: WAIT }).then((h) => h.jsonValue() as Promise<{ refused?: string; request?: string }>);
   expect(minted.refused, tail(page)).toBeUndefined();
   writeFileSync(requestFile, minted.request!);
-  const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `face=${face}`, `sync-url=${relayOfBanner()}`, `out=${answerFile}`]);
+  const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `sync-url=${relayOfBanner()}`, `out=${answerFile}`]);
   expect(answered.code, `${answered.stderr}\n${answered.stdout}`).toBe(0);
+  const back = await hearth!.cli(["wear", "0", "yes=true"]);
+  expect(back.code, `${back.stderr}\n${back.stdout}`).toBe(0);
   await page.evaluate(() => { (globalThis as { __beforeLand?: boolean }).__beforeLand = true; });
   await page.locator("#admit-paste").fill(readFileSync(answerFile, "utf8"));
   await page.locator("#admit-apply").click();
@@ -289,7 +294,7 @@ describe("a browser device at the floor, then under a joined face", () => {
   test("F5 — a joined face crosses the hearth's sovereign gate under its own scoped key", async () => {
     const page = faceless!;
     const offerFile = join(scratch, "offer.json"), requestFile = join(scratch, "request.json"), answerFile = join(scratch, "answer.json");
-    const offered = await hearth!.cli(["fleet", "join", "offer", "face=0", `out=${offerFile}`]);
+    const offered = await hearth!.cli(["fleet", "join", "offer", `out=${offerFile}`]);
     expect(offered.code, offered.stderr).toBe(0);
     await openConsole(page);
     await page.locator("#admit-paste").fill(readFileSync(offerFile, "utf8"));
@@ -302,7 +307,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     expect(minted.refused, tail(page)).toBeUndefined();
     writeFileSync(requestFile, minted.request!);
     const relay = relayOfBanner();
-    const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, "face=0", `sync-url=${relay}`, `out=${answerFile}`]);
+    const answered = await hearth!.cli(["fleet", "join", "answer", requestFile, `sync-url=${relay}`, `out=${answerFile}`]);
     expect(answered.code, answered.stderr).toBe(0);
     const answer = JSON.parse(readFileSync(answerFile, "utf8")) as { carriage: { gatePin: { signingKey: string; tier: string } } };
     expect(answer.carriage.gatePin.tier).toBe("sovereign");

@@ -9,7 +9,7 @@ const root = "lar:///ha.ka.ba/memory/";
 const title = root + "notes/ferry/old";
 const copy = root + "reference/kept";
 const landing = root + "lane-head/ferry";
-const base: MemoryProfile = { title: "profile", values: { "landing-stream": "wave#1", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story return" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [root + "notes/"], holds: [], readers: [], digest: "profile-v1", faults: [] };
+const base: MemoryProfile = { title: "profile", values: { "landing-stream": "wave", "deterministic-families": "duplicate-log", "fold-events": "lane-landing", "protected-kinds": "ruling story return" }, roots: [], reach: [], outside: [], scans: [], kindOf: [], owns: [root + "notes/"], holds: [], readers: [], digest: "profile-v1", faults: [] };
 const fields = { text: "same log", "memory-kind": "log", source: "original" };
 function fixture(action = "ash", deterministic = true) {
   const candidate = { title, action, reason: "duplicate preserved whole", sources: [copy], ...(deterministic ? { duplicateOf: copy } : {}) };

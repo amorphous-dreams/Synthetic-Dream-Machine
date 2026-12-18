@@ -42,10 +42,9 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · container · because · face · base · family · way · mu
+!! takes ~ title · container · because · base · family · way · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
 ```memetic-wikitext
@@ -125,7 +124,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! delete
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/delete omits/realm,face ~ the seat; answers the receipt and its consequence`>>
+<<has entity=`skin` name=`mcp` params=`spells/delete omits/realm ~ the seat; answers the receipt and its consequence`>>
 ```
 
 <<~/ahu>>
@@ -152,6 +151,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CCZz2Evk4XCmzNPZv4173fr9Ru1EBKXJDIeSN01mcI0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xLcHUZdSQlzPY0Txsm4tAdnhgSxQTG_cBeWapQ69ypg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

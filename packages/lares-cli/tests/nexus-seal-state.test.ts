@@ -30,6 +30,11 @@ import { declarePersonaHandle, standForKahuSeat } from "@lararium/mesh/persona-d
 import { charterSealState, emptyFoundingCharterDoc, type NexusDoc } from "@lararium/mesh/nexus-seal-seed";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 import { bookSeat, heldCharter, sealRite, type SealRite } from "./seal-rite-fixture.js";
+import { setMountedFace } from "@lararium/node";
+
+// The house wears face 0, as `lares wear 0` leaves it: every seal step acts as the worn face (rulings/the-worn-face-is-the-default-reach).
+beforeEach(() => { setMountedFace(0); });
+afterEach(() => { setMountedFace(undefined); });
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
 // entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
@@ -114,7 +119,7 @@ describe("lares nexus seal — an unsealed charter is named, never read as absen
     expect(show.code).toBe(0);
     expect((show.out["data"] as { seal: string }).seal).toBe("unsealed");
 
-    const rotate = await rite.rotate({ face: "0" });
+    const rotate = await rite.rotate();
     expect(rotate.code).not.toBe(0);
     expect(message(rotate.out)).toMatch(/UNSEALED/);
     expect(message(rotate.out)).toMatch(/seal seat/);
@@ -131,7 +136,7 @@ describe("lares nexus seal — an unsealed charter is named, never read as absen
     const show = await run(args(["seal", "show"]));
     expect((show.out["data"] as { seal: string; present: boolean }).seal).toBe("absent");
 
-    const rotate = await rite.rotate({ face: "0" });
+    const rotate = await rite.rotate();
     expect(rotate.code).not.toBe(0);
     expect(message(rotate.out)).toMatch(/no charter stands/);
     expect(message(rotate.out)).not.toMatch(/UNSEALED/);
@@ -142,7 +147,7 @@ describe("lares nexus seal — an unsealed charter is named, never read as absen
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, "not a charter\n");
     expect(readCharterSeal(larSealHome()).state).toBe("torn");
-    const rotate = await rite.rotate({ face: "0" });
+    const rotate = await rite.rotate();
     expect(rotate.code).not.toBe(0);
     expect(message(rotate.out)).toMatch(/TORN/);
   });
@@ -162,7 +167,7 @@ describe("lares nexus seal — an unsealed charter is named, never read as absen
     expect(readCharterSeal(larSealHome()).state).toBe("sealed");
     const show = await run(args(["seal", "show"]));
     expect((show.out["data"] as { seal: string }).seal).toBe("sealed");
-    const rotate = await rite.rotate({ face: "0" });
+    const rotate = await rite.rotate();
     expect(rotate.code, message(rotate.out)).toBe(0);
   });
 });

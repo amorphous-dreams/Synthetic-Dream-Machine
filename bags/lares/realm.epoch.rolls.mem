@@ -16,7 +16,7 @@ uri-path  = "realm.epoch.rolls"
 
 ! realm.epoch.rolls ~ roll ~ a new hosting epoch
 
-`lares host roll` lands a new signed hosting act on this hearth's hosting doc in the Nexus (`nexus=<aid>`, else this hearth's own charter); every grant and token two epochs back dies, and rolling twice ends the previous epoch too: the hard roll. `cap=<n>` sets the invites per lineage per epoch. A hearth hosts only as one face: the face that holds its hosting there, else at the first roll `face=N`, else the one face standing open. The walker route ships shut by name, so no gate seats a walker on the epoch until a live grant reader opens it.
+`lares host roll` lands a new signed hosting act on this hearth's hosting doc in the Nexus (`nexus=<aid>`, else this hearth's own charter); every grant and token two epochs back dies, and rolling twice ends the previous epoch too: the hard roll. `cap=<n>` sets the invites per lineage per epoch. A hearth hosts only as one face: the face that holds its hosting there, else at the first roll the worn face. The walker route ships shut by name, so no gate seats a walker on the epoch until a live grant reader opens it.
 
 <<~/ahu>>
 
@@ -33,9 +33,8 @@ uri-path  = "realm.epoch.rolls"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ face · nexus · cap
+!! takes ~ nexus · cap
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus to act in; absent, this hearth's own charter`>>
@@ -103,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ev9rvYT7J7oBa-B9fI503gUSKlARozer2DvUUsoQIss`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VII6M9IKVYyHh39FbHxRJwVvnv3AeFsZKsG1yxCZp74`>>
 
 <<^ code=`&#x0004;` to=`?`>>

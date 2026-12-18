@@ -11,6 +11,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { faceRoot } from "@lararium/node";
 import { cmdSurface } from "../src/commands/surface.js";
+import { parseArgs } from "../src/parse-args.js";
 import { git, openSurfaceRig, plant, surfaceArgs, type SurfaceRig } from "./support/surface-rig.js";
 
 let rig: SurfaceRig;
@@ -33,9 +34,8 @@ describe("lares surface check", () => {
     expect(await check()).toBe(0);
   });
 
-  test("--face N checks the named face's pool wherever the command runs", async () => {
-    rig.at(rig.scratch.root);
-    expect(await check({ face: "0" })).toBe(0);
+  test("THE WORN FACE REACHES: face= refuses at the binder, and a sibling's pool checks from its own folder", () => {
+    expect(() => parseArgs(["surface", "check", "face=0"])).toThrow(/face-refused/);
   });
 
   // A PET NAME BINDS NOTHING: the map files that name a face's pet name may rest anywhere, with or without a remote.

@@ -167,6 +167,8 @@ ANALYZE_LENS_READS = {
 WATCH_ADDRESS = "lar:///engine.filter.watches"
 # THE MSG DOOR (lar:///engine.msg.lands, landings 14, 15 and 17) rides `act` too; a summoned process names its stream by default.
 MSG_ADDRESS = "lar:///engine.msg.lands"
+# A Spirit's pet by its grammar (lowercase letters, digits and hyphens; `#` carries the slot), as the msg door reads it.
+_SUMMONED_PET = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 
 # THE ORACLE CAST (lar:///library.oracle.speaks) — `oracle_cast`, the seat's act for the `oracle-cast` verb every vessel
 # answers: one I Ching cast by three coins a line, written by the vessel as one tiddler under `casts/`. The draw lives in
@@ -207,7 +209,7 @@ HEARTH_ROSTER_VERB = "hearth-roster"
 # THE DISK SHORE (lar:///carriage.disk.reads, lar:///carriage.disk.flushes) — `shore` reads what pends for a hand at the disk
 # shore (each pending removal: a file that vanished where its base stands), both islands as one shore, every page of each,
 # through the same two lines `lares shore` rides: `wiki-act` carrying the `shore` verb into the active wiki's island, and the
-# `shore` verb into the daemon island. `face` names a lit sibling's shore, which its own projector holds in the daemon island.
+# `shore` verb into the daemon island. `target` reads a lit sibling's shore, which its own projector holds in the daemon island.
 # `shore_flush` asks the vessel's whole-island flush (the custody door's `shore-flush` frame, the one `lares shore flush`
 # sends): every island that mounts a disk shore writes what it holds to its mirrors. A file a hand moved never waits here: the
 # projector's capture door lands its words or stands them as parallel drafts. The answers (`restore`, `remove`) stay a
@@ -1633,17 +1635,19 @@ def build_mcp(coordinator: LaresCoordinator):
 
     # ── THE DISK SHORE — what pends for a hand, and the vessel's whole-island flush ──
 
-    def shore(face: "int | None" = None, bag: "str | None" = None) -> dict:
+    def shore(target: "int | None" = None, bag: "str | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///carriage.disk.reads: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
+        # THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): `target` READS a lit sibling's shore; the vessel's
+        # shore verb names that projector `face` on its own wire.
         args: dict = {"op": "list"}
-        if face is not None:
-            if not isinstance(face, int) or isinstance(face, bool) or face < 0:
-                raise SeatArgumentRefused("face-malformed: shore: `face` names a handle index (a whole number from 0), as `shore(face=2)`")
-            args["face"] = face
+        if target is not None:
+            if not isinstance(target, int) or isinstance(target, bool) or target < 0:
+                raise SeatArgumentRefused("target-malformed: shore: `target` names a lit face by handle index (a whole number from 0), as `shore(target=2)`")
+            args["face"] = target
         if bag is not None:
             args["bag"] = bag
-        islands = ("daemon",) if face is not None else SHORE_ISLANDS
+        islands = ("daemon",) if target is not None else SHORE_ISLANDS
         pending: list = []
         def unpaged(island, why):
             return uds.LaresVerbError(f"shore-list-unpaged: the {island} island: {why}")
@@ -1683,7 +1687,7 @@ def build_mcp(coordinator: LaresCoordinator):
                 raise unpaged(island, f"the shore counted {count} pending and its pages named {len(got_p)}")
             pending.extend(got_p)
         return {"pending": pending, "pendingCount": len(pending),
-                **({"face": face} if face is not None else {})}
+                **({"face": target} if target is not None else {})}
 
     def shore_flush() -> dict:
         # THE SEAT'S OWN ACT FOR lar:///carriage.disk.flushes: the vessel binds its args against the carrier and answers handler/seat;
@@ -1766,12 +1770,7 @@ def build_mcp(coordinator: LaresCoordinator):
 
     # ── the KAHUA namespace — an AI seat proposes, stages and reads its face's stage through a `seat` session ──
 
-    def _kahua_face(face: "int | None") -> "int | None":
-        if face is not None and (not isinstance(face, int) or isinstance(face, bool) or face < 0):
-            raise SeatArgumentRefused(f"kahua: `face` takes a whole persona index from 0, got {face!r}")
-        return face
-
-    def kahua_propose(proposals: list, face: "int | None" = None, session: "str | None" = None) -> dict:
+    def kahua_propose(proposals: list, session: "str | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///face.draft.proposes: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
         if not isinstance(proposals, list) or not proposals:
@@ -1779,9 +1778,9 @@ def build_mcp(coordinator: LaresCoordinator):
         args: dict = {"proposals": proposals}
         if session:
             args["session"] = session
-        return uds.session_act("kahua-propose", args, face=_kahua_face(face))
+        return uds.session_act("kahua-propose", args)
 
-    def kahua_get(title: "str | None" = None, history: bool = False, face: "int | None" = None,
+    def kahua_get(title: "str | None" = None, history: bool = False,
                   after: "str | None" = None, limit: "int | None" = None) -> dict:
         # THE SEAT'S OWN ACT FOR lar:///face.draft.reads: the vessel binds its args against the carrier and answers handler/seat;
         # this function keeps behaviour alone, and the carrier holds its words.
@@ -1800,7 +1799,7 @@ def build_mcp(coordinator: LaresCoordinator):
             args["after"] = after
         if limit is not None:
             args["limit"] = limit
-        return uds.session_act("kahua-read", args, face=_kahua_face(face))
+        return uds.session_act("kahua-read", args)
 
     # ── the DURABLE sensorium-lifecycle sub-verbs a seat runs — each mirrors `lares sense <verb>` and routes
     #    over the @daemon wire to the pure manifest.json reducer in open-node-vessel.ts. The hand verbs
@@ -2026,12 +2025,13 @@ def build_mcp(coordinator: LaresCoordinator):
             raise SeatArgumentRefused("act: name an affordance `address`, e.g. lar:///engine.law.indexes")
         address = address.strip()
         params = _params({}, args)
-        # THE STREAM DEFAULTS FROM THE SUMMONS (comms-ux-enacts landing 17): a summoned instance's process carries its own name
-        # (`LARES_SUMMONED`, which the host launch cap sets), so its msgs land on its own stream with none named; a session no
-        # summons started names `stream` or meets the door's `stream-unnamed` with its cure.
+        # THE STREAM DEFAULTS FROM THE SUMMONS (comms-ux-enacts landing 17): a summoned process carries its Spirit's pet
+        # (`LARES_SUMMONED`, `<pet>@<stream address>`, which the host launch cap sets), so its msgs land on the Spirit's one
+        # stream with none named; a word that reads no pet names none, and a session no summons started names `stream` or meets
+        # the door's `stream-unnamed` with its cure.
         if address == MSG_ADDRESS and not params.get("stream"):
-            summoned = (os.environ.get("LARES_SUMMONED") or "").strip()
-            if summoned:
+            summoned = (os.environ.get("LARES_SUMMONED") or "").strip().split("@", 1)[0]
+            if _SUMMONED_PET.match(summoned):
                 params = {"stream": summoned, **params}
         if address == WATCH_ADDRESS:
             return _door(address, params, session=True)

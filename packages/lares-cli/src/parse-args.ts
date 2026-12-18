@@ -13,7 +13,8 @@
  *   bare tokens   → positional[]
  *   name=value    → a param, split at its FIRST `=` (the value may carry more `=`): `true` and `false` land in flags, every
  *                   other value (the empty one too) lands in options, so a handler reads `flags["dry-run"]` and
- *                   `options["face"]` where it always read them. A repeated name joins its values with a space.
+ *                   `options["note"]` where it always read them. A repeated name joins its values with a space.
+ *   face=<N>      → refused by name (`face-refused`) on every door but FACE_DOORS: the worn face reaches by default
  *   --<name>      → refused (`ArgsError`, `dash-flag-refused`): params ride as name=value alone
  *   --            → end of params: every later token lands in positional[] whole, a `k=v` included
  *
@@ -55,6 +56,30 @@ export function bearingArgv(argv: readonly string[]): readonly string[] {
   const head = argv[0] ?? "";
   return BEARING.test(head) ? [`lar:///${head}`, ...argv.slice(1)] : argv;
 }
+
+/**
+ * THE WORN FACE REACHES (lar:///ha.ka.ba/memory/rulings/the-worn-face-is-the-default-reach): `lares wear N` turns the face
+ * the house wears, and every other door acts as the worn one, reaching another wiki through `realm=`, `wiki=` or a
+ * `<realm>:lar://<wiki>/` address. FACE_DOORS names the doors whose `face=` still reads; each other door's `face=` refuses
+ * here, before any carrier binds or any vessel answers, so a line never lands silently as the worn face.
+ */
+export const FACE_DOORS: ReadonlySet<string> = new Set([
+  "wear",
+  // `found face=N name=P` mints a face, so no worn face can stand for it.
+  "found",
+  // `vault` acts on one face's custody (its key, its routes, its backup, its cards), a shut face's among them, which no wear
+  // reaches; a restore names the index a face lands at.
+  "vault",
+  // `rite` and `lei` echo the face a vessel-minted record belongs to (a kūkulu half's tessera, a pūlama-signed lei, the keep's
+  // one face) back across every lit face in one rite; each leaves as the vessel reads that face off the record itself.
+  "rite", "lei",
+  // `intent` awaits its keeper co-sign loop's shape decision.
+  "intent",
+]);
+
+/** The refusal a `face=` answers on a door that takes none: the road to another face runs through `lares wear N`. */
+export const faceRefused = (command: string): string =>
+  `face-refused: lares ${command} takes no face=: it acts as the worn face; \`lares wear N\` wears face N first, and realm=, wiki= or a <realm>:lar://<wiki>/ address reach another wiki`;
 
 /** A command line the grammar itself refuses (a dash flag, a word after a param); the dispatcher turns it into exit 2. */
 export class ArgsError extends Error {
@@ -126,6 +151,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
       const eq = tok.indexOf("=");
       const key = tok.slice(0, eq);
       const value = tok.slice(eq + 1);
+      if (key === "face" && !FACE_DOORS.has(command)) throw new ArgsError(faceRefused(command));
       const switched = value === "true" || value === "false";
       if (call && !(switched && TERMINAL_PARAMS.includes(key))) { positional.push(tok); continue; }
       if (switched) { flags[key] = value === "true"; continue; }

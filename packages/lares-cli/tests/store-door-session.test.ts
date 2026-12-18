@@ -79,10 +79,10 @@ describe("store entries on a running vessel", () => {
     expect(invokeLocal).not.toHaveBeenCalled();
   });
 
-  it("a face entry naming no face rides the session of the one face the vessel resolves", async () => {
+  it("RED: a face entry naming no face rides the session of the WORN face (rulings/the-worn-face-is-the-default-reach)", async () => {
     vi.mocked(sealedAct).mockResolvedValue({ face: 1 } as never);
     await storeVerb("cabal-face", { realm: "r" });
-    expect(sealedAct).toHaveBeenCalledWith("face.resolve", {});
+    expect(sealedAct).toHaveBeenCalledWith("face.resolve", { worn: true });
     expect(opened).toEqual(["h1"]);
   });
 

@@ -74,7 +74,7 @@ const expectFoundingEntries = (v: Vault, fingerprint: string, verifyingKey: stri
 };
 
 const nexus = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = { json: true }): ParsedArgs =>
-  ({ command: "nexus", positional: ["seal", "cofound", ...positional], options: { face: "0", ...options }, flags } as unknown as ParsedArgs);
+  ({ command: "nexus", positional: ["seal", "cofound", ...positional], options: { ...options }, flags } as unknown as ParsedArgs);
 async function run(a: ParsedArgs): Promise<{ code: number; out: Record<string, any>; lines: string[]; said: string[] }> {
   const lines: string[] = [];
   const said: string[] = [];

@@ -139,16 +139,16 @@ afterAll(async () => {
 
 describe("two hearths found one Nexus with files as the only courier", () => {
   test("T1 — open, join, seal, accept: one joint AID on both hearths", async () => {
-    const opened = await ok(A, ["nexus", "seal", "cofound", "open", "face=0", `release=${file("release.json")}`, `out=${file("offer.json")}`]);
+    const opened = await ok(A, ["nexus", "seal", "cofound", "open", `release=${file("release.json")}`, `out=${file("offer.json")}`]);
     const aSeat = String(data(opened)["seat"]);
     cards.set(A.lar.root, String((data(opened)["cards"] as Array<{ code: string }>)[0]!.code));
-    const joined = await ok(B, ["nexus", "seal", "cofound", "join", file("offer.json"), "face=0", `heard=${seatFingerprint(aSeat)}`, `out=${file("join.json")}`]);
+    const joined = await ok(B, ["nexus", "seal", "cofound", "join", file("offer.json"), `heard=${seatFingerprint(aSeat)}`, `out=${file("join.json")}`]);
     const bSeat = String(data(joined)["seat"]);
     cards.set(B.lar.root, String((data(joined)["cards"] as Array<{ code: string }>)[0]!.code));
     aid = String(data(joined)["aid"]);
     expect(aid).toMatch(/^nexus-[0-9a-f]{64}$/);
     expect(bSeat).not.toBe(aSeat);
-    const sealed = await ok(A, ["nexus", "seal", "cofound", "seal", file("join.json"), "face=0", `heard=${seatFingerprint(bSeat)}`, `out=${file("inception.json")}`]);
+    const sealed = await ok(A, ["nexus", "seal", "cofound", "seal", file("join.json"), `heard=${seatFingerprint(bSeat)}`, `out=${file("inception.json")}`]);
     expect(data(sealed)["aid"]).toBe(aid);
   }, 300_000);
 
@@ -164,7 +164,7 @@ describe("two hearths found one Nexus with files as the only courier", () => {
       for (const bad of ["half.mem", "unsigned.mem"]) await refused(h, ["nexus", "seal", "import", file(bad)]);
     }
     // CONTROL: B files the inception A sealed, and the whole charter stands at the joint AID on both.
-    const accepted = await ok(B, ["nexus", "seal", "cofound", "seal", file("inception.json"), "face=0"]);
+    const accepted = await ok(B, ["nexus", "seal", "cofound", "seal", file("inception.json")]);
     expect(data(accepted)["aid"]).toBe(aid);
     expect(carriedBytes(B)).toBe(whole);
     for (const h of [A, B]) {
@@ -214,9 +214,9 @@ describe("two hearths found one Nexus with files as the only courier", () => {
 
   test("T6 — the roll crosses both roots with fresh successors, its anchor after, and survives a restart", async () => {
     const before = data(await ok(A, ["nexus", "members", "list=true", `nexus=${aid}`]));
-    const opened = await ok(A, ["nexus", "seal", "roll", "open", `nexus=${aid}`, "threshold=2", "face=0", `cold-key=${cards.get(A.lar.root)!}`, `out=${file("circle-1.json")}`]);
+    const opened = await ok(A, ["nexus", "seal", "roll", "open", `nexus=${aid}`, "threshold=2", `cold-key=${cards.get(A.lar.root)!}`, `out=${file("circle-1.json")}`]);
     expect(data(opened)["verdict"]).toBe("ready");
-    const joined = await ok(B, ["nexus", "seal", "roll", "join", file("circle-1.json"), "face=0", `cold-key=${cards.get(B.lar.root)!}`, `out=${file("circle-2.json")}`]);
+    const joined = await ok(B, ["nexus", "seal", "roll", "join", file("circle-1.json"), `cold-key=${cards.get(B.lar.root)!}`, `out=${file("circle-2.json")}`]);
     expect(data(joined)["chairs"]).toBe(2);
     // Each founder keeps the fresh successor card its contribution printed: the next roll reveals it (T7).
     cards.set(A.lar.root, firstCard(opened));
@@ -260,9 +260,9 @@ describe("two hearths found one Nexus with files as the only courier", () => {
     expect(await head(C)).toBe(await head(A));
 
     // THE ADD ROLL: A and B reveal their cards, C takes a chair the head never committed; the rule reads two of three.
-    const aOpen = await ok(A, ["nexus", "seal", "roll", "open", `nexus=${aid}`, "threshold=2", "face=0", `cold-key=${cards.get(A.lar.root)!}`, `out=${file("circle-5.json")}`]);
-    const bJoin = await ok(B, ["nexus", "seal", "roll", "join", file("circle-5.json"), "face=0", `cold-key=${cards.get(B.lar.root)!}`, `out=${file("circle-6.json")}`]);
-    const cJoin = await ok(C, ["nexus", "seal", "roll", "join", file("circle-6.json"), "face=0", "added=true", `out=${file("circle-7.json")}`]);
+    const aOpen = await ok(A, ["nexus", "seal", "roll", "open", `nexus=${aid}`, "threshold=2", `cold-key=${cards.get(A.lar.root)!}`, `out=${file("circle-5.json")}`]);
+    const bJoin = await ok(B, ["nexus", "seal", "roll", "join", file("circle-5.json"), `cold-key=${cards.get(B.lar.root)!}`, `out=${file("circle-6.json")}`]);
+    const cJoin = await ok(C, ["nexus", "seal", "roll", "join", file("circle-6.json"), "added=true", `out=${file("circle-7.json")}`]);
     expect(data(bJoin)["chairs"]).toBe(2);
     expect(data(cJoin)["chairs"]).toBe(3);
     const aSeat = chairsOf("circle-5.json")[0]!;
@@ -283,8 +283,8 @@ describe("two hearths found one Nexus with files as the only courier", () => {
 
     // B GOES DORMANT: its daemon stops, and A and C roll on without it; B's chair passes.
     if (B.daemon) await stopChild(B.daemon); else await B.lar.stopDaemonOnly();
-    await ok(A, ["nexus", "seal", "roll", "open", `nexus=${aid}`, "threshold=2", "face=0", `cold-key=${firstCard(aOpen)}`, `out=${file("circle-11.json")}`]);
-    await ok(C, ["nexus", "seal", "roll", "join", file("circle-11.json"), "face=0", `cold-key=${firstCard(cJoin)}`, `out=${file("circle-12.json")}`]);
+    await ok(A, ["nexus", "seal", "roll", "open", `nexus=${aid}`, "threshold=2", `cold-key=${firstCard(aOpen)}`, `out=${file("circle-11.json")}`]);
+    await ok(C, ["nexus", "seal", "roll", "join", file("circle-11.json"), `cold-key=${firstCard(cJoin)}`, `out=${file("circle-12.json")}`]);
     const aPass = chairsOf("circle-11.json")[0]!;
     const cPass = chairsOf("circle-12.json").find((s) => s !== aPass)!;
     await ok(A, ["nexus", "seal", "roll", "sign", file("circle-12.json"), "heard-threshold=2", `heard=${seatFingerprint(cPass)}`, `out=${file("circle-13.json")}`]);

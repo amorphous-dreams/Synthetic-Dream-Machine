@@ -135,7 +135,7 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
   // A SIBLING MAY HAVE MOVED THE BASE since this projector loaded the tree (another island, the ingest gesture): before
   // the carrier writes, pends or goes to capture, the tree reads afresh and the gate decides again.
   if (weighed.decision.kind !== "noop") {
-    core.syncedTree.reread(syncedTreeKey(bagId, tiddlerUri));
+    core.syncedTree.reread(syncedTreeKey(bagId, tiddlerUri), candidate);
     another = otherDocument(core, bagId, core.syncedTree.baseAt(syncedTreeKey(bagId, tiddlerUri), candidate));
     base = baseOf();
     weighed = weigh();

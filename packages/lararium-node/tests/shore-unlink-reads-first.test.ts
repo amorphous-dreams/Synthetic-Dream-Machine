@@ -27,6 +27,7 @@ import { join, dirname } from "node:path";
 import { LarDiskProjector } from "../src/disk-projector.js";
 import { SyncedTree, syncedTreeKey, syncedPath } from "../src/synced-tree.js";
 import { checkoutTracking, type CarrierTracking } from "../src/checkout-carriers.js";
+import { carrierBaseRelPath } from "../src/bag-paths.js";
 import { untrackedCarrierAlertTitle } from "../src/disk-projector.js";
 import { carrierHash } from "@lararium/mesh/crypto";
 import type { TW5Engine, CarrierFile } from "@lararium/tw5";
@@ -671,6 +672,54 @@ describe("a base names the history its records side read: records that fell behi
     s.lineage[BAG] = { heads: ["h9"], holds: ["h9"] };
     await s.reboot();
     expect(read(s.at("a/note.md"))).toBe(NEWER);
+    expect(s.captures).toEqual([]);
+  });
+});
+
+/**
+ * A FLOOR TWIN THE HOUSE NEVER INGESTED (kīnā capture-unlinks-floor-twins): a hand commits into a realm bag leaf a file
+ * whose title the floor already answers, byte for byte. The view answers that title from a bag no mirror holds, so the
+ * reconcile settles the realm mirror's file as a dropped carrier's. No base ever stood at that path: the house never wrote
+ * the file and never ingested it, so nothing proves it holds only the house's words. It stays, and no capture reads it.
+ */
+describe("a twin of a title the view answers from an unmirrored bag rests in a mirror the house never wrote", () => {
+  const FLOOR = "floor";
+  const twin = (s: Stand): string => {
+    // The address siting rule names the twin's path: the realm leaf holds it where the title sites.
+    const path = s.at(`${carrierBaseRelPath(URI)}.md`, OTHER);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, BODY, "utf-8");
+    writeFileSync(`${path}.meta`, META, "utf-8");
+    return path;
+  };
+
+  test("RED: the twin stays on disk, no capture reads it, and a second reading still leaves it", async () => {
+    const s = stand({ [OTHER]: OTHER });
+    s.owner.bag = FLOOR; s.holding.clear(); s.holding.add(FLOOR);
+    await s.projector.idle();
+    const path = twin(s);
+    // The door would take the words (as drafts), and a pinned base would then let the next reading unlink the file.
+    s.answer = async () => ({ kind: "drafted", drafts: [`Draft of '${URI}' by disk`] });
+    await s.projector.sense([URI]);
+    await s.projector.idle();
+    await s.projector.sense([URI]);
+    await s.projector.idle();
+    expect(read(path)).toBe(BODY);
+    expect(read(`${path}.meta`)).toBe(META);
+    expect(s.captures).toEqual([]);
+    expect(s.tree().bases(syncedTreeKey(OTHER, URI))).toEqual([]);
+  });
+
+  test("CONTROL: a file the house wrote there (its base stands) still leaves once the records drop it", async () => {
+    const s = stand({ [OTHER]: OTHER });
+    s.owner.bag = OTHER; s.holding.clear(); s.holding.add(OTHER);
+    await s.projector.sense([URI]);
+    await s.projector.idle();
+    expect(read(s.at("a/note.md", OTHER))).toBe(BODY);
+    s.owner.bag = FLOOR; s.holding.clear(); s.holding.add(FLOOR);
+    await s.projector.sense([URI]);
+    await s.projector.idle();
+    expect(existsSync(s.at("a/note.md", OTHER))).toBe(false);
     expect(s.captures).toEqual([]);
   });
 });

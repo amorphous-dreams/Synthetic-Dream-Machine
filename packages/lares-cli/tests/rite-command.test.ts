@@ -18,7 +18,6 @@ import { genesisSeedCid } from "@lararium/node";
 import { hostSeedOfferPort } from "../src/seed-offered.js";
 import { parseArgs } from "../src/parse-args.js";
 import { RiteUsage, hostRefill, leiReading, hostEntryLine, ritePlan, rollbackOf, standingOf, standingEntryLine, syncCheckout } from "../src/commands/rite.js";
-import { storeVerbRidesWorn } from "../src/store-door.js";
 import { ADMIT_REFUSED, KUKULU_LEI_RETURNS, LEI_UNREAD_REFUSAL, kukuluHand, kukuluSeedLine, priorImageRef, riteKukulu, standingRoad, syncPlan, type HandFacts, type RitePorts, type RiteVerbAnswer, type StandReading } from "../src/rite-kukulu.js";
 import { decideRoute } from "../src/host-bridge.js";
 import { COMMAND_NAMES } from "../src/bin/lares.js";
@@ -1114,13 +1113,73 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(await riteKukulu(blind.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
   });
 
-  it("CONTROL (kukulu-supersedes-a-stale-begin): a begin whose landing started (the standing vessel runs the image the begin bound, or the revision it began at) still refuses `kukulu-begun-stale` with the hand's lines; so does a begin whose evidence reads nowhere (no prior read, no image read), and a half no lit face lands", async () => {
-    const ran = standingFakes(read(BEGUN(OLD, D2)));
-    ran.ports.prior = async () => ({ revision: "9".repeat(40), tag: "t" });
-    ran.ports.ranImage = async () => D2;
-    expect(await riteKukulu(ran.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
-    expect(ran.calls).toEqual(["checkout", STAGE, STANDS]);
-    expect(ran.said.join("\n")).toMatch(/lares rite land abandon=true tessera=c+ face=0/);
+  // A BEGIN THE VESSEL ALREADY STANDS (raise-leaves-halves-begun, live at 34d52c2fd81f): the raise stood the begin's own image and the
+  // run ended before its landing. The vessel runs what the half bound, so the half lands at its own head; nothing refuses.
+  it("RED (raise-leaves-halves-begun): a begin at an older head over the very image the vessel runs LANDS at its own head and image, writes the permanent mark naming them, and the run goes on to its own begin, raise and landing", async () => {
+    const marks: unknown[] = [];
+    const f = standingFakes(read(BEGUN(OLD, D2)));
+    let raised = false;
+    const raise = f.ports.raise;
+    f.ports.raise = async (rev, keeper) => { raised = true; return raise(rev, keeper); };
+    f.ports.ranImage = async () => (raised ? IMAGE : D2);
+    f.ports.markPermanent = async (mark) => { marks.push(mark); };
+    const out = await riteKukulu(f.ports, {});
+    const LANDOLD = `rite-land ${JSON.stringify({ tessera: TESSERA, head: OLD, image: D2, face: 0 })}`;
+    expect(f.calls).toEqual(["checkout", STAGE, STANDS, LANDOLD, BEGIN, OFFER, `raise ${HEAD}`, LANDI, "keep-owed"]);
+    expect(out).toMatchObject({ code: 0, data: { begun: true, landed: true, par: true, landedFirst: [{ face: "h0", tessera: TESSERA, head: OLD }] } });
+    expect(marks).toEqual([{ head: OLD, image: D2, branch: "main" }, { head: HEAD, image: IMAGE, branch: "main" }]);
+    expect(f.said.join("\n")).toMatch(/the vessel already runs the image the begin at bbbbbbbbbbbb bound[\s\S]*h0 tessera c+/);
+  });
+
+  it("RED (raise-leaves-halves-begun): beside a half the vessel stands, a half no vessel ran sets down under the fresh begin; CONTROL: one half that can do neither refuses the whole debt and lands nothing; a landing that refuses stops the run by name before any begin", async () => {
+    const NINE = "9".repeat(64), OTHER = "sha256:" + "77".repeat(32), H1 = { face: "h1", ordinal: 1, tessera: NINE, head: "e".repeat(40), image: OTHER };
+    const both = standingFakes(read([...BEGUN(OLD, D2), H1]));
+    let raised = false;
+    const raise = both.ports.raise;
+    both.ports.raise = async (rev, keeper) => { raised = true; return raise(rev, keeper); };
+    both.ports.ranImage = async () => (raised ? IMAGE : D2);
+    expect(await riteKukulu(both.ports, {})).toMatchObject({ code: 0, data: { landedFirst: [{ face: "h0" }], superseded: [{ face: "h1", tessera: NINE }] } });
+    expect(both.calls).toContain(`rite-begin ${JSON.stringify({ rite: "kukulu", branch: "main", head: HEAD, image: IMAGE, supersedes: NINE })}`);
+    const shut = standingFakes({ begins: BEGUN(OLD, D2), pending: [...pendingOf(BEGUN(OLD, D2)), { tessera: NINE, group: "old-group-h1", head: OLD, image: D2 }], offer: null, offerBase: null });
+    shut.ports.ranImage = async () => D2;
+    expect(await riteKukulu(shut.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
+    expect(shut.calls).toEqual(["checkout", STAGE, STANDS]);
+    const refused = standingFakes(read(BEGUN(OLD, D2)), { land: { ok: false, code: "rite-abandoned", message: "the half rests set down" } });
+    refused.ports.ranImage = async () => D2;
+    expect(await riteKukulu(refused.ports, {})).toMatchObject({ code: 1, data: { begun: false, stopped: "standing", refusal: "rite-abandoned" } });
+    expect(refused.calls.some((c) => c.startsWith("rite-begin") || c.startsWith("raise"))).toBe(false);
+  });
+
+  // A HALF BOUND TO AN IMAGE THAT STANDS NOWHERE (raise-binds-a-vanished-image, live at 65a95e659ec8): two raises of one revision each
+  // built it, the second build took the tag, and the digest the first rite's halves bound left the host. No vessel can run it.
+  it("RED (raise-binds-a-vanished-image): a half at THIS head bound to a digest no image here carries, beside a vessel running another, reads never started: the fresh begin supersedes it and the run raises and lands; CONTROL: an image that still stands, or a read that fails, refuses as before", async () => {
+    const GONE = "sha256:" + "e9".repeat(32), RAN = "sha256:" + "59".repeat(32);
+    const f = standingFakes(read(BEGUN(HEAD, GONE)));
+    let raised = false;
+    const raise = f.ports.raise;
+    f.ports.raise = async (rev, keeper) => { raised = true; return raise(rev, keeper); };
+    f.ports.ranImage = async () => (raised ? IMAGE : RAN);
+    const asked: string[] = [];
+    f.ports.imageStands = async (digest) => { asked.push(digest); return false; };
+    const out = await riteKukulu(f.ports, {});
+    expect(asked).toEqual([GONE]);
+    expect(f.calls).toContain(`rite-begin ${JSON.stringify({ rite: "kukulu", branch: "main", head: HEAD, image: IMAGE, supersedes: TESSERA })}`);
+    expect(out).toMatchObject({ code: 0, data: { begun: true, landed: true, par: true, superseded: [{ face: "h0", tessera: TESSERA }] } });
+    // An older head's half over a vanished digest, with no mark and no label to read, supersedes the same way.
+    const older = standingFakes(read(BEGUN(OLD, GONE)));
+    older.ports.ranImage = async () => RAN;
+    older.ports.imageStands = async () => false;
+    expect(await riteKukulu(older.ports, {})).toMatchObject({ code: 0, data: { superseded: [{ face: "h0", tessera: TESSERA }] } });
+    for (const stands of [true, null]) {
+      const c = standingFakes(read(BEGUN(HEAD, GONE)));
+      c.ports.ranImage = async () => RAN;
+      c.ports.imageStands = async () => stands;
+      expect(await riteKukulu(c.ports, {}), String(stands)).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-unmatched" } });
+      expect(c.calls.some((x) => x.startsWith("rite-begin") || x.startsWith("raise"))).toBe(false);
+    }
+  });
+
+  it("CONTROL (kukulu-supersedes-a-stale-begin): a begin whose landing started by the tag's label alone (the revision it began at, no running digest read) still refuses `kukulu-begun-stale` with the hand's lines; so does a begin whose evidence reads nowhere (no prior read, no image read), and a half no lit face lands", async () => {
     const rev = standingFakes(read(BEGUN(OLD, D2)));
     rev.ports.prior = async () => ({ revision: OLD, tag: "t" });
     expect(await riteKukulu(rev.ports, {})).toMatchObject({ code: 1, data: { refusal: "kukulu-begun-stale" } });
@@ -1269,13 +1328,6 @@ describe("kukulu-survives-a-ctrl-c", () => {
     expect(plan("receipts", "rite=kukulu", "branch=main")).toEqual({ verb: "rite-receipts", args: { rite: "kukulu", branch: "main" } });
     expect(plan("begin", "rite=kukulu", "branch=main", `head=${HEAD}`, `image=${IMAGE}`)).toEqual({ verb: "rite-begin", args: { rite: "kukulu", branch: "main", head: HEAD, image: IMAGE } });
     expect(plan("land", `tessera=${TESSERA}`, `head=${HEAD}`, `image=${IMAGE}`)).toEqual({ verb: "rite-land", args: { tessera: TESSERA, head: HEAD, image: IMAGE } });
-  });
-
-  it("RED (the blocker): with three faces lit and none named, the kūkulu's standing read rides the worn face's session as the begin and the offer do, never the refusal for several open; CONTROL: a plain receipts read still names its face", () => {
-    for (const [verb, args] of [["rite-begin", {}], ["rite-offer", {}], ["rite-receipts", { rite: "kukulu" }]] as const) expect(storeVerbRidesWorn(verb, args), verb).toBe(true);
-    expect(storeVerbRidesWorn("rite-receipts", {})).toBe(false);
-    // A LANDING NAMING NO FACE rides the worn face too: the hand-landing line a read with no raw debt names carries no ordinal.
-    expect(storeVerbRidesWorn("rite-land", {})).toBe(true);
   });
 
   it("RED (the third read): the landing names the image the raise actually ran, as the vessel reports it, never the digest captured before the raise; a moved tag says so and lands over the image that runs", async () => {

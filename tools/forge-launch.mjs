@@ -768,7 +768,7 @@ export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.
 
 // THE FORGE WAITS ON THE DOOR (operator, 2026-12-09). While the house stands down the forge rests SILENT: no timed probe, no
 // beat, no self-exit, no shell `lares` against a door that stands absent. It learns the house returned from the kernel's own
-// event, the door's socket name moving in its rendezvous dir on the shared /tmp volume, and a connect that answers (a refusal
+// event, the door's socket name moving in its rendezvous dir on the shared rendezvous volume, and a connect that answers (a refusal
 // reads down, never an error); only then it reads its ground once (ONE PROBE IN FLIGHT, `readiness`) and reconciles. A ground
 // broken under an answering door (the house moved under the forge's mounts) names itself ONCE with its cure and waits for the
 // next door event. No clock decides, and the forge never ends itself to be stood anew.

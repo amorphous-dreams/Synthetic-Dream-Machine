@@ -96,6 +96,14 @@ if [ -n "$ARTIFACT_DIR" ]; then mkdir -p "$ARTIFACT_DIR"; fi
 
 say()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
 step() { printf '  %-46s' "$*"; }
+# THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): a command acts as the face its vessel wears, so a feed
+# as another face wears it first and wears h0 back after; the feed's own exit answers.
+feed_as() { # <service> <face> <realm>
+  [ "$2" = 0 ] || $COMPOSE exec -T "$1" $LARES wear "$2" >/dev/null 2>&1
+  $COMPOSE exec -T "$1" $LARES cabal feed realm="$3" >/dev/null 2>&1; local rc=$?
+  [ "$2" = 0 ] || $COMPOSE exec -T "$1" $LARES wear 0 >/dev/null 2>&1
+  return $rc
+}
 ok()   { printf '\033[32mok\033[0m\n'; }
 bad()  { printf '\033[31mFAILED (%s)\033[0m\n' "$1"; FAILED=$((FAILED + 1)); }
 # A MEASURED ABSENCE IS NOT A BROKEN STEP. `gap` reports a thing the system does not yet do, walked
@@ -604,7 +612,7 @@ run_leaf() {
   # joining vessel reads the answer under that key, and the answer binds that nonce.
   step "A offers her face's fleet — the offer names its root key and a fresh nonce"
   local OFFER OFFER2
-  OFFER=$($COMPOSE exec -T lararium-a $LARES fleet join offer face=0 2>&1 | sed -n '/^{/,/^}/p')
+  OFFER=$($COMPOSE exec -T lararium-a $LARES fleet join offer 2>&1 | sed -n '/^{/,/^}/p')
   if printf '%s' "$OFFER" | grep -q '"kind": "fleet-join-offer"' \
      && printf '%s' "$OFFER" | grep -qE '"rootKey": "[0-9a-f]{64}"' \
      && printf '%s' "$OFFER" | grep -qE '"nonce": "[0-9a-f]{64}"'; then ok; else
@@ -612,7 +620,7 @@ run_leaf() {
 
   # EACH OFFER MINTS ITS OWN NONCE: a request answers one offer, never every offer the hearth makes.
   step "a second offer carries a fresh nonce"
-  OFFER2=$($COMPOSE exec -T lararium-a $LARES fleet join offer face=0 2>&1 | sed -n '/^{/,/^}/p')
+  OFFER2=$($COMPOSE exec -T lararium-a $LARES fleet join offer 2>&1 | sed -n '/^{/,/^}/p')
   local N1 N2
   N1=$(printf '%s' "$OFFER" | sed -n 's/^ *"nonce": "\([0-9a-f]\{64\}\)".*/\1/p')
   N2=$(printf '%s' "$OFFER2" | sed -n 's/^ *"nonce": "\([0-9a-f]\{64\}\)".*/\1/p')
@@ -627,7 +635,7 @@ run_leaf() {
   SEAL="09$(printf '0%.0s' $(seq 62))"
   FORGED="{\"kind\":\"fleet-join-request\",\"nonce\":\"$N1\",\"atomKey\":\"$KEY\",\"sealKey\":\"$SEAL\",\"requests\":[],\"signature\":\"$ZSIG\"}"
   if printf '%s' "$FORGED" | $COMPOSE exec -T lararium-a sh -c 'cat > /tmp/leaf-forged-request.json'; then
-    if ANSWER=$($COMPOSE exec -T lararium-a $LARES fleet join answer face=0 /tmp/leaf-forged-request.json 2>&1); then
+    if ANSWER=$($COMPOSE exec -T lararium-a $LARES fleet join answer /tmp/leaf-forged-request.json 2>&1); then
       bad "the hearth answered a request no vessel signed"; printf '%s\n' "$ANSWER" | head -3 | sed 's/^/      /'
     elif printf '%s' "$ANSWER" | grep -q 'request-unsigned' && ! printf '%s' "$ANSWER" | grep -q 'fleet-join-answer'; then ok
     else bad "the forged request failed without refusing as request-unsigned"; printf '%s\n' "$ANSWER" | tail -3 | sed 's/^/      /'; fi
@@ -696,9 +704,9 @@ run_open_relation() {
   local REALM; REALM=$(printf 'f%.0s' $(seq 1 64))
   local okc=1
   $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"unfed"' || okc=0
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=0 realm="$REALM" >/dev/null 2>&1
+  feed_as lararium-a 0 "$REALM"
   $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"visit"' || okc=0
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=1 realm="$REALM" >/dev/null 2>&1
+  feed_as lararium-a 1 "$REALM"
   $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"many-faces"' || okc=0
   if [ "$okc" -eq 1 ]; then ok; else
     bad "the OPEN posture moved what the realm reads"
@@ -735,7 +743,7 @@ run_crossing() {
     bad "a hearth never answered"; clear_all; return; fi
 
   step "A feeds a realm — VISIT, while the phase stays SEED"
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=0 realm="$REALM" >/dev/null 2>&1
+  feed_as lararium-a 0 "$REALM"
   if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"visit"' \
      && $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
   else bad "feeding a realm moved the phase, or did not register"; fi
@@ -808,9 +816,9 @@ run_open() {
   local REALM; REALM=$(printf 'e%.0s' $(seq 1 64))
   local okc=1
   $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"unfed"' || okc=0
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=0 realm="$REALM" >/dev/null 2>&1
+  feed_as lararium-a 0 "$REALM"
   $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"visit"' || okc=0
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=1 realm="$REALM" >/dev/null 2>&1
+  feed_as lararium-a 1 "$REALM"
   $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"many-faces"' || okc=0
   if [ "$okc" -eq 1 ]; then ok; else
     bad "the OPEN posture moved what the realm reads"
@@ -847,8 +855,8 @@ run_realm() {
   fi
 
   step "ONE face feeds — a VISIT, and depth changes nothing"
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=0 realm="$REALM" >/dev/null 2>&1
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=0 realm="$REALM" >/dev/null 2>&1
+  feed_as lararium-a 0 "$REALM"
+  feed_as lararium-a 0 "$REALM"
   if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
      | grep -q '"standing":"visit"'; then ok; else bad "one face twice did not read as a visit"; fi
 
@@ -856,7 +864,7 @@ run_realm() {
   # and not a second hand; naming it belonging would manufacture the reciprocity the model requires
   # be earned.
   step "a SECOND face feeds — MANY-FACES, and never belonging"
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=1 realm="$REALM" >/dev/null 2>&1
+  feed_as lararium-a 1 "$REALM"
   local CLK
   CLK=$($COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1)
   if printf '%s' "$CLK" | grep -q '"standing":"many-faces"' \
@@ -1052,7 +1060,7 @@ run_realm_crossing() {
   else bad "B's immune surface folded somebody else's admits"; fi
 
   step "A feeds her own face — a VISIT on A's side"
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=0 realm="$REALM" >/dev/null 2>&1
+  feed_as lararium-a 0 "$REALM"
   if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
      | grep -q '"standing":"visit"'; then ok; else bad "A's own offering did not read as a visit"; fi
 
@@ -1060,12 +1068,12 @@ run_realm_crossing() {
   # reached the only way this system can reach it — two faces of ONE operator. The cross-operator
   # walk below measures whether it could ever be reached the other way, and it cannot yet.
   step "A's SECOND face feeds — MANY-FACES under a standing relation"
-  $COMPOSE exec -T lararium-a $LARES cabal feed face=1 realm="$REALM" >/dev/null 2>&1
+  feed_as lararium-a 1 "$REALM"
   if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
      | grep -q '"standing":"many-faces"'; then ok; else bad "two faces did not read as many-faces"; fi
 
   step "B feeds HER face, on her own contracted vessel"
-  if $COMPOSE exec -T lararium-b $LARES cabal feed face=0 realm="$REALM" >/dev/null 2>&1; then ok
+  if feed_as lararium-b 0 "$REALM"; then ok
   else bad "B could not feed"; fi
 
   # THE MEASUREMENT THIS SCENARIO EXISTS FOR. Three faces have now fed one realm — two of A's and one
@@ -1175,12 +1183,12 @@ run_quorum_realm() {
     fi
 
     step "under $label one face feeds — a VISIT"
-    $COMPOSE exec -T lararium-a $LARES cabal feed face=0 realm="$realm" >/dev/null 2>&1
+    feed_as lararium-a 0 "$realm"
     if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$realm" json=true 2>&1 | grep -q '"standing":"visit"'; then ok
     else bad "one face did not read as a visit under $label"; fi
 
     step "under $label a second face feeds — MANY-FACES"
-    $COMPOSE exec -T lararium-a $LARES cabal feed face=1 realm="$realm" >/dev/null 2>&1
+    feed_as lararium-a 1 "$realm"
     if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$realm" json=true 2>&1 | grep -q '"standing":"many-faces"'; then ok
     else bad "two faces did not read as many-faces under $label"; fi
   }
@@ -1326,7 +1334,7 @@ run_meme() {
 
   step "A registers her book on the realm — steward-signed, read at CONTRACT"
   local REG DOC_A
-  REG=$($COMPOSE exec -T lararium-a $LARES nexus realm-bag "$BOOK" face=0 json=true 2>&1)
+  REG=$($COMPOSE exec -T lararium-a $LARES nexus realm-bag "$BOOK" json=true 2>&1)
   DOC_A=$(printf '%s' "$REG" | grep -oE '"doc":"[^"]+"' | head -1 | cut -d'"' -f4)
   if printf '%s' "$REG" | grep -q '"readTier":"contract"' && [ -n "$DOC_A" ]; then ok
   else bad "the registration refused"; printf '%s\n' "$REG" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
@@ -1454,12 +1462,12 @@ run_meme() {
   # CONTROL: before she asks, B's put refuses — a member at the read tier writes nothing.
   if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep -q '"ok":true'; then
     bad "B's put --bag <book> LANDED BEFORE she asked — the read tier must refuse a placement"; clear_all; return; fi
-  ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$BOOK" face=0 join=true realm="$AID_A" json=true 2>&1)
+  ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$BOOK" join=true realm="$AID_A" json=true 2>&1)
   # THE RECORD CROSSES BEFORE EACH NEXT HAND CAN ACT ON IT. B's ask rides the realm doc to A, and A's consent
   # rides it back; neither vessel reads the other's seal before the doc syncs. So each next act asks again on each
   # line the mesh prints, and the verb's own answer ends the hold.
   a_cosigns() {
-    COSIGN=$($COMPOSE exec -T lararium-a $LARES nexus realm-bag "$BOOK" face=0 cosign=true json=true 2>&1)
+    COSIGN=$($COMPOSE exec -T lararium-a $LARES nexus realm-bag "$BOOK" cosign=true json=true 2>&1)
     printf '%s' "$COSIGN" | grep -q '"ok":true'
   }
   b_puts() {
@@ -1613,7 +1621,7 @@ run_climb() {
   for i in 1 2; do
     $COMPOSE exec -T lararium-a sh tools/test-container-route.sh $LARES persona new "$i" name="kahu-$i" handle="Kahu $i" seat=true >/dev/null 2>&1 || true
   done
-  $COMPOSE exec -T lararium-a sh tools/test-container-route.sh $LARES nexus seal rotate face=0 cold-key="$CARD" threshold=2 >/dev/null 2>&1
+  $COMPOSE exec -T lararium-a sh tools/test-container-route.sh $LARES nexus seal rotate cold-key="$CARD" threshold=2 >/dev/null 2>&1
   HEAD=$($COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 \
          | grep -oE '"sealEpochCid":"(nexus|epoch)-[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
   if [ -n "$CARD" ] && [ -n "$HEAD" ] && [ "$HEAD" != "$AID" ]; then ok

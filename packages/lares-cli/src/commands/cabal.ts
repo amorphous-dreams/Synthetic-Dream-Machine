@@ -3,11 +3,11 @@
  * there, stake standing on a joiner, cross, make the offering that keeps a realm alive, and read who feeds it.
  *
  * ONE KEY ACTS IN A REALM: the key the acting face presents at the Nexus the realm stands under
- * (cabal-realm#/the-steward-signer). A verb names the face that acts (`face=N`); naming none, the one face
- * standing open acts, and several faces standing refuse by name. `nexus=<aid>` names the Nexus at this vessel's first act in a realm; the vessel's
+ * (cabal-realm#/the-steward-signer). The worn face acts (`lares wear N` turns it), or the one face standing open
+ * where none stands worn. `nexus=<aid>` names the Nexus at this vessel's first act in a realm; the vessel's
  * own ledger keeps that word, and every later act answers to it.
  *
- * `face realm=<realm-doc-id>` — stand the acting face (`face=N`, else the one face standing open) in the realm and print its key there: the joiner nym a
+ * `face realm=<realm-doc-id>` — stand the acting face (the worn face) in the realm and print its key there: the joiner nym a
  * voucher names.
  *
  * `vouch <joiner-nym> realm=<realm-doc-id>` — the JOIN axis's write side: the acting face stakes its OWN standing
@@ -39,7 +39,6 @@
  * generate identically, so the reading names a local sighting and never a total.
  */
 
-import { faceOption } from "../face-option.js";
 import { readFileSync, existsSync } from "node:fs";
 import { realmStanding } from "@lararium/mesh/realm-standing";
 import {
@@ -93,12 +92,12 @@ function nexusOf(args: ParsedArgs): Record<string, string> {
 }
 
 /**
- * WHICH FACE ACTS — the key the acting face (`face=N`, else the one face standing open) presents at the Nexus the
+ * WHICH FACE ACTS — the key the acting face (the worn one) presents at the Nexus the
  * realm stands under, read by the vessel's own door and never typed by the caller. `present` stands the face there (an act: a feed, a face named to a voucher);
  * without it the door only reads, and a face that holds no key there refuses by name.
  */
 async function actingFace(args: ParsedArgs, realm: string, present: boolean): Promise<CabalFaceResult> {
-  return (await storeVerb("cabal-face", { realm, present, ...nexusOf(args), ...faceOption(args) }, CabalFaceError)).output as unknown as CabalFaceResult;
+  return (await storeVerb("cabal-face", { realm, present, ...nexusOf(args) }, CabalFaceError)).output as unknown as CabalFaceResult;
 }
 
 /** `lares cabal face` — stand the acting face in a realm and print its key there: the nym a voucher names. */
@@ -139,7 +138,7 @@ async function cmdFeed(args: ParsedArgs): Promise<number> {
     // A FEED ACTS AS THE FACE: the store door's feed entry runs on a session of the face, stands its key at the realm's
     // Nexus and rolls that key's slot. Its bond and its ask stay on the vessel, so the answer names no key: `lares cabal
     // face` prints the key, and `lares cabal clock` reads the slots.
-    const out = (await storeVerb("cabal-feed", { realm, ...nexusOf(args), ...faceOption(args) }, CabalFaceError)).output;
+    const out = (await storeVerb("cabal-feed", { realm, ...nexusOf(args) }, CabalFaceError)).output;
     emit(args, {
       ok: true,
       data: out,
@@ -209,7 +208,7 @@ async function cmdVouch(args: ParsedArgs): Promise<number> {
   if (!joiner || !realm) return usage(args, `vouch wants ${!joiner ? "<joiner-nym>" : "realm=<realm-doc-id>"}`);
 
   try {
-    const r = (await storeVerb("cabal-vouch", { joiner, realm, ...nexusOf(args), ...faceOption(args) }, CabalVouchError)).output as unknown as CabalVouchResult & { bundle: unknown };
+    const r = (await storeVerb("cabal-vouch", { joiner, realm, ...nexusOf(args) }, CabalVouchError)).output as unknown as CabalVouchResult & { bundle: unknown };
     emit(args, { ok: true, data: { ...r }, human: () => {
     console.log(r.reMinted ? "RE-VOUCHED (one edge, not two)" : "VOUCHED");
     console.log(`  voucher:   ${r.voucherDid}  (the acting face's key at ${r.nexusAid.slice(0, 22)}…)`);
@@ -253,7 +252,7 @@ async function cmdJoin(args: ParsedArgs): Promise<number> {
     const v = (await storeVerb("cabal-join", {
       realm, applicant,
       ...(bundleArg !== undefined ? { bundle } : {}),
-      ...(cap !== undefined ? { maxVouchesPerVoucher: cap } : {}), ...faceOption(args),
+      ...(cap !== undefined ? { maxVouchesPerVoucher: cap } : {}),
     }, CabalJoinError)).output as unknown as CabalJoinResult;
 
     emit(args, {

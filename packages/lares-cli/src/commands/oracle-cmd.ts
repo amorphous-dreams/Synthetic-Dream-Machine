@@ -20,7 +20,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { repoRoot } from "@lararium/mesh/node";
+import { libraryBagHome } from "@lararium/node";
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
 import { hex } from "@lararium/mesh/crypto";
 import {
@@ -72,14 +72,17 @@ export function oraclePlan(args: ParsedArgs, at: string, mint: () => string = mi
   return { verb: "oracle-cast", args: out };
 }
 
-/** The checkout's library shelves: `bags/lares/.../library/oracles/<kind>/index.mem` (system canon, on every floor), the corpus a sleeping vessel reads. */
-const SHELVES = join(repoRoot, "bags/lares/ha.ka.ba/lares/library/oracles");
+/** The library realm's oracle shelves (`realms/library/bags/library/ha.ka.ba/lares/library/oracles/<kind>/`), the corpus a sleeping vessel reads. */
+function realmShelves(): string {
+  return join(libraryBagHome(), "ha.ka.ba/lares/library/oracles");
+}
 
-/** Each shelf the checkout holds, with the method its index's meta declares (empty where it declares none). */
-function checkoutShelves(): Record<string, string> {
+/** Each shelf the library realm holds, with the method its index's meta declares (empty where it declares none). */
+function realmShelfMethods(): Record<string, string> {
+  const shelves = realmShelves();
   const out: Record<string, string> = {};
-  for (const kind of existsSync(SHELVES) ? readdirSync(SHELVES).sort() : []) {
-    const index = join(SHELVES, kind, "index.mem");
+  for (const kind of existsSync(shelves) ? readdirSync(shelves).sort() : []) {
+    const index = join(shelves, kind, "index.mem");
     if (!KIND_RE.test(kind) || !existsSync(index)) continue;
     out[kind] = /^method\s*=\s*"([^"]*)"/m.exec(readFileSync(index, "utf8"))?.[1]?.trim() ?? "";
   }
@@ -88,7 +91,7 @@ function checkoutShelves(): Record<string, string> {
 
 /** The shelf a sleeping vessel's consult reads: an unknown kind or a method the verb runs not yet refuses by name. */
 function offlineShelf(kind: string): string {
-  const shelves = checkoutShelves();
+  const shelves = realmShelfMethods();
   const standing = Object.entries(shelves).filter(([, m]) => m !== "").map(([k, m]) => `${k} (${m})`).join(" · ") || "none";
   const cure = `consult a shelf that stands (\`lares oracle cast by=${DEFAULT_ORACLE_KIND}\`); the shelves that stand: ${standing}`;
   const method = shelves[kind] ?? "";
@@ -99,7 +102,7 @@ function offlineShelf(kind: string): string {
 
 interface Reading { title: string; absent?: boolean; caption?: string; attribution?: string; license?: string; source?: string; text?: string }
 
-/** Read the checkout's carrier families using the same deserializer as the vessel. */
+/** Read the library realm's carrier families using the same deserializer as the vessel. */
 async function offlineCast(plan: DoorPlan): Promise<Record<string, unknown>> {
   const ask = { caster: String(plan.args["caster"]), at: String(plan.args["at"]) };
   const coins = plan.args["coins"] as readonly unknown[] | undefined;
@@ -115,7 +118,7 @@ async function offlineCast(plan: DoorPlan): Promise<Record<string, unknown>> {
   const { deserializeCarrier } = await import("@lararium/tw5");
   const readings = castReadingTitles(cast).map((title) => {
     const relative = title.slice("lar:///ha.ka.ba/lares/library/oracles/".length);
-    const path = join(SHELVES, `${relative}.mem`);
+    const path = join(realmShelves(), `${relative}.mem`);
     const records = deserializeCarrier(readFileSync(path, "utf8"), { title }).records;
     const root = records.find((record) => record["title"] === title);
     const slot = records.find((record) => record["title"] === `${title}#/reading`);

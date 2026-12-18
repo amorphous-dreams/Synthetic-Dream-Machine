@@ -1,7 +1,7 @@
 /**
  * place-held-verifier — the herm's working layer rests in the place's own floor document (herm-working), granted by the vessel
  * under every face and under none, so no Keyhive registers it and a face's provider answers `bag not registered`. The door then
- * refused every `recipe=herm` write (herm-logs#1: floor runs fell dark, herm-eyes' gauges found no home).
+ * refused every `recipe=herm` write (herm-logs: floor runs fell dark, herm-eyes' gauges found no home).
  *
  * Proven: a face lit on this vessel clears the herm's working layer for read and admin, where the inner verifier would refuse.
  * CONTROLS: a presenter no lit face names reaches the inner verifier; every other bag, the herm's personal and draft layers

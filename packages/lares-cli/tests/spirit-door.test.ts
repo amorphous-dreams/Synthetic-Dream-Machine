@@ -1644,9 +1644,9 @@ describe("the ʻĀlana Circle: a card answers the slot verbs", () => {
   test("a card-only spirit trues a slot as its field: --add appends a line under the card's live hash, and no slot title takes a put", async () => {
     const card = CARD_FIELDS();
     stage({ kind: "none", one: card });
-    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "2026-11-25 · verb-vesseler#4" }));
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "2026-11-25 · verb-vesseler/verbs.vessel.land" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(card["instances"]).toBe("2026-11-24 · one\n2026-11-25 · verb-vesseler#4");
+    expect(card["instances"]).toBe("2026-11-24 · one\n2026-11-25 · verb-vesseler/verbs.vessel.land");
     expect(puts(ONE).at(-1)!.args).toMatchObject({ base: expect.stringMatching(/^sha256-one-/), fields: { instances: card["instances"] } });
     expect(slotPuts()).toEqual([]);
     expect(data(r)).toMatchObject({ uri: ONE, slot: "#/instances", decision: "put" });
@@ -1919,9 +1919,9 @@ describe("the instance names a spirit's model stream (ruling 2026-11-25-body-bec
   test("a card's #/instances reads and writes its `instances` field alone: a `bodies` field stays an ordinary field", async () => {
     const held: Record<string, string> = { ...card(), bodies: "2026-11-24 · one" };
     stage({ kind: "none", one: held });
-    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "2026-11-25 · circle-keeper#4" }));
+    const r = await run(argv(["ah", "lares-alpha"], { slot: "#/instances", add: "2026-11-25 · circle-keeper/circle.keeps.cards" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    expect(held["instances"]).toBe("2026-11-25 · circle-keeper#4");
+    expect(held["instances"]).toBe("2026-11-25 · circle-keeper/circle.keeps.cards");
     expect(held["bodies"]).toBe("2026-11-24 · one");
   });
 
@@ -1933,7 +1933,7 @@ describe("a bare hum folds settled entries into the shrine (comms-ux-enacts land
   const fd = (r: Parameters<typeof data>[0]) => data(r)["fold"] as Record<string, unknown>;
   const humStreams = (options: Record<string, string> = {}): ParsedArgs =>
     ({ command: "spirit", positional: ["hum", "lares-alpha"], options, flags: { json: true } } as unknown as ParsedArgs);
-  // lares-alpha: a (folded before), b, c (asks tern), d (the head); tern#1 keeps its own entry.
+  // lares-alpha: a (folded before), b, c (asks tern), d (the head); tern keeps its own entry.
   const graph = (more: Array<{ title: string; fields: Record<string, string> }> = []) => [
     entry(`${S}lares-alpha-aaaaaaaa-a`, { stream: "lares-alpha", note: "summoned by hand", tags: "ash-ready" }),
     entry(`${S}lares-alpha-bbbbbbbb-b`, { stream: "lares-alpha", prev: `${S}lares-alpha-aaaaaaaa-a`, note: "built the leaf" }),

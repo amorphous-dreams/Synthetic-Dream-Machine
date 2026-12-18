@@ -84,7 +84,7 @@ beforeAll(async () => {
       await growStagedQuorum(source, standingA.root, ["Kahu Alpha", "Kahu Beta", "Kahu Gamma"]);
       // Publishing signs in a held persona's name, and with several faces open the publish names its founding face.
       // The publish rides the standing source's own door, so the gift lands in the store its daemon holds (the single-owner law).
-      const published = await source(["nexus", "publish", "plugins", `source=${HIGHLIGHT_SOURCE}`, "apply=true", "face=0", "json=true"]);
+      const published = await source(["nexus", "publish", "plugins", `source=${HIGHLIGHT_SOURCE}`, "apply=true", "json=true"]);
       if (published.code !== 0 || published.json?.["ok"] !== true) {
         throw new Error(`source offering publish failed: ${published.stdout}\n${published.stderr}`);
       }

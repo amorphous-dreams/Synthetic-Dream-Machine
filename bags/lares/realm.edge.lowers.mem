@@ -34,7 +34,7 @@ uri-path  = "realm.edge.lowers"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ edge · member · device · realm · quorum · partial · voucher · joiner · as · nexus · face
+!! takes ~ edge · member · device · realm · quorum · partial · voucher · joiner · as · nexus
 
 ```memetic-wikitext
 <<has entity=`arg` name=`edge` params=`takes/edge-id seat/1 as/<edge-id> ~ the edge id, as a vouch or a join names it`>>
@@ -47,7 +47,6 @@ uri-path  = "realm.edge.lowers"
 <<has entity=`arg` name=`joiner` params=`takes/key ~ partial: the vouch's joiner`>>
 <<has entity=`arg` name=`as` params=`takes/index ~ the persona root that signs`>>
 <<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus whose charter seats the quorum`>>
-<<has entity=`arg` name=`face` params=`takes/index ~ the acting face, by persona index; absent, the one face standing open`>>
 ```
 
 <<~/ahu>>
@@ -114,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LWfGpwtSoh-lUmEmABUpAaFoe_LBHtUH4aa_SPgCcio`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;32rpA2c_ZXtG0MZYYgCJZZ9TNr8V-MnHR3fR1ZUsMI4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

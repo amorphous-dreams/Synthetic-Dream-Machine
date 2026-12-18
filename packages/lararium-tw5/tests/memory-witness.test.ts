@@ -1,7 +1,7 @@
 /**
  * memory-witness — the stage's structural witness (working-memory-stage#/doors, the Witness entry; wave memory-stage-profile-roots):
  * a faulted profile, an inventory gap, an invalid or contested kind, unclassified records and a forked stream each answer one entry
- * naming its cure; a whole structure answers nothing. RED-FIRST: written before the fold, by memory-stage#6.
+ * naming its cure; a whole structure answers nothing. RED-FIRST: written before the fold, by memory-stage.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
@@ -26,8 +26,8 @@ describe.skipIf(wikiSkip)(`the structural witness in a booted house wiki${skipNo
     e = await bootTestWiki({ tiddlers: [
       { title: `${M}state/course`, text: `the course names ${M}work/lane-a` },
       { title: `${M}work/lane-a`, text: "a plan" },
-      { title: `${M}stream/skein-1-aaaaaaaa-one`, stream: "skein#1", note: "one" },
-      { title: `${M}stream/skein-1-bbbbbbbb-two`, stream: "skein#1", note: "two", prev: `${M}stream/skein-1-aaaaaaaa-one` },
+      { title: `${M}stream/skein-aaaaaaaa-one`, stream: "skein", note: "one" },
+      { title: `${M}stream/skein-bbbbbbbb-two`, stream: "skein", note: "two", prev: `${M}stream/skein-aaaaaaaa-one` },
     ] });
   }, 60_000);
 
@@ -49,12 +49,12 @@ describe.skipIf(wikiSkip)(`the structural witness in a booted house wiki${skipNo
     e.setTiddler({ title: `${M}work/lane-b`, text: "" });
     e.setTiddler({ title: `${M}misc/odd`, text: "" });
     e.setTiddler({ title: `${M}work/lane-c`, "memory-kind": "dream", text: "" });
-    e.setTiddler({ title: `${M}stream/skein-1-cccccccc-three`, stream: "skein#1", note: "three", prev: `${M}stream/skein-1-aaaaaaaa-one` });
+    e.setTiddler({ title: `${M}stream/skein-cccccccc-three`, stream: "skein", note: "three", prev: `${M}stream/skein-aaaaaaaa-one` });
     const entries = witness();
     expect(entries).toContain(`GAP reach-missing · ${M}work/gone named by ${M}work/lane-a, no record · cure: lares get title=${M}work/lane-a (true the pointer, or restore ${M}work/gone from the projection git)`);
     expect(entries).toContainEqual(expect.stringMatching(new RegExp(`^KIND ${M}work/lane-c declares memory-kind="dream", no schema KIND · cure: lares put`)));
     expect(entries).toContainEqual(expect.stringMatching(new RegExp(`^KIND ${M}work/lane-b claimed by working and holding · cure:`)));
     expect(entries).toContainEqual(expect.stringMatching(new RegExp(`^UNCLASSIFIED 1 under ${M} \\(first: ${M}misc/odd\\) · cure:`)));
-    expect(entries).toContainEqual(expect.stringMatching(/^FORK skein#1 stands with 2 heads .* · cure: lares msg stream=skein#1 mend=true order=/));
+    expect(entries).toContainEqual(expect.stringMatching(/^FORK skein stands with 2 heads .* · cure: lares msg stream=skein mend=true order=/));
   });
 });

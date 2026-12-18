@@ -91,7 +91,7 @@ export function storedFields(fields: Record<string, unknown>): unknown {
 }
 
 /**
- * A record's BODY (island-hunt#19): the `text` of a register or a draft (characters). Undefined for every other field, and for
+ * A record's BODY (island-hunt): the `text` of a register or a draft (characters). Undefined for every other field, and for
  * a structure's text (a container). A body rests as an immutable scalar, at a scalar's load cost, by default. A body a hand
  * EDITS IN PLACE (`earnsText`) below `EARNED_TEXT_LINE` earns Automerge text, and every later write lands as `updateText`'s
  * diff, so two writers' span edits both land. An APPEND-ONLY body (a stream, a ledger, a msg log, a map: each write extends

@@ -40,6 +40,11 @@ import { ownPersonaPetname } from "@lararium/mesh/persona-petname";
 import { declaredHandle } from "@lararium/mesh/persona-declare";
 import { foundingQuorumSeated, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { labelledRelations, readFaceLabel } from "../src/face-labels.js";
+import { setMountedFace } from "@lararium/node";
+
+// The house wears face 0, as `lares wear 0` leaves it: every seal step acts as the worn face (rulings/the-worn-face-is-the-default-reach).
+beforeEach(() => { setMountedFace(0); });
+afterEach(() => { setMountedFace(undefined); });
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
 // entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
@@ -100,7 +105,7 @@ describe("a hearth's three founding faces (CLI, real vault + disk)", () => {
       expect(await cmdPersona(personaArgs(["new", String(i)], { name: LABELS[i]!, handle: KAHU[i]! }, { seat: true }))).toBe(0);
     }
   }
-  const roll = (options: Record<string, string> = {}) => cmdNexus(nexusArgs(["seal", "rotate"], { "cold-key": card, face: "0", ...options }));
+  const roll = (options: Record<string, string> = {}) => cmdNexus(nexusArgs(["seal", "rotate"], { "cold-key": card, ...options }));
 
   test("the hearth's persona zero and persona new 1/2 → roster [0,1,2]; the private label and the declared Handle land SEPARATELY", async () => {
     await standThree();

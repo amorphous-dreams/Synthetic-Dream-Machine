@@ -1,7 +1,7 @@
 /**
- * `lares fleet join face=N` hands the root holder's two acts the face it names; a bare `--face`, a negation or
- * a value that reads as no index refuses, and no act reaches the store door, since a silent fallback would sign the
- * join under the founding face's root.
+ * THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): `lares fleet join` names no face. The root holder's
+ * offer and answer reach the store door with no face, which rides the worn face's session (`lares wear N` turns it), and a
+ * face= on any act refuses at the binder before anything reaches the door.
  */
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -25,7 +25,7 @@ import { parseArgs } from "../src/parse-args.js";
 
 const run = (...argv: string[]) => cmdFleet(parseArgs(["fleet", "join", ...argv]));
 
-describe("fleet join --face", () => {
+describe("fleet join names no face", () => {
   beforeEach(() => {
     seam.asked = [];
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -33,36 +33,15 @@ describe("fleet join --face", () => {
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
   });
 
-  test("CONTROL: no --face asks the store door with no face", async () => {
+  test("CONTROL: offer and answer ask the store door with no face", async () => {
     expect(await run("offer")).toBe(0);
-    expect(seam.asked).toEqual([["fleet-join-offer", {}]]);
+    expect(await run("answer", "request.json")).toBe(0);
+    expect(seam.asked.map(([verb, args]) => [verb, args["face"]])).toEqual([["fleet-join-offer", undefined], ["fleet-join-answer", undefined]]);
   });
 
-  test("--face 2 reaches offer and answer as the number 2", async () => {
-    expect(await run("offer", "face=2")).toBe(0);
-    expect(await run("answer", "request.json", "face=2")).toBe(0);
-    expect(seam.asked.map(([verb, args]) => [verb, args["face"]])).toEqual([["fleet-join-offer", 2], ["fleet-join-answer", 2]]);
-  });
-
-  test("NONSENSE: a bare --face, a negation or a non-index refuses and asks nothing", async () => {
-    for (const argv of [["offer", "face=true"], ["offer", "face=false"], ["answer", "request.json", "face=true"], ["offer", "face=one"], ["offer", "face=-1"], ["offer", "face=1.5"], ["offer", "face=01"]]) {
-      expect(await run(...argv), argv.join(" ")).toBe(1);
-    }
-    expect(seam.asked).toEqual([]);
-  });
-
-  test("the joinee names no face: --face on request, land and abandon refuses by name and runs nothing", async () => {
-    const errors: string[] = [];
-    vi.spyOn(console, "error").mockImplementation((line: unknown) => { errors.push(String(line)); });
-    for (const argv of [
-      ["request", "offer.json", "face=1"], ["request", "offer.json", "face=1"], ["request", "offer.json", "face=true"], ["request", "offer.json", "face=false"],
-      ["land", "answer.json", "face=1"], ["land", "answer.json", "face=0"],
-      ["abandon", "face=1"], ["abandon", "face=1"],
-    ]) {
-      errors.length = 0;
-      expect(await run(...argv), argv.join(" ")).toBe(1);
-      expect(errors.join("\n"), argv.join(" ")).toMatch(/face-joinee|joinee/);
-      expect(errors.join("\n"), argv.join(" ")).toMatch(/rides the offer/);
+  test("RED: face= on any act refuses at the binder, naming `lares wear N`, and asks nothing", () => {
+    for (const argv of [["offer", "face=2"], ["answer", "request.json", "face=2"], ["request", "offer.json", "face=1"], ["land", "answer.json", "face=0"], ["abandon", "face=1"]]) {
+      expect(() => parseArgs(["fleet", "join", ...argv]), argv.join(" ")).toThrow(/face-refused: .*lares wear N/);
     }
     expect(seam.asked).toEqual([]);
   });

@@ -25,23 +25,22 @@ uri-path  = "face.draft.reads"
 !! shows ~ the-stage · one-title · with-history
 
 ```memetic-wikitext
-<<has entity=`example` name=`the-stage` params=`face/1 ~ list the stage's lifted items`>>
-<<has entity=`example` name=`one-title` params=`title/T face/1 ~ one verified item`>>
-<<has entity=`example` name=`with-history` params=`title/T history face/1 ~ every revision of the title`>>
+<<has entity=`example` name=`the-stage` params=`~ list the stage's lifted items`>>
+<<has entity=`example` name=`one-title` params=`title/T ~ one verified item`>>
+<<has entity=`example` name=`with-history` params=`title/T history ~ every revision of the title`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · history · after · limit · face
+!! takes ~ title · history · after · limit
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/title seat/1 as/<title> ~ one title's verified item; absent, the list`>>
 <<has entity=`arg` name=`history` params=`kind/switch ~ every revision of the title; needs a title`>>
 <<has entity=`arg` name=`after` params=`takes/cursor ~ the continuation a list answered; a title refuses list pagination`>>
 <<has entity=`arg` name=`limit` params=`takes/count ~ a positive whole count for the list page`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ any face inside the lit set, by persona index (a whole number from 0); absent, the worn face`>>
 ```
 
 <<~/ahu>>
@@ -116,6 +115,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WCjw_tZYAXiYE-amymDLLsfrEftq71yRyWWC6fR0ifk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TIJWED7o-xz8spHFQMnfoYnkSkLRIpaZ3pa3Ym1Lz1Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "self-documentation: the one tiddler store over an Automerge document — every string of a record rests as an immutable scalar, a write merges field by field, and a family lands as one change"
 source-file   = "packages/lararium-mesh/src/automerge-doc-store.ts"
-source-sha256 = "sha256:95d93f7ad06569d8746dd816ad4028f6db9de1f76dadc2b9cda24dd088ff9e95"
+source-sha256 = "sha256:b75d8c2e5080c00aab3f44739c2cabc3cb848c6c925fae7c5aa120739c1311df"
 title         = "lar:///ha.ka.ba/lararium/mesh/automerge-doc-store"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/automerge-doc-store"
@@ -47,6 +47,6 @@ A write merges a record field by field at its base. A field whose value did not 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NSqHGU5oNLGqs40simKbhOVSKtE_g6OCsNWSTGd-Ng0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;UOdQlXJNkMBSQwVPJCEbjXNNQGPy77Tta4n4fZisbD4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -1,5 +1,5 @@
 /**
- * append-stores-its-span — AN APPEND-ONLY BODY RESTS AS SCALAR WRITES; AN IN-PLACE EDIT EARNS TEXT BELOW THE LINE (island-hunt#19).
+ * append-stores-its-span — AN APPEND-ONLY BODY RESTS AS SCALAR WRITES; AN IN-PLACE EDIT EARNS TEXT BELOW THE LINE (island-hunt).
  *
  * An engine pays ~124 bytes of wasm at every load for every character a text body's history ever held, so a body grown by
  * appends (a stream, a ledger, a msg log) rests as scalar writes and holds no per-character history; a body a hand edits in

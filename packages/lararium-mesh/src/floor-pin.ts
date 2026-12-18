@@ -618,7 +618,7 @@ export function writeFloorFollowed(draft: LarDoc, nexus: string, seedCid: string
 export type FloorFollowOutcome = { readonly already: true } | { readonly already?: false; readonly confirmed: boolean; readonly adopt: FloorAdoptOutcome };
 
 /**
- * THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "seamless automation, the operator may step in at any time").
+ * THE SEED FOLLOWS THE IMAGE (genesis-follows, operator 2026-11-28: "seamless automation, the operator may step in at any time").
  * A boot whose image offers a newer seed adopts it with no hand at each Nexus, before any mount reads the accept, so the raise
  * that stood the image also serves its skins, even where the seed moved the engine (the engine holds at the base). A staged
  * adoption of an EARLIER seed confirms first. The place follows each seed ONCE per Nexus: the follow record rests beside the accept
@@ -986,6 +986,28 @@ export function floorMountTitle(slug: string): string { return `${FLOOR_MOUNT_PR
 export function floorMountOf(islandDoc: LarDoc | null | undefined, slug: string): string | null {
   const cid = plainRecordOrNull(ownEntry(islandDoc?.tiddlers, floorMountTitle(slug)))?.tiddler["cid"];
   return typeof cid === "string" && HEX64.test(cid) ? cid : null;
+}
+
+/**
+ * EVERY FLOOR THIS PLACE STILL HOLDS (lar:///floor.indexes.leave-when-superseded): each recipe's mount entry in the floor
+ * document, and each accept's manifest, its local base and the prior it keeps for a red revert (prior manifest and base). The
+ * collect of superseded record indexes keeps whatever these floors name; a floor no entry and no accept names reads superseded.
+ */
+export function floorsHeldOf(islandDoc: LarDoc | null | undefined, stateDoc: LarDoc | null | undefined): string[] {
+  const held = new Set<string>();
+  for (const [title, entry] of Object.entries(islandDoc?.tiddlers ?? {})) {
+    if (!title.startsWith(FLOOR_MOUNT_PREFIX)) continue;
+    const cid = plainRecordOrNull(entry)?.tiddler["cid"];
+    if (typeof cid === "string" && HEX64.test(cid)) held.add(cid);
+  }
+  for (const pin of floorPinsOf(stateDoc)) {
+    held.add(pin.manifest);
+    if (pin.local) {
+      held.add(pin.local.base);
+      if (pin.local.prior) { held.add(pin.local.prior.manifest); if (pin.local.prior.base) held.add(pin.local.prior.base); }
+    }
+  }
+  return [...held].sort();
 }
 
 /** The floor document as the vessel writes it: the handle every island's own Repo syncs under `islandUrl`. */

@@ -1,5 +1,5 @@
 /**
- * floor-owes — RED FIRST (written by floor-owes#1, run by the familiar). The floor's ticket rule, driven end to end: the host
+ * floor-owes — RED FIRST (written by floor-owes, run by the familiar). The floor's ticket rule, driven end to end: the host
  * gathers a diff's facts, the wiki's fold answers the owed set, the bench gate plans the steps.
  *
  * THE REPLAY: the #585 landing (develop merge 31bd0e0c3) ran a narrow ticket and left two files red on develop,

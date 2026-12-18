@@ -26,22 +26,20 @@ Any seat proposes. The seat's tool rides a local `seat` session over the @daemon
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ a-batch · on-a-named-face
+!! shows ~ a-batch
 
 ```memetic-wikitext
 <<has entity=`example` name=`a-batch` params=`proposals/<proposals> ~ one proposal batch: a list of {title, revision, text or digest, taint}`>>
-<<has entity=`example` name=`on-a-named-face` params=`proposals/<proposals> face/1 ~ propose on one face the pūlama holds lit`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ proposals · face · session
+!! takes ~ proposals · session
 
 ```memetic-wikitext
 <<has entity=`arg` name=`proposals` params=`takes/json-list needs/required ~ the batch: a list of {title, revision, text | digest, taint}, never empty (a JSON list on the terminal)`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ any face the pūlama holds lit, by persona index (a whole number from 0); absent, the worn face; a face it holds dark refuses 'face-dark', a shut one 'face-not-open'`>>
 <<has entity=`arg` name=`session` params=`takes/session-id skins/mcp ~ the seat session the call rides; absent, the tool's own`>>
 ```
 
@@ -118,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MP_s-oSD8HTJEP8plhkvWXmK1cUHaOp82LUsR9-G_xE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0qxN8_ELx2Qqpx8amC5HI_5-B-j3Bt0lKcD7n6zSEvk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

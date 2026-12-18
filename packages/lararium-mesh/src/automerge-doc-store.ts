@@ -354,7 +354,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
   readNow(title: string): { record: LarTiddlerRecord | null; heads?: readonly string[] } {
     const raw = ownEntry(this.handle.doc()?.tiddlers, title);
     if (!raw) return { record: null };
-    return { record: _freezeRecord(raw), heads: Object.freeze([...decodeHeads(this.handle.heads())]) };
+    return { record: _freezeRecord(raw), heads: this._headsOf(this.handle.doc()!) };
   }
 
   /** Read one record, synchronously, as the document stood at the supplied heads. */
@@ -373,15 +373,30 @@ export class AutomergeDocStore implements LarTiddlerStore {
   private _docAt(heads: readonly string[]): LarDoc | undefined {
     const standing = this.handle.doc();
     if (!standing) return undefined;
-    if (headsEqual(heads, decodeHeads(this.handle.heads()))) return standing;
+    if (headsEqual(heads, this._headsOf(standing))) return standing;
     return this.handle.view(encodeHeads(heads as string[])).doc();
   }
 
-  /** Synchronous current heads, in the raw hexadecimal form returned by getHeads(). */
+  /**
+   * Synchronous current heads, in the raw hexadecimal form returned by getHeads(). THE HEADS READ ONCE PER DOCUMENT STATE:
+   * the handle's heads cross through bs58check both ways, and the wiki shore asks every layer's heads per landed title, so
+   * the answer stays with the document object it read. Every change hands the handle a new document object, and the next
+   * ask reads afresh.
+   */
   headsNow(): readonly string[] | null {
-    if (!this.handle.doc()) return null;
-    return Object.freeze([...decodeHeads(this.handle.heads())]);
+    const standing = this.handle.doc();
+    return standing ? this._headsOf(standing) : null;
   }
+
+  /** The heads of `standing`, the handle's document as it stands in this synchronous stretch: read afresh only for a
+   *  document object no earlier ask read. */
+  private _headsOf(standing: LarDoc): readonly string[] {
+    if (this._headsRead?.doc !== standing) this._headsRead = { doc: standing, heads: Object.freeze([...decodeHeads(this.handle.heads())]) };
+    return this._headsRead.heads;
+  }
+
+  /** The heads `_headsOf` last read, beside the document object they name. */
+  private _headsRead: { readonly doc: LarDoc; readonly heads: readonly string[] } | null = null;
 
   /**
    * True where the document, read as of the heads `have`, holds every head in `named`: the named changes sit in
@@ -400,13 +415,26 @@ export class AutomergeDocStore implements LarTiddlerStore {
     } catch { return false; }
   }
 
-  /** True where the document holds every head in `named`: those changes reached this replica. */
+  /**
+   * True where the document holds every head in `named`: those changes reached this replica. A HELD HEAD STAYS HELD: a
+   * document's history only grows, so a head the standing heads name, or one an earlier ask found held, answers at once;
+   * only a head neither names asks `hasHeads`, which rebuilds whole changes in wasm.
+   */
   holdsHeads(named: readonly string[]): boolean {
     try {
       const standing = this.handle.doc();
-      return !!standing && hasHeads(standing, named as string[]);
+      if (!standing) return false;
+      const current = this._headsOf(standing);
+      const asked = named.filter((head) => !this._held.has(head) && !current.includes(head));
+      if (asked.length === 0) return true;
+      if (!hasHeads(standing, asked as string[])) return false;
+      for (const head of asked) this._held.add(head);
+      return true;
     } catch { return false; }
   }
+
+  /** Heads an ask found held beyond the standing heads: the document's history only grows, so each stays held. */
+  private readonly _held = new Set<string>();
 
   /** Hear each change the document takes, a sync merge included: a wait over `holdsHeads` looks again on each. */
   onDocumentMoved(listener: () => void): () => void {

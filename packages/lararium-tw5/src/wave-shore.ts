@@ -141,12 +141,23 @@ export function hearRuns(wiki: RunWiki, channel: WaveChannel, gates: GitNalu, cr
   const held = (): string[] => wiki.filterTiddlers(`[prefix[${RUN}]]`);
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
   const judge = (): void => { talosPass(view); talosFeed(view, gates); };
+  // The crest titles this ear holds, kept true by each change event and by the burn's own writes, so a landing pass never
+  // scans the whole wiki for the crest prefix (TW5's `prefix` walks every title).
+  const crestTitles = new Set<string>(crests ? view.titles(CREST) : []);
+  const burnView: TalosWiki = {
+    ...view,
+    put(fields) { view.put(fields); const t = fields["title"]; if (t?.startsWith(CREST)) crestTitles.add(t); },
+    remove(title) { view.remove(title); crestTitles.delete(title); },
+    titles(prefix) { return prefix === CREST ? [...crestTitles].sort() : view.titles(prefix); },
+  };
   // The land hand's answer moves its crest record; the flight waiting on it reads the answer, and then a landing exhales:
   // the crest's arms' residue burns at this kairos (talos-burn.ts), dry until Talos's kulana reads `burn: live`.
   const answered = (changes: Record<string, unknown>): void => {
     const moved = Object.keys(changes).filter((t) => t.startsWith(CREST));
+    if (moved.length === 0) return;
+    for (const t of moved) { if (wiki.getTiddler(t)) crestTitles.add(t); else crestTitles.delete(t); }
     crests?.hear(moved);
-    crestLands(view, moved, (cause) => channel.postMessage(cause));
+    crestLands(burnView, moved, (cause) => channel.postMessage(cause));
   };
   if (crests) wiki.addEventListener("change", answered);
   for (const title of held()) wiki.deleteTiddler(title);

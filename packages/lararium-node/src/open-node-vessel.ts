@@ -184,7 +184,7 @@ import type { HeldSaves } from "@lararium/mesh/sealed-doc-store";
 import type { MountManifest } from "@lararium/mesh/open-vessel-core";
 import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
-import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv } from "./node-cas.js";
+import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors } from "./node-cas.js";
 import { breathDirFromEnv } from "./island-breath.js";
 import { adoptKahuaPlane, adoptedKahuaUrl, kahuaCatalogEntry } from "@lararium/mesh/kahua-adopt";
 import { adoptPromotePlane, adoptedPromoteUrl, adoptPromoteBoard } from "@lararium/mesh/promote-board";
@@ -275,7 +275,7 @@ import {
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
 import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
-import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
+import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -458,6 +458,7 @@ import { composeLararium, composeHerm, carriageStack, type MeshSelf } from "./no
 import { PLANE_LABELS } from "@lararium/mesh/plane-labels";
 import { shoreInbound } from "@lararium/mesh/prototype-key-shore-door";
 import { vesselMountFloorCid } from "@lararium/mesh/floor-pin";
+import { casReferences } from "@lararium/mesh/cas";
 import type { CanonLayerAnswer } from "@lararium/mesh/canon-offer";
 import { seedFollower } from "./seed-follow.js";
 import { nodeFloorPorts } from "./commands/floor.js";
@@ -3310,7 +3311,7 @@ async function prepareNodeBootOn(
     }
     return handle;
   };
-  // THE SEED FOLLOWS THE IMAGE (genesis-follows#1, `seed-follow`): before any mount reads an accept, the place adopts the seed its
+  // THE SEED FOLLOWS THE IMAGE (genesis-follows, `seed-follow`): before any mount reads an accept, the place adopts the seed its
   // image offers at each Nexus it accepted and at its home charter, once per seed per Nexus (the follow record rests beside each
   // accept in the daemon document), so the raise that stood the image serves its skins. A hand's move since stands; a shut floor
   // key asks again at the next mount.
@@ -5336,6 +5337,28 @@ async function prepareNodeBootOn(
     // recipe mounts (the daemon and every island the pool holds) in the floor document every island syncs, and each island
     // swaps itself on that document's change (`publishFloorMounts`). An entry whose floor moves the code its island booted
     // mounts at the next boot: that island carries the reboot alert, and the herm wiki keeps one durable proposal (F8).
+    // SUPERSEDED FLOORS LEAVE ON THE FLOOR'S OWN EVENT (lar:///floor.indexes.leave-when-superseded; kīnā cas-sweep-never-paced):
+    // once the floor moves (the boot's cut stands, a re-cut or an accept publishes), every floor member (manifest, offering and
+    // its plugin blobs, record index, envelope) no held floor reaches leaves the runtime CAS, on the house's own roll and never
+    // on a realm feed. The held floors: each mount entry, each accept with its base and prior, and the house pointer; genesis
+    // and every member this life staged stay through the protect set, a standing pin holds its own, and a record reference
+    // holds its cid. A torn genesis withholds the collect.
+    let floorCollect: Promise<void> = Promise.resolve();
+    const collectFloors = (): Promise<void> => {
+      floorCollect = floorCollect.then(async () => {
+        // Every await comes first, so the held floors, the protect set and the walk read one moment the JS turn holds whole.
+        const references = casReferences([...(await assembly.composite.entries())]);
+        const stateDoc = (await readDaemonDoc()).doc();
+        const genesisHeld = genesisProtectSet(genesisDir, assembly.islandHandle.doc());
+        if (genesisHeld === "unreadable") { console.warn("[floor] the genesis protect set will not derive: superseded floor members stay"); return; }
+        const houseCid = house.cid();
+        const floors = [...floorsHeldOf(assembly.islandHandle.doc(), stateDoc), ...(houseCid ? [houseCid] : [])];
+        const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
+        if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);
+        else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor member(s) left the CAS · ${r.kept.length} held`);
+      }).catch((e: unknown) => { console.warn(`[floor] the superseded floor collect faulted: ${(e as Error)?.message ?? e}`); });
+      return floorCollect;
+    };
     const publishHouseFloor = async (): Promise<FloorMountMove[]> => {
       const slugs = [DAEMON_WIKI_SLUG, ...vmManager.inspect().map((w) => w.wikiId)];
       const moves = await publishFloorMounts(assembly.islandHandle, slugs, (slug) => {
@@ -5353,9 +5376,12 @@ async function prepareNodeBootOn(
           return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
         }, remount, (line) => console.warn(line));
       }
+      void collectFloors();
       return moves;
     };
     houseFloorEntries = publishHouseFloor;
+    // The boot's own cut stands by now: the floors older lives cut leave here, before any re-cut moves the floor again.
+    void collectFloors();
     // THE LOAD BILL LANDS IN THE HERM through the door the lei board rides, once the pools stand armed (progress, never a
     // clock): every fact the boot meter holds, then each new one.
     void poolsArmedNow.then(() => loadBill.bind(async (v) => {

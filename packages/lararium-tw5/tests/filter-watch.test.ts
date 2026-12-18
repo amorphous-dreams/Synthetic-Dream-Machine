@@ -82,9 +82,9 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
     r.wiki.addTiddler({ title: "Ear template", text: "<$text text={{!!stream}}/>: <$text text={{!!note}}/> / <$text text={{!!title}}/>" });
     const held = r.watch({ ...A, filter: "[tag[memory]]", render: "Ear template" }, ctxOf());
     await settle();
-    r.wiki.addTiddler({ title: "New arrival", tags: "memory", stream: "forge#3", note: "hello" });
+    r.wiki.addTiddler({ title: "New arrival", tags: "memory", stream: "forge", note: "hello" });
     const out = await held;
-    expect(out["rendered"]).toEqual(["forge#3: hello / New arrival"]);
+    expect(out["rendered"]).toEqual(["forge: hello / New arrival"]);
   });
 
   test("RED: an edit to an answering record moves the digest; CONTROL: a write the filter never answers leaves the call held, whatever clock passes", async () => {

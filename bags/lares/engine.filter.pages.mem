@@ -45,9 +45,8 @@ A rendered tiddler's slice: where one read of the whole render (the record carry
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ filter · recipe · bag · fields · collapse · match · context · limit · max-bytes · after · all · target · face · mu · aperture
+!! takes ~ filter · recipe · bag · fields · collapse · match · context · limit · max-bytes · after · all · target · mu · aperture
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/aperture`>>
 
@@ -129,7 +128,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! get
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/get by/filter omits/face ~ the seat; get by filter pages the titles a filter answers`>>
+<<has entity=`skin` name=`mcp` params=`spells/get by/filter ~ the seat; get by filter pages the titles a filter answers`>>
 ```
 
 <<~/ahu>>
@@ -156,6 +155,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FIHk1mGyH4Mg-_L7I2Cw1teDxMZWZSxk6gaWXDmUUis`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CMDizI_A3oWiYhNcW3hl7oGQw0kOLSkQQhH14Ghnflw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

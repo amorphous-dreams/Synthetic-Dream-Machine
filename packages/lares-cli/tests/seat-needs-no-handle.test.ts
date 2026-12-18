@@ -10,6 +10,11 @@ import type { ParsedArgs } from "../src/parse-args.js";
 import { larSealHome } from "../src/env.js";
 import { makeNodePersonaDeclarationStore, nexusCharterDocPath, parseNexusDoc, readNexusDoc } from "@lararium/node";
 import { seatFingerprint } from "@lararium/mesh/nexus-seal-seed";
+import { setMountedFace } from "@lararium/node";
+
+// The house wears face 0, as `lares wear 0` leaves it: every seal step acts as the worn face (rulings/the-worn-face-is-the-default-reach).
+beforeEach(() => { setMountedFace(0); });
+afterEach(() => { setMountedFace(undefined); });
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
 // entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
@@ -61,7 +66,7 @@ describe("a seat claim needs no Handle and exports no chair label", () => {
     expect(await cmdPersona(personaArgs("2", "veil-three", {}, { handle: "outward" }))).toBe(0);
 
     // The seed card reveals, and the roll seats every chair that stands: the AID stays the hearth's.
-    expect(await cmdNexus(nexusArgs(["seal", "rotate"], { "cold-key": card, face: "0" }))).toBe(0);
+    expect(await cmdNexus(nexusArgs(["seal", "rotate"], { "cold-key": card }))).toBe(0);
     const standing = readNexusDoc(larSealHome())!;
     expect(standing.sealLineage![0]!.epochCid).toBe(seed.sealLineage![0]!.epochCid);
     const fingerprints = standing.kahu.map((k) => seatFingerprint(k.verifyingKey!));

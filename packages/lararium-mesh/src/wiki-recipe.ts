@@ -20,9 +20,6 @@
  *   libraryBags[]          — optional content libraries, CRDT; each lays its flags from
  *                            `slotLayerFlags`, which writes every slot but the floor
  *                            (THE CANON FLOOR BY PLACE names no house-canon library: `canonFloorOf`)
- *   bags/library           — the library realm's canon (`LIBRARY_BAG`), READ-ONLY, under every recipe directly above
- *                            the oracle and beneath every canon: the acquired shelves' index carriers and the oracle
- *                            readings a cast transcludes (the FACET_LAYERS `library` rung)
  *   oracle                 — the floor's read-face, READ-ONLY, under every recipe: one pinned
  *                            history-free snapshot per PUBLIC house-canon bag, named by a manifest CID
  *                            (`floor-manifest.ts`), over the live seed tiddlers (engine core, plugins, grammar,
@@ -90,9 +87,8 @@ export const CROSSROADS_BAG = CROSSROADS_DOC_URI;
  *  copies UP into the default writable and only a signed lift lands in it. */
 export const KAHUA_BAG = KAHUA_DOC_URI;
 /** library — the library realm's canon bag (its shelves' index carriers and the oracle readings), poured from
- *  `realms/library/bags/library/`. Every recipe seats it READ-ONLY directly above the oracle floor and beneath every canon
- *  (the household's live `lares`/`lararium`, the wiki's own): canon overrides the library, the library overrides only the
- *  floor. Its own wiki keeps it as that wiki's canon. A vessel holding no library document lays no layer for it. */
+ *  `realms/library/bags/library/`. Only the library realm's own `library` wiki stacks it, as that wiki's canon; no face
+ *  recipe and no other wiki composes it (the operator's ruling, 2026-12-17). */
 export const LIBRARY_BAG = LIBRARY_DOC_URI;
 
 /** The SYSTEM bags — the oracle floor's own document rides the genesis grant, and the live `lares` and `lararium`
@@ -328,10 +324,6 @@ export function expandRecipe(r: WikiRecipe): readonly SlotUri[] {
     // A HOUSEHOLD READS ITS CANON LIVE: the house-canon documents this wiki's place admits, above the oracle (a bag the stack
     // already composes keeps its higher seat). A slot the vessel holds no document for resolves nothing and lays no layer.
     ...householdCanonOf(slug),
-    // THE LIBRARY RUNG (library-rests-as-a-realm): the library realm's canon bag, read-only, directly above the floor and beneath
-    // every canon, so a cast in any wiki reads the shelves' readings its own stack holds. The library wiki keeps the bag as its
-    // canon (a higher seat, deduped above).
-    LIBRARY_BAG,
     // oracle = the universal floor (engine + grammar + bag-oracle, and the house-canon bags its
     // read-face lays by index CID). The LIVE lares and lararium documents never stand as the floor — each rides its own
     // house-canon wiki's stack as that wiki's canon. Which bags the read-face lays follows THE CANON FLOOR BY PLACE
@@ -493,16 +485,14 @@ export function defaultWritableSlot(slug: string, writeSlot?: "personal"): SlotU
  * last-registered temp store never takes the office. A face that holds no writer's seat in the wiki's working layer
  * (`writeSlot: "personal"`) mounts the working layer it may read as a layer that takes no write, and its `personal` slot
  * takes the office. The live house canon a household lays at a wiki's foot (`householdCanonOf`) mounts read-only beneath every
- * wiki but its own and the hearth wiki; the library rung (`LIBRARY_BAG`) mounts read-only beneath every wiki but its own.
+ * wiki but its own and the hearth wiki.
  */
 export function slotLayerFlags(slot: SlotUri, slug: string, writeSlot?: "personal"): { writable: boolean; defaultWritable: boolean } {
   const readOnlyBench = writeSlot === "personal" && slot === wikiSlotUri(slug, "working");
   // THE HOUSE CANON AT A WIKI'S FOOT READS ONLY (the elyncia realm ruling, 2026-12-04: "a read-only lares Canon bag/layer at the
   // bottom"): beneath any wiki but its own and the hearth wiki, which keeps the household's edit road, an edit copies up.
   const houseFloor = canonFloorOf(slug).includes(slot) && slot !== wikiBagUri(slug) && !isHearthWiki(slug);
-  // THE LIBRARY RUNG READS ONLY beneath every wiki but its own: a face reads the library realm's canon, never writes it.
-  const libraryRung = slot === LIBRARY_BAG && slot !== wikiBagUri(slug);
-  return { writable: slot !== FLOOR_BAG && slot !== KAHUA_BAG && !readOnlyBench && !houseFloor && !libraryRung, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
+  return { writable: slot !== FLOOR_BAG && slot !== KAHUA_BAG && !readOnlyBench && !houseFloor, defaultWritable: slot === defaultWritableSlot(slug, writeSlot) };
 }
 
 /** The four INSTANCE slots — minted per (PersonaGroup × fingerprint) by the resolver, threaded
@@ -511,12 +501,12 @@ export const WIKI_SLOT_KINDS: readonly WikiSlotKind[] = ["temp", "draft", "perso
 
 /**
  * The slots the recipe model owns STRUCTURALLY for a wiki — the four instance slots, the wiki's own
- * canon bag, the library rung, and the oracle floor. Everything else in a cascade counts as a LIBRARY bag: the set a
+ * canon bag, and the oracle floor. Everything else in a cascade counts as a LIBRARY bag: the set a
  * recipe record's `bag-stack` names and a live reconcile diffs. The one spelling `recipeFromRecord`,
  * `recipeRecordFields` and recipe-watch all read.
  */
 export function structuralSlots(slug: string): ReadonlySet<SlotUri> {
-  return new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(slug, k)), wikiBagUri(slug), ...householdCanonOf(slug), LIBRARY_BAG, FLOOR_BAG, ...foreignDocsOf(slug)]);
+  return new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(slug, k)), wikiBagUri(slug), ...householdCanonOf(slug), FLOOR_BAG, ...foreignDocsOf(slug)]);
 }
 
 /**

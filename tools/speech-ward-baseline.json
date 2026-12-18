@@ -9,7 +9,7 @@
     "lararium-sensorium": 46,
     "lararium-tw5": 14,
     "lararium-web": 1,
-    "lares-cli": 54
+    "lares-cli": 53
   },
   "auxiliary": {
     "lararium-browser": 14,
@@ -20,7 +20,7 @@
     "lararium-sensorium": 12,
     "lararium-tw5": 32,
     "lararium-web": 4,
-    "lares-cli": 24
+    "lares-cli": 23
   },
   "silent": [
     "tree-sitter-memetic-wikitext"

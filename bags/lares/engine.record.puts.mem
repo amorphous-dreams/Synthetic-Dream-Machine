@@ -48,10 +48,9 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · container · because · face · text · file · append · replace · with · fields · unset · tag-add · tag-remove · cut-slot · slot · base · create · mu
+!! takes ~ title · container · because · text · file · append · replace · with · fields · unset · tag-add · tag-remove · cut-slot · slot · base · create · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
 ```memetic-wikitext
@@ -155,7 +154,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! put
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/put omits/realm,face ~ the seat; answers the receipt`>>
+<<has entity=`skin` name=`mcp` params=`spells/put omits/realm ~ the seat; answers the receipt`>>
 ```
 
 <<~/ahu>>
@@ -182,6 +181,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yWQpaQ1gkp0Xk56hGdWkzv9sY2jmVj-jGoQs-PUJ0Yc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gpkq1lFt5DwMfacC6a9gbwRyIjqRoHSRFhZdAmeIx3Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

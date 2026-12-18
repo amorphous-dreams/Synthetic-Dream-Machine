@@ -31,16 +31,16 @@ Under a pūlama the root signs at the pūlama's hand door, since the vessel ther
 !! shows ~ preview-then-confirm · name-the-digest · a-pulama-hand
 
 ```memetic-wikitext
-<<has entity=`example` name=`preview-then-confirm` params=`title/T taint/none face/1 ~ read the preview, then type the tiddler digest's first eight hex back`>>
-<<has entity=`example` name=`name-the-digest` params=`title/T taint/none digest/<digest> proposal/<intent-id> face/1 ~ lift on the digest the preview printed, answering one proposal`>>
-<<has entity=`example` name=`a-pulama-hand` params=`title/T taint/none terms face/1 ~ print the one terms line a pūlama signs, opening no route`>>
+<<has entity=`example` name=`preview-then-confirm` params=`title/T taint/none ~ read the preview, then type the tiddler digest's first eight hex back`>>
+<<has entity=`example` name=`name-the-digest` params=`title/T taint/none digest/<digest> proposal/<intent-id> ~ lift on the digest the preview printed, answering one proposal`>>
+<<has entity=`example` name=`a-pulama-hand` params=`title/T taint/none terms ~ print the one terms line a pūlama signs, opening no route`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · taint · digest · parent · sources · proposal · face · terms · land
+!! takes ~ title · taint · digest · parent · sources · proposal · terms · land
 
 ```memetic-wikitext
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the staged tiddler's title`>>
@@ -49,7 +49,6 @@ Under a pūlama the root signs at the pūlama's hand door, since the vessel ther
 <<has entity=`arg` name=`parent` params=`takes/cid ~ the revision this lift supersedes; 'none' for a first lift`>>
 <<has entity=`arg` name=`sources` params=`takes/json ~ further daemon sources the item distils (the staged tiddler always rides)`>>
 <<has entity=`arg` name=`proposal` params=`takes/intent-id ~ the proposal this lift answers; its body digest must equal the staged body's`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ which face's stage this call reads or writes, by persona index (a whole number from 0); absent, the one face standing open or the worn face`>>
 <<has entity=`arg` name=`terms` params=`kind/switch ~ run every gate and print the one terms line a pūlama signs; opens no route and asks no passphrase here; name it or land=, never both`>>
 <<has entity=`arg` name=`land` params=`takes/answer ~ land the signed record from a pūlama's sign answer; the door builds the act afresh and lands it only over a byte-equal body`>>
 ```
@@ -70,7 +69,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ kahua-lift-unconfirmed · kahua-lift-digest-moved · kahua-lift-unstaged · kahua-act-refused · ward-needs-tty · kahua-hand-malformed · face-malformed
+!! refuses ~ kahua-lift-unconfirmed · kahua-lift-digest-moved · kahua-lift-unstaged · kahua-act-refused · ward-needs-tty · kahua-hand-malformed
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`kahua-lift-unconfirmed` params=`cure/[[face.hand.lifts title/T taint/none digest/<digest>]] ~ a lift needs eyes: name the digest the preview printed, or type it back at a terminal`>>
@@ -78,8 +77,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`kahua-lift-unstaged` params=`cure/[[engine.record.puts title/T recipe/default bag/daemon-<F> because/canon-copy-up text/<body>]] ~ no tiddler stands staged at the title, or the line carried a body or fields: stage them first`>>
 <<has entity=`refusal` name=`kahua-act-refused` params=`cure/[[face.hand.lifts title/T taint/none]] ~ a lift names its taint: none, or a comma-joined list`>>
 <<has entity=`refusal` name=`ward-needs-tty` params=`~ the face's passphrase comes from a person at a terminal; digest= spares the typed-back digest alone`>>
-<<has entity=`refusal` name=`kahua-hand-malformed` params=`~ the pūlama's answer names the wrong kind, the wrong face, or both terms=true and land=stood on one line`>>
-<<has entity=`refusal` name=`face-malformed` params=`~ face= names a persona index, a whole number from 0`>>
+<<has entity=`refusal` name=`kahua-hand-malformed` params=`~ the pūlama's answer names the wrong kind, or both terms=true and land= stood on one line`>>
 ```
 
 <<~/ahu>>
@@ -121,6 +119,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_0fcA66H7xdywUQ9kR7PNoVlBT0H5CKGogFCUpmWaDY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NhGv4n_ksS7_sPKJaUNItksoD1qtuaoGGccxdy859BY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

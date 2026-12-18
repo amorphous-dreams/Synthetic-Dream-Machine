@@ -1,7 +1,7 @@
 /**
  * floor-owes — the floor's ticket rule folds inside the wiki (research/corpus-seams): a touched path maps to its seams, a
  * seam owes its guards, trunk seams and hubs owe whole sets, a path in no seam refuses, an unread fact owes more, and the
- * house skin classes the operator. RED-FIRST: written by floor-owes#1, run by the familiar.
+ * house skin classes the operator. RED-FIRST: written by floor-owes, run by the familiar.
  */
 import { describe, expect, test } from "vitest";
 import { FLOOR_SEAMS, floorOwesEntries, owedOf, readOwes, refusalOf, seamsOfPath, sha256Hex, tableDigestOf } from "../src/floor-owes.js";

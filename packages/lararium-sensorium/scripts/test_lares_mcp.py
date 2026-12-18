@@ -995,7 +995,7 @@ def test_act_holds_a_watch_on_a_session_with_no_wait_and_every_other_address_rid
     assert kw == {}
     act(address=watch, args={"id": "w1", "mu": "00"})
     assert lines[-1][0] == "session" and lines[-1][3] == {}
-    act(address="lar:///engine.msg.lands", args={"stream": "lares-alpha#00003", "note": "hi"})
+    act(address="lar:///engine.msg.lands", args={"stream": "lares-alpha", "note": "hi"})
     assert lines[-1][0] == "call" and lines[-1][3] == {}
 
 
@@ -1080,18 +1080,21 @@ def test_a_hand_address_refuses_with_its_cure_and_a_host_act_names_the_terminal(
 
 
 def test_msg_stream_defaults_from_the_summons(monkeypatch):
-    # comms-ux-enacts landing 17, riding `act` (comms-ux-one): a summoned instance's process carries LARES_SUMMONED (the host
-    # launch cap sets it), so the seat's msg lands on that stream with none named; a named stream wins, and a session no
-    # summons started names none.
+    # comms-ux-enacts landing 17, riding `act` (comms-ux-one): a summoned process carries LARES_SUMMONED (the host launch cap
+    # sets it, `<pet>@<stream address>`), so the seat's msg lands on the Spirit's one stream, its pet, with none named; a named
+    # stream wins, a word that reads no pet names none, and a session no summons started names none.
     calls = []
     monkeypatch.setattr("lares_mcp.uds.call", lambda verb, args, **_kw: (calls.append((verb, args)), {"results": {"summary": {"ok": True, "output": {}}}})[1])
     act = build_mcp(DaemonCoordinator(wing="w"))._tool_manager.get_tool("act").fn  # noqa: SLF001 — the registered skin
     address = "lar:///engine.msg.lands"
-    monkeypatch.setenv("LARES_SUMMONED", "braid#1")
+    monkeypatch.setenv("LARES_SUMMONED", "braid@lar:///ha.ka.ba/shrine/spirit/braid/braid.lays.weft")
     act(address=address, args={"note": "built"})
-    assert calls[-1] == ("call", {"verb": address, "params": {"stream": "braid#1", "note": "built"}, "surface": "mcp"})
-    act(address=address, args={"stream": "tern#2", "note": "built"})
-    assert calls[-1][1]["params"]["stream"] == "tern#2"
+    assert calls[-1] == ("call", {"verb": address, "params": {"stream": "braid", "note": "built"}, "surface": "mcp"})
+    act(address=address, args={"stream": "tern", "note": "built"})
+    assert calls[-1][1]["params"]["stream"] == "tern"
+    monkeypatch.setenv("LARES_SUMMONED", "Braid Weft")
+    act(address=address, args={"note": "built"})
+    assert "stream" not in calls[-1][1]["params"]
     monkeypatch.delenv("LARES_SUMMONED")
     act(address=address, args={"note": "built"})
     assert "stream" not in calls[-1][1]["params"]

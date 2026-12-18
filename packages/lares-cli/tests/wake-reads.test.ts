@@ -65,21 +65,21 @@ describe("the stream's unread entries, its comms via TiddlyWiki (weave#/hearing)
   ];
 
   test("RED: the line names the unread count and each entry's writer and note, compact at the rank", () => {
-    const pulse = heardLine("weave-lives#1", entries, "pulse")!;
-    expect(pulse).toContain("4 unread on weave-lives#1");
+    const pulse = heardLine("weave-lives", entries, "pulse")!;
+    expect(pulse).toContain("4 unread on weave-lives");
     expect(pulse).not.toContain("by crest");
     expect(pulse).not.toContain("finding:");
-    expect(pulse).toContain("lares get filter='[lares.heard[weave-lives#1]]' recipe=default");
-    const beat = heardLine("weave-lives#1", entries, "beat")!;
+    expect(pulse).toContain("lares get filter='[lares.heard[weave-lives]]' recipe=default");
+    const beat = heardLine("weave-lives", entries, "beat")!;
     expect(beat).toContain("weave-lives:reader: finding: the floor reads stale");
     expect(beat).toContain("…");
     expect(beat).toContain("1 more");
-    expect(heardLine("weave-lives#1", entries, "theme")).toContain("weave-lives:reader: finding: the floor reads stale since 11-20, so canon never reaches h1");
+    expect(heardLine("weave-lives", entries, "theme")).toContain("weave-lives:reader: finding: the floor reads stale since 11-20, so canon never reaches h1");
   });
 
   test("RED: nothing unread reads one short line; an unread read (null) gives none", () => {
-    expect(heardLine("weave-lives#1", [], "measure")).toBe("Nothing unread on weave-lives#1: your heard cursor holds every partner beat.");
-    expect(heardLine("weave-lives#1", null, "measure")).toBeNull();
+    expect(heardLine("weave-lives", [], "measure")).toBe("Nothing unread on weave-lives: your heard cursor holds every partner beat.");
+    expect(heardLine("weave-lives", null, "measure")).toBeNull();
   });
 });
 
@@ -105,10 +105,10 @@ describe("the card inlines the acts and names each author (goalpost 3)", () => {
   });
 
   test("RED: an entry with no writer names its author from its stream, then its seat, and the line never prints a bare question mark", () => {
-    expect(authorOf({ writer: "a:writer", stream: "b#1" })).toBe("a:writer");
-    expect(authorOf({ stream: "b#1", seat: "codex" })).toBe("b#1");
+    expect(authorOf({ writer: "a:writer", stream: "b" })).toBe("a:writer");
+    expect(authorOf({ stream: "b", seat: "codex" })).toBe("b");
     expect(authorOf({ seat: "codex" })).toBe("codex");
-    const line = heardLine("p#1", [{ title: "e", fields: { note: "a beat", stream: "partner#2" } }, { title: "f", fields: { note: "another", seat: "codex" } }], "measure")!;
-    expect(line).toContain("partner#2: a beat; codex: another");
+    const line = heardLine("p", [{ title: "e", fields: { note: "a beat", stream: "partner" } }, { title: "f", fields: { note: "another", seat: "codex" } }], "measure")!;
+    expect(line).toContain("partner: a beat; codex: another");
   });
 });

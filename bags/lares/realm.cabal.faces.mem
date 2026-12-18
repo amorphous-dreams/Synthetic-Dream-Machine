@@ -16,7 +16,7 @@ uri-path  = "realm.cabal.faces"
 
 ! realm.cabal.faces ~ the acting face's key in a realm: the nym a voucher names
 
-`lares cabal face realm=<id>` stands the acting face (`face=N`, else the one face standing open; several refuse by name) at the Nexus the realm stands under and prints its key there, the joiner nym a voucher names. `nexus=<aid>` names the Nexus at the vessel's first act in the realm.
+`lares cabal face realm=<id>` stands the acting face (the worn one; `lares wear N` turns it) at the Nexus the realm stands under and prints its key there, the joiner nym a voucher names. `nexus=<aid>` names the Nexus at the vessel's first act in the realm.
 
 <<~/ahu>>
 
@@ -32,12 +32,11 @@ uri-path  = "realm.cabal.faces"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ realm · nexus · face
+!! takes ~ realm · nexus
 
 ```memetic-wikitext
 <<has entity=`arg` name=`realm` params=`takes/doc-id needs/required ~ the cabal-realm doc id, 64 hex`>>
 <<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus at this vessel's first act in the realm; the ledger keeps it after`>>
-<<has entity=`arg` name=`face` params=`takes/index ~ the acting face, by persona index; absent, the one face standing open`>>
 ```
 
 <<~/ahu>>
@@ -101,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Z3pSHK_ZjcoZbqEA-EexnzxVN54AsanW6ec8tjp0-iE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YPhIp_XkwVpV3jNPCnUaZusndHOuB8mFBmGVCzbAaEY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

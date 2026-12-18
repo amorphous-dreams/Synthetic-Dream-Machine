@@ -14,8 +14,8 @@
  *
  *   found    `found hearth=true name=…` (a staged root with genesis): the chair's card, charter standing.
  *   place    `found` then `vessel rotate cold-key=<place card>`: the place's card, then its replacement.
- *   charter  `nexus seal seat` over three standing chairs, then `seal rotate face=0 cold-key=<cards>`, then
- *            `seal cold rehearse face=0 cold-key=<cards>` (a rehearsal prints no new card and moves nothing).
+ *   charter  `nexus seal seat` over three standing chairs, then `seal rotate cold-key=<cards>`, then
+ *            `seal cold rehearse cold-key=<cards>` (a rehearsal prints no new card and moves nothing).
  */
 import { seatSuiteWard } from "./support/scratch-custody-setup.js";
 // This suite stands as the person at the terminal: its root acts carry no ward route, and the suite's person answers (seat-harness#/the-ward).
@@ -29,7 +29,7 @@ import { cmdNexus } from "../src/commands/nexus.js";
 import { cmdVessel } from "../src/commands/vessel.js";
 import { cmdFound } from "../src/commands/found.js";
 import type { ParsedArgs } from "../src/parse-args.js";
-import { generateOrLoadPersonaGroupRoot, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore } from "@lararium/node";
+import { generateOrLoadPersonaGroupRoot, makeNodePersonaDeclarationStore, makeNodePersonaPetnameStore, setMountedFace } from "@lararium/node";
 import { renameOwnPersona } from "@lararium/mesh/persona-petname";
 import { standForKahuSeat } from "@lararium/mesh/persona-declare";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
@@ -91,8 +91,11 @@ describe("every cold-key card verb prints its card on the terminal road (staged 
     prior = process.env["LAR_ROOT"];
     process.env["LAR_ROOT"] = root;
     writeFileSync(join(root, ".lar-test-scratch"), "");
+    // The house wears face 0, as `lares wear 0` leaves it: the seal rites act as the worn face.
+    setMountedFace(0);
   });
   afterEach(async () => {
+    setMountedFace(undefined);
     await custody?.drop(); custody = undefined;
     vi.restoreAllMocks();
     if (prior === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = prior;
@@ -132,11 +135,11 @@ describe("every cold-key card verb prints its card on the terminal road (staged 
     const seated = await show(() => cmdNexus(seal(["seat"])));
     const seatCodes = expectCardStands(seated, true, "seal seat");
     expect(seatCodes).toHaveLength(3);
-    const rolled = await show(() => cmdNexus(seal(["rotate"], { "cold-key": seatCodes.join(","), face: "0" })));
+    const rolled = await show(() => cmdNexus(seal(["rotate"], { "cold-key": seatCodes.join(",") })));
     const rolledCodes = expectCardStands(rolled, true, "seal rotate");
     expect(rolledCodes).toHaveLength(3);
     expect(new Set(rolledCodes).size).toBe(3);
-    const rehearsed = await show(() => cmdNexus(seal(["cold", "rehearse"], { "cold-key": rolledCodes.join(","), face: "0" })));
+    const rehearsed = await show(() => cmdNexus(seal(["cold", "rehearse"], { "cold-key": rolledCodes.join(",") })));
     expect(rehearsed.code, rehearsed.lines.join(" | ")).toBe(0);
     expect(cardsShown(rehearsed), "a rehearsal mints no card").toHaveLength(0);
   });

@@ -13,7 +13,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { answerHouseDown, houseDownGet, projectionFileFor } from "../src/house-down-get.js";
 import { cmdCall } from "../src/commands/call.js";
-import { writeFaceLabels } from "../src/face-labels.js";
 import { parseArgs } from "../src/parse-args.js";
 
 let house = "";
@@ -57,12 +56,10 @@ describe("more than one holding never prints one guessed path", () => {
     answerHouseDown(["get", `title=${TITLE}`], house, null, (t) => said.push(t));
     expect(said[0]).toBe(`faces/alpha/wikis/daemon: ${a}\nfaces/beta/wikis/daemon: ${b}\n`);
   });
-  it("prints the named face's own holding first: face=<pet name>, or face=N by the face labels", () => {
+  it("a face= line asks the engine: a stood-down house wears no face, so its await names the command and no path", () => {
     plant(`faces/alpha/wikis/daemon/${REL}`);
-    const b = plant(`faces/beta/wikis/daemon/${REL}`);
-    expect(houseDownGet(["get", `title=${TITLE}`, "face=beta"], house)).toEqual({ kind: "path", title: TITLE, path: b });
-    writeFaceLabels([{ relation: "11111111-1111-4111-8111-111111111111", petname: "beta", handleIndex: 2 }], house);
-    expect(houseDownGet(["get", `title=${TITLE}`, "face=2"], house)).toEqual({ kind: "path", title: TITLE, path: b });
+    plant(`faces/beta/wikis/daemon/${REL}`);
+    expect(houseDownGet(["get", `title=${TITLE}`, "face=beta"], house)).toMatchObject({ kind: "await" });
   });
   it("lists the canon source's copy beside a face's, never choosing between them", () => {
     plant(`faces/alpha/wikis/daemon/${REL}`);

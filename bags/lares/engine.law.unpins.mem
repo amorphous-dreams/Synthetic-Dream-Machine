@@ -34,9 +34,8 @@ A title not pinned answers `decision: "noop"`; a pin set that moved under the re
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ uri · face
+!! takes ~ uri
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`uri` params=`takes/lar-address needs/required seat/1 ~ the law meme by its lar: address, one title with no whitespace, brackets, braces or bar`>>
@@ -97,7 +96,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.law.unpins
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.law.unpins]] omits/face ~ the seat; answers the body`>>
+<<has entity=`skin` name=`mcp` params=`handler/seat spells/[[act lar:///engine.law.unpins]] ~ the seat; answers the body`>>
 ```
 
 <<~/ahu>>
@@ -113,6 +112,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;shiZ4bsMN-LitNJJ22Aqc2bCs5n144e1tYD8yxk5-FE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Q8U0kV_EX1RzbOf6LbRPeuk7YSAjIANLu1KECUuLa7I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

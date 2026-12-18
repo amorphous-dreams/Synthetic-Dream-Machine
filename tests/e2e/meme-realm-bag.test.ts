@@ -321,7 +321,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   }, 60_000);
 
   test("⑤ A registers her bag on the realm's shared CRDT — steward-signed, read at CONTRACT", async () => {
-    const reg = await A!.cli(["nexus", "realm-bag", "ford", "face=0", "json=true"]);
+    const reg = await A!.cli(["nexus", "realm-bag", "ford", "json=true"]);
     console.error(`meme-realm-bag MEASURE A realm-bag: ${said(reg).trim().slice(0, 300)}`);
     expect(reg.json?.["ok"], said(reg)).toBe(true);
     const data = (reg.json?.["data"] ?? {}) as Record<string, unknown>;
@@ -370,11 +370,11 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
    *  find nothing yet. `join=true` reads A's standing registration on B; `cosign=true` reads B's ask on A. */
   const pollSteward = async (who: LarInstance, flag: "join=true" | "cosign=true", ms: number) => {
     const realm = who === A ? [] : [`realm=${realmA}`];
-    let r = await who.cli(["nexus", "realm-bag", "ford", "face=0", flag, ...realm, "json=true"]);
+    let r = await who.cli(["nexus", "realm-bag", "ford", flag, ...realm, "json=true"]);
     const until = Date.now() + ms;
     while (r.json?.["ok"] !== true && Date.now() < until) {
       await new Promise((res) => setTimeout(res, 4_000));
-      r = await who.cli(["nexus", "realm-bag", "ford", "face=0", flag, ...realm, "json=true"]);
+      r = await who.cli(["nexus", "realm-bag", "ford", flag, ...realm, "json=true"]);
     }
     return r;
   };
@@ -488,7 +488,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
   test("⑨a CONTROL: A naming a key that sealed nothing in the realm refuses — no hand but its own writes a name", async () => {
     const stewardB = contractNym.toLowerCase();
     expect(stewardB, "B's per-Nexus key, read off her contract-in").toMatch(/^[0-9a-f]{64}$/);
-    const reg = await A!.cli(["nexus", "realm-bag", "ford", "face=0", `steward=${stewardB}`, "json=true"]);
+    const reg = await A!.cli(["nexus", "realm-bag", "ford", `steward=${stewardB}`, "json=true"]);
     expect(reg.json?.["ok"], said(reg)).toBe(false);
     expect(said(reg)).toContain("steward-name-unproven");
     // A's own registration stands untouched by the refusal.
@@ -662,7 +662,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     privateDocsA.catalog = bootDocUrl(A!, "catalog") ?? "";
     expect(privateDocsA.daemon && privateDocsA.catalog, "A's boot names her daemon document and catalog").toBeTruthy();
     for (const bag of ["lar:///ha.ka.ba/bags/catalog", "lar:///ha.ka.ba/bags/daemon"]) {
-      const reg = await A!.cli(["nexus", "realm-bag", bag, "face=0", "json=true"]);
+      const reg = await A!.cli(["nexus", "realm-bag", bag, "json=true"]);
       console.error(`meme-realm-bag ⑮ MEASURE A realm-bag ${bag} → ${said(reg).trim().slice(0, 300)}`);
       expect(reg.json?.["ok"], `A's ${bag} never registers: ${said(reg)}`).not.toBe(true);
     }
@@ -730,7 +730,7 @@ describe.skipIf(gaps.length > 0)("★ a bag two operators keep through a relatio
     const back = await pollB(90_000);
     expect(back.json?.["ok"], `B crosses to A again before the ask: ${said(back)}`).toBe(true);
     // B registers the alias on A's realm by her own seal, then asks for it through the realm.
-    const reg = await B.cli(["nexus", "realm-bag", ALIAS, "face=0", `realm=${realmA}`, "json=true"]);
+    const reg = await B.cli(["nexus", "realm-bag", ALIAS, `realm=${realmA}`, "json=true"]);
     console.error(`meme-realm-bag ⑮b MEASURE B realm-bag ${ALIAS} → ${said(reg).trim().slice(0, 300)}`);
     for (let i = 0; i < 3; i++) {
       const ask = await B.cli(["get", `title=${URI}`, `bag=${ALIAS}`, `recipe=${SHORE}`, "meme=true", "mu=!0", "json=true"]);

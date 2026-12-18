@@ -133,14 +133,14 @@ describe("lares put — a family's carrier and its slots ride the plain put", ()
     expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", text: "<<^ code=`&#x0001;`>> hello", bag: "sdm", base: "sha256:0" })]);
   });
 
-  test("THE WORN FACE REACHES: a put rides the one-shot alone, and a `face=` crosses as a param for the vessel's binder to refuse", async () => {
+  test("THE WORN FACE REACHES: a put rides the one-shot alone, and a `face=` refuses at the binder before anything crosses", async () => {
     h.reply = landed;
     const { code } = await said(() => cmdCall(callArgs("put", "title=lar:///t/x", `file=${tmpFile("hello")}`, "bag=lar:///ha.ka.ba/bags/daemon-r1")));
     expect(code).toBe(0);
     expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", text: "hello", bag: "lar:///ha.ka.ba/bags/daemon-r1" })]);
     h.calls.length = 0; h.reply = landed;
-    await said(() => cmdCall(callArgs("put", "title=lar:///t/x", `file=${tmpFile("x")}`, "face=1")));
-    expect(h.calls).toEqual([sent("put", { title: "lar:///t/x", text: "x", face: "1" })]);
+    expect(() => callArgs("put", "title=lar:///t/x", `file=${tmpFile("x")}`, "face=1")).toThrow(/face-refused: lares put takes no face=.*lares wear N/);
+    expect(h.calls).toEqual([]);
   });
 
   test("a CONFLICT answer exits as the conflict class; so does `exists` under create=true", async () => {

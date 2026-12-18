@@ -241,8 +241,6 @@ export function statusHostDoor(run: (params: Readonly<Record<string, string>>, a
       }
       if (carry !== null) asked["mu"] = carry;
       else if (typeof params["mu"] === "string" && params["mu"] !== "") asked["mu"] = params["mu"];
-      const face = args.options["face"];
-      if (asked["face"] === undefined && typeof face === "string" && face !== "") asked["face"] = face;
       return await run(asked, args);
     },
   };

@@ -1,6 +1,6 @@
 /**
  * `lares library` reads and writes the library REALM: acquire → verify → path by pet-name and by cid → list, on a
- * scratch LAR_ROOT. No path under `<root>/library` comes into being.
+ * scratch LAR_ROOT.
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -45,7 +45,6 @@ describe("lares library reads the realm", () => {
     expect((await run(["library", "path", `library:kumulipo/${cid}`])).out).toBe(body);
     expect((await run(["library", "path", "kumulipo"])).out).toBe(join(root, "realms", "library", "shelves", "kumulipo"));
     expect((await run(["library", "list"])).out).toContain("library:kumulipo");
-    expect(existsSync(join(root, "library"))).toBe(false);
   });
 
   test("★ a tampered body fails verify and path refuses it ★", async () => {

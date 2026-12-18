@@ -37,9 +37,8 @@ The answer pages at 32 paths: {recipe, shards, ash, total, next, asOf, blind}, w
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ recipe · after · limit · face
+!! takes ~ recipe · after · limit
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/forge ~ the wiki that holds the shard records; forge names the forge realm's own wiki, where the shards land from the checkout`>>
@@ -104,7 +103,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///forge.law.ash-list
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///forge.law.ash-list]] omits/face ~ the seat; the vessel runs it and answers the page`>>
+<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///forge.law.ash-list]] ~ the seat; the vessel runs it and answers the page`>>
 ```
 
 <<~/ahu>>
@@ -121,6 +120,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cR0rhlldLvsKeaK4LnRjzmiL6k2Vgi1z5x7cDfNZGHI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;t9PvykDP-Yb3dGOmhoPgkQXSGDoEw43xYmxGGnD8-FM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

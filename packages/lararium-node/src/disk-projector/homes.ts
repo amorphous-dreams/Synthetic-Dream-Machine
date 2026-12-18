@@ -84,7 +84,8 @@ export function unlinkHome(core: ProjectorCore, bagId: string, uri: string, cont
 }
 
 /**
- * SETTLE THE HOMES A CARRIER LEFT, reading each before anything unlinks. Agreed homes leave. A home holding bytes no
+ * SETTLE THE HOMES A CARRIER LEFT, reading each before anything unlinks. A home where no base of this bag stands never came
+ * from the house, so it stays untouched. Agreed homes leave. A home holding bytes no
  * agreement covers goes to the capture door (`captureMoved`): once the house holds its words the base moves to them and
  * the carrier marks for one more reading, whose judge then reads the home agreed and unlinks it. Until then nothing
  * unlinks and nothing writes, and this answers false. A sidecar standing with no body beside it stays: its bytes alone
@@ -94,6 +95,11 @@ export async function settleHomes(core: ProjectorCore, bagId: string, uri: strin
   const agreed: string[] = [];
   let held = false;
   for (const home of [...new Set(homes)].sort()) {
+    // A HOME NO BASE OF THIS BAG NAMES never came from the house: the projector never wrote it there, and no ingest pinned
+    // its bytes as this bag's word (a floor twin a hand committed into a realm leaf, kīnā capture-unlinks-floor-twins). The
+    // records' silence proves nothing about it, so it stays: no capture reads it, and no base pins that would let a later
+    // reading unlink it. The ingest wave alone brings such a file inside.
+    if (core.syncedTree.baseAt(syncedTreeKey(bagId, uri), home) === null) continue;
     const verdict = judgeHome(core, bagId, uri, home, recordsHash);
     if (verdict === "agreed") { agreed.push(home); continue; }
     if (verdict === "absent" || verdict === "another") continue;   // nothing stands, or another document's file: it stays

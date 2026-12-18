@@ -246,7 +246,7 @@ describe("the lift names a staged tiddler (two crossings: working -> daemon-<F> 
   });
 });
 
-describe("a staged meme stands as a family (ruling A, yin-collapse#17): the lift reassembles root plus slots, and the root key signs that whole", () => {
+describe("a staged meme stands as a family (ruling A, yin-collapse): the lift reassembles root plus slots, and the root key signs that whole", () => {
   const src = [{ title: "daemon/t", revision: "r1" }];
   const T = "lar:///ha.ka.ba/memory/test/two-slot";
   const q = "`";

@@ -120,9 +120,10 @@ seat_kahu() {
     _i=$((_i + 1))
   done
   _chairs=$(printf '%s\n' "$LAR_STAND_KAHU" | tr ',' '\n' | grep -c .)
-  # THE ROLL NAMES ITS FACE: every chair's face stands open now, and a command acts as the face it names (`face=N`). The
-  # founding face, persona zero, holds the seed chair the card arms, so it acts the roll and its realm edge anchors.
-  test_container_route node packages/lares-cli/dist/src/bin/lares.js nexus seal rotate face=0 cold-key="$_kahu_card" threshold=$(( _chairs / 2 + 1 )) \
+  # THE ROLL RIDES THE WORN FACE: every chair's face stands open now, and a command acts as the face the vessel wears
+  # (rulings/the-worn-face-is-the-default-reach). The founding face, persona zero, wears from the first stand and holds the
+  # seed chair the card arms, so it acts the roll and its realm edge anchors.
+  test_container_route node packages/lares-cli/dist/src/bin/lares.js nexus seal rotate cold-key="$_kahu_card" threshold=$(( _chairs / 2 + 1 )) \
     || echo "[boot] the seed charter did NOT roll (see above) — this hearth tends under its one seed seat"
 }
 

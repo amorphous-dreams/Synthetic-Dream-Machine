@@ -195,23 +195,37 @@ function readEntry(dir: string, key: string, path: string): Entry | null | undef
   return entry !== null && entry.key === key && entry.base.path === path ? entry : null;
 }
 
-/** Read the entry files of a tree directory (those of one carrier where `key` names it), and count the files
- *  that read as no entry. An absent directory reads empty. */
-function readEntries(dir: string, key?: string): { entries: Entry[]; unread: number } {
+/** Read the named entry files of a tree directory (those of one carrier where `key` names it), and count the files
+ *  that read as no entry. A name that left since its listing reads as nothing, never as unread. */
+function readNamed(dir: string, names: Iterable<string>, key?: string): { entries: Entry[]; unread: number } {
   const entries: Entry[] = [];
   let unread = 0;
-  let names: string[];
-  try { names = readdirSync(dir); } catch { return { entries, unread }; }
-  const lead = key === undefined ? null : `${stem(key)}.`;
   for (const name of names) {
-    if (!ENTRY_NAME.test(name) || (lead !== null && !name.startsWith(lead))) continue;
+    let text: string;
+    try { text = readFileSync(join(dir, name), "utf8"); } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") unread++;
+      continue;
+    }
     let entry: Entry | null = null;
-    try { entry = entryOf(JSON.parse(readFileSync(join(dir, name), "utf8"))); } catch { /* torn, or it left since the listing */ }
+    try { entry = entryOf(JSON.parse(text)); } catch { /* torn */ }
     // An entry rests under the name its own key and path fold to; any other pairing names no base.
     if (entry !== null && entryFile(entry.key, entry.base.path) === name && (key === undefined || entry.key === key)) entries.push(entry);
     else unread++;
   }
   return { entries, unread };
+}
+
+/** The entry names a tree directory lists, or null where it lists nothing (absent, or refused). */
+function listEntryNames(dir: string): string[] | null {
+  try { return readdirSync(dir).filter((name) => ENTRY_NAME.test(name)); } catch { return null; }
+}
+
+/**
+ * The directory's change mark: its inode and the times the kernel stamps on every name that enters or leaves it. A sibling's
+ * landing or removal moves it; an unmoved mark lets a listing taken under it answer again.
+ */
+function dirMark(dir: string): string | null {
+  try { const s = statSync(dir, { bigint: true }); return `${s.ino}:${s.mtimeNs}:${s.ctimeNs}`; } catch { return null; }
 }
 
 export class SyncedTree {
@@ -234,6 +248,49 @@ export class SyncedTree {
   private byHash: Map<string, Set<string>> | null = null;
   /** The keys whose base stands at each path: DERIVED like `byHash`, rebuilt on the first `uriAt` after a change. */
   private byPath: Map<string, Set<string>> | null = null;
+
+  /**
+   * THE DIRECTORY'S NAMES, BY CARRIER: each carrier's stem → the entry files the directory listed under it, kept true by
+   * this instance's own landings and removals. A carrier's reread reads its own names from here and never lists the
+   * directory, which holds every bag's entries; it lists again only once the directory's mark (`dirMark`) moved past the
+   * mark this index stands under, so a sibling's entry at a path this instance never knew still arrives. A kernel that
+   * stamps coarse times may hide a sibling's landing inside one tick of this instance's own; the next move of the
+   * directory, or a whole reread, finds it.
+   */
+  private readonly named = new Map<string, Set<string>>();
+  /** The mark the index stands under: null while no listing answered, "" over an absent directory. */
+  private listedAt: string | null = null;
+
+  /** List the directory whole and rebuild the index under the mark read before the listing. Answers the names. */
+  private relist(): string[] {
+    const dir = this.dirPath!;
+    const mark = dirMark(dir) ?? "";
+    const names = listEntryNames(dir);
+    this.named.clear();
+    for (const name of names ?? []) this.indexName(name, true);
+    this.listedAt = names === null && mark !== "" ? null : mark;
+    return names ?? [];
+  }
+
+  private indexName(name: string, present: boolean): void {
+    const lead = name.slice(0, 32);
+    let names = this.named.get(lead);
+    if (present) { if (!names) this.named.set(lead, names = new Set()); names.add(name); return; }
+    names?.delete(name);
+    if (names?.size === 0) this.named.delete(lead);
+  }
+
+  /** Whether the index still stands under the directory's mark: nothing moved it since the last listing or own act. */
+  private indexHolds(): boolean {
+    return this.listedAt !== null && (dirMark(this.dirPath!) ?? "") === this.listedAt;
+  }
+
+  /** This instance's own act moved one name: the index takes it, and where nothing else moved the directory before the
+   *  act, the index stands under the mark the act left. */
+  private ownAct(name: string, present: boolean, held: boolean): void {
+    this.indexName(name, present);
+    if (held) this.listedAt = dirMark(this.dirPath!) ?? "";
+  }
 
   /** `entryId` → a pin whose heads rest nowhere yet: it stands in `map`, and lands in the directory once its heads rest. */
   private readonly pendingEntries = new Map<string, PendingPin>();
@@ -264,7 +321,7 @@ export class SyncedTree {
       this.dirPath = null;
       return;
     }
-    const { entries, unread } = readEntries(dirPath);
+    const { entries, unread } = readNamed(dirPath, this.relist());
     for (const entry of entries) this.put(entry);
     // A FORGOTTEN BASE SPEAKS ONCE. An entry this tree cannot read leaves its carrier with no merge base
     // at that path, and a projection or an ingest there then decides as a fresh adoption.
@@ -360,10 +417,11 @@ export class SyncedTree {
 
   /** Record bytes just read at an existing base without advancing either side of its agreement.
    * Reread first so an old reader never resurrects a retired base or restores a sibling's old agreement.
-   * A pending base retains its seal gate; no observation makes unsealed heads durable. */
-  observe(key: string, file: string, diskHash: string): void {
+   * A pending base retains its seal gate; no observation makes unsealed heads durable. A caller that just reread the
+   * entry at `file` passes `read` false, and the entry reads once. */
+  observe(key: string, file: string, diskHash: string, read = true): void {
     if (observedDigest(diskHash) === undefined) return;
-    this.reread(key);
+    if (read) this.reread(key, file);
     const base = this.baseAt(key, file);
     if (base === null || base.observed === diskHash) return;
     this.set(key, file, base.disk, base.records, base.doc, base.heads, diskHash);
@@ -478,13 +536,16 @@ export class SyncedTree {
     this.pendingEntries.delete(entryId(key, path));
     this.drop(key, path);
     if (this.dirPath === null) return;
-    const name = join(this.dirPath, entryFile(key, path));
+    const leaf = entryFile(key, path), name = join(this.dirPath, leaf);
+    const held = this.indexHolds();
     try { unlinkSync(name); } catch (err) {
       // An entry that already left needs no word. Any other refusal leaves the entry standing, and memory says so.
-      if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") { this.indexName(leaf, false); return; }
       this.refused("remove", name, err);
       this.takeBack(key, path, before);
+      return;
     }
+    this.ownAct(leaf, false, held);
   }
 
   /**
@@ -605,8 +666,9 @@ export class SyncedTree {
     // The temp name carries a per-write nonce beside the pid: island projectors run as worker THREADS
     // of ONE process, so a pid-keyed name names one file twice. A leading dot keeps it out of every read.
     const tmp = join(dir, `.entry.${process.pid}.${++SyncedTree.writeSeq}.${randomBytes(4).toString("hex")}.tmp`);
-    const name = join(dir, entryFile(entry.key, entry.base.path));
+    const file = entryFile(entry.key, entry.base.path), name = join(dir, file);
     const text = JSON.stringify({ key: entry.key, ...entry.base });
+    const held = this.indexHolds();
     try {
       try { writeFileSync(tmp, text, "utf-8"); } catch (err) {
         if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
@@ -614,6 +676,7 @@ export class SyncedTree {
         writeFileSync(tmp, text, "utf-8");
       }
       renameSync(tmp, name);
+      this.ownAct(file, true, held);
       return true;
     } catch (err) {
       try { unlinkSync(tmp); } catch { /* it never landed, or it already left */ }
@@ -644,21 +707,42 @@ export class SyncedTree {
   get refusals(): number { return this.refusedCount; }
 
   /**
-   * Read the directory afresh: every entry, or the entries of one carrier where `key` names it. A sibling
-   * writer (another island, the ingest gesture) may have pinned or removed a base since this instance
-   * loaded; a caller about to surface a divergence reads through here first, so a base a sibling pinned
-   * answers before an alert does. Every change this instance made already rests in the directory, save a pin
-   * still waiting on its seal, so the directory's word replaces this instance's own, and each pending pin stands over it.
+   * Read the directory afresh: every entry, the entries of one carrier where `key` names it, or the one entry at `file`
+   * where both name it. A sibling writer (another island, the ingest gesture) may have pinned or removed a base since this
+   * instance loaded; a caller about to surface a divergence reads through here first, so a base a sibling pinned answers
+   * before an alert does. Every change this instance made already rests in the directory, save a pin still waiting on its
+   * seal, so the directory's word replaces this instance's own, and each pending pin stands over it.
+   *
+   * ONE CARRIER READS ITS OWN FILES. The directory holds every bag's entries, so a carrier's reread reads by name: the
+   * file its path folds to, or every file its index names and every path this instance knows it at. Only the whole reread
+   * lists the directory, and a carrier's reread lists it only once the directory moved under the index.
    */
-  reread(key?: string): void {
+  reread(key?: string, file?: string): void {
     if (this.dirPath === null) return;
-    const { entries } = readEntries(this.dirPath, key);
+    const dir = this.dirPath;
+    if (key !== undefined && file !== undefined) { this.rereadAt(key, syncedPath(file)); return; }
+    let entries: Entry[];
+    if (key === undefined) entries = readNamed(dir, this.relist()).entries;
+    else {
+      if (!this.indexHolds()) this.relist();
+      const names = new Set(this.named.get(stem(key)) ?? []);
+      for (const id of this.byKey.get(key) ?? []) names.add(entryFile(key, this.map.get(id)!.base.path));
+      entries = readNamed(dir, names, key).entries;
+    }
     for (const entry of key === undefined ? [...this.map.values()] : [...(this.byKey.get(key) ?? [])].map((id) => this.map.get(id)!)) {
       this.drop(entry.key, entry.base.path);
     }
     for (const entry of entries) this.put(entry);
     // A PIN WAITING ON ITS SEAL STANDS OVER THE DIRECTORY'S WORD: it rests nowhere yet, and stays this instance's own.
     for (const { entry } of this.pendingEntries.values()) if (key === undefined || entry.key === key) this.put(entry);
+  }
+
+  /** Read the one entry at `path` afresh: the directory's word replaces this instance's own, and a pending pin stands over it. */
+  private rereadAt(key: string, path: string): void {
+    const pin = this.pendingEntries.get(entryId(key, path));
+    if (pin !== undefined) { this.put(pin.entry); return; }
+    const stands = readEntry(this.dirPath!, key, path);
+    if (stands) this.put(stands); else this.drop(key, path);
   }
 
   /** Per-process write counter — one half of the temp file's unique name. */

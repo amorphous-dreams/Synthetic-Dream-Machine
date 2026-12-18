@@ -16,7 +16,7 @@ uri-path  = "face.handle.verifies"
 
 ! face.handle.verifies ~ the chain half of an attestation: did the Handle say it
 
-`lares handle verify-attestation <statement | @file | ->` checks the chain half of a statement `lares handle attest` printed, reader-locally: the chain comes from a carried card (`card=<file>`) or the acting face's handle-book (`face=N`), and the answer says whether it verifies, stands unburned, matches the prefix and seats the head that signed. A pass says the Handle said it, never that the claim holds in the world: the surface half stays out of scope. An unmet Handle with no card refuses `not-found`.
+`lares handle verify-attestation <statement | @file | ->` checks the chain half of a statement `lares handle attest` printed, reader-locally: the chain comes from a carried card (`card=<file>`) or the worn face's handle-book, and the answer says whether it verifies, stands unburned, matches the prefix and seats the head that signed. A pass says the Handle said it, never that the claim holds in the world: the surface half stays out of scope. An unmet Handle with no card refuses `not-found`.
 
 <<~/ahu>>
 
@@ -33,12 +33,11 @@ uri-path  = "face.handle.verifies"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ statement · card · face
+!! takes ~ statement · card
 
 ```memetic-wikitext
 <<has entity=`arg` name=`statement` params=`takes/statement needs/required seat/1 as/<statement> ~ the statement JSON, @file, or - for stdin`>>
 <<has entity=`arg` name=`card` params=`takes/host-path ~ the Handle's carried card, its chain beside it`>>
-<<has entity=`arg` name=`face` params=`takes/index ~ the face whose handle-book answers; absent, the one face standing open`>>
 ```
 
 <<~/ahu>>
@@ -103,6 +102,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ltCaWM9UUYIAnbfzQnR0LZ6Ma5d06PbII5HsceV9sC4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;i7YO7w3EdxsVHs6zuVHuI18GOfchYoUbpP54SjBZmIE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

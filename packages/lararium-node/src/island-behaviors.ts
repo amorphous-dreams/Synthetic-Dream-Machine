@@ -327,7 +327,7 @@ export function mountDiskProjection(
         const record = await store.get(title);
         return record === null ? "absent" : record.meta?.deleted ? "gone" : "live";
       },
-      lastWritten: (title, path) => { syncedTree.reread(syncedTreeKey(def.bagId, title)); return syncedTree.baseAt(syncedTreeKey(def.bagId, title), path)?.disk ?? null; },
+      lastWritten: (title, path) => { syncedTree.reread(syncedTreeKey(def.bagId, title), path); return syncedTree.baseAt(syncedTreeKey(def.bagId, title), path)?.disk ?? null; },
       forget: (title, path) => syncedTree.deleteAt(syncedTreeKey(def.bagId, title), path),
       holdsOpen: (title) => projector.writing.has(title)
         || projector.pendingRemovals().some((p) => p.bagId === def.bagId && p.uri === title),
@@ -441,7 +441,7 @@ export function mountLitFaceProjection(
   if (stop === undefined) return undefined;
   const roots = granted.map((def) => def.mirrorRoot);
   litFaceRoots.set(face.handleIndex, roots);
-  // The island's shore reaches this face's projector by its handle index (`lares shore face=N`), until it stops.
+  // The island's shore reaches this face's projector by its handle index (`lares shore list target=N`), until it stops.
   const seated = projector as LarDiskProjector | null;
   if (seated !== null) litFaceProjectors.set(face.handleIndex, seated);
   return async () => {

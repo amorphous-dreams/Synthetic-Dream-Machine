@@ -1,5 +1,5 @@
 /**
- * kahua — the operator's door onto one face's kahua stage: propose, lift and withdraw by hand, read. The stage's
+ * kahua — the operator's door onto the worn face's kahua stage: propose, lift and withdraw by hand, read. The stage's
  * pin comes from the face's founding act alone, and every boot adopts it; no act here pins one.
  *
  * Each act rides the store door's matching face entry (`kahua-propose`, `kahua-lift`, `kahua-withdraw`, `kahua-read`),
@@ -38,14 +38,6 @@ const ACTS: ReadonlySet<string> = new Set([...KAHUA_VERBS, "list", "stage"]);
 /** Where an entry reaches the face's local canon now: the wiki's own put, never a kahua act. */
 const STAGE_BY_PUT = "stage through put: `lares put title=<T> recipe=default bag=daemon-<F> because=canon-copy-up text=…` (`lares kahua lift <T>` previews the relation)";
 
-function faceOf(args: ParsedArgs): { face?: number } {
-  const raw = args.options["face"];
-  if (args.flags["face"] !== undefined) throw new Error("face-malformed: face= needs a whole persona index");
-  if (raw === undefined) return {};
-  if (!/^(?:0|[1-9][0-9]*)$/.test(raw) || !Number.isSafeInteger(Number(raw))) throw new Error("face-malformed: face= needs a whole persona index from 0");
-  return { face: Number(raw) };
-}
-
 function json(raw: string | undefined, key: string): unknown {
   if (raw === undefined) return undefined;
   try { return JSON.parse(raw) as unknown; }
@@ -73,7 +65,7 @@ function liftArgs(args: ParsedArgs, title: string): Record<string, unknown> {
 type HandMode = { readonly terms: true } | { readonly signed: unknown; readonly face: number } | null;
 
 /** One pūlama `sign` answer's signed kahua act and the face it signed for; a refusal or another kind lands nothing. */
-export function kahuaLanding(raw: string, named: number | undefined): { readonly signed: unknown; readonly face: number } {
+export function kahuaLanding(raw: string): { readonly signed: unknown; readonly face: number } {
   let read: unknown;
   try { read = JSON.parse(raw); } catch { throw new Error("kahua-hand-malformed: land='s answer reads as no JSON"); }
   const r = (typeof read === "object" && read !== null && !Array.isArray(read) ? read : {}) as Record<string, unknown>;
@@ -82,7 +74,6 @@ export function kahuaLanding(raw: string, named: number | undefined): { readonly
   if (r["kind"] !== "kahua-act") throw new Error(`kahua-hand-malformed: the pūlama signed a ${String(r["kind"])}, not a kahua act`);
   const face = r["face"];
   if (typeof face !== "number" || !Number.isSafeInteger(face) || face < 0 || typeof r["record"] !== "object" || r["record"] === null) throw new Error("kahua-hand-malformed: the pūlama's answer names no face and no signed record");
-  if (named !== undefined && named !== face) throw new Error(`kahua-hand-malformed: the pūlama signed for h${face}, and the line names h${named}`);
   return { signed: r["record"], face };
 }
 
@@ -137,13 +128,14 @@ export async function cmdKahua(args: ParsedArgs, ask: ((prompt: string) => Promi
   const [act, target] = args.positional;
   if (!act || !ACTS.has(act)) return refuseUsage(args, "kahua", helpLines("kahua"), act ? `unknown sub-verb "${act}"` : "name a sub-verb");
   try {
-    let face = faceOf(args);
+    // THE WORN FACE ACTS (rulings/the-worn-face-is-the-default-reach): the store door resolves it; a landing names its own.
+    let face: { face?: number } = {};
     // THE HAND AT THE PŪLAMA: `terms=true` and `land=` name a lift, a withdraw or a carry, never both.
     const land = args.options["land"];
     if (args.flags["land"] !== undefined) throw new Error("kahua-hand-malformed: land= takes the pūlama's sign answer");
     if (args.flags["terms"] === true && land !== undefined) throw new Error("kahua-hand-malformed: name terms=true or land=, never both");
     if ((args.flags["terms"] === true || land !== undefined) && act !== "lift" && act !== "withdraw" && act !== "carry") throw new Error(`kahua-hand-malformed: only a lift, a withdraw or a carry signs at the pūlama's hand, never ${act}`);
-    const hand: HandMode = args.flags["terms"] === true ? { terms: true } : land !== undefined ? kahuaLanding(land, face.face) : null;
+    const hand: HandMode = args.flags["terms"] === true ? { terms: true } : land !== undefined ? kahuaLanding(land) : null;
     if (hand && "face" in hand) face = { face: hand.face };
     const need = (what: string): string => { if (!target) throw new Error(`${act}: name ${what}`); return target; };
     let door: "kahua-propose" | "kahua-lift" | "kahua-withdraw" | "kahua-carry" | "kahua-read";

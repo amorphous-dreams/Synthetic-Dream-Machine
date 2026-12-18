@@ -49,10 +49,9 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · from · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · writer · heard · bearing · breath · mood · stance · aperture · span · drift-ward · seat · model · launch · title · container · face · mu
+!! takes ~ stream · note · to · from · re · about · verdict · slug · prev · carry · mode · scent · topic · supersedes · writer · heard · bearing · breath · mood · stance · aperture · span · drift-ward · seat · model · launch · title · container · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>
@@ -109,15 +108,15 @@ Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet> note/<one-line>]] ~ a msg names the stream it writes as`>>
-<<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet> note/<one-line>]] ~ a stream reads its Spirit's pet, lowercase and hyphen-joined, and carries no #<n>; a #<n> stream names its bare pet as the cure`>>
-<<has entity=`refusal` name=`heard-malformed` params=`~ heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<ha>) or by its pet; never #<n>`>>
+<<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet> note/<one-line>]] ~ a stream reads its Spirit's pet by the pet-name grammar: lowercase letters, digits and hyphens, never a # (a # carries the slot)`>>
+<<has entity=`refusal` name=`heard-malformed` params=`~ heard names a seat by its record (lar:///ha.ka.ba/memory/seat/<pet>/<ha>) or by its pet`>>
 <<has entity=`refusal` name=`bearing-malformed` params=`cure/[[engine.msg.lands stream/<pet> bearing/<ha.ka.ba-root> note/<one-line>]] ~ a bearing names a three-term ha.ka.ba root, bare or under a lar: URI`>>
 <<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>
 <<has entity=`refusal` name=`prev-unknown` params=`~ prev names no entry of the stream this view holds; read the stream's heads`>>
 <<has entity=`refusal` name=`note-needed` params=`cure/[[engine.msg.lands stream/<pet> note/<one-line>]] ~ a landing carries one line of note`>>
 <<has entity=`refusal` name=`note-one-line` params=`~ a note holds one line`>>
 <<has entity=`refusal` name=`note-too-long` params=`~ a note holds 300 characters or fewer; a longer thought rides about as a pointer`>>
-<<has entity=`refusal` name=`to-malformed` params=`~ to names a Spirit by its pet (never #<n>) or a repository's branch`>>
+<<has entity=`refusal` name=`to-malformed` params=`~ to names a Spirit by its pet, a place by its lar: address, or a repository's branch`>>
 <<has entity=`refusal` name=`from-malformed` params=`cure/[[engine.msg.lands stream/<pet> from/<lar-address> note/<one-line>]] ~ from names the stream the msg leaves as a lar: address`>>
 <<has entity=`refusal` name=`field-one-line` params=`~ a panel or pointer field holds one line`>>
 <<has entity=`refusal` name=`msg-absent` params=`~ the retract names no entry this view holds, or the stream holds none`>>
@@ -163,7 +162,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! act lar:///engine.msg.lands
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm,face ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>
+<<has entity=`skin` name=`mcp` params=`spells/[[act lar:///engine.msg.lands]] omits/bag,realm ~ the seat; the vessel runs it and answers the entry's receipt, the inbox, or the retract`>>
 ```
 
 <<~/ahu>>
@@ -192,6 +191,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ox8Nf6CzrtP21s_y5c6O-roZWd1L5enUH9II7NxW1FM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bkYJL2CeXJUzJ-A1sg7G1fbLU88s88by0pXPMFKxKw0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

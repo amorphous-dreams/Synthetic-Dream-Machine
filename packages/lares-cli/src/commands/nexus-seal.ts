@@ -97,7 +97,7 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { sealedAct } from "../sealed-act-door.js";
-import { actingFace, faceOption, FaceOptionMalformed } from "../face-option.js";
+import { actingFace } from "../face-option.js";
 import { sealHand, inceptHand, heldSeats, armGenesisSeats, armRollSeats, retireSeats, readBackStandsIn } from "../sealed-records.js";
 import { canPromptSecret, promptLine, promptSecret } from "../prompt-secret.js";
 import { CardReadBackRefused, readBack as printAndReadBack, type ColdCard } from "../cold-card-readback.js";
@@ -158,7 +158,7 @@ const SEAL_USAGE: readonly string[] = [
   "                         that AID lands only when its seal lineage extends the held head",
   "  cofound open release=<manifest> out=<offer>   found a Nexus with a second operator, two of two:",
   "          a seat key for your face and your hearth's cadence key mint here, your chair's next key prints",
-  "          on a card you type back, and the offer file goes to the other founder. [face=<i>] [charter-law=<lar:>]",
+  "          on a card you type back, and the offer file goes to the other founder. [charter-law=<lar:>]",
   "  cofound join <offer> out=<join>   answer an offer: type the offer seat's fingerprint as you heard it",
   "          (heard=<fp>), and your own seat, cadence key and card mint; the join half-signs the inception",
   "  cofound seal <join> out=<inception>   the offering founder: type the joining seat's fingerprint as you",
@@ -167,7 +167,7 @@ const SEAL_USAGE: readonly string[] = [
   "          the joint charter files under its own AID. Neither household seed moves.",
   "  roll open nexus=<aid> threshold=<n> out=<circle>   roll a joint Nexus across its vaults: type this",
   "          chair's revealed cold card, a fresh successor card prints, and the circle file goes to the next holder",
-  "          [face=<i>] [added=true]  added=true = a chair the head never committed (a new holder): no card reads",
+  "          [added=true]  added=true = a chair the head never committed (a new holder): no card reads",
   "  roll join <circle> out=<circle>   contribute this vault's chair to a carried circle (same flags)",
   "  roll sign <circle> out=<circle>   sign the circle with the seats this vault contributed, once you type what you",
   "          heard from the other holders: the rule and every other chair's fingerprint [heard-threshold=<n> heard=<fp,…>]",
@@ -631,11 +631,10 @@ async function sealRotate(args: ParsedArgs): Promise<number> {
   // A ROLL WAITS ON ITS PRIOR ANCHOR (operator ruling 2026-10-15): the head's own roll stands anchored before any
   // card reads, so no roll stacks over a step its readers cannot carry across a removal.
   // THE FACE THE ROLL ACTS AS, before any card reads: the roll's realm edge anchors land in that face's ledger alone,
-  // two faces open with none named refuse here (`face=N`), so nothing lands and then refuses, and no face open
+  // two faces open with none worn refuse here (`lares wear N`), so nothing lands and then refuses, and no face open
   // reads as null: the place's carriage anchor still lands, and the edge step answers `no-face-open`.
-  const named = faceOption(args);
   let resolved: number | null;
-  try { resolved = named.face ?? (await sealedAct<{ face: number | null }>("face.resolve", { orNone: true })).face; }
+  try { resolved = (await sealedAct<{ face: number | null }>("face.resolve", { orNone: true })).face; }
   catch (err) { if (err instanceof SealedActRefused) throw new UsageError(err.message); throw err; }
   const rollFace: { face?: number } = resolved === null ? {} : { face: resolved };
   /** A refusal before the charter moves: a named code, and the chain stays where it stood. */
@@ -720,7 +719,7 @@ async function sealRotate(args: ParsedArgs): Promise<number> {
     const armed = headArmed(result.epoch);
     // THE REALM EDGE ANCHORS FOLLOW THE CHARTER, and never abort a roll that stands: no face open answers
     // `no-face-open`; a face whose session or entry refuses here (it locked after the preflight) leaves the edge
-    // anchors OWED by that refusal's name, and `lares nexus seal anchor edge=true face=N` lands them.
+    // anchors OWED by that refusal's name, and `lares wear N` then `lares nexus seal anchor edge=true` lands them.
     type EdgeAnchor = { readonly outcome: "no-face-open" } | { readonly outcome: "anchored"; readonly face: number; readonly anchors: unknown }
       | { readonly outcome: "owed"; readonly face: number; readonly reason: string };
     let edgeAnchor: EdgeAnchor | null = null;
@@ -754,8 +753,8 @@ async function sealRotate(args: ParsedArgs): Promise<number> {
         console.log(anchored
           ? `  anchor:     ${anchored.anchorCid.slice(0, 16)}… over ${anchored.parents.length} board head(s) — admits in its past carry to the new head`
           : `  anchor:     none — the closing head rooted no roster, so no admit stood to carry`);
-        if (edgeAnchor?.outcome === "owed") console.log(`  realm edges: OWED (${edgeAnchor.reason}): the head stands; \`lares nexus seal anchor edge=true face=${edgeAnchor.face} out=<partial>\` opens them`);
-        if (edgeAnchor?.outcome === "no-face-open") console.log("  realm edges: no face stands open, so no face's realm edge anchors moved (`lares nexus seal anchor edge=true face=N` once one opens)");
+        if (edgeAnchor?.outcome === "owed") console.log(`  realm edges: OWED (${edgeAnchor.reason}): the head stands; \`lares wear ${edgeAnchor.face}\`, then \`lares nexus seal anchor edge=true out=<partial>\` opens them`);
+        if (edgeAnchor?.outcome === "no-face-open") console.log("  realm edges: no face stands open, so no face's realm edge anchors moved (`lares nexus seal anchor edge=true` once one opens)");
         console.log(left.fault !== null
           ? `  seat keys:  the closing head's keys stay held: their retire faulted (${left.fault}); the head stands`
           : `  seat keys:  ${left.retired} of the closing head retired${left.keptForCrossing > 0 ? `; ${left.keptForCrossing} kept until the open crossing seals` : ""}`);
@@ -1047,11 +1046,11 @@ function readReleaseAddresses(path: string | undefined): ReleaseManifestAddresse
   return { image: String(m["image"]?.["digest"] ?? ""), genesis: cidV1Sha256FromHex(seed), engine: String(m["engine"]?.["cid"] ?? "") };
 }
 
-/** The face whose seat stands: `face=<i>`, else the one face standing open; several and none named refuse by name. */
-async function foundingFace(args: ParsedArgs): Promise<number> {
-  try { return await actingFace(args); }
+/** The face whose seat stands: the one face standing open, else the worn one; several and none worn refuse by name. */
+async function foundingFace(): Promise<number> {
+  try { return await actingFace(); }
   catch (err) {
-    if (err instanceof FaceOptionMalformed || err instanceof SealedActRefused) throw new UsageError(err.message);
+    if (err instanceof SealedActRefused) throw new UsageError(err.message);
     throw err;
   }
 }
@@ -1087,7 +1086,7 @@ async function cofoundOpenVerb(args: ParsedArgs): Promise<number> {
   const charterLaw = args.options["charter-law"] ?? DEFAULT_CHARTER_LAW;
   const out = args.options["out"];
   if (!out) throw new UsageError(`out=<file> names where the offer lands — ${COFOUND_USAGE}`);
-  const face = await foundingFace(args);
+  const face = await foundingFace();
   const { digest, printed } = await cofoundCard(args, "your seat in the joint Nexus");
   const { offer, fingerprint } = await cofoundStep<{ offer: CofoundOffer; fingerprint: string }>("cofound.open", { face, next: digest, charterLaw, manifest });
   const path = writeFoundingFile(out, offer);
@@ -1117,7 +1116,7 @@ async function cofoundJoinVerb(args: ParsedArgs): Promise<number> {
     console.error(`  release:           image ${offer.manifest.image} genesis ${offer.manifest.genesis} engine ${offer.manifest.engine}`);
   }
   const heard = await heardFingerprint(args, "the offering founder's");
-  const face = await foundingFace(args);
+  const face = await foundingFace();
   const { digest, printed } = await cofoundCard(args, "your seat in the joint Nexus");
   const { join } = await cofoundStep<{ join: CofoundJoin }>("cofound.join", { face, offer: offerFile, heard, next: digest });
   const path = writeFoundingFile(out, join);
@@ -1184,7 +1183,7 @@ async function cofoundAcceptVerb(args: ParsedArgs, file: Record<string, unknown>
 // each files the rolled charter. The circle file is the only courier; every key and signature stays behind the
 // custody door (`roll-circle.*`).
 
-const ROLL_USAGE = "usage: lares nexus seal roll <open nexus=<aid> threshold=<n> out=<circle> | join <circle> out=<circle> | sign <circle> out=<circle> [heard-threshold=<n>] [heard=<fp,fp,…>] | file <circle> | abandon nexus=<aid>> [face=<i>] [added=true]";
+const ROLL_USAGE = "usage: lares nexus seal roll <open nexus=<aid> threshold=<n> out=<circle> | join <circle> out=<circle> | sign <circle> out=<circle> [heard-threshold=<n>] [heard=<fp,fp,…>] | file <circle> | abandon nexus=<aid>> [added=true]";
 
 type RollStepAnswer = { circle: RollCircle; verdict: RollCircleVerdict; signed: readonly string[]; why?: string };
 
@@ -1229,7 +1228,7 @@ function rollOut(args: ParsedArgs, input: string | undefined): string {
 async function rollContribution(args: ParsedArgs): Promise<{ readonly face: number; readonly cards: string[] | undefined }> {
   const added = args.flags["added"] === true;
   if (added && args.options["cold-key"] !== undefined) throw new UsageError("added=true names a chair the head never committed, so it reveals no card: drop cold-key=");
-  const face = await foundingFace(args);
+  const face = await foundingFace();
   if (added) return { face, cards: undefined };
   const seeds = await gatherCards(args, 1);
   try {

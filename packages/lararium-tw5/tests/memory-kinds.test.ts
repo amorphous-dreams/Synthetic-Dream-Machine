@@ -1,7 +1,7 @@
 /**
  * memory-kinds — each record carries its tense (working-memory-stage#/kinds, wave memory-stage-profile-roots): a `memory-kind`
  * declaration wins; else the profile's KINDOF stage claim; an invalid declaration, two claims or none reads as unknown, and the
- * genre field `kind` never stands in for the tense. RED-FIRST: written before the fold, by memory-stage#6.
+ * genre field `kind` never stands in for the tense. RED-FIRST: written before the fold, by memory-stage.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/working-memory-stage
  */
@@ -48,7 +48,7 @@ describe.skipIf(wikiSkip)(`the kind reads in a booted house wiki${skipNote}`, ()
     e = await bootTestWiki({ tiddlers: [
       { title: `${STAGE}forge/lane-a`, text: "a plan" },
       { title: `${STAGE}reference/practices`, text: "what holds" },
-      { title: `${STAGE}stream/skein-1`, stream: "skein#1" },
+      { title: `${STAGE}stream/skein`, stream: "skein" },
       { title: `${STAGE}misc/odd`, text: "no stage claims it" },
       { title: `${STAGE}misc/declared`, [KIND_FIELD]: "log" },
     ] });
@@ -59,7 +59,7 @@ describe.skipIf(wikiSkip)(`the kind reads in a booted house wiki${skipNote}`, ()
     expect(e.wiki.getTiddler(MEMORY_SCHEMA)).toBeDefined();
     expect(kinds("working")).toEqual([`${STAGE}forge/lane-a`]);
     expect(kinds("holding")).toEqual([`${STAGE}reference/practices`]);
-    expect(kinds("log").sort()).toEqual([`${STAGE}misc/declared`, `${STAGE}stream/skein-1`]);
+    expect(kinds("log").sort()).toEqual([`${STAGE}misc/declared`, `${STAGE}stream/skein`]);
     expect(kinds("unknown")).toEqual([`${STAGE}misc/odd`]);
     expect(() => kinds("dream")).toThrow(/unknown kind/);
   });

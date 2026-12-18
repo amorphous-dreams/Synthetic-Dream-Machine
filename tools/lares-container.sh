@@ -686,6 +686,7 @@ resolve_image() { # $1 = a revision, or nothing for the prior image
     docker tag "$ri_kept" "$IMAGE_REF" || die "the kept image $ri_kept could not take the tag $IMAGE_REF; it stands as it stood"
     R_HOW=kept
     printf 'lares-container: %s now holds the kept image %s; no build\n' "$IMAGE_REF" "$ri_kept"
+    prune_rev_tags
     return 0
   fi
   [ -n "$1" ] || die "rebuild prior=true: the kept tag $ri_kept no longer holds revision $ri_short; nothing moved"
@@ -1605,6 +1606,9 @@ stand_house() {
   fi
   if [ -n "$R_KEEP_LATER" ] && [ -e "$(keep_owed_mark)" ]; then KEEP_SAID="owed; it runs after the rite lands its halves"
   else keep_after_raise; fi
+  # THE PRUNE RUNS ONCE THE RAISE LANDS (kīnā raise-images-accumulate): the build's own prune still reads the outgoing vessel
+  # and keeper on their older images, so their holds keep a second rev; here the new vessel stands and those holds release.
+  prune_rev_tags
   stand_porch
   r_worn=${WORE#h}; [ -n "$r_worn" ] || r_worn=$(worn_now)
   r_rev=$(label_of "$IMAGE_REF" | cut -c1-12)

@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { homedInTheKahuWorkingLayer, homedInTheMemoryStage, readCarrierEdges } from "../src/carrier-edges.js";
+import { homedInTheKahuWorkingLayer, homedInTheMemoryStage, homedInTheLibraryRealm, readCarrierEdges } from "../src/carrier-edges.js";
 import { carrierFiles } from "../src/carrier-files.js";
 import { REPO } from "./test-wiki.js";
 
@@ -100,7 +100,7 @@ describe("carrier-edges — every address a carrier points at", () => {
       if (u) held.add(u);
     }
     const unheld = texts.flatMap(readCarrierEdges).filter((e) => !held.has(e.address));
-    const dangling = unheld.filter((e) => !homedInTheKahuWorkingLayer(e.address) && !homedInTheMemoryStage(e.address));
+    const dangling = unheld.filter((e) => !homedInTheKahuWorkingLayer(e.address) && !homedInTheMemoryStage(e.address) && !homedInTheLibraryRealm(e.address));
     expect(files.length).toBeGreaterThan(500);
     // An edge homed in the founding road or the memory stage names a record that stands outside `bags/`:
     // a live address, never a break, so neither class counts against the corpus.

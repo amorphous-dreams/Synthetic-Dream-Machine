@@ -53,10 +53,9 @@ A rendered tiddler answers whole here: a source marked `projection: rendered` de
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · container · face · mu · aperture · meme · slot · form · fields · max-bytes · after · target · tree
+!! takes ~ title · container · mu · aperture · meme · slot · form · fields · max-bytes · after · target · tree
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/face`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/aperture`>>
 
@@ -135,7 +134,7 @@ Testimony: the door checks; this slot grants nothing.
 !!! get
 
 ```memetic-wikitext
-<<has entity=`skin` name=`mcp` params=`spells/get by/title default/true omits/realm,face ~ the seat; get by title reads one record or meme on its gradient`>>
+<<has entity=`skin` name=`mcp` params=`spells/get by/title default/true omits/realm ~ the seat; get by title reads one record or meme on its gradient`>>
 ```
 
 <<~/ahu>>
@@ -162,6 +161,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3UfWHZWhOSTo0OECqDEHDJsZS7QjHb5pXosaq_UFnQU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;heLeZH8yMOk0QgD1fN6ls5Vu5McLlV6zSFAUgHQYIGc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -441,7 +441,7 @@ test('an existing-worktree call names a missing directory and a path that is no 
   } finally { f.close(); }
 });
 
-// RED-FIRST (floor-warden#2, mandate/floor-gate-1): a tasked spirit's bench holds the tracked tree, its modules linked.
+// RED-FIRST (floor-warden, mandate/floor-gate-1): a tasked spirit's bench holds the tracked tree, its modules linked.
 test('RED: --source-only adds the worktree on a new branch after the disk guard, and runs no submodule, install or build', () => {
   const base = mkdtempSync(join(tmpdir(), 'provision-source-only-'));
   const source = join(base, 'source'); mkdirSync(source);

@@ -358,7 +358,7 @@ def test_the_seat_instructions_a_waking_client_receives_name_the_call_shapes_and
     assert "Read the house's law first" in served
 
 
-# ── the seat's own doors hold (ward#1's custody read: F1-F4) ───────────────────────────────────────────────────────
+# ── the seat's own doors hold (ward's custody read: F1-F4) ───────────────────────────────────────────────────────
 
 def test_a_record_write_the_vessel_answers_unlanded_raises_by_name(daemon):
     """F2: the vessel answers a stale base, a standing record or a family delete as a receipt naming its decision, never an

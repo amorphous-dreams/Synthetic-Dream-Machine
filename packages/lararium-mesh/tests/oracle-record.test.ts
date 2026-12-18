@@ -26,7 +26,7 @@ function slotOf(text: string, slot: string): string {
 }
 
 const AT = "2026-11-26T10:00:00.000Z";
-const CAST = castFromCoins([8, 8, 9, 6, 8, 8], { caster: "lares-alpha#00003", at: AT });
+const CAST = castFromCoins([8, 8, 9, 6, 8, 8], { caster: "lares-alpha", at: AT });
 const PROSE = "First paragraph of the reading.\n\nSecond paragraph, longer.";
 const READINGS: CastReading[] = [
   { title: "lar:///ha.ka.ba/lares/library/oracles/doa/hexagram-15", caption: "15. Turn Me On", text: `! ䷎ 15\n\n${PROSE}`, attribution: "DOA", license: "Kopyleft" },
@@ -92,7 +92,7 @@ describe("oracle-record", () => {
   test("the meme body carries the cast's facts as meta, tags the address, and opens one slot per canon line", () => {
     const title = "lar:///ha.ka.ba/lares/oracle/casts/asked-0123456789abcdef";
     const meta = castMeta(CAST, { title, intent: "i".repeat(64), asking: "which lane first?", uncertain: "two leans", ground: ["a", "b"] });
-    expect(meta).toMatchObject({ lines: "8 8 9 6 8 8", caster: "lares-alpha#00003", "cast-at": AT, uncertain: "two leans", ground: "a b", asking: "which lane first?" });
+    expect(meta).toMatchObject({ lines: "8 8 9 6 8 8", caster: "lares-alpha", "cast-at": AT, uncertain: "two leans", ground: "a b", asking: "which lane first?" });
     expect(meta["text"]).toBeUndefined();
     const body = castMemeBody({ title, meta, cast: CAST, slots: fillRecord(SLOTS, { ground: ["a"], uncertain: "u", asking: "q", cast: CAST, readings: [] }) });
     expect(body.startsWith("```toml meta\n")).toBe(true);

@@ -99,7 +99,7 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
   }, 60_000);
 
   test("★ a bag registered in realm R lists in R and in no other realm ★", async () => {
-    const reg = await A!.cli(["nexus", "realm-bag", "ford", "face=0", `realm=${REALM_R}`, "json=true"]);
+    const reg = await A!.cli(["nexus", "realm-bag", "ford", `realm=${REALM_R}`, "json=true"]);
     console.error(`realm-select MEASURE register in R: ${said(reg).trim().slice(0, 300)}`);
     expect(reg.json?.["ok"], said(reg)).toBe(true);
     expect(dataOf(reg)["realm"]).toBe(REALM_R);
@@ -124,7 +124,7 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
   }, 60_000);
 
   test("③ CONTROL: with no realm named, a verb routes to the charter-derived realm, and each realm keeps its own record", async () => {
-    const reg = await A!.cli(["nexus", "realm-bag", "ford", "face=0", "json=true"]);
+    const reg = await A!.cli(["nexus", "realm-bag", "ford", "json=true"]);
     expect(reg.json?.["ok"], said(reg)).toBe(true);
     expect(dataOf(reg)["realm"]).toBe(charterRealm);
     expect(userBagsOf(await A!.cli(["nexus", "realm-bags", `realm=${charterRealm}`, "json=true"]))).toEqual([LARES_BAG]);
@@ -135,19 +135,19 @@ describe.skipIf(gaps.length > 0)("★ many realms under one Nexus — a verb nam
     expect(entries.every((entry) => typeof entry["realm"] === "string")).toBe(true);
     expect(entries.map((entry) => entry["bag"])).toEqual([LARES_BAG, LARES_BAG]);
     // A name that reads as no realm refuses by name.
-    const bad = await A!.cli(["nexus", "realm-bag", "ford", "face=0", "realm=not-a-realm", "json=true"]);
+    const bad = await A!.cli(["nexus", "realm-bag", "ford", "realm=not-a-realm", "json=true"]);
     expect(bad.json?.["ok"], said(bad)).toBe(false);
     expect(said(bad)).toContain("realm-unreadable");
   }, 120_000);
 
   test("★ K20: a face entry's answer rides the socket alone — no daemon outcome pairs the face with its key at the Nexus ★", async () => {
     // The face stands in the cabal realm R and the door prints its key at R's Nexus: a per-Nexus leaf.
-    const stood = await A!.cli(["cabal", "face", `realm=${REALM_R}`, "face=0", "json=true"]);
+    const stood = await A!.cli(["cabal", "face", `realm=${REALM_R}`, "json=true"]);
     expect(stood.json?.["ok"], said(stood)).toBe(true);
     const leaf = String(dataOf(stood)["face"] ?? "");
     expect(leaf).toMatch(/^[0-9a-f]{64}$/);
     // The feed rides a session of the face too, and its island verb writes the leaf's slot.
-    const fed = await A!.cli(["cabal", "feed", `realm=${REALM_R}`, "face=0", "json=true"]);
+    const fed = await A!.cli(["cabal", "feed", `realm=${REALM_R}`, "json=true"]);
     console.error(`realm-select MEASURE feed: ${said(fed).trim().slice(0, 300)}`);
     expect(fed.json?.["ok"], said(fed)).toBe(true);
     // The store rests once the vessel stops. The census reads EVERY document the store rests, the way the vessel opens it

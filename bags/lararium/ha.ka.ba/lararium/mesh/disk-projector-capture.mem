@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/disk-projector-capture"
 role          = "code-meme: hashes before the write and hands a moved file to capture"
 source-file   = "packages/lararium-node/src/disk-projector/capture.ts"
-source-sha256 = "sha256:ac2b220cc1f9c091745758a61b4e99b2b0c376b29da71761ab35c761aeb2f814"
+source-sha256 = "sha256:de871c931338cc00ba59c3f02cd4a94aa852a60761bec7f1190b63b7dfe54082"
 title         = "lar:///ha.ka.ba/lararium/mesh/disk-projector-capture"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
@@ -29,6 +29,6 @@ uri-path      = "ha.ka.ba/lararium/mesh/disk-projector-capture"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yGWq2ZpYXqsJv3cI-bx1-B0qjkv4IAJpgxFd_ysekKs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;MlabRFFqe5BduYD69HwTwqeh1zfkrkjKZJS-d_X2dU0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

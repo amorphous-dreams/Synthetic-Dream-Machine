@@ -149,7 +149,7 @@ test("RED RT1: the AI seat naming lent h1 on the maintenance frame for a tiddler
   expect(v.placed).toEqual([]);
 });
 
-test("RED (yin-collapse#17, the kahua stage by put): the put that stages a tiddler into a face's local canon (bag daemon-<F>, because canon-copy-up) for a face the vessel does not mount refuses chore-face-not-mounted, from a session and from the seat; CONTROL: from the mount it places", async () => {
+test("RED (yin-collapse, the kahua stage by put): the put that stages a tiddler into a face's local canon (bag daemon-<F>, because canon-copy-up) for a face the vessel does not mount refuses chore-face-not-mounted, from a session and from the seat; CONTROL: from the mount it places", async () => {
   const v = await stand();
   const STAGE = { bag: "daemon-6f1c2b9e-4d3a-4e5f-8a7b-0c1d2e3f4a5b", because: "canon-copy-up", title: "memo", text: "body" };
   const env = await v.open("h1");

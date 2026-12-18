@@ -16,7 +16,7 @@ uri-path  = "realm.steward.seals"
 
 ! realm.steward.seals ~ a name enters a record by its own hand first
 
-`lares nexus realm-bag <bag-uri> [realm=<id>] [join=true | cosign=true [with=<key>]] [steward=<key>…] [tier=<t>] [expiry=<rolls>] [charter=<key>=<realm-id>…]` seals the record of who keeps a realm bag, riding the key the acting face (`face=N`) presents to the realm's Nexus. `join=true` asks to keep a bag another hand keeps; `cosign=true` consents to a record naming this vessel's steward. With no `realm=` the act lands in the charter-derived realm.
+`lares nexus realm-bag <bag-uri> [realm=<id>] [join=true | cosign=true [with=<key>]] [steward=<key>…] [tier=<t>] [expiry=<rolls>] [charter=<key>=<realm-id>…]` seals the record of who keeps a realm bag, riding the key the worn face presents to the realm's Nexus. `join=true` asks to keep a bag another hand keeps; `cosign=true` consents to a record naming this vessel's steward. With no `realm=` the act lands in the charter-derived realm.
 
 <<~/ahu>>
 
@@ -32,7 +32,7 @@ uri-path  = "realm.steward.seals"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ bag · realm · join · cosign · with · steward · tier · expiry · charter · face
+!! takes ~ bag · realm · join · cosign · with · steward · tier · expiry · charter
 
 ```memetic-wikitext
 <<has entity=`arg` name=`bag` params=`takes/uri needs/required seat/1 as/<bag-uri> ~ the realm bag`>>
@@ -44,7 +44,6 @@ uri-path  = "realm.steward.seals"
 <<has entity=`arg` name=`tier` params=`takes/word ~ the bag's tier`>>
 <<has entity=`arg` name=`expiry` params=`takes/count ~ rolls before the record lapses`>>
 <<has entity=`arg` name=`charter` params=`takes/list ~ key=realm-id pairs`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ the acting face`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;2KV-XCsLo2U2dNwY-tfCFEKDltmYfRPTbaTgaPdYJPY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xsIFfFkC3LbCHRF9r_9vJuei2yHiJ_ClJl47X8a_SXY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

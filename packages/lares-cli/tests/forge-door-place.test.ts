@@ -1,7 +1,7 @@
 /**
- * forge-door-place — A ROOT WITH NO HEARTH REACHES THE HOUSE BY ITS DOOR (vulcan-benches#8).
+ * forge-door-place — A ROOT WITH NO HEARTH REACHES THE HOUSE BY ITS DOOR (vulcan-benches).
  *
- * The forge binds the vessel's door (the shared /tmp rendezvous) and no hearth: no vessel key rests under its root. The vessel
+ * The forge binds the vessel's door (the shared rendezvous volume) and no hearth: no vessel key rests under its root. The vessel
  * names its place (the public verifying key, never custody) in the standing it publishes beside its socket, so a call from
  * such a root presents the place the door named, as the host relay's hello already does. Seen live, 2026-12-08: every bare
  * `lares` call inside the forge answered "no vessel key under /lar/hearth/vessel" or house-down.

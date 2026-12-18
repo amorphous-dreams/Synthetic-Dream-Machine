@@ -16,7 +16,7 @@ uri-path  = "face.persona.reissues"
 
 ! face.persona.reissues ~ both keys sign one hand-over
 
-`lares persona reissue [nexus=<aid>] [face=N]` hands the face's key at one Nexus on to a fresh random key; both keys sign one hand-over that lands on that Nexus's carriage board, where every gate reads it beside the face's admit, and the outgoing key leaves this vessel. The admit keeps naming the key the Nexus admitted. A compromised key takes the face-key roll instead.
+`lares persona reissue [nexus=<aid>]` hands the worn face's key at one Nexus on to a fresh random key; both keys sign one hand-over that lands on that Nexus's carriage board, where every gate reads it beside the face's admit, and the outgoing key leaves this vessel. The admit keeps naming the key the Nexus admitted. A compromised key takes the face-key roll instead.
 
 <<~/ahu>>
 
@@ -25,18 +25,17 @@ uri-path  = "face.persona.reissues"
 !! shows ~ reissue
 
 ```memetic-wikitext
-<<has entity=`example` name=`reissue` params=`nexus/<aid> face/1 ~ reissue face h1's key at one Nexus`>>
+<<has entity=`example` name=`reissue` params=`nexus/<aid> ~ reissue face h1's key at one Nexus`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ nexus · face
+!! takes ~ nexus
 
 ```memetic-wikitext
 <<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus whose key the face hands on`>>
-<<has entity=`arg` name=`face` params=`takes/handle-index ~ the face; absent, the one standing open`>>
 ```
 
 <<~/ahu>>
@@ -101,6 +100,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mAWxIoSR-r5w5MIdcceB3NPxjh80gepGdDBsUpSDelg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TWbeb4apvx6PP6PIYYfMT6OtmIAcFb4Kqn5Kv2u-G-4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

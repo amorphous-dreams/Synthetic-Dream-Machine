@@ -91,8 +91,8 @@ export function pin(core: ProjectorCore, bagId: string, uri: string, path: strin
 /** A successful disk read records observation even when capture refuses its words. */
 export function observe(core: ProjectorCore, bagId: string, uri: string, path: string, diskHash: string): void {
   const key = syncedTreeKey(bagId, uri);
-  core.syncedTree.reread(key);
-  if (!otherDocument(core, bagId, core.syncedTree.baseAt(key, path))) core.syncedTree.observe(key, path, diskHash);
+  core.syncedTree.reread(key, path);
+  if (!otherDocument(core, bagId, core.syncedTree.baseAt(key, path))) core.syncedTree.observe(key, path, diskHash, false);
 }
 
 /** The base at `path` leaves, unless it names another document: that entry stays with the file it vouches for. */

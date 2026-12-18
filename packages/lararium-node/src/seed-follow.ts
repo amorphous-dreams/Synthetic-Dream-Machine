@@ -1,5 +1,5 @@
 /**
- * seed-follow — THE SEED FOLLOWS THE IMAGE (genesis-follows#1, operator 2026-11-28: "genesis lagging the live house has bitten us
+ * seed-follow — THE SEED FOLLOWS THE IMAGE (genesis-follows, operator 2026-11-28: "genesis lagging the live house has bitten us
  * before … this needs to read seamless automation (the operator may step in at any time pattern-integrity)").
  *
  * The floor door bakes genesis with every skin change (tools/floor-gate.mjs `genesis-bake`), so an image carries the seed of its own

@@ -28,6 +28,11 @@ import { declarePersonaHandle, standForKahuSeat } from "@lararium/mesh/persona-d
 import { sealLineageHead } from "@lararium/mesh/nexus-seal-seed";
 import { seatScratchCustody, type ScratchCustody } from "./support/scratch-custody.js";
 import { sealRite, type SealRite } from "./seal-rite-fixture.js";
+import { setMountedFace } from "@lararium/node";
+
+// The house wears face 0, as `lares wear 0` leaves it: every seal step acts as the worn face (rulings/the-worn-face-is-the-default-reach).
+beforeEach(() => { setMountedFace(0); });
+afterEach(() => { setMountedFace(undefined); });
 
 // The room each test and hook takes, stated where the file loads: a founding derives a key and every seat seals a
 // entry, so a case here runs for seconds. A timeout stated inside a hook reaches no case the runner already collected.
@@ -87,7 +92,7 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
     expect((await rite.seat()).code).toBe(0);
     // Arm the succession: the four-key set, pre-committed an epoch ahead.
     await generateOrLoadPersonaGroupRoot(3);
-    expect((await rite.rotate({ face: "0" })).code).toBe(0);
+    expect((await rite.rotate()).code).toBe(0);
     const fromHead = sealLineageHead(readNexusDoc(larSealHome()))!;
 
     // ── OPEN: capture the standing hands BEFORE anything moves.
@@ -95,7 +100,7 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
 
     // The fourth stands; the succession rotate seats the four (matching the armed pre-commit).
     await stand(["Kahu Freyja"], 3);
-    expect((await rite.rotate({ face: "0" })).code).toBe(0);
+    expect((await rite.rotate()).code).toBe(0);
     const toHead = sealLineageHead(readNexusDoc(larSealHome()))!;
     expect(toHead.epochCid).not.toBe(fromHead.epochCid);
 
@@ -127,9 +132,9 @@ describe("lares nexus seal grow — the crossing record ceremony", () => {
   test("★ AN UNSIGNED CROSSING REFUSES TO SEAL — and writes nothing ★", async () => {
     await stand(KAHU);
     await rite.seat();
-    await rite.rotate({ face: "0" });
+    await rite.rotate();
     expect((await cmdNexus(args(["seal", "grow", "open"])))).toBe(0);
-    await rite.rotate({ face: "0" });
+    await rite.rotate();
     expect((await cmdNexus(args(["seal", "grow", "bind"])))).toBe(0);
 
     expect((await cmdNexus(args(["seal", "grow", "seal"])))).not.toBe(0);

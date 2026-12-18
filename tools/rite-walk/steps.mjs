@@ -296,9 +296,9 @@ const wear = (face, all = false) => async (ctx) => {
   const lit = (a?.faceReadings ?? []).filter((f) => f.reading === "opened").length;
   return { ok: a?.held !== false && a?.switchRefused === undefined && a?.wears === face && (!all || lit === 3), answer: JSON.stringify(a) };
 };
-/** Whether the engineer's kahua stage reads the walk's pre-export item. */
+/** Whether the engineer's kahua stage reads the walk's pre-export item; every caller wears the engineer first, since kahua reaches the worn face. */
 const engineerReads = async (ctx) => {
-  const list = await ctx.cli(["kahua", "get", "face=1", "json=true"]);
+  const list = await ctx.cli(["kahua", "get", "json=true"]);
   return list.code === 0 && `${list.stdout}`.includes(STAGED);
 };
 /** The engineer's wear pours its kahua stage with no count to type: the settled wear's stage reads the item the walk staged before the export, or fails by name. */
@@ -359,10 +359,10 @@ export const STEPS = Object.freeze([
     run: async (ctx) => {
       const worn = await ctx.wear(1);
       if (worn?.wears !== 1) return { ok: false, answer: `the engineer never stood worn: ${JSON.stringify(worn)}` };
-      const staged = await ctx.cli(["kahua", "stage", STAGED, "face=1", "text=the rite walk staged this entry", "json=true"]);
+      const staged = await ctx.cli(["kahua", "stage", STAGED, "text=the rite walk staged this entry", "json=true"]);
       const digest = /"digest"\s*:\s*"(?:sha256:)?([0-9a-f]{8,})"/.exec(staged.stdout)?.[1];
       if (staged.code !== 0 || !digest) return { ok: false, answer: `kahua stage: ${staged.code === 0 ? "answered no digest" : refusalOf(staged)}` };
-      const lifted = await ctx.cli(["kahua", "lift", STAGED, "face=1", "taint=none", `digest=${digest}`, "json=false"]);
+      const lifted = await ctx.cli(["kahua", "lift", STAGED, "taint=none", `digest=${digest}`, "json=false"]);
       return lifted.code === 0 ? { ok: true, answer: `staged ${digest.slice(0, 8)} · ${lineOf(lifted.stdout, "lift")}` } : { ok: false, answer: refusalOf(lifted) };
     } },
   { id: "wear-referee", prose: "''Wearing another face.''", via: SC, needs: ["unlock-all"], expect: "wears 2", run: wear(2) },
@@ -370,8 +370,8 @@ export const STEPS = Object.freeze([
   // A shared working layer.
   { id: "notes-init", fence: "lares wiki init notes", needs: ["unlock-all"], expect: "status: minted",
     run: async (ctx) => { await ctx.wear(0); return await cli(["wiki", "init", "notes", "json=false"], "minted")(ctx); } },
-  { id: "notes-share", fence: "lares wiki share notes write=joshua-fontany-engineer read=joshua-fontany-referee face=0", needs: ["notes-init"], expect: "working layer: wiki notes rides realm",
-    run: cli(["wiki", "share", "notes", `write=${FACES.engineer}`, `read=${FACES.referee}`, "face=0", "json=false"], "working layer: wiki notes rides realm") },
+  { id: "notes-share", fence: "lares wiki share notes write=joshua-fontany-engineer read='joshua-fontany-referee h0'", needs: ["notes-init"], expect: "working layer: wiki notes rides realm",
+    run: cli(["wiki", "share", "notes", `write=${FACES.engineer}`, `read=${FACES.referee} h0`, "json=false"], "working layer: wiki notes rides realm") },
   { id: "notes-list", fence: "lares wiki share notes list=true", needs: ["notes-share"], expect: "wiki notes:", run: cli(["wiki", "share", "notes", "list=true", "json=false"], "wiki notes:") },
   { id: "two-face-put", prose: "Write from two faces and watch one merged working layer", via: SC, needs: ["notes-share"],
     expect: "layer: working · layer: personal", quoted: ["`layer: working` for a seated writer", "`layer: personal` for the referee"],

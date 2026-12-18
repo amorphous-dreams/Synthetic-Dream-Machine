@@ -3,7 +3,7 @@
  * `lares -` (the call shape, comms-ux-enacts landing 8), and `lares wiki render|status|act`.
  *
  * ONE SPLIT, AND EVERYTHING ELSE IN THE VM. The call door splits its line by one token rule and sends `{verb, params, surface:
- * "cli"}` to the vessel's `call` verb; the route, the `#/takes` binding and the value conversion run in the VM (census-tests#2
+ * "cli"}` to the vessel's `call` verb; the route, the `#/takes` binding and the value conversion run in the VM (census-tests
  * holds that side). So this half asserts the plan the door sends, the host crossings it folds in, and the answer it prints by
  * the carrier that shaped it.
  *
@@ -186,20 +186,19 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
     await expect(callPlan(parseArgs(["-", "extra"]), stdin(sigil))).rejects.toThrow(DoorUsage);
   });
 
-  test("RED: a msg naming no stream writes as the instance a summons started (LARES_SUMMONED), signing writer= and moving its heard cursor; a named stream wins; other verbs never take one", async () => {
-    const summoned: CallSources = { ...NO_SOURCES, summoned: () => "braid#1" };
-    expect((await callPlan(parseArgs(["msg", "note=built"]), summoned)).plan).toEqual(call("msg", { note: "built", stream: "braid#1", writer: "braid", heard: "braid" }));
-    expect((await callPlan(parseArgs(["lar:///engine.msg.lands", "mu=?0"]), summoned)).plan).toEqual(call("lar:///engine.msg.lands", { mu: "?0", stream: "braid#1", writer: "braid", heard: "braid" }));
-    expect((await callPlan(parseArgs(["msg", "stream=tern#2", "note=built"]), summoned)).plan).toEqual(call("msg", { stream: "tern#2", note: "built", writer: "braid" }));
+  test("RED: a msg naming no stream writes as the Spirit a summons started (LARES_SUMMONED), signing writer= and moving its heard cursor; a named stream wins; other verbs never take one", async () => {
+    const summoned: CallSources = { ...NO_SOURCES, summoned: () => "braid" };
+    expect((await callPlan(parseArgs(["msg", "note=built"]), summoned)).plan).toEqual(call("msg", { note: "built", stream: "braid", writer: "braid", heard: "braid" }));
+    expect((await callPlan(parseArgs(["lar:///engine.msg.lands", "mu=?0"]), summoned)).plan).toEqual(call("lar:///engine.msg.lands", { mu: "?0", stream: "braid", writer: "braid", heard: "braid" }));
+    expect((await callPlan(parseArgs(["msg", "stream=tern", "note=built"]), summoned)).plan).toEqual(call("msg", { stream: "tern", note: "built", writer: "braid" }));
     expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), summoned)).plan).toEqual(call("put", { title: "T", text: "x" }));
     expect((await callPlan(parseArgs(["put", "title=T", "text=x"]), summoned)).plan.args).not.toHaveProperty("params.work");
     expect((await callPlan(parseArgs(["get", "title=T"]), summoned)).plan).toEqual(call("get", { title: "T" }));
     expect((await callPlan(parseArgs(["msg", "note=built"]), NO_SOURCES)).plan).toEqual(call("msg", { note: "built" }));
   });
 
-  test("the call rides the worn face: `face=` crosses as a plain param, for the vessel's binder to refuse as one no carrier takes", async () => {
-    const planned = await callPlan(parseArgs(["get", "title=T", "face=1"]), NO_SOURCES);
-    expect(planned).toEqual({ plan: call("get", { title: "T", face: "1" }) });
+  test("the call rides the worn face: `face=` refuses by name at the binder, naming `lares wear N`, and nothing rides the wire", async () => {
+    expect(() => parseArgs(["get", "title=T", "face=1"])).toThrow(/face-refused: lares get takes no face=.*lares wear N/);
   });
 
   test("a word after a param refuses as usage before anything rides the wire; so does a line naming no verb", async () => {
@@ -311,8 +310,8 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
       const entry = COMMANDS.find((c) => c.name === name)!;
       expect(entry.handler, name).toBe(cmdCall);
       // A call head keeps its params as written: this side folds none, so none refuses here; the carrier's #/takes binds them.
-      const parsed = parseArgs([name, "title=T", "face=1"]);
-      expect(parsed.positional, name).toEqual(["title=T", "face=1"]);
+      const parsed = parseArgs([name, "title=T", "note=1"]);
+      expect(parsed.positional, name).toEqual(["title=T", "note=1"]);
       expect(parsed.options, name).toEqual({});
     }
   });

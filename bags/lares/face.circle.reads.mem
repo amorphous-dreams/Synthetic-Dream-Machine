@@ -33,11 +33,10 @@ uri-path  = "face.circle.reads"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ to · face
+!! takes ~ to
 
 ```memetic-wikitext
 <<has entity=`arg` name=`to` params=`takes/circle ~ one circle; absent, every circle`>>
-<<has entity=`arg` name=`face` params=`takes/index ~ the face whose handle-book and circles act; absent, the one face standing open`>>
 ```
 
 <<~/ahu>>
@@ -100,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oUaSY53OEHLI7GpFdvjdB-tiXBNj32Wy7u2wS_bcXh0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;J3W5f__5FkgN1_Zb7I26CpJn0O5EApIrPP-Tm4izdwU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

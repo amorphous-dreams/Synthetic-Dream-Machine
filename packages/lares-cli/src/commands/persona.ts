@@ -2,8 +2,8 @@
  * `lares persona {new <index> name=<petname> [handle=<Handle>] [seat=true [chair=<label>]] | list}` — the
  * operator's door to the
  * PLURALITY-PONO identity multitude. A vessel HOLDS a set of PersonaGroup-roots — one per persona
- * the operator holds (persona-vault) — and wears none between commands: each command names the face it acts as
- * (`face=N`), or resolves the one face standing open. This command DRIVES the existing node core;
+ * the operator holds (persona-vault) — and wears none between commands: each command acts as the worn face
+ * (`lares wear N` turns it), or the one face standing open. This command DRIVES the existing node core;
  * it never re-implements minting, the custody wall, or the pet-name store.
  *
  *   new <index> name=<petname>       mint/load the persona-root at <index> (fail-closed via
@@ -26,7 +26,6 @@
  */
 
 import { gatherWardRoute } from "../ward-door.js";
-import { faceOption } from "../face-option.js";
 import {
   faceStands, compartmentStands, recoveryContactOffer, listFaceOrdinals, CustodyLocked, type FoundFaceResult,
   larHouseRoot, petnameWornElsewhere, petnameCollisionWhy,
@@ -154,7 +153,7 @@ function fleetStores(): {
 }
 
 /**
- * `lares persona reissue [nexus=<aid>] [face=N]` — the face named (else the one face standing open) hands its key at one Nexus on to a fresh key
+ * `lares persona reissue [nexus=<aid>]` — the worn face hands its key at one Nexus on to a fresh key
  * minted at random. Both keys sign one hand-over; it lands on that Nexus's carriage board, where every gate reads
  * it beside the face's admit, and the outgoing key leaves this vessel. The admit keeps naming the key the Nexus admitted.
  * A compromised key takes the face-key roll instead (a revoke and a fresh admit), never a re-issue.
@@ -162,7 +161,7 @@ function fleetStores(): {
 async function personaReissue(args: ParsedArgs): Promise<number> {
   const raw = args.options["nexus"];
   const nexusAid = typeof raw === "string" && raw.trim().length > 0 ? raw.trim() : undefined;
-  const r = await sealedAct("persona.reissue", { ...(nexusAid ? { nexusAid } : {}), ...faceOption(args) });
+  const r = await sealedAct("persona.reissue", { ...(nexusAid ? { nexusAid } : {}) });
   emit(args, {
     ok: true,
     data: r,
@@ -437,7 +436,7 @@ async function personaNew(args: ParsedArgs): Promise<number> {
   // inception, joins that group to the cabal the place already carries, and MOUNTS. Canon rules each
   // PersonaGroup its OWN individual (persona-policy Ruling 2/2b), so `persona new N` (N>0) founds a full
   // SECOND face — its own group, cabal, planes, persona-KEL and veil — as a register-many compartment
-  // beside the mounted one; it does not mount (a command acts as it by `face=N`; the composition mounts it at
+  // beside the mounted one; it does not mount (a command acts as it once worn, `lares wear N`; the composition mounts it at
   // `lares pulama light N`).
   //
   // Every added compartment rides beside the founding face, so a vessel with no group refuses them:

@@ -154,13 +154,12 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // writes as the summoned Spirit; a session no summons started meets the door's `stream-unnamed` with its cure.
   const bySummons = sources.summoned?.() ?? null;
   const summoned = MSG_HEADS.has(verb) && given["stream"] === undefined ? bySummons : null;
-  const pet = bySummons === null ? null : bySummons.replace(/#.*$/, "");
   // THE BEAT'S WRITER AND CURSOR (weave#/hearing): a summoned msg names its pet as writer, and on its own stream moves the pet's
   // own heard cursor (`heard=<pet>`, the msg door's per-spirit cursor); a value the call names wins.
-  const beat = MSG_HEADS.has(verb) && pet !== null && pet !== "" ? beatOf(pet, given) : {};
+  const beat = MSG_HEADS.has(verb) && bySummons !== null && bySummons !== "" ? beatOf(bySummons, given) : {};
   // THE SENDER (one-msg-shape): a summoned msg leaving its own stream names that stream's address as `from`, the shrine msg's
   // `msg-from`, so the addressee hears which arm spoke and the sender's own ear never hears it back.
-  const at = MSG_HEADS.has(verb) && given["from"] === undefined && (given["stream"] === undefined || given["stream"] === pet) ? sources.summonedAt?.() ?? null : null;
+  const at = MSG_HEADS.has(verb) && given["from"] === undefined && (given["stream"] === undefined || given["stream"] === bySummons) ? sources.summonedAt?.() ?? null : null;
   const named = { ...given, ...(summoned === null ? {} : { stream: summoned }), ...beat, ...(at === null ? {} : { from: at }) };
   // AN ABSOLUTE TITLE READS IN ITS ISLAND'S SPACE (realm-title.ts): `lar://<island>/<path>` reads as `lar:///<path>` under the
   // recipe the island book binds the word to (the book alone, its labels read as records through the door, never a realm).
@@ -173,7 +172,7 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } } };
 }
 
-/** The face a receipt names, as the answer prints it (meme-shared's own words). */
+/** The face a receipt names, as the answer prints it. */
 const landedFace = (receipt: Record<string, unknown>): string => (typeof receipt["face"] === "number" ? ` (face h${receipt["face"]})` : "");
 
 /** The params a plan sent, by name. */

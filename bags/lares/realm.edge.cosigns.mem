@@ -33,13 +33,12 @@ uri-path  = "realm.edge.cosigns"
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ partial · from · act-cid · face
+!! takes ~ partial · from · act-cid
 
 ```memetic-wikitext
 <<has entity=`arg` name=`partial` params=`takes/json seat/1 as/<partial-json> ~ the partial, inline`>>
 <<has entity=`arg` name=`from` params=`takes/host-path ~ the partial, from a file`>>
 <<has entity=`arg` name=`act-cid` params=`takes/act-cid ~ the act id the read printed: sign and land`>>
-<<has entity=`arg` name=`face` params=`takes/index ~ the acting face, by persona index; absent, the one face standing open`>>
 ```
 
 <<~/ahu>>
@@ -104,6 +103,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1l6IHMZq97gkuzCEewMkSGVHFyPgX2aSahg_aApauoY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;5dwQenBAfmV9QCdzQH1vNWUFc0aFWboGY1uvgSNKyQ8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

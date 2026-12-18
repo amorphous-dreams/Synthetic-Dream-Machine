@@ -188,8 +188,10 @@ describe("status, one call road: a call reaching the status address runs the bar
     const door = statusHostDoor(async (params) => { asked.push(params); return 0; });
     expect(door.dry).toBe(true);
     expect(await door.run(line(), { mu: "pentacle", aperture: "arc" }, "_0")).toBe(0);
+    // The terminal line's own face= reaches nothing (the worn face reads); a face the call bound rides beside the aperture.
     expect(await door.run(line({ face: "2" }), { aperture: "beat" }, null)).toBe(0);
-    expect(asked).toEqual([{ aperture: "arc", mu: "_0" }, { aperture: "beat", face: "2" }]);
+    expect(await door.run(line(), { aperture: "beat", face: "1" }, null)).toBe(0);
+    expect(asked).toEqual([{ aperture: "arc", mu: "_0" }, { aperture: "beat" }, { aperture: "beat", face: "1" }]);
   });
 
   test("the bare door's exit rides back as the call's exit (the Sword's dark verdict answers 1)", async () => {

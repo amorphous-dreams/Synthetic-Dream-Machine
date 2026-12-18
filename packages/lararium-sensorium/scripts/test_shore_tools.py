@@ -3,7 +3,7 @@ and asks the vessel's whole-island flush, each reached as `act(address=..., args
 
 The daemon socket stands faked; its `call` answers `handler/seat` as bound. `shore` reads both islands' lists as one shore, through the same two lines `lares shore`
 rides (`wiki-act` carrying the `shore` verb into the active wiki, the `shore` verb into the daemon island), every page of
-each; `face` names a lit sibling's shore and reaches the daemon island alone. `shore_flush` sends the custody door's
+each; `target` reads a lit sibling's shore and reaches the daemon island alone. `shore_flush` sends the custody door's
 `shore-flush` frame, the one `lares shore flush` sends, and returns the vessel's reading of every island.
 
     ~/.venv/bin/python -m pytest packages/lararium-sensorium/scripts/test_shore_tools.py -q
@@ -106,9 +106,9 @@ def _act():
 
 
 def test_red_the_shore_acts_run_by_address_through_act(daemon):
-    out = _act()(address=SHORE_ACTS["shore"], args={"face": 2})
+    out = _act()(address=SHORE_ACTS["shore"], args={"target": 2})
     assert [(ln["verb"], ln["args"]) for ln in daemon.lines] == [
-        ("call", {"verb": SHORE_ACTS["shore"], "params": {"face": 2}, "surface": "mcp"}), ("shore", {"op": "list", "face": 2})]
+        ("call", {"verb": SHORE_ACTS["shore"], "params": {"target": 2}, "surface": "mcp"}), ("shore", {"op": "list", "face": 2})]
     assert out["face"] == 2
     assert _act()(address=SHORE_ACTS["shore_flush"]) == daemon.reading
     assert daemon.lines[-1] == {"op": "shore-flush"}
@@ -124,7 +124,7 @@ def test_red_shore_reads_both_islands_every_page_as_one_shore(daemon):
 
 
 def test_red_shore_face_reads_a_lit_siblings_shore_at_the_daemon_island_alone(daemon):
-    out = _fn("shore")(face=2)
+    out = _fn("shore")(target=2)
     assert [(ln["verb"], ln["args"]) for ln in daemon.lines] == [("shore", {"op": "list", "face": 2})]
     assert out["face"] == 2 and [r["uri"] for r in out["pending"]] == ["lar:///a.b.c/sib"]
 
@@ -138,7 +138,7 @@ def test_red_shore_flush_sends_the_one_frame_and_returns_the_vessels_reading(dae
 def test_red_the_plugin_readme_names_both_shore_acts_and_the_hand_that_settles():
     readme = open(os.path.join(os.path.dirname(__file__), "..", "..", "lares-cli", ".claude-plugin", "README.md"), encoding="utf-8").read()
     assert f'act(address="{SHORE_ACTS["shore_flush"]}")' in readme
-    assert f'act(address="{SHORE_ACTS["shore"]}", args={{"face": N}})' in readme
+    assert f'act(address="{SHORE_ACTS["shore"]}", args={{"target": N}})' in readme
     assert "lares shore restore" in readme and "lares shore remove" in readme
 
 
@@ -154,6 +154,6 @@ def test_red_shore_refuses_an_unpaged_list_by_name(daemon, fault, why):
         _fn("shore")()
 
 
-def test_red_shore_refuses_a_malformed_face_by_name():
-    with pytest.raises(Exception, match="face-malformed"):
-        _fn("shore")(face=-1)
+def test_red_shore_refuses_a_malformed_target_by_name():
+    with pytest.raises(Exception, match="target-malformed"):
+        _fn("shore")(target=-1)

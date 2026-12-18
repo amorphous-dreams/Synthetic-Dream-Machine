@@ -178,7 +178,7 @@ describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", ()
     expect(result.offering).toEqual(announced);                     // byte-identical to what the gift already carried
   });
 
-  it("RED: refuses by name when several faces stand and none is named; CONTROL: the face named signs", async () => {
+  it("RED: refuses by name when several faces stand and none is worn, naming `lares wear N`; CONTROL: the face named signs", async () => {
     const source = seedUnsignedSource();
     seedMinimalGenesis();
     await generateOrLoadVesselIdentity({ placeFoundingCard: { readBack: async () => {} } });
@@ -186,7 +186,7 @@ describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", ()
 
     const unnamed = direct(runNexusPublishPlugins)({ source, storageDir: larDataDir() });
     await expect(unnamed).rejects.toBeInstanceOf(NexusPublishError);
-    await expect(unnamed).rejects.toThrow(/face=N/);
+    await expect(unnamed).rejects.toThrow(/lares wear N/);   // the worn face reaches; face= burned (rulings/the-worn-face-is-the-default-reach)
     const named = await direct(runNexusPublishPlugins)({ source, storageDir: larDataDir(), handleIndex: 1 });
     expect(named.blobCount).toBe(1);
   });

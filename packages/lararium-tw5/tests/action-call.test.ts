@@ -122,7 +122,7 @@ describe.skipIf(wikiSkip)(`the ~lares button sends the sigil it stands for${skip
   });
 
   test("RED: pressing a flat act's button sends every key it carries, those the procedure never declares among them", () => {
-    const sigil = "<<~ lares act=`msg` stream=`skein#1` note=`hi` until=`lands`>>";
+    const sigil = "<<~ lares act=`msg` stream=`skein` note=`hi` until=`lands`>>";
     expect(press(sigil).map((a) => a.word)).toEqual([sigil]);
     // CONTROL: a get still rides its button.
     expect(press("<<~ lares get=`Room 4`>>").map((a) => a.word)).toEqual(["<<~ lares get=`Room 4`>>"]);

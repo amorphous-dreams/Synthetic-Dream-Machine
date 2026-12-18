@@ -13,7 +13,7 @@
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { seatHouseCanon, requireKahuReach } from "../src/kahu-canon-reach.js";
-import { DAEMON_WIKI_SLUG, FLOOR_BAG, LIBRARY_BAG, expandRecipe, recipeFloorStack } from "../src/wiki-recipe.js";
+import { DAEMON_WIKI_SLUG, FLOOR_BAG, expandRecipe, recipeFloorStack } from "../src/wiki-recipe.js";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "../src/lar-uris.js";
 import { FLOOR_MANIFEST_FORMAT, floorBagsFor, type IndexedFloor } from "../src/floor-manifest.js";
 import { floorBagOfTiddlers } from "../src/floor-bag.js";
@@ -35,7 +35,7 @@ describe("a household's recipes read live canon", () => {
   test("RED: every wiki composes the live house canon its place admits, just above the oracle; the hearth wiki composes lares and lararium", () => {
     seatHouseCanon([], { household: true });
     const engineer = expandRecipe(recipe("engineer"));
-    expect(engineer.slice(-3)).toEqual([LARES_DOC_URI, LIBRARY_BAG, FLOOR_BAG]);
+    expect(engineer.slice(-2)).toEqual([LARES_DOC_URI, FLOOR_BAG]);
     expect(engineer).not.toContain(LARARIUM_DOC_URI);
     const hearth = expandRecipe(recipe(DAEMON_WIKI_SLUG));
     expect(hearth.indexOf(LARES_DOC_URI)).toBeLessThan(hearth.indexOf(FLOOR_BAG));

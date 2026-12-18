@@ -10,7 +10,7 @@
  *   G3  the floor module's hearer judges nothing while no grant stands; the cap lends the grant from the island's context,
  *       judges the asks already waiting, and withdraws it at teardown; an island granted nothing lends nothing.
  *
- * RED-FIRST: written by floor-in-the-wiki#4.
+ * RED-FIRST: written by floor-in-the-wiki.
  */
 import { describe, expect, test } from "vitest";
 import { deterministicDocUrl } from "@lararium/mesh/deterministic-doc";

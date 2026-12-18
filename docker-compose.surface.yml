@@ -131,8 +131,10 @@
 # the store for one act and refuses by name if a vessel holds it. The CLI reports a needed re-stand while
 # LAR_ENGINE=host leaves restart authority with the host shim. The standing vessel's CLI door is
 #   docker compose -f docker-compose.surface.yml exec lares node packages/lares-cli/bin/lares.mjs <verb…>
-# so the CLI shares the daemon's /tmp (the UDS rendezvous), uid and environment. The UDS lives in the
-# vessel and forge share its Docker volume at /tmp; it never binds a host path or a Windows share.
+# so the CLI shares the daemon's /tmp (the UDS rendezvous), uid and environment. The UDS lives in the rendezvous dir
+# /tmp/lares-<uid>, which the vessel and forge share as one tmpfs-backed Docker volume; it never binds a host path or a
+# Windows share. The volume holds the sockets alone: each container's other /tmp scratch lands on its own ground (the
+# vessel's tmpfs, the forge's container layer a raise renews), so no spirit's scratch gathers on the shared door.
 #
 # FOUNDING is an offline act on the store:
 #   docker compose -f docker-compose.surface.yml --profile offline run --rm offline found skip-build=true root=/lar genesis=/app/genesis
@@ -193,7 +195,8 @@ x-vessel: &vessel
     LAR_GENESIS: /app/genesis
     LAR_PORT: "4321"
     LAR_ENGINE: host
-  # Offline and herm services keep private rendezvous directories; the standing vessel overrides /tmp with the forge door volume.
+  # Offline and herm services keep private rendezvous directories; the standing vessel mounts the door volume over its own
+  # rendezvous dir (/tmp/lares-<uid>) inside this tmpfs.
   # The house's cache class stays inside its container (the
   # container's own filesystem: model bytes outlive a restart, and a recreate fetches them again) and its run class.
   tmpfs:
@@ -207,6 +210,7 @@ services:
   lares:
     <<: *vessel
     tmpfs:
+      - /tmp:mode=1777
       - /lar/run:mode=1777
     environment:
       <<: *roots
@@ -233,8 +237,8 @@ services:
       LARES_WORKSPACES: ${LARES_WORKSPACES:-}
     volumes:
       - type: volume
-        source: lares-door
-        target: /tmp
+        source: lares-rendezvous
+        target: /tmp/lares-${LARES_UID:-1000}
       - *house-hearth
       - *house-sensoriums
       - *house-faces
@@ -294,7 +298,7 @@ services:
       PATH: /opt/host-claude/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     # THE SMITHY WEARS ONLY ITS OWN ROOM (operator, 2026-12-08): the door volume, the lock, its benches and ONE projection, the
     # forge realm whole (its wikis, its bare mirrors under repos/ kept out of the realm's git, later its scripts). No library. No hearth, sensoriums, config, workspace or other
-    # projection: a reader that wants the house reads through the door, which rides the UDS in the shared /tmp volume. The forge
+    # projection: a reader that wants the house reads through the door, which rides the UDS in the shared rendezvous volume. The forge
     # hears a summons by the kernel's file events on this realm's projection and answers by `lares put` (tools/forge-launch.mjs).
     volumes:
       - type: bind
@@ -357,8 +361,8 @@ services:
         source: ${SSH_AUTH_SOCK:-/tmp/lares-ssh-agent.sock}
         target: /ssh-agent
       - type: volume
-        source: lares-door
-        target: /tmp
+        source: lares-rendezvous
+        target: /tmp/lares-${LARES_UID:-1000}
     entrypoint: ["node", "/app/tools/forge-launch.mjs"]
     command: []
     healthcheck:
@@ -420,9 +424,13 @@ services:
       - type: volume
         source: lares-pulama-device
         target: /pulama/device
+    # The image declares /lar/sensoriums and /workspace as volumes; the keeper reads neither class, so a tmpfs meets each and a
+    # recreate mints no anonymous volume (tools/compose-surface-root.test.mjs).
     tmpfs:
       - /tmp:mode=1777
       - /lar/run:mode=1777
+      - /lar/sensoriums:mode=1777
+      - /workspace:mode=1777
     network_mode: none
     read_only: true
     cap_drop: [ALL]
@@ -765,8 +773,14 @@ services:
 volumes:
   # The zone the records check renders and the resolver serves: derived, rewritten whole by every check.
   household-zone:
+  # THE DOOR (kīnā door-tmp-never-clears): the rendezvous dir the vessel and the forge share, on a tmpfs owned by the house's
+  # uid at 0700, so it carries sockets and their standing markers alone and clears whenever both containers stand down.
+  lares-rendezvous:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "uid=${LARES_UID:-1000},gid=${LARES_GID:-1000},mode=0700"
   # The pūlama's socket directory, shared by the vessel and the pūlama and by no host path (the pūlama's block above).
-  lares-door:
   lares-pulama-socket:
   # The pūlama's device directory: a hoʻāla lei's device key, mounted in the pūlama alone and by no host path.
   lares-pulama-device:

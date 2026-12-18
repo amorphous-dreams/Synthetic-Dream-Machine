@@ -55,7 +55,7 @@ async function vault(label: string): Promise<Vault> {
 const at = (v: Vault): void => { process.env["LAR_ROOT"] = v.root; };
 
 const nexus = (positional: string[], options: Record<string, string> = {}, flags: Record<string, boolean> = {}): ParsedArgs =>
-  ({ command: "nexus", positional: ["seal", ...positional], options: { face: "0", ...options }, flags: { json: true, ...flags } } as unknown as ParsedArgs);
+  ({ command: "nexus", positional: ["seal", ...positional], options: { ...options }, flags: { json: true, ...flags } } as unknown as ParsedArgs);
 async function run(a: ParsedArgs): Promise<{ code: number; out: Record<string, any> }> {
   const lines: string[] = [];
   vi.spyOn(console, "log").mockImplementation(() => {}); vi.spyOn(console, "error").mockImplementation(() => {});

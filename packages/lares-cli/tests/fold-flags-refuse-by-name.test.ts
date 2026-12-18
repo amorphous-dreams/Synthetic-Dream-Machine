@@ -24,7 +24,7 @@ afterEach(() => vi.restoreAllMocks());
 describe("a folded sub-path refuses the flags it does not read", () => {
 
   test("kahua's retired list spelling answers its door's moved pointer, never an unknown flag", async () => {
-    const k = await run(["kahua", "list", "face=1", "json=false"]);
+    const k = await run(["kahua", "list", "json=false"]);
     expect(k.code).not.toBe(0);
     expect(k.err).toContain("moved to `kahua get");
     expect(k.err).not.toContain("unknown param");
