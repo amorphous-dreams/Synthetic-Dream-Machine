@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casDirForStorage, makeNodeCasResolver, writeCasEntriesFs } from "../src/node-cas.js";
 import { vesselCasCacheDir } from "../src/vessel-homes.js";
-import { OFFERED_REFS, OFFERINGS_FOLD_REF, foldOfferings, listOfferings, offerBody, offeredBlobReader, readOffered } from "../src/offering.js";
+import { OFFERED_REFS, OFFERINGS_FOLD_REF, foldOfferings, heardOfferingsRef, listOfferings, offerBody, offeredBlobReader, peerSyncWindow, readOffered, unfoldedOfferings } from "../src/offering.js";
 
 let scratch: string;
 let realms: string;
@@ -136,5 +136,73 @@ describe("an offering rests in git on arrival", () => {
     const f = foldOfferings(realm);
     expect(f.taken).toEqual([cid]);
     expect(listOfferings(realm).size).toBe(0);
+  });
+});
+
+describe("taken reads every realm the vessel holds", () => {
+  test("a body another realm's HEAD carries reads as taken, not returned", () => {
+    const bytes = body("a bag in another realm takes me");
+    const { cid } = offerBody(realm, bytes);
+    const other = join(realms, "elsewhere");
+    mkdirSync(other, { recursive: true });
+    git(other, "init", "-q");
+    git(other, "config", "user.name", "test");
+    git(other, "config", "user.email", "test@scratch");
+    writeFileSync(join(other, "took.txt"), bytes);
+    git(other, "add", "took.txt");
+    git(other, "commit", "-q", "-m", "the other realm's bag takes the body");
+    const f = foldOfferings(realm);
+    expect(f.taken).toEqual([cid]);
+    expect(listOfferings(realm).size).toBe(0);
+  });
+});
+
+describe("the sync window reads the peers the realm syncs with", () => {
+  const peer = (name: string): void => { git(realm, "remote", "add", name, join(scratch, `${name}.git`)); };
+
+  test("with no peers the window reads one wave", () => {
+    expect(peerSyncWindow(realm, 5)).toBe(1);
+  });
+
+  test("a peer that heard no fold holds every untaken offering on offer", () => {
+    peer("origin");
+    const { cid } = offerBody(realm, body("the peer never heard me"));
+    foldOfferings(realm);
+    expect(foldOfferings(realm).held).toEqual([cid]);
+    expect(foldOfferings(realm).held).toEqual([cid]);
+  });
+
+  test("an offering returns once every peer heard the wave that first carried it", () => {
+    peer("origin");
+    peer("cousin");
+    const { cid } = offerBody(realm, body("both peers must hear me"));
+    const first = foldOfferings(realm);
+    // origin hears wave 1; the cousin has heard nothing yet
+    git(realm, "update-ref", heardOfferingsRef("origin"), first.commit!);
+    expect(foldOfferings(realm).held).toEqual([cid]);
+    const third = git(realm, "rev-parse", OFFERINGS_FOLD_REF);
+    git(realm, "update-ref", heardOfferingsRef("cousin"), third);
+    expect(foldOfferings(realm).returned).toEqual([cid]);
+  });
+
+  test("the window counts the waves the slowest peer lags", () => {
+    peer("origin");
+    offerBody(realm, body("lag"));
+    const first = foldOfferings(realm);
+    git(realm, "update-ref", heardOfferingsRef("origin"), first.commit!);
+    foldOfferings(realm);
+    foldOfferings(realm);
+    // the realm stands at wave 3 and origin last heard wave 1
+    expect(peerSyncWindow(realm, 3)).toBe(2);
+  });
+});
+
+describe("the stand's recovery read", () => {
+  test("names the offerings no fold carries yet", () => {
+    const a = offerBody(realm, body("folded once")).cid;
+    foldOfferings(realm);
+    const b = offerBody(realm, body("a crash dropped my record")).cid;
+    expect([...unfoldedOfferings(realm).keys()]).toEqual([b]);
+    expect(unfoldedOfferings(realm).has(a)).toBe(false);
   });
 });

@@ -8,13 +8,16 @@
  *   ARRIVAL   `offerBody` writes the bytes as a loose git object in the realm's store and points `refs/offered/<cid>` at it,
  *             both before it answers, so the put that carried the body answers only once the body rests on disk. No commit
  *             per arrival. The ref stands before any gc the house runs, so `gc.pruneExpire` never reaches an offered object.
- *   THE FOLD  `foldOfferings` runs at kairos (the stand's realm tend today; a bag's freeze, the realm's keep or a wave's crest
- *             may call it too), never on a clock: every body the realm holds on offer folds into ONE parentless commit under
+ *   THE FOLD  `foldOfferings` runs at kairos (a bag's freeze, the realm's keep or a wave's crest, heard by kilo's `offering`
+ *             pass and answered by the vessel's fold hand, `offering-hand.ts`), never on a clock: every body the realm holds on offer folds into ONE parentless commit under
  *             `refs/offerings`, so a keep that pushes the realm carries every offered body in one object graph. Each fold counts
  *             one wave; its `waves` manifest names the wave each body first rode.
- *   RETURN    an offering a bag took (the realm's HEAD history carries its blob) leaves the offer at the next fold. An untaken
- *             offering returns once it has ridden past one wave AND the peer sync window (counted in waves, never in wall
- *             time): its ref drops and the fold leaves it out, so nothing reaches the blob and git's own prune collects it.
+ *   RETURN    an offering a bag took (the HEAD history of ANY realm the vessel holds carries its blob) leaves the offer at the
+ *             next fold. An untaken offering returns once it has ridden past one wave AND the peer sync window: the window
+ *             reads the peers the realm syncs with (its git remotes), each one's last-heard fold at
+ *             `refs/remotes/<peer>/offerings` (the keep lays it as it pushes), so a body returns only once every peer heard the
+ *             wave that first carried it; a realm with no peer counts one wave. Counted in waves, never wall time: the ref drops
+ *             and the fold leaves the body out, so nothing reaches the blob and git's own prune collects it.
  *
  * Every read hashes the bytes back to the cid before it answers (the reader trusts no ref and no path).
  *
@@ -22,7 +25,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { readGitBlobAt, readGitBlobByOid, readGitRef } from "./git-tree-reader.js";
 
@@ -138,17 +141,18 @@ export interface FoldReading {
 export interface FoldOptions {
   /**
    * The peer sync window, in waves: an untaken offering returns only once it has ridden this many waves past the one that first
-   * folded it, and never fewer than one. A torn or absent reading counts one, so a window never reads zero.
+   * folded it, and never fewer than one. Absent, the fold reads it off the realm's peers (`peerSyncWindow`); a torn reading
+   * counts one, so a window never reads zero.
    */
   readonly syncWindowWaves?: number;
-  /** Whether a bag took the body; default reads the realm's HEAD history for the blob's oid. */
+  /** Whether a bag took the body; default reads the HEAD history of every realm beside this one (`takenInAnyRealm`). */
   readonly taken?: (cid: string, oid: string) => boolean;
 }
 
-/** The fold standing now: its wave count and each held cid's first wave, read off the fold commit's manifest. */
-function standingFold(realmRoot: string): { readonly wave: number; readonly first: Map<string, number> } {
+/** The fold a ref names: its wave count and each held cid's first wave, read off the fold commit's manifest. */
+function foldAt(realmRoot: string, ref: string): { readonly wave: number; readonly first: Map<string, number> } {
   const first = new Map<string, number>();
-  const fold = readGitRef(realmRoot, OFFERINGS_FOLD_REF);
+  const fold = readGitRef(realmRoot, ref);
   if (fold === null) return { wave: 0, first };
   let wave = 0;
   try {
@@ -163,10 +167,59 @@ function standingFold(realmRoot: string): { readonly wave: number; readonly firs
   return { wave, first };
 }
 
-/** Whether the realm's HEAD history carries the blob: a bag took the body into a commit of its own. */
+/** The fold standing now under `refs/offerings`. */
+const standingFold = (realmRoot: string): ReturnType<typeof foldAt> => foldAt(realmRoot, OFFERINGS_FOLD_REF);
+
+/** The ref a peer's last-heard fold rests under in the realm: `refs/remotes/<peer>/offerings`, laid by the keep as it pushes. */
+export const heardOfferingsRef = (peer: string): string => `refs/remotes/${peer}/offerings`;
+
+/** Whether a realm's HEAD history carries the blob: a bag took the body into a commit of its own. */
 function headCarries(realmRoot: string, oid: string): boolean {
+  if (!realmTakesOfferings(realmRoot)) return false;
   const r = git(realmRoot, ["log", "-1", "--format=%H", `--find-object=${oid}`, "HEAD"]);
   return r.code === 0 && r.out.trim() !== "";
+}
+
+/**
+ * TAKEN, READ ACROSS THE HOUSE: whether the HEAD history of any realm the vessel holds (each git store under the realms home, the
+ * receiving realm first) carries the blob. A git blob's oid follows its bytes alone, so a bag in another realm that committed
+ * the same body names the same oid. Answers a reader for one receiving realm.
+ */
+export function takenInAnyRealm(realmRoot: string): (cid: string, oid: string) => boolean {
+  const home = dirname(realmRoot);
+  return (_cid, oid) => {
+    if (headCarries(realmRoot, oid)) return true;
+    let pets: string[];
+    try { pets = readdirSync(home).sort(); } catch { return false; }
+    return pets.some((pet) => join(home, pet) !== realmRoot && headCarries(join(home, pet), oid));
+  };
+}
+
+/** The peers a realm syncs with: its git remotes, by name. */
+function peersOf(realmRoot: string): string[] {
+  const r = git(realmRoot, ["remote"]);
+  return r.code === 0 ? r.out.split("\n").map((l) => l.trim()).filter(Boolean).sort() : [];
+}
+
+/**
+ * THE PEER SYNC WINDOW, in waves, for a realm standing at `wave`: how far its slowest peer lags, read off each peer's last-heard
+ * fold (`heardOfferingsRef`; a peer that heard none lags the whole count). A realm with no peer reads one wave, and no window
+ * reads below one. An untaken offering first folded at wave `f` returns once `wave - f` reaches this, so once every peer heard `f`.
+ */
+export function peerSyncWindow(realmRoot: string, wave: number): number {
+  const peers = peersOf(realmRoot);
+  if (peers.length === 0) return 1;
+  const slowest = Math.min(...peers.map((p) => foldAt(realmRoot, heardOfferingsRef(p)).wave));
+  return Math.max(1, wave - slowest);
+}
+
+/**
+ * THE STAND'S RECOVERY READ: every offering the realm holds whose body no fold carries yet, as `cid -> oid`. The vessel lays an
+ * `offered` record for each of these the herm lacks, so an offer whose record a crash dropped still reaches kilo's next kairos.
+ */
+export function unfoldedOfferings(realmRoot: string): Map<string, string> {
+  const folded = standingFold(realmRoot).first;
+  return new Map([...listOfferings(realmRoot)].filter(([cid]) => !folded.has(cid)));
 }
 
 /**
@@ -178,12 +231,13 @@ function headCarries(realmRoot: string, oid: string): boolean {
 export function foldOfferings(realmRoot: string, opts: FoldOptions = {}): FoldReading {
   const none: FoldReading = { wave: null, commit: null, folded: [], taken: [], returned: [], held: [] };
   if (!realmTakesOfferings(realmRoot)) return none;
-  const window = Number.isInteger(opts.syncWindowWaves) && opts.syncWindowWaves! > 0 ? opts.syncWindowWaves! : 1;
-  const taken = opts.taken ?? ((_cid: string, oid: string) => headCarries(realmRoot, oid));
+  const taken = opts.taken ?? takenInAnyRealm(realmRoot);
   const offered = listOfferings(realmRoot);
   const standing = standingFold(realmRoot);
   if (offered.size === 0 && readGitRef(realmRoot, OFFERINGS_FOLD_REF) === null) return none;
   const wave = standing.wave + 1;
+  const asked = opts.syncWindowWaves;
+  const window = asked === undefined ? peerSyncWindow(realmRoot, wave) : Number.isInteger(asked) && asked > 0 ? asked : 1;
   const out = { folded: [] as string[], taken: [] as string[], returned: [] as string[], held: new Map<string, { oid: string; first: number }>() };
   for (const [cid, oid] of [...offered].sort(([a], [b]) => a.localeCompare(b))) {
     const first = standing.first.get(cid);
