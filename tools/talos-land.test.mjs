@@ -654,3 +654,74 @@ test("RED a trunk holding `/` (dev/sdm-integration) lands, cuts and reads whole:
     assert.equal(readied[0].branch, branch);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
+
+// ── THE HOST SEAT LANDS A NAMED BRANCH (land.hand.reads-one) ────────────────────────────────────────────────────────────────────
+// A local arm's branch (`msg-model`, never a `bench/` crest) lands through the same walk: merge --no-ff, the bake and its parity,
+// then CI's own witness cells and their gate, then the push and the trunk fact the host seat names.
+
+test("RED a named branch lands from the host seat: the bake, then CI's witness cells in the bench, then the push and a host-seat trunk fact", async () => {
+  const { branchAskOf, HOST_PLACE, CELLS_GATE } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const sha = await w.arm("msg-model", { "tools/x.mjs": "1\n", "packages/alpha/src/a.ts": "export const a = 9;\n" }, "msg");
+    const order = [];
+    const h = hands(w, { ci: ciOf({}) });
+    const v = await land(branchAskOf({ branch: "msg-model", sha, at: seatNow, target: "develop" }), {
+      ...h, place: HOST_PLACE,
+      bake: async (bench) => { order.push("bake"); h.baked.push(bench); },
+      cells: async (bench) => { order.push("cells"); assert.ok(bench.startsWith(w.benches), "the cells run in the land bench"); },
+    });
+    assert.equal(v.outcome, "landed", v.why);
+    assert.deepEqual(order, ["bake", "cells"], "the bake and its parity read first, then CI's witness cells");
+    assert.equal(g(w.origin, "rev-parse", "develop^2"), sha, "the branch merges --no-ff, its head the second parent");
+    assert.equal(g(w.origin, "log", "-1", "--format=%s", "develop"), mergeMessage("msg-model", "develop"));
+    assert.deepEqual(h.ran, [], "no forge-local suite: the cells stand in for them");
+    assert.deepEqual(h.puts, [{ title: TRUNK_FACT_NOW(), fields: { head: v.landed, branch: "develop", ...seatNow, place: "host-seat" } }], "no crest record to answer; the trunk fact alone, naming the host seat");
+    assert.deepEqual(h.appends, [], "a branch off bench/ names no arm's stream");
+    assert.equal(v.gates.ci, CELLS_GATE);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a red witness cell refuses the named branch by the cell's name, and nothing reaches the trunk", async () => {
+  const { branchAskOf, HOST_PLACE } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const before = g(w.origin, "rev-parse", "develop");
+    const sha = await w.arm("third-way", { "README": "three\n" });
+    const h = hands(w);
+    const v = await land(branchAskOf({ branch: "third-way", sha, at: seatNow, target: "develop" }), { ...h, place: HOST_PLACE,
+      cells: async () => { throw Object.assign(new Error("exit 1"), { cell: "self-tests", stderr: "ℹ fail 2" }); } });
+    assert.equal(v.outcome, "refused");
+    assert.match(v.why, /CI's self-tests cell reads red: ℹ fail 2/);
+    assert.equal(g(w.origin, "rev-parse", "develop"), before);
+    assert.deepEqual(h.puts, [], "a refusal lays no trunk fact and answers no crest");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED the witness cells run as CI runs them: each cell by ci-cells.mjs in the bench with no house named, then the Witnesses gate over their logs", async () => {
+  const { witnessCells } = await import("./talos-land.mjs");
+  const ran = [];
+  let n = 0;
+  const run = async (cmd, args, opts) => { ran.push({ cmd, args, cwd: opts.cwd, env: opts.env }); };
+  const env = { PATH: "/bin", LAR_ROOT: "/house", LARES_HOUSE: "/h", HOME: "/home/x" };
+  await witnessCells("/bench", { run, scratch: async () => `/s${n++}`, env });
+  assert.deepEqual(ran.map((r) => r.args.slice(0, 3).join(" ")), ["tools/ci-cells.mjs run-witness rest", "tools/ci-cells.mjs run-witness self-tests", "tools/ci-cells.mjs verify-witnesses --artifacts-dir"]);
+  assert.equal(ran[0].cmd, process.execPath);
+  assert.ok(ran.every((r) => r.cwd === "/bench"));
+  const out = ran[0].args.at(-1);
+  assert.ok(ran.every((r) => r.args.at(-1) === out), "every cell logs into the one dir the gate reads");
+  for (const r of ran) {
+    assert.equal(r.env.LAR_ROOT, undefined); assert.equal(r.env.LARES_HOUSE, undefined);
+    assert.notEqual(r.env.HOME, "/home/x", "a scratch HOME, as a CI runner meets none of the operator's");
+    assert.equal(r.env.PATH, "/bin");
+  }
+  const red = async (cmd, args) => { if (args.includes("rest")) throw Object.assign(new Error("exit 1"), { stdout: "witness-all: 1 red" }); };
+  await assert.rejects(witnessCells("/bench", { run: red, scratch: async () => "/s", env }), (e) => e.cell === "rest");
+});
+
+test("RED the host seat's argv speaks the house grammar: branch=<name>, target=<trunk> optional", async () => {
+  const { landArgsOf } = await import("./talos-land.mjs");
+  assert.deepEqual(landArgsOf(["branch=msg-model"]), { branch: "msg-model", target: null });
+  assert.deepEqual(landArgsOf(["branch=dev/x", "target=dev/sdm-integration"]), { branch: "dev/x", target: "dev/sdm-integration" });
+  assert.equal(landArgsOf(["--seat"]), null);
+});
