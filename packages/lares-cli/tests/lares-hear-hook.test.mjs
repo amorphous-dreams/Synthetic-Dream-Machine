@@ -63,6 +63,20 @@ test("the first hearing lays the cursor silently; no change hands nothing and wr
   assert.deepEqual(i.writes, [earTitle(at)], "a quiet call moves no cursor");
 });
 
+// house-sheds-what-it-made (writers.leave-only-what-is-read): a `lar://forge/…` summons laid its cursor in the forge wiki, where
+// hum's fold and the landed sweep never read `seat/<pet>/` (they read the shrine's wiki), so 48 forge cursors stood forever. The
+// cursor rests beside its shrine, and leaves with the pet's other seat traces.
+test("RED: the cursor rests in the shrine's wiki, never the stream's realm, so the pet's fold and sweep take it", () => {
+  const i = island();
+  hearOnce(at, i.doors);
+  assert.ok(i.records.default[earTitle(at)], "the cursor lands beside the shrine");
+  assert.equal(i.records.forge[earTitle(at)], undefined, "no cursor lands in the stream's realm");
+  i.records.forge[STREAM].text = "orders\na hand's new word";
+  const { block } = hearOnce(at, i.doors);
+  assert.match(block ?? "", /a hand's new word/, "the shrine-side cursor reads back and moves");
+  assert.equal(i.records.forge[earTitle(at)], undefined);
+});
+
 test("a change hands ONE compact block once (who, address, a stream's first moved line; a msg's whole words: msg-carries-whole-words); a second call after delivery hands nothing", () => {
   const i = island({ stream: "orders\n", shrine: "<<~ ahu slot=`#/intent`>>\nbuild the ear\n<<~/ahu>>" });
   hearOnce(at, i.doors);

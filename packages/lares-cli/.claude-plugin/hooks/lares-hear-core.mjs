@@ -21,8 +21,9 @@
  * the call's words (`said`, read off the hook's input) name what this body just landed, so a tail line those words carry reads as
  * its own ah and moves the cursor unheard. A hand's order landing in the same stream still reads.
  *
- * THE CURSOR RESTS IN RECORDS, never a clock and never a scratch file: `lar:///ha.ka.ba/memory/seat/<pet>/ear-<bearing>` under the
- * stream's own wiki, its text one JSON map of each pin's length and digest. The first hearing on a stream (no cursor yet) only lays
+ * THE CURSOR RESTS IN RECORDS, never a clock and never a scratch file: `lar:///ha.ka.ba/memory/seat/<pet>/ear-<bearing>` in the
+ * shrine's wiki (never the stream's realm: hum's fold and the landed sweep read `seat/<pet>/` beside the shrine, so the cursor leaves
+ * with the pet's other seat traces), its text one JSON map of each pin's length and digest. The first hearing on a stream (no cursor yet) only lays
  * it, since the wake read the stream whole; a cursor moves only where something moved, so a quiet call writes nothing.
  *
  * Every read and write rides injected doors (`deps.read`, `deps.write`), so a test runs no CLI. Pure otherwise.
@@ -235,24 +236,25 @@ export function hearBlock(at, moved) {
  */
 export function hearOnce(at, deps, { move = true, skip = () => false, said = "" } = {}) {
   const ear = earTitle(at);
-  const realm = deps.read(`[[${at.title}]] [[${ear}]] [prefix[${at.shrine}/]] ${inboxFilter(at)}`, at.recipe);
+  const realm = deps.read(`[[${at.title}]] [prefix[${at.shrine}/]] ${inboxFilter(at)}`, at.recipe);
   if (realm === null) return { block: null, pending: 0 };
-  // THE SHRINE'S WIKI: the shrine record and the msgs landed beside it (`lares msg` lands where the call rides; the default wiki).
-  const home = deps.read(`[[${at.shrine}]] ${inboxFilter(at)}`, null) ?? {};
+  // THE SHRINE'S WIKI: the shrine record, the msgs landed beside it (`lares msg` lands where the call rides; the default wiki), and
+  // the cursor, which rests beside its shrine so the pet's fold and landed sweep (they read `seat/<pet>/` there) take it.
+  const home = deps.read(`[[${at.shrine}]] [[${ear}]] ${inboxFilter(at)}`, null) ?? {};
   const shrineRec = home[at.shrine] === undefined ? null : recordOf(home[at.shrine]);
   const records = {};
-  for (const [t, v] of Object.entries(realm)) if (t !== at.title && t !== ear) records[t] = v;
+  for (const [t, v] of Object.entries(realm)) if (t !== at.title) records[t] = v;
   const inbox = {};
-  for (const [t, v] of Object.entries(home)) if (t !== at.shrine && records[t] === undefined && field(recordOf(v), "msg-to") !== "") inbox[t] = v;
+  for (const [t, v] of Object.entries(home)) if (t !== at.shrine && t !== ear && records[t] === undefined && field(recordOf(v), "msg-to") !== "") inbox[t] = v;
   const streamRec = realm[at.title] === undefined ? null : recordOf(realm[at.title]);
   // A MSG POURS WHOLE: the entries the msgs name as their cause, read in the wiki the msg door lands them in.
   const named = causesOf({ ...records, ...inbox });
   const causes = named.length === 0 ? {} : (deps.read(named.map((t) => `[[${t}]]`).join(" "), null) ?? {});
   const pins = pinsOf(at, { stream: streamRec === null ? null : composedText(at.title, streamRec.text, records), shrine: shrineRec === null ? null : String(shrineRec.text ?? ""), records, inbox, causes });
-  const was = realm[ear] === undefined ? null : cursorOf(recordOf(realm[ear]).text);
+  const was = home[ear] === undefined ? null : cursorOf(recordOf(home[ear]).text);
   const now = Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, markOf(p.text)]));
   if (was === null) {
-    if (move) deps.write(ear, JSON.stringify({ stream: at.title, pins: now }), at.recipe);
+    if (move) deps.write(ear, JSON.stringify({ stream: at.title, pins: now }), null);
     return { block: null, pending: 0 };
   }
   const changed = Object.entries(now).some(([k, m]) => !was[k] || was[k].h !== m.h || was[k].n !== m.n);
@@ -261,7 +263,7 @@ export function hearOnce(at, deps, { move = true, skip = () => false, said = "" 
   if (!changed) return { block: null, pending: 0 };
   // A pin the ewer already poured this call (`skip`), and this body's own ah, move the cursor with the rest and hand no line.
   const moved = all.filter((m) => !skip(m.title));
-  deps.write(ear, JSON.stringify({ stream: at.title, pins: now }), at.recipe);
+  deps.write(ear, JSON.stringify({ stream: at.title, pins: now }), null);
   return { block: moved.length === 0 ? null : hearBlock(at, moved), pending: moved.length };
 }
 
