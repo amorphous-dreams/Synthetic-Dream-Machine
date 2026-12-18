@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 import { existsSync, realpathSync, watch } from "node:fs";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
-import { reap, readBench } from "./forge-reap.mjs";
+import { reap, readBench, defaultSources } from "./forge-reap.mjs";
+import { evictUnheld } from "./build-cache.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
 import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, doorRead, readyInForge, readyingArgsOf, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
@@ -187,13 +188,36 @@ let lastSaid = new Set();
 const claimed = new Set();
 export const claimBench = (bench) => { claimed.add(bench); return bench; };
 export const claimHeld = (bench, evidence) => { if (evidence?.logged) claimed.delete(bench); return claimed.has(bench); };
-export async function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`)) {
+/**
+ * THE BUILD CACHE SHEDS AFTER EACH REAP (kīnā forge-build-cache-never-evicts): inside the forge, the benches that still stand
+ * after the reap name the keys the cache keeps (`evictUnheld`); every other entry leaves. Outside the forge it reads nothing.
+ */
+export async function shedBuildCache({ env = process.env, say = console.log, sources = defaultSources({ env }), list = (mirror) => exec("git", ["-C", mirror, "worktree", "list", "--porcelain"]).then((r) => r.stdout), evict = evictUnheld } = {}) {
+  if ((env.LARES_FORGE_HOME ?? "").trim() === "") return null;
+  const trees = [];
+  for (const { repo, roots, orphans } of sources) {
+    if (!orphans) continue;
+    let porcelain;
+    try { porcelain = await list(repo); } catch (error) { say(`build-cache: every entry stays (${repo} lists no worktrees: ${String(error?.message ?? error).replace(/\s+/g, " ")})`); return null; }
+    // Every tree under a root counts, the forge's detached pins too: a pin stands on trunk's head and builds through this cache.
+    for (const line of String(porcelain).split("\n")) {
+      const bench = line.startsWith("worktree ") ? line.slice("worktree ".length) : null;
+      if (bench && roots.some((root) => resolve(bench).startsWith(`${resolve(root)}/`))) trees.push(bench);
+    }
+  }
+  const root = env.LARES_BUILD_CACHE?.trim() || (sources.find((s) => s.orphans)?.roots[0] ? join(sources.find((s) => s.orphans).roots[0], ".build-cache") : null);
+  return evict({ root, trees, say });
+}
+export async function sweepBenches(doReap = reap, say = (line) => console.log(`forge-reap: ${line}`), shed = shedBuildCache) {
   if (sweeping) return false;
   sweeping = true;
   // Each remove and prune takes the mirror's owner-checked lock, so a peer process's cut or merge never meets a half-removed bench.
   const heard = new Set();
   const out = (line) => { heard.add(line); if (!lastSaid.has(line)) say(line); };
-  try { await doReap({ out, held: claimHeld, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() }); } catch (error) { out(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { lastSaid = heard; sweeping = false; }
+  try {
+    await doReap({ out, held: claimHeld, lock: (repo, work) => repo.endsWith(".git") ? withMirrorLock(repo, work) : work() });
+    await shed({ say: out });
+  } catch (error) { out(`sweep refused: ${String(error?.message ?? error).replace(/\s+/g, " ")}`); } finally { lastSaid = heard; sweeping = false; }
   return true;
 }
 

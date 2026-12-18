@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { seedStreams, decide, parseWorktrees, reap, reapThenRest, landingTargets, dirtyOutsideGenerated, bodyEvidence, defaultSources, readBench } from './forge-reap.mjs';
-import { sweepBenches, claimBench, claimHeld } from './forge-launch.mjs';
+import { sweepBenches, claimBench, claimHeld, shedBuildCache } from './forge-launch.mjs';
 import { memoryWiki, vulcanPass, benchFactTitle, proposalTitle, KILO_POINTER, BENCH_FACT, PROPOSAL } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 
 // The forge wiki as a test stands it: a Map the hand writes through, no pointer naming vulcan, so the hand runs the pass itself.
@@ -384,4 +384,21 @@ test('RED a bench whose patches landed in develop under other shas, or whose bra
   await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], crest: () => [], out: x => lines.push(x) });
   assert.deepEqual(removed.sort(), ['/b/cherried', '/b/gone']);
   assert.match(lines.join('\n'), /\/b\/ahead · kept · head neither/);
+});
+
+test('RED after the reap the sweep sheds the build cache, inside the forge alone, keyed by every tree still standing under a bench root', async () => {
+  const said = [];
+  let shedWith;
+  await sweepBenches(async ({ out }) => out('/b/x · reaped · closed'), (x) => said.push(x), async ({ say }) => { shedWith = true; say('build-cache: evicted 2 entries no standing head can use (1.0 MB freed)'); });
+  assert.equal(shedWith, true);
+  assert.deepEqual(said, ['/b/x · reaped · closed', 'build-cache: evicted 2 entries no standing head can use (1.0 MB freed)']);
+  const sources = [{ repo: '/m.git', roots: ['/forge/benches'], orphans: true }, { repo: '/cwd', roots: ['/s'] }];
+  const list = async () => 'worktree /m.git\nbare\n\nworktree /forge/benches/a\nHEAD h\nbranch refs/heads/bench/p/q\n\nworktree /forge/benches/.pin-1\nHEAD h\ndetached\n\nworktree /elsewhere/c\nHEAD h\n';
+  let asked;
+  const evict = (args) => { asked = args; return { evicted: 0, bytes: 0 }; };
+  assert.equal(await shedBuildCache({ env: {}, sources, list, evict }), null);
+  assert.equal(asked, undefined);
+  await shedBuildCache({ env: { LARES_FORGE_HOME: '/forge' }, sources, list, evict, say: () => {} });
+  assert.deepEqual(asked.trees, ['/forge/benches/a', '/forge/benches/.pin-1']);
+  assert.equal(asked.root, '/forge/benches/.build-cache');
 });
