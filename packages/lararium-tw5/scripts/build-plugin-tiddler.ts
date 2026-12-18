@@ -30,7 +30,7 @@
 
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { PROJECTION_FILTER, PROJECTION_FILTER_TEXT, projectionFilterTitle, type ProjectionClass } from "@lararium/mesh/projection-filter";
-import { CONFIG_DEFAULTS, configFileName, configShadowBody } from "@lararium/mesh/config-defaults";
+import { CONFIG_DEFAULTS, FORGE_REPOS, configFileName, configShadowBody, forgeRepoShadow } from "@lararium/mesh/config-defaults";
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, cpSync, copyFileSync } from "fs";
 import { spawnSync } from "child_process";
 import { tmpdir } from "os";
@@ -141,7 +141,7 @@ function verifyPackedPluginAgainstManifest(
 
 /**
  * Write every shipped config shadow's `.tid` into the house island: each projection filter from `PROJECTION_FILTER_TEXT`
- * and each `CONFIG_DEFAULTS` entry. A byte-identical file stays as it stands. The settings configure the house, so they
+ * each `CONFIG_DEFAULTS` entry and each shipped (forge, repo) entry (`FORGE_REPOS`). A byte-identical file stays as it stands. The settings configure the house, so they
  * ride the house skin; the plugin packs them as shadows, and a live override in the bagstack answers above them.
  */
 function writeConfigShadows(): void {
@@ -153,6 +153,7 @@ function writeConfigShadows(): void {
     entries.push([`config-projection-filter-${cls}.tid`, tid(projectionFilterTitle(cls), PROJECTION_FILTER_TEXT[cls])]);
   }
   for (const title of Object.keys(CONFIG_DEFAULTS)) entries.push([configFileName(title), configShadowBody(title)]);
+  for (const entry of FORGE_REPOS) { const { file, body } = forgeRepoShadow(entry); entries.push([file, body]); }
   for (const [file, body] of entries) {
     const at = path.join(ROOT, LARARIUM_SKIN.tiddlersDir, file);
     let held = "";

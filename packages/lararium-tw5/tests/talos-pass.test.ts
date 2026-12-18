@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { HERM_WIKI_SLUG, wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoTitle } from "@lararium/mesh/config-defaults";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { CREST, CREST_TAG, HEARD, HOST_SEAT, LAND_HAND, RAISE_ACT, TALOS_FROM, TALOS_PASS, containedIn, crestAnswerOf, crestDoors, crestMsgOf, gateDoors, sweepMsgOf, touchesOf, writeVerdict, talosWakes, talosWikiOf, RUN, benchBranchOf, runKeyOf, talosFeed, talosPass, unreadyWhy, eraOf, LANDING_BUILDS, type TalosTw5Wiki, type TalosWiki } from "../src/talos-pass.js";
@@ -309,7 +310,9 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
   });
 
   it("hearRunsWhileNamed wires the road: a run fact over the channel lands a crest msg in the wiki, and the answer moving resolves it", async () => {
-    const held = new Map<string, Record<string, string>>([[KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" }]]);
+    // the forge wiki answers the house repo's entry (the plugin ships it as a shadow), so the gates read its trunk
+    const entry = forgeRepoTitle({ forge: NODE_FORGE, repo: HOUSE_REPO });
+    const held = new Map<string, Record<string, string>>([[KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" }], [entry, { title: entry, trunk: "develop" }]]);
     const hears = new Set<(changes: Record<string, unknown>) => void>();
     const wiki: RunWiki = {
       getTiddler: (t) => (held.has(t) ? { fields: held.get(t)! } : undefined),
@@ -362,13 +365,16 @@ describe("a heard yes never outlives its evidence", () => {
     expect(ear.sent).toEqual([RUN_ASK]);
   });
 
-  it("the gates target the forge wiki's `$:/config/lares/trunk`, read live: develop where it names none", () => {
+  it("the gates target the trunk the forge wiki's entry names for the node forge's house repo, read live; no entry refuses", () => {
     const forge = side();
+    const title = forgeRepoTitle({ forge: NODE_FORGE, repo: HOUSE_REPO });
     const gates = talosGates(FORGE_SLUG, undefined, talosWikiOf(forge.wiki as unknown as TalosTw5Wiki));
+    expect(() => gates.branch).toThrow(TrunkUnnamed);
+    forge.held.set(title, { title, trunk: "develop" });
     expect(gates.branch).toBe("develop");
-    forge.held.set("$:/config/lares/trunk", { title: "$:/config/lares/trunk", text: "main" });
+    forge.held.set(title, { title, trunk: "main" });
     expect(gates.branch).toBe("main");
-    expect(talosGates(FORGE_SLUG).branch).toBe("develop");
+    expect(() => talosGates(FORGE_SLUG).branch).toThrow(TrunkUnnamed);
     gates.dispose();
   });
 

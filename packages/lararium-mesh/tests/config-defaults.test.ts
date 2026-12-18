@@ -5,7 +5,8 @@
 import { describe, expect, test } from "vitest";
 import {
   BROKER_MAX_GB_TITLE, CARRIAGE_RADIUS_TITLE, CONFIG_DEFAULTS, DISK_MIN_C_GB_TITLE, MEMORY_PREWARM_TITLE, PERSONA_SLOTS_TITLE,
-  SIBLING_HERMS_TITLE, TALOS_ERA_TITLE, TRUNK_TITLE, configFileName, configList, configNumber, configOn, configShadowBody, configValue, talosEra, trunkName,
+  SIBLING_HERMS_TITLE, TALOS_ERA_TITLE, configFileName, configList, configNumber, configOn, configShadowBody, configValue, talosEra,
+  FORGE_REPOS, HOUSE_REPO, NODE_FORGE, TrunkUnnamed, forgeRepoShadow, forgeRepoTitle, forgeTrunk, repoNameOf,
 } from "../src/config-defaults.js";
 
 describe("config-defaults", () => {
@@ -55,10 +56,28 @@ describe("config-defaults", () => {
     expect(configFileName(TALOS_ERA_TITLE)).toBe("config-talos-era.tid");
   });
 
-  test("the trunk ships develop, and a repo's tiddler names its own", () => {
-    expect(trunkName(configValue(TRUNK_TITLE, undefined))).toBe("develop");
-    expect(trunkName(configValue(TRUNK_TITLE, " main \n"))).toBe("main");
-    expect(configFileName(TRUNK_TITLE)).toBe("config-trunk.tid");
+  test("each (forge, repo) names its trunk in one entry: the forge's prefix, then `repo/<repo>`, its `trunk` field", () => {
+    const at = { forge: NODE_FORGE, repo: HOUSE_REPO };
+    expect(forgeRepoTitle(at)).toBe("$:/config/lares/forge/node/repo/amorphous-dreams-Synthetic-Dream-Machine");
+    expect(forgeTrunk({ title: forgeRepoTitle(at), trunk: " main \nstray" }, at)).toBe("main");
+    // NO FALLBACK: an absent entry, or one naming no trunk, refuses by its title, so no repo lands on a guessed branch.
+    expect(() => forgeTrunk(undefined, at)).toThrow(TrunkUnnamed);
+    expect(() => forgeTrunk({ title: forgeRepoTitle(at), trunk: "  " }, at)).toThrow(/forge\/node\/repo\/amorphous-dreams-Synthetic-Dream-Machine/);
+  });
+
+  test("a repo's name reads off its origin's owner and repo, whatever the spelling", () => {
+    expect(repoNameOf("git@github.com:amorphous-dreams/Synthetic-Dream-Machine.git")).toBe(HOUSE_REPO);
+    expect(repoNameOf("https://github.com/amorphous-dreams/Synthetic-Dream-Machine/")).toBe(HOUSE_REPO);
+  });
+
+  test("the house ships the SDM repo's entry on the node forge, trunk develop, and its shadow carries the fields", () => {
+    const sdm = FORGE_REPOS.find((e) => e.forge === NODE_FORGE && e.repo === HOUSE_REPO)!;
+    expect(sdm.trunk).toBe("develop");
+    const shadow = forgeRepoShadow(sdm);
+    expect(shadow.file).toBe("config-forge-node-repo-amorphous-dreams-Synthetic-Dream-Machine.tid");
+    expect(shadow.body).toMatch(/^title: \$:\/config\/lares\/forge\/node\/repo\/amorphous-dreams-Synthetic-Dream-Machine\n/);
+    expect(shadow.body).toMatch(/\ntrunk: develop\n/);
+    expect(shadow.body).toMatch(/\norigin: git@github.com:amorphous-dreams\/Synthetic-Dream-Machine.git\n/);
   });
 
   test("an unreadable source leaves the default and carries the cause", () => {
