@@ -72,7 +72,8 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 * the house already stands on the head: `raised <rev>`, no rite runs, once no half rests begun at that head;
 * a rite already runs on the host: `held <why>`, the proposal keeps breathing `ask` and the next wake reads again;
 * the forge image moves (its closure at the head against the `lares.forge.closure` label the running forge carries), or reads unknown, while a body breathes in the forge or the bodies read unknown: `held <why>`;
-* otherwise `lares rite kukulu` runs ONCE for the head (never a docker stop first), marked `raising <head>` before it starts; it answers `raised <rev>` (the revision the house then stands on) or `refused <why>`, breathing `answered`. A `raising` mark whose rite ended short of the head answers `refused`, never a second rite.
+* otherwise `lares rite kukulu` runs ONCE for the head (never a docker stop first), marked `raising <head>` before it starts; it answers `raised <rev>` (the revision the house then stands on) or `refused <why>`, breathing `answered`. A `raising` mark whose rite ended short of the head answers `refused`, never a second rite; a mark naming another head refuses nothing.
+* ''The raise answers its head'' (vulcan.raise.answers-its-head): `raised <rev>` lands only where `<rev>` names the head asked (prefix-safe); a rite that ends with the house on another revision answers `refused`, naming both. Every answer carries the `caused-by` and `asked` it answers, so an answer for an older head never stands on a newer ask: a head that landed while the rite ran asks again, and the hand reads it before it rests. A proposal that reads `raised` at another revision than its `caused-by` holds no answer, and the pass asks its head again.
 * ''The faces land'' (vulcan.lands.its-faces): a rite that stood the vessel and stopped at its landing (phase 8) names each begun half it left unlanded in its answer (`owed`: tessera, the begun half's head and image, its face). The hand lands each by those words (`lares rite land tessera=… head=… image=… face=…`), wears once where the fresh vessel answers `vessel-locked`, and answers `raised <rev>` only where every landing reads par; any other answers `refused`, naming the landing.
 * ''Raised means landed'' (raise-leaves-halves-begun): the house's revision says a vessel stood, never that its lei landed. Before the hand answers `raised` off the revision, or refuses a rite that stopped with the vessel standing on the head, it reads the halves resting begun there (`lares rite receipts rite=kukulu`), lands each one over the image the vessel runs, and at par writes the permanent mark the next rite reads. Halves that read nowhere, bind an image no vessel ran, or wait for a shut face answer `refused` by name.
 * ''A begin the vessel already stands lands first'': where a rite at a newer head meets a half begun at another head over the very image the vessel runs, it lands that half at its own head, marks it permanent, then begins its own; it refuses `kukulu-begun-stale` only where a half can neither land nor be superseded.
@@ -105,6 +106,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b7sEjRoBrfCVYafXgjaYECIeQLXOUAxzILdN5Ni33po`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;g_MymCp5p9W3G8sHMExUDVsCogRpHTHqWp2xvqYziuE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
