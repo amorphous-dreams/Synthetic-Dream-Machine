@@ -15,6 +15,9 @@ import { sha256HexBytesSync, sha256HexSync } from "@lararium/mesh/crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { LOAD_BILL, hermPut, loadBillBook } from "@lararium/mesh/load-bill";
+import { PULAMA_BOARD, leiBoardVerb } from "@lararium/mesh/pulama-board";
+import { RESTAND_PROPOSAL_TITLE, restandProposalVerb } from "@lararium/mesh/floor-pin";
 import { buildEffectRecordTiddler, effectRecordUri, LARES_EFFECT_RECORD_TAG } from "@lararium/mesh/effect-record";
 import { buildRetiredShellRecord, retiredShellUri, unionRetiredShell } from "@lararium/mesh/shell-leaving-record";
 import { CARRIER_TYPE as CARRIER } from "@lararium/mesh/carrier-type";
@@ -1906,6 +1909,30 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await expect(makeWikiFilterReactor(opts)({ recipe: "elsewhere", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ reason: "wiki-unreached" });
     await expect(makeWikiFilterReactor(opts)({ recipe: "daemon", filter: "[all[]]" }, ctx()), "the daemon wiki answers to default alone").rejects.toMatchObject({ reason: "wiki-unreached" });
   });
+
+  test("the vessel's herm landings ride the daemon's put (`hermPut`): a load bill's fact lands in the herm wiki, never the anchor", async () => {
+    const anchor = await rig();
+    const herm = await rig();
+    const opts: TiddlerVerbOptions = { ...anchor.opts, wikis: { of: async (slug) => (slug === "herm" ? { tw5: herm.engine, composite: herm.composite } : null) } };
+    const put = makeTiddlerPutReactor(opts);
+    const reading = { documentId: "aC6pi6TJ1ZNxprobe", ops: 885_488, changes: 5_137, loadMs: 2_445, engineBytes: 3_227_516_928, raisedBytes: 3_167_748_096 };
+    const waits: string[] = [];
+    const book = loadBillBook({ place: () => ({ bag: "lar:///ha.ka.ba/wikis/daemon/working", sealed: true }), log: (line) => waits.push(line) });
+    book.hear(reading);
+    await book.bind(hermPut((verb, args) => { expect(verb).toBe("tiddler-put"); return put(args, ctx()); }));
+    expect(waits).toEqual([]);
+    expect(book.owed()).toEqual([]);
+    const title = `${LOAD_BILL}${reading.documentId}`;
+    expect(herm.engine.wiki.getTiddler(title)?.fields).toMatchObject({ ops: "885488", "raised-bytes": "3167748096", sealed: "yes", bag: "lar:///ha.ka.ba/wikis/daemon/working" });
+    expect(anchor.engine.wiki.tiddlerExists(title)).toBe(false);
+    // The lei board and the restand proposal ride the same door, and land whole.
+    const door = hermPut((_verb, args) => put(args, ctx()));
+    await door(leiBoardVerb(1, [], "act-1", "hand"));
+    expect(herm.engine.wiki.getTiddler(`${PULAMA_BOARD}h1`)?.fields).toMatchObject({ face: "1", "caused-by": "act-1", giver: "hand" });
+    await door(restandProposalVerb({ act: "alert", kind: "reboot-pending", why: "the floor moved its code" } as never));
+    expect(herm.engine.wiki.getTiddler(RESTAND_PROPOSAL_TITLE)?.fields).toMatchObject({ giver: "floor", cause: "reboot-pending" });
+  });
+
 
   test("a record another bag answers stays out of a face that holds no read on that bag", async () => {
     const r = await rig();

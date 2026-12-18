@@ -199,7 +199,7 @@ import { protectedDocGuard } from "@lararium/mesh/protected-doc-guard";
 import { islandPeersOf, wikiIslandPeersOf, watchDocumentLoads } from "@lararium/mesh/island-repo-door";
 import { engineRaiseLedger, markRepoStorageActs, seatEngineStepWatch } from "@lararium/mesh/engine-raise-ledger";
 import { loadRoadsOf, measureLoadRoads, LOAD_BUNDLE, LOAD_CAP_MB, type RestPart } from "./load-measure.js";
-import { loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
+import { hermPut, loadBillBook, type BillPlace } from "@lararium/mesh/load-bill";
 import { isBagId } from "@lararium/mesh/lar-uris";
 import { peerArrivals } from "@lararium/mesh/peer-arrivals";
 import { admitGatePinDigest } from "@lararium/mesh/admit-gate-pin";
@@ -274,7 +274,7 @@ import {
 } from "@lararium/mesh/sibling-channel";
 import { groupSecretSealTitle, verifyGroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { leaseEpochPrefix } from "@lararium/mesh/epoch-lease";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, isHermWiki } from "@lararium/mesh/wiki-recipe";
 import { proposeRestand, holdFloorSettle, settleStagedFloor, type FloorBootMount, vesselFloorCid, floorRemountDecision, type FloorRemount, publishFloorMounts, recordFloorMount, floorCodeMoved, type FloorMountMove, carriedFloorOf, floorPinsOf, floorsHeldOf, genesisFloorCidOf, recipeFloorNexusOf, type CarriedFloor, type FloorNexusPick, type VesselFloorArgs } from "@lararium/mesh/floor-pin";
 import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import { floorRequiredBlobIds } from "@lararium/mesh/floor-offering";
@@ -5370,11 +5370,7 @@ async function prepareNodeBootOn(
       const moved = moves.find((_m, i) => codeMoved[i] === true);
       if (moved) {
         const remount = floorRemountDecision({ floorSwap: false }, moved.to) as Extract<FloorRemount, { act: "alert" }>;
-        await proposeRestand(async (v) => {
-          const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
-          if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
-          return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
-        }, remount, (line) => console.warn(line));
+        await proposeRestand(hermPut(hermAsk), remount, (line) => console.warn(line));
       }
       void collectFloors();
       return moves;
@@ -5382,13 +5378,10 @@ async function prepareNodeBootOn(
     houseFloorEntries = publishHouseFloor;
     // The boot's own cut stands by now: the floors older lives cut leave here, before any re-cut moves the floor again.
     void collectFloors();
-    // THE LOAD BILL LANDS IN THE HERM through the door the lei board rides, once the pools stand armed (progress, never a
-    // clock): every fact the boot meter holds, then each new one.
-    void poolsArmedNow.then(() => loadBill.bind(async (v) => {
-      const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
-      if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
-      return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
-    }));
+    // THE LOAD BILL LANDS IN THE HERM through the herm's write door (`hermPut`: the daemon's `tiddler-put`, `recipe: "herm"`;
+    // the herm wiki island holds no such verb), once the pools stand armed (progress, never a clock): every fact the boot meter
+    // holds, then each new one.
+    void poolsArmedNow.then(() => loadBill.bind(hermPut(hermAsk)));
     const doors = storeDoorReactors({
       storageDir, sealHome, repo, catalogUrl: assembly.catalogHandle.url,
       casDir: cidDir, restartWiki: reloadWikiAfterVerb,
@@ -5407,12 +5400,9 @@ async function prepareNodeBootOn(
       floorKey: floorKeyRefusal,
       // The hand's store records rest in the vessel's sealed custody entry (`hand-store-wiki`), never in a document.
       handStoreWiki: custodyHandStoreWiki(),
-      // PŪLAMA HEARS THE LEI: each lei act's face board lands in the herm's state layer, as the restand proposal rides (kilo's pulama pass).
-      leiBoard: async (v) => {
-        const activation = await wikiActivation.ensureActive(HERM_WIKI_SLUG);
-        if (!activation.ok) throw new Error(`${activation.cause}: ${activation.detail}`);
-        return vmManager.placeWikiVerb(HERM_WIKI_SLUG, v);
-      },
+      // PŪLAMA HEARS THE LEI: each lei act's face board lands in the herm's state layer through the herm's write door, as the
+      // restand proposal rides (kilo's pulama pass).
+      leiBoard: hermPut(hermAsk),
       // The key side of a removal answers a SOVEREIGN vessel alone: the facts read the sealed roster, and a
       // floor's island holds no veil.
       ...(sovereign ? { seatDuties: (facts) => askSeatDutiesAsVessel(facts).answer } : {}),

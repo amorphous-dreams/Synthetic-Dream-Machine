@@ -5,8 +5,8 @@
  * A load pays for its document's whole history at its peak (~124 bytes of wasm per operation), and each engine settles at its
  * heaviest single load. The vessel's Repo hears each heavy load (`watchDocumentLoads`); this book turns each reading into ONE
  * fact per document, overwritten in place, naming the bag that carries the document and whether that bag rests sealed. The
- * vessel's herm door lands each fact as a `tiddler-put`; a fact the door could not land waits in the book and lands with the
- * next reading or the next bind. No clock decides: a reading moving lands a fact, and the pass hears the fact moving.
+ * vessel lands each fact as a `tiddler-put` through the herm's write door (`hermPut`); a fact the door could not land waits
+ * in the book and lands with the next reading or the next bind. No clock decides: a reading moving lands a fact, and the pass hears the fact moving.
  *
  * Records:
  *   `$:/state/lares/agathodaemon/load/<documentId>` `document`, `bag` (empty where no bag names the document), `sealed` (yes ·
@@ -14,6 +14,7 @@
  *       the document overwrites it; a raise clears the state plane, and the next boot's loads lay the bill again.
  */
 import type { DocumentLoadReading } from "./island-repo.js";
+import { HERM_WIKI_SLUG } from "./wiki-recipe.js";
 
 /** Where the bill rests: the herm's state plane, withheld from every mirror and re-derived at each boot. */
 export const LOAD_BILL = "$:/state/lares/agathodaemon/load/";
@@ -42,7 +43,26 @@ export function loadBillVerb(fact: Record<string, string>): { readonly verb: "ti
   return { verb: "tiddler-put", args: { ...fact }, requestedBy: "agathodaemon" };
 }
 
-/** The door a bound book lands each fact through (the vessel's herm `placeWikiVerb`). */
+/** The daemon island's verb door as the vessel asks it: a verb word and its args, answered by the daemon's own verb table. */
+export type DaemonAsk = (verb: string, args: Record<string, unknown>) => Promise<unknown>;
+
+/**
+ * THE HERM'S WRITE DOOR for the vessel's own landings (the load bill, the lei board, the restand proposal): the daemon island's
+ * `tiddler-put`, naming the herm wiki (`recipe: "herm"`), the road `lares put … recipe=herm` takes. The herm WIKI ISLAND's
+ * verb table holds the residency verbs and `system-alert`, never `tiddler-put`, so a landing placed into that island answers
+ * `no handler for "tiddler-put"` and never lands.
+ *
+ * The put door reads its args as a call, never as a record: `title` and `text` stand bare, and every other field rides in
+ * `fields`, so a record's own `bag` (the bill's) never reads as the layer the put writes into.
+ */
+export function hermPut(ask: DaemonAsk): (v: { readonly verb: "tiddler-put"; readonly args: Record<string, string> }) => Promise<unknown> {
+  return (v) => {
+    const { title, text, ...fields } = v.args;
+    return ask(v.verb, { title, ...(text !== undefined ? { text } : {}), fields, recipe: HERM_WIKI_SLUG });
+  };
+}
+
+/** The door a bound book lands each fact through (the vessel's `hermPut`). */
 export type BillLand = (verb: ReturnType<typeof loadBillVerb>) => Promise<unknown>;
 
 export interface LoadBillBook {
