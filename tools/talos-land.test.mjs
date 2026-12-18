@@ -438,11 +438,11 @@ test("RED a landing on a second repo's mirror folds its stream at the forge's he
 });
 
 test("the trunk's hearing marks a breathing stream `landed` once, so its hum folds it; a fold that breaks names its stream and the rest still fold", async () => {
-  const breathing = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.still.rows";
+  const breathing = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.still.crosses";
   const { hands: folds, said } = foldStore([{ title: breathing, text: FOLD_TEXT, breath: "om" }, { title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }]);
   const broken = { ...folds, kulana: async (pet, line) => { if (said.kulana.length === 0 && !said.broke) { said.broke = true; throw new Error("door down"); } return folds.kulana(pet, line); } };
   const runs = async () => [
-    { title: "r1", rev: "a".repeat(40), branch: "bench/ferry/ferry.still.rows" },
+    { title: "r1", rev: "a".repeat(40), branch: "bench/ferry/ferry.still.crosses" },
     { title: "r2", rev: "b".repeat(40), branch: "bench/ferry/ferry.crosses.river" },
   ];
   const first = await trunkFolds({ forge: "node", repo: "r" }, "c".repeat(40), { runs, contains: async () => true, folds: broken });
@@ -737,8 +737,8 @@ test("RED a body's end and the reseat read and write the run fact in the forge w
   assert.deepEqual(readyArgsOf("bench/ahi/a.b.c", { rev: "r" }), ["put", "title=$:/state/lares/ready/ahi/a.b.c", "recipe=forge", 'fields={"rev":"r"}']);
 });
 
-// THE ANSWER LANDS ON EVERY EXIT (talos.land.reads-its-bench, 2026-12-18): a forge whose loaded trunk reader opened a file its
-// live checkout no longer held threw out of the walk before its bench was cut, and the crest kept breathing `ask`.
+// THE ANSWER LANDS ON EVERY EXIT (talos.land.reads-its-bench, 2026-12-18): a walk that throws before its bench stands still
+// answers on the crest, so no crest keeps breathing `ask` past a throw.
 test("RED a walk that throws before its bench stands answers refused on the crest, naming why", async () => {
   const w = await world();
   try {
