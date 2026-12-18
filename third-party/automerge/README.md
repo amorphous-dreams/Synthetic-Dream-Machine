@@ -5,8 +5,9 @@ points `@automerge/automerge` at the tarball here, so every package that names t
 
 ## What it carries
 
-The published `@automerge/automerge` package at the upstream tag `js/automerge-3.5.0`, rebuilt with one patch:
-`0001-hexane-release-the-pre-split-capacity-when-splitting.patch`.
+The published `@automerge/automerge` package at the upstream tag `js/automerge-3.5.0`, rebuilt with two patches:
+`0001-hexane-release-the-pre-split-capacity-when-splitting.patch` and
+`0002-automerge-reserve-each-loaded-change-s-true-op-span-.patch`.
 
 A loaded document's value column starts as one oversize slab. The engine splits that slab on each edit with
 `split_off` + `truncate`, and `truncate` keeps the allocation, so every edit leaves a short slab still owning a
@@ -18,8 +19,20 @@ column-sized buffer. The patch adds `slab.data.shrink_to_fit()` after the split,
 Measured on the house's lares canon document (a snapshot and 429 changes): wasm memory 45 -> 3,694 MB on the stock
 engine, 54 MB on this build, with the same heads and the same content.
 
+### 0002: each loaded change reserves its true op span
+
+A document chunk stores each change's `max_op` and no op count; the load infers the count as `max_op - max(deps' max_op)`
+(`change_graph.rs`). A change cut at an old base (`changeAt`, an isolated actor) starts at the global `max_op + 1`, so the
+inferred count spans every op written after its base, and on wasm each change builder reserves that whole count up front
+(`VecEncoder::try_new`, `CAN_OOM`). The patch reads the op and successor ids the op set holds before building and raises
+each change's `start_op` to the least counter it owns, so each (still fallible) reserve covers the change's true ops.
+
+Measured on the house's daemon working document (5,605 changes, 1,454 actors, 917,725 ops): its document-chunk load peaked
+at 3,039 MiB of wasm memory and peaks at 154 MiB on this build. A sweep over the vessel replica's 93 documents read the
+same heads, `save()` bytes, change bytes and view on both builds.
+
 The rebuilt package differs from the published one only in the wasm bytes (and the base64 copies of them) and in the
-`JS_GIT_HEAD` string the build stamps (`9590cde8db3cf6ac32f5a4ffa496a8415a1c218e`, the patch commit on top of the tag).
+`JS_GIT_HEAD` string the build stamps (`088bb541a194ca2b0110686cdec13c85d9b42d7e`, the second patch commit on top of the tag).
 Every JavaScript and type file reads the same. The published tarball also carries a stray `dist/mjs/index.d.ts` that a
 clean build does not emit; the package's `types` entry names `dist/index.d.ts`, which both carry.
 
@@ -47,13 +60,15 @@ git clone https://github.com/automerge/automerge.git && cd automerge
 git checkout -b split-capacity js/automerge-3.5.0
 GIT_COMMITTER_DATE="Mon, 23 Nov 2026 04:37:04 -0800" git -c user.name=local -c user.email=local@localhost \
   am --committer-date-is-author-date <repo>/third-party/automerge/0001-hexane-release-the-pre-split-capacity-when-splitting.patch
+GIT_COMMITTER_DATE="Thu, 17 Dec 2026 12:00:00 -0800" git -c user.name=local -c user.email=local@localhost \
+  am --committer-date-is-author-date <repo>/third-party/automerge/0002-automerge-reserve-each-loaded-change-s-true-op-span-.patch
 cp <repo>/third-party/automerge/Cargo.lock rust/Cargo.lock
 cd javascript && npm install
 RUSTFLAGS="--remap-path-prefix=$CARGO_HOME=/cargo --remap-path-prefix=$RUSTUP_HOME=/rustup --remap-path-prefix=$PWD/..=/build" \
   WASM_TOOLCHAIN=nightly-2026-11-23 npm run build && npm pack
 ```
 
-The fixed committer date reproduces the patch commit `9590cde8`, so the stamped `JS_GIT_HEAD` matches. A different
+The fixed committer dates reproduce the patch commits `9590cde8` and `088bb541`, so the stamped `JS_GIT_HEAD` matches. A different
 nightly can emit different wasm bytes; the witness's byte and retention readings say whether such a build still holds.
 
 ### Clean-runner rebuild
