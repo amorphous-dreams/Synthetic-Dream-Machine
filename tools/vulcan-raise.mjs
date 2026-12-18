@@ -43,6 +43,11 @@
  * that never ran. The hand sets it down under the lei and raises once more (above); where it holds no set-down, it answers refused
  * naming both digests.
  *
+ * THE FOLD HEARS THE LANDING (talos.fold.hears-every-landing): the reconcile that reads the trunk also folds, once per trunk head,
+ * every arm's stream whose bench head that trunk now holds (tools/talos-land.mjs `trunkFolds`), whichever hand merged it: the crest
+ * walk or the familiar's own merge and push. The trunk fact carries `folded=<head>` once every fold of that head stood, so a wake
+ * after it folds nothing; a fold that broke leaves the mark unwritten and the next wake reads the head again.
+ *
  * THE RITE READS THE HEAD IT RAISES (vulcan.runs.the-fresh-rite): the hand runs kūkulu from `cli/current`, the release cut at the
  * prior raise; the rite itself, right after its sync, builds the host CLI from the head and runs again from it where the code it
  * loaded was built from older source (packages/lares-cli/src/rite-fresh.ts), and that run's answer is the last stdout line this hand
@@ -61,6 +66,7 @@ import { trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts
 import { markPathOf, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeClosure, forgeInputs } from './raise-plan.mjs';
 import { forgeRecord, readForgeTrunk, seatOf } from './forge-config.mjs';
+import { doorRead, foldHands, RUN_RECIPE, trunkFolds } from './talos-land.mjs';
 
 /** The env word a rite this hand runs carries: the hand's own pid, so the raise's tail never ends the keeper that runs it. */
 export const PORCH_RAISING = 'PORCH_RAISING';
@@ -229,9 +235,10 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
  * word|null, `forgeMoves(head)` -> bool|null, `bodies()` -> string[]|null, `kukulu()` -> {ok, why}, `say(line)`; `abandon(o)` and
  * `ranImage()` (the digest the vessel runs) seat the clearing, which runs only where `abandon` stands. `halves()` ->
  * {standing, pending}|null reads the lei's debt, `mark(m)` writes the permanent mark, and `riteEnds()` resolves once no rite runs.
+ * `foldLanded(at, head)` -> {folded, waits, broke} folds the streams whose heads the trunk holds (talos-land.mjs `trunkFolds`).
  */
 export function raiseKeeper(ports) {
-  const { read, put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { read, put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, foldLanded = null, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
   /** Every half landed at par: the permanent mark names the head and the image they bound, as the rite's own landing writes it. */
   const markLanded = async (head, landedHalves) => {
@@ -260,6 +267,16 @@ export function raiseKeeper(ports) {
     // that seat's trunk alone and another repo's landing raises nothing.
     const at = await seat();
     if (head) { const title = trunkFactTitle(at); const was = await read(title); if (!sameRevision(was?.head, head)) { await put(title, { head, branch: await trunkName(), forge: at.forge, repo: at.repo, place: 'host-seat' }); say(`trunk reads ${short(head)}`); } }
+    // THE FOLD HEARS THE LANDING: a trunk head no hearing folded yet folds every stream it now holds, then marks the fact.
+    if (head && foldLanded !== null) {
+      const title = trunkFactTitle(at);
+      if (!sameRevision((await read(title))?.folded, head)) {
+        const heard = await foldLanded(at, head).catch((error) => ({ folded: [], waits: [], broke: [{ stream: 'the trunk', why: lastLine(error) }] }));
+        for (const stream of heard.folded) say(`${short(head)}: folded ${stream}`);
+        for (const b of heard.broke) say(`${short(head)}: the fold of ${b.stream} broke (${b.why}); the next wake reads the head again`);
+        if (heard.broke.length === 0) await put(title, { folded: head });
+      }
+    }
     if (rev) { const was = await read(HOUSE_FACT); if ((was?.revision ?? '') !== rev || was?.forge !== at.forge || was?.repo !== at.repo) { await put(HOUSE_FACT, { revision: rev, forge: at.forge, repo: at.repo, place: 'host-seat' }); say(`house stands on ${short(rev)}`); } }
     // THE HAND'S OWN TREE PROPOSES TOO: the same pure proposal kilo's pass writes, read off the facts just laid, lands where no
     // proposal stands for the head, so a live wiki whose kilo lacks this tree's fact titles still hears the raise. The pass,
@@ -455,6 +472,21 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
       try { text = await lares([...abandonArgs(o), 'json=true']); } catch (error) { text = error?.stdout ?? ''; if (!String(text).trim()) throw error; }
       const a = JSON.parse(String(text).trim().split('\n').filter(Boolean).at(-1) ?? '{}');
       return a?.ok === true ? { ok: true } : { ok: false, code: a?.error?.code, message: a?.error?.message };
+    },
+    // THE FOLD'S HEARING over the checkout's own git: the trunk fetched once, then each run fact's head read against it.
+    foldLanded: async (at, head) => {
+      let fetched = false;
+      const runs = async () => {
+        const titles = JSON.parse(await lares(['get', 'filter=[prefix[$:/state/lares/ready/]]', `recipe=${RUN_RECIPE}`, 'json=true']))?.data?.titles ?? [];
+        const out = [];
+        for (const title of titles) { const live = await doorRead(title, RUN_RECIPE); if (live) out.push({ title, ...live.fields }); }
+        return out;
+      };
+      const contains = async (rev, trunkHead) => {
+        if (!fetched) { await run('git', ['-C', checkout, 'fetch', '-q', 'origin', await trunkName()]); fetched = true; }
+        try { await run('git', ['-C', checkout, 'merge-base', '--is-ancestor', rev, trunkHead]); return true; } catch { return false; }
+      };
+      return trunkFolds(at, head, { runs, contains, folds: foldHands() });
     },
     // THE DIGEST THE VESSEL RUNS: the running lares container's own image, never the tag's.
     ranImage: async () => { const id = await containerOf('lares'); return id ? (await run('docker', ['inspect', '--format', '{{.Image}}', id])).trim() || null : null; },

@@ -99,7 +99,7 @@ export function foldLine({ stream, sha, day, lessons }) {
 }
 
 /**
- * A LANDED STREAM FOLDS (agathodaemon.folds.at-landing): KAIROS, its head lands. Its lessons append to its shrine's `#/kulana`,
+ * A LANDED STREAM FOLDS (agathodaemon.folds.at-landing): KAIROS, its head lands, and the trunk's hearing names it (`trunkFolds`). Its lessons append to its shrine's `#/kulana`,
  * then the stream tiddler burns under the base it read, and its home twin with it; git holds the ashes (the forge realm's mirror).
  * A stream whose body still breathes (`ask`, `om`) takes `landed=<sha>` and waits: its hum is then the fold's kairos (forge-launch.mjs
  * `actOn` folds a stream that rests naming `landed`). The hands: `read(title)` -> `{ fields, hash }` or null in the forge wiki,
@@ -143,6 +143,33 @@ export async function fold(stream, sha, { read, kulana, lay, burn, twin, mark, n
   await burn(stream, live.hash);
   await twin(stream).catch(() => false);
   return { folded: true };
+}
+
+/**
+ * THE FOLD HEARS THE LANDING, NOT THE ROAD THAT LANDED IT (talos.fold.hears-every-landing): where the house hears its trunk move
+ * (the raise hand's reconcile, tools/vulcan-raise.mjs, which reads the trunk and its fact on each shore wake), every run fact of
+ * that seat whose head the trunk `head` now contains folds its arm's stream, whichever hand merged it: the crest walk, or the
+ * familiar's own `git merge` and push. A fact naming another seat stands aside; a fact naming none rides the ancestry read alone.
+ * The fold names the bench head that landed. A stream already folded reads absent, and a breathing one already marked keeps its
+ * mark, so a second hearing writes nothing. The ports: `runs()` -> run facts' fields, `contains(rev, head)` -> whether the trunk
+ * holds the rev, `folds` the fold's hands. Answers the streams it folded, the breathing ones it left to their hum, and each fold
+ * that broke (the caller reads the head again at its next wake).
+ */
+export async function trunkFolds(at, head, { runs, contains, folds, now = () => new Date() }) {
+  const out = { folded: [], waits: [], broke: [] };
+  for (const fact of await runs()) {
+    const seat = seatOfFields(fact);
+    if (seat !== null && !sameSeat(seat, at)) continue;
+    const rev = String(fact?.rev ?? "");
+    const stream = streamOf(fact?.branch);
+    if (stream === null || !/^[0-9a-f]{7,40}$/.test(rev) || !(await contains(rev, head))) continue;
+    try {
+      const done = await fold(stream, rev.slice(0, 10), { ...folds, now });
+      if (done.folded) out.folded.push(stream);
+      else if (done.why !== "absent") out.waits.push(stream);
+    } catch (error) { out.broke.push({ stream, why: lastLine(error) }); }
+  }
+  return out;
 }
 
 /**
@@ -235,6 +262,7 @@ const lastLine = (error) => String(error?.stderr || error?.stdout || error?.mess
  * `append(title, text)`, `provision(bench)`, `refresh(branch)` (fetch the trunk and the branch into the mirror), `claim(bench)`,
  * `release(bench)`, `scratch()` (a fresh LAR_ROOT per suite), `era()` (`alpha` | `beta`, the forge wiki's `$:/config/lares/talos/era`),
  * `trunk({ forge, repo })` (the trunk the forge wiki's entry names for the crest's seat, read where the crest names no target).
+ * The walk folds no stream: it lays the trunk fact, and the trunk's hearing folds every head that landed (`trunkFolds`).
  * The hands stand over the crest's seat: their mirror clones the repo the crest names (tools/forge-launch.mjs `talosHandsHere`).
  */
 /** Vulcan's trunk fact a landing lays for its seat: the head `trunk` names now, at the forge. Pure. */
@@ -256,7 +284,7 @@ export async function land(open, hands) {
 
 async function walkCrest(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
-  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, folds = null, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date() } = hands;
+  const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date() } = hands;
   const heads = open.ask?.heads ?? [];
   // THE CREST NAMES ITS SEAT: the (forge, repo) its heads ride; a crest naming none lands nothing and says so.
   const at = seatOfFields(open.ask);
@@ -281,12 +309,9 @@ async function walkCrest(open, hands) {
       }
     }
     // THE TRUNK MOVED: the landing lays Vulcan's trunk fact, so kilo's pass hears it and proposes the raise
-    // (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise). A contained crest moved nothing.
+    // (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise), and the raise hand's hearing of the trunk folds each arm's stream, its
+    // verdict line already standing there (`trunkFolds`). A contained crest moved nothing.
     if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at)).catch(() => {});
-    // THE LANDING FOLDS EACH ARM'S STREAM, after its verdict line lands there (the line rides into git with the ashes).
-    if (verdict.outcome === "landed" && folds !== null) {
-      for (const h of heads) { const stream = streamOf(h.branch); if (stream) await fold(stream, verdict.landed ?? h.sha, { ...folds, now }).catch(() => {}); }
-    }
     return verdict;
   };
   if (heads.length === 0) return answerBoth({ outcome: "refused", why: `crest-malformed: caused-by names no <branch>@<sha>` });
@@ -452,7 +477,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk, folds: foldHands() };
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
@@ -472,7 +497,7 @@ export async function doorBurn(title, recipe, base) {
 export const homeTwinHands = () => ({ read: (title) => doorRead(title, HOME_RECIPE), remove: (title, hash) => doorBurn(title, HOME_RECIPE, hash) });
 /** Burn a forge stream's home twin where it reads twin-only. */
 export const burnHomeTwin = (title) => twinBurns(title, FORGE_REALM, homeTwinHands());
-/** The fold's real hands, over the house's doors. */
+/** The fold's real hands, over the house's doors: the forge's hum and the host's trunk hearing each reach them. */
 export function foldHands() {
   return {
     read: (title) => doorRead(title, "forge"),

@@ -44,7 +44,7 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
   const real = forgeHands({ mirror: w.mirror, benches: w.benches, provision: async () => {}, refresh: async () => w.fetch(), claim: () => {}, release: () => {} });
   const puts = [], appends = [], ran = [], baked = [], rewoke = [];
   return {
-    ...real, puts, appends, ran, baked, rewoke, folded: [], ci,
+    ...real, puts, appends, ran, baked, rewoke, ci,
     // The real era reads the forge wiki through the door; a test landing names its own.
     era: () => era,
     // The real trunk reads the forge wiki's entry for the seat it is handed; a test landing names its own and keeps each seat.
@@ -54,8 +54,6 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
     rewake: async (stream, sha, why) => { rewoke.push({ stream, sha, why }); },
     // A sweep paces its CI reads four minutes apart; a test reads its planted states with no pause.
     pause: async () => {},
-    // The real fold hands write the house; a test landing folds into its own record.
-    folds: { read: async () => null, kulana: async () => {}, burn: async () => {}, twin: async () => false, mark: async () => {} },
     put: async (title, fields) => { puts.push({ title, fields }); },
     append: async (title, text) => { appends.push({ title, text }); },
     run: async (cmd, args, opts) => { ran.push([cmd, ...args].join(" ")); if (red && [cmd, ...args].join(" ").includes(red)) throw Object.assign(new Error("red"), { stderr: "1 failed" }); },
@@ -290,7 +288,7 @@ test("the verdict line reads plain", () => {
 
 // ── agathodaemon.folds.at-landing: a landed stream folds into its shrine's #/kulana; its home twin burns ──────────────────────
 import * as landModule from "./talos-land.mjs";
-import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, KULANA_SLOT, laidText } from "./talos-land.mjs";
+import { fold, foldLine, lessonsOf, LANDED_FIELD, SHRINE, KULANA_SLOT, laidText, trunkFolds } from "./talos-land.mjs";
 import { twinBurns, twinOnly } from "./summon-launch.mjs";
 import { readFileSync } from "node:fs";
 
@@ -370,24 +368,76 @@ test("a missing slot lays through its shrine root's text: the `kahea` call becom
   assert.equal(laidText("<<~ ahu slot=`#/kulana`>>\n\nold\n\n<<~/ahu>>", KULANA_SLOT, "x"), null);
 });
 
-test("the land hand folds each landed head's stream after its verdict lands there; a refused crest folds nothing", async () => {
+// ── talos.fold.hears-every-landing: the fold hears the trunk move, whichever hand merged the head ────────────────────────────
+/** Fold hands over a live store: a fold burns its stream, so a later read finds none. */
+function foldStore(streams) {
+  const live = new Map(streams.map((f) => [f.title, f]));
+  const said = { kulana: [], burned: [], marks: [] };
+  const hands = {
+    read: async (title) => (live.has(title) ? { fields: live.get(title), hash: `sha256-${title.length}` } : null),
+    kulana: async (pet, line) => { said.kulana.push([pet, line]); },
+    burn: async (title, hash) => { said.burned.push([title, hash]); live.delete(title); },
+    twin: async () => true,
+    mark: async (title, f) => { said.marks.push([title, f]); live.set(title, { ...live.get(title), ...f }); },
+  };
+  return { hands, said };
+}
+
+test("RED a head merged by a plain `git merge` folds its stream once the trunk is heard; a head the trunk lacks never folds; a second hearing folds nothing more", async () => {
+  const w = await world();
+  try {
+    const landedSha = await w.arm("bench/ferry/ferry.crosses.river", { "packages/alpha/src/b.ts": "export const b = 2;\n" });
+    const strandSha = await w.arm("bench/ferry/ferry.waits.ashore", { "packages/alpha/src/c.ts": "export const c = 3;\n" });
+    // THE FAMILIAR'S HAND: a plain merge onto the trunk and a push, no crest and no walk.
+    g(w.work, "checkout", "develop");
+    g(w.work, "merge", "--no-ff", "--no-edit", landedSha);
+    g(w.work, "push", "origin", "develop");
+    const head = g(w.work, "rev-parse", "HEAD");
+    const waiting = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.waits.ashore";
+    const { hands: folds, said } = foldStore([{ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }, { title: waiting, text: FOLD_TEXT, breath: "hum" }]);
+    const runs = async () => [
+      { title: "$:/state/lares/ready/ferry/ferry.crosses.river", rev: landedSha, branch: "bench/ferry/ferry.crosses.river", forge: seatNow.forge, repo: seatNow.repo },
+      { title: "$:/state/lares/ready/ferry/ferry.waits.ashore", rev: strandSha, branch: "bench/ferry/ferry.waits.ashore", forge: seatNow.forge, repo: seatNow.repo },
+      { title: "$:/state/lares/ready/ferry/elsewhere", rev: landedSha, branch: "bench/ferry/elsewhere", forge: seatNow.forge, repo: "another-repo" },
+    ];
+    const contains = async (rev, trunkHead) => { try { g(w.work, "merge-base", "--is-ancestor", rev, trunkHead); return true; } catch { return false; } };
+    const heard = await trunkFolds(seatNow, head, { runs, contains, folds, now: () => new Date("2026-12-18T09:00:00Z") });
+    assert.deepEqual(heard.folded, [FOLD_STREAM], "the hand-merged head folds; the stranded head and another seat's fact never do");
+    assert.deepEqual(heard.broke, []);
+    assert.equal(said.kulana.length, 1);
+    assert.match(said.kulana[0][1], new RegExp(`stream ferry\\.crosses\\.river, landed ${landedSha.slice(0, 10)}\\)`));
+    assert.deepEqual(said.burned.map(([t]) => t), [FOLD_STREAM]);
+    const again = await trunkFolds(seatNow, head, { runs, contains, folds });
+    assert.deepEqual([again.folded, said.kulana.length, said.burned.length, said.marks.length], [[], 1, 1, 0], "a second hearing folds and writes nothing");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("the trunk's hearing marks a breathing stream `landed` once, so its hum folds it; a fold that breaks names its stream and the rest still fold", async () => {
+  const breathing = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.still.rows";
+  const { hands: folds, said } = foldStore([{ title: breathing, text: FOLD_TEXT, breath: "om" }, { title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }]);
+  const broken = { ...folds, kulana: async (pet, line) => { if (said.kulana.length === 0 && !said.broke) { said.broke = true; throw new Error("door down"); } return folds.kulana(pet, line); } };
+  const runs = async () => [
+    { title: "r1", rev: "a".repeat(40), branch: "bench/ferry/ferry.still.rows" },
+    { title: "r2", rev: "b".repeat(40), branch: "bench/ferry/ferry.crosses.river" },
+  ];
+  const first = await trunkFolds({ forge: "node", repo: "r" }, "c".repeat(40), { runs, contains: async () => true, folds: broken });
+  assert.deepEqual(first.folded, []);
+  assert.deepEqual(first.broke.map((b) => b.stream), [FOLD_STREAM]);
+  assert.deepEqual(said.marks, [[breathing, { [LANDED_FIELD]: "a".repeat(10) }]]);
+  const second = await trunkFolds({ forge: "node", repo: "r" }, "c".repeat(40), { runs, contains: async () => true, folds: broken });
+  assert.deepEqual([second.folded, second.broke, said.marks.length], [[FOLD_STREAM], [], 1], "the broken fold folds on the next hearing; the mark stands once");
+});
+
+test("the land walk folds nothing: a landed crest leaves its arms' streams to the trunk's hearing", async () => {
   const w = await world();
   try {
     const sha = await w.arm("bench/ferry/ferry.crosses.river", { "packages/alpha/src/b.ts": "export const b = 2;\n" });
     const h = hands(w);
-    const { hands: folds, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
-    const order = [];
-    h.folds = { ...folds, kulana: async (...a) => { order.push("kulana"); await folds.kulana(...a); } };
-    const append = h.append; h.append = async (...a) => { order.push("append"); await append(...a); };
     const v = await land(ask(`bench/ferry/ferry.crosses.river@${sha}`), h);
     assert.equal(v.outcome, "landed");
-    assert.deepEqual(order, ["append", "kulana"], "the verdict line lands first, then the fold");
-    assert.match(said.kulana[0][1], new RegExp(`landed ${v.landed}\\)`));
-    assert.deepEqual(said.burned, [[FOLD_STREAM, "sha256-live"]]);
-    const refused = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
-    const h2 = hands(w); h2.folds = refused.hands;
-    assert.equal((await land(ask(`bench/ferry/ferry.crosses.river@${"f".repeat(40)}`), h2)).outcome, "refused");
-    assert.deepEqual(refused.said.kulana, []);
+    assert.equal("folds" in forgeHands({ mirror: w.mirror, benches: w.benches }), false, "the walk's hands carry no fold");
+    assert.ok(h.appends.some((a) => a.title === FOLD_STREAM), "the verdict line still lands in the arm's stream");
+    assert.ok(h.puts.some((p) => p.title === TRUNK_FACT_NOW()), "the trunk fact the hearing reads lands");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
