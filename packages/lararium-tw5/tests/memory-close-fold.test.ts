@@ -10,15 +10,15 @@ function house() {
   const world: FoldWorld = { get: (t) => store.get(t), titles: (p) => [...store.keys()].filter((t) => t.startsWith(p)).sort() };
   const put = (title: string, f: Record<string, string>) => store.set(title, { title, ...f });
   put(`${root}lane-head/ferry`, { about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "in-develop" });
-  put(`${root}seat/ferry/ferry`, { heard: s("11111111", "claim") });
+  put(`${root}seat/ferry/ear-writer-lands-work`, { text: "{\"pins\":{}}" });
   put(`${root}stream/ferry`, { stream: "ferry", seat: "codex-cli" });
-  put(s("11111111", "claim"), { stream: "ferry", writer: "ferry:writer", note: "claim: move 1 lands the fold" });
-  put(s("22222222", "finding-the-test"), { stream: "ferry", writer: "ferry:reader", note: "finding: the test never runs" });
-  put(s("33333333", "answer"), { stream: "ferry", writer: "ferry:writer", note: "answer: the test runs now", "caused-by": s("22222222", "finding-the-test"), prev: s("11111111", "claim") });
-  put(s("44444444", "finding-open"), { stream: "ferry", writer: "ferry:reader", note: "finding: the cure names no command" });
-  put(s("55555555", "ruling"), { stream: "ferry", writer: "ferry:writer", note: "ruling: the fold rides hum" });
+  put(s("11111111", "claim"), { stream: "ferry", from: "lar://forge/ha.ka.ba/shrine/spirit/ferry/writer.lands.work", note: "claim: move 1 lands the fold" });
+  put(s("22222222", "finding-the-test"), { stream: "ferry", from: "lar:///ha.ka.ba/shrine/spirit/ferry/reader.reads.work", note: "finding: the test never runs" });
+  put(s("33333333", "answer"), { stream: "ferry", from: "lar://forge/ha.ka.ba/shrine/spirit/ferry/writer.lands.work", note: "answer: the test runs now", "caused-by": s("22222222", "finding-the-test"), prev: s("11111111", "claim") });
+  put(s("44444444", "finding-open"), { stream: "ferry", from: "lar:///ha.ka.ba/shrine/spirit/ferry/reader.reads.work", note: "finding: the cure names no command" });
+  put(s("55555555", "ruling"), { stream: "ferry", from: "lar://forge/ha.ka.ba/shrine/spirit/ferry/writer.lands.work", note: "ruling: the fold rides hum" });
   put(s("66666666", "operator"), { stream: "ferry", note: "operator said \"fold it\"" });
-  put(s("77777777", "return"), { stream: "ferry", writer: "ferry:writer", note: "return: shas and tests" });
+  put(s("77777777", "return"), { stream: "ferry", from: "lar://forge/ha.ka.ba/shrine/spirit/ferry/writer.lands.work", note: "return: shas and tests" });
   put(`${root}aftermath/ferry/note`, { text: "a note" });
   put(`${root}aftermath-invitation/ferry`, { "aftermath-status": "landed" });
   put(`${root}aftermath/ferry`, { lane: "ferry", text: "[]" });
@@ -36,7 +36,7 @@ describe("a bare hum folds the lane by class", () => {
   test("RED: plain talk and the other traces take ash-ready; rulings, returns, operator words and open findings stay", () => {
     const f = fold(house());
     expect(f.classes).toMatchObject({ plain: 8, "finding-answered": 1, "finding-open": 1, ruling: 1, "operator-words": 1, return: 1, "lane-record": 1 });
-    expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/ferry`, `${root}aftermath/ferry/note`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
+    expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test"), `${root}seat/ferry/ear-writer-lands-work`, `${root}aftermath/ferry/note`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]));
     for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "return"), `${root}forge/ferry`]) expect(f.ashReady).not.toContain(kept);
     expect(f.lines).toContain(`* ferry · 3 folded through [[${s("33333333", "answer")}]] · answer: the test runs now`);
     expect(f.lines.find((l) => l.startsWith("* ferry traces"))).toContain("seat/1");
@@ -61,7 +61,7 @@ describe("own talk folds always; the other traces fold only for a landed lane", 
       const f = fold(h);
       expect(f.landed).toBe(false);
       expect(f.ashReady).toEqual(expect.arrayContaining([s("11111111", "claim"), s("33333333", "answer"), s("22222222", "finding-the-test")]));
-      for (const trace of [`${root}seat/ferry/ferry`, `${root}aftermath/ferry/note`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
+      for (const trace of [`${root}seat/ferry/ear-writer-lands-work`, `${root}aftermath/ferry/note`, `${root}stream/ferry`, `${root}aftermath-invitation/ferry`, `${root}aftermath/ferry`]) expect(f.ashReady).not.toContain(trace);
       for (const kept of [s("44444444", "finding-open"), s("55555555", "ruling"), s("66666666", "operator"), s("77777777", "return")]) expect(f.ashReady).not.toContain(kept);
       expect(f.lines.some((l) => l.startsWith("* ferry traces"))).toBe(false);
     }
@@ -98,7 +98,7 @@ describe("hum reports bytes", () => {
 
 describe("span sets the scale of the lines a fold writes (aperture sets how much it reads)", () => {
   const long = "claim: move 1 lands the fold and the long note keeps going past sixty characters of words";
-  const withLong = () => { const h = house(); h.put(s("11111111", "claim"), { stream: "ferry", writer: "ferry:writer", note: long }); return h; };
+  const withLong = () => { const h = house(); h.put(s("11111111", "claim"), { stream: "ferry", from: "lar://forge/ha.ka.ba/shrine/spirit/ferry/writer.lands.work", note: long }); return h; };
   const at = (span: string) => laneFold(withLong().world, "ferry", { day: DAY, settled: ALL, span } as never);
   test("RED: pulse writes the count and the last entry alone; beat cuts the note; measure and wider write it whole", () => {
     expect(at("pulse").lines).toContain(`* ferry · 3 folded through [[${s("33333333", "answer")}]]`);

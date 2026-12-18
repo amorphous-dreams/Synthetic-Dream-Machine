@@ -110,7 +110,7 @@ interface StageOpts {
   one?: Record<string, string>;
   /** A plain record at the one address that names another pet (or none): no spirit answers there, and no shrine lands over it. */
   stray?: Record<string, string>;
-  /** The partner findings `[lares.unanswered[<pet>]]` answers on the returning Spirit's stream; absent, none stands. */
+  /** The partner findings `[lares.owed[<stream>],[findings]]` answers for the returning stream; absent, none stands. */
   unanswered?: Array<{ title: string; fields: Record<string, string> }>;
 }
 
@@ -211,7 +211,7 @@ function stage(opts: StageOpts = {}) {
         const titles = opts.titles ?? [];
         return { titles, entries: titles.map((t) => ({ title: t, fields: { title: t, ...(opts.residue?.[t] ?? {}) } })) };
       }
-      if (filter.includes("lares.unanswered")) return { entries: opts.unanswered ?? [], titles: (opts.unanswered ?? []).map((r) => r.title) };
+      if (filter.includes("lares.owed") && filter.includes("[findings]")) return { entries: opts.unanswered ?? [], titles: (opts.unanswered ?? []).map((r) => r.title) };
       if (args["fields"]) return { entries: opts.entries ?? [] };
       return { titles: opts.titles ?? [] };
     }
@@ -677,16 +677,17 @@ describe("hum: a stream's return, the one door every fire runs", () => {
   });
 
   test("RED: a return refuses while a partner's finding stands unanswered on its stream, naming it, and lands nothing (weave#/close)", async () => {
-    const FINDING = `${MEMORY_PREFIX}stream/om-wright-0000000a-crest-drops-writer`;
-    stage({ unanswered: [{ title: FINDING, fields: { title: FINDING, writer: "luna", note: "finding: the crest line drops the writer" } }] });
+    const FINDING = "lar:///ha.ka.ba/shrine/spirit/om-wright/msg/hear/crest-drops-writer";
+    const LUNA = "lar://forge/ha.ka.ba/shrine/spirit/om-wright/luna.reads.crest";
+    stage({ unanswered: [{ title: FINDING, fields: { title: FINDING, "msg-from": LUNA, note: "finding: the crest line drops the writer" } }] });
     const seam = edgeSeam();
     const held = await run(argv(["hum", "om-wright"], { bearing: "om.wright.second" }), { stdin: async () => "report", edge: seam.edge });
     expect(held.exit).not.toBe(0);
     expect(error(held).code).toBe("return-unanswered");
     expect(error(held).message).toContain(FINDING);
-    expect(error(held).message).toContain("luna: finding: the crest line drops the writer");
+    expect(error(held).message).toContain(`${LUNA}: finding: the crest line drops the writer`);
     expect(error(held).message).toContain(`lares msg stream=om-wright caused-by=${FINDING} note=`);
-    expect(h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.unanswered"))!.args["filter"]).toBe(`[lares.unanswered[om-wright],[${MEMORY_PREFIX}seat/om-wright/om-wright]]`);
+    expect(h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.owed"))!.args["filter"]).toBe("[lares.owed[lar:///ha.ka.ba/shrine/spirit/om-wright/om.wright.second],[findings]]");
     expect(h.calls.some((c) => c.verb === "tiddler-put")).toBe(false);
     expect(seam.asks).toEqual([]);
   });
@@ -1269,17 +1270,19 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     expect(data(r)).toMatchObject({ work: { uri: WORK, open: 2 } });
   });
 
-  test("RED: om names the stream's unread entries through its comms via TiddlyWiki, compact at the wake's aperture (weave#/hearing)", async () => {
-    stage({ carrier: "<<c>>", weave: "<<w>>", entries: [{ title: "e1", fields: { title: "e1", note: "finding: the partner beat", writer: "lares-alpha:reader" } }] });
+  test("RED: om names the msgs its shrine holds for the stream, unanswered, compact at the wake's aperture (weave#/hearing)", async () => {
+    const SIB = "lar:///ha.ka.ba/shrine/spirit/lares-alpha/reader.reads.floor";
+    stage({ carrier: "<<c>>", weave: "<<w>>", entries: [{ title: "m1", fields: { title: "m1", note: "finding: the partner beat", "msg-from": SIB } }] });
     const r = await run(argv(["om", "lares-alpha"]));
     expect(r.exit).toBe(0);
-    const heard = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.heard"));
-    expect(heard?.args["filter"]).toBe("[lares.heard[lares-alpha],[lar:///ha.ka.ba/memory/seat/lares-alpha/lares-alpha]]");
+    const owed = h.calls.find((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.owed"));
+    expect(owed?.args["filter"]).toBe("[lares.owed[lares-alpha]]");
+    expect(h.calls.some((c) => c.verb === "wiki-filter" && /lares\.(heard|since|unanswered)/.test(String(c.args["filter"])))).toBe(false);
     const text = String(data(r)["text"]);
-    expect(text).toContain("1 unread on lares-alpha");
-    expect(text).toContain("lares-alpha:reader: finding: the partner beat");
-    expect(text.indexOf("1 unread on lares-alpha")).toBeLessThan(text.indexOf("True a slot:"));
-    expect(data(r)).toMatchObject({ heard: { stream: "lares-alpha", unread: 1 } });
+    expect(text).toContain("1 msg owed to lares-alpha");
+    expect(text).toContain(`${SIB}: finding: the partner beat`);
+    expect(text.indexOf("1 msg owed to lares-alpha")).toBeLessThan(text.indexOf("True a slot:"));
+    expect(data(r)).toMatchObject({ owes: { reader: "lares-alpha", msgs: 1 } });
   });
 
   test("RED: om renders the waking card where canon holds it, and drops the weave, acts and comms reads it covers; a wake with no summons seats the familiar at arc", async () => {
@@ -1289,7 +1292,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const cards = h.calls.filter((c) => c.verb === "wiki-render" && String(c.args["text"]).includes(WAKING_CARD_URI));
     expect(cards.map((c) => c.args["text"])).toEqual([wakingCardCall("lares-alpha", "arc", null, { seat: "familiar", course: [] })]);
     expect(h.calls.filter((c) => String(c.args["text"] ?? "").includes(WEAVE_URI))).toEqual([]);
-    expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.heard"))).toEqual([]);
+    expect(h.calls.filter((c) => c.verb === "wiki-filter" && String(c.args["filter"]).includes("lares.owed"))).toEqual([]);
     const text = String(data(r)["text"]);
     expect(text).toContain("! Waking card ~ lares-alpha at measure\n\nYou stream as lares-alpha:writer\n\nClose answers all");
     expect(text).not.toContain("<<w>>");
@@ -1989,11 +1992,11 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
   const lane = () => [
     entry(`${M}lane-head/lares-alpha`, { about: `spirit/lares-alpha@${"a".repeat(40)}`, ancestry: "in-develop" }),
     entry(`${M}seat/lares-alpha/3`, { status: "revoked" }),
-    entry(e("11111111", "claim"), { stream: "lares-alpha", writer: "lares-alpha:writer", note: "claim: built the leaf" }),
-    entry(e("22222222", "finding"), { stream: "lares-alpha", writer: "lares-alpha:reader", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
-    entry(e("33333333", "answer"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("22222222", "finding"), "caused-by": e("22222222", "finding"), note: "answer: it runs now" }),
-    entry(e("44444444", "ruling"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
-    entry(e("55555555", "close"), { stream: "lares-alpha", writer: "lares-alpha:writer", prev: e("44444444", "ruling"), note: "closed: the head" }),
+    entry(e("11111111", "claim"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", note: "claim: built the leaf" }),
+    entry(e("22222222", "finding"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/reader.reads.leaf", prev: e("11111111", "claim"), note: "finding: the test never runs" }),
+    entry(e("33333333", "answer"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", prev: e("22222222", "finding"), "caused-by": e("22222222", "finding"), note: "answer: it runs now" }),
+    entry(e("44444444", "ruling"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", prev: e("33333333", "answer"), note: "ruling: the fold rides hum" }),
+    entry(e("55555555", "close"), { stream: "lares-alpha", from: "lar:///ha.ka.ba/shrine/spirit/lares-alpha/writer.lands.leaf", prev: e("44444444", "ruling"), note: "closed: the head" }),
     entry(`${M}aftermath/lares-alpha/note`, { text: "a note", "memory-protection": "human" }),
     entry(`${M}aftermath-invitation/lares-alpha`, { "aftermath-status": "landed" }),
   ];

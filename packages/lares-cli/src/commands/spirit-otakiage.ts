@@ -461,8 +461,8 @@ const M = ROOT;
 const SHED_FAMILIES = ["seat/", "lane-head/", "forge/", "aftermath/", "aftermath-invitation/"] as const;
 /** The families that name a lane at all: a bare `work/` design record (a rite's own words) never makes a candidate. */
 const LANE_FAMILIES = ["seat/", "lane-head/"] as const;
-/** The fields the lane's fold reads off each trace: the log graph's edges, its note and writer, its marks, its text. */
-export const LANE_FIELDS = ["title", "stream", "prev", "caused-by", "to", "note", "writer", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;
+/** The fields the lane's fold reads off each trace: the log graph's edges, its note and sender (`from`), its marks, its text. */
+export const LANE_FIELDS = ["title", "stream", "prev", "caused-by", "to", "from", "note", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;
 
 /** A lane the sweep wonders about, with the head sha its `lane-head` record names (a pointer only: git reads the commit). */
 export interface LandedCandidate { readonly lane: string; readonly about: string | null }
@@ -524,7 +524,7 @@ export interface ShedAnswer {
 
 /**
  * THE SWEEP: every lane git shows inside develop runs the final hum's law (lifts first, then the mark and burn of its
- * bookkeeping: heard cursor, lane-head, invitation, request, talk and work record), each lane in its own `lane:<slug>` ash.
+ * bookkeeping: ear cursors, lane-head, invitation, request, talk and work record), each lane in its own `lane:<slug>` ash.
  * A dry run reads, folds in memory and writes nothing (the door proves it).
  */
 export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<ShedAnswer> {

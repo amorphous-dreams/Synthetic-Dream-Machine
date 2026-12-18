@@ -17,8 +17,8 @@ function fixture(action = "ash", deterministic = true) {
     [request, { lane, text: JSON.stringify([candidate]) }],
     [title, { ...fields, title }], [copy, { ...fields, title: copy }],
     [landing, { about: `spirit/ferry@${"a".repeat(40)}`, ancestry: "in-develop" }],
-    // The familiar's heard cursor: it tells ferry's yes (signed by its pet alone) from a face's.
-    [root + "seat/ferry/ferry", { pet: "ferry", bearing: "ferry.crosses.east" }],
+    // The familiar's shrine: one spirit, one shrine, and it tells ferry's yes (signed by its pet alone) from a face's.
+    ["lar:///ha.ka.ba/shrine/spirit/ferry", { text: "ferry's shrine" }],
   ]);
   let gaps: string[] = [];
   let retained = false;
@@ -64,11 +64,12 @@ describe("scoped Aftermath ladder", () => {
     f.yes("lar://residue-pass:writer@bench18/residue.burns.landed");
     expect(f.preview().entries[0]!.decision).toBe("burn");
   });
-  test("a familiar signs as its pet alone; its seat, never a `#`, tells it from a face", () => {
+  test("a familiar signs as its pet alone; its shrine, never a seat record or a `#`, tells it from a face", () => {
     for (const [by, decision] of [["ferry", "burn"], ["ferry#1", "review"], ["skiff", "review"], ["mara", "review"]] as const) {
       const f = fixture("ash", false);
-      // `skiff` holds no seat; `mara` names the face itself, so it answers only the human yes.
-      f.store.set(root + "seat/mara/mara", { pet: "mara" });
+      // `skiff` holds a seat record and no shrine; `mara` names the face itself, so it answers only the human yes.
+      f.store.set(root + "seat/skiff/skiff", { pet: "skiff" });
+      f.store.set("lar:///ha.ka.ba/shrine/spirit/mara", { text: "mara's shrine" });
       f.yes(by);
       expect(f.preview().entries[0]!.decision, by).toBe(decision);
     }

@@ -2,7 +2,7 @@
 
 import { type HandReading } from "@lararium/node";
 
-import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, spanRendered, heardOfWake, workOfWake, foldedWake, type FoldAsk, type Weave } from "./wake.js";
+import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, spanRendered, owedOfWake, workOfWake, foldedWake, type FoldAsk, type Weave } from "./wake.js";
 import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { slots } from "./slots.js";
 import { door, faceAnswered, openOwed, closeOwed } from "./door.js";
@@ -22,7 +22,6 @@ import { emit } from "../../render.js";
 
 
 import { DoorUsage, wordOf } from "../door-call.js";
-import { seatOf } from "../../wake-reads.js";
 
 import type { ParsedArgs } from "../../parse-args.js";
 
@@ -222,10 +221,10 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const woven: Weave = card !== null ? { rank: card.weave, text: "", folded: true } : await weaveOf(args, bound.rank);
   // The work's open acts ride beneath the weave: the weave tells how streams move, the work names what they carry.
   const work = card !== null ? null : await workOfWake(args, pet, bound.rank);
-  // And the stream's unread partner beats, its comms via TiddlyWiki: what the cloth said since the Spirit last heard.
-  // The cursor keys on the pet alone (hearing's per-spirit cursor, the msg door's `heard=<pet>`), never a counter.
-  const heard = card !== null ? null : await heardOfWake(args, pet, seatOf(stream), bound.rank);
-  const below = [work?.line, heard?.line].filter((l): l is string => typeof l === "string");
+  // And what the stream owes, read off the shrine: the msgs it holds for this stream (an arm reads as its stream's address, the
+  // familiar as its pet) that no entry the stream wrote answers. No cursor: the ewer pours each msg once, and only an answer clears it.
+  const owed = card !== null ? null : await owedOfWake(args, summoned === null ? pet : summoned.stream.at, bound.rank);
+  const below = [work?.line, owed?.line].filter((l): l is string => typeof l === "string");
   const weave = below.length === 0 ? woven : { ...woven, text: [woven.text, ...below].join("\n\n") };
   const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (faceAnswered() === null ? 0 : 240);
   const fold = await foldSpirit(args, pet, bound, ask.named ? null : Math.max(0, OM_CAP_CHARS - fixed));
@@ -242,7 +241,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // The span line closes the wake, after the weave's hearing.
   const text = `${hears === null ? wakeText : `${wakeText}\n\n${hears.lines.join("\n")}`}\nspan: ${span}`;
   emit(args, {
-    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: cardRank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(heard === null ? {} : { heard: { stream: heard.stream, unread: heard.unread } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
+    ok: true, data: { ...data, ...(summoned === null ? {} : { summons: { shrine: summoned.shrine.uri, bearing: summoned.tag.bearing } }), ...foldData(fold), ...weaveData(weave), span, ...(card === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: cardRank } }), ...(work === null ? {} : { work: { uri: work.uri, open: work.open } }), ...(owed === null ? {} : { owes: { reader: owed.reader, msgs: owed.owed } }), ...(hears === null ? {} : { hears: { stream: hears.stream, fresh: hears.fresh.length, inbox: hears.inbox.length } }), latest: carry?.title ?? null, digests, chars: text.length, cap: OM_CAP_CHARS, text },
     human: () => console.log(text),
   });
   return 0;

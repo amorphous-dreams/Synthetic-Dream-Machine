@@ -2025,7 +2025,7 @@ def build_mcp(coordinator: LaresCoordinator):
         params = _params({}, args)
         # THE SUMMONS RIDES WHOLE (msg-papalohe-one-model, one rule in the vessel): a summoned process hands its raw
         # `LARES_SUMMONED` word (`<pet>@<stream address>`, which the host launch cap sets) to the vessel as `summoned`, and the
-        # vessel fills the stream, from, writer and heard cursor off it; this seat defaults no key itself.
+        # vessel fills the stream and from off it; this seat defaults no key itself.
         summoned = (os.environ.get("LARES_SUMMONED") or "").strip()
         if address == MSG_ADDRESS and summoned and "summoned" not in params:
             params = {**params, "summoned": summoned}

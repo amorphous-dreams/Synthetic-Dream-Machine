@@ -5,7 +5,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/weave#/the-intent-drives
  */
 import { describe, expect, test } from "vitest";
-import { actsOf, authorOf, heardLine, openActLines, openActsLine, SEAT_PREFIX, seatOf, streamsOf, streamsReadOf } from "../src/wake-reads.js";
+import { actsOf, authorOf, owedFilter, owedLine, openActLines, openActsLine, streamsOf, streamsReadOf } from "../src/wake-reads.js";
 
 const INLINE = "! Weave lives\n\nFound 2026-12-03. Acts: (1) find why the meme never entered the live wiki and cure it; (2) om shows the stream's work record's OPEN ACTS; (3) om shows the stream's unread entries by crest (`lares.since`, S6). Red tests first.";
 const LISTED = "! Develop reads green\n\n!! Lane one\n# The RecordingStore test double overrides writeFamily.\n# ✓ Every bag= put lands.\n!! Lane two\n# ~~The ward reads green~~\n# The witness reads the head.";
@@ -56,37 +56,33 @@ describe("the work slot's acts", () => {
   });
 });
 
-describe("the stream's unread entries, its comms via TiddlyWiki (weave#/hearing)", () => {
-  const entries = [
-    { title: "e1", fields: { note: "finding: the floor reads stale since 11-20, so canon never reaches h1", writer: "weave-lives:reader" } },
-    { title: "e2", fields: { note: "claims: act 3", writer: "weave-lives:surveyor" } },
-    { title: "e3", fields: { note: "beat three", writer: "weave-lives:surveyor" } },
-    { title: "e4", fields: { note: "beat four", writer: "weave-lives:surveyor" } },
+describe("the msgs a stream owes, read off its shrine (weave#/hearing)", () => {
+  const SIB = "lar://forge/ha.ka.ba/shrine/spirit/weave-lives/reader.reads.floor";
+  const msgs = [
+    { title: "m1", fields: { note: "finding: the floor reads stale since 11-20, so canon never reaches h1", "msg-from": SIB } },
+    { title: "m2", fields: { note: "claims: act 3", "msg-from": "lar:///ha.ka.ba/shrine/spirit/luna/survey.reads.land" } },
+    { title: "m3", fields: { note: "beat three", "msg-from": "lar:///ha.ka.ba/shrine/spirit/luna/survey.reads.land" } },
+    { title: "m4", fields: { note: "beat four", "msg-from": "lar:///ha.ka.ba/shrine/spirit/luna/survey.reads.land" } },
   ];
 
-  test("RED: the line names the unread count and each entry's writer and note, compact at the rank", () => {
-    const pulse = heardLine("weave-lives", entries, "pulse")!;
-    expect(pulse).toContain("4 unread on weave-lives");
-    expect(pulse).not.toContain("by crest");
+  test("RED: the line names the owed count and each msg's sender and note, compact at the rank, and the read and the answer that clear them", () => {
+    expect(owedFilter("weave-lives")).toBe("[lares.owed[weave-lives]]");
+    expect(owedFilter("weave-lives", true)).toBe("[lares.owed[weave-lives],[findings]]");
+    const pulse = owedLine("weave-lives", msgs, "pulse")!;
+    expect(pulse).toContain("4 msgs owed to weave-lives");
     expect(pulse).not.toContain("finding:");
-    expect(pulse).toContain("lares get filter='[lares.heard[weave-lives]]' recipe=default");
-    const beat = heardLine("weave-lives", entries, "beat")!;
-    expect(beat).toContain("weave-lives:reader: finding: the floor reads stale");
+    expect(pulse).toContain("lares get filter='[lares.owed[weave-lives]]' recipe=default");
+    expect(pulse).toContain("lares msg caused-by=<title> note='<answer>'");
+    const beat = owedLine("weave-lives", msgs, "beat")!;
+    expect(beat).toContain(`${SIB}: finding: the floor reads stale`);
     expect(beat).toContain("…");
     expect(beat).toContain("1 more");
-    expect(heardLine("weave-lives", entries, "theme")).toContain("weave-lives:reader: finding: the floor reads stale since 11-20, so canon never reaches h1");
+    expect(owedLine("weave-lives", msgs, "theme")).toContain(`${SIB}: finding: the floor reads stale since 11-20, so canon never reaches h1`);
   });
 
-  test("RED: nothing unread reads one short line; an unread read (null) gives none", () => {
-    expect(heardLine("weave-lives", [], "measure")).toBe("Nothing unread on weave-lives: your heard cursor holds every partner beat.");
-    expect(heardLine("weave-lives", null, "measure")).toBeNull();
-  });
-});
-
-describe("the Spirit's heard cursor (weave#/hearing)", () => {
-  test("RED: the cursor keys on the pet alone: a pet names seat/<pet>/<pet>, a #<n> none", () => {
-    expect(seatOf("weave-lives#2")).toBeNull();
-    expect(seatOf("weave-lives")).toBe(`${SEAT_PREFIX}weave-lives/weave-lives`);
+  test("RED: nothing owed reads one short line; an unread read (null) gives none", () => {
+    expect(owedLine("weave-lives", [], "measure")).toBe("Nothing owed to weave-lives: every msg its shrine holds for it stands answered.");
+    expect(owedLine("weave-lives", null, "measure")).toBeNull();
   });
 });
 
@@ -104,11 +100,13 @@ describe("the card inlines the acts and names each author (goalpost 3)", () => {
     expect(openActLines(null, "measure")).toBeNull();
   });
 
-  test("RED: an entry with no writer names its author from its stream, then its seat, and the line never prints a bare question mark", () => {
-    expect(authorOf({ writer: "a:writer", stream: "b" })).toBe("a:writer");
-    expect(authorOf({ stream: "b", seat: "codex" })).toBe("b");
-    expect(authorOf({ seat: "codex" })).toBe("codex");
-    const line = heardLine("p", [{ title: "e", fields: { note: "a beat", stream: "partner" } }, { title: "f", fields: { note: "another", seat: "codex" } }], "measure")!;
-    expect(line).toContain("partner: a beat; codex: another");
+  test("RED: a msg names its author by its msg-from, an entry by its from, else its stream; the line never prints a bare question mark", () => {
+    expect(authorOf({ "msg-from": "lar:///a/b", from: "lar:///c", stream: "b" })).toBe("lar:///a/b");
+    expect(authorOf({ from: "lar:///c", stream: "b" })).toBe("lar:///c");
+    expect(authorOf({ writer: "a:writer", stream: "b" })).toBe("b");
+    expect(authorOf({})).toBe("?");
+    const line = owedLine("p", [{ title: "e", fields: { note: "a beat", stream: "partner" } }, { title: "f", fields: { note: "another", from: "lar:///x" } }], "measure")!;
+    expect(line).toContain("partner: a beat; lar:///x: another");
   });
+
 });
