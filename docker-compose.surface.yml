@@ -127,8 +127,9 @@
 #
 # THE ONE HOLDER LAW. One standing vessel owns the store at /lar/hearth/vessel. The store takes its own claim at
 # /lar/hearth/vessel/.holder, a socket on the hearth mount, so a second container on the same hearth refuses with StoreHeld
-# through any entrypoint. Reach a standing vessel through exec; with none standing, the offline CLI door owns
-# the store for one act and refuses by name if a vessel holds it. The CLI reports a needed re-stand while
+# through any entrypoint. Reach a standing vessel through exec; with none standing no second container rises: the content
+# rests on disk, a `get` answers from its projection at the host bridge, and the host shim refuses every other verb with the
+# stand as its cure (iris#/outbox). The CLI reports a needed re-stand while
 # LAR_ENGINE=host leaves restart authority with the host shim. The standing vessel's CLI door is
 #   docker compose -f docker-compose.surface.yml exec lares node packages/lares-cli/bin/lares.mjs <verb…>
 # so the CLI shares the daemon's /tmp (the UDS rendezvous), uid and environment. The UDS lives in the rendezvous dir
@@ -136,11 +137,9 @@
 # Windows share. The volume holds the sockets alone: each container's other /tmp scratch lands on its own ground (the
 # vessel's tmpfs, the forge's container layer a raise renews), so no spirit's scratch gathers on the shared door.
 #
-# FOUNDING is an offline act on the store:
-#   docker compose -f docker-compose.surface.yml --profile offline run --rm offline found skip-build=true root=/lar genesis=/app/genesis
-# The founding gathers the human route (a passphrase and/or a paper pin) on a TTY: `run` attaches one when the
-# host terminal has one, and `run -T`, a pipe or a detached `up` has none, so the CLI refuses by name
-# (CredentialTtyRefusal). No flag and no env var carries a credential. After the founding, `lares vault status`,
+# FOUNDING runs inside the pūlama's container on the operator's terminal (`tools/lares-container.sh found`), with no vessel
+# standing. It gathers the human route (a passphrase and/or a paper pin) on a TTY; a pipe or a detached `up` has none, so the
+# CLI refuses by name (CredentialTtyRefusal). No flag and no env var carries a credential. After the founding, `lares vault status`,
 # `unlock`, `bind` and `unbind` read theirs the same way, through the shim: `tools/lares-container.sh vault status`.
 # The host shims (tools/lares-container.sh, tools/lares-container.ps1) wrap up, down, found, logs and the exec.
 # The engine has no Docker socket and gets none: engine control stays with the host.
@@ -449,18 +448,6 @@ services:
     restart: unless-stopped
     stop_grace_period: 10s
   pulama-b: *pulama-keeper
-
-  # The offline CLI door owns the store for one act and refuses by name while a vessel stands.
-  offline:
-    <<: *vessel
-    profiles: [offline]
-    entrypoint: ["node", "packages/lares-cli/bin/lares.mjs"]
-    # An init stands as PID 1, so the stop the host shim sends a run container (`docker stop lares-offline-<tag>`
-    # when the shim catches TERM, HUP or INT) reaches node; node as PID 1 ignores a TERM it holds no handler for.
-    init: true
-    stdin_open: true   # the route prompt reads the attached terminal; `run` allocates the TTY itself
-    command: ["help"]
-    restart: "no"
 
   # The VPS-herm surface: the same image carrying a clear place-owned Herm working layer (the carriage crossroads). A herm handed any
   # LAR_PRONAOS_* input refuses to boot, so it is its own service. It takes the SAME hearth as `lares` would, so

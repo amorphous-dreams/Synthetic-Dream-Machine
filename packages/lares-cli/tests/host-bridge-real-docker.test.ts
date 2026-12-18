@@ -8,8 +8,8 @@
  *
  * What it measures, beyond the fake-docker suite: that compose reads `-e NAME` from the host environment (the value
  * crosses, the name alone rides argv); that the shim's pty reading reaches the container; and the signal law — docker
- * forwards no signal to an exec'd process and a killed `compose run` client leaves its container running, so only
- * the shim's own stop leaves nothing running after a lone SIGTERM or a Ctrl+C.
+ * forwards no signal to an exec'd process, so only the shim's own stop leaves nothing running after a lone SIGTERM or a
+ * Ctrl+C.
  *
  * Every walk rides a plain forwarded verb (`persona list`): a record call (`get`, `put`, …) never reaches the shim, since it
  * rides the vessel's socket from the host process (house-door.ts), and `persona new` reads its face's ward route at a
@@ -35,7 +35,7 @@ let dir = "";
 let env: Record<string, string> = {};
 
 function dc(...args: string[]): SpawnSyncReturns<string> {
-  return spawnSync("docker", ["compose", "-p", PROJECT, "-f", COMPOSE, "--profile", "offline", ...args], { encoding: "utf8", timeout: 120_000 });
+  return spawnSync("docker", ["compose", "-p", PROJECT, "-f", COMPOSE, ...args], { encoding: "utf8", timeout: 120_000 });
 }
 function lares(argv: string[], extra: Record<string, string> = {}): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [BIN, ...argv], { env: { ...env, ...extra }, encoding: "utf8", timeout: 120_000, stdio: ["pipe", "pipe", "pipe"] });
@@ -49,10 +49,6 @@ const report = (out: string, tag: string): string[] =>
   });
 /** Processes of the stand-in still sleeping inside the standing vessel. */
 const sleepersInVessel = (): number => (dc("exec", "-T", "lares", "ps").stdout.match(/sleep 300/g) ?? []).length;
-/** Containers of this project still running (the standing vessel and any run container). */
-const running = (): string[] =>
-  spawnSync("docker", ["ps", "--filter", `label=com.docker.compose.project=${PROJECT}`, "--format", "{{.Names}}"], { encoding: "utf8" })
-    .stdout.split("\n").filter(Boolean);
 const settle = async (until: () => boolean, ms = 15_000): Promise<boolean> => {
   for (let t = 0; t < ms; t += 250) { if (until()) return true; await new Promise((r) => setTimeout(r, 250)); }
   return until();
@@ -124,15 +120,4 @@ describe.skipIf(!enabled)("the host bridge against real docker (a throwaway comp
   it("Ctrl+C (SIGINT to the group) leaves no process running inside the vessel", async () => {
     await signalWalk("group", "SIGINT");
   }, 90_000);
-
-  it("offline door: a lone SIGTERM leaves no run container behind", async () => {
-    dc("stop", "-t", "1", "lares");
-    expect(await settle(() => running().length === 0)).toBe(true);
-    const child = spawn(process.execPath, [BIN, "persona", "list", "sleep"], { env, stdio: "ignore" });
-    const ended = new Promise<void>((r) => child.on("exit", () => r()));
-    expect(await settle(() => running().some((n) => n.startsWith("lares-offline-"))), "no run container stood").toBe(true);
-    process.kill(child.pid!, "SIGTERM");
-    await ended;
-    expect(await settle(() => running().length === 0), `still running: ${running().join(", ")}`).toBe(true);
-  }, 120_000);
 });

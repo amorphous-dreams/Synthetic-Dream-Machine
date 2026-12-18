@@ -16,7 +16,7 @@
  *          `--env-file <env> -f <file>`, each with or without `--profile pulama`); `docker builder prune` and `docker image prune`
  *          (the operator ruled cache-only prunes after each kukulu, and VHD space crashed the host twice); `docker restart` of a house
  *          container; `docker stop` and `rm` of a stateless container (forge, herm, terminator, resolver, records, issuer,
- *          zone-owner, offline), which holds no shore and restands from the image.
+ *          zone-owner), which holds no shore and restands from the image.
  *          The vessel's custody containers (`lares-surface-lares-1` and the pulama keepers) take `docker stop|kill|rm`, and
  *          the house project takes compose stop, kill, rm and down: the operator ruled 2026-12-17 that the familiar holds full
  *          house affordances over a stalled vessel. A raw stop still locks a rite that follows it (the rite begins on an open
@@ -47,7 +47,7 @@ const containerOf = (svc: string): string => `${HOUSE_PROJECT}-${svc}-1`;
 /** The services that hold the shore or the custody: the vessel and the two pūlama keepers. */
 const VESSEL = ["lares", "pulama", "pulama-b"].map(containerOf);
 /** The services that hold no shore and restand from the image. */
-const STATELESS = ["forge-node", "herm", "terminator", "resolver", "records", "issuer", "zone-owner", "offline"].map(containerOf);
+const STATELESS = ["forge-node", "herm", "terminator", "resolver", "records", "issuer", "zone-owner"].map(containerOf);
 
 /** Flag runs a stop, kill or rm may carry before its container: none, or one named form. Any other spelling stands unruled in both bodies. */
 const FLAGS: Record<string, string[][]> = {
