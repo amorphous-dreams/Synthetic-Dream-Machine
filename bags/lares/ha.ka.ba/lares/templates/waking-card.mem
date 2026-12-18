@@ -16,7 +16,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
 \function waking-card.grain() [waking-card.rank[]match[pulse]then[0]] ~[waking-card.rank[]match[beat]then[3]] ~[waking-card.rank[]match[measure]then[5]] ~[waking-card.rank[]match[arc]then[8]] ~[[999]]
 \function waking-card.weave-rank() [<weave>match[pulse]] [<weave>match[beat]] [<weave>match[measure]] [<weave>match[arc]] [<weave>match[theme]] ~[waking-card.rank[]]
-\function waking-card.weave-open() [waking-card.weave-rank[]match[beat]then[#/the-intent-drives]] ~[waking-card.weave-rank[]match[measure]then[#/the-intent-drives #/two-hands #/close]] ~[waking-card.weave-rank[]match[arc]then[#/the-intent-drives #/two-hands #/close #/slots #/hearing]] ~[waking-card.weave-rank[]match[theme]then[*]]
+\function waking-card.weave-open() [waking-card.weave-rank[]match[beat]then[#/the-intent-drives]] ~[waking-card.weave-rank[]match[measure]then[#/the-intent-drives #/two-hands #/kuleana #/close]] ~[waking-card.weave-rank[]match[arc]then[#/the-intent-drives #/two-hands #/kuleana #/close #/slots #/hearing]] ~[waking-card.weave-rank[]match[theme]then[*]]
 \function waking-card.shrine() [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]]
 \function waking-card.streams-prefix() [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]addsuffix[/]]
 \function waking-card.msg-prefix() [<pet>addprefix[lar:///ha.ka.ba/shrine/spirit/]addsuffix[/msg/]]
@@ -300,6 +300,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;a4gCnKT9jVWx6_75Fh3X7SRIIlNop25jYF9lGAi1WHo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;mhBt4apSjxTjzZCw0UcwQMw0Pn6zPlIwW3xo1zYRs_Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

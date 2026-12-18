@@ -103,10 +103,13 @@ export function unfoldCall(pet: string, aperture: string): string | null {
 
 /** The weave every stream reads at om: the intent drives, two hands, the slots, free layers, hearing, the close. */
 export const WEAVE_URI = "lar:///ha.ka.ba/lares/api/pono/weave";
-/** The weave's slots each rank reads unfolded, widening as the spirit's own fold widens; `*` opens every slot. */
+/**
+ * The weave's slots each rank reads unfolded, widening as the spirit's own fold widens; `*` opens every slot. The #/kuleana
+ * rides folded at pulse and beat (its `has` line carries its heading and one-line form) and whole from measure up.
+ */
 export const WEAVE_OPEN: Readonly<Record<UnfoldRank, readonly string[]>> = Object.freeze({
-  pulse: [], beat: ["#/the-intent-drives"], measure: ["#/the-intent-drives", "#/two-hands", "#/close"],
-  arc: ["#/the-intent-drives", "#/two-hands", "#/close", "#/slots", "#/hearing"], theme: ["*"],
+  pulse: [], beat: ["#/the-intent-drives"], measure: ["#/the-intent-drives", "#/two-hands", "#/kuleana", "#/close"],
+  arc: ["#/the-intent-drives", "#/two-hands", "#/kuleana", "#/close", "#/slots", "#/hearing"], theme: ["*"],
 });
 /**
  * The one render a wake sends for the weave at its rank: the skin's general `meme-fold` operator folds the canon meme, each slot

@@ -171,6 +171,35 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(render("measure")).toContain("CRAFT acts");
   });
 
+  test("THE KULEANA WAKES WITH EVERY SPIRIT: each band carries the weave's #/kuleana by transclusion, one line at pulse and beat, whole from measure, on both seats", () => {
+    // The canon form, read off the weave's own slot: its heading and first line make the pulse/beat form, its bullets the whole.
+    const slot = String(e.wiki.getTiddler("lar:///ha.ka.ba/lares/api/pono/weave#/kuleana")?.fields.text ?? "");
+    expect(slot, "the weave holds a #/kuleana slot").not.toBe("");
+    const heading = /^!!\s*(.+)$/m.exec(slot)![1]!.trim();
+    const line = slot.split("\n").map((l) => l.trim()).find((l) => l !== "" && !l.startsWith("!"))!;
+    const oneLine = `${heading} · ${line}`;
+    const whole = ["''A write that can lose something'' waits for the operator's word", "''A down house reads as a fire''", "Claude, Codex, a forge sprite, a summoned body"];
+    const familiar = (rank: (typeof UNFOLD_RANKS)[number]): string =>
+      e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, rank, null, { seat: "familiar" })!);
+    const summoned = (rank: (typeof UNFOLD_RANKS)[number]): string =>
+      e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, rank, null, { stream: { at: `${SHRINE}/kuleana.wakes.with-every-spirit` } })!);
+    for (const [seat, card] of [["arm", render], ["familiar", familiar], ["summoned", summoned]] as const) {
+      for (const rank of ["pulse", "beat"] as const) {
+        const read = card(rank);
+        expect(read, `${seat} ${rank}`).toContain("<<~ has name=`#/kuleana`");
+        expect(read, `${seat} ${rank}`).toContain(`~ ${oneLine}`);
+        expect(read, `${seat} ${rank}`).toContain("slot='#/kuleana'");
+        for (const w of whole) expect(read, `${seat} ${rank}: ${w}`).not.toContain(w);
+      }
+      for (const rank of ["measure", "arc", "theme"] as const) {
+        const read = card(rank);
+        expect(read, `${seat} ${rank}`).not.toContain("<<~ has name=`#/kuleana`");
+        expect(read, `${seat} ${rank}`).toContain(`!! ${heading}\n\n${line}`);
+        for (const w of whole) expect(read, `${seat} ${rank}: ${w}`).toContain(w);
+      }
+    }
+  });
+
   test("RED: the template's weave ranks read the code's own (WEAVE_OPEN), rank by rank", () => {
     for (const rank of UNFOLD_RANKS) {
       const open = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", `\\import [[${WAKING_CARD_URI}]]\n<$let aperture="${rank}"><$text text=<<waking-card.weave-open>>/></$let>`);
