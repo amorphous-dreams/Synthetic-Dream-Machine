@@ -171,6 +171,11 @@ export const asideWhy = (aside: Fields): string => `set aside by ${aside["by"] |
 /** The heads a crest's `caused-by` carries, `<branch>@<sha>` each. Pure. */
 const causedHeads = (cause: string | undefined): Array<{ branch: string; sha: string }> =>
   String(cause ?? "").split(/\s+/).flatMap((about) => { const at = about.lastIndexOf("@"); return at > 0 ? [{ branch: about.slice(0, at), sha: about.slice(at + 1) }] : []; });
+/**
+ * The heads a crest answered for: those its `caused-by` asked, and those it `walked` where origin had moved a branch off the asked
+ * head before the walk took it (forge-hand.the-crest.reads-the-head-origin-holds). Pure.
+ */
+const answeredHeads = (f: Fields | undefined): Array<{ branch: string; sha: string }> => causedHeads(`${f?.["caused-by"] ?? ""} ${f?.["walked"] ?? ""}`);
 /** The words a crest refuses with where it carries set-aside heads, or "" where it carries none. Pure over the wiki. */
 function crestAsideWhy(wiki: Pick<TalosWiki, "get">, at: ForgeRepo | null, heads: ReadonlyArray<{ branch: string; sha: string }>): string {
   return heads.flatMap((h) => { const aside = setAsideOf(wiki, at, h.branch, h.sha); return aside ? [`the crest drops ${h.branch}@${h.sha}, ${asideWhy(aside)}`] : []; }).join(" · ");
@@ -357,7 +362,7 @@ function landedCrestOf(wiki: Pick<TalosWiki, "get" | "titles">, branch: string, 
   if (!branch || !rev) return undefined;
   return wiki.titles(CREST).find((title) => {
     const f = wiki.get(title);
-    return f?.["breath"] === "landed" && f["subscribable"] !== "sweep" && causedHeads(f["caused-by"]).some((h) => h.branch === branch && h.sha === rev);
+    return f?.["breath"] === "landed" && f["subscribable"] !== "sweep" && answeredHeads(f).some((h) => h.branch === branch && h.sha === rev);
   });
 }
 
@@ -370,7 +375,7 @@ export function containedIn(wiki: Pick<TalosWiki, "get" | "titles">, sha: string
   for (const title of wiki.titles(CREST)) {
     const f = wiki.get(title);
     if (f?.["breath"] !== "landed" || f["subscribable"] === "sweep") continue;
-    if (String(f["caused-by"] ?? "").split(/\s+/).some((about) => about.endsWith(`@${sha}`))) return f["landed"] || f["asked"] || "landed";
+    if (answeredHeads(f).some((h) => h.sha === sha)) return f["landed"] || f["asked"] || "landed";
   }
   return undefined;
 }

@@ -849,6 +849,17 @@ describe("forge-hand.landing.hums-its-lane: a landed crest's heard marks leave w
     expect(held.has(benchOf(branch)), "the slot itself stays the burn's to take").toBe(true);
   });
 
+  it("RED a crest that walked another head than it asked (`walked`, the head origin held) spends the walked head's mark and reads it contained, never the head it asked", () => {
+    const held = new Map<string, Record<string, string>>([[benchOf(branch), { title: benchOf(branch), ...green, head: "r2abcde" }]]);
+    const wiki = live(held);
+    talosPass(wiki);
+    expect(held.get(heardOf(branch))).toMatchObject({ ready: "yes", rev: "r2abcde" });
+    held.set(crest, { ...landedCrest, walked: `${branch}@r2abcde` });
+    talosPass(wiki);
+    expect(held.get(heardOf(branch)), "the walked head landed").toMatchObject({ ready: "no", why: expect.stringMatching(/landed/), rev: "r2abcde" });
+    expect(containedIn(wiki, "r2abcde")).toBe("trunk1");
+  });
+
   it("RED a mark whose slot left leaves once its head reads landed; a newer head on the same branch hears afresh", () => {
     const held = new Map<string, Record<string, string>>([[heardOf(branch), { title: heardOf(branch), ready: "no", why: "no run", rev: "r1", tree: "t1", branch, touches: "", ...SEAT }], [crest, landedCrest]]);
     const wiki = live(held);

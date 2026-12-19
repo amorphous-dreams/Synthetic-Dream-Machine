@@ -1140,3 +1140,33 @@ test("RED a filter read the stood-down house answers refuses as standing down, n
   assert.deepStrictEqual(titlesAnswered(JSON.stringify({ ok: true, data: { titles: ["a", "b"] } }), "[prefix[x]]"), ["a", "b"]);
   assert.deepStrictEqual(titlesAnswered(JSON.stringify({ ok: true, data: {} }), "[prefix[x]]"), []);
 });
+
+test("RED a crest walks each bench at the head origin holds as it walks, never the head it asked; its answer and lines name the walked heads", async () => {
+  const { walkLine } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const old = await w.arm("bench/iris/old-floors.rest-in.checkout-git", { "packages/alpha/src/a.ts": "export const a = 7;\n" }, "red head");
+    // the arm pushes a cure after the crest asked: origin now names another head on the same branch
+    const cure = await w.arm("bench/iris/old-floors.rest-in.checkout-git", { "packages/alpha/src/a.ts": "export const a = 8;\n" }, "the cure");
+    assert.notEqual(old, cure);
+    const h = hands(w);
+    const open = ask(`bench/iris/old-floors.rest-in.checkout-git@${old}`);
+    const v = await land(open, h);
+    assert.equal(v.outcome, "landed");
+    assert.equal(g(w.origin, "rev-parse", "develop^2"), cure, "the walk merged the head origin holds");
+    assert.deepEqual(h.puts[0].fields, { breath: "landed", landed: v.landed, walked: `bench/iris/old-floors.rest-in.checkout-git@${cure}` });
+    assert.match(h.appends[0].text, new RegExp(`landed bench/iris/old-floors\\.rest-in\\.checkout-git@${cure} on develop`));
+    assert.match(walkLine(open, v), new RegExp(`: landed bench/iris/old-floors\\.rest-in\\.checkout-git@${cure} as `));
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a crest whose heads origin still holds names no walked field", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/ahi/a.holds", { "packages/alpha/src/a.ts": "export const a = 9;\n" });
+    const h = hands(w);
+    const v = await land(ask(`bench/ahi/a.holds@${a}`), h);
+    assert.equal(v.outcome, "landed");
+    assert.equal("walked" in h.puts[0].fields, false);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
