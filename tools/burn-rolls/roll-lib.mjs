@@ -44,14 +44,6 @@ export async function sword(args) {
   try { return JSON.parse(got.stdout); } catch { return { ok: false, error: { code: "unparsed", message: (got.stderr || got.stdout).trim().slice(0, 400) } }; }
 }
 
-/** Every title a filter answers in one recipe, all pages walked. */
-export async function titlesOf(recipe, filter) {
-  const j = await sword(["get", `filter=${filter}`, `recipe=${recipe}`, "all=true"]);
-  if (!j.ok) throw new Error(`filter ${filter} in ${recipe} refused: ${JSON.stringify(j.error)}`);
-  if (j.data.next !== null) throw new Error(`filter ${filter} in ${recipe} left pages unread`);
-  return { titles: j.data.titles, face: j.data.face };
-}
-
 /** One record read whole: its fields, hash and layer; null where the title reads absent. */
 export async function recordOf(title, recipe, bag) {
   const j = await sword(["get", `title=${title}`, `recipe=${recipe}`, ...(bag ? [`bag=${bag}`] : [])]);
@@ -96,14 +88,6 @@ export async function liveDelete(args) {
   const j = await sword(["delete", ...args]);
   if (j.ok && j.data?.decision === "removed") return { ok: true, moves: j.data.retracted ?? [], mode: j.data.mode };
   return { ok: false, refusal: JSON.stringify(j.error ?? j.data).slice(0, 400) };
-}
-
-/** The face label a door answer's `face` index names (`lares persona list`: `h<N>  <label>`). */
-export async function faceLabelOf(index) {
-  const got = await lares(["persona", "list"]);
-  const m = new RegExp(`^\\s*h${index}\\s+(\\S+)`, "m").exec(got.stdout);
-  if (!m) throw new Error(`no persona answers h${index}`);
-  return m[1];
 }
 
 /** A git root's HEAD and whether its tree stands clean, read before any burn. */

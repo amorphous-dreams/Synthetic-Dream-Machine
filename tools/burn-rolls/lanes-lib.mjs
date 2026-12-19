@@ -1,13 +1,13 @@
-// lanes-lib — the git reads the sawdust rolls judge by (tools/burn-rolls/*.mjs): which bench landed, where a head sits in
-// develop's ancestry, and which spirit stream's lane hummed and landed. No clock decides: git ancestry and the merge history
-// develop carries answer every question here; a record's stamps never enter a verdict.
+// lanes-lib — the git reads the sawdust rolls judge by (tools/burn-rolls/*.mjs): which bench landed, and where a head sits in
+// develop's ancestry. No clock decides: git ancestry and the merge history develop carries answer every question here; a
+// record's stamps never enter a verdict.
 //
 // A bench LANDED where its remote tip stands inside origin/develop, or, where origin holds no such branch, where a merge
 // in develop's history names it (a merge subject `Merge … '[origin/]bench/<pet>/<bearing>' …`). A bench origin holds outside
 // develop stands OPEN. A bench neither origin nor develop's merges know stands UNKNOWN, and anything naming it stays.
 
 import { execFileSync } from "node:child_process";
-import { CHECKOUT, titlesOf, recordOf, sword } from "./roll-lib.mjs";
+import { CHECKOUT } from "./roll-lib.mjs";
 
 /** One git read in the checkout; null where git refuses. */
 export function git(...args) {
@@ -73,93 +73,4 @@ export function benchOf(branch) {
   const merge = merged.get(branch);
   if (merge !== undefined) return { branch, state: "landed", tip: null, pos: positionOf(merge), by: merge };
   return { branch, state: "unknown", tip: null };
-}
-
-/** Every bench name origin or develop's merges know for one pet. */
-export function benchesOfPet(pet) {
-  const { remote, merged } = censusOf();
-  return [...new Set([...remote.keys(), ...merged.keys()])].filter((b) => b.startsWith(`bench/${pet}/`));
-}
-/** A bearing folded for matching: a leading `the-` or `<pet>.` dropped, every `.` and `-` gone (`the-tests.type-true` ~ `tests.type.true`). */
-const foldOf = (pet, name) => name.replace(/^the-/, "").replace(new RegExp(`^${pet.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.`), "").replace(/[.-]/g, "");
-
-/** Every pet with a bench origin still holds outside develop: a lane of that pet stays open. */
-export function openPets() {
-  const out = new Set();
-  for (const ref of censusOf().remote.keys()) if (ref.startsWith("bench/") && benchOf(ref).state === "open") out.add(ref.split("/")[1]);
-  return out;
-}
-
-/** The gem lines a text carries (`gem:` after an optional bullet), as talos-burn.ts `gemsOf` reads them. */
-export function gemsOf(text) {
-  const out = [];
-  for (const line of String(text ?? "").split("\n")) { const m = /^[ \t]*(?:[*#]+[ \t]*)?gem:[ \t]*(\S.*)$/i.exec(line); if (m) out.push(m[1].trim()); }
-  return out;
-}
-
-const SHRINE = "lar:///ha.ka.ba/shrine/spirit/";
-/** A stream name: a three-term bearing (`iris.arm.wakes`, `the-tests.type-true`); `ah`, `msg`, `course` and the rest never read as one. */
-const STREAM_NAME = /^[a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+$/;
-const FIELDS = "title,breath,bearing,text,msg-to,branch,head";
-
-/**
- * Every stream a pet's shrine holds in one recipe, with its children (`<stream>/ah/<id>`) and slots (`<stream>#/…`), and the
- * lane verdict: `landed` where the lane hummed (the stream's own breath reads `hum`, or a child breathes `hum`), every bench
- * the stream names landed (`bench/<pet>/<name>` by its own name, and every `bench/<pet>/…` token its text or its children's
- * text carries), and every gem line it carries already stands in `memory/gems/<pet>`. Otherwise `stays`, with the reason.
- */
-export async function lanesOf(pet, recipe, gemHome) {
-  const j = await sword(["get", `filter=[prefix[${SHRINE}${pet}/]]`, `recipe=${recipe}`, `fields=${FIELDS}`, "all=true"]);
-  if (!j.ok) throw new Error(`shrine ${pet} in ${recipe} refused: ${JSON.stringify(j.error)}`);
-  const entries = j.data.entries;
-  const base = `${SHRINE}${pet}/`;
-  const streams = new Map();
-  for (const e of entries) {
-    const rest = e.title.slice(base.length);
-    const name = rest.split(/[/#]/)[0];
-    if (!STREAM_NAME.test(name)) continue;
-    const s = streams.get(name) ?? { pet, name, recipe, title: `${base}${name}`, root: null, children: [], slots: [] };
-    if (rest === name) s.root = e;
-    else if (rest.startsWith(`${name}#`)) s.slots.push(e);
-    else if (rest.startsWith(`${name}/ah/`)) s.children.push(e);
-    else s.children.push(e);
-    streams.set(name, s);
-  }
-  const gemText = String(gemHome ?? "");
-  const out = [];
-  for (const s of streams.values()) {
-    const all = [s.root, ...s.children].filter(Boolean);
-    const texts = all.map((e) => String(e.fields.text ?? ""));
-    const hummed = all.some((e) => e.fields.breath === "hum");
-    const names = new Set();
-    const own = `bench/${pet}/${s.name}`;
-    if (benchOf(own).state !== "unknown") names.add(own);
-    else for (const b of benchesOfPet(pet)) if (foldOf(pet, b.slice(own.length - s.name.length)) === foldOf(pet, s.name)) names.add(b);
-    const esc = pet.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    for (const t of texts) for (const m of t.matchAll(new RegExp(`bench/${esc}/[A-Za-z0-9._-]+`, "g"))) names.add(m[0].replace(/[.-]+$/, ""));
-    for (const slot of s.slots) if (slot.fields.branch) names.add(String(slot.fields.branch));
-    const benches = [...names].map(benchOf);
-    const gems = texts.flatMap(gemsOf).filter((g) => !gemText.includes(g));
-    let why = null;
-    if (s.root === null && s.children.length === 0) why = "only slots stand (the crest roll reads bench slots)";
-    else if (benches.length === 0) why = "names no bench git knows";
-    else if (benches.some((b) => b.state === "open")) why = `bench open: ${benches.filter((b) => b.state === "open").map((b) => b.branch).join(" ")}`;
-    else if (benches.some((b) => b.state === "unknown")) why = `bench unknown to origin and develop: ${benches.filter((b) => b.state === "unknown").map((b) => b.branch).join(" ")}`;
-    else if (!hummed) why = `landed, never hummed (breath ${s.root?.fields.breath ?? "-"}): the hum owes its fold first`;
-    else if (gems.length > 0) why = `${gems.length} gem line(s) stand unlifted in memory/gems/${pet}`;
-    out.push({ ...s, hummed, benches, gems, verdict: why === null ? "landed" : "stays", why });
-  }
-  return out.sort((a, b) => a.title.localeCompare(b.title));
-}
-
-/** Every spirit pet a recipe's shrine holds a record for. */
-export async function petsOf(recipe) {
-  const { titles } = await titlesOf(recipe, `[prefix[${SHRINE}]]`);
-  return [...new Set(titles.map((t) => t.slice(SHRINE.length).split(/[/#]/)[0]))].sort();
-}
-
-/** A pet's gem home text (`memory/gems/<pet>`), empty where none stands. */
-export async function gemHomeOf(pet) {
-  const r = await recordOf(`lar:///ha.ka.ba/memory/gems/${pet}`, "default");
-  return r === null ? "" : String(r.fields.text ?? "");
 }
