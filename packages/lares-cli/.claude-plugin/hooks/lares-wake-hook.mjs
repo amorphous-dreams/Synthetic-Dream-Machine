@@ -7,8 +7,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { surfaceText } from "./lares-house-root.mjs";
 import { keepWorkspaceOf, shimRunner, wake, workspaceBindsOf } from "./lares-wake-core.mjs";
 
 // The harness names why the session starts (`startup`, `resume`, `clear`, `compact`, `fork`); every wake leads with the
@@ -17,8 +16,7 @@ let source = "";
 try { source = String(JSON.parse(readFileSync(0, "utf8"))?.source ?? ""); } catch { /* An empty input carries no source. */ }
 
 // The keep workspace the house config names: the environment, else the operator's surface env file (as the shim reads both).
-let surface = null;
-try { surface = readFileSync(join(process.env.HOME || homedir(), ".lares", "lares-surface.env"), "utf8"); } catch { /* no surface file */ }
+const surface = surfaceText(process.env);
 const keepWorkspace = keepWorkspaceOf(process.env, surface);
 
 // The bound workspaces, and whether each stands in a work tree (its own `.git`, or an enclosing repo): the VCS answers it.

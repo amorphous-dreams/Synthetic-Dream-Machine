@@ -17,7 +17,7 @@ import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { armWakePath, burnArmWake, hookInput, houseSession, liveArmWake, petOf, readState, sessionCounter, sessionPet, spiritArgv, summonedEnv } from "./lares-spirit-core.mjs";
+import { armWakePath, burnArmWake, endSession, hookInput, houseSession, liveArmWake, petOf, readState, sessionCounter, sessionPet, spiritArgv, summonedEnv } from "./lares-spirit-core.mjs";
 import { summonedHumDeps } from "./lares-hum-run.mjs";
 import { humSummoned } from "./lares-hum-core.mjs";
 import { eventOf } from "./lares-host-core.mjs";
@@ -35,7 +35,10 @@ if (process.argv[2] === "--summoned") {
   process.exit(0);
 }
 try {
-  const pet = sessionPet(readState(sessionCounter(input)), petOf(process.argv));
+  const counter = sessionCounter(input);
+  const pet = sessionPet(readState(counter), petOf(process.argv));
+  // The session's end takes its own counter, keyed on its id.
+  if (houseSession(input, import.meta.url)) endSession(counter);
   if (pet !== null && houseSession(input, import.meta.url)) {
     const laresBin = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "bin", "lares.mjs");
     const logPath = hookRunPath(process.env, "hooks", "hum-hook.log");
