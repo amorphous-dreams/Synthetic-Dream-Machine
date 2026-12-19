@@ -4,7 +4,7 @@
  * resolves from git; a peer that fetches `refs/held/*` reads the same bodies.
  *
  *   · the founding record's members hold under `refs/held/founding/<set>`, and survive a moved seed and a dropped cache
- *   · a staged floor holds its whole closure under `refs/held/floor/<manifest>`; the stand lays it back into the cache
+ *   · a staged floor holds its whole closure under `refs/held/staging/<manifest>`; the stand lays it back into the cache
  *   · the census ingests a named body it finds in the cache alone, carrying it into git
  *   · a cid no home holds refuses by class and cid; bytes altered at rest never count
  *   · a promoted body holds under `refs/held/promoted/<cid>` at its put
@@ -13,10 +13,11 @@
  *   · a founding member develop's genesis carries (at its tip or the pinned commit) rests in the checkout's git, never copied;
  *     a floor ref keeps its whole closure
  *   · release follows the pin: a superseded floor's ref leaves by set difference, its shared bodies still read through the
- *     floor that supersedes it; a floor in flight keeps its ref until a live record first names it; an older founding set leaves
+ *     floor that supersedes it; a floor another process staged and has yet to pin survives the collect under its staging
+ *     ref, which carries to its floor ref once the pin lands; an older founding set leaves
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -24,7 +25,7 @@ import { cutFloor, floorCutMembers, floorIndexEnvelopeCids, type FloorCut } from
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, floorHoldRelease, heldRederives, heldRef, holdBodies, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, type HeldHomes } from "../src/held-git.js";
+import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRederives, heldRef, holdBodies, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, type HeldHomes } from "../src/held-git.js";
 import { nodePromoteCas } from "../src/promoted-store.js";
 
 const roots: string[] = [];
@@ -91,13 +92,13 @@ describe("the founding record's members rest in git", () => {
   });
 });
 
-describe("a floor holds its whole closure under refs/held/floor/<manifest>", () => {
+describe("a staged floor holds its whole closure under refs/held/staging/<manifest>", () => {
   test("a staged floor survives a dropped cache, and the stand's census lays every member back", async () => {
     const { storage, homes } = scratchVessel();
     const parts = await floorParts(["plugin one", "plugin two"]);
     const cut = cutOne(parts.offering.cid, "accepted floor");
     const readings = holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(cut)], homes);
-    expect(readings.map((r) => r.ref)).toEqual([heldRef("floor", cut.manifestCid)]);
+    expect(readings.map((r) => r.ref)).toEqual([heldRef("staging", cut.manifestCid)]);
     expect(readings[0]!.missing).toEqual([]);
     dropReplica(storage);
     expect(readVerifiedCasBlobFromFs(cut.manifestCid, homes.cacheDir)).toBeNull();
@@ -116,7 +117,7 @@ describe("a floor holds its whole closure under refs/held/floor/<manifest>", () 
     const [reading] = holdStagedFloors(membersOf(current), homes);
     expect(reading!.missing).toEqual([]);
     expect(reading!.ingested).not.toContain(parts.blobs[0]!.cid);
-    expect(heldEntries(homes.realmRoot, heldRef("floor", current.manifestCid)).has(parts.blobs[0]!.cid)).toBe(true);
+    expect(heldEntries(homes.realmRoot, heldRef("staging", current.manifestCid)).has(parts.blobs[0]!.cid)).toBe(true);
   });
 });
 
@@ -312,7 +313,7 @@ describe("a founding member develop's genesis carries rests in the checkout's gi
     const readings = holdStagedFloors(membersOf(genesisCut), { ...homes, genesisGit: checkout });
     expect(readings.flatMap((r) => r.missing)).toEqual([]);
     expect(readings.flatMap((r) => r.rested)).toEqual([]);
-    const held = heldEntries(homes.realmRoot, heldRef("floor", genesisCut.manifestCid));
+    const held = heldEntries(homes.realmRoot, heldRef("staging", genesisCut.manifestCid));
     for (const cid of [parts.offering.cid, ...parts.blobs.map((b) => b.cid), ...membersOf(genesisCut).map((m) => m.cid)]) expect(held.has(cid)).toBe(true);
   });
 });
@@ -325,8 +326,11 @@ describe("release follows the pin: a ref leaves once no live record names it, re
     const second = cutOne(parts.offering.cid, "the second floor's lares record");
     holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(first)], homes);
     holdStagedFloors(membersOf(second), homes);
-    expect(releaseHeld(homes.realmRoot, "floor", [second.manifestCid])).toEqual([first.manifestCid]);
+    // Both pins landed in turn: each collect carries the floor its live set names out of staging, then releases the rest.
+    expect(settleFloorHolds(homes.realmRoot, [first.manifestCid])).toEqual({ carried: [first.manifestCid], released: [] });
+    expect(settleFloorHolds(homes.realmRoot, [second.manifestCid])).toEqual({ carried: [second.manifestCid], released: [first.manifestCid] });
     expect(listRefs(homes.realmRoot, "floor")).toEqual([heldRef("floor", second.manifestCid)]);
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([]);
     dropReplica(storage);
     const held = heldBlobReader(homes.realmRoot);
     const secondCids = new Set(membersOf(second).map((m) => m.cid));
@@ -338,17 +342,17 @@ describe("release follows the pin: a ref leaves once no live record names it, re
     expect(releaseHeld(homes.realmRoot, "floor", [second.manifestCid])).toEqual([]);
   });
 
-  test("a floor in flight keeps its ref until a live record first names it; the move after that releases it", async () => {
+  test("a staged floor rests under its staging ref through every collect that omits it; the collect that names it carries it", async () => {
     const { homes } = scratchVessel();
     const parts = await floorParts(["plugin one"]);
     const a = cutOne(parts.offering.cid, "floor a"), b = cutOne(parts.offering.cid, "floor b");
-    const holds = floorHoldRelease(homes.realmRoot);
-    holds.staged(holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(a)], homes));
-    expect(holds.release([])).toEqual([]);
-    expect(holds.release([a.manifestCid])).toEqual([]);
-    holds.staged(holdStagedFloors(membersOf(b), homes));
-    expect(holds.release([a.manifestCid])).toEqual([]);
-    expect(holds.release([b.manifestCid])).toEqual([a.manifestCid]);
+    holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(a)], homes);
+    expect(settleFloorHolds(homes.realmRoot, [])).toEqual({ carried: [], released: [] });
+    expect(settleFloorHolds(homes.realmRoot, [a.manifestCid])).toEqual({ carried: [a.manifestCid], released: [] });
+    holdStagedFloors(membersOf(b), homes);
+    expect(settleFloorHolds(homes.realmRoot, [a.manifestCid])).toEqual({ carried: [], released: [] });
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([heldRef("staging", b.manifestCid)]);
+    expect(settleFloorHolds(homes.realmRoot, [b.manifestCid])).toEqual({ carried: [b.manifestCid], released: [a.manifestCid] });
     expect(listRefs(homes.realmRoot, "floor")).toEqual([heldRef("floor", b.manifestCid)]);
   });
 
@@ -362,6 +366,32 @@ describe("release follows the pin: a ref leaves once no live record names it, re
     expect(releaseHeld(homes.realmRoot, "founding", [foundingKey([newer.cid])])).toEqual([foundingKey([older.cid])]);
     expect(listRefs(homes.realmRoot, "founding")).toEqual([heldRef("founding", foundingKey([newer.cid]))]);
     expect(heldEntries(homes.realmRoot, heldRef("promoted", promoted.cid)).has(promoted.cid)).toBe(true);
+  });
+
+  test("two processes: a floor another process staged and has yet to pin survives this process's collect", async () => {
+    const { root, homes } = scratchVessel();
+    const parts = await floorParts(["plugin one"]);
+    const live = cutOne(parts.offering.cid, "the floor the mounts name"), staged = cutOne(parts.offering.cid, "the floor another process stages");
+    holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(live)], homes);
+    // THE OTHER PROCESS: a stager (`lares floor`, `nexus release`) holds its floor's closure and has written no pin yet.
+    const stage = join(root, "stage.json"), script = join(root, "stage.mts");
+    writeFileSync(stage, JSON.stringify(membersOf(staged).map((m) => ({ cid: m.cid, bytes: Buffer.from(m.bytes).toString("base64") }))));
+    writeFileSync(script, `import { readFileSync } from "node:fs";\nimport { holdStagedFloors } from ${JSON.stringify(join(process.cwd(), "src", "held-git.ts"))};\n` +
+      `const bodies = JSON.parse(readFileSync(${JSON.stringify(stage)}, "utf8")).map((b) => ({ cid: b.cid, bytes: new Uint8Array(Buffer.from(b.bytes, "base64")) }));\n` +
+      `holdStagedFloors(bodies, ${JSON.stringify(homes)});\n`);
+    const run = spawnSync(process.execPath, ["--import", "tsx", script], { cwd: process.cwd(), encoding: "utf8", timeout: 60_000 });
+    expect(run.status, run.stderr).toBe(0);
+    // THIS PROCESS collects over the live set it reads: the staged floor's pin has yet to land, so the live set omits it.
+    holdNamed("floor", live.manifestCid, [live.manifestCid], homes);
+    settleFloorHolds(homes.realmRoot, [live.manifestCid]);
+    const held = heldBlobReader(homes.realmRoot);
+    for (const m of membersOf(staged)) expect(held(m.cid)).toEqual(m.bytes);
+    // The pin lands; the next collect carries the staged floor under `refs/held/floor/<manifest>` and the staging hold leaves.
+    holdNamed("floor", staged.manifestCid, [staged.manifestCid], homes);
+    settleFloorHolds(homes.realmRoot, [staged.manifestCid]);
+    expect(listRefs(homes.realmRoot, "floor")).toEqual([heldRef("floor", staged.manifestCid)]);
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([]);
+    for (const m of membersOf(staged)) expect(held(m.cid)).toEqual(m.bytes);
   });
 
   test("a realm with no git releases nothing", () => {

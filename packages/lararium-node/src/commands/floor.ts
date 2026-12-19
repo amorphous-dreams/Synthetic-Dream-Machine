@@ -157,7 +157,7 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
       const bytes = new Uint8Array(await res.arrayBuffer());
       return sha256HexBytesSync(bytes) === cid ? bytes : null;
     },
-    // Each floor the stage carries holds its whole closure under `refs/held/floor/<manifest>` beside the cache (held-git.ts).
+    // Each floor the stage carries holds its whole closure under `refs/held/staging/<manifest>` beside the cache until the floor collect reads its pin (held-git.ts).
     stage: async (blobs) => { holdStagedFloors(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), vesselHeldHomes(opts.casDir)); },
     mount: {
       floorSwap: swap !== undefined,
