@@ -15,10 +15,10 @@ import { evictUnheld } from "./build-cache.mjs";
 import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
+import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
-import { READYING_RESTS, READYING_WALKS, seatOfFields } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves } from "./forge-pin.mjs";
 
 const exec = promisify(execFile);
@@ -822,6 +822,10 @@ export function pushedReadying({
   benches = async (mirror) => worktreesOf((await exec("git", ["-C", mirror, "worktree", "list", "--porcelain"])).stdout),
   live = (bench) => claimed.has(bench) || readBench(bench).live,
   walk = pushedReadies,
+  // THE BACKLOG SHEDS AT RESUME (forge-hand.the-landing.sheds-its-branch): each seat's first walk in this forge process sheds every
+  // bench branch origin holds whose head that seat's trunk already holds (talos-land.mjs `shedLanded`), before it readies.
+  shed = async (at, mirror) => shedLanded({ git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, mirror, trunk: await readForgeTrunk(at) }),
+  folded = (at) => async () => (await forgeRecord(trunkFactTitle(at)))?.folded ?? null,
   git = async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout,
   records = benchesInForge,
   ready = readyInForge,
@@ -831,15 +835,20 @@ export function pushedReadying({
   say = (line) => console.log(`forge: ${line}`),
 } = {}) {
   let running = null, again = false, waiting = false;
+  const shedSeats = new Set();
   // A mirror whose wiki read answers the house stood down rests out of this walk's words: the wait speaks for it, once.
   const once = async () => {
     const down = [];
     for (const { at, mirror } of await mirrors()) {
       try {
         await fetch(mirror);
+        if (!shedSeats.has(mirror)) {
+          for (const r of await shed(at, mirror)) if (r.shed || r.branch === "*") say(r.why);
+          shedSeats.add(mirror);
+        }
         const worked = (await benches(mirror)).filter((b) => live(b.bench)).map((b) => b.branch);
         await readying(at, READYING_WALKS);
-        try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, held: async (branch) => worked.includes(branch) })) if (r.readied || r.lifted) say(r.why); }
+        try { for (const r of await walk(at, { git, mirror, records: () => records(at), ready, lift, folded: folded(at), held: async (branch) => worked.includes(branch) })) if (r.readied || r.lifted) say(r.why); }
         finally { await readying(at, READYING_RESTS); }
       } catch (error) {
         if (standsDown(error)) down.push(at.repo);
