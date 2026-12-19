@@ -32,7 +32,11 @@
  * founding record names; the floor collect (`settleFloorHolds`) carries each staged floor the live set names to its floor ref
  * and releases each floor no mount entry, accept (its base and prior), house pointer, genesis floor or board release names. A
  * staged floor whose pin has yet to land rests under its staging ref while any stager it names stands, so a stager in another
- * process never races the collect; once the kernel witnesses every one gone (`stagerStands`), the collect releases it. A promoted body's ledger drop and a published offering carry no
+ * process never races the collect; once the kernel witnesses every one gone (`stagerStands`), the collect releases it, and the
+ * vessel's boot collect runs that settle, so a raise sweeps what the container it replaced staged. Each raise stages two floors:
+ * the boot cut over the genesis floor's code, which the house floor's carry supersedes at once (its stager stands until the
+ * vessel leaves), and the carried cut, which the catch-up re-cut lays under staging again, unmoved, after the boot collect
+ * carried it to its floor ref (lar:///iris.staging.leaves-with-its-stager). A promoted body's ledger drop and a published offering carry no
  * release yet: a promotion ledger rests per face, sealed, so no one act reads every ledger, and no act retracts a published
  * offering from its board.
  *
@@ -205,8 +209,10 @@ const STAGER = /^pid (\d+) start (\d+) boot (\S+) ns (\S+)$/;
 
 /**
  * DOES THE STAGER STILL STAND, by the kernel's own words: a record naming another boot reads gone (no process outlives its
- * boot); one under this boot in another pid namespace reads standing, since this process cannot probe it; otherwise it stands
- * while `/proc/<pid>/stat` carries the start tick it names. Words no kernel wrote read standing: no witness, no release.
+ * boot); one naming another pid namespace reads gone too: the holding realm binds into one vessel container, and a raise
+ * replaces that container whole, so a namespace this process cannot read names a container a raise already cleared (its pid
+ * 7 and this one's pid 7 name two processes). Otherwise it stands while `/proc/<pid>/stat` carries the start tick it names.
+ * Words no kernel wrote read standing: no witness, no release.
  */
 export function stagerStands(stager: string, proc = "/proc"): boolean {
   const m = STAGER.exec(stager.trim());
@@ -214,7 +220,7 @@ export function stagerStands(stager: string, proc = "/proc"): boolean {
   const boot = bootOf(proc);
   if (boot === null) return true;
   if (m[3] !== boot) return false;
-  if (m[4] !== pidNsOf("self", proc)) return true;
+  if (m[4] !== pidNsOf("self", proc)) return false;
   return startTickOf(Number(m[1]), proc) === m[2];
 }
 

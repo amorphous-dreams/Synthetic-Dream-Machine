@@ -16,7 +16,8 @@
  *     floor that supersedes it; a floor another process staged and has yet to pin survives the collect under its staging
  *     ref, which carries to its floor ref once the pin lands; an older founding set leaves
  *   · a staging hold names each stager by the kernel's witness (pid + start tick, boot, pid namespace): the collect releases an
- *     unpinned hold once the kernel witnesses every stager it names gone (exited, or its pid recycled), and keeps it while one stands
+ *     unpinned hold once the kernel witnesses every stager it names gone (exited, its pid recycled, another boot, or another pid
+ *     namespace: a vessel container a raise replaced), and keeps it while one stands; the vessel's boot collect sweeps them
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { execFileSync, spawn } from "node:child_process";
@@ -509,7 +510,7 @@ describe("release follows the pin: a ref leaves once no live record names it, re
     for (const m of membersOf(orphan).filter((m) => !liveCids.has(m.cid))) expect(held(m.cid)).toBeNull();
   });
 
-  test("the kernel decides who stands: a recycled pid or a past boot reads gone; a foreign pid namespace or an unread record stands", () => {
+  test("the kernel decides who stands: a recycled pid, a past boot or a foreign pid namespace reads gone; an unread record stands", () => {
     const { homes } = scratchVessel();
     const self = stagerOf()!;
     expect(self).toMatch(/^pid \d+ start \d+ boot \S+ ns \S+$/);
@@ -520,7 +521,7 @@ describe("release follows the pin: a ref leaves once no live record names it, re
     const foreignNs = self.replace(/ start \d+/, ` start ${Number(field("start")) + 1}`).replace(/ ns \S+/, " ns 1");
     expect(stagerStands(recycled)).toBe(false);
     expect(stagerStands(pastBoot)).toBe(false);
-    expect(stagerStands(foreignNs)).toBe(true);
+    expect(stagerStands(foreignNs)).toBe(false);
     expect(stagerStands("words no kernel wrote")).toBe(true);
     // A hold naming a recycled pid releases; a hold that also names this process stands; a pinned one carries.
     const gone = body("staged by a pid the kernel recycled"), shared = body("staged twice"), pinned = body("staged then pinned");
@@ -531,6 +532,24 @@ describe("release follows the pin: a ref leaves once no live record names it, re
     expect(heldStagers(homes.realmRoot, heldRef("staging", shared.cid))).toEqual([recycled, self].sort());
     expect(settleFloorHolds(homes.realmRoot, () => [pinned.cid])).toEqual({ carried: [pinned.cid], released: [], abandoned: [gone.cid] });
     expect(listRefs(homes.realmRoot, "staging")).toEqual([heldRef("staging", shared.cid)]);
+  });
+
+  test("a raise leaves a vessel container's holds behind: the next vessel's boot collect sweeps every one no pin names", () => {
+    // The live house: each raise stages two floors as pid 7 of its own container (the boot cut over the genesis code, then the
+    // re-cut that carries the local floor's code). Two raises on, the first container's pid namespace stands nowhere this vessel
+    // reads; under one boot the same pid 7 names another process there, so only its namespace tells the two apart.
+    const { homes } = scratchVessel();
+    const self = stagerOf()!;
+    const field = (k: string) => new RegExp(`${k} (\\S+)`).exec(self)![1]!;
+    const deadContainer = `pid 7 start 42498107 boot ${field("boot")} ns 4026532302`;
+    expect(field("ns")).not.toBe("4026532302");
+    expect(stagerStands(deadContainer)).toBe(false);
+    const bootCut = body("the dead raise's boot cut"), carried = body("the dead raise's carried cut"), pinned = body("the dead raise's floor a pin names");
+    const liveBoot = body("this raise's boot cut"), liveCarried = body("this raise's carried cut");
+    for (const b of [bootCut, carried, pinned]) holdInGit(homes.realmRoot, heldRef("staging", b.cid), [b], new Map(), [deadContainer]);
+    for (const b of [liveBoot, liveCarried]) holdInGit(homes.realmRoot, heldRef("staging", b.cid), [b], new Map(), [self]);
+    expect(settleFloorHolds(homes.realmRoot, [pinned.cid, liveCarried.cid])).toEqual({ carried: [pinned.cid, liveCarried.cid].sort(), released: [], abandoned: [bootCut.cid, carried.cid].sort() });
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([heldRef("staging", liveBoot.cid)]);
   });
 
   test("a staging hold no stager names (no kernel witness read) stands through every collect", () => {

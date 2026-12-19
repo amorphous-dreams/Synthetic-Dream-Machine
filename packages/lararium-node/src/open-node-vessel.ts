@@ -5431,8 +5431,9 @@ async function prepareNodeBootOn(
         // daemon's accepts with base and prior, the house pointer, the genesis floor, and every release the publication board
         // carries); each staged floor it names carries to its floor ref, and each floor ref outside it leaves, with no clock asked.
         // A floor staged and still unpinned rests under its staging ref while a stager it names stands, and leaves once the
-        // kernel witnesses every one gone; no await parts this read from the settle, so a pin a gone stager wrote reads here. An
-        // unread board or a missed census settles nothing.
+        // kernel witnesses every one gone (exited, recycled, another boot, or another pid namespace: the container a raise
+        // replaced), so the boot's own collect sweeps what older raises staged; no await parts this read from the settle, so a pin
+        // a gone stager wrote reads here. An unread board or a missed census settles nothing.
         const genesisFloor = genesisFloorCidOf(assembly.islandHandle.doc());
         const board = publicationHandle?.doc();
         if (refusal === null && board !== undefined) {
