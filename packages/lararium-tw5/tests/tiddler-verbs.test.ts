@@ -2046,7 +2046,7 @@ describe.skipIf(wikiSkip)(`the reader's view: a filter and a render compute over
     expect(blind).toBe("A: B: C: D:");
     const seen = String((await render({ ...A, text: span }, ctx()))["text"]);
     expect(seen).toContain("the sealed tagline");
-    expect(seen).toContain("`lares get title='Sealed report' recipe=default`");
+    expect(seen).toContain("`lares get title='Sealed report'`");
     expect(seen).toContain("* a sealed line");
     expect(seen).toContain("the sealed role");
     expect(seen).not.toContain("device-local");
