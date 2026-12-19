@@ -250,11 +250,23 @@ export async function mirrorsHear({ mirrors, house, read, put, folding }) {
   return out;
 }
 
+/**
+ * The titles a filter read answers. A stood-down house answers its await (house-down-get.ts), which names no titles: that answer
+ * refuses by the house's own words (forge-config.mjs `standsDown`), so a reader waits through the restand and never reads the
+ * await as a wiki that holds no records. Pure.
+ */
+export function titlesAnswered(stdout, filter) {
+  const data = JSON.parse(stdout)?.data;
+  if (data?.["house-down"] === true) throw new Error(`the forge wiki did not answer ${filter}: the house stands down (${data.await?.why ?? "no await named"})`);
+  return data?.titles ?? [];
+}
+
 /** Every ready bench slot the forge wiki holds, with its title: the trunk hearing's `runs` port. */
 export async function forgeRuns() {
-  const { stdout } = await exec("lares", ["get", `filter=${benchFilterOf(`field:state[${BENCH_READY}]`)}`, `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const filter = benchFilterOf(`field:state[${BENCH_READY}]`);
+  const { stdout } = await exec("lares", ["get", `filter=${filter}`, `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
   const out = [];
-  for (const title of JSON.parse(stdout)?.data?.titles ?? []) { const live = await doorRead(title, RUN_RECIPE); if (live) out.push({ title, ...live.fields }); }
+  for (const title of titlesAnswered(stdout, filter)) { const live = await doorRead(title, RUN_RECIPE); if (live) out.push({ title, ...live.fields }); }
   return out;
 }
 /** A `contains(rev, head)` over one git dir: `fetch()` once before the first read, then the ancestry read. */
@@ -801,9 +813,10 @@ export function readyArgsOf(record) {
 export const readyInForge = (record) => exec("lares", readyArgsOf(record));
 /** Every bench slot of one seat the forge wiki holds, through the door: its fields with `title` and `hash` each. */
 export async function benchesInForge(at) {
-  const { stdout } = await exec("lares", ["get", `filter=${benchFilterOf(`field:seat[${seatWordOf(at)}]`)}`, `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const filter = benchFilterOf(`field:seat[${seatWordOf(at)}]`);
+  const { stdout } = await exec("lares", ["get", `filter=${filter}`, `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
   const out = [];
-  for (const title of JSON.parse(stdout)?.data?.titles ?? []) {
+  for (const title of titlesAnswered(stdout, filter)) {
     const live = await doorRead(title, RUN_RECIPE);
     if (live) out.push({ ...live.fields, title, hash: live.hash });
   }

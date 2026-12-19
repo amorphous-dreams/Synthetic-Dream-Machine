@@ -30,6 +30,7 @@ import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
 import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRederives, heldRef, heldRestsIn, heldStagers, holdBodies, holdInGit, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, stagerOf, stagerStands, type HeldHomes } from "../src/held-git.js";
 import { nodePromoteCas } from "../src/promoted-store.js";
+import { personaGroupDigest } from "../src/persona-group-file.js";
 
 const roots: string[] = [];
 afterEach(() => { for (const d of roots.splice(0)) rmSync(d, { recursive: true, force: true }); });
@@ -173,13 +174,27 @@ describe("the census ingests what the cache alone holds, and refuses what nothin
 });
 
 describe("every class rests in git at its write", () => {
-  test("a promoted body holds under refs/held/promoted/<cid> at its put", () => {
+  test("a promoted body holds under refs/held/promoted/<group>/<cid> at its put", () => {
     const { storage, homes } = scratchVessel();
     const promoted = body("/* promoted plugin code */");
-    nodePromoteCas(homes, "vessel-key").put(promoted.cid, promoted.bytes);
+    nodePromoteCas(homes, "vessel-key", "group-a").put(promoted.cid, promoted.bytes);
     dropReplica(storage);
-    expect(heldEntries(homes.realmRoot, heldRef("promoted", promoted.cid)).has(promoted.cid)).toBe(true);
+    expect(heldEntries(homes.realmRoot, heldRef("promoted", `${personaGroupDigest("group-a")}/${promoted.cid}`)).has(promoted.cid)).toBe(true);
     expect(heldBlobReader(homes.realmRoot)(promoted.cid)).toEqual(promoted.bytes);
+  });
+
+  test("RED: a promotion its ledger no longer names releases at the ledger's turn; CONTROL: the live one and another face's stand", () => {
+    const { homes } = scratchVessel();
+    const kept = body("/* kept */"), superseded = body("/* superseded */"), theirs = body("/* another face's */");
+    const a = nodePromoteCas(homes, "vessel-key", "group-a"), b = nodePromoteCas(homes, "vessel-key", "group-b");
+    a.put(kept.cid, kept.bytes); a.put(superseded.cid, superseded.bytes); b.put(theirs.cid, theirs.bytes);
+    // An older era's flat ref names no ledger at all: the first turn lets it go, and the next boot re-holds from the ledger's own bytes.
+    holdBodies("promoted", theirs.cid, [theirs], homes);
+    a.release([kept.cid]);
+    const ga = personaGroupDigest("group-a"), gb = personaGroupDigest("group-b");
+    expect(listRefs(homes.realmRoot, "promoted").sort()).toEqual([heldRef("promoted", `${ga}/${kept.cid}`), heldRef("promoted", `${gb}/${theirs.cid}`)].sort());
+    b.release([]);
+    expect(listRefs(homes.realmRoot, "promoted")).toEqual([heldRef("promoted", `${ga}/${kept.cid}`)]);
   });
 
   test("a peer that fetches refs/held/* reads every held body: git carries the bytes across the mesh", () => {

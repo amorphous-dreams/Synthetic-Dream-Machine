@@ -861,6 +861,21 @@ export function pushedReadying({
   };
 }
 
+/**
+ * THE HEARD PUSH SURVIVES THE STAND-DOWN (forge-hand.heard.survives-the-stand-down): one sweep reaps, then hears the trunk and
+ * walks the pushed benches side by side, and attends the pin once both settle. The walk reads by the heads the mirror holds, so it
+ * never waits on the hearing: a hearing held by a restand's paced reads (or by any wait of its own) leaves a push the pushed record
+ * woke readying on this very sweep. A refusal of either names itself and leaves the other's word standing.
+ */
+export function forgeSweep({ reap, hear, readyPushed, attend, say = (line) => console.log(`forge: ${line}`) }) {
+  const settle = (work) => Promise.resolve().then(work).catch((error) => say(`the sweep's hand refused: ${String(error?.message ?? error)}`));
+  return async () => {
+    await reap();
+    await Promise.all([settle(hear), settle(readyPushed)]);
+    attend();
+  };
+}
+
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInForge, aside: benchInForge });
@@ -1097,7 +1112,8 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     const hold = () => { const release = pin.hold(); return () => { release(); void pin.attend(); }; };
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
-    const keeper = shoreKeeper({ sweep: () => door.sweep(async () => { await sweepBenches(); await hear(); await readyPushed(); void pin.attend(); }), admits: () => heard && pin.admits(), act: (ask, land) => actOn(ask, land, { hold }) });
+    const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => void pin.attend() });
+    const keeper = shoreKeeper({ sweep: () => door.sweep(swept),admits: () => heard && pin.admits(), act: (ask, land) => actOn(ask, land, { hold }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;
     function armShore() {

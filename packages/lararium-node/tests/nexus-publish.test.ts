@@ -40,7 +40,9 @@ import {
   generateOrLoadVesselIdentity,
   loadVesselVerifyingKey,
 } from "../src/node-vessel-identity.js";
-import { larDataDir } from "../src/vessel-paths.js";
+import { larDataDir, larRealmsHome } from "../src/vessel-paths.js";
+import { heldRef, holdBodies, holdingRealm } from "../src/held-git.js";
+import { execFileSync } from "node:child_process";
 import { wardRootSigner } from "../src/ward-signer.js";
 import { offeringTermsOf } from "../src/pulama-hand.js";
 import type { Repo as StoreRepo } from "@automerge/automerge-repo";
@@ -163,6 +165,19 @@ describe("runNexusPublishPlugins — immutable offering boundary (H3, F2-3)", ()
     expect(records[0]?.offeringCid).toBe(first.offeringCid);
     expect(records[0]?.offering).toEqual(first.offering);
     await repo.rest();
+  });
+
+  it("RED: a publish releases each held offering its board never announced; CONTROL: the announced offering's ref stands", async () => {
+    const source = seedUnsignedSource();
+    seedMinimalGenesis();
+    await standPersona();
+    const realm = holdingRealm(larRealmsHome());
+    const stray = Buffer.from("an offering no board announces", "utf8");
+    const strayCid = require("node:crypto").createHash("sha256").update(stray).digest("hex") as string;
+    holdBodies("offering", strayCid, [{ cid: strayCid, bytes: new Uint8Array(stray) }], { realmRoot: realm, cacheDir: casDirForStorage(larDataDir()) });
+    const published = await direct(runNexusPublishPlugins)({ source, storageDir: larDataDir() });
+    const refs = execFileSync("git", ["for-each-ref", "--format=%(refname)", heldRef("offering", "").slice(0, -1)], { cwd: realm, encoding: "utf8" }).split("\n").filter(Boolean);
+    expect(refs).toEqual([heldRef("offering", published.pluginsCid)]);
   });
 
   it("a SIGNED gift is announced EXACTLY as signed — never re-signed under this vessel's own persona", async () => {

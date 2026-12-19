@@ -53,12 +53,12 @@ import {
 import { verifyCasBytes } from "@lararium/mesh/cas";
 import { PLUGIN_OFFERING_DOMAIN } from "@lararium/mesh/domains";
 import { computePluginsCid } from "@lararium/mesh/genesis-doc";
-import { writeOfferingAnnounce } from "@lararium/mesh/offering-announce";
+import { offeringAnnouncesFromDoc, writeOfferingAnnounce } from "@lararium/mesh/offering-announce";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { readGenesisCasManifest } from "../genesis-artifact.js";
 import { FaceNotNamed, resolveFace } from "../face-selector.js";
 import { casDirForStorage } from "../node-cas.js";
-import { holdBodies, vesselHeldHomes } from "../held-git.js";
+import { holdBodies, releaseHeld, vesselHeldHomes } from "../held-git.js";
 import {
   loadPersonaGroupRootVerifyingKey,
   loadVesselVerifyingKey,
@@ -284,7 +284,8 @@ export async function runNexusPublishPlugins(
   // INTO THE PUBLISHER'S OWN CAS — `nexus offering inspect` and a joinee's take both read bytes held
   // here, keyed by the SAME sha256 the offering's own descriptors declare. The source dir moves on and no head carries it, so
   // each blob rests under `refs/held/offering/<pluginsCid>` in the holding realm's git beside the cache (held-git.ts).
-  holdBodies("offering", offering.pluginsCid, offering.blobs.map((b) => ({ cid: b.sha256, bytes: bytesByCid.get(b.sha256)! })), vesselHeldHomes(casDir));
+  const heldHomes = vesselHeldHomes(casDir);
+  holdBodies("offering", offering.pluginsCid, offering.blobs.map((b) => ({ cid: b.sha256, bytes: bytesByCid.get(b.sha256)! })), heldHomes);
 
   const vesselKey = await loadVesselVerifyingKey();
   const boardUrl = publicationDocUrl(nodeNexusIsland({ ownVesselKey: vesselKey }));
@@ -295,6 +296,9 @@ export async function runNexusPublishPlugins(
     // projection; a changed collection or signing hand receives a distinct additive address.
     board.change((draft) => writeOfferingAnnounce(draft, offering));
     await repo.flush();
+    // RELEASE FOLLOWS THE PIN (held-git.ts): the board's announces pin each held offering, so every held offering ref the board
+    // never announced (a publish that refused before its announce landed) leaves at the act that moved the board.
+    releaseHeld(heldHomes.realmRoot, "offering", offeringAnnouncesFromDoc(board.doc()).map((a) => a.offering.pluginsCid));
     const offeringCid = pluginOfferingCid(offering);
     return {
       offering,

@@ -87,7 +87,7 @@ describe("the CAS door", () => {
 
   test("RED: put writes the bytes under their digest and pin holds them against the sweep; CONTROL: bytes that hash elsewhere throw `cas-digest-mismatch` and write nothing", () => {
     const dir = casDir();
-    const cas = nodePromoteCas({ realmRoot: join(dir, "..", "realms", "library"), cacheDir: dir }, "vessel-key");
+    const cas = nodePromoteCas({ realmRoot: join(dir, "..", "realms", "library"), cacheDir: dir }, "vessel-key", "group-a");
     const bytes = new TextEncoder().encode("{\"title\":\"rites/a\",\"text\":\"x\"}");
     const digest = createHash("sha256").update(bytes).digest("hex");
     cas.put(digest, bytes);

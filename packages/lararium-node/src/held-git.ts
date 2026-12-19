@@ -24,7 +24,8 @@
  *                                           (`stagerOf`), the collect that first reads its manifest in the live set carries it
  *                                           to `refs/held/floor/<manifest>`, and one whose every stager the kernel witnesses gone and
  *                                           whose pin never landed releases
- *   promoted  `refs/held/promoted/<cid>`   the code a promotion ledger pins by digest
+ *   promoted  `refs/held/promoted/<group>/<cid>` the code a face's promotion ledger pins by digest, under that face's
+ *                                           PersonaGroup digest
  *   offering  `refs/held/offering/<cid>`   a plugin offering this vessel published, keyed by its plugins cid
  *
  * RELEASE FOLLOWS THE PIN (`releaseHeld`): the act that moves a class's pinning record drops every ref of that class its live
@@ -36,9 +37,10 @@
  * vessel's boot collect runs that settle, so a raise sweeps what the container it replaced staged. Each raise stages two floors:
  * the boot cut over the genesis floor's code, which the house floor's carry supersedes at once (its stager stands until the
  * vessel leaves), and the carried cut, which the catch-up re-cut lays under staging again, unmoved, after the boot collect
- * carried it to its floor ref (lar:///iris.staging.leaves-with-its-stager). A promoted body's ledger drop and a published offering carry no
- * release yet: a promotion ledger rests per face, sealed, so no one act reads every ledger, and no act retracts a published
- * offering from its board.
+ * carried it to its floor ref (lar:///iris.staging.leaves-with-its-stager). Each promotion ledger turn (a commit, a
+ * supersession, an unpromote, an orphan dropped) releases every promoted ref under its own face's group the turned ledger omits
+ * (`nodePromoteCas`), since a ledger rests per face, sealed, and no one act reads them all. Each publish releases every offering
+ * ref its publication board never announced.
  *
  * Each ref names ONE parentless commit whose tree carries each body flat at its cid; a hold that adds bodies re-cuts that
  * commit over the union (`git fast-import`, one process per hold). The cid stays sha-256 over the raw bytes, never git's oid;
