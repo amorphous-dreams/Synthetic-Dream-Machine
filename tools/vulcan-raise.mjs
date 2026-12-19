@@ -67,14 +67,14 @@
  *   LAR_ROOT=<house> node tools/vulcan-raise.mjs [checkout=<dir>]   one reconcile, its lines on stdout
  */
 import { execFile, spawn } from 'node:child_process';
-import { createWriteStream, mkdirSync } from 'node:fs';
+import { createWriteStream, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HOUSE_FACT, RAISE, raiseAnsweredOff, raiseAskOf, raiseOwesLight, raiseProposalOf, sameRevision } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 import { OWED_LIGHT_FIELDS, OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
-import { markPathOf, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
+import { markPathOf, readMarkAt, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeClosure, forgeInputs } from './raise-plan.mjs';
 import { forgeRecord, readForgeTrunk, seatOf } from './forge-config.mjs';
 import { containsOver, foldHands, forgeRuns, hearTrunk, trunkFolds } from './talos-land.mjs';
@@ -462,6 +462,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
   // THE TRUNK READS THE HOUSE REPO'S ENTRY: the forge wiki's `$:/config/lares/forge/node/repo/<repo>` for the repo the checkout's
   // origin names, at each use so an edit needs no restart.
   const seat = () => seatOf(checkout);
+  const standingRevision = async () => { const id = await containerOf('lares'); return id ? (await labelOf(id, 'org.opencontainers.image.revision')) || null : null; };
   const trunkName = async () => readForgeTrunk(await seatOf(checkout), (title) => forgeRecord(title, laresCmd));
   return {
     trunkName,
@@ -471,7 +472,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     },
     put: (title, fields, unset = []) => lares(['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
-    house: async () => { const id = await containerOf('lares'); return id ? (await labelOf(id, 'org.opencontainers.image.revision')) || null : null; },
+    house: standingRevision,
     rite: async () => riteOf(await procCmdlines()),
     riteEnds: async () => {
       // clockless: E — the rite's own end, by the kernel's word on every cmdline, wakes the hand; the pace only re-reads it, and no deadline gives up.
@@ -514,7 +515,12 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     // its stopping lines: a refusal never loses its cause to a two-line tail.
     kukulu: async (head = '') => {
       const dataOf = (text) => { try { return JSON.parse(String(text ?? '').trim().split('\n').filter(Boolean).at(-1) ?? '')?.data ?? null; } catch { return null; } };
-      return keptRun(laresCmd(['rite', 'kukulu']), { runDir, name: `kukulu-${short(head) || 'head'}`, dataOf, env: { ...env, [PORCH_RAISING]: String(process.pid) } });
+      // THE PORCH KEEPS TWO RAISES: the heads the house names before the rite (the head asked, the revision the vessel stands on,
+      // which a landing turns into the rollback, and the permanent mark's) key the logs that stay; every other raise log burns.
+      // A house that names neither (no vessel stands, no mark rests) burns nothing: the rollback's log never burns unnamed.
+      const standing = await standingRevision().catch(() => null), mark = house ? readMarkAt(markPathOf(house))?.head ?? null : null;
+      const keep = standing || mark ? keptHeads({ asked: head, standing, mark }) : null;
+      return keptRun(laresCmd(['rite', 'kukulu']), { runDir, name: `kukulu-${short(head) || 'head'}`, dataOf, keep, env: { ...env, [PORCH_RAISING]: String(process.pid) } });
     },
     land: async (o) => {
       let text;
@@ -540,13 +546,24 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
 /** The run dir the hand keeps the rite's output in: `<house>/run/porch`, beside the porch keeper's own log; null with no house. */
 export const raiseRunDir = (house) => (house ? join(resolve(house), 'run', 'porch') : null);
 
+/** The heads a raise log keys on, each cut to the log name's key; an unread head drops out. */
+export const keptHeads = ({ asked = null, standing = null, mark = null } = {}) =>
+  [...new Set([asked, standing, mark].map((h) => short(String(h ?? '').replace(/-dirty$/, ''))).filter((h) => /^[0-9a-f]{7,}$/.test(h)))];
+
+/** A raise log's name (`kukulu-<head10>-<stamp>.log`, or `kukulu-head-…` where no head was asked): its key, else null. */
+const raiseLogKey = (file) => /^kukulu-([0-9a-f]+|head)-\d{4}-.+\.log$/.exec(file)?.[1] ?? null;
+
 /**
  * ONE RUN KEPT WHOLE: spawn `[cmd, args]`, write stdout and stderr in arrival order to `<runDir>/<name>-<stamp>.log` (no file where
  * no run dir names one, or it cannot open), and answer {ok, why, data, log, stops}: `why` the stopping lines' last, `data` the
- * JSON answer on stdout's last line. No clock cuts it.
+ * JSON answer on stdout's last line. No clock cuts it. Where `keep` names heads, every earlier raise log no kept head keys burns
+ * first (content decides, never age); the run dir's other files stay.
  */
-export function keptRun([cmd, args], { runDir = null, name = 'run', dataOf = () => null, start = spawn, env = undefined } = {}) {
+export function keptRun([cmd, args], { runDir = null, name = 'run', dataOf = () => null, start = spawn, env = undefined, keep = null } = {}) {
   let log = null, file = null;
+  if (runDir && Array.isArray(keep)) {
+    try { for (const f of readdirSync(runDir)) { const k = raiseLogKey(f); if (k !== null && !keep.includes(k)) rmSync(join(runDir, f), { force: true }); } } catch { /* no run dir yet: nothing to burn */ }
+  }
   if (runDir) {
     try { mkdirSync(runDir, { recursive: true }); log = join(runDir, `${name}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`); file = createWriteStream(log); file.on('error', () => { file = null; }); } catch { log = null; file = null; }
   }

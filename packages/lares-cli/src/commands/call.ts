@@ -246,7 +246,7 @@ export async function queueCall(given: ParsedArgs, sources: CallSources, error: 
   try { planned = await callPlan(given, sources); } catch { return null; }
   const head = typeof planned.plan.args["verb"] === "string" ? planned.plan.args["verb"] : null;
   if (head === null || !WRITE_HEADS.has(head)) return null;
-  const { enqueue, queuedWords, OutboxUnseated } = await import("../outbox.js");
+  const { enqueue, owedBand, owedParams, queuedWords, OutboxUnseated } = await import("../outbox.js");
   const why = error instanceof Error ? error.message : String(error);
   let queued: ReturnType<typeof enqueue>;
   try {
@@ -258,8 +258,8 @@ export async function queueCall(given: ParsedArgs, sources: CallSources, error: 
   const words = queuedWords(queued.path, queued.fresh);
   emit(given, {
     ok: false, requestId: queued.entry.requestId,
-    data: { queued: queued.entry.id, path: queued.path, requestId: queued.entry.requestId, why },
-    error: { code: "queued", message: `queued: the door answered nothing (${why}); the ${head} ${words}` },
+    data: { ...owedBand(queued.entry), queued: queued.entry.id, path: queued.path, requestId: queued.entry.requestId, why },
+    error: { code: "queued", message: `${owedParams(queued.entry)} · queued: the door answered nothing (${why}); the ${head} ${words}` },
     human: () => console.error(`lares ${head}: queued: the door answered nothing (${why}); the write ${words}`),
   });
   return exitFor("queued");
