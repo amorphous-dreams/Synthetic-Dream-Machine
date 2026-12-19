@@ -1,5 +1,5 @@
 /**
- * outbox — Iris keeps an outbox (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/iris.keeps.an-outbox).
+ * outbox — Iris keeps an outbox (lar:///ha.ka.ba/shrine/sprite/iris#/outbox).
  *
  * When the house sleeps or sits down, a hand's put, msg or hum must not vanish or refuse wordless: a write that finds no door
  * rests on the body's disk, one file per write, its intent whole, names itself queued, and pours when a hand next reaches the

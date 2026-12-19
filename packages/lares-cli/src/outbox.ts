@@ -1,10 +1,9 @@
 /**
- * outbox — IRIS KEEPS AN OUTBOX (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/iris.keeps.an-outbox).
+ * outbox — IRIS KEEPS AN OUTBOX (lar:///ha.ka.ba/shrine/sprite/iris#/outbox).
  *
  * THE PUKA IT CLOSES. When the house sleeps or sits down (the vessel stands down, restarts under a raise, or its door reads
- * gone), a hand's write refused wordless or vanished: the CLI's `put`/`msg` threw `daemon-unreachable`, and a body's closing
- * `spirit hum` lost its report with the socket. Now a write that finds no door
- * rests on the body's own disk, one file per write, its intent whole, and names itself QUEUED to the hand.
+ * gone), a hand's `put`, `msg` or closing `spirit hum` never vanishes or refuses wordless: a write that finds no door rests on
+ * the body's own disk, one file per write, its intent whole, and names itself QUEUED to the hand.
  *
  * TWO KINDS OF INTENT, ONE OUTBOX. A `call` entry holds the vessel verb and its args as the door would have sent them (a
  * record write, a msg: one call); a `line` entry holds a CLI line whole (a spirit `ah`/`hum`: several calls the CLI runs in

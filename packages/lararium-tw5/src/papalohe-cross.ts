@@ -55,7 +55,7 @@ export const msgOfReceipt = (title: string): string | null =>
  */
 const CARRIED = ["msg-from", "msg-to", "listenable", "subscribable", "caused-by"] as const;
 /**
- * THE CARRY CROSSES WHOLE (iris-sprite-awakens, codex.hears.its-hum): a wire's `carry` (a one-shot msg's `note` and `about`, any
+ * THE CARRY CROSSES WHOLE (lar:///ha.ka.ba/memory/rulings/msg-carries-whole-words): a wire's `carry` (a one-shot msg's `note` and `about`, any
  * standing wire's own fields) rides the msg beside the shape, so every other string field the msg holds crosses with it. These
  * stay home: the title and text (the verb names the title; a msg carries no text), `place`, the pass's receipts, the clock
  * stamps, and `from-space`, which only this wiki's own word sets.

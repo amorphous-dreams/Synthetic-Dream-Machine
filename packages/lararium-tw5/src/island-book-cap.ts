@@ -1,6 +1,6 @@
 /**
  * island-book-cap — THE ISLAND BOOK'S DERIVED LABELS AND ITS RING, laid in every wiki beside the triad grant
- * (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/island.book.wires-what-stands).
+ * (lar:///ha.ka.ba/lares/api/pono/lar-uri#/islands).
  *
  * Apart from `triad-grant-cap.ts`, which kilo's VM module reads for its seats and so stays a leaf: this cap reads the recipe planes
  * through the catalog accessor, which no VM module may bundle.
