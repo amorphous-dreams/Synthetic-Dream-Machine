@@ -154,7 +154,7 @@ Three slashes: scheme + `//` (empty authority) + path. Stable named graph addres
 ''There'' — the path in the wiki the reader calls `<slug>` (`lar://forge/…` the forge wiki, `lar://default/…` the worn face's memory-stage wiki):
 
 ```
-lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens
+lar://forge/ha.ka.ba/shrine/spirit/iris
 ```
 
 ''There as who names it'' and the ''session form'' — a speaker inside the authority, a grant beside it for an exchange span:
@@ -485,6 +485,6 @@ Audit anchors carried forward: "Ha: Body... vehicle"; "Ka: Soul... motive fire";
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VMseNQeaKrci4HJew_OehZ1dfOR7czp52SoQYGGPdtY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ckwOdc48YgArC4stcsvqlV_CW6AeldtXqBrgUicFVZM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
