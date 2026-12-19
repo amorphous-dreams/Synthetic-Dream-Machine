@@ -153,8 +153,8 @@ export class GitNalu {
   private readonly doors: GitNaluDoors;
   /** branch → the ref the newest entry names: the retryKey reads here. */
   private readonly refs = new Map<string, string>();
-  /** branch → the entries naming it that no verdict has answered yet (the newest last). */
-  private readonly unanswered = new Map<string, string[]>();
+  /** branch → the entries naming it that no verdict has answered yet, each with the sha it named (the newest last). */
+  private readonly unanswered = new Map<string, Array<{ readonly title: string; readonly sha: string }>>();
   /** branch → its live head (queued, flying or held); a newer entry for it folds into `refs`. */
   private readonly live = new Map<string, GitHead>();
   private readonly seen = new Set<string>();
@@ -270,7 +270,7 @@ export class GitNalu {
       if (!about) continue;
       this.seen.add(e.title);
       this.refs.set(about.branch, about.sha);
-      this.unanswered.set(about.branch, [...(this.unanswered.get(about.branch) ?? []), e.title]);
+      this.unanswered.set(about.branch, [...(this.unanswered.get(about.branch) ?? []), { title: e.title, sha: about.sha }]);
       if (this.live.has(about.branch)) { this.nalu.wake(); continue; } // a moved ref: a held head reads its cause again
       const head: GitHead = { branch: about.branch, owner: e.owner, entry: e.title };
       this.live.set(about.branch, head);
@@ -326,14 +326,32 @@ export class GitNalu {
   }
 
   private votumHead(h: GitHead): VotumHead {
-    const entries = this.unanswered.get(h.branch) ?? [];
-    return { branch: h.branch, sha: this.refs.get(h.branch) ?? "", owner: h.owner, entry: entries.at(-1) ?? h.entry, entries: entries.length ? [...entries] : [h.entry] };
+    const entries = (this.unanswered.get(h.branch) ?? []).map((e) => e.title);
+    return { branch: h.branch, sha: this.refs.get(h.branch) ?? "", owner: h.owner, entry: entries.at(-1) ?? h.entry, entries: entries.length ? entries : [h.entry] };
   }
 
-  /** A verdict on one head: it names every unanswered entry of the branch, which then leave the inbox. */
-  private headVerdict(kind: GitVerdictKind, h: GitHead, note: string, contained = false): void {
-    this.doors.verdict({ kind, repo: this.repo, branch: this.branch, head: this.votumHead(h), note, ...(contained ? { contained: true } : {}) });
-    this.unanswered.delete(h.branch);
+  /**
+   * A verdict on one head: it names every unanswered entry of the branch, which then leave the inbox. THE VERDICT SPEAKS FOR THE
+   * SHA ITS CREST CARRIED (forge-hand.the-crest.reads-the-head-origin-holds): where the branch's ref moved off `carried` while the
+   * crest flew, the verdict names `carried` and answers only the entries naming an older sha; the entries naming the new head stay
+   * unanswered, and the caller queues the head again at once. Answers whether the ref moved.
+   */
+  private headVerdict(kind: GitVerdictKind, h: GitHead, note: string, contained = false, carried?: string): boolean {
+    const now = this.refs.get(h.branch) ?? "";
+    const moved = carried !== undefined && carried !== now;
+    const all = this.unanswered.get(h.branch) ?? [];
+    const answers = (moved ? all.filter((e) => e.sha !== now) : all).map((e) => e.title);
+    const head: VotumHead = { branch: h.branch, sha: moved ? carried : now, owner: h.owner, entry: answers.at(-1) ?? h.entry, entries: answers.length ? answers : [h.entry] };
+    this.doors.verdict({ kind, repo: this.repo, branch: this.branch, head, note, ...(contained ? { contained: true } : {}) });
+    if (moved) this.unanswered.set(h.branch, all.filter((e) => e.sha === now));
+    else this.unanswered.delete(h.branch);
+    return moved;
+  }
+
+  /** A head answered while its ref moved rides again at its new head; one answered at the head it still names leaves. */
+  private answeredAt(h: GitHead, moved: boolean): void {
+    if (moved) this.nalu.enqueue(h);
+    else this.live.delete(h.branch);
   }
 
   private bounceOne(h: GitHead, note: string): void {
@@ -342,11 +360,8 @@ export class GitNalu {
   }
 
   /** Landed heads leave; their weight owes a crest, which runs once the engine reads quiet. */
-  private landedOne(landed: readonly GitHead[], answer: BenchAnswer): void {
-    for (const h of landed) {
-      this.headVerdict("landed", h, answer.note ?? `landed on ${this.branch}${answer.sha ? `@${answer.sha}` : ""}`);
-      this.live.delete(h.branch);
-    }
+  private landedOne(landed: readonly GitHead[], answer: BenchAnswer, carried: ReadonlyMap<string, string>): void {
+    for (const h of landed) this.answeredAt(h, this.headVerdict("landed", h, answer.note ?? `landed on ${this.branch}${answer.sha ? `@${answer.sha}` : ""}`, false, carried.get(h.branch)));
     if (landed.length === 0) return;
     if (answer.sha) this.lastSha = answer.sha;
     this.landedCount += landed.length;
@@ -359,11 +374,8 @@ export class GitNalu {
    * `held` naming the gate and the seat, and leaves the queue without forgetting its entry, so the same proof never re-asks the
    * forge; a pushed ref (a new entry) rides again, and the seat's landing answers on the crest record itself.
    */
-  private heldFor(heads: readonly GitHead[], hold: BenchHold, note: string | undefined): void {
-    for (const h of heads) {
-      this.headVerdict("held", h, note ?? `held for ${hold.seat}: ${hold.gate} runs only there`);
-      this.live.delete(h.branch);
-    }
+  private heldFor(heads: readonly GitHead[], hold: BenchHold, note: string | undefined, carried: ReadonlyMap<string, string>): void {
+    for (const h of heads) this.answeredAt(h, this.headVerdict("held", h, note ?? `held for ${hold.seat}: ${hold.gate} runs only there`, false, carried.get(h.branch)));
     this.heldCount += heads.length;
   }
 
@@ -374,8 +386,16 @@ export class GitNalu {
 
   private forget(h: GitHead): void {
     this.live.delete(h.branch);
-    for (const title of this.unanswered.get(h.branch) ?? [h.entry]) this.seen.delete(title);
+    for (const title of this.unanswered.get(h.branch)?.map((e) => e.title) ?? [h.entry]) this.seen.delete(title);
     this.unanswered.delete(h.branch);
+  }
+
+  /** A red head whose ref moved while its crest flew: the red names the carried sha, and the head queues again. */
+  private answeredMoved(h: GitHead, answer: BenchAnswer, carried: ReadonlyMap<string, string>): boolean {
+    const was = carried.get(h.branch);
+    if (was === undefined || was === (this.refs.get(h.branch) ?? "")) return false;
+    this.answeredAt(h, this.headVerdict("red", h, answer.note ?? "the wave read red: push a fix to re-ride", false, was));
+    return true;
   }
 
   /** One small-tier gate. */
@@ -403,14 +423,18 @@ export class GitNalu {
     const retry: GitHead[] = [];
     let count = 0;
     const gate = async (heads: readonly GitHead[], isolated: boolean): Promise<void> => {
+      // the sha each head rides at, read as the votum forms: a ref that moves during the flight reads different at the answer
+      const carried = new Map(heads.map((h) => [h.branch, this.refs.get(h.branch) ?? ""] as const));
       const answer = await this.offerSmall(heads);
       if (answer.gone) return this.regather(heads);
-      if (answer.held) return this.heldFor(heads, answer.held, answer.note);
+      if (answer.held) return this.heldFor(heads, answer.held, answer.note, carried);
       const redBranches = answer.green ? new Set<string>() : new Set(answer.red ?? heads.map((h) => h.branch));
-      const refused = heads.filter((h) => redBranches.has(h.branch));
       const landed = heads.filter((h) => !redBranches.has(h.branch));
-      this.landedOne(landed, answer);
+      this.landedOne(landed, answer, carried);
       count += landed.length;
+      // A REFUSED HEAD WHOSE REF MOVED UNDER ITS CREST rides again at once: the red names the sha the crest carried, and the
+      // head at its current ref queues fresh: it never waits on a cause it already reads, nor bisects or bounces for the carried sha.
+      const refused = heads.filter((h) => redBranches.has(h.branch) && !this.answeredMoved(h, answer, carried));
       if (!refused.length) return;
       // The landing door identifies a target that moved under its gate in this line.
       const note = answer.note ?? "";

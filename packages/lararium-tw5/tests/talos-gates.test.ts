@@ -382,3 +382,54 @@ describe("the whole-tier sweep runs once the backlog drains, never per crest", (
     expect(tiers).toEqual(["acd", "a", "cd", "c", "d", "b", "W"]);
   });
 });
+
+// THE CREST READS THE HEAD ORIGIN HOLDS (forge-hand.the-crest.reads-the-head-origin-holds): a verdict speaks for the sha its
+// crest carried; a branch whose ref moved while that crest flew rides again at once at its new head, never held on the new
+// sha as its cause, never bounced or landed in its name.
+describe("RED a head whose ref moves while its crest flies rides again at once", () => {
+  /** A harness whose first small crest waits until `release(answer)`; every later one answers through `later`. */
+  function flying(later: (v: BenchVotum) => BenchAnswer) {
+    let release: (a: BenchAnswer) => void = () => {};
+    let first = true;
+    const h = harness({ answer: (v) => (v.tier === "small" && first ? (first = false, new Promise<BenchAnswer>((r) => { release = r; }) as unknown as BenchAnswer) : later(v)) });
+    return { ...h, release: (a: BenchAnswer) => release(a) };
+  }
+
+  test("a lone refused head names the sha it carried, and its pushed cure rides the next crest with no further push", async () => {
+    const h = flying((v) => (v.tier === "whole" || v.heads.every((x) => x.sha !== "a1") ? { green: true, sha: "d2" } : { green: false, note: "a1 reads red" }));
+    h.nalu.ingest([h.entry("a", "spirit/a@a1")]);
+    await settle();
+    h.nalu.ingest([h.entry("a", "spirit/a@a2")]);
+    h.release({ green: false, note: "red: crossing" });
+    await h.nalu.idle();
+    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => `${x.branch}@${x.sha}`))).toEqual([["spirit/a@a1"], ["spirit/a@a2"]]);
+    expect(h.kinds().filter((k) => k.includes("spirit/a"))).toEqual(["red:spirit/a@a1", "landed:spirit/a@a2"]);
+    expect(h.verdicts[0]!.head!.entries).toEqual(["e1"]);
+    expect(h.verdicts.find((v) => v.kind === "landed")!.head!.entries).toEqual(["e2"]);
+    expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0 });
+  });
+
+  test("an isolated culprit whose ref moved never bounces its cure: the old sha answers, the new one rides", async () => {
+    const h = flying((v) => (v.tier === "whole" || v.heads.every((x) => x.sha !== "b1") ? { green: true, sha: "d2" } : { green: false, red: v.heads.map((x) => x.branch) }));
+    h.nalu.ingest([h.entry("a", "spirit/a@a1"), h.entry("b", "spirit/b@b1")]);
+    await settle();
+    h.nalu.ingest([h.entry("b", "spirit/b@b2")]);
+    h.release({ green: false, red: ["spirit/a", "spirit/b"], note: "red: crossing" });
+    await h.nalu.idle();
+    expect(h.kinds().filter((k) => k.includes("spirit/b"))).toEqual(["red:spirit/b@b1", "landed:spirit/b@b2"]);
+    expect(h.kinds()).not.toContain("bounced:spirit/b@b2");
+    expect(h.kinds()).toContain("landed:spirit/a@a1");
+    expect(h.nalu.stats()).toMatchObject({ held: 0, live: 0, bounced: 0 });
+  });
+
+  test("a landed crest lands only the sha it carried; the head pushed during its flight rides after", async () => {
+    const h = flying(() => ({ green: true, sha: "d3" }));
+    h.nalu.ingest([h.entry("a", "spirit/a@a1")]);
+    await settle();
+    h.nalu.ingest([h.entry("a", "spirit/a@a2")]);
+    h.release({ green: true, sha: "d2" });
+    await h.nalu.idle();
+    expect(h.kinds().filter((k) => k.includes("spirit/a"))).toEqual(["landed:spirit/a@a1", "landed:spirit/a@a2"]);
+    expect(h.nalu.stats().live).toBe(0);
+  });
+});

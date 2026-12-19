@@ -92,9 +92,9 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
  * The fields that answer a crest on its record; `red` names the culprit heads' branches where the walk read them, and a held
  * crest names the `gate` the forge cannot run and the `seat` it awaits. Pure.
  */
-export function landFields({ outcome, landed, why, red, gate, seat, contained }) {
+export function landFields({ outcome, landed, why, red, gate, seat, contained, walked }) {
   return {
-    breath: outcome, ...(landed ? { landed } : {}), ...(contained ? { contained: "yes" } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}), ...(red?.length ? { red: red.join(" ") } : {}),
+    breath: outcome, ...(landed ? { landed } : {}), ...(walked ? { walked } : {}), ...(contained ? { contained: "yes" } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}), ...(red?.length ? { red: red.join(" ") } : {}),
     ...(outcome === "held" ? { gate: gate ?? "", seat: seat ?? HOST_SEAT } : {}),
   };
 }
@@ -415,7 +415,8 @@ export async function land(open, hands) {
 async function walkCrest(open, hands) {
   if (open.ask?.sweep === true) return sweepLand(open, hands);
   const { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci = null, bake = null, rewake = null, era = () => "alpha", trunk: trunkHand = readForgeTrunk, now = () => new Date(), shore = SHORE } = hands;
-  const heads = open.ask?.heads ?? [];
+  const asked = open.ask?.heads ?? [];
+  let heads = asked;
   // THE CREST NAMES ITS SEAT: the (forge, repo) its heads ride; a crest naming none lands nothing and says so.
   const at = seatOfFields(open.ask);
   if (at === null) {
@@ -425,8 +426,10 @@ async function walkCrest(open, hands) {
   }
   // THE CREST NAMES ITS TRUNK (the gates read it off the forge wiki); a crest naming none reads its seat's entry.
   const trunk = open.ask?.target || (await trunkHand(at));
-  const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
-  const answerBoth = async (verdict) => {
+  // A crest that walked another head than it asked names the heads it walked (`walked`), so its answer reads true of them.
+  let walked = null;
+  const answerBoth = async (given) => {
+    const verdict = walked ? { ...given, walked } : given;
     await put(open.title, landFields(verdict));
     // A held crest names the seat's hand act, so the operator's attention it costs stays visible (one record per relation).
     if (verdict.outcome === "held") await put(SEAT_ACT, seatActOf({ crest: open.title, gate: verdict.gate, why: verdict.why })).catch(() => {});
@@ -447,7 +450,13 @@ async function walkCrest(open, hands) {
   };
   if (heads.length === 0) return answerBoth({ outcome: "refused", why: `crest-malformed: caused-by names no <branch>@<sha>` });
 
-  for (const h of heads) await refresh(h.branch);
+  // THE CREST READS THE HEAD ORIGIN HOLDS (forge-hand.the-crest.reads-the-head-origin-holds): each bench walks at the head its
+  // branch names on origin as the walk takes it (the refresh fetches a moved ref into the mirror), never the head a heard record
+  // or a refused crest carried; a branch absent from origin walks the sha the crest asked.
+  heads = [];
+  for (const h of asked) { await refresh(h.branch); heads.push({ ...h, sha: (await originHeadOf(git, mirror, h.branch)) ?? h.sha }); }
+  if (heads.some((h, i) => h.sha !== asked[i].sha)) walked = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
+  const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const bench = await mkdtemp(join(benches, "talos-"));
   await rm(bench, { recursive: true, force: true });
   claim(bench);
@@ -607,10 +616,11 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
 
 /**
  * THE WALK SAYS ITS ANSWER (talos.crest.reads-one-record): one forge log line per answer, naming the crest, the outcome, and its
- * heads in order, so a landed crest never reads as a hang. Pure.
+ * heads in order (the heads it walked, where origin moved one off the head the crest asked), so a landed crest never reads as a
+ * hang. Pure.
  */
 export function walkLine(open, verdict) {
-  const about = (open?.ask?.heads ?? []).map((h) => `${h.branch}@${h.sha}`).join(" ") || "no head";
+  const about = verdict?.walked || (open?.ask?.heads ?? []).map((h) => `${h.branch}@${h.sha}`).join(" ") || "no head";
   const why = verdict?.why ? `: ${String(verdict.why).replace(/\s+/g, " ")}` : "";
   const outcome = verdict?.outcome ?? "refused";
   if (outcome === "landed" && verdict.contained) return `${open.title}: contained ${about} at ${verdict.landed}`;
@@ -731,6 +741,11 @@ export const benchRecordOf = ({ head, tree, branch, touches, tier, seat }) => ({
 });
 /** The words a set-aside head carries, or null where the record sets this head nothing aside (another head, `ready`, or none). Pure. */
 export const asideWhyOf = (record, rev) => (record?.state === BENCH_KAPAE && record.head && record.head === rev ? `set aside by ${record.by || "an unnamed hand"}: ${record.why || "no why named"}` : null);
+
+/** The head origin names for `branch` in the mirror after its refresh, or null where the mirror holds no such branch. */
+export async function originHeadOf(git, mirror, branch) {
+  try { return (await git(["-C", mirror, "rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}^{commit}`])).trim() || null; } catch { return null; }
+}
 
 /** Whether `rev` stands in `ref`, through the `git` port (an ancestry read that throws reads as lacking). */
 const holds = async (git, dir, rev, ref) => { try { await git(["-C", dir, "merge-base", "--is-ancestor", rev, ref]); return true; } catch { return false; } };
