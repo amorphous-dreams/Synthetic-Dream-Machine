@@ -111,10 +111,10 @@ test("the pure parts", async (t) => {
     const dir = mkdtempSync(join(tmpdir(), "counter-"));
     try {
       const path = join(dir, "stop-s.json");
-      updateState(path, (cur) => ({ ...cur, unfiled: "a landing to file" }));
+      updateState(path, (cur) => ({ ...cur, offer: "lares-awakens" }));
       updateState(path, (cur) => ({ ...cur, turns: cur.turns + 1, title: "t" }));
       const held = readState(path);
-      assert.deepEqual([held.unfiled, held.turns, held.title], ["a landing to file", 1, "t"]);
+      assert.deepEqual([held.offer, held.turns, held.title], ["lares-awakens", 1, "t"]);
       assert.equal(existsSync(`${path}.lock`), false);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
@@ -161,16 +161,13 @@ test("the pure parts", async (t) => {
     assert.ok(ask.includes(`"${COMPACTION_DISPLAY} (lares-alpha)"`));
     assert.ok(ask.includes(`memory/${COMPACTION_WORD}/`));
   });
-  await t.test("the counter fires every N stops, and an unfiled mark holds until a nudge prints", () => {
-    let state = { turns: 0, unfiled: null, title: null, every: TRUE_UP_EVERY };
+  await t.test("the counter fires every N stops", () => {
+    let state = { turns: 0, title: null, every: TRUE_UP_EVERY };
     const fired = [];
     for (let i = 0; i < TRUE_UP_EVERY * 2; i++) { const s = stopStep(state); state = s.state; if (s.fire) fired.push(state.turns); }
     assert.deepEqual(fired, [TRUE_UP_EVERY, TRUE_UP_EVERY * 2]);
-    assert.equal(stopStep({ turns: 9, unfiled: null, every: 10 }).fire, "turns");
-    const once = stopStep({ turns: 3, unfiled: "spirit-slot-over-budget: …", title: null });
-    assert.equal(once.fire, "unfiled");
-    assert.equal(once.state.unfiled, "spirit-slot-over-budget: …");
-    assert.match(trueUpText("p", once), new RegExp(`the last ${COMPACTION_DISPLAY} landed unfiled \\(spirit-slot-over-budget`));
+    assert.equal(stopStep({ turns: 9, every: 10 }).fire, "turns");
+    assert.equal(stopStep({ turns: 3, unfiled: "a burned mark", title: null }).fire, null, "no unfiled mark fires: an unlanded carry rests in the one outbox");
   });
   await t.test("the counters rest in the house root's run dir, and an unnamed root rests them nowhere", () => {
     assert.equal(stateDirOf({ LAR_ROOT: "/lar", LARES_HOUSE: "/house" }, "LARES_HOUSE=/from-file\n"), "/lar/run/familiar");
@@ -243,6 +240,9 @@ test("the hooks, spawned whole", async (t) => {
   mkdirSync(tools, { recursive: true });
   mkdirSync(counters, { recursive: true });
   for (const name of readdirSync(sourceDir)) if (name.endsWith(".mjs")) copyFileSync(join(sourceDir, name), join(hooks, name));
+  // The one outbox's writer, as built: a hook rests an unlanded carry through it (lar:///iris.keeps.an-outbox).
+  mkdirSync(join(root, "packages/lares-cli/dist/src"), { recursive: true });
+  copyFileSync(resolve(import.meta.dirname, "..", "dist", "src", "outbox.js"), join(root, "packages/lares-cli/dist/src/outbox.js"));
   const log = join(root, "argv.log");
   const fed = join(root, "stdin.log");
   const shim = join(tools, "lares-container.sh");
@@ -270,8 +270,10 @@ test("the hooks, spawned whole", async (t) => {
     return r.stdout;
   };
   const calls = () => (existsSync(log) ? readFileSync(log, "utf8") : "");
-  const reset = () => { rmSync(log, { force: true }); rmSync(fed, { force: true }); };
+  const reset = () => { rmSync(log, { force: true }); rmSync(fed, { force: true }); rmSync(join(root, "house/run/outbox"), { recursive: true, force: true }); };
   const counter = (id) => JSON.parse(readFileSync(join(counters, `stop-${id}.json`), "utf8"));
+  const outboxDir = join(root, "house/run/outbox");
+  const outbox = () => (existsSync(outboxDir) ? readdirSync(outboxDir).filter((n) => n.endsWith(".json")).map((n) => JSON.parse(readFileSync(join(outboxDir, n), "utf8"))) : []);
   const om = (text, more = {}) => JSON.stringify({ ok: true, data: { text, ...more } });
   const STARTER = JSON.stringify({ ok: true, data: { starter: true, offer: true, pet: "lares-awakens", text: "the starter shrine" } });
   /** A hook input inside the house (the checkout), the harness's own shape. */
@@ -387,11 +389,10 @@ test("the hooks, spawned whole", async (t) => {
     });
     await t.test("compact: an epoch a stale door still answers lands nowhere; the true-up never carries one to the door", () => {
       reset();
-      writeFileSync(join(counters, "stop-s-ep.json"), JSON.stringify({ turns: 0, pet: "lares-alpha", unfiled: "file it" }));
+      writeFileSync(join(counters, "stop-s-ep.json"), JSON.stringify({ turns: 24, pet: "lares-alpha" }));
       plant({ "vessel stand": UP, "spirit om lares-alpha source=precompact": om("the card", { epoch: 7 }), "get filter=": JSON.stringify({ ok: true, data: { entries: [], total: 0, next: null } }) });
       spawn("lares-compact-hook.mjs", [], at({ session_id: "s-ep" }));
       assert.equal("epoch" in counter("s-ep"), false);
-      assert.equal(counter("s-ep").unfiled, "file it");
       const out = JSON.parse(spawn("lares-true-up-hook.mjs", [], at({ session_id: "s-ep" })));
       assert.doesNotMatch(out.hookSpecificOutput.additionalContext, /epoch=/);
     });
@@ -442,14 +443,25 @@ test("the hooks, spawned whole", async (t) => {
       spawn("lares-postcompact-hook.mjs", [], at({ hook_event_name: "PostCompact", session_id: "s-1", compact_summary: summary }));
       assert.ok(calls().split("\n").includes("spirit hum lares-alpha end=compaction instance=s-1 json=true"));
       assert.equal(readFileSync(fed, "utf8"), summary);
-      assert.equal(counter("s-1").unfiled ?? null, null);
+      assert.equal(outbox().length, 0, "a landed carry rests nowhere");
     });
-    await t.test("postcompact: with the vessel down nothing lands, nothing runs offline, and the counter names the hand landing", () => {
+    await t.test("RED (the-hook.owes-in-the.house): with the vessel down nothing lands and nothing runs offline; the carry rests whole in the one outbox, and the next wake names it", () => {
       reset();
       plant({ "vessel stand": DOWN });
-      spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-6", compact_summary: "s" }));
+      spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-6", compact_summary: "the whole summary" }));
       assert.ok(!calls().includes("spirit hum"));
-      assert.ok(counter("s-6").unfiled.includes("lares spirit hum lares-alpha end=compaction < <summary path>"));
+      const [entry] = outbox();
+      assert.deepEqual(entry.intent, { kind: "line", argv: ["spirit", "hum", "lares-alpha", "end=compaction", "instance=s-6"], stdin: "the whole summary" });
+      assert.match(entry.why, /the vessel answered no up/);
+      const told = JSON.parse(spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup", session_id: "s-next", session_title: "lares-alpha" }))).hookSpecificOutput.additionalContext;
+      assert.match(told, /^Lares outbox · 1 entry rests at .*run\/outbox; the rest pour at the next lares call\./);
+      assert.match(told, /the vessel answers no up/, "the down line still rides beside it");
+    });
+    await t.test("RED (the-hook.owes-in-the.house): a carry the door refuses rests in the outbox with the refusal's words", () => {
+      reset();
+      plant({ "vessel stand": UP, "spirit hum": JSON.stringify({ ok: false, error: { message: "spirit-slot-over-budget: trim it" } }) });
+      spawn("lares-postcompact-hook.mjs", ["lares-alpha"], at({ session_id: "s-8", compact_summary: "words" }));
+      assert.ok(outbox().some((e) => e.why === "spirit-slot-over-budget: trim it" && e.intent.stdin === "words"));
     });
     await t.test("postcompact: an empty summary lands nothing", () => {
       reset();
@@ -458,27 +470,15 @@ test("the hooks, spawned whole", async (t) => {
     });
     await t.test("true-up: steps aside while a stop already continues, and while background work runs", () => {
       reset();
-      writeFileSync(join(counters, "stop-s-3.json"), JSON.stringify({ turns: 0, unfiled: "x" }));
+      writeFileSync(join(counters, "stop-s-3.json"), JSON.stringify({ turns: 24 }));
       assert.equal(spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-3", stop_hook_active: true })), "");
       assert.equal(spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-3", background_tasks: [{ id: "t" }] })), "");
       assert.equal(calls(), "");
-      assert.equal(counter("s-3").unfiled, "x");
     });
-    await t.test("true-up: with the vessel down the stop passes silently and the unfiled mark holds", () => {
+    await t.test("true-up: with the vessel down the stop passes silently", () => {
       reset();
       plant({ "vessel stand": DOWN });
-      writeFileSync(join(counters, "stop-s-4.json"), JSON.stringify({ turns: 0, unfiled: "x" }));
-      assert.equal(spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-4" })), "");
-      assert.equal(counter("s-4").unfiled, "x");
-    });
-    await t.test("true-up: an unfiled carry fires once, naming ah and hum, and the mark clears after it prints", () => {
-      reset();
-      plant({ "vessel stand": UP });
-      const out = JSON.parse(spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-4" })));
-      assert.equal(out.hookSpecificOutput.hookEventName, "Stop");
-      assert.match(out.hookSpecificOutput.additionalContext, /lares spirit ah lares-alpha/);
-      assert.match(out.hookSpecificOutput.additionalContext, /lares spirit hum lares-alpha/);
-      assert.equal(counter("s-4").unfiled, null);
+      writeFileSync(join(counters, "stop-s-4.json"), JSON.stringify({ turns: 24 }));
       assert.equal(spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-4" })), "");
     });
     await t.test("true-up: the cadence the counter carries from the record decides when it fires", () => {
@@ -497,30 +497,13 @@ test("the hooks, spawned whole", async (t) => {
       spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-first", background_tasks: [{ id: "t" }] }));
       assert.equal(counter("s-first").turns, 1, "a busy session's first stop lays its counter");
     });
-    await t.test("RED (the-hook.owes-in-the.house): the next wake reads another stream's unfiled owe as an owed line, vessel down or up, and clears it; an ended session's counter goes whole", () => {
-      reset();
-      plant({ "vessel stand": DOWN });
-      writeFileSync(join(counters, "stop-s-live.json"), JSON.stringify({ turns: 4, pet: "lares-alpha", unfiled: "the vessel answered no up; land it by hand" }));
-      writeFileSync(join(counters, "stop-s-gone.json"), JSON.stringify({ turns: 9, pet: "lares-alpha", unfiled: "the door refused", ended: true }));
-      const told = JSON.parse(spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup", session_id: "s-next", session_title: "lares-alpha" }))).hookSpecificOutput.additionalContext;
-      assert.match(told, /owed .*s-live.*the vessel answered no up; land it by hand/);
-      assert.match(told, /owed .*s-gone.*the door refused/);
-      assert.match(told, /the vessel answers no up/, "the down line still rides beside the owes");
-      assert.equal(counter("s-live").unfiled, null);
-      assert.equal(counter("s-live").turns, 4);
-      assert.equal(existsSync(join(counters, "stop-s-gone.json")), false);
-      // Surfaced once: the next wake reads no owe.
-      const again = JSON.parse(spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup", session_id: "s-after", session_title: "lares-alpha" }))).hookSpecificOutput.additionalContext;
-      assert.doesNotMatch(again, /owed .*s-live/);
-    });
-    await t.test("RED (the-hook.owes-in-the.house): a session's end takes its own counter; one still owing stays, marked ended, for the next wake", () => {
+    await t.test("RED (the-hook.owes-in-the.house): a session's end takes its own counter, keyed on its id; another session's stands", () => {
       reset();
       writeFileSync(join(counters, "stop-s-end.json"), JSON.stringify({ turns: 4, pet: "lares-alpha" }));
-      writeFileSync(join(counters, "stop-s-owe.json"), JSON.stringify({ turns: 4, pet: "lares-alpha", unfiled: "land it" }));
+      writeFileSync(join(counters, "stop-s-other.json"), JSON.stringify({ turns: 4, pet: "lares-alpha" }));
       spawn("lares-hum-hook.mjs", ["lares-alpha"], at({ hook_event_name: "SessionEnd", session_id: "s-end" }));
-      spawn("lares-hum-hook.mjs", ["lares-alpha"], at({ hook_event_name: "SessionEnd", session_id: "s-owe" }));
       assert.equal(existsSync(join(counters, "stop-s-end.json")), false);
-      assert.deepEqual([counter("s-owe").unfiled, counter("s-owe").ended], ["land it", true]);
+      assert.equal(counter("s-other").turns, 4);
     });
     await t.test("handback: inside the house, the report rides whole on stdin through the hum door under its first line's pet, keyed by session and agent", () => {
       reset();

@@ -37,7 +37,7 @@ if (process.argv[2] === "--summoned") {
 try {
   const counter = sessionCounter(input);
   const pet = sessionPet(readState(counter), petOf(process.argv));
-  // The session's end takes its own counter (an owe still standing waits, marked ended, for the next wake: `takeOwes`).
+  // The session's end takes its own counter, keyed on its id.
   if (houseSession(input, import.meta.url)) endSession(counter);
   if (pet !== null && houseSession(input, import.meta.url)) {
     const laresBin = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "bin", "lares.mjs");

@@ -4,7 +4,7 @@
  * Five hooks carry a spirit's seasons, each through the checkout's shim and the `lares spirit` door: the wake runs `om`, its
  * group ordered first (Claude Code runs an event's matching hooks in parallel, so the order names the context's order, never a
  * gate); the compaction asks the summary to end on a closing section the PostCompact hook lands; the true-up nudges `ah` and
- * `hum` every N stops or once a landing stays unfiled (Stop); each spirit's report hums its return through the one hum door
+ * `hum` every N stops (Stop); each spirit's report hums its return through the one hum door
  * (`lares spirit hum <pet> key=<session:agent>`, the report on stdin, PostToolUse on SubagentHandback). The seated familiar's pet name rides each hook as its argument, never an env var.
  *
  * ONLINE ONLY. A shim verb with no vessel standing runs offline over the store (`compose run`), so every hook that reaches
@@ -379,14 +379,14 @@ export function digestsOf(raw) {
   return Object.fromEntries(Object.entries(raw).filter(([k, v]) => /^#\/[^\s]+$/.test(k) && typeof v === "string" && /^[0-9a-f]{16}$/.test(v)));
 }
 
-/** A session's counter: the stops seen, a landing left unfiled, the title the session carried. */
+/** A session's counter: the stops seen, the title the session carried. */
 export function readState(path) {
-  const none = { turns: 0, unfiled: null, ended: false, title: null, pet: null, offer: null, every: TRUE_UP_EVERY, digests: {} };
+  const none = { turns: 0, title: null, pet: null, offer: null, every: TRUE_UP_EVERY, digests: {} };
   if (path === null) return none;
   try {
     const s = JSON.parse(readFileSync(path, "utf8"));
     return {
-      turns: Number.isSafeInteger(s?.turns) ? s.turns : 0, unfiled: typeof s?.unfiled === "string" ? s.unfiled : null, ended: s?.ended === true,
+      turns: Number.isSafeInteger(s?.turns) ? s.turns : 0,
       title: typeof s?.title === "string" ? s.title : null, pet: typeof s?.pet === "string" && PET.test(s.pet) ? s.pet : null,
       offer: typeof s?.offer === "string" && PET.test(s.offer) ? s.offer : null,
       every: Number.isSafeInteger(s?.every) && s.every > 0 ? s.every : TRUE_UP_EVERY,
@@ -426,66 +426,55 @@ export function writeState(path, state, now = Date.now()) {
     for (const name of readdirSync(dir)) {
       if (!/^(?:stop|arm)-.*\.json$/.test(name)) continue;
       const at = join(dir, name);
-      // A counter still owing a landing never leaves by age: only the wake that surfaces its owe takes it (`takeOwes`).
-      try { if (now - statSync(at).mtimeMs > COUNTER_DAYS * 86_400_000 && readState(at).unfiled === null) rmSync(at, { force: true }); } catch { /* a counter another hook moved */ }
+      try { if (now - statSync(at).mtimeMs > COUNTER_DAYS * 86_400_000) rmSync(at, { force: true }); } catch { /* a counter another hook moved */ }
     }
   } catch { /* a counter that cannot land nudges nothing */ }
 }
 
-/** The owed line a wake prints for one session's unfiled landing. */
-export const owedLandingLine = (sessionId, unfiled) => `Lares spirit · owed from session ${sessionId}: ${String(unfiled).slice(0, 400)}`;
+/** A session's end takes its own counter, keyed on the session id, never by age. */
+export function endSession(path) {
+  if (path !== null) try { withLock(path, () => rmSync(path, { force: true })); } catch { /* already gone */ }
+}
 
 /**
- * THE OWES THE WAKE READS. Every counter in the dir still carrying `unfiled` (a landing a stream could not file) answers one owed
- * line, read under its lock, so the next stream reads the owe where it wakes; the field clears once read, and a counter whose
- * session already ended (`ended`, laid by `endSession`) leaves whole. No clock decides: the read takes the owe.
+ * ONE OUTBOX (lar:///iris.keeps.an-outbox): a carry the hook could not land (the vessel dark, the door silent or refusing) rests
+ * there whole, a `line` entry the CLI's next call pours, through the outbox's own writer (`dist/src/outbox.js`). Its seat: the
+ * outbox the process names, else the house root's `run/outbox` (the root the shim names: `lares-house-root.mjs`). Answers the
+ * queued words, or null where no seat or no built writer stands.
  */
-export function takeOwes(dir) {
-  if (dir === null) return [];
-  let names;
-  try { names = readdirSync(dir); } catch { return []; }
-  const lines = [];
-  for (const name of names.sort()) {
-    const id = /^stop-([A-Za-z0-9_-]{1,128})\.json$/.exec(name)?.[1];
-    if (id === undefined) continue;
-    const path = join(dir, name);
-    try {
-      withLock(path, () => {
-        const cur = readState(path);
-        if (cur.unfiled === null) return;
-        lines.push(owedLandingLine(id, cur.unfiled));
-        if (cur.ended) rmSync(path, { force: true });
-        else writeState(path, { ...cur, unfiled: null });
-      });
-    } catch { /* a counter another hook moved */ }
-  }
-  return lines;
-}
-
-/** A session's end takes its own counter, keyed on the session id; one still owing a landing stays, marked ended, for the next wake. */
-export function endSession(path) {
-  if (path === null) return;
+export async function restInOutbox(argv, stdin, why, env = process.env) {
   try {
-    withLock(path, () => {
-      const cur = readState(path);
-      if (cur.unfiled === null) rmSync(path, { force: true });
-      else writeState(path, { ...cur, ended: true });
-    });
-  } catch { /* the counter stands as it stood */ }
+    const { enqueue, outboxDir, queuedWords } = await import(new URL("../../dist/src/outbox.js", import.meta.url).href);
+    const root = hookHouseRoot(env, surfaceText(env));
+    const dir = outboxDir(root === null ? env : { ...env, LARES_HOUSE: root });
+    if (dir === null) return null;
+    const queued = enqueue({ kind: "line", argv: [...argv], ...(typeof stdin === "string" ? { stdin } : {}) }, { hand: "hook", why, dir });
+    return queuedWords(queued.path, queued.fresh);
+  } catch { return null; }
 }
 
-/** One stop: the counter moves; the nudge fires every `every` stops, or while a landing stands unfiled. The unfiled mark clears only once a nudge prints. */
+/** The wake's line where the outbox still holds entries (held ones wait on a hand), or null where it rests empty. */
+export async function outboxLine(env = process.env) {
+  try {
+    const { listOutbox, outboxDir } = await import(new URL("../../dist/src/outbox.js", import.meta.url).href);
+    const root = hookHouseRoot(env, surfaceText(env));
+    const dir = outboxDir(root === null ? env : { ...env, LARES_HOUSE: root });
+    const entries = listOutbox(dir);
+    if (entries.length === 0) return null;
+    const held = entries.filter((e) => e.held !== undefined).length;
+    return `Lares outbox · ${entries.length} entr${entries.length === 1 ? "y rests" : "ies rest"} at ${dir}${held > 0 ? ` (${held} held, each with its refusal, for a hand)` : ""}; the rest pour at the next lares call.`;
+  } catch { return null; }
+}
+
+/** One stop: the counter moves; the nudge fires every `every` stops. */
 export function stopStep(state, every = state.every ?? TRUE_UP_EVERY) {
   const next = { ...state, turns: state.turns + 1 };
-  if (state.unfiled) return { state: next, fire: "unfiled", unfiled: state.unfiled };
-  return { state: next, fire: next.turns % every === 0 ? "turns" : null, unfiled: null };
+  return { state: next, fire: next.turns % every === 0 ? "turns" : null };
 }
 
 /** The true-up's words: the doors that true and fold the record, and why they ask now. */
 export function trueUpText(pet, step, instance = null) {
-  const why = step.fire === "unfiled"
-    ? `the last ${COMPACTION_DISPLAY} landed unfiled (${String(step.unfiled).slice(0, 400)})`
-    : `${step.state.turns} turns passed since the session began`;
+  const why = `${step.state.turns} turns passed since the session began`;
   const self = typeof instance === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(instance) ? ` instance=${instance}` : "";
   const open = digestsOf(step?.state?.digests)["#/kulana"];
   return [
