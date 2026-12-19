@@ -108,3 +108,12 @@ describe("★ the lares wiki mounts its own live canon above the floor; the daem
     for (const bag of houseCanonBagsSeated()) expect(slots, `the daemon wiki mounts live ${bag}`).not.toContain(bag);
   });
 });
+
+test("floor plugin titles round-trip as a TW5 list and torn fields refuse selection", () => {
+  const titles = ["$:/plugins/lares/forge", "$:/plugins/example/with spaces"];
+  const fields = recipeRecordFields({ wikiSlug: "sdm", floorPlugins: titles });
+  const record = { tiddler: { title: recipeUri("catalog", "sdm"), ...fields } } as never;
+  expect(recipeFromRecord(record, "sdm").floorPlugins).toEqual(titles);
+  const torn = { tiddler: { title: recipeUri("catalog", "sdm"), ...fields, "floor-plugins": 42 } } as never;
+  expect(recipeFromRecord(torn, "sdm").floorPluginsFault).toBeTruthy();
+});

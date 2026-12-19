@@ -100,8 +100,8 @@ export async function floorMountSet(args: {
   readonly floorCid: string | null | undefined;
   readonly islandBlobs: Record<string, CasBlobLike> | undefined;
   readBytes(cid: string): Uint8Array | null | Promise<Uint8Array | null>;
-}): Promise<{ readonly reading: FloorMountReading; readonly cids: readonly string[]; readonly ids: ReadonlySet<string> }> {
-  const island = (manifest: string | null, why: string) => ({ reading: { source: "island" as const, manifest, why }, cids: bootSetPluginCids(args.islandBlobs), ids: bootSetIds(args.islandBlobs) });
+}): Promise<{ readonly reading: FloorMountReading; readonly cids: readonly string[]; readonly ids: ReadonlySet<string>; readonly optional: readonly { id: string; sha256: string }[] }>  {
+  const island = (manifest: string | null, why: string) => ({ reading: { source: "island" as const, manifest, why }, cids: bootSetPluginCids(args.islandBlobs), ids: bootSetIds(args.islandBlobs), optional: Object.values(args.islandBlobs ?? {}).filter((b) => (b as { kind?: string }).kind === "recipe-plugin" && typeof b.id === "string" && typeof b.sha256 === "string").map((b) => ({ id: b.id as string, sha256: b.sha256 as string })) });
   const cid = args.floorCid;
   if (typeof cid !== "string" || cid.length === 0) return island(null, "no floor named");
   try {
@@ -120,7 +120,7 @@ export async function floorMountSet(args: {
     const offered = await resolveFloorOffering(opened.manifest, async (c) => args.readBytes(c), { required: floorRequiredBlobIds(Object.fromEntries(entries.map((r) => [r.id, r]))) });
     if ("refusal" in offered) return island(cid, `${offered.refusal}: ${offered.reason}`);
     const blobs = offered.offering.blobs;
-    return { reading: { source: "floor", manifest: cid }, cids: blobs.map((b) => b.sha256), ids: new Set([ENGINE_CORE_ID, ...bootSetIds(args.islandBlobs), ...blobs.map((b) => b.id)]) };
+    return { reading: { source: "floor", manifest: cid }, cids: blobs.filter((b) => b.kind !== "recipe-plugin").map((b) => b.sha256), optional: blobs.filter((b) => b.kind === "recipe-plugin"), ids: new Set([ENGINE_CORE_ID, ...bootSetIds(args.islandBlobs), ...blobs.map((b) => b.id)]) };
   } catch (error) {
     return island(cid, `floor-absent: ${String(error)}`);
   }
@@ -164,6 +164,7 @@ export interface SurfaceRecipe {
   readonly coreHash:    string | null;
   readonly pluginCids:  readonly string[];
   readonly floorCids:   readonly string[];
+  readonly missingFloorPlugins: readonly string[];
   readonly revision:    string;
 }
 
@@ -214,9 +215,10 @@ function documentIdOf(document: string): string | null {
  * A promoted hook adds the wiki’s promoted digests that pass the local byte check; one that fails drops out and is named.
  */
 export async function resolveRecipePluginCids(
-  recipe: Pick<WikiRecipe, "wikiSlug" | "pluginOfferings" | "pluginOfferingsFault">,
+  recipe: Pick<WikiRecipe, "wikiSlug" | "pluginOfferings" | "pluginOfferingsFault" | "floorPlugins" | "floorPluginsFault">,
   inputs: Pick<SurfacePluginInputs, "islandBlobs" | "lookup" | "readBytes" | "promoted" | "onPromotedVoided" | "floorCid" | "onFloorFallback">,
-): Promise<{ readonly ok: true; readonly pluginCids: readonly string[]; readonly floor: FloorMountReading } | { readonly ok: false; readonly error: string }> {
+): Promise<{ readonly ok: true; readonly pluginCids: readonly string[]; readonly floor: FloorMountReading; readonly missingFloorPlugins: readonly string[] } | { readonly ok: false; readonly error: string }> {
+  if (recipe.floorPluginsFault) return { ok: false, error: `${recipe.wikiSlug}: malformed-floor-plugins-field: ${recipe.floorPluginsFault}` };
   if (recipe.pluginOfferingsFault) {
     return { ok: false, error: `${recipe.wikiSlug}: malformed-offerings-field: ${recipe.pluginOfferingsFault}` };
   }
@@ -238,7 +240,9 @@ export async function resolveRecipePluginCids(
     (checked.ok ? sound : voided).push(cid);
   }
   if (voided.length > 0) inputs.onPromotedVoided?.(recipe.wikiSlug, voided);
-  return { ok: true, pluginCids: [...new Set([...floorCids, ...selectedCids, ...sound])], floor: mounted.reading };
+  const wanted = recipe.floorPlugins ?? [];
+  const chosen = mounted.optional.filter((b) => wanted.includes(b.id));
+  return { ok: true, pluginCids: [...new Set([...floorCids, ...chosen.map((b) => b.sha256), ...selectedCids, ...sound])], floor: mounted.reading, missingFloorPlugins: wanted.filter((id) => !chosen.some((b) => b.id === id)) };
 }
 
 /** Resolve a session's effective recipe for one surface mount. */
@@ -362,7 +366,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
       wikiId, wikiSlug: slug, facePlaneId: face.facePlaneId, profile: input.profile, recipe,
       slots: Object.freeze(slots.map((s) => Object.freeze(s))),
       planes: Object.freeze(facePlanes), unresolved: Object.freeze(unresolved),
-      coreHash, pluginCids: Object.freeze([...plugins.pluginCids]), floorCids: Object.freeze(floorCids), revision,
+      coreHash, pluginCids: Object.freeze([...plugins.pluginCids]), floorCids: Object.freeze(floorCids), missingFloorPlugins: Object.freeze([...plugins.missingFloorPlugins]), revision,
     }),
   });
 }

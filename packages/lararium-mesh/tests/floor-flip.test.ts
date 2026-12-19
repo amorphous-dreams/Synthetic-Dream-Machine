@@ -134,3 +134,22 @@ describe("the mount's floor pick: the pin, else the genesis floor the founding r
     expect(await vesselMountFloorCid({ pick: { nexus: "aid" }, daemon: async () => ({ doc: () => withPin }), islandDoc, house: () => null })).toBe(pinned);
   });
 });
+
+test("a recipe selects a marked floor plugin by title", async () => {
+  const optional = await signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: [GRAMMAR, HOUSE, BASE, EXTRA].map((b) => ({ id: b.id, sha256: b.sha256, provenance, ...(b.id === EXTRA.id ? { kind: "recipe-plugin" } : {}) })) });
+  const m = manifest(optional.cid);
+  const readBytes = store(m, optional);
+  const input = { islandBlobs: island, lookup: () => undefined, readBytes, floorCid: m.cid };
+  const bare = await resolveRecipePluginCids({ wikiSlug: "user" }, input);
+  const chosen = await resolveRecipePluginCids({ wikiSlug: "user", floorPlugins: [EXTRA.id] } as never, input);
+  expect(bare.ok && bare.pluginCids).not.toContain(EXTRA.sha256);
+  expect(chosen.ok && chosen.pluginCids).toContain(EXTRA.sha256);
+  const missing = await resolveRecipePluginCids({ wikiSlug: "user", floorPlugins: ["$:/missing"] }, input);
+  expect(missing.ok && missing.missingFloorPlugins).toEqual(["$:/missing"]);
+  const newerBlob = blob(EXTRA.id, "extra-2", "recipe-plugin");
+  const newer = await signFloorOffering({ seed: new Uint8Array(32).fill(7), blobs: [GRAMMAR, HOUSE, BASE, newerBlob].map((b) => ({ id: b.id, sha256: b.sha256, provenance, ...(b.id === EXTRA.id ? { kind: "recipe-plugin" as const } : {}) })) });
+  const next = manifest(newer.cid);
+  const upgraded = await resolveRecipePluginCids({ wikiSlug: "user", floorPlugins: [EXTRA.id] }, { ...input, floorCid: next.cid, readBytes: store(next, newer, { cid: newerBlob.sha256, bytes: newerBlob.bytes }) });
+  expect(upgraded.ok && upgraded.pluginCids).toContain(newerBlob.sha256);
+  expect(upgraded.ok && upgraded.pluginCids).not.toContain(EXTRA.sha256);
+});

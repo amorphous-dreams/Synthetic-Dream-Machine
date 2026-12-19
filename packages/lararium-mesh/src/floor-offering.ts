@@ -107,12 +107,12 @@ export function genesisOfferorSeed(actorSeed: string): Uint8Array {
 }
 
 /** The genesis floor's offering: every blob the mount loads beside the core, each with the provenance the bake names. */
-export async function genesisFloorOffering<T extends { readonly id: string; readonly version?: string; readonly sha256: string; readonly mimeType: string }>(args: {
+export async function genesisFloorOffering<T extends { readonly id: string; readonly version?: string; readonly sha256: string; readonly mimeType: string; readonly kind?: string }>(args: {
   readonly actorSeed:    string;
   readonly plugins:      readonly T[];
   readonly provenanceOf: (entry: T) => PluginProvenance;
 }): Promise<{ readonly offering: PluginOffering; readonly bytes: Uint8Array; readonly cid: string }> {
-  const blobs = floorMountBlobEntries(args.plugins).map((p) => ({ id: p.id, ...(p.version !== undefined && { version: p.version }), sha256: p.sha256, provenance: args.provenanceOf(p) }));
+  const blobs = floorMountBlobEntries(args.plugins).map((p) => ({ id: p.id, ...(p.version !== undefined && { version: p.version }), sha256: p.sha256, ...(p.kind === "recipe-plugin" ? { kind: "recipe-plugin" as const } : {}), provenance: args.provenanceOf(p) }));
   return signFloorOffering({ blobs, seed: genesisOfferorSeed(args.actorSeed) });
 }
 
