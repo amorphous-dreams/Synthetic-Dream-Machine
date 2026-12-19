@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // The forge's hands: read the asks on its one shore, cut benches from the forge realm's mirror, start the caps, reap, and answer by records.
 import { execFile } from "node:child_process";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { access, appendFile, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { existsSync, realpathSync, watch } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, watch } from "node:fs";
 import { hostname } from "node:os";
 import { run, LAUNCH_CAPS, capGround, bearingWord, streamAddressOf, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import { reap, readBench, defaultSources } from "./forge-reap.mjs";
@@ -61,9 +62,23 @@ export function ownerLives(raw, { host = HOST, probe = processLives } = {}) {
 // holder once (pid, start tick, host), so a wedged wait reads by name. A lock lands whole with its owner (a named dir renamed
 // into place), so no reader meets a nameless lock; a lock whose owner died clears itself; release deletes only a lock this
 // acquisition still owns, so a slow holder never removes its successor's lock.
+//
+// THE HOLD NEVER WAITS ON ITSELF (forge-hand.the-hold.never-waits-on-itself): an execve keeps the pid and its start tick, so a lock
+// the image before it held reads alive by the kernel's word, and the image after it once waited on its own pid for good. This image
+// keeps every lock word it took (`heldHere`): a lock naming this very process (pid, start tick, host) under a word this image never
+// took belongs to an image gone, and clears as a dead holder's does. A take nested inside its own hold (the async chain that holds
+// the lock, `heldChain`) re-enters rather than waiting; two sibling chains of one image still wait their turn.
+const heldHere = new Set();
+const heldChain = new AsyncLocalStorage();
+const priorImage = (owner, host) => {
+  if (heldHere.has(owner)) return false;
+  try { const r = JSON.parse(owner.split("#")[0]); return r.host === host && r.pid === process.pid && r.start != null && String(r.start) === String(startOf(process.pid)); } catch { return false; }
+};
 export async function withMirrorLock(mirror, work, { paceMs = 1_000, host = HOST, probe = processLives, say = (line) => console.error(line), watchDir = watch } = {}) {
-  await mkdir(join(mirror, ".."), { recursive: true });
   const lock = `${mirror}.lock`;
+  const chain = heldChain.getStore();
+  if (chain?.has(lock)) return work();
+  await mkdir(join(mirror, ".."), { recursive: true });
   const mine = `${ownerRecord(host)}#${randomUUID()}`;
   let named = null;
   for (;;) {
@@ -74,7 +89,7 @@ export async function withMirrorLock(mirror, work, { paceMs = 1_000, host = HOST
       if (error.code !== "EEXIST" && error.code !== "ENOTEMPTY") throw error;
       let owner = "";
       try { owner = await readFile(join(lock, "owner"), "utf8"); } catch { /* released between our rename and this read */ continue; }
-      if (!ownerLives(owner.split("#")[0], { host, probe })) {
+      if (priorImage(owner, host) || !ownerLives(owner.split("#")[0], { host, probe })) {
         // Re-read just before moving it aside: a successor may have replaced the dead holder's lock meanwhile.
         let again = ""; try { again = await readFile(join(lock, "owner"), "utf8"); } catch { /* gone */ }
         if (again === owner) { const aside = `${lock}.stale-${process.pid}-${randomUUID()}`; try { await rename(lock, aside); await rm(aside, { recursive: true, force: true }); } catch { /* a peer cleared it first */ } }
@@ -84,11 +99,49 @@ export async function withMirrorLock(mirror, work, { paceMs = 1_000, host = HOST
       await lockMoves(lock, { paceMs, watchDir });
     }
   }
-  try { return await work(); }
+  heldHere.add(mine);
+  try { return await heldChain.run(new Set([...(chain ?? []), lock]), work); }
   finally {
+    heldHere.delete(mine);
+    if (heldHere.size === 0) for (const settle of drainWaiters.splice(0)) settle();
     let now = null; try { now = await readFile(join(lock, "owner"), "utf8"); } catch { /* already gone */ }
     // Move the whole lock aside in one rename, then clear it: a successor's lock never lands inside a half-removed one.
     if (now === mine) { const aside = `${lock}.done-${randomUUID()}`; await rename(lock, aside); await rm(aside, { recursive: true, force: true }); }
+  }
+}
+
+/**
+ * The git children this process runs (the kernel's `/proc/<pid>/task/<tid>/children`), a zombie aside: an exited child awaiting
+ * its reaper reads as ended.
+ */
+export function liveGitChildren(pid = process.pid, { read = (path) => readFileSync(path, "utf8"), list = (path) => readdirSync(path) } = {}) {
+  const kids = [];
+  let tasks = []; try { tasks = list(`/proc/${pid}/task`); } catch { return kids; }
+  for (const tid of tasks) {
+    let words = ""; try { words = read(`/proc/${pid}/task/${tid}/children`); } catch { continue; }
+    for (const child of words.trim().split(/\s+/).filter(Boolean).map(Number)) {
+      try {
+        const stat = read(`/proc/${child}/stat`);
+        const comm = stat.slice(stat.indexOf("(") + 1, stat.lastIndexOf(")")), state = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[0];
+        if (state !== "Z" && /^git(-|$)/.test(comm)) kids.push(child);
+      } catch { /* the child ended between the list and the read */ }
+    }
+  }
+  return kids;
+}
+
+const drainWaiters = [];
+/**
+ * Settles once this image holds no mirror lock and runs no git child: the only moment an execve leaves no hold behind it (the next
+ * image would read its own pid alive) and no git child unreaped (the next image never waits on the pids the last one spawned, so
+ * each turns `<defunct>`). The last release wakes it; the pace re-reads the kernel's children, since a child's end raises no event
+ * this image can hear across every spawner. It decides nothing by elapsed time.
+ */
+export async function mirrorHoldsDrain({ paceMs = 1_000, children = liveGitChildren } = {}) {
+  for (;;) {
+    if (heldHere.size === 0 && children().length === 0) return;
+    // clockless: E — the last lock release wakes the drain; the pace only re-reads the kernel's children.
+    await new Promise((resolve) => { const pace = setTimeout(resolve, paceMs); drainWaiters.push(() => { clearTimeout(pace); resolve(); }); });
   }
 }
 
@@ -1030,7 +1083,9 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
         const { mirror } = await mirrorPath();
         return cutPin(head, { mirror, lock: (work) => withMirrorLock(mirror, work), provision: async (at) => { const { args, env } = provisionInvocation(at, "bench/forge-pin"); await exec(process.execPath, args, { env, maxBuffer: 64 * 1024 * 1024 }); } });
       },
-      exec: (next) => process.execve(process.execPath, [process.execPath, join(next, "tools", "forge-launch.mjs")], pinEnv(next)),
+      // THE RE-EXEC WAITS FOR QUIET: the sweep's fetches and reaps take the mirror lock outside any act's hold, so the execve waits
+      // until no lock and no git child stands (`mirrorHoldsDrain`) and fires in the same tick it reads quiet.
+      exec: async (next) => { await mirrorHoldsDrain(); process.execve(process.execPath, [process.execPath, join(next, "tools", "forge-launch.mjs")], pinEnv(next)); },
     });
     // A checkout boot takes no ask until its first hearing settles (the pin re-execs, or refuses and the forge runs on unpinned).
     let heard = running !== null;
