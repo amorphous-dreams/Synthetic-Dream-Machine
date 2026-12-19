@@ -1,6 +1,6 @@
 /** DAM: imports fold, residue and door laws and injected spirit helpers; holds no state. */
 import { FORGE_BRANCH, STAGE_ROOT } from "@lararium/mesh/stage-roots";
-import { SPIRIT_BEARING, shrineRefOf } from "@lararium/mesh/spirit-summons";
+import { SPIRIT_BEARING } from "@lararium/mesh/spirit-summons";
 import { type HandReading } from "@lararium/node";
 
 import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine } from "./wake.js";
@@ -11,9 +11,9 @@ import { door, faceAnswered } from "./door.js";
 import { transcriptWitness } from "./transcript-witness.js";
 import { landedEcho, residueWords, wordsEcho } from "./words.js";
 
-import { CAS_ROUNDS, INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, fieldsAndHashOf, compactionTitle, isCarry, measure, residueFilter, residueOf, tiddlersOf, shq, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, PET_NAME, PET_NAME_LAW, RESIDUE_CAP_CHARS, SPIRIT_RECIPE, SpiritRefusal, advisoryLine, carryFields, carryDepth, carryParent, compactionTitle, isCarry, measure, residueFilter, residueOf, tiddlersOf, shq, slotDigest, slotMissing, spiritHash, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 import { unreadWitness, witnessLine, witnessOf, witnessTally, type Witnessed } from "@lararium/mesh/spirit-witness";
-import { ACT_SLUG, KULANA_SLOT, LANDED_HEAD, SHRINE_KIND_FIELDS, STACK_SLOT, actSlugOf, shrineKindOf, streamWordsOf, streamsFilterOf, streamsSlotOf, streamsViewText, landWorkAct, profilesOf, spiritOf, stackLine, stackOf, workSlotActs } from "@lararium/mesh/spirit-stack";
+import { KULANA_SLOT, LANDED_HEAD, STACK_SLOT, profilesOf, spiritOf, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
 import { unfoldRank } from "@lararium/mesh/spirit-unfold";
 import { ASH_READY, STREAM_STAGE, entryOf, settledOf, type StreamEntry } from "@lararium/tw5/msg-log";
 
@@ -33,7 +33,7 @@ const RECIPE = SPIRIT_RECIPE;
 const PET = PET_NAME;
 const INSTANCE = INSTANCE_ID;
 type Record_ = SpiritRecord;
-type HumCtx = { hand: () => HandReading; now: () => Date; facePool: (face: number | null) => Promise<string>; summoned: () => string | null; edge: (ask: { pet: string; bearing: string | null; stream: string | null; words: string }) => Promise<{ edge: string; offerer: string; decision: "put" | "standing"; join?: StreamLanding; act?: string | null; shrine?: string } | null> };
+type HumCtx = { hand: () => HandReading; now: () => Date; facePool: (face: number | null) => Promise<string>; summoned: () => string | null; edge: (ask: { pet: string; bearing: string | null; stream: string | null; words: string; landed?: string | null }) => Promise<{ edge: string; offerer: string; decision: "put" | "standing"; join?: StreamLanding; landed?: string | null; shrine?: string } | null> };
 /** Where a lane fold lands its talk: the asked slot, else the fold slot where the record holds it, else the `#/kulana` every shrine
  *  carries (every distill lands there) ~ never the `#/streams` view, which holds no words of its own. Pure. */
 export function laneFoldSlot(holds: readonly string[], asked: string | null, fold: string = KULANA_SLOT): string {
@@ -310,7 +310,7 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
   if (given.positional[1] === undefined && summoned === null) throw new DoorUsage("a returning hum names who returns and its stream, its words on stdin: `lares spirit hum <pet> bearing=<ha.ka.ba> <<'EOF' … EOF`, or runs in a process a summons started (LARES_SUMMONED names its pet)");
   const args: ParsedArgs = summoned !== null ? { ...given, positional: [given.positional[0] ?? "hum", summoned] } : given;
   const who = returnerOf(args);
-  // A CREST THAT LANDS NAMES ITS HEAD (the-wake.names.its-act): `landed=<sha>` marks the act the return serves landed in the stream that holds it.
+  // A STREAM CLOSES AS IT LANDS (rulings/an-owed-act-is-a-stream-tiddler): `landed=<sha>` lays `landed` on the stream's own tiddler.
   const landedHead = wordOf(args.options["landed"]);
   if (landedHead !== null && !LANDED_HEAD.test(landedHead)) throw new DoorUsage(`landed= names the head that reached develop as a git sha, 7 to 40 hex (got "${landedHead}")`);
   // The words read off stdin and pass the strict guard before the door hears anything; the stream's findings read next.
@@ -318,55 +318,21 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
   await answersAll(args, who.pet, who.bearing === null ? who.pet : `${spiritOf(who.pet)}/${who.bearing}`);
   const words = read.text, cut = read.cut;
   const stream = wordOf(args.options["stream"]);
-  const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, stream, words });
+  const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, stream, words, landed: landedHead });
   if (closed === null) throw new SpiritRefusal("return-streamless", `return-streamless: no stream answers ${who.tag}: no summons started this process under one, and the line names none; nothing landed. Name the stream the words belong in: \`lares spirit hum ${who.pet} bearing=<ha.ka.ba> <<'EOF' … EOF\` (or stream=<address>)`, 4);
-  const marked = landedHead === null ? null : await markActLanded(args, shrineRefOf(closed.shrine)?.pet ?? who.pet, wordOf(args.options["act"]) ?? closed.act ?? null, landedHead);
   emit(args, {
     ok: true,
-    data: { pet: who.pet, bearing: who.bearing, stream: closed.edge, cut, edge: closed, words: wordsEcho(words.replace(/\s+$/, "")), ...(marked === null ? {} : { actLanded: marked }) },
+    data: { pet: who.pet, bearing: who.bearing, stream: closed.edge, cut, edge: closed, words: wordsEcho(words.replace(/\s+$/, "")), ...(landedHead === null ? {} : { landed: closed.landed ?? null }) },
     human: () => {
       console.log(`returned: ${who.tag} → ${closed.edge}${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
       // WHAT LANDED, ECHOED: the body reads the head and length of its words, and can hum again where they read wrong.
       console.log(`  ${landedEcho(words.replace(/\s+$/, ""))}`);
-      if (marked !== null) console.log(marked.marked ? `  act landed: ${marked.act} marked landed at ${marked.head.slice(0, 12)} in ${marked.slot}` : `  act not marked: ${marked.why}`);
+      if (landedHead !== null) console.log(closed.landed ? `  landed: ${closed.edge} reads landed ${closed.landed}` : `  landed: not laid; the stream answered no landing`);
       const join = closed.join;
       if (join !== undefined) console.log(join.title === null ? `  no line joined the summoner's stream: ${join.why ?? "nothing landed"}` : `  msg: ${join.title} on ${join.stream}`);
     },
   });
   return 0;
-}
-
-/**
- * A CREST THAT LANDS MARKS ITS ACT (the-wake.names.its-act): the act a summons served (the edge's `act`, or `act=` on the hum line) reads
- * `landed <head> · …` in the stream tiddler that holds it (`<shrine>/<stream>`; the `#/streams` view only shows it), so the next wake
- * never reads it open. A hum naming no act, or an act the streams hold landed or nowhere, marks nothing and says why; the return
- * itself has landed either way.
- */
-async function markActLanded(args: ParsedArgs, shrinePet: string, act: string | null, head: string): Promise<{ marked: boolean; act: string; head: string; slot: string; why: string }> {
-  const view = streamsSlotOf(shrinePet);
-  const word = act === null ? "" : actSlugOf(act);
-  const none = (why: string) => ({ marked: false, act: word, head, slot: view, why });
-  if (word === "" || !ACT_SLUG.test(word)) return none(`no act named: the summons carried no act= and the line names none, so the hum marks nothing; name it: \`lares spirit hum ${shrinePet} bearing=<ha.ka.ba> act=<heading-slug> landed=${head} <<'EOF' … EOF\``);
-  for (let round = 0; round < CAS_ROUNDS; round++) {
-    // EACH STREAM READS AS ITS OWN TIDDLER and writes back under the hash its read named; the first stream an open act answers takes
-    // the mark. Only a head's own words take it: an entry (`<stream>/ah/<h8>`) lands once and never moves, and a msg holds no act.
-    const children = tiddlersOf(await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: streamsFilterOf(shrinePet), fields: [...SHRINE_KIND_FIELDS] }));
-    const streams = children.filter((c) => ["stream", "other"].includes(shrineKindOf(c.title, c.fields)));
-    if (streams.length === 0) return none(`no stream stands under ${spiritOf(shrinePet)}/`);
-    const hit = streams.map((s) => ({ title: s.title, text: String(s.fields["text"] ?? "") })).map((s) => ({ ...s, next: landWorkAct(s.text, word, head) })).find((s) => s.next !== null);
-    if (hit === undefined) {
-      const standing = workSlotActs(streamsViewText(streamWordsOf(children))).find((x) => x.slug === word);
-      return none(standing?.landed ? `the act "${standing.heading}" already reads landed` : `no open act in ${view} answers "${word}"`);
-    }
-    const got = fieldsAndHashOf(await door(args, "hum", "tiddler-get", { recipe: RECIPE, title: hit.title }));
-    const base = got.hash ?? "";
-    if ((got.fields["text"] ?? "") !== hit.text) continue;
-    const receipt = await door(args, "hum", "tiddler-put", { recipe: RECIPE, title: hit.title, text: hit.next!, ...(base !== "" ? { base } : {}) });
-    const decision = String(receipt["decision"] ?? "");
-    if (decision === "put" || decision === "noop") return { marked: true, act: word, head, slot: hit.title, why: "" };
-    if (decision !== "conflict") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} marking ${word} landed in ${hit.title}; the return itself landed. Read it: \`lares get title=${shq(hit.title)}\``, 4);
-  }
-  throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: ${view} kept moving under ${CAS_ROUNDS} reads, so the landed mark took nothing; the return itself landed. Run the hum again with landed=${head}`, 4);
 }
 
 /**

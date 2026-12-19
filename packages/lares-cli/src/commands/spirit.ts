@@ -203,9 +203,9 @@ const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
 });
 
 /** Which stream a hum's return lands in (who returns, and its words): the address the line names, the summoned one, or the pet's on the bearing. */
-export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly stream: string | null; readonly words: string }
+export interface EdgeAsk { readonly pet: string; readonly bearing: string | null; readonly stream: string | null; readonly words: string; /** The head that reached develop, where the return names one: the stream reads `landed <head>` on its own tiddler. */ readonly landed?: string | null }
 /** What a return answers: the stream's address, who sent its summons, and whether this call landed the words. */
-export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding; /** The act the edge's summons served (its heading slug), where it named one. */ readonly act?: string | null; /** The shrine the edge's summons named (`<uri>`; an older wake's `<uri>@<hash>`), whose streams hold the act. */ readonly shrine?: string }
+export interface EdgeClosed { readonly edge: string; readonly offerer: string; readonly decision: "put" | "standing"; /** The return's msg on the summoner's stream (landing 17); absent where the edge door names none. */ readonly join?: StreamLanding; /** The head the stream now reads landed at, where the return named one. */ readonly landed?: string | null; /** The shrine the edge's summons named (`<uri>`; an older wake's `<uri>@<hash>`), whose streams hold the act. */ readonly shrine?: string }
 /**
  * THE RETURN LANDS IN THE STREAM (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the door answers the stream the
  * words landed in, or null where no stream answers the pet. It refuses by its own codes. The summons door's `closeEdge`
