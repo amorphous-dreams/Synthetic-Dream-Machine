@@ -18,14 +18,19 @@
  * An unescaped colon divides a title from a filter in TiddlyWiki, so it refuses by name and names the `%3A` cure.
  *
  * Refusals by name, never a literal title: address-out-of-reach, island-recipe-crossed, address-never-stands, address-malformed,
- * address-owner-unknown, address-names-a-wiki, address-fragment-colon. A speaker's session form (`lar://alias:grant@host/…`)
+ * address-owner-unknown, address-face-not-yours, address-names-a-wiki, address-fragment-colon. A speaker's session form (`lar://alias:grant@host/…`)
  * rides untouched. Pure: no IO, no clock.
  */
 import { readQualifiedLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
 
 /** What a fold may know beyond the book: each face's pet name, bound to the space its daemon wiki rests in. */
-export interface AddressFoldContext { readonly faces?: Readonly<Record<string, string>> | undefined }
+export interface AddressFoldContext {
+  /** The caller's own face: its pet name bound to its daemon wiki's space. */
+  readonly faces?: Readonly<Record<string, string>> | undefined;
+  /** The other lit faces' pet names: their realms refuse by name, since a face reaches its own daemon wiki alone through `recipe=default`. */
+  readonly otherFaces?: readonly string[] | undefined;
+}
 /** A title that opens on `lar://`, with an optional owner prefix: the authority word captured. */
 const LAR_OPENING = /^(?:[a-z][a-z0-9-]*:)*lar:\/\/([^/]*)/;
 
@@ -83,6 +88,9 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     }
     const faceSpace = ctx.faces?.[owner];
     if (faceSpace !== undefined) { space = faceSpace; word = owner; }
+    else if (ctx.otherFaces?.includes(owner) === true) {
+      return { refusal: { reason: "address-face-not-yours", detail: `title=${said} names the realm of the face ${owner}, another lit face than the caller's, and a blank wiki there reads the caller's own daemon wiki, never ${owner}'s; read ${owner}'s daemon wiki with the read's target: title=${hostless} target=${owner}`, cure: { title: hostless, target: owner } } };
+    }
     else {
       word = `${owner}:${owner}`;
       space = book.spaceOf(word);

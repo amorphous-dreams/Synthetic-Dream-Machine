@@ -166,7 +166,9 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
    * wiki, never to a wiki of the face's own name. Maps a face's pet name to the space its daemon wiki rests in (the worn face:
    * `default`). Absent: no face names a realm here, and only a labelled realm folds by name.
    */
-  readonly faceRealms?: () => Readonly<Record<string, string>>;
+  readonly faceRealms?: (ctx: VerbContext) => Readonly<Record<string, string>>;
+  /** The pet names of the other lit faces, asked per call: their realms refuse by name and read no wiki of the caller's. */
+  readonly otherFaces?: (ctx: VerbContext) => readonly string[];
 }
 
 /** What the named wikis' door answers: the wiki's own engine and composition, and the bag a read gates on where no write layer stands. */
@@ -3169,6 +3171,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       return islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
     },
     ...(opts.faceRealms === undefined ? {} : { faces: opts.faceRealms }),
+    ...(opts.otherFaces === undefined ? {} : { otherFaces: opts.otherFaces }),
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];
       const container = { recipe: typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default" };
