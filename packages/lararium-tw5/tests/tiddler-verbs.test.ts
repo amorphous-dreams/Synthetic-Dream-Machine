@@ -44,7 +44,8 @@ import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { CallRefusal, IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type CallFloor, type MacroCallParse } from "../src/modules/call.js";
 import { skinLines } from "../src/affordance-read.js";
 import { AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
-import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
+import type { TW5Engine } from "../src/tw5-vm.js";
+import { bootTestWiki, houseCarrier, skipNote, wikiSkip } from "./test-wiki.js";
 
 const DAEMON = bagUri("daemon");
 const CANON = bagUri("lares");
@@ -2453,13 +2454,12 @@ describe.skipIf(wikiSkip)(`a carrier's own act keeps the door's guards${skipNote
 
 // ── the one call (comms-ux-enacts landing 4) ─────────────────────────────────────────────────────────
 
-/** One canon file, read off the checkout itself: the rig stands canon's words, never a copy. */
-/** A canon file: `afford/<bearing>.mem` names a carrier, which rests at its bearing at the bag's top; any other path rests under `ha.ka.ba/lares/`. */
-const canonFile = (rel: string): string => readFileSync(new URL(rel.startsWith("afford/") ? `../../../bags/lares/${rel.slice("afford/".length)}` : `../../../bags/lares/ha.ka.ba/lares/${rel}`, import.meta.url), "utf8");
+/** One canon carrier, by its house address: the rig stands canon's words as the house's canon walk finds them (`houseCarrier`), never a copy. */
+const seatCanon = (engine: TW5Engine, title: string, fields?: Record<string, string>): void => { engine.ingestCarrier(title, houseCarrier(title), fields); };
 const headTitleOf = (text: string): string => /^title\s*=\s*"([^"]+)"/m.exec(text)![1]!;
 const READS_SEAT = "lar:///engine.record.reads";
 const PUTS_SEAT = "lar:///engine.record.puts";
-const CALL_CANON = ["api/pono/affordance.mem", "afford/engine.record.reads.mem", "afford/engine.record.puts.mem", "afford/engine.record.removes.mem", "afford/engine.record.renames.mem", "afford/engine.filter.pages.mem"];
+const CALL_CANON = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.record.reads", "lar:///engine.record.puts", "lar:///engine.record.removes", "lar:///engine.record.renames", "lar:///engine.filter.pages"];
 
 /**
  * The anchor rig with the core verbs' canon carriers (and the affordance law their container entry rides) standing in canon.
@@ -2469,7 +2469,7 @@ const CALL_CANON = ["api/pono/affordance.mem", "afford/engine.record.reads.mem",
 async function callRig(named?: Awaited<ReturnType<typeof rig>>, more: { canon?: boolean; floor?: CallFloor } = {}) {
   const r = await rig();
   for (const e of more.canon === false ? [] : named ? [r.engine, named.engine] : [r.engine]) {
-    for (const rel of CALL_CANON) { const text = canonFile(rel); e.ingestCarrier(headTitleOf(text), text, { "$origin-bag": CANON }); }
+    for (const title of CALL_CANON) seatCanon(e, title, { "$origin-bag": CANON });
   }
   // A NAMED WIKI (`recipe: "lares"`) answers in its own engine, its own stack seating its own carriers.
   const opts: TiddlerVerbOptions = named ? { ...r.opts, wikis: { of: async (slug) => (slug === "lares" ? { tw5: named.engine, composite: named.composite } : null) } } : r.opts;
@@ -2506,8 +2506,7 @@ describe.skipIf(wikiSkip)(`the one act keeps the hand at the door${skipNote}`, (
   /** A seat's `act` on the hand-gated promote commit: the canon carrier, every grant open, the hand-only verb seated by address. */
   async function handRig() {
     const r = await callRig();
-    const text = canonFile("afford/realm.offer.commits.mem");
-    r.engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": CANON });
+    seatCanon(r.engine, "lar:///realm.offer.commits", { "$origin-bag": CANON });
     const ran: Array<Record<string, unknown>> = [];
     r.table.handOnly({ "promote-commit": "promote-needs-hand" });
     r.table.register("promote-commit", async (args) => { ran.push({ ...args }); return { has: "<<~ has name=`promote-commit`>>", committed: true }; });
@@ -2542,7 +2541,7 @@ describe.skipIf(wikiSkip)(`the one act keeps the hand at the door${skipNote}`, (
 describe.skipIf(wikiSkip)(`who runs the door: handler/host, handler/seat and dry/walks read per surface${skipNote}`, () => {
   test("RED: a residency act binds by its address and answers handler/host with its bound params, a dry carry reaching it through dry/walks; a seat act answers handler/seat on the seat's surface, and a surface with no entry takes the host entry; CONTROL: a layer that drops dry/walks makes the dry call refuse mu-cell-empty", async () => {
     const r = await callRig();
-    for (const rel of ["afford/carriage.record.adds.mem", "afford/sense.memory.recalls.mem"]) { const text = canonFile(rel); r.engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": CANON }); }
+    for (const title of ["lar:///carriage.record.adds", "lar:///sense.memory.recalls"]) seatCanon(r.engine, title, { "$origin-bag": CANON });
     const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts));
     const on = (surface: string, verb: string, params: Record<string, unknown>) => reactor({ verb, params, surface }, ctx());
     const ADDS = "lar:///carriage.record.adds";
@@ -2576,8 +2575,7 @@ describe.skipIf(wikiSkip)(`the dials reach every seat: one call shape on the mcp
 describe.skipIf(wikiSkip)(`the machina's voice: answers and refusals render through Iris-Sprite's templates${skipNote}`, () => {
   test("RED: with her canon shrine standing, an answer's human line reads its has line and a refusal reads code, detail and cure byte for byte; a working-layer edit of #/refusal/template changes the next refusal's line, and no line prints her name", async () => {
     const r = await callRig();
-    const text = canonFile("afford/ha.ka.ba/shrine/sprite/iris.mem");
-    r.engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": CANON });
+    seatCanon(r.engine, "lar:///ha.ka.ba/shrine/sprite/iris", { "$origin-bag": CANON });
     const got = await r.call("get", { title: "Note 04" });
     expect(got["human"]).toBe(got["has"]);
     const refusalOf = async (): Promise<CallRefusal> => {
@@ -3261,8 +3259,7 @@ describe("lineDiff: a dry diff reads text line by line", () => {
  */
 async function msgRig() {
   const r = await callRig();
-  const text = canonFile("afford/engine.msg.lands.mem");
-  r.engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": CANON });
+  seatCanon(r.engine, "lar:///engine.msg.lands", { "$origin-bag": CANON });
   r.table.register("msg", makeMsgReactor(r.opts));
   for (const [address, seat] of Object.entries(MSG_CALL_SEATS)) r.table.answer(address, seat);
   const msg = async (params: Record<string, unknown>, c: VerbContext = ctx()): Promise<Record<string, unknown>> => {

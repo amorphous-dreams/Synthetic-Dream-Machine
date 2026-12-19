@@ -6,7 +6,6 @@
  * Meme: lar:///ha.ka.ba/lares/api
  */
 import { describe, test, expect } from "vitest";
-import { readFileSync } from "node:fs";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
@@ -14,24 +13,21 @@ import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeWikiRenderReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { HOUSE_FILTERS_TITLE } from "../src/house-filters.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
-import { bootTestWiki, wikiSkip } from "./test-wiki.js";
+import { bootTestWiki, houseCarrier, wikiSkip } from "./test-wiki.js";
 
 const DAEMON = bagUri("daemon");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 const API = "lar:///ha.ka.ba/lares/api";
-const canon = (rel: string): string => readFileSync(new URL(`../../../bags/lares/${rel}`, import.meta.url), "utf8");
-const headTitleOf = (text: string): string => /^title\s*=\s*"([^"]+)"/m.exec(text)![1]!;
 const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
 
 async function rig() {
   const engine = await bootTestWiki({ tiddlers: [{ title: WORKING_POINTER, text: DAEMON }] });
-  for (const rel of ["ha.ka.ba/lares/api.mem", "ha.ka.ba/lares/api/filters.mem", "engine.record.reads.mem", "engine.law.indexes.mem", "face.draft.reads.mem"]) {
-    const text = canon(rel);
-    engine.ingestCarrier(headTitleOf(text), text, { "$origin-bag": FLOOR_BAG });
+  for (const title of [API, HOUSE_FILTERS_TITLE, "lar:///engine.record.reads", "lar:///engine.law.indexes", "lar:///face.draft.reads"]) {
+    engine.ingestCarrier(title, houseCarrier(title), { "$origin-bag": FLOOR_BAG });
   }
   const composite = new CompositeStore();
   const oracle = new MemoryTiddlerStore(FLOOR_BAG);
-  await oracle.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: canon("ha.ka.ba/lares/api/filters.mem"), type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);
+  await oracle.put({ tiddler: { title: HOUSE_FILTERS_TITLE, text: houseCarrier(HOUSE_FILTERS_TITLE), type: "text/vnd.tiddlywiki" } }, { kind: "boot" } as never);
   composite.addLayer({ bagId: FLOOR_BAG, store: oracle, writable: false });
   composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
   const opts: TiddlerVerbOptions = { composite, tw5: engine };

@@ -69,3 +69,31 @@ test("R8 fixtures: a canon path the test itself writes reads back as its fixture
   assert.equal(rd('writeFileSync(join(dev, "bags/lares/a.mem"), "one");\nRD(join(at, "bags/lares/a.mem"), "utf8");'), null);
   assert.ok(rd('writeFileSync(join(dev, "bags/lares/a.mem"), "one");\nRD(join(ROOT, "bags/lares/b.mem"), "utf8");'));
 });
+// Padding past every read window, so a call reads only through the helper it names.
+const FAR = "\n// " + "x".repeat(240) + "\n";
+test("R9 typed helpers: a helper with typed parameters and a typed return reads at each call", () => {
+  assert.ok(rd('const canon = (path: string, title: string): Rec[] => des(RD(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];' + FAR + 'canon("ha.ka.ba/lares/templates/waking-card.mem", URI);'));
+  assert.ok(rd('const canon = async (p: string): Promise<Record<string, string>[]> => des(RD(join(ROOT, p), "utf8"));' + FAR + 'await canon("bags/lares/a.mem");'));
+  assert.ok(rd('const canon = (path: string, title: string): Rec[] => des(RD(`${REPO}bags/lares/${path}`, "utf8"), { title });' + FAR + 'boot({ tiddlers: [...canon("ha.ka.ba/lares/templates/waking-card.mem", URI)] });'));
+  assert.equal(rd('const canon = (p: string): Rec[] => des(RD(join(tmp, p), "utf8"));' + FAR + 'other.canon("bags/lares/a.mem");'), null);
+  assert.equal(rd('const canon = (path: string): Rec[] => des(RD(join(tmp, path), "utf8"));' + FAR + 'canon("npc.mem");'), null);
+});
+test("R10 helper chains: a helper that hands its argument to a reading helper reads at each of its own calls", () => {
+  assert.ok(rd('const raw = (p) => RD(join(ROOT, p), "utf8");' + FAR + 'const card = (rel: string): string => raw(`bags/lares/${rel}`);\ncard("ha.ka.ba/x.mem");'.replace("`bags/lares/${rel}`", "rel")));
+  assert.ok(rd('function raw(p) { return RD(join(ROOT, p), "utf8"); }\nfunction twice(q) { return raw(q) + raw(q); }' + FAR + 'twice("../src/a.ts");'));
+});
+test("R11 imported test-local helpers: a call to a reading helper another test-local file exports reads at the call", () => {
+  const helper = 'export const canon = (path: string, title: string): Rec[] => des(RD(`${REPO}bags/lares/${path}`, "utf8"), { title });\nexport function quiet(p) { return p; }\n';
+  const files = { "./canon-door.js": helper.replaceAll("RD(", RDX + "(") };
+  const imported = (spec) => files[spec] ?? null;
+  assert.ok(readsSource('import { canon as c } from "./canon-door.js";' + FAR + 'c("ha.ka.ba/lares/templates/waking-card.mem", URI);', { imported }));
+  assert.equal(readsSource('import { quiet } from "./canon-door.js";\nquiet("ha.ka.ba/lares/templates/waking-card.mem");', { imported }), null);
+  // The scan resolves the import against the test file's own directory, a `.js` spec landing on its `.ts` twin.
+  const r = house({ "packages/a/tests/door.ts": helper.replaceAll("RD(", RDX + "("), "packages/a/tests/card.test.ts": 'import { canon } from "./door.js";\ncanon("ha.ka.ba/lares/templates/waking-card.mem", URI);\n' }, []);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /new-reader\s+packages\/a\/tests\/card\.test\.ts/);
+});
+test("R12 helper bounds: a lone identifier argument reads through its definition; a helper calling a reader beside its parameter reads nothing", () => {
+  assert.ok(rd('const BOOT = join(ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");\nconst edit = (file) => RD(file, "utf8") + "!";' + FAR + 'fed = edit(BOOT);'));
+  assert.equal(rd('function readFolder(dir) { return RD(join(dir, "x"), "utf8"); }\nasync function runOnce(files) { plant(files); return readFolder(scratch); }' + FAR + 'runOnce({ "packages/pk/src/a/index.ts": "x" });'), null);
+});

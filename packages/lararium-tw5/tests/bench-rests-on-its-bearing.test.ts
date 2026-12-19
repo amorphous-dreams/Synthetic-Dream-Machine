@@ -6,16 +6,13 @@
  * Meme: lar:///ha.ka.ba/shrine/sprite/talos#/kulana
  */
 import { beforeAll, describe, expect, it, test } from "vitest";
-import { readFileSync } from "node:fs";
 import { UNFOLD_RANKS, WAKING_CARD_URI, benchCardOf, wakingCardCall } from "@lararium/mesh/spirit-unfold";
-import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
-import { bootTestWiki, GLOBAL_IMPORT, REPO, skipNote, wikiSkip } from "./test-wiki.js";
+import { bootTestWiki, houseCanon, GLOBAL_IMPORT, skipNote, wikiSkip } from "./test-wiki.js";
 import { HOUSE_REPO, NODE_FORGE, benchTitleOf, seatWordOf } from "@lararium/mesh/config-defaults";
 import { benchSlotsOf, heardTitleOf, shrineFormed, talosFeed, talosPass, type TalosWiki } from "../src/talos-pass.js";
 
-// The canon template seeds the wiki as the sibling waking-card suites seed it; the suite asserts on the rendered card.
-const canon = (path: string, title: string): Record<string, string>[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Record<string, string>[];
+// The canon template seeds the wiki through the house's own canon walk, as the sibling waking-card suites seed it; the suite asserts on the rendered card.
 const SEAT = { forge: NODE_FORGE, repo: HOUSE_REPO };
 const slot = (branch: string, head: string, fields: Record<string, string> = {}): Record<string, string> => ({
   title: benchTitleOf(SEAT, branch)!, seat: seatWordOf(SEAT), ...SEAT, branch, head, state: "ready", why: "", by: "", tree: "t", staged: "t", build: "landing", tests: "", touches: "", tier: "small", ...fields,
@@ -89,7 +86,7 @@ describe.skipIf(wikiSkip)(`RED the waking card shows the stream's #/bench at its
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
+      ...houseCanon(WAKING_CARD_URI),
       { title: `lar:///ha.ka.ba/shrine/spirit/${PET}`, text: "" },
       { title: STREAM, breath: "om", text: "words" },
     ] });

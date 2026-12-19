@@ -21,8 +21,8 @@ import { stagedTarget, targetInstance, type LarInstance } from "../harness/insta
 import { liveEditOf, promoteLoadedTitles } from "../harness/promote.js";
 import { projectionDrained, settleWordOver } from "../harness/settle-word.js";
 
-const REPO_ROOT = new URL("../..", import.meta.url).pathname;
-const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+/** The boot seed, by its house address: the harness finds its carrier through the house's canon walk. */
+const BOOT_MEME = "lar:///ha.ka.ba/lares/api/noosphere-boot";
 const BOOT_PROJ = "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem";
 const LARES_URI = "lar:///ha.ka.ba/bags/lares";
 
