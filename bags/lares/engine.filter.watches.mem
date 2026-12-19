@@ -29,7 +29,7 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 !! shows ~ hold-a-line · until-it-lands · continue-a-watch · list-the-watches · drop-a-watch
 
 ```memetic-wikitext
-<<has entity=`example` name=`hold-a-line` params=`filter/[tag[memory]] recipe/default ~ one has line per change until you stop it`>>
+<<has entity=`example` name=`hold-a-line` params=`filter/[tag[memory]] ~ one has line per change until you stop it`>>
 <<has entity=`example` name=`until-it-lands` params=`filter/[tag[memory]] until/[[[[Room 4]is[tiddler]]]] ~ the watch ends once Room 4 stands`>>
 <<has entity=`example` name=`continue-a-watch` params=`id/<id> as-of/<as-of> filter/[tag[memory]] ~ a stale cursor answers at once; a fresh one holds`>>
 <<has entity=`example` name=`list-the-watches` params=`filter/[prefix[$:/state/lares/watch/]] ~ every live watch, read through the filter door`>>
@@ -82,7 +82,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`watch-faceless` params=`cure/[[engine.filter.watches filter/<filter>]] ~ the call rode no session, so it names no face to attribute the watch to; a watch line rides the worn face's session`>>
 <<has entity=`refusal` name=`watch-bound` params=`cure/[[engine.filter.watches id/<id> mu/00]] ~ this face holds its whole bound of watches, every one held by a call; let one answer or drop one`>>
 <<has entity=`refusal` name=`watch-withdrawn` params=`cure/[[engine.filter.watches filter/<filter>]] ~ the caller left mid-hold, so the watch dropped with its record`>>
-<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.filter.watches filter/<filter> recipe/default]] ~ no wiki this face hosts or holds a share of answers the slug`>>
+<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.filter.watches filter/<filter> recipe/<wiki>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
 ```
 
 <<~/ahu>>
@@ -146,6 +146,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rcJ7JW-cW5hxgk5z7yU9kIm0sMKclwrkOVTShxlrzp4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;L08G4DZKEiYArZ4OUplmXbvaa4W7T3shzf5GmH53AiU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

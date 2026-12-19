@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { TICK_CHARS, TICK_HARNESS_MS, TICK_RENDER_MS, renderArgv, tick, tickContext, tickTitleOf } from "../.claude-plugin/hooks/lares-tick-hook.mjs";
 
 const TITLE = "lar:///ha.ka.ba/memory/state/familiar-tick";
-const PROMPT = `<<~ tick title=\`${TITLE}\`>> FAMILIAR TICK … render it with \`lares wiki render '<title>' recipe=default form=text\``;
+const PROMPT = `<<~ tick title=\`${TITLE}\`>> FAMILIAR TICK … render it with \`lares wiki render '<title>' form=text\``;
 const INPUT = { hook_event_name: "UserPromptSubmit", permission_mode: "default", prompt: PROMPT };
 const HOOK = fileURLToPath(new URL("../.claude-plugin/hooks/lares-tick-hook.mjs", import.meta.url));
 
@@ -59,7 +59,7 @@ test("a dark house's own refusal hands one line naming the render owed", async (
   assert.equal(ctx.split("\n").length, 1);
   assert.match(ctx, /render stays owed/);
   assert.match(ctx, /no container running/);
-  assert.match(ctx, /lares wiki render 'lar:\/\/\/ha\.ka\.ba\/memory\/state\/familiar-tick' recipe=default form=text/);
+  assert.match(ctx, /lares wiki render 'lar:\/\/\/ha\.ka\.ba\/memory\/state\/familiar-tick' form=text/);
   assert.deepEqual(s.calls, [renderArgv(TITLE)]);
   const silent = shim({ render: "", code: 1 });
   assert.match(contextOf(await tick(INPUT, {}, [], silent.run)), /did not parse \(exit 1\)/);

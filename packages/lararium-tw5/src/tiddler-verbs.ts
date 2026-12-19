@@ -1113,10 +1113,19 @@ async function seatPointer(title: string, before: Record<string, string> | null,
  * canonical hash a `lares put` on the root or a slot takes as its `base`); a skinny answer carries one has line per top-level slot beneath the root's.
  */
 async function memeAnswer(
-  engine: Engine, sink: Pick<MemeSink, "titles" | "read">, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
+  engine: Engine, held: Pick<MemeSink, "titles" | "read">, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
   args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort, placeOfTitle: (title: string, fields: Record<string, string>) => { position: TiddlerPosition; family?: string | null; orphan?: boolean },
   withheld = 0,
 ): Promise<Record<string, unknown>> {
+  // EVERY RECORD OF THE FAMILY OPENS BEFORE THE RECOMPOSE: an island holds canon as skinny floor headers, so the sink reads each
+  // root and slot whole from the local CAS (`hydrateFloorFields`), and a missing envelope refuses by name rather than leaving a slot blank.
+  const sink: Pick<MemeSink, "titles" | "read"> = {
+    titles: () => held.titles(),
+    read: async (title) => {
+      const record = await held.read(title);
+      return record && (await floorRecordWhole(record as Record<string, string>, title, cas)) as typeof record;
+    },
+  };
   const slotArg = optionalStringArg(args, "slot");
   const root = rootAddressOf(named);
   const pointed = named !== root && isFragmentTitle(named) ? named.slice(root.length) : null;
@@ -1128,10 +1137,10 @@ async function memeAnswer(
     return fields;
   };
   if (!rootHeld || !isMemeRoot(root, rootHeld)) {
-    const held = rootHeld ?? (await sink.read(named));
-    if (!held) return { ...from.answered, title: named, lens: "meme", tiddler: null };
+    const record = rootHeld ?? (await sink.read(named));
+    if (!record) return { ...from.answered, title: named, lens: "meme", tiddler: null };
     const title = rootHeld ? root : named;
-    const fields = fieldsOf(held as Record<string, unknown>);
+    const fields = fieldsOf(record as Record<string, unknown>);
     const read = await recordRead(engine, fields, title, args, asked, cas);
     return recordAnswer(from, title, read, from.layer ?? from.bag ?? null, placeOfTitle(title, fields), `${title} holds no meme: the record answers`);
   }

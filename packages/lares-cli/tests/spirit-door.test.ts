@@ -1256,7 +1256,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const text = String(data(om)["text"]);
     expect(text).toContain("* a loop");
     expect(text).toContain("The wiki's render door refused the fold (cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required)");
-    expect(text).toContain(`lares get title='${URI}' recipe=default aperture=arc`);
+    expect(text).toContain(`lares get title='${URI}' aperture=arc`);
     expect(data(om)).toMatchObject({ folded: false, unfolded: "refused" });
     const hum = await run(argv(["hum", "lares-alpha"]));
     expect(hum.exit).toBe(0);
@@ -1305,7 +1305,7 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
     const r = await run(argv(["om", "lares-alpha"], { aperture: "theme" }));
     expect(r.exit).toBe(0);
     expect(h.calls.filter((c) => String(c.args["text"] ?? "").includes(WEAVE_URI)).map((c) => c.args["text"])).toEqual([weaveCall("theme")]);
-    expect(String(data(r)["text"])).toContain(`the weave answered nothing in this wiki; read it: lares get title=${WEAVE_URI} recipe=default aperture=arc`);
+    expect(String(data(r)["text"])).toContain(`the weave answered nothing in this wiki; read it: lares get title=${WEAVE_URI} aperture=arc`);
     expect(data(r)).toMatchObject({ weave: { aperture: "theme", folded: false } });
   });
 
@@ -1554,7 +1554,7 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
   const SLOT_NAMES = SHRINE_SLOTS.map(([slot]) => slot);
   /** Canonical as `lares meme check` reads it: the normalize law moves nothing and names no fault. */
   const canonical = (text: string): boolean => { const read = normalizeMemeSource(text); return read.faults.length === 0 && read.text === text; };
-  const slotCommands = (text: string): string[] => [...text.matchAll(/^`lares get title=\S+ recipe=default slot='([^']+)' aperture=arc`$/gm)].map((m) => m[1]!);
+  const slotCommands = (text: string): string[] => [...text.matchAll(/^`lares get title=\S+ slot='([^']+)' aperture=arc`$/gm)].map((m) => m[1]!);
 
   /**
    * A WEAVE OF THE CANON WEAVE'S SHAPE, its words the test's own: the six slots the fold ranks name, each body a line this test
@@ -1617,7 +1617,7 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
     expect(text).toContain("<<~ kahea uri=`lar:///ha.ka.ba/memory/reference/weave-probe`>>");
     expect(text).toContain("!! Two hands ~ the act chooses the hand");
     expect(text).toContain("!! Close ~ answer your partners");
-    for (const slot of ["#/slots", "#/layers", "#/hearing"]) expect(text).toContain(`lares get title=${WEAVE_URI} recipe=default slot='${slot}' aperture=arc`);
+    for (const slot of ["#/slots", "#/layers", "#/hearing"]) expect(text).toContain(`lares get title=${WEAVE_URI} slot='${slot}' aperture=arc`);
     for (const folded of ["!! Slots ~ om", "!! Layers ~ free", "!! Hearing ~ by crest"]) expect(text).not.toContain(folded);
   });
 
