@@ -80,17 +80,57 @@ for (const g of GROUPS) {
 /** The sprite pet a title names (`iris-sprite-awakens`). */
 const petOf = (title) => /([a-z0-9]+(?:-[a-z0-9]+)*?-sprite-awakens)/.exec(pathOf(title).split("/").find((seg) => seg.includes("-sprite-awakens")) ?? "")?.[1] ?? null;
 
-// THE OTAKIAGE ROAD: each sprite pet's traces, one hand act per pet; its own law decides what it holds.
+// THE OTAKIAGE ROAD, read as otakiage reads it (packages/lares-cli/src/commands/spirit/otakiage.ts): the pet form keys on the
+// sprite card's `spirit-id` and the pet word (`vulcan-sprite-awakens`, never the living `vulcan`), and its residue takes only
+// `memory/hooili/<key>-<hex12>`, `memory/spirit/<key>-return-<hex12>`, `memory/stream/<key>-<digits>-…`,
+// `memory/state/ear-seen-<key>` and `memory/lanes/<key>/…` (residueOf, lararium-mesh spirit-shrine/digests.ts). A trace outside
+// that scope never reaches otakiage, so it joins the direct deletes. Inside it, otakiage holds what its distill mark leaves
+// uncovered, what a hum has yet to lift, and what a link or a mention still reaches; the dry names each such hold.
 const traces = roll.find((g) => g.road === "otakiage");
+const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const M = "lar:///ha.ka.ba/memory/";
+const residue = (keys) => keys.flatMap((k) => [
+  new RegExp(`^${esc(`${M}hooili/${k}-`)}[0-9a-f]{12}$`), new RegExp(`^${esc(`${M}spirit/${k}-return-`)}[0-9a-f]{12}$`),
+  new RegExp(`^${esc(`${M}stream/${k}-`)}[0-9]+-.+$`), new RegExp(`^${esc(`${M}state/ear-seen-${k}`)}$`), new RegExp(`^${esc(`${M}lanes/${k}/`)}.+$`),
+]);
+const landedOf = (f) => { const raw = f["landed"] || f["created"] || f["modified"] || ""; const m = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{0,3})$/.exec(raw); return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}.${(m[7] ?? "").padEnd(3, "0")}Z` : raw; };
 const pets = new Map();
-for (const a of traces.acts) for (const t of [a.title, ...a.slots]) { const pet = petOf(t); if (pet) pets.set(pet, [...(pets.get(pet) ?? []), t]); }
+const outOfScope = [];
+const byPet = new Map();
+for (const a of traces.acts) { const pet = petOf(a.title); if (pet) byPet.set(pet, [...(byPet.get(pet) ?? []), a]); else outOfScope.push({ ...a, why: "names no sprite pet" }); }
+for (const [pet, acts] of byPet) {
+  const card = await recordOf(`lar:///ha.ka.ba/shrine/spirit/${pet}`, "default");
+  if (card === null) { for (const a of acts) outOfScope.push({ ...a, why: `no card stands for ${pet}, so otakiage refuses it` }); continue; }
+  const keys = [...new Set([card.fields["spirit-id"], pet].filter(Boolean))];
+  const res = residue(keys);
+  const distilled = card.fields["distilled"] || null;
+  const verdicts = [];
+  for (const a of acts) {
+    if (a.slots.length > 0 || !res.some((re) => re.test(a.title))) { outOfScope.push({ ...a, why: `outside otakiage's residue for keys ${keys.join(", ")}` }); continue; }
+    const rec = await recordOf(a.title, traces.recipe);
+    const f = rec?.fields ?? {};
+    const landed = landedOf(f);
+    let hold = distilled === null || landed === "" || landed >= distilled ? (distilled === null ? "no distill mark stands yet" : "landed after the last distill mark") : null;
+    if (!hold && !String(f["tags"] ?? "").split(/\s+/).includes("ash-ready") && String(f["note"] ?? "").trim() !== "") hold = "carries a note the class law may hold until a hum lifts it";
+    if (!hold) { const l = await titlesOf(traces.recipe, `[[${a.title}]backlinks[]]`); if (l.titles.length) hold = `${l.titles.length} link(s) reach it`; }
+    if (!hold) { const l = await titlesOf(traces.recipe, `[search[${a.title}]] -[[${a.title}]]`); if (l.titles.length) hold = `${l.titles.length} record(s) name it`; }
+    verdicts.push({ title: a.title, hold });
+  }
+  if (verdicts.length) pets.set(pet, { keys, distilled, verdicts });
+}
+traces.acts = outOfScope;
+const otakTitles = [...pets.values()].flatMap((p) => p.verdicts.map((v) => v.title));
 say(`${traces.name} · recipe=${traces.recipe} · the house's own road: lares spirit otakiage <pet>`, [
-  `${traces.total} titles answer · ${[...pets.values()].flat().length} traces across ${pets.size} pets · otakiage refuses a seat (hand-act-only), so its own dry runs at the terminal alone`,
-  ...[...pets].flatMap(([pet, ts]) => [`act   lares spirit otakiage ${pet}    (${ts.length} traces)`, ...ts.map((t) => `        ${t}`)]),
+  `${traces.total} titles answer · ${otakTitles.length} inside otakiage's residue across ${pets.size} sprite pets · ${outOfScope.length} outside it join the direct deletes`,
+  ...[...pets].flatMap(([pet, p]) => [
+    `act   lares spirit otakiage ${pet}    keys ${p.keys.join(", ")} · distill mark ${p.distilled ?? "none"} · burns ${p.verdicts.filter((v) => !v.hold).length} · holds ${p.verdicts.filter((v) => v.hold).length}`,
+    ...p.verdicts.map((v) => `        ${v.hold ? `HOLDS (${v.hold})` : "burns"}  ${v.title}`),
+  ]),
+  ...outOfScope.map((a) => `direct  ${a.title}  — ${a.why}`),
 ]);
 
 // THE DELETE ROAD: walk each act's law dry; every rolled title must leave inside its act, and no act may move a title off the roll.
-const direct = roll.filter((g) => g.road !== "otakiage");
+const direct = roll;
 const width = 1;
 for (const g of direct) {
   const rolled = new Set(g.acts.flatMap((a) => [a.title, ...a.slots]));
@@ -101,18 +141,19 @@ for (const g of direct) {
   });
   g.refused = walked.filter((w) => !w.dry.ok || w.dry.moves.some((t) => !rolled.has(t)) || [w.title, ...w.slots].some((t) => !w.dry.moves.includes(t)));
   g.ready = walked.filter((w) => !g.refused.includes(w));
-  say(`${g.name} · recipe=${g.recipe} · filter ${g.filter} · direct delete`, [
+  say(`${g.name} · recipe=${g.recipe} · filter ${g.filter} · direct delete${g.road === "otakiage" ? " (the traces outside otakiage's residue)" : ""}`, [
     `${g.total} titles answer · ${g.ready.length} acts ready moving ${g.ready.reduce((n, w) => n + w.dry.moves.length, 0)} titles · ${g.refused.length} acts refused dry`,
     ...g.ready.map((w) => `roll  ${w.title}${w.slots.length ? `  (+${w.slots.length} slots in its family)` : ""}`),
     ...g.refused.map((w) => `HOLD  ${w.title}  ${w.dry.ok ? `moves ${JSON.stringify(w.dry.moves)}` : w.dry.refusal}`),
   ]);
 }
 say("off the roll", off.map((o) => `${o.recipe}  ${o.title}  — ${o.why}`));
-const traceCount = [...pets.values()].flat().length;
+const traceCount = otakTitles.length;
+const otakBurns = [...pets.values()].flatMap((p) => p.verdicts.filter((v) => !v.hold)).length;
 const directCount = direct.reduce((n, g) => n + g.ready.reduce((m, w) => m + w.dry.moves.length, 0), 0);
 say("counts", [
-  `${traces.name}: ${traces.total} answer · ${traceCount} through otakiage in ${pets.size} acts (${[...pets.keys()].join(", ")})`,
-  ...direct.map((g) => `${g.name}: ${g.total} answer · ${g.ready.reduce((m, w) => m + w.dry.moves.length, 0)} direct deletes · ${g.refused.length} acts held`),
+  `${traces.name}: ${traces.total} answer · ${traceCount} inside otakiage's residue in ${pets.size} acts (${otakBurns} it burns, ${traceCount - otakBurns} it holds) · the rest direct`,
+  ...direct.map((g) => `${g.name}: ${g.road === "otakiage" ? "" : `${g.total} answer · `}${g.ready.reduce((m, w) => m + w.dry.moves.length, 0)} direct deletes · ${g.refused.length} acts held`),
   `off the roll: ${off.length}`,
   `total rolled: ${traceCount + directCount} (${traceCount} otakiage, ${directCount} direct)`,
 ]);
@@ -123,7 +164,7 @@ const label = await faceLabelOf(face);
 const heads = [headOf(join(HOUSE, "faces", label)), headOf(join(HOUSE, "realms", "forge"))];
 say("restore heads (read before any burn)", heads.map((h) => `git -C ${h.root} rev-parse HEAD  ->  ${h.head}  (${h.dirty} paths dirty)`));
 const records = [];
-for (const ts of pets.values()) for (const t of ts) records.push(await recordOf(t, traces.recipe));
+for (const t of otakTitles) records.push(await recordOf(t, traces.recipe));
 for (const g of direct) for (const w of g.ready) for (const t of w.dry.moves) records.push(t === w.title ? w.rec : await recordOf(t, g.recipe));
 const ash = writeAsh("f2-sprite-era", heads, records.filter(Boolean));
 say("ash", [`${records.filter(Boolean).length} records written whole to ${ash}`]);
@@ -135,7 +176,7 @@ for (const pet of pets.keys()) {
   otakiage.push({ pet, code: ran.status });
 }
 const traceStanding = [];
-for (const [pet, ts] of pets) for (const t of ts) if ((await recordOf(t, traces.recipe)) !== null) traceStanding.push(`${pet}  ${t}`);
+for (const [pet, p] of pets) for (const v of p.verdicts) if ((await recordOf(v.title, traces.recipe)) !== null) traceStanding.push(`${pet}  ${v.title}${v.hold ? `  (the dry read: ${v.hold})` : ""}`);
 
 let landed = 0;
 let gone = 0;

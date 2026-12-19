@@ -18,10 +18,14 @@ Each runs from the checkout against the host house (`LARES_HOUSE`, else `~/.lare
 
 Source: `lar:///ha.ka.ba/memory/forge/plans/percussive-maintenance` family F2. The roll takes the four filters F2 names, each in its recipe, and walks two roads, by the familiar's ruling (the house manages its tools):
 
-- the daemon's memory traces burn through the house's own road, `lares spirit otakiage <pet>`, one hand act per sprite pet, never by a direct delete. Otakiage pins each record in the face's projection git first, holds whatever a link still reaches, and asks the person at the terminal; it refuses a seat (`hand-act-only`), so the dry lists each act with the traces its pet owns and leaves otakiage's own dry to the terminal;
-- the shrine streams and the ear cursors leave by direct delete, each root with `family=true` (its slots leave inside the root's act), each walked dry under its base.
+- a daemon memory trace inside otakiage's own residue burns through `lares spirit otakiage <pet>`, one hand act per sprite pet, never by a direct delete;
+- everything else leaves by direct delete, each root with `family=true` (its slots leave inside the root's act), each walked dry under its base.
 
-The burn runs otakiage first, reads every trace back (a trace otakiage holds stays and gets named, never deleted by hand), then runs the deletes against a fresh read (a record otakiage already took counts as gone), and reads each back at 0.
+The dry reads otakiage's scope the way otakiage reads it (`packages/lares-cli/src/commands/spirit/otakiage.ts`, `residueOf` in `lararium-mesh/src/spirit-shrine/digests.ts`). The pet form keys on the sprite card's `spirit-id` and the pet word (`vulcan-sprite-awakens`, never the living `vulcan`, `iris`, `talos` or `pulama`), so no act can reach a living pet's lanes. Its residue takes only `memory/hooili/<key>-<hex12>`, `memory/spirit/<key>-return-<hex12>`, `memory/stream/<key>-<digits>-…`, `memory/state/ear-seen-<key>` and `memory/lanes/<key>/…`. Inside that scope the dry names what otakiage would hold (distill mark, an unlifted note, a link, a mention); outside it, a trace joins the direct deletes, since otakiage never reaches it. Otakiage refuses a seat (`hand-act-only`), so its own dry runs at the terminal alone.
+
+The live read: none of the 102 sprite traces falls inside that residue. The stream entries carry the `<pet>-<hex8>-<slug>` form, not `<key>-<digits>-…`, and `seat/`, `lane-head/`, `aftermath-invitation/` and the bare `stream/<pet>` sit outside every pattern. So the roll lists 0 otakiage acts and routes all 102 to direct deletes. Every rolled title carries `-sprite-awakens`, so no living pet's record rides it.
+
+The burn runs any otakiage acts first and reads each trace back (a trace otakiage holds stays and gets named, never deleted by hand). It then runs the deletes against a fresh read (a record otakiage already took counts as gone) and reads each back at 0.
 
 Off the roll, each named in the dry output with its reason:
 
@@ -36,13 +40,13 @@ Dry against the live house:
 
 | group | recipe | road | answer | roll | off |
 |---|---|---|---|---|---|
-| memory traces | default | `lares spirit otakiage <pet>` | 106 | 102 | 4 |
+| memory traces | default | direct delete (0 inside otakiage's residue) | 106 | 102 | 4 |
 | shrine streams | default | direct delete | 90 | 82 | 8 |
 | shrine streams | forge | direct delete | 140 | 132 | 8 |
 | ear cursors (`memory/seat/*/ear-*`) | forge | direct delete | 48 | 48 | 0 |
 | total | | | 384 | 364 | 20 |
 
-The otakiage acts, one per sprite pet: `vulcan-sprite-awakens` (43 traces), `iris-sprite-awakens` (35), `agathodaemon-sprite-awakens` (20), `pulama-sprite-awakens` (3), `talos-sprite-awakens` (1). The 262 direct deletes run after them.
+Traces per sprite pet, all outside otakiage's residue: vulcan-sprite-awakens 43, iris-sprite-awakens 35, agathodaemon-sprite-awakens 20, pulama-sprite-awakens 3, talos-sprite-awakens 1.
 
 The 20 off the roll:
 
