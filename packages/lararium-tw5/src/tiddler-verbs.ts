@@ -107,7 +107,7 @@
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle } from "@lararium/mesh/lar-uris";
-import { PIN_HASH, refSplit } from "@lararium/mesh/spirit-summons";
+import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { ridesAsPointer } from "@lararium/mesh/content-handle";
 import { isContentAddress, POINTER_ADDRESS_FIELDS, POINTER_DIGEST_CODE, POINTER_INTEGRITY_CODE, readPointerAddress } from "@lararium/mesh/pointer-address";
@@ -3146,6 +3146,12 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     get evaluator(): CallEvaluator | undefined {
       const tw = opts.tw5?.$tw as unknown as { wiki?: EvaluatorWiki; fakeDocument?: { createElement(tag: string): unknown } } | undefined;
       return tw?.wiki === undefined ? undefined : evaluatorOf(tw.wiki, tw.fakeDocument);
+    },
+    // THE ISLAND BOOK: the label records the worn face's daemon wiki holds (`ISLAND_LABELS_FILTER`), read at each call so a space
+    // added as a record reads reachable at once; no engine reads an empty book.
+    islandBook: () => {
+      const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
+      return islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
     },
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];
