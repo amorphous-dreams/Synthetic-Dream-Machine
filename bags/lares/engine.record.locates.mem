@@ -14,9 +14,9 @@ uri-path  = "engine.record.locates"
 
 <<~ ahu slot=`#/head`>>
 
-! engine.record.locates ~ recipe presence: which bags hold a title
+! engine.record.locates ~ presence by layer: which bags hold a title
 
-`lares wiki which <tiddler-uri>` asks the daemon's where verb which bags hold the tiddler and which one stands primary. A title no bag holds exits 5. Needs a standing vessel.
+`lares wiki which <tiddler-uri>` asks the daemon's where verb which bags hold the tiddler and which one stands primary. It reads the title as the record spells it, `lar:///…` or a plain title, and folds no wiki word: a title holding `lar://<wiki>/…` reads as a literal one. To reach a record in another wiki, name it in the address: `lares get title=lar://herm/ha.ka.ba/herm/operator-environment`. A title no bag holds exits 5. Needs a standing vessel.
 
 <<~/ahu>>
 
@@ -99,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;A3gkYREFgQHM6xB2cYaQoC-uIvtQuvGriWUNUUATxzw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9XjELeqNe9RBC5qE_ybSgNPlU0LszjnUr4zOEetaqHk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
