@@ -54,6 +54,7 @@ import { vesselDid } from "../env.js";
 import { askShore, askShoreFlush, readShoreList, shoreFlushExit, type ShoreAnswer, type ShoreFlushReading } from "../shore-core.js";
 import { cmdShoreLog } from "./shore-log.js";
 import { cmdShoreSettlement } from "./shore-settlement.js";
+import { outboxOwed, owedLines } from "../outbox.js";
 import { otakiageLine, pendingReceipts, retirementLine, withRetiredBy, type Retirement } from "../shore-retirement.js";
 
 /** The acts this door carries. */
@@ -195,10 +196,16 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
     return code;
   }
 
+  // THE FLOOR READS THE OUTBOX (iris#/outbox): the list names what rests owed or held on this body's disk, standing house or dark,
+  // so a raise that died with writes resting keeps its fullness visible.
+  const owed = act === "list" ? outboxOwed() : null;
+  const owedSaid = (): void => { if (owed !== null) for (const line of owedLines(owed)) console.error(line); };
+  const owedData = owed !== null && owed.entries.length > 0 ? { outbox: owed } : {};
+
   let did: string;
   try { did = await vesselDid(); } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    emit(args, { ok: false, error: { code: "not-found", message: msg }, human: () => console.error(`lares shore: ${msg}`) });
+    emit(args, { ok: false, error: { code: "not-found", message: msg }, ...(owed !== null && owed.entries.length > 0 ? { data: owedData } : {}), human: () => { console.error(`lares shore: ${msg}`); owedSaid(); } });
     return exitFor("not-found");
   }
 
@@ -212,7 +219,8 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
       emit(args, {
         ok: false, ...(f.requestId !== undefined ? { requestId: f.requestId } : {}),
         error: { code: f.code, message: f.message, ...(f.hint !== undefined ? { hint: f.hint } : {}) },
-        human: () => { console.error(`lares shore: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); },
+        ...(owed !== null && owed.entries.length > 0 ? { data: owedData } : {}),
+        human: () => { console.error(`lares shore: ${f.message}`); if (f.hint !== undefined) console.error(`  ${f.hint}`); owedSaid(); },
       });
       return exitFor(f.code);
     }
@@ -230,8 +238,9 @@ export async function cmdShore(args: ParsedArgs): Promise<number> {
     const receipts = pendingReceipts(pending);
     emit(args, {
       ok: true, ...(listed.requestId !== undefined ? { requestId: listed.requestId } : {}),
-      data: { op: "list", pending: withRetiredBy(pending, receipts), pendingCount: pending.length },
+      data: { op: "list", pending: withRetiredBy(pending, receipts), pendingCount: pending.length, ...owedData },
       human: () => {
+        if (owed !== null) for (const line of owedLines(owed)) console.log(line);
         if (pending.length === 0) { console.log("the disk shore holds nothing for a hand"); return; }
         for (const line of shorePendingLines(pending, receipts)) console.log(line);
       },

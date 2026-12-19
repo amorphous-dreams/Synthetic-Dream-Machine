@@ -8,12 +8,13 @@
  * Every door here is planted; no test reaches a live house (a live `cmdCall` in a forge would find the vessel's socket).
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, OutboxUnseated, pour, pourLine, POURING_ENV, unhold, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
+import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, outboxOwed, OutboxUnseated, pour, pourLine, POURING_ENV, unhold, withdraw, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
 import { pourBeforeCall } from "../src/outbox-live.js";
-import { queueCall } from "../src/commands/call.js";
+import { queueCall, withdrawCall } from "../src/commands/call.js";
+import { cmdShore } from "../src/commands/shore.js";
 import { queueSpiritLine } from "../src/commands/spirit.js";
 import { stdinWords, useStdin } from "../src/commands/spirit/words.js";
 import { exitFor } from "../src/render.js";
@@ -129,6 +130,77 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     expect(callPourAnswer({ ok: true, output: { decision: "conflict", observed: "sha256-x" } })).toEqual({ state: "refused", message: "conflict: nothing landed · observed sha256-x" });
     expect(callPourAnswer({ ok: false, error: "cap-denied: no" })).toEqual({ state: "refused", message: "cap-denied: no" });
     expect(callPourAnswer({ ok: true, output: { decision: "put" } })).toEqual({ state: "landed" });
+  });
+});
+
+describe("the caller withdraws its own held call (iris#/outbox, mu=arcana)", () => {
+  it("a withdrawal names the id and the head its own call carried; another head's entry stays, an absent id answers absent", () => {
+    const put = enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry;
+    const hum = enqueue({ kind: "line", argv: ["spirit", "hum", "iris"], stdin: "r" }, { hand: "cli", why: "w" }).entry;
+    expect(withdraw(put.id, "msg")).toEqual({ state: "another", head: "put" });
+    expect(listOutbox()).toHaveLength(2);
+    expect(withdraw(put.id, "put")).toEqual({ state: "withdrawn", head: "put" });
+    expect(withdraw(hum.id, "spirit")).toEqual({ state: "withdrawn", head: "spirit hum" });
+    expect(listOutbox()).toHaveLength(0);
+    expect(withdraw(put.id, "put")).toEqual({ state: "absent" });
+  });
+
+  it("the CLI line `lares put act=<id> mu=arcana` (or mu=00) withdraws without dialing a door; a line naming no act stays a call", async () => {
+    const put = enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry;
+    expect(withdrawCall(parsed("put", ["title=x"]))).toBeNull();
+    expect(withdrawCall(parsed("put", [`act=${put.id}`]))).toBeNull();
+    expect(withdrawCall(parsed("msg", [`act=${put.id}`, "mu=arcana"]))).toBe(exitFor("cap-denied"));
+    expect(listOutbox()).toHaveLength(1);
+    expect(withdrawCall(parsed("put", [`act=${put.id}`, "mu=00"]))).toBe(0);
+    expect(listOutbox()).toHaveLength(0);
+    expect(withdrawCall(parsed("put", [`act=${put.id}`, "mu=arcana"]))).toBe(exitFor("not-found"));
+  });
+});
+
+describe("void on replay: an act that already stands pours as a no-op and burns", () => {
+  it("a noop decision reads void; the pour burns it and names it voided, never held", async () => {
+    expect(callPourAnswer({ ok: true, output: { decision: "noop", reason: "cid-matches-current" } })).toEqual({ state: "void", message: "noop: the act already stands · reason cid-matches-current" });
+    enqueue(putIntent("a"), { hand: "cli", why: "w" });
+    enqueue(putIntent("b"), { hand: "cli", why: "w" });
+    const report = await pour(async (e) => ((e.intent as { args: { params: { text: string } } }).args.params.text === "a"
+      ? { state: "void", message: "noop: the act already stands" } : { state: "landed" }));
+    expect(report.voided).toHaveLength(1);
+    expect(report.landed).toHaveLength(1);
+    expect(report.held).toHaveLength(0);
+    expect(listOutbox()).toHaveLength(0);
+    expect(pourLine(report)).toMatch(/poured 1 · voided 1 \(each already stood\)/);
+  });
+});
+
+describe("the floor reads the outbox: what still owes stays visible", () => {
+  it("outboxOwed counts the entries owed and held, each named by id, head and why, in the seat's count", () => {
+    expect(outboxOwed()).toEqual({ dir: box, owed: 0, held: 0, entries: [] });
+    const put = enqueue(putIntent("a"), { hand: "cli", why: "no lares daemon" }).entry;
+    const hum = enqueue({ kind: "line", argv: ["spirit", "hum", "iris"] }, { hand: "cli", why: "door-silent" }).entry;
+    writeFileSync(join(box, `${hum.id}.json`), JSON.stringify({ ...hum, held: "conflict: nothing landed" }));
+    const owed = outboxOwed();
+    expect(owed.owed).toBe(1);
+    expect(owed.held).toBe(1);
+    expect(owed.entries).toEqual([
+      { id: put.id, count: 1, head: "put", why: "no lares daemon", base: "sha256-abc" },
+      { id: hum.id, count: 2, head: "spirit hum", why: "door-silent", held: "conflict: nothing landed" },
+    ]);
+    expect(outboxOwed(null)).toEqual({ dir: null, owed: 0, held: 0, entries: [] });
+  });
+
+  it("`lares shore list` names the outbox's owed entries even where no vessel answers (a raise that died stays visible)", async () => {
+    const put = enqueue(putIntent("a"), { hand: "cli", why: "no lares daemon" }).entry;
+    const root = process.env["LAR_ROOT"];
+    process.env["LAR_ROOT"] = dir;
+    const said: string[] = [];
+    const err = console.error;
+    console.error = (...a: unknown[]) => { said.push(a.map(String).join(" ")); };
+    let exit: number;
+    try { exit = await cmdShore({ command: "shore", positional: ["list"], options: {}, flags: {} }); }
+    finally { console.error = err; if (root === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = root; }
+    expect(exit).not.toBe(0);
+    expect(said.join("\n")).toContain(`outbox: 1 owed, 0 held at ${box}`);
+    expect(said.join("\n")).toContain(`1. put act/${put.id} base/sha256-abc · owed: no lares daemon`);
   });
 });
 
