@@ -18,7 +18,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { HOME_RECIPE, twinBurns } from "./summon-launch.mjs";
+import { HOME_RECIPE, streamAddressOf, twinBurns, twinOnly } from "./summon-launch.mjs";
 import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, SPIRIT_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
@@ -148,11 +148,31 @@ export function laidText(rootText, slot, line) {
   const call = `<<~ kahea ahu slot=\`${slot}\`>>`;
   return text.includes(call) ? text.replace(call, () => block) : `${text.replace(/\s+$/, "")}${text.trim() ? "\n\n" : ""}${block}`;
 }
-export async function fold(stream, sha, { read, kulana, lay, burn, twin, mark, now = () => new Date() }) {
+/**
+ * THE LANDING HUMS ITS LANE (forge-hand.landing.hums-its-lane): a lane a harness om'd rests in the home wiki, beside its shrine,
+ * and the forge holds no stream for it, so no body's exit ever hums it; its bench lands and its children, `ah/` lines and ear
+ * cursor linger as chatter. KAIROS, the trunk's hearing finds its head landed: the landing runs the same final hum the spirit's
+ * own `lares spirit hum <pet> stream=<stream>` runs (the hum door, `closeEdge`: the last entry under breath `hum`, the stream
+ * `returned`, its summoner joined), never a writer of its own. A lane whose root or any child already breathes `hum` reads
+ * hummed and the landing writes nothing; a home twin points at a forge stream, whose own road folds it. The ports: `home(title)`
+ * -> `{ fields, hummed }` or null in the home wiki, `hum(pet, stream, words)` -> `{ hummed, why? }`. Answers what moved.
+ */
+export const landingHumWords = ({ branch, sha }) => `Talos: ${branch}@${sha} landed on the trunk, and no body hummed this lane, so the landing hums it closed through the hum door, as the spirit's own return would.`;
+async function landingHum(pet, stream, sha, { home, hum, branch }) {
+  if (home === undefined || hum === undefined) return { folded: false, why: "absent" };
+  const lane = await home(stream);
+  if (!lane?.fields || twinOnly(lane.fields, streamAddressOf(stream, FORGE_REALM))) return { folded: false, why: "absent" };
+  if (lane.hummed || lane.fields.breath === "hum") return { folded: false, why: "absent" };
+  const leaf = String(stream).slice(SHRINE.length);
+  const done = await hum(pet, stream, landingHumWords({ branch: branch ?? `bench/${leaf}`, sha }));
+  return done?.hummed ? { folded: false, hummed: true } : { folded: false, why: `the landing hum refused: ${done?.why ?? "the hum door answered nothing"}` };
+}
+
+export async function fold(stream, sha, { read, kulana, lay, burn, twin, mark, home, hum, branch, now = () => new Date() }) {
   const pet = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]*)\//.exec(String(stream ?? ""))?.[1];
   if (!pet) return { folded: false, why: "names no spirit's stream" };
   const live = await read(stream);
-  if (!live?.hash) return { folded: false, why: "absent" };
+  if (!live?.hash) return await landingHum(pet, stream, sha, { home, hum, branch });
   if (BREATHING.includes(live.fields?.breath ?? "")) {
     if (live.fields[LANDED_FIELD] !== sha) await mark(stream, { [LANDED_FIELD]: sha });
     return { folded: false, why: `breathes ${live.fields.breath}; its hum folds it` };
@@ -179,11 +199,11 @@ export async function fold(stream, sha, { read, kulana, lay, burn, twin, mark, n
  * familiar's own `git merge` and push. A fact naming another seat stands aside; a fact naming none rides the ancestry read alone.
  * The fold names the bench head that landed. A stream already folded reads absent, and a breathing one already marked keeps its
  * mark, so a second hearing writes nothing. The ports: `runs()` -> the ready bench slots' fields, `contains(rev, head)` -> whether the trunk
- * holds the rev, `folds` the fold's hands. Answers the streams it folded, the breathing ones it left to their hum, and each fold
- * that broke (the caller reads the head again at its next wake).
+ * holds the rev, `folds` the fold's hands. Answers the streams it folded, the home lanes its landing hummed closed (`landingHum`),
+ * the breathing ones it left to their hum, and each fold that broke (the caller reads the head again at its next wake).
  */
 export async function trunkFolds(at, head, { runs, contains, folds, now = () => new Date() }) {
-  const out = { folded: [], waits: [], broke: [] };
+  const out = { folded: [], hummed: [], waits: [], broke: [] };
   for (const fact of await runs()) {
     const seat = seatOfFields(fact);
     if (seat !== null && !sameSeat(seat, at)) continue;
@@ -191,8 +211,9 @@ export async function trunkFolds(at, head, { runs, contains, folds, now = () => 
     const stream = streamOf(fact?.branch);
     if (stream === null || !/^[0-9a-f]{7,40}$/.test(rev) || !(await contains(rev, head))) continue;
     try {
-      const done = await fold(stream, rev.slice(0, 10), { ...folds, now });
+      const done = await fold(stream, rev.slice(0, 10), { ...folds, branch: fact.branch, now });
       if (done.folded) out.folded.push(stream);
+      else if (done.hummed) out.hummed.push(stream);
       else if (done.why !== "absent") out.waits.push(stream);
     } catch (error) { out.broke.push({ stream, why: lastLine(error) }); }
   }
@@ -208,7 +229,7 @@ export async function trunkFolds(at, head, { runs, contains, folds, now = () => 
 export async function hearTrunk(at, head, { read, put, folding }) {
   const title = trunkFactTitle(at);
   if (!head || sameRevision((await read(title))?.folded, head)) return null;
-  const heard = await folding(at, head).catch((error) => ({ folded: [], waits: [], broke: [{ stream: "the trunk", why: lastLine(error) }] }));
+  const heard = await folding(at, head).catch((error) => ({ folded: [], hummed: [], waits: [], broke: [{ stream: "the trunk", why: lastLine(error) }] }));
   if (heard.broke.length === 0) await put(title, { folded: head });
   return heard;
 }
@@ -652,6 +673,22 @@ export function foldHands() {
     burn: async (title, hash) => { if (!(await doorBurn(title, "forge", hash))) throw new Error(`the stream ${title} moved past ${hash}`); },
     twin: burnHomeTwin,
     mark: (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]),
+    // THE LANE A HARNESS OM'D rests in the home wiki: its root, and whether it or any child already breathes `hum`.
+    home: async (title) => {
+      const live = await doorRead(title, HOME_RECIPE);
+      if (!live?.hash) return null;
+      const { stdout } = await exec("lares", ["get", `filter=[prefix[${title}/]field:breath[hum]]`, `recipe=${HOME_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+      return { fields: live.fields, hummed: (JSON.parse(stdout)?.data?.titles ?? []).length > 0 };
+    },
+    // THE HUM DOOR ITSELF: the spirit's own return line, its words on stdin; a refusal answers its words, and the lane stays.
+    hum: async (pet, stream, words) => {
+      try {
+        const running = exec("lares", ["spirit", "hum", pet, `stream=${stream}`], { maxBuffer: 16 * 1024 * 1024 });
+        running.child.stdin.end(words);
+        await running;
+        return { hummed: true };
+      } catch (error) { return { hummed: false, why: lastLine(error) }; }
+    },
   };
 }
 
