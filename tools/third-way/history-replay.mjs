@@ -3,7 +3,7 @@
 // its point in causal order), reads whether the titles it writes moved between its deps and those heads; then rewrites the
 // history as the per-title-checked write road would have landed it (a plain change at the then-heads under the writer's
 // own actor, no fresh actor) and saves it as a document chunk for a fresh-process peak read.
-//   node tools/third-way/history-replay.mjs <docDir> <outDir>   (AUTOMERGE_ENTRY picks the engine; default the published 3.5.0)
+//   node tools/third-way/history-replay.mjs <docDir> <outDir>   (AUTOMERGE_ENTRY picks the engine, e.g. the published 3.5.0; default the vendored pin)
 // The order reads getAllChanges' causal order; a cross-check widens "moved" to every non-ancestor whose max op sits below
 // the change's start op. Read 2026-12-18 on the daemon working doc (aC6pi6TJ1ZNx): 1,392/1,392 seq-1 isolated changes touched
 // no moved title (1,391 under the cross-check); 4 of 3,433 stale-based changes did. Rewritten (third-way): 67 actors, 1 head,
@@ -11,7 +11,7 @@
 // Then: node tools/idle-rust/gap-synth.mjs load <outDir>/third-way.doc   and   node tools/third-way/view-diff.mjs a.doc b.doc
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-const ENTRY = process.env.AUTOMERGE_ENTRY ?? "/tmp/claude-1000/s/473914110650/scratchpad/pub/node_modules/@automerge/automerge/dist/mjs/entrypoints/fullfat_node.js";
+const ENTRY = process.env.AUTOMERGE_ENTRY ?? (await import("../idle-replay/engine-entry.mjs")).ENTRY;
 const A = await import(ENTRY);
 const [dir, out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
@@ -49,7 +49,7 @@ const has = (b, j) => (b[j >>> 5] >>> (j & 31)) & 1;
 const maxOp = ch.map((d) => d.startOp + d.ops.length - 1);
 const inferredOf = (i) => maxOp[i] - ch[i].deps.reduce((m, h) => Math.max(m, maxOp[idx.get(h)]), 0);
 let heads = new Set(); const seen = new Set();
-const rows = [];
+const readings = [];
 for (let i = 0; i < N; i++) {
   const d = ch[i];
   const atHeads = d.deps.length === heads.size && d.deps.every((h) => heads.has(h));
@@ -58,18 +58,18 @@ for (let i = 0; i < N; i++) {
     const depAnc = new Uint32Array(W); for (const h of d.deps) { const a = anc[idx.get(h)]; for (let w = 0; w < W; w++) depAnc[w] |= a[w]; }
     let movedChanges = 0; const hit = new Set();
     for (let j = 0; j < i; j++) if (!has(depAnc, j)) { movedChanges++; for (const t of touched[j]) if (touched[i].has(t)) hit.add(t); }
-    rows.push({ i, fresh, movedChanges, conflict: hit.size > 0, hitTitles: [...hit].slice(0, 3), titles: touched[i].size, ops: d.ops.length, inferred: inferredOf(i) });
+    readings.push({ i, fresh, movedChanges, conflict: hit.size > 0, hitTitles: [...hit].slice(0, 3), titles: touched[i].size, ops: d.ops.length, inferred: inferredOf(i) });
   }
   seen.add(d.actor);
   for (const h of d.deps) heads.delete(h); heads.add(d.hash);
 }
-const iso = rows.filter((r) => r.fresh), staleOther = rows.filter((r) => !r.fresh);
+const iso = readings.filter((r) => r.fresh), staleOther = readings.filter((r) => !r.fresh);
 const sum = (a, f) => a.reduce((s, r) => s + f(r), 0);
 const clean = iso.filter((r) => !r.conflict);
 const totalInferred = ch.reduce((s, _, i) => s + inferredOf(i), 0);
 const summary = {
   changes: N, ops: sum(ch, (d) => d.ops.length), actors: seen.size, totalInferredSlots: totalInferred,
-  staleBased: rows.length, isolatedFresh: iso.length, staleNotFresh: staleOther.length,
+  staleBased: readings.length, isolatedFresh: iso.length, staleNotFresh: staleOther.length,
   isolatedNoMovedTitle: clean.length, fraction: +(clean.length / iso.length).toFixed(4),
   inferredSlotsIsolated: sum(iso, (r) => r.inferred), inferredSlotsClean: sum(clean, (r) => r.inferred),
   slotShareClean: +(sum(clean, (r) => r.inferred) / sum(iso, (r) => r.inferred)).toFixed(4),
@@ -87,12 +87,12 @@ for (const r of iso) { const d = ch[r.i]; const depAnc = new Uint32Array(W); for
   if (hit) xConf++; }
 summary.crossCheckConflictsByOpCounter = xConf;
 const fa = new Set(iso.map((r) => ch[r.i].actor));
-summary.staleNotFreshConflictRows = staleOther.filter((r) => r.conflict).map((r) => ({ i: r.i, seq: ch[r.i].seq, ofIsolatedActor: fa.has(ch[r.i].actor), hit: r.hitTitles }));
+summary.staleNotFreshConflicts = staleOther.filter((r) => r.conflict).map((r) => ({ i: r.i, seq: ch[r.i].seq, ofIsolatedActor: fa.has(ch[r.i].actor), hit: r.hitTitles }));
 summary.isolatedActorChangeCounts = (() => { const m = new Map(); for (const d of ch) if (fa.has(d.actor)) m.set(d.actor, (m.get(d.actor) ?? 0) + 1); const c = [...m.values()]; return { one: c.filter((x) => x === 1).length, more: c.filter((x) => x > 1).length, max: Math.max(...c) }; })();
 console.log(JSON.stringify(summary, null, 1));
-writeFileSync(join(out, "rows.json"), JSON.stringify(rows));
+writeFileSync(join(out, "readings.json"), JSON.stringify(readings));
 
-const rowAt = new Map(rows.map((r) => [r.i, r]));
+const readingAt = new Map(readings.map((r) => [r.i, r]));
 // 4. rewrite: chosen changes land at the then-heads under one writer actor (the doc's own hand, never fresh).
 function rewrite(choose, name, isolateConflicts) { let isoN = 1;
   const WRITER = "ab".repeat(16); const chosenActors = new Set();
@@ -102,7 +102,7 @@ function rewrite(choose, name, isolateConflicts) { let isoN = 1;
   for (let i = 0; i < N; i++) {
     const d = ch[i];
     // "isolate": a real per-title conflict keeps today's changeAt road (fresh actor, start at the global max + 1).
-    const iso1 = isolateConflicts && rowAt.get(i)?.conflict === true && chosenActors.has(d.actor);
+    const iso1 = isolateConflicts && readingAt.get(i)?.conflict === true && chosenActors.has(d.actor);
     const re = !iso1 && (choose(null, i) || chosenActors.has(d.actor));
     if (re && d.seq === 1) chosenActors.add(d.actor);
     const deps = re ? [...heads] : d.deps.map((h) => hashMap.get(h) ?? h);
@@ -133,5 +133,5 @@ function rewrite(choose, name, isolateConflicts) { let isoN = 1;
 
 writeFileSync(join(out, "original.doc"), A.save(orig));
 if (process.env.IDENT) rewrite(() => false, "identity");
-rewrite((_, i) => rowAt.get(i)?.fresh === true && !rowAt.get(i).conflict, "third-way", true);  // a per-title conflict keeps changeAt
-rewrite((_, i) => rowAt.get(i)?.fresh === true, "all-plain");                                  // a refused conflict retries plain at fresh heads
+rewrite((_, i) => readingAt.get(i)?.fresh === true && !readingAt.get(i).conflict, "third-way", true);  // a per-title conflict keeps changeAt
+rewrite((_, i) => readingAt.get(i)?.fresh === true, "all-plain");                                  // a refused conflict retries plain at fresh heads

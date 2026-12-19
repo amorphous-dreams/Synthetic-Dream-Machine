@@ -43,7 +43,7 @@ if (process.argv[2] === "demo") {
   const { mkdirSync, writeFileSync } = await import("node:fs");
   const { join } = await import("node:path");
   const { execFileSync } = await import("node:child_process");
-  const ENTRY = process.env.AUTOMERGE_ENTRY ?? "/tmp/claude-1000/s/473914110650/scratchpad/pub/node_modules/@automerge/automerge/dist/mjs/entrypoints/fullfat_node.js";
+  const ENTRY = process.env.AUTOMERGE_ENTRY ?? (await import("../idle-replay/engine-entry.mjs")).ENTRY;
   const A = (await import(ENTRY)) as typeof AM;
   const [K, M, TITLES] = process.argv.slice(3, 6).map(Number);
   const out = process.argv[6]!;

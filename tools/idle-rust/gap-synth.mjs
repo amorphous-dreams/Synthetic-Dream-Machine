@@ -15,8 +15,7 @@ const OrigInstance = WebAssembly.Instance;
 WebAssembly.Instance = class extends OrigInstance {
   constructor(m, i) { super(m, i); if (this.exports.memory instanceof WebAssembly.Memory) memories.push(this.exports.memory); }
 };
-const ENTRY = process.env.AUTOMERGE_ENTRY ??
-  "/home/joshu/Synthetic-Dream-Machine/node_modules/.pnpm/@automerge+automerge@file+third-party+automerge+automerge-3.5.0-split-capacity.tgz/node_modules/@automerge/automerge/dist/mjs/entrypoints/fullfat_node.js";
+import { ENTRY } from "../idle-replay/engine-entry.mjs";
 const A = await import(ENTRY);
 const wasm = () => memories.reduce((s, m) => s + m.buffer.byteLength, 0);
 const MiB = (n) => +(n / 1048576).toFixed(1);

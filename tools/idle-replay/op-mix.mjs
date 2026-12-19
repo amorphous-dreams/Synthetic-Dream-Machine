@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs"; import { join } from "node:path";
-const A = await import("/home/joshu/Synthetic-Dream-Machine/node_modules/.pnpm/@automerge+automerge@file+third-party+automerge+automerge-3.5.0-split-capacity.tgz/node_modules/@automerge/automerge/dist/mjs/entrypoints/fullfat_node.js");
+const { ENTRY } = await import("./engine-entry.mjs");
+const A = await import(ENTRY);
 const dir = process.argv[2]; const bufs = [];
 for (const k of ["snapshot","incremental"]) for (const f of readdirSync(join(dir,k)).sort()) bufs.push(readFileSync(join(dir,k,f)));
 const doc = A.loadIncremental(A.init(), new Uint8Array(Buffer.concat(bufs)));

@@ -15,8 +15,7 @@ const OrigInstance = WebAssembly.Instance;
 WebAssembly.Instance = class extends OrigInstance {
   constructor(m, i) { super(m, i); if (this.exports.memory instanceof WebAssembly.Memory) memories.push(this.exports.memory); }
 };
-const ENTRY = process.env.AUTOMERGE_ENTRY ??
-  "/home/joshu/Synthetic-Dream-Machine/node_modules/.pnpm/@automerge+automerge@file+third-party+automerge+automerge-3.5.0-split-capacity.tgz/node_modules/@automerge/automerge/dist/mjs/entrypoints/fullfat_node.js";
+import { ENTRY } from "./engine-entry.mjs";
 const A = await import(ENTRY);
 const wasmBytes = () => memories.reduce((s, m) => s + m.buffer.byteLength, 0);
 const MiB = (n) => +(n / 1048576).toFixed(1);
@@ -67,10 +66,10 @@ if (cmd === "build") {
 } else if (cmd === "run") {
   const self = fileURLToPath(import.meta.url);
   execFileSync(process.execPath, [self, "build", arg], { stdio: "inherit" });
-  const rows = [];
+  const readings = [];
   for (const f of readdirSync(arg).filter((f) => f.endsWith(".am")).sort())
-    rows.push(JSON.parse(execFileSync(process.execPath, [self, "load", join(arg, f)], { encoding: "utf8" }).trim().split("\n").pop()));
-  console.table(rows);
+    readings.push(JSON.parse(execFileSync(process.execPath, [self, "load", join(arg, f)], { encoding: "utf8" }).trim().split("\n").pop()));
+  console.table(readings);
 } else if (cmd !== "probe") { console.error("usage: synth-peak.mjs build|load|run|probe <path>"); process.exit(2); }
 
 // ── probe: object count x actors x history shape (sequential chain vs concurrent forks) ──
@@ -92,7 +91,7 @@ function buildProbe({ M, actors, touch, total, seq }) {
 if (cmd === "probe") {
   mkdirSync(arg, { recursive: true });
   const self = fileURLToPath(import.meta.url);
-  const rows = [];
+  const readings = [];
   for (const p of [
     { M: 8000, actors: 1450, touch: 6, total: 300_000, seq: 0 },
     { M: 8000, actors: 1450, touch: 6, total: 300_000, seq: 1 },
@@ -101,7 +100,7 @@ if (cmd === "probe") {
   ]) {
     const f = join(arg, `probe-M${p.M}-a${p.actors}-t${p.touch}-seq${p.seq}.am`);
     writeFileSync(f, buildProbe(p));
-    rows.push({ ...p, ...JSON.parse(execFileSync(process.execPath, [self, "load", f], { encoding: "utf8" }).trim().split("\n").pop()) });
+    readings.push({ ...p, ...JSON.parse(execFileSync(process.execPath, [self, "load", f], { encoding: "utf8" }).trim().split("\n").pop()) });
   }
-  console.table(rows.map(({ file, beforeMiB, ...r }) => r));
+  console.table(readings.map(({ file, beforeMiB, ...r }) => r));
 }

@@ -107,7 +107,7 @@ load cost without knowing it.
 
 ## The format question
 
-The binary format spec (Change Columns, `ops` row) says a change's ops are those "with counter greater the previous
+The binary format spec (the `ops` entry of its Change Columns table) says a change's ops are those "with counter greater the previous
 change's maxOp and less than or equal to this change's maxOp." Read as the same actor's previous change, that rule is
 exact and needs no op count, so the format can describe these changes without loss. The trouble comes from the loader
 using `max(deps' max_op)` as a lower bound. That shortcut is exact for every change `change()` makes (deps are the
@@ -122,7 +122,7 @@ questions we cannot answer from outside:
   does), or to skip change reconstruction on load entirely (#1646, #1596)?
 - In a future format revision (#588), would storing `startOp` (or a delta) in the document chunk's change metadata be
   worth its few bytes per change?
-- Could the spec name which "previous change" the `ops` row means?
+- Could the spec name which "previous change" the `ops` entry means?
 
 ## Related upstream work we found
 

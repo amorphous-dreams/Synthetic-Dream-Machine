@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const memories = [];
 const OI = WebAssembly.Instance;
 WebAssembly.Instance = class extends OI { constructor(m, i) { super(m, i); if (this.exports.memory instanceof WebAssembly.Memory) memories.push(this.exports.memory); } };
-const ENTRY = process.env.AUTOMERGE_ENTRY ?? "/home/joshu/Synthetic-Dream-Machine/node_modules/.pnpm/@automerge+automerge@file+third-party+automerge+automerge-3.5.0-split-capacity.tgz/node_modules/@automerge/automerge/dist/mjs/entrypoints/fullfat_node.js";
+import { ENTRY } from "./engine-entry.mjs";
 const A = await import(ENTRY);
 const MiB = (n) => +(n / 1048576).toFixed(1);
 const wasm = () => memories.reduce((s, m) => s + m.buffer.byteLength, 0);
@@ -36,7 +36,7 @@ function build({ big, kind, K, newActors, op }) {
 }
 const out = arg; mkdirSync(out, { recursive: true });
 const self = fileURLToPath(import.meta.url);
-const rows = [];
+const readings = [];
 for (const p of [
   { big: 300_000, kind: "records", K: 0, newActors: 1, op: "set" },
   { big: 300_000, kind: "records", K: 500, newActors: 1, op: "recdel" },
@@ -45,7 +45,7 @@ for (const p of [
 ]) {
   const f = join(out, `tail-${p.kind}${p.big}-K${p.K}-new${p.newActors}-${p.op}.am`);
   const t = performance.now(); writeFileSync(f, build(p)); const buildMs = Math.round(performance.now() - t);
-  rows.push({ ...p, buildMs, ...JSON.parse(execFileSync(process.execPath, [self, "--load", f], { encoding: "utf8" })) });
-  console.log(JSON.stringify(rows.at(-1)));
+  readings.push({ ...p, buildMs, ...JSON.parse(execFileSync(process.execPath, [self, "--load", f], { encoding: "utf8" })) });
+  console.log(JSON.stringify(readings.at(-1)));
 }
-console.table(rows);
+console.table(readings);

@@ -1,6 +1,6 @@
 // view-diff — names the tiddlers whose materialized record differs between two saved docs:  node view-diff.mjs <a.doc> <b.doc>
 import { readFileSync } from "node:fs";
-const A = await import("/tmp/claude-1000/s/473914110650/scratchpad/pub/node_modules/@automerge/automerge/dist/mjs/entrypoints/fullfat_node.js");
+const A = await import(process.env.AUTOMERGE_ENTRY ?? (await import("../idle-replay/engine-entry.mjs")).ENTRY);
 const a = A.toJS(A.load(readFileSync(process.argv[2]))).tiddlers, b = A.toJS(A.load(readFileSync(process.argv[3]))).tiddlers;
 const keys = new Set([...Object.keys(a), ...Object.keys(b)]); const diff = [];
 for (const k of keys) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) diff.push(k);

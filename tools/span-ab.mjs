@@ -197,23 +197,23 @@ const median = (xs) => { const s = xs.filter((x) => typeof x === "number").sort(
 
 /** Each cell `runs` times; the median of each number. */
 export function grid(trees, fixtures, runs = 3, edits = 1000, log = () => {}) {
-  const rows = [];
+  const readings = [];
   for (const f of fixtures) for (const t of trees) {
     const reads = [];
     for (let i = 0; i < runs; i++) { const r = runCell(t, f, edits); reads.push(r); log(r); }
     const pick = (k) => median(reads.map((r) => r[k]));
     const ooms = reads.filter((r) => r.oom || r.crash);
-    rows.push({ tree: basename(t), fixture: basename(f), runs, loadMs: pick("loadMs"), wasmAfterLoadMB: pick("wasmAfterLoadMB"),
+    readings.push({ tree: basename(t), fixture: basename(f), runs, loadMs: pick("loadMs"), wasmAfterLoadMB: pick("wasmAfterLoadMB"),
       wasmAfterEditsMB: pick("wasmAfterEditsMB"), peakRssMB: pick("peakRssMB"), roundTrip: reads.every((r) => r.roundTrip === true),
       heads: [...new Set(reads.map((r) => r.heads))].join("|"), ops: reads[0].ops, changes: reads[0].changes,
       oom: ooms.length ? `${ooms.length}/${runs} OOM at ${median(ooms.map((r) => r.oom?.atMB))} MB (${ooms[0].oom?.phase ?? "crash"})` : null });
   }
-  return rows;
+  return readings;
 }
 
-export function table(rows) {
+export function table(readings) {
   const head = "| fixture | cell | load s | wasm after load MB | wasm after 1,000 edits MB | peak RSS MB | round trip |";
-  return [head, "|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.fixture} | ${r.tree} | ${r.loadMs == null ? "-" : (r.loadMs / 1000).toFixed(2)} | ${r.oom ?? r.wasmAfterLoadMB} | ${r.wasmAfterEditsMB ?? "-"} | ${r.peakRssMB ?? "-"} | ${r.roundTrip ? "identical" : "NO"} |`)].join("\n");
+  return [head, "|---|---|---|---|---|---|---|", ...readings.map((r) => `| ${r.fixture} | ${r.tree} | ${r.loadMs == null ? "-" : (r.loadMs / 1000).toFixed(2)} | ${r.oom ?? r.wasmAfterLoadMB} | ${r.wasmAfterEditsMB ?? "-"} | ${r.peakRssMB ?? "-"} | ${r.roundTrip ? "identical" : "NO"} |`)].join("\n");
 }
 
 const kv = (args) => Object.fromEntries(args.filter((a) => a.includes("=")).map((a) => [a.slice(0, a.indexOf("=")), a.slice(a.indexOf("=") + 1)]));
@@ -230,9 +230,9 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SELF)) {
     const o = kv(rest);
     const trees = o.trees.split(",").map((t) => (t.includes("/") ? t : join(home(), "trees", t)));
     const fixtures = o.fixtures.split(",").map((f) => resolve(f));
-    const rows = grid(trees, fixtures, Number(o.runs ?? 3), Number(o.edits ?? 1000), (r) => process.stderr.write(JSON.stringify(r) + "\n"));
-    console.log(JSON.stringify(rows));
-    console.log(table(rows));
+    const readings = grid(trees, fixtures, Number(o.runs ?? 3), Number(o.edits ?? 1000), (r) => process.stderr.write(JSON.stringify(r) + "\n"));
+    console.log(JSON.stringify(readings));
+    console.log(table(readings));
   } else {
     console.error("usage: span-ab.mjs tree|synth|cell|grid … (header names each)");
     process.exit(2);

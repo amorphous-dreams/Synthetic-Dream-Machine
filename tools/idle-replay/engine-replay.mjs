@@ -18,8 +18,7 @@ WebAssembly.Instance = class extends OrigInstance {
   constructor(m, i) { super(m, i); if (this.exports.memory instanceof WebAssembly.Memory) memories.push(this.exports.memory); }
 };
 
-const ENTRY = process.env.AUTOMERGE_ENTRY ??
-  "/home/joshu/Synthetic-Dream-Machine/node_modules/.pnpm/@automerge+automerge@file+third-party+automerge+automerge-3.5.0-split-capacity.tgz/node_modules/@automerge/automerge/dist/mjs/entrypoints/fullfat_node.js";
+import { ENTRY } from "./engine-entry.mjs";
 const A = await import(ENTRY);
 
 const [mode = "steps", docDir] = process.argv.slice(2);
@@ -27,12 +26,12 @@ if (!docDir || !existsSync(docDir)) { console.error("usage: engine-replay.mjs <m
 
 const MiB = (n) => (n / 1048576).toFixed(1);
 let prev = null;
-const rows = [];
+const readings = [];
 function mark(step) {
   globalThis.gc?.();
   const wasm = memories.reduce((s, m) => s + m.buffer.byteLength, 0);
   const u = process.memoryUsage();
-  rows.push({ step, wasmMiB: MiB(wasm), deltaMiB: prev === null ? "-" : MiB(wasm - prev), rssMiB: MiB(u.rss), heapMiB: MiB(u.heapUsed), externalMiB: MiB(u.external), abMiB: MiB(u.arrayBuffers) });
+  readings.push({ step, wasmMiB: MiB(wasm), deltaMiB: prev === null ? "-" : MiB(wasm - prev), rssMiB: MiB(u.rss), heapMiB: MiB(u.heapUsed), externalMiB: MiB(u.external), abMiB: MiB(u.arrayBuffers) });
   prev = wasm;
 }
 const t = (fn) => { const s = performance.now(); const r = fn(); return [r, Math.round(performance.now() - s)]; };
@@ -104,4 +103,4 @@ if (mode === "steps") {
   const [ch, msc] = t(() => A.getAllChanges(doc)); mark(`d getAllChanges (${ch.length}) ${msc}ms`);
   const [, msd] = t(() => { for (const b of ch) chunkPrototypeKey(b); }); mark(`e decodeChange x${ch.length} ${msd}ms`);
 }
-console.table(rows);
+console.table(readings);
