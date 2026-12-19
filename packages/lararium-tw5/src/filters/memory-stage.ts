@@ -29,7 +29,6 @@ import type { TW5FilterOperator, TW5FilterSource, TW5Wiki, TW5WidgetInstance } f
 import { faultLine, stageRead, stalePreviews } from "../memory-profile.js";
 import { kindIndex, kindOf } from "../memory-kinds.js";
 import { gapEntries, pinInventory, retainEntries, type PinRead } from "../memory-pins.js";
-import { burnGate } from "../memory-burn-gate.js";
 import { aftermathPreview } from "../memory-aftermath.js";
 import { witnessEntries } from "../memory-witness.js";
 import { entryOf, headsOf, type StreamEntry } from "../msg-log.js";
@@ -126,14 +125,6 @@ function retainOp(source: TW5FilterSource, operator: TW5FilterOperator, options:
   return retainEntries(read, profile, schema, candidates, pinInventory(read, profile, proseGhostable(read, schema, index)), index);
 }
 
-/** One gate verdict over the same island's retain entries; the host only transports this result. */
-function burnGateOp(source: TW5FilterSource, operator: TW5FilterOperator, options: { wiki: TW5Wiki; widget?: TW5WidgetInstance }): string[] {
-  const candidates: string[] = [];
-  source((_tiddler, title) => candidates.push(title));
-  const replay: TW5FilterSource = (callback) => { for (const title of candidates) callback(options.wiki.getTiddler(title), title); };
-  return [JSON.stringify(burnGate(candidates, retainOp(replay, operator, options)))];
-}
-
 /**
  * THE STRUCTURAL WITNESS: `[lares.memory.witness[<profile>]]` answers one entry per failure (FAULT, GAP, KIND, UNCLASSIFIED,
  * FORK), each naming its cure; an empty answer reads as structurally whole, never as semantically complete.
@@ -164,4 +155,4 @@ function aftermathOp(source: TW5FilterSource, operator: TW5FilterOperator, optio
   return out;
 }
 
-export { burnGateOp as "lares.burn-gate", aftermathOp as "lares.aftermath", profileOp as "lares.profile", kindOp as "lares.kind", pinsOp as "lares.pins", retainOp as "lares.retain", witnessOp as "lares.memory.witness" };
+export { aftermathOp as "lares.aftermath", profileOp as "lares.profile", kindOp as "lares.kind", pinsOp as "lares.pins", retainOp as "lares.retain", witnessOp as "lares.memory.witness" };

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ASH_SUBJECT_PREFIX, ashManifest, burnWithAsh, captureFamily, pinAsh, readAsh, restoreAsh, restoreDrill, runGit } from "../src/index.js";
+import { ASH_SUBJECT_PREFIX, ashManifest, captureFamily, pinAsh, readAsh, restoreAsh, restoreDrill, runGit } from "../src/index.js";
 
 /** A pool with its own history and one committed plane, as `lares surface init` and a sitting's close leave it. */
 function pool(): string {
@@ -162,127 +162,6 @@ describe("verified restore", () => {
   });
 });
 
-describe("reachability gates the burn", () => {
-  const BASE = RECORDS[0]!.title;
-  const SLOT = RECORDS[1]!.title;
-
-  /** The live wiki a burn reads: the retain verdict answers per title off `verdicts`, and the remove door logs each title. */
-  function burnable(verdicts: Record<string, string>) {
-    const w = wiki(RECORDS);
-    const removed: string[] = [];
-    const filters: string[] = [];
-    return {
-      ...w, removed, filters,
-      filter: (expr: string) => { filters.push(expr); const entries = Object.keys(verdicts).filter((t) => expr.includes(`[${t}]`)).map((t) => verdicts[t]!); const retained = entries.find(entry => entry.startsWith("RETAIN ")); return [JSON.stringify(retained ? { ok: false, code: "burn-retained", detail: retained, cure: "inspect" } : { ok: true })]; },
-      remove: (title: string) => { removed.push(title); w.store.delete(title); },
-    };
-  }
-
-  it("refuses the burn while lares.retain reads RETAIN for any title of the family, pinning and removing nothing", async () => {
-    const dir = pool();
-    const live = burnable({ [BASE]: `REVIEW ${BASE} · kind=working · owner=drill`, [SLOT]: `RETAIN ${SLOT} · hold dissent (cure: …)` });
-    const burn = await burnWithAsh({ pool: dir, slug: "burn-1", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
-    expect(burn.ok === false && burn.code).toBe("burn-retained");
-    expect(burn.ok === false && burn.detail).toContain("hold dissent");
-    expect(live.filters[0]).toContain("lares.burn-gate[]");
-    expect(live.removed).toEqual([]);
-    expect(runGit(["tag", "-l", "ash/*"], dir).stdout.trim()).toBe("");
-  });
-
-  it("burns a REVIEW family only after the pin and the drill, slots before the base, leaving no ghost in the wiki", async () => {
-    const dir = pool();
-    const live = burnable({ [BASE]: `REVIEW ${BASE} · kind=working · owner=drill`, [SLOT]: `REVIEW ${SLOT} · kind=working · owner=drill` });
-    const burn = await burnWithAsh({ pool: dir, slug: "burn-2", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
-    expect(burn.ok).toBe(true);
-    if (!burn.ok) return;
-    expect(live.removed).toEqual([SLOT, BASE]);
-    expect(runGit(["rev-parse", "refs/tags/ash/burn-2^{commit}"], dir).stdout.trim()).toBe(burn.sha);
-    // THE PIN IS THE ASH: the wiki holds no ghost beside the burn.
-    expect([...live.store.keys()].some((t) => t.includes("/memory/ghost/"))).toBe(false);
-    // And the ash restores what burned.
-    const read = readAsh(dir, "burn-2");
-    if (!read.ok) throw new Error(read.detail);
-    const back = await restoreAsh(read.manifest, [BASE], live);
-    expect(back.ok && back.restored).toEqual([BASE, SLOT]);
-  });
-
-  it("burns through a pool a neighbour writer keeps dirty, committing only its own paths and leaving the neighbour's", async () => {
-    const dir = pool();
-    writeFileSync(join(dir, "wikis", "daemon", "note.tid"), "title: note\n\nneighbour moved\n");
-    const live = burnable({ [BASE]: `REVIEW ${BASE} · kind=working · owner=drill`, [SLOT]: `REVIEW ${SLOT} · kind=working · owner=drill` });
-    const burn = await burnWithAsh({ pool: dir, slug: "burn-dirty", titles: [BASE], tests: ["t"], day: "2026-12-02", wiki: live });
-    expect(burn.ok).toBe(true);
-    expect(runGit(["status", "--porcelain"], dir).stdout.trimEnd()).toBe(" M wikis/daemon/note.tid");
-  });
-
-  it("refuses a title the filter grammar cannot carry, before any read", async () => {
-    const live = burnable({});
-    const burn = await burnWithAsh({ pool: pool(), slug: "burn-3", titles: ["a]]b"], tests: ["t"], day: "2026-12-02", wiki: live });
-    expect(burn.ok === false && burn.code).toBe("title-unfilterable");
-  });
-});
-
-describe("Aftermath rechecks and resumes from the immutable ash", () => {
-  const first = "lar:///ha.ka.ba/memory/residue/ferry/a";
-  const second = "lar:///ha.ka.ba/memory/residue/ferry/b";
-  const seed = [first, second].map(title => ({ title, fields: { title, text: "whole provenance", "memory-kind": "log" } }));
-  function staged() {
-    const w = wiki(seed);
-    let fail = true;
-    const removed: string[] = [];
-    return { ...w, removed, retry: () => { fail = false; },
-      filter: () => [JSON.stringify({ ok: true })],
-      remove: (title: string, expected?: Readonly<Record<string, unknown>>) => {
-        expect(expected).toEqual(w.fields(title));
-        if (title === second && fail) throw new Error("temporary door refusal");
-        removed.push(title); w.store.delete(title);
-      },
-    };
-  }
-  it("retries a partial burn without recapturing, deleting completed titles twice or losing a concurrent version", async () => {
-    const live = staged(); const dir = pool();
-    const opts = { pool: dir, slug: "resume-1", titles: [first, second], tests: ["ladder-and-restore"], day: "2026-12-02", wiki: live, resume: true, authorize: () => ({ ok: true as const }) };
-    const partial = await burnWithAsh(opts);
-    expect(partial.ok === false && partial.code).toBe("burn-partial");
-    expect(live.removed).toEqual([first]);
-    live.store.get(second)!.text = "concurrent version";
-    live.retry();
-    const moved = await burnWithAsh(opts);
-    expect(moved.ok === false && moved.code).toBe("burn-moved");
-    expect(live.store.get(second)!.text).toBe("concurrent version");
-    expect(live.removed).toEqual([first]);
-  });
-  it("resumes untouched remainder and restores the whole deterministic family from its rooted ash", async () => {
-    const live = staged(); const dir = pool();
-    const opts = { pool: dir, slug: "resume-2", titles: [first, second], tests: ["ladder-and-restore"], day: "2026-12-02", wiki: live, resume: true };
-    expect((await burnWithAsh(opts)).ok).toBe(false);
-    live.retry();
-    expect((await burnWithAsh(opts)).ok).toBe(true);
-    expect((await burnWithAsh(opts)).ok).toBe(true);
-    expect(live.removed).toEqual([first, second]);
-    const read = readAsh(dir, opts.slug);
-    if (!read.ok) throw new Error(read.detail);
-    expect((await restoreAsh(read.manifest, null, live)).ok).toBe(true);
-    expect(live.fields(first)?.text).toBe("whole provenance");
-    expect(live.fields(second)?.text).toBe("whole provenance");
-  });
-  it("rechecks approval after the drill and refuses a fresh stop before remove", async () => {
-    const live = staged(); let checks = 0;
-    const result = await burnWithAsh({ pool: pool(), slug: "resume-3", titles: [first], tests: ["t"], day: "2026-12-02", wiki: live, resume: true,
-      authorize: () => ++checks === 1 ? { ok: true } : { ok: false, code: "dissent", detail: "stop received", cure: "route to resolver" },
-    });
-    expect(result.ok === false && result.code).toBe("dissent");
-    expect(live.removed).toEqual([]);
-  });
-  it("refuses a retry that widens scope or changes the context binding", async () => {
-    const live = staged(); const dir = pool();
-    const opts = { pool: dir, slug: "resume-4", titles: [first, second], tests: ["context-v1"], day: "2026-12-02", wiki: live, resume: true };
-    await burnWithAsh(opts);
-    const changed = await burnWithAsh({ ...opts, tests: ["context-v2"] });
-    expect(changed.ok === false && changed.code).toBe("burn-resume-scope");
-  });
-});
-
 describe("decision evidence stays separate from disposal", () => {
   it("pins and verifies whole source snapshots but never burns or restores them over live sources", async () => {
     const dir = pool();
@@ -296,43 +175,5 @@ describe("decision evidence stays separate from disposal", () => {
     const restored = new Map();
     expect((await restoreAsh(read.manifest, null, { fields: t => restored.get(t), put: (t, f) => { restored.set(t, f); } })).ok).toBe(true);
     expect(restored.has(source.title)).toBe(false);
-  });
-});
-
-describe("a burn takes its paperwork", () => {
-  const a = "lar:///ha.ka.ba/memory/residue/ferry/a";
-  const req = "lar:///ha.ka.ba/memory/aftermath/ferry";
-  const yes = `${req}/yes/1`;
-  const inv = "lar:///ha.ka.ba/memory/aftermath-invitation/ferry";
-  const rec = (title: string, text: string) => ({ title, fields: { title, text, "memory-kind": "log" } });
-  function staged() {
-    const w = wiki([rec(a, "leaf"), rec(req, "[]"), rec(yes, "yes"), rec(inv, "inv")]);
-    const live = { ...w, filter: () => [JSON.stringify({ ok: true })], remove: (t: string) => { w.store.delete(t); } };
-    return live;
-  }
-  it("ashes the request, yes records and invitations after the candidates, leaving one receipt on the request", async () => {
-    const dir = pool();
-    const live = staged();
-    const evidence = [req, yes, inv].map(t => ({ title: t, fields: live.fields(t)! }));
-    const burn = await burnWithAsh({ pool: dir, slug: "paper-1", titles: [a], tests: ["t"], day: "2026-12-02", wiki: live, evidence, paperwork: [req, yes, inv] });
-    expect(burn.ok ? "" : `${burn.code} ${burn.detail}`).toBe("");
-    for (const t of [a, req, yes, inv]) expect(live.store.has(t)).toBe(false);
-    const read = readAsh(dir, "paper-1");
-    if (!read.ok) throw new Error(read.detail);
-    expect(read.manifest.paperwork).toEqual([req, yes, inv]);
-    const back = await restoreAsh(read.manifest, [a], live);
-    expect(back.ok && back.paperwork).toEqual([req, yes, inv]);
-    for (const t of [a, req, yes, inv]) expect(live.store.has(t)).toBe(true);
-  });
-  it("leaves a paperwork record standing that moved after capture, and refuses paperwork outside the evidence", async () => {
-    const dir = pool();
-    const live = staged();
-    const evidence = [req, yes, inv].map(t => ({ title: t, fields: { ...live.fields(t)! } }));
-    live.store.set(yes, { ...live.store.get(yes)!, text: "changed" });
-    const burn = await burnWithAsh({ pool: dir, slug: "paper-2", titles: [a], tests: ["t"], day: "2026-12-02", wiki: live, evidence, paperwork: [req, yes, inv] });
-    expect(burn.ok ? "" : `${burn.code} ${burn.detail}`).toBe("");
-    expect(live.store.has(yes)).toBe(true);
-    const bad = await burnWithAsh({ pool: pool(), slug: "paper-3", titles: [a], tests: ["t"], day: "2026-12-02", wiki: staged(), evidence: [], paperwork: [req] });
-    expect(bad.ok === false && bad.code).toBe("paperwork-unevidenced");
   });
 });
