@@ -28,9 +28,6 @@ import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
 import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
-import { realmTitleRead } from "../realm-title.js";
-import { islandBookAtDoor } from "../island-book-door.js";
-import type { IslandBook } from "@lararium/mesh/spirit-summons";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
@@ -58,8 +55,6 @@ export interface CallSources {
   readonly summoned?: () => string | null;
   /** The work read's ports (`get work=`); absent: the live host ports. A test seats its own. */
   readonly work?: WorkPorts;
-  /** The island book an absolute title reads through (its label records, through the door); absent: the live door's. */
-  readonly book?: () => Promise<IslandBook>;
 }
 
 const LIVE_SOURCES: CallSources = {
@@ -144,12 +139,9 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // `summoned`, and the vessel fills its stream and `from` off it; the terminal defaults no key itself.
   const word = MSG_HEADS.has(verb) && given["summoned"] === undefined ? sources.summoned?.() ?? null : null;
   const named = word === null ? { ...given } : { ...given, summoned: word };
-  // AN ABSOLUTE TITLE READS IN ITS ISLAND'S SPACE (realm-title.ts): `lar://<island>/<path>` reads as `lar:///<path>` under the
-  // recipe the island book binds the word to (the book alone, its labels read as records through the door, never a realm).
-  const book = sources.book ?? (() => islandBookAtDoor());
-  const realm = await realmTitleRead(named, book);
-  if (realm.refusal !== undefined) throw new DoorUsage(realm.refusal);
-  const crossed = await crossHost(realm.params as Record<string, string>, sources);
+  // THE ADDRESS RESOLVES IN THE VESSEL (shores-speak-the-address): an absolute `title=lar://<wiki>/…` rides as spoken, and the call
+  // verb folds it through the island book the vessel's wiki holds (`foldAddressParams`), so the CLI and the MCP seat share one fold.
+  const crossed = await crossHost(named as Record<string, string>, sources);
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } } };
 }
 

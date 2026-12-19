@@ -89,7 +89,7 @@ export function papaloheMsgTitle(b: Pick<WireBinding, "fromUri" | "toUri" | "lis
 export function crossingOf(uri: string, realm: string | null = null): { readonly place: string; readonly local: string } | null {
   const lar = qualifiedLarOf(uri);
   // A speaker's session form (`alias:grant@host`) rests here; a handle's `<who>@<slug>` crosses to the space who names.
-  if (lar === null || lar.slug === null || (lar.who !== null && !/^[a-z][a-z0-9-]{0,62}$/.test(lar.who))) return null;
+  if (lar === null || lar.root === "" || lar.slug === null || (lar.who !== null && !/^[a-z][a-z0-9-]{0,62}$/.test(lar.who))) return null;
   const word = `${lar.who === null ? "" : `${lar.who}@`}${lar.slug}`;
   const place = lar.owner === null || lar.owner === realm ? word : `${lar.owner}:${word}`;
   return { place, local: `lar:///${lar.path}${lar.fragment === null ? "" : `#${lar.fragment}`}` };

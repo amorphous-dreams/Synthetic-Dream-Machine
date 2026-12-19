@@ -52,6 +52,10 @@
       "import": "./dist/spirit-summons.js",
       "types": "./dist/spirit-summons.d.ts"
     },
+    "./address-fold": {
+      "import": "./dist/address-fold.js",
+      "types": "./dist/address-fold.d.ts"
+    },
     "./realm-prefix": {
       "import": "./dist/realm-prefix.js",
       "types": "./dist/realm-prefix.d.ts"

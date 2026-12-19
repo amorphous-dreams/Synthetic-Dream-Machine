@@ -47,7 +47,7 @@ const HANDLE_WORD = /^[a-z][a-z0-9-]{0,62}$/;
  */
 export function isPlaceAddress(raw: string): boolean {
   const lar = qualifiedLarOf(raw.trim());
-  return lar !== null && (lar.who === null || HANDLE_WORD.test(lar.who)) && (lar.slug !== null || lar.owner === null);
+  return lar !== null && lar.root !== "" && (lar.who === null || HANDLE_WORD.test(lar.who)) && (lar.slug !== null || lar.owner === null);
 }
 
 /** True where a `to` names a Spirit (`lares-alpha`), a place by its `lar:` address, or a repository's branch. */

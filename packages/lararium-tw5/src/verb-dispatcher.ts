@@ -45,9 +45,11 @@ import { NOI_LISTENABLES } from "@lararium/mesh/lar-uris";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
+import { foldAddressParams } from "@lararium/mesh/address-fold";
+import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { type CallEvaluator, CallRefusal, callOfSigil, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, CallRefusal, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
 
@@ -325,6 +327,11 @@ export interface CallSource {
   readonly voice?: CallVoice | undefined;
   /** The host's clock seam: the time a `takes/time needs/always` arg left unnamed reads, as testimony (bindCall). Absent, none stamps. */
   readonly now?: (() => string) | undefined;
+  /**
+   * The island book the vessel's own wiki holds (its label records), read at each call: the one resolver `title=lar://<wiki>/…`
+   * folds through. Absent, the book reads empty and every authority word refuses as out of reach.
+   */
+  readonly islandBook?: (() => IslandBook | Promise<IslandBook>) | undefined;
 }
 
 /** THE CALL HOST'S CLOCK SEAM: the one wall-clock read a call takes, the time an act happened, handed to CallSource.now. */
@@ -365,6 +372,14 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       params = { ...params, ...read.params };
     }
     const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
+    // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
+    // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
+    const folded = foldAddressParams(params, source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]));
+    if (folded.refusal !== undefined) {
+      const { reason, detail, cure } = folded.refusal;
+      throw new CallRefusal(reason, detail, cure === undefined ? undefined : cureCall(verb === "" ? "get" : verb, cure));
+    }
+    params = folded.params;
     // THE BIND ALONE (`bind: true`): a terminal line's words, longest spelling first, bind against the carrier the stack routes,
     // and nothing runs. The answer names the address and the bound params; a line no spelling routes answers `bound: false`.
     // A door's own handler then runs on the terminal, so a typo refuses by name before any act, against the live stack.
