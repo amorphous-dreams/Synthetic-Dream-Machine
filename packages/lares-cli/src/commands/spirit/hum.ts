@@ -24,6 +24,7 @@ import { emit } from "../../render.js";
 
 import { LANE_FIELDS, finalHum } from "../spirit-otakiage.js";
 import { DoorUsage, wordOf } from "../door-call.js";
+import { headsOfWord } from "../../landed-read.js";
 import { authorOf, owedFilter } from "../../wake-reads.js";
 
 import type { ParsedArgs } from "../../parse-args.js";
@@ -32,7 +33,7 @@ const RECIPE = SPIRIT_RECIPE;
 const PET = PET_NAME;
 const INSTANCE = INSTANCE_ID;
 type Record_ = SpiritRecord;
-type HumCtx = { hand: () => HandReading; now: () => Date; heads: (lane: string) => Promise<string[]>; facePool: (face: number | null) => Promise<string>; summoned: () => string | null; edge: (ask: { pet: string; bearing: string | null; stream: string | null; words: string }) => Promise<{ edge: string; offerer: string; decision: "put" | "standing"; join?: StreamLanding; act?: string | null; shrine?: string } | null> };
+type HumCtx = { hand: () => HandReading; now: () => Date; facePool: (face: number | null) => Promise<string>; summoned: () => string | null; edge: (ask: { pet: string; bearing: string | null; stream: string | null; words: string }) => Promise<{ edge: string; offerer: string; decision: "put" | "standing"; join?: StreamLanding; act?: string | null; shrine?: string } | null> };
 /** Where a lane fold lands its talk: the asked slot, else the fold slot where the record holds it, else the `#/kulana` every shrine
  *  carries (every distill lands there) ~ never the `#/streams` view, which holds no words of its own. Pure. */
 export function laneFoldSlot(holds: readonly string[], asked: string | null, fold: string = KULANA_SLOT): string {
@@ -72,10 +73,12 @@ async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord)
   // APERTURE bounds non-final reads; SPAN scales the lines the fold writes.
   const taken = wordOf(args.options["aperture"]);
   const reach = taken === null ? null : unfoldRank(taken);
-  const heads = await ctx.heads(pet);
-  let fold = laneFold(world, pet, { day, settled, heads, span: spanOf(args, "measure")!, talkOnly: reach === "pulse" || reach === "beat" });
+  // THE LANE'S HEADS ARRIVE AS DATA (forge-hand.hum.heads-arrive-as.data): the host's hand reads the branch heads and names them
+  // (`heads=`, tools/hum-heads.mjs); the vessel reads no git. None named, the lane-head fact's own heads stand.
+  const heads = headsNamed(args);
+  let fold = laneFold(world, pet, { day, settled, ...(heads === null ? {} : { heads }), span: spanOf(args, "measure")!, talkOnly: reach === "pulse" || reach === "beat" });
   // Landing, not presentation reach, decides the final fold.
-  if (fold.landed && (reach === "pulse" || reach === "beat")) fold = laneFold(world, pet, { day, settled, heads, span: spanOf(args, "measure")! });
+  if (fold.landed && (reach === "pulse" || reach === "beat")) fold = laneFold(world, pet, { day, settled, ...(heads === null ? {} : { heads }), span: spanOf(args, "measure")! });
   // THE LINES FIRST: a mark never names a line the slot does not hold.
   const receipt = fold.lines.length > 0 ? await mergeSlot(args, rec, slot, { add: fold.lines.join("\n") }) : {};
   const findings = fold.findings === null ? null : await foldPut(args, fold.findings);
@@ -86,7 +89,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord)
     const marked = await door(args, "hum", "tiddler-put", { recipe: RECIPE, title, fields: { folded: `${rec.uri}${slot}` }, tagsAdd: [ASH_READY] });
     (["put", "noop"].includes(String(marked["decision"] ?? "")) ? folded : unmarked).push(title);
   }
-  const data = { slot, span: fold.span, classes: fold.classes, landed: fold.landed, lines: fold.lines, folded, unmarked, asked: fold.asked, ask: fold.ask?.title ?? null, findings: fold.findings?.title ?? null, bytes: fold.bytes, ...(findings === null ? {} : { findingsPut: findings }), ...(ask === null ? {} : { askPut: ask }), ...(Object.keys(receipt).length === 0 ? {} : { receipt }) };
+  const data = { slot, span: fold.span, classes: fold.classes, landed: fold.landed, heads, lines: fold.lines, folded, unmarked, asked: fold.asked, ask: fold.ask?.title ?? null, findings: fold.findings?.title ?? null, bytes: fold.bytes, ...(findings === null ? {} : { findingsPut: findings }), ...(ask === null ? {} : { askPut: ask }), ...(Object.keys(receipt).length === 0 ? {} : { receipt }) };
   const out: string[] = [`  fold: ${folded.length} trace${folded.length === 1 ? "" : "s"} marked ${ASH_READY} for o-takiage into ${rec.uri}${slot}; bytes ${fold.bytes.before} -> ${fold.bytes.after} once o-takiage burns them`];
   out.push(`  classes: ${Object.entries(fold.classes).map(([k, n]) => `${k}/${n}`).join(" ")}`);
   for (const line of fold.lines) out.push(`  ${line}`);
@@ -115,6 +118,15 @@ async function humFinal(args: ParsedArgs, ctx: C, pet: string, fold: HumFold): P
   return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused, floor: out.floor }, lines };
 }
 
+/** The branch heads the host's hand named (`heads=<sha,…>`), or null where it named none; a word naming no sha refuses usage. */
+function headsNamed(args: ParsedArgs): string[] | null {
+  const word = wordOf(args.options["heads"]);
+  if (word === null) return null;
+  const heads = headsOfWord(word);
+  if (heads === null) throw new DoorUsage(`heads= names the lane's branch heads as git shas, 7 to 64 hex, comma joined; the host's hand reads them: \`node tools/hum-heads.mjs <pet>\` (got "${word}")`);
+  return heads;
+}
+
 /** The flags hum once took to pick its fold; a passed one answers a note naming the bare form, then runs bare. */
 const RETIRED_HUM_FLAGS = ["streams", "lane"] as const;
 function retiredHumNote(args: ParsedArgs, pet: string): string | null {
@@ -124,6 +136,7 @@ function retiredHumNote(args: ParsedArgs, pet: string): string | null {
 
 async function hum(args: ParsedArgs, ctx: C): Promise<number> {
   const pet = petOf(args, "hum");
+  headsNamed(args);
   const note = retiredHumNote(args, pet);
   const ask = foldAsk(args, "pulse");
   spanOf(args, null);

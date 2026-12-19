@@ -237,7 +237,7 @@ async function run(args: ParsedArgs, seams = {}): Promise<{ exit: number; printe
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, facePool: async () => { throw new Error("no face pool in this suite"); }, heads: async () => [], ...seams });
+    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, facePool: async () => { throw new Error("no face pool in this suite"); }, ...seams });
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -2114,6 +2114,31 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     const narrow = await run(humWith({ aperture: "beat" }));
     expect(data(narrow)["final"]).toBeDefined();
     expect(fd(narrow)["folded"]).toContain(`${M}seat/lares-alpha/3`);
+  });
+
+  test("RED (hum.heads-arrive-as.data): the lane's branch heads ride heads= as data; a head the lane-head fact never named reads a continuing round, unlanded", async () => {
+    stage({ entries: lane(), patch: "put" });
+    const past = await run(humWith({ heads: "b".repeat(40) }));
+    expect(past.exit, JSON.stringify(past.printed)).toBe(0);
+    expect(fd(past)).toMatchObject({ landed: false, heads: ["b".repeat(40)] });
+    expect(fd(past)["folded"]).not.toContain(`${M}seat/lares-alpha/3`);
+    expect(data(past)["final"]).toBeUndefined();
+    stage({ entries: lane(), patch: "put" });
+    const named = await run(humWith({ heads: `${"a".repeat(40)}` }));
+    expect(fd(named)).toMatchObject({ landed: true, heads: ["a".repeat(40)] });
+    expect(fd(named)["folded"]).toContain(`${M}seat/lares-alpha/3`);
+  });
+
+  test("RED (hum.heads-arrive-as.data): no heads= named, the lane-head fact's own heads stand and the vessel reads no git; a malformed head refuses usage before any door", async () => {
+    stage({ entries: lane(), patch: "put" });
+    const bare = await run(humLane());
+    expect(fd(bare)).toMatchObject({ landed: true, heads: null });
+    stage({ entries: lane(), patch: "put" });
+    h.calls.length = 0;
+    const bad = await run(humWith({ heads: "not-a-sha" }));
+    expect(bad.exit).toBe(2);
+    expect(error(bad).message).toContain("heads= names");
+    expect(h.calls).toEqual([]);
   });
 
   test("RED: a span naming no rank refuses before any door opens", async () => {
