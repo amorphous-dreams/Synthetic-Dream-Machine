@@ -14,7 +14,7 @@
  *   KT6  sessions that moved over standing trees spend a return of their own (`begin` at the cut), and ride a return a keep
  *        already spent and never landed;
  *   KT7  `sessions: false` keeps the trees alone: the backup repo takes no commit and no push;
- *   KT8  an upstream another clone moved rebases under the keep's sessions commit, which names the keep's neutral author;
+ *   KT8  an upstream another clone moved stands beneath the keep's sessions commit, which names the keep's neutral author;
  *   KT9  a secret-shaped session file stays out of the commit, in place, named with its cure;
  *   KT10 a spent lei refuses first, before the mirror, the scan or the flush; a refill strung inline lets the keep go on once;
  *   KT11 the face the vessel half acted as rides every entry after the cut and the by-hand landing; a code reads once;
@@ -26,7 +26,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { OFFERINGS_PEER_REF, foldOfferings, heardOfferingsRef, keepCutOf, keepTreesOf, offerBody, treesStandPushed } from "@lararium/node";
@@ -53,9 +53,10 @@ const MIRROR_SAMPLES: readonly string[] = [
   Array.from({ length: 14 }, () => `${"-----"}BEGIN OPENSSH PRIVATE KEY-----\\\` in discussion with no key body after it`).join(" "),
 ];
 
-function runGit(dir: string, argv: readonly string[]): GitAnswer {
+function runGit(dir: string, argv: readonly string[], extraEnv?: Readonly<Record<string, string>>): GitAnswer {
   const env: NodeJS.ProcessEnv = { ...process.env, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_SYSTEM: "/dev/null" };
   for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"]) delete env[k];
+  Object.assign(env, extraEnv);
   const r = spawnSync("git", ["-C", dir, ...argv], { encoding: "utf8", env });
   return { code: r.status ?? 1, stdout: r.stdout ?? "", stderr: r.stderr ?? "" };
 }
@@ -80,7 +81,7 @@ function fakeSessions(at: string): { sources: SessionSources; claude: string; pu
   put("projects/-home-me-proj/aaaa.jsonl", '{"type":"user","text":"an idle transcript"}\n');
   writeFileSync(join(home, ".claude.json"), '{"userID": "u-123", "numStartups": 1}\n');
   writeFileSync(join(at, "machine-id"), "0123456789abcdef0123456789abcdef\n");
-  return { sources: { ...sessionSources({ HOME: home, LARES_MACHINE_ID_FILE: join(at, "machine-id") }), hostname: () => "hale" }, claude, put };
+  return { sources: { ...sessionSources({ HOME: home, LARES_MACHINE_ID_FILE: join(at, "machine-id") }), hostname: () => "hale", zstd: (src, dest) => { writeFileSync(dest, readFileSync(src)); return true; }, unzstd: (path) => readFileSync(path), unzstdChunks: async function* (path) { yield readFileSync(path); } }, claude, put };
 }
 
 /**
@@ -117,7 +118,7 @@ function rig(over: { at?: string } = {}) {
     sessions: sessions.sources,
     workspaceDir: (name) => { expect(name).toBe("backup"); return ws; },
     trees: () => keepTreesOf(house),
-    git: async (dir, argv) => runGit(dir, argv),
+    git: async (dir, argv, env) => runGit(dir, argv, env),
     say: (line) => { said.push(line); },
     entry: async (verb, args) => {
       calls.push(`${verb} ${JSON.stringify(args)}`);
@@ -306,7 +307,58 @@ describe("the keep rite, host half", () => {
     expect(keepSessionsOn(true, { LARES_KEEP_SESSIONS: "0" }, null)).toBe(true);
   });
 
-  test("KT8: an upstream another clone moved rebases under the keep's sessions commit, which names the keep's neutral author; the other clone's commit keeps its own", async () => {
+  test("concurrent keeps preserve both snapshots and leave a clean workspace", async () => {
+    const r = rig();
+    let second: Awaited<ReturnType<typeof riteKeepHost>> | undefined;
+    let entered = false;
+    const firstPorts: KeepHostPorts = { ...r.ports, git: async (dir, args, env) => {
+      if (!entered && dir === r.ws && args[0] === "push") {
+        entered = true;
+        const captured = must(dir, "rev-parse", "HEAD");
+        r.sessions.put("projects/-home-me-proj/memory/second.md", "second snapshot\n");
+        second = await riteKeepHost(r.ports, { workspace: "backup" });
+        return runGit(dir, args.map((arg) => arg.replace(/^HEAD:/, `${captured}:`)), env);
+      }
+      return runGit(dir, args, env);
+    } };
+    const first = await riteKeepHost(firstPorts, { workspace: "backup" });
+    expect(first.code, JSON.stringify(first.data)).toBe(0);
+    expect(second?.code).toBe(0);
+    expect(first.code).toBe(0);
+    expect(must(r.remote, "show", `main:${r.device}/projects/-home-me-proj/memory/second.md`)).toBe("second snapshot");
+    expect(must(r.ws, "status", "--porcelain")).toBe("");
+  });
+
+  test("a device file rewritten while the push runs keeps its newer bytes in the workspace, and the next keep carries them", async () => {
+    const r = rig();
+    const rel = `${r.device}/projects/-home-me-proj/memory/heron.md`;
+    r.sessions.put("projects/-home-me-proj/memory/heron.md", "first words\n");
+    const ports: KeepHostPorts = { ...r.ports, git: async (dir, args, env) => {
+      if (dir === r.ws && args[0] === "push") { writeFileSync(join(r.ws, rel), "newer words\n"); r.sessions.put("projects/-home-me-proj/memory/heron.md", "newer words\n"); }
+      return runGit(dir, args, env);
+    } };
+    expect((await riteKeepHost(ports, { workspace: "backup" })).code).toBe(0);
+    expect(must(r.remote, "show", `main:${rel}`)).toBe("first words");
+    expect(readFileSync(join(r.ws, rel), "utf8")).toBe("newer words\n");
+    expect((await riteKeepHost(r.ports, { workspace: "backup" })).code).toBe(0);
+    expect(must(r.remote, "show", `main:${rel}`)).toBe("newer words");
+    expect(must(r.ws, "status", "--porcelain")).toBe("");
+  });
+
+  test("sessions push preserves an unpushed local commit", async () => {
+    const r = rig();
+    writeFileSync(join(r.ws, "LOCAL"), "local work\n");
+    must(r.ws, "add", "LOCAL");
+    must(r.ws, "commit", "-q", "-m", "local work");
+    const local = must(r.ws, "rev-parse", "HEAD");
+    const out = await riteKeepHost(r.ports, { workspace: "backup" });
+    expect(out.code, JSON.stringify(out.data)).toBe(0);
+    expect(runGit(r.remote, ["merge-base", "--is-ancestor", local, "main"]).code).toBe(0);
+    expect(must(r.remote, "show", "main:LOCAL")).toBe("local work");
+    expect(must(r.ws, "status", "--porcelain")).toBe("");
+  });
+
+  test("KT8: an upstream another clone moved stands beneath the keep's sessions commit, which names the keep's neutral author; the other clone's commit keeps its own", async () => {
     const r = rig();
     const other = join(scratch, "other");
     must(scratch, "clone", "-q", r.remote, other);
