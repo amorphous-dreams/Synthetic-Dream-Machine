@@ -196,8 +196,6 @@ describe("translatePaths — a host path in a forwarded argv reads as the vessel
     expect(ok(["nexus", "admit-take", `${H}/config/carry/b1`])).toEqual(["nexus", "admit-take", "/lar/config/carry/b1"]);
     expect(ok(["vault", "backup", "face=0", `out=${H}/config/f.bundle`])).toEqual(["vault", "backup", "face=0", "out=/lar/config/f.bundle"]);
     expect(ok(["ingest", `source=${W}/notes`, "to=b"])).toEqual(["ingest", "source=/workspace/notes", "to=b"]);
-    // o-takiage's ash pins in the face's projection git: the pool a host names reads as the vessel's mount.
-    expect(ok(["spirit", "otakiage", "scope=lane:ferry", `pool=${H}/faces/joshua`])).toEqual(["spirit", "otakiage", "scope=lane:ferry", "pool=/lar/faces/joshua"]);
     expect(ok(["meme", "put", "lar:///x", "bag=b", `file=${W}/bags/x.mem`])).toEqual(["meme", "put", "lar:///x", "bag=b", "file=/workspace/bags/x.mem"]);
     expect(ok(["nexus", "admit-take", `${W}/admit.json`])).toEqual(["nexus", "admit-take", "/workspace/admit.json"]);
     expect(ok(["fleet", "join", "land", `${H}/config/answer.json`])).toEqual(["fleet", "join", "land", "/lar/config/answer.json"]);

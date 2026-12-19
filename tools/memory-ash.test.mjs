@@ -70,7 +70,6 @@ if (verb === 'get' && p.title) {
   out({ tiddler: { fields: state.records[p.title], hash: recordHash(state.records[p.title]) } });
 } else if (verb === 'get') {
   if (p.filter.includes('lares.aftermath')) out({ titles: [JSON.stringify({ lane: 'ferry', lanes: ['ferry'], paperwork: [], request: ${JSON.stringify(request)}, profile: 'profile', profileDigest: 'profile-v1', entries: [{ title: ${JSON.stringify(candidate)}, version: state.records[${JSON.stringify(candidate)}] ? 'wiki-shape-' + recordHash(state.records[${JSON.stringify(candidate)}]) : 'absent', digest: 'digest-v1', action: 'ash', decision: state.decision, reasons: ['test stop'], sources: [{ title: 'source', version: recordHash(state.records.source) }] }], offers: state.offers, stops: state.stops })] });
-  else if (p.filter.includes('lares.burn-gate')) out({ titles: [JSON.stringify({ ok: true })] });
   else if (p.filter.includes('lares.retain')) out({ titles: [...p.filter.matchAll(/\\[\\[([^\\]]+)\\]\\]/g)].map(m => 'REVIEW '+m[1]+' · fixture') });
   else { const prefix = /prefix\\[([^\\]]*)\\]/.exec(p.filter)?.[1]; out({ titles: Object.keys(state.records).filter(t => prefix && t.startsWith(prefix)) }); }
 } else if (verb === 'put') {
@@ -125,7 +124,7 @@ test("a changed dissent appointment routes the still-open exact stop to its new 
   assert.deepEqual(f.read().deletes, []);
 });
 
-test("burn and aftermath stand burned: o-takiage burns by scope, so the host tool refuses both as usage", () => {
+test("burn and aftermath stand burned: a landing burns under its landed git head, so the host tool refuses both as usage", () => {
   const f = wikiFixture();
   for (const verb of ["burn", "aftermath"]) {
     const run = f.run(verb, ["slug=x", `pool=${pool()}`, "yes=true"]);

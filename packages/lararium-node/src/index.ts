@@ -211,9 +211,9 @@ export { drainSeat, isWatchNoise, cookieSelfTest, armFacePoolWatch, poolCommitSe
   armWorkspaceWatch, workspaceCommitSeam, WORKSPACE_SKIP, WORKSPACE_CLOSE_PREFIX, type WorkspaceWatchOptions,
   WATCHED_PLANES, SITTING_CLOSE_PREFIX, type DrainSeat, type FacePoolWatch, type FacePoolPorts, type FacePoolWatchOptions, type SeamReading,
   type SittingClose, type StageEdit, type WatchState, type GitRun } from "./watch-core.js";
-export { ASH_SUBJECT_PREFIX, ASH_DIR, ASH_TAG_PREFIX, ashManifest, ashPath, canonicalFields, recordHash, markHash, LINK_FIELDS, pinAsh, pinRemovals, ownDirtyPaths, VOLATILE_FIELDS,
-  readAsh, captureFamily, restoreAsh, restoreDrill, restoreCommand, burnWithAsh,
-  type AshRecord, type AshManifest, type AshFault, type PinReading, type AshRead, type AshWiki, type Capture, type Restore, type Drill, type Gate, type BurnWiki, type Burn } from "./memory-ash.js";
+export { ASH_SUBJECT_PREFIX, ASH_DIR, ASH_TAG_PREFIX, ashManifest, ashPath, canonicalFields, recordHash, pinAsh, VOLATILE_FIELDS,
+  readAsh, captureFamily, restoreAsh, restoreDrill, restoreCommand,
+  type AshRecord, type AshManifest, type AshFault, type PinReading, type AshRead, type AshWiki, type Capture, type Restore, type Drill } from "./memory-ash.js";
 // ONE TREE PER ENTITY: the face, realm and workspace pools' one init, the house's idempotent ensure, the re-stand's heal and lift (`pool-tree`).
 export { PoolTreeRefused, poolGit, POOL_PRE_COMMIT, poolPreCommit, IN_IMAGE_CLI, refreshPoolHook, faceEmailSlug, REALM_EMAIL_DOMAIN, realmAuthor, initFacePool, initRealmPool, initWorkspacePool, ensurePoolTree, poolTreeLine,
   healPoolTrees, liftNestedTrees, commitRealmMove, retagRealmAuthor, type LiftedTree, type PoolInitResult, type PoolOwner, type PoolTreeEnsured } from "./pool-tree.js";

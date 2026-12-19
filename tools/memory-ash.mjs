@@ -11,8 +11,8 @@
  *   node tools/memory-ash.mjs preview request=<aftermath/lane>            read the scoped wiki decision ladder (no writes)
  *   node tools/memory-ash.mjs review request=<aftermath/lane> stream=<seat>  register sourced offers and route open stops
  *
- * Burning belongs to o-takiage (`lares spirit otakiage scope=…`), which pins each entry into the ash git and deletes it under its
- * base; this tool leaves burning to that rite.
+ * No burn pins an ash any more: a landing burns under its landed git head, and git holds those ashes. This tool reads back the
+ * ashes earlier burns pinned.
  *
  * `pool` names the face's projection root (`<root>/faces/<pet name>`); LARES_ASH_POOL stands in where none rides. A
  * restore refuses where a differing live version stands (newer-live) and writes nothing; each put lands only where no record

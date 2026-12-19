@@ -12,15 +12,6 @@ const h = vi.hoisted(() => ({
   /** The vessel's owed band for one call (`rest`), as the seat stamps it; null: the call's changes sealed. */
   restFor: (_verb: string, _args: Record<string, unknown>): Record<string, unknown> | null => null,
 }));
-/** THE ASH IS THE GIT HISTORY: the per-pet burn hands its survivors to the scoped rite; this suite reads the hand-off, the scope suite proves the pin and restore. */
-const scoped = vi.hoisted(() => ({ asks: [] as Array<{ scope: string; titles?: readonly string[] }> }));
-vi.mock("../src/commands/spirit-otakiage.js", async (orig) => ({
-  ...(await orig<typeof import("../src/commands/spirit-otakiage.js")>()),
-  otakiageScoped: async (_door: unknown, ask: { scope: string; titles?: readonly string[] }) => {
-    scoped.asks.push(ask);
-    return { scope: ask.scope, lanes: [], landings: [], burnable: [...ask.titles ?? []], burned: [...ask.titles ?? []], held: [], slug: "otakiage-pet-test", ash: "a".repeat(40), ghosts: [], bytes: { before: 0, after: 0 }, dry: false, restore: "node tools/memory-ash.mjs restore slug=otakiage-pet-test title=<title>" };
-  },
-}));
 vi.mock("../src/verb-call.js", () => ({
   DaemonUnreachable: class extends Error {},
   verbFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
@@ -203,6 +194,7 @@ function stage(opts: StageOpts = {}) {
     }
     if (verb === "wiki-filter") {
       const filter = String(args["filter"]);
+      if (/^\[prefix\[[^\]]+#\]\]$/.test(filter)) return { titles: [] };
       const linked = /^\[\[(.+)\]backlinks\[\]\]$/.exec(filter);
       if (linked) return { titles: opts.backlinks?.[linked[1]!] ?? [] };
       const searched = /^\[search\[(.+)\]\] -\[\[/.exec(filter);
@@ -237,7 +229,7 @@ async function run(args: ParsedArgs, seams = {}): Promise<{ exit: number; printe
   const log = vi.spyOn(console, "log").mockImplementation((...p: unknown[]) => { chunks.push(p.join(" ") + "\n"); });
   const err = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
-    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, facePool: async () => { throw new Error("no face pool in this suite"); }, ...seams });
+    const exit = await cmdSpirit(args, { now: NOW, hand: HAND, ...seams });
     return { exit, printed: JSON.parse(chunks.join("").trim().split("\n").at(-1)!) as Record<string, unknown> };
   } finally { out.mockRestore(); log.mockRestore(); err.mockRestore(); }
 }
@@ -795,13 +787,15 @@ describe("otakiage burns the residue and keeps the card", () => {
     expect(h.calls).toEqual([]);
   });
 
-  test("the ash lines land ahead of the deletes, a confirm line after, and the card stays", async () => {
-    stage({ titles: [round, hand, other], fields: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [round]: old, [hand]: { ...old, tags: "ash-ready" } } });
+  test("RED: the hand burns the residue through the delete door, the card stays, and the receipt names the lane's landed git head; no ash pin", async () => {
+    const head = `bench/lares-alpha/the.lane.lands@${"c".repeat(40)}`;
+    stage({ titles: [round, hand, other], fields: { distilled: "2026-11-20T00:00:00.000Z" }, residue: { [round]: old, [hand]: { ...old, tags: "ash-ready" }, [`${MEMORY_PREFIX}lane-head/lares-alpha`]: { about: head, ancestry: "in-develop" } } });
     const r = await run(argv(["otakiage", "lares-alpha"]));
     expect(data(r)["burned"]).toEqual([round, hand]);
-    // The scoped rite takes the survivors (never the card), pins them whole in the projection git, then deletes; no wiki ledger line writes.
-    expect(scoped.asks.at(-1)).toMatchObject({ scope: "pet:lares-alpha", titles: [round, hand] });
-    expect(h.calls.some((c) => c.verb === "tiddler-delete")).toBe(false);
+    expect(h.calls.filter((c) => c.verb === "tiddler-delete").map((c) => c.args["title"])).toEqual([round, hand]);
+    expect(h.calls.some((c) => c.verb === "tiddler-delete" && c.args["title"] === URI)).toBe(false);
+    expect(data(r)["receipt"]).toBe(head);
+    expect(data(r)).not.toHaveProperty("ledger");
     expect(puts(LEDGER)).toHaveLength(0);
   });
 
@@ -2124,20 +2118,21 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     expect(fd(bare)).toMatchObject({ span: "measure" });
   });
 
-  test("RED (otakiage-lands act 4): the final hum (crest landed, seats revoked) lifts the ruling into #/findings, marks it, and hands the lane to o-takiage; a narrow aperture still runs the final", async () => {
+  test("RED (otakiage-lands act 4): the final hum (crest landed, seats revoked) lifts the ruling into #/findings, marks it, and burns under the landed head; a narrow aperture still runs the final", async () => {
     stage({ entries: lane(), patch: "put" });
     const r = await run(humLane());
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
-    const final = data(r)["final"] as { lifts: Array<{ id: string; home: string }>; list: string; refused: { code: string } | null; otakiage: unknown };
+    const final = data(r)["final"] as { lifts: Array<{ id: string; home: string }>; list: string; refused: { code: string } | null };
     expect(final.lifts.map((l) => l.id)).toEqual(["44444444"]);
     expect(final.lifts[0]!.home).toBe(`${MEMORY_PREFIX}finding/lares-alpha#/findings`);
     expect(final.list).toBeUndefined();
     const lifted = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === e("44444444", "ruling"));
     expect(lifted!.args).toMatchObject({ fields: { folded: `${MEMORY_PREFIX}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
-    // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every entry holds; the one delete takes
-    // the herm's floor verdict the lane's run held, its holder ending with the lane.
+    // The burn rides the lane-head's landed head: this stage's retain law answers no verdict, so every entry holds; the one delete
+    // takes the herm's floor verdict the lane's run held, its holder ending with the lane.
     expect(final.refused).toBeNull();
-    expect(final.otakiage).toMatchObject({ scope: "lane:lares-alpha", burned: [] });
+    expect(final).not.toHaveProperty("otakiage");
+    expect(final).toMatchObject({ burn: { receipt: `spirit/lares-alpha@${"a".repeat(40)}`, burned: [] } });
     expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([floorLastGone]);
     expect(data(r)["final"]).toMatchObject({ floor: "removed" });
     stage({ entries: lane(), patch: "put" });

@@ -231,7 +231,7 @@ MOVES swarm-spirit-floor-queue c commands/spirit* commands/spirit/* commands/lei
 GUARDS swarm-spirit-floor-queue path packages/lararium-tw5/tests/floor-owes.test.ts packages/lararium-tw5/tests/floor-core.test.ts packages/lararium-tw5/tests/floor-ledger.test.ts packages/lararium-tw5/tests/flowstate-dials.test.ts packages/lararium-tw5/tests/flowstate-gauges.test.ts packages/lararium-tw5/tests/floor-judge-grant.test.ts packages/lares-cli/tests/floor-gate.test.ts
 
 SEAM memory-stage
-MOVES memory-stage t memory-aftermath* memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage* course-item* memory-burn-gate* native-navigator* memory-close-fold*
+MOVES memory-stage t memory-aftermath* memory-profile* memory-kinds* memory-pins* memory-witness* filters/memory-stage* course-item* native-navigator* memory-close-fold*
 MOVES memory-stage n memory-ash*
 MOVES memory-stage m stage-roots*
 MOVES memory-stage c commands/memory
@@ -384,7 +384,6 @@ MOVES memory-stage t course-leave-verb* course-leaving* modules/course-leaving* 
 MOVES verb-dispatch t shrine-hearing*
 MOVES recovery-keep-backup c rite-board*
 MOVES verb-dispatch t dry-proof*
-MOVES memory-stage t otakiage-scope*
 MOVES swarm-spirit-floor-queue c wake-reads*
 # Vulcan's house arm (vulcan.decides.in-the-wiki): the pure reap/keep and open-ask pass its forge hands read
 MOVES swarm-spirit-floor-queue t vulcan-pass*

@@ -188,6 +188,8 @@ These starting values carry design proposals for the face's adoption; no sample 
 
 !! Prove a restore before the burn
 
+''The house's road today (lar:///agathodaemon.the-rite-folds-at-landing).'' One receipt road carries every spirit burn: the landed git head. A landed lane's final hum deletes what it marked under each read base and names the lane-head's head; the face's projection git holds the bytes a commit saw. No separate ash pin rides; the `ash/<slug>` tags earlier burns pinned keep their drill and restore. The steps below hold the design the archive answers to.
+
 # ''Capture the candidate.'' Preserve original title, complete fields/text and content hash, required source versions, work association, dependencies, pins, stream neighbors and relevant causal history. The manifest also names event, profile/candidate versions, predicates and results, proposed lifts, dissent, approver and disposition. A byte copy without required context cannot pass. (A1 · A3 · A13 · B7 · B9 · C3 · C5 · S3 · BS3 · CS2.)
 # ''Keep the archive reachable.'' Write the preservation set to the configured projection git or kept archive, bind it to an immutable revision and a declared retention root, and retain a discoverable live manifest locator with its hash. Reachability survives the ordinary cleanup policy. A mutable branch name or an unretained object hash supplies insufficient proof. Archive retirement follows a separate decision of the face and the same outstanding obligations. (A3 · A4 · A5 · S3 · BS3.)
 # ''Read it back and restore.'' Read the archive independently of the outgoing copy, compare identity and hashes, and restore the actual candidate set into an isolated target. Check fields, source/trail anchors, dependencies and stream topology; replay required consumers and test synchronization against the declared offline frontier. The manifest records the checks actually run and unresolved readers. Any required unverified reader or failed check retains the affected candidate. (A1 · A3 · A6 · B9 · C3 · C7 · C8 · S3 · BS3 · CS2.)
@@ -242,7 +244,7 @@ After #/alpha passes its acceptance, these ranked entries seed the fresh course.
 * The delegated duplicate-log predicate requires an unprotected plain log leaf, whole semantic-field equality except title and engine stamps, and an explicitly cited living survivor outside the entire candidate set. Provenance differences defeat it. The structural gate, roots, citations, holds, ownership and declared offline frontier still run. This first vertical retains meme families and slots; no family transaction or unattended verdict/queue/Q&A family follows from it.
 * A request's `/stop/<id>` carries `candidate`, optional `candidate-version`, `reason` and `source`; omit candidate to stop the whole request. Its resolver comes from the profile, never a model vote. `/release/<id>` carries `resolves`, exact `stop-version`, `by` (the appointed resolver) and `reason`. A changed stop reopens the hold. Disputed candidates still require the appointed human after release.
 * A request's `/yes/<id>` carries `candidate`, `candidate-digest` (from preview), `action`, `by` and `reason`. Exactly one matching accountable familiar yes permits ordinary semantic ash; protected rulings, stories, returns and disputed records require the appointed human. Multiple matching yes records retain rather than count a quorum. A yes overrides no structural hold or failed deterministic predicate.
-* Burning rides `lares spirit otakiage scope=<crest:<sha>|lane:<slug>|family:<prefix>>`: each entry pins whole into the face's projection git as one ash commit, the restore drills against that revision, and each entry deletes under the base it reads then. The host tool keeps `drill` and `restore` (`node tools/memory-ash.mjs restore slug=<slug> title=<title> pool=<projection>`); restore never overwrites differing live state.
+* Burning rides the landing: a landed lane's final hum deletes each trace it marked under the base it reads, naming the lane-head's landed git head as the receipt, and git holds the ashes; a person's hand burns one spirit's residue with `lares spirit otakiage <pet>` (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage#/hand`>>). The host tool keeps `drill` and `restore` for the `ash/<slug>` tags earlier burns pinned (`node tools/memory-ash.mjs restore slug=<slug> title=<title> pool=<projection>`); restore never overwrites differing live state.
 
 <<~/ahu>>
 
@@ -260,6 +262,6 @@ After #/alpha passes its acceptance, these ranked entries seed the fresh course.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;mFdyMzQiH0PHAxhrpiWLYlE3vgQLIACw-M2vxiWw_6Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;flSmoBhBdwh_TJoFmzGlHucK4wL8silNl6PmliwtXb0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -149,13 +149,13 @@ The operator's ruling (2026-11-23 night): every spirit summoned on the operator'
 
 !! Release ~ the spirit's o-takiage
 
-The house's rite of ending for spirits rides its o-takiage, the shrine's burning of spent charms with gratitude (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage`>>; `lares spirit otakiage`). A finished spirit passes through the same rite its finished tiddlers pass through:
+The house's rite of ending for spirits rides its o-takiage, the shrine's burning of spent charms with gratitude (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage#/hand`>>). A finished spirit goes home at its landing, on one receipt: the landed git head.
 
-# ''Honor:'' a named end, set at the summon, and a distinct act by the hand to close.
-# ''Note:'' one ledger line per spirit in the ashes: what the house fed it (acts, rounds, the grant's spend), what it answered.
-# ''Rest:'' the lane rests and stays readable; nothing gets erased.
-# ''Burn:'' one legible edit revokes the grant; no lingering grant waits at the door. Git carries the ashes.
-# ''Distill:'' the lane's lessons move into pattern integrities and catma candidates.
+# ''Honor:'' a named end, set at the summon; the landing closes it, and no sweep runs after.
+# ''Fold:'' Talos hears the head land and folds the arm's stream: its lessons append to the shrine's `#/kulana`, and the stream burns under the base it read. The crest's burn takes the bench slot, the crest and the summons fields, and lifts the `gem:` lines, once Talos's `#/kulana` reads `burn: live`; until then it writes the dry list alone.
+# ''Lift:'' the lane's final hum (the body's own, or the one the landing runs for a lane no body hummed) lifts its rulings, catmas and lessons into their homes.
+# ''Burn:'' the same hum burns every trace it marked under the lane-head's landed head; git carries the ashes, and no ash ledger stands.
+# ''Send home by hand:'' where a spirit leaves outside a landing, a person runs the one hand procedure, `lares spirit otakiage <pet>`, and the card stays.
 
 A parting note states its meaning (thanks, completion, or dismissal) and never reads as a wage. A released spirit returns only through a fresh summons. The traditions the research read (the household brownie's parting gift, the golem's single unwritten letter, the kami sent home after the festival, the ongon returned to the land) each teach one of these moves; the house's own o-takiage holds them all.
 
@@ -237,7 +237,7 @@ One circle carries a spirit from summons to ash: the wake msg · `om` · `ah` ·
 |the return |`lares spirit hum <pet> bearing=<ha.ka.ba>`, its words on stdin: the record lands, the wake names it, a msg joins the offerer's stream |
 |code |the instance commits and pushes its own branch and hands the head to the wave; the wave lands it green and raises the house |
 |the place |the launch cap (`claude-cli`, `codex-cli`) runs inside the forge container; the stream's breath reads onto its own stream tiddler (om, then hum at its end; quiet never kills) |
-|the end |`lares spirit otakiage` at kairos: the doc's held scratch, the bench, the lane, one ash line |
+|the end |the landing, at kairos: Talos folds the stream and the bench, the lane's final hum lifts and burns under the landed head; `lares spirit otakiage <pet>` by hand outside a landing |
 
 ''One wake, read whole:'' a hand or a coordinator trues the Spirit's shrine → the wake crosses as msg, `lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> cap=codex-cli`, and holds the pin, lands the wake, lands the `summoned` entry on the Spirit's stream with the launch on it, starts the stream in the forge with the one line → the instance oms, works, lands save points in its doc, pushes its head to the wave → `lares spirit hum` names the record on the wake → at kairos, `otakiage`.
 
@@ -283,6 +283,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3-ktVNa-69wP7CqqoWDmxPZdAdF5cZon2r_NDbCEk2Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CQfOOwGz_LPYwdnl7_G5JvbQedxMaotaRDPzta8FEaM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
