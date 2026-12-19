@@ -530,11 +530,13 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   const answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { breath: "hum", now: ctx.now() }));
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
   const landed = AH_LANDED.includes(decision);
+  // THE HUM MARKS ITS BREATH (rulings/the-breath-om-ah-hum): the hum ends the stream, so its head reads `breath: hum` beside
+  // `returned`, on every island alike; a reader taking `om` as live never misreads a hummed stream. The forge's own end-mark agrees.
   // THE HUM UNLAYS THE EWER'S WIRES: the breath that laid them ends here, so the stream pours nothing more.
   // A STREAM CLOSES AS IT LANDS (rulings/an-owed-act-is-a-stream-tiddler): a return naming the head that reached develop lays
   // `landed` on the stream's own tiddler, the field Talos's fold reads.
   const head = ask.landed ?? null;
-  if (landed) await streamNotes(ctx, "hum", at.title, { returned: stamp, ...(head === null ? {} : { landed: head }), ...(was.fields[WIRES_FIELD] ? { [WIRES_FIELD]: "" } : {}) }, at.recipe);
+  if (landed) await streamNotes(ctx, "hum", at.title, { breath: "hum", returned: stamp, ...(head === null ? {} : { landed: head }), ...(was.fields[WIRES_FIELD] ? { [WIRES_FIELD]: "" } : {}) }, at.recipe);
   if (!landed) throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${answer.ok ? decision || "nothing" : answer.message} for ${at.address}; nothing returned. Run the hum again once the stream settles.`, 4);
   // THE CROSSING'S TWIN BURNS AT THE HUM: the home island's pointer served while the body breathed.
   await twinBurns(ctx, at);
