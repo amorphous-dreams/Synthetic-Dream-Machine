@@ -25,6 +25,8 @@ import path from "node:path";
 
 const REPO = path.resolve(new URL("../../..", import.meta.url).pathname);
 const BIN = path.join(REPO, "packages/lares-cli/dist/src/bin/lares.js");
+/** The suite names its own scratch house root: the child never reads the runner's. */
+const HOUSE = mkdtempSync(path.join(tmpdir(), "lar-suite-root-"));
 const SOURCE = path.join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/prism.mem");
 
 const skip = !existsSync(BIN) || !existsSync(SOURCE);
@@ -44,7 +46,7 @@ describe.skipIf(skip)(`normalize names the dirty it did not stamp${note}`, () =>
     unnamed = path.join(tree, "bags/lares/x/unnamed.mem");
     copyFileSync(SOURCE, named);
     copyFileSync(SOURCE, unnamed);
-    const git = (...a: string[]) => execFileSync("git", a, { cwd: tree, encoding: "utf8" });
+    const git = (...a: string[]) => execFileSync("git", a, { cwd: tree, encoding: "utf8", env: { ...process.env, LAR_ROOT: HOUSE } });
     git("init", "-q");
     git("config", "user.email", "t@t"); git("config", "user.name", "t");
     git("add", "-A"); git("commit", "-qm", "seed");
@@ -84,7 +86,7 @@ describe.skipIf(skip)(`normalize names the dirty it did not stamp${note}`, () =>
     const bare = mkdtempSync(path.join(tmpdir(), "lares-check-nogit-"));
     const f = path.join(bare, "prism.mem");
     copyFileSync(SOURCE, f);
-    const r = spawnSync("node", [BIN, "meme", "check", f], { cwd: bare, encoding: "utf8" });
+    const r = spawnSync("node", [BIN, "meme", "check", f], { cwd: bare, encoding: "utf8", env: { ...process.env, LAR_ROOT: HOUSE } });
     const all = `${r.stdout}${r.stderr}`;
     expect(all, "git's usage dump leaked into the verdict").not.toMatch(/git diff --no-index|Not a git repository/);
     expect(r.stdout, "no verdict answered").toMatch(/canonical|prism\.mem/);

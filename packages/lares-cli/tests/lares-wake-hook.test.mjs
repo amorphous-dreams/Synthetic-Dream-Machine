@@ -32,7 +32,7 @@ if (process.argv[2] === "mcp") {
   // The harness bounds a hook at 15 seconds (`hooks/hooks.json`); a run that outlasts it fails here as it would there.
   const spawnHook = (name, input = "") => {
     // A scratch HOME: the hook reads the keep workspace from ~/.lares/lares-surface.env, never the operator's own here.
-    const env = { ...process.env, HOME: root };
+    const env = { ...process.env, HOME: root, LAR_ROOT: join(root, "house") };
     delete env.NODE_TEST_CONTEXT;
     delete env.LARES_KEEP_WORKSPACE;
     delete env.LARES_WORKSPACES;
