@@ -49,8 +49,8 @@ export interface FloorCutResult {
  */
 export async function runFloorCutOver(opts: {
   readonly casDir:      string;
-  /** The holding realm (`holdingRealm`): the cut's whole closure rests under `refs/held/floor/<manifest>` in its git, since the
-   *  checkout moves on and the accept that takes this cut keeps naming it (held-git.ts). */
+  /** The holding realm (`holdingRealm`): the cut's whole closure rests under `refs/held/staging/<manifest>` in its git, since the
+   *  checkout moves on and the accept that takes this cut keeps naming it; the floor collect carries it to `refs/held/floor/<manifest>` once a pin names it (held-git.ts). */
   readonly realmRoot:   string;
   readonly out:         string;
   readonly prior:       () => Promise<string | null>;

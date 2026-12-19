@@ -17,7 +17,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { growStagedQuorum, STAGED_KAHU_FACES, openStagedJoinee, vesselStorageDir, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
+import { growStagedQuorum, STAGED_KAHU_FACES, openStagedJoinee, vesselStorageDir, vesselCasDir, offeredOn, type CliResult, type LarInstance, type StagedJoinee } from "../harness/instance.js";
 import { runNexusInspectOffering, NexusOfferingInspectError } from "../../packages/lararium-node/src/commands/nexus-offering-inspect.js";
 import { ownedStore } from "../../packages/lararium-node/src/owned-store.js";
 
@@ -101,7 +101,7 @@ beforeAll(async () => {
     },
     // The source's own CAS supplies the exact local byte used for the receiver custody control.
     beforeB: async (source) => {
-      pluginBytes = readFileSync(join(vesselStorageDir(source), "cas", pluginCid));
+      pluginBytes = readFileSync(join(vesselCasDir(source), pluginCid));
     },
     joinDocUrl: () => boardUrl,
   });
@@ -112,11 +112,12 @@ afterAll(async () => { await fleet?.stop(); });
 
 describe("source offering → receiver Crossroads evidence", () => {
   test("replicates the exact board and reports missing, held, and corrupt local CAS bytes", async () => {
-    const receiverCas = join(vesselStorageDir(receiver), "cas");
+    const receiverCas = vesselCasDir(receiver);
     const receiverByte = join(receiverCas, pluginCid);
     // The highlight offering never rides the boot set (H3: genesis carries the boot set alone, never
     // an operator's own offerings) — a freshly joined receiver starts with no local bytes for it at all.
     expect(existsSync(receiverByte), "a fresh receiver starts with NO local bytes for an offered (never boot-set) plugin").toBe(false);
+    expect(offeredOn(receiver, pluginCid), "nor does its git hold the plugin on offer").toBe(false);
 
     const seedBefore = readFileSync(join(receiver.root, "genesis", "seed.json"));
     const missing = await inspectUntil(receiver, offeringCid, "partial");

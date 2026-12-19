@@ -4,7 +4,7 @@
  * resolves from git; a peer that fetches `refs/held/*` reads the same bodies.
  *
  *   · the founding record's members hold under `refs/held/founding/<set>`, and survive a moved seed and a dropped cache
- *   · a staged floor holds its whole closure under `refs/held/floor/<manifest>`; the stand lays it back into the cache
+ *   · a staged floor holds its whole closure under `refs/held/staging/<manifest>`; the stand lays it back into the cache
  *   · the census ingests a named body it finds in the cache alone, carrying it into git
  *   · a cid no home holds refuses by class and cid; bytes altered at rest never count
  *   · a promoted body holds under `refs/held/promoted/<cid>` at its put
@@ -12,9 +12,14 @@
  *   · a genesis body a later bake pruned reads from the checkout's own history (lar:///iris.genesis.rests-in-git)
  *   · a founding member develop's genesis carries (at its tip or the pinned commit) rests in the checkout's git, never copied;
  *     a floor ref keeps its whole closure
+ *   · release follows the pin: a superseded floor's ref leaves by set difference, its shared bodies still read through the
+ *     floor that supersedes it; a floor another process staged and has yet to pin survives the collect under its staging
+ *     ref, which carries to its floor ref once the pin lands; an older founding set leaves
+ *   · a staging hold names each stager by the kernel's witness (pid + start tick, boot, pid namespace): the collect releases an
+ *     unpinned hold once the kernel witnesses every stager it names gone (exited, or its pid recycled), and keeps it while one stands
  */
 import { afterEach, describe, expect, test } from "vitest";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +27,7 @@ import { cutFloor, floorCutMembers, floorIndexEnvelopeCids, type FloorCut } from
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRederives, heldRef, holdBodies, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes } from "../src/held-git.js";
+import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRederives, heldRef, heldStagers, holdBodies, holdInGit, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, stagerOf, stagerStands, type HeldHomes } from "../src/held-git.js";
 import { nodePromoteCas } from "../src/promoted-store.js";
 
 const roots: string[] = [];
@@ -39,6 +44,7 @@ function scratchVessel(): { readonly root: string; readonly storage: string; rea
 }
 const dropReplica = (storage: string): void => { rmSync(join(storage, "replica"), { recursive: true, force: true }); };
 const ship = (dir: string, bodies: readonly { cid: string; bytes: Uint8Array }[]): void => { for (const b of bodies) writeFileSync(join(dir, b.cid), b.bytes); };
+const listRefs = (realmRoot: string, cls: string): string[] => git(realmRoot, "for-each-ref", "--format=%(refname)", `${HELD_REFS}/${cls}`).split("\n").filter(Boolean);
 const body = (s: string) => { const bytes = utf8Bytes(s); return { cid: sha256HexBytesSync(bytes), bytes }; };
 
 const ENGINE = "e".repeat(64);
@@ -52,6 +58,25 @@ const cutOne = (plugins: string, text: string): FloorCut => cutFloor({ engine: E
   lararium: { "lar:///t/lararium": { tiddler: { title: "lar:///t/lararium", text: "unmoved" } } },
 } });
 const membersOf = (cut: FloorCut) => { const m = floorCutMembers(cut); return [...m.mount, ...m.envelopes]; };
+
+/** A stager in another process: it stages `bodies`, says ready, and stands until `leave` closes its stdin and it exits. */
+async function standStager(root: string, homes: HeldHomes, bodies: readonly { cid: string; bytes: Uint8Array }[]): Promise<{ readonly pid: number; leave(): Promise<void> }> {
+  const tag = sha256HexBytesSync(utf8Bytes(bodies.map((b) => b.cid).join())).slice(0, 12);
+  const stage = join(root, `stage-${tag}.json`), script = join(root, `stage-${tag}.mts`);
+  writeFileSync(stage, JSON.stringify(bodies.map((m) => ({ cid: m.cid, bytes: Buffer.from(m.bytes).toString("base64") }))));
+  writeFileSync(script, `import { readFileSync } from "node:fs";\nimport { holdStagedFloors } from ${JSON.stringify(join(process.cwd(), "src", "held-git.ts"))};\n` +
+    `const bodies = JSON.parse(readFileSync(${JSON.stringify(stage)}, "utf8")).map((b) => ({ cid: b.cid, bytes: new Uint8Array(Buffer.from(b.bytes, "base64")) }));\n` +
+    `holdStagedFloors(bodies, ${JSON.stringify(homes)});\nprocess.stdout.write("ready\\n");\nprocess.stdin.resume();\nprocess.stdin.on("end", () => process.exit(0));\n`);
+  const child = spawn(process.execPath, ["--import", "tsx", script], { cwd: process.cwd(), stdio: ["pipe", "pipe", "pipe"] });
+  let err = "";
+  child.stderr.on("data", (d: Buffer) => { err += d.toString("utf8"); });
+  const exited = new Promise<number | null>((done) => child.once("exit", (code) => done(code)));
+  await new Promise<void>((ready, fail) => {
+    child.stdout.on("data", (d: Buffer) => { if (d.toString("utf8").includes("ready")) ready(); });
+    void exited.then((code) => fail(new Error(`the stager exited ${code} before it staged: ${err}`)));
+  });
+  return { pid: child.pid!, leave: async () => { child.stdin.end(); expect(await exited, err).toBe(0); } };
+}
 
 describe("the founding record's members rest in git", () => {
   test("the engine and plugins hold under refs/held/founding/<set> and resolve after the seed moves and the cache drops", () => {
@@ -88,13 +113,13 @@ describe("the founding record's members rest in git", () => {
   });
 });
 
-describe("a floor holds its whole closure under refs/held/floor/<manifest>", () => {
+describe("a staged floor holds its whole closure under refs/held/staging/<manifest>", () => {
   test("a staged floor survives a dropped cache, and the stand's census lays every member back", async () => {
     const { storage, homes } = scratchVessel();
     const parts = await floorParts(["plugin one", "plugin two"]);
     const cut = cutOne(parts.offering.cid, "accepted floor");
     const readings = holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(cut)], homes);
-    expect(readings.map((r) => r.ref)).toEqual([heldRef("floor", cut.manifestCid)]);
+    expect(readings.map((r) => r.ref)).toEqual([heldRef("staging", cut.manifestCid)]);
     expect(readings[0]!.missing).toEqual([]);
     dropReplica(storage);
     expect(readVerifiedCasBlobFromFs(cut.manifestCid, homes.cacheDir)).toBeNull();
@@ -113,7 +138,7 @@ describe("a floor holds its whole closure under refs/held/floor/<manifest>", () 
     const [reading] = holdStagedFloors(membersOf(current), homes);
     expect(reading!.missing).toEqual([]);
     expect(reading!.ingested).not.toContain(parts.blobs[0]!.cid);
-    expect(heldEntries(homes.realmRoot, heldRef("floor", current.manifestCid)).has(parts.blobs[0]!.cid)).toBe(true);
+    expect(heldEntries(homes.realmRoot, heldRef("staging", current.manifestCid)).has(parts.blobs[0]!.cid)).toBe(true);
   });
 });
 
@@ -309,7 +334,136 @@ describe("a founding member develop's genesis carries rests in the checkout's gi
     const readings = holdStagedFloors(membersOf(genesisCut), { ...homes, genesisGit: checkout });
     expect(readings.flatMap((r) => r.missing)).toEqual([]);
     expect(readings.flatMap((r) => r.rested)).toEqual([]);
-    const held = heldEntries(homes.realmRoot, heldRef("floor", genesisCut.manifestCid));
+    const held = heldEntries(homes.realmRoot, heldRef("staging", genesisCut.manifestCid));
     for (const cid of [parts.offering.cid, ...parts.blobs.map((b) => b.cid), ...membersOf(genesisCut).map((m) => m.cid)]) expect(held.has(cid)).toBe(true);
+  });
+});
+
+describe("release follows the pin: a ref leaves once no live record names it, read as a set difference", () => {
+  test("two floors cut: the first's ref leaves, its shared bodies read through the second, and the census reads clean", async () => {
+    const { storage, homes } = scratchVessel();
+    const parts = await floorParts(["plugin one", "plugin two"]);
+    const first = cutOne(parts.offering.cid, "the first floor's lares record");
+    const second = cutOne(parts.offering.cid, "the second floor's lares record");
+    holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(first)], homes);
+    holdStagedFloors(membersOf(second), homes);
+    // Both pins landed in turn: each collect carries the floor its live set names out of staging, then releases the rest.
+    expect(settleFloorHolds(homes.realmRoot, [first.manifestCid])).toEqual({ carried: [first.manifestCid], released: [], abandoned: [] });
+    expect(settleFloorHolds(homes.realmRoot, [second.manifestCid])).toEqual({ carried: [second.manifestCid], released: [first.manifestCid], abandoned: [] });
+    expect(listRefs(homes.realmRoot, "floor")).toEqual([heldRef("floor", second.manifestCid)]);
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([]);
+    dropReplica(storage);
+    const held = heldBlobReader(homes.realmRoot);
+    const secondCids = new Set(membersOf(second).map((m) => m.cid));
+    for (const m of [parts.offering, ...parts.blobs, ...membersOf(second)]) expect(held(m.cid)).toEqual(m.bytes);
+    for (const m of membersOf(first).filter((m) => !secondCids.has(m.cid))) expect(held(m.cid)).toBeNull();
+    const census = holdNamed("floor", second.manifestCid, [second.manifestCid], homes);
+    expect(census.missing).toEqual([]);
+    expect(census.ingested).toEqual([]);
+    expect(releaseHeld(homes.realmRoot, "floor", [second.manifestCid])).toEqual([]);
+  });
+
+  test("a staged floor rests under its staging ref through every collect that omits it; the collect that names it carries it", async () => {
+    const { homes } = scratchVessel();
+    const parts = await floorParts(["plugin one"]);
+    const a = cutOne(parts.offering.cid, "floor a"), b = cutOne(parts.offering.cid, "floor b");
+    holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(a)], homes);
+    expect(settleFloorHolds(homes.realmRoot, [])).toEqual({ carried: [], released: [], abandoned: [] });
+    expect(settleFloorHolds(homes.realmRoot, [a.manifestCid])).toEqual({ carried: [a.manifestCid], released: [], abandoned: [] });
+    holdStagedFloors(membersOf(b), homes);
+    expect(settleFloorHolds(homes.realmRoot, [a.manifestCid])).toEqual({ carried: [], released: [], abandoned: [] });
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([heldRef("staging", b.manifestCid)]);
+    expect(settleFloorHolds(homes.realmRoot, [b.manifestCid])).toEqual({ carried: [b.manifestCid], released: [a.manifestCid], abandoned: [] });
+    expect(listRefs(homes.realmRoot, "floor")).toEqual([heldRef("floor", b.manifestCid)]);
+  });
+
+  test("an older founding set's ref leaves once the founding record names a new one; other classes stand untouched", () => {
+    const { homes } = scratchVessel();
+    const older = body("/* the older founding's engine */"), newer = body("/* the newer founding's engine */"), promoted = body("/* promoted */");
+    writeCasEntriesFs([older, newer], homes.cacheDir);
+    holdNamed("founding", foundingKey([older.cid]), [older.cid], homes);
+    holdNamed("founding", foundingKey([newer.cid]), [newer.cid], homes);
+    holdBodies("promoted", promoted.cid, [promoted], homes);
+    expect(releaseHeld(homes.realmRoot, "founding", [foundingKey([newer.cid])])).toEqual([foundingKey([older.cid])]);
+    expect(listRefs(homes.realmRoot, "founding")).toEqual([heldRef("founding", foundingKey([newer.cid]))]);
+    expect(heldEntries(homes.realmRoot, heldRef("promoted", promoted.cid)).has(promoted.cid)).toBe(true);
+  });
+
+  test("two processes: a floor a standing stager staged survives the collect, carries once its pin lands, and names its stager", async () => {
+    const { root, homes } = scratchVessel();
+    const parts = await floorParts(["plugin one"]);
+    const live = cutOne(parts.offering.cid, "the floor the mounts name"), staged = cutOne(parts.offering.cid, "the floor another process stages");
+    holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(live)], homes);
+    // THE OTHER PROCESS: a stager (`lares floor`, `nexus release`) holds its floor's closure and has written no pin yet.
+    const stager = await standStager(root, homes, membersOf(staged));
+    expect(heldStagers(homes.realmRoot, heldRef("staging", staged.manifestCid))).toEqual([stagerOf(stager.pid)]);
+    // THIS PROCESS collects over the live set it reads: the staged floor's pin has yet to land, so the live set omits it.
+    holdNamed("floor", live.manifestCid, [live.manifestCid], homes);
+    expect(settleFloorHolds(homes.realmRoot, [live.manifestCid]).abandoned).toEqual([]);
+    const held = heldBlobReader(homes.realmRoot);
+    for (const m of membersOf(staged)) expect(held(m.cid)).toEqual(m.bytes);
+    // The pin lands, then the stager leaves; the next collect carries the staged floor under `refs/held/floor/<manifest>`.
+    await stager.leave();
+    holdNamed("floor", staged.manifestCid, [staged.manifestCid], homes);
+    expect(settleFloorHolds(homes.realmRoot, [staged.manifestCid])).toEqual({ carried: [staged.manifestCid], released: [live.manifestCid], abandoned: [] });
+    expect(listRefs(homes.realmRoot, "floor")).toEqual([heldRef("floor", staged.manifestCid)]);
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([]);
+    for (const m of membersOf(staged)) expect(held(m.cid)).toEqual(m.bytes);
+  });
+
+  test("a stager that dies before its pin lands leaves a hold the next collect releases; the live floor stands", async () => {
+    const { root, homes } = scratchVessel();
+    const parts = await floorParts(["plugin one"]);
+    const live = cutOne(parts.offering.cid, "the floor the mounts name"), orphan = cutOne(parts.offering.cid, "the floor whose stager dies");
+    holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(live)], homes);
+    const stager = await standStager(root, homes, membersOf(orphan));
+    await stager.leave();
+    const named = heldStagers(homes.realmRoot, heldRef("staging", orphan.manifestCid));
+    expect(named).toHaveLength(1);
+    expect(stagerStands(named[0]!)).toBe(false);
+    expect(settleFloorHolds(homes.realmRoot, [live.manifestCid])).toEqual({ carried: [live.manifestCid], released: [], abandoned: [orphan.manifestCid] });
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([]);
+    const held = heldBlobReader(homes.realmRoot);
+    const liveCids = new Set([parts.offering, ...parts.blobs, ...membersOf(live)].map((m) => m.cid));
+    for (const m of [parts.offering, ...parts.blobs, ...membersOf(live)]) expect(held(m.cid)).toEqual(m.bytes);
+    for (const m of membersOf(orphan).filter((m) => !liveCids.has(m.cid))) expect(held(m.cid)).toBeNull();
+  });
+
+  test("the kernel decides who stands: a recycled pid or a past boot reads gone; a foreign pid namespace or an unread record stands", () => {
+    const { homes } = scratchVessel();
+    const self = stagerOf()!;
+    expect(self).toMatch(/^pid \d+ start \d+ boot \S+ ns \S+$/);
+    expect(stagerStands(self)).toBe(true);
+    const field = (k: string) => new RegExp(`${k} (\\S+)`).exec(self)![1]!;
+    const recycled = self.replace(/ start \d+/, ` start ${Number(field("start")) + 1}`);
+    const pastBoot = self.replace(/ boot \S+/, " boot an-earlier-boot");
+    const foreignNs = self.replace(/ start \d+/, ` start ${Number(field("start")) + 1}`).replace(/ ns \S+/, " ns 1");
+    expect(stagerStands(recycled)).toBe(false);
+    expect(stagerStands(pastBoot)).toBe(false);
+    expect(stagerStands(foreignNs)).toBe(true);
+    expect(stagerStands("words no kernel wrote")).toBe(true);
+    // A hold naming a recycled pid releases; a hold that also names this process stands; a pinned one carries.
+    const gone = body("staged by a pid the kernel recycled"), shared = body("staged twice"), pinned = body("staged then pinned");
+    holdInGit(homes.realmRoot, heldRef("staging", gone.cid), [gone], new Map(), [recycled]);
+    holdInGit(homes.realmRoot, heldRef("staging", shared.cid), [shared], new Map(), [recycled]);
+    holdInGit(homes.realmRoot, heldRef("staging", shared.cid), [shared], new Map(), [self]);
+    holdInGit(homes.realmRoot, heldRef("staging", pinned.cid), [pinned], new Map(), [pastBoot]);
+    expect(heldStagers(homes.realmRoot, heldRef("staging", shared.cid))).toEqual([recycled, self].sort());
+    expect(settleFloorHolds(homes.realmRoot, () => [pinned.cid])).toEqual({ carried: [pinned.cid], released: [], abandoned: [gone.cid] });
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([heldRef("staging", shared.cid)]);
+  });
+
+  test("a staging hold no stager names (no kernel witness read) stands through every collect", () => {
+    const { homes } = scratchVessel();
+    const unnamed = body("staged where no /proc answers");
+    holdInGit(homes.realmRoot, heldRef("staging", unnamed.cid), [unnamed]);
+    expect(heldStagers(homes.realmRoot, heldRef("staging", unnamed.cid))).toEqual([]);
+    expect(settleFloorHolds(homes.realmRoot, []).abandoned).toEqual([]);
+    expect(listRefs(homes.realmRoot, "staging")).toEqual([heldRef("staging", unnamed.cid)]);
+  });
+
+  test("a realm with no git releases nothing", () => {
+    const { homes } = scratchVessel();
+    expect(releaseHeld(homes.realmRoot, "floor", [])).toEqual([]);
   });
 });

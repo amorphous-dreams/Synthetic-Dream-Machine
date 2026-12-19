@@ -47,7 +47,7 @@ describe("release cut shares the build and boot envelope", () => {
     const members = floorCutMembers(baked);
     for (const member of [...members.mount, ...members.envelopes]) {
       expect(readVerifiedCasBlobFromFs(member.cid, f.casDir)).toEqual(member.bytes);
-      expect(heldEntries(f.realmRoot, heldRef("floor", release.manifestCid)).has(member.cid)).toBe(true);
+      expect(heldEntries(f.realmRoot, heldRef("staging", release.manifestCid)).has(member.cid)).toBe(true);
       expect(readCheckoutFloorMember(floorDir, member.cid)).toEqual(member.bytes);
     }
     expect(await resolveFloorWhole(release.manifestCid, async (cid) => readVerifiedCasBlobFromFs(cid, f.casDir), { required: [PLUGIN] })).toHaveProperty("offering");
