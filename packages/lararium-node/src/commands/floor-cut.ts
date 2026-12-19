@@ -12,7 +12,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/offering#/the-canon-offer
  */
 import { writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import type { Repo } from "@automerge/automerge-repo";
 import { floorCutDiff, type FloorCutDiff } from "@lararium/mesh/canon-offer";
 import { floorPinOf, floorPinBase } from "@lararium/mesh/floor-pin";
@@ -21,7 +21,7 @@ import { floorCutMembers, floorSlugs, readFloorIndex, readFloorManifest, type Fl
 import { publicationDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { daemonBagsDir } from "../lares-config.js";
 import { readVerifiedCasBlobFromFs } from "../node-cas.js";
-import { holdStagedFloors, holdingRealm, type HeldHomes } from "../held-git.js";
+import { genesisGitOf, holdStagedFloors, holdingRealm, type HeldHomes } from "../held-git.js";
 import { larRealmsHome } from "../vessel-paths.js";
 import { loadVesselVerifyingKey } from "../node-vessel-identity.js";
 import { nodeNexusIsland } from "../nexus-standing.js";
@@ -49,8 +49,9 @@ export interface FloorCutResult {
  */
 export async function runFloorCutOver(opts: {
   readonly casDir:      string;
-  /** The holding realm (`holdingRealm`): the cut's whole closure rests under `refs/held/staging/<manifest>` in its git, since the
-   *  checkout moves on and the accept that takes this cut keeps naming it; the floor collect carries it to `refs/held/floor/<manifest>` once a pin names it (held-git.ts). */
+  /** The holding realm (`holdingRealm`): the cut's closure holds under `refs/held/staging/<manifest>` in its git, since the
+   *  checkout moves on and the accept that takes this cut keeps naming it; a member develop's history carries rests in the
+   *  checkout's git, named by commit, never copied; the floor collect carries the ref to `refs/held/floor/<manifest>` once a pin names it (held-git.ts). */
   readonly realmRoot:   string;
   readonly out:         string;
   readonly prior:       () => Promise<string | null>;
@@ -88,7 +89,9 @@ export async function runFloorCutOver(opts: {
     diff.push(floorCutDiff(slug, before, after));
   }
   const members = floorCutMembers(cut);
-  holdStagedFloors([...members.mount, ...members.envelopes], { realmRoot: opts.realmRoot, cacheDir: opts.casDir } satisfies HeldHomes);
+  // ONE HOME PER BYTE: each member the checkout's develop history carries rests in the checkout's git, and the staging ref names
+  // that commit; only the members no checkout commit carries copy into the realm (held-git.ts).
+  holdStagedFloors([...members.mount, ...members.envelopes], { realmRoot: opts.realmRoot, cacheDir: opts.casDir, genesisGit: genesisGitOf(join(opts.repoRoot, "genesis")) } satisfies HeldHomes);
   writeFileSync(opts.out, cut.manifestBytes);
   return { manifestCid: cut.manifestCid, prior, cut: floorSlugs(cut.manifest), moved, dropped, diff, out: opts.out };
 }
