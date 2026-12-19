@@ -96,3 +96,17 @@ describe("the body's own wake lands its om", () => {
     expect(records.get(STREAM)!["breath"]).toBe("hum");
   });
 });
+
+/**
+ * THE HUM MARKS ITS BREATH (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum): the hum ends the stream, so the stream it lands
+ * on reads `breath: hum` beside `returned`, on a local stream (recipe default) as on a forge one; one hum road carries both.
+ */
+describe("the hum marks its breath", () => {
+  it("a local stream breathing om reads hum once its return lands", async () => {
+    const { ctx, records } = island();
+    records.set(STREAM, { ...records.get(STREAM)!, breath: "om" });
+    await closeEdge(ctx, { pet: "iris-sprite-awakens", stream: STREAM, bearing: null, words: "landed" } as never);
+    expect(records.get(STREAM)!["returned"]).toBe("2026-12-16T00:00:00.000Z");
+    expect(records.get(STREAM)!["breath"]).toBe("hum");
+  });
+});
