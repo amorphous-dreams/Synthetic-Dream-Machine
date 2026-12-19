@@ -89,6 +89,20 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     expect(files()).toEqual([]);
   });
 
+  it("the pour replays in the order the seat counted the writes, never by digest or clock", async () => {
+    // Queue enough writes that their digests' order differs from the order they were made.
+    const made = ["z", "y", "x", "w", "v", "u"].map((t) => enqueue(putIntent(t), { hand: "cli", why: "w" }).entry);
+    expect(made.map((e) => e.count)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect([...made].sort((a, b) => a.id.localeCompare(b.id)).map((e) => e.id)).not.toEqual(made.map((e) => e.id));
+    const sent: string[] = [];
+    await pour(async (e) => { sent.push(e.id); return { state: "landed" }; });
+    expect(sent).toEqual(made.map((e) => e.id));
+    // The same intent queued again keeps its first count.
+    const a = enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry;
+    enqueue(putIntent("b"), { hand: "cli", why: "w" });
+    expect(enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry.count).toBe(a.count);
+  });
+
   it("a door still silent stops the pour and keeps every entry, its request id unchanged for the retry", async () => {
     const a = enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry;
     enqueue(putIntent("b"), { hand: "cli", why: "w" });
@@ -123,13 +137,20 @@ const parsed = (command: string, positional: string[]): ParsedArgs => ({ command
 describe("the CLI hand: a write that finds no door rests in the outbox and exits queued", () => {
   it("a put queues its whole plan (the call the door would have sent) and exits owed's kin; a get never queues", async () => {
     const sources = { read: () => Buffer.from(""), stdin: async () => Buffer.from(""), summoned: () => null };
-    const exit = await queueCall(parsed("put", ["title=Room 4", "text=hello", "base=sha256-abc"]), sources, new Error("no lares daemon at /x.sock"));
+    const said: unknown[] = [];
+    const write = process.stdout.write.bind(process.stdout);
+    process.stdout.write = ((chunk: string | Uint8Array) => { try { said.push(JSON.parse(String(chunk))); } catch { said.push(chunk); } return true; }) as typeof process.stdout.write;
+    let exit: number | null;
+    try { exit = await queueCall({ ...parsed("put", ["title=Room 4", "text=hello", "base=sha256-abc"]), flags: { json: true } }, sources, new Error("no lares daemon at /x.sock")); } finally { process.stdout.write = write; }
     expect(exit).toBe(exitFor("queued"));
     expect(exitFor("queued")).toBe(6);
     const [entry] = listOutbox();
     expect(entry!.hand).toBe("cli");
     expect(entry!.why).toMatch(/no lares daemon/);
     expect(entry!.intent).toEqual({ kind: "call", verb: "call", args: { verb: "put", params: { title: "Room 4", text: "hello", base: "sha256-abc" }, surface: "cli" } });
+    // THE ANSWER RIDES THE OWED BAND (iris#/outbox): the held call's id and the base it names.
+    expect(said.at(-1)).toMatchObject({ ok: false, data: { band: "owed", act: entry!.id, base: "sha256-abc", queued: entry!.id }, error: { code: "queued" } });
+    expect(String((said.at(-1) as { error: { message: string } }).error.message)).toMatch(new RegExp(`^band/owed act/${entry!.id} base/sha256-abc · `));
     expect(await queueCall(parsed("get", ["title=Room 4"]), sources, new Error("x"))).toBeNull();
     expect(listOutbox()).toHaveLength(1);
   });

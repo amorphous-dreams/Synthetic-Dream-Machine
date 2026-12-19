@@ -308,7 +308,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
  * `queued` (exit 6) naming where it rests; null where this process names no outbox (the door's own refusal then stands).
  */
 export async function queueSpiritLine(args: ParsedArgs, argv: readonly string[], stdinOf: () => Promise<string>, why: string): Promise<number | null> {
-  const { enqueue, queuedWords, OutboxUnseated } = await import("../outbox.js");
+  const { enqueue, owedBand, owedParams, queuedWords, OutboxUnseated } = await import("../outbox.js");
   // A breath's words ride stdin with no `-` in the argv (ah.lands.everywhere): a line that already read them keeps them too.
   const readsStdin = argv.some((word) => /^(file|text|append)=-$/.test(word)) || stdinWasRead();
   const stdin = readsStdin ? await stdinOf() : undefined;
@@ -318,8 +318,8 @@ export async function queueSpiritLine(args: ParsedArgs, argv: readonly string[],
   const line = `spirit ${args.positional[0] ?? ""}`;
   const words = queuedWords(queued.path, queued.fresh);
   emit(args, {
-    ok: false, data: { queued: queued.entry.id, path: queued.path, why },
-    error: { code: "queued", message: `queued: the door answered nothing (${why}); the line ${words}` },
+    ok: false, data: { ...owedBand(queued.entry), queued: queued.entry.id, path: queued.path, why },
+    error: { code: "queued", message: `${owedParams(queued.entry)} · queued: the door answered nothing (${why}); the line ${words}` },
     human: () => console.error(`lares ${line}: queued: the door answered nothing (${why}); the line ${words}`),
   });
   return exitFor("queued");
