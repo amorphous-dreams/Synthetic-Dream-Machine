@@ -73,11 +73,15 @@ function wordOfPetname(petname: string): IslandWord {
   return colon < 0 ? { owner: null, slug: petname } : { owner: petname.slice(0, colon), slug: petname.slice(colon + 1) };
 }
 
-/** One word per space: the petname that spells the space itself first, then a bare word, then title order. */
+/**
+ * One word per space: the petname that spells the space itself first, then a bare word, then title order. A petname holding `@` names a
+ * seat beside its wiki; a seat belongs in an ask, so no such word spells a space.
+ */
 function wordsBySpace(islands: readonly Island[], crossed: ReadonlyMap<string, IslandWord> = new Map()): ReadonlyMap<string, IslandWord> {
   const rank = (island: Island): number => (island.petname === island.space ? 0 : crossed.has(island.petname) ? 2 : 1);
   const best = new Map<string, Island>();
   for (const island of islands) {
+    if (island.petname.includes("@")) continue;
     const held = best.get(island.space);
     if (held === undefined || rank(island) < rank(held)) best.set(island.space, island);
   }

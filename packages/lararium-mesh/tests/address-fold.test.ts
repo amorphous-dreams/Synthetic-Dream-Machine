@@ -187,6 +187,43 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(addressOf(HOSTLESS, "unlabelled", reach)).toBeNull();
   });
 
+  test("a realm's own wiki reads blank under its owner; its wiki at the slug `default` keeps that word, which never names the caller's default", () => {
+    // Another label claims the bare word `kahu`, so the realm's own wiki answers under its owner alone.
+    const realms = islandBookOfRecords([
+      { title: islandLabelTitle("worn", "default"), petname: "default" }, { title: islandLabelTitle("worn", "porch"), petname: "kahu", space: "porch" },
+      { title: islandLabelTitle("kahu", "kahu"), space: "kahu-own" }, { title: islandLabelTitle("kahu", "default"), space: "kahu-default" },
+    ]);
+    const at = { book: realms };
+    const space = (title: string) => foldAddressParams({ title }, realms).params?.["recipe"];
+    expect(addressOf(HOSTLESS, "kahu-own", at)).toBe(`kahu:lar:///${STREAM}`);
+    expect(space(`kahu:lar:///${STREAM}`)).toBe("kahu-own");
+    expect(addressOf("Room 4", "kahu-own", at)).toBe("kahu:lar:///#Room%204");
+    expect(spokenParams({ filter: "[all[]]", recipe: "kahu-own" }, at)).toEqual({ title: "kahu:lar:///", filter: "[all[]]" });
+    expect(addressOf(HOSTLESS, "kahu-default", at)).toBe(`kahu:lar://default/${STREAM}`);
+    expect(space(`kahu:lar://default/${STREAM}`)).toBe("kahu-default");
+    expect(space(`lar://default/${STREAM}`)).toBe("default");
+    expect(addressOf(HOSTLESS, "porch", at)).toBe(`lar://kahu/${STREAM}`);
+    // A realm holding no wiki of its own pet name: the blank form refuses, so the `default` word stands as the one road back.
+    expect(foldAddressParams({ title: `kahu:lar:///${STREAM}` }, book).refusal).toMatchObject({ reason: "address-owner-unknown" });
+  });
+
+  test("a who belongs in an ask: whatever seat a call names, the printed address names the realm, carries no who@, and reads the same record", () => {
+    const house = { book, faces: { "mara-face": "default" }, visits: { self: 0, lit: { "ilo-face": 1 }, dark: [] } };
+    for (const [asked, printed] of [[`lar://ilo-face@default/${STREAM}`, `ilo-face:${HOSTLESS}`], [`lar://mara-face@default/${STREAM}`, HOSTLESS], [`lar://mara-face@forge/${STREAM}`, `lar://forge/${STREAM}`]] as const) {
+      const folded = foldAddressParams({ title: asked }, book, house);
+      if (folded.refusal !== undefined) throw new Error(folded.refusal.detail);
+      const address = addressOf(String(folded.params["title"]), String(folded.params["recipe"] ?? "default"), house, folded.visit);
+      expect(address).toBe(printed);
+      const again = foldAddressParams({ title: address! }, book, house);
+      expect([again.params?.["title"], again.params?.["recipe"] ?? "default", again.params?.["target"]]).toEqual([folded.params["title"], folded.params["recipe"] ?? "default", folded.params["target"]]);
+    }
+    expect(addressOf(HOSTLESS, "herm", { book: islandBookOf({ labels: { "mara@herm": "herm" } }) })).toBeNull();
+    // A cure that repeats a refused call never repeats the fault.
+    const twoFaces = foldAddressParams({ title: `mara-face:lar://ilo-face@default/${STREAM}` }, book, house);
+    expect(twoFaces.refusal).toMatchObject({ reason: "address-target-crossed" });
+    expect(twoFaces.refusal?.cure).toBeUndefined();
+  });
+
   test("a lit face's visit reads back under that face's realm, and a spoken visit carries its face in the title", () => {
     const house = { book, faces: { "mara-face": "default" }, visits: { self: 0, lit: { "ilo-face": 1 }, dark: ["quiet"] } };
     for (const title of [HOSTLESS, "Room 4", "$:/config/x", `lar://forge/${STREAM}`]) {

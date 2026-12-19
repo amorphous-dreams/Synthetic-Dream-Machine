@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;1dz7RFqWDylD5bspYyjAmtll8L6MQsmiVLptsI9Spdg"
+source-check: "ni:///sha-256;HUvVLZjpGQrvC6b9MXXbIx13mgcKJ7JcLU1ipY6zwA4"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -398,6 +398,11 @@ shared space) keys by that group. A prefixed word (`<owner>:lar://<wiki>/…`) r
 resting at that (owner, slug) key; a perspective word (`lar://<who>@<wiki>/…`) reads
 as `<who>@<wiki>`, the label naming that handle petname. A word the book binds no space to refuses by name
 (`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
+**The prefix names the realm, who@ names the seat.** A daemon face reads as a realm inside the house, so its pet name MAY stand in the prefix; the prefix never names an asker. A `who` names the face whose seat and names the ask uses, and a blank who means the worn face; naming a seat never grants it, since the house checks that seat at its door. The worn face's own who folds away; another lit face's seat with its `default` wiki folds to a visit; a dark face refuses `face-not-open`.
+
+<<has entity=`lar` name=`<realm>:lar://<who>@<wiki>/t1.t2.t3/path` params=`reads/the-seat ~ the prefix says which realm, who@ whose seat and names, a blank who the worn face; a who this house holds no face for refuses address-who-unknown`>>
+<<has entity=`refusal` name=`face-not-open · cross-face-wiki-unreached` params=`reads/a-fact-and-a-gap ~ a face that holds no seat in a realm gets no record there (a fact about the face); this house cannot yet visit another face's named wiki (a gap in the house, saying nothing of any seat)`>>
+
 Witnesses: `packages/lares-cli/tests/address-rides-whole.test.ts`, `packages/lararium-mesh/tests/address-fold.test.ts`,
 `packages/lararium-tw5/tests/papalohe-crossing.test.ts`, `packages/lararium-mesh/tests/island.test.ts`.
 
