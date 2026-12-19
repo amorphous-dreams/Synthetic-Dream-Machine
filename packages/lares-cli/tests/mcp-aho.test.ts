@@ -238,7 +238,7 @@ describe("a child's death rides its own exit", () => {
 
 describe("`lares mcp aho` as a process", () => {
   it("the committed bin runs the seat: it answers through the fake child, outlives it, and exits 0 when the client closes", async () => {
-    const proc = spawn(process.execPath, [BIN, "mcp", "aho", "--", process.execPath, CHILD, dir], { stdio: ["pipe", "pipe", "pipe"] });
+    const proc = spawn(process.execPath, [BIN, "mcp", "aho", "--", process.execPath, CHILD, dir], { stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, LAR_ROOT: join(dir, "house") } });
     const client = wire((line) => proc.stdin.write(line), proc.stdout), log = ear(proc.stderr);
     const exit = new Promise<number | null>((done) => proc.on("exit", (code) => done(code)));
     try {
@@ -262,7 +262,7 @@ describe("`lares mcp aho` as a process", () => {
   });
 
   it("a seat named no child refuses by usage and exits 2", async () => {
-    const proc = spawn(process.execPath, [BIN, "mcp", "aho", "--"], { stdio: ["ignore", "ignore", "pipe"] });
+    const proc = spawn(process.execPath, [BIN, "mcp", "aho", "--"], { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, LAR_ROOT: join(dir, "house") } });
     const log = ear(proc.stderr);
     expect(await new Promise<number | null>((done) => proc.on("exit", (code) => done(code)))).toBe(2);
     expect(log.text()).toMatch(/lares mcp aho \[-- <child argv/);
