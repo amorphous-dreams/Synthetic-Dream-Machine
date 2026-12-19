@@ -641,9 +641,10 @@ function hostPorts(shim: string, say: (line: string) => void): RitePorts {
 }
 
 /** git in one directory, clear of any hook's own git env; never throws. */
-const gitIn = (dir: string, argv: readonly string[]): Promise<GitAnswer> => new Promise((resolve) => {
+const gitIn = (dir: string, argv: readonly string[], extraEnv?: Readonly<Record<string, string>>): Promise<GitAnswer> => new Promise((resolve) => {
   const env = { ...process.env };
   for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"]) delete env[k];
+  Object.assign(env, extraEnv);
   execFile("git", ["-C", dir, ...argv], { encoding: "utf8", env, maxBuffer: 256 * 1024 * 1024 }, (err, stdout, stderr) => {
     const code = err === null ? 0 : typeof (err as { code?: unknown }).code === "number" ? (err as { code: number }).code : 1;
     resolve({ code, stdout, stderr });

@@ -1,3 +1,4 @@
+import { forgePasses } from "../src/modules/forge-passes.js";
 /**
  * vulcan-pass: VULCAN'S HOUSE ARM (ruling lar:///ha.ka.ba/memory/rulings/sprites-gain-the-new-affordances). A hand lays each bench's
  * host facts as a record; the pass reads them beside the wake msgs and proposes reap or keep in the one msg shape (ruling
@@ -207,13 +208,13 @@ describe.skipIf(wikiSkip)(`kilo runs Vulcan's pass in a booted wiki where the po
   const settle = () => new Promise((r) => setTimeout(r, 20));
   test("a bench fact landing earns its proposal; a wake opening moves it; the fact leaving clears it; a pointer without vulcan writes nothing", async () => {
     const quiet = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo", passes: "placement talos" }] });
-    standKilo(quiet.wiki as unknown as KiloTw5Wiki);
+    standKilo(quiet.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     quiet.wiki.addTiddler(fact("/b/x"));
     await settle();
     expect(quiet.wiki.tiddlerExists(proposalTitle("/b/x"))).toBe(false);
 
     const e = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo", passes: "placement talos vulcan" }] });
-    standKilo(e.wiki as unknown as KiloTw5Wiki);
+    standKilo(e.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     e.wiki.addTiddler(fact("/b/x"));
     await settle();
     expect(e.wiki.getTiddler(proposalTitle("/b/x"))?.fields).toMatchObject({ "msg-to": "/b/x", "msg-from": VULCAN_FROM, subscribable: "reap" });
@@ -336,7 +337,7 @@ describe.skipIf(wikiSkip)(`kilo hears the trunk moving and writes the raise${ski
   test("the trunk fact landing beside a house fact earns one raise proposal", async () => {
     const at = { forge: NODE_FORGE, repo: HOUSE_REPO };
     const e = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo", passes: "placement talos vulcan" }, { title: HOUSE_FACT, revision: "9f8e7d6c5b", ...at }] });
-    standKilo(e.wiki as unknown as KiloTw5Wiki);
+    standKilo(e.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     expect(e.wiki.tiddlerExists(RAISE)).toBe(false);
     e.wiki.addTiddler({ title: trunkFactTitle(at), head: "1a2b3c4d5e6f7081", branch: "develop", ...at });
     await settle();

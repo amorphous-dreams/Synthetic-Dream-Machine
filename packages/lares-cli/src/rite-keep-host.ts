@@ -2,7 +2,7 @@
  * rite-keep-host — the keep rite's host half: each owner tree that names an `origin` pushes there, this device's Claude Code
  * sessions go into the operator's backup repo, and the tessera lands at the cut the vessel spent a return over.
  *
- * git runs on the host, so the pushes, the commit and the rebase belong here, as kūkulu's shim verbs do. The rite runs in one
+ * git runs on the host, so the pushes, and the commit belong here, as kūkulu's shim verbs do. The rite runs in one
  * order:
  *
  *   1. the guard     the workspace (a clone of the operator's private backup repo) stands as a repo at its top, on a branch
@@ -16,7 +16,7 @@
  *   4. the return    sessions that moved over standing trees spend a return of their own (`rite begin` at the cut, IN THE
  *                    VESSEL), unless a keep tessera already waits unlanded at that cut
  *   5. the sessions' push  `git add devices/<name>-<id8>`, ONE commit `keep <cut>` under the keep's own neutral name
- *                    ({@link KEEP_AUTHOR}), fetch, rebase onto the upstream, ONE push. The backup repo carries devices/ alone
+ *                    ({@link KEEP_AUTHOR}), fetch, the commit built on the upstream tip from a private index, one push (again on the new tip where the tip moved). The backup repo carries devices/ alone
  *   6. the trees     each owner tree that names an `origin` and holds a commit its tracking ref lacks pushes its branch there;
  *                    a realm whose offerings fold (`refs/offerings`) its origin never heard pushes the fold there too (under
  *                    `refs/lares/offerings`, since a remote refuses a one-level ref) and lays
@@ -36,7 +36,8 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness
  */
-import { existsSync, lstatSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, realpathSync, statSync, rmSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { join, sep } from "node:path";
 import { repoRoot } from "@lararium/mesh/node";
 import { OFFERINGS_PEER_REF, heardOfferingsRef, larHearthHome, larWorkspacesHome, treeOwesPush, type KeepTree } from "@lararium/node";
@@ -62,7 +63,7 @@ export {
 /**
  * THE KEEP'S OWN NAME ON ITS COMMITS: a keep's remote crosses to another machine, so its commits carry this fixed neutral author
  * and committer, never the host's ambient git identity (a name and an address that tie the sessions to one human's account). The
- * commit and the rebase that replays it both name it, through `-c`, so no config of the host's speaks in either.
+ * commit names it, through `-c` and the author env, so no config of the host's speaks in either.
  */
 export const KEEP_AUTHOR = { name: "Lares Keep", email: "keep@lares.invalid" } as const;
 const KEEP_IDENTITY: readonly string[] = ["-c", `user.name=${KEEP_AUTHOR.name}`, "-c", `user.email=${KEEP_AUTHOR.email}`];
@@ -87,7 +88,7 @@ export interface KeepHostPorts {
   /** The owner trees as the host's disk holds them (`keepTreesOf` over the host's house root). */
   trees(): readonly KeepTree[];
   /** git in `dir`; never throws. */
-  git(dir: string, argv: readonly string[]): Promise<GitAnswer>;
+  git(dir: string, argv: readonly string[], env?: Readonly<Record<string, string>>): Promise<GitAnswer>;
   say(line: string): void;
   /** Where a spent keep lei is offered its refill inline (a real terminal); absent, the refusal stands and names the plain line. */
   refill?: RefillPort;
@@ -338,27 +339,75 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
       }
     }
 
-    // ── 5. THE SESSIONS' PUSH: one commit, rebase, one push ───────────────────────────────────────────────────
+    // ── 5. THE SESSIONS' PUSH ────────────────────────────────────────────────────────────────────────────────
     stage = "commit";
     let staged = false, ahead = false;
     if (devRel !== null) {
-      await git(["add", "-A", "--", devRel, ...withheld.map((w) => `:(exclude,literal)${w}`)], "keep-commit-refused");
-      staged = (await ports.git(dir, ["diff", "--cached", "--quiet"])).code !== 0;
-      if (staged) await git([...KEEP_IDENTITY, "commit", "-q", `--author=${KEEP_AUTHOR.name} <${KEEP_AUTHOR.email}>`, "-m", `keep ${cut}`], "keep-commit-refused");
-      base["committed"] = staged;
-      stage = "push";
-      await git(["fetch", "-q", remote], "keep-push-refused");
-      const upstream = `refs/remotes/${remote}/${branch}`;
-      const tracked = (await ports.git(dir, ["rev-parse", "--verify", "-q", upstream])).code === 0;
-      if (tracked) {
-        const rebased = await ports.git(dir, [...KEEP_IDENTITY, "rebase", "-q", "--autostash", upstream]);
-        if (rebased.code !== 0) {
-          await ports.git(dir, ["rebase", "--abort"]);
-          throw new HostRefused("keep-rebase-refused", `the keep commit does not rebase onto ${remote}/${branch} (${rebased.stderr.trim()}); the workspace stands as the commit left it. Settle ${remote}/${branch} by hand, then run the rite again`);
+      const gitDir = await git(["rev-parse", "--absolute-git-dir"], "keep-commit-refused");
+      const index = join(gitDir, `keep-index-${randomUUID()}`);
+      const env = { GIT_INDEX_FILE: index };
+      const kept = [devRel, ...withheld.map((w) => `:(exclude,literal)${w}`)];
+      base["committed"] = false;
+      const indexed = async (args: readonly string[]): Promise<string> => {
+        const result = await ports.git(dir, args, env);
+        if (result.code !== 0) throw new HostRefused("keep-commit-refused", `git ${args.join(" ")} answered ${result.code}: ${result.stderr.trim()}`);
+        return result.stdout.trim();
+      };
+      try {
+        stage = "push";
+        const upstream = `refs/remotes/${remote}/${branch}`;
+        const local = await git(["rev-parse", "HEAD"], "keep-push-refused");
+        // The device tree as it stands, committed on `parent` from the private index; a tree equal to its parent makes no commit.
+        const commitOn = async (parent: string): Promise<string> => {
+          await indexed(["read-tree", parent]);
+          await indexed(["add", "-A", "--", ...kept]);
+          const tree = await indexed(["write-tree"]);
+          if (tree === await git(["rev-parse", `${parent}^{tree}`], "keep-commit-refused")) return parent;
+          const made = await ports.git(dir, [...KEEP_IDENTITY, "commit-tree", tree, "-p", parent, "-m", `keep ${cut}`], { GIT_AUTHOR_NAME: KEEP_AUTHOR.name, GIT_AUTHOR_EMAIL: KEEP_AUTHOR.email });
+          if (made.code !== 0) throw new HostRefused("keep-commit-refused", made.stderr.trim());
+          staged = true;
+          base["committed"] = true;
+          return made.stdout.trim();
+        };
+        // The local branch follows `commit` by fast-forward alone. The shared index takes the device files first, so git reads them
+        // as the commit's own; a file that moved since refuses the step, its bytes rest in the workspace, and the next keep takes them.
+        const follow = async (commit: string): Promise<void> => {
+          if ((await ports.git(dir, ["merge-base", "--is-ancestor", "HEAD", commit])).code !== 0) return;
+          await ports.git(dir, ["add", "-A", "--", ...kept]);
+          if ((await ports.git(dir, ["merge", "--ff-only", "-q", commit])).code !== 0) await ports.git(dir, ["reset", "-q", "--", devRel]);
+        };
+        for (;;) {
+          const fetched = await ports.git(dir, ["fetch", "-q", remote]);
+          if (fetched.code !== 0) {
+            // The remote answers nothing: the keep commits on the local branch, and the next keep carries that commit out.
+            await follow(await commitOn(local));
+            throw new HostRefused("keep-push-refused", `git fetch answered ${fetched.code}: ${fetched.stderr.trim()}`);
+          }
+          const tip = await git(["rev-parse", "--verify", "-q", upstream]);
+          let parent = tip || local;
+          if (tip && (await ports.git(dir, ["merge-base", "--is-ancestor", local, tip])).code !== 0) {
+            if ((await ports.git(dir, ["merge-base", "--is-ancestor", tip, local])).code === 0) parent = local;
+            else {
+              const merged = await ports.git(dir, ["merge-tree", "--write-tree", tip, local]);
+              if (merged.code !== 0) throw new HostRefused("keep-rebase-refused", `local history conflicts with ${remote}/${branch}: ${merged.stderr.trim()}`);
+              parent = await git([...KEEP_IDENTITY, "commit-tree", merged.stdout.trim(), "-p", tip, "-p", local, "-m", "keep local history"], "keep-commit-refused");
+            }
+          }
+          const commit = await commitOn(parent);
+          if (commit !== tip) {
+            const push = await ports.git(dir, ["push", "-q", remote, `${commit}:refs/heads/${branch}`]);
+            if (push.code !== 0) {
+              await git(["fetch", "-q", remote], "keep-push-refused");
+              const now = await git(["rev-parse", "--verify", "-q", upstream]);
+              if (now !== tip) continue;
+              throw new HostRefused("keep-push-refused", `git push answered ${push.code}: ${push.stderr.trim() || push.stdout.trim()}`);
+            }
+            ahead = true;
+          }
+          await follow(commit);
+          break;
         }
-      }
-      ahead = !tracked || Number(await git(["rev-list", "--count", `${upstream}..HEAD`], "keep-push-refused")) > 0;
-      if (ahead) await git(["push", "-q", remote, `HEAD:refs/heads/${branch}`], "keep-push-refused");
+      } finally { rmSync(index, { force: true }); rmSync(`${index}.lock`, { force: true }); }
     }
     Object.assign(base, { committed: staged, pushed: ahead });
 

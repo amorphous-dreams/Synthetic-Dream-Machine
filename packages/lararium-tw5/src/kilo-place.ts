@@ -37,6 +37,7 @@
  *   `lar:///ha.ka.ba/lararium/kilo/crowding` stands, aloud, while more owed streams stay open than the bound.
  */
 import { sha256HexSync } from "@lararium/mesh/crypto";
+import { WIKI_WORD, WIKI_WORD_SOURCE } from "@lararium/mesh/realm-prefix";
 import { SPIRIT_PREFIX, entryStreamOf } from "@lararium/mesh/spirit-stack";
 
 /** Every shrine's root; an owed stream stands under one. */
@@ -179,7 +180,7 @@ export interface PlaceAnswer { readonly woke: string[]; readonly unmatched: stri
 /** The island the wiki's pointer answers to: its `island` word, or null (this wiki answers only to hostless addresses). */
 export const islandOfPointer = (pointer: Fields | undefined): string | null => {
   const word = (pointer?.["island"] ?? "").trim();
-  return /^[a-z][a-z0-9-]{0,62}$/.test(word) ? word : null;
+  return WIKI_WORD.test(word) ? word : null;
 };
 /**
  * DOES THIS MSG-TO NAME MY ISLAND? A source with no `msg-to`, a hostless one (`lar:///…`), or one naming `own` (`lar://<own>/…`)
@@ -188,7 +189,7 @@ export const islandOfPointer = (pointer: Fields | undefined): string | null => {
 export function msgHere(msgTo: string | undefined, own: string | null): boolean {
   const word = (msgTo ?? "").trim();
   if (word === "" || word.startsWith("lar:///")) return true;
-  const island = /^lar:\/\/([a-z][a-z0-9-]{0,62})\//.exec(word)?.[1] ?? null;
+  const island = new RegExp(`^lar://(${WIKI_WORD_SOURCE})/`).exec(word)?.[1] ?? null;
   return island !== null && island === own;
 }
 

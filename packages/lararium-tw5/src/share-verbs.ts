@@ -47,8 +47,9 @@ export function makeShareSetReactor(opts: { readonly state: () => CompositeStore
   return async (args) => {
     const slug = typeof args["slug"] === "string" ? args["slug"].trim() : "";
     let title: string;
+    const kind: ShareEntry["kind"] = args["kind"] === "wiki" ? "wiki" : "bag";
     // A malformed slug and the daemon wiki (face-private, `share-face-private`) both refuse by their own name.
-    try { title = shareEntryTitle(slug); } catch (e) { throw new VerbRefusal(e instanceof ShareConfigRefusal ? e.reason : "share-slug-malformed", e instanceof Error ? e.message : String(e)); }
+    try { title = shareEntryTitle(slug, kind); } catch (e) { throw new VerbRefusal(e instanceof ShareConfigRefusal ? e.reason : "share-slug-malformed", e instanceof Error ? e.message : String(e)); }
     const control = opts.state();
     if (args["remove"] === true) {
       await control.remove(title, ORIGIN);
@@ -63,7 +64,6 @@ export function makeShareSetReactor(opts: { readonly state: () => CompositeStore
     // THE ENTRY KEEPS ITS OWNER, by pet-name, as the file's entry does: `ownerOf` reads it, so a reader whose half names the bag by
     // reference never reads as the owner and delegates the bag onward.
     const owner = typeof args["owner"] === "string" ? args["owner"].trim() : "";
-    const kind: ShareEntry["kind"] = args["kind"] === "wiki" ? "wiki" : "bag";
     const held = await control.get(title);
     const standing = held ? shareEntryOf(held.tiddler as Record<string, unknown>)?.kind : null;
     try { assertShareKindFree(slug, kind, standing); } catch (e) { throw new VerbRefusal("share-kind-standing", e instanceof Error ? e.message : String(e)); }

@@ -143,6 +143,7 @@ import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from 
 import { wikiCollectReceipts, wikiCollectsAct, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
+import type { FaceVisits } from "@lararium/mesh/address-fold";
 
 export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "libraryWritable" | "slotStore" | "realmReadable" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
   readonly composite: CompositeStore;
@@ -161,6 +162,14 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   readonly floorCanon?: (bag: string) => LarTiddlerStore | null;
   /** The corpus CAS, by CID alone: a whole read takes a pointer's bytes here and verifies them. Absent: a pointer answers its handle. */
   readonly resolveByCid?: (cid: string) => Promise<Uint8Array | null>;
+  /**
+   * EACH FACE'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): `<face>:lar:///x` folds to that face's daemon
+   * wiki, never to a wiki of the face's own name. Maps a face's pet name to the space its daemon wiki rests in (the worn face:
+   * `default`). Absent: no face names a realm here, and only a labelled realm folds by name.
+   */
+  readonly faceRealms?: (ctx: VerbContext) => Readonly<Record<string, string>>;
+  /** The other faces this house holds, asked per call: a lit face's realm folds to a visit, a dark one's refuses by name. */
+  readonly visits?: (ctx: VerbContext) => FaceVisits;
 }
 
 /** What the named wikis' door answers: the wiki's own engine and composition, and the bag a read gates on where no write layer stands. */
@@ -1113,10 +1122,19 @@ async function seatPointer(title: string, before: Record<string, string> | null,
  * canonical hash a `lares put` on the root or a slot takes as its `base`); a skinny answer carries one has line per top-level slot beneath the root's.
  */
 async function memeAnswer(
-  engine: Engine, sink: Pick<MemeSink, "titles" | "read">, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
+  engine: Engine, held: Pick<MemeSink, "titles" | "read">, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
   args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort, placeOfTitle: (title: string, fields: Record<string, string>) => { position: TiddlerPosition; family?: string | null; orphan?: boolean },
   withheld = 0,
 ): Promise<Record<string, unknown>> {
+  // EVERY RECORD OF THE FAMILY OPENS BEFORE THE RECOMPOSE: an island holds canon as skinny floor headers, so the sink reads each
+  // root and slot whole from the local CAS (`hydrateFloorFields`), and a missing envelope refuses by name rather than leaving a slot blank.
+  const sink: Pick<MemeSink, "titles" | "read"> = {
+    titles: () => held.titles(),
+    read: async (title) => {
+      const record = await held.read(title);
+      return record && (await floorRecordWhole(record as Record<string, string>, title, cas)) as typeof record;
+    },
+  };
   const slotArg = optionalStringArg(args, "slot");
   const root = rootAddressOf(named);
   const pointed = named !== root && isFragmentTitle(named) ? named.slice(root.length) : null;
@@ -1128,10 +1146,10 @@ async function memeAnswer(
     return fields;
   };
   if (!rootHeld || !isMemeRoot(root, rootHeld)) {
-    const held = rootHeld ?? (await sink.read(named));
-    if (!held) return { ...from.answered, title: named, lens: "meme", tiddler: null };
+    const record = rootHeld ?? (await sink.read(named));
+    if (!record) return { ...from.answered, title: named, lens: "meme", tiddler: null };
     const title = rootHeld ? root : named;
-    const fields = fieldsOf(held as Record<string, unknown>);
+    const fields = fieldsOf(record as Record<string, unknown>);
     const read = await recordRead(engine, fields, title, args, asked, cas);
     return recordAnswer(from, title, read, from.layer ?? from.bag ?? null, placeOfTitle(title, fields), `${title} holds no meme: the record answers`);
   }
@@ -3153,6 +3171,8 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
       return islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
     },
+    ...(opts.faceRealms === undefined ? {} : { faces: opts.faceRealms }),
+    ...(opts.visits === undefined ? {} : { visits: opts.visits }),
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];
       const container = { recipe: typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default" };
