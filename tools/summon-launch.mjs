@@ -317,7 +317,7 @@ export const LONG_WATCH = [
   "A red test opens the next loop.",
   "A choice you can undo: choose, note why, go on. A choice that could lose someone's bytes: copy them aside, then choose.",
   "The work says when it ends: your card names the finish. Until then ↺ turns back to ✶.",
-  "Where two loops in a row move nothing, name what holds you, and hum.",
+  "Where one loop moves nothing and the next moves nothing, name what holds you, and hum.",
 ].join("\n");
 /** The user turn a forge Codex body opens on: the long watch, then the one wake line on the last line, whole. Pure. */
 export const codexTurnOf = (line) => `${LONG_WATCH}\n\nBegin with this command, then do the work its card names:\n${line}`;
