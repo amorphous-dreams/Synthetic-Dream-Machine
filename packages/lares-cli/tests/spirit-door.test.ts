@@ -2026,6 +2026,7 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     entry(`${M}aftermath-invitation/lares-alpha`, { "aftermath-status": "landed" }),
   ];
   const marks = () => h.calls.filter((c) => c.verb === "tiddler-put" && Array.isArray(c.args["tagsAdd"]));
+  const floorLastGone = { verb: "tiddler-delete", args: { recipe: "herm", title: "lar:///ha.ka.ba/herm/floor/last/lares-alpha" } };
 
   test("RED: plain traces fold to lines and take ash-ready after the lines land; the answered finding lands in #/findings; a marked entry joins the day's ask; the ruling and the head stay; bytes ride the answer", async () => {
     stage({ entries: lane(), patch: "put" });
@@ -2040,7 +2041,8 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     expect(String(findings!.args["text"])).toContain("* 22222222 · finding: the test never runs -> answer: it runs now");
     const bytes = d["bytes"] as { before: number; after: number };
     expect(bytes.before).toBeGreaterThan(bytes.after);
-    expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
+    // The lane's final hum deletes one record alone: the herm's floor verdict its run held (house-sheds-what-it-made).
+    expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([floorLastGone]);
     const mark = new Set(marks());
     const order = h.calls.map((c) => (c.verb === "tiddler-put" && c.args["title"] === `${URI}#/kulana` ? "slot" : mark.has(c) ? "mark" : null)).filter(Boolean);
     expect(order[0]).toBe("slot");
@@ -2102,10 +2104,12 @@ describe("a bare hum folds the lane by class (lar:///ha.ka.ba/memory/forge/close
     expect(final.list).toBeUndefined();
     const lifted = h.calls.find((c) => c.verb === "tiddler-put" && c.args["title"] === e("44444444", "ruling"));
     expect(lifted!.args).toMatchObject({ fields: { folded: `${MEMORY_PREFIX}finding/lares-alpha#/findings` }, tagsAdd: ["ash-ready"] });
-    // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every entry holds and nothing deletes.
+    // The rite ran in the lane's scope: this stage's retain law answers no verdict, so every entry holds; the one delete takes
+    // the herm's floor verdict the lane's run held, its holder ending with the lane.
     expect(final.refused).toBeNull();
     expect(final.otakiage).toMatchObject({ scope: "lane:lares-alpha", burned: [] });
-    expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([]);
+    expect(h.calls.filter((c) => c.verb === "tiddler-delete")).toEqual([floorLastGone]);
+    expect(data(r)["final"]).toMatchObject({ floor: "removed" });
     stage({ entries: lane(), patch: "put" });
     const narrow = await run(humWith({ aperture: "beat" }));
     expect(data(narrow)["final"]).toBeDefined();
