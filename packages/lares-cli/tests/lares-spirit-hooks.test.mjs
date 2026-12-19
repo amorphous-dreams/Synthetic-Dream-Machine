@@ -260,7 +260,9 @@ test("the hooks, spawned whole", async (t) => {
     "",
   ].join("\n"), { mode: 0o755 });
   const spawn = (name, args, input) => {
-    const env = { ...process.env, HOME: root, LARES_HOUSE: join(root, "house") };
+    // The test names its own house root: an inherited LAR_ROOT (vitest's scratch house) leads the resolver and would rest
+    // the counters away from the ones this suite plants and reads.
+    const env = { ...process.env, HOME: root, LAR_ROOT: join(root, "house"), LARES_HOUSE: join(root, "house") };
     delete env.NODE_TEST_CONTEXT;
     delete env.LARES_WORKSPACES;
     // A familiar session carries no summons: the mark (here the running body's own) turns the om hook to the summoned wake.
@@ -554,6 +556,7 @@ test("the hooks, spawned whole", async (t) => {
       delete env.LARES_WORKSPACES;
       delete env.LARES_SUMMONED;
       delete env.LARES_HOUSE;
+      delete env.LAR_ROOT;
       if (summoned !== null) env.LARES_SUMMONED = summoned;
       const r = spawnSync(process.execPath, [join(hooks, "lares-om-hook.mjs")], { env, input, encoding: "utf8", timeout: 30000 });
       assert.equal(r.status, 0, r.error?.message ?? r.stderr);
@@ -616,6 +619,7 @@ test("the hooks, spawned whole", async (t) => {
         delete env.NODE_TEST_CONTEXT;
         delete env.LARES_WORKSPACES;
         delete env.LARES_HOUSE;
+        delete env.LAR_ROOT;
         const r = spawnSync(process.execPath, [join(hooks, "lares-om-hook.mjs"), ...args], { env, input: CLAUDE_IN, encoding: "utf8", timeout: 30000 });
         assert.equal(r.status, 0, r.error?.message ?? r.stderr);
         return r.stdout;
