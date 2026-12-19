@@ -54,4 +54,21 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     expect(fold({ title: `ahi-nalu:${TITLE}`, target: "h1" }).params).toMatchObject({ target: "h1" });
     expect(fold({ title: `nowhere:${TITLE}` }).refusal).toMatchObject({ reason: "address-owner-unknown" });
   });
+
+  it("who@ names the seat: another lit face's seat with its default wiki visits, the worn face's own who folds away, a dark seat and a stranger refuse by name, and a named wiki stays a gap", async () => {
+    const seat = fold({ title: `lar://ahi-nalu@default/${TITLE.slice("lar:///".length)}` });
+    expect(seat.params).toMatchObject({ title: TITLE, target: "h1" });
+    expect(await reactorFor("tiddler-get")(seat.params!, ctx)).toEqual({ face: 1, text: "FACE-B-WORDS", worn: 0, visit: true });
+    const worn = foldAddressParams({ title: `lar://mara@default/${TITLE.slice("lar:///".length)}` }, islandBookOfRecords([{ title: "lar:///ha.ka.ba/lararium/islands/house/default", petname: "default", space: "default", owner: "house", slug: "default" }]), { faces: { mara: "default" }, visits });
+    expect(worn.params?.["target"]).toBeUndefined();
+    expect(worn.params).toMatchObject({ title: TITLE, recipe: "default" });
+    expect(fold({ title: `lar://quiet@default/${TITLE.slice("lar:///".length)}` }).refusal).toMatchObject({ reason: "face-not-open" });
+    expect(fold({ title: `lar://stranger@default/${TITLE.slice("lar:///".length)}` }).refusal).toMatchObject({ reason: "address-who-unknown" });
+    // A seat beside a target naming another face refuses as crossed.
+    expect(fold({ title: `lar://ahi-nalu@default/${TITLE.slice("lar:///".length)}`, target: "h2" }).refusal).toMatchObject({ reason: "address-target-crossed" });
+    // Another lit face's NAMED wiki stands a gap, in the house's own words, apart from any fact about a seat.
+    const gap = fold({ title: `lar://ahi-nalu@notes/${TITLE.slice("lar:///".length)}` }).refusal;
+    expect(gap).toMatchObject({ reason: "cross-face-wiki-unreached" });
+    expect(gap?.detail).toContain("this house cannot visit that yet");
+  });
 });
