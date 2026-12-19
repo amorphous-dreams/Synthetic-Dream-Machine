@@ -469,20 +469,41 @@ test("a mirror lock left by a dead owner clears; a live peer's lock holds its wa
   const mirror = join(root, "m.git");
   await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), JSON.stringify({ pid: 999999999, start: null, host: "h" }));
   equal(await withMirrorLock(mirror, async () => "ran", { host: "h" }), "ran");
-  // The pace stands far past the test's life: only the lock's own file event can move the waiter.
-  let inner;
-  const holder = withMirrorLock(mirror, () => new Promise((r) => { inner = r; }), { host: "h" });
-  await new Promise((r) => setTimeout(r, 50));
+  // The pace stands far past the test's life: only the lock's own file event can move the waiter. The peer lives in another
+  // process (pid 4243, the probe reads it live); a sibling act of this very image waits under its own name (the test below).
+  await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), `${JSON.stringify({ pid: 4243, start: "9", host: "h" })}#a-peer`);
   const said = [];
   let settled = false;
-  const waiter = withMirrorLock(mirror, async () => "second", { host: "h", paceMs: 600_000, say: (line) => said.push(line) }).finally(() => { settled = true; });
+  const waiter = withMirrorLock(mirror, async () => "second", { host: "h", paceMs: 600_000, probe: () => true, say: (line) => said.push(line) }).finally(() => { settled = true; });
   await new Promise((r) => setTimeout(r, 300));
   equal(settled, false, "a live holder's lock refuses no waiter by elapsed time");
   equal(said.length, 1, "the waiter names its holder once");
-  match(said[0], new RegExp(`pid ${process.pid}`));
-  inner(); await holder;
+  match(said[0], /waits on its holder \(pid 4243, start tick 9, host h\)/);
+  await rm(`${mirror}.lock`, { recursive: true, force: true });
   equal(await waiter, "second", "the holder's release moves the waiter, by the lock's own event");
   deepEqual(said.length, 1);
+});
+
+test("a sibling act of this one image waits its turn under its own name, once per mirror: it never names its own image a holder", async (t) => {
+  const { withMirrorLock } = await import("./forge-launch.mjs");
+  const { equal, match, doesNotMatch } = await import("node:assert/strict");
+  const root = await mkdtemp(join(tmpdir(), "forge-lock-turn-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const mirror = join(root, "m.git");
+  const said = [];
+  // Live evidence (forge log 2026-12-18): every sibling take logged `waits on its holder (pid 7 …)`, pid 7 the forge itself.
+  for (const round of [1, 2, 3]) {
+    let inner;
+    const holder = withMirrorLock(mirror, () => new Promise((r) => { inner = r; }), { host: "h" });
+    await new Promise((r) => setTimeout(r, 30));
+    const waiter = withMirrorLock(mirror, async () => round, { host: "h", paceMs: 600_000, say: (line) => said.push(line) });
+    await new Promise((r) => setTimeout(r, 30));
+    inner(); await holder;
+    equal(await waiter, round, "the sibling's release moves the waiter");
+  }
+  equal(said.length, 1, "a sibling wait names itself once per mirror, never once per take");
+  match(said[0], /^bench-mirror-turn: /);
+  doesNotMatch(said[0], /waits on its holder/);
 });
 
 test("a holder that dies holding the lock frees the waiter at the next read of the kernel's word; no clock refuses", async (t) => {
