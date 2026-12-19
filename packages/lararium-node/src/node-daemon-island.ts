@@ -24,6 +24,7 @@ import { islandRestDirOf, nodeSealedStoreShore } from "./sealed-store-island.js"
 import { fileJournal } from "./vessel-journal-file.js";
 import { admitJournalAppend } from "./journal-append-gate.js";
 import { larDataDir, larSealHome } from "./vessel-paths.js";
+import { houseFaceRealms } from "./face-realms.js";
 import { readKahuCabalBoard } from "./commands/nexus-cabal.js";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -98,6 +99,8 @@ runSovereignWorker((manifest) => {
     // EVERY LIT FACE PROJECTS ITS OWN WRITES: a sibling lit beside the worn face projects through its own engine into its own
     // root (`faces/<its pet name>/`), under the grants the vessel named for it, from its light to its drop.
     projectLitFace: (ctx: IslandContext) => (face, engine) => mountLitFaceProjection(manifest, face, engine, ctx, { journal, log: (line) => console.log(`[faces] ${line}`) }),
+    // EACH LIT FACE'S REALM names its daemon wiki: the call verb's address fold reads the pet names off the label shelf at each call.
+    faceRealms:     houseFaceRealms,
     ...(receiptFromVessel ? { askReceipt: receiptFromVessel } : {}),
     ...(dyadOnVessel ? { dyadReading: dyadOnVessel } : {}),
     // THE KAHU PREDICATE'S BOARD: this vessel's charter and the admission acts its carriage board carries, read at
