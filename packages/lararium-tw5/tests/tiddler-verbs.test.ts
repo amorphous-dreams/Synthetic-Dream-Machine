@@ -715,6 +715,36 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect((got["meme"] as { text: string }).text).not.toContain("body of b");
   });
 
+  test("RED a meme whose records rest as skinny floor headers reads whole at arc, and one slot answers its own span; CONTROL: the same family held with its text reads the same bytes and the same base; a missing envelope refuses by name", async () => {
+    const type = "text/memetic-wikitext+tiddlywiki";
+    const root = "lar:///ha.ka.ba/lares/docs/pono/floored";
+    const family = {
+      [root]: { tiddler: { title: root, type, role: "a floored meme", text: "<<~ kahea ahu slot=`#/head`>>\n\n<<~ kahea ahu slot=`#/open`>>" } },
+      [`${root}#/head`]: { tiddler: { title: `${root}#/head`, type, text: "the head's own words", $slot: "#/head", "$fragment-parent": root } },
+      [`${root}#/open`]: { tiddler: { title: `${root}#/open`, type, text: "the open slot's own words", $slot: "#/open", "$fragment-parent": root } },
+    };
+    const bag = floorBagOfTiddlers("lares", family);
+    const envelopes = new Map(Object.entries(family).map(([title, entry]) => [bag.cidOf(title)!, floorEnvelopeBytes(entry)]));
+    const floored = await rig(), whole = await rig();
+    for (const [title, { tiddler }] of Object.entries(family)) {
+      whole.engine.setTiddler(tiddler);
+      const { text: _text, ...header } = tiddler;
+      floored.engine.setTiddler({ ...header, [FLOOR_CID_FIELD]: bag.cidOf(title)!, [SKINNY_FIELD]: "" });
+    }
+    type MemeRead = { title: string; meme: { text?: string; slotText?: string; canonicalHash: string } };
+    const ask = (r: Awaited<ReturnType<typeof rig>>, cas: (cid: string) => Promise<Uint8Array | null>, slot?: string): Promise<MemeRead> =>
+      makeTiddlerGetReactor({ ...r.opts, resolveByCid: cas })({ ...A, title: root, meme: true, aperture: "arc", ...(slot ? { slot } : {}) }, ctx()) as Promise<unknown> as Promise<MemeRead>;
+    const open = async (cid: string): Promise<Uint8Array | null> => envelopes.get(cid) ?? null;
+    const read = await ask(floored, open), control = await ask(whole, open);
+    expect(read.meme.text).toContain("the head's own words");
+    expect(read.meme.text).toContain("the open slot's own words");
+    expect(read.meme).toMatchObject({ text: control.meme.text, canonicalHash: control.meme.canonicalHash });
+    const slot = await ask(floored, open, "#/open");
+    expect(slot.meme.slotText).toContain("the open slot's own words");
+    expect(slot.meme.slotText).not.toContain("the head's own words");
+    await expect(ask(floored, async () => null)).rejects.toMatchObject({ reason: "floor-envelope-pending" });
+  });
+
   test("RED L6: resolved verifies a tagged or uppercase CID through the house verify", async () => {
     const r = await rig();
     const body = new TextEncoder().encode("tagged body");
@@ -2046,7 +2076,7 @@ describe.skipIf(wikiSkip)(`the reader's view: a filter and a render compute over
     expect(blind).toBe("A: B: C: D:");
     const seen = String((await render({ ...A, text: span }, ctx()))["text"]);
     expect(seen).toContain("the sealed tagline");
-    expect(seen).toContain("`lares get title='Sealed report' recipe=default`");
+    expect(seen).toContain("`lares get title='Sealed report'`");
     expect(seen).toContain("* a sealed line");
     expect(seen).toContain("the sealed role");
     expect(seen).not.toContain("device-local");
