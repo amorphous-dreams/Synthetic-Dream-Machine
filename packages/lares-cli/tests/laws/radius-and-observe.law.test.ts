@@ -18,7 +18,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { Ledger, read, tend, type Item } from "../../src/reality-tunnel/engine.js";
 import { CARRIER, declared, homeItems, repoItems } from "../../src/reality-tunnel/catalog.js";
-import { loadLogPath, readLoads, verifyLoads } from "../../src/reality-tunnel/verify.js";
+import { readLoads, verifyLoads } from "../../src/reality-tunnel/verify.js";
+import { loadLogPath } from "../../src/reality-tunnel/places.js";
 import { VESSEL_SUBS } from "../../src/commands/vessel.js";
 import { TUNNEL_VERBS } from "../../src/commands/tunnel-door.js";
 import { freshBuildGate, type FreshBuildDeps } from "../../src/build-freshness.js";
@@ -28,17 +29,17 @@ import { door } from "./harness.js";
 const REPO = join(import.meta.dirname, "..", "..", "..", "..");
 const MCP = { command: "/usr/bin/python3", args: ["/clone/lares_mcp.py"], env: { PYTHONPATH: "/clone/mp" } };
 
-// The load log and the home ledger resolve under XDG_STATE_HOME first, so it points into the sandbox:
+// The load log and the home ledger resolve under the house root (LAR_ROOT), so it points into the sandbox:
 // an observer reads only the world the law built, and a write anywhere it can reach shows in the snapshot.
 let sandbox: string;
 let priorState: string | undefined;
 beforeEach(() => {
   sandbox = mkdtempSync(join(tmpdir(), "law-l4-"));
-  priorState = process.env["XDG_STATE_HOME"];
-  process.env["XDG_STATE_HOME"] = join(sandbox, "state");
+  priorState = process.env["LAR_ROOT"];
+  process.env["LAR_ROOT"] = join(sandbox, "root");
 });
 afterEach(() => {
-  if (priorState === undefined) delete process.env["XDG_STATE_HOME"]; else process.env["XDG_STATE_HOME"] = priorState;
+  if (priorState === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = priorState;
   rmSync(sandbox, { recursive: true, force: true });
 });
 
@@ -124,8 +125,8 @@ const OBSERVERS: Array<[string, (w: World) => unknown]> = [
     `home ${v}`, (w) => read(homeItems({ repo: w.repo, homes: w.h, mcp: MCP, claudeCli: false }), new Ledger(w.ledgerDir)),
   ]),
   ...TUNNEL_VERBS.filter((v) => v === "verify").flatMap((v): Array<[string, (w: World) => unknown]> => [
-    [`repo ${v}`, (w) => verifyLoads({ door: "repo", repo: w.repo, home: w.h.native, probe: false })],
-    [`home ${v}`, (w) => verifyLoads({ door: "home", repo: w.repo, home: w.h.native, probe: false })],
+    [`repo ${v}`, (w) => verifyLoads({ door: "repo", repo: w.repo, probe: false })],
+    [`home ${v}`, (w) => verifyLoads({ door: "home", repo: w.repo, probe: false })],
   ]),
 ];
 
@@ -142,13 +143,13 @@ describe("L4 · an observing verb leaves every tree it can reach unchanged", () 
     }
   }
 
-  plain("CONTROL: verify reads the load log under the sandbox's state, never the operator's", async () => {
+  plain("CONTROL: verify reads the load log under the sandbox's house root, never the operator's", async () => {
     const w = await world(async () => {});
-    const log = loadLogPath(w.h.native);
+    const log = loadLogPath();
     expect(log.startsWith(sandbox)).toBe(true);
     mkdirSync(dirname(log), { recursive: true });
     writeFileSync(log, `${JSON.stringify({ session_id: "s", file_path: join(w.repo, "AGENTS.md"), load_reason: "session_start", cwd: w.repo })}\n`);
-    expect(readLoads(w.h.native)).toHaveLength(1);
+    expect(readLoads()).toHaveLength(1);
   });
 
   plain("the table names the observers this law runs: read and verify each cover both radii", () => {

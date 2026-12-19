@@ -12,6 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mainCloneOf, seedOf } from "./catalog.js";
+import { loadLogPath } from "./places.js";
 
 export interface LoadEntry {
   readonly session_id?: string;
@@ -25,16 +26,14 @@ export interface VerifyResult {
   readonly lines: string[];
 }
 
-export const loadLogPath = (home: string): string =>
-  join(process.env["XDG_STATE_HOME"]?.trim() || join(home, ".local", "state"), "lares", "reality-tunnel", "loads.jsonl");
 
 const real = (p: string): string => { try { return realpathSync(p); } catch { return p; } };
 const isSeed = (p: string): boolean => /noosphere-boot(\.mem)?$/.test(real(p));
 const within = (cwd: string | undefined, root: string): boolean =>
   cwd !== undefined && (real(cwd) === real(root) || real(cwd).startsWith(`${real(root)}/`));
 
-export function readLoads(home: string): LoadEntry[] {
-  const path = loadLogPath(home);
+export function readLoads(): LoadEntry[] {
+  const path = loadLogPath();
   if (!existsSync(path)) return [];
   return readFileSync(path, "utf8").split("\n").filter(Boolean).flatMap((l) => {
     try { return [JSON.parse(l) as LoadEntry]; } catch { return []; }
@@ -105,11 +104,11 @@ function probeAt(door: "repo" | "home", repo: string, cwd: string): Probe[] {
 }
 
 export function verifyLoads(opts: {
-  door: "repo" | "home"; repo: string; home: string; probe: boolean; entries?: LoadEntry[]; probes?: () => Probe[];
+  door: "repo" | "home"; repo: string; probe: boolean; entries?: LoadEntry[]; probes?: () => Probe[];
 }): VerifyResult {
   const seedRel = seedOf(opts.repo);
   const expected = opts.door === "repo" ? [join(opts.repo, seedRel)] : [join(mainCloneOf(opts.repo), seedRel), join(opts.repo, seedRel)];
-  const judged = judgeLoads(opts.entries ?? readLoads(opts.home), opts.door, opts.repo, expected);
+  const judged = judgeLoads(opts.entries ?? readLoads(), opts.door, opts.repo, expected);
   if (!opts.probe) return judged;
   const p = (opts.probes ?? (() => probes(opts.door, opts.repo)))();
   return { ok: judged.ok && p.every((x) => x.ok), lines: [...judged.lines, ...p.map((x) => `${x.ok ? "✓" : "✗"} ${x.line}`)] };

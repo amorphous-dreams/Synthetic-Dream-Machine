@@ -1283,12 +1283,11 @@ describe("the cold reader's findings, each a red first", () => {
   });
 
   it("the Windows profile comes from Windows itself; an unverified guess never stands", () => {
-    const guessed = mkdtempSync(join(dir, "Users-"));
     const real = mkdtempSync(join(dir, "real-"));
     const state = mkdtempSync(join(dir, "state-"));
-    expect(windowsProfile(guessed, { state, ask: () => real, persist: true })).toBe(real);
-    expect(windowsProfile(guessed, { state: mkdtempSync(join(dir, "s2-")), ask: () => null })).toBeNull();
-    expect(windowsProfile(guessed, { state, ask: () => { throw new Error("cached, never asked"); } })).toBe(real);
+    expect(windowsProfile({ state, ask: () => real, persist: true })).toBe(real);
+    expect(windowsProfile({ state: mkdtempSync(join(dir, "s2-")), ask: () => null })).toBeNull();
+    expect(windowsProfile({ state, ask: () => { throw new Error("cached, never asked"); } })).toBe(real);
   });
 
   it("--staged reads the carrier and the seed the commit carries", async () => {
@@ -1308,7 +1307,7 @@ describe("the cold reader's findings, each a red first", () => {
   });
 
   it("verify fails when a probe's host does not answer", () => {
-    const v = verifyLoads({ door: "repo", repo: REPO, home: dir, probe: true, entries: [{ session_id: "s", file_path: join(REPO, declared(REPO).seed), load_reason: "include", cwd: REPO }], probes: () => [{ ok: true, line: "claude ✓" }, { ok: false, line: "codex: does not answer" }] });
+    const v = verifyLoads({ door: "repo", repo: REPO, probe: true, entries: [{ session_id: "s", file_path: join(REPO, declared(REPO).seed), load_reason: "include", cwd: REPO }], probes: () => [{ ok: true, line: "claude ✓" }, { ok: false, line: "codex: does not answer" }] });
     expect(v.ok).toBe(false);
   });
 });
@@ -1372,9 +1371,9 @@ describe("the second cold reader's findings, each a red first", () => {
   it("reading the homes asks Windows but writes no cache; tending keeps it", () => {
     const state = mkdtempSync(join(dir, "state-"));
     const real = mkdtempSync(join(dir, "real-"));
-    expect(windowsProfile(dir, { state, ask: () => real, persist: false })).toBe(real);
+    expect(windowsProfile({ state, ask: () => real, persist: false })).toBe(real);
     expect(existsSync(join(state, "windows-profile"))).toBe(false);
-    windowsProfile(dir, { state, ask: () => real, persist: true });
+    windowsProfile({ state, ask: () => real, persist: true });
     expect(existsSync(join(state, "windows-profile"))).toBe(true);
   });
 
@@ -1543,7 +1542,7 @@ describe("home item selection", () => {
     writeFileSync(codex, "my instructions\n");
     writeFileSync(claude, '{"mine":true}\n');
     vi.stubEnv("HOME", home);
-    vi.stubEnv("XDG_STATE_HOME", join(home, "state"));
+    vi.stubEnv("LAR_ROOT", join(home, "house"));
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
@@ -1561,5 +1560,52 @@ describe("home item selection", () => {
     } finally {
       log.mockRestore(); error.mockRestore(); vi.unstubAllEnvs();
     }
+  });
+});
+
+describe("the tunnel's state rests under the house root (lar:///ink-clerk.state-rests.under-the-root)", () => {
+  const places = async () => ({ ...(await import("../src/reality-tunnel/places.js")), ...(await import("../src/reality-tunnel/verify.js")) });
+
+  it("LAR_ROOT leads: the ledger and the load log rest in run/, the Windows answer in cache/; XDG never stands in", async () => {
+    vi.stubEnv("LAR_ROOT", join(dir, "root"));
+    vi.stubEnv("LARES_HOUSE", join(dir, "house"));
+    vi.stubEnv("XDG_STATE_HOME", join(dir, "xdg"));
+    try {
+      const p = await places();
+      expect(p.homeLedgerDir()).toBe(join(dir, "root", "run", "reality-tunnel", "home"));
+      expect(p.loadLogPath()).toBe(join(dir, "root", "run", "reality-tunnel", "loads.jsonl"));
+      expect(p.tunnelCacheDir()).toBe(join(dir, "root", "cache", "reality-tunnel"));
+    } finally { vi.unstubAllEnvs(); }
+  });
+
+  it("on the host, the LARES_HOUSE the shim names stands as the root (the environment, else the surface env file)", async () => {
+    const home = join(dir, "home");
+    mkdirSync(join(home, ".lares"), { recursive: true });
+    writeFileSync(join(home, ".lares", "lares-surface.env"), `LARES_HOUSE=${join(dir, "house")}\n`);
+    vi.stubEnv("LAR_ROOT", "");
+    vi.stubEnv("LARES_HOUSE", "");
+    vi.stubEnv("HOME", home);
+    try {
+      const p = await places();
+      expect(p.hostHouseRoot()).toBe(join(dir, "house"));
+      expect(p.homeLedgerDir()).toBe(join(dir, "house", "run", "reality-tunnel", "home"));
+    } finally { vi.unstubAllEnvs(); }
+  });
+
+  it("no root named refuses HouseRootUnnamed, and readLoads writes nothing under the home", async () => {
+    const home = join(dir, "home");
+    mkdirSync(home, { recursive: true });
+    vi.stubEnv("LAR_ROOT", "");
+    vi.stubEnv("LARES_HOUSE", "");
+    vi.stubEnv("HOME", home);
+    vi.stubEnv("XDG_STATE_HOME", join(dir, "xdg"));
+    try {
+      const p = await places();
+      expect(() => p.homeLedgerDir()).toThrow(/LAR_ROOT names no house root/);
+      expect(() => p.loadLogPath()).toThrow(/LAR_ROOT names no house root/);
+      expect(() => p.tunnelCacheDir()).toThrow(/LAR_ROOT names no house root/);
+      expect(existsSync(join(dir, "xdg"))).toBe(false);
+      expect(existsSync(join(home, ".local"))).toBe(false);
+    } finally { vi.unstubAllEnvs(); }
   });
 });

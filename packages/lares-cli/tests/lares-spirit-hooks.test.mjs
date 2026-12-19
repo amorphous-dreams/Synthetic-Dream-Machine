@@ -172,10 +172,14 @@ test("the pure parts", async (t) => {
     assert.equal(once.state.unfiled, "spirit-slot-over-budget: …");
     assert.match(trueUpText("p", once), new RegExp(`the last ${COMPACTION_DISPLAY} landed unfiled \\(spirit-slot-over-budget`));
   });
-  await t.test("the counters rest in the house's run dir, else the state home", () => {
+  await t.test("the counters rest in the house root's run dir, and an unnamed root rests them nowhere", () => {
+    assert.equal(stateDirOf({ LAR_ROOT: "/lar", LARES_HOUSE: "/house" }, "LARES_HOUSE=/from-file\n"), "/lar/run/familiar");
     assert.equal(stateDirOf({ LARES_HOUSE: "/house" }, null), "/house/run/familiar");
     assert.equal(stateDirOf({ HOME: "/h" }, "LARES_HOUSE=/from-file\n"), "/from-file/run/familiar");
-    assert.equal(stateDirOf({ HOME: "/h" }, null), "/h/.local/state/lares/familiar");
+    // HouseRootUnnamed: no home or XDG directory stands in.
+    assert.equal(stateDirOf({ HOME: "/h", XDG_STATE_HOME: "/x" }, null), null);
+    assert.equal(stateDirOf({ HOME: "/h", LARES_HOUSE: "relative" }, null), null);
+    assert.equal(statePathOf(null, "s1"), null);
     assert.equal(statePathOf("/d", "../escape"), null);
   });
   await t.test("a handback's pet reads off its FIRST non-blank line alone", () => {
