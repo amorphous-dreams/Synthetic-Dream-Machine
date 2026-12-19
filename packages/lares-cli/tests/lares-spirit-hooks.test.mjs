@@ -265,6 +265,7 @@ test("the hooks, spawned whole", async (t) => {
     const env = { ...process.env, HOME: root, LAR_ROOT: join(root, "house"), LARES_HOUSE: join(root, "house") };
     delete env.NODE_TEST_CONTEXT;
     delete env.LARES_WORKSPACES;
+    delete env.LARES_FORGE_HOME; delete env.LARES_OUTBOX; // the outbox leads from these over the root the suite names
     // A familiar session carries no summons: the mark (here the running body's own) turns the om hook to the summoned wake.
     delete env.LARES_SUMMONED;
     const r = spawnSync(process.execPath, [join(hooks, name), ...args], { env, input, encoding: "utf8", timeout: 30000 });
@@ -571,6 +572,7 @@ test("the hooks, spawned whole", async (t) => {
       const env = { ...process.env, HOME: root, PATH: `${stubBin}:${process.env.PATH}` };
       delete env.NODE_TEST_CONTEXT;
       delete env.LARES_WORKSPACES;
+      delete env.LARES_FORGE_HOME; delete env.LARES_OUTBOX; // the outbox leads from these over the root the suite names
       delete env.LARES_SUMMONED;
       delete env.LARES_HOUSE;
       delete env.LAR_ROOT;
@@ -635,6 +637,7 @@ test("the hooks, spawned whole", async (t) => {
         const env = { ...process.env, HOME: root, PATH: `${stubBin}:${process.env.PATH}`, CLAUDE_PROJECT_DIR: project, LARES_SUMMONED: `iris-sprite-awakens@${STREAM}` };
         delete env.NODE_TEST_CONTEXT;
         delete env.LARES_WORKSPACES;
+        delete env.LARES_FORGE_HOME; delete env.LARES_OUTBOX; // the outbox leads from these over the root the suite names
         delete env.LARES_HOUSE;
         delete env.LAR_ROOT;
         const r = spawnSync(process.execPath, [join(hooks, "lares-om-hook.mjs"), ...args], { env, input: CLAUDE_IN, encoding: "utf8", timeout: 30000 });
