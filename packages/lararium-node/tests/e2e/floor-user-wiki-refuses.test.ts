@@ -74,7 +74,8 @@ async function unlockTestCustody(): Promise<void> {
 }
 
 const leaving: Array<() => Promise<void>> = [];
-afterEach(async () => { while (leaving.length) await leaving.pop()!(); });
+// Each test leaves a whole vessel standing; its teardown outran the 10s hook default on loaded CI runners (three develop runs, one after another).
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); }, 60_000);
 
 interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
 
