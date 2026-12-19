@@ -6,22 +6,24 @@
  * transclusion of the daemon wiki's record, its own transclusions (the dials, the rulings) carried whole. Generic: each tick
  * renders its own title, and a prompt that opens on anything else hears nothing from this hook.
  *
- * Online only: the vessel's observation answers first (the argv and reading `lares-spirit-core.mjs` asks by); a house that answers no up, or a
- * render that lands no text, hands ONE line naming the render as owed and the door to take it by hand. Each read holds its own
- * budget, the text cuts at a bound that names the cut, and any fault exits 0 in silence: the tick never blocks the prompt.
+ * THE RENDER'S OWN ANSWER DECIDES (lar:///ink-clerk.the-render-answers-in-time): one read, no observation before it. A house
+ * standing down refuses the render by name, so a render that refuses, answers no JSON, or lands no text hands ONE line naming
+ * the render owed, its reason, and the door to take it by hand. No clock decides what the render reads: the one budget only
+ * paces the hook's own leave inside the harness's timeout (the seat's `timeout`), so a render still running then leaves the
+ * owed line instead of a kill's silence. The text cuts at a bound that names the cut, and any fault exits 0 in silence: the
+ * tick never blocks the prompt.
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contextAnswer, eventOf, hostOf } from "./lares-host-core.mjs";
 import { hookInput, parseAnswer, settle, shimRun } from "./lares-spirit-core.mjs";
-import { observation, observeArgv } from "./lares-wake-core.mjs";
 
 /** The tick sigil a prompt opens on: its title rides one backtick span. */
 export const TICK = /^\s*<<~\s*tick\s+title=`([^`\n]+)`\s*>>/;
-/** The observation's budget here: the shim's own start runs near 4 s on a loaded box, so the tick waits a little past the wake's. */
-export const TICK_OBSERVE_MS = 6_000;
-/** The render's budget. Both budgets and their TERM graces stand inside the item's 25 s timeout. */
-export const TICK_RENDER_MS = 10_000;
+/** The harness's timeout for this hook, in ms: the seat's `timeout` (.claude/settings.json, `claude.tick-prompt`). */
+export const TICK_HARNESS_MS = 25_000;
+/** The hook's own leave: the harness's timeout less the stop's TERM grace and the node start, so the owed line lands. It paces, never reads. */
+export const TICK_RENDER_MS = TICK_HARNESS_MS - 4_000;
 /** The rendered text's bound in characters: the harness reads a hook's context whole only under 10,000. */
 export const TICK_CHARS = 9_000;
 
@@ -49,7 +51,7 @@ export function tickContext(title, text) {
 
 /** The rendered text a door's answer carries, or the reason it carries none. */
 export function renderedOf(result) {
-  if (result === null) return { why: `the render answered nothing inside ${TICK_RENDER_MS / 1000} s` };
+  if (result === null) return { why: "the render still ran as the hook's time ran out" };
   const answer = parseAnswer(result.stdout);
   if (answer === null) return { why: `the render's answer did not parse (exit ${result.code ?? result.signal})` };
   if (answer.ok !== true) return { why: `the render refused (${String(answer.error?.message ?? answer.error?.code ?? "no reason").split("\n")[0]})` };
@@ -57,17 +59,14 @@ export function renderedOf(result) {
   return typeof text === "string" && text.trim() !== "" ? { text } : { why: "the render landed no text" };
 }
 
-/** One run: the answer line to print, or null for silence. `run` rides the checkout's shim; a test hands its own. */
-export async function tick(input, env, argv, run) {
+/** One run: the answer line to print, or null for silence. `run` rides the checkout's shim and `leaveMs` paces the leave; a test hands its own. */
+export async function tick(input, env, argv, run, leaveMs = TICK_RENDER_MS) {
   const event = eventOf(input, argv[2] ?? null);
   if (event !== "UserPromptSubmit") return null;
   const title = tickTitleOf(input?.prompt);
   if (title === null) return null;
   const host = hostOf(input, env);
-  const observed = await settle(run(observeArgv()), TICK_OBSERVE_MS);
-  const seen = observed === null ? { up: false, owed: true } : observation(observed);
-  if (!seen.up) return contextAnswer(host, event, owedLine(title, seen.owed ? "the vessel's observation stayed owed" : "the vessel answers no up"));
-  const rendered = renderedOf(await settle(run(renderArgv(title)), TICK_RENDER_MS));
+  const rendered = renderedOf(await settle(run(renderArgv(title)), leaveMs));
   return contextAnswer(host, event, rendered.text !== undefined ? tickContext(title, rendered.text) : owedLine(title, rendered.why));
 }
 

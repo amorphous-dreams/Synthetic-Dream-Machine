@@ -109,6 +109,58 @@ describe("a record call, from every seat", () => {
   }
 });
 
+/** Run the committed bin on `argv` in the container seat; answer its stdout (the render's text rides it). */
+async function stdoutAt(house: string, argv: readonly string[]): Promise<string> {
+  const child = spawn(process.execPath, [BIN, ...argv], { cwd: house, env: seatEnv("container", house), stdio: ["ignore", "pipe", "ignore"] });
+  let out = "";
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => { out += chunk; });
+  const killer = setTimeout(() => child.kill("SIGKILL"), 20_000);
+  await new Promise<void>((resolve) => child.on("exit", () => resolve()));
+  clearTimeout(killer);
+  return out;
+}
+
+describe("a render line (lar:///ink-clerk.the-render-answers-in-time)", () => {
+  // THE RENDER'S COST READS IN MODULES AND ASKS, NEVER A CLOCK: the vessel renders in one ask, and a line that loads the
+  // dispatcher's table (about 1,400 modules, the engine's packages among them) spends seconds before it asks at all.
+  const WIKI_DOOR = new URL("../dist/src/commands/wiki.js", import.meta.url).href;
+  const vessel = (heard: string[]) => (_n: number, line: Record<string, unknown>) => {
+    if (typeof line["verb"] !== "string") return null;
+    heard.push(line["verb"]);
+    const output = line["verb"] === "wiki-render" ? { recipe: "default", title: "T", form: "text", text: "the rendered text" } : {};
+    return { status: "done", requestId: line["requestId"], results: { summary: { ok: true, output } } };
+  };
+
+  it("loads neither the dispatcher, the wiki door's table nor the node package index, and asks the vessel twice: bind, render", async () => {
+    const heard: string[] = [];
+    const h = await scratchHouse("container", vessel(heard));
+    try {
+      const loaded = await loadedAt("container", h.house, ["wiki", "render", "T", "recipe=default", "form=text", "json=true"]);
+      expect(loaded).toContain(ENTRY);
+      expect(loaded).not.toContain(DISPATCHER);
+      expect(loaded).not.toContain(WIKI_DOOR);
+      expect(loaded.filter((url) => HEAVY.test(url))).toEqual([]);
+      expect(heard).toEqual(["call", "wiki-render"]);
+    } finally { h.close(); }
+  }, 60_000);
+
+  it("lands the vessel's text on stdout", async () => {
+    const h = await scratchHouse("container", vessel([]));
+    try {
+      const out = await stdoutAt(h.house, ["wiki", "render", "T", "recipe=default", "form=text", "json=true"]);
+      expect(JSON.parse(out)).toMatchObject({ ok: true, data: { text: "the rendered text" } });
+    } finally { h.close(); }
+  }, 60_000);
+
+  it("a render that lands files (output=workspace) still takes the seam", async () => {
+    const h = await scratchHouse("container", () => null);
+    try {
+      const loaded = await loadedAt("container", h.house, ["wiki", "render", "[tag[x]]", "recipe=default", "output=workspace"]);
+      expect(loaded).toContain(DISPATCHER);
+    } finally { h.close(); }
+  }, 60_000);
+});
+
 describe("the one seam", () => {
   it("a call the vessel binds as a host door loads the dispatcher only after the vessel answered", async () => {
     const h = await scratchHouse("host-root", (n, line) => n === 1
