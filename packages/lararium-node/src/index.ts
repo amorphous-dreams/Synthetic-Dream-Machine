@@ -563,7 +563,7 @@ export {
 export type { CustodyUnlock, CustodyStatus, CustodyStatusEntry } from "./custody-session.js";
 export { casDirForStorage, readCasBlobFromFs, readVerifiedCasBlobFromFs, listCasBlobs, casSweep, readCasPins, writeCasPins, pinCas, releaseCas } from "./node-cas.js";
 export { offerBody, readOffered, listOfferings, offeredBlobReader, foldOfferings, realmTakesOfferings, heardOfferingsRef, peerSyncWindow, takenInAnyRealm, unfoldedOfferings, RECEIVING_REALM, OFFERED_REFS, OFFERINGS_FOLD_REF, OFFERINGS_PEER_REF, type FoldReading, type FoldOptions } from "./offering.js";
-export { HELD_REFS, heldRef, foundingKey, holdingRealm, vesselHeldHomes, heldEntries, heldEverywhere, holdInGit, heldBlobReader, holdNamed, holdBodies, holdStagedFloors, heldCensusRefusal, type HeldClass, type HeldHomes, type HoldReading } from "./held-git.js";
+export { HELD_REFS, heldRef, foundingKey, holdingRealm, vesselHeldHomes, heldEntries, heldEverywhere, holdInGit, heldBlobReader, holdNamed, holdBodies, holdStagedFloors, heldCensusRefusal, releaseHeld, settleFloorHolds, boardReleaseManifests, type HeldClass, type HeldHomes, type HoldReading } from "./held-git.js";
 export { offeringHand, type OfferingHand, type OfferingHandPorts, type Arrival } from "./offering-hand.js";
 export { vesselCasCacheDir } from "./vessel-homes.js";
 export type { CasSweepOptions, CasSweepResult } from "./node-cas.js";
