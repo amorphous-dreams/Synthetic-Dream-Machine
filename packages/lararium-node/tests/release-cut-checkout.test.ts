@@ -1,6 +1,7 @@
-import { heldEntries, heldRef } from "../src/held-git.js";
+import { GENESIS_CAS_PATH, heldBlobReader, heldCensusRefusal, heldEntries, heldRef, heldRestsIn, holdNamed, settleFloorHolds } from "../src/held-git.js";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -74,5 +75,43 @@ describe("release cut shares the build and boot envelope", () => {
     writeFileSync(join(f.repoRoot, f.path), carrier.replace("<<^ code=`&#x0004;`", "<<^ code=`&#x0003;`"));
     await expect(runFloorCutOver(f.opts)).rejects.toMatchObject({ refusal: "floor-cut-refused" });
     expect(existsSync(f.opts.out)).toBe(false);
+  });
+});
+
+describe("a release cut over a checkout whose develop baked its canon rests in the checkout's git (lar:///iris.canon-floor.rests-in-checkout-git)", () => {
+  const git = (cwd: string, ...args: string[]): string =>
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd, encoding: "utf8", env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" } }).trim();
+  const realmHolds = (realmRoot: string, oid: string): boolean => {
+    try { execFileSync("git", ["cat-file", "-e", oid], { cwd: realmRoot, stdio: "ignore" }); return true; } catch { return false; }
+  };
+
+  test("the realm gains no blob the checkout holds; every member reads back byte-exact and hash-checked; the census reads clean", async () => {
+    const f = fixture();
+    const baked = cutGenesisFloor({ repoRoot: f.repoRoot, ...f.code });
+    const members = floorCutMembers(baked);
+    const all = [...members.mount, ...members.envelopes];
+    // The bake: develop tracks every member under genesis/cas, beside the code (the plugins offering and its blobs) genesis ships.
+    mkdirSync(join(f.repoRoot, GENESIS_CAS_PATH), { recursive: true });
+    for (const m of all) writeFileSync(join(f.repoRoot, GENESIS_CAS_PATH, m.cid), m.bytes);
+    for (const cid of readdirSync(f.casDir)) if (/^[0-9a-f]{64}$/.test(cid)) writeFileSync(join(f.repoRoot, GENESIS_CAS_PATH, cid), readFileSync(join(f.casDir, cid)));
+    git(f.repoRoot, "init", "-q", "-b", "develop");
+    git(f.repoRoot, "add", "-A"); git(f.repoRoot, "commit", "-qm", "bake");
+    const commit = git(f.repoRoot, "rev-parse", "HEAD");
+    const oids = git(f.repoRoot, "ls-tree", "HEAD", `${GENESIS_CAS_PATH}/`).split("\n").map((l) => l.split(/\s+/)[2]!);
+    const release = await runFloorCutOver(f.opts);
+    expect(release.manifestCid).toBe(baked.manifestCid);
+    const staging = heldRef("staging", release.manifestCid);
+    expect(heldEntries(f.realmRoot, staging).size).toBe(0);
+    expect(heldRestsIn(f.realmRoot, staging)).toEqual([commit]);
+    for (const oid of oids) expect(realmHolds(f.realmRoot, oid)).toBe(false);
+    settleFloorHolds(f.realmRoot, [release.manifestCid]);
+    rmSync(f.casDir, { recursive: true, force: true });
+    const read = heldBlobReader(f.realmRoot, f.repoRoot);
+    for (const m of all) expect(read(m.cid)).toEqual(m.bytes);
+    const homes = { realmRoot: f.realmRoot, cacheDir: f.casDir, genesisGit: f.repoRoot };
+    const census = holdNamed("floor", release.manifestCid, [release.manifestCid], homes);
+    expect(heldCensusRefusal([census], homes)).toBeNull();
+    expect(census.ingested).toEqual([]);
+    for (const oid of oids) expect(realmHolds(f.realmRoot, oid)).toBe(false);
   });
 });

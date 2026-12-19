@@ -10,8 +10,8 @@
  *   · a promoted body holds under `refs/held/promoted/<cid>` at its put
  *   · a peer fetches the held refs and reads every body
  *   · a genesis body a later bake pruned reads from the checkout's own history (lar:///iris.genesis.rests-in-git)
- *   · a founding member develop's genesis carries (at its tip or the pinned commit) rests in the checkout's git, never copied;
- *     a floor ref keeps its whole closure
+ *   · a founding member or a canon floor body develop's genesis carries (at its tip, the pinned commit, or the commit a floor hold
+ *     names) rests in the checkout's git, never copied; a floor copies only the bodies no checkout commit carries
  *   · release follows the pin: a superseded floor's ref leaves by set difference, its shared bodies still read through the
  *     floor that supersedes it; a floor another process staged and has yet to pin survives the collect under its staging
  *     ref, which carries to its floor ref once the pin lands; an older founding set leaves
@@ -27,7 +27,7 @@ import { cutFloor, floorCutMembers, floorIndexEnvelopeCids, type FloorCut } from
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRederives, heldRef, heldStagers, holdBodies, holdInGit, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, stagerOf, stagerStands, type HeldHomes } from "../src/held-git.js";
+import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRederives, heldRef, heldRestsIn, heldStagers, holdBodies, holdInGit, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, stagerOf, stagerStands, type HeldHomes } from "../src/held-git.js";
 import { nodePromoteCas } from "../src/promoted-store.js";
 
 const roots: string[] = [];
@@ -278,7 +278,7 @@ describe("the CAS shed reads the census's own homes as what re-derives", () => {
   });
 });
 
-describe("a founding member develop's genesis carries rests in the checkout's git; a floor keeps its whole closure", () => {
+describe("what develop's genesis carries rests in the checkout's git: a founding member and a canon floor body alike", () => {
   const c = (cwd: string, ...args: string[]) => git(cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...args);
   /** A checkout whose `develop` commits `bodies` under genesis/cas; the founding pin names that commit. */
   function developCheckout(bodies: readonly { cid: string; bytes: Uint8Array }[]): { readonly checkout: string; readonly pin: string } {
@@ -326,16 +326,96 @@ describe("a founding member develop's genesis carries rests in the checkout's gi
     expect(reading.ingested).toEqual([engine.cid]);
   });
 
-  test("a floor ref keeps its whole closure, the members develop's genesis carries included: every crossing carries whole", async () => {
+  /** Each blob oid the checkout's `genesis/cas` carries at `rev`. */
+  const checkoutOids = (checkout: string, rev = "HEAD"): string[] =>
+    git(checkout, "ls-tree", rev, `${GENESIS_CAS_PATH}/`).split("\n").filter(Boolean).map((l) => l.split(/\s+/)[2]!);
+  /** Whether the realm's git holds an object under `oid` (loose or packed). */
+  const realmHolds = (realmRoot: string, oid: string): boolean => {
+    try { execFileSync("git", ["cat-file", "-e", oid], { cwd: realmRoot, stdio: "ignore" }); return true; } catch { return false; }
+  };
+
+  test("a canon floor rests in the checkout's git: the realm gains no blob the checkout holds, and every body reads back hash-checked", async () => {
     const parts = await floorParts(["plugin one"]);
     const genesisCut = cutOne(parts.offering.cid, "the genesis floor's lares record");
-    const { checkout } = developCheckout([parts.offering, ...parts.blobs, ...membersOf(genesisCut)]);
-    const { homes } = scratchVessel();
-    const readings = holdStagedFloors(membersOf(genesisCut), { ...homes, genesisGit: checkout });
+    const all = [parts.offering, ...parts.blobs, ...membersOf(genesisCut)];
+    const { checkout } = developCheckout(all);
+    const commit = git(checkout, "rev-parse", "HEAD");
+    const { storage, homes } = scratchVessel();
+    const withCheckout = { ...homes, genesisGit: checkout };
+    const readings = holdStagedFloors(membersOf(genesisCut), withCheckout);
     expect(readings.flatMap((r) => r.missing)).toEqual([]);
-    expect(readings.flatMap((r) => r.rested)).toEqual([]);
-    const held = heldEntries(homes.realmRoot, heldRef("staging", genesisCut.manifestCid));
-    for (const cid of [parts.offering.cid, ...parts.blobs.map((b) => b.cid), ...membersOf(genesisCut).map((m) => m.cid)]) expect(held.has(cid)).toBe(true);
+    expect(readings.flatMap((r) => r.ingested)).toEqual([]);
+    expect(new Set(readings.flatMap((r) => r.rested))).toEqual(new Set(all.map((b) => b.cid)));
+    // THE HOLD NAMES THE CHECKOUT COMMIT its bodies rest at, and copies none of them.
+    const staging = heldRef("staging", genesisCut.manifestCid);
+    expect(heldEntries(homes.realmRoot, staging).size).toBe(0);
+    expect(heldRestsIn(homes.realmRoot, staging)).toEqual([commit]);
+    for (const oid of checkoutOids(checkout)) expect(realmHolds(homes.realmRoot, oid)).toBe(false);
+    // The collect carries it to its floor ref; the cache drops whole; every body reads back from the checkout, byte-exact.
+    expect(settleFloorHolds(homes.realmRoot, [genesisCut.manifestCid]).carried).toEqual([genesisCut.manifestCid]);
+    expect(heldRestsIn(homes.realmRoot, heldRef("floor", genesisCut.manifestCid))).toEqual([commit]);
+    dropReplica(storage);
+    const read = heldBlobReader(homes.realmRoot, checkout);
+    for (const b of all) expect(read(b.cid)).toEqual(b.bytes);
+    // Without the checkout the realm alone holds none of them: the bytes have ONE home.
+    for (const b of all) expect(heldBlobReader(homes.realmRoot)(b.cid)).toBeNull();
+    const census = holdNamed("floor", genesisCut.manifestCid, [genesisCut.manifestCid], withCheckout);
+    expect(census.missing).toEqual([]);
+    expect(census.ingested).toEqual([]);
+    expect(heldCensusRefusal([census], withCheckout)).toBeNull();
+    for (const oid of checkoutOids(checkout)) expect(realmHolds(homes.realmRoot, oid)).toBe(false);
+  });
+
+  test("the named commit keeps a floor whole after develop's next bake prunes its bodies", async () => {
+    const parts = await floorParts(["plugin one"]);
+    const cut = cutOne(parts.offering.cid, "a floor a later bake prunes");
+    const all = [parts.offering, ...parts.blobs, ...membersOf(cut)];
+    const { checkout } = developCheckout(all);
+    const { storage, homes } = scratchVessel();
+    holdStagedFloors(membersOf(cut), { ...homes, genesisGit: checkout });
+    settleFloorHolds(homes.realmRoot, [cut.manifestCid]);
+    for (const b of all) rmSync(join(checkout, GENESIS_CAS_PATH, b.cid));
+    writeFileSync(join(checkout, GENESIS_CAS_PATH, ".keep"), "");
+    c(checkout, "add", "-A"); c(checkout, "commit", "-qm", "the next bake prunes");
+    dropReplica(storage);
+    const census = holdNamed("floor", cut.manifestCid, [cut.manifestCid], { ...homes, genesisGit: checkout });
+    expect(census.missing).toEqual([]);
+    expect(census.ingested).toEqual([]);
+    expect(heldEntries(homes.realmRoot, heldRef("floor", cut.manifestCid)).size).toBe(0);
+    dropReplica(storage);
+    for (const b of all) expect(heldBlobReader(homes.realmRoot, checkout)(b.cid)).toEqual(b.bytes);
+  });
+
+  test("a floor copies into the realm only the bodies no checkout commit carries", async () => {
+    const parts = await floorParts(["plugin one"]);
+    const baked = cutOne(parts.offering.cid, "the record develop baked");
+    const { checkout } = developCheckout([parts.offering, ...parts.blobs, ...membersOf(baked)]);
+    // The canon moves past the bake: this cut's lares index and envelope, and its manifest, rest in no checkout commit.
+    const moved = cutOne(parts.offering.cid, "the record the bake has yet to carry");
+    const known = new Set(git(checkout, "ls-tree", "--name-only", "HEAD", `${GENESIS_CAS_PATH}/`).split("\n").map((p) => p.slice(GENESIS_CAS_PATH.length + 1)));
+    const fresh = membersOf(moved).filter((m) => !known.has(m.cid)).map((m) => m.cid).sort();
+    expect(fresh.length).toBeGreaterThan(0);
+    const { storage, homes } = scratchVessel();
+    const [reading] = holdStagedFloors(membersOf(moved), { ...homes, genesisGit: checkout });
+    expect(reading!.missing).toEqual([]);
+    expect([...reading!.ingested].sort()).toEqual(fresh);
+    expect([...heldEntries(homes.realmRoot, heldRef("staging", moved.manifestCid)).keys()].sort()).toEqual(fresh);
+    for (const oid of checkoutOids(checkout)) expect(realmHolds(homes.realmRoot, oid)).toBe(false);
+    dropReplica(storage);
+    for (const m of [parts.offering, ...parts.blobs, ...membersOf(moved)]) expect(heldBlobReader(homes.realmRoot, checkout)(m.cid)).toEqual(m.bytes);
+  });
+
+  test("an image founding (no checkout git) holds a floor's whole closure, as before", async () => {
+    const parts = await floorParts(["plugin one"]);
+    const cut = cutOne(parts.offering.cid, "an image's floor");
+    const { homes } = scratchVessel();
+    ship(homes.genesisCasDir, [parts.offering, ...parts.blobs]);
+    const [reading] = holdStagedFloors(membersOf(cut), homes);
+    expect(reading!.missing).toEqual([]);
+    expect(reading!.rested).toEqual([]);
+    const held = heldEntries(homes.realmRoot, heldRef("staging", cut.manifestCid));
+    for (const cid of [parts.offering.cid, ...parts.blobs.map((b) => b.cid), ...membersOf(cut).map((m) => m.cid)]) expect(held.has(cid)).toBe(true);
+    expect(heldRestsIn(homes.realmRoot, heldRef("staging", cut.manifestCid))).toEqual([]);
   });
 });
 
