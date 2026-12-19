@@ -71,6 +71,7 @@ export interface OfferedBlob {
   /** The upstream tool's own version word (a stock TW5 theme's, an outside plugin's); a house blob carries none. */
   readonly version?:   string;
   readonly sha256:     string;
+  readonly kind?: "recipe-plugin";
   /** Provenance strictness: `verifyPluginOffering` REQUIRES this on every blob of a signed offering
    *  (optional at the type level only so a bare genesis-style `RegionEntry` — never an actual signed
    *  `PluginOffering` — stays structurally assignable here; `computePluginsCid` folds both shapes). */
@@ -108,6 +109,7 @@ function canonicalOfferingBlobs(blobs: readonly OfferedBlob[]): OfferedBlob[] {
   return blobs
     .map((b) => ({
       id: b.id, ...(b.version !== undefined ? { version: b.version } : {}), sha256: b.sha256,
+      ...(b.kind !== undefined ? { kind: b.kind } : {}),
       ...(b.provenance ? { provenance: canonicalProvenance(b.provenance) } : {}),
     }))
     .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1
@@ -194,7 +196,7 @@ const LICENCE_ID = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/;
 const PROVENANCE_FIELDS: ReadonlySet<string> = new Set(["source", "commit", "path", "licence", "author", "dependents", "runtimes"]);
 
 /** The closed field set one offered blob may carry — mirrors `canonicalOfferingBlobs`' pick list. */
-const OFFERED_BLOB_FIELDS: ReadonlySet<string> = new Set(["id", "version", "sha256", "provenance"]);
+const OFFERED_BLOB_FIELDS: ReadonlySet<string> = new Set(["id", "version", "sha256", "provenance", "kind"]);
 
 function hasUnknownKeys(obj: object, allowed: ReadonlySet<string>): boolean {
   return Object.keys(obj).some((k) => !allowed.has(k));
@@ -239,6 +241,7 @@ export async function verifyPluginOffering(offering: PluginOffering): Promise<Of
       !b || typeof b !== "object" || hasUnknownKeys(b, OFFERED_BLOB_FIELDS) ||
       typeof b.id !== "string" || b.id.length === 0 ||
       (b.version !== undefined && (typeof b.version !== "string" || b.version.length === 0)) ||
+      (b.kind !== undefined && b.kind !== "recipe-plugin") ||
       typeof b.sha256 !== "string" || !OFFERED_BLOB_SHA256.test(b.sha256)) ||
     typeof offering.sig !== "string" || !/^[0-9a-f]{128}$/i.test(offering.sig)
   ) return { ok: false, code: "malformed", reason: "malformed plugin offering" };
