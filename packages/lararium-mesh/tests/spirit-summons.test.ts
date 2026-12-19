@@ -114,9 +114,9 @@ describe("the launch envelope", () => {
   test("ONE CARD: a wake on a stream hands its card fields alone (the template composes every line), never a line of prose", () => {
     const own = "lar:///ha.ka.ba/shrine/spirit/cold-reader";
     const fields = S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, { ...S.summonsFields(launch({ workdir: "/srv/bench" })), text: " carry it \n" });
-    expect(fields).toEqual({ at: `${own}/reader.cold.reads`, model: "claude-fable-5-2", words: "carry it" });
+    expect(fields).toEqual({ at: `${own}/reader.cold.reads`, model: "claude-fable-5-2", words: "carry it", setter: "lares-alpha" });
     expect(S, "streamWakeLines").not.toHaveProperty("streamWakeLines");
-    expect(S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, null)).toEqual({ at: `${own}/reader.cold.reads`, model: "", words: "" });
+    expect(S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, null)).toEqual({ at: `${own}/reader.cold.reads`, model: "", words: "", setter: "" });
   });
 });
 
@@ -192,7 +192,7 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
   });
   test("a wake on a stream hands its address as it rests (absolute where it crosses), and its words off the stream's own fields", () => {
     const crossed = S.streamWaking(S.streamPartsOf(OWN)!, { act: "read-the-far-bank", text: "carry it" }, "forge");
-    expect(crossed).toEqual({ at: FORGE_OWN, model: "", words: "carry it" });
+    expect(crossed).toEqual({ at: FORGE_OWN, model: "", words: "carry it", setter: "" });
     expect(S.streamWaking(S.streamPartsOf(OWN)!, null).at).toBe(OWN);
   });
 });

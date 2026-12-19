@@ -1,0 +1,44 @@
+/**
+ * waking-card-ask — AT AN OPEN CHOICE THE EASIEST REACHABLE ACT READS MSG, NEVER END: the arm's card names who set its stream and
+ * the whole road that asks and hears.
+ *
+ * Meme: lar:///ha.ka.ba/lares/templates/waking-card
+ */
+import { describe, test, expect, beforeAll } from "vitest";
+import { WAKING_CARD_URI, wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
+import { TW5Engine } from "../src/tw5-vm.js";
+import { bootTestWiki, houseCanon, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
+
+const PET = "ask-fixture";
+const SPIRITS = "ha.ka.ba/shrine/spirit";
+
+describe.skipIf(wikiSkip)(`an open choice asks its setter${skipNote}`, () => {
+  let e: TW5Engine;
+  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [...houseCanon(WAKING_CARD_URI)] }); }, 60_000);
+  const render = (read: WakingRead): string => e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure", null, read)!);
+  const arm = (setter?: string): string => render({ stream: { at: `lar://forge/${SPIRITS}/${PET}/a.b.c`, ...(setter === undefined ? {} : { setter }) } });
+
+  test("the card names the setter's pet, off a hostless or an island address, with or without its stream, or off the bare name", () => {
+    for (const from of [`lar:///${SPIRITS}/hearth-hand`, `lar://forge/${SPIRITS}/hearth-hand/x.y.z`, "hearth-hand"]) {
+      const card = arm(from);
+      expect(card).toContain("ask hearth-hand, who set this work. Send the question, your lean and why");
+      expect(card).toContain("Q=$(lares msg to=hearth-hand note='<question; your lean; why>' < /dev/null | sed -n 's/^title: //p')");
+      expect(card).not.toContain("SETTER");
+    }
+  });
+
+  test("the wait hears a reply to its own question alone, never the delivery record that names the question too", () => {
+    expect(arm(`lar:///${SPIRITS}/hearth-hand`)).toContain(`F="[prefix[lar:///ha.ka.ba/memory/stream/]contains:caused-by[$Q]]"; lares watch recipe=default filter="$F" until="$F" < /dev/null`);
+  });
+
+  test("a stream placement alone signed, or none did, asks the pet its orders name", () => {
+    for (const card of [arm(), arm("lar:///ha.ka.ba/lararium/kilo/placement"), arm("hand")]) {
+      expect(card).toContain("ask the pet your orders name, SETTER below.");
+      expect(card).toContain("lares msg to=SETTER note=");
+    }
+  });
+
+  test("the familiar's card leaves the road out: it asks its operator in the chat", () => {
+    expect(render({ seat: "familiar" })).not.toContain("A choice your orders leave open");
+  });
+});
