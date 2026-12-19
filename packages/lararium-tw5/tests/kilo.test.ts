@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { forgePasses } from "../src/modules/forge-passes.js";
 /**
  * kilo (proposals): THE WATCHER READS SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes). Each
@@ -245,8 +244,19 @@ test("a late registered named pass hears only while named and runs once", () => 
   expect(runs).toBe(1);
 });
 
-test("kilo imports no forge pass or gate", () => {
-  const source = readFileSync(new URL("../src/modules/kilo.ts", import.meta.url), "utf8");
-  const imports = source.match(/^import .*$/gm) ?? [];
-  expect(imports.join("\n")).not.toMatch(/talos-|vulcan-/);
+test("kilo carries no forge pass of its own: with the registry empty, a pointer naming talos and vulcan walks nothing", () => {
+  const seat = { forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" }, bench = benchTitleOf(seat, "bench/ahi/ahi.crosses.east")!;
+  for (const [passes, walks] of [[[], false], [forgePasses, true]] as const) {
+    let asked = 0;
+    const records = new Map<string, { fields: Record<string, unknown> }>([[KILO_POINTER, { fields: { title: KILO_POINTER, passes: "talos vulcan" } }]]);
+    const hear = standKilo({
+      getTiddler: (title) => records.get(title),
+      addTiddler: (fields) => { asked++; records.set(String(fields.title), { fields }); },
+      deleteTiddler: (title) => { asked++; records.delete(title); },
+      filterTiddlers: () => { asked++; return []; }, addEventListener: () => {},
+    }, { passes: () => passes });
+    asked = 0;
+    hear({ [bench]: {} });
+    expect(asked > 0).toBe(walks);
+  }
 });
