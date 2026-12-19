@@ -3916,7 +3916,7 @@ async function prepareNodeBootOn(
               try { ward = cosignPortWitness(await loadNodeWardCosignPort(repo, catalogHandle.url, { group: personaGroupId })); } catch { /* the brake holds */ }
               return { group: personaGroupId, grant: f ? f.grant : () => false, device: (k) => devices.has(k), ward };
             },
-            stores: nodePromoteStores(personaGroupId), cas: nodePromoteCas(heldHomes, promoteHolder),
+            stores: nodePromoteStores(personaGroupId), cas: nodePromoteCas(heldHomes, promoteHolder, personaGroupId),
             // THE OWNER (road L23): this device's atom binds its ledger into each ward signature and signs the drops boot lands.
             atom: promoteAtom, epoch: () => readFace(personaKelChain ?? [], faceAnchor)?.lineage.at(-1)?.epoch ?? 0,
             wikiItems: promoteWikiItems({ repo, catalog: () => assembly.catalogHandle.doc() }), restart: restartWikiIsland,
@@ -3957,7 +3957,7 @@ async function prepareNodeBootOn(
           const core = promotePanelApi({ who,
             wikis: async () => ["daemon", ...vmManager.inspect().filter(slot => slot.temperature === "wela" && slot.wikiId !== "daemon").map(slot => slot.wikiId)],
             promotionsFor: (wiki, ward) => promotions({ wiki, ...nodePromoteStores(personaGroupId), who,
-              items: () => wiring.itemsOf(wiki), board: wiring.board, cas: nodePromoteCas(heldHomes, atom.key),
+              items: () => wiring.itemsOf(wiki), board: wiring.board, cas: nodePromoteCas(heldHomes, atom.key, personaGroupId),
               // The panel carries no ward route (its verbs ride the daemon document), so a bound commit refuses by name, toward the terminal.
               wardSigner: async () => {
                 const held = takeSummonedWard(ward);

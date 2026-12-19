@@ -24,7 +24,8 @@
  *                                           (`stagerOf`), the collect that first reads its manifest in the live set carries it
  *                                           to `refs/held/floor/<manifest>`, and one whose every stager the kernel witnesses gone and
  *                                           whose pin never landed releases
- *   promoted  `refs/held/promoted/<cid>`   the code a promotion ledger pins by digest
+ *   promoted  `refs/held/promoted/<group>/<cid>` the code a face's promotion ledger pins by digest, under that face's
+ *                                           PersonaGroup digest
  *   offering  `refs/held/offering/<cid>`   a plugin offering this vessel published, keyed by its plugins cid
  *
  * RELEASE FOLLOWS THE PIN (`releaseHeld`): the act that moves a class's pinning record drops every ref of that class its live
@@ -32,9 +33,10 @@
  * founding record names; the floor collect (`settleFloorHolds`) carries each staged floor the live set names to its floor ref
  * and releases each floor no mount entry, accept (its base and prior), house pointer, genesis floor or board release names. A
  * staged floor whose pin has yet to land rests under its staging ref while any stager it names stands, so a stager in another
- * process never races the collect; once the kernel witnesses every one gone (`stagerStands`), the collect releases it. A promoted body's ledger drop and a published offering carry no
- * release yet: a promotion ledger rests per face, sealed, so no one act reads every ledger, and no act retracts a published
- * offering from its board.
+ * process never races the collect; once the kernel witnesses every one gone (`stagerStands`), the collect releases it. Each
+ * promotion ledger turn (a commit, a supersession, an unpromote, an orphan dropped) releases every promoted ref under its own
+ * face's group the turned ledger omits (`nodePromoteCas`), since a ledger rests per face, sealed, and no one act reads them all.
+ * Each publish releases every offering ref its publication board never announced.
  *
  * Each ref names ONE parentless commit whose tree carries each body flat at its cid; a hold that adds bodies re-cuts that
  * commit over the union (`git fast-import`, one process per hold). The cid stays sha-256 over the raw bytes, never git's oid;
