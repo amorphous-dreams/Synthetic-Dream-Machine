@@ -12,9 +12,9 @@
 // each root with its `#/reading` from the bag under its base, and reads both back absent from the bag.
 //
 //   node tools/burn-rolls/library-bag-twins.mjs           # --dry: verify, list, walk each delete's law dry; writes nothing
-//   node tools/burn-rolls/library-bag-twins.mjs --burn    # print the realm head, write the ash, commit the removal, retract
+//   node tools/burn-rolls/library-bag-twins.mjs --burn    # print the realm head, refuse an uncommitted twin, commit the removal, retract
 
-import { modeOf, recordOf, pool, dryDelete, liveDelete, headOf, writeAsh, say, HOUSE } from "./roll-lib.mjs";
+import { modeOf, recordOf, pool, dryDelete, liveDelete, headOf, sayHeads, gitHoldsTheBytes, say, HOUSE } from "./roll-lib.mjs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
@@ -82,12 +82,12 @@ say("counts", [
 ]);
 if (mode === "dry") { say("dry", ["nothing landed; `--burn` runs this roll"]); process.exit(0); }
 
-// BURN: the realm head first, the ash, the realm commit, then the retraction and the read-back.
+// BURN: the realm head first (git carries the ashes), the gate that git holds every twin's bytes, the realm commit, then the
+// retraction and the read-back.
 const head = headOf(REALM);
-say("restore head (read before any removal)", [`git -C ${REALM} rev-parse HEAD  ->  ${head.head}  (${head.dirty} paths dirty)`]);
-const ash = writeAsh("library-bag-twins", [head], ready.flatMap((w) => [w.rec, w.slotRec]));
-say("ash", [`${ready.length * 2} records written whole to ${ash}`]);
+sayHeads([head]);
 const files = ready.map((w) => w.file);
+if (!gitHoldsTheBytes([head], ready.flatMap((w) => [w.title, w.slot]), files)) process.exit(1);
 git("rm", "-q", "--", ...files);
 git("commit", "-q", "-m", `lar:///house.sheds.what-it-made/library-bag-twins — the ${files.length} oracle reading twins leave the library bag; the shelf serves each body from its pinned commit`, "--", ...files);
 const after = headOf(REALM);

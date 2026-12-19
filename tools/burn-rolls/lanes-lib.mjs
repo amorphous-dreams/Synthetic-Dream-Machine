@@ -2,7 +2,7 @@
 // develop's ancestry, and which spirit stream's lane hummed and landed. No clock decides: git ancestry and the merge history
 // develop carries answer every question here; a record's stamps never enter a verdict.
 //
-// A bench LANDED where its remote tip stands inside origin/develop, or, where origin no longer holds the branch, where a merge
+// A bench LANDED where its remote tip stands inside origin/develop, or, where origin holds no such branch, where a merge
 // in develop's history names it (a merge subject `Merge … '[origin/]bench/<pet>/<bearing>' …`). A bench origin holds outside
 // develop stands OPEN. A bench neither origin nor develop's merges know stands UNKNOWN, and anything naming it stays.
 

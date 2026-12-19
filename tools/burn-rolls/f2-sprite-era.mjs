@@ -14,9 +14,9 @@
 // cursors leave by direct delete under each record's base. The burn runs otakiage first, then the deletes.
 //
 //   node tools/burn-rolls/f2-sprite-era.mjs           # --dry: list the otakiage acts per pet and the deletes; writes nothing
-//   node tools/burn-rolls/f2-sprite-era.mjs --burn    # print the git heads, write the ash, otakiage, delete, read back at 0
+//   node tools/burn-rolls/f2-sprite-era.mjs --burn    # print the git heads, refuse an uncommitted rolled file, otakiage, delete, read back at 0
 
-import { modeOf, titlesOf, recordOf, pool, dryDelete, liveDelete, faceLabelOf, headOf, citedTokens, pathOf, writeAsh, say, HOUSE } from "./roll-lib.mjs";
+import { modeOf, titlesOf, recordOf, pool, dryDelete, liveDelete, faceLabelOf, headOf, sayHeads, gitHoldsTheBytes, citedTokens, pathOf, say, HOUSE } from "./roll-lib.mjs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
@@ -173,15 +173,12 @@ say("counts", [
 ]);
 if (mode === "dry") { say("dry", ["nothing landed; `--burn` runs this roll"]); process.exit(0); }
 
-// BURN: the heads that hold each record's restore, the ash, then otakiage per pet, then each delete, then the read-back.
+// BURN: the heads that hold each record's restore (git carries the ashes), the gate that git holds every rolled record's
+// bytes, then otakiage per pet, then each delete, then the read-back.
 const label = await faceLabelOf(face);
 const heads = [headOf(join(HOUSE, "faces", label)), headOf(join(HOUSE, "realms", "forge"))];
-say("restore heads (read before any burn)", heads.map((h) => `git -C ${h.root} rev-parse HEAD  ->  ${h.head}  (${h.dirty} paths dirty)`));
-const records = [];
-for (const t of otakTitles) records.push(await recordOf(t, traces.recipe));
-for (const g of direct) for (const w of g.ready) for (const t of w.dry.moves) records.push(t === w.title ? w.rec : await recordOf(t, g.recipe));
-const ash = writeAsh("f2-sprite-era", heads, records.filter(Boolean));
-say("ash", [`${records.filter(Boolean).length} records written whole to ${ash}`]);
+sayHeads(heads);
+if (!gitHoldsTheBytes(heads, [...otakTitles, ...direct.flatMap((g) => g.ready.flatMap((w) => w.dry.moves))])) process.exit(1);
 
 const otakiage = [];
 for (const pet of pets.keys()) {

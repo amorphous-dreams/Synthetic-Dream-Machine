@@ -10,14 +10,14 @@
 //     any bag beneath it the roll reads), so the draft's words stand in the records.
 // Any other draft holds words no record holds: it stays for the human discard its law names.
 //
-// The burn writes each file into the ash, removes it, and reads the path back absent; the face's git (which tracks the recovery
-// plane) holds the restore, its head printed first.
+// The burn prints each face's git head first (git carries the ashes: the face's git tracks the recovery plane), refuses while a
+// rolled draft's file stands uncommitted there, removes each file, and reads the path back absent.
 //
 //   node tools/burn-rolls/stale-drafts.mjs           # --dry: each draft, its target and its verdict; writes nothing
-//   node tools/burn-rolls/stale-drafts.mjs --burn    # print each face's git head, write the ash, remove, read back at 0
+//   node tools/burn-rolls/stale-drafts.mjs --burn    # print each face's git head, refuse an uncommitted draft, remove, read back at 0
 
-import { modeOf, recordOf, headOf, say, HOUSE, ASH_DIR } from "./roll-lib.mjs";
-import { readdirSync, readFileSync, existsSync, statSync, rmSync, mkdirSync, writeFileSync, appendFileSync } from "node:fs";
+import { modeOf, recordOf, headOf, sayHeads, gitHoldsTheBytes, say, HOUSE } from "./roll-lib.mjs";
+import { readdirSync, readFileSync, existsSync, statSync, rmSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const USAGE = "usage: node tools/burn-rolls/stale-drafts.mjs [--dry | --burn]";
@@ -75,12 +75,8 @@ say("counts", [`drafts read: ${lines.length} · roll: ${rolled.length} · stay: 
 if (mode === "dry" || rolled.length === 0) { say(mode === "dry" ? "dry" : "burn", [mode === "dry" ? "nothing landed; `--burn` runs this roll" : "nothing to burn"]); process.exit(0); }
 
 const heads = [...new Set(rolled.map((r) => r.face))].map((f) => headOf(join(HOUSE, "faces", f)));
-say("restore heads (read before any burn)", heads.map((h) => `git -C ${h.root} rev-parse HEAD  ->  ${h.head}  (${h.dirty} paths dirty)`));
-mkdirSync(ASH_DIR, { recursive: true });
-const ash = join(ASH_DIR, `stale-drafts.${heads.map((h) => h.head.slice(0, 12)).join("-")}.jsonl`);
-writeFileSync(ash, `${JSON.stringify({ roll: "stale-drafts", heads })}\n`);
-for (const r of rolled) for (const p of [r.file, r.sidecar].filter(Boolean)) appendFileSync(ash, `${JSON.stringify({ path: p, bytes: readFileSync(p, "base64") })}\n`);
-say("ash", [`${rolled.length} drafts written whole (base64) to ${ash}`]);
+sayHeads(heads);
+if (!gitHoldsTheBytes(heads, [], rolled.flatMap((r) => [r.file, r.sidecar].filter(Boolean)))) process.exit(1);
 for (const r of rolled) for (const p of [r.file, r.sidecar].filter(Boolean)) rmSync(p);
 const standing = rolled.flatMap((r) => [r.file, r.sidecar].filter(Boolean)).filter((p) => existsSync(p));
 say("burn", [`${rolled.length - standing.length} drafts removed · ${standing.length} paths still read (the read-back wants 0)`, ...standing.map((p) => `STANDS  ${p}`)]);

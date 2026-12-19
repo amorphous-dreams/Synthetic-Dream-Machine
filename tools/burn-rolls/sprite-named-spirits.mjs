@@ -11,7 +11,7 @@
 // The forge wiki holds only bench slots under these pets; talos-landed-crests.mjs reads those.
 //
 //   node tools/burn-rolls/sprite-named-spirits.mjs           # --dry: list each lane's verdict, walk each delete dry
-//   node tools/burn-rolls/sprite-named-spirits.mjs --burn    # print the restore heads, write the ash, delete, read back at 0
+//   node tools/burn-rolls/sprite-named-spirits.mjs --burn    # print the restore heads, refuse an uncommitted rolled file, delete, read back at 0
 
 import { modeOf, titlesOf, recordOf, faceLabelOf, citeOf, directRoll, say, HOUSE } from "./roll-lib.mjs";
 import { lanesOf, gemHomeOf, gemsOf, openPets, trunkLine } from "./lanes-lib.mjs";

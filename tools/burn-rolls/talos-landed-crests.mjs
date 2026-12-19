@@ -19,7 +19,7 @@
 // owed: the `burn: live` line), never a hand delete. Talos's live state stands: its card, `pushed/…`, `readying/…`, the dry list.
 //
 //   node tools/burn-rolls/talos-landed-crests.mjs           # --dry: each crest's heads and positions, each delete walked dry
-//   node tools/burn-rolls/talos-landed-crests.mjs --burn    # print the forge realm's head, write the ash, delete, read back at 0
+//   node tools/burn-rolls/talos-landed-crests.mjs --burn    # print the forge realm's head, refuse an uncommitted rolled file, delete, read back at 0
 
 import { modeOf, sword, recordOf, citeOf, directRoll, say, HOUSE } from "./roll-lib.mjs";
 import { positionOf, benchOf, trunkLine } from "./lanes-lib.mjs";

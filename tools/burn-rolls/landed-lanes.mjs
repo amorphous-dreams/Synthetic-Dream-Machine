@@ -14,7 +14,7 @@
 // one hand line.
 //
 //   node tools/burn-rolls/landed-lanes.mjs           # --dry: list each lane's verdict and walk each delete dry; writes nothing
-//   node tools/burn-rolls/landed-lanes.mjs --burn    # print the restore heads, write the ash, delete, read back at 0
+//   node tools/burn-rolls/landed-lanes.mjs --burn    # print the restore heads, refuse an uncommitted rolled file, delete, read back at 0
 
 import { modeOf, titlesOf, recordOf, faceLabelOf, citeOf, directRoll, say, HOUSE } from "./roll-lib.mjs";
 import { lanesOf, petsOf, gemHomeOf, openPets, trunkLine } from "./lanes-lib.mjs";
