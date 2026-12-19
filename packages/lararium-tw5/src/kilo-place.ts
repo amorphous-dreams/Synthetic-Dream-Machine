@@ -1,45 +1,43 @@
 /**
- * kilo-place: THE SPRITE'S DUTY, A PURE PASS BEHIND PORTS (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo). An owed intent
- * stands in a shrine, in plain words (lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers): a `# owed · …` act line in the
- * spirit's `#/intent` slot or in one of its streams `<shrine>/<stream>`. The pass reads the place records the wiki holds, places
- * the intent in two steps (a hard filter on declared needs, then a soft preference), and writes `place` and the msg fields ONTO
- * THE OWED STREAM ITSELF, only what lacks (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle: the summons IS the
- * stream; no wake record) ~ or leaves the intent visibly unmatched as an act stream in the Agathodaemon sprite's own shrine,
- * naming the refusing clause. It launches nothing and reads no host: every fact arrives as a record.
+ * kilo-place: THE SPRITE'S DUTY, A PURE PASS BEHIND PORTS (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo). AN OWED ACT IS
+ * A STREAM TIDDLER (lar:///ha.ka.ba/memory/rulings/an-owed-act-is-a-stream-tiddler): the work a spirit owes a body rests as its
+ * own stream `<shrine>/<bearing>`, its title the work's true name, its text the work in words, and its fields what the sprite
+ * reads: `breath: owed` (until a keeper answers: then `om` -> `ah` -> `hum`), `place`, `cap`, `model` and the `need-<key>`
+ * affordances (grant, act, cap, toolchain as space-joined word lists; shell, web, edit, lares-door, doors-only as yes/no;
+ * custody-class, realm as one word). No line of prose carries a machine field: `#/intent` stays words for people.
  *
- * The owed act's grammar (the act grammar `workSlotActs` reads, with one leading mark, the mirror of `landed <head> · `):
- *   `# owed · ''Heading.'' words… place=forge-node cap=codex-cli need-shell=yes`. Only an act that leads with `owed ·` owes a
- *   wake: a stream's other open acts (a course item, a note) stay the spirit's own work. `place`, `cap`, `model` and the
- *   `need-<key>` words ride as `key=value` (grant, act, cap, toolchain as `+`-joined word lists; shell, web, edit, lares-door,
- *   doors-only as yes/no; custody-class, realm as one word). The act closes as every act closes (`landed <head> · `, `done`, a
- *   strike, a check), and a closed act owes nothing.
+ * The pass reads the place records the wiki holds, places each owed stream in two steps (a hard filter on declared needs, then a
+ * soft preference), and writes `place` and the msg fields ONTO THE OWED STREAM ITSELF, only what lacks
+ * (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle: the summons IS the stream; no wake record) ~ or leaves the
+ * stream visibly unmatched as an act stream in the Agathodaemon sprite's own shrine, naming the refusing clause. It launches
+ * nothing and reads no host: every fact arrives as a record.
  *
  * Records:
- *   `lar:///ha.ka.ba/shrine/spirit/<pet>#/intent` and `lar:///ha.ka.ba/shrine/spirit/<pet>/<stream>` the sources kilo reads.
+ *   `lar:///ha.ka.ba/shrine/spirit/<pet>/<bearing>` breathing `owed`: the source kilo reads (`[prefix[<shrine>/]breath[owed]]`).
+ *       A hand lays one through the put door: `lares put title=<shrine>/<bearing> recipe=forge fields='{"breath":"owed","need-shell":"yes"}' text=<the work>`.
  *   `lar:///ha.ka.ba/lararium/place/<slug>` a place's declared affordances (the porch's and the forge's own records).
- *   THE OWED STREAM (`<shrine>/<stream>` for an act in a stream; `<shrine>/<act slug>` for an act in `#/intent`, made where it
- *       stands absent, its words the act's) takes the one msg shape (one-msg-shape): `msg-to` its own title, `msg-from` kilo's
- *       placement pass, `caused-by` the source and the act's key, `listenable` `owed`, `subscribable` `om`, `place`, then `act`
- *       (the heading's slug), `cap`/`model` where the act names them, `doors-only` where the place declares it, and `breath: ask`.
- *       It carries no prompt: the keeper speaks the one line from the stream (`lares spirit om <pet> stream=<address>`). A stream
- *       that already breathes belongs to its keeper, and the pass leaves it alone; one stream answers one owed act at a time.
- *   `lar:///ha.ka.ba/shrine/sprite/agathodaemon/unmatched-<key>` stands while no place meets an owed act, in the msg shape
- *       (`msg-from` the source, `caused-by` the source and the key, `breath: refused`, `refused: place-unmatched`, `why` the
- *       clause); it leaves when a place answers or the act closes. `<key>` hashes the source and the act's slug.
+ *   THE OWED STREAM takes the one msg shape (one-msg-shape): `msg-to` its own title, `msg-from` kilo's placement pass,
+ *       `caused-by` its title and key, `listenable` `owed`, `subscribable` `om`, `place`, and `doors-only` where the place
+ *       declares it; its breath stays `owed` until the keeper at `place` answers on it (`om`, or `refused` naming why). It carries
+ *       no prompt: the keeper speaks the one line from the stream (`lares spirit om <pet> stream=<address>`). A stream that breathes
+ *       anything but `owed` belongs to its keeper, and the pass leaves it alone.
+ *   `lar:///ha.ka.ba/shrine/sprite/agathodaemon/unmatched-<key>` stands while no place meets an owed stream, in the msg shape
+ *       (`msg-from` the stream, `caused-by` the stream and the key, `breath: refused`, `refused: place-unmatched`, `why` the
+ *       clause); it leaves when a place answers, or the stream stops owing or leaves. `<key>` hashes the stream's title.
  *   `lar:///ha.ka.ba/lararium/kau/kilo` the wiki's pointer: kilo wakes only where it stands; its `passes` names the passes it
  *       runs (`placement`, `proposals`, `talos`; both of the first two where it names none), its `bound` the crowding count, its
  *       `island` the petname this wiki's island answers to (the forge wiki's `forge`; none: it answers only to hostless `lar:///…`).
  *
- * THE ISLAND FIRST (lar:///ha.ka.ba/memory/rulings/who-at-island): before placing, the pass asks of each source "does its
+ * THE ISLAND FIRST (lar:///ha.ka.ba/memory/rulings/who-at-island): before placing, the pass asks of each stream "does its
  * `msg-to` name my island?". A hostless `msg-to`, or one naming the pointer's own island, reads here (the pass strips only its own
- * island); a `msg-to` naming any other island belongs there, and the pass leaves the source whole, naming it as a crossing in its
+ * island); a `msg-to` naming any other island belongs there, and the pass leaves the stream whole, naming it as a crossing in its
  * answer (`crossing`) for the carrier between islands (Iris), which stands no carrier yet.
- *   `lar:///ha.ka.ba/lararium/kilo/crowding` stands, aloud, while more owed intents stay open than the bound.
+ *   `lar:///ha.ka.ba/lararium/kilo/crowding` stands, aloud, while more owed streams stay open than the bound.
  */
 import { sha256HexSync } from "@lararium/mesh/crypto";
-import { ACT_CLOSED, INTENT_SLOT, SPIRIT_PREFIX, actHeadingOf, actSlugOf, entryStreamOf, workSlotActs } from "@lararium/mesh/spirit-stack";
+import { SPIRIT_PREFIX, entryStreamOf } from "@lararium/mesh/spirit-stack";
 
-/** Every shrine's root; an owed intent stands under one. */
+/** Every shrine's root; an owed stream stands under one. */
 export const SHRINE = SPIRIT_PREFIX;
 /** The Agathodaemon sprite's shrine (lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine): its act streams rest beneath. */
 export const SPRITE = "lar:///ha.ka.ba/shrine/sprite/agathodaemon";
@@ -67,77 +65,34 @@ export interface PlaceWiki {
 }
 
 type NeedKind = "list" | "bool" | "scalar";
-/** Each need an owed intent may name, the place field that answers it, and how the two compare. */
+/** Each need an owed stream may name, the place field that answers it, and how the two compare. */
 const NEEDS: Readonly<Record<string, readonly [field: string, kind: NeedKind]>> = {
   grant: ["grants", "list"], act: ["acts", "list"], cap: ["caps", "list"], toolchain: ["toolchain", "list"],
   shell: ["shell", "bool"], web: ["web", "bool"], edit: ["edit", "bool"], "lares-door": ["lares-door", "bool"], "doors-only": ["doors-only", "bool"],
   "custody-class": ["custody-class", "scalar"], realm: ["realm", "scalar"],
 };
 const NEED = "need-";
-/** The `key=value` words an owed act carries beside its `need-<key>` words: they ride onto the wake. */
-const CARRIED = ["place", "cap", "model"] as const;
+/** The breath an owed stream holds until a keeper answers it. */
+export const OWED = "owed";
 
 const words = (s: string | undefined): string[] => (s ?? "").split(/\s+/).filter(Boolean);
 const slugOf = (title: string, prefix: string): string => title.slice(prefix.length);
 
-/** The mark that makes an open act owe a wake, ahead of its words. */
-export const OWED_MARK = /^owed\s+·\s+/i;
-
-/** One owed act as kilo reads it out of a source: where it stands, its heading's slug, its words, and the placement words it carries. */
-export interface OwedAct {
-  /** The source title: `<shrine>#/intent` or `<shrine>/<stream>`. */
-  readonly source: string;
-  readonly pet: string;
-  readonly shrine: string;
-  /** The stream's name, or `#/intent`. */
-  readonly stream: string;
-  readonly slug: string;
-  readonly heading: string;
-  /** The act's words past its mark, the `key=value` words kept: what the woken body reads. */
-  readonly words: string;
-  /** `place`, `cap`, `model` and every `need-<key>` the act names (a list's `+` read as a space), the fields `placeOwed` reads. */
-  readonly fields: Fields;
-  /** The key the msg's cause and the unmatched stream take: the source and the slug, hashed. */
-  readonly key: string;
-}
-
-/** The pet and stream a source title names; null where the title stands outside every shrine or names its root alone. */
+/** The pet and stream a stream title names (`<shrine>/<bearing>`); null where the title stands outside every shrine, names its root or a slot alone, or names an entry. */
 export function sourceOf(title: string): { pet: string; shrine: string; stream: string } | null {
-  if (!title.startsWith(SHRINE)) return null;
-  const rest = title.slice(SHRINE.length);
-  const slot = rest.endsWith(INTENT_SLOT) ? rest.slice(0, -INTENT_SLOT.length) : null;
-  const [pet, ...tail] = (slot ?? rest).split("/");
-  if (!pet || /[#\s]/.test(pet)) return null;
-  if (slot !== null) return tail.length === 0 ? { pet, shrine: `${SHRINE}${pet}`, stream: INTENT_SLOT } : null;
+  if (!title.startsWith(SHRINE) || title.includes("#") || entryStreamOf(title) !== null) return null;
+  const [pet, ...tail] = title.slice(SHRINE.length).split("/");
+  if (!pet || /\s/.test(pet)) return null;
   const stream = tail.join("/");
-  return stream !== "" && !stream.includes("#") ? { pet, shrine: `${SHRINE}${pet}`, stream } : null;
+  return stream !== "" ? { pet, shrine: `${SHRINE}${pet}`, stream } : null;
 }
 
-/** The open owed acts a source's text names, in order. A twin slug in one source answers once, the first. */
-export function owedActsOf(source: string, text: string): OwedAct[] {
-  const at = sourceOf(source);
-  if (at === null) return [];
-  const out: OwedAct[] = [];
-  const seen = new Set<string>();
-  for (const act of workSlotActs(text)) {
-    if (act.landed || !OWED_MARK.test(act.text)) continue;
-    const body = act.text.replace(OWED_MARK, "");
-    if (ACT_CLOSED.test(body)) continue;
-    const fields: Record<string, string> = {};
-    for (const m of body.matchAll(/(?:^|\s)([a-z][a-z-]*)=(\S+)/g)) {
-      const k = m[1]!;
-      if ((CARRIED as readonly string[]).includes(k) || k.startsWith(NEED)) fields[k] = m[2]!.replace(/\+/g, " ");
-    }
-    const heading = actHeadingOf(body);
-    const slug = actSlugOf(heading);
-    if (slug === "" || seen.has(slug)) continue;
-    seen.add(slug);
-    out.push({ source, ...at, slug, heading, words: body, fields, key: sha256HexSync(`${source}\n${slug}`).slice(0, 16) });
-  }
-  return out;
-}
+/** Does a stream's record owe a wake? Its breath reads `owed`. */
+export const owes = (fields: Fields | undefined): boolean => (fields?.["breath"] ?? "").trim() === OWED;
+/** The key the msg's cause and the unmatched stream take: the owed stream's title, hashed. */
+export const owedKeyOf = (title: string): string => sha256HexSync(title).slice(0, 16);
 
-/** The needs an owed intent carries: its `need-*` fields, and its `cap` as a cap need (a place must run the harness it names). */
+/** The needs an owed stream carries: its `need-*` fields, and its `cap` as a cap need (a place must run the harness it names). */
 export function needsOf(owed: Fields): Map<string, string> {
   const needs = new Map<string, string>();
   for (const [k, v] of Object.entries(owed)) if (k.startsWith(NEED) && v.trim() !== "") needs.set(k.slice(NEED.length), v.trim());
@@ -187,25 +142,10 @@ export function placeOwed(owed: Fields, places: ReadonlyMap<string, Fields>): Pl
   return { placed, place: places.get(placed)! };
 }
 
-/** The words an owed act's own stream holds where the pass makes it (an act in `#/intent`): who, where it stands, and the act. */
-export const wakeTextOf = (act: OwedAct): string =>
-  `${act.pet} owes the act in ${act.source}, "${act.heading}" (act=${act.slug}): ${act.words}`;
-
-/**
- * The stream an owed act wakes: the stream it stands in, or, for an act in `#/intent`, the stream its slug names. An act landed
- * in an entry (`<stream>/ah/<h8>`, ah.lands.as-its-own-entry) wakes the stream that entry breathes in: an entry lands once and
- * never takes the msg fields itself.
- */
-export const owedStreamOf = (act: OwedAct): string => (act.stream === INTENT_SLOT ? `${act.shrine}/${act.slug}` : entryStreamOf(act.source) ?? act.source);
-
-/** The msg fields a placed owed act lands on its stream: the one msg shape, the act, what the place declares the keeper reads. */
-export function wakeFieldsOf(act: OwedAct, placed: string, place: Fields): Record<string, string> {
-  const title = owedStreamOf(act);
+/** The msg fields a placed owed stream takes: the one msg shape, the place, what the place declares the keeper reads. */
+export function wakeFieldsOf(title: string, placed: string, place: Fields): Record<string, string> {
   return {
-    title, "msg-to": title, "msg-from": PLACEMENT, "caused-by": `${act.source}@${act.key}`, listenable: "owed", subscribable: "om",
-    place: placed, act: act.slug, breath: "ask",
-    ...(act.fields["cap"] ? { cap: act.fields["cap"] } : {}),
-    ...(act.fields["model"] ? { model: act.fields["model"] } : {}),
+    title, "msg-to": title, "msg-from": PLACEMENT, "caused-by": `${title}@${owedKeyOf(title)}`, listenable: "owed", subscribable: "om", place: placed,
     // The porch starts only a doors-only body; a place that declares doors-only hands the keeper that word.
     ...(place["doors-only"] === "yes" ? { "doors-only": "true" } : {}),
   };
@@ -218,7 +158,7 @@ export const passesOf = (pointer: Fields | undefined): ReadonlySet<string> => {
   return new Set(named.length > 0 ? named : DEFAULT_PASSES);
 };
 
-/** The pointer's bound: the count of open owed intents past which the house names the crowding aloud. */
+/** The pointer's bound: the count of open owed streams past which the house names the crowding aloud. */
 export const boundOf = (pointer: Fields | undefined): number => {
   const n = Number(pointer?.["bound"]);
   return Number.isInteger(n) && n > 0 ? n : DEFAULT_BOUND;
@@ -249,70 +189,65 @@ export function msgHere(msgTo: string | undefined, own: string | null): boolean 
   return island !== null && island === own;
 }
 
-/** Every source title the wiki holds: each shrine's `#/intent` slot and each stream. */
+/** Every stream title the wiki holds under a shrine. */
 const sourcesOf = (wiki: PlaceWiki): string[] => wiki.titles(SHRINE).filter((t) => sourceOf(t) !== null);
 
 /**
- * One pass over the sources named (or every one, where a place or the pointer moved). Converges: peers running it write the
- * same records, and a pass over records that already stand writes nothing. A wake that stands, whatever its breath, belongs to
- * its keeper and the pass leaves it alone. An unmatched record whose act closed, left its source or found a place leaves.
+ * One pass over the streams named (or every one, where a place or the pointer moved). Converges: peers running it write the
+ * same records, and a pass over records that already stand writes nothing. Only a stream breathing `owed` places; one breathing
+ * anything else belongs to its keeper and the pass leaves it alone. An unmatched record whose stream stopped owing, left, or
+ * found a place leaves.
  */
 export function placePass(wiki: PlaceWiki, heard?: readonly string[]): PlaceAnswer {
   const places = new Map<string, Fields>();
   for (const title of wiki.titles(PLACE)) { const f = wiki.get(title); if (f) places.set(slugOf(title, PLACE), f); }
   const own = islandOfPointer(wiki.get(KILO_POINTER));
-  // THE ISLAND FIRST: a source whose msg-to names another island stays whole, a crossing left for the carrier between islands.
-  const crossing: string[] = [];
-  const mine = (source: string): boolean => {
-    // An entry reads its island off the stream it breathes in.
-    const here = msgHere(wiki.get(entryStreamOf(source) ?? source)?.["msg-to"], own);
-    if (!here && !crossing.includes(source)) crossing.push(source);
-    return here;
-  };
-  const all = sourcesOf(wiki).filter(mine);
-  const read = heard === undefined ? all : heard.filter((t) => sourceOf(t) !== null && mine(t));
-  const actsAt = (source: string): OwedAct[] => owedActsOf(source, wiki.get(source)?.["text"] ?? "");
+  const here = (title: string): boolean => msgHere(wiki.get(title)?.["msg-to"], own);
+  // THE ISLAND FIRST: an owed stream whose msg-to names another island stays whole, a crossing left for the carrier between islands.
+  const named = heard === undefined ? sourcesOf(wiki) : heard.filter((t) => sourceOf(t) !== null);
+  const crossing = named.filter((t) => owes(wiki.get(t)) && !here(t));
+  const read = named.filter((t) => !crossing.includes(t));
+  const all = sourcesOf(wiki).filter((t) => owes(wiki.get(t)) && here(t));
   const woke: string[] = [], unmatched: string[] = [], standing = new Set<string>();
   for (const source of read) {
-    for (const act of actsAt(source)) {
-      const at = placeOwed(act.fields, places);
-      const mark = `${UNMATCHED}${act.key}`;
-      if (at.placed === null) {
-        unmatched.push(mark);
-        standing.add(mark);
-        const was = wiki.get(mark);
-        if (was?.["why"] !== at.clause || was["owed"] !== source || was["act"] !== act.slug) {
-          wiki.put({
-            title: mark, "msg-to": SPRITE, "msg-from": source, "caused-by": `${source}@${act.key}`, listenable: "owed", subscribable: "place",
-            breath: "refused", refused: "place-unmatched", why: at.clause, owed: source, act: act.slug,
-            text: `${act.pet} owes "${act.heading}" in ${act.stream}; no place answers it: ${at.clause}`,
-          });
-        }
-        continue;
+    const fields = wiki.get(source);
+    if (!owes(fields)) continue;
+    const at = placeOwed(fields!, places);
+    const key = owedKeyOf(source);
+    const mark = `${UNMATCHED}${key}`;
+    if (at.placed === null) {
+      unmatched.push(mark);
+      standing.add(mark);
+      const was = wiki.get(mark);
+      if (was?.["why"] !== at.clause || was["owed"] !== source) {
+        wiki.put({
+          title: mark, "msg-to": SPRITE, "msg-from": source, "caused-by": `${source}@${key}`, listenable: "owed", subscribable: "place",
+          breath: "refused", refused: "place-unmatched", why: at.clause, owed: source,
+          text: `${sourceOf(source)!.pet} owes ${source}; no place answers it: ${at.clause}`,
+        });
       }
-      // THE MSG LANDS ON THE OWED STREAM, only what lacks: a stream that already breathes belongs to its keeper.
-      const want = wakeFieldsOf(act, at.placed, at.place);
-      const was = wiki.get(want["title"]!);
-      if (was?.["breath"] !== undefined && was["breath"] !== "") continue;
-      if (woke.includes(want["title"]!)) continue;
-      wiki.put({ ...(was === undefined ? { text: wakeTextOf(act) } : was), ...pick(want, was) });
-      woke.push(want["title"]!);
+      continue;
     }
+    // THE MSG LANDS ON THE OWED STREAM, only what lacks: its own fields stand.
+    const added = pick(wakeFieldsOf(source, at.placed, at.place), fields);
+    if (Object.keys(added).length === 0) continue;
+    wiki.put({ ...fields!, ...added });
+    woke.push(source);
   }
-  // An unmatched record over a source this pass read leaves once its act finds a place.
+  // An unmatched record over a stream this pass read leaves once the stream finds a place or stops owing.
   const readSet = new Set(read);
   for (const title of wiki.titles(UNMATCHED)) {
     if (standing.has(title)) continue;
     const owner = wiki.get(title)?.["owed"] ?? "";
     if (readSet.has(owner) || crossing.includes(owner) || sourceOf(owner) === null || wiki.get(owner) === undefined) wiki.remove(title);
   }
-  // The bound: counted over the open owed acts, named aloud, never an eviction.
-  const open = all.reduce((n, source) => n + actsAt(source).length, 0);
+  // The bound: counted over the open owed streams, named aloud, never an eviction.
+  const open = all.length;
   const bound = boundOf(wiki.get(KILO_POINTER));
   const crowded = open > bound;
   const was = wiki.get(CROWDING);
   if (crowded && (was?.["open"] !== String(open) || was["bound"] !== String(bound))) {
-    wiki.put({ title: CROWDING, open: String(open), bound: String(bound), text: `${open} owed intents stand open, past the bound of ${bound}; kilo still places each, and names the crowding until the count falls.` });
+    wiki.put({ title: CROWDING, open: String(open), bound: String(bound), text: `${open} owed streams stand open, past the bound of ${bound}; kilo still places each, and names the crowding until the count falls.` });
   }
   if (!crowded && was !== undefined) wiki.remove(CROWDING);
   return { woke, unmatched, open, crowded, crossing };

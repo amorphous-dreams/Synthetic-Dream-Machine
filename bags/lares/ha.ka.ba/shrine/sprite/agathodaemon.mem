@@ -38,7 +38,7 @@ The Agathos Daimon, the Greek household's good serpent, kept the threshold and t
 
 ''Bounds.'' Agathodaemon spends no token. It reads streams as signs and writes never into another spirit's words; it launches nothing and reads no host: every fact arrives as a record. In the herm it writes under the sprites' writing law (the-forge #/agathodaemon-sprite).
 
-''Acts as streams.'' An owed act no place meets rests visibly unmatched as an act stream of this shrine, `lar:///ha.ka.ba/shrine/sprite/agathodaemon/unmatched-<key>`, in the one msg shape (`breath: refused`, `refused: place-unmatched`, `why` the refusing clause); it leaves once a place answers or the act closes, so the `#/streams` view below lists every act no place meets.
+''Acts as streams.'' An owed stream no place meets rests visibly unmatched as an act stream of this shrine, `lar:///ha.ka.ba/shrine/sprite/agathodaemon/unmatched-<key>`, in the one msg shape (`breath: refused`, `refused: place-unmatched`, `why` the refusing clause); it leaves once a place answers or the stream stops owing, so the `#/streams` view below lists every owed stream no place meets.
 
 ''Compaction.'' Its `compact` pass (`packages/lararium-tw5/src/compact-pass.ts`, waking where the herm's kilo pointer names `compact`) reads the load bill the vessel's boot meter lands, one fact per heavy document (`$:/state/lares/agathodaemon/load/<document>`), and for each bag whose load carries past the compaction line (`COMPACT_LINE_OPS`) stands ONE proposal in the one msg shape, `lar:///ha.ka.ba/shrine/sprite/agathodaemon/compact/<bag>`, aimed at the compaction hand (`lares bag compact <bag>`, `place: host-seat`). Compacting a live bag's history loses that history, so the operator grants each bag and lays the `answer` on its proposal; a sealed bag's proposal stands `refused: bag-compact-sealed`, since the compaction road mints its document under no session. A bill moving wakes the pass, never a clock; a bag back under the line clears its proposal; the pass writes its own kulana at `lar:///ha.ka.ba/shrine/sprite/agathodaemon/compact#/kulana` from the bill it read.
 
@@ -68,6 +68,6 @@ The Agathos Daimon, the Greek household's good serpent, kept the threshold and t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pQTgQXWaccfibwGcraflMyuiHrHWusGkf8v3YaYkBrY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YCqTrT79Fm_PvUX0jh8pLtn9aV3JX7VbVBhOnD8AQg4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

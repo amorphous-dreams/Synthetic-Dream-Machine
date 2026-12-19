@@ -23,7 +23,7 @@
 import { sha256HexSync } from "./crypto.js";
 import { SPIRIT_BEARING, shrineRefOf, streamAddress, streamAddressOf, streamAt, summonCall, wakeLineOf, type ShrinePin, type StreamParts } from "./shrine-pin.js";
 import { PET_NAME, SpiritRefusal } from "./spirit-shrine.js";
-import { ACT_SLUG, SPIRIT_PREFIX, actSlugOf } from "./spirit-stack.js";
+import { SPIRIT_PREFIX } from "./spirit-stack.js";
 export * from "./shrine-pin.js";
 export { ISLAND_GROUP_KINDS, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 import type { WakingStream } from "./spirit-unfold.js";
@@ -44,7 +44,7 @@ export const HOST_PATH = /^\/[^\s\0]{0,1023}$/;
  * act (a route, a lei's stringing, a promote, a kāpae's y, the vault sit outside every seat).
  */
 /** The launch params a summons takes, each one word, in the order its hash reads them. */
-export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only", "act", "place"] as const;
+export const LAUNCH_KEYS = ["cap", "model", "workdir", "branch", "log", "repo", "for", "body", "current", "depth", "bench", "kind", "doors-only", "place"] as const;
 export type LaunchKey = (typeof LAUNCH_KEYS)[number];
 /** Every field the stream carries for its launch beside its own: the shrine, the offerer, the face, then the params. */
 export const LAUNCH_FIELDS = ["shrine", "offerer", "face", ...LAUNCH_KEYS] as const;
@@ -105,9 +105,7 @@ export const grantOfKind = (kind: string): "writer" | "reader" => (kind === "tho
 export function launchOf(tag: StreamTag, shrine: ShrinePin, words: Readonly<Record<string, string | null | undefined>>, offerer: string, face: number | null): SummonLaunch {
   const params: Partial<Record<LaunchKey, string>> = {};
   for (const key of LAUNCH_KEYS) {
-    const raw = String(words[key] ?? "").trim();
-    // THE ACT RIDES AS ITS HEADING'S SLUG (the-wake.names.its-act): a heading or a slug names the same act, and a word with no letter keeps its raw form so launchHolds refuses it.
-    const value = key === "act" && raw !== "" ? actSlugOf(raw) || raw : raw;
+    const value = String(words[key] ?? "").trim();
     if (value !== "") params[key] = value;
   }
   const launchCap = params["cap"] ?? DEFAULT_LAUNCH_CAP;
@@ -158,10 +156,6 @@ export function launchHolds(launch: SummonLaunch): SpiritRefusal | null {
   if (launch.launchCap === "copilot-cli" && doors !== "true") {
     return new SpiritRefusal("launch-copilot-doors-only", `launch-copilot-doors-only: a Copilot body starts only doors-only, the lares door alone; nothing started. Name it: \`${again} cap=copilot-cli doors-only=true\``, 4);
   }
-  const act = paramOf(launch, "act");
-  if (act !== null && !ACT_SLUG.test(act)) {
-    return new SpiritRefusal("launch-act-malformed", `launch-act-malformed: the summons names an act that reads no heading slug (lowercase words joined by hyphens, as its streams' act heading slugs); nothing started. Name one: \`${again} act=<heading-slug>\``, 4);
-  }
   for (const key of ["workdir", "log"] as const) {
     const path = paramOf(launch, key);
     if (path !== null && !HOST_PATH.test(path)) {
@@ -182,7 +176,7 @@ export const launchStream = (launch: Pick<SummonLaunch, "pet" | "bearing">): str
  * its recipe name, so `forge` names the forge wiki.
  */
 export const SUMMONS_ISLAND = "forge" as const;
-/** The place a summons asks: the forge's own hands (the porch's lanai answers kilo's placed acts). */
+/** The place a summons asks: the forge's own hands (the porch's lanai answers kilo's placed streams). */
 export const SUMMONS_PLACE = "forge-node" as const;
 /** The stream's address as the launch carries it. */
 export const launchStreamAddress = (launch: Pick<SummonLaunch, "pet" | "bearing">): string => streamAddressOf(launchStream(launch), SUMMONS_ISLAND);
@@ -215,11 +209,11 @@ export const breathOf = (fields: Readonly<Record<string, string | undefined>>): 
 
 /**
  * WHAT A WAKE ON A STREAM HANDS ITS CARD (`lares spirit om <pet> stream=<address>`): the stream's address as it rests (absolute
- * where it breathes on another island), the act its own fields name, the model, and the stream's own words. The
+ * where it breathes on another island), the model, and the stream's own words (its title names the work). The
  * waking card (lar:///ha.ka.ba/lares/templates/waking-card, its `your-stream` integrity) composes every line a body reads from
  * these: its orders' read, the breath it owes and the crossing. `fields` holds the stream tiddler's fields, or null where none reads.
  */
 export function streamWaking(stream: StreamParts, fields: Readonly<Record<string, string>> | null, island: string | null = null): WakingStream {
   const field = (key: string): string => String(fields?.[key] ?? "").trim();
-  return { at: streamAddressOf(stream.title, island), act: field("act"), model: field("model"), words: field("text") };
+  return { at: streamAddressOf(stream.title, island), model: field("model"), words: field("text") };
 }

@@ -114,9 +114,9 @@ describe("the launch envelope", () => {
   test("ONE CARD: a wake on a stream hands its card fields alone (the template composes every line), never a line of prose", () => {
     const own = "lar:///ha.ka.ba/shrine/spirit/cold-reader";
     const fields = S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, { ...S.summonsFields(launch({ workdir: "/srv/bench" })), text: " carry it \n" });
-    expect(fields).toEqual({ at: `${own}/reader.cold.reads`, act: "", model: "claude-fable-5-2", words: "carry it" });
+    expect(fields).toEqual({ at: `${own}/reader.cold.reads`, model: "claude-fable-5-2", words: "carry it" });
     expect(S, "streamWakeLines").not.toHaveProperty("streamWakeLines");
-    expect(S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, null)).toEqual({ at: `${own}/reader.cold.reads`, act: "", model: "", words: "" });
+    expect(S.streamWaking(S.streamPartsOf(`${own}/reader.cold.reads`)!, null)).toEqual({ at: `${own}/reader.cold.reads`, model: "", words: "" });
   });
 });
 
@@ -190,9 +190,9 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     expect(plan).toMatchObject({ pet: l.pet, bearing: l.bearing, shrine: "lar:///ha.ka.ba/shrine/spirit/cold-reader" });
     expect(plan.argv[plan.argv.indexOf("-p") + 1]).toContain(`lares spirit om ${l.pet} stream=${FORGE_OWN}`);
   });
-  test("a wake on a stream hands its address as it rests (absolute where it crosses), and its act and words off the stream's own fields", () => {
+  test("a wake on a stream hands its address as it rests (absolute where it crosses), and its words off the stream's own fields", () => {
     const crossed = S.streamWaking(S.streamPartsOf(OWN)!, { act: "read-the-far-bank", text: "carry it" }, "forge");
-    expect(crossed).toEqual({ at: FORGE_OWN, act: "read-the-far-bank", model: "", words: "carry it" });
+    expect(crossed).toEqual({ at: FORGE_OWN, model: "", words: "carry it" });
     expect(S.streamWaking(S.streamPartsOf(OWN)!, null).at).toBe(OWN);
   });
 });
@@ -213,28 +213,14 @@ describe("the summons door trues: the pin's hash forms, and the task rests in th
   });
 });
 
-describe("the wake names its act (the-wake.names.its-act)", () => {
-  test("act rides the launch as a slug (a heading names the same act), and the one wake line speaks the stream alone", () => {
-    const byHeading = launch({ act: "The wake names its act." });
-    expect(S.paramOf(byHeading, "act")).toBe("the-wake-names-its-act");
-    expect(S.launchHashOf(byHeading)).toBe(S.launchHashOf(launch({ act: "the-wake-names-its-act" })));
-    expect(S.launchHashOf(byHeading)).not.toBe(S.launchHashOf(launch()));
-    // The act rides the stream's fields, never the line: the line speaks the stream alone.
-    expect(S.wakeLine(byHeading)).toBe(S.wakeLine(launch()));
-    expect(S.summonsFields(byHeading)["act"]).toBe("the-wake-names-its-act");
-  });
-  test("the launch reads back off its entry's fields with the act, and a malformed act refuses by name", () => {
+describe("the summons wakes the stream its title names (an-owed-act-is-a-stream-tiddler)", () => {
+  test("act names no launch param: the line, the hash and the stream's fields read the same with it or without", () => {
+    expect(S.LAUNCH_KEYS).not.toContain("act");
     const l = launch({ act: "the-wake-names-its-act" });
-    const read = S.launchRead(TAG, S.launchFields(l))!;
-    expect(S.paramOf(read, "act")).toBe("the-wake-names-its-act");
-    const bad = S.launchHolds(launch({ act: "!!!" }));
-    expect(bad?.code).toBe("launch-act-malformed");
-    expect(bad?.message).not.toMatch(/\b(is|are|was|were|be|been|being|am)\b/);
+    expect(S.paramOf(l, "act" as never)).toBeNull();
+    expect(S.launchHashOf(l)).toBe(S.launchHashOf(launch()));
+    expect(S.wakeLine(l)).toBe(S.wakeLine(launch()));
+    expect(S.summonsFields(l)["act"]).toBeUndefined();
     expect(S.launchHolds(l)).toBeNull();
-  });
-  test("the act the stream names rides its card fields, and a plain stream hands none", () => {
-    const l = launch({ act: "the-wake-names-its-act" });
-    expect(S.streamWaking(S.streamPartsOf(S.launchStream(l))!, S.summonsFields(l), S.SUMMONS_ISLAND)).toMatchObject({ at: "lar://forge/ha.ka.ba/shrine/spirit/cold-reader/reader.cold.reads", act: "the-wake-names-its-act" });
-    expect(S.streamWaking(S.streamPartsOf(S.launchStream(launch()))!, S.summonsFields(launch())).act).toBe("");
   });
 });

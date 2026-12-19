@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = false
-role      = "kilo: the watcher every wiki carries ~ it hears an owed intent, places it, and writes the wake a keeper answers"
+role      = "kilo: the watcher every wiki carries ~ it hears an owed stream, places it, and writes the msg a keeper answers onto it"
 status    = "draft"
 title     = "lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -18,7 +18,7 @@ uri-path  = "ha.ka.ba/lares/docs/pono/spirit-circle/kilo"
 
 //Kilo// names the keen watcher who reads signs in sky, sea and swell: //kilo hōkū//, the star-reader; //kilo iʻa//, the fish-spotter on the bluff. In the house, `kilo` names one TW5 module, the sprite's duty, and the pattern integrity that holds it. Its passes hear, propose and place; a hand acts.
 
-A kilo hears an owed intent, matches it to a place that can run it, and writes the wake. A keeper on the host answers the wake by starting a body. The kilo itself starts nothing.
+A kilo hears an owed stream, matches its fields to a place that can run it, and writes the place and the msg onto that stream. A keeper on the host answers the stream by starting a body. The kilo itself starts nothing.
 
 ''Kilo stands beside Nalu.'' Nalu carries; Kilo notices; hands act. The Nalu engine lands each wave whole (TW5's `refresh(changedTiddlers)`, Verse's `OnSimulate(StagedUpdates)`), and that wave holds the ''kairos meeting'': the moment an event names, never a beat of chronos, where every observer in one wiki meets the same changed state ([[nalu|lar:///ha.ka.ba/lares/api/pono/nalu#/kairos]]). The Kilo engine hears that same change event, runs pure passes behind ports, writes only the records that lack, and acts nowhere; a hand in a place reads what a pass wrote and acts.
 
@@ -44,12 +44,12 @@ A kilo hears an owed intent, matches it to a place that can run it, and writes t
 
 !! The sprite's duty
 
-# An owed intent states what it asks and the needs it carries (harness, grant, the house door, a bench, the sea). It stands in the shrine as plain words: an act line in the spirit's `#/intent` slot or in a stream `<shrine>/<stream>` that leads with `owed ·`, the mirror of the `landed <head> · ` mark (`# owed · ''Heading.'' words… place=forge-node cap=codex-cli need-shell=yes need-toolchain=git+node`). A stream's other open acts (a course item, a note) stay the spirit's own work and wake nothing; an owed act closes as every act closes, and a closed act owes nothing.
-# The kilo hears the shrine's source change and reads the place records the wiki holds (the plugin records `lar:///ha.ka.ba/lararium/place/herm-lanai` and `lar:///ha.ka.ba/lararium/place/forge-node`).
+# An owed act rests as its own stream tiddler, `<shrine>/<bearing>` (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/an-owed-act-is-a-stream-tiddler`>>): its title names the work, its text carries the work in words, and its fields carry what the kilo reads ~ `breath: owed` until a keeper answers, then `om` -> `ah` -> `hum`; `place`, `cap`, `model`; and each `need-<key>` (grant, act, cap, toolchain as space-joined word lists; shell, web, edit, lares-door, doors-only as yes/no; custody-class, realm as one word). A hand lays one through the put door: `lares put title=lar:///ha.ka.ba/shrine/spirit/<pet>/<heading.angle.dynamic> recipe=forge fields='{"breath":"owed","need-shell":"yes"}' text=<the work>`. `#/intent` stays words for people; no line of prose carries a machine field.
+# The kilo hears a stream change and reads the owed streams by filter (`[prefix[<shrine>/]breath[owed]]`) beside the place records the wiki holds (the plugin records `lar:///ha.ka.ba/lararium/place/herm-lanai` and `lar:///ha.ka.ba/lararium/place/forge-node`).
 # Placement runs in two steps: a hard filter on declared needs, then a soft preference for the nearest place.
-# A match writes the wake with its `place`; a wake that names no place stands on the herm lanai, the default summon place, as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
-# No match leaves the owed intent visibly unmatched as an act stream of the Agathodaemon sprite's shrine (`lar:///ha.ka.ba/shrine/sprite/agathodaemon/unmatched-<key>`, `breath: refused`, `refused: place-unmatched`), naming the need no place meets; the record leaves once a place answers or the act closes. The wake and that record take one key, the source and the act's slug hashed, so a re-read names the same wake.
-# The keepers answer: the porch keeper starts a doors-only body on the herm lanai (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>); the forge keeper cuts a bench on `forge-node` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>).
+# A match writes `place` and the one msg shape onto the owed stream itself, only what lacks; a stream that names no place stands on the herm lanai, the default summon place, as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
+# No match leaves the owed stream visibly unmatched as an act stream of the Agathodaemon sprite's shrine (`lar:///ha.ka.ba/shrine/sprite/agathodaemon/unmatched-<key>`, `breath: refused`, `refused: place-unmatched`), naming the need no place meets; the record leaves once a place answers, or the stream stops owing or leaves. The key hashes the stream's title, so a re-read names the same record.
+# The keepers answer on the same tiddler (`om`, or `refused` naming why): the porch keeper starts a doors-only body on the herm lanai (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/lanai`>>); the forge keeper cuts a bench on `forge-node` (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle/forge`>>).
 
 Every wiki that loads the plugin carries a kilo, so every wiki hears through the module itself; what stays open asks which wiki's wake reaches which keeper.
 
@@ -59,7 +59,7 @@ Every wiki that loads the plugin carries a kilo, so every wiki hears through the
 
 !! What the kilo reads and what it leaves
 
-A spirit keeps its streams as tiddlers, `<shrine>/<stream>`, each holding plain words (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers`>>). The store's CRDT merges concurrent writes, and a real conflict surfaces as a draft, so the kilo guards no stream against another. It reads streams as signs and writes a wake, never into a stream.
+A spirit keeps its streams as tiddlers, `<shrine>/<stream>`, each holding plain words (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers`>>). The store's CRDT merges concurrent writes, and a real conflict surfaces as a draft, so the kilo guards no stream against another. It reads an owed stream's fields as signs and lays only the msg fields it lacks on that same tiddler, never into its words. A stream closes as it lands: Talos lands its head, sheds its branch, and the stream reads `landed <head>`.
 
 <<~/ahu>>
 
@@ -70,7 +70,7 @@ A spirit keeps its streams as tiddlers, `<shrine>/<stream>`, each holding plain 
 The pointer `lar:///ha.ka.ba/lararium/kau/kilo` stands as a kau of the kilo kumu ([[kau|lar:///ha.ka.ba/lararium/tw5/widgets/kau]], [[kumu-device|lar:///ha.ka.ba/lararium/mesh/kumu-device]]). Its props, read the way Verse reads a device's `@editable` fields, name which sprite passes wake in that wiki, so no pass hardwires a home. The `passes` field names the space's sprite passes (placement, proposals, talos, vulcan, aftermath, pulama, floor, grade, offering); a pointer naming none runs placement and proposals. The `wire` pass never rides a pointer word: the triad stands in every wiki as a GRANT (`triad-grant-cap.ts`, `$tw.lares.triad`), lent by the vessel to every island it boots ([[addressing reads as one|lar:///ha.ka.ba/memory/rulings/addressing-reads-as-one]] #triad). The forge wiki's pointer names `placement talos vulcan`, and that pointer, never the wiki's slug, wakes the host side that feeds Talos's gates (`talos-gates.ts`, seated at `$tw.lares.talos`) ([[talos-ears folds into kilo|lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo]]).
 
 |!Pass |!Hears |!Writes |!Standing |
-|placement |a shrine's `#/intent` or a stream `<shrine>/<stream>`, a place record, the pointer |the wake (`place=`, the herm lanai by default) or the unmatched record |''built'' (`kilo-place.ts`, `placePass`); the pointer's `bound` prop sets the open-intent count past which the pass names the crowding aloud, never evicting |
+|placement |a stream `<shrine>/<bearing>` breathing `owed`, a place record, the pointer |`place=` (the herm lanai by default) and the msg fields on the owed stream, or the unmatched record |''built'' (`kilo-place.ts`, `placePass`); the pointer's `bound` prop sets the open owed-stream count past which the pass names the crowding aloud, never evicting |
 |proposals |a seat mirror, a lane-head fact, a stream entry, a dial, the held-out map |a proposal opened on the story river |''built'' (`kilo.ts`, `proposePass`) |
 |talos |a run fact or a heard record moving; the forge's feed heads |a judgment of each bench's run; the crest request a land hand answers (`land`) |''built'' (the pure pass in `talos-pass.ts` and `talos-gates.ts`, GitNalu, serve as kilo's ports; no wiki slug wakes it); the crest-request record meeting its land hand stays owed |
 |wire |a breathing stream's `wires` (laid at om from its own lines, its shrine's `#/intent` and `#/kulana`, each sibling stream; blanked at hum), and what its ewer heard move on them |no record: the pour rides the nalu wave, sized by aperture and batched per source, and Iris's ewer injects it into the body |''built'' as the POUR pass (`kilo-pour.ts`, `pourPass`; Iris's ewer, `lar:///ha.ka.ba/shrine/sprite/iris#/ewer`); the general papalohe wire (a kau instance record a papalohe names as its `from`) ''built'' as the PAPALOHE leg (`wire-pass.ts`, `wirePass`): a `lar:` record moving lands ONE msg under each wire's `to` (`<to>/msg/<subscribable>/<slug>`, `caused-by` the source's head), only where it lacks, reading the reaction router's graph through its seat (`$tw.lares.reactionGraph`) off the source index; it wakes wherever the vessel's triad grant stands, with no pointer naming it, so no wire stands dark. The router keeps the graph and its observation event and delivers nothing. A wire whose `to` names another space (`lar://<word>/<path>`, the word its recipe name) lands its msg here carrying `place`, and the SAME PASS (the triad) fires the one noi `tiddler-put` into the space the island book reads for that word (its labels rest as records in each wiki, `lar:///ha.ka.ba/lararium/islands/<owner>/<slug>`), laying `fired`; the far space's own pass hears the arrival and answers home, laying `crossed`, so the receipt reads arrival; `unreached` lays aloud where the book binds none ([[papalohe#/delivery|lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery]]) |
@@ -150,7 +150,7 @@ No kilo pass carries a stream's yin, since each burn crosses wikis (the stream r
 !! Open
 
 * How the herm reads signs in wikis it does not host.
-* Two arms answering one owed intent: stand-down by the lowest `H(arm ‖ intent)` stands as drafted, untested against a body killed mid-claim.
+* Two arms answering one owed stream: stand-down by the lowest `H(arm ‖ intent)` stands as drafted, untested against a body killed mid-claim.
 * The router's `lares-dispatch` summon leg owes its own hand beside `kairos-bridge`, since a listener that acts stands as a hand.
 
 <<~/ahu>>
@@ -166,6 +166,6 @@ No kilo pass carries a stream's yin, since each burn crosses wikis (the stream r
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nBxPvVUgy_HVBcnvh0Nq6Ow-Inm1UhHJ2BQVKHcg-cs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HeISrG4t5wuyvTgxhAplkd76Lp68XLoyglA7EcrEnVI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

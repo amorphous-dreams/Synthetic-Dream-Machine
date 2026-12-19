@@ -585,13 +585,10 @@ export const FORGE_PLACE = "forge-node";
 export const FORGE_HOME = "/home/forge";
 
 /**
- * THE BENCH A WORKER STREAM TAKES where its record names none (kilo writes no host word): `bench/<pet>/<the stream's word>`, the
- * act's slug standing in for a stream that names no bearing (`#/intent`), so two owed acts there take two benches. Pure.
+ * THE BENCH A WORKER STREAM TAKES where its record names none (kilo writes no host word): `bench/<pet>/<the stream's bearing>`,
+ * the stream's own title naming it (rulings/an-owed-act-is-a-stream-tiddler). Pure.
  */
-export function benchBranchOf(fields, line) {
-  const word = line.name === "#/intent" ? (String(fields.act ?? "").trim() || line.word) : line.word;
-  return `bench/${line.pet}/${word}`;
-}
+export const benchBranchOf = (line) => `bench/${line.pet}/${line.word}`;
 
 /** A projected record's fields: the header lines of a `.tid`, up to its first blank line. */
 export function tidFields(text) {
@@ -603,12 +600,15 @@ export function tidFields(text) {
   }
   return fields;
 }
+/** The breaths a stream asks a body under: a summons's `ask`, and an owed stream kilo placed (rulings/an-owed-act-is-a-stream-tiddler). */
+export const ASKING = ["ask", "owed"];
 /**
- * A STREAM ASKING A BODY (the summons IS the stream): a stream tiddler breathing `ask` whose msg fields name `subscribable: om`
- * and the place its keeper stands at. The prompt speaks FROM THE STREAM (its title and the realm the keeper hears). Pure.
+ * A STREAM ASKING A BODY (the summons IS the stream): a stream tiddler breathing `ask` or `owed` whose msg fields name
+ * `subscribable: om` and the place its keeper stands at. The prompt speaks FROM THE STREAM (its title and the realm the keeper
+ * hears). Pure.
  */
 export function streamAskOf(fields, place = FORGE_PLACE, realm = FORGE_REALM) {
-  if (typeof fields?.title !== "string" || fields.title === "" || fields.breath !== "ask" || fields.subscribable !== "om") return null;
+  if (typeof fields?.title !== "string" || fields.title === "" || !ASKING.includes(fields.breath) || fields.subscribable !== "om") return null;
   if ((fields.place || "herm-lanai") !== place) return null;
   const prompt = wakeLineOfStream(fields.title, realm);
   return { title: fields.title, asked: fields.asked || "", kind: "launch", prompt, line: wakeOfLine(prompt) };
@@ -628,7 +628,7 @@ export function askOf(fields) {
   const thought = fields.kind === "thought";
   return { title: stream.title, asked: stream.asked, kind: "launch", ask: {
     cap: opt("cap") ?? "claude-cli", prompt: stream.prompt, cwd: opt("cwd") ?? FORGE_HOME, model: opt("model"), log: opt("log"),
-    branch: opt("branch") ?? (doorsOnly || thought || stream.line === null ? null : benchBranchOf(fields, stream.line)),
+    branch: opt("branch") ?? (doorsOnly || thought || stream.line === null ? null : benchBranchOf(stream.line)),
     ...(doorsOnly ? { doorsOnly: true } : {}),
   } };
 }

@@ -225,23 +225,23 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
   test("RED: a stream with no cursor record still names who it streams as and its return", () => {
     const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall("nobody-heard", "measure")!);
     expect(card).toContain("Your circle: nobody-heard holds one circle until its intent lands as a crest. No sibling stream breathes beside yours.");
-    expect(card).toContain("No stream stands in nobody-heard's shrine yet: an owed act rides # owed · <words> in its #/intent, and kilo places it.");
+    expect(card).toContain(`No stream stands in nobody-heard's shrine yet: an owed act rests as its own stream breathing owed, and kilo places it: lares put title=lar:///ha.ka.ba/shrine/spirit/nobody-heard/<heading.angle.dynamic> recipe=forge fields='{"breath":"owed"}' text=<the work>.`);
     expect(card).toContain("lares spirit hum nobody-heard bearing=<bearing> <<'EOF'");
   });
 
-  test("ONE CARD: a summoned stream's card leads with its address, its orders' read where it rests, its act and words, and its breath names the bearing", () => {
+  test("ONE CARD: a summoned stream's card leads with its address, its orders' read where it rests, its words (never an act), and its breath names the bearing", () => {
     const call = (at: string, extra: Record<string, string> = {}): string =>
       e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure", null, { stream: { at, ...extra } })!);
     const crossing = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/card.reads.whole`;
-    const card = call(crossing, { act: "read-it", model: "gpt-5", words: "do the thing\nthen hum" });
+    const card = call(crossing, { model: "gpt-5", words: "do the thing\nthen hum" });
     expect(card).toContain(`Your stream: ${crossing} · model gpt-5 · you wake as ${PET}, serving the stream your wake names; its bench rides bench/${PET}/card.reads.whole.`);
     // The hook used to read the orders apart and fetch the words on a second hand; the card carries both.
     expect(card).toContain(`\nyour orders: lares get title='${crossing}'\n`);
-    expect(card).toContain("your act: read-it · the act your wake names");
+    expect(card).not.toContain("your act:");
     expect(card).not.toContain("errand");
     expect(card).toContain("your stream's words, read whole:\ndo the thing\nthen hum");
     expect(card).toContain(`(it lands as its own tiddler under ${crossing}, never in the view)`);
-    expect(card).toContain(`lares spirit hum ${PET} bearing=card.reads.whole <<'EOF', then the words, then EOF (landed=<head sha>`);
+    expect(card).toContain(`lares spirit hum ${PET} bearing=card.reads.whole <<'EOF', then the words, then EOF\n`);
     expect(card).toContain(`you breathe ${SHRINE}/card.reads.whole.`);
     expect(card.indexOf("Your stream:")).toBeLessThan(card.indexOf("The breath:"));
     expect(card.indexOf("The breath:")).toBeLessThan(card.indexOf("The stack it holds"));

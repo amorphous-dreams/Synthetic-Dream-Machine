@@ -264,15 +264,15 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
   const OWN = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
   const STREAM = `${OWN}/reader.cold.n2`;
   afterEach(() => { vi.unstubAllEnvs(); });
-  test("om stream=<address> leads with the stream, no pin held; the stream's own fields hand its act, read where it rests", async () => {
+  test("om stream=<address> leads with the stream, no pin held; the stream's own fields hand its card, read where it rests", async () => {
     h.carriers.set(OWN, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`);
     h.store.set(STREAM, { fields: { "msg-to": addressOf("reader.cold.n2"), subscribable: "om", place: "forge-node", act: "read-the-far-bank", breath: "om" }, rev: 1 });
     const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
     expect(om.exit).toBe(0);
     const text = String(data(om)["text"]);
-    // The card carries the stream's address as it rests and the act its own fields name; where no card renders, the wake still names the stream.
+    // The card carries the stream's address as it rests, and no act: the title names the work; where no card renders, the wake still names the stream.
     expect(cardCall()).toContain(`at="""${addressOf("reader.cold.n2")}"""`);
-    expect(cardCall()).toContain(`act="""read-the-far-bank"""`);
+    expect(cardCall()).not.toContain(`act=`);
     expect(text).toContain(`your stream: ${addressOf("reader.cold.n2")} (no waking card rendered; read it whole: lares get title='${addressOf("reader.cold.n2")}')`);
     expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === STREAM && c.args["recipe"] === "forge")).toBe(true);
   });
@@ -356,7 +356,7 @@ describe("the summons door trues (founding night)", () => {
     expect(cap.asks).toHaveLength(0);
     expect(fieldsOf(streamOf("reader.cold.n2"))).toBeNull();
     expect(h.calls.filter((c) => c.verb === "msg")).toHaveLength(0);
-    // The course stream's acts name no bearing's work: a summons naming no act= reads the intent and its own stream alone.
+    // The course stream's words name no bearing's work: a summons reads the intent and its own stream alone.
     expect(error(await run(summon("reader.cold.n3", pin), { launch: cap.launch })).code).toBe("summons-no-task");
   });
   test("a stream holding a brief of its own wakes under an intent that names it nowhere; its title head, aspect line and summons headers hold none", async () => {
@@ -736,74 +736,34 @@ describe("the return appends to the stream and joins the summoner's stream", () 
   });
 });
 
-describe("the wake names its act (the-wake.names.its-act)", () => {
-  const DRIVES = "!! The course entries this Spirit carries\n\n# ''Founding night frictions.'' The first car of the founded house. · forge-boot\n\n# ''The wake names its act.'' The narrow first cut of S7. · forge-boot\n\n# landed 0123abc · ''Shims quote by gate.'' Three cars landed. · forge-boot";
-  const ACT = "the-wake-names-its-act";
-  test("a summons names the act it serves: the stream's field and words carry its slug, never the line, and om leads with it", async () => {
+describe("an owed act is a stream tiddler (an-owed-act-is-a-stream-tiddler)", () => {
+  const DRIVES = "!! The course entries this Spirit carries\n\n# ''The wake names its act.'' The narrow first cut of S7. · forge-boot";
+  test("a summons wakes the stream its title names: act= rides nowhere, neither the stream's fields, its words, nor the line", async () => {
     const pin = shrine(ORDERS, DRIVES);
     const cap = stub();
     const r = await run(summon("reader.cold.n2", pin, { act: "The wake names its act" }), { launch: cap.launch });
     expect(r.exit).toBe(0);
-    // The act rides the stream, never the line (wake.speaks.the-nouns).
     expect(cap.asks[0]!.prompt).toBe(`lares spirit om ${PET} stream=${addressOf("reader.cold.n2")}`);
-    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ act: ACT });
-    expect(streamText("reader.cold.n2")).toContain(`act ${ACT}`);
-    ownShrine();
-    const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
-    expect(om.exit).toBe(0);
-    expect(cardCall()).toContain(`act="""${ACT}"""`);
+    expect(fieldsOf(streamOf("reader.cold.n2"))!["act"]).toBeUndefined();
+    expect(streamText("reader.cold.n2")).not.toContain("act ");
   });
-  test("the act's slug or its heading names the same stream", async () => {
+  test("a returning hum naming landed=<sha> lays landed on the stream's own tiddler; its words stay prose", async () => {
     const pin = shrine(ORDERS, DRIVES);
-    const cap = stub();
-    await run(summon("reader.cold.n2", pin, { act: "The wake names its act." }), { launch: cap.launch });
-    const again = await run(summon("reader.cold.n2", pin, { act: ACT }), { launch: cap.launch });
-    // One stream: the slug and the heading name the same act, so the second line finds the stream breathing.
-    expect(cap.asks.map((a) => a.on)).toEqual([streamOf("reader.cold.n2")]);
-    expect(data(again)["decision"]).toBe("standing");
-  });
-  test("an act the slot does not name refuses summons-act-unknown, listing the open acts, and starts nothing", async () => {
-    const pin = shrine(ORDERS, DRIVES);
-    const cap = stub();
-    const r = error(await run(summon("reader.cold.n2", pin, { act: "no such act" }), { launch: cap.launch }));
-    expect(r.code).toBe("summons-act-unknown");
-    expect(r.message).toContain("founding-night-frictions");
-    expect(r.message).toContain(ACT);
-    expect(cap.asks).toHaveLength(0);
-  });
-  test("an act the slot reads landed refuses summons-act-landed", async () => {
-    const pin = shrine(ORDERS, DRIVES);
-    const cap = stub();
-    expect(error(await run(summon("reader.cold.n2", pin, { act: "shims-quote-by-gate" }), { launch: cap.launch })).code).toBe("summons-act-landed");
-    expect(cap.asks).toHaveLength(0);
-  });
-  test("a malformed act refuses before anything lands", async () => {
-    const pin = shrine(ORDERS, DRIVES);
-    expect(error(await run(summon("reader.cold.n2", pin, { act: "!!!" }))).code).toBe("launch-act-malformed");
-    expect(fieldsOf(streamOf("reader.cold.n2"))).toBeNull();
-  });
-  test("a returning hum naming landed=<sha> marks the summons's act landed in the stream tiddler that holds it", async () => {
-    const pin = shrine(ORDERS, DRIVES);
-    await run(summon("reader.cold.n2", pin, { act: ACT }));
+    await run(summon("reader.cold.n2", pin));
     h.store.set(`${M}residue/back-act`, { fields: { text: "done" }, rev: 1 });
     const back = await run(returning("reader.cold.n2", { landed: "2061ada51" }), { stdin: async () => "done" });
     expect(back.exit).toBe(0);
-    expect(data(back)["actLanded"]).toMatchObject({ marked: true, act: ACT, head: "2061ada51" });
-    expect(data(back)["actLanded"]).toMatchObject({ slot: COURSE_STREAM });
-    const slot = h.store.get(COURSE_STREAM)!.fields["text"]!;
-    expect(slot).toContain("# landed 2061ada51 · ''The wake names its act.''");
-    expect(slot).toContain("# ''Founding night frictions.''");
-    // A second hum finds it landed and marks nothing more.
-    const again = await run(returning("reader.cold.n2", { landed: "2061ada51" }), { stdin: async () => "done" });
-    expect(data(again)["actLanded"]).toMatchObject({ marked: false });
+    expect(data(back)["landed"]).toBe("2061ada51");
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ landed: "2061ada51" });
+    expect(h.store.get(COURSE_STREAM)!.fields["text"]).toBe(DRIVES);
   });
-  test("a hum naming no act marks nothing and says why; a malformed head refuses before the return lands", async () => {
+  test("a hum naming no head lays no landed; a malformed head refuses before the return lands", async () => {
     const pin = shrine(ORDERS, DRIVES);
     await run(summon("reader.cold.n2", pin, { note: "a word" }));
     h.store.set(`${M}residue/back-act`, { fields: { text: "done" }, rev: 1 });
-    const back = await run(returning("reader.cold.n2", { landed: "2061ada51" }), { stdin: async () => "done" });
-    expect(data(back)["actLanded"]).toMatchObject({ marked: false, why: expect.stringContaining("act=<heading-slug>") });
-    expect(h.store.get(COURSE_STREAM)!.fields["text"]).toBe(DRIVES);
+    const back = await run(returning("reader.cold.n2", {}), { stdin: async () => "done" });
+    expect(back.exit).toBe(0);
+    expect(fieldsOf(streamOf("reader.cold.n2"))!["landed"]).toBeUndefined();
     expect(error(await run(returning("reader.cold.n2", { landed: "not-a-sha" }), { stdin: async () => "done" })).code).toBe("usage");
   });
 });

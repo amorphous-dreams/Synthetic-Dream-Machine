@@ -103,7 +103,7 @@ The ʻĀlana Circle holds three spirit pattern integrities. Each stands as a nam
 ''The doorbell and the room.'' The harness's message door shrinks to a doorbell: one line that names a carrier and its hash and rebuilds nothing. The room, the worn face's daemon wiki, holds everything said.
 
 |!Doorbell line |!It names |
-|`lares spirit om <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba> act=<slug>` |a summons: the Spirit, the bearing its stream takes, the shrine pinned by hash, and the act it serves |
+|`lares spirit om <pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>` |a summons: the Spirit, the bearing its stream takes (the stream's title names the work it serves), and the shrine pinned by hash |
 |`lares spirit hum <pet> bearing=<ha.ka.ba>` (its words on stdin) |a return, its words the stream's last entry |
 |`owed <uri>@<base>` |a write that waits on a dark or restanding house |
 |`landed N · owed M` |a round's close: what reached the house, and what still waits |
@@ -283,6 +283,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RZhppYDtSVt0z6GdnoWWJpYgRhuGACg8oLjEjZVeiVA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3-ktVNa-69wP7CqqoWDmxPZdAdF5cZon2r_NDbCEk2Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>
