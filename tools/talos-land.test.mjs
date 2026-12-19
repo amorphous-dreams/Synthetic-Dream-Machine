@@ -1170,3 +1170,110 @@ test("RED a crest whose heads origin still holds names no walked field", async (
     assert.equal("walked" in h.puts[0].fields, false);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
+
+// THE LANDING SHEDS ITS BRANCH (forge-hand.the-landing.sheds-its-branch, the operator 2026-12-19): Talos and Vulcan tend the
+// branches; a bench branch whose head the pushed trunk holds leaves origin in the landing's own act, keyed on content alone, and
+// the forge's resume sweep clears a backlog by the same law. Each test runs against a scratch bare origin.
+test("RED a landed crest sheds each bench branch it walked from origin and the mirror; a sibling bench and the trunk stay", async () => {
+  const { walkLine } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const sha = await w.arm("bench/ahi/sheds.its.branch", { "packages/alpha/src/a.ts": "export const a = 3;\n" });
+    const sibling = await w.arm("bench/lua/still.works", { "README": "sibling\n" });
+    const h = hands(w);
+    const open = ask(`bench/ahi/sheds.its.branch@${sha}`);
+    const v = await land(open, h);
+    assert.equal(v.outcome, "landed");
+    assert.deepEqual(v.shed, ["bench/ahi/sheds.its.branch"]);
+    assert.equal(g(w.origin, "for-each-ref", "--format=%(refname)", "refs/heads/bench/ahi/"), "", "the landed branch left origin");
+    assert.equal(g(w.mirror, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/bench/ahi/"), "", "the mirror prunes the shed ref");
+    assert.equal(g(w.origin, "rev-parse", "bench/lua/still.works"), sibling, "a bench the crest never walked stays");
+    assert.equal(g(w.origin, "rev-parse", "--short=10", "develop"), v.landed, "the trunk stands at the landing");
+    assert.deepEqual(h.puts[0].fields, { breath: "landed", landed: v.landed }, "the record's fields stay the landing's own");
+    assert.match(walkLine(open, v), /: landed bench\/ahi\/sheds\.its\.branch@/);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a contained crest sheds its branch too; a refused crest sheds nothing", async () => {
+  const w = await world();
+  try {
+    const sha = await w.arm("bench/kai/took.by.hand", { "README": "by hand\n" });
+    g(w.work, "push", "origin", `${sha}:refs/heads/develop`);
+    const v = await land(ask(`bench/kai/took.by.hand@${sha}`), hands(w));
+    assert.equal(v.contained, true);
+    assert.deepEqual(v.shed, ["bench/kai/took.by.hand"]);
+    assert.equal(g(w.origin, "for-each-ref", "--format=%(refname)", "refs/heads/bench/kai/"), "");
+    const red = await w.arm("bench/kai/reads.red", { "packages/alpha/src/a.ts": "export const a = 4;\n" });
+    const r = await land(ask(`bench/kai/reads.red@${red}`), hands(w, { red: "vitest" }));
+    assert.equal(r.outcome, "refused");
+    assert.equal(g(w.origin, "rev-parse", "bench/kai/reads.red"), red, "a refused head's branch stays");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED the shed sweep clears every landed bench branch and nothing else: an unlanded head, the trunk and every non-bench ref stay", async () => {
+  const { shedLanded, sheddable } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const landedA = await w.arm("bench/ahi/landed.a", { "README": "a\n" });
+    const landedB = await w.arm("bench/lua/landed.b", { "packages/alpha/src/a.ts": "export const a = 5;\n" });
+    g(w.work, "checkout", "-B", "develop", "origin/develop");
+    g(w.work, "merge", "--no-ff", "-m", "land a", landedA); g(w.work, "merge", "--no-ff", "-m", "land b", landedB);
+    g(w.work, "push", "origin", "develop");
+    for (const b of ["feature/held", "wip/held", "crest/held", "main", "lane/not-a-bench"]) g(w.work, "push", "origin", `${landedA}:refs/heads/${b}`);
+    const unlanded = await w.arm("bench/kai/still.owed", { "README": "owed\n" });
+    w.fetch();
+    const git = async (args) => execFileSync("git", args, { encoding: "utf8" });
+    const out = await shedLanded({ git, mirror: w.mirror, trunk: "develop" });
+    assert.deepEqual(out.filter((r) => r.shed).map((r) => r.branch).sort(), ["bench/ahi/landed.a", "bench/lua/landed.b"]);
+    assert.deepEqual(out.filter((r) => !r.shed).map((r) => r.branch), ["bench/kai/still.owed"]);
+    const left = g(w.origin, "for-each-ref", "--format=%(refname:short)", "refs/heads/").split("\n").sort();
+    assert.deepEqual(left, ["bench/kai/still.owed", "crest/held", "develop", "feature/held", "lane/not-a-bench", "main", "wip/held"]);
+    assert.equal(g(w.origin, "rev-parse", "bench/kai/still.owed"), unlanded);
+    assert.deepEqual(["develop", "main", "feature/x/y", "wip/a/b", "crest/a/b", "bench/ahi", "bench/ahi/x.y.z"].map((b) => sheddable(b, "develop")), [false, false, false, false, false, false, true]);
+    assert.equal(sheddable("bench/ahi/x.y.z", "bench/ahi/x.y.z"), false, "a trunk named like a bench never sheds");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a head that moves between the read and the delete wins: the lease refuses and the branch stays at the new head", async () => {
+  const { shedLanded } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const sha = await w.arm("bench/ahi/races.a.push", { "README": "landed\n" });
+    g(w.work, "push", "origin", `${sha}:refs/heads/develop`);
+    w.fetch();
+    let moved = null;
+    const git = async (args) => {
+      if (args.includes("push") && moved === null) moved = await w.arm("bench/ahi/races.a.push", { "README": "a newer head\n" });
+      return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    };
+    const out = await shedLanded({ git, mirror: w.mirror, trunk: "develop", branches: ["bench/ahi/races.a.push"] });
+    assert.equal(out.length, 1);
+    assert.equal(out[0].shed, false);
+    assert.match(out[0].why, /refused .*it stays/);
+    assert.equal(g(w.origin, "rev-parse", "bench/ahi/races.a.push"), moved, "the concurrent push wins");
+    // a head off the trunk at the read stays (it readies again); a trunk or non-bench name never weighs
+    w.fetch();
+    const again = await shedLanded({ git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror: w.mirror, trunk: "develop", branches: ["bench/ahi/races.a.push", "develop", "feature/x"] });
+    assert.deepEqual(again.map((r) => [r.branch, r.shed]), [["bench/ahi/races.a.push", false]]);
+    assert.match(again[0].why, /stands off develop/);
+    assert.equal(g(w.origin, "rev-parse", "bench/ahi/races.a.push"), moved);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("RED a shed landing's ready slot lifts only once the trunk hearing folded a head that holds it", async () => {
+  const { pushedReadies } = await import("./talos-land.mjs");
+  const w = await world();
+  try {
+    const sha = await w.arm("bench/ahi/folds.first", { "README": "fold me\n" });
+    g(w.work, "push", "origin", `${sha}:refs/heads/develop`);
+    g(w.work, "push", "origin", ":refs/heads/bench/ahi/folds.first");
+    w.fetch();
+    const record = { title: "slot", branch: "bench/ahi/folds.first", head: sha, state: "ready", seat: seatWordOf(seatNow), ...seatNow };
+    const lifted = [];
+    const ports = (folded) => ({ git: async (args) => execFileSync("git", args, { encoding: "utf8" }), mirror: w.mirror, trunk: () => "develop", era: () => "alpha", held: async () => false, records: async () => [record], ready: async () => { throw new Error("no ready owed"); }, lift: async (r) => { lifted.push(r.title); }, folded });
+    await pushedReadies(seatNow, ports(async () => null));
+    assert.deepEqual(lifted, [], "no hearing folded it yet: the slot stays for the fold");
+    await pushedReadies(seatNow, ports(async () => sha));
+    assert.deepEqual(lifted, ["slot"], "once folded, the slot lifts");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});

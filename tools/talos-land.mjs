@@ -449,6 +449,8 @@ async function walkCrest(open, hands) {
     return verdict;
   };
   if (heads.length === 0) return answerBoth({ outcome: "refused", why: `crest-malformed: caused-by names no <branch>@<sha>` });
+  // The branches a landed crest walked shed against the trunk head it holds; the shed never throws, so the answer still lands.
+  const shedOf = async (walkedHeads, head) => (await shedLanded({ git, mirror, trunk, head, branches: walkedHeads.map((h) => h.branch) }).catch(() => [])).filter((r) => r.shed).map((r) => r.branch);
 
   // THE CREST READS THE HEAD ORIGIN HOLDS (forge-hand.the-crest.reads-the-head-origin-holds): each bench walks at the head its
   // branch names on origin as the walk takes it (the refresh fetches a moved ref into the mirror), never the head a heard record
@@ -493,7 +495,7 @@ async function walkCrest(open, hands) {
       brought++;
     }
     // CONTAINED: a crest whose every commit already stands on the trunk landed before it asked; it answers landed, never refused.
-    if (brought === 0) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${trunk}@${base.slice(0, 10)}` });
+    if (brought === 0) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${trunk}@${base.slice(0, 10)}`, shed: await shedOf(heads, base) });
     const paths = (await git(["-C", bench, "diff", "--name-only", `${base}..HEAD`])).split("\n").filter(Boolean);
     gates = gatesOf(paths);
     try { await provision(bench); }
@@ -544,8 +546,10 @@ async function walkCrest(open, hands) {
       const now = (await git(["-C", mirror, "ls-remote", "origin", `refs/heads/${trunk}`]).catch(() => "")).split(/\s+/)[0] || "unknown";
       return await answerBoth({ outcome: "refused", why: `${trunk} moved from ${base.slice(0, 10)} to ${now.slice(0, 10)} under the gate (${lastLine(error)})`, gates });
     }
-    const landed = (await git(["-C", bench, "rev-parse", "--short=10", "HEAD"])).trim();
-    return await answerBoth({ outcome: "landed", landed, gates });
+    const pushed = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
+    // THE LANDING SHEDS ITS BRANCH: each head the push carried leaves origin where the pushed trunk holds it (`shedLanded`).
+    const shed = await shedOf(heads, pushed);
+    return await answerBoth({ outcome: "landed", landed: pushed.slice(0, 10), gates, shed });
   } catch (error) {
     return answerBoth({ outcome: "refused", why: `talos-hand-broken: ${lastLine(error)}`, gates });
   } finally {
@@ -781,10 +785,10 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, trunk
  * head readies once; a head a kapae record names readies nothing. Every record of this seat whose branch the mirror's remote refs
  * lack lifts (the fetch prunes a deleted branch), whatever its state: no commit lookup, and no other seat's record. The ports:
  * `git(args)`, `mirror` (the seat's bare mirror, origin's heads under `refs/remotes/origin/`), `held(branch)`, `records()` -> this
- * seat's bench slots `{ title, hash, ...fields }`, `ready(record)`, `lift(record)`, `trunk(at)`, `era()`. Answers each head it
+ * seat's bench slots `{ title, hash, ...fields }`, `ready(record)`, `lift(record)`, `folded()` (the head the seat's trunk fact names folded; absent, a landed slot lifts at once), `trunk(at)`, `era()`. Answers each head it
  * readied, held or set aside, and each record it lifted.
  */
-export async function pushedReadies(at, { git, mirror, held, records: recordsHand, ready, lift, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
+export async function pushedReadies(at, { git, mirror, held, records: recordsHand, ready, lift, folded = null, trunk: trunkHand = readForgeTrunk, era: eraHand = readForgeEra }) {
   const trunk = `refs/remotes/origin/${await trunkHand(at)}`;
   const seat = seatWordOf(at);
   const records = new Map((await recordsHand()).filter((record) => record.seat === seat || sameSeat(seatOfFields(record), at)).map((record) => [record.branch, record]));
@@ -807,11 +811,57 @@ export async function pushedReadies(at, { git, mirror, held, records: recordsHan
     await ready(benchRecordOf({ head: rev, tree, branch, touches, tier, seat: at }));
     out.push({ branch, rev, readied: true, why: `${branch}@${rev.slice(0, 10)} readied for Talos` });
   }
-  // THE RECORD'S YIN: a branch that left this seat's mirror takes its record with it, ready or set aside.
+  // THE RECORD'S YIN: a branch that left this seat's mirror takes its record with it, ready or set aside. A ready record whose head
+  // the trunk holds (a shed landing) waits for the trunk hearing's fold first (`folded()` -> the head the trunk fact names folded),
+  // so the hearing still finds the slot it folds the arm's stream by.
+  let foldedAt;
   for (const [branch, record] of records) {
     if (standing.has(branch)) continue;
+    if (folded && record.state === BENCH_READY && record.head && await holds(git, mirror, record.head, trunk)) {
+      foldedAt ??= String((await folded()) ?? "").trim();
+      if (!foldedAt || !(await holds(git, mirror, record.head, foldedAt))) continue;
+    }
     await lift(record);
     out.push({ branch, rev: record.head ?? "", readied: false, lifted: true, why: `${branch} left the mirror; its record lifts` });
+  }
+  return out;
+}
+// ── THE LANDING SHEDS ITS BRANCH (forge-hand.the-landing.sheds-its-branch, the operator 2026-12-19) ─────────────────────────────
+// Talos and Vulcan tend the branches: a bench branch whose head the trunk now holds leaves origin by the land hand's own act, keyed
+// on content alone. A landing sheds each branch its crest walked, and each forge's first walk of a seat sheds every bench branch
+// that seat's trunk already holds, so a backlog clears itself. Only `bench/<pet>/<bearing>` sheds, never the trunk or any other
+// ref; origin's heads read fresh right before, a head the trunk lacks stays (a moved head re-queues through the pushed walk), and
+// each delete rides a lease on the head read, so a push that lands between the read and the delete wins and the branch stays.
+
+/** The refs no shed ever touches, whatever a crest or a trunk entry names. */
+export const NEVER_SHED = /^(develop|main|master|trunk|feature\/|wip\/|crest\/)/;
+/** Whether a branch name reads sheddable: a `bench/<pet>/<bearing>` branch that names no trunk. Pure. */
+export const sheddable = (branch, trunk) => streamOf(branch) !== null && branch !== trunk && !NEVER_SHED.test(String(branch));
+
+/**
+ * Shed every bench branch on origin whose head the trunk holds. The ports: `git(args)`, `mirror` (the seat's bare mirror, its remote
+ * `origin`), `trunk` (the trunk's branch name), `head` (the trunk head the landing pushed; absent, origin's trunk head read now),
+ * `branches` (the branches to weigh; absent, every `bench/` head origin holds). Answers one entry per weighed branch,
+ * `{ branch, sha, shed, why }`; a refusal anywhere leaves that branch standing and names why, and never throws.
+ */
+export async function shedLanded({ git, mirror, trunk, head = null, branches = null }) {
+  const out = [];
+  const asked = branches === null ? ["refs/heads/bench/*"] : branches.filter((b) => sheddable(b, trunk)).map((b) => `refs/heads/${b}`);
+  if (asked.length === 0) return out;
+  let listing;
+  try { listing = String(await git(["-C", mirror, "ls-remote", "origin", `refs/heads/${trunk}`, ...asked])); }
+  catch (error) { return [{ branch: "*", sha: "", shed: false, why: `origin's heads read nowhere: ${lastLine(error)}` }]; }
+  const heads = new Map();
+  for (const line of listing.split("\n").filter(Boolean)) { const [sha, ref] = line.split(/\s+/); if (ref?.startsWith("refs/heads/")) heads.set(ref.slice("refs/heads/".length), sha); }
+  const at = head ?? heads.get(trunk) ?? null;
+  if (!at) return [{ branch: "*", sha: "", shed: false, why: `origin names no ${trunk}, so no ancestry reads` }];
+  for (const [branch, sha] of heads) {
+    if (!sheddable(branch, trunk)) continue;
+    if (!(await holds(git, mirror, sha, at))) { out.push({ branch, sha, shed: false, why: `${branch}@${sha.slice(0, 10)} stands off ${trunk}@${String(at).slice(0, 10)}; it stays and readies again` }); continue; }
+    try { await git(["-C", mirror, "push", "-q", `--force-with-lease=refs/heads/${branch}:${sha}`, "origin", `:refs/heads/${branch}`]); }
+    catch (error) { out.push({ branch, sha, shed: false, why: `the delete of ${branch}@${sha.slice(0, 10)} refused (${lastLine(error)}); it stays` }); continue; }
+    await git(["-C", mirror, "update-ref", "-d", `refs/remotes/origin/${branch}`]).catch(() => {});
+    out.push({ branch, sha, shed: true, why: `${branch}@${sha.slice(0, 10)} landed on ${trunk}; its branch shed` });
   }
   return out;
 }
