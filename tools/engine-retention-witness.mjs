@@ -8,11 +8,13 @@
 // on a stock load and stayed at 54 MB on the patched engine. `third-party/automerge/` carries that engine with the one line
 // that cures it (`third-party/automerge/README.md`).
 //
-// THREE READINGS, each through the engine `@automerge/automerge` resolves to from `packages/lararium-mesh`:
+// FOUR READINGS, each through the engine `@automerge/automerge` resolves to from `packages/lararium-mesh`:
 //   pin        — the override names the vendored tarball, its sha256 matches `SHA256SUMS`, and the resolved engine's
 //                wasm matches `WASM_SHA256` beside it;
 //   retention  — a document of 4,000 records x 2 KB, saved and loaded, takes 50 overwrites; wasm memory may grow by no
 //                more than the bound below (the stock engine grows by hundreds of MB here);
+//   gap        — a saved K=20000, M=1000 stale-base document loads below 512 MiB in a fresh process;
+//                gap-synth.mjs generates the fixture, which the witness checks by digest before loading;
 //   bytes      — a fixed op sequence under fixed actors and a zero clock (fresh edits, then edits into a loaded document)
 //                yields change and save bytes whose sha256 matches the stock engine's, so swapping back to the stock
 //                package stays a plain swap with no format edge.
@@ -22,6 +24,7 @@
 //
 // Exit 0 = all readings green.
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
@@ -94,6 +97,24 @@ function readRetention(A) {
   else say(`[engine-retention] ${line}`);
 }
 
+// The load runs in a fresh process: wasm memory never shrinks, so prior readings cannot mask its high water.
+function readGap(entry) {
+  const fixture = join(REPO, "tools/idle-rust/fixtures/gap-k20000-m1000.automerge");
+  const digest = createHash("sha256").update(readFileSync(fixture)).digest("hex");
+  if (digest !== "8c120512c8c59ab2234cc16054dcaa4c932ef6c9e299044fe19a141d60a632ad") throw new Error("gap fixture digest changed");
+  const driver = join(REPO, "tools/idle-rust/gap-synth.mjs");
+  const run = spawnSync(process.execPath, [driver, "load", fixture], {
+    encoding: "utf8", env: { ...process.env, AUTOMERGE_ENTRY: entry },
+  });
+  if (run.status !== 0) throw new Error(`driver failed (${run.status ?? run.signal}): ${run.stderr.trim()}`);
+  const load = JSON.parse(run.stdout);
+  if (!Number.isFinite(load.peakMiB) || load.peakMiB <= 0 || load.heads !== 1001) throw new Error("driver did not report the expected gap document load");
+  const bound = 512;
+  const line = `gap: 20000 base ops, 1000 stale changes: wasm peak ${load.peakMiB} MiB (bound ${bound})`;
+  if (load.peakMiB > bound) problems.push(line);
+  else say(`[engine-retention] ${line}`);
+}
+
 function fixedSequence(A) {
   const ACTOR = "a11ce0000000000000000000000000a1";
   const LOADER = "b0b000000000000000000000000000b2";
@@ -137,6 +158,8 @@ const A = mod.default && typeof mod.default.change === "function" ? mod.default 
 for (const [name, read] of [["bytes", readBytes], ["retention", readRetention]]) {
   try { read(A); } catch (err) { problems.push(`${name}: the engine threw ${err?.message ?? err}`); }
 }
+
+try { readGap(entry); } catch (err) { problems.push(`gap: ${err?.message ?? err}`); }
 
 if (problems.length > 0) {
   for (const p of problems) say(`  ✗ ${p}`);
