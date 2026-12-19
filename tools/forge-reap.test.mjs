@@ -435,3 +435,15 @@ test('RED a mirror whose trunk will not read keeps every build-cache entry', asy
   assert.equal(asked, undefined);
   assert.match(said[0], /build-cache: every entry stays \(\/m\.git names no trunk: the house stands down\)/);
 });
+
+ test('process cwd keeps a bench even after its log closes', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const bench = mkdtempSync(join(tmpdir(), 'bench-'));
+  mkdirSync(join(bench, '.lares'));
+  writeFileSync(join(bench, '.lares', 'body-x.log'), '== body exit x code=0 signal=none\n');
+  const fake = paths => ({ list: () => Object.keys(paths), cwd: pid => { if (paths[pid] === null) throw Error('denied'); return paths[pid]; } });
+  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: join(bench, 'src') })), { live: true, closed: false, logged: true });
+  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: bench + '-sibling' })), { live: false, closed: true, logged: true });
+});
