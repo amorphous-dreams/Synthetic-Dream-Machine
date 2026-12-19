@@ -57,6 +57,13 @@
  * loaded was built from older source (packages/lares-cli/src/rite-fresh.ts), and that run's answer is the last stdout line this hand
  * reads. The hand needs no step of its own: the operator's terminal and the hand walk the one road.
  *
+ * THE RAISE NAMES THE LIGHT IT NEEDS (vulcan.the-raise.names-the-light-it-needs): a rite that stops at the pūlama's gate on a light
+ * only the operator's route strikes (its answer `awaits: hand`, exit 0, nothing spent) leaves the raise OWED, never answered: the
+ * record leads with `owes: operator-light` and `hand: <the act> on a terminal`, its `why` with the rite's own words. An owed light
+ * holds every later trunk head unasked (vulcan-pass.ts `raiseOwesLight`): no rite piles up per head behind it. Once the house moves
+ * off the revision the record names (the operator's terminal struck the light and raised), the hand answers the owed head and the
+ * next head asks again. The waking card reads the owed record as one line for every face (spirit-unfold.ts `lightCardOf`).
+ *
  *   LAR_ROOT=<house> node tools/vulcan-raise.mjs [checkout=<dir>]   one reconcile, its lines on stdout
  */
 import { execFile, spawn } from 'node:child_process';
@@ -65,8 +72,8 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { HOUSE_FACT, RAISE, raiseAnsweredOff, raiseAskOf, raiseProposalOf, sameRevision } from '../packages/lararium-tw5/src/vulcan-pass.ts';
-import { trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
+import { HOUSE_FACT, RAISE, raiseAnsweredOff, raiseAskOf, raiseOwesLight, raiseProposalOf, sameRevision } from '../packages/lararium-tw5/src/vulcan-pass.ts';
+import { OWED_LIGHT_FIELDS, OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
 import { markPathOf, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeClosure, forgeInputs } from './raise-plan.mjs';
 import { forgeRecord, readForgeTrunk, seatOf } from './forge-config.mjs';
@@ -121,6 +128,33 @@ export function raiseAnswer({ head, ran, house, landed = null, cleared = null })
   // THE RAISE ANSWERS ITS HEAD: `raised` names the head asked, never another revision the rite left standing.
   if (!sameRevision(head, house)) return { breath: 'answered', answer: `refused the rite for ${short(head)} ended with the house on ${short(house) || 'unread'}`, why: `lares rite kukulu for ${short(head)} ran, yet the house reads ${short(house) || 'unread'}${hand}${keptOf(ran)}`, ...log };
   return { breath: 'answered', answer: `raised ${short(house)}`, why: `the house stands on ${short(head)}${hand}`, ...log };
+}
+
+/**
+ * THE OWED LIGHT: a rite that ran to the pūlama's gate and stopped there for a hand this seat never holds (its answer `awaits: hand`,
+ * the house unmoved) owes the operator's light. Answers the owed record's fields, the light at their head, or null where the rite
+ * stopped for any other cause or the house moved. Pure.
+ */
+export function owedLightOf({ head, ran, house }) {
+  if (ran?.ok !== true || ran?.data?.awaits !== 'hand' || sameRevision(head, house)) return null;
+  const hand = `${String(ran.data.hand || 'lares rite kukulu').trim()} on a terminal`;
+  const own = String(ran.data.why ?? '').replace(/\s+/g, ' ').trim() || stoppingLines((ran.stops ?? []).join('\n'), 1)[0] || 'the rite awaits a hand';
+  return {
+    owes: OWES_OPERATOR_LIGHT, hand, breath: RAISE_OWED_BREATH, answer: `owes ${OWES_OPERATOR_LIGHT}: ${hand}`,
+    why: `${own}; lares rite kukulu for ${short(head)} stopped at the pūlama's gate with nothing spent, and every later trunk head waits on this light${ran.log ? `; the whole output rests at ${ran.log}` : ''}`,
+    ...(ran.log ? { log: ran.log } : {}),
+  };
+}
+
+/**
+ * THE LIGHT LANDED: an owed light whose house moved off the revision it names. Answers the fields that close it (`raised` where the
+ * house stands on the owed head, else `lit` naming where it stands), or null where nothing owed reads landed. Pure.
+ */
+export function lightLandedOf(fields, rev) {
+  if (fields?.breath !== RAISE_OWED_BREATH || fields?.owes !== OWES_OPERATOR_LIGHT || !rev || raiseOwesLight(fields, rev)) return null;
+  const head = fields['caused-by'];
+  const why = `the operator's light landed: the house moved off ${short(fields.revision) || 'an unnamed revision'} onto ${short(rev)}`;
+  return sameRevision(head, rev) ? { breath: 'answered', answer: `raised ${short(rev)}`, why } : { breath: 'answered', answer: `lit the house stands on ${short(rev)}`, why };
 }
 
 /**
@@ -241,6 +275,7 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
  * word|null, `forgeMoves(head)` -> bool|null, `bodies()` -> string[]|null, `kukulu()` -> {ok, why}, `say(line)`; `abandon(o)` and
  * `ranImage()` (the digest the vessel runs) seat the clearing, which runs only where `abandon` stands. `halves()` ->
  * {standing, pending}|null reads the lei's debt, `mark(m)` writes the permanent mark, and `riteEnds()` resolves once no rite runs.
+ * `put(title, fields, unset)` patches a record: `unset` names the fields that leave (an owed light's, once it lands or a proposal replaces it).
  * `foldLanded(at, head)` -> {folded, waits, broke} folds the streams whose heads the trunk holds (talos-land.mjs `trunkFolds`).
  */
 export function raiseKeeper(ports) {
@@ -284,8 +319,13 @@ export function raiseKeeper(ports) {
     // proposal stands for the head, so a live wiki whose kilo lacks this tree's fact titles still hears the raise. The pass,
     // where it hears, writes the same record first and this write stands aside.
     let fields = await read(RAISE);
+    // THE LIGHT LANDED: the house moved off the revision an owed light names, so the light leaves and the owed head answers.
+    const lit = lightLandedOf(fields, rev);
+    if (lit !== null) { await put(RAISE, lit, OWED_LIGHT_FIELDS); say(`${short(fields['caused-by'])}: ${lit.why}; ${lit.answer}`); fields = await read(RAISE); }
+    // AN OWED LIGHT HOLDS EVERY LATER HEAD: while the house stands where the light fell owed, no proposal lands over it.
+    if (raiseOwesLight(fields, rev)) return { outcome: 'none' };
     const proposal = raiseProposalOf(await read(trunkFactTitle(at)), await read(HOUSE_FACT));
-    if (proposal !== null && (!sameRevision(fields?.['caused-by'], proposal['caused-by']) || raiseAnsweredOff(fields))) { await put(RAISE, proposal); fields = await read(RAISE); }
+    if (proposal !== null && (!sameRevision(fields?.['caused-by'], proposal['caused-by']) || raiseAnsweredOff(fields))) { await put(RAISE, proposal, OWED_LIGHT_FIELDS); fields = await read(RAISE); }
     const open = raiseAskOf(fields);
     if (open === null) return { outcome: 'none' };
     if (ran.has(open.head)) return { outcome: 'ran' };
@@ -357,6 +397,13 @@ export function raiseKeeper(ports) {
       if (landed.ok) await markLanded(open.head, owed);
     }
     const after = await house().catch(() => null);
+    // THE RAISE NAMES THE LIGHT IT NEEDS: a rite that stopped at the gate for the operator's light leaves the raise owed.
+    const light = owedLightOf({ head: open.head, ran: r, house: after });
+    if (light !== null && landed === null && clearedBy === null) {
+      await put(RAISE, { ...light, 'caused-by': open.head, asked: open.asked });
+      say(`${short(open.head)}: ${light.answer} (${light.why})`);
+      return { outcome: 'owed', ...light };
+    }
     // A RITE THAT STOPPED WITH THE VESSEL STANDING ON THE HEAD may name no half it left: the hand reads them itself.
     if (!r.ok && landed === null && sameRevision(open.head, after)) landed = await settle(open.head);
     const answer = raiseAnswer({ head: open.head, ran: r, house: after, landed, cleared: clearedBy });
@@ -421,7 +468,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     read: async (title) => {
       try { return JSON.parse(await lares(['get', `title=${title}`, 'recipe=forge', 'json=true']))?.data?.tiddler?.fields ?? null; } catch { return null; }
     },
-    put: (title, fields) => lares(['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`]),
+    put: (title, fields, unset = []) => lares(['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
     house: async () => { const id = await containerOf('lares'); return id ? (await labelOf(id, 'org.opencontainers.image.revision')) || null : null; },
     rite: async () => riteOf(await procCmdlines()),

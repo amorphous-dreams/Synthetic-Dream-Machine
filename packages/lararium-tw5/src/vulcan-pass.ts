@@ -44,7 +44,7 @@
  * The open-ask read the forge keeper runs (`askOf`) stands here too: which records ask the forge, and what each asks.
  */
 
-import { TrunkUnnamed, forgeRepoTitle, forgeTrunk, seatOfFields, trunkFactTitle, type ForgeRepo } from "@lararium/mesh/config-defaults";
+import { OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, TrunkUnnamed, VULCAN_RAISE, forgeRepoTitle, forgeTrunk, seatOfFields, trunkFactTitle, type ForgeRepo } from "@lararium/mesh/config-defaults";
 
 export const STAGE = "lar:///ha.ka.ba/memory/";
 /** Vulcan's derived plane: temp/state, withheld from every mirror, never a fleet's to share. */
@@ -84,7 +84,7 @@ export type Fields = Readonly<Record<string, string>>;
 export const TRUNK_FACTS = `${VULCAN_STATE}trunk/`;
 export const HOUSE_FACT = `${VULCAN_STATE}house`;
 /** The one raise proposal: a stream of Vulcan's shrine, so it rests on the forge's shore where the raise hand hears it. */
-export const RAISE = `${VULCAN_SHRINE}/raise`;
+export const RAISE = VULCAN_RAISE;
 /** Where the raise hand stands: outside the vessel it raises. */
 export const RAISE_PLACE = "host-seat";
 /** What the proposal asks the house: the hand answers it. */
@@ -329,6 +329,18 @@ export function raiseAnsweredOff(fields: Fields | null | undefined): boolean {
  */
 export const trunkOf = (wiki: Pick<VulcanWiki, "get">, at: ForgeRepo): string => forgeTrunk(wiki.get(forgeRepoTitle(at)), at);
 
+/**
+ * THE RAISE NAMES THE LIGHT IT NEEDS (vulcan.the-raise.names-the-light-it-needs): a raise that stopped at the pūlama's gate on the
+ * operator's light breathes `owed` and names `owes: operator-light`; it holds every later trunk head unasked while the house still
+ * stands on the revision it names, so no rite piles up per head behind the light. Once the house moves off that revision (the
+ * operator's terminal struck the light and raised), it owes nothing more. Pure.
+ */
+export function raiseOwesLight(fields: Fields | null | undefined, revision: string | null | undefined): boolean {
+  if (!fields || fields["breath"] !== RAISE_OWED_BREATH || fields["owes"] !== OWES_OPERATOR_LIGHT) return false;
+  const at = (fields["revision"] ?? "").trim(), now = (revision ?? "").trim();
+  return at !== "" && now !== "" && sameRevision(at, now);
+}
+
 /** Write the one raise proposal where the facts ask one and none stands answered for that head. Answers whether it wrote. */
 export function raisePass(wiki: Pick<VulcanWiki, "get" | "put">): Record<string, string> | null {
   // THE HOUSE'S SEAT picks the trunk fact: the house raises off the repo it builds from, never another seat's landing.
@@ -338,6 +350,7 @@ export function raisePass(wiki: Pick<VulcanWiki, "get" | "put">): Record<string,
   const want = raiseProposalOf(wiki.get(trunkFactTitle(seat)), house, () => trunkOf(wiki, seat));
   if (want === null) return null;
   const was = wiki.get(RAISE);
+  if (raiseOwesLight(was, house?.["revision"])) return null;
   if (was !== undefined && sameRevision(was["caused-by"], want["caused-by"]) && !raiseAnsweredOff(was)) return null;
   wiki.put(want);
   return want;

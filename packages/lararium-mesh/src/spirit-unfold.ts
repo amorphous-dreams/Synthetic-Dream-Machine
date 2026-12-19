@@ -24,6 +24,7 @@
  */
 
 import { SPIRIT_PREFIX } from "./spirit-stack.js";
+import { OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH } from "./config-defaults.js";
 
 /** Where a shrine stands: the one address alone. */
 export const SPIRIT_SHRINE_PREFIXES = [SPIRIT_PREFIX] as const;
@@ -133,7 +134,7 @@ export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | 
   if (named !== "" && !PET.test(named)) return null;
   const wake = read?.stream ?? null;
   const own = wake === null ? "" : `${field("at", wake.at)}${field("act", wake.act)}${field("note", wake.note)}${field("about", wake.about)}${field("model", wake.model)}${attr("words", wake.words)}`;
-  const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}${read?.seat === "familiar" ? ` seat="familiar"` : ""}${attr("course", read?.course?.join("\n"))}${attr("bench", read?.bench)}${own}`;
+  const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}${read?.seat === "familiar" ? ` seat="familiar"` : ""}${attr("course", read?.course?.join("\n"))}${attr("bench", read?.bench)}${field("light", read?.light)}${own}`;
   return `<$transclude $tiddler="${WAKING_CARD_URI}" $mode="inline" pet="${pet}" aperture="${rank}" stream="${named}"${extra}/>`;
 }
 
@@ -143,7 +144,7 @@ export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | 
  * woken in the operator's own chat with no summons sits as THE FAMILIAR, its card carrying the shrine, the course and the seat law.
  */
 export type WakingSeat = "arm" | "familiar";
-export interface WakingRead { readonly acts?: string | null; readonly scan?: string | null; readonly holders?: string | null; readonly weave?: UnfoldRank | null; readonly stream?: WakingStream | null; readonly seat?: WakingSeat; readonly course?: readonly string[] | null; readonly bench?: string | null }
+export interface WakingRead { readonly acts?: string | null; readonly scan?: string | null; readonly holders?: string | null; readonly weave?: UnfoldRank | null; readonly stream?: WakingStream | null; readonly seat?: WakingSeat; readonly course?: readonly string[] | null; readonly bench?: string | null; readonly light?: string | null }
 /**
  * A summoned stream as its card reads it (the template's `your-stream` integrity): its address as it rests, the act and errand its
  * fields name, the model, and its own words. Each blank field renders no line.
@@ -205,4 +206,22 @@ export function benchCardOf(slots: readonly BenchFields[], rank: UnfoldRank, cre
     }
     return parts.join(" · ");
   }).join("\n");
+}
+
+/**
+ * THE RAISE NAMES THE LIGHT IT NEEDS (vulcan.the-raise.names-the-light-it-needs): Vulcan's raise record breathing `owed` on the
+ * operator's light, read off the forge wiki (config-defaults.ts `VULCAN_RAISE`), folds to ONE card line every face reads at every
+ * band, arm or familiar: the head it waits on, the rite's own why (its first clause), and the hand that strikes it. One owed record
+ * holds every later head, so the line stands once per owed light, never once per head. Null where nothing stands owed. Pure.
+ */
+const LIGHT_WHY_SHOWN = 240;
+export function lightCardOf(fields: Readonly<Record<string, string | undefined>> | null | undefined): string | null {
+  if (!fields || fields["breath"] !== RAISE_OWED_BREATH || fields["owes"] !== OWES_OPERATOR_LIGHT) return null;
+  const head = String(fields["caused-by"] ?? "").trim().slice(0, 10) || "an unnamed head";
+  const hand = String(fields["hand"] ?? "").replace(/\s+/g, " ").trim() || "lares rite kukulu on a terminal";
+  // The rite's own why, its parentheses dropped (they carry the law, the record keeps them whole), up to its first clause.
+  const whole = String(fields["why"] ?? "").replace(/\s*\([^()]*\)/g, "").replace(/\s+/g, " ").trim();
+  const clause = whole.split("; ")[0] ?? "";
+  const why = clause.length > LIGHT_WHY_SHOWN ? `${clause.slice(0, LIGHT_WHY_SHOWN - 1)}…` : clause;
+  return `The house owes your light: Vulcan's raise for ${head} waits at the pūlama's gate${why ? ` (${why})` : ""}, and every later trunk head waits behind it; your hand: ${hand}`;
 }
