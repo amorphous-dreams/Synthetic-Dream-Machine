@@ -951,7 +951,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await put({ ...A, title: "Errata", create: true, text: "the cat sat on the mat; the cat ran" }, ctx());
     const ambiguous = put({ ...A, title: "Errata", replace: "the cat", with: "a dog" }, ctx());
     await expect(ambiguous).rejects.toMatchObject({ reason: "replace-ambiguous" });
-    await expect(ambiguous).rejects.toThrow(/occurs 2 times.*lares get title="Errata" recipe=default/);
+    await expect(ambiguous).rejects.toThrow(/occurs 2 times.*lares get title="Errata"`/);
     // Overlaps count: `aa` in `aaa` reads twice, so the door never guesses which.
     await put({ ...A, title: "Overlap", create: true, text: "aaa" }, ctx());
     await expect(put({ ...A, title: "Overlap", replace: "aa", with: "b" }, ctx())).rejects.toMatchObject({ reason: "replace-ambiguous" });
@@ -1191,7 +1191,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(root).toMatchObject({ decision: "refused", refusal: "tiddler-delete-in-a-family", tombstoned: [],
       consequence: { act: "delete", target: MEME, position: "root", family: MEME, refusals: [] } });
     expect(retractsOf(root["consequence"] as Consequence)).toEqual([MEME, `${MEME}#/a`]);
-    expect(String(root["why"])).toMatch(/lares delete title="lar:\/\/\/t\/x" recipe=default family=true.*Nothing moved\.$/);
+    expect(String(root["why"])).toMatch(/lares delete title="lar:\/\/\/t\/x" family=true.*Nothing moved\.$/);
     expect(r.engine.wiki.tiddlerExists(MEME)).toBe(true);
     expect(r.engine.wiki.tiddlerExists(`${MEME}#/a`)).toBe(true);
     // A cut names no layer, so a mode refuses; a stale base on the slot's own record moves nothing.
@@ -1459,7 +1459,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
       await expect(rename({ ...A, title: "$:/config/Thing", to: "Thing" }, as)).rejects.toMatchObject({ reason: "rename-system-title" });
       await expect(rename({ ...A, title: "Plain", to: "$:/tags/StartupAction" }, as)).rejects.toMatchObject({ reason: "rename-system-title" });
     }
-    await expect(rename({ ...A, title: "$:/config/Thing", to: "Thing" }, { ...ctx(), asker: "seat" })).rejects.toThrow(/lares put title="Thing" recipe=default.*lares delete title="\$:\/config\/Thing" recipe=default/s);
+    await expect(rename({ ...A, title: "$:/config/Thing", to: "Thing" }, { ...ctx(), asker: "seat" })).rejects.toThrow(/lares put title="Thing".*lares delete title="\$:\/config\/Thing"/s);
     // The engine's relink trims both titles, so a padded title would relink onto the title behind its padding.
     await expect(rename({ ...A, title: "Plain", to: " $:/tags/StartupAction" }, { ...ctx(), asker: "seat" })).rejects.toMatchObject({ reason: "fields-malformed" });
     await expect(rename({ ...A, title: "Plain", to: "Plainer " }, { ...ctx(), asker: "cli" })).rejects.toMatchObject({ reason: "fields-malformed" });
@@ -1516,7 +1516,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
       const out = await rename({ ...A, title: `${MEME}#/a`, to: `${MEME}#/z` }, ctx(sees));
       expect(out).toMatchObject({ decision: "refused", refusal: "slot-without-root" });
       expect(String(out["why"])).not.toContain("lares rename");
-      expect(String(out["why"])).toContain(`lares get title="${MEME}#/a" recipe=default`);
+      expect(String(out["why"])).toContain(`lares get title="${MEME}#/a"`);
     }
     // A hidden record holding the new title itself: no delete cure and no bag name.
     {
@@ -1557,7 +1557,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const own = Object.getOwnPropertyDescriptor(wiki, "addTiddler");
     const loose = await rename({ ...A, title: "Note 01", to: "Note One" }, ctx());
     expect(loose).toMatchObject({ decision: "refused", refusal: "rename-source-layer" });
-    expect(String(loose["why"])).toContain(`lares get title="Note 01" recipe=default`);
+    expect(String(loose["why"])).toContain(`lares get title="Note 01"`);
     expect(wiki.tiddlerExists("Note One")).toBe(false);
     rest(wiki, DAEMON, ["Note 01"]);
     wiki.addTiddler({ title: "Loose", tags: "[[Note 01]]" });
@@ -2177,7 +2177,7 @@ describe.skipIf(wikiSkip)(`a family's slot moves by the plain put${skipNote}`, (
     const put = makeTiddlerPutReactor(r.opts);
     const base = ((await get({ ...A, title: MEME, meme: true, slot: "#/a" }, ctx()))["meme"] as { canonicalHash: string }).canonicalHash;
     expect(base).toMatch(/^partial:#\/a:sha256:/);
-    await expect(put({ ...A, title: `${MEME}#/b`, text: "b moved", base }, ctx())).rejects.toMatchObject({ reason: "base-outside-span", message: expect.stringMatching(/lares get title="lar:\/\/\/t\/x#\/b" recipe=default aperture=arc.*Nothing moved\.$/) });
+    await expect(put({ ...A, title: `${MEME}#/b`, text: "b moved", base }, ctx())).rejects.toMatchObject({ reason: "base-outside-span", message: expect.stringMatching(/lares get title="lar:\/\/\/t\/x#\/b" aperture=arc.*Nothing moved\.$/) });
     await expect(put({ ...A, title: `${MEME}#/a`, text: "x", base: "partial:no-span" }, ctx())).rejects.toMatchObject({ reason: "base-outside-span" });
     await expect(put({ ...A, title: MEME, text: memeText(["a"]), base }, ctx())).rejects.toMatchObject({ reason: "base-from-partial" });
     expect(r.engine.wiki.getTiddlerText(`${MEME}#/a`)).toContain("body of a");
@@ -2664,8 +2664,8 @@ describe.skipIf(wikiSkip)(`names read by one law: a digit wiki, a realm's own wi
         expect(JSON.stringify(read), `${surface} ${spelled}`).toContain("a plain title in the named wiki");
         const dry = await on(surface, "put", { title: spelled, text: "new", mu: "pentacle" });
         expect(dry, `${surface} ${spelled}`).toMatchObject({ recipe: "lares" });
-        expect(JSON.stringify(dry), `${surface} ${spelled}`).toContain("Room 4");
-        expect(JSON.stringify(dry), `${surface} ${spelled}`).not.toContain("lar://lares");
+        // The record keeps its plain title on the wire; the address rides beside it alone.
+        expect(dry, `${surface} ${spelled}`).toMatchObject({ title: "Room 4", address: "lar://lares/#Room%204" });
       }
       // CONTROL: lar:///#Room 4 reads the default wiki's; an unescaped colon refuses naming the %3A cure.
       expect(JSON.stringify(await on(surface, "get", { title: "lar:///#Room 4", aperture: "arc" })), surface).toContain("a plain title in the default wiki");
@@ -2677,6 +2677,101 @@ describe.skipIf(wikiSkip)(`names read by one law: a digit wiki, a realm's own wi
     expect(JSON.stringify(old)).toContain("the named wiki's own");
     const oldPlain = await on("cli", "get", { title: "Room 4", recipe: "lares", aperture: "arc" });
     expect(JSON.stringify(oldPlain)).toContain("a plain title in the named wiki");
+  });
+});
+
+describe.skipIf(wikiSkip)(`answers carry their address: what an answer prints, its reader hands straight back${skipNote}`, () => {
+  const PATH = "ha.ka.ba/probe/answers.carry.their-address";
+  const HERE = `lar:///${PATH}`;
+  const SLOT = "ha.ka.ba/probe/a-slot-alone#/intent";
+  /** Each form a title takes, with the address an answer prints for it in the default wiki and in the named one. */
+  const FORMS: ReadonlyArray<readonly [title: string, here: string, there: string]> = [
+    [HERE, HERE, `lar://lares/${PATH}`],
+    [`lar:///${SLOT}`, `lar:///${SLOT}`, `lar://lares/${SLOT}`],
+    ["Room 4", "Room 4", "lar://lares/#Room%204"],
+    ["$:/config/x", "$:/config/x", "lar://lares/#$%3A/config/x"],
+    ["100% `raw` it's", "100% `raw` it's", "lar://lares/#100%25%20%60raw%60%20it%27s"],
+    // A title that spells another wiki's address as its own bytes never reads as that wiki: the fragment carries it whole.
+    ["lar://lares/ha.ka.ba/literal", "lar:///#lar%3A//lares/ha.ka.ba/literal", "lar://lares/#lar%3A//lares/ha.ka.ba/literal"],
+  ];
+  async function shore() {
+    const named = await rig();
+    const r = await callRig(named);
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("house", "lares") });
+    for (const [title] of FORMS) {
+      named.engine.wiki.addTiddler({ title, tags: "carried", text: `there: ${title}` });
+      r.engine.wiki.addTiddler({ title, tags: "carried", text: `here: ${title}` });
+    }
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const on = (surface: string, verb: string, params: Record<string, unknown>) => reactor({ verb, params, surface }, ctx());
+    return { r, named, on };
+  }
+  const textOf = (out: Record<string, unknown>): unknown => (out["tiddler"] as { fields: Record<string, string> }).fields["text"];
+  const nameOf = (has: unknown): string | undefined => /^<<~ has name=(`{1,3})([\s\S]*?)\1 params=/.exec(String(has))?.[2];
+
+  test("RED: for every form, on cli and mcp, the address an answer prints reads and dry-puts the same record; the title, the body and the base stay as the wiki holds them", async () => {
+    const { named, on } = await shore();
+    for (const surface of ["cli", "mcp"]) {
+      for (const [title, here, there] of FORMS) {
+        for (const [recipe, address, words] of [["default", here, `here: ${title}`], ["lares", there, `there: ${title}`]] as const) {
+          const at = `${surface} ${recipe} ${title}`;
+          const first = await on(surface, "get", { title: address, aperture: "arc" });
+          expect(first, at).toMatchObject({ recipe, title, address });
+          expect(textOf(first), at).toBe(words);
+          expect(nameOf(first["has"]), at).toBe(address);
+          const again = await on(surface, "get", { title: String(first["address"]), aperture: "arc" });
+          expect(again, at).toEqual(first);
+          expect(await on(surface, "get", { title: nameOf(first["has"])!, aperture: "arc" }), at).toEqual(first);
+          const base = (first["tiddler"] as { hash: string }).hash;
+          const dry = await on(surface, "put", { title: String(first["address"]), text: "moved", base, mu: "pentacle" });
+          expect(dry, at).toMatchObject({ recipe, title, address });
+          expect(dry["decision"], at).toBe("put");
+        }
+      }
+    }
+    expect(named.engine.wiki.getTiddler(HERE)?.fields["text"]).toBe(`there: ${HERE}`);
+  });
+
+  test("a listing spells each title beside itself: bare titles, has-line entries and a delete's consequence; a page of the reader's own wiki names no second list", async () => {
+    const { on } = await shore();
+    const filter = "[tag[carried]sort[title]]";
+    for (const surface of ["cli", "mcp"]) {
+      const page = await on(surface, "get", { title: "lar://lares/", filter });
+      const titles = page["titles"] as string[], addresses = page["addresses"] as string[];
+      expect(titles.length).toBe(FORMS.length);
+      expect(addresses).toEqual(titles.map((t) => FORMS.find(([title]) => title === t)![2]));
+      for (const [i, address] of addresses.entries()) expect((await on(surface, "get", { title: address }))["title"]).toBe(titles[i]);
+      const cards = (await on(surface, "get", { title: "lar://lares/", filter, aperture: "measure" }))["entries"] as Array<{ title: string; address: string; has: string }>;
+      for (const card of cards) {
+        expect(card.address).toBe(FORMS.find(([title]) => title === card.title)![2]);
+        expect(nameOf(card.has)).toBe(card.address);
+      }
+      const own = await on(surface, "get", { filter });
+      expect(own["titles"]).toEqual(titles);
+      expect(own).not.toHaveProperty("addresses");
+      const gone = await on(surface, "delete", { title: `lar://lares/${SLOT}`, mu: "pentacle" });
+      expect(gone).toMatchObject({ title: `lar:///${SLOT}`, address: `lar://lares/${SLOT}` });
+    }
+  });
+
+  test("a cure prints what the caller said plus the change: no default the caller never wrote, another wiki in the title, and the cured call runs", async () => {
+    const { on } = await shore();
+    const cured = (surface: string, verb: string, params: Record<string, unknown>) => cureOf(on(surface, verb, params));
+    for (const surface of ["cli", "mcp"]) {
+      for (const params of [{ title: "Room 4", apertur: "arc" }, { title: "Room 4", recipe: "default", apertur: "arc" }]) {
+        expect(await cured(surface, "get", params), surface).toBe("<<~ lares get=`Room 4` aperture=`arc`>>");
+      }
+      for (const params of [{ title: `lar://lares/${PATH}`, apertur: "arc" }, { title: HERE, recipe: "lares", apertur: "arc" }]) {
+        expect(await cured(surface, "get", params), surface).toBe(`<<~ lares get=\`lar://lares/${PATH}\` aperture=\`arc\`>>`);
+      }
+      const noText = await cured(surface, "put", { title: "lar://lares/#Room%204", mu: "nonsense" });
+      expect(noText, surface).toContain("lar://lares/#Room%204");
+      expect(noText, surface).not.toContain("recipe=");
+      // A wiki read by filter alone leads with its bare address.
+      expect(await cured(surface, "get", { title: "lar://lares/", filter: "[all[]]", limt: "2" }), surface).toContain("lar://lares/");
+      // A refused fold keeps every other word the caller said.
+      expect(await cured(surface, "get", { title: `lar://nowhere/${PATH}`, aperture: "arc" }), surface).toBe(`<<~ lares get=\`${HERE}\` aperture=\`arc\`>>`);
+    }
   });
 });
 

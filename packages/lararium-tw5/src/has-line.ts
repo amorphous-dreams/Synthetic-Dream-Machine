@@ -28,7 +28,7 @@ export function byteLength(text: string): number {
 // ── the has line ─────────────────────────────────────────────────────────────────────────────────────
 
 /** A value quoted for a sigil attribute: one backtick each side, or three where the value holds a backtick. */
-function quoted(value: string): string {
+export function quoted(value: string): string {
   return value.includes("`") ? `\`\`\`${value}\`\`\`` : `\`${value}\``;
 }
 
