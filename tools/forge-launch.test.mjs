@@ -1407,3 +1407,27 @@ test("RED THE BACKLOG SHEDS AT RESUME: each seat's first walk in a forge process
   await walkOnce();
   deepStrictEqual(seen, ["fetch", "shed r /m/r.git", "bench/a/b shed", "walk", "fetch", "walk"]);
 });
+
+// THE RAISE WAKES THE FORGE (forge-hand.the-raise.wakes-the-forge). Live, 2026-12-19 08:07:27: the door answered again, and the
+// pushed walk's first readying put met a vessel whose standing named no place yet; the forge holds no key of its own, so the CLI
+// queued the put (`queued: the door answered nothing (no vessel key under /lar/hearth/vessel …)`) and the walk read "readied
+// nothing" for every seat. That answer names the vessel re-standing: the walk waits on the readers' one wait and walks again.
+test("RED a readying put the CLI queued while the vessel re-stands (no vessel key named) waits through the restand and walks again", async () => {
+  const { pushedReadying } = await import("./forge-launch.mjs");
+  const AT = { forge: "node", repo: "r" }, seen = [];
+  let queuedFor = 2, walked = false;
+  const walkOnce = pushedReadying({
+    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }], shed: async () => [],
+    fetch: async () => {}, benches: async () => [], live: () => false, records: async () => [], lift: async () => {},
+    walk: async () => { walked = true; return [{ readied: true, why: "readied" }]; },
+    readying: async () => {
+      if (queuedFor-- > 0) throw new Error("Command failed: lares put title=$:/state/lares/talos/readying/node/r recipe=forge fields={\"state\":\"walking\"}\nlares put: queued: the door answered nothing (no vessel key under /lar/hearth/vessel — run `lares found` (or point LAR_ROOT at an initialized instance)); the write queued in the outbox at /lar/x; it pours when a hand next reaches the door (the next lares call)");
+    },
+    sleep: async () => {},
+    say: (line) => seen.push(line),
+  });
+  await walkOnce();
+  for (let turn = 0; turn < 100 && !walked; turn++) await new Promise((resolve) => setImmediate(resolve));
+  ok(walked, seen.join("\n"));
+  ok(!seen.some((line) => /readied nothing/.test(line)), seen.join("\n"));
+});
