@@ -2,14 +2,14 @@
  * floor-gate — the host's half of the machine's work floor (lar:///engine.floor.paces): the facts read
  * off a fixture `/proc`, the line's three spellings, the floor held by the kernel's flock (no ask, no
  * watch, no long poll), a stop reaching the gate by signal, the C: floor killing the group, and the verdict records landing in
- * the herm (or its projection where no door answers).
+ * the herm (through the outbox where no door answers).
  */
 import { describe, expect, test } from "vitest";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, memAvailable, memPressure, projectionFileOf, lastTitleOf,
+  ancestryOf, FLOOR_KEY_ENV, floorLineOf, floorLockFile, floorLockPlace, insideKeyOf, floorRun, floorStop, hostFloorLock, keyOf, procStat, memAvailable, memPressure, lastTitleOf,
   STOP_SIGNAL, STOPPED_EXIT, type Fields, type FloorHouse, type FloorLock, type HostFacts,
 } from "../src/floor-gate.js";
 
@@ -20,12 +20,13 @@ function facts(table: Record<number, [number, string]>, pid: number, free: () =>
   return { pid, stat: (p) => (table[p] ? { ppid: table[p]![0], start: table[p]![1] } : null), cFree: free };
 }
 
-/** A fake house: a Map of records; `lit` false answers no door. Every call it takes lands in `calls`. */
-function fakeHouse(lit = true) {
+/** A fake house: a Map of records; `lit` false answers no door, "queued" a dark house whose outbox takes a put. Every call it takes lands in `calls`. */
+function fakeHouse(stands: boolean | "queued" = true) {
+  const lit = stands === true;
   const map = new Map<string, Fields>();
   const calls: string[] = [];
   const house: FloorHouse = {
-    async put(title, fields) { calls.push(`put ${title}`); if (!lit) return false; map.set(title, { ...(map.get(title) ?? {}), ...fields, title }); return true; },
+    async put(title, fields) { calls.push(`put ${title}`); if (stands === false) return false; map.set(title, { ...(map.get(title) ?? {}), ...fields, title }); return stands; },
     async get(title) { calls.push(`get ${title}`); return lit ? (map.get(title) ?? null) : undefined; },
     async titles(prefix) { calls.push(`titles ${prefix}`); return lit ? [...map.keys()].filter((t) => t.startsWith(prefix)).sort() : undefined; },
   };
@@ -199,49 +200,35 @@ describe("the floor held by the kernel's flock", () => {
 });
 
 describe("a dark run", () => {
-  test("no door answers: the run still holds the lock, runs metered, and its holder's record lands in the herm's projection, no per-run gauge beside it", async () => {
-    const root = mkdtempSync(join(tmpdir(), "floor-dark-"));
-    mkdirSync(join(root, "hearth"));
+  // RED before (dark-floor-record-meets-its-twin): the gate wrote the record as a file into the herm's mirror, and the house stood
+  // it beside its older twin as a `Draft of … by disk`. The record rides the one outbox now, as every dark write does.
+  test("no door answers: the run still holds the lock, runs metered, and its record goes to the one put, which queues it", async () => {
     const said: string[] = [];
-    const { house } = fakeHouse(false);
+    const { house, map } = fakeHouse("queued");
     const { lock, events } = fakeLock();
-    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 3"], { holder: "lares-alpha" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
+    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 3"], { holder: "lares-alpha" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock, ...quiet, say: (s) => said.push(s) });
     expect(code).toBe(3);
     expect(events).toEqual(["took", "released"]);
-    const file = projectionFileOf(root, lastTitleOf("lares-alpha"))!;
-    expect(file).toMatch(/\/realms\/herm\/wikis\/herm\/ha\.ka\.ba\/herm\/floor\/last\/lares-alpha\.tid$/);
-    expect(readFileSync(file, "utf8")).toMatch(/verdict: RED[\s\S]*band: dark/);
-    expect(readFileSync(file, "utf8")).toMatch(/wrote-bytes: \d*/);
-    expect(existsSync(join(root, "realms", "herm", "wikis", "herm", "ha.ka.ba", "herm", "floor", "gauge"))).toBe(false);
+    expect([...map.keys()]).toEqual([lastTitleOf("lares-alpha")]);
+    expect(map.get(lastTitleOf("lares-alpha"))).toMatchObject({ verdict: "RED", band: "dark", "wrote-bytes": expect.any(String) });
+    expect(said.some((s) => /rests in the outbox/.test(s))).toBe(true);
     expect(said.at(-1)).toMatch(/\[dark\]/);
   });
 
-  // vulcan-benches: since the bind cut the forge holds no hearth and no herm realm, only its own (`realms/forge`), so a dark
-  // run there wrote into a projection it never held (EACCES) and read green while writing nothing. house-sheds-what-it-made
-  // (writers.leave-only-what-is-read): the cure then sent the record into the forge wiki, where no reader reads herm titles, and
-  // it rotted there (38 records); a dark record goes where its reader reads (the herm) or nowhere, so a hearthless root writes none.
-  test("a hearthless root (the forge) lands no dark record: its reader reads the herm, which the root never holds", async () => {
-    const root = mkdtempSync(join(tmpdir(), "floor-forge-"));
-    mkdirSync(join(root, "realms", "forge", "wikis", "forge"), { recursive: true });
+  test("where no outbox takes it either, the run says so and keeps its own code", async () => {
     const said: string[] = [];
-    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "ferry" }, "u"), { house: fakeHouse(false).house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, houseRoot: root, ...quiet, say: (s) => said.push(s) });
+    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "ferry" }, "u"), { house: fakeHouse(false).house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, ...quiet, say: (s) => said.push(s) });
     expect(code).toBe(0);
-    expect(projectionFileOf(root, lastTitleOf("ferry"))).toBeNull();
-    expect(readdirSync(join(root, "realms", "forge", "wikis", "forge"))).toEqual([]);
-    expect(existsSync(join(root, "realms", "herm"))).toBe(false);
-    expect(said.some((s) => /could not land/.test(s))).toBe(false);
     expect(said.some((s) => /rests only in this line/.test(s))).toBe(true);
     expect(said.at(-1)).toMatch(/GREEN[\s\S]*\[dark\]/);
   });
 
-  test("a lit run writes nothing into the projection (herm-logs)", async () => {
-    const root = mkdtempSync(join(tmpdir(), "floor-gauge-"));
+  test("a lit run lands its record under the holder, no per-run gauge beside it", async () => {
     const { house, map } = fakeHouse();
-    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "door" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, houseRoot: root, env: {}, ...quiet });
+    const code = await floorRun(floorLineOf(["run", "bash", "-c", "exit 0"], { holder: "door" }, "u"), { house, facts: facts({ 30: [1, "s30"] }, 30), lock: fakeLock().lock, env: {}, ...quiet });
     expect(code).toBe(0);
-    expect(map.get(lastTitleOf("door"))).toMatchObject({ holder: "door", verdict: "GREEN", "wrote-bytes": expect.any(String) });
+    expect(map.get(lastTitleOf("door"))).toMatchObject({ holder: "door", verdict: "GREEN", band: "admitted", "wrote-bytes": expect.any(String) });
     expect([...map.keys()].some((t) => t.includes("/floor/gauge/"))).toBe(false);
-    expect(existsSync(projectionFileOf(root, lastTitleOf("door"))!)).toBe(false);
   });
 });
 

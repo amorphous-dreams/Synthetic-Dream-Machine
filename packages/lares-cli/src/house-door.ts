@@ -97,6 +97,9 @@ export interface DoorPorts {
   readonly relay?: (container: string, env: NodeJS.ProcessEnv) => RelaySpawn;
 }
 
+/** A door that opened nowhere: its words, and `dark` where a house stands named and merely answers nothing (a write may rest in its outbox). */
+export interface DoorRefused { readonly refused: string; readonly dark?: true }
+
 /** An opened door: the relay's spawn and the probe that reached the rendezvous, its hello naming the place. */
 export interface OpenDoor { readonly how: RelaySpawn; readonly probe: RelaySocket }
 
@@ -104,7 +107,7 @@ export interface OpenDoor { readonly how: RelaySpawn; readonly probe: RelaySocke
  * Open the house door: the vessel's container runs and the relay's probe reached its rendezvous. Every other reading refuses
  * by name, its cure named. Opening moves nothing in this process.
  */
-export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise<{ readonly door: OpenDoor } | { readonly refused: string }> {
+export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise<{ readonly door: OpenDoor } | DoorRefused> {
   const verb = `lares ${input.argv[0] ?? ""}`;
   let project: string | null = null;
   try { project = composeProject(readFileSync(input.composeFile, "utf8")); } catch { project = null; }
@@ -112,7 +115,7 @@ export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise
     return { refused: `${verb}: no-house: the compose file ${input.composeFile} names no project, or LARES_HOUSE names no absolute root; cure: run lares from the checkout that stands the house (or set LARES_COMPOSE_FILE), then \`lares up\`` };
   }
   const container = runningVessel(project, ports.run);
-  if (container === null) return { refused: `${verb}: no-vessel: no container of the house (${project}) runs, so no door answers; cure: \`lares up\`` };
+  if (container === null) return { refused: `${verb}: no-vessel: no container of the house (${project}) runs, so no door answers; cure: \`lares up\``, dark: true };
   const how = (ports.relay ?? relaySpawnFor)(container, input.env);
   let said = "";
   let ended: () => void = () => undefined;
@@ -121,7 +124,7 @@ export async function openDoor(input: DoorInput, ports: DoorPorts = {}): Promise
   if (!(await relayReached(probe))) {
     await heard;
     const { fault, standing } = relayFault(said);
-    return { refused: `${verb}: door-silent: the vessel (${project}) runs and its socket answers nothing (${fault}); the daemon's standing: ${standing}; cure: \`lares vessel stand\`` };
+    return { refused: `${verb}: door-silent: the vessel (${project}) runs and its socket answers nothing (${fault}); the daemon's standing: ${standing}; cure: \`lares vessel stand\``, dark: true };
   }
   return { door: { how, probe } };
 }
@@ -170,7 +173,7 @@ export async function houseAsk(): Promise<HouseAsk | null> {
 }
 
 /** A record call's door: the one this process holds, or opened now; a refusal names its cure. */
-export async function seatHouseDoor(input: DoorInput, ports: DoorPorts = doorRoad.ports): Promise<{ readonly seated: true } | { readonly refused: string }> {
+export async function seatHouseDoor(input: DoorInput, ports: DoorPorts = doorRoad.ports): Promise<{ readonly seated: true } | DoorRefused> {
   if (door !== null) return { seated: true };
   const opened = await openDoor(input, ports);
   if ("refused" in opened) return opened;

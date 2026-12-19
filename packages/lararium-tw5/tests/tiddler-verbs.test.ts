@@ -2570,6 +2570,37 @@ describe.skipIf(wikiSkip)(`the dials reach every seat: one call shape on the mcp
   });
 });
 
+describe.skipIf(wikiSkip)(`the shore speaks the address: the call verb folds title=lar://<wiki>/… once, for the cli and the mcp seat${skipNote}`, () => {
+  const ADDRESS = "lar:///ha.ka.ba/probe/shore.reads.the-address";
+  test("RED: on both surfaces a read and a dry put of title=lar://lares/… land in the named wiki, no record answering null from the default wiki and no literal-title preview; CONTROL: a hostless title stays the default wiki", async () => {
+    const named = await rig();
+    const r = await callRig(named);
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("house", "lares") });
+    named.engine.wiki.addTiddler({ title: ADDRESS, text: "the named wiki's own" });
+    r.engine.wiki.addTiddler({ title: ADDRESS, text: "the default wiki's own" });
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const on = (surface: string, verb: string, params: Record<string, unknown>) => reactor({ verb, params, surface }, ctx());
+    for (const surface of ["cli", "mcp"]) {
+      const read = await on(surface, "get", { title: `lar://lares${ADDRESS.slice("lar://".length)}`, aperture: "arc" });
+      expect(read, surface).toMatchObject({ recipe: "lares" });
+      expect(JSON.stringify(read), surface).toContain("the named wiki's own");
+      const dry = await on(surface, "put", { title: `lar://lares${ADDRESS.slice("lar://".length)}`, text: "new", mu: "pentacle" });
+      expect(dry, surface).toMatchObject({ recipe: "lares" });
+      expect(JSON.stringify(dry), surface).not.toContain("literal");
+      // CONTROL: the hostless title reads the default wiki's own record.
+      const here = await on(surface, "get", { title: ADDRESS, aperture: "arc" });
+      expect(JSON.stringify(here), surface).toContain("the default wiki's own");
+      // A word the book binds none to refuses by name, and a path-less authority alone refuses by name.
+      await expect(on(surface, "get", { title: `lar://nowhere${ADDRESS.slice("lar://".length)}` })).rejects.toMatchObject({ reason: "address-out-of-reach" });
+      await expect(on(surface, "get", { title: "lar://lares/" })).rejects.toMatchObject({ reason: "address-names-a-wiki" });
+    }
+    expect(named.engine.wiki.getTiddler(ADDRESS)?.fields["text"]).toBe("the named wiki's own");
+    // A whole-wiki address beside a filter reads that wiki's records.
+    const page = await on("mcp", "get", { title: "lar://lares/", filter: `[[${ADDRESS}]]` });
+    expect(page).toMatchObject({ recipe: "lares" });
+  });
+});
+
 // ── the machina's voice (comms-ux-enacts landing 21)─────────────────────────────────────────────────────────────────
 
 describe.skipIf(wikiSkip)(`the machina's voice: answers and refusals render through Iris-Sprite's templates${skipNote}`, () => {

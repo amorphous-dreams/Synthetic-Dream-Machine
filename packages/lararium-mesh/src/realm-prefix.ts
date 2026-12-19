@@ -6,7 +6,7 @@
  *
  *   qualified-lar = [ owner-petname ":" ] lar-uri
  *   owner-petname = %x61-7A *( %x61-7A / DIGIT / "-" )   ; 2..32 lowercase, one petname table for realms and faces
- *   lar-uri       = "lar://" [ [ who "@" ] wiki-slug ] "/" bearing-root [ path ] [ "#" fragment ]
+ *   lar-uri       = "lar://" [ [ who "@" ] wiki-slug ] "/" [ bearing-root [ path ] ] [ "#" fragment ]   ; no path names the wiki itself
  *   wiki-slug     = 1*( %x61-7A / DIGIT / "-" / "_" )     ; zero dots: no DNS semantics
  */
 
@@ -43,7 +43,7 @@ export interface QualifiedLar {
   readonly who: string | null;
   /** The wiki slug (null: hostless `lar:///…`, here). */
   readonly slug: string | null;
-  /** The bearing root (`t1.t2.t3`). */
+  /** The bearing root (`t1.t2.t3`); empty where the word names the whole wiki (no path). */
   readonly root: string;
   /** The path past the authority, opening on the root, without the fragment: `<root>[/<segments>]`. */
   readonly path: string;
@@ -94,8 +94,10 @@ export function readQualifiedLar(word: string | null | undefined): QualifiedRead
   const hash = afterAuthority.indexOf("#");
   const path = hash < 0 ? afterAuthority : afterAuthority.slice(0, hash);
   const fragment = hash < 0 ? null : afterAuthority.slice(hash + 1);
+  // THE BEARING ROOT GOVERNS THE FIRST PATH SEGMENT, NEVER THE AUTHORITY (the operator, 2026-12-19): a word with no path
+  // (`lar://forge/`, `lar:///`) carries no segment for a root to fail, and names the wiki itself (`root` and `path` read empty).
   const root = path.split("/")[0] ?? "";
-  if (!BEARING_ROOT.test(root)) return { ok: false, refusal: "no-bearing-root" };
+  if (path !== "" && !BEARING_ROOT.test(root)) return { ok: false, refusal: "no-bearing-root" };
   return { ok: true, lar: { owner, shore: owner !== null && SHORE_SCHEMES.has(owner), who, slug, root, path, fragment, inner } };
 }
 
