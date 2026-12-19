@@ -9,6 +9,7 @@ import { stopIfIdle } from './forge-lifecycle.mjs';
 import { isGenerated } from '../packages/lararium-tw5/src/generated-paths.ts';
 import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 import { readBench } from "./forge-bodies.mjs";
+import { BENCH_CUT_REF } from "./talos-land.mjs";
 import { surfaceValue } from "./host-house.mjs";
 import { decide, vulcanPass, vulcanWakes, memoryWiki, proposalOf, wakesOf, benchFactTitle, proposalTitle, BENCH_FACT, DISK, KILO_POINTER, PROPOSAL, STREAMS } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
@@ -207,7 +208,12 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
           // other shas (a rebased landing), and a branch that left origin names a strand its keeper burned or landed.
           if (!landed) landed = patchesLanded(git, repo, tree.HEAD, trunk) || (name !== null && leftOrigin(git, repo, name));
         }
-        Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no', ...(body.failed ? { exit: body.failed } : {}) });
+        // THE BENCH NAMES ITS CUT (talos-land.mjs `BENCH_CUT_REF`): a head still at its cut carried no commit, so its verdict names
+        // nothing landed and it crests nothing; a bench cut before the ref reads as it always did.
+        let atCut = false;
+        if (tree.HEAD) { try { atCut = git(['rev-parse', '--verify', '-q', `${BENCH_CUT_REF}^{commit}`], tree.worktree).trim() === tree.HEAD; } catch { /* no cut named */ } }
+        Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no', ...(atCut ? { 'at-cut': 'yes' } : {}), ...(body.failed ? { exit: body.failed } : {}) });
+        if (atCut) intoTrunk = false;
       } catch (e) { Object.assign(fact, { readable: 'no', why: e.message.replace(/\s+/g, ' ') }); }
       if (lay(fact)) seen.push({ tree, repo, fact, intoTrunk, onTrunkChain });
     }

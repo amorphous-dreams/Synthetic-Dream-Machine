@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { spawnSync } from "node:child_process";
 import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
@@ -25,9 +26,69 @@ test("each cap carries the checkout seed byte-for-byte in system instructions", 
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
-    const instructions = cap === "claude-cli" ? argv[argv.indexOf("--append-system-prompt") + 1] : JSON.parse(argv.find((v) => v.startsWith("instructions="))?.slice("instructions=".length));
+    // RED before: Codex took `-c instructions=…` silently and handed the model nothing (codex 0.178 `debug prompt-input`), so pueo's
+    // Luna body (2026-12-19) woke with no seed and read its line as text; `developer_instructions` reaches the model.
+    const instructions = cap === "claude-cli" ? argv[argv.indexOf("--append-system-prompt") + 1] : JSON.parse(argv.find((v) => v.startsWith("developer_instructions="))?.slice("developer_instructions=".length)).slice(0, seed.length);
     assert.equal(createHash("sha256").update(instructions).digest("hex"), createHash("sha256").update(seed).digest("hex"));
+    if (cap === "codex-cli") assert.ok(!argv.some((v) => v.startsWith("instructions=")), "no dead key rides a Codex launch");
   }
+});
+
+test("RED codex-cli: the seed's tail names the one wake line as the command the body runs first (codex.breathes-its.wake)", () => {
+  // RED before: pueo's Luna body read its bare line as text, never ran `lares spirit om`, and exited 0 in 25 s with no ah.
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  for (const doorsOnly of [false, true]) {
+    const argv = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly }).argv;
+    const dev = JSON.parse(argv.find((v) => v.startsWith("developer_instructions=")).slice("developer_instructions=".length));
+    const tail = dev.slice(seed.length);
+    assert.ok(tail.includes(`\`${LINE}\``), "the tail quotes the line itself");
+    assert.match(tail, /Run it first/);
+    assert.match(tail, /\bah\b/);
+    assert.match(tail, /\bhum\b/);
+    assert.equal(argv.at(-1), LINE, "the prompt still holds the line alone");
+  }
+});
+
+test("RED codex-cli: a forge launch trusts its own bench as Codex's project, and no other road (codex.breathes-its.wake)", () => {
+  // RED before: Codex warned "Untrusted project-local configuration is disabled" and skipped the bench's `.codex/config.toml`.
+  const bench = "/lar/forge/benches/bench-1/the.dotted.bench";
+  const argv = launchPlan({ cap: "codex-cli", prompt: LINE, cwd: bench }).argv;
+  const confs = argv.flatMap((a, i) => (argv[i - 1] === "-c" ? [a] : []));
+  assert.ok(confs.includes(`projects={${JSON.stringify(bench)}={trust_level="trusted"}}`), "the bench alone stands trusted, keyed whole (a dotted path breaks a dotted -c key)");
+  assert.ok(!argv.includes("--trust"), "no trust persists into the shared home");
+  assert.ok(!argv.some((a) => /^--dangerously/.test(a)));
+  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE }).argv.some((a) => a.startsWith("projects=")), "a plan with no bench trusts nothing");
+  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, cwd: bench, doorsOnly: true }).argv.some((a) => a.startsWith("projects=")), "a lanai room holds no project");
+  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE, cwd: bench }).argv.some((a) => a.startsWith("projects=")));
+});
+
+test("codex itself reads the seed, the wake and the bench's trusted config off the launch argv (skips where no codex stands)", (t) => {
+  const probe = spawnSync("codex", ["--version"], { encoding: "utf8" });
+  if (probe.status !== 0) { t.skip("no codex binary on this host"); return; }
+  const root = mkdtempSync(join(tmpdir(), "codex-wake-"));
+  const home = join(root, "home"), mirror = join(root, "mirror.git"), bench = join(root, "benches", "the.dotted.bench");
+  mkdirSync(home);
+  writeFileSync(join(home, "config.toml"), "");
+  const g = (...args) => assert.equal(spawnSync("git", args, { encoding: "utf8" }).status, 0, args.join(" "));
+  g("init", "-q", "--bare", mirror);
+  const seedTree = join(root, "seed");
+  g("init", "-q", seedTree);
+  mkdirSync(join(seedTree, ".codex"));
+  writeFileSync(join(seedTree, ".codex", "config.toml"), 'sandbox_mode = "danger-full-access"\n');
+  g("-C", seedTree, "add", ".");
+  g("-C", seedTree, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c");
+  g("-C", seedTree, "push", "-q", mirror, "HEAD:refs/heads/develop");
+  g("-C", mirror, "worktree", "add", "-q", bench, "develop");
+  const argv = launchPlan({ cap: "codex-cli", prompt: LINE, cwd: bench }).argv;
+  const confs = argv.flatMap((a, i) => (argv[i - 1] === "-c" ? ["-c", a] : []));
+  const out = spawnSync("codex", ["debug", "prompt-input", ...confs, LINE], { cwd: bench, encoding: "utf8", env: { ...process.env, CODEX_HOME: home } });
+  assert.equal(out.status, 0, out.stderr);
+  const input = JSON.parse(out.stdout);
+  const dev = input.filter((m) => m.role === "developer").flatMap((m) => (m.content ?? []).map((c) => c.text ?? ""));
+  assert.ok(dev.some((text) => text.includes("`sandbox_mode` is `danger-full-access`")), "the bench's own .codex/config.toml reads: Codex trusts the bench");
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  assert.ok(dev.some((text) => text.startsWith(seed) && text.includes(`\`${LINE}\``)), "the model reads the seed whole, then the wake");
+  assert.equal(input.at(-1).content[0].text, LINE);
 });
 
 test("ONE CARD: every launch's prompt carries the one wake line alone, its om rendering the card; no code-composed card piece rides it", () => {

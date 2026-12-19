@@ -101,6 +101,26 @@ test('an arm\'s bench branch lands into trunk; a pushed branch counts landed', a
   assert.match(lines[0], /reaped/);
 });
 
+test('RED a bench whose head stands only at its cut reaps as nothing landed, never as a landed head (codex.breathes-its.wake)', async () => {
+  // RED before: pueo's Luna bench (2026-12-19) held no commit past refs/worktree/cut, which develop held, and the reap logged
+  // "body closed and head landed" for a body that landed nothing.
+  const run = async (cut) => {
+    const git = (args, where) => {
+      if (args[1] === 'list') return 'worktree /b/c\0HEAD h1\0branch refs/heads/bench/p/p.crosses.east\0\0';
+      if (args[0] === 'rev-parse' && args.includes('refs/worktree/cut^{commit}')) { if (where !== '/b/c') throw Error('wrong tree'); if (cut === null) throw Error('no cut'); return `${cut}\n`; }
+      return '';
+    };
+    const lines = [], crests = [];
+    await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, crest: (c) => { crests.push(c.sha); return []; }, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
+    return [lines[0], crests.length];
+  };
+  // Its cut crests nothing either: no arm's head moved.
+  assert.deepEqual(await run('h1'), ['/b/c · reaped · body closed, nothing landed', 0]);
+  // CONTROL: a head past its cut, and a bench cut before the ref, still read as a landed head.
+  assert.deepEqual(await run('h0'), ['/b/c · reaped · body closed and head landed', 1]);
+  assert.deepEqual(await run(null), ['/b/c · reaped · body closed and head landed', 1]);
+});
+
 test('the forge sweeps one at a time and a refusal leaves a line, never a throw', async () => {
   const said = [];
   assert.equal(await sweepBenches(() => { throw Error('boom'); }, x => said.push(x)), true);
