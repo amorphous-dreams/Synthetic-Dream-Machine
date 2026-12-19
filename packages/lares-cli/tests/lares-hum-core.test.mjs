@@ -103,7 +103,7 @@ test("COPILOT: the event rides the argv (Copilot names none); its sessionEnd hum
 
 // ---- codex.reads.its-stream: a wake that landed nothing hums so by name, never "its ahs above stand as its carry" ----
 const BRIEF = "[ewer.pours.every-breath] ahi-nalu · the orders\nLAND YOUR WORDS AS TEXT through the door.\n";
-const SUMMONS = "summoned by hand · codex-cli · errand: read your stream and carry it\n";
+const SUMMONS = "summoned by hand · codex-cli\n";
 // The rollout the 2026-12-17 04:16Z Codex body left: its last message, then task_complete naming it again.
 const CODEX_SILENT = [
   JSON.stringify({ type: "session_meta", payload: {} }),

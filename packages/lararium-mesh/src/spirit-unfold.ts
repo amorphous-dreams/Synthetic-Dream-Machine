@@ -133,23 +133,23 @@ export function wakingCardCall(pet: string, rank: UnfoldRank, stream?: string | 
   const named = stream == null || stream === "" ? "" : stream;
   if (named !== "" && !PET.test(named)) return null;
   const wake = read?.stream ?? null;
-  const own = wake === null ? "" : `${field("at", wake.at)}${field("act", wake.act)}${field("note", wake.note)}${field("about", wake.about)}${field("model", wake.model)}${attr("words", wake.words)}`;
+  const own = wake === null ? "" : `${field("at", wake.at)}${field("act", wake.act)}${field("model", wake.model)}${attr("words", wake.words)}`;
   const extra = `${attr("acts", read?.acts)}${attr("scan", read?.scan)}${attr("holders", read?.holders)}${read?.weave != null && read.weave !== rank ? ` weave="${read.weave}"` : ""}${read?.seat === "familiar" ? ` seat="familiar"` : ""}${attr("course", read?.course?.join("\n"))}${attr("bench", read?.bench)}${field("light", read?.light)}${own}`;
   return `<$transclude $tiddler="${WAKING_CARD_URI}" $mode="inline" pet="${pet}" aperture="${rank}" stream="${named}"${extra}/>`;
 }
 
 /** What om read beside the template and hands it: the open acts as lines, their whole text for the affordance reader, and the rank its weave folds at. */
 /**
- * THE SEAT READS FROM THE WAKE, never from the model or the harness: a summoned stream (an errand, a bench) sits as an ARM; a pet
+ * THE SEAT READS FROM THE WAKE, never from the model or the harness: a summoned stream (a bench, a thought) sits as an ARM; a pet
  * woken in the operator's own chat with no summons sits as THE FAMILIAR, its card carrying the shrine, the course and the seat law.
  */
 export type WakingSeat = "arm" | "familiar";
 export interface WakingRead { readonly acts?: string | null; readonly scan?: string | null; readonly holders?: string | null; readonly weave?: UnfoldRank | null; readonly stream?: WakingStream | null; readonly seat?: WakingSeat; readonly course?: readonly string[] | null; readonly bench?: string | null; readonly light?: string | null }
 /**
- * A summoned stream as its card reads it (the template's `your-stream` integrity): its address as it rests, the act and errand its
- * fields name, the model, and its own words. Each blank field renders no line.
+ * A summoned stream as its card reads it (the template's `your-stream` integrity): its address as it rests, the act its fields
+ * name, the model, and its own words. Each blank field renders no line.
  */
-export interface WakingStream { readonly at: string; readonly act?: string; readonly note?: string; readonly about?: string; readonly model?: string; readonly words?: string }
+export interface WakingStream { readonly at: string; readonly act?: string; readonly model?: string; readonly words?: string }
 /** A triple-quoted attribute: runs of three quotes inside the value shorten to two, and a closing newline keeps a trailing quote off the delimiter. */
 const attr = (name: string, value: string | null | undefined): string => (value == null || value === "" ? "" : ` ${name}="""${value.replace(/"{3,}/g, '""')}\n"""`);
 /** A one-line field as a triple-quoted attribute: whitespace runs fold to one space, and only a value closing on a quote takes the newline. */

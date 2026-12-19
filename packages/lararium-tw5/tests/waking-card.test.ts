@@ -229,16 +229,16 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain("lares spirit hum nobody-heard bearing=<bearing> <<'EOF'");
   });
 
-  test("ONE CARD: a summoned stream's card leads with its address, its orders' read where it rests, its act, errand and words, and its breath names the bearing", () => {
+  test("ONE CARD: a summoned stream's card leads with its address, its orders' read where it rests, its act and words, and its breath names the bearing", () => {
     const call = (at: string, extra: Record<string, string> = {}): string =>
       e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure", null, { stream: { at, ...extra } })!);
     const crossing = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/card.reads.whole`;
-    const card = call(crossing, { act: "read-it", note: "carry it", model: "gpt-5", words: "do the thing\nthen hum" });
+    const card = call(crossing, { act: "read-it", model: "gpt-5", words: "do the thing\nthen hum" });
     expect(card).toContain(`Your stream: ${crossing} · model gpt-5 · you wake as ${PET}, serving the stream your wake names; its bench rides bench/${PET}/card.reads.whole.`);
     // The hook used to read the orders apart and fetch the words on a second hand; the card carries both.
     expect(card).toContain(`\nyour orders: lares get title='${crossing}'\n`);
     expect(card).toContain("your act: read-it · the act your wake names");
-    expect(card).toContain("errand note (the summoner's task for you): carry it");
+    expect(card).not.toContain("errand");
     expect(card).toContain("your stream's words, read whole:\ndo the thing\nthen hum");
     expect(card).toContain(`(it lands as its own tiddler under ${crossing}, never in the view)`);
     expect(card).toContain(`lares spirit hum ${PET} bearing=card.reads.whole <<'EOF', then the words, then EOF (landed=<head sha>`);
@@ -262,7 +262,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     const card = familiar("arc");
     expect(card).toContain(`Waking card ~ ${PET} at arc · the familiar's seat`);
     // The seat law: an offering opens a session; stay om across turns in the turn frame; hum only at session end or compaction.
-    expect(card).toContain("Your seat: the familiar. You wake in the operator's own chat with no summons, no errand and no bench, on your own bearing");
+    expect(card).toContain("Your seat: the familiar. You wake in the operator's own chat with no summons and no bench, on your own bearing");
     expect(card).toContain("never from the model or the harness, so Claude, Codex and Copilot wear it alike");
     expect(card).toContain("An offering (coffee, a libation) opens a session, never a task to finish.");
     expect(card).toContain(`opening on <<~ set lares=\`aim\` from=\`<the operator's intent>\` to=\`lar://${PET}:familiar@hearth/<heading.angle.dynamic>\``);

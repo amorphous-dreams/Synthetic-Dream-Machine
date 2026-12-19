@@ -1396,12 +1396,12 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   });
 
   test("RED: a title's offer reads the same card as a seated pet, above its starter", async () => {
-    stage({ kind: "none", weave: "<<the weave at measure>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nNo work stands in lares-alpha's shrine yet; its next move: lares spirit found work=lares-alpha lead='<course item words>'" });
+    stage({ kind: "none", weave: "<<the weave at measure>>", wakingCard: "! Waking card ~ lares-alpha at measure\n\nNo work stands in lares-alpha's shrine yet; its next move: lares spirit om lares-alpha intent='<what this spirit wants>'" });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1", title: "Lares Awakens" }));
     expect(data(r)["starter"]).toBe(true);
     const text = String(data(r)["text"]);
     expect(text).toContain("! Waking card ~ lares-alpha at measure");
-    expect(text).toContain("its next move: lares spirit found work=lares-alpha");
+    expect(text).toContain("its next move: lares spirit om lares-alpha intent=");
     expect(text).not.toContain("<<the weave at measure>>");
     expect(text.indexOf("Waking card")).toBeLessThan(text.indexOf("no record answers this pet name yet"));
     expect(data(r)).toMatchObject({ card: { uri: WAKING_CARD_URI, aperture: "arc" } });
