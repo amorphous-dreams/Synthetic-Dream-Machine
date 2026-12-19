@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork, CROSSING_RUN, CROSSING_GATE, crossingRedOf } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork, BARE_RUN, CROSSING_RUN, CROSSING_GATE, crossingRedOf } from "./talos-land.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -511,7 +511,7 @@ test("an alpha crest lands on the merge, the build and the bake, with no local s
     const v = await land(ask(`bench/ahi/a.ci@${a}`), h);
     assert.equal(v.outcome, "landed");
     assert.equal(g(w.origin, "rev-parse", "develop^2"), a);
-    assert.deepEqual(h.ran, [["bash", ...CROSSING_RUN].join(" ")], "CI's sharded verdict stands in for the local suites; the merged tree reads only the fast witnesses");
+    assert.deepEqual(h.ran, [["bash", ...BARE_RUN].join(" "), ["bash", ...BARE_RUN].join(" "), ["bash", ...CROSSING_RUN].join(" ")], "CI's sharded verdict stands in for the local suites; the merged tree reads only the fast witnesses");
     assert.equal(h.baked.length, 1, "the landing bakes genesis and reads its parity, its own duty");
     assert.match(h.appends[0].text, new RegExp(`landed .* \\(gates: the build, ${CI_AFTER}, ${CROSSING_GATE}\\)\\.`));
   } finally { await rm(w.root, { recursive: true, force: true }); }
@@ -523,7 +523,7 @@ test("THE CROSSING READS THE MERGED TREE: each landing runs the house's fast wit
     const before = g(w.origin, "rev-parse", "develop");
     const a = await w.arm("bench/vulcan/card.reads.by-path", { "packages/alpha/src/a.ts": "export const a = 31;\n" });
     const table = "── verdict ──\n  evergreen-boundary-witness   ok   exit 0\n  test-reads-source-witness    RED  exit 1\n";
-    const crossed = { ...hands(w, { ci: ciOf({}) }), run: async (cmd, args, opts) => { throw Object.assign(new Error("exit 1"), { stdout: table, stderr: "", cwd: opts?.cwd }); } };
+    const crossed = { ...hands(w, { ci: ciOf({}) }), run: async (cmd, args, opts) => { if (args.includes("--fast")) throw Object.assign(new Error("exit 1"), { stdout: table, stderr: "", cwd: opts?.cwd }); } };
     const red = await land(ask(`bench/vulcan/card.reads.by-path@${a}`), crossed);
     assert.equal(red.outcome, "refused");
     assert.match(red.why, /^red: crossing — test-reads-source-witness read red on develop merged with bench\/vulcan\/card\.reads\.by-path/);
@@ -533,7 +533,7 @@ test("THE CROSSING READS THE MERGED TREE: each landing runs the house's fast wit
     const h = hands(w, { ci: ciOf({}) });
     const green = await land(ask(`bench/vulcan/card.reads.by-path@${a}`), h);
     assert.equal(green.outcome, "landed", green.why);
-    assert.deepEqual(h.ran, [["bash", ...CROSSING_RUN].join(" ")], "the crossing reuses witness-all's own fast tier, never a new list");
+    assert.deepEqual(h.ran, [["bash", ...BARE_RUN].join(" "), ["bash", ...BARE_RUN].join(" "), ["bash", ...CROSSING_RUN].join(" ")], "the crossing reuses witness-all's own fast tier, never a new list");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -584,7 +584,7 @@ test("THE ERA ROUTES THE GATE: a beta crest reads CI at each head before the pus
     assert.equal(green.outcome, "landed", green.why);
     assert.equal(g(w.origin, "rev-parse", "develop^2"), a);
     assert.equal(h.baked.length, 1, "beta bakes genesis and reads its parity too");
-    assert.deepEqual(h.ran, [["bash", ...CROSSING_RUN].join(" ")], "CI's verdict stands in for the local suites; the merged tree reads the fast witnesses");
+    assert.deepEqual(h.ran, [["bash", ...BARE_RUN].join(" "), ["bash", ...BARE_RUN].join(" "), ["bash", ...CROSSING_RUN].join(" ")], "CI's verdict stands in for the local suites; the merged tree reads the fast witnesses");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -1321,4 +1321,29 @@ test("the whole-tier sweep rests each pause outside its hold; its reads run held
   await rm(benches, { recursive: true, force: true });
   assert.equal(verdict.outcome, "landed");
   assert.deepEqual(log, ["read", "rest", "pause", "held", "read", "rest", "pause", "held", "read"]);
+});
+
+
+test("bare crossing blames only the second head and ignores trunk reds", async () => {
+  const w = await world();
+  try {
+    const a = await w.arm("bench/a/a.first.head", { "a.txt": "a" });
+    const b = await w.arm("bench/b/b.second.head", { "b.txt": "b" });
+    const h = hands(w, { ci: ciOf({}) });
+    let calls = 0, provisioned = false;
+    h.provision = async () => { provisioned = true; };
+    h.run = async (_cmd, args) => {
+      if (!args.includes("--bare")) return;
+      calls++;
+      const reds = calls === 3 ? "  old-witness RED exit 1\n  new-witness RED exit 1\n" : "  old-witness RED exit 1\n";
+      throw Object.assign(new Error("red"), { stdout: reds });
+    };
+    const v = await land(ask(`bench/a/a.first.head@${a}`, `bench/b/b.second.head@${b}`), h);
+    assert.deepEqual(v.red, ["bench/b/b.second.head"]);
+    assert.match(v.why, /new-witness read red once bench\/b\/b.second.head@/);
+    assert.equal(provisioned, false);
+    calls = 0;
+    const single = await land(ask(`bench/a/a.first.head@${a}`), h);
+    assert.equal(single.outcome, "landed");
+  } finally { await rm(w.root, { recursive: true, force: true }); }
 });

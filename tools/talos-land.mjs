@@ -47,6 +47,7 @@ export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
  * ratchet among them) on the MERGED tree before it pushes, through witness-all's own `--fast` tier, never a list of its own:
  * a witness enrols by existing, and the slow and landing-ground ones stay where witness-all routes them.
  */
+export const BARE_RUN = ["tools/witness-all.sh", "--bare", "--jobs", "3"];
 export const CROSSING_RUN = ["tools/witness-all.sh", "--fast"];
 export const CROSSING_GATE = "the fast tree witnesses on the merged tree";
 /** The witnesses witness-all's verdict table reads RED, in its order. Pure. */
@@ -470,6 +471,15 @@ async function walkCrest(open, hands) {
     // when it merged the trunk in rides with its work; a pick of its non-merge commits replayed each and re-conflicted there.
     // A head the trunk already holds brings nothing.
     // Every merge names the walk's own tree's seal driver, whose build the bench lacks (`memSealDriverOf`).
+    let baseline = new Set();
+    if (ci !== null) {
+      try { await run("bash", BARE_RUN, { cwd: bench }); }
+      catch (error) {
+        const names = crossingRedOf(error?.stdout);
+        if (!names.length) return await answerBoth({ outcome: "refused", why: `red: crossing — witness-all (${lastLine(error)}) on ${trunk}` });
+        baseline = new Set(names);
+      }
+    }
     let brought = 0;
     for (const h of heads) {
       try { await git(["-C", bench, "cat-file", "-e", `${h.sha}^{commit}`]); }
@@ -490,6 +500,17 @@ async function walkCrest(open, hands) {
           // A CONFLICT OUTSIDE GENESIS RE-WAKES THE STREAM THAT MADE IT, once per head, so its arm cures what only it can read.
           if (rewake) { const stream = streamOf(h.branch); if (stream) await rewake(stream, h.sha, why).catch(() => {}); }
           return await answerBoth({ outcome: "refused", red: [h.branch], why });
+        }
+      }
+      if (ci !== null) {
+        try { await run("bash", BARE_RUN, { cwd: bench }); }
+        catch (error) {
+          const names = crossingRedOf(error?.stdout);
+          const fresh = names.filter((name) => !baseline.has(name));
+          if (fresh.length || !names.length) {
+            const named = fresh.length ? fresh.join(", ") : `witness-all (${lastLine(error)})`;
+            return await answerBoth({ outcome: "refused", red: [h.branch], why: `red: crossing — ${named} read red once ${h.branch}@${h.sha} merged into ${trunk}` });
+          }
         }
       }
       brought++;
