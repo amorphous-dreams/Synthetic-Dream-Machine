@@ -273,6 +273,11 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
   forgetFace();
   // A BREATH'S WORDS RIDE STDIN: the suite's reader where it names one, else the process's own, read once per command.
   useStdin(seams.stdin ?? null);
+  // A BREATH WITHDRAWS ITS OWN HELD LINE (iris#/outbox): `act=<id> mu=arcana` burns the queued `ah`/`hum`, no door dialed.
+  if (verb === "ah" || verb === "hum") {
+    const withdrawn = (await import("./call.js")).withdrawHeld(args, args.options["act"], args.options["mu"], `spirit ${verb}`);
+    if (withdrawn !== null) return withdrawn;
+  }
   return guardDoor(args, `spirit ${verb}`, async () => {
     // THE KAIROS (outbox.ts): a spirit verb reaching the door pours what rests in the outbox first.
     if (verb !== "found") await (await import("./call.js")).pourOutbox();

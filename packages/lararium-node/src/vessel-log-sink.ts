@@ -11,7 +11,7 @@
  * encoded bytes; no crest cuts a family) and lands it:
  *   · into `run/vessel-live.log`, one JSON line per record: the flat fallback a reader tails when no door answers. Past
  *     `liveMaxBytes` the file rewrites as the ring's own state (one line per event), so it stays bounded. `run/` stands a
- *     tmpfs inside the container; the shim's down copies its closing slice to the house's `run/vessel-last.log`.
+ *     tmpfs inside the container; the shim's down rests its closing slice as `$:/status/lares/vessel-last` through the one outbox.
  *   · into the worn face's daemon temp layer, through the daemon island (`placeShoreLog`), where `$:/lares/shore/log` and
  *     `lares shore log` read the records. The temp class reaches plaintext only through its consented mirror.
  * The NEXT crest goes only once the previous one landed, after a host-task yield (`yieldToHost`): the landing's own
