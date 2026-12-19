@@ -15,7 +15,7 @@ import { evictUnheld } from "./build-cache.mjs";
 import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
+import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -364,6 +364,8 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
     const bench = await mkdtemp(prefix);
     try {
       await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : `refs/remotes/origin/${trunk}`])]);
+      // THE BENCH NAMES ITS CUT (talos-land.mjs `BENCH_CUT_REF`): a body's end reads whether it carries a commit of its own.
+      await exec("git", ["-C", bench, "update-ref", BENCH_CUT_REF, "HEAD"]);
       await markOwned(bench);
     } catch (error) { await rm(bench, { recursive: true, force: true }); throw error; }
     return { bench, provision: true, fresh: true };

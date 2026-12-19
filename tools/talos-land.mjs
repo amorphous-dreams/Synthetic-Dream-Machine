@@ -751,6 +751,14 @@ export async function originHeadOf(git, mirror, branch) {
   try { return (await git(["-C", mirror, "rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}^{commit}`])).trim() || null; } catch { return null; }
 }
 
+/**
+ * THE BENCH NAMES ITS CUT: the forge lays the head it cut a bench at on the bench's own per-worktree ref, so a body's end reads
+ * whether it carries a commit of its own. Null where the bench names no cut (a bench cut before this ref, or a host checkout).
+ */
+export const BENCH_CUT_REF = "refs/worktree/cut";
+export async function cutOf(git, bench) {
+  try { return (await git(["-C", bench, "rev-parse", "--verify", "-q", `${BENCH_CUT_REF}^{commit}`])).trim() || null; } catch { return null; }
+}
 /** Whether `rev` stands in `ref`, through the `git` port (an ancestry read that throws reads as lacking). */
 const holds = async (git, dir, rev, ref) => { try { await git(["-C", dir, "merge-base", "--is-ancestor", rev, ref]); return true; } catch { return false; } };
 
@@ -765,6 +773,15 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, trunk
   const pet = petOf(branch);
   if (!bench || !pet || streamOf(branch) === null) return { pushed: false, readied: false, why: `${branch ?? "no branch"} names no arm's bench` };
   const head = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
+  // AN UNBORN STREAM CARRIES NOTHING HOME (forge-hand/the-fold.reads-its-own.commits): a bench still at its cut, whose cut the
+  // trunk holds, made no commit of its own; it pushes no branch and readies nothing, so no hearing reads its cut as a landing.
+  const cut = await cutOf(git, bench);
+  if (cut !== null && cut === head) {
+    const seat = await seatOf(bench, git);
+    const trunk = await trunkHand(seat);
+    await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
+    if (await holds(git, bench, head, `origin/${trunk}`)) return { pushed: false, readied: false, why: `${branch}@${head.slice(0, 10)} carries no commit of its own past its cut; nothing pushed, nothing readied` };
+  }
   try { await git(["-C", bench, "push", "-q", "origin", `HEAD:refs/heads/${branch}`]); }
   catch (error) { return { pushed: false, readied: false, why: `the push of ${branch}@${head.slice(0, 10)} refused: ${lastLine(error)}` }; }
   const seat = await seatOf(bench, git);

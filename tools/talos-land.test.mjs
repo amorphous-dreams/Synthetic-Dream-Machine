@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, memSealDriverOf, weighNetwork, CROSSING_RUN, CROSSING_GATE, crossingRedOf } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork, CROSSING_RUN, CROSSING_GATE, crossingRedOf } from "./talos-land.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -682,6 +682,32 @@ test("a body's end pushes what its bench holds and readies a head the trunk lack
     const again = await benchReadies({ bench: w.work, branch }, { git, aside: async () => null, trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
     assert.deepEqual([again.pushed, again.readied], [true, false]);
     assert.match((await benchReadies({ bench: w.work, branch: "develop" }, { git, aside: async () => null, trunk: () => "develop", ready: async () => {} })).why, /names no arm's bench/);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a bench whose body made no commit past its cut pushes nothing and readies nothing when the trunk moves past the cut (the-fold.reads-its-own.commits)", async () => {
+  const w = await world();
+  try {
+    const branch = "bench/pueo/the-patch.keeps-its.witness";
+    g(w.work, "checkout", "-B", branch, "origin/develop");
+    const cut = g(w.work, "rev-parse", "HEAD");
+    g(w.work, "update-ref", BENCH_CUT_REF, cut);
+    // The trunk moves on under the bench: another hand lands, so the trunk holds the bench's cut.
+    g(w.work, "checkout", "-B", "elsewhere", "origin/develop");
+    await writeFile(join(w.work, "packages/alpha/src/a.ts"), "export const a = 13;\n");
+    g(w.work, "commit", "-am", "an unrelated landing");
+    g(w.work, "push", "origin", "HEAD:develop");
+    g(w.work, "checkout", branch);
+    const git = async (args) => g(w.work, ...args.slice(2));
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
+    assert.deepEqual([r.pushed, r.readied], [false, false], r.why);
+    assert.match(r.why, /no commit of its own past its cut/);
+    assert.throws(() => g(w.origin, "rev-parse", "--verify", "-q", `refs/heads/${branch}`), "an unborn stream's branch never reaches the origin");
+    // One commit of its own past the cut readies as ever.
+    await writeFile(join(w.work, "packages/alpha/src/a.ts"), "export const a = 14;\n");
+    g(w.work, "commit", "-am", "its own");
+    const own = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: () => "develop", ready: async () => {} });
+    assert.deepEqual([own.pushed, own.readied], [true, true], own.why);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
