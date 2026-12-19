@@ -149,6 +149,11 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  under the grants the vessel named for that face (`JoinedFaceAuth.diskMirrors`). keyhive stays fs-blind: the node entry
    *  mounts it (`mountLitFaceProjection`). Absent (a browser vessel) → a sibling projects nothing. */
   projectLitFace?: (ctx: IslandContext) => LitFaceProjectionMount;
+  /** `faceRealms` — EACH LIT FACE'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): the call verb's address fold
+   *  reads it at each call, handed the faces lit on this island then (the worn face and every lit sibling, each with its
+   *  ordinal and relation), and folds `<face>:lar:///x` to the space the map names. keyhive stays fs-blind: the node entry
+   *  reads the pet names off its label shelf. Absent (a browser vessel) → no face names a realm, and only a labelled realm folds. */
+  faceRealms?: (lit: ReadonlyArray<{ readonly handleIndex: number; readonly relation: string | null }>) => Readonly<Record<string, string>>;
 };
 
 /** What a shore injects so the content-key holder can stand in the daemon island. */
@@ -321,7 +326,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
   const {
-    routesVeilArchive, shore, events, journalAppend, projectLitFace,
+    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms,
     bagTier, askReceipt, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
@@ -1614,7 +1619,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const enginePorts: FaceEnginePorts = { ...lanePorts, engine: (face) => siblingEnginesOf(ctx).of(face) };
       // A WHOLE READ takes a pointer's bytes from the corpus CAS by CID alone (tiddler-get), so the engine verbs carry the shore.
       const casOpts = ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {};
-      const engineOpts = { ...memeOpts, ...casOpts, wikis: namedWikiEnginesOf(ctx, memeOpts) };
+      // The faces lit now are read at each call, since a face may light, shut or rename while this island stands.
+      const faceRealmsNow = faceRealms === undefined ? {} : {
+        faceRealms: () => faceRealms([
+          ...(typeof daemonAuth.handleIndex === "number" ? [{ handleIndex: daemonAuth.handleIndex, relation: daemonAuth.faceRelation ?? null }] : []),
+          ...[...litSiblings.values()].flatMap((f) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null }] : []),
+        ]),
+      };
+      const engineOpts = { ...memeOpts, ...casOpts, ...faceRealmsNow, wikis: namedWikiEnginesOf(ctx, memeOpts) };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, tw5: engine.tw5, composite: engine.composite }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make);

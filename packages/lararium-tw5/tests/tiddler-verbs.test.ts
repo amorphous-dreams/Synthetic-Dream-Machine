@@ -2650,6 +2650,34 @@ describe.skipIf(wikiSkip)(`names read by one law: a digit wiki, a realm's own wi
   });
 });
 
+describe.skipIf(wikiSkip)(`each lit face's realm reaches its daemon wiki, read live at each call${skipNote}`, () => {
+  const ADDRESS = "lar:///ha.ka.ba/probe/face-realms.reach-their.daemon";
+  test("RED: the worn face's realm and another lit face's realm fold to the daemon wiki, a labelled realm folds to its own wiki, a stranger refuses by name, and a rename or a shut face follows the next call", async () => {
+    const named = await rig();
+    const r = await callRig(named);
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("house", "lares") });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("lares", "lares") });
+    named.engine.wiki.addTiddler({ title: ADDRESS, text: "the named wiki's own" });
+    r.engine.wiki.addTiddler({ title: ADDRESS, text: "the daemon wiki's own" });
+    let faces: Record<string, string> = { mara: "default", "ahi-nalu": "default" };
+    const reactor = makeCallReactor(r.table, tiddlerCallSource({ ...r.opts, faceRealms: () => faces }, () => null));
+    const get = (title: string) => reactor({ verb: "get", params: { title, aperture: "arc" }, surface: "cli" }, ctx());
+    for (const face of ["mara", "ahi-nalu"]) {
+      const read = await get(`${face}:${ADDRESS}`);
+      expect(read, face).toMatchObject({ recipe: "default" });
+      expect(JSON.stringify(read), face).toContain("the daemon wiki's own");
+    }
+    const realm = await get(`lares:${ADDRESS}`);
+    expect(realm).toMatchObject({ recipe: "lares" });
+    expect(JSON.stringify(realm)).toContain("the named wiki's own");
+    await expect(get(`nowhere:${ADDRESS}`)).rejects.toMatchObject({ reason: "address-owner-unknown" });
+    // A face that shuts, and one that renames, change the next call's reading with no new source.
+    faces = { iris: "default" };
+    await expect(get(`ahi-nalu:${ADDRESS}`)).rejects.toMatchObject({ reason: "address-owner-unknown" });
+    expect(await get(`iris:${ADDRESS}`)).toMatchObject({ recipe: "default" });
+  });
+});
+
 // ── the machina's voice (comms-ux-enacts landing 21)─────────────────────────────────────────────────────────────────
 
 describe.skipIf(wikiSkip)(`the machina's voice: answers and refusals render through Iris-Sprite's templates${skipNote}`, () => {
