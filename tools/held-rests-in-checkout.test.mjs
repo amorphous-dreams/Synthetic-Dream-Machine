@@ -68,7 +68,7 @@ test("old holds re-express: develop's bodies rest in the checkout, the rest stay
     const { co, old, head } = standCheckout(root, { history, tip, bench, forged });
     const realm = join(root, "realms", "library");
     mkdirSync(realm, { recursive: true });
-    // THE OLD HOLDS: each copied its whole closure, as every hold before the cure did.
+    // THE COPYING HOLDS: each carries its whole closure copied into the library realm.
     const floor = "refs/held/floor/" + "a".repeat(64), founding = "refs/held/founding/" + "b".repeat(64), staging = "refs/held/staging/" + "c".repeat(64);
     holdInGit(realm, floor, [...history, ...tip, bench, libraryOnly, forged]);
     holdInGit(realm, founding, [history[0], tip[0]]);
