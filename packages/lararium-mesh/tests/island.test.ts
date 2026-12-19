@@ -152,3 +152,25 @@ describe("the book wires what stands (island.book.wires-what-stands)", () => {
     expect(derivedIslandLabels(["herm"], [...SHIPPED, ...derived]), "a derivation over its own labels derives nothing more").toEqual([]);
   });
 });
+
+describe("one name law: the island word reads the wiki word", () => {
+  it("a digit island word reads in an address and a wake line; a dotted one reads none; a dotted who reads, a dotted wiki refuses", () => {
+    expect(Pin.islandOf("lar://4821/ha.ka.ba/x")).toBe("4821");
+    expect(Pin.islandOf("lar://my_wiki/ha.ka.ba/x")).toBe("my_wiki");
+    expect(Pin.islandOf("lar://mara.example@4821/ha.ka.ba/x")).toBe("mara.example@4821");
+    expect(Pin.islandOf("lar://my.wiki/ha.ka.ba/x")).toBeNull();
+    expect(Pin.ISLAND_WORD.test("4821")).toBe(true);
+    expect(Pin.ISLAND_WORD.test("my.wiki")).toBe(false);
+    const stream = "ha.ka.ba/shrine/spirit/cold-reader/talos.crest.hears-ci";
+    expect(Pin.WAKE_LINE.test(`lares spirit om cold-reader stream=lar://4821/${stream}`)).toBe(true);
+    expect(Pin.WAKE_LINE.test(`lares spirit om cold-reader stream=lar://my.wiki/${stream}`)).toBe(false);
+  });
+  it("a label answers a digit petname; its who reads a handle, dots allowed; its slug refuses a dot", () => {
+    const label = islandLabelOf({ title: islandLabelTitle("kaimana", "4821"), petname: "4821", who: "mara.example" });
+    expect(label).toMatchObject({ petname: "4821", space: "4821", who: "mara.example" });
+    expect(islandLabelOf({ title: "lar:///ha.ka.ba/lararium/islands/kaimana/my.wiki" })).toBeNull();
+    expect(islandLabelOf({ title: islandLabelTitle("kaimana", "kwln"), petname: "my.wiki" })).toBeNull();
+    expect(derivedIslandLabels(["4821", "my.wiki"], []).map((r) => r["slug"])).toEqual(["4821"]);
+  });
+});
+

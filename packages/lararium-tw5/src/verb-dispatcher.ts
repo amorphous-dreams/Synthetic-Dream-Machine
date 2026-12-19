@@ -45,7 +45,7 @@ import { NOI_LISTENABLES } from "@lararium/mesh/lar-uris";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
-import { foldAddressParams } from "@lararium/mesh/address-fold";
+import { foldAddressParams, type FaceVisits } from "@lararium/mesh/address-fold";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
@@ -332,6 +332,12 @@ export interface CallSource {
    * folds through. Absent, the book reads empty and every authority word refuses as out of reach.
    */
   readonly islandBook?: (() => IslandBook | Promise<IslandBook>) | undefined;
+  /** The CALLER's own face: its pet name bound to the space its daemon wiki rests in, so its realm with a blank wiki folds there.
+   *  Asked per call, with the caller's context. Absent, or an empty map where the island cannot tell which face calls: no face names a realm. */
+  readonly faces?: ((ctx: VerbContext) => Readonly<Record<string, string>>) | undefined;
+  /** The other faces this house holds, asked per call with the caller's context: a lit face's realm with a blank wiki folds to a visit
+   *  (`target=h<N>`), a dark one's refuses `face-not-open`. Absent, a face this map does not name refuses as an unknown realm. */
+  readonly visits?: ((ctx: VerbContext) => FaceVisits) | undefined;
 }
 
 /** THE CALL HOST'S CLOCK SEAM: the one wall-clock read a call takes, the time an act happened, handed to CallSource.now. */
@@ -374,7 +380,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
     // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
     // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
-    const folded = foldAddressParams(params, source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]));
+    const folded = foldAddressParams(params, source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), { faces: source.faces?.(ctx), visits: source.visits?.(ctx) });
     if (folded.refusal !== undefined) {
       const { reason, detail, cure } = folded.refusal;
       throw new CallRefusal(reason, detail, cure === undefined ? undefined : cureCall(verb === "" ? "get" : verb, cure));
@@ -406,7 +412,16 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     let asked = verb;
     let carrier: string | undefined;
     try {
-      const plan = planCall(reader, verb, params, surface, source.now);
+      let plan: ReturnType<typeof planCall>;
+      try { plan = planCall(reader, verb, params, surface, source.now); }
+      catch (fault) {
+        // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
+        if (folded.visit !== undefined && fault instanceof CallRefusal && fault.reason === "param-unknown" && fault.detail.includes('param "target"')) {
+          throw new CallRefusal("cross-face-write-refused", `${verb} names the realm of the face ${folded.visit}; a read visits another lit face, and a write asks that face (a votum its own door drains), so nothing moved`,
+            `lares intent issue tiddler-put args=<json of the put's params> to=<${folded.visit}'s atom>`);
+        }
+        throw fault;
+      }
       asked = plan.address;
       carrier = plan.carrier;
       const receipt = reader.receiptOf(plan.carrier);

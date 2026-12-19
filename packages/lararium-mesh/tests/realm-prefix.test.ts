@@ -11,7 +11,7 @@ import * as mesh from "../src/index.js";
 describe("readQualifiedLar", () => {
   test("an owner prefix wraps the untouched inner URI", () => {
     const lar = qualifiedLarOf("kahu:lar://notes/ha.ka.ba/memory/state#/now");
-    expect(lar).toEqual({ owner: "kahu", shore: false, who: null, slug: "notes", root: "ha.ka.ba", path: "ha.ka.ba/memory/state",
+    expect(lar).toEqual({ owner: "kahu", shore: false, who: null, grant: null, pin: null, slug: "notes", root: "ha.ka.ba", path: "ha.ka.ba/memory/state",
       fragment: "/now", inner: "lar://notes/ha.ka.ba/memory/state#/now" });
   });
   test("an unprefixed URI reads in the reader's realm; hostless reads here", () => {

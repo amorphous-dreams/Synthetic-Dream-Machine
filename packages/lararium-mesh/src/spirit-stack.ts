@@ -71,7 +71,7 @@ export const STREAM_CROSSING_FILTER = "[all[current]get[msg-to]prefix[lar://]!pr
  * holds here ride below), every other stream by its name.
  */
 export const streamsViewBodyAt = (shrine: string): string =>
-  `<$let hostre="^lar://[a-z0-9-]*/">\n` +
+  `<$let hostre="^lar://[a-z0-9_-]*/">\n` +
   `<$set name="msgs" filter="${shrineMsgsFilterAt(shrine)}">\n\n` +
   `<$list filter="[prefix[${shrine}/]!has[bearing]] -[enlist<msgs>] +[sort[title]]">\n\n` +
   `<$list filter="${STREAM_CROSSING_FILTER}" variable="crossed" emptyMessage="""!!! <$text text={{{ [all[current]removeprefix[${shrine}/]] }}}/>""">\n\n` +
@@ -80,7 +80,7 @@ export const streamsViewBodyAt = (shrine: string): string =>
   `<$list filter="[all[current]addsuffix[${AH_SEGMENT}]]" variable="ahs"><$list filter="[prefix<ahs>has[bearing]sort[created]]">\n\n<$transclude mode="block"/>\n\n</$list></$list>\n\n` +
   `</$list>\n\n</$set>\n</$let>`;
 /**
- * The msgs a shrine holds, as a wikitext filter (`hostre` bound to `^lar://[a-z0-9-]*\/` by the caller): the one msg shape and
+ * The msgs a shrine holds, as a wikitext filter (`hostre` bound to `^lar://[a-z0-9_-]*\/` by the caller): the one msg shape and
  * no breath, aimed at another title than its own. The same law `shrineKindOf` reads.
  */
 export const shrineMsgsFilterAt = (shrine: string): string =>

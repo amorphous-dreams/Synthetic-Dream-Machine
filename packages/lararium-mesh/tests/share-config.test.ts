@@ -14,7 +14,7 @@
 import { describe, expect, test } from "vitest";
 import {
   ShareConfigRefusal, householdShareEntries, owedGrants, parseShareFile, parseShareFilter, reconcileShareEntries, resolveShare, serializeShareFile,
-  shareEntryBag, shareEntryOf, shareEntryFields, sharePendingTitle, SHARE_PENDING_PREFIX, type ShareFace, type ShareEntry,
+  shareEntryBag, shareEntryOf, shareEntryFields, shareEntryTitle, sharePendingTitle, SHARE_PENDING_PREFIX, type ShareFace, type ShareEntry,
 } from "../src/share-config.js";
 import { bagUri } from "../src/lar-uris.js";
 
@@ -109,5 +109,17 @@ describe("household scope by default (operator ruling 2026-12-09): every face of
   test("RED: a default entry names its owner, the face whose realm binds the working layer, so a grantee's wear never reads as owner; no owner lit, no default entry this landing", () => {
     const entries = householdShareEntries([], ["kahu", "forge"], (slug) => (slug === "kahu" ? "hearth" : null));
     expect(entries.map((r) => [r.slug, r.owner])).toEqual([["kahu", "hearth"]]);
+  });
+});
+
+describe("one name law: a wiki slug reads the wiki word, a bag slug keeps its dots", () => {
+  test("a dotted wiki slug refuses by name and takes no default entry; a digit wiki stands; a dotted bag stands", () => {
+    expect(() => shareEntryTitle("my.wiki", "wiki")).toThrow(/share-slug-malformed/);
+    expect(shareEntryTitle("4821", "wiki")).toMatch(/4821$/);
+    expect(shareEntryTitle("my.bag", "bag")).toMatch(/my\.bag$/);
+    expect(householdShareEntries([], ["my.wiki", "4821"], () => "hearth").map((r) => r.slug)).toEqual(["4821"]);
+    const fields = (slug: string, kind: string) => ({ title: shareEntryTitle(slug.replace(/\./g, "-"), "bag").replace(/[^/]+$/, slug), kind, read: "*", write: "*" });
+    expect(shareEntryOf(fields("my.wiki", "wiki"))).toBeNull();
+    expect(shareEntryOf(fields("my.bag", "bag"))?.slug).toBe("my.bag");
   });
 });
