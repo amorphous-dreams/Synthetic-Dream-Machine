@@ -291,9 +291,11 @@ export class LaunchRefused extends Error {
  * THE CODEX SEAT (forge-hand/codex.breathes-its.wake): Codex hands the model `developer_instructions`, while its `instructions` key
  * reaches no model (codex 0.178 `debug prompt-input` shows it nowhere), so the seed rides that road, its tail naming the one line
  * as the command the body runs first: a Codex body otherwise reads a bare line as text and ends without a breath. The prompt still
- * holds the line alone. Pure.
+ * holds the line alone. EXEC GIVES ONE TURN (forge-hand.the-body.leaves-its.words): the seed closes each turn on a yield, and under
+ * `codex exec` the first final answer ends the body for good (pueo's Luna body closed on a status after six reads, exit 0, no ah),
+ * so the tail names that turn as the body's whole life. Pure.
  */
-export const codexWakeOf = (seed, line) => `${seed}\n\nTHE WAKE: your user turn holds one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names, land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer.`;
+export const codexWakeOf = (seed, line) => `${seed}\n\nTHE WAKE: your user turn holds one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names, land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer. \`codex exec\` gives you ONE turn: your first final answer ends the body, and nothing wakes it again, so the turn frame's yield lands once, at the very end. Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.`;
 /**
  * THE BENCH TRUSTED AS CODEX'S PROJECT: Codex reads a project's `.codex/config.toml` only where `projects.<path>.trust_level` names it
  * trusted. The launch seats that one entry for its own bench per run, as an inline table under `projects` (Codex splits a dotted `-c`
