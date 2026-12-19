@@ -1,7 +1,7 @@
 /*
- * lares-hum-core — A SUMMONED BODY HUMS AT ITS END (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum;
- * lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/ewer.pours.every-breath). A body's exit and a context compaction both hum: the carry
- * rides the wiki, never a lossy hand-off summary, and the next stream oms and reads it first. A body a summons started
+ * lares-hum-core — A SUMMONED BODY HUMS AT ITS END (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum).
+ * A body's exit and a context compaction both hum: the carry rides the wiki, never a lossy hand-off summary, and the next
+ * stream oms and reads it first. A body a summons started
  * (`LARES_SUMMONED=<pet>@<stream address>`) hums through its own CLI hand:
  *
  *   exit        (Claude `SessionEnd`, and an arm's `SubagentStop`: lar:///iris.arm.wakes, the arm's report its words) where its stream holds no `returned` (its own hum never landed), the hook lands the return
@@ -10,7 +10,7 @@
  *   compaction  (Claude `PostCompact`) the harness's summary lands as the stream's carry: `lares spirit hum <pet> end=compaction`
  *               (the summary on stdin), keyed by the session's instance.
  *
- * A CODEX BODY HUMS THE SAME, THROUGH THE SAME SCRIPTS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.hears.its-hum).
+ * A CODEX BODY HUMS THE SAME, THROUGH THE SAME SCRIPTS (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity).
  * Codex 0.178 seats `SessionEnd` (input `reason` `other`) and `PostCompact` (input `trigger` `manual`|`auto` and
  * `transcript_path`, no summary) beside the five a prior read named, so `codex.hum-exit` and `codex.hum-compaction` seat these
  * two scripts with `--summoned` in its `config.toml`. Codex hands no summary: the hum reads the rollout's last `compacted`
@@ -19,7 +19,7 @@
  * compaction always hums: the context it ends is gone either way. Pure: the hook reads the stream's fields, the transcript's
  * tail and the ear's count through its deps, and runs the plan.
  *
- * A COPILOT BODY HUMS THE SAME, THROUGH THE SAME SCRIPTS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/msg.names.another-island).
+ * A COPILOT BODY HUMS THE SAME, THROUGH THE SAME SCRIPTS (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity).
  * Copilot CLI 1.0.127 hands camelCase input with no event name: `sessionEnd` (`sessionId`, `timestamp`, `cwd`, `reason`
  * `complete`|`error`|`abort`|…, `error`) and `preCompact` (`sessionId`, `timestamp`, `cwd`, `transcriptPath`, `trigger`
  * `manual`|`auto`, `customInstructions`), and offers no post-compaction event. `copilot.hum-exit` and `copilot.hum-compaction`
@@ -47,7 +47,7 @@ export function exitWords(at, { reason = null, pending = 0 } = {}) {
 }
 
 /**
- * THE WAKE'S OWN WORDS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.reads.its-stream): the stream's lines after its last
+ * THE WAKE'S OWN WORDS (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the stream's lines after its last
  * `summoned by …` line, the line every summons lands as it wakes a body (spirit-summon.ts). An ah, a body's own words, a return:
  * each lands below it. Null where the text names no summons (the wake stands unread, so nothing is claimed); else the non-blank
  * lines this wake landed, possibly none. Pure.

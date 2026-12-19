@@ -598,9 +598,8 @@ export const diedFields = (code, signal, words = "", log = null) => ({
 });
 
 /**
- * A BODY THAT ENDS CLEAN AND SILENT READS REFUSED, NEVER HUM (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.reads.its-stream):
- * two Codex bodies of 2026-12-17 04:16Z woke beside a seat that listed no tool, wrote "the stream instructions … are unavailable" and
- * exited 0; the forge marked both `hum`. A clean end whose stream names no `returned` and whose wake landed no line below its last
+ * A BODY THAT ENDS CLEAN AND SILENT READS REFUSED, NEVER HUM: a body that wakes beside a seat listing no tool can exit 0
+ * having reached no door, and a `hum` mark there would claim a return no body made. A clean end whose stream names no `returned` and whose wake landed no line below its last
  * `summoned by …` line (`wakeWords`, the hum core's own read) reached no door or took no act: it lands `refused` with `forge-body-silent`
  * and the log's last words, as a died body does. A stream read that names no summons claims nothing, and hums. Pure.
  */

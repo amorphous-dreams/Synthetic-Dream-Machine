@@ -1,5 +1,5 @@
 /**
- * lares-hear-hook — THE BODY HEARS BETWEEN CALLS, EVERY HAND (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/hooks.serve.every-hand):
+ * lares-hear-hook — THE BODY HEARS BETWEEN CALLS, EVERY HAND (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity):
  * one hook for PostToolUse, UserPromptSubmit and Stop, every host (Claude, Codex, Copilot) read off its stdin and answered in its
  * own shape. A change hands one block once; no change hands nothing; a second call after delivery hands nothing; the cursor
  * rests in a record. The doors and the ewer ride injected, so no CLI runs.

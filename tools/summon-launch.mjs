@@ -145,11 +145,10 @@ export function capGround(cap, { env = process.env, runs = canRun, stands = file
  * 2026-12-16: the same wake drew no call with the lazy start, four calls without it). The server starts with the body.
  */
 /**
- * THE HOUSE'S NAMES, FORWARDED TO THE SEAT (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/codex.reads.its-stream): Codex starts a
- * stdio MCP server under a narrow env of its own (HOME, PATH, USER, …), never the body's, so `lares mcp aho` read no `LAR_ROOT`,
- * resolved no child (`child-unresolved`) and answered an empty tool list: the bodies of 2026-12-17 04:16Z woke beside a seat that
- * listed nothing, read "no tool stands" and ended. The seat takes these names from the body's env by `env_vars` (values never ride
- * the argv): the house root, the summoned stream's mark (the seat's own `seat: ai`, as a Claude body's server inherits it), and the
+ * THE HOUSE'S NAMES, FORWARDED TO THE SEAT: Codex starts a stdio MCP server under a narrow env of its own (HOME, PATH,
+ * USER, …), never the body's, so without them `lares mcp aho` reads no `LAR_ROOT`, resolves no child (`child-unresolved`) and
+ * answers an empty tool list, and a body wakes beside a seat that lists nothing. The seat takes these names from the body's
+ * env by `env_vars` (values never ride the argv): the house root, the summoned stream's mark (the seat's own `seat: ai`, as a Claude body's server inherits it), and the
  * two names a container house's compose read takes. Claude and Copilot hand their server the whole env.
  */
 export const CODEX_DOOR_ENV = ["LAR_ROOT", "LARES_SUMMONED", "LARES_COMPOSE_FILE", "COMPOSE_PROJECT_NAME"];
@@ -206,7 +205,7 @@ export function lanaiCodexConfig(home) {
 
 /**
  * IRIS'S EAR, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture;
- * lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/hooks.serve.every-hand): a doors-only body reads no checkout's project settings
+ * lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity): a doors-only body reads no checkout's project settings
  * where it wakes, so the launch hands it the house's one hearing hook itself (`--settings`), the same script every hand runs
  * (`lares-hear-hook.mjs`): PostToolUse pours the ewer and hears, UserPromptSubmit hears, Stop names a pending count; SessionEnd and
  * PostCompact hum the body's stream (`--summoned`). A forge body reads the bench's `.claude/settings.json`, whose repo items
