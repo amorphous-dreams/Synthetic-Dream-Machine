@@ -1,44 +1,56 @@
-# THE VESSEL'S LOG OUTLIVES THE DOWN. A down removes the container, and its log leaves with it, so the down path saves
-# the vessel's log to the house's run/vessel-last.log first, overwritten each down, and names the file. Where the vessel
-# folds its log into records (`vessel-log-sink`: one JSON line per event change in its tmpfs /lar/run/vessel-live.log),
-# the file takes the CLOSING SLICE: each event's last line, one per event, in the order each last changed. Where no live
-# log reads, it takes the last VESSEL_LOG_LINES raw lines (stdout and stderr). A log that cannot be read is named and
-# never blocks the down.
+# THE VESSEL'S LOG OUTLIVES THE DOWN. A down removes the container, and its log leaves with it, so the down path reads the
+# vessel's log first and, once the vessel stops, rests it as the tiddler `$:/status/lares/vessel-last` through the house's
+# one outbox (`rest_through_outbox`): the house stands dark then, so the put queues and the next lares call pours it into the
+# worn face's daemon wiki. No drawer of the shim's own rests under run/. Where the vessel folds its log into records
+# (`vessel-log-sink`: one JSON line per event change in its tmpfs /lar/run/vessel-live.log), the words take the CLOSING
+# SLICE: each event's last line, one per event, in the order each last changed. Where no live log reads, they take the last
+# VESSEL_LOG_LINES raw lines (stdout and stderr). A log that cannot be read is named and never blocks the down.
 VESSEL_LOG_LINES=20000
+SV_FILE=""; SV_SAID=""
 # The closing slice of a live log on stdin: each (boot, key)'s last line, ordered by where it last stood.
 closing_slice() {
   awk '{ if (match($0, /"key":"[^"]*"/)) { k = substr($0, RSTART, RLENGTH); b = ""; if (match($0, /"boot":"[^"]*"/)) b = substr($0, RSTART, RLENGTH); last[b k] = $0; pos[b k] = NR } }
        END { for (k in last) printf "%d\t%s\n", pos[k], last[k] }' | sort -n | cut -f2-
 }
+# A scratch file of the operator's alone for the words the down carries to the outbox.
+vessel_words_file() { [ -n "$SV_FILE" ] || SV_FILE=$(umask 077; mktemp "${TMPDIR:-/tmp}/lares-vessel-last.XXXXXX" 2>/dev/null) || SV_FILE=""; [ -n "$SV_FILE" ]; }
 save_vessel_log() { # $1 = the running vessel's container id
   sv_id=$(printf '%s\n' "$1" | tr -d '\r' | sed -n '1p')
-  sv_file="$HOUSE/run/vessel-last.log"
-  mkdir -p -- "$HOUSE/run" 2>/dev/null || true
+  if ! vessel_words_file; then printf '%s\n' "lares-container: the vessel's log could not be read (no scratch file answers); the down goes on" >&2; return 0; fi
   if sv_live=$(docker exec "$sv_id" cat /lar/run/vessel-live.log 2>/dev/null) && [ -n "$sv_live" ] \
-     && printf '%s\n' "$sv_live" | closing_slice > "$sv_file" && [ -s "$sv_file" ]; then
-    printf "lares-container: the vessel's closing slice (%s event(s), one line each) rests at %s\n" "$(wc -l < "$sv_file" | tr -d ' ')" "$sv_file" >&2
-  elif docker logs --tail "$VESSEL_LOG_LINES" "$sv_id" > "$sv_file" 2>&1; then
-    printf "lares-container: the vessel's log (its last %s lines) rests at %s\n" "$VESSEL_LOG_LINES" "$sv_file" >&2
+     && printf '%s\n' "$sv_live" | closing_slice > "$SV_FILE" && [ -s "$SV_FILE" ]; then
+    SV_SAID="the vessel's closing slice ($(wc -l < "$SV_FILE" | tr -d ' ') event(s), one line each)"
+  elif docker logs --tail "$VESSEL_LOG_LINES" "$sv_id" > "$SV_FILE" 2>&1; then
+    SV_SAID="the vessel's log (its last $VESSEL_LOG_LINES lines)"
   else
+    : > "$SV_FILE"
     printf '%s\n' "lares-container: the vessel's log could not be read; the down goes on" >&2
   fi
 }
 
-# THE STOP'S OWN LINES JOIN THE SAVED LOG. The save above reads while the vessel still stands, so it ends before the
+# THE STOP'S OWN LINES JOIN THE VESSEL'S WORDS. The read above runs while the vessel still stands, so it ends before the
 # stand-down speaks. Once the vessel stopped and before its container leaves, the lines from its last `graceful shutdown`
-# line on (the flush spans, each `[sealed-rest]` stand-down line, `N save(s) leave unsealed`) append to that file as the
-# engine printed them, and one line names their count. A stop that printed none appends nothing and says nothing; a log
-# that cannot be read never blocks the removal.
+# line on (the flush spans, each `[sealed-rest]` stand-down line, `N save(s) leave unsealed`) join those words as the engine
+# printed them, and one line names their count. A stop that printed none adds nothing and says nothing; a log that cannot be
+# read never blocks the removal.
 STAND_DOWN_LINES=2000
 keep_stand_down() { # $1 = the stopped vessel's container id
   sd_id=$(printf '%s\n' "$1" | tr -d '\r' | sed -n '1p')
   [ -n "$sd_id" ] || return 0
   sd_said=$(docker logs --tail "$STAND_DOWN_LINES" "$sd_id" 2>&1 | awk '/graceful shutdown/ { n = 0; on = 1 } on { buf[++n] = $0 } END { for (i = 1; i <= n; i++) print buf[i] }') || return 0
   [ -n "$sd_said" ] || return 0
-  if printf '%s\n' "$sd_said" >> "$HOUSE/run/vessel-last.log" 2>/dev/null; then
-    printf "lares-container: the stop's own lines (%s, from its graceful shutdown on) join the saved log\n" "$(printf '%s\n' "$sd_said" | wc -l | tr -d ' ')" >&2
+  vessel_words_file || return 0
+  if printf '%s\n' "$sd_said" >> "$SV_FILE" 2>/dev/null; then
+    [ -n "$SV_SAID" ] || SV_SAID="the vessel's stand-down lines"
+    printf "lares-container: the stop's own lines (%s, from its graceful shutdown on) join the vessel's words\n" "$(printf '%s\n' "$sd_said" | wc -l | tr -d ' ')" >&2
   fi
   return 0
+}
+# The vessel's words rest through the outbox once it stands down, and the scratch file leaves.
+rest_vessel_log() {
+  [ -n "$SV_FILE" ] || return 0
+  [ ! -s "$SV_FILE" ] || rest_through_outbox '$:/status/lares/vessel-last' "$SV_FILE" "$SV_SAID"
+  rm -f -- "$SV_FILE"; SV_FILE=""; SV_SAID=""
 }
 
 # THE DOWN PATH (`down`, and every act that must stop the vessel first): the keep while the vessel stands, the census,
@@ -76,6 +88,9 @@ down_vessel() { # $@ = compose-down options
   else
     compose down --remove-orphans "$@" && drop_dead_reports
   fi
+  dv_rc=$?
+  rest_vessel_log
+  return "$dv_rc"
 }
 
 # THE VESSEL'S STOP ENDS EVERY EXEC IT HELD, so a standing report left in config/ then names a call that ended unread (a shim

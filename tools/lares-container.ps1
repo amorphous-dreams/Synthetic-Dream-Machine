@@ -554,24 +554,57 @@ function Indent([string]$text) {
 # `run/keep-owed` mark, which outlives this invocation (a Ctrl+C, a later run), and a keep that keeps clears it.
 $script:KeepSaid = ''
 function KeepOwedMark { return (Join-Path (Join-Path $House 'run') 'keep-owed') }
+# THE HOST'S LARES DOOR: LARES_HOST_CLI names it whole, else the checkout's own bin under the host's node; $null where no host
+# node answers.
+function HostCli {
+  $hostCli = ValueOf 'LARES_HOST_CLI'
+  if ($hostCli) { return @{ Cmd = $hostCli; Pre = @() } }
+  if (Get-Command node -ErrorAction SilentlyContinue) { return @{ Cmd = 'node'; Pre = @((Join-Path $Root 'packages/lares-cli/bin/lares.mjs')) } }
+  return $null
+}
+# A WRITE THE SHIM OWES RESTS THROUGH THE ONE OUTBOX (iris#/outbox, tools/third-way/run-holds-only-the-dark.md): the shim keeps
+# no drawer of its own under run/. The words ride the host's `lares put` onto their tiddler in the worn face's daemon wiki; a
+# house standing dark answers `queued` (exit 6) and the write rests whole in the house's run/outbox until the next lares call
+# pours it. A put that fails never blocks the down.
+function RestThroughOutbox([string]$title, [string]$file, [string]$what) {
+  $h = HostCli
+  if ($null -eq $h) { [Console]::Error.WriteLine("lares-container: no host node answers, so $what rests nowhere"); return }
+  $prior = $env:LARES_HOUSE
+  try {
+    $env:LARES_HOUSE = $House
+    $cmd = $h.Cmd; $pre = $h.Pre
+    Get-Content -LiteralPath $file -Raw | & $cmd @pre put "title=$title" file=- recipe=default *> $null
+    $rc = $LASTEXITCODE
+  } catch { $rc = -1 } finally { $env:LARES_HOUSE = $prior }
+  switch ($rc) {
+    0 { [Console]::Error.WriteLine("lares-container: $what landed at $title") }
+    6 { [Console]::Error.WriteLine("lares-container: $what rests in the house's outbox as $title; it pours at the next lares call") }
+    default { [Console]::Error.WriteLine("lares-container: $what could not rest (put exit $rc); the down goes on") }
+  }
+}
+# A scratch file of the operator's alone (0600 on a POSIX pwsh) for words the shim carries to the outbox.
+function ScratchFile {
+  $f = [System.IO.Path]::GetTempFileName()
+  if (-not $IsWindows -and (Get-Command chmod -ErrorAction SilentlyContinue)) { & chmod 600 $f 2>$null }
+  return $f
+}
 function KeepBeforeDown {
   $script:KeepSaid = 'no keep workspace named'
   if ([string]::IsNullOrEmpty((ValueOf 'LARES_KEEP_WORKSPACE') + (ValueOf 'LARES_WORKSPACES'))) { return }
-  $hostCli = ValueOf 'LARES_HOST_CLI'
-  if ($hostCli) { $cmd = $hostCli; $pre = @() }
-  elseif (Get-Command node -ErrorAction SilentlyContinue) { $cmd = 'node'; $pre = @((Join-Path $Root 'packages/lares-cli/bin/lares.mjs')) }
-  else { $script:KeepSaid = 'no host node answered, so nothing kept'; [Console]::Error.WriteLine('lares-container: no host node answers, so down keeps nothing; `lares rite keep` keeps by hand'); return }
+  $h = HostCli
+  if ($null -eq $h) { $script:KeepSaid = 'no host node answered, so nothing kept'; [Console]::Error.WriteLine('lares-container: no host node answers, so down keeps nothing; `lares rite keep` keeps by hand'); return }
+  $cmd = $h.Cmd; $pre = $h.Pre
   # SAID UP FRONT: a house that moved pushes its trees inside the stop, which can take minutes.
   [Console]::Error.WriteLine('lares-container: keeping first (rite keep if-due=true): a house that moved pushes its trees before the stop')
   # THE MARK CLEARS ON A REAL KEEP: an answer naming no workspace (`"workspace":null`) kept nothing, and the keep stays owed.
-  # THE KEEP'S WORDS OUTLIVE THE PASTE: its stderr rests at the house's run/keep-last.log (overwritten each keep), then reaches the terminal.
-  $kbLog = Join-Path (Join-Path $House 'run') 'keep-last.log'
-  New-Item -ItemType Directory -Force -Path (Join-Path $House 'run') -ErrorAction SilentlyContinue | Out-Null
-  # No world-read: on a POSIX pwsh the log is created empty at 0600 before the keep writes it.
-  if (-not $IsWindows -and (Get-Command chmod -ErrorAction SilentlyContinue)) { New-Item -ItemType File -Force -Path $kbLog -ErrorAction SilentlyContinue | Out-Null; & chmod 600 $kbLog 2>$null }
+  # THE KEEP'S WORDS OUTLIVE THE PASTE: its stderr reaches the terminal and lands as the tiddler $:/status/lares/keep-last (each
+  # keep's words over the last), through the outbox where the house stands dark; the scratch file leaves with the keep.
+  $kbLog = ScratchFile
   $kbLines = @(& $cmd @pre rite keep if-due=true json=true 2> $kbLog)
   $kbRc = $LASTEXITCODE
-  if (Test-Path -LiteralPath $kbLog) { $kbSaid = Get-Content -LiteralPath $kbLog -Raw; if ($kbSaid) { [Console]::Error.Write($kbSaid) } }
+  $kbSaid = Get-Content -LiteralPath $kbLog -Raw -ErrorAction SilentlyContinue
+  if ($kbSaid) { [Console]::Error.Write($kbSaid); RestThroughOutbox '$:/status/lares/keep-last' $kbLog "the keep's words" }
+  Remove-Item -LiteralPath $kbLog -Force -ErrorAction SilentlyContinue
   # THE MARK CLEARS ON A REAL KEEP alone: a successful envelope (`"ok":true`) naming its workspace (`data.workspace`, non-empty),
   # parsed as JSON; an answer that parses as none reads nothing kept.
   if ($kbRc -eq 0) {
@@ -601,7 +634,7 @@ function KeepBeforeDown {
     $script:KeepSaid = 'the keep did not complete'
     New-Item -ItemType Directory -Force -Path (Join-Path $House 'run') | Out-Null
     New-Item -ItemType File -Force -Path (KeepOwedMark) | Out-Null
-    [Console]::Error.WriteLine('lares-container: the keep did not complete (above, and in run/keep-last.log of the house); down goes on, and `lares rite keep` keeps by hand')
+    [Console]::Error.WriteLine('lares-container: the keep did not complete (above, and in the tiddler $:/status/lares/keep-last); down goes on, and `lares rite keep` keeps by hand')
   }
   else { $script:KeepSaid = 'kept (rite keep if-due=true)'; Remove-Item -LiteralPath (KeepOwedMark) -Force -ErrorAction SilentlyContinue }
 }
@@ -898,13 +931,15 @@ function WarnPulamaSkew {
 
 # THE DOWN PATH (`down`, and every act that must stop the vessel first): the keep while the vessel stands, the census,
 # the refusal of a silent stop; then the vessel alone stops where a pūlama runs, or the whole project downs.
-# THE VESSEL'S LOG OUTLIVES THE DOWN. A down removes the container, and its log leaves with it, so the down path saves
-# the vessel's log to the house's run/vessel-last.log first, overwritten each down, and names the file. Where the vessel
-# folds its log into records (`vessel-log-sink`: one JSON line per event change in its tmpfs /lar/run/vessel-live.log),
-# the file takes the CLOSING SLICE: each event's last line, one per event, in the order each last changed. Where no live
-# log reads, it takes the last $VesselLogLines raw lines (stdout and stderr). A log that cannot be read is named and
-# never blocks the down.
+# THE VESSEL'S LOG OUTLIVES THE DOWN. A down removes the container, and its log leaves with it, so the down path reads the
+# vessel's log first and, once the vessel stops, rests it as the tiddler `$:/status/lares/vessel-last` through the house's
+# one outbox (RestThroughOutbox): the house stands dark then, so the put queues and the next lares call pours it into the
+# worn face's daemon wiki. No drawer of the shim's own rests under run/. Where the vessel folds its log into records
+# (`vessel-log-sink`: one JSON line per event change in its tmpfs /lar/run/vessel-live.log), the words take the CLOSING
+# SLICE: each event's last line, one per event, in the order each last changed. Where no live log reads, they take the last
+# $VesselLogLines raw lines (stdout and stderr). A log that cannot be read is named and never blocks the down.
 $VesselLogLines = 20000
+$script:VesselWords = ''; $script:VesselSaid = ''
 # The closing slice of a live log's lines: each (boot, key)'s last line, ordered by where it last stood.
 function ClosingSlice([string[]]$lines) {
   $last = [ordered]@{}
@@ -918,30 +953,33 @@ function ClosingSlice([string[]]$lines) {
   }
   return @($last.Values)
 }
+function VesselWordsFile { if (-not $script:VesselWords) { $script:VesselWords = ScratchFile }; return $script:VesselWords }
 function SaveVesselLog([string]$id) {
   $id = (($id -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -First 1)
-  $file = Join-Path (Join-Path $House 'run') 'vessel-last.log'
   try {
-    New-Item -ItemType Directory -Force -Path (Join-Path $House 'run') | Out-Null
+    $file = VesselWordsFile
     $live = @(& docker exec $id.Trim() cat /lar/run/vessel-live.log 2>$null | ForEach-Object { "$_" })
     $slice = if ($LASTEXITCODE -eq 0 -and $live.Count -gt 0) { @(ClosingSlice $live) } else { @() }
     if ($slice.Count -gt 0) {
       Set-Content -LiteralPath $file -Value $slice -Encoding utf8
-      [Console]::Error.WriteLine("lares-container: the vessel's closing slice ($($slice.Count) event(s), one line each) rests at $file")
+      $script:VesselSaid = "the vessel's closing slice ($($slice.Count) event(s), one line each)"
       return
     }
     $lines = & docker logs --tail $VesselLogLines $id.Trim() 2>&1 | ForEach-Object { "$_" }
     $rc = $LASTEXITCODE
     if ($rc -ne 0) { throw "docker logs exited $rc" }
     Set-Content -LiteralPath $file -Value $lines -Encoding utf8
-    [Console]::Error.WriteLine("lares-container: the vessel's log (its last $VesselLogLines lines) rests at $file")
-  } catch { [Console]::Error.WriteLine("lares-container: the vessel's log could not be read; the down goes on") }
+    $script:VesselSaid = "the vessel's log (its last $VesselLogLines lines)"
+  } catch {
+    if ($script:VesselWords) { Clear-Content -LiteralPath $script:VesselWords -ErrorAction SilentlyContinue }
+    [Console]::Error.WriteLine("lares-container: the vessel's log could not be read; the down goes on")
+  }
 }
-# THE STOP'S OWN LINES JOIN THE SAVED LOG. The save above reads while the vessel still stands, so it ends before the
+# THE STOP'S OWN LINES JOIN THE VESSEL'S WORDS. The read above runs while the vessel still stands, so it ends before the
 # stand-down speaks. Once the vessel stopped and before its container leaves, the lines from its last `graceful shutdown`
-# line on (the flush spans, each `[sealed-rest]` stand-down line, `N save(s) leave unsealed`) append to that file as the
-# engine printed them, and one line names their count. A stop that printed none appends nothing and says nothing; a log
-# that cannot be read never blocks the removal.
+# line on (the flush spans, each `[sealed-rest]` stand-down line, `N save(s) leave unsealed`) join those words as the engine
+# printed them, and one line names their count. A stop that printed none adds nothing and says nothing; a log that cannot
+# be read never blocks the removal.
 $StandDownLines = 2000
 function KeepStandDown([string]$id) {
   $id = (($id -split "`r?`n") | Where-Object { $_.Trim() } | Select-Object -First 1)
@@ -952,9 +990,18 @@ function KeepStandDown([string]$id) {
     for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i] -match 'graceful shutdown') { $from = $i } }
     if ($from -lt 0) { return }
     $said = @($lines[$from..($lines.Count - 1)])
-    Add-Content -LiteralPath (Join-Path (Join-Path $House 'run') 'vessel-last.log') -Value $said -Encoding utf8
-    [Console]::Error.WriteLine("lares-container: the stop's own lines ($($said.Count), from its graceful shutdown on) join the saved log")
+    Add-Content -LiteralPath (VesselWordsFile) -Value $said -Encoding utf8
+    if (-not $script:VesselSaid) { $script:VesselSaid = "the vessel's stand-down lines" }
+    [Console]::Error.WriteLine("lares-container: the stop's own lines ($($said.Count), from its graceful shutdown on) join the vessel's words")
   } catch { }
+}
+# The vessel's words rest through the outbox once it stands down, and the scratch file leaves.
+function RestVesselLog {
+  if (-not $script:VesselWords) { return }
+  $f = $script:VesselWords
+  if ((Test-Path -LiteralPath $f) -and (Get-Item -LiteralPath $f).Length -gt 0) { RestThroughOutbox '$:/status/lares/vessel-last' $f $script:VesselSaid }
+  Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+  $script:VesselWords = ''; $script:VesselSaid = ''
 }
 function DownVessel([string[]]$opts) {
   # A pūlama that reads unknown stops nothing: a full down would take a lit pūlama with it.
@@ -979,6 +1026,7 @@ function DownVessel([string[]]$opts) {
     # The pūlama keeps the hearth lit through the rebuild: the vessel alone stops (with down's options) and leaves.
     Compose (@('stop') + $opts + @('lares')); KeepStandDown ($ids -join "`n"); Compose @('rm', '-f', 'lares')
   } else { Compose (@('down', '--remove-orphans') + $opts) }
+  RestVesselLog
   # The vessel's stop ended every exec it held: a standing report left in config/ names a call that ended unread.
   if ($House) { Get-ChildItem -LiteralPath (Join-Path $House 'config') -Filter 'standing-report.*' -ErrorAction SilentlyContinue | ForEach-Object { try { [System.IO.File]::Delete($_.FullName) } catch {} } }
 }
