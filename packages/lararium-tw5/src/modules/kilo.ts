@@ -11,10 +11,10 @@ module-type: startup
  *
  * Each sprite duty runs as a pure pass behind ports, only where the pointer's `passes` names it (placement and proposals where it
  * names none); the `wire` pass alone runs by the vessel's triad grant:
- *   placement (`../kilo-place.ts`): a shrine's `#/intent` slot or one of its streams `<shrine>/<stream>` moving (where an owed
- *       intent stands, a `# owed · …` act), a place record or the pointer moving runs `placePass`, which writes `place=` (the herm
- *       lanai by default) and the msg fields onto the owed stream itself, or leaves the owed intent visibly unmatched in the
- *       Agathodaemon sprite's shrine; the porch and forge keepers hear the stream asking and launch.
+ *   placement (`../kilo-place.ts`): a shrine's stream `<shrine>/<bearing>` moving (an owed stream breathes `owed`, its fields
+ *       its needs; rulings/an-owed-act-is-a-stream-tiddler), a place record or the pointer moving runs `placePass`, which writes
+ *       `place=` (the herm lanai by default) and the msg fields onto the owed stream itself, or leaves it visibly unmatched in the
+ *       Agathodaemon sprite's shrine; the porch and forge keepers hear the stream and launch.
  *   proposals (`../kilo.ts`): a seat mirror, lane-head fact, Spirit stream entry, dial entry or the held-out map moving (or a
  *       hand moving `$:/state/lares/kilo`) runs `proposePass`, each proposal opened on `$:/StoryList`.
  *   talos (`../talos-pass.ts`, lar:///ha.ka.ba/memory/rulings/talos-ears-folds-into-kilo): a bench slot (`<stream>#/bench/…`, ready or kapae), a heard
