@@ -7,18 +7,17 @@ function KeeperLight {
   [Console]::Error.WriteLine('lares-container: the keeper stays dark: the keeper lights by your route at one door: `lares pulama light admit=true` on a terminal or glass, gated by your password; the vessel stands at the locked floor until it lights')
 }
 
-# AFTER THE HAND'S LIGHT (the light door, as the sh twin's `keeper_after_light`): a due run lands the struck fire whatever stands
-# pending, and a live successor lands struck only on its own closure (blind read F7); a plain relight on another closure leaves the
+# AFTER THE HAND'S LIGHT (the light door, as the sh twin's `keeper_after_light`): a live successor lands struck only on its own closure (blind read F7); a plain relight on another closure leaves the
 # commit standing for its own rite.
 function KeeperAfterLight {
   PulamaStatusRead ''
   if ($script:PsLit -ne 'yes') { return }
-  if (-not $script:PsStruck -and $script:PsSuccessor -and $script:PsClosure -ne $script:PsSuccessor) {
+  if ($script:PsSuccessor -and $script:PsClosure -ne $script:PsSuccessor) {
     $runs = if ($script:PsClosure) { $script:PsClosure } else { 'no reported closure' }
     if ($script:PsStale) { [Console]::Error.WriteLine("lares-container: a successor pūlama stands pending, naming $($script:PsSuccessor), and reads stale ($($script:PsStale); a self-successor moves nothing); the next kukulu lei successor supersedes it") }
     else { [Console]::Error.WriteLine("lares-container: a successor pūlama stands pending, naming $($script:PsSuccessor), and this keeper runs $runs; it stays for its own rite") }
   }
-  if ($script:PsStruck -or ($script:PsSuccessor -and $script:PsClosure -eq $script:PsSuccessor)) {
+  if ($script:PsSuccessor -and $script:PsClosure -eq $script:PsSuccessor) {
     $land = $null | & docker compose @Base --profile pulama exec -T (PulamaSvc) node $PulamaMain keeper-land 2>$null
     if ($LASTEXITCODE -ne 0) {
       $red = ([regex]::Match((($land -join '') -replace '\s', ''), '"red":"([a-z-]*)"')).Groups[1].Value

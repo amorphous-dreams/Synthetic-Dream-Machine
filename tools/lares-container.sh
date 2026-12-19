@@ -685,20 +685,17 @@ resolve_image() { # $1 = a revision, or nothing for the prior image
 # THE PŪLAMA'S OWN STATUS (`pulama-main.js status`, read detached): whether it stands lit, and whether the admitted set it
 # reads under its key names the image and no tombstone ends it. An unlit pūlama lists no admission; a status that never
 # answers leaves both unread.
-ps_lit=""; ps_admitted=""; ps_vest=""; ps_struck=""; ps_successor=""; ps_stale=""; ps_lei=""; ps_hoala=""; ps_remain=""
+ps_lit=""; ps_admitted=""; ps_vest=""; ps_successor=""; ps_stale=""; ps_lei=""; ps_hoala=""
 pulama_status_read() { # $1 = the image digest
-  ps_lit=""; ps_admitted=""; ps_vest=""; ps_struck=""; ps_successor=""; ps_stale=""; ps_closure=""; ps_lei=""; ps_hoala=""; ps_remain=""
+  ps_lit=""; ps_admitted=""; ps_vest=""; ps_successor=""; ps_stale=""; ps_closure=""; ps_lei=""; ps_hoala=""
   ps_flat=$(compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" status </dev/null 2>/dev/null | tr -d ' \t\r\n') || return 0
-  # THE KEEPER TALLY: the live successor's successor closure where it can vest, whether the struck fire is due, and any live successor.
+  # THE KEEPER TALLY: the live successor's successor closure where it can vest, and any live successor.
   ps_vest=$(printf '%s' "$ps_flat" | sed -n 's/.*"vestReady":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p')
   ps_successor=$(printf '%s' "$ps_flat" | sed -n 's/.*"successor":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p')
   ps_closure=$(printf '%s' "$ps_flat" | sed -n 's/.*"closure":"\(sha256:[0-9a-f]\{64\}\)".*/\1/p')
   # A STALE live successor (`staleSuccessor`: a self-successor, or one a keeper of another closure rested) binds nothing current: the
   # lei's commit supersedes it, so the lei reading treats it as none (the pūlama decides by closures and lines, never a clock).
   case "$ps_flat" in *'"staleSuccessor":true'*) ps_stale=$(printf '%s' "$ps_flat" | sed -n 's/.*"staleSuccessorWhy":"\([a-z-]*\)".*/\1/p'); ps_stale=${ps_stale:-stale} ;; esac
-  case "$ps_flat" in *'"struckDue":true'*) ps_struck=yes ;; esac
-  # THE LINKS LEFT before the struck fire (`remain`): the reading carries it, and a vested raise says it.
-  ps_remain=$(printf '%s' "$ps_flat" | sed -n 's/.*"remain":\([0-9][0-9]*\).*/\1/p')
   # THE KEEPER LEI: a return could spend (the keeper's own bounds; the host adds its testimony at the spend).
   case "$ps_flat" in *'"leiReady":true'*) ps_lei=yes ;; esac
   # THE HOʻĀLA LEI: the returns it holds left (a count the keeper names lit or unlit); empty where none stands or none remains.
@@ -748,8 +745,7 @@ print_reading() {
        case "$ps_lit" in yes) rd_lit=true ;; no) rd_lit=false ;; esac
        case "$ps_admitted" in yes) rd_admitted=true ;; no) rd_admitted=false ;; esac
        if [ "$pr_state" = moved ]; then
-         if [ -n "$ps_struck" ]; then rd_keeper=',"keeper":"struck-due"'
-         elif [ -n "$ps_vest" ] && [ "$ps_vest" = "$(closure_label image "$IMAGE_REF")" ]; then rd_keeper=',"keeper":"vests"'
+         if [ -n "$ps_vest" ] && [ "$ps_vest" = "$(closure_label image "$IMAGE_REF")" ]; then rd_keeper=',"keeper":"vests"'
          elif [ -n "$ps_lei" ] && [ "$ps_lit" = yes ] && { [ -z "$ps_successor" ] || [ -n "$ps_stale" ]; }; then rd_keeper=',"keeper":"lei"'; fi
        fi ;;
   esac
@@ -762,9 +758,8 @@ print_reading() {
   else rd_offer=false; fi
   # A HOʻĀLA LEI WITH A RETURN LEFT rides the reading (`"hoala":true`): the rite then asks no hand for a light or an admit it covers.
   rd_hoala=""; [ -z "${ps_hoala:-}" ] || rd_hoala=',"hoala":true'
-  rd_remain=""; [ -z "${ps_remain:-}" ] || rd_remain=",\"remain\":$ps_remain"
-  printf '{"op":"rebuild-image","revision":"%s","image":"%s","how":"%s","vessel":"%s","current":%s,"pulama":"%s","lit":%s,"admitted":%s,"offer":%s%s%s%s%s}\n' \
-    "$R_REV" "$rd_image" "$R_HOW" "$rd_vessel" "$rd_current" "$rd_pulama" "$rd_lit" "$rd_admitted" "$rd_offer" "$rd_keeper" "$rd_at" "$rd_hoala" "$rd_remain"
+  printf '{"op":"rebuild-image","revision":"%s","image":"%s","how":"%s","vessel":"%s","current":%s,"pulama":"%s","lit":%s,"admitted":%s,"offer":%s%s%s%s}\n' \
+    "$R_REV" "$rd_image" "$R_HOW" "$rd_vessel" "$rd_current" "$rd_pulama" "$rd_lit" "$rd_admitted" "$rd_offer" "$rd_keeper" "$rd_at" "$rd_hoala"
 }
 # THE KUKULU LEI on a branch, read in the standing vessel as the rite's leiStands reads it, printed as one word: `yes` (a return
 # left), `returns-spent`, or the cause it stands not (`absent`, ...); nothing where the vessel answers no reading.
@@ -861,7 +856,7 @@ ai_restand_gate() { # $1 = the verb as typed
 }
 # THE KŪKULU READING (course pulama-unblur): before any rite, one line says whether the next `lares rite kukulu` runs alone or
 # needs a hand, read off the sync the rite reads first, the closure of the head it would build (tools/pulama-closure.mjs over a
-# fresh archive of it) against the running pūlama's label, the pūlama's own status (lit, struckDue, vestReady, leiReady, successor),
+# fresh archive of it) against the running pūlama's label, the pūlama's own status (lit, vestReady, leiReady, successor),
 # the kukulu lei on the checkout's branch (`lei show` in the standing vessel), the image the vessel runs and the image of the head
 # where one stands already (its admission, a resting offer). The verdict walks the gates the rite
 # walks with no terminal (packages/lares-cli/src/rite-kukulu.ts `kukuluHand`); one table welds the two (lares-container.test.mjs).
@@ -950,8 +945,7 @@ kukulu_reading() {
        kr_lit=$ps_lit
        if [ -n "$kr_himg" ] && [ "$ps_admitted" = yes ]; then kr_admitted=true; fi
        if [ "$kr_pulama" = moved ]; then
-         if [ -n "$ps_struck" ]; then kr_keeper=struck-due
-         elif [ -n "$ps_vest" ] && [ "$ps_vest" = "$kr_mine" ]; then kr_keeper=vests
+         if [ -n "$ps_vest" ] && [ "$ps_vest" = "$kr_mine" ]; then kr_keeper=vests
          elif [ -n "$ps_lei" ] && [ "$ps_lit" = yes ] && { [ -z "$ps_successor" ] || [ -n "$ps_stale" ]; }; then kr_keeper=lei; fi
        fi ;;
   esac
@@ -973,8 +967,7 @@ kukulu_reading() {
   elif [ "$kr_lit" = no ]; then kr_say='needs your hand: the pūlama stands unlit'
   elif [ "$kr_pulama" = moved ] && ! { [ "$kr_keeper" = vests ] && [ "$kr_lit" = yes ]; }; then
     # A lei that answered no read decides the keeper lei's path where the pūlama offers one; elsewhere the light stays owed.
-    if [ "$kr_keeper" = struck-due ]; then kr_say='needs your hand: closure moved; struck due'
-    elif [ "$kr_offered" = lei ] && [ -z "$kr_lei" ] && [ "$kr_vessel" = standing ] && [ "$kr_lit" = yes ]; then kr_say=$kr_lei_unread
+    if [ "$kr_offered" = lei ] && [ -z "$kr_lei" ] && [ "$kr_vessel" = standing ] && [ "$kr_lit" = yes ]; then kr_say=$kr_lei_unread
     elif [ -z "$kr_lei" ] && [ "$kr_vessel" = down ]; then kr_say='needs your hand: closure moved; no vessel stands to read the kukulu lei'
     elif [ "$kr_offered" = lei ] && [ "$kr_lei" = returns-spent ]; then kr_say="needs your hand: closure moved; the kukulu lei's returns lie spent"
     elif [ -n "$kr_lei_ok" ] || [ -z "$kr_lei" ]; then kr_say='needs your hand: closure moved; keeper lei path off'
@@ -1024,7 +1017,7 @@ keeper_reading() { printf '%s' "$1" | tr -d ' \t\r\n' | sed -n 's/.*"reading":"\
 # (a count read nowhere reads one). The LOCAL bench verdict resting over that very tree and the CI push run, where gh answers (read
 # with `gh … --jq`, no jq on host), ride beside it as annotation and never block (ruling 2026-11-25-web2-annotates); the rite runs
 # no suite. Then the keeper checks its own bounds
-# (no fork, no hand commit, no vested commit unlanded, the last pair par, struck-due false) and
+# (no fork, no hand commit, no vested commit unlanded, the last pair par) and
 # rests the same commit `name-successor` rests, naming the license. These guards bind against accident: a host can send the commit
 # itself, so the real gate stands at host access plus a standing kukulu lei.
 keeper_commit_lei() { # $1 = the revision, $2 = the branch whose kukulu lei licenses it
@@ -1231,15 +1224,14 @@ stand_house() {
     absent) s_restand=yes; s_light=yes; s_why="no pūlama runs" ;;
     moved)
        # THE HANDED FIRE: a lit keeper whose live successor names the closure the new image carries vests its successor with no
-       # route; else (no commit, another closure, the struck fire due, an unlit keeper) the struck fire relights by hand.
+       # route; else (no commit, another closure, an unlit keeper) the struck fire relights by hand.
        pulama_status_read "$s_digest"
-       if [ -n "$R_KEEPER_TO" ] && [ "$ps_lit" = yes ] && [ -z "$ps_struck" ] && [ -n "$ps_vest" ] && [ "$ps_vest" = "$(closure_label image "$IMAGE_REF")" ]; then s_vest=yes
+       if [ -n "$R_KEEPER_TO" ] && [ "$ps_lit" = yes ] && [ -n "$ps_vest" ] && [ "$ps_vest" = "$(closure_label image "$IMAGE_REF")" ]; then s_vest=yes
        else
          s_restand=yes; s_light=yes; s_why="the pūlama's code closure moved"
          # THE HOʻĀLA LEI CARRIES THE LIGHT ACROSS THE MOVE: with a return left, the re-stood keeper wakes under its new code by the
          # lei (no route), and steps back to the prior closure where that code fails its waking (`keeper_wake_or_rollback`).
-         if [ -n "$ps_hoala" ] && [ -z "$ps_struck" ]; then s_light=""; s_wake=yes; fi
-         [ -z "$ps_struck" ] || s_why="the pūlama's code closure moved and the keeper's handed run owes the struck fire"
+         if [ -n "$ps_hoala" ]; then s_light=""; s_wake=yes; fi
        fi ;;
     *) pulama_status_read "$s_digest"
        case "$ps_lit" in

@@ -16,7 +16,7 @@ import { UNLOCK_ATTEMPTS_PER_BOOT, makeCustodyHolder, type CustodyHolder } from 
 import { personaGroupDigest } from "../src/persona-group-file.js";
 import { pulamaAdmissions, signPulamaRecord, verifiedPulamaRecord } from "../src/pulama-admit.js";
 import { pulamaHandDoor, type PulamaHandAnswer } from "../src/pulama-hand.js";
-import { KEEPER_STRUCK_EVERY, keeperNameSuccessor, keeperEphemeral, keeperFold, keeperSuccessorStale, keeperSlotOpen, pulamaKeeperPrefix, pulamaKeeperTitle } from "../src/pulama-keeper.js";
+import { keeperNameSuccessor, keeperEphemeral, keeperFold, keeperSuccessorStale, keeperSlotOpen, pulamaKeeperPrefix, pulamaKeeperTitle } from "../src/pulama-keeper.js";
 import { servePulama } from "../src/pulama-server.js";
 import { listenPulama, pulamaAnswers } from "../src/pulama-socket.js";
 import { pulamaImage, pulamaRecords } from "../src/pulama-state.js";
@@ -122,13 +122,15 @@ describe("RED the vest hands the living fire, and the successor lands par", () =
     held.treeKey.fill(0); for (const f of held.faces) f.fck.fill(0);
     const { next, vest, landed } = await handoff(h, h.old);
     expect(vest).toMatchObject({ reading: "vested", faces: [0] });
-    expect(landed).toMatchObject({ reading: "landed", pair: { v: 1, par: true, vest: true }, vestings: 1, lit: true, faces: 1 });
-    // EVERY VESTED HANDOFF SAYS THE LINKS LEFT before the struck fire (operator ruling, 2026-12-03 late: fifty).
-    expect(landed).toMatchObject({ remain: 49, line: "vested · 49 handed links remain before the struck fire" });
+    expect(landed).toMatchObject({ reading: "landed", pair: { v: 1, par: true, vest: true }, lit: true, faces: 1 });
+    // NO STRUCK-FIRE COUNT RIDES A HANDOFF (operator ruling, 2026-12-19): the answer narrates no links left.
+    expect(landed).not.toHaveProperty("remain");
+    expect(landed).not.toHaveProperty("line");
     expect(next.holder.isUnlocked()).toBe(true);
     expect(await next.holder.isFaceUnlocked({ ordinal: 0 })).toBe(true);
     const fold = await keeperFold(h.records, await pulamaSignerOf(next.holder));
-    expect(fold).toMatchObject({ v: 1, vestings: 1, struckDue: false, fork: false, successor: null });
+    expect(fold).toMatchObject({ v: 1, fork: false, successor: null });
+    expect(fold).not.toHaveProperty("struckDue");
     expect(fold.pairs).toEqual([expect.objectContaining({ par: true, vest: true })]);
     // THE OLD KEEPER PASSES THE FIRE: every write act refuses until the shim locks it.
     expect(await h.old({ op: "admit", credentials: fixtureRoute })).toMatchObject({ reading: "fire-passing" });
@@ -379,11 +381,11 @@ describe("RED the struck fire and the budget", () => {
     expect(await lit.door({ op: "keeper-land" })).toMatchObject({ reading: "begun-absent" });
   });
 
-  test("RED a red link never becomes the tip: after a vest (v1, one handed link) a struck land that reads red leaves the tip and the handed count where they stood, and the next commit links past it", async () => {
+  test("RED a red link never becomes the tip: after a vest (v1, one handed link) a struck land that reads red leaves the tip where it stood, and the next commit links past it", async () => {
     const h = await house("keeper-red-link");
     await h.commit();
     const first = await handoff(h, h.old);
-    expect(first.landed).toMatchObject({ reading: "landed", vestings: 1 });
+    expect(first.landed).toMatchObject({ reading: "landed", pair: { v: 1 } });
     await first.next.door({ op: "image", digest: IMAGE, closure: D2 });
     expect(await first.next.door({ op: "name-successor", next: D3, devices: 1, credentials: fixtureRoute })).toMatchObject({ reading: "named", v: 2 });
     const struck = h.successor(D2);
@@ -391,10 +393,10 @@ describe("RED the struck fire and the budget", () => {
     expect(await struck.door({ op: "light", credentials: fixtureRoute })).toMatchObject({ reading: "opens" });
     expect(await struck.door({ op: "keeper-land" })).toMatchObject({ reading: "red", red: "closure-differs" });
     const by = await pulamaSignerOf(struck.holder);
-    expect(await keeperFold(h.records, by)).toMatchObject({ v: 1, vestings: 1, successor: null, fork: false });
-    // The next commit links to v1's tip again, and a par vest extends the run to two.
+    expect(await keeperFold(h.records, by)).toMatchObject({ v: 1, successor: null, fork: false });
+    // The next commit links to v1's tip again, and a par vest extends the chain to two.
     expect(await first.next.door({ op: "name-successor", next: D3, devices: 1, credentials: fixtureRoute })).toMatchObject({ reading: "named", v: 2 });
-    expect((await handoff(h, first.next.door, D3)).landed).toMatchObject({ reading: "landed", vestings: 2 });
+    expect((await handoff(h, first.next.door, D3)).landed).toMatchObject({ reading: "landed", pair: { v: 2, par: true } });
     await struck.holder.lock();
   });
 
@@ -425,51 +427,29 @@ describe("RED the struck fire and the budget", () => {
     await again.holder.lock();
   });
 
-  test(`after ${KEEPER_STRUCK_EVERY} handed links the vest refuses \`struck-due\`; the budget a keeper spent carries to its successor`, async () => {
-    const h = await house("keeper-struck-due");
+  // NO SCHEDULED STRUCK FIRE (operator ruling, 2026-12-19: "Just remove the 50 internal limit, stability over security"): past the
+  // fifty handed links that once refused `struck-due`, every vest still vests and the kukulu lei still stands ready.
+  test("RED past fifty handed links the vest still vests and the lei stands ready; the budget a keeper spent carries to its successor", async () => {
+    const h = await house("keeper-no-struck-due");
     // A miss at the old keeper spends one attempt; the vest carries it.
     expect(await h.old({ op: "admit", credentials: [{ kind: "passphrase", passphrase: "a-miss" }] })).toMatchObject({ reading: "no-slot-opens" });
     let keeper = h.old, holder: CustodyHolder = fx!.kept;
-    for (let n = 1; n <= KEEPER_STRUCK_EVERY; n++) {
+    const RUN = 51;
+    for (let n = 1; n <= RUN; n++) {
       await keeper({ op: "image", digest: IMAGE, closure: n === 1 ? D : D2 });
       expect(await keeper({ op: "name-successor", next: D2, devices: 1, credentials: fixtureRoute })).toMatchObject({ reading: "named", v: n });
       const step = await handoff(h, keeper);
-      expect(step.landed).toMatchObject({ reading: "landed", vestings: n });
+      expect(step.vest).toMatchObject({ reading: "vested" });
+      expect(step.landed).toMatchObject({ reading: "landed", pair: { v: n, par: true, vest: true } });
       expect(step.next.holder.attemptsLeft()).toBe(UNLOCK_ATTEMPTS_PER_BOOT - 1);
       if (holder !== fx!.kept) await holder.lock();
       keeper = step.next.door; holder = step.next.holder;
     }
-    expect(await keeper({ op: "status" })).toMatchObject({ keeper: { v: KEEPER_STRUCK_EVERY, vestings: KEEPER_STRUCK_EVERY, struckDue: true } });
-    await keeper({ op: "name-successor", next: D2, devices: 1, credentials: fixtureRoute });
-    expect((await handoff(h, keeper)).vest).toMatchObject({ reading: "struck-due" });
+    const status = await keeper({ op: "status" });
+    expect(status).toMatchObject({ keeper: { v: RUN, fork: false }, leiReady: true });
+    expect(status["keeper"]).not.toHaveProperty("struckDue");
     await holder.lock();
   });
-
-  // A DUE RUN CAN GET NO SUCCESSOR (the lei refuses `struck-due`, and a raise names none by hand), so the hand's light lands its own.
-  for (const [label, pending] of [["no live successor", null], ["a live successor naming another closure", D3]] as const) {
-    test(`RED the struck fire resets a due run with ${label}`, async () => {
-      const h = await house(`keeper-struck-reset-${pending === null ? "bare" : "pending"}`);
-      let keeper = h.old, holder: CustodyHolder = fx!.kept;
-      for (let n = 1; n <= KEEPER_STRUCK_EVERY; n++) {
-        await keeper({ op: "image", digest: IMAGE, closure: n === 1 ? D : D2 });
-        await keeper({ op: "name-successor", next: D2, devices: 1, credentials: fixtureRoute });
-        const step = await handoff(h, keeper);
-        if (holder !== fx!.kept) await holder.lock();
-        keeper = step.next.door; holder = step.next.holder;
-      }
-      if (pending !== null) {
-        await keeper({ op: "image", digest: IMAGE, closure: D2 });
-        expect(await keeper({ op: "name-successor", next: pending, devices: 1, credentials: fixtureRoute })).toMatchObject({ reading: "named" });
-      }
-      await holder.lock();
-      const struck = h.successor(D2);
-      await struck.report();
-      expect(await struck.door({ op: "light", credentials: fixtureRoute })).toMatchObject({ reading: "opens" });
-      expect(await struck.door({ op: "keeper-land" })).toMatchObject({ reading: "landed", pair: { v: KEEPER_STRUCK_EVERY + 1, par: true, vest: false } });
-      expect(await struck.door({ op: "status" })).toMatchObject({ keeper: { v: KEEPER_STRUCK_EVERY + 1, vestings: 0, struckDue: false, fork: false } });
-      await struck.holder.lock();
-    });
-  }
 });
 
 describe("RED two keepers never both hold the fire", () => {
@@ -612,7 +592,7 @@ describe("RED the keeper lei: the kukulu lei licenses the handed fire (operator 
     expect(await h.old({ op: "status" })).toMatchObject({ keeperLei: { licensed: [{ v: 1, next: D2, branch: "main", rev: TESTIMONY.rev, bench: benchHash(bench), ci: TESTIMONY.ci, vested: false, leis: [] }] }, vestReady: D2 });
     expect(await h.old({ op: "status" })).not.toHaveProperty("leiReady");
     const one = await handoff(h, h.old);
-    expect(one.landed).toMatchObject({ reading: "landed", vestings: 1 });
+    expect(one.landed).toMatchObject({ reading: "landed", pair: { v: 1, par: true, vest: true } });
     // THE VEST NAMES THE KUKULU LEI RETURN ITS RITE SPENT: the license, read back on status.
     await one.next.door({ op: "image", digest: IMAGE, closure: D2 });
     expect(await one.next.door({ op: "status" })).toMatchObject({ keeperLei: { licensed: [{ v: 1, vested: true, leis: [{ lei: "11".repeat(32), n: 1 }] }] }, leiReady: true });
@@ -620,7 +600,7 @@ describe("RED the keeper lei: the kukulu lei licenses the handed fire (operator 
     const vest = verifiedPulamaRecord(await h.records.read(pulamaKeeperTitle(first["tessera"] as string, "vest")), (await pulamaSignerOf(fx!.kept)).key);
     expect(vest?.body).toMatchObject({ act: "keeper-vested", bench: benchHash(TESTIMONY.bench) });
     expect(await spend(one.next.door, D3)).toMatchObject({ reading: "named", v: 2 });
-    expect((await handoff(h, one.next.door, D3)).landed).toMatchObject({ reading: "landed", vestings: 2 });
+    expect((await handoff(h, one.next.door, D3)).landed).toMatchObject({ reading: "landed", pair: { v: 2, par: true, vest: true } });
     expect(JSON.stringify([h.lines, h.answers])).not.toContain(FIXTURE_PASSPHRASE);
     await one.next.holder.lock();
   });

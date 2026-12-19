@@ -154,14 +154,13 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     expect(t.calls).toEqual(["checkout", STAGE, BEGIN, OFFER, `raise ${HEAD}`, LAND]);
   });
 
-  it("RED: a moved closure a successor names vests with no terminal: the successor stands before the offer, the vouches name the move, and the raise carries its key; CONTROL: a struck fire due, an unlit keeper, no lei to ride, or no keeper-stand still owes the light", async () => {
+  it("RED: a moved closure a successor names vests with no terminal: the successor stands before the offer, the vouches name the move, and the raise carries its key; CONTROL: an unlit keeper, no lei to ride, or no keeper-stand still owes the light", async () => {
     const to = "c".repeat(64), closure = "sha256:" + "9".repeat(64);
     const f = fakes({ tty: false, reading: { pulama: "moved", lit: true, keeper: "vests" }, keeper: { to, closure } });
     expect((await riteKukulu(f.ports, {})).code).toBe(0);
     const offer = `rite-offer ${JSON.stringify({ branch: "main", head: HEAD, image: IMAGE, keeperTo: to, keeperNext: closure })}`;
     expect(f.calls).toEqual(["checkout", STAGE, BEGIN, "keeper-stand", offer, `raise ${HEAD} keeper-to=${to}`, LAND]);
     for (const over of [
-      { reading: { pulama: "moved" as const, lit: true, keeper: "struck-due" as const }, keeper: { to, closure } },
       { reading: { pulama: "moved" as const, lit: false, keeper: "vests" as const }, keeper: { to, closure } },
       { reading: { pulama: "moved" as const, lit: true, keeper: "vests" as const }, keeper: { to, closure }, leiStands: "absent" },
       { reading: { pulama: "moved" as const, lit: true, keeper: "vests" as const } },
@@ -172,21 +171,16 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     }
   });
 
-  it("RED (pulama-handoff): a struck fire due stops before the begin even where a hoʻāla lei holds a return: no lei spends, no raise, and the hand line names the scheduled struck fire; CONTROL: a moved closure under a hoʻāla lei with no struck fire due raises by the lei", async () => {
+  it("RED (pulama-handoff): no scheduled struck fire stops a moved closure under a hoʻāla lei: the raise wakes the keeper by the lei with no route, and no line names a struck fire (operator ruling, 2026-12-19)", async () => {
     const to = "c".repeat(64), closure = "sha256:" + "9".repeat(64);
-    const f = fakes({ tty: false, reading: { pulama: "moved", lit: true, keeper: "struck-due", hoala: true }, keeper: { to, closure } });
-    const out = await riteKukulu(f.ports, {});
-    expect(out).toMatchObject({ code: 0, data: { begun: false, awaits: "hand", hand: "lares rite kukulu" } });
-    // THE RAISE NAMES THE LIGHT IT NEEDS: the answer carries the stop's own why, so a hand outside the rite reads the light by field.
-    expect(String(out.data["why"])).toMatch(/^the pūlama's code closure moved and the keeper's handed run owes the struck fire[\s\S]*on a terminal, which this seat holds none of$/);
-    expect(f.calls).toEqual(["checkout", STAGE]);
-    const said = f.said.join("\n");
-    expect(said).not.toMatch(/wakes the keeper under the lei/);
-    expect(said).toMatch(/owes the struck fire[\s\S]*no vouch and no lei carries it[\s\S]*your hand: lares rite kukulu on a terminal/);
     const wake = fakes({ tty: false, reading: { pulama: "moved", lit: true, hoala: true }, keeper: { to, closure } });
-    expect((await riteKukulu(wake.ports, {})).code).toBe(0);
+    const out = await riteKukulu(wake.ports, {});
+    expect(out.code).toBe(0);
+    expect(out.data).not.toHaveProperty("awaits");
     expect(wake.calls).toContain(`raise ${HEAD}`);
-    expect(wake.said.join("\n")).toMatch(/wakes the keeper under the lei with no route/);
+    const said = wake.said.join("\n");
+    expect(said).toMatch(/wakes the keeper under the lei with no route/);
+    expect(said).not.toMatch(/struck fire|struck due/);
   });
 
   it("RED: a moved closure no commit names yet rests a successor the standing kukulu lei licenses, with no terminal and no count of its own, then rides the keeper move as a hand's commit would; CONTROL: a refused commit names the hand line and raises nothing, and a kukulu lei absent or spent licenses none", async () => {

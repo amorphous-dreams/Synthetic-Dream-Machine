@@ -312,13 +312,13 @@ describe("crest and raise", () => {
   });
 
   test("a raise that awaits the hand writes raise-awaits-hand, a hand act named as such, never raise-failed", async () => {
-    const h = harness({ raise: async () => { throw Object.assign(new Error("the kukulu awaits hand (struck fire owed)"), { awaitsHand: true }); } });
+    const h = harness({ raise: async () => { throw Object.assign(new Error("the kukulu awaits hand (light owed)"), { awaitsHand: true }); } });
     h.nalu.ingest([h.entry("a", "spirit/a@a1")]);
     await h.wave();
     await settle(); await settle(); await h.nalu.raisesIdle();
     expect(h.kinds()).toContain("raise-awaits-hand");
     expect(h.kinds()).not.toContain("raise-failed");
-    expect(h.verdicts.find((v) => v.kind === "raise-awaits-hand")?.note).toContain("struck fire owed");
+    expect(h.verdicts.find((v) => v.kind === "raise-awaits-hand")?.note).toContain("light owed");
   });
 });
 

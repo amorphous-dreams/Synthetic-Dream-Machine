@@ -18,7 +18,7 @@ const HEAD = "b7bc67f2f44df1f23997d7212f170f7455fcbfea", NEXT = "c8cd78a3a55e02a
 const owed = (over: Record<string, string> = {}): Record<string, string> => ({
   title: RAISE, breath: RAISE_OWED_BREATH, owes: OWES_OPERATOR_LIGHT, hand: "lares rite kukulu on a terminal", "caused-by": HEAD, asked: HEAD, revision: OLD,
   subscribable: "raise", place: "host-seat", answer: "owes operator-light: lares rite kukulu on a terminal",
-  why: "the pūlama's code closure moved and the keeper's handed run owes the struck fire; lares rite kukulu for b7bc67f2f4 stopped at the pūlama's gate", ...over,
+  why: "the pūlama stands unlit; lares rite kukulu for b7bc67f2f4 stopped at the pūlama's gate", ...over,
 });
 
 describe("RED an owed light holds the raise until the light lands", () => {
@@ -51,7 +51,7 @@ describe("RED the waking card names an owed light for every face, one line", () 
   test("the light line names the head, the rite's why and the hand; none where nothing stands owed", () => {
     const line = lightCardOf(owed())!;
     expect(line).toMatch(/^The house owes your light: Vulcan's raise for b7bc67f2f4 waits/);
-    expect(line).toContain("the keeper's handed run owes the struck fire");
+    expect(line).toContain("the pūlama stands unlit");
     expect(line).toContain("your hand: lares rite kukulu on a terminal");
     expect(line).not.toContain("\n");
     expect(lightCardOf(owed({ breath: "answered" }))).toBeNull();

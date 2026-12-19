@@ -15,7 +15,7 @@
  *                            the commit is spent: a second vest finds the record and refuses `vest-spent`, and no stale commit waits.
  *   keeper/<tessera>/host    `keeper-landed`: the successor names what it stands on (its own reported closure, image, lit faces)
  *                            and what it received (`vest`: the slot, the node key, each face key; null where the hand's light
- *                            lit it: the struck fire). `vestings` counts the handed links since the last struck one.
+ *                            lit it: the struck fire).
  *
  * A VEST RIDES A LIVE RITE, NEVER A BARE FRAME. The vest frame carries the kūkulu offer (`kukulu-offer.json`): each vouch the standing
  * vessel signed under the custody root's vouch child names this keeper move (the successor's one-handoff key it announced through
@@ -62,8 +62,9 @@
  * count no device the co-signed roster lacks, and every face this keeper would seal must stand vouched. A commit with none refuses `vest-cosign-owed`; a proof that does not answer it refuses `vest-cosign-refused`. The
  * nonce rides the tessera, so one proof rides one commit: a second commit under it refuses `vest-cosign-spent`.
  *
- * THE SCHEDULED STRUCK FIRE: after `KEEPER_STRUCK_EVERY` handed links in a record, the vest refuses `struck-due` and the hand lights the
- * successor by passphrase, which keeps the human's route practiced. Count-based down the chain, no clock.
+ * NO SCHEDULED STRUCK FIRE (operator ruling, 2026-12-19: //"Just remove the 50 internal limit, stability over security (I can always
+ * unstrung a lei if the house goes really sideways)"//). No count of handed links gates a vest: the kukulu lei carries every successor
+ * while it holds returns, the passphrase relights a keeper whenever a hand chooses it, and unstringing the lei stays the operator's brake.
  *
  * THE KEEPER LEI (operator ruling, 2026-11-24: the kukulu lei licenses it, no count of its own). Where a standing kukulu lei on the
  * branch holds returns, the host may rest ONE successor with no route (`keeperNameSuccessorByLei`), over a revision it read reachable
@@ -101,15 +102,6 @@ function cosignsRefusal(at: { readonly next: string; readonly prev: string | nul
   return null;
 }
 
-/** Handed links in a record before the vest refuses and the hand strikes the fire anew (the lei's explicit-confirm threshold). */
-export const KEEPER_STRUCK_EVERY = 50;
-/** The handed links left before the struck fire, after `vestings` handed links in a record (operator ruling, 2026-12-03 late). */
-export const keeperLinksRemain = (vestings: number): number => Math.max(0, KEEPER_STRUCK_EVERY - vestings);
-/** The line every vested handoff says: the links left before the passphrase-lit raise. */
-export const keeperRemainLine = (vestings: number): string => {
-  const left = keeperLinksRemain(vestings);
-  return left === 0 ? "vested · 0 handed links remain: the next raise asks the struck fire" : `vested · ${left} handed ${left === 1 ? "link remains" : "links remain"} before the struck fire`;
-};
 /**
  * THE KEEPER LEI'S FLOOR (alpha: on). A code constant inside the pūlama closure, never an env var and never a tiddler: the pūlama
  * opens no document, and a flag the familiar could write would gate nothing. Turning it off moves D′, so the OFF switch itself lands
@@ -128,16 +120,12 @@ const unhex = (s: string): Uint8Array => Uint8Array.from(Buffer.from(s, "hex"));
 
 export type KeeperRed = "begun-refused" | "landed-refused" | "begun-absent" | "landed-names-another" | "version-skew" | "closure-differs" | "faces-short" | "vest-unwitnessed" | "fork";
 export interface KeeperPair { readonly tessera: string; readonly v: number | null; readonly begun: string | null; readonly landed: string | null; readonly par: boolean; readonly red?: KeeperRed; readonly vest: boolean }
-/** The chain as the status fold reads it: its tip, each landed pair, the live successor, the handed run and the struck fire due. */
+/** The chain as the status fold reads it: its tip, each landed pair and the live successor. */
 export interface KeeperFold {
   readonly v: number;
   readonly tip: string | null;
   readonly pairs: readonly KeeperPair[];
   readonly successor: { readonly tessera: string; readonly v: number; readonly next: string; readonly begun: string; readonly devices: number | null; readonly body: KeeperBegunBody } | null;
-  readonly vestings: number;
-  readonly struckDue: boolean;
-  /** The handed links left before the struck fire falls due. */
-  readonly remain: number;
   readonly fork: boolean;
   /** Where the fork stands between live successors alone (no two landings at a link): their cids, which a fresh commit settles. */
   readonly forkCommits: readonly string[];
@@ -174,7 +162,7 @@ export async function keeperFold(records: HandStoreWikiPort, by: KukuluSigner): 
   for (const l of recs.landed.values()) if (l !== "refused") landedAt.set(l.body.v, [...(landedAt.get(l.body.v) ?? []), l]);
   const beginOf = (l: Landed): Begun | null => { const b = recs.begun.get(l.body.tessera); return b === undefined || b === "refused" ? null : b; };
   // THE CHAIN WALKS PAR LINKS ALONE: at each link the landings that read par over the link before; one extends the chain, two read a
-  // fork, none ends it. A red landing (closure-differs, faces-short, …) never becomes the tip and never resets the handed count.
+  // fork, none ends it. A red landing (closure-differs, faces-short, …) never becomes the tip.
   const chain = new Map<number, Landed>();
   let tip: Landed | null = null, fork = false, landingFork = false;
   for (let v = 1; landedAt.has(v); v++) {
@@ -209,11 +197,10 @@ export async function keeperFold(records: HandStoreWikiPort, by: KukuluSigner): 
   const live = open.filter((b) => !superseded.has(b.cid));
   if (live.length > 1) fork = true;
   const successor = live.length === 1 ? { tessera: live[0]!.body.tessera, v: live[0]!.body.v, next: live[0]!.body.next, begun: live[0]!.cid, devices: typeof live[0]!.body.devices === "number" ? live[0]!.body.devices : null, body: live[0]!.body } : null;
-  const vestings = tip?.body.vestings ?? 0;
   const spentBy = [...recs.begun].flatMap(([t, b]) => (b !== "refused" && !recs.landed.has(t) && linked(b) && recs.vested.get(t)?.begun === b.cid ? [b] : []));
   const vested = spentBy.length === 1 ? { tessera: spentBy[0]!.body.tessera, v: spentBy[0]!.body.v, next: spentBy[0]!.body.next, begun: spentBy[0]!.cid } : null;
   const forkCommits = fork && !landingFork ? live.map((b) => b.cid).sort() : [];
-  return { v: tip?.body.v ?? 0, tip: tip?.cid ?? null, pairs, successor: fork ? null : successor, vestings, struckDue: vestings >= KEEPER_STRUCK_EVERY, remain: keeperLinksRemain(vestings), fork, forkCommits, vested: fork ? null : vested };
+  return { v: tip?.body.v ?? 0, tip: tip?.cid ?? null, pairs, successor: fork ? null : successor, fork, forkCommits, vested: fork ? null : vested };
 }
 
 /** One pair's red reading over the link before it (`prev`: that link's cid, null at the first link), or null for par. */
@@ -375,7 +362,7 @@ const coSignRefusal = (devices: number | null, where: string, body: KeeperBegunB
 /**
  * THE VEST, OUTGOING (the lit keeper, no route: the human's consent rode the commit). It proceeds only inside a live kūkulu rite
  * (`rite`: the offer's vouches name this keeper move and the vest's own begin claims a lei return), only where the successor's
- * host-reported closure equals the committed `next`, only for faces of one device, and never past the scheduled struck fire.
+ * host-reported closure equals the committed `next`, and only for faces of one device (or a co-signed commit).
  *
  * ONE RITE ATTEMPT PER COMMIT: once the live successor stands, any refusal rests `keeper-lapsed` at the commit's mark, and a vest rests
  * `keeper-vested` there, so the commit spends either way and no stale commit waits for a later frame. A crash after the mark leaves
@@ -401,7 +388,6 @@ export async function keeperVest(records: HandStoreWikiPort, by: KukuluSigner, a
     const mark = await signPulamaRecord<"keeper-lapsed">({ act: "keeper-lapsed", tessera, begun, reason: why.refusal, ...(halves.length > 0 ? { halves: [...halves] } : {}), nonce: randomUUID() }, by);
     return (await records.writeNew(pulamaKeeperTitle(tessera, "vest"), JSON.stringify(mark))) ? why : refuse("vest-spent", "this commit already spent its one rite attempt; commit again on a terminal (`lares pulama name-successor`), or light the successor by hand: lares rite kukulu");
   };
-  if (fold.struckDue) return lapse(refuse("struck-due", `${fold.vestings} handed links stand in a record; light this successor by passphrase (the struck fire): lares rite kukulu on a terminal, and the run starts over`));
   // A COMMIT THE KUKULU LEI LICENSED vests only under a standing floor (F6) and over vouches naming its own branch, revision and tree (F3).
   const license = fold.successor.body.licensed;
   if (license !== undefined && !(at.leiFloor ?? KEEPER_LEI_STANDS)) return lapse(refuse("keeper-lei-floor-off", "the keeper lei's floor stands off in this keeper's code (KEEPER_LEI_STANDS), so the commit the kukulu lei licensed vests nothing; name the successor by hand: lares pulama name-successor on a terminal, or light it by hand: lares rite kukulu on a terminal"));
@@ -480,15 +466,8 @@ export function keeperSlotOf(raw: unknown): SignedPulamaAdmit & { readonly body:
  * worn ordinal ride it, and `vest` names what a vest handed (null where the hand's light lit it). A landing writes once.
  */
 export async function keeperLand(records: HandStoreWikiPort, by: KukuluSigner, at: KeeperStanding & { readonly vest: KeeperVest | null; readonly tessera?: string }): Promise<{ readonly pair: KeeperPair; readonly fold: KeeperFold } | KeeperRefusal> {
-  let before = await keeperFold(records, by);
+  const before = await keeperFold(records, by);
   if (at.closure === null) return refuse("closure-unreported", "the host reported no closure for this keeper, so it cannot say what it stands on");
-  // THE STRUCK FIRE LANDS ITS OWN LINK WHERE THE RUN IS DUE: no lei commits past the count, so where no live successor names the
-  // closure the hand lit, the keeper rests one naming it (superseding any other) and lands that, and the run starts over.
-  if (at.vest === null && at.tessera === undefined && before.struckDue && before.successor?.next !== at.closure) {
-    const own = await keeperNameSuccessor(records, by, { ...at, next: at.closure, devices: null });
-    if ("refusal" in own) return own;
-    before = await keeperFold(records, by);
-  }
   // A VESTED SUCCESSOR lands the commit its slot names, which the vest spent; the hand's struck light lands the live, unspent one.
   const pending = at.vest !== null ? (before.vested !== null && before.vested.tessera === at.tessera ? before.vested : null) : before.successor;
   if (pending === null || (at.tessera !== undefined && pending.tessera !== at.tessera)) {
@@ -496,8 +475,7 @@ export async function keeperLand(records: HandStoreWikiPort, by: KukuluSigner, a
     return landed ? refuse("keeper-already-landed", `a host half already rests for tessera ${at.tessera}; a landing writes once`)
       : refuse(before.fork ? "fork" : "begun-absent", before.fork ? (before.forkCommits.length > 0 ? "the keeper chain reads two live successors at one link; nothing lands: a fresh commit settles both (`lares pulama name-successor` on a terminal)" : "the keeper chain reads two landings at one link; nothing lands: read them with `lares pulama status`, and keep the struck fire lit: lares rite kukulu on a terminal") : "no live successor stands to land; commit one on a terminal: lares pulama name-successor");
   }
-  const vestings = at.vest === null ? 0 : before.vestings + 1;
-  const act = await signPulamaRecord<"keeper-landed">({ act: "keeper-landed", tessera: pending.tessera, v: pending.v, prev: pending.begun, begun: pending.begun, closure: at.closure, image: at.image, faces: at.faces, worn: at.worn, budget: { spent: at.spent }, vestings, vest: at.vest, nonce: randomUUID() }, by);
+  const act = await signPulamaRecord<"keeper-landed">({ act: "keeper-landed", tessera: pending.tessera, v: pending.v, prev: pending.begun, begun: pending.begun, closure: at.closure, image: at.image, faces: at.faces, worn: at.worn, budget: { spent: at.spent }, vest: at.vest, nonce: randomUUID() }, by);
   if (!(await records.writeNew(pulamaKeeperTitle(pending.tessera, "host"), JSON.stringify(act)))) return refuse("keeper-already-landed", `a host half already rests for tessera ${pending.tessera}; a landing writes once`);
   const fold = await keeperFold(records, by);
   return { pair: fold.pairs.find((p) => p.tessera === pending.tessera)!, fold };
@@ -569,7 +547,7 @@ export async function keeperLicensed(records: HandStoreWikiPort, by: KukuluSigne
  * THE COMMIT THE KUKULU LEI LICENSES (no route): rest ONE successor naming `next`, as the routed path rests one, its body naming
  * the license and the host's testimony. It refuses, before anything rests, on the floor off, a face read at more than one device,
  * testimony that does not hold (the image label must equal `next`, the recheck read the same), a fork, a live hand
- * commit (a lei never supersedes a commit), a vested commit not yet landed, a red last pair, or the struck fire due. The kukulu lei's
+ * commit (a lei never supersedes a commit), a vested commit not yet landed, or a red last pair. The kukulu lei's
  * return binds at the vest: the vest rides a live rite whose begin claims that lei's return, and with none the commit lapses.
  */
 export async function keeperNameSuccessorByLei(records: HandStoreWikiPort, by: KukuluSigner, at: KeeperStanding & KeeperLeiTestimony & { readonly next: string; readonly devices: number | null; readonly floor?: boolean }): Promise<{ readonly tessera: string; readonly v: number; readonly next: string; readonly branch: string } | KeeperRefusal> {
@@ -595,7 +573,6 @@ export async function keeperNameSuccessorByLei(records: HandStoreWikiPort, by: K
   if (fold.vested !== null) return refuse("keeper-lei-vested-unlanded", `the commit naming ${fold.vested.next} vested and no landing names it yet; finish the handoff: lares rite kukulu (or relight one keeper by passphrase on a terminal)`);
   const last = fold.pairs.at(-1);
   if (last !== undefined && !last.par) return refuse("keeper-lei-red", `the last keeper pair reads red (${last.red ?? "red"}); read it with lares pulama status, and light the successor by passphrase: lares rite kukulu on a terminal`);
-  if (fold.struckDue) return refuse("struck-due", `${fold.vestings} handed links stand in a record; light this successor by passphrase (the struck fire): lares rite kukulu on a terminal`);
   const out = await keeperNameSuccessor(records, by, { ...at, cosign: null, noSupersede: true, licensed: { by: "kukulu-lei", branch: at.branch, rev: at.rev, tree: at.tree, recheck: "same", image: at.image, ...("hash" in bench ? { bench: bench.hash } : {}), benchLine: bench.line, ci } });
   if ("refusal" in out) return out;
   return { tessera: out.tessera, v: out.v, next: out.next, branch: at.branch };
@@ -623,5 +600,5 @@ export function keeperSuccessorStale(pending: KeeperFold["successor"], closure: 
  *  (`keeperSuccessorStale` over the running `closure`) reads as none, since the lei's commit supersedes it. */
 export function keeperLeiReady(fold: KeeperFold, floor: boolean = KEEPER_LEI_STANDS, closure: string | null = null): boolean {
   const last = fold.pairs.at(-1);
-  return floor && !fold.fork && (fold.successor === null || keeperSuccessorStale(fold.successor, closure) !== null) && fold.vested === null && !fold.struckDue && (last === undefined || last.par);
+  return floor && !fold.fork && (fold.successor === null || keeperSuccessorStale(fold.successor, closure) !== null) && fold.vested === null && (last === undefined || last.par);
 }
