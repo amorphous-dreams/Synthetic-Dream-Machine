@@ -59,6 +59,29 @@ const kinds = (effects: readonly IrisEffect[]): string[] => effects.map((e) => e
 const errorText = (frame: IrisFrame | undefined): unknown => ((frame?.["result"] as { content?: { text?: string }[] } | undefined)?.content ?? [])[0]?.text;
 
 describe("seat-outlives-child", () => {
+  test("a failed first list triggers a notice when a later catalog arrives", () => {
+    const s = iris();
+    s.step({ type: "start" });
+    s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "initialize", params: INIT_PARAMS } });
+    s.step({ type: "client-frame", frame: { jsonrpc: "2.0", method: "notifications/initialized" } });
+    s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 2, method: "tools/list" } });
+    const init = toChild(s.step({ type: "child-up" }))[0]!;
+    const list = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: init["id"], result: {} } })).find(x => x["method"] === "tools/list")!;
+    s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], error: { message: "unavailable" } } });
+    s.step({ type: "child-down" });
+    const init2 = toChild(s.step({ type: "child-up" }))[0]!;
+    const list2 = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: init2["id"], result: {} } })).find(x => x["method"] === "tools/list")!;
+    expect(toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list2["id"], result: { tools: [tool("status")] } } }))).toContainEqual({ jsonrpc: "2.0", method: "notifications/tools/list_changed" });
+  });
+
+  test("a respawn whose list fails gets killed even with a cached catalog", () => {
+    const f = fixture().open();
+    f.down();
+    const init = toChild(f.step({ type: "child-up" }))[0]!;
+    const list = toChild(f.child({ jsonrpc: "2.0", id: init["id"], result: {} })).find(x => x["method"] === "tools/list")!;
+    expect(kinds(f.child({ jsonrpc: "2.0", id: list["id"], error: { message: "unavailable" } }))).toContain("kill");
+  });
+
   test("RED: a first child falling reports the sleeping door instead of a successful empty catalog", () => {
     const f = fixture();
     f.step({ type: "start" });
@@ -147,7 +170,7 @@ describe("seat-outlives-child", () => {
     expect(init).toHaveLength(1);
     expect(init[0]).toMatchObject({ id: 1, result: { protocolVersion: "2025-06-18", capabilities: { tools: { listChanged: true } } } });
     f.client({ jsonrpc: "2.0", method: "notifications/initialized" });
-    expect(toClient(f.client({ jsonrpc: "2.0", id: 2, method: "tools/list" }))).toEqual([{ jsonrpc: "2.0", id: 2, result: { tools: [] } }]);
+    expect(toClient(f.client({ jsonrpc: "2.0", id: 2, method: "tools/list" }))).toContainEqual(expect.objectContaining({ id: 2, error: expect.objectContaining({ message: expect.stringContaining("hearth-sleeps") }) }));
     expect(toClient(f.up())).toEqual([{ jsonrpc: "2.0", method: "notifications/tools/list_changed" }]);
     expect(toClient(f.client({ jsonrpc: "2.0", id: 3, method: "tools/list" }))[0]).toMatchObject({ id: 3, result: { tools: [{ name: "status" }, { name: "recall" }] } });
   });

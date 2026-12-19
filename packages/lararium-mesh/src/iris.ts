@@ -25,7 +25,7 @@
  * the spawn it performs, and reads `standing` as the sign to start its pacing over.
  *
  * WITH NO CHILD AND NO CACHE the seat still answers: `initialize` reads a plain answer naming the seat itself, and the tool
- * list reads empty. The first real list then hashes differently and draws the one `list_changed`. One wait stands: an
+ * list answers an error. The first real list then draws one `list_changed`. One wait stands: an
  * `initialize` or a `tools/list` that arrives while the FIRST spawn has neither stood nor fallen waits for that child, so a
  * client that writes at once reads the child's own answers; the child's fall ends the wait with the plain ones.
  */
@@ -111,6 +111,7 @@ export function iris(): Iris {
   let clientInit: unknown | undefined;
   let clientHasInit = false, clientReady = false;
   let initResult: IrisFrame | null = null;
+  let listErrorSeen = false;
   let tools: { readonly list: readonly unknown[]; readonly hash: string } | null = null;
   const owners = new Map<number, Owner>();
   /** A client request's id -> the id it rides under toward the child. */
@@ -159,7 +160,8 @@ export function iris(): Iris {
     tools = { list, hash };
     if (child === "up") { child = "standing"; handshaking = false; log("child-standing"); out.push({ type: "standing" }); move("standing"); }
     for (const id of listWaiters.splice(0)) answerList(id);
-    if (prior !== null && prior.hash !== hash) {
+    if ((prior !== null && prior.hash !== hash) || (prior === null && listErrorSeen)) {
+      listErrorSeen = false;
       log("tools-changed");
       if (clientReady) client({ jsonrpc: "2.0", method: LIST_CHANGED });
     }
@@ -200,7 +202,8 @@ export function iris(): Iris {
     if (method === "tools/list") {
       // A list asked while the FIRST spawn has neither stood nor fallen waits for that child, as `initialize` waits: a
       // client that reads the list once (a headless body) would otherwise keep the empty list and never hear the change.
-      if (tools !== null || (child === "none" && fell)) { answerList(id); return; }
+      if (tools !== null) { answerList(id); return; }
+      if (child === "none" && fell) { listErrorSeen = true; client(rpcError(id, HEARTH_SLEEPS)); return; }
       listWaiters.push(id);
       if (child !== "none" && !handshaking) handshake();
       return;
@@ -259,8 +262,8 @@ export function iris(): Iris {
     }
     if (object(frame["error"])) {
       const message = typeof frame["error"]["message"] === "string" ? frame["error"]["message"] : HEARTH_SLEEPS;
-      for (const waiter of listWaiters.splice(0)) client(rpcError(waiter, message));
-      if (tools === null) out.push({ type: "kill" });
+      for (const waiter of listWaiters.splice(0)) { listErrorSeen = true; client(rpcError(waiter, message)); }
+      if (child !== "standing") out.push({ type: "kill" });
       return;
     }
     const result = object(frame["result"]) ? frame["result"] : {};
@@ -280,7 +283,7 @@ export function iris(): Iris {
     move("sleeps");
     for (const waiter of initWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: initAnswer() });
     for (const waiter of listWaiters.splice(0)) {
-      if (tools === null) client(rpcError(waiter, HEARTH_SLEEPS));
+      if (tools === null) { listErrorSeen = true; client(rpcError(waiter, HEARTH_SLEEPS)); }
       else answerList(waiter);
     }
     log("child-down");
