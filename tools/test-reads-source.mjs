@@ -7,8 +7,11 @@
 // canon path (`bags/…`, `wikis/…`, `ha.ka.ba/….mem`). A `?raw` import of a `/src/` file counts too. A bare fixture name
 // such as `npc.mem` never counts.
 // A method read (`PATH.read_text()`, `(ROOT / "src" / "a.py").open()`) takes its receiver, and an identifier receiver the
-// line that assigns it. A HELPER that reads its own argument (`const src = (rel) => readFileSync(…rel…)`, a `def` alike)
-// reads at each of its calls, each call's window closing with its own parenthesis. A path literal the same file WRITES
+// line that assigns it. A HELPER that reads its own argument (`const src = (rel) => readFileSync(…rel…)`, a `def` alike, a
+// typed one `(path: string): Rec[] =>`) reads at each of its calls, a spread call (`...canon(`) too, each call's window closing
+// with its own parenthesis and a lone identifier argument read through its definition. The witness follows a helper's body to
+// the read it makes: a helper handing a parameter into a reading helper's call reads as well, and so does a named import of a
+// test-local module (`./test-wiki.js`, `../harness/promote.js`) whose export reads its argument. A path literal the same file WRITES
 // (`writeFileSync(join(dev, "bags/lares/a.mem"), …)`) reads back as its own fixture tree, never as canon.
 // Import lines, `from "…"`, `import("…")`, `require("…")` and `vi.mock("…")` never count: loading a module exercises
 // it, and only the text read asserts on its letters. A tree a test writes (`mkdirSync(join(repo, "packages", "a", "src"))`
@@ -23,20 +26,23 @@
 // fails; a listed file that reads no source (or is absent) fails until its line leaves the list. The list only shrinks.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TEST_FILE = /(?:^|\/)tests?\/.*\.(?:[cm]?[jt]sx?|py)$|\.test\.[cm]?[jt]sx?$|(?:^|\/)test_[^/]*\.py$/;
 const READ_CALL = /\b(?:readFileSync|readFile|read_text|read_bytes)\s*\(|(?<![\w])open\s*\(/g;
 const REFERENCE = /["'`]src["'`]|["'`]\.{1,2}\/src\/|\/src\/[\w./-]+\.(?:[cm]?[jt]sx?|py)\b|(?:bags|wikis)\/[\w./-]*\.mem\b|ha\.ka\.ba\/[\w./-]*\.mem\b/g;
 const WRITE_CALL = /\b(?:writeFileSync|writeFile|mkdirSync|mkdir|write_text|write_bytes|cpSync|copyFileSync)\s*\(/g;
-const HELPER = /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)|\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\(([^)]*)\)|([A-Za-z_$][\w$]*))\s*=>|\bdef\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/g;
+const HELPER = /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)|\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\(([^)]*)\)(?:\s*:\s*[^=;\n]+?)?|([A-Za-z_$][\w$]*))\s*=>|\bdef\s+([A-Za-z_]\w*)\s*\(([^)]*)\)/g;
+const IMPORT_NAMED = /\bimport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["'`](\.{1,2}\/[^"'`\n]+)["'`]/g;
 const LOADS = /\bfrom\s*["'`][^"'`\n]*["'`]|\bimport\s*\(\s*["'`][^"'`\n]*["'`]\s*\)|\bimport\s+["'`][^"'`\n]*["'`]|\brequire\s*\(\s*["'`][^"'`\n]*["'`]\s*\)|\bvi\.(?:mock|doMock|importActual)\s*\(\s*["'`][^"'`\n]*["'`]/g;
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.claude', 'scratch']);
 
 export const isTestFile = (path) => TEST_FILE.test(path);
 
 const esc = (s) => s.replace(/[$]/g, '\\$');
+/** A call of the helper `name`: a bare call or one a spread opens (`...canon(`), never a method of some other receiver. */
+const callOf = (name, flags = '') => new RegExp(`(?:(?<=\\.\\.\\.)|(?<![.\\w$]))${esc(name)}\\s*\\(`, flags);
 const literalAt = (text, at) => {
   // The quoted literal around a reference hit: its letters name a path, compared by value against the file's writes.
   let i = at; while (i > 0 && !`"'\``.includes(text[i - 1]) && text[i - 1] !== '\n') i--;
@@ -65,20 +71,63 @@ const definitionOf = (text, name) =>
   (new RegExp(`\\b(?:const|let|var)\\s+${esc(name)}\\s*=([^;]*;)`).exec(text)?.[1] ?? '') + '\n' +
   (new RegExp(`^[ \\t]*${esc(name)}\\s*(?::[^=\\n]*)?=(?!=)([^\\n]*)`, 'm').exec(text)?.[1] ?? '');
 
-/** The reason `text` (a test file's body) reads source, or null. */
-export function readsSource(text) {
+/** The helpers `text` defines: name, parameters, the 300 characters after the header (the body a read rides in), the header's span. */
+function helpersOf(text) {
+  return [...text.matchAll(HELPER)].map((h) => ({
+    name: h[1] ?? h[3] ?? h[6],
+    params: (h[2] ?? h[4] ?? h[5] ?? h[7] ?? '').split(',').map((p) => p.trim().split(/[\s:=?]/)[0]).filter((p) => /^[A-Za-z_$][\w$]*$/.test(p)),
+    body: text.slice(h.index + h[0].length, h.index + h[0].length + 300),
+    header: [h.index, h.index + h[0].length],
+  }));
+}
+
+/**
+ * The names in `text` that read their argument: a local helper whose body reads with a parameter in reach, or hands a parameter to
+ * a helper that reads (followed to a fixed point), and a named import of a test-local module (`imported(spec)`, its text, or
+ * `{ text, imported }` to follow that module's own imports) whose export reads its argument.
+ */
+function readingHelpers(text, imported, depth = 0) {
+  const reading = new Set();
+  if (imported && depth < 4) {
+    for (const m of text.matchAll(IMPORT_NAMED)) {
+      const got = imported(m[2]);
+      if (!got) continue;
+      const theirs = readingHelpers(typeof got === 'string' ? got : got.text, typeof got === 'string' ? undefined : got.imported, depth + 1).reading;
+      for (const bind of m[1].split(',')) {
+        const [from, as] = bind.replace(/^\s*type\s+/, '').split(/\s+as\s+/).map((x) => x.trim());
+        if (from && theirs.has(from)) reading.add(as || from);
+      }
+    }
+  }
+  const helpers = helpersOf(text);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const h of helpers) {
+      if (reading.has(h.name) || !h.params.length) continue;
+      if (!h.params.some((p) => new RegExp(`\\b${esc(p)}\\b`).test(h.body))) continue;
+      // A chain counts only where a parameter rides into the reading helper's own call, never a call beside it.
+      const hands = (n) => [...h.body.matchAll(callOf(n, 'g'))].some((c) => {
+        const at = c.index + c[0].length;
+        return h.params.some((p) => new RegExp(`\\b${esc(p)}\\b`).test(h.body.slice(at, closeOf(h.body, at))));
+      });
+      const reads = new RegExp(READ_CALL.source).test(h.body) || [...reading].some(hands);
+      if (reads) { reading.add(h.name); grew = true; }
+    }
+  }
+  return { reading, headers: helpers.filter((h) => reading.has(h.name)).map((h) => h.header) };
+}
+
+/** The reason `text` (a test file's body) reads source, or null; `opts.imported(spec)` hands a relative import's text. */
+export function readsSource(text, opts = {}) {
   if (/["'`][^"'`\n]*\/src\/[^"'`\n]*\?raw["'`]/.test(text)) return '?raw import of src';
   const reads = [...text.matchAll(READ_CALL)].map((m) => ({ at: m.index + m[0].length, dot: text[m.index - 1] === '.' ? m.index - 1 : -1 }));
-  // A HELPER that wraps a read (`const read = (p) => readFileSync(join(ROOT, p))`, a `def` reading its argument) reads at
-  // each of its calls: the call's arguments name the text, so each call joins the reads.
-  for (const h of text.matchAll(HELPER)) {
-    const name = h[1] ?? h[3] ?? h[6];
-    const params = (h[2] ?? h[4] ?? h[5] ?? h[7] ?? '').split(',').map((p) => p.trim().split(/[\s:=]/)[0]).filter(Boolean);
-    const body = text.slice(h.index + h[0].length, h.index + h[0].length + 300);
-    if (!params.length || !new RegExp(READ_CALL.source).test(body)) continue;
-    if (!params.some((p) => new RegExp(`\\b${esc(p)}\\b`).test(body))) continue;
-    for (const c of text.matchAll(new RegExp(`(?<![.\\w$])${esc(name)}\\s*\\(`, 'g'))) {
-      if (c.index >= h.index && c.index < h.index + h[0].length) continue;
+  // A HELPER that wraps a read (`const read = (p) => readFileSync(join(ROOT, p))`, a `def` reading its argument, a helper handing
+  // its argument on to one that reads, or one a test-local file exports) reads at each of its calls: the call's arguments name
+  // the text, so each call joins the reads.
+  const { reading, headers } = readingHelpers(text, opts.imported);
+  for (const name of reading) {
+    for (const c of text.matchAll(callOf(name, 'g'))) {
+      if (headers.some(([from, to]) => c.index >= from && c.index < to)) continue;
       reads.push({ at: c.index + c[0].length, dot: -1, args: true });
     }
   }
@@ -93,7 +142,7 @@ export function readsSource(text) {
     // A helper call reads only what its own arguments name: the window closes with its parenthesis.
     const window = text.slice(at, args ? closeOf(text, at) : at + 240).replace(LOADS, '""');
     let seen = window;
-    const id = /^\s*([A-Za-z_$][\w$]*)\s*[,)]/.exec(window);
+    const id = /^\s*([A-Za-z_$][\w$]*)\s*(?:[,)]|$)/.exec(window);
     if (id) seen += '\n' + definitionOf(text, id[1]);
     if (dot >= 0) {
       const recv = receiverOf(text, dot);
@@ -124,13 +173,29 @@ function listFiles(root) {
   return out;
 }
 
+/**
+ * A relative import's text, resolved from `dir` (root-relative): a `.js`/`.mjs` spec lands on its TypeScript twin as the compiler
+ * resolves it, and only a test-local module (one `isTestFile` names) answers; a production module loads, and loading exercises it.
+ */
+function importedFrom(root, dir) {
+  return (spec) => {
+    const base = join(dir, spec);
+    const stem = base.replace(/\.[cm]?[jt]sx?$/, '');
+    for (const rel of [base, `${stem}.ts`, `${stem}.mts`, `${stem}.tsx`, `${stem}.js`, `${stem}.mjs`]) {
+      if (!isTestFile(rel)) continue;
+      try { return { text: readFileSync(join(root, rel), 'utf8'), imported: importedFrom(root, dirname(rel)) }; } catch { /* the next twin */ }
+    }
+    return null;
+  };
+}
+
 /** Every test file under `root` that reads source: sorted [{path, why}]. */
 export function scan(root) {
   const found = [];
   for (const path of listFiles(root).filter(isTestFile)) {
     let text;
     try { text = readFileSync(join(root, path), 'utf8'); } catch { continue; }
-    const why = readsSource(text);
+    const why = readsSource(text, { imported: importedFrom(root, dirname(path)) });
     if (why) found.push({ path, why });
   }
   return found.sort((a, b) => (a.path < b.path ? -1 : 1));
