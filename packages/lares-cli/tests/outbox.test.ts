@@ -162,7 +162,7 @@ describe("void on replay: an act that already stands pours as a no-op and burns"
     expect(callPourAnswer({ ok: true, output: { decision: "noop", reason: "cid-matches-current" } })).toEqual({ state: "void", message: "noop: the act already stands · reason cid-matches-current" });
     enqueue(putIntent("a"), { hand: "cli", why: "w" });
     enqueue(putIntent("b"), { hand: "cli", why: "w" });
-    const report = await pour(async (e) => ((e.intent as { args: { params: { text: string } } }).args.params.text === "a"
+    const report = await pour(async (e) => ((e.intent as unknown as { args: { params: { text: string } } }).args.params.text === "a"
       ? { state: "void", message: "noop: the act already stands" } : { state: "landed" }));
     expect(report.voided).toHaveLength(1);
     expect(report.landed).toHaveLength(1);
