@@ -20,8 +20,11 @@
  * Refusals by name, never a literal title: address-out-of-reach, island-recipe-crossed, address-never-stands, address-malformed,
  * address-owner-unknown, address-names-a-wiki, address-fragment-colon. A speaker's session form (`lar://alias:grant@host/…`)
  * rides untouched. Pure: no IO, no clock.
+ *
+ * THE FOLD READS BACKWARDS TOO (Build G): `addressOf` spells a record's local title as the reader would speak it, and
+ * `spokenParams` spells a bound call that way for a cure. What either prints, `foldAddressParams` folds back to the same record.
  */
-import { readQualifiedLar } from "./realm-prefix.js";
+import { carriedRef, qualifiedLarText, readQualifiedLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
 
 /** What a fold may know beyond the book: each face's pet name, bound to the space its daemon wiki rests in. */
@@ -127,4 +130,65 @@ function wholeWiki(params: Readonly<Record<string, unknown>>, said: string, spac
   }
   const { title: _title, ...rest } = params;
   return { params: blank(space) ? { ...rest } : { ...rest, recipe: space } };
+}
+
+/** The space a vessel's door reads where a call names none: the worn face's daemon wiki. */
+const DOOR_SPACE = "default";
+
+/** Where an answer's reader stands and what it can reach: the island book, each face's daemon space, and the reader's own space. */
+export interface AddressReach extends AddressFoldContext { readonly book: IslandBook; readonly here?: string }
+
+/** A title as a fragment carries it: percent-encoded, `/` and `$` left readable (TiddlyWiki's permalink form), shell-active marks encoded. */
+const fragmentOf = (title: string): string => encodeURIComponent(title).replace(/%2F/g, "/").replace(/%24/g, "$")
+  .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+/**
+ * THE ADDRESS A READER HANDS BACK for the record a wiki holds at `title`: the title itself where the reader stands in that wiki,
+ * `lar://<wiki>/…` for another, the realm in front where the book reaches it under an owner alone (`<owner>:lar://<wiki>/…`) or
+ * where a face's daemon wiki holds it (`<face>:lar:///…`). A title no path can carry (`Room 4`, `$:/config/x`, a title that itself
+ * spells another wiki's address) rides the fragment. Null where no word of this book reaches the space, or no fold reads it back.
+ */
+export function addressOf(title: string, space: string, reach: AddressReach): string | null {
+  const here = reach.here ?? DOOR_SPACE;
+  const lands = (address: string): boolean => {
+    const { params } = foldAddressParams({ title: address }, reach.book, reach);
+    return params !== undefined && params["title"] === title && (blank(params["recipe"]) ? here : params["recipe"]) === space;
+  };
+  const face = space === here ? undefined : Object.entries(reach.faces ?? {}).find(([, held]) => held === space)?.[0];
+  const word = space === here ? { owner: null, slug: null } : face !== undefined ? { owner: face, slug: null } : reach.book.wordOf(space);
+  if (word === null) return null;
+  let local: string;
+  try { local = qualifiedLarText({ owner: word.owner, who: null, slug: word.slug, path: "", fragment: fragmentOf(title) }); }
+  catch { return null; } // a lone surrogate encodes to no fragment
+  // THE CARRIAGE SPEAKS A BEARING ROOT'S CROSSING; it names no blank wiki under a face, so that one form writes through its parts.
+  const read = readQualifiedLar(title);
+  const carried = word.owner !== null && word.slug === null
+    ? read.ok && read.lar.owner === null && read.lar.slug === null ? qualifiedLarText({ ...read.lar, owner: word.owner }) : title
+    : carriedRef(title, { realm: word.owner, wiki: word.slug }, { realm: null, wiki: null });
+  return lands(carried) ? carried : lands(local) ? local : null;
+}
+
+/**
+ * A CALL AS ITS CALLER WOULD SPEAK IT, for a cure: the wiki rides in the title, so `recipe=` leaves wherever an address says it, and
+ * a wiki read by filter alone leads with its bare address. A call that names a layer (`bag=`) keeps the default it spelled.
+ * A wiki no word reaches keeps its `recipe=`. A placeholder title (`<title>`) holds no record yet and rides as given.
+ */
+export function spokenParams(params: Readonly<Record<string, unknown>>, reach: AddressReach): Record<string, unknown> {
+  const { recipe, ...rest } = params;
+  const here = reach.here ?? DOOR_SPACE;
+  const space = typeof recipe === "string" && recipe.trim() !== "" ? recipe.trim() : here;
+  const title = rest["title"];
+  if (typeof title === "string" && title !== "" && !/^<[^<>]*>$/.test(title)) {
+    const address = addressOf(title, space, reach);
+    if (address === null || (space === here && !blank(rest["bag"]))) return { ...params };
+    return { ...rest, title: address };
+  }
+  if (blank(recipe)) return { ...params };
+  if (space === here) return blank(rest["bag"]) ? rest : { ...params };
+  if (title === undefined && !blank(rest["filter"])) {
+    const face = Object.entries(reach.faces ?? {}).find(([, held]) => held === space)?.[0];
+    const word = face !== undefined ? { owner: face, slug: null } : reach.book.wordOf(space);
+    if (word !== null) return { title: qualifiedLarText({ ...word, who: null, path: "", fragment: null }), ...rest };
+  }
+  return { ...params };
 }

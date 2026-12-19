@@ -5,7 +5,7 @@
  * authority-bearing title lands as a literal title.
  */
 import { describe, expect, test } from "vitest";
-import { foldAddressParams } from "../src/address-fold.js";
+import { addressOf, foldAddressParams, spokenParams } from "../src/address-fold.js";
 import { HANDLE_WORD, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
 
@@ -153,5 +153,47 @@ describe("a local name rides the fragment", () => {
   test("a fragment on a path still reads a slot; the wiki must be reachable", () => {
     expect(foldAddressParams({ title: `lar://herm/${STREAM}#/intent` }, book)).toEqual({ params: { title: `${HOSTLESS}#/intent`, recipe: "herm" } });
     expect(refusal({ title: "lar://nowhere/#Room 4" }, book)).toBe("address-out-of-reach");
+  });
+});
+
+describe("the fold reads backwards: an address for each record, and a call as its caller would speak it", () => {
+  const book = islandBookOfRecords([
+    { title: islandLabelTitle("worn", "default"), petname: "default" }, { title: islandLabelTitle("forge", "forge") },
+    { title: islandLabelTitle("kahu", "default"), space: "kahu-notes" }, { title: islandLabelTitle("worn", "herm"), petname: "porch", space: "herm" },
+  ]);
+  const reach = { book, faces: { "mara-face": "default", "ilo-face": "ilo-daemon" } };
+
+  test("each form round trips: the address folds back to the same title in the same space", () => {
+    const titles = [HOSTLESS, `${HOSTLESS}#/intent`, "Room 4", "$:/config/x", "a#b", "50% `x` (it's) 🜂", "lar:///config/two-term", `lar://forge/${STREAM}`, `forge:lar://forge/${STREAM}`, "lar:///", " padded ", `${HOSTLESS}@sha256:${"a".repeat(64)}`];
+    for (const space of ["default", "forge", "herm", "kahu-notes", "ilo-daemon"]) {
+      for (const title of titles) {
+        const address = addressOf(title, space, reach);
+        expect(address, `${space} ${title}`).not.toBeNull();
+        const { params } = foldAddressParams({ title: address! }, book, reach);
+        expect({ title: params?.["title"], recipe: params?.["recipe"] ?? "default" }, `${space} ${title} → ${address}`).toEqual({ title, recipe: space });
+      }
+    }
+  });
+
+  test("hostless here, the wiki's word elsewhere, the realm in front where an owner alone reaches it", () => {
+    expect(addressOf(HOSTLESS, "default", reach)).toBe(HOSTLESS);
+    expect(addressOf("Room 4", "default", reach)).toBe("Room 4");
+    expect(addressOf(HOSTLESS, "forge", reach)).toBe(`lar://forge/${STREAM}`);
+    expect(addressOf(HOSTLESS, "herm", reach)).toBe(`lar://porch/${STREAM}`);
+    expect(addressOf(HOSTLESS, "kahu-notes", reach)).toBe(`kahu:lar://default/${STREAM}`);
+    expect(addressOf(HOSTLESS, "ilo-daemon", reach)).toBe(`ilo-face:lar:///${STREAM}`);
+    expect(addressOf("$:/config/x", "ilo-daemon", reach)).toBe("ilo-face:lar:///#$%3A/config/x");
+    expect(addressOf(HOSTLESS, "default", { ...reach, here: "forge" })).toBe(`mara-face:lar:///${STREAM}`);
+    expect(addressOf(HOSTLESS, "unlabelled", reach)).toBeNull();
+  });
+
+  test("a spoken call names its wiki in the title and drops the default; a layer and an unreached wiki keep their recipe", () => {
+    expect(spokenParams({ title: HOSTLESS, recipe: "forge", aperture: "arc" }, reach)).toEqual({ title: `lar://forge/${STREAM}`, aperture: "arc" });
+    expect(spokenParams({ title: "Room 4", recipe: "default" }, reach)).toEqual({ title: "Room 4" });
+    expect(spokenParams({ filter: "[all[]]", recipe: "forge" }, reach)).toEqual({ title: "lar://forge/", filter: "[all[]]" });
+    expect(spokenParams({ filter: "[all[]]", recipe: "default" }, reach)).toEqual({ filter: "[all[]]" });
+    expect(spokenParams({ title: "<title>", recipe: "forge" }, reach)).toEqual({ title: "<title>", recipe: "forge" });
+    expect(spokenParams({ title: HOSTLESS, recipe: "default", bag: "daemon-kahua" }, reach)).toEqual({ title: HOSTLESS, recipe: "default", bag: "daemon-kahua" });
+    expect(spokenParams({ title: HOSTLESS, recipe: "unlabelled" }, reach)).toEqual({ title: HOSTLESS, recipe: "unlabelled" });
   });
 });
