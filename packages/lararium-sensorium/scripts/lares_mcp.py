@@ -221,7 +221,7 @@ SEAT_LEAD = (
     "word between the slashes names the wiki, a blank names your own; `aperture=\"arc\"` reads a meme whole, `aperture=\"measure\"` its card; `get(filter=...)` pages a TiddlyWiki filter; `put` and "
     "`delete` take `mu=\"pentacle\"` to preview and land nothing), and `act(address=..., args={...})` runs any affordance by its "
     "lar: address, its args bound at the vessel against the carrier's #/takes as the stack resolves it. A carrier seated in any "
-    "layer brings its affordance with no new tool. Read the house's law first: `act(address=\"lar:///engine.law.indexes\")` "
+    "layer brings its affordance with no new tool. Open each session on the boot seed, whole, where your harness seated none: `get(title=\"lar:///ha.ka.ba/lares/api/noosphere-boot\", aperture=\"arc\")`. Read the house's law first: `act(address=\"lar:///engine.law.indexes\")` "
     "lists the pinned law (the boot seed, then the Mu family), then every law meme with its one line; `get(filter=\"[tag[lar:"
     "///ha.ka.ba/lares/api]]\")` lists every carrier, each titled by its bearing, and `get(title=<carrier>, aperture=\"measure\")` reads one. "
     "Every answer leads with its has line and names the carrier that answered. Turn what you read through the five tools: "

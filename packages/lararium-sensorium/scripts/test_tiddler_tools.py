@@ -355,6 +355,9 @@ def test_the_seat_instructions_a_waking_client_receives_name_the_call_shapes_and
         assert door in served, door
     assert 'aperture="arc"' in served
     assert 'act(address="lar:///engine.law.indexes")' in served
+    # The boot seed leads the law: a client whose harness seats no seed reads it whole from the first text it meets.
+    assert 'get(title="lar:///ha.ka.ba/lares/api/noosphere-boot", aperture="arc")' in served
+    assert served.index("noosphere-boot") < served.index("Read the house's law first")
     assert "Read the house's law first" in served
 
 
