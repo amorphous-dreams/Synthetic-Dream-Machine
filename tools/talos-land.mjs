@@ -251,7 +251,9 @@ export function seatActOf({ crest, gate, why }) {
  * pushed, and the landing reads that verdict (tools/ci-verdict.mjs) before its push, never a local suite. The beta flip drops
  * `bench/**` from `.github/workflows/ci.yml`'s `branches-ignore` by hand, so a pushed bench head raises the run this gate reads. Every head must read green at its own sha: a red head refuses by name,
  * and a head nothing measured yet (`unread`), or a read that could not reach GitHub (`unreadable`), holds the crest for the host
- * seat, which reads again later and lands it. Pure over the readings, in the crest's order.
+ * seat, which reads again later and lands it. A `network` red (ciRead `weighNetwork`) holds the same way, owed and never refused;
+ * a scoped green walks to the nearest first-parent head whose run ran the cells (tools/ci-verdict.mjs `witnessOf`) before it
+ * reaches this gate. Pure over the readings, in the crest's order.
  */
 export const CI_GATE = "the CI verdict on each pushed head";
 export function ciGateOf(readings) {
@@ -310,14 +312,32 @@ export function rewakeFieldsOf(fields, sha, now = new Date()) {
 // tools/ci-verdict.mjs runs there. The forge's code tree links into the host's live checkout, which a hand moves under the running
 // forge, so no read runs from it. A tree standing absent (a reap took it, or no cut made it) reads `unreadable` in words naming
 // that tree and the sha to cut it at, never a bare `spawn node ENOENT` off the missing cwd.
-export async function ciRead(branch, sha, { tree }) {
+export async function ciRead(branch, sha, { tree, rerun = (id) => exec("gh", ["run", "rerun", String(id), "--failed"], { cwd: tree }) }) {
   const reader = join(tree, "tools", "ci-verdict.mjs");
   if (!existsSync(reader)) return { state: "unreadable", why: `no tree stands at ${tree} holding tools/ci-verdict.mjs (a reap took it, or no cut made it); cut a tree at ${sha} and read again` };
   let stdout = "", why = "";
   try { ({ stdout } = await exec(process.execPath, [reader, "--branch", branch, "--head", sha, "--json"], { cwd: tree, maxBuffer: 16 * 1024 * 1024 })); }
   catch (error) { stdout = String(error?.stdout ?? ""); why = lastLine(error); }
-  try { const v = JSON.parse(stdout); return { state: String(v.state), why: String(v.why ?? "") }; }
+  let v;
+  try { v = JSON.parse(stdout); }
   catch { return { state: "unreadable", why: why || "ci-verdict answered no reading" }; }
+  return weighNetwork({ state: String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, attempt: Number(v.attempt ?? 1) }, { rerun });
+}
+
+/**
+ * RED: NETWORK HOLDS, NEVER REFUSES (talos.the-ci-read.weighs-what-ran): a red whose failed steps all reached the network for the
+ * tree (tools/ci-verdict.mjs `networkRed`) measured no code. On the run's first attempt Talos re-runs its failed jobs once
+ * (`gh run rerun <id> --failed`) and holds the crest owed; a red on a later attempt asks no rerun, holds, and names the second
+ * network red. The run's own attempt count marks "once", never a clock. A reading of any other state passes through as it stands.
+ */
+export async function weighNetwork(reading, { rerun }) {
+  if (reading.state !== "red" || reading.network !== true) return reading;
+  const run = reading.run;
+  if (run == null) return { ...reading, state: "network", why: `red: network on a run no id names; held, no rerun asked — ${reading.why}` };
+  if ((reading.attempt ?? 1) >= 2) return { ...reading, state: "network", why: `second network red: run ${run} attempt ${reading.attempt} failed again only reaching the network for the tree; held, no further rerun — ${reading.why}` };
+  try { await rerun(run); }
+  catch (error) { return { ...reading, state: "network", why: `red: network on run ${run}; its rerun refused (${lastLine(error)}); held — ${reading.why}` }; }
+  return { ...reading, state: "network", why: `red: network on run ${run}: re-ran run ${run}'s failed jobs once (attempt 2 owed); held — ${reading.why}` };
 }
 
 const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
