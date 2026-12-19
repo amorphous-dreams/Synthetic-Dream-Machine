@@ -20,7 +20,7 @@ import { LANAI_CODEX_RULES, lanaiCodexConfig, launchPlan } from './summon-launch
 import { answerFields, answerPutArgs, humFields } from './forge-launch.mjs';
 
 /** An island petname: the authority slot of `lar://<island>/…`. */
-export const ISLAND_WORD = /^[a-z][a-z0-9-]{0,62}$/;
+export const ISLAND_WORD = /^[a-z0-9][a-z0-9_-]{0,62}$/; // the wiki word (packages/lararium-mesh/src/realm-prefix.ts): digits may open it, no dot
 
 /** The log tail a refused end folds into its hum: the last few non-blank lines, stderr before stdout, bounded. */
 export const TAIL_LINES = 6;
@@ -46,7 +46,7 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
   // No place names the herm lanai, the default summon place (as the worn daemon face stands as the default recipe).
   if ((ask?.place ?? 'herm-lanai') !== 'herm-lanai' || ask.doorsOnly !== true) return refuse('porch-place-refused','Name place=herm-lanai or no place, and doors-only=true.');
   // The island rides as one petname word (vessel-local today), or none (the stream breathes here, hostless).
-  if (ask.island != null && !ISLAND_WORD.test(ask.island)) return refuse('porch-island-malformed','Name the island the porch answers on as one petname word (island=<a-z0-9->), or none.');
+  if (ask.island != null && !ISLAND_WORD.test(ask.island)) return refuse('porch-island-malformed','Name the island the porch answers on as one petname word (island=<a-z0-9_->), or none.');
   if (!['codex-cli','claude-cli'].includes(ask.cap)) return refuse('porch-cap-refused','The porch supports codex-cli and claude-cli.');
   let plan;
   try { plan = launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true}); }

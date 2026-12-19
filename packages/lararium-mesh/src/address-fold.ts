@@ -9,15 +9,23 @@
  * THE BEARING ROOT GOVERNS THE FIRST PATH SEGMENT, NEVER THE AUTHORITY (the operator, 2026-12-19): `lar://<wiki>/` carries no path
  * and names the wiki whole. Beside a `filter=` it picks that wiki and the title leaves the call; alone it refuses by name.
  *
+ * A REALM WITH A BLANK WIKI FOLDS BY NAME (lar:///ha.ka.ba/memory/rulings/a-realm-always-holds-its-own-wiki): `forge:lar:///x`
+ * reads as `forge:lar://forge/x`, since every realm holds a wiki of its own pet name; a face's realm keeps its daemon wiki as its
+ * default (`faces` maps the face's pet name to that wiki's space); a realm the book holds no label for refuses by name.
+ *
+ * A LOCAL NAME RIDES THE FRAGMENT (lar:///ha.ka.ba/memory/rulings/local-names-ride-the-fragment): on a wiki's empty path the
+ * fragment reads as a title, byte for byte after decoding. `lar://herm/#Room%204` and `lar://herm/#Room 4` read `Room 4` in herm.
+ * An unescaped colon divides a title from a filter in TiddlyWiki, so it refuses by name and names the `%3A` cure.
+ *
  * Refusals by name, never a literal title: address-out-of-reach, island-recipe-crossed, address-never-stands, address-malformed,
- * address-owner-needs-wiki, address-names-a-wiki. A speaker's session form (`lar://alias:grant@host/…`) rides untouched.
- * Pure: no IO, no clock.
+ * address-owner-unknown, address-names-a-wiki, address-fragment-colon. A speaker's session form (`lar://alias:grant@host/…`)
+ * rides untouched. Pure: no IO, no clock.
  */
 import { readQualifiedLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
 
-/** A handle petname as a `<who>@<slug>` word speaks it: one lowercase word, no colon (a session form's `alias:grant` reads as none). */
-const HANDLE_WORD = /^[a-z][a-z0-9-]{0,62}$/;
+/** What a fold may know beyond the book: each face's pet name, bound to the space its daemon wiki rests in. */
+export interface AddressFoldContext { readonly faces?: Readonly<Record<string, string>> | undefined }
 /** A title that opens on `lar://`, with an optional owner prefix: the authority word captured. */
 const LAR_OPENING = /^(?:[a-z][a-z0-9-]*:)*lar:\/\/([^/]*)/;
 
@@ -28,7 +36,7 @@ const NEVER_STANDS: Readonly<Record<string, string>> = {
   "dotted-slug": "a wiki slug carries zero dots",
 };
 /** Refusals of the reader that name an authority-bearing word no wiki can hold. */
-const MALFORMED = new Set(["slug-malformed", "who-malformed", "no-bearing-root", "owner-malformed"]);
+const MALFORMED = new Set(["slug-malformed", "who-malformed", "no-bearing-root", "owner-malformed", "empty-segment", "dot-segment"]);
 
 /** A refusal by name: the code, what stands in the way, and the params of the plain call that cures it. */
 export interface AddressRefusal { readonly reason: string; readonly detail: string; readonly cure?: Readonly<Record<string, unknown>> }
@@ -42,7 +50,7 @@ const blank = (v: unknown): boolean => v === undefined || v === null || v === ""
  * Fold `title` into the hostless title and the space the island book binds its word to; every other param passes as given.
  * Hostless titles, titles outside the scheme (`Room 4`, `$:/config/x`) and session forms pass untouched.
  */
-export function foldAddressParams(params: Readonly<Record<string, unknown>>, book: IslandBook): AddressFold {
+export function foldAddressParams(params: Readonly<Record<string, unknown>>, book: IslandBook, ctx: AddressFoldContext = {}): AddressFold {
   const title = params["title"];
   if (typeof title !== "string") return { params: { ...params } };
   const said = title.trim();
@@ -60,21 +68,33 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     }
     return { params: { ...params } };
   }
-  const { owner, who, slug, root, path, fragment } = read.lar;
-  // A speaker's session form names a turn's speaker, never an island.
-  if (who !== null && !HANDLE_WORD.test(who)) return { params: { ...params } };
+  const { owner, who, grant, slug, root, path, pin, fragment } = read.lar;
+  // A speaker's session form (`alias:grant@…`) names a turn's speaker, never an island.
+  if (grant !== null) return { params: { ...params } };
   const whole = root === "";
-  const hostless = `lar:///${path}${fragment === null ? "" : `#${fragment}`}`;
+  const hostless = `lar:///${path}${pin === null ? "" : `@${pin}`}${fragment === null ? "" : `#${fragment}`}`;
+  // A blank wiki under a realm names that realm's own wiki (a face's realm: its daemon wiki).
+  let space: string | null = null;
+  let word = "";
   if (slug === null) {
-    if (owner !== null) {
-      return { refusal: { reason: "address-owner-needs-wiki", detail: `title=${said} names the realm ${owner} and no wiki: a realm prefixes a wiki's address and never a blank one (a realm's default wiki stays open with the operator)` } };
+    if (owner === null) {
+      if (!whole) return { params: { ...params } };
+      return wholeOrFragment(params, said, params["recipe"], fragment);
     }
-    if (!whole) return { params: { ...params } };
-    return wholeWiki(params, said, params["recipe"]);
+    const faceSpace = ctx.faces?.[owner];
+    if (faceSpace !== undefined) { space = faceSpace; word = owner; }
+    else {
+      word = `${owner}:${owner}`;
+      space = book.spaceOf(word);
+      if (space === null) {
+        return { refusal: { reason: "address-owner-unknown", detail: `title=${said} names the realm ${owner} and no wiki, and this vessel's island book binds no wiki of that pet name and no face wears it (a realm's default wiki bears its pet name; a typing slip mints no realm); read the hostless title=${hostless}, or name the wiki: ${owner}:lar://<wiki>/…`, cure: { title: hostless } } };
+      }
+    }
+  } else {
+    const island = `${who === null ? "" : `${who}@`}${slug}`;
+    word = owner === null ? island : `${owner}:${island}`;
+    space = book.spaceOf(word);
   }
-  const island = `${who === null ? "" : `${who}@`}${slug}`;
-  const word = owner === null ? island : `${owner}:${island}`;
-  const space = book.spaceOf(word);
   if (space === null) {
     const islands = book.petnames();
     return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the island ${word}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…); read the hostless title=${hostless} with the recipe that holds it`, cure: { title: hostless } } };
@@ -83,8 +103,21 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   if (!blank(named) && named !== space) {
     return { refusal: { reason: "island-recipe-crossed", detail: `title=${said} names the ${word} island (its space recipe=${space}), and the call named recipe=${String(named)}; drop recipe=, or read title=${hostless} recipe=${String(named)}`, cure: { title: said } } };
   }
-  if (whole) return wholeWiki(params, said, space);
+  if (whole) return wholeOrFragment(params, said, space, fragment);
   return { params: { ...params, title: hostless, recipe: space } };
+}
+
+/** A wiki named whole: a fragment there reads as the plain local title (a colon refuses), a bare one as the whole wiki. */
+function wholeOrFragment(params: Readonly<Record<string, unknown>>, said: string, space: unknown, fragment: string | null): AddressFold {
+  if (fragment === null || fragment === "") return wholeWiki(params, said, space);
+  if (fragment.includes(":")) {
+    const cure = `${said.slice(0, said.indexOf("#"))}#${fragment.replace(/:/g, "%3A")}`;
+    return { refusal: { reason: "address-fragment-colon", detail: `title=${said} carries an unescaped colon in its fragment, where TiddlyWiki divides a title from a filter; write %3A for each colon: ${cure}`, cure: { title: cure } } };
+  }
+  let title: string;
+  try { title = decodeURIComponent(fragment); }
+  catch { return { refusal: { reason: "address-malformed", detail: `title=${said} carries a fragment that reads as no percent-encoded title` } }; }
+  return { params: blank(space) ? { ...params, title } : { ...params, title, recipe: space } };
 }
 
 /** A title naming a wiki whole: beside a filter it picks the wiki and leaves the call; alone it refuses by name. */

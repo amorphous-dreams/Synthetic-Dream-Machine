@@ -172,3 +172,14 @@ describe("a realm's bag leaves pour into their wiki's canon (lay folds into the 
     expect(waves[1]!.candidates.map((c) => [c.uri, c.status])).toEqual([["A", "changed"]]);
   });
 });
+
+describe("one name law: a wiki folder reads the wiki word", () => {
+  test("a dotted wiki folder reads malformed, a digit one stands; a bag folder keeps its dots; no face shelf stands for a dotted slug", () => {
+    for (const rel of ["realms/forge/wikis/4821", "realms/forge/wikis/my.wiki", "realms/forge/bags/my.bag"]) dir(rel);
+    const wikis = wikiLeavesOf(house, "ahi").map((l) => [l.slug, l.malformed === true]);
+    expect(wikis).toEqual([["4821", false], ["my.wiki", true]]);
+    expect(bagLeavesOf(house).map((l) => [l.slug, l.malformed === true])).toEqual([["my.bag", false]]);
+    dir("faces/ahi/wikis/my.wiki");
+    expect(faceLeafShelf(house, "my.wiki", "wikis")).toBeNull();
+  });
+});

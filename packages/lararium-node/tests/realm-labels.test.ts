@@ -179,3 +179,13 @@ describe("the realm label", () => {
     expect(ensureRealmLabel(p, "pond", null).label.petName).toBe("pond-2");
   });
 });
+
+describe("one name law: a wiki slug reads the wiki word", () => {
+  test("RED: a dotted wiki slug refuses by name where a wiki gets placed or minted; a digit slug stands; CONTROL: a bag keeps its dots", () => {
+    nameRealm(p, "Garden");
+    expect(code(() => placeInRealm(p, "Garden", { slug: "my.wiki", id: null }))).toBe("realm-slug-malformed");
+    expect(code(() => ensureRealmLabel(p, "my.wiki", null))).toBe("realm-slug-malformed");
+    expect(code(() => placeInRealm(p, "Garden", { slug: "4821", id: null }))).toBe("none");
+    expect(ensureRealmLabel(p, "9lives", null).label.petName).toBe("9lives");
+  });
+});

@@ -2631,6 +2631,55 @@ describe.skipIf(wikiSkip)(`the shore speaks the address: the call verb folds tit
   });
 });
 
+describe.skipIf(wikiSkip)(`names read by one law: a digit wiki, a realm's own wiki, a face's daemon wiki, a local name on the fragment${skipNote}`, () => {
+  const ADDRESS = "lar:///ha.ka.ba/probe/names.read-by.one-law";
+  test("RED: a wiki word of all digits reads and folds; a dotted wiki refuses; forge:lar:///x folds as forge:lar://forge/x; a face's realm folds to its daemon wiki; a fragment title reads and dry-puts under its plain title on cli and mcp", async () => {
+    const named = await rig();
+    const r = await callRig(named);
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("house", "lares") });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("lares", "lares") });
+    named.engine.wiki.addTiddler({ title: ADDRESS, text: "the named wiki's own" });
+    named.engine.wiki.addTiddler({ title: "Room 4", text: "a plain title in the named wiki" });
+    r.engine.wiki.addTiddler({ title: ADDRESS, text: "the default wiki's own" });
+    r.engine.wiki.addTiddler({ title: "Room 4", text: "a plain title in the default wiki" });
+    const faced = { ...r.opts, faceRealms: () => ({ "mara-face": "default" }) };
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(faced, () => null));
+    const on = (surface: string, verb: string, params: Record<string, unknown>) => reactor({ verb, params, surface }, ctx());
+    for (const surface of ["cli", "mcp"]) {
+      // A realm with a blank wiki folds to the wiki of its own name, as the spelled authority does; a face's realm folds to its daemon wiki.
+      const viaRealm = await on(surface, "get", { title: `lares:lar:///${ADDRESS.slice("lar:///".length)}`, aperture: "arc" });
+      expect(viaRealm, surface).toMatchObject({ recipe: "lares" });
+      expect(JSON.stringify(viaRealm), surface).toContain("the named wiki's own");
+      expect(await on(surface, "get", { title: `lares:lar://lares/${ADDRESS.slice("lar:///".length)}`, aperture: "arc" }), surface).toEqual(viaRealm);
+      const viaFace = await on(surface, "get", { title: `mara-face:lar:///${ADDRESS.slice("lar:///".length)}`, aperture: "arc" });
+      expect(viaFace, surface).toMatchObject({ recipe: "default" });
+      expect(JSON.stringify(viaFace), surface).toContain("the default wiki's own");
+      await expect(on(surface, "get", { title: `nowhere:lar:///${ADDRESS.slice("lar:///".length)}` })).rejects.toMatchObject({ reason: "address-owner-unknown" });
+      // A dotted wiki word refuses by name, never as a literal title.
+      await expect(on(surface, "get", { title: `lar://my.wiki${ADDRESS.slice("lar://".length)}` })).rejects.toMatchObject({ reason: "address-never-stands" });
+      // A local name rides the fragment: the plain title, in the wiki the authority names, read and dry-put alike.
+      for (const spelled of ["lar://lares/#Room%204", "lar://lares/#Room 4"]) {
+        const read = await on(surface, "get", { title: spelled, aperture: "arc" });
+        expect(read, `${surface} ${spelled}`).toMatchObject({ recipe: "lares" });
+        expect(JSON.stringify(read), `${surface} ${spelled}`).toContain("a plain title in the named wiki");
+        const dry = await on(surface, "put", { title: spelled, text: "new", mu: "pentacle" });
+        expect(dry, `${surface} ${spelled}`).toMatchObject({ recipe: "lares" });
+        expect(JSON.stringify(dry), `${surface} ${spelled}`).toContain("Room 4");
+        expect(JSON.stringify(dry), `${surface} ${spelled}`).not.toContain("lar://lares");
+      }
+      // CONTROL: lar:///#Room 4 reads the default wiki's; an unescaped colon refuses naming the %3A cure.
+      expect(JSON.stringify(await on(surface, "get", { title: "lar:///#Room 4", aperture: "arc" })), surface).toContain("a plain title in the default wiki");
+      await expect(on(surface, "get", { title: "lar://lares/#$:/config/x" })).rejects.toMatchObject({ reason: "address-fragment-colon" });
+    }
+    // The dry put left the named wiki as it was; the old spellings still read.
+    expect(named.engine.wiki.getTiddler("Room 4")?.fields["text"]).toBe("a plain title in the named wiki");
+    const old = await on("mcp", "get", { title: ADDRESS, recipe: "lares", aperture: "arc" });
+    expect(JSON.stringify(old)).toContain("the named wiki's own");
+    const oldPlain = await on("cli", "get", { title: "Room 4", recipe: "lares", aperture: "arc" });
+    expect(JSON.stringify(oldPlain)).toContain("a plain title in the named wiki");
+  });
+});
+
 // ── the machina's voice (comms-ux-enacts landing 21)─────────────────────────────────────────────────────────────────
 
 describe.skipIf(wikiSkip)(`the machina's voice: answers and refusals render through Iris-Sprite's templates${skipNote}`, () => {

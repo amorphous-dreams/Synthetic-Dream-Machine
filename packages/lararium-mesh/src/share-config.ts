@@ -29,6 +29,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
 import { bagUri } from "./lar-uris.js";
 import { isFacePrivateSlug, WORKSPACE_NAME_RE } from "./working-layer.js";
+import { WIKI_WORD } from "./realm-prefix.js";
 
 /** The prefix every share entry titles under. */
 export const SHARE_CONFIG_PREFIX = "$:/config/lares/share/";
@@ -82,11 +83,13 @@ export class ShareConfigRefusal extends Error {
   constructor(readonly reason: "share-filter-unsupported" | "share-slug-malformed" | "share-file-malformed" | "share-face-private" | "share-workspace-malformed" | "share-kind-standing", detail: string) { super(`${reason}: ${detail}`); }
 }
 
-const SLUG = /^[a-z0-9][a-z0-9._-]*$/;
+/** A BAG's slug: a bag rests at a path (`bags/<slug>`) and never fills an authority, so its dots stay. A wiki's slug reads the one wiki word. */
+const BAG_SLUG = /^[a-z0-9][a-z0-9._-]*$/;
+const slugReads = (slug: string, kind: ShareEntry["kind"]): boolean => (kind === "wiki" ? WIKI_WORD : BAG_SLUG).test(slug);
 
-/** The entry title for a slug. The daemon wiki (and each face's `daemon-<F>`) refuses `share-face-private`: it never shares. */
-export function shareEntryTitle(slug: string): string {
-  if (!SLUG.test(slug)) throw new ShareConfigRefusal("share-slug-malformed", `"${slug}" names no bag or wiki slug`);
+/** The entry title for a slug of one kind. The daemon wiki (and each face's `daemon-<F>`) refuses `share-face-private`: it never shares. */
+export function shareEntryTitle(slug: string, kind: ShareEntry["kind"] = "bag"): string {
+  if (!slugReads(slug, kind)) throw new ShareConfigRefusal("share-slug-malformed", `"${slug}" names no ${kind} slug${kind === "wiki" ? " (a wiki word: lowercase letters, digits, '-' and '_', never a dot)" : ""}`);
   if (isFacePrivateSlug(slug)) throw new ShareConfigRefusal("share-face-private", `"${slug}" holds one face's memory (the daemon wiki), a named exception: it takes no share entry`);
   return `${SHARE_CONFIG_PREFIX}${slug}`;
 }
@@ -202,7 +205,7 @@ export function resolveShare(input: {
 export function householdShareEntries(entries: readonly ShareEntry[], household: readonly string[], ownerOf: (slug: string) => string | null): ShareEntry[] {
   const out = [...entries];
   for (const slug of [...new Set(household)].sort()) {
-    if (!SLUG.test(slug) || isFacePrivateSlug(slug) || out.some((r) => r.slug === slug)) continue;
+    if (!WIKI_WORD.test(slug) || isFacePrivateSlug(slug) || out.some((r) => r.slug === slug)) continue;
     const owner = ownerOf(slug);
     if (owner === null || owner === "") continue;
     out.push({ slug, kind: "wiki", read: "*", write: "*", owner, note: "household scope: every face of the one human (the default; an entry in config/share.tid narrows it)" });
@@ -254,10 +257,10 @@ export function shareEntryOf(fields: Readonly<Record<string, unknown>>): ShareEn
   const title = typeof fields["title"] === "string" ? fields["title"] : "";
   if (!title.startsWith(SHARE_CONFIG_PREFIX)) return null;
   const slug = title.slice(SHARE_CONFIG_PREFIX.length);
-  if (!SLUG.test(slug)) return null;
+  const str = (k: string): string => (typeof fields[k] === "string" ? fields[k] as string : "");
+  if (!slugReads(slug, str("kind") === "wiki" ? "wiki" : "bag")) return null;
   // A face-private slug reads as no entry: whatever a hand wrote under its title shares nothing.
   if (isFacePrivateSlug(slug)) return null;
-  const str = (k: string): string => (typeof fields[k] === "string" ? fields[k] as string : "");
   const note = str("text");
   const workspace = str("workspace").trim(), owner = str("owner").trim();
   return { slug, kind: str("kind") === "wiki" ? "wiki" : "bag", read: str("read"), write: str("write"), ...(workspace ? { workspace } : {}), ...(owner ? { owner } : {}), ...(note ? { note } : {}) };

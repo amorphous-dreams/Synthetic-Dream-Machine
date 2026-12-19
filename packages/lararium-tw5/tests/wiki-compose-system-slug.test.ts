@@ -177,3 +177,17 @@ describe("no true-floor door stands: the floor derives by place, and no recipe w
     expect(handlers["makeTrueFloorReactor"]).toBeUndefined();
   });
 });
+
+describe("one name law: init-wiki mints only a wiki word", () => {
+  test("RED: a dotted, slashed, spaced or capitalised slug refuses by name and mints nothing; CONTROL: a digit slug passes the name check", async () => {
+    const r = rig();
+    const before = JSON.stringify(r.catalog.tiddlers);
+    for (const slug of ["my.wiki", "a/b", "two words", "Loud"]) {
+      await expect(makeInitWikiReactor(r.mint)({ slug }, ctx), slug).rejects.toThrow(/invalid slug/);
+    }
+    expect(r.created).toEqual([]);
+    expect(JSON.stringify(r.catalog.tiddlers)).toBe(before);
+    await makeInitWikiReactor(r.mint)({ slug: "4821" }, ctx).catch((e: unknown) => expect(String(e)).not.toMatch(/invalid slug/));
+  });
+});
+
