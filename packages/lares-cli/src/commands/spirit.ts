@@ -95,7 +95,7 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
 import { helpLines } from "../command-help.js";
-import { defaultHeads, defaultLandedRead, type LandedRead } from "./spirit-otakiage.js";
+import { defaultLandedRead, type LandedRead } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, tryDoor, wordOf } from "./door-call.js";
 
 import { tableCovers } from "../verb-table.js";
@@ -184,8 +184,8 @@ const { writeFields, keyOf, readSlot, mergeSlot } = slots(door, recordOf);
 const { handHolds, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord });
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool; /** Which lanes git shows inside develop (`scope=landed`); a suite names its own. */ readonly landed?: LandedRead; /** The shas a lane\'s branches stand at now (a hum\'s final reads the latest head); a suite names its own. */ readonly heads?: (lane: string) => Promise<string[]>; /** The line as typed (an outbox entry replays it whole); a suite names its own. */ readonly argv?: () => readonly string[]; /** stdin, read once; a suite names its own. */ readonly stdin?: () => Promise<string> }
-interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly facePool: FacePool; readonly landed: LandedRead; readonly heads: (lane: string) => Promise<string[]> }
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool; /** Which lanes git shows inside develop (`scope=landed`); a suite names its own. */ readonly landed?: LandedRead; /** The line as typed (an outbox entry replays it whole); a suite names its own. */ readonly argv?: () => readonly string[]; /** stdin, read once; a suite names its own. */ readonly stdin?: () => Promise<string> }
+interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly facePool: FacePool; readonly landed: LandedRead }
 /** The face's projection root for a face index (null: the face the operator wears), where its projection git stands. */
 export type FacePool = (face: number | null) => Promise<string>;
 /** THE POOL THE FACE HOLDS: the surface door's own face root (`faces/<pet name>`), as `lares surface commit` reads it. */
@@ -237,7 +237,6 @@ function ctxOf(args: ParsedArgs, seams: SpiritSeams): Ctx {
     summoned: seams.summoned ?? (() => summonedStream(process.env)),
     facePool: seams.facePool ?? hostFacePool,
     landed: seams.landed ?? defaultLandedRead,
-    heads: seams.heads ?? defaultHeads,
   };
   return ctx;
 }

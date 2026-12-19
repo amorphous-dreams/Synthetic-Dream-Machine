@@ -24,7 +24,6 @@
  */
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { execFileSync } from "node:child_process";
-import { repoRoot } from "@lararium/mesh/node";
 import { createHash } from "node:crypto";
 import { burnWithAsh, readAsh, recordHash, restoreCommand, type BurnWiki } from "@lararium/node";
 import { LANDING_FILTER, crestLanes, inScope, landingOf, parseScope, scopeWord, type Landing, type OtakiageScope } from "@lararium/tw5/otakiage-scope";
@@ -488,13 +487,6 @@ export { landedReadIn, type LandedCandidate, type LandedRead } from "../landed-r
  */
 export const defaultLandedRead: LandedRead = async () => {
   throw new SpiritRefusal("otakiage-landed-unnamed", "otakiage-landed-unnamed: the vessel reads no git, so it judges no lane landed; the host's hand reads the checkout's git and hands the landed set over: `node tools/otakiage-landed.mjs dry=true` (then without dry), or name the lanes: `lares spirit otakiage scope=landed landed=<lane,…>`. Nothing moved.", 2);
-};
-
-/** The shas the lane's arms stand at now (every `origin/bench/<lane>/<bearing>` and local `bench/<lane>/<bearing>`), read in the checkout. */
-export const defaultHeads = async (lane: string): Promise<string[]> => {
-  let out = "";
-  try { out = execFileSync("git", ["-C", repoRoot, "for-each-ref", "--format=%(objectname)", `refs/remotes/origin/bench/${lane}/`, `refs/heads/bench/${lane}/`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { /* no such branch */ }
-  return [...new Set(out.split("\n").map((sha) => sha.trim()).filter((sha) => sha !== ""))];
 };
 
 export interface ShedAsk { readonly recipe: string; readonly pool: string | null; readonly dry: boolean; readonly facePool?: () => Promise<string>; readonly landed: LandedRead }
