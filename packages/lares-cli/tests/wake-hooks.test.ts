@@ -13,7 +13,7 @@ const REPO = join(import.meta.dirname, "..", "..", "..");
 
 describe("the wake and compaction hooks (road L43)", () => {
   it("hold their node:test laws", () => {
-    const env = { ...process.env, LAR_ROOT: mkdtempSync(join(tmpdir(), "wake-hooks-house-")) };
+    const env: NodeJS.ProcessEnv = { ...process.env, LAR_ROOT: mkdtempSync(join(tmpdir(), "wake-hooks-house-")) };
     delete env["NODE_OPTIONS"];
     const ran = spawnSync(process.execPath, [
       "--test",
