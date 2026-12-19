@@ -218,6 +218,16 @@ describe.skipIf(wikiSkip)(`kilo hears an owed stream in a booted wiki${skipNote}
     expect(e.wiki.getTiddler(STREAM)?.fields["place"]).toBe("forge-node");
     expect(e.wiki.tiddlerExists(mark)).toBe(false);
   });
+  test("the plugin's own place records answer: an owed forge stream whose needs the forge meets takes place=forge-node", async () => {
+    // No place laid as a tiddler: the lares-lararium plugin ships both place records as shadows, and kilo reads them there.
+    const e = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo", passes: "placement" }] });
+    expect(e.wiki.tiddlerExists(`${PLACE}forge-node`)).toBe(false);
+    standKilo(e.wiki as unknown as KiloTw5Wiki);
+    e.wiki.addTiddler(owed({ cap: "codex-cli", model: "gpt-6-luna", "need-shell": "yes", "need-lares-door": "yes" }));
+    await settle();
+    expect(e.wiki.getTiddler(STREAM)?.fields).toMatchObject({ breath: "owed", place: "forge-node", subscribable: "om" });
+    expect(e.wiki.tiddlerExists(`${UNMATCHED}${KEY}`)).toBe(false);
+  });
   test("a wiki whose pointer stands absent writes nothing; laying the pointer wakes it over what already stands", async () => {
     const e = await bootTestWiki({ tiddlers: [LANAI, FORGE] });
     standKilo(e.wiki as unknown as KiloTw5Wiki);

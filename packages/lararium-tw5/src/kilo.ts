@@ -34,7 +34,8 @@ export interface KiloWiki {
   get(title: string): Fields | undefined;
   put(fields: Fields): void;
   remove(title: string): void;
-  titles(prefix: string): string[];
+  /** Every title under `prefix`; `shadows` reads a plugin's shadow records too. */
+  titles(prefix: string, shadows?: boolean): string[];
   /** Open a title on the story river (idempotent: an open title stays where it stands). */
   open(title: string): void;
 }

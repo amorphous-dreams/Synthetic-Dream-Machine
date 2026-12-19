@@ -107,7 +107,7 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
       const river = wiki.filterTiddlers(`[list[${STORY}]]`);
       if (river.includes(title)) wiki.addTiddler({ ...(wiki.getTiddler(STORY)?.fields ?? { title: STORY }), title: STORY, list: river.filter((t) => t !== title) });
     },
-    titles(prefix) { return wiki.filterTiddlers(`[prefix[${prefix}]sort[title]]`); },
+    titles(prefix, shadows = false) { return wiki.filterTiddlers(`[${shadows ? "all[shadows+tiddlers]" : ""}prefix[${prefix}]sort[title]]`); },
     open(title) {
       const river = wiki.filterTiddlers(`[list[${STORY}]]`);
       if (!river.includes(title)) wiki.addTiddler({ ...(wiki.getTiddler(STORY)?.fields ?? { title: STORY }), title: STORY, list: [title, ...river] });
