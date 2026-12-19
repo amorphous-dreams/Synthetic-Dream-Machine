@@ -451,8 +451,8 @@ async function walkCrest(open, hands) {
   if (heads.length === 0) return answerBoth({ outcome: "refused", why: `crest-malformed: caused-by names no <branch>@<sha>` });
 
   // THE CREST READS THE HEAD ORIGIN HOLDS (forge-hand.the-crest.reads-the-head-origin-holds): each bench walks at the head its
-  // branch names on origin as the walk takes it (the refresh fetches a moved ref into the mirror), never the head an earlier
-  // heard record or a refused crest carried; a branch origin no longer names walks the sha the crest asked.
+  // branch names on origin as the walk takes it (the refresh fetches a moved ref into the mirror), never the head a heard record
+  // or a refused crest carried; a branch absent from origin walks the sha the crest asked.
   heads = [];
   for (const h of asked) { await refresh(h.branch); heads.push({ ...h, sha: (await originHeadOf(git, mirror, h.branch)) ?? h.sha }); }
   if (heads.some((h, i) => h.sha !== asked[i].sha)) walked = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");

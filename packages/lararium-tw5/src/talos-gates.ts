@@ -433,7 +433,7 @@ export class GitNalu {
       this.landedOne(landed, answer, carried);
       count += landed.length;
       // A REFUSED HEAD WHOSE REF MOVED UNDER ITS CREST rides again at once: the red names the sha the crest carried, and the
-      // new head never waits on a cause it already reads, nor bisects or bounces in the old head's name.
+      // head at its current ref queues fresh: it never waits on a cause it already reads, nor bisects or bounces for the carried sha.
       const refused = heads.filter((h) => redBranches.has(h.branch) && !this.answeredMoved(h, answer, carried));
       if (!refused.length) return;
       // The landing door identifies a target that moved under its gate in this line.
