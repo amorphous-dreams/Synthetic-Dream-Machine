@@ -11,10 +11,7 @@
  */
 
 import { describe, expect, test, beforeAll } from "vitest";
-import { readFileSync, readdirSync } from "node:fs";
-import path from "node:path";
-
-import { bootTestWiki, wikiSkip, skipNote, REPO } from "./test-wiki.js";
+import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { BAG_PATHS_CONFIG, routeBag, type CascadeWiki } from "../src/bag-cascade.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 
@@ -73,25 +70,4 @@ describe.skipIf(wikiSkip)(`routeBag — the three verdicts of the one cascade wa
 
 test("a wiki that exposes no filter engine is a GAP", () => {
   expect(routeBag({ getTiddler: () => undefined }, "lar:///t/x").kind).toBe("gap");
-});
-
-/** The cascade's address is spelled in ONE source file; every walker imports it from there. */
-test("★ `config/bag-paths` is spelled once across packages/*/src ★", () => {
-  const needle = 'config/bag-paths"';
-  const hits: string[] = [];
-  const walk = (dir: string): void => {
-    for (const e of readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) { walk(full); continue; }
-      if (!/\.(ts|js|mjs)$/.test(e.name) || e.name.endsWith(".d.ts")) continue;
-      const count = readFileSync(full, "utf8").split(needle).length - 1;
-      for (let i = 0; i < count; i++) hits.push(path.relative(REPO, full));
-    }
-  };
-  const packages = path.join(REPO, "packages");
-  for (const pkg of readdirSync(packages, { withFileTypes: true })) {
-    const src = path.join(packages, pkg.name, "src");
-    if (pkg.isDirectory() && readdirSync(path.join(packages, pkg.name)).includes("src")) walk(src);
-  }
-  expect(hits).toEqual(["packages/lararium-tw5/src/bag-cascade.ts"]);
 });

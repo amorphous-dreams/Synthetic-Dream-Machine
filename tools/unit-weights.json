@@ -1413,6 +1413,7 @@
   "tests/node-plugin-resolution.test.ts": 0.1,
   "tests/node-veil-lift.test.ts": 4.3,
   "tests/node-vessel-identity-sealed.test.ts": 81,
+  "tests/node-vessel-rests-by-fate.test.ts": 25,
   "tests/node-walk-store.test.ts": 28,
   "tests/node-walks.test.ts": 2.7,
   "tests/node-who-face-parity.test.ts": 0.1,
