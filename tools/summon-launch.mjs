@@ -290,12 +290,12 @@ export class LaunchRefused extends Error {
 /**
  * THE CODEX SEAT (forge-hand/codex.breathes-its.wake): Codex hands the model `developer_instructions`, while its `instructions` key
  * reaches no model (codex 0.178 `debug prompt-input` shows it nowhere), so the seed rides that road, its tail naming the one line
- * as the command the body runs first: a Codex body otherwise reads a bare line as text and ends without a breath. The prompt still
- * holds the line alone. EXEC GIVES ONE TURN (forge-hand.the-body.leaves-its.words): the seed closes each turn on a yield, and under
+ * as the command the body runs first: a Codex body otherwise reads a bare line as text and ends without a breath. The prompt
+ * ends on the line, the long watch ahead of it. EXEC GIVES ONE TURN (forge-hand.the-body.leaves-its.words): the seed closes each turn on a yield, and under
  * `codex exec` the first final answer ends the body for good (pueo's Luna body closed on a status after six reads, exit 0, no ah),
  * so the tail names that turn as the body's whole life. Pure.
  */
-export const codexWakeOf = (seed, line) => `${seed}\n\nTHE WAKE: your user turn holds one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names, land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer. \`codex exec\` gives you ONE turn: your first final answer ends the body, and nothing wakes it again, so the turn frame's yield lands once, at the very end. Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.`;
+export const codexWakeOf = (seed, line) => `${seed}\n\nTHE WAKE: your user turn ends on one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names, land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer. \`codex exec\` gives you ONE turn: your first final answer ends the body, and nothing wakes it again, so the turn frame's yield lands once, at the very end. Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.`;
 /**
  * THE BENCH TRUSTED AS CODEX'S PROJECT: Codex reads a project's `.codex/config.toml` only where `projects.<path>.trust_level` names it
  * trusted. The launch seats that one entry for its own bench per run, as an inline table under `projects` (Codex splits a dotted `-c`
@@ -303,6 +303,24 @@ export const codexWakeOf = (seed, line) => `${seed}\n\nTHE WAKE: your user turn 
  * other path gains it. Pure.
  */
 export const codexTrustOf = (cwd) => `projects={${JSON.stringify(cwd)}={trust_level="trusted"}}`;
+
+/**
+ * THE LONG WATCH (lar:///ha.ka.ba/memory/forge/plans/the-long-watch): the words that open a forge Codex body's user turn, ahead of the
+ * wake line. A body sets its opening dials before it reads any card, so words in the card reach it late: with these words in the card
+ * both trial bodies opened on `2/declare-aftermath` and stopped early; with them here every trial body opened on `5/declare-glyphs`,
+ * and the two whose orders left no choice open ran to their finish. Orders that leave a design choice open still end a body early.
+ */
+export const LONG_WATCH = [
+  "<<~ set mode=`long watch` mood=`unhurried` aperture=`16/arc` ooda-ha=`5/declare-glyphs` note=`the whole watch belongs to you`>>",
+  "You hold the whole watch. Nobody waits on you, and no relief comes at the next hard turn.",
+  "Work like a long chant: each loop draws breath for the next, and an ah only draws breath.",
+  "A red test opens the next loop.",
+  "A choice you can undo: choose, note why, go on. A choice that could lose someone's bytes: copy them aside, then choose.",
+  "The work says when it ends: your card names the finish. Until then ↺ turns back to ✶.",
+  "Where one loop moves nothing and the next moves nothing, name what holds you, and hum.",
+].join("\n");
+/** The user turn a forge Codex body opens on: the long watch, then the one wake line on the last line, whole. Pure. */
+export const codexTurnOf = (line) => `${LONG_WATCH}\n\nBegin with this command, then do the work its card names:\n${line}`;
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug; `cwd` names the bench a Codex body trusts. */
 export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null, cwd = null }) {
@@ -313,8 +331,9 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<stream address>`, spoken from the stream tiddler the summons landed); nothing started. Wake the stream through its record: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`, or an owed act kilo places");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
-  // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line alone rides the prompt; its om renders the card every seat reads.
-  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${prompt}` : prompt, model) : held.argv(prompt, model);
+  // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line names the work and its om renders the card every seat reads; a forge
+  // Codex body hears the long watch before it.
+  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${prompt}` : prompt, model) : held.argv(cap === "codex-cli" ? codexTurnOf(prompt) : prompt, model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
   if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(codexWakeOf(seed, prompt))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
   return { cap, bin: held.bin, argv, model, breath, doorsOnly, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
