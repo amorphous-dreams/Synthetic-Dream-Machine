@@ -36,6 +36,7 @@ const LAW_MEMES = [
   "api/pono/dispatcher.mem",
   "api/pono/has.mem",
   "api/pono/lele.mem",
+  "api/pono/lar-uri.mem",
   "docs/pono/lar-uri.mem",
   "docs/tw5-calls-colon-caveat.mem",
   "api/pono/exchange-vector.mem",

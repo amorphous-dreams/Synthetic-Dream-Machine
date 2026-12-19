@@ -395,7 +395,7 @@ uri-path = "ha.ka.ba/lares/api/pono/probe2"
   });
 
   test("kramdown-rfc2629 REFUSES a carrier missing the RFC identity keys (tests/fixtures, not bags/)", () => {
-    // Pinned to a FIXTURE rather than the live corpus: docs/pono/lar-uri.mem carried this refusal
+    // Pinned to a FIXTURE rather than the live corpus: the lar-uri law carried this refusal
     // until Canon-Scribe's 624b85d2d gave it docname/cat/ipr/author/date, and the next corpus edit
     // could add or drop a key just as easily — a RED needs ground that stays put.
     const src = readFileSync(join(REPO, "packages/lararium-tw5/tests/fixtures/kramdown-missing-keys.mem"), "utf8");
@@ -406,7 +406,7 @@ uri-path = "ha.ka.ba/lares/api/pono/probe2"
     // "Proposed" names what the keys MEAN (docname `draft-fontany-lar-uri-scheme-00`, an unregistered
     // Internet-Draft name — ipr `trust200902` names the boilerplate an eventual submission would
     // carry) — not any uncertainty that the carrier's own toml meta holds them today.
-    const src = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/docs/pono/lar-uri.mem"), "utf8");
+    const src = readFileSync(join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/lar-uri.mem"), "utf8");
     const p = projectSubmission(src, { profile: PROFILES["kramdown-rfc2629"] });
     expect(p.standalone).toBe(true);
     expect(p.markdown).toContain('docname: "draft-fontany-lar-uri-scheme-00"');
@@ -443,7 +443,7 @@ uri-path  = "ha.ka.ba/lares/api/pono/draft-probe"
 
   test("CONTROL: kramdown-rfc2629's success path, end-to-end over a shelf-shaped test fixture", () => {
     // tests/fixtures, never bags/ — this fixture proves the SUCCESS path; the REFUSAL path above
-    // already proves itself against the real corpus (docs/pono/lar-uri.mem, which lacks the keys).
+    // already proves itself against the real corpus (a fixture that lacks the keys).
     const src = readFileSync(join(REPO, "packages/lararium-tw5/tests/fixtures/kramdown-draft.mem"), "utf8");
     const p = projectSubmission(src, { profile: PROFILES["kramdown-rfc2629"] });
     expect(p.standalone).toBe(true);
