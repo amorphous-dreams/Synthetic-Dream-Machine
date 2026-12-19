@@ -23,7 +23,7 @@ function stage(seed: (root: string) => void): { code: number | null; err: string
     copyFileSync(SHIM, join(root, "bin", "lares.mjs"));
     writeFileSync(join(root, "package.json"), JSON.stringify({ type: "module" }));
     seed(root);
-    const r = spawnSync(process.execPath, [join(root, "bin", "lares.mjs"), "help"], { encoding: "utf8" });
+    const r = spawnSync(process.execPath, [join(root, "bin", "lares.mjs"), "help"], { encoding: "utf8", env: { ...process.env, LAR_ROOT: join(root, "house") } });
     return { code: r.status, err: r.stderr };
   } finally { rmSync(root, { recursive: true, force: true }); }
 }

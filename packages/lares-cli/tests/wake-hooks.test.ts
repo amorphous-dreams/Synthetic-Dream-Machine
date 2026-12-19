@@ -5,13 +5,15 @@
  */
 import { describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 
 describe("the wake and compaction hooks (road L43)", () => {
   it("hold their node:test laws", () => {
-    const env = { ...process.env };
+    const env: NodeJS.ProcessEnv = { ...process.env, LAR_ROOT: mkdtempSync(join(tmpdir(), "wake-hooks-house-")) };
     delete env["NODE_OPTIONS"];
     const ran = spawnSync(process.execPath, [
       "--test",

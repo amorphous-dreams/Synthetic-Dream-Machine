@@ -43,6 +43,8 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 const REPO = path.resolve(new URL("../../..", import.meta.url).pathname);
 const BIN = path.join(REPO, "packages/lares-cli/dist/src/bin/lares.js");
+/** The suite names its own scratch house root: the child never reads the runner's. */
+const HOUSE = mkdtempSync(path.join(tmpdir(), "lar-suite-root-"));
 /** A real carrier, so the fixture carries every mark the door reads rather than a hand-built stub. */
 const SOURCE = path.join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/prism.mem");
 
@@ -62,7 +64,7 @@ function meme(sub: "normalize" | "check", file: string, extra: readonly string[]
   // `execFileSync` only exposes stdout on success and its thrown shape hides stderr, which made a
   // real child-process refusal look like an empty report. Capture both streams while preserving
   // the command's actual exit status.
-  const result = spawnSync("node", [BIN, "meme", sub, file, ...extra], { encoding: "utf8" });
+  const result = spawnSync("node", [BIN, "meme", sub, file, ...extra], { encoding: "utf8", env: { ...process.env, LAR_ROOT: HOUSE } });
   return {
     out: `${result.stdout ?? ""}${result.stderr ?? ""}`,
     code: result.status ?? 1,
