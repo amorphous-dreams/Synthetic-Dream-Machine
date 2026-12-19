@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, memSealDriverOf } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, memSealDriverOf, weighNetwork } from "./talos-land.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -1004,4 +1004,39 @@ test("RED a crest of two heads that each re-seal one .mem in its own slot lands 
 
 test("the seal driver a walk names runs from the shore's own tree, its path quoted for the shell", () => {
   assert.equal(memSealDriverOf("/a b/tree"), `${JSON.stringify(process.execPath)} "/a b/tree/tools/mem-merge-driver.mjs" %O %A %B %P %L`);
+});
+
+// THE CI READ WEIGHS WHAT RAN (talos.the-ci-read.weighs-what-ran): runs on b7e1b3e4ff and b7bc67f2f4 failed in checkout on a
+// connection timeout, and Talos refused the landings as code-red. A red: network re-runs the run's failed jobs once and holds the
+// crest owed, never refused; a second network red (the run's own attempt count, never a clock) holds and names it, with no rerun.
+test("RED a network red re-runs its failed jobs once and holds the crest owed; a second network red holds and names it", async () => {
+  const reruns = [];
+  const rerun = async (id) => { reruns.push(id); };
+  const first = await weighNetwork({ state: "red", network: true, run: 50410203573, attempt: 1, why: "red: network — checkout" }, { rerun });
+  assert.equal(first.state, "network");
+  assert.deepEqual(reruns, [50410203573]);
+  assert.match(first.why, /re-ran run 50410203573's failed jobs once/);
+  const second = await weighNetwork({ state: "red", network: true, run: 50410203573, attempt: 2, why: "red: network — checkout" }, { rerun });
+  assert.equal(second.state, "network");
+  assert.deepEqual(reruns, [50410203573], "a second network red asks no rerun");
+  assert.match(second.why, /second network red/);
+  const refusedRerun = await weighNetwork({ state: "red", network: true, run: 7, attempt: 1, why: "w" }, { rerun: async () => { throw new Error("HTTP 403"); } });
+  assert.equal(refusedRerun.state, "network");
+  assert.match(refusedRerun.why, /HTTP 403/);
+  // CONTROL: a code red and a green pass untouched
+  const code = { state: "red", network: false, run: 8, attempt: 1, why: "w" };
+  assert.equal(await weighNetwork(code, { rerun }), code);
+  assert.deepEqual(reruns, [50410203573]);
+  const r = (branch, state) => ({ branch, sha: "abcdef0123456789", state, why: "w" });
+  const held = ciGateOf([r("a", "green"), r("b", "network")]);
+  assert.equal(held.outcome, "held", "a network red holds the crest owed, never refused");
+  assert.equal(held.seat, HOST_SEAT);
+  // the reader's network word reaches the gate through ciRead, which re-runs through its port
+  const tree = await mkdtemp(join(tmpdir(), "talos-net-"));
+  await mkdir(join(tree, "tools"), { recursive: true });
+  await writeFile(join(tree, "tools/ci-verdict.mjs"), "process.stdout.write(JSON.stringify({ state: 'red', network: true, run: 9, attempt: 1, why: 'red: network' })); process.exitCode = 1;\n");
+  const read = await ciRead("develop", "abc", { tree, rerun });
+  assert.equal(read.state, "network");
+  assert.deepEqual(reruns, [50410203573, 9]);
+  await rm(tree, { recursive: true, force: true });
 });

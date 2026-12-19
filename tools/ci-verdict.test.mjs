@@ -278,7 +278,7 @@ function fake(table) {
     calls.push([cmd, ...args]);
     if (calls.length > 400) throw Object.assign(new Error("runaway read"), { stderr: "runaway read: the test stopped a reader that never ends" });
     let key;
-    if (cmd === "git") key = args.includes("--abbrev-ref") ? "branch" : "rev";
+    if (cmd === "git") key = args.includes("--abbrev-ref") ? "branch" : args.includes("--first-parent") ? "ancestry" : "rev";
     else if (args[1] === "list") key = `${args[args.indexOf("--workflow") + 1] === "CI" ? "runs" : "heldRuns"}${args.includes("--commit") ? "AtSha" : ""}`;
     else if (args[0] === "api") key = args[1] === "rate_limit" ? "rateLimit" : "branchApi";
     else key = `view:${args[2]}`;
@@ -445,4 +445,60 @@ test("heldOutBranchPatterns reads the real held-out.yml: by hand alone, so no br
   const p = heldOutBranchPatterns();
   assert.deepEqual(p, []);
   for (const b of ["develop", "main", "develop--a", "lane/a"]) assert.equal(heldOutMeasures(b, p), false, b);
+});
+
+// ── THE CI READ WEIGHS WHAT RAN (talos.the-ci-read.weighs-what-ran) ─────────────────────────────────────────────────────
+// develop bfe6b6174a changed one design note, so the Scope job skipped every test cell and the run read success; Talos took that
+// as the trunk's witness while eecb71ea4a beneath it carried two red spirit-door tests. A run whose cells Scope skipped witnesses
+// nothing: the read walks first-parent ancestry to the nearest head whose run ran the cells, and that run's verdict stands.
+const PARENT = "b".repeat(40), GRAND = "c".repeat(40);
+const skippedCells = () => ({ jobs: [mkJob("Scope", T0, T1), mkJob("Quick gates", T0, T1), ...["Test cell ${{ matrix.cell }}", "Test", "Witness cell ${{ matrix.cell }}", "Witnesses"].map((n) => mkJob(n, T0, T1, { conclusion: "skipped" }))] });
+const ranCells = (o = {}) => ({ jobs: [mkJob("Scope", T0, T1), mkJob("Test cell cli-mesh", T0, T1, o), mkJob("Test", T0, T1)] });
+
+test("RED a scoped green witnesses nothing: the nearest first-parent head whose run ran the cells gives the trunk its verdict", async () => {
+  const runsOf = [mkRun(), mkRun({ databaseId: 12, headSha: PARENT, conclusion: "failure" })];
+  const red = await door({ runs: runsOf, "view:11": skippedCells(), "view:12": ranCells({ conclusion: "failure", steps: [{ name: "Run this cell's package suites", conclusion: "failure" }] }), ancestry: [SHA, PARENT].join("\n"), heldRuns: [] }, ["--json"]);
+  const v = JSON.parse(red.out);
+  assert.equal(v.state, "red", v.why);
+  assert.equal(red.code, 1);
+  assert.deepEqual(v.witness, { head: PARENT, run: 12 });
+  assert.equal(v.scoped, 11);
+  assert.match(v.why, /run 11 skipped every test cell/);
+  // a scoped parent walks on to the grandparent; a head with no run and a cancelled-clean run measured nothing either
+  const walked = await door({ runs: [mkRun(), mkRun({ databaseId: 12, headSha: PARENT }), mkRun({ databaseId: 13, headSha: GRAND })], "view:11": skippedCells(), "view:12": skippedCells(), "view:13": ranCells(), ancestry: [SHA, "d".repeat(40), PARENT, GRAND].join("\n"), heldRuns: [] }, ["--json"]);
+  assert.equal(walked.code, 0, walked.out + walked.err);
+  assert.deepEqual(JSON.parse(walked.out).witness, { head: GRAND, run: 13 });
+  // the nearest witness still running holds the read unread, never green
+  const live = await door({ runs: [mkRun(), mkRun({ databaseId: 12, headSha: PARENT, status: "in_progress", conclusion: null })], "view:11": skippedCells(), "view:12": { jobs: [] }, ancestry: [SHA, PARENT].join("\n"), heldRuns: [] }, ["--json"]);
+  assert.equal(JSON.parse(live.out).state, "unread");
+  // no ancestor in the window ran the cells: unread, naming why
+  const none = await door({ runs: [mkRun()], "view:11": skippedCells(), ancestry: SHA, heldRuns: [] }, ["--json"]);
+  assert.equal(none.code, 2);
+  assert.match(JSON.parse(none.out).why, /no first-parent head .* ran the test cells/);
+  // CONTROL: a run that ran its cells stands as its own witness and walks nothing
+  const own = await door(GREEN_TABLE());
+  assert.equal(own.code, 0);
+  assert.equal(own.n.ancestry, undefined);
+});
+
+// b7e1b3e4ff and b7bc67f2f4 failed in checkout on `fatal: unable to access …automerge-repo.git/: Connection timed out`. A red whose
+// failed steps all read checkout/fetch (gate steps follow the cells they read) carries `network`, with the run's attempt.
+test("RED a red whose failed steps all read checkout or fetch reads red: network, with its attempt; CONTROL: one code step keeps it code-red", () => {
+  const step = (name) => ({ name, conclusion: "failure" });
+  const net = { jobs: [
+    mkJob("E2E / Shard tests 3/4", T0, T1, { conclusion: "failure", steps: [step("Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1")] }),
+    mkJob("Witnesses", T0, T1, { conclusion: "failure", steps: [step("Gate — every cell job itself succeeded")] }),
+    mkJob("E2E / Merge shard reports", T0, T1, { conclusion: "failure", steps: [step("Merge gate — fails closed on any missing, empty, red or mismatched shard")] }),
+  ] };
+  const v = readVerdict({ runs: [mkRun({ conclusion: "failure", attempt: 1 })], head: SHA, views: { 11: net } });
+  assert.equal(v.state, "red");
+  assert.equal(v.network, true);
+  assert.equal(v.attempt, 1);
+  assert.match(v.why, /^red: network/);
+  const code = clone(net); code.jobs.push(mkJob("E2E / Shard tests 1/4", T0, T1, { conclusion: "failure", steps: [step("Run this shard's slice of its e2e set")] }));
+  const c = readVerdict({ runs: [mkRun({ conclusion: "failure" })], head: SHA, views: { 11: code } });
+  assert.equal(c.state, "red");
+  assert.equal(c.network, false);
+  const gatesOnly = readVerdict({ runs: [mkRun({ conclusion: "failure" })], head: SHA, views: { 11: { jobs: net.jobs.slice(1) } } });
+  assert.equal(gatesOnly.network, false, "a gate red alone names no network");
 });
