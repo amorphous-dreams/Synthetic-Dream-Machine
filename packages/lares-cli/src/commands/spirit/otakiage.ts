@@ -11,7 +11,7 @@ import { door, faceAnswered } from "./door.js";
 
 
 
-import { LINEAGE_FIELDS, SPIRIT_RECIPE, SpiritRefusal, carryParents, distillHold, landedOf, handRefusal, isCarry, residueFilter, residueOf, tiddlersOf, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
+import { LINEAGE_FIELDS, SPIRIT_RECIPE, carryParents, distillHold, landedOf, handRefusal, isCarry, residueFilter, residueOf, tiddlersOf, titlesOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 
 
 
@@ -157,31 +157,5 @@ async function shedByLanded(args: ParsedArgs, ctx: C, facePool: () => Promise<st
   return 0;
 }
 
-// ── found ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/**
- * `lares spirit found work=<pet> lead=<words> [dry=true]` — a course item lands in the Spirit's shrine as the work that drives it,
- * in the vessel's own engine, as one change: the item leaves `state/course` and lands whole in the course stream `shrine/spirit/<pet>/course`
- * (`lane-found-verb.ts`), its numbered lines the open acts om reads. The CLI forwards the words and prints the answer; no host
- * script reads or writes either record.
- */
-async function found(args: ParsedArgs): Promise<number> {
-  const work = wordOf(args.options["work"]);
-  const lead = wordOf(args.options["lead"]);
-  if (work === null || lead === null) {
-    throw new SpiritRefusal("spirit-found-unnamed", "spirit-found-unnamed: name the Spirit and the course item: `lares spirit found work=<pet> lead=<words>` (add `dry=true` to preview). Nothing moved.", 2);
-  }
-  const dry = switchOf(args, "dry");
-  const out = await door(args, "found", "lane-found", { work, lead, ...(dry ? { dry: true } : {}) });
-  emit(args, {
-    ok: true, data: { ...out },
-    human: () => {
-      console.log(`${dry ? "would set" : "set"} the course item into ${String(out["work"])} (${String(out["entry"] ?? "").length} bytes, moved whole${out["created"] === true ? "; the slot founds" : ""})`);
-      if (dry) console.log(`  found it: lares spirit found work=${work} lead='${lead}'`);
-    },
-  });
-  return 0;
-}
-
-return { otakiage, found };
+return { otakiage };
 }
