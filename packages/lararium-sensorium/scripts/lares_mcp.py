@@ -1340,8 +1340,9 @@ def build_mcp(coordinator: LaresCoordinator):
     def meme_list(recipe: "str | None" = None, bag: "str | None" = None, tree: bool = False,
                   after: "str | None" = None, target: "str | None" = None) -> dict:
         """LIST every meme ROOT a seat holds, each with the canonical hash a writer hands back as `base` —
-        mirrors `lares meme list`. CONTAINER LAW: exactly one of `recipe` / `bag` names the seat
-        (`recipe="default"` names the @daemon's own wiki); neither, or both, refuses as `no-container`. Slugs ride bare. `tree` nests each root's slot tree
+        mirrors `lares meme list`. A listing carries no title, so no address names its wiki: exactly one of `recipe`
+        (the wiki's word; `"default"` names the @daemon's own wiki) / `bag` (one layer) names the seat; neither, or both,
+        refuses as `no-container`. One record needs neither: `get(title="lar://herm/ha.ka.ba/herm/operator-environment")`. Slugs ride bare. `tree` nests each root's slot tree
         (`slots: [{slot, uri, slots}]`) beneath it; off, roots + hash alone. THREE ANSWERS: a `bag` lists that
         bag's own records and returns {bag, roots, next}; a named `recipe` lists the roots its whole stack resolves,
         each entry naming the `bag` that answered, and returns {recipe, bags, roots, next} (`bags` names the stack top
@@ -1366,8 +1367,10 @@ def build_mcp(coordinator: LaresCoordinator):
         """Render the meme the island holds at its `lar:` `uri` to a target — mirrors `lares meme project
         <uri> --to <target>`. `to` names the target: `md` (the submission markdown) · `html` · `tid` · `json`;
         the target rides as a parameter, never a suffix on the verb. The canonical carrier text itself reads
-        through `get(title=<uri>, aperture="arc")`. CONTAINER LAW: exactly one of `recipe` / `bag` names where to read
-        (`recipe="default"` names the @daemon's own wiki); neither, or both, refuses as `no-container`. Slugs ride bare. Returns {uri, to, text, contentType, meta?} — `meta` rides beside `text` for `md` (the `.md.meta` sidecar; the pair is one carrier in two files). Deterministic
+        through `get(title=<uri>, aperture="arc")`, whose address names its wiki: `lar:///ha.ka.ba/lares/api/pono/meme`
+        here, `lar://herm/ha.ka.ba/herm/operator-environment` in herm. This door reads `uri` hostless and folds no wiki
+        word: exactly one of `recipe` (the wiki's word; `"default"` names the @daemon's own wiki) / `bag` (one layer)
+        names where to read; neither, or both, refuses as `no-container`. Slugs ride bare. Returns {uri, to, text, contentType, meta?} — `meta` rides beside `text` for `md` (the `.md.meta` sidecar; the pair is one carrier in two files). Deterministic
         and clock-free — currency proves by re-projecting, never by a stamp. Rides the @daemon wire."""
         if to not in PROJECT_TARGETS:
             raise SeatArgumentRefused(f"meme_project: `to` must be one of {list(PROJECT_TARGETS)}, got {to!r}")
@@ -1398,7 +1401,7 @@ def build_mcp(coordinator: LaresCoordinator):
         TiddlyWiki wikitext). Returns {recipe, title, form, text, bytes, truncated, next}: `max_bytes` (default 65536)
         caps `text`; where `truncated` reads true, hand `next` back as `after` for the rest (a wiki that moved between
         the two refuses `render-cursor-stale`). An absent title refuses `tiddler-absent`. A render fires no action and
-        dispatches no message. CONTAINER: `recipe` names the wiki (a bag names no wiki and takes no engine verb): `recipe="default"` names the worn face's daemon wiki, `recipe=<slug>` any wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`.
+        dispatches no message. THE ADDRESS NAMES THE WIKI: through `act`, `title="lar:///ha.ka.ba/lares/api/pono/meme"` renders in the worn face's daemon wiki and `title="lar://herm/ha.ka.ba/herm/operator-environment"` in herm. A `text` span carries no address, so `recipe` names its wiki (a bag names no wiki and takes no engine verb): `recipe="default"` names the worn face's daemon wiki, `recipe=<slug>` any wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`.
         A render carries the named wiki's words; turn it through the five tools. `output` refuses by name on this read-only MCP seat; the node CLI holds the workspace disk grant. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write."""
         if output is not None:
             raise SeatArgumentRefused("render-output-substrate-refused: this MCP seat holds a read grant and no node workspace output grant")

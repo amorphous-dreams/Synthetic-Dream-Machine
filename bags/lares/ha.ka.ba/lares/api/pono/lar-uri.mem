@@ -4,9 +4,14 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
+author     = "Joshua Fontany <joshua.fontany@gmail.com>"
 cacheable  = true
+cat        = "info"
+date       = "2026-10-03"
+docname    = "draft-fontany-lar-uri-scheme-00"
+ipr        = "trust200902"
 namespace  = "&#x2299;"
-role       = "submission-grade specification for the lar: URI scheme — abstract, ABNF, who@island standpoints, five-planes reading (Provisional), resolution model, conformance, scheme registration, security; sibling submission to memetic-wikitext"
+role       = "submission-grade specification for the lar: URI scheme — the one address <realm>:lar://<who>@<wiki>/<t1.t2.t3>/<path>#<fragment>, what a blank part names, ABNF, standpoints, five-planes reading (Provisional), resolution model, conformance, scheme registration, security; sibling submission to memetic-wikitext"
 status-why = "submission-draft"
 tags       = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/api/pono/lar-uri"
@@ -22,9 +27,32 @@ uri-path   = "ha.ka.ba/lares/api/pono/lar-uri"
 
 !! Abstract
 
-The `lar:` URI scheme names an address in a content-addressed meme graph — one parseable address per named unit. Like `tag:` (RFC 4151), a `lar:` URI ''names; it does not fetch'': resolution runs against a local world graph alone. Every address speaks from a standpoint, and the scheme spells that standpoint in three degrees: ''here'' (`lar:///<root>/…`, hostless, read through the reader's own island), ''there'' (`lar://<island>/<root>/…`, the island as I name it), and ''there as who names it'' (`lar://<who>@<island>/<root>/…`, the island as `who` names it). A ''pin'' (`lar:///…@sha256:…`) binds bytes, and the ''session form'' (`lar://<alias>:<grant>@<island>/…`) carries the same perspective shape with a grant, naming a speaker inside a turn frame. The path always opens on a three-term attitude root carried by a Ha-Ka-Ba (heading · angle · dynamic) triple; the relation rides the authority, never the path. An island names a group holding a space and never a DNS host, an owner, or a custodian.
+The `lar:` URI scheme names an address in a content-addressed meme graph: one parseable address per named unit. Like `tag:` (RFC 4151), a `lar:` URI ''names; it does not fetch'', and resolution runs against a local world graph alone. One word says where and what:
 
-This specification names the scheme syntax (a formal ABNF grammar), the path taxonomy, the kind-plane surface rule (the `bags/` and `wikis/` segments designate a CRDT surface, while a minting segment stands bare), the island reading of the authority, the resolution model, and the conformance, scheme-registration, and security obligations a processor MUST meet. It forms a ''sibling submission'' to the memetic-wikitext markup specification, which addresses its content by this scheme.
+```
+<realm>:lar://<who>@<wiki>/<t1.t2.t3>/<path>#<fragment>
+```
+
+Every part stands optional by its own rule, and a blank part reads as ''here''. These two lines run as written at a terminal, the first with every part blank that may stay blank, the second with its wiki named:
+
+```
+lares get title=lar:///ha.ka.ba/lares/api/pono/lar-uri aperture=measure
+lares get title=lar://herm/ha.ka.ba/herm/operator-environment
+```
+
+Five forms carry every address, in the boot seed's own words (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot#/lar-uri`>>):
+
+```memetic-wikitext
+<<has entity=`lar` name=`lar:///t1.t2.t3/path` params=`form/Local reads/here`>>
+<<has entity=`lar` name=`lar://wiki/t1.t2.t3/path` params=`form/Wiki reads/another-wiki ~ a bare lar://wiki/ reads the whole of it`>>
+<<has entity=`lar` name=`realm:lar://wiki/t1.t2.t3/path` params=`form/Realm reads/another-realm ~ a blank wiki falls to the realm's own`>>
+<<has entity=`lar` name=`lar://wiki/#Plain%20Title` params=`form/Title reads/a-title-without-a-bearing`>>
+<<has entity=`lar` name=`lar://alias:grant@host/t1.t2.t3/path` params=`form/Session reads/a-full-speaker ~ for exchange spans only`>>
+```
+
+Every address speaks from a standpoint: ''here'' (`lar:///<root>/…`), ''there'' (`lar://<wiki>/<root>/…`, the wiki as I name it), and ''there as who names it'' (`lar://<who>@<wiki>/<root>/…`). A ''pin'' (`…@sha256:…`) binds bytes, and the ''Session form'' (`lar://<alias>:<grant>@<wiki>/…`) names a speaker inside a turn frame. A path opens on a three-term attitude root carried by a Ha-Ka-Ba (heading · angle · dynamic) triple; the relation rides the authority, never the path. The authority names a group holding a space and never a DNS host, an owner, or a custodian.
+
+This specification names the scheme syntax (a formal ABNF grammar), the path taxonomy, the kind-plane surface rule, the island reading of the authority, the resolution model, and the conformance, scheme-registration, and security obligations a processor MUST meet. It forms a ''sibling submission'' to the memetic-wikitext markup specification, which addresses its content by this scheme.
 
 <<~/ahu>>
 
@@ -63,30 +91,57 @@ The key words ''MUST'', ''MUST NOT'', ''REQUIRED'', ''SHALL'', ''SHALL NOT'', ''
 | term | meaning |
 |---|---|
 | ''address'' | one resolved `lar:` URI; the identity of a named graph unit, spoken from one standpoint. |
-| ''here'' (local form) | `lar:///path` — authority-less; it rests, and binds through the reader's own island and recipe. |
-| ''there'' (island form) | `lar://island/path` — an island authority and no userinfo: the path as the island I call `island` holds it. |
-| ''there as who names it'' (perspective form) | `lar://who@island/path` — the path on the island that `who` calls `island`; the naming chain reads right to left inside the authority (who's island). |
-| ''session form'' | `lar://alias:grant@island/path` — the perspective form carrying a grant: who speaks, in what grant, at which island; turn frames only. |
-| ''pin'' | `lar:///path@sha256:hex` — bytes by content hash; it carries no island. |
-| ''island'' | a group holding a space (group × space): a PersonaGroup for one face's fleet, a CabalGroup where a cabal shares the space. A stable ''island key'' names it. |
+| ''here'' (Local form) | `lar:///path` — authority-less; it rests, and binds where the reader stands (#/here). |
+| ''there'' (Wiki form) | `lar://wiki/path` — an authority and no userinfo: the path as the wiki I call `wiki` holds it. |
+| ''there as who names it'' (perspective form) | `lar://who@wiki/path` — the path in the wiki that `who` calls `wiki`; the naming chain reads right to left inside the authority (who's wiki). |
+| ''Session form'' | `lar://alias:grant@wiki/path` — the perspective form carrying a grant: who speaks, in what grant, at which island; turn frames only. |
+| ''whole wiki'' (a bare Wiki form) | `lar://wiki/`, and `lar:///` here — an empty path: the wiki itself, and no one record in it. |
+| ''plain title'' (Title form) | `lar://wiki/#title`, and `lar:///#title` here — a title outside the scheme (`Room 4`, `$:/config/x`) in that wiki. |
+| ''pin'' | `…/path@sha256:hex` — bytes by content hash. |
+| ''wiki word'' | the word an authority names a wiki by: its slug, the name its recipe record bears. |
+| ''island'' | a group holding a space (group × space): a PersonaGroup for one face's fleet, a CabalGroup where a cabal shares the space. The wiki word names it; a stable ''island key'' carries it on the wire. |
 | ''replica'' | one vessel's running copy of an island, its own causal island, current as of its last sync. |
 | ''island key'' | the wire spelling of an island in the authority slot: the group's key bound to the space's slug; never a DNS name, never a recipe fingerprint. |
+| ''recipe'' | a wiki's composition: the ordered layers its reads stack. It enters no address. |
 | ''recipe fingerprint'' | the hash over a recipe's stack below canon; it guards which replicas share a draft or personal layer and never names an island. |
-| ''realm'' | an owner of resources: bags, repos and wikis by kind (`realms/<realm>/{bags,repos,wikis}/`), with the keys and grants over its bags. A realm holds no now and runs nothing; it stays out of the authority and rides beside it as a prefix (`<realm>:lar://<slug>/<path>`) where a reference crosses a realm boundary. |
-| ''owner prefix'' | `<owner>:` ahead of a `lar:` URI: the owner petname (a realm's or a face's) whose holdings the untouched inner URI names. One prefix at most. |
-| ''owner petname'' | a realm's or a face's petname, from one table for both: 2–32 lowercase letters, digits and hyphens opening on a letter; `lar` and every IANA scheme name stay out of it. |
+| ''realm'' | an owner of resources: bags, repos and wikis by kind, with the keys and grants over its bags. A realm holds no now and runs nothing; it stays out of the authority and rides beside it as a prefix. |
+| ''owner prefix'' (Realm form) | `<owner>:` ahead of a `lar:` URI: the owner petname (a realm's or a face's) whose holdings the untouched inner URI names. |
+| ''owner petname'' | a realm's or a face's petname, from one table for both. |
 | ''petname'' | a reader's own memorable label for a key (an island, a who, a shore); it shows in view and never rides the wire. |
-| ''shore'' | a world outside the stack: a DNS-named service (a `kwln.city`, a `bsky.social`), which a face binds a petname to through a handle-card surface, or a scheme's whole world, whose shore owner takes that scheme's name as its prefix (`https:lar://…`). |
-| ''`namespace=`'' | the carrier-head field naming the realm a carrier rests in; the deserializer lays the same value as each record's `namespace` field. A floor glyph there names a floor every realm mounts. |
+| ''shore'' | a place with no wiki of its own, where an address crosses in or out: a door of the house (a terminal, the MCP seat, a card, a hook, a summons), a DNS-named service a face binds a petname to, or a scheme's whole world (`https:lar://…`). |
+| ''`namespace=`'' | the carrier-head field naming the realm a carrier rests in; the deserializer lays the same value as each record's `namespace` field. |
 | ''place'' | the msg field naming where a hand stands to run a msg (a bench, a vessel, a body); a place names a station, an island names a standpoint. |
-| ''userinfo'' | the `who [ ":" grant ]` subcomponent an authority MAY carry ahead of a literal `@`. A who alone makes the perspective form; a who with a grant makes the session form. |
+| ''userinfo'' | the `who` or `alias:grant` subcomponent an authority MAY carry ahead of a literal `@`. |
 | ''co-reference'' | a claim that two addresses reach one place; it stands as testimony with a source, never as equality. |
 | ''triple'' | the three-slot `t1.t2.t3` attitude root (Ha heading · Ka angle · Ba carried dynamic). |
+| ''slot'' | one lowercase term (word or hyphen-compound) in the triple. |
 | ''surface'' | a CRDT surface (an Automerge doc); designated by its kind-plane segment (`bags/slug`, `wikis/slug`). The slug reads as an opaque name. |
 | ''minting segment'' | a bare `child[1]` segment naming the authority that minted a meme (`lares`, `lararium`, `forge`). |
 | ''kind-plane'' | the reserved `child[1]` word that names a resolvable surface: `bags`, `wikis`, or `cid`. |
-| ''slot'' | one lowercase term (word or hyphen-compound) in the triple. |
-| ''fragment'' | a `#`-anchor whose meaning belongs to the media type of the unit it anchors into [RFC3986 §3.5]; the scheme carries it opaque. |
+| ''fragment'' | the part past `#`. After a path, its meaning belongs to the media type of the unit it anchors into [RFC3986 §3.5]; on an empty path it names a plain title. |
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/here`>>
+
+!! Here — What a Blank Part Names
+
+A blank wiki reads as here, and ''here binds at the reader'':
+
+* ''Inside a wiki,'' here names that wiki.
+* ''At a shore,'' where no wiki stands (a terminal, the MCP seat, a waking card, a hook, a summons), here names the worn face's daemon wiki, its memory stage.
+
+A blank realm reads in the reader's own realm. ''A realm named with a blank wiki falls to that realm's default wiki:'' every realm holds a wiki of its own pet name, so `forge:lar:///x` and `forge:lar://forge/x` reach one record. A face's realm keeps `daemon` as its default, so `<face>:lar:///x` reads in that face's daemon wiki and never in a wiki of the face's name. A realm the reader's house holds no label for refuses by name; a typing slip mints no realm.
+
+''An empty path names the wiki whole:'' `lar://forge/` the forge wiki, `lar:///` this one. The three-term root governs the first path segment, never the authority, so a word with no path carries no segment for the root law to fail. At a door, the whole wiki beside a filter picks where the filter runs; alone it names no record and refuses `address-names-a-wiki`:
+
+```
+lares get title=lar://herm/ filter='[all[tiddlers]limit[5]]'
+```
+
+''A plain title rides the fragment (the Title form).'' A title outside the scheme, in a wiki, reads as the fragment on that wiki's empty path, percent-encoded: `lar://herm/#Room%204` reads the title `Room 4` in herm, `lar://herm/#$%3A/config/x` reads `$:/config/x`, and `lar:///#Room%204` reads it here. A door also takes the raw title and decodes once. A colon MUST ride encoded (`%3A`), since TiddlyWiki's permalink divides a title from a filter at a bare one; a door refuses the bare colon `address-fragment-colon` and names the encoded spelling. A fragment address refers and never titles a record: a write to one lands under the plain title.
+
+''`#/slot` reads against the record it stands in.'' A slot rests as a tiddler of its own, titled `<record>#/<slot>`, so a reference opening on `#` names a slot of the meme the reference stands in (#/relative).
 
 <<~/ahu>>
 
@@ -94,7 +149,9 @@ The key words ''MUST'', ''MUST NOT'', ''REQUIRED'', ''SHALL'', ''SHALL NOT'', ''
 
 !! Scheme Syntax (ABNF)
 
-The following grammar uses ABNF (RFC 5234), importing `unreserved`, `pct-encoded`, `DIGIT`, `HEXDIG`, and `fragment` from RFC 3986 and RFC 5234.
+''Five chunks.'' `scheme` · `authority` (optional) · `root` (the three-term heading.angle.dynamic, which opens the path) · `path` · `fragment` (optional). A realm leads the scheme (`forge:lar://…`) and never stands as a sixth chunk: it wraps the URI and enters none of it.
+
+The following grammar uses ABNF (RFC 5234), importing `pchar`, `unreserved`, and `fragment` from RFC 3986 and `DIGIT` from RFC 5234.
 
 ```abnf
 qualified-lar = [ owner-petname ":" ] lar-URI
@@ -103,21 +160,26 @@ owner-petname = %x61-7A 1*31( %x61-7A / DIGIT / "-" )
                                             ;   never "lar", never an IANA scheme name
                                             ;   but the shore owner bridging that scheme
 
-lar-URI       = "lar:" hier-part [ "#" fragment ]
+lar-URI       = "lar://" [ authority ] "/" ( unit / whole )
+unit          = path [ pin ] [ "#" fragment ]
+whole         = [ "#" local-title ]        ; an empty path: the wiki itself, or a
+                                            ;   plain title in it
 
-hier-part     = local-form / authority-form
-local-form    = "///" path [ pin ]         ; HERE: authority-less, or with a pin a PIN
-authority-form = "//" authority "/" path   ; THERE: the relation rides the authority
-authority     = [ userinfo "@" ] island
-island        = 1*( %x61-7A / DIGIT / "-" / "_" )
-                                            ; a wiki slug, an island key or petname: a
-                                            ;   lowercase reg-name subset with no dot, so
+authority     = [ userinfo "@" ] wiki      ; ABSENT: here (the Local form)
+wiki          = wiki-char *62( wiki-char / "-" / "_" )
+                                            ; a wiki word or an island key: no dot, so
                                             ;   no DNS name parses here
-userinfo      = who [ ":" grant ]          ; ABSENT: the island form (as I name it);
-                                            ;   who alone: the perspective form (as who
-                                            ;   names it); who and grant: the session form
-pin           = "@sha256:" 64( %x30-39 / %x61-66 ) ; bytes by content hash; after the last
-                                            ;   segment, on the local form alone
+wiki-char     = %x61-7A / DIGIT            ; a wiki word may open on a digit, or hold
+                                            ;   digits alone
+userinfo      = who / ( alias ":" grant )  ; who alone: the perspective form;
+                                            ;   alias and grant: the Session form
+who           = who-first *( "." who-part ); a handle: dots may join its parts
+who-first     = %x61-7A *62( %x61-7A / DIGIT / "-" )
+who-part      = wiki-char *62( wiki-char / "-" )
+alias         = 1*( unreserved )
+grant         = 1*( unreserved )
+pin           = "@sha256:" 64( DIGIT / %x61-66 ) ; bytes by content hash, after the last segment
+local-title   = fragment                   ; a title, percent-encoded; its ":" rides "%3A"
 
 path          = triple [ "/" child1 ] *( "/" segment )
                 ; every path opens on its bearing root, in every form: literal "ha.ka.ba"
@@ -131,46 +193,46 @@ surface       = ( "bags" / "wikis" ) "/" segment   ; a CRDT surface: bags/slug �
 minting       = segment                    ; a bare meme minting segment;
                                             ;   MUST NOT equal a kind-plane word (bags / wikis / cid)
 segment       = 1*pchar                    ; pchar per [RFC3986] §3.3 — imported, not restated;
-                                            ;   a segment stays opaque to the generic syntax
+                                            ;   never "." or ".."; opaque to the generic syntax
 word          = stem *( "-" stem )         ; one slot: a word, or a hyphen-joined compound
-stem          = 1*( %x61-7A )              ; lowercase only
+stem          = 1*( %x61-7A / DIGIT )      ; lowercase letters and digits
 hash          = 1*( unreserved )
-who           = 1*( unreserved )
-grant         = 1*( unreserved )
 ```
 
-A `lar:` URI MUST hold ASCII only. A root slot MUST hold lowercase ASCII letters and hyphens alone. EVERY path MUST carry a full three-slot root — no class escapes it, and no authority form moves it: the path opens on its root after `///` and after `//authority/` alike. The words `bags`, `wikis`, and `cid` stand RESERVED at `child[1]` — a minting segment MUST NOT equal one.
+A `lar:` URI MUST hold ASCII only; a title outside ASCII rides percent-encoded. A path, wherever one stands, MUST open on a full three-slot root — no class escapes it, and no authority form moves it: the path opens on its root after `///` and after `//authority/` alike. The `/` that closes the authority stays REQUIRED, so `lar://herm` alone names nothing. The words `bags`, `wikis`, and `cid` stand RESERVED at `child[1]`.
 
-''The relation rides the authority, never the path.'' A naming chain (whose island, as who names it) reads inside the authority, right to left; it never enters the path. `lar://kahu/elyncia/ha.ka.ba/…` breaks the root law, since `kahu` would stand where the root opens; `lar://kahu@elyncia/ha.ka.ba/…` spells the same chain lawfully.
+''The relation rides the authority, never the path.'' A naming chain (whose wiki, as who names it) reads inside the authority, right to left; it never enters the path. `lar://kahu/elyncia/ha.ka.ba/…` breaks the root law, since `elyncia` would stand where the root opens; `lar://kahu@elyncia/ha.ka.ba/…` spells the same chain lawfully.
 
-''The owner prefix rides beside the authority, never inside it.'' `<owner>:lar://<slug>/<path>` names the
-resource that `lar://<slug>/<path>` names, as the owner `<owner>` holds it: the inner URI stays
+''The owner prefix rides beside the authority, never inside it.'' `<owner>:lar://<wiki>/<path>` names the
+resource that `lar://<wiki>/<path>` names, as the owner `<owner>` holds it: the inner URI stays
 intact (referential opacity), and the prefix wraps it as a governing prefix, as a safe CURIE or an XRI
 cross-reference wraps its inner identifier. A processor MUST read at most one prefix and MUST refuse
 `lar` as an owner, a stacked prefix (`<a>:<b>:lar://…`) and a dotted authority
-(`lar://<slug>.<realm>/…`). Within one realm a reference stays unprefixed and reads in the reader's
+(`lar://<wiki>.<realm>/…`). An owner petname opens on a letter, since it stands where a URI scheme
+stands and a scheme opens on a letter. Within one realm a reference stays unprefixed and reads in the reader's
 realm; an inline prefix overrides the reading record's own `namespace`. In wikitext or Markdown a
-qualified reference rides a link (`[[<realm>:lar://<slug>/<path>]]`), since a generic URI parser reads
-the prefix as a scheme. A prefix spelled as another IANA scheme (`https`, `did`, `tag`, `urn`, `data`,
-`file`) names the SHORE owner bridging to that scheme's world behind a causal-island boundary
+qualified reference rides a link (`[[<realm>:lar://<wiki>/<path>]]`) or a sigil's `uri=`, since a generic URI parser reads
+the prefix as a scheme. A prefix spelled as another IANA scheme (`https`, `http`, `did`, `tag`, `urn`, `data`,
+`file`, `ipfs`, `dns`, `mailto`) names the SHORE owner bridging to that scheme's world behind a causal-island boundary
 (`https:lar://…` the web shore's holdings); no ordinary realm or face takes such a name. `@lararium/mesh`
 `readQualifiedLar` holds the one isomorphic read; the wiki VM and every Node seat share it.
 
 ''The userinfo fork separates by parse, never by heuristic.'' An authority carries a userinfo
-subcomponent or carries none, and one codepoint decides it: the `island` production admits lowercase
-letters, digits, and hyphens alone, so neither a literal `@` nor a percent-encoded one (`%40`) can
-stand inside it. The first literal `@` inside an authority therefore terminates a userinfo and can
-terminate nothing else, exactly as [RFC3986] §3.2.1 specifies. Inside the userinfo, a literal `:`
-separates who from grant. A parser sorts the island, perspective, and session forms deterministically.
-The grammar admits no empty who, so `lar://@island/…` does not parse (#/annex-open holds the question
-of the island's own standpoint open).
+subcomponent or carries none, and one codepoint decides it: the `wiki` production admits neither a
+literal `@` nor a percent-encoded one (`%40`). The first literal `@` inside an authority therefore
+terminates a userinfo and can terminate nothing else, exactly as [RFC3986] §3.2.1 specifies. Inside
+the userinfo, a literal `:` separates alias from grant. A parser sorts the island, perspective, and Session
+forms deterministically. The grammar admits no empty who, so `lar://@wiki/…` does not parse
+(#/annex-open holds the question of the island's own standpoint open).
 
-''The authority slot names an island, never a DNS host.'' The `island` production carries no dot, so
-no domain name parses there, and no processor resolves an authority through DNS or a `did:web`
-document: the stack stays web3-only, and any web2 lookup stands behind a causal-island boundary
-(`lar:///ha.ka.ba/lares/api/pono/federated-causal-islands`). A DNS-named service stands as a ''shore'':
-a face binds a petname to it through a handle-card surface, and the petname rides the authority
-(#/islands).
+''The host word carries no dot, and it alone carries that bar.'' A dot in the host slot reads as a DNS name, and DNS
+stands as web2's one global registry; the three dotted terms sit at the path root, where no resolver
+reads a dot. No processor resolves an authority through DNS or a `did:web` document: the stack stays
+web3-only, and any web2 lookup stands behind a causal-island boundary
+(`lar:///ha.ka.ba/lares/api/pono/federated-causal-islands`). Dots ahead of the `@` stand lawful
+(`lar://mara.example@forge/…`), since the userinfo never enters the host. Digits stand in the host
+word, at its opening too (`lar://4821/`): generic parsers keep it an opaque word, and an ephemeral
+wiki MAY take digits for a pet name.
 
 ''Key on the wire, petname in view.'' An island-bearing address that a record stores, or that
 crosses a vessel, MUST carry keys: the island key, and the who's key where a who stands. A processor
@@ -182,7 +244,9 @@ so spelled MUST NOT cross a vessel boundary.
 
 ''The pin rides after the last segment.'' A pin's `@` follows the final path segment and opens
 `sha256:` and sixty-four lowercase hex digits, nothing else. A segment ending in that exact suffix
-reads as a pin; the pin suffix grants no other `@` a position, and Slot injection (#/security) governs the rest. The house spells the
+reads as a pin; the pin suffix grants no other `@` a position, and Slot injection (#/security) governs the rest. A
+parser reads the pin apart from the path in every form; an author SHOULD pin the Local form, since a wiki
+named beside a pin carries a retrieval hint and nothing the bytes need (#/resolution). The house spells the
 same binding `ni:///sha-256;…` [RFC6920] where a carrier seals its own bytes (the `bcc` stamp).
 
 ''The scheme-relative form: `uri-path`.'' Instruments and carrier declarations abbreviate an address to
@@ -193,10 +257,23 @@ instrument walks it. The abbreviation carries no semantics of its own: `uri-path
 rule (#/equality) reads through the abbreviation unchanged. Defined here and only here: substructure
 within a scheme lives in the scheme's defining document [RFC7320].
 
-The abbreviation covers the ''local form'' alone. Stripping a fixed prefix from an authority-bearing
+The abbreviation covers the ''Local form'' alone. Stripping a fixed prefix from an authority-bearing
 address would drop the authority, and the authority carries the distinction between two lawful
 addresses (#/equality) — so an island-bearing address carries no `uri-path` abbreviation under this rule,
 and the spelling that abbreviates one losslessly waits on the siting question (#/reach).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/relative`>>
+
+!! Relative References
+
+A reference opening on `#` names a slot of the meme it stands in: `#/law` inside `lar:///x.y.z/rule` names
+`lar:///x.y.z/rule#/law`. The base carries no fragment [RFC3986 §5.1], so the same reference inside the slot
+`lar:///x.y.z/rule#/head` names `lar:///x.y.z/rule#/law` too, and no address ever carries two `#`.
+
+The scheme defines no other relative form. A word such as `relative/path` carries no scheme and no `#`, so a reader
+takes it as a whole title, never as a path beneath the record.
 
 <<~/ahu>>
 
@@ -211,7 +288,7 @@ lar:///ha.ka.ba/lares/api/pono/meme
 lar:///ha.ka.ba/lares/api/pono/lar-uri
 ```
 
-A CRDT surface names its kind-plane at `child[1]`, the `@`-slug at `child[2]`:
+A CRDT surface names its kind-plane at `child[1]`, its slug at `child[2]`:
 
 ```
 lar:///ha.ka.ba/bags/lares       a bag (mutable content surface)
@@ -229,11 +306,11 @@ lar:///threshold.uncertain.opens
 that skipped the root could not say which house it stood in, and a name that travels nowhere would then
 read the same as a name that travels, with only the reader's assumption telling them apart.
 
-''The authority axis runs orthogonal to this one.'' Every root names a bearing, without a promise of permanence. Either bearing MAY ride the here form, the there form, the perspective form, or the session form; the authority neither selects the bearing nor follows from it. An island rides the authority slot and never the root, and no realm rides either. A reader MUST NOT infer an authority form from the root, nor the root's bearing from the authority.
+''The authority axis runs orthogonal to this one.'' Every root names a bearing, without a promise of permanence. Either bearing MAY ride the here form, the there form, the perspective form, or the Session form; the authority neither selects the bearing nor follows from it. A wiki rides the authority slot and never the root, and no realm rides either. A reader MUST NOT infer an authority form from the root, nor the root's bearing from the authority.
 
 (The `l-space` field's `adjacent` band names an unrelated axis — a locality of meaning, never an address class.)
 
-For every path: each slot holds exactly one lowercase term — a word or a hyphen-joined compound — Ha (heading), Ka (angle), Ba (carried dynamic). The noun/adjective/verb grammar remains the parse mnemonic; the URI ontology reads as bearing, not mapped position. Each slot MUST hold lowercase letters and hyphens alone, and the root MUST carry exactly three terms (count the dots: exactly two); a term hyphen-joining more than two stems trips Address Smuggling. Sub-path after the triple narrows the bearing within the named surface; strip it to get the named l-space address.
+For every path: each slot holds exactly one lowercase term — a word or a hyphen-joined compound — Ha (heading), Ka (angle), Ba (carried dynamic). The noun/adjective/verb grammar remains the parse mnemonic; the URI ontology reads as bearing, not mapped position. Each term MUST hold lowercase letters and digits alone, hyphens joining its stems, and the root MUST carry exactly three terms (count the dots: exactly two). Sub-path after the triple narrows the bearing within the named surface; strip it to get the named l-space address.
 
 !!! TW5 System Boundary
 
@@ -252,19 +329,20 @@ handling software compares without transforming.
 
 The canonical spelling therefore carries the whole burden, and a conforming producer MUST emit it:
 
-* the scheme lowercase, the local form spelled `lar:///` exactly;
+* the scheme lowercase, the Local form spelled `lar:///` exactly;
 * no percent-encoding of unreserved characters — `%61` and `a` spell different names, so only the bare
   spelling conforms;
 * no dot-segments — a URI carrying `.` or `..` as a complete segment stands INVALID, and a consumer
   MUST reject it rather than resolve it. Resolution-time dot-segment removal (RFC 3986 §5.2.4) rewrites
   an address silently before any comparison — the spoofing surface this rule closes;
-* no empty segments — `//` within a path and a trailing `/` each produce one, and neither conforms.
+* no empty segments — `//` within a path and a `/` trailing one each produce an empty segment, and neither conforms (`lar://forge/` holds no path at all, so it carries none);
+* a plain title percent-encoded in its fragment (`lar://herm/#Room%204`): a door reads the raw spelling and a producer emits the encoded one.
 
 ''Every standpoint spells its own address.'' `lar:///p`, `lar://i/p`, `lar://w@i/p`, and
 `lar:///p@sha256:h` spell four different strings, so they name four different addresses, and the
 difference carries their whole purpose: the first reads `p` here, through the reader's own island; the
-second reads `p` on the island I call `i`; the third reads `p` on the island `w` calls `i`; the pin
-binds bytes wherever they reached. The session form `lar://w:g@i/p` names a speaker's span again apart.
+second reads `p` in the wiki I call `i`; the third reads `p` in the wiki `w` calls `i`; the pin
+binds bytes wherever they reached. The Session form `lar://w:g@i/p` names a speaker's span again apart.
 No resolver folds one standpoint into another, and no premise about stability enters the rule. The
 authority carries identity like every other codepoint in the spelling; a comparer that strips it
 reports one address where the author wrote two.
@@ -302,7 +380,7 @@ addresses.
 !! Islands — Every Address a Standpoint
 
 Identity rides relation: a thing carries no name in itself; someone names it, from somewhere. The
-authority slot spells that somewhere. It names a ''perspective'' — the island whose naming resolves
+authority slot spells that somewhere. It names a ''perspective'' — the wiki whose naming resolves
 the path — and never an owner, a host, or a custodian.
 
 ''An island names a group holding a space.'' Group × space: a face's fleet (its PersonaGroup) holding
@@ -321,14 +399,13 @@ global now stands across replicas, and none stands across islands
 a face owns alike under `faces/<face>/`), and custody rides its keys and grants on bags: a realm decides
 who opens what. It holds no now and runs nothing, so it never stands in the authority slot; it rides
 beside the authority as an owner prefix where a reference crosses a realm boundary
-(`<realm>:lar://<slug>/<path>`, #/scheme-syntax; `lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing`).
+(#/scheme-syntax; `lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing`).
 A RESOURCE address rests in a realm's bags, a SPACE address names the wiki where a msg lands, and `msg-to`
 names a space. Realms and faces share one owner-petname table: a petname names one owner, never both; it
 maps to its owner root, whose label carries the stable id (a realm id, a face's group key), and the
 island book keys each space by (owner, slug): the petname shows, the key rides the wire.
 
-''The authority names a space by its recipe name; one book reads the word.'' The authority of
-`lar://<word>/t1.t2.t3/…` names a SPACE, a wiki its recipe defines, and the recipe's name serves as the space's word: `lar://forge/…`
+''The authority names a wiki by its word; one book reads the word.'' `lar://forge/…` names
 the forge wiki, `lar://default/…` the worn daemon face's memory-stage wiki, read at read time as whichever face the house wears.
 Every hand that meets the word (a door's absolute title, a summons' stream address, kilo's `wire` pass crossing in a wiki VM)
 reads it through the reader's ISLAND BOOK alone, never through a realm's index. The book's labels rest as records in each wiki
@@ -337,12 +414,16 @@ its own wiki's, a Node seat the worn face's daemon wiki's through the door. Each
 stand (`worn/<slug>`) and lays it as a shadow beside the shipped ones, so every space the vessel runs reads reachable by its own
 word; a record added reads reachable at once. The ring record (`lar:///ha.ka.ba/lararium/islands/ring`, the worn face's
 PersonaGroup the vessel's identity ring holds) keys every label under the fleet, and a label naming its own group (a cabal's
-shared space) keys by that group. A prefixed word (`<owner>:lar://<slug>/…`) reads as the book word `<owner>:<slug>`, the label
-resting at that (owner, slug) key, never through a realm index in the authority; a perspective word (`lar://<who>@<slug>/…`) reads
-as `<who>@<slug>`, the label naming that handle petname. A word the book binds no space to refuses by name
+shared space) keys by that group. A prefixed word (`<owner>:lar://<wiki>/…`) reads as the book word `<owner>:<wiki>`, the label
+resting at that (owner, slug) key; a perspective word (`lar://<who>@<wiki>/…`) reads
+as `<who>@<wiki>`, the label naming that handle petname. A word the book binds no space to refuses by name
 (`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
-Witnesses: `packages/lares-cli/tests/realm-title.test.ts`, `packages/lararium-tw5/tests/papalohe-crossing.test.ts`,
-`packages/lararium-mesh/tests/island.test.ts`.
+Witnesses: `packages/lares-cli/tests/address-rides-whole.test.ts`, `packages/lararium-mesh/tests/address-fold.test.ts`,
+`packages/lararium-tw5/tests/papalohe-crossing.test.ts`, `packages/lararium-mesh/tests/island.test.ts`.
+
+''The vessel resolves an address once.'' A call's `title` folds into the hostless title and the wiki its authority names
+before any reader picks a wiki (`@lararium/mesh` `foldAddressParams`), so the terminal, the MCP seat and a sigil read one law.
+An address and a separate wiki param that name two wikis refuse `island-recipe-crossed`.
 
 ''`namespace=` names the realm a carrier rests in, in three tiers and one field.'' On disk a carrier
 head carries `namespace=<realm>`; in memory the deserializer lays that value as each record's
@@ -359,8 +440,8 @@ carries both as transport knowledge, and a reader never recomputes them. A reade
 realm and its own space (#/equality); every other owner and space stays as written
 (`@lararium/mesh` `carriedRef`, `readerRefOf`).
 
-''Shores bind through handle-card petnames.'' A DNS-named service (`kwln.city`, `bsky.social`) never
-parses as an island. A face binds a petname to a shore through its handle-card surface (a Kowloon
+''Shores bind through handle-card petnames.'' A DNS-named service (`kwln.city`, `bsky.social`, a domain such as `amorphousdream.com`) never
+parses as a wiki word. A face binds a petname to a shore through its handle-card surface (a Kowloon
 actor id, an ATproto account), and the petname rides the authority:
 `lar://<alias>@kwln/ha.ka.ba/post/<id>` reads "the persona at the shore I call kwln". DNS lives inside
 that petname binding alone. One adapter entry per shore maps both ways (`post:<id>@kwln.city` with
@@ -400,7 +481,7 @@ Two consequences bind:
 
 <<~ ahu slot=`#/bag-surface`>>
 
-!! Surface Designation — `@` Names a CRDT Surface
+!! Surface Designation — a Kind-Plane Names a CRDT Surface
 
 A ''kind-plane'' segment at `child[1]` (`bags`, `wikis`, `cid`) opens a ''CRDT surface'' — a resolvable mutable doc (today an Automerge doc) — with the slug or hash at `child[2]`. A meme ''minting segment'' stands as any other bare word at `child[1]`. The two never collide: the kind-plane word opens the surface, and any other word opens the minting segment.
 
@@ -422,7 +503,7 @@ lar:///ha.ka.ba/cid/bafy…                        ← an immutable artifact
 Law summary:
 
 # `child[0]` = the `t1.t2.t3` root (literal `ha.ka.ba` for the home bearing; any other triple for a navigational or action bearing).
-# `child[1]` forks: a reserved ''kind-plane'' word (`bags`, `wikis`, `cid`) opens a CRDT surface or artifact; any other bare word names a ''minting segment'' — the minting authority. The `@`-tag rides `child[2]` of a `bags`/`wikis` surface, and nowhere else.
+# `child[1]` forks: a reserved ''kind-plane'' word (`bags`, `wikis`, `cid`) opens a CRDT surface or artifact; any other bare word names a ''minting segment'' — the minting authority. The slug rides `child[2]` of a `bags`/`wikis` surface, and nowhere else.
 # A CRDT surface carries exactly one canonical address. A wiki's per-wiki live slots extend its identity at `child[3]` (`wikis/{slug}/{kind}`).
 # Resolution: the runtime resolves a surface to an AutomergeUrl via the resolver map carried in the device's runtime manifest. The URI carries the identity; the resolver maps it to the live doc. Two devices binding one surface URI to different doc URLs (different recipes, different personal docs) run as the normal case — the URI names the address, and the doc stands as the house.
 
@@ -439,7 +520,7 @@ The schema carries five independent planes; conflating them trips residency, pro
 # ''NAME'' — the URI identifies, from a standpoint. A bare `child[1]` segment names the ''minting segment'' (the authority that named the unit), never a residency claim. The name survives COPY, MOVE, multi-bag presence, deletion, and federation unchanged (coordinate ⊥ change-identity).
 # ''RESIDENCY'' — which surfaces hold a manifestation NOW = a queried relation (`listBagsHolding`, catalog holdings, recipe stacks), never derived from the path. The same URI lawfully exists in a draft layer AND a canon bag AND a personal layer at once, shadowed by layer order. Name and holding surface coincide only by convention.
 # ''SITING'' — where a projection of a manifestation lands on disk: a per-bag mirror convention, gated by the disk-mirror GRANT, never implied by the name.
-# ''STANDPOINT'' — the authority (`lar://who@island/...`, `lar://alias:grant@island/...`): whose naming reads the path, and with a grant, who speaks — the session form rides turn frames, never a storage title (#/security). A bare `lar://island/path` names the island as the reader names it and speaks for nobody, so it MAY title storage like any other address (#/reach); a userinfo-bearing address never does.
+# ''STANDPOINT'' — the authority (`lar://who@wiki/...`, `lar://alias:grant@wiki/...`): whose naming reads the path, and with a grant, who speaks. #/security bars a userinfo-bearing address from the title slot; #/reach opens it to a bare `lar://wiki/path`, which speaks for nobody.
 # ''BEARING'' — every root names a bearing: literal `ha.ka.ba` names the home bearing by convention; any other triple names a navigational or action bearing. Neither promises permanence.
 
 The planes compose: a turn of live exchange can carry a STANDPOINT and a navigational bearing; LOAD/INGEST set RESIDENCY; the mirror grant sets SITING. No plane ever answers for another.
@@ -450,7 +531,7 @@ The planes compose: a turn of live exchange can carry a STANDPOINT and a navigat
 
 !! Disk Siting — a projection rule, not an address component
 
-For a local-form stable title under a bag mirror, the current projector places the full
+For a Local-form stable title under a bag mirror, the current projector places the full
 root and interior path beneath that bag: `lar:///ha.ka.ba/lares/api/pono/meme` in the
 `lares` bag projects to `bags/lares/ha.ka.ba/lares/api/pono/meme.mem`. A child projects
 beneath a sibling directory named for its parent's last segment. The holding bag names
@@ -458,8 +539,8 @@ residency; the URI names the carrier. Neither fact substitutes for the other.
 
 The extension follows the carrier's file type, not a fixed `.md` suffix. A declared
 `file-path` must agree with the projection that actually stands. A missing projection
-remains unresolved; a near path must never stand in for the named carrier. Island-form
-titles need the lossless siting owed in #/reach, so this local-form example
+remains unresolved; a near path must never stand in for the named carrier. Wiki-form
+titles need the lossless siting owed in #/reach, so this Local-form example
 does not license dropping their authority.
 
 <<~/ahu>>
@@ -470,23 +551,24 @@ does not license dropping their authority.
 
 `lar:` ''names''; it does not fetch. A processor MUST resolve a `lar:` reference against the local world graph only:
 
-# Parse the URI to its form (here / there / there as who names it / pin / session), path class, and optional fragment.
-# For a ''here'' address, bind through the reader's recipe on its own island: the highest bag holding the address answers, and the answering bag surfaces on the read path (#/minting).
+# Parse the URI to its form (here / there / there as who names it / whole wiki / plain title / pin / session), path class, and optional fragment.
+# For a ''here'' address, bind where the reader stands (#/here), through that wiki's recipe: the highest bag holding the address answers, and the answering bag surfaces on the read path (#/minting).
 # For a ''there'' address, read the island key, reach the island's doc from that key with no registry between them, and bind the path through a recipe the reader holds over that island's bags. An island out of the reader's reach reads ABSENT: no stub, no hint that something stands there, unless the target's own policy grants that reader existence-visibility.
 # For a ''perspective'' address, resolve `who`'s naming of the island to an island key first (who's handle card, or a key the address already carries), then read it as a there address; a naming the reader cannot resolve reads ABSENT.
+# For a ''Title form'', read the title the fragment decodes to, in the wiki the authority names (#/here); for a ''whole wiki'', hand the wiki itself to the filter or the act that asked.
 # For a ''pin'', match bytes by hash wherever they reached; any island a carrier offers beside a pin rides as a retrieval hint, outside equality.
 # For a kind-plane surface (`bags/…` or `wikis/…`), map the surface identity to a live doc via the runtime manifest's resolver map, and resolve the remaining path to a named unit within that bag's address space.
-# Hand a `#fragment` to the named unit's media type unread: fragment semantics belong to the representation, never to the scheme [RFC3986 §3.5] — and absent a representation, they stay unconstrained.
+# Past a path, hand a `#fragment` to the named unit's media type unread: fragment semantics belong to the representation, never to the scheme [RFC3986 §3.5] — and absent a representation, they stay unconstrained.
 
 ''As of the last sync, never now.'' An island-bearing address resolves as of the reader's last sync of that island (#/islands). Where a reader needs exactly one content, the pin carries it.
 
 ''Holding an address grants nothing.'' Authority rides a signed, attenuating chain rooted in the island's group key (`lar:///ha.ka.ba/lares/api/pono/federated-causal-islands`); custody rides the realm's keys on bags; an address names, and reach still bars by residency and grant alone (#/reach).
 
-''The recipe routes and never enters an address.'' The recipe a reader composes — which islands' bags it stacks, and in what order — binds names late, at read time (`lar:///ha.ka.ba/lares/docs/pono/recipe-layer-model`). A face rotation swaps the recipe and names re-resolve by design; an island-bearing address and a pin hold still.
+''The recipe routes and never enters an address; the wiki's word does.'' An address names a wiki, and the layers that wiki stacks stay out of the spelling. The recipe a reader composes — which islands' bags it stacks, and in what order — binds names late, at read time (`lar:///ha.ka.ba/lares/docs/pono/recipe-layer-model`). A face rotation swaps the recipe and names re-resolve by design; an island-bearing address and a pin hold still.
 
-Session form names a speaker through its grant-bearing userinfo. It MUST stay within turn frames: a session-form URI MUST NOT stand as a storage title, a stable graph address, or a system resource name (#/security). Its `@island` names the island the turn speaks from (`@crossroads`, `@forge`). The island form carries no userinfo and takes no such restriction — it MAY stand as a storage title and a stable graph address (#/reach).
+The Session form names a speaker through its grant-bearing userinfo, stays within turn frames (#/security), and names after its `@` the island the turn speaks from (`@crossroads`, `@forge`).
 
-''No `lar:` URI of any form stands verbatim as a system resource name.'' A filename or a path carrying the scheme's `:`, an authority's `//`, or a userinfo's `@` collides with filesystem and shell metacharacters wherever it lands. A processor MUST derive a system resource name from an address through the siting function (#/reach) rather than spell the URI into a path, and this holds for the local form no less than the rest.
+''No `lar:` URI of any form stands verbatim as a system resource name.'' A filename or a path carrying the scheme's `:`, an authority's `//`, or a userinfo's `@` collides with filesystem and shell metacharacters wherever it lands. A processor MUST derive a system resource name from an address through the siting function (#/reach) rather than spell the URI into a path, and this holds for the Local form no less than the rest.
 
 ''The userinfo slot carries the grant by design.'' [RFC3986] §3.2.1 deprecates `user:password` in the userinfo slot — a secret before an unencrypted transport. The grant stands in that slot anyway, deliberately: `alias:grant` re-uses the one authority shape every URI reader — parser, tool, or model — already holds, bent to a new office rather than fighting it. The grant names a capability reference, never a secret: it discloses nothing when logged, and rides only within exchange spans the transport already protects. Whether a reader can check a grant or reads it as a costume stays open (#/annex-open). The deprecation guards against a hazard this slot's cargo does not carry, and the familiar shape means every existing URI parser splits the speaker correctly with no new grammar taught.
 
@@ -513,7 +595,7 @@ A resting record and the canon every island mounts stay in the here form and bin
 
 ''Iris carries what crosses.'' The sprite Iris belongs to every island (`lar:///ha.ka.ba/shrine/sprite/iris`); a crossing record passes through the hand that serves them all, and its there address tells that hand where it lands.
 
-''The stage records behind this section.'' The standpoint reading rests on `lar:///ha.ka.ba/memory/rulings/who-at-island` and its research, `lar:///ha.ka.ba/memory/forge/namespace-as-perspective-2026-12-16`; absent-by-default reach rests on `lar:///ha.ka.ba/memory/forge/research/between-realms-2026-12-15`. This spec states the law those records draft.
+The rulings and research behind this section stand in the documentation companion (lar:///ha.ka.ba/lares/docs/pono/lar-uri#/rulings).
 
 <<~/ahu>>
 
@@ -534,23 +616,23 @@ A record MUST reach every surface its residency admits it to. A processor MUST N
 
 !!! OWED: Lossless Siting of an Island-Form Title
 
-''Owed by name: the siting of an island-form title.'' The tree admits an island-form title into the CRDT and sites it nowhere. The admission carries no form test at all; the siting rules carry `lar:///` throughout. That distance between this law and the tree reads as ''owed work'', and it stands wider than the siting function alone:
+''Owed by name: the siting of an Wiki-form title.'' A record door folds `lar://<wiki>/…` into the hostless title and the wiki it names (#/islands), so no door lands an Wiki-form title. A store beneath the doors admits one into the CRDT and sites it nowhere: the admission carries no form test at all, and the siting rules carry `lar:///` throughout. That distance between this law and the tree reads as ''owed work'', and it stands wider than the siting function alone:
 
-* the siting function refuses any address outside `lar:///`, and its root test would refuse an island-form address again even after a widened scheme test, because the island occupies the first segment where the root gets sought;
-* the reverse derivation (disk path → address) mints the local form unconditionally, so a projected island-form carrier could not read back as itself;
+* the siting function refuses any address outside `lar:///`, and its root test would refuse an Wiki-form address again even after a widened scheme test, because the island occupies the first segment where the root gets sought;
+* the reverse derivation (disk path → address) mints the Local form unconditionally, so a projected Wiki-form carrier could not read back as itself;
 * the route path map and the hostless resolver each reject an address carrying an authority;
-* the typed-edge projector mints no edge from an island-form target — MEASURED: an authority-bearing `loulou` and an authority-bearing `aka` in one carrier yield zero edges, while the hostless `loulou` beside them yields one.
+* the edge reader keeps an Wiki-form target's wiki and its owner prefix (`packages/lararium-tw5/src/meme-ast/edges.ts`), and a `pranala` end in the Session or perspective form reads as the carrier's own address.
 
-No test exercises an island-form title through the adaptor or the projector. Until the code half closes this gap, an author SHOULD carry a there address in FIELDS where it crosses (`msg-to`, `msg-from`; #/crossings) and SHOULD NOT title storage with one; the reach law still binds any title that does stand, so the gap reads as a defect wherever one appears.
+No test exercises an Wiki-form title through the adaptor or the projector. Until the code half closes this gap, an author SHOULD carry a there address in FIELDS where it crosses (`msg-to`, `msg-from`; #/crossings) and SHOULD NOT title storage with one; the reach law still binds any title that does stand, so the gap reads as a defect wherever one appears.
 
 !!! The Siting Question (OWED — the first question the code half settles)
 
-An island-form address carries an authority that a local-form address does not, and the siting law owes it a lossless landing. Two constraints bind any answer, and the spec states them rather than a spelling:
+An Wiki-form address carries an authority that a Local-form address does not, and the siting law owes it a lossless landing. Two constraints bind any answer, and the spec states them rather than a spelling:
 
 # ''Lossless.'' The authority MUST survive the derivation. An address and its hostless twin name two different things (#/equality), so a derivation that discards the authority collapses two lawful addresses onto one file — a first-writer-wins collision between a canon carrier and a foreign one.
-# ''Unambiguous against the local form.'' The derived interior path MUST NOT collide with any interior path a local-form address can produce. Stripping the island fails the first constraint outright: `lar://r/x.y.z/s` and `lar:///x.y.z/s` would both land at `x.y.z/s`.
+# ''Unambiguous against the Local form.'' The derived interior path MUST NOT collide with any interior path a Local-form address can produce. Stripping the island fails the first constraint outright: `lar://r/x.y.z/s` and `lar:///x.y.z/s` would both land at `x.y.z/s`.
 
-The mirror derivation admits an authority and then drops it, meeting the first constraint not at all. A candidate family that meets both (non-normative): keep the island (and any who) as a segment no root can equal. A root MUST hold exactly two dots and lowercase stems alone, and the `island` production carries no dot, so an island key standing first, or a reserved dot-free word ahead of it, separates the two interiors by construction. The spelling stays open; the constraints do not.
+The mirror derivation admits an authority and then drops it, meeting the first constraint not at all. A candidate family that meets both (non-normative): keep the island (and any who) as a segment no root can equal. A root MUST hold exactly two dots and lowercase stems alone, and the `wiki` production carries no dot, so an island key standing first, or a reserved dot-free word ahead of it, separates the two interiors by construction. The spelling stays open; the constraints do not.
 
 <<~/ahu>>
 
@@ -558,7 +640,7 @@ The mirror derivation admits an authority and then drops it, meeting the first c
 
 !! Signal Law
 
-The `lar:` URI names bearing — attitude and section, nothing mutable, in ASCII.
+The `lar:` URI names place, bearing and section — nothing mutable, in ASCII.
 
 The root carries an attitude triple: ''Ha'' sets the heading faced, ''Ka'' sets the angle of approach, and ''Ba'' carries the dynamic underway. This runs after the manner of what3words in fixed three-slot arity — a term (word or hyphen-compound) per slot — not in geospatial metric. Hawaiian parallels stay visible: //hā// breathes at the threshold; hoʻokele names navigation by held bearing. The approved exchange term remains ''bearing vector''.
 
@@ -569,9 +651,7 @@ No metric stands yet claimed. The scheme names attitude and section; it defines 
 ''Lineage.'' The Ha-Ka-Ba reading carries a declared palimpsest lineage; the citation and its audit
 anchors ride the documentation companion (lar:///ha.ka.ba/lares/docs/pono/lar-uri#/lineage).
 
-Fragment (`#`) carries an anchor whose meaning the anchored unit's media type defines; the scheme carries it opaque.
-
-BEARING (path) → ANCHOR (fragment, media-type-defined).
+PLACE rides the authority, BEARING the path, SECTION or TITLE the fragment: past a path the anchored unit's media type defines the section; on an empty path the fragment names a plain title (#/here).
 
 <<~/ahu>>
 
@@ -579,13 +659,13 @@ BEARING (path) → ANCHOR (fragment, media-type-defined).
 
 !! Conformance Classes
 
-A ''conforming parser'' MUST: accept the surface of #scheme-syntax; reject a path with fewer than three root slots (the root arity law), in every form; reject a ROOT slot bearing an underscore, whitespace, or non-ASCII (an internal hyphen joins a compound term); reject an authority holding a dot, so no DNS name parses as an island; reject an empty who; distinguish the island form, the perspective form, and the session form by the userinfo and its grant, and the pin from the here form by the pin suffix, and report which form it read; treat a `#fragment` as an opaque anchor.
+A ''conforming parser'' MUST: accept the surface of #/scheme-syntax; accept an empty path as the wiki whole; reject a path whose root carries other than three terms (the root arity law), in every form; reject a ROOT term bearing an underscore, whitespace, or non-ASCII (an internal hyphen joins a compound term); reject a host word holding a dot, and accept dots ahead of the `@`; reject an empty who; reject an empty segment and a dot-segment; distinguish the Wiki form, the perspective form, and the Session form by the userinfo and its grant, and read a pin apart from the path by its suffix, and report which form it read; treat a `#fragment` past a path as an opaque anchor, and one on an empty path as a local title.
 
-A ''conforming resolver'' MUST: resolve against the local graph only; map a kind-plane surface (a `bags/…` or `wikis/…` path) to its live doc through the device's runtime manifest; treat the URI as the stable address and the doc as the bound store (one URI MAY bind different docs per device); withhold a record from a surface only on a residency or routing ground, never on its address form (#/reach); resolve no authority through DNS or `did:web`; read an out-of-reach island as ABSENT; strip an island only after it checks the island as its own (#/equality); hold co-reference as testimony, never as equality.
+A ''conforming resolver'' MUST: resolve against the local graph only; map a kind-plane surface (a `bags/…` or `wikis/…` path) to its live doc through the device's runtime manifest; treat the URI as the stable address and the doc as the bound store (one URI MAY bind different docs per device); withhold a record from a surface only on a residency or routing ground, never on its address form (#/reach); resolve no authority through DNS or `did:web`; read an out-of-reach island as ABSENT; strip an island only after it checks the island as its own (#/equality); refuse by name an owner its house holds no label for; hold co-reference as testimony, never as equality.
 
-A ''conforming author'' SHOULD: use the here form for stable addresses and system resource names; reserve the session form for turn frames; carry a there address in the fields that cross (#/crossings); emit keys, never a petname, in any address that leaves the vessel; place the slug at `child[2]` of a `bags`/`wikis` surface, and keep a minting segment bare at `child[1]`.
+A ''conforming author'' SHOULD: use the here form for stable addresses and system resource names; reserve the Session form for turn frames; carry a there address in the fields that cross (#/crossings); emit keys, never a petname, in any address that leaves the vessel; place the slug at `child[2]` of a `bags`/`wikis` surface, and keep a minting segment bare at `child[1]`.
 
-''The exception to the first clause.'' An author MAY title stable storage with the island form where the island carries meaning the address needs — a path that must bind on one named island whatever view reads it (#/equality), once its siting stands (#/reach). The SHOULD names the default, not a prohibition; the prohibition rests on a userinfo-bearing title alone, and rests there as a MUST (#/security). An island-form title reads as a deliberate act, so an author SHOULD reach for it only when the here form would lose something, and the permission forecloses nothing for a later reader who finds a use the default does not serve.
+''The exception to the first clause.'' An author MAY title stable storage with the Wiki form where the island carries meaning the address needs — a path that must bind on one named island whatever view reads it (#/equality), once its siting stands (#/reach). The SHOULD names the default, not a prohibition; the prohibition rests on a userinfo-bearing title alone, and rests there as a MUST (#/security). An Wiki-form title reads as a deliberate act, so an author SHOULD reach for it only when the here form would lose something, and the permission forecloses nothing for a later reader who finds a use the default does not serve.
 
 <<~/ahu>>
 
@@ -619,21 +699,27 @@ The scheme registers as ''provisional''; a future submission MAY seek permanent 
 
 ''Names, not fetches.'' A `lar:` URI MUST resolve against the local world graph. A remote address reaches a peer through the explicit CRDT-federation path alone.
 
-''Surface confusion.'' An `@`-surface binds to a doc through the `BagResolver`. A processor MUST treat the URI as the address and the bound doc as untrusted until the manifest authorizes it; canon promotion MUST wait on manifest authorization, never on URI match alone.
+''An address proves no identity.'' The `alias:grant` userinfo names a signal role, never a credential, and real authentication rides the identity layer beneath (DID, OAuth, UCAN capability tokens). A processor MUST NOT read a `lar:` URI as proof of who speaks.
 
-''Slot injection.'' A slot admits lowercase ASCII letters and internal hyphens only. A processor MUST reject non-ASCII, whitespace, underscores, dot/slash separators, or an out-of-position `@` rather than normalize them silently — silent normalization invites address spoofing.
+''Render injection.'' A glyph-rich render target (a sigil panel, a post header) turns a URI into display text carrying Unicode, and a plain title decodes to any character. A processor that renders either into HTML or a terminal MUST neutralize control characters and markup.
 
-''Session-form leakage — the userinfo slot, and that slot alone.'' Session form names a speaker through its userinfo subcomponent. A processor MUST keep a session-form URI within its turn frame: a URI carrying a userinfo subcomponent — a literal `@` ahead of its island, with a grant or without one — reaching stable storage, a graph address, or a system resource name MUST surface as a violation. The perspective form `who@island` falls under the rule too: it rides fields and content, never a title. The island form carries no userinfo and takes no part in this rule; it MAY title storage (#/reach).
+''What a path tells.'' A path names what its speaker attends to. An application that shows `lar:` URIs to an untrusted party SHOULD weigh what the path, and a plain title in its fragment, reveal.
+
+''Surface confusion.'' A kind-plane surface binds to a doc through the `BagResolver`. A processor MUST treat the URI as the address and the bound doc as untrusted until the manifest authorizes it; canon promotion MUST wait on manifest authorization, never on URI match alone.
+
+''Slot injection.'' A root term admits lowercase ASCII letters, digits, and internal hyphens only. A processor MUST reject non-ASCII, whitespace, underscores, dot/slash separators, or an out-of-position `@` rather than normalize them silently — silent normalization invites address spoofing.
+
+''Session-form leakage — the userinfo slot, and that slot alone.'' Session form names a speaker through its userinfo subcomponent. A processor MUST keep a Session-form URI within its turn frame: a URI carrying a userinfo subcomponent — a literal `@` ahead of its island, with a grant or without one — reaching stable storage, a graph address, or a system resource name MUST surface as a violation. The perspective form `who@island` falls under the rule too: it rides fields and content, never a title. The island form carries no userinfo and takes no part in this rule; it MAY title storage (#/reach).
 
 ⚠ ''THE PROHIBITION BINDS THE TITLE SLOT ALONE. A userinfo-bearing URI reads lawful in CONTENT.'' A processor MUST NOT reject, strip, or rewrite a `lar:` URI carrying a userinfo because it appears in a record's ''text'' — in a quotation, a link, a captured exchange line, a code block, or any other body position. The two positions differ in what a later hand can do to them: a ''body'' takes a tier, a redaction, and a tombstone; a ''key'' takes none of the three. That asymmetry, and nothing about the characters themselves, carries the whole restriction. A processor enforcing this rule by testing whether a record's text contains a `@`-bearing `lar:` URI closes nothing and breaks every capture of an exchange — the test MUST read the title slot.
 
-The restriction narrows to the userinfo because every harm it guards lives there, and a title is the one place a harm cannot be walked back:
+The restriction narrows to the userinfo because every harm it guards lives there, and no hand can walk a harm back out of a title:
 
 # ''A title stands as a KEY.'' A key admits no tier, no redaction, and no tombstone. A tombstone marks a record deleted and leaves its key standing — and a tombstone written against an absent title MINTS the key. So a session-form title freezes ''alias × grant × island'' into a key that replicates to every peer of the surface and that redacting the turn's text does not reach.
 # ''Correlation.'' One search for an authority over a synced corpus enumerates one speaker's whole participation — which surfaces, which turns, which grant at each. No content control reaches this: the join key rides in the index, never in the payload.
-# ''Grant drift.'' An address carries no lifetime. A session-form title therefore asserts //this speaker held this grant// for as long as the key stands, long after the grant lapses. The Surface-confusion rule below says the same thing from the other side: authorization comes from the manifest, never from a URI match — and a title is a URI match.
+# ''Grant drift.'' An address carries no lifetime. A session-form title therefore asserts //this speaker held this grant// for as long as the key stands, long after the grant lapses. The Surface-confusion rule below says the same thing from the other side: authorization comes from the manifest, never from a URI match — and a title serves as a URI match.
 
-An ''island-form'' title carries none of the three. An island names the standpoint that binds a path, which the record's residency already asserts, and identifies neither a speaker nor a capability.
+An ''Wiki-form'' title carries none of the three. An island names the standpoint that binds a path, which the record's residency already asserts, and identifies neither a speaker nor a capability.
 
 ''Surfacing, never a silent drop.'' A violation MUST reach a party who can act on it. A processor MUST NOT satisfy the surfacing obligation by discarding the record quietly — by returning success, by logging where nobody reads, or by letting the write fall away unremarked. A silent refusal reads worse than a stall: the author's text stands on their screen while it stops existing in the store, so the loss surfaces later, elsewhere, to someone who cannot connect it to its cause. Where a processor cannot both refuse and report, it MUST refuse the ''crossing'' and preserve the record where its author can still see it. This clause states an obligation and names no mechanism; which rail carries the report belongs to the implementation.
 
@@ -645,57 +731,63 @@ An ''island-form'' title carries none of the three. An island names the standpoi
 
 !! Worked Examples (Non-Normative)
 
-''The forms, parsed.'' One example each; the parser reads the form off the authority, its userinfo, and the pin suffix alone.
+''The forms, parsed.'' One example each; the parser reads the form off the prefix, the authority, its userinfo, the path and the pin suffix alone.
 
 | form | spelling | reads | binds | crosses |
 |---|---|---|---|---|
-| here | `lar:///<root>/<path>` | the path here | the reader's own island, through its recipe | never; it rests |
-| there | `lar://<island>/<root>/<path>` | the path on the island I call `<island>` | that island, whatever view reads it | yes, in `msg-to` / `msg-from` |
-| there as who names it | `lar://<who>@<island>/<root>/<path>` | the path on the island `<who>` calls `<island>` | that island, reached through who's naming | yes, as quoted standpoint |
+| here (Local) | `lar:///<root>/<path>` | the path here | the reader's own wiki; at a shore, the worn face's daemon wiki | never; it rests |
+| there (Wiki) | `lar://<wiki>/<root>/<path>` | the path in the wiki I call `<wiki>` | that wiki, whatever view reads it | yes, in `msg-to` / `msg-from` |
+| there as who names it | `lar://<who>@<wiki>/<root>/<path>` | the path in the wiki `<who>` calls `<wiki>` | that wiki, reached through who's naming | yes, as quoted standpoint |
+| whole wiki (bare Wiki) | `lar://<wiki>/` | the wiki itself | that wiki; a door pairs it with a filter | yes |
+| plain title (Title) | `lar://<wiki>/#<title>` | a plain title in that wiki | that wiki | yes; it never titles a record |
 | pin | `lar:///<root>/<path>@sha256:<hex>` | these bytes | bytes, wherever they reached | yes, as a copy |
-| session | `lar://<alias>:<grant>@<island>/<root>/<path>` | who speaks, in what grant, at which island | a speaker's span | turn frames only |
-| owner-prefixed | `<owner>:lar://<slug>/<root>/<path>` | the path in the wiki `<slug>` as the owner `<owner>` holds it | that owner's space, through the reader's island book | yes, across a realm boundary |
+| full speaker (Session) | `lar://<alias>:<grant>@<wiki>/<root>/<path>` | who speaks, in what grant, at which island | a speaker's span | turn frames only |
+| owner-prefixed (Realm) | `<owner>:lar://<wiki>/<root>/<path>` | the path in the wiki `<wiki>` as the owner `<owner>` holds it | that owner's space, through the reader's island book | yes, across a realm boundary |
+| owner-prefixed, blank wiki (Realm) | `<owner>:lar:///<root>/<path>` | the path in that realm's default wiki | the realm's wiki of its own name; a face's daemon wiki | yes, across a realm boundary |
+
+Two that run on a standing house, side by side:
+
+```
+lares get title=lar:///ha.ka.ba/lares/api/pono/meme aperture=measure
+lares get title=lar://lararium/ha.ka.ba/lararium/mesh/lar-uris aperture=measure
+```
+
+And each form read aloud:
 
 ```
 lar:///ha.ka.ba/npc/veyra
-    here: Veyra on this island, as of my last sync
+    here: Veyra in this wiki, as of my last sync
 
 lar://elyncia-referee/ha.ka.ba/npc/veyra
-    there: Veyra on the island I call elyncia-referee
+    there: Veyra in the wiki I call elyncia-referee
 
 lar://kahu@elyncia/ha.ka.ba/npc/veyra
-    there as who names it: Veyra on the island kahu calls elyncia (kahu's elyncia)
+    there as who names it: Veyra in the wiki kahu calls elyncia (kahu's elyncia)
+
+lar://herm/#Room%204
+    the Title form: the tiddler titled "Room 4" in the wiki herm
 
 lar:///ha.ka.ba/lares/api/pono/meme@sha256:367c7da58503150a54e35de49be98e19a43b4dfddaa4595e6b8194607b486ef0
-    pin: the bytes whose hash reads so (an illustrative hash); no island
+    pin: the bytes whose hash reads so (an illustrative hash)
 
 lar://ahi-nalu:familiar@hearth/house.learns.forgetting
     session: speaker "ahi-nalu" in grant "familiar", speaking from island "hearth"
-
-lar://forge/ha.ka.ba/shrine/spirit/kahakaha/grammar.stands.who-at-island
-    there: a petname spelling, lawful inside one vessel while the island holds no key,
-    and normalized to the key before it crosses
 
 kahu:lar://notes/ha.ka.ba/npc/veyra
     owner-prefixed: Veyra in the wiki notes, as the realm kahu holds it; a reader in
     the kahu realm strips the prefix and reads lar://notes/ha.ka.ba/npc/veyra
 
+forge:lar:///ha.ka.ba/shrine/spirit/iris
+    owner-prefixed, blank wiki: the forge realm's own wiki, forge:lar://forge/…
+
 https:lar://web/ha.ka.ba/post/first
     owner-prefixed on a shore: the web shore's holdings, bridged behind a causal-island
-    boundary; no ordinary realm takes a scheme's name
+    boundary
 ```
 
-Prefixes the grammar refuses: `lar:lar://…` (`lar` never names an owner), `kahu:forge:lar://…` (one prefix at most), `lar://notes.kahu/…` (a slug carries no dot).
+Spellings the grammar refuses: `lar:lar://…`, `kahu:forge:lar://…`, `lar://notes.kahu/…`, `lar://herm` (#/scheme-syntax names each rule).
 
 The referee table: `lar://elyncia-referee/ha.ka.ba/npc/veyra` and `lar://elyncia/ha.ka.ba/npc/veyra` spell two addresses on two islands — the referees' group and the players' group over the same bags — each true where it stands. A co-reference between them reads as testimony.
-
-A shore, reached through a handle-card petname:
-
-```
-lar://<alias>@kwln/ha.ka.ba/post/<id>    ⇄    post:<id>@kwln.city
-```
-
-A domain such as `amorphousdream.com` never stands in the authority slot; a face MAY bind it as a shore petname, and the key (or the handle card's attested surface id) rides the wire.
 
 A stable API address with a fragment:
 
@@ -712,7 +804,7 @@ lar:///threshold.uncertain.opens/notes/first-pass
 ''The permission names no requirement.'' A pasted exchange turn may carry no DOCTYPE, no sigil head, and
 no frame — a failure state mid-stream spells none of them — so it lands as an ordinary tiddler, not a
 placed carrier, and wants no `lar:` title of any form. Rendering a timeline of such turns therefore
-demands nothing from this section. The island-form title permission stands so that it forecloses no later use,
+demands nothing from this section. The Wiki-form title permission (#/reach) stands so that it forecloses no later use,
 never because a present one compels it; an author who reaches for the here form by default (#/conformance)
 stays conforming in every case.
 
@@ -746,23 +838,23 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 * ''Permanent registration.'' The scheme registers as provisional; permanent status awaits a deliberate submission pass.
 * ''Navigational and action bearing vocabulary.'' The Ha-Ka-Ba slot discipline holds; a registry of reserved attitude roots remains open.
 * ''Multi-bag disk projection — full-path-inside-bag.'' Every file lives at its full uri-path inside its holding bag's mirror (`bags/<bag>/<full-name>.mem`): directory = residency, interior = the name, whole. Any bag holds any name losslessly.
-* ''Island-form siting (OWED).'' The lossless, collision-free interior path for an island-form title stands unsettled; #/reach states the two constraints any answer MUST meet and names the readers that carry the gap. The first owed pass settles the spelling and closes them together.
-* ''The island key's wire spelling (OWED).'' The island key binds the group's key to the space's slug (#/islands); the `island` production fixes no key kind and no spelling until code spells that binding.
-* ''Open questions, provisional.'' The who@island reading leaves three questions open, and this spec resolves none:
+* ''Wiki-form siting (OWED).'' The lossless, collision-free interior path for an Wiki-form title stands unsettled; #/reach states the two constraints any answer MUST meet and names the readers that carry the gap. The first owed pass settles the spelling and closes them together.
+* ''The island key's wire spelling (OWED).'' The island key binds the group's key to the space's slug (#/islands); the `wiki` production fixes no key kind and no spelling until code spells that binding.
+* ''Open questions, provisional.'' The who@wiki reading leaves three questions open, and this spec resolves none:
 ** ''(a) The grant slot.'' Whether a grant stands as a costume a speaker wears or as a capability a reader can check.
-** ''(b) One hop or many.'' The grammar admits one naming hop (`who@island`); whether a chain of standpoints (who's friend's island) earns a spelling stays open, and the path never carries one.
-** ''(c) Bare `@island`.'' Whether `lar://@island/…` names the island's own standpoint; the grammar admits no empty who until a ruling reads it.
+** ''(b) One hop or many.'' The grammar admits one naming hop (`who@wiki`); whether a chain of standpoints (who's friend's island) earns a spelling stays open, and the path never carries one.
+** ''(c) Bare `@wiki`.'' Whether `lar://@wiki/…` names the island's own standpoint; the grammar admits no empty who until a ruling reads it.
 * ''Turn-as-meme-graph.'' Live exchange turns carry aim/yield wires, worn voices, rating marks, hoike/moolelo children — a meme-graph awaiting ingest. URIs minted per turn carry bearings for session-bag memes; an INGEST organ can decompose session logs into corpus.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/ooda-ha`>>
 
-✶ sense which form the URI carries — here, there, there as who names it, pin, or session (a userinfo with a grant ahead of the island); identify path class
+✶ sense which form the URI carries — here, there, there as who names it, whole wiki, plain title, pin, or session; identify path class
 ⏿ orient against scheme law — root first in every form, slot count, path class, `child[1]` kind-plane-or-minting
 ◇ decide: valid → carry forward; invalid → surface violation; a userinfo reaching a title → surface violation; ambiguous → surface and hold
 ▶ confirm the path holds ASCII only and the authority holds no dot
-↺ verify the three-term root and the `child[1]` fork (surface `@`-slug or bare minting segment); close — address confirmed or violation named
+↺ verify the three-term root and the `child[1]` fork (surface slug or bare minting segment); close — address confirmed or violation named
 
 <<~/ahu>>
 
@@ -777,6 +869,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gR8q0OUPQf3ltcpBFXLMV-ug2gG9Pm0dTDlcCy6MrZQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1dz7RFqWDylD5bspYyjAmtll8L6MQsmiVLptsI9Spdg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

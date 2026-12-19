@@ -115,8 +115,17 @@ Lines ride the `has` grammar and its `key/value` params; `[[…]]` brackets a va
 
 !!! container ~ recipe · bag
 
+''A title's own address names its wiki'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/here`>>), so a call that carries a title needs no container beside it. Two that run, side by side:
+
+```
+lares get title=lar:///ha.ka.ba/lares/api/pono/meme aperture=measure
+lares get title=lar://herm/ha.ka.ba/herm/operator-environment
+```
+
+The first names no wiki and reads the worn face's daemon wiki; the second reads herm. `lar://herm/` beside a `filter` picks herm for the whole query. `recipe` carries the wiki where no title rides (a family listing, a msg) or where the title holds no address (a plain tiddler); `bag` narrows to one layer.
+
 ```memetic-wikitext
-<<has entity=`arg` name=`recipe` params=`takes/slug default/default ~ the wiki the act reads and writes; omitted, it names the worn face's daemon wiki, and the answer names it`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default ~ the wiki, for a call no address names one for; omitted, the worn face's daemon wiki, and the answer names it`>>
 <<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the recipe's own stack; a bag the recipe does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
 ```
 
@@ -191,6 +200,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ii5BiDg4lYS7XyxUHatZXx4K6Dm6UZ5gPj92ydW1whs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;H1jmBc8QRnp_rwwlwAlmjiVTc6B7AY3Bm0XqG3qLmcw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -465,11 +465,11 @@ describe("lares meme project store targets", () => {
  * default target — the pair already names what it was woven for, the same record `--check` reads
  * back. Before this clause, a bare re-project always fell to CommonMark/no-tongue and clobbered a
  * standalone profile's frontmatter + normative list (operator ruling 1). A real kramdown-shaped
- * corpus carrier (`docs/pono/lar-uri.mem` — pinned ground, same as weave.test.ts's own use of it)
+ * corpus carrier (`api/pono/lar-uri.mem` — pinned ground, same as weave.test.ts's own use of it)
  * proves it rather than a hand-built stub.
  */
 describe("lares meme project to=md — a bare re-project reads the pair's OWN recorded target", () => {
-  const LAR_URI = join(REPO, "bags/lares/ha.ka.ba/lares/docs/pono/lar-uri.mem");
+  const LAR_URI = join(REPO, "bags/lares/ha.ka.ba/lares/api/pono/lar-uri.mem");
 
   test("★ RED→GREEN: a bare re-project of a standing kramdown pair keeps its dialect — no flags, no clobber ★", async () => {
     const d = mkdtempSync(join(tmpdir(), "lares-meme-")); dirs.push(d);

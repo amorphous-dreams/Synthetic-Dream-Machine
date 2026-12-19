@@ -4,89 +4,122 @@
 <<^ code=`&#x0002;`>>
 
 ```toml meta
-author    = "Joshua Fontany <joshua.fontany@gmail.com>"
 cacheable = false
-cat       = "info"
-date      = "2026-10-03"
-docname   = "draft-fontany-lar-uri-scheme-00"
-ipr       = "trust200902"
-role      = "canon documentation surface — full spec prose, examples, and appendices for the lar: URI scheme"
+role      = "the reasons, rulings, measures and lineage behind the lar: URI law; the law itself stands at api/pono/lar-uri"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/lar-uri"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/lar-uri"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/lar-uri"
 ```
 
-<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
-
 <<~ ahu slot=`#/meme-header`>>
 
-! `lar:` URI Scheme — Canon Documentation
+! The `lar:` URI ~ Reasons, Rulings, Measures, Lineage
 
-Full specification prose, examples, and appendices.
-Law lives in `lar:///ha.ka.ba/lares/api/pono/lar-uri`.
-This surface carries the explanation.
+The law stands at `lar:///ha.ka.ba/lares/api/pono/lar-uri`, and every rule stands there once: the one address, its
+grammar, equality, resolution, security. This record carries what stands behind the law: why each part reads as it does,
+which ruling settled it and when, what got measured, and which earlier readings a later one retired.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/design-intent`>>
 
-!! 1. Design Intent
+!! Design Intent
 
 The `lar:` URI names the bearing a Lares node exchange takes — a shared navigational address. ''The three letters read as a mnemonic'' ~ ''Latent Attention Relation''. It names a RELATION rather than a location; its referent stands LATENT until a local resolver acts on it, because a `lar:` URI names and never fetches; and its path carries ATTENTION as bearing — where regard points. That third term reaches further than the scheme: the same faculty the `Aperture` gauge reads the GRAIN of, and the one a Voice drives when it takes a turn. A reader who learns to steer attention here has learned the dial the whole house turns. The //lar// names the same posture in an older register ~ the household spirit bound to a place, never to a family. In live use the `aim` / `yield` vectors carry it as the turn's bearing; the sigil panel beside it carries per-turn signal. In persistence it functions as a structured record string suitable for logs, validation, agent module, and registry metadata.
 
 Each URI component carries a distinct, non-overlapping concern across three semantic layers:
 
-# ''WHO'' — authority (`[<who>[:<grant>]@]<slug>`) names the space and the speaker where one names it; an owner prefix (`<realm>:`) rides beside it where a reference crosses a realm
+# ''WHO'' — the authority names the wiki, and the speaker where one names it; an owner prefix rides beside it where a reference crosses a realm
 # ''BEARING'' — the HA.KA.BA address (path) names semantic attitude
-# ''SECTION'' — the fragment (`#`) carries section anchors only, always rooted (`#/ahu-name`, `#/section-id`) — fragment semantics belong to the media type, never this scheme (`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext#/media-type`)
+# ''SECTION'' — past a path, the fragment carries a rooted section anchor (`#/ahu-name`, `#/section-id`), whose law belongs to the media type (`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext#/media-type`); on an empty path it carries a plain title
 
-Resource-state annotations such as the context-window pool are HUD adjuncts, not core URI components. This value uses the shared `0–20` Level model as a navigational resource estimate. Span identity, wall-clock timestamps, and export-target metadata remain adjacent calibration fields rather than authority overloads.
+Resource-state annotations such as the context-window pool ride as HUD adjuncts, outside the core URI. This value uses the shared `0–20` Level model as a navigational resource estimate. Span identity, wall-clock timestamps, and export-target metadata remain adjacent calibration fields rather than authority overloads.
 
 The system has one ''canonical encoding'' and multiple named ''render targets'':
 
-* ''Record form (canonical)'' — RFC 3986-compliant, no emojis, no non-ASCII characters. This is the authoritative form for storage, transport, comparison, and strict parsing.
+* ''Record form (canonical)'' — RFC 3986-compliant, no emojis, no non-ASCII characters. The authoritative form for storage, transport, comparison, and strict parsing.
 * ''Render targets'' — surface-specific projections of the canonical form. Each render target substitutes sigil glyphs and Unicode for keywords, abbreviates or expands fields, and may add HUD adjuncts not present in the canonical form. Render targets are not themselves canonical and are not stored as URIs.
 
 Named render targets: `record:full` (identity projection of the canonical form), `hud:exchange-pair` (sigil-rich in-stream exchange boundary), `chat-log:post-header` (social-layer DreamDeck post header).
 
-!!! Lineage and Source Bind
+''Why no sequence rides the authority.'' Exchange identity lives in adjacent calibration metadata (`span_id`, `span_seq`,
+`trace_id`, timestamps) rather than overloading the RFC 3986 port slot.
 
-We carry a palimpsest lineage through this HA.KA.BA reinterpretation.
+<<~/ahu>>
 
-* SDM (Luka Rejec) feeds the ''hakaba matrix'' --- the existential trinity ''Ha'' (body), ''Ka'' (soul), ''Ba'' (psyche); the lar-uri inherits it directly (body → heading, soul → angle, psyche → dynamic).
-* Hawaiian //hā// lends threshold-breath resonance to `ha`.
-* Egyptian soul grammar frames `ka`/`ba` as 'standing double' and 'returning bird'.
-* Flight dynamics lends the orientation triad (yaw · pitch · roll) and keeps the reading on attitude, never mapped position.
-* what3words lends mnemonic three-slot arity; `lar:` fills each slot with a term and forks away from geospatial metric.
-* hoʻokele steers doctrine: hold bearing, infer position.
+<<~ ahu slot=`#/rulings`>>
 
-Source bind (on the `sdm/` shelf): Luka Rejec, //Vastlands Guidebook// §"Death and Hakaba" --- //"the existential trinity of body (ha), soul (ka), and psyche (ba)"//, adapted from the Egyptian //Coffin Texts// / //Book of the Dead//; indexed in //UVG 2e// pp. 230–234. Files: `sdm/Vastlands_Guidebook/`, `sdm/Ultraviolet_Grasslands_and_the_Black_City_2e/`. Hawaiian //hā// layers as palimpsest resonance.
+!! Rulings, Dated
 
-Audit anchors carried forward: "Ha: Body... vehicle"; "Ka: Soul... motive fire"; "Ba: Psyche... unique direction." These anchors justify heading/angle/dynamic reinterpretation without claiming strict one-to-one term identity.
+| date | ruling | what it settles |
+|---|---|---|
+| operator, undated in this record | every `lar:` fragment in a carrier rides rooted (`#/name`) | `#name` becomes `#/name` at normalize |
+| 2026-12-16 | `lar:///ha.ka.ba/memory/rulings/who-at-island`; research `lar:///ha.ka.ba/memory/forge/namespace-as-perspective-2026-12-16` | every address speaks from a standpoint: here, there, there as who names it |
+| 2026-12-16 | `lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing` | a realm rides beside the authority as one prefix, never inside it; a wiki word carries no dot |
+| 2026-12-15, research | `lar:///ha.ka.ba/memory/forge/research/between-realms-2026-12-15` | an island out of reach reads ABSENT by default |
+| 2026-12-15 | `lar:///ha.ka.ba/memory/rulings/one-msg-shape` | a msg carries its addresses in `msg-to` and `msg-from` |
+| 2026-12-19 | `lar:///ha.ka.ba/memory/rulings/shores-speak-the-address` | every surface outside a wiki stands as a shore and speaks the address; a blank means the worn face's daemon wiki; spirits learn it from examples they run |
+| 2026-12-19 | `lar:///ha.ka.ba/memory/rulings/local-names-ride-the-fragment` | the three-term root governs the first path segment, never the authority; a plain title rides the fragment; relative summons stand; digits stand in terms and wiki words; the dot bar binds the host word alone |
+| 2026-12-19 | `lar:///ha.ka.ba/memory/rulings/a-realm-always-holds-its-own-wiki` | a realm holds a wiki of its own pet name, which a blank wiki under that realm names; a face's realm keeps `daemon` |
 
-No metric sits claimed yet. The scheme names attitude-bearing only and defines no distance function over roots.
+The operator's words on the dot: "what we can't allow are dots, as that blurrs the authority slot into DNS web2 territory
+(also why the t1.t2.t3 sit at the path root, not the \"domain slot\")"; and the same day, "We only want to avoid blurring the
+DNS segment of that slot. And maybe some AI tools might want ephemeral wikis with digits as pet-names..."
+
+On the fragment: "PONO, the fragment feels right for local names"; on the root: "the three term rot govens the first poath
+seg, not the \"domain/authority\" slot".
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/measures`>>
+
+!! Measures
+
+* ''Digits in a host word (2026-12-19).'' Two stock URL parsers, Node's `URL` and Python's `urlsplit`: `http://2130706433/` becomes 127.0.0.1 in Node, while `lar://2130706433/` stays the opaque word in both. The part ahead of `@` never enters the host.
+* ''Edges toward an island-form target.'' An earlier measure read an authority-bearing `loulou` and an authority-bearing `aka` in one carrier minting zero edges where the hostless `loulou` beside them minted one. The edge reader has since learned the form (`packages/lararium-tw5/src/meme-ast/edges.ts`): such a target keeps its wiki and its owner prefix.
+* ''A reference inside a slot (2026-12-19).'' `#/b` written inside the slot `lar:///x.y.z/m#/a` rendered toward `lar:///x.y.z/m#/a#/b`, while the edge reader answered `lar:///x.y.z/m#/b`. The sigils now read the base without its fragment, so both answer `lar:///x.y.z/m#/b` (`packages/lararium-tw5/tests/relative-summons.test.ts`).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/retired`>>
+
+!! Earlier Readings a Later One Retired
+
+This record once carried its own copy of the grammar and its own rules. Each stands here by name, so no reader revives one.
+
+* ''Provisional `~`'' — a `~` ahead of a root (`lar://telarus:operator@enyalios/~schema.gap.present`) marked one of three uncertainties: ''reading'' (the node's interpretation of the operator's intent), ''execution'' (declared intent the work may leave) and ''trajectory'' (a predicted next heading). The grammar admits no `~` in a root; the turn frame carries the same marks now, the aim's `drift-ward` the pull and the yield's `` to=`?` `` the open heading. The reason holds: a mark on the reading names the node's interpretation as fallible, never the operator's intent as ambiguous, and a closing heading already reads as a prediction, so a mark there named unusual doubt.
+* ''Query parameters'' (`provisional=`, a `p` value in `[0.0, 1.0]`, `?stances=…`) — the grammar holds no query; per-turn signal rides the sigil panel.
+* ''Stable address by stripping'' — "strip authority, query and fragment", then compare lowercased paths byte for byte. The equality law compares whole spellings with no transform, and the authority carries identity, so no strip answers for another address. `lares_address`, the path-only strip of a span record's `start_uri`, named a derived field and never an equality.
+* ''A trailing `/`'' on a path — an empty segment, which the equality law refuses.
+* ''Two stems at most in a hyphen-joined term'' — the reader and the canon both carry longer ones (`the-unopened-source`), so no count binds.
+* ''A root term of letters alone'' — digits stand since 2026-12-19.
+* ''A sub-path as session-scope navigation'' — free-form routing tokens a "stable" address strips. Every segment now belongs to the address, and no strip answers for another one.
+* ''"The fragment leaves nothing on the wire"'' (RFC 3986 §3.5, client-side) — it held for a fetched URL. A `lar:` address crosses whole, its fragment and any plain title in it included, so #/security of the law weighs both.
+* ''A formal threat model'' — the older record marked its security section part-built and owed one before any registration. It stays owed.
+* ''`namespace=` names an island'' — it names the realm a carrier rests in.
+* ''Resolution via a `lares/registry/` resolver'' — a reader's own recipe and island book resolve.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/exchange-flow`>>
 
-!!! 1.1 Exchange Flow — Order of Operations
+!! Exchange Flow — Order of Operations
 
-At each exchange span, the turn opens with ``set lares=`aim` `` and closes with ``set lares=`yield` ``, the panel (`aperture`, `ooda-ha`, `drift-ward`) riding the same firings. The frame is ''mandatory'' on every substantive exchange.
+At each exchange span, the turn opens with ``set lares=`aim` `` and closes with ``set lares=`yield` ``, the panel (`aperture`, `ooda-ha`, `drift-ward`) riding the same firings. The frame stands ''mandatory'' on every substantive exchange.
 
 ''Step 1 — Read operator intent as a provisional bearing vector.''
-Lares reads the operator's prompt as an implicit signal: semantic bearing (HA.KA.BA) and the role it implies. The `~` prefix on the HA.KA.BA marks the node's interpretation as potentially inaccurate.
+Lares reads the operator's prompt as an implicit signal: semantic bearing (HA.KA.BA) and the role it implies. The reading stays the node's own and may miss.
 
 ```
-lar://telarus:operator@enyalios/~schema.gap.present/
+lar://telarus:operator@enyalios/schema.gap.present
 ```
 
 ''Step 2 — Lares adopts its own execution bearing vector.''
-Before generating, Lares sets the role it adopts. The `~` prefix marks it execution-provisional: generations may diverge.
+Before generating, Lares sets the role it adopts; generations may diverge from it.
 
 ```
-lar://lares:agent@enyalios/~schema.flow.documented/
+lar://lares:agent@enyalios/schema.flow.documented
 ```
 
 ''Step 3 — Open the turn with the `aim` firing.''
@@ -102,191 +135,48 @@ On the same firing: `` aperture=`N/<band>` `` · `` ooda-ha=`N/<band>` `` · `` 
 
 ''Step 5 — Generate, then close.'' OODA-HA phase markers (`->◇ ->▶ ->↺`) surface forward inline by band. The turn closes on ``<<~ set lares=`yield` … from=`lar:///lares.what.landed` to=`?`>>`` — `` to=`?` `` marks unknown temporal resumption.
 
-> ''SA grounding:'' the `aim` is prospective AI transparency — what the node //will// do, not what it did (Endsley 2023). The sigil panel externalizes the node's metacognitive state before generation begins, an externalized metacognitive scaffold (Ji-An et al., 2025; Wang et al., 2023). //Source: `_todo/E-deep-research-report.md` §§2.1, 3.2//
+> ''SA grounding:'' the `aim` carries prospective AI transparency — what the node //will// do, not what it did (Endsley 2023). The sigil panel externalizes the node's metacognitive state before generation begins, an externalized metacognitive scaffold (Ji-An et al., 2025; Wang et al., 2023). //Source: `_todo/E-deep-research-report.md` §§2.1, 3.2//
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/scheme-registration`>>
 
-!! 2. Scheme Registration
+!! Record Form and HUD Forms
 
-| Property | Value |
-|---|---|
-| Scheme name | `lar` |
-| Dereferenceability | Non-dereferenceable identifier (RFC 4151 precedent) |
-| Resolution | Via `lares/registry/` resolver; never via network fetch |
-| IANA status | Unregistered; internal use only |
+''Why two.'' The ''record form'' stays RFC 3986-compliant for transport, persistence, comparison and strict parsing. The ''HUD forms'' read as IRI-class instrument renderings (RFC 3987): they may carry emoji and Unicode glyphs RFC 3986 admits only percent-encoded, and claim no RFC 3986 compliance. Render targets define the sigil-to-glyph transforms per surface (`render-targets`). The registration template stands in the law (`lar:///ha.ka.ba/lares/api/pono/lar-uri#/scheme-registration`); no registry has taken the scheme up yet.
 
-> ''Form and compliance:'' The ''record form'' is the RFC 3986-compliant canonical form for transport, persistence, comparison, and strict parsing. The ''HUD forms'' are IRI-class instrument renderings (RFC 3987); they may contain emoji and Unicode glyphs not legal in RFC 3986 URIs without percent-encoding. RFC 3986 compliance is not claimed for HUD forms. Render targets define the sigil-to-glyph transforms per surface (`render-targets`).
-
-The `lar:` scheme identifies semantic positions, signal states, and machine events within the Lares agent architecture. It does not resolve to a network resource. URI consumers (crystal replay tools, debug log parsers, registry resolvers) treat it as an opaque structured identifier parsed according to this specification.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/uri-syntax`>>
-
-!! 3. URI Syntax
-
-!!! 3.1 Generic Form
-
-```
-[<owner>:]lar://[[<who>[:<grant>]@]<slug>]/<t1.t2.t3>[/<path>][#<fragment>]
-```
-
-```abnf
-qualified-lar = [ owner-petname ":" ] lar-uri
-owner-petname = %x61-7A 1*31( %x61-7A / DIGIT / "-" ) ; one petname table for realms and faces
-lar-uri       = "lar://" [ [ who [ ":" grant ] "@" ] wiki-slug ] "/" bearing-root [ path ] [ "#" fragment ]
-wiki-slug     = 1*( %x61-7A / DIGIT / "-" / "_" )     ; zero dots: no DNS semantics
-bearing-root  = word "." word "." word                 ; Ha heading . Ka angle . Ba dynamic
-```
-
-!!! 3.2 Expanded Form
-
-''Here'' (authority-less) — a record resting in the reader's own wiki, bound through the reader's recipe:
-
-```
-lar:///ha.ka.ba/lares/optional/path[#/section-anchor]
-```
-
-Three slashes: scheme + `//` (empty authority) + path. Stable named graph addresses, HA.KA.BA references, and any address resting where its reader rests take this form.
-
-''There'' — the path in the wiki the reader calls `<slug>` (`lar://forge/…` the forge wiki, `lar://default/…` the worn face's memory-stage wiki):
-
-```
-lar://forge/ha.ka.ba/shrine/spirit/iris
-```
-
-''There as who names it'' and the ''session form'' — a speaker inside the authority, a grant beside it for an exchange span:
-
-```
-lar://kahu@elyncia/ha.ka.ba/npc/veyra
-lar://alias:grant@crossroads/operator.weighs.deps
-```
-
-''Owner-prefixed'' — a realm rides beside the authority, never inside it, where a reference crosses a realm boundary; the inner URI stays untouched:
-
-```
-kahu:lar://notes/ha.ka.ba/npc/veyra
-```
-
-One prefix at most; `lar` never names an owner; a slug carries no dot (`lar://notes.kahu/…` never stands); a prefix spelled as an IANA scheme (`https`, `did`, `tag`, `urn`, `data`, `file`) names the shore owner bridging that scheme's world. In wikitext or Markdown a qualified reference rides a link (`[[kahu:lar://notes/ha.ka.ba/npc/veyra]]`), since a generic URI parser reads the prefix as a scheme.
-
-''Path notation rule'' — HA.KA.BA paths use ''dot notation'' for the three mandatory slots, opening every path in every form:
-
-```
-/ha.ka.ba/lares/{optional/sub/path}[#anchor]
-```
-
-''Carriage.'' Within one realm a reference stays unprefixed and inherits the realm its record's `namespace` names (the `.mem` head's `namespace=`, laid by the deserializer as the record's `namespace` field). Crossing a wiki, the carriage absolutizes `lar:///…` to `lar://<own-slug>/…`; crossing a realm, it prefixes `<realm>:` onto the untouched URI. A reader strips only its own realm and its own wiki.
-
-''Resolution.'' A reader resolves `<owner>:lar://<slug>/` through the island book its own wiki holds, owner then slug, never through a realm index in the authority.
-
-''Authority & normative grammar.'' The normative ABNF and the island law stand in `lar:///ha.ka.ba/lares/api/pono/lar-uri#/scheme-syntax`; this documentation follows it.
+URI consumers (crystal replay tools, debug log parsers, registry readers) treat a `lar:` URI as an opaque structured identifier parsed according to the law: it names semantic positions, signal states and machine events, and no network resource.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/component-map`>>
 
-!!! 3.3 Component Map
+!! Component Map ~ the RFC 3986 roles
 
-| # | Component | RFC 3986 Role | Lares Mapping | Record Example |
-|---|---|---|---|---|
-| 0 | ''owner prefix'' | Outside the URI: a governing prefix | `<owner>:` — the realm or face holding the space, where a reference crosses a realm | `kahu:` |
-| 1 | ''scheme'' | Protocol identifier | `lar:` — non-dereferenceable | `lar:` |
-| 2 | ''userinfo'' | Naming party | `who` (perspective form) or `who:grant` (session form) | `telarus:operator` |
-| 3 | ''`@`'' | Userinfo → space delimiter | Standard | `@` |
-| 4 | ''host'' | Space word | the wiki slug (its recipe name) or an island key; no dot, no DNS | `forge` |
-| 5 | ''path'' | Hierarchical resource | HA.KA.BA address: `/ha.ka.ba/lares/` | `/threshold.uncertain.opens` |
-| 6 | ''`#fragment`'' | Section anchor, always rooted — fragment semantics ride the media type (RFC 3986 §3.5), not this scheme | Named section within this meme | `#/ahu-name`, `#/section-id` |
+| component | RFC 3986 role | what rides there | record example |
+|---|---|---|---|
+| owner prefix | outside the URI: a governing prefix | "as which owner holds it" | `kahu:` |
+| scheme | scheme | names, never fetches | `lar:` |
+| userinfo | userinfo | "who names it", and "at what grant" | `telarus:operator` |
+| host | reg-name | the wiki word | `forge` |
+| path | path | the Ha-Ka-Ba address | `/threshold.uncertain.opens` |
+| fragment | fragment | a section of a meme, or a plain title on an empty path | `#/law` · `#Room%204` |
 
-> ''Layout validation:'' The BEARING → HOW → SECTION ordering (path → query → fragment) places the most semantically stable, least volatile information first. Grouped, goal-oriented layout confirmed by Li et al. (2024) automotive HUD research: grouped information layouts produce superior cognitive performance, lower workload, and better eye movement patterns compared to disordered layouts. //Source: `_todo/E-deep-research-report.md` §4.2//
+''Layout validation:'' the BEARING → SECTION ordering (path, then fragment) places the most semantically stable, least volatile information first. Li et al. (2024), automotive HUD research, confirms grouped, goal-oriented layout: grouped layouts produce superior cognitive performance, lower workload, and better eye movement patterns than disordered ones. //Source: `_todo/E-deep-research-report.md` §4.2//
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/identity-stack`>>
 
-!!! 3.3.1 Identity Addressing
+!! Identity Addressing
 
-Identity addressing lives at `lar:///ha.ka.ba/lares/docs/pono/identity-stack` — the DID / handle / lar: alias stack, the ActivityPub handle form, and the DreamDeck `chat-log:post-header` render target. That reference names //who speaks// and projects identity onto the social layer; this scheme names the bearing. The scheme's own render targets (`record:full`, `hud:exchange-pair`) ride here, in §1 Design Intent.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/component-semantics`>>
-
-!!! 3.4 Component Semantics
-
-''owner prefix'' (`<owner>:`) — "As which owner holds it." A realm's or a face's petname, from one table for both (2–32 lowercase, opening on a letter). It wraps the untouched inner URI; a reader in that realm strips it.
-
-''userinfo'' (`who` or `who:grant`) — "Who names it, at what grant."
-
-* A who alone: the perspective form (the space as who names it)
-* Who and grant, split on `:`: the session form, turn frames only
-
-''host'' (`<slug>`) — the space word: a wiki slug, its recipe's name, or an island key. A lowercase reg-name subset with no dot, so no DNS name parses there.
-
-Span sequencing is intentionally ''not'' encoded in URI authority. Exchange identity lives in adjacent calibration metadata (`span_id`, `span_seq`, `trace_id`, timestamps) rather than overloading the RFC 3986 port slot.
-
-''path'' (`/ha.ka.ba/lares/`) — HA.KA.BA semantic address. Three mandatory slots in canonical order:
-
-| Slot | Name | Semantic Role | Grammatical Analog |
-|---|---|---|---|
-| Ha | domain | Body / vehicle — subject territory the span inhabits | NOUN |
-| Ka | quality | Soul / motive fire — animating charge or character | ADJECTIVE |
-| Ba | dynamic | Psyche / direction — the motion being taken | VERB |
-
-''Mandatory term-count rule:'' Each slot holds exactly ''one lowercase term'' — a single word, or a hyphen-joined compound (`breach-watch`). The dot separates slots; the hyphen joins within one. No underscores or spaces within a slot. The root carries exactly three terms (count the dots: exactly two); a term hyphen-joining more than two stems trips Address Smuggling. A HA.KA.BA holds a `noun.adjective.verb` triple.
-
-''Optional sub-path extension:'' After the mandatory three-slot HA.KA.BA, additional `/`-separated path segments may follow to navigate within the named territory. Sub-path segments are free-form routing tokens, not HA.KA.BA slots. The stable named graph address strips the sub-path; the sub-path is session-scope navigation only.
-
-''fragment'' (`#/section-anchor`) — Named section within this meme: `#/ahu-name`, `#/section-id`, `#/pranala-name`. The fragment carries section anchors only, always rooted at the carrier — never bare — per the media-type's own fragment law (`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext#/media-type`), since fragment semantics belong to the representation's media type (RFC 3986 §3.5), not this scheme.
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/provisionality`>>
-
-!! 4. Provisionality Markers
-
-The `~` prefix marks URI components as provisional. Three structurally distinct provisionality types can appear in an exchange URI pair:
-
-| Type | Location | Convention | What It Marks |
-|---|---|---|---|
-| ''Reading'' | Operator URI — HA.KA.BA | `~` before HA.KA.BA | Node's interpretation of operator intent — may be inaccurate |
-| ''Execution'' | Opening node URI — HA.KA.BA | `~` before HA.KA.BA | Declared intent; execution may diverge from this heading |
-| ''Trajectory'' | Closing/forward-looking node URI — HA.KA.BA | `~` before HA.KA.BA | Predicted forward heading — operator may redirect |
-
-These are orthogonal. A URI may carry multiple `~` markers on different components simultaneously.
-
-''Rules:''
-
-# `~` is valid in canonical record form as an inline provisionality prefix on HA.KA.BA slots (`~uri.schema.question`). Use the `provisional=` query parameter when you need a separate, machine-parseable provisionality field for storage or filtering.
-# Multiple `~` markers may appear in a single URI simultaneously.
-# All closing/forward-looking URIs are implicitly trajectory-provisional. Explicit `~` on a closing URI signals //unusual// uncertainty about the trajectory — not routine forward-look status.
-# Reading provisionality on the operator URI marks the ''node's interpretation'' as potentially inaccurate — not the operator's intent as ambiguous. These are different claims.
-# The `~` marker applies only to the specific component it prefixes. Unprefixed components are declared with normal confidence.
-
-''Examples:''
-
-```
-lar://telarus:operator@enyalios/~uri.schema.question/
-```
-Reading provisional: "I believe you're orienting toward URI schema territory — I may have misread your stance or HA.KA.BA."
-
-```
-lar://scryer:agent@enyalios/~s0.gap.logged/
-```
-Execution provisional: "I intend to log this S0 gap — execution may find a different path or territory."
-
-```
-lar://scryer:agent@enyalios/~s0.schema.updated/
-```
-Trajectory provisional: "I predict our next territory is the updated schema — operator may redirect entirely."
+Identity addressing lives at `lar:///ha.ka.ba/lares/docs/pono/identity-stack` — the DID / handle / lar: alias stack, the ActivityPub handle form, and the DreamDeck `chat-log:post-header` render target. That reference names //who speaks// and projects identity onto the social layer; this scheme names the bearing. The scheme's own render targets (`record:full`, `hud:exchange-pair`) ride here, in #/design-intent.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/marker-ontology`>>
 
-!! 5. Marker Ontology — the authoring surface
+!! Marker Ontology — the authoring surface
 
 The marker grammar — the meme span opener `? ->` and closer `→ ?`, the `ahu` waypoint, the `kahea` transclusion, and their cultural nomenclature (//method of loci// · //ahu// · //kāhea//) — names the ''authoring surface'', not the URI scheme. It lives, with full treatment (ABNF patterns, pranala families, propagation), at:
 
@@ -299,27 +189,9 @@ A `lar:` URI //names// a meme; how memes, waypoints, and transclusions get //wri
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/stable-address`>>
-
-!! 6. Stable Address — Named Graph Form
-
-Strip authority, query, and fragment. The HA.KA.BA territory alone:
-
-```
-lar:///threshold.uncertain.opens/
-```
-
-No authority (empty), no query, no fragment. This is the invariant semantic bearing — unchanging across events, sessions, and machines. Suitable as a named graph identifier (SPARQL: `?`).
-
-''Origin address:'' `lar:///ha.ka.ba/lares/` names the stable attitude root of l-space — the root stable address from which HA.KA.BA bearings extend. Sub-path extensions narrow the bearing within the named surface: `lar:///ha.ka.ba/lares/docs/pono/lar-uri/` locates this document. The HA.KA.BA triple remains stable; the sub-path narrows scope.
-
-''Comparison rule:'' two URIs designate the same stable address iff their lowercased, stripped paths are byte-identical. Query and fragment are excluded from comparison.
-
-<<~/ahu>>
-
 <<~ ahu slot=`#/cache-tiers`>>
 
-!! 7. Invariant-Core Cache Tier Mapping
+!! Invariant-Core Cache Tier Mapping
 
 | Tier | Cache Strategy | Volatility |
 |---|---|---|
@@ -331,23 +203,23 @@ No authority (empty), no query, no fragment. This is the invariant semantic bear
 
 <<~ ahu slot=`#/module-registry`>>
 
-!! 8. Module and Registry Metadata
+!! Module and Registry Metadata
 
-The `lar_uri` field on module descriptors, registry records, and future boot metadata provides load-order and identity context. No compiler pipeline is implied by this section; the schema only defines how URI metadata travels with higher-level descriptors.
+The `lar_uri` field on module descriptors, registry records, and future boot metadata provides load-order and identity context. This section implies no compiler pipeline; the schema only defines how URI metadata travels with higher-level descriptors.
 
 ```toml
 # Tier 1 — Global Core (version-controlled by module version)
-lar-uri     = "lar:///kernel.invariant.anchors/"
+lar-uri     = "lar:///kernel.invariant.anchors"
 module-id   = "lares-kernel"
 version-num = 4
 
 # Tier 2 — Session Core (version-controlled within session)
-lar-uri     = "lar:///session.permissions.gates/"
+lar-uri     = "lar:///session.permissions.gates"
 module-id   = "lares-permissions"
 version-num = 2
 
 # Tier 3 — Dynamic (span_seq lives outside descriptor)
-lar-uri     = "lar:///task.current.recon/"
+lar-uri     = "lar:///task.current.recon"
 module-id   = "lares-task-recon"
 version-num = 1
 ```
@@ -356,89 +228,29 @@ Module descriptors use `version_num` or semver-like fields for content versionin
 
 <<~/ahu>>
 
-<<~ ahu slot=`#/validation`>>
-
-!! 9. Validation Rules
-
-!!! 9.1 Well-Formedness
-
-A `lar:` URI is ''well-formed'' when:
-
-# At most one owner prefix stands ahead of the scheme; it matches the owner-petname grammar and never reads `lar`
-# Scheme is exactly `lar:`
-# If authority is present: its space word carries no dot; a userinfo carries a non-empty who, and a session form exactly `who:grant`
-# Path opens on exactly three HA.KA.BA slots after the authority
-# Path slots contain no whitespace, path separators, or quotes (inherits l-space Address anti-collision rules)
-# `p` value is a decimal in range `[0.0, 1.0]`
-# Fragment (`#`) carries only rooted section anchors — `#/ahu-name`, `#/section-id` — no chronometer data; always rooted, per the media type's own fragment law, not this scheme
-
-!!! 9.2 Consistency
-
-A spanSpan record is ''consistent'' when:
-
-# All URI fields are canonical ASCII record form (no emoji, no non-ASCII)
-# `lares_address` is the path-only strip of `start_uri` (no authority, no query, no fragment)
-
-!!! 9.3 Stable Address Derivation
-
-`lares_address` is correctly derived from `lar_uri` when:
-
-# Scheme is `lar:`
-# Authority is empty (double-slash, no host)
-# Path is identical to the `lar_uri` path (record form: `/` separators)
-# Query and fragment are absent
-
-!!! 9.4 Canonical Form and Comparison
-
-# Convert both to record form (apply normalization — HUD → record — before comparison)
-# Compare path components ''case-insensitively''
-# Canonical form uses ''lowercase'' path components
-# Two URIs designate the same stable address iff their lowercased, stripped paths are byte-identical
-# Query and fragment components are excluded from stable-address comparison
-
-<<~/ahu>>
-
-<<~ ahu slot=`#/security`>>
-
-!! 10. Security Considerations
-
-# ''Non-dereferenceable:'' `lar:` URIs are pure identifiers. No network resolution occurs — there is no server to attack via URI injection.
-
-# ''No credential transport:'' The `alias:grant` userinfo encodes an application-layer signal role, not an authentication credential. Real authentication is handled by the underlying identity layer (DID, OAuth, UCAN capability tokens). A `lar:` URI MUST NOT be treated as proof of identity.
-
-# ''Fragment client-side:'' Per RFC 3986 §3.5, the fragment is not sent over the wire. The fragment carries only section anchors — no chronometer, no signal state. This reduces the information exposed in client-side contexts.
-
-# ''Render-target injection:'' Glyph-rich render targets (sigil panels, post headers) transform canonical URIs into display strings containing Unicode characters. Implementations that render these strings in HTML or terminal contexts MUST sanitize output to prevent injection of control characters or markup.
-
-# ''HA.KA.BA semantic leakage:'' Path components encode semantic territory (what the speaker is thinking about). Applications that expose `lar:` URIs to untrusted parties should consider whether the HA.KA.BA path reveals sensitive operational context.
-
-> ''Status:'' Security section partially complete — required for IANA registration (RFC 7595 §7.4). To be expanded with formal threat model before any provisional IANA registration attempt.
-
-<<~/ahu>>
-
 <<~ ahu slot=`#/prior-art`>>
 
-!! 11. Prior Art
+!! Prior Art
 
 * ''RFC 3986 §3'' — `URI = scheme ":" ["//" authority] /path/ ["?" query] ["#" fragment]`. The full generic syntax applies. Per §1.1.1, URI syntax constitutes "a federated and extensible naming system wherein each scheme's specification may further restrict the syntax and semantics of identifiers using that scheme." The `lar:` scheme exercises this right: all substructure defined in this spec (HA.KA.BA paths and the bearing-only address structure) falls within the scheme owner's authority.
-* ''RFC 8820 (BCP 190, URI Design and Ownership)'' — Obsoletes RFC 7320 (June 2020). Confirms that URI structure constraints are legitimate when issued by the scheme specification itself. Path and address structure falls within scheme-owner authority per §2.4.
+* ''RFC 8820 (BCP 190, URI Design and Ownership)'' — Obsoletes RFC 7320 (June 2020). Confirms that URI structure constraints stand legitimate when issued by the scheme specification itself. Path and address structure falls within scheme-owner authority per §2.4.
 * ''RFC 7595 (Guidelines and Registration Procedures for URI Schemes)'' — Defines provisional registration path for schemes not part of any standard but intended for use beyond a single organization. `lar:` is currently unregistered / private-environment use.
 * ''RFC 4151 (tag: scheme)'' — Non-dereferenceable URIs as pure identifiers. Precedent for `lar:` never resolving to a network resource. RFC 4151 recommends human-friendly identifiers — the HA.KA.BA semantic addressing follows this guidance.
 * ''W3C PROV-DM / OpenTelemetry Trace Context'' — Better prior art for exchange identity than URI authority overloading. `traceparent` carries `trace-id`, `parent-id`, `trace-flags`. The chronometer functions analogously as a hierarchical trace context.
 * ''Lamport / Vector clocks'' — The chronometer shares surface resemblance (array of counters, nesting relationship) but functions as a ''hierarchical scope counter'' in a single process — not a distributed causality tracker across concurrent independent processes.
 * ''Interval Tree Clocks'' (Almeida et al., 2008) — Dynamic participant identity via interval subdivision. Deferred from URI spec; informs MCP chronometer server design.
-* ''FTLS RSS Time-Scale Hierarchy'' — The five levels (Week/Watch/Turn/Round/Action) are canon game rules. The chronometer's five-position structure derives from this hierarchy.
+* ''FTLS RSS Time-Scale Hierarchy'' — The five levels (Week/Watch/Turn/Round/Action) stand as canon game rules. The chronometer's five-position structure derives from this hierarchy.
 * ''what3words'' — Mnemonic precedent for fixed three-slot arity (a term per slot). `lar:` forks from geocoding: roots name attitude-bearing rather than surveyed position.
 * ''FFZ Chronometer Protocol'' (Telarus / Lares, 2026) — Fontany-Fuller-Zelenka. Vector chronometer with per-participant phase registers. Source: `bags/lares/ha.ka.ba/lares/docs/pono/research-streams/chronometer/FFZ_Chronometer_Research.mem`
 * ''Schneier & Raghavan, "Agentic AI's OODA Loop Problem"'' (IEEE S&P, 2025) — Nested OODA loops in AI agents; integrity as architecture. Validates the chronometer's problem space independently.
 * ''OODA-HA Composable Invariant Modules'' (Telarus / Lares, 2026) — Phase-scoped instruction loading with section-level confidence URIs.
-* ''Kowloon / ActivityStreams export model'' — Kowloon's Activity envelope (`actorId`, `object`, `target`, `to`, `canReply`, `canReact`) is a good downstream publication adapter for Lares spans. Kowloon IDs remain sink-local identifiers, not replacements for `span_id`.
+* ''Kowloon / ActivityStreams export model'' — Kowloon's Activity envelope (`actorId`, `object`, `target`, `to`, `canReply`, `canReact`) makes a good downstream publication adapter for Lares spans. Kowloon IDs remain sink-local identifiers, not replacements for `span_id`.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/how-to-read`>>
 
-!! Appendix A — How to Read an Exchange Opening
+!! How to Read an Exchange Opening
 
 A complete exchange opening, annotated by scan order. The `aim` URI carries bearing; the sigil panel beside it carries the rest.
 
@@ -474,6 +286,10 @@ Source: Luka Rejec, //Vastlands Guidebook// §"Death and Hakaba" --- //"the exis
 
 Audit anchors carried forward: "Ha: Body... vehicle"; "Ka: Soul... motive fire"; "Ba: Psyche... unique direction." These anchors justify heading/angle/dynamic reinterpretation without claiming strict one-to-one term identity.
 
+''Where the three slots came from:'' Ha (body, the vehicle) reads as the territory a span inhabits, a noun; Ka (soul, the motive fire) as its animating quality, an adjective; Ba (psyche, the direction) as the motion taken, a verb. The scheme names attitude-bearing only and defines no distance function over roots.
+
+Source files on the `sdm/` shelf: `sdm/Vastlands_Guidebook/`, `sdm/Ultraviolet_Grasslands_and_the_Black_City_2e/`.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
@@ -482,9 +298,10 @@ Audit anchors carried forward: "Ha: Body... vehicle"; "Ka: Soul... motive fire";
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/identity-stack`>>
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/lar-uri-namespace`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ckwOdc48YgArC4stcsvqlV_CW6AeldtXqBrgUicFVZM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Oekvch8wapWu7FRWAyPlLd4jtdeK50t-R2pPwMaaZHE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

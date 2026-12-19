@@ -5,166 +5,59 @@
 
 ```toml meta
 cacheable = true
-role      = "lar: URI standpoint doctrine — who@island: here, there, there as who names it, pin and session; island keys and petnames; Quine sync candidates"
+role      = "where the lar: standpoint reading comes from, and which doc each bag syncs through; the law stands at api/pono/lar-uri"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/local-first"]
 title     = "lar:///ha.ka.ba/lares/docs/pono/lar-uri-namespace"
 type      = "text/memetic-wikitext+tiddlywiki"
 uri-path  = "ha.ka.ba/lares/docs/pono/lar-uri-namespace"
 ```
 
-! lar: URI Namespace Doctrine ~ who@island
+! lar: Standpoints ~ Lineage and Sync
 
-!! Every Address a Standpoint
+The law stands at `lar:///ha.ka.ba/lares/api/pono/lar-uri`: the forms (#/examples), what a blank part names (#/here),
+islands and petnames (#/islands), the crossing table (#/crossings), equality and the strip (#/equality), resolution
+(#/resolution), the owed siting (#/reach), the open questions (#/annex-open). This record carries the elders the standpoint
+reading rests on, and the doc each bag syncs through.
 
-```
-lar:///<root>/<path>                        here         rests; reads through the reader's own island
-lar://<island>/<root>/<path>                there        the island as I name it
-lar://<who>@<island>/<root>/<path>          there as who names it   the island as who names it
-lar:///<root>/<path>@sha256:<hex>           pin          binds bytes; carries no island
-lar://<alias>:<grant>@<island>/<root>/<path>   session   who speaks, in what grant, at which island
-```
+!! Four Lineages Carry the Same Shape
 
-Identity rides relation: nothing carries a name in itself; someone names it, from somewhere. The
-authority slot spells that somewhere, and the path always opens on its three-term bearing root, in
-every form. The relation rides the authority and never the path: `lar://kahu@elyncia/ha.ka.ba/npc/veyra`
-reads "Veyra on the island kahu calls elyncia" (kahu's elyncia, read right to left), and
-`lar://kahu/elyncia/…` breaks the root law. The session form carries the same perspective shape with a
-grant: `lar://ahi-nalu:familiar@hearth/house.learns.forgetting` names who, in what grant, at which
-island, facing which bearing (lar-uri #/islands).
+Identity rides relation: nothing carries a name in itself; someone names it, from somewhere.
 
-Four lineages carry the same shape: SDSI/SPKI linked local names (a name holds as a principal names
-it), Plan 9 per-process namespaces (each process binds its own tree, top of the union wins — a recipe
-over bags does the same), E vats and sturdy refs (a reference names the vat, each vat its own event
-loop), and RDF named graphs (a statement holds within the graph it speaks from).
-
-!! Islands
-
-''An island names a group holding a space.'' A face's fleet (its PersonaGroup) holding one space
-stands as one island across its devices; a CabalGroup shares one among a cabal; another group over the
-same bags holds another island. A stable island key — the group's key bound to the space's slug —
-names it, and a recipe edit never renames it. The recipe fingerprint guards which replicas share a
-draft or personal layer, and names no island.
-
-''Each vessel runs a replica as its own causal island,'' syncing within the group as of its last sync
-(`lar:///ha.ka.ba/lares/api/pono/federated-causal-islands`).
-
-''Realms keep custody and leave the address.'' Keys and grants on bags decide who opens what; no
-spelling claims who keeps a record.
-
-''`namespace=` names the island a carrier speaks from.'' The carrier head's field and the authority
-slot name one concept from two sides. The floor glyphs name floors every island mounts: `⊙` the lares
-floor, `ॐ ँ` the seed and noosphere floor, `⚕` mesh custody. Canon carries those glyphs; a live carrier
-names its own island.
-
-!! Petname in View, Key on the Wire
-
-A reader's petname for an island, a who, or a shore (`config/realm-labels/` holds the label table)
-shows in view and never crosses; the vessel normalizes a typed petname to its key before an address
-leaves it. An island with no key yet MAY ride its petname inside one vessel, and an address so spelled
-stays in that vessel.
-
-''A shore binds through a handle-card petname.'' The island grammar admits no dot, so `kwln.city`,
-`bsky.social` and `amorphousdream.com` never parse as islands. A face binds a petname to a shore through
-its handle-card surface, and `lar://<alias>@kwln/ha.ka.ba/post/<id>` reads "the persona at the shore I
-call kwln". DNS lives inside that binding alone; any web2 lookup stands behind a causal-island
-boundary. One adapter entry per shore maps both ways (`post:<id>@kwln.city` with
-`lar://<alias>@kwln/ha.ka.ba/post/<id>`). A shore holds no key, so the handle card's attested surface
-id stands in for one.
-
-!! The Carriage Act and the Strip
-
-''Relative where it rests, absolute where it crosses.'' A resting record titles itself `lar:///…`; an
-address leaving its island takes the writer's own island key in front (`lar://<own-key>/…`), and a
-reader never recomputes it. ''Strip only your own island:'' a reader reads `lar://i/p` through its
-local `lar:///p` only after it checks `i` as the key of its own island, never by petname, never blind.
-
-!! Co-Reference and Time
-
-`lar:///p`, `lar://i/p`, `lar://w@i/p` and `lar:///p@sha256:…` spell four addresses and never compare
-equal (lar-uri #/equality). Two of them MAY reach one place; that claim stands as testimony with its
-source, never as equality. No form fixes a time: every read answers as of the reader's last sync with
-that island; only a pin fixes bytes.
-
-''Holding an address grants nothing.'' Authority rides a signed, attenuating chain rooted in the
-island's group key. An island out of reach reads ABSENT.
-
-!! Where Each Form Rides
-
-| what | form |
-|---|---|
-| a resting record; canon every island mounts | here |
-| `msg-to` / `msg-from` aimed onto another island | there |
-| `msg-to` / `msg-from` inside one island | here |
-| an address quoted as another names it | there as who names it |
-| a cross-island transclusion; a content-addressed artifact | pin |
-| a turn frame's speaker | session |
-
-A userinfo-bearing address — perspective or session — rides fields and content and never titles
-storage (lar-uri #/security). The msg fields read `msg-to` and `msg-from`
-(`lar:///ha.ka.ba/memory/rulings/one-msg-shape`); the crossing table and Iris, who belongs to every
-island and carries what crosses (`lar:///ha.ka.ba/shrine/sprite/iris`), stand in lar-uri #/crossings.
-The recipe routes and never enters an address (`lar:///ha.ka.ba/lares/docs/pono/recipe-layer-model`).
-The ruling behind this reading: `lar:///ha.ka.ba/memory/rulings/who-at-island`, with its research
-`lar:///ha.ka.ba/memory/forge/namespace-as-perspective-2026-12-16`.
-
-!! Owed: Lossless Siting by Name
-
-An island-form title syncs and sites nowhere: the siting function, the reverse derivation, the route
-map and the edge projector each read `lar:///` alone. Its lossless landing on disk stays owed (lar-uri
-#/reach, the siting question), so a there address rides the crossing fields and titles no storage
-until that siting stands. The island key's wire spelling stays owed the same way.
-
-!! Open, Provisional
-
-* ''The grant slot'' — a costume a speaker wears, or a capability a reader can check.
-* ''One hop or many'' — the grammar admits one naming hop (`who@island`); a chain earns no spelling yet, and the path never carries one.
-* ''Bare `@island`'' — whether `lar://@island/…` names the island's own standpoint; the grammar admits no empty who meanwhile.
+* ''SDSI/SPKI linked local names'' ~ a name holds as a principal names it.
+* ''Plan 9 per-process namespaces'' ~ each process binds its own tree, top of the union wins; a recipe over bags does the same.
+* ''E vats and sturdy refs'' ~ a reference names the vat, each vat its own event loop.
+* ''RDF named graphs'' ~ a statement holds within the graph it speaks from.
 
 !! Quine Sync Rule
 
 ''Every `lar:` URI tiddler stands as a heleuma sync candidate.''  
-''`$:/` tiddlers are NOT sync candidates — reserved strictly for TW5 core + TW5 plugins.''
+''`$:/` tiddlers stand outside — reserved strictly for TW5 core + TW5 plugins.''
 
-''No admission filter over the title decides this, and none should.'' Residency in a
-volatile layer stands as the sole bar on sync; address form bars nothing
-(lar-uri #/reach). `IslandAdaptor.saveTiddler` refuses the volatile VM plane by its
-residency, ahead of any routing cascade, and the bag-paths cascade below it ROUTES
-rather than admits — it answers WHICH slot a save lands in, never WHETHER it lands.
-A record reaches every surface its residency admits it to, whatever its title spells.
+''No admission filter over the title decides this, and none should.'' `IslandAdaptor.saveTiddler` refuses the volatile VM
+plane by its residency, ahead of any routing cascade, and the bag-paths cascade below it ROUTES rather than admits: it
+answers WHICH slot a save lands in, never WHETHER it lands. The reach law behind it stands at lar-uri #/reach.
 
 The bag a tiddler lives in determines which Automerge doc it syncs through:
 
-| Bag | Doc | Authority |
+| Bag | Doc | Titles it holds |
 |-----|-----|-----------|
 | `system` | LarariumIsland doc | here: `lar:///ha.ka.ba/...` |
 | `corpus:ha.ka.ba` | ha.ka.ba corpus doc | here: `lar:///ha.ka.ba/...` |
-| `wiki` | wiki MemeStoreDoc | any form a title may take — here or there (situated content) |
+| `wiki` | wiki MemeStoreDoc | any form a title may take (situated content) |
 | `draft` | wiki MemeStoreDoc (local) | any form a title may take (draft-of-wiki tiddler) |
 | `projection` | in-memory only | derived, not persisted |
-
-!! Resolution
-
-```
-1. here       -> the reader's recipe on its own island; exact title match, highest bag answers
-2. there      -> island key -> the island's doc, derived from the key with no registry
-                 -> a recipe the reader holds over that island's bags -> the title; out of reach: ABSENT
-3. who@island -> who's naming -> an island key -> step 2; an unresolved naming: ABSENT
-4. pin        -> bytes by hash, wherever they reached
-5. session    -> no resolution; a turn frame's speaker
-```
-
-No form needs a network lookup to name its target, and no step asks DNS.
 
 <<~ ahu slot=`#/edges`>>
 
 !! Edges
 
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/peer-coordination`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/identity-slot`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/composite-store`>>
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jpyX0GuuLOLdUACKYzHiJaKMPmIXLUvY3HhRE5G7Vnc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0wzkY_bRA-UNwS0XHpYjoR-M6UUrCoSbd0Byz4G_KRQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
