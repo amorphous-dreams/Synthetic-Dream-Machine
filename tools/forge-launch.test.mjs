@@ -1255,7 +1255,7 @@ test("RED every wake fetches each mirror and readies its pushed bench heads; a b
   const { pushedReadying } = await import("./forge-launch.mjs");
   const AT = { forge: "node", repo: "r" }, seen = [];
   const walkOnce = pushedReadying({
-    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }],
+    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }], shed: async () => [],
     fetch: async (mirror) => { seen.push(`fetch ${mirror}`); },
     benches: async () => [{ bench: "/b/lua", branch: "bench/lua/body.breathes" }, { bench: "/b/ahi", branch: "bench/ahi/body.hummed" }],
     live: (bench) => bench === "/b/lua",
@@ -1275,7 +1275,7 @@ test("RED THE FORGE WAITS FOR ITS ISLANDS: a walk whose wiki read answers the ho
   const AT = { forge: "node", repo: "r" }, seen = [], paces = [];
   let downFor = 3, walked = false;
   const walkOnce = pushedReadying({
-    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }],
+    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }], shed: async () => [],
     fetch: async () => {}, benches: async () => [], live: () => false, records: async () => [], lift: async () => {},
     walk: async () => {
       if (downFor-- > 0) throw new Error("the forge wiki did not answer $:/config/lares/forge/node/repo/r: the house stands down (no projection under /lar/faces or /lar/realms holds $:/config/lares/forge/node/repo/r, and the house stands down)");
@@ -1348,7 +1348,7 @@ test("RED THE BURST RIDES WHOLE: a walk that throws still rests its seat's ready
   const { readyingArgsOf } = await import("./talos-land.mjs");
   const AT = { forge: "node", repo: "r" }, seen = [];
   const walkOnce = pushedReadying({
-    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }],
+    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }], shed: async () => [],
     fetch: async () => {}, benches: async () => [], live: () => false, records: async () => [], lift: async () => {},
     walk: async () => { throw new Error("the mirror broke"); },
     readying: async (at, state) => { seen.push(state); },
@@ -1390,4 +1390,20 @@ test("RED a hearing or a walk that refuses leaves the other's word standing, and
     say: (line) => seen.push(line),
   })();
   deepStrictEqual(seen, ["walk", "the sweep's hand refused: the hearing broke", "attend"]);
+});
+
+test("RED THE BACKLOG SHEDS AT RESUME: each seat's first walk in a forge process sheds before it readies, and never again", async () => {
+  const { pushedReadying } = await import("./forge-launch.mjs");
+  const AT = { forge: "node", repo: "r" }, seen = [];
+  const walkOnce = pushedReadying({
+    mirrors: async () => [{ at: AT, mirror: "/m/r.git" }],
+    shed: async (at, mirror) => { seen.push(`shed ${at.repo} ${mirror}`); return [{ branch: "bench/a/b", shed: true, why: "bench/a/b shed" }, { branch: "bench/c/d", shed: false, why: "stays" }]; },
+    fetch: async () => { seen.push("fetch"); }, benches: async () => [], live: () => false, records: async () => [], lift: async () => {},
+    walk: async () => { seen.push("walk"); return []; },
+    readying: async () => {},
+    say: (line) => seen.push(line),
+  });
+  await walkOnce();
+  await walkOnce();
+  deepStrictEqual(seen, ["fetch", "shed r /m/r.git", "bench/a/b shed", "walk", "fetch", "walk"]);
 });
