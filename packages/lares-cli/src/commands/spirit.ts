@@ -164,6 +164,9 @@ async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft 
  * founding om named (`intent=`), then the record reads back. NO PET FOUNDS WITHOUT ITS INTENT: where none rides (an ah or a hum onto
  * a pet no shrine answers, an om naming no `intent=`), the act refuses `spirit-intent-unseeded`, naming the om that seeds it.
  */
+/** The heading mark a founded `#/intent` opens on: words already a heading take none, and words already leading with the pet take the mark alone, so no `<pet> ~ <pet> ~` doubles. Pure. */
+export const intentLeadOf = (pet: string, words: string): string => (/^\s*!/.test(words) ? "" : new RegExp(`^\\s*${pet}\\s*~`).test(words) ? "! " : `! ${pet} ~ `);
+
 async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: string, intent: string | null = null): Promise<Record_> {
   const standing = await resolveRecord(args, label, pet, true);
   if (standing !== null) return standing;
@@ -171,7 +174,7 @@ async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: str
   if (seeded.act !== "seed") throw intentUnseeded(pet, false);
   const at = ctx.now().toISOString().slice(0, 10);
   const words = SHRINE_SLOTS.map(([slot, prompt]) => {
-    const body = slot === INTENT_SLOT ? `${/^\s*!/.test(seeded.words) ? "" : `! ${pet} ~ `}${seeded.words}\n\n''Founded by'' \`lares spirit ${label}\` ''on'' ${at}.` : shrineSlotBody(pet, slot, prompt);
+    const body = slot === INTENT_SLOT ? `${intentLeadOf(pet, seeded.words)}${seeded.words}\n\n''Founded by'' \`lares spirit ${label}\` ''on'' ${at}.` : shrineSlotBody(pet, slot, prompt);
     return `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>`;
   }).join("\n\n");
   const receipt = await door(args, label, "tiddler-put", { recipe: RECIPE, title: spiritOf(pet), text: shrineCarrier(pet, words), create: true });

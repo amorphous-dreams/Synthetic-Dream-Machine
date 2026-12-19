@@ -177,7 +177,11 @@ const HAND = () => ({ admit: "hand" }) as never;
 const SEAT = () => ({ refusal: "hand-act-only" }) as never;
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lares-alpha";
-const ORDERS = "<<~ ahu slot=`#/intent`>>\n\nRead PR 412 cold and hand back three findings.\n\n<<~/ahu>>";
+/** The intent the founding om seeds: its heading, then the work each bearing a summons here takes. */
+const BEARINGS = ["reader.cold.n2", "reader.cold.n3", "reader.cold.n4", "reader.cold.n5", "reader.cold.n7", "reader.cold.n9", "reader.cold.n13", "reader.cold.n14"];
+const ORDERS = `<<~ ahu slot=\`#/intent\`>>\n\nRead PR 412 cold and hand back three findings.\n\nEach stream reads one file of the diff: ${BEARINGS.join(", ")}.\n\n<<~/ahu>>`;
+/** An intent that names no bearing's work. */
+const BARE_ORDERS = "<<~ ahu slot=`#/intent`>>\n\nRead PR 412 cold and hand back three findings.\n\n<<~/ahu>>";
 /** The course stream a founding writes: the stream tiddler the `#/streams` view shows. */
 const COURSE_STREAM = `${SHRINE}/course`;
 /** The offering Spirit's shrine standing whole, its pin the canonical hash the meme lens answers. */
@@ -295,21 +299,40 @@ describe("the summons door trues (founding night)", () => {
   const HEX = "ab".repeat(32);
   test("the summons IS the stream tiddler: its words and the msg fields land on it, never a wake record or a summoned sidecar", async () => {
     const pin = shrine(ORDERS, null);
-    expect((await run(summon("reader.cold.n2", pin, { note: "first task" }))).exit).toBe(0);
-    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ "msg-to": addressOf("reader.cold.n2"), "msg-from": "hand", listenable: "summons", subscribable: "om", place: "forge-node", "errand-note": "first task" });
+    expect((await run(summon("reader.cold.n2", pin, { note: "first word" }))).exit).toBe(0);
+    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ "msg-to": addressOf("reader.cold.n2"), "msg-from": "hand", listenable: "summons", subscribable: "om", place: "forge-node" });
     expect(fieldsOf(streamOf("reader.cold.n2"))!["caused-by"]).toMatch(/^hand@[0-9a-f]{16}$/);
-    expect(streamText("reader.cold.n2")).toContain("errand: first task");
+    expect(streamText("reader.cold.n2")).toContain("first word\nsummoned by hand · claude-cli\n");
     // A body that hummed re-arms on the same stream: the second summons's words join the first's.
     h.store.get(streamOf("reader.cold.n2"))!.fields["breath"] = "hum";
-    expect((await run(summon("reader.cold.n2", pin, { note: "second task" }))).exit).toBe(0);
-    expect(streamText("reader.cold.n2")).toContain("errand: first task");
-    expect(streamText("reader.cold.n2")).toContain("errand: second task");
+    expect((await run(summon("reader.cold.n2", pin, { note: "second word" }))).exit).toBe(0);
+    expect(streamText("reader.cold.n2")).toContain("first word");
+    expect(streamText("reader.cold.n2")).toContain("second word");
     expect([...h.store.keys()].filter((t) => t.endsWith("-summoned") || t.startsWith(`${M}wake/`))).toEqual([]);
-    // A MSG TO A RESTING STREAM LANDS THE RECORD AND WAKES THE STREAM WITH IT AS ERRAND (msg-carries-whole-words).
+    // A MSG TO A RESTING STREAM LANDS ITS RECORD BESIDE THE WAKE (msg-carries-whole-words); no errand field rides the stream.
     const sent = h.calls.filter((c) => c.verb === "msg");
-    expect(sent.map((c) => c.args["note"])).toEqual(["first task", "second task"]);
+    expect(sent.map((c) => c.args["note"])).toEqual(["first word", "second word"]);
     expect(sent[0]!.args).toMatchObject({ to: PET, about: addressOf("reader.cold.n2") });
-    expect(fieldsOf(streamOf("reader.cold.n2"))!["errand-about"]).toMatch(/\/msg\/hear\/[0-9a-f]+$/);
+    expect(Object.keys(fieldsOf(streamOf("reader.cold.n2"))!).filter((k) => /errand/.test(k))).toEqual([]);
+    expect(streamText("reader.cold.n2")).not.toContain("errand");
+  });
+  test("RED (2026-12-19, pueo): a shrine the founding om seeds, its #/intent naming the bearing's work, wakes a summons carrying no note=", async () => {
+    const pueo = "lar:///ha.ka.ba/shrine/spirit/pueo";
+    const intent = "pueo ~ the watching owl: what the house cured stays cured. pueo/the-patch.keeps-its.witness (Luna) gains a witness reading.";
+    expect((await run(argv(["om", "pueo"], { intent }))).exit).toBe(0);
+    // The founding names the pet once: words that already lead with it take no second `pueo ~`.
+    expect(h.carriers.get(pueo)).toContain(`! ${intent}`);
+    expect(h.carriers.get(pueo)).not.toContain("pueo ~ pueo ~");
+    const cap = stub();
+    const r = await run(wakeMsg({ to: "pueo", shrine: pueo, bearing: "the-patch.keeps-its.witness", cap: "codex-cli" }), { launch: cap.launch });
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(cap.asks).toHaveLength(1);
+    // A bearing the intent names nowhere, its stream holding no words of its own, still wakes no body; the cure names the founding om.
+    const bare = error(await run(wakeMsg({ to: "pueo", shrine: pueo, bearing: "suites-name.their-own.root" }), { launch: cap.launch }));
+    expect(bare.code).toBe("summons-no-task");
+    expect(bare.message).toContain("lares spirit om pueo intent=");
+    expect(bare.message).not.toMatch(/spirit found|lead=|errand|note=/);
+    expect(cap.asks).toHaveLength(1);
   });
   test("a shrine pin reads the hash forms the get door hands: bare hex, sha256:<hex>, card:sha256:<hex>", () => {
     for (const hash of [HEX, `sha256:${HEX}`, `card:sha256:${HEX}`]) expect(shrinePinOf(`${SHRINE}@${hash}`), hash).toEqual({ uri: SHRINE, hash: HEX, pet: "lares-alpha" });
@@ -322,67 +345,44 @@ describe("the summons door trues (founding night)", () => {
     expect((await run(summon("reader.cold.n2", `${SHRINE}@sha256:${hex}`), { launch: cap.launch })).exit).toBe(0);
     expect(cap.asks[0]).toMatchObject({ on: streamOf("reader.cold.n2"), prompt: `lares spirit om ${PET} stream=${addressOf("reader.cold.n2")}` });
   });
-  test("a note and an about ride the stream's words, under errand fields on the stream", async () => {
-    const pin = shrine(ORDERS, null);
-    const r = await run(summon("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }));
-    expect(r.exit).toBe(0);
-    expect(streamText("reader.cold.n2")).toContain(`errand: read PR 412 cold · about ${M}state/course`);
-    expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ "errand-note": "read PR 412 cold", "errand-about": `${M}state/course` });
-  });
-  test("the om hands the body its errand: the note and the about stand in its lead", async () => {
-    const pin = shrine(ORDERS, null);
-    await run(summon("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }));
-    ownShrine();
-    await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
-    expect(cardCall()).toContain(`note="""read PR 412 cold"""`);
-    expect(cardCall()).toContain(`about="""${M}state/course"""`);
-  });
-  test("a shrine holding no open act and a summons carrying no errand refuse summons-no-task, naming the cure, and start nothing", async () => {
-    const pin = shrine(ORDERS, null);
+  test("note= rides as a msg, never as the task: a bearing the intent names nowhere, its stream holding no words, refuses summons-no-task naming the founding om, and starts nothing", async () => {
+    const pin = shrine(BARE_ORDERS, "# Read PR 412 cold.");
     const cap = stub();
-    const r = await run(summon("reader.cold.n2", pin), { launch: cap.launch });
+    const r = await run(summon("reader.cold.n2", pin, { note: "read PR 412 cold", about: `${M}state/course` }), { launch: cap.launch });
     expect(error(r).code).toBe("summons-no-task");
-    expect(error(r).message).toContain("lares spirit found work=cold-reader");
+    expect(error(r).message).toContain(`lares spirit om ${PET} intent=`);
+    expect(error(r).message).toContain(`lares spirit ah ${PET} slot='#/intent' add='reader.cold.n2: <its work>'`);
+    expect(error(r).message).not.toMatch(/spirit found|lead=|errand|open act/);
     expect(cap.asks).toHaveLength(0);
     expect(fieldsOf(streamOf("reader.cold.n2"))).toBeNull();
-    // A heading alone holds no act.
-    expect(error(await run(summon("reader.cold.n3", shrine(ORDERS, "!! The course entries this Spirit carries\n"))) ).code).toBe("summons-no-task");
+    expect(h.calls.filter((c) => c.verb === "msg")).toHaveLength(0);
+    // The course stream's acts name no bearing's work: a summons naming no act= reads the intent and its own stream alone.
+    expect(error(await run(summon("reader.cold.n3", pin), { launch: cap.launch })).code).toBe("summons-no-task");
   });
-  test("an errand pointing the body at a stream holding no brief refuses summons-stream-bare, naming the cure, and starts nothing", async () => {
-    const pin = shrine();
+  test("a stream holding a brief of its own wakes under an intent that names it nowhere; its title head, aspect line and summons headers hold none", async () => {
+    const pin = shrine(BARE_ORDERS, null);
     const bare = "papalohe.flows.live";
-    h.store.set(streamOf(bare), { fields: { text: "summoned by hand · claude-cli · errand: read your stream and carry it\n", breath: "hum" }, rev: 1 });
+    h.store.set(streamOf(bare), { fields: { text: `''Aspect.'' ${bare} clarifies the intent.\nsummoned by hand · claude-cli\n`, breath: "hum" }, rev: 1 });
     const cap = stub();
-    const r = await run(summon(bare, pin, { note: `read your stream ${streamOf(bare)} and carry it` }), { launch: cap.launch });
-    expect(error(r).code).toBe("summons-stream-bare");
-    expect(error(r).message).toContain(`append=<the brief>`);
+    expect(error(await run(summon(bare, pin), { launch: cap.launch })).code).toBe("summons-no-task");
     expect(cap.asks).toHaveLength(0);
-    expect(streamText(bare)).not.toContain("read your stream lar:");
-    // A stream never landed holds no brief either.
-    expect(error(await run(summon("papalohe.flows.unborn", pin, { note: "the brief rests in your stream; carry it" }), { launch: cap.launch })).code).toBe("summons-stream-bare");
     // Once the brief lands, the same line wakes the body.
     h.store.set(streamOf(bare), { fields: { text: `[${bare}] wire the first live papalohe\nsummoned by hand · claude-cli\n`, breath: "hum" }, rev: 2 });
-    const woke = await run(summon(bare, pin, { note: `read your stream ${streamOf(bare)} and carry it` }), { launch: cap.launch });
-    expect(woke.exit).toBe(0);
+    expect((await run(summon(bare, pin), { launch: cap.launch })).exit).toBe(0);
     expect(cap.asks).toHaveLength(1);
-    // An errand carrying its own brief never reads the stream for one.
-    expect((await run(summon("reader.cold.n9", pin, { note: "read PR 412 cold" }), { launch: cap.launch })).exit).toBe(0);
   });
-  test("a stream's brief reads past its title head and the summons headers", () => {
-    expect(briefLinesOf("[a.b.c]\nsummoned by hand · claude-cli\n\n", "a.b.c")).toEqual([]);
+  test("a stream's brief reads past its title head, its aspect line and the summons headers", () => {
+    expect(briefLinesOf("[a.b.c]\n''Aspect.'' a.b.c clarifies x.\nsummoned by hand · claude-cli\n\n", "a.b.c")).toEqual([]);
     expect(briefLinesOf("[a.b.c] orders\nsummoned by hand\n", "a.b.c")).toEqual(["[a.b.c] orders"]);
   });
-  test("a malformed note or about refuses before anything lands", async () => {
-    const pin = shrine();
-    expect(error(await run(summon("reader.cold.n2", pin, { about: "not-a-record" }))).code).toBe("launch-about-malformed");
-  });
+
 });
 
 describe("a msg carries whole words (msg-carries-whole-words)", () => {
   /** A 2,000-character, three-line msg: the live QA's own shape. */
   const WHOLE = ["first line of the msg: carry the ewer's road whole", "second line ".repeat(80).trim(), "third line ".repeat(80).trim()].join("\n").padEnd(2000, ".");
   const sentMsg = () => h.calls.filter((c) => c.verb === "msg").at(-1)!;
-  test("a wake to a resting stream lands the whole words as one msg record and wakes the stream with it as errand", async () => {
+  test("a wake to a resting stream lands the whole words as one msg record beside the wake, and they follow the summons line whole", async () => {
     const pin = shrine();
     const cap = stub();
     const r = await run(summon("reader.cold.n2", pin, { note: WHOLE }), { launch: cap.launch });
@@ -394,12 +394,9 @@ describe("a msg carries whole words (msg-carries-whole-words)", () => {
     const record = fieldsOf(entry)!;
     expect(record).toMatchObject({ "msg-to": OWN_SHRINE, listenable: "msg", subscribable: "hear" });
     expect(fieldsOf(record["caused-by"]!)!["text"]).toBe(WHOLE);
-    // The launch's errand-note keeps the one line a field holds; the whole words land above the summons line in the stream.
-    const fields = fieldsOf(streamOf("reader.cold.n2"))!;
-    expect(fields["errand-about"]).toBe(entry);
-    expect(fields["errand-note"]).not.toMatch(/[\r\n]/);
-    expect([...fields["errand-note"]!].length).toBeLessThanOrEqual(300);
-    expect(streamText("reader.cold.n2")).toContain(WHOLE);
+    // No errand field rides the stream; the whole words land above the summons line there.
+    expect(Object.keys(fieldsOf(streamOf("reader.cold.n2"))!).filter((k) => /errand/.test(k))).toEqual([]);
+    expect(streamText("reader.cold.n2")).toContain(`${WHOLE}\nsummoned by hand · claude-cli\n`);
     // THE WAKE'S OWN WORDS START BELOW THE SUMMONS (the-fold.reads-its-own.commits): the summons's whole words land above its line,
     // so a body that lands nothing reads silent (forge-launch.mjs `bodySilent`) and never hums a return it never made.
     expect(wakeWords(streamText("reader.cold.n2"))).toEqual([]);
@@ -543,7 +540,7 @@ describe("summon reads the pinned shrine whole and starts", () => {
     expect(cap.asks).toHaveLength(0);
     expect(h.calls.filter((c) => c.verb === "msg" || c.verb === "tiddler-put")).toHaveLength(0);
     const pin = shrine();
-    shrine("<<~ ahu slot=`#/intent`>>\n\nother orders\n\n<<~/ahu>>");
+    shrine("<<~ ahu slot=`#/intent`>>\n\nother orders for reader.cold.n2\n\n<<~/ahu>>");
     // The pin burned (wake.speaks.the-nouns): an old hash on the line rides ignored, and a bare address names the same wake.
     expect((await run(summon("reader.cold.n2", pin), { launch: cap.launch })).exit).toBe(0);
     expect(data(await run(summon("reader.cold.n2", SHRINE), { launch: cap.launch }))).toMatchObject({ decision: "standing" });
@@ -802,7 +799,7 @@ describe("the wake names its act (the-wake.names.its-act)", () => {
   });
   test("a hum naming no act marks nothing and says why; a malformed head refuses before the return lands", async () => {
     const pin = shrine(ORDERS, DRIVES);
-    await run(summon("reader.cold.n2", pin, { note: "an errand" }));
+    await run(summon("reader.cold.n2", pin, { note: "a word" }));
     h.store.set(`${M}residue/back-act`, { fields: { text: "done" }, rev: 1 });
     const back = await run(returning("reader.cold.n2", { landed: "2061ada51" }), { stdin: async () => "done" });
     expect(data(back)["actLanded"]).toMatchObject({ marked: false, why: expect.stringContaining("act=<heading-slug>") });
@@ -879,6 +876,7 @@ describe("mantle.holds.intent: the shrine holds the intent, each stream's bearin
     const pin = shrine();
     expect((await run(summon(BEARING, pin, { note: "first task" }), { launch: cap.launch })).exit).toBe(0);
     expect(streamText(BEARING).split("\n")[0]).toBe(`''Aspect.'' ${BEARING} clarifies lares-alpha's intent (Read PR 412 cold and hand back three findings.): it faces reader, meets it as cold, and carries n7.`);
-    expect(streamText(BEARING)).toContain("errand: first task");
+    expect(streamText(BEARING)).toContain("first task");
+    expect(streamText(BEARING)).not.toContain("errand");
   });
 });
