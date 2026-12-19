@@ -31,6 +31,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
+import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { faceSegmentRefusal, isPrivateProjectionSlug, LABEL_SHELF_CLASS, realmRoot, REALM_PLANES, REALMS_PROJECTION_DIR } from "./bag-paths.js";
 import { commitRealmMove, retagRealmAuthor } from "./pool-tree.js";
@@ -61,7 +62,8 @@ export class RealmRefused extends Error {
   constructor(readonly code: RealmRefusalCode, message: string) { super(`${code}: ${message}`); }
 }
 
-const SLUG = /^[a-z0-9][a-z0-9._-]*$/;
+/** A BAG slug (a path segment under `bags/`, never an authority): its dots stay. A wiki slug reads the one wiki word (`WIKI_WORD`). */
+const BAG_SLUG = /^[a-z0-9][a-z0-9._-]*$/;
 const REALM_ID = /^[0-9a-f]{64}$/;
 const fold = (n: string): string => n.normalize("NFC").toLowerCase();
 
@@ -85,10 +87,10 @@ function parseRealmLabel(bytes: string): RealmLabel | null {
   const realms: RealmLabelRealm[] = [];
   for (const entry of r["realms"] as unknown[]) {
     const x = entry as { slug?: unknown; id?: unknown } | null;
-    if (x === null || typeof x !== "object" || typeof x.slug !== "string" || !SLUG.test(x.slug)) return null;
+    if (x === null || typeof x !== "object" || typeof x.slug !== "string" || !WIKI_WORD.test(x.slug)) return null;
     realms.push({ slug: x.slug, id: typeof x.id === "string" && REALM_ID.test(x.id) ? x.id : null });
   }
-  const bags = (r["bags"] as unknown[]).filter((b): b is string => typeof b === "string" && SLUG.test(b));
+  const bags = (r["bags"] as unknown[]).filter((b): b is string => typeof b === "string" && BAG_SLUG.test(b));
   return { schema: REALM_LABEL_SCHEMA, petName: r["petName"].normalize("NFC"), realms, bags };
 }
 
@@ -178,7 +180,7 @@ export function nameRealm(projections: string, petName: string, opts: { readonly
  * and the kahua plane hold one face's memory and join none.
  */
 export function placeInRealm(projections: string, petName: string, wiki: { readonly slug: string; readonly id: string | null }): RealmLabel {
-  if (!SLUG.test(wiki.slug)) throw new RealmRefused("realm-slug-malformed", `a wiki slug reads a-z, 0-9, '.', '_', '-', never ${JSON.stringify(wiki.slug)}`);
+  if (!WIKI_WORD.test(wiki.slug)) throw new RealmRefused("realm-slug-malformed", `a wiki slug reads a-z, 0-9, '_', '-' (no dot: a dot blurs the authority into DNS), never ${JSON.stringify(wiki.slug)}`);
   if (isPrivateProjectionSlug(wiki.slug)) throw new RealmRefused("realm-slug-private", `"${wiki.slug}" holds one face's memory, which rests in that face's root (faces/<pet name>/): it joins no realm`);
   const labels = readRealmLabels(projections);
   const label = labels.find((l) => fold(l.petName) === fold(petName));
@@ -244,7 +246,7 @@ export function ensureRealmLabel(projections: string, slug: string, id: string |
     writeRealmLabel(projections, filled);
     return { label: filled, minted: false };
   }
-  if (!SLUG.test(slug)) throw new RealmRefused("realm-slug-malformed", `a wiki slug reads a-z, 0-9, '.', '_', '-', never ${JSON.stringify(slug)}`);
+  if (!WIKI_WORD.test(slug)) throw new RealmRefused("realm-slug-malformed", `a wiki slug reads a-z, 0-9, '_', '-' (no dot: a dot blurs the authority into DNS), never ${JSON.stringify(slug)}`);
   if (isPrivateProjectionSlug(slug)) throw new RealmRefused("realm-slug-private", `"${slug}" holds one face's memory, which rests in that face's root (faces/<pet name>/): it joins no realm`);
   const taken = new Set(labels.map((l) => fold(l.petName)));
   const realmId = id !== null && REALM_ID.test(id) ? id : null;
@@ -287,7 +289,7 @@ export function releaseRealmId(projections: string, slug: string): RealmLabel | 
  * the realms and never moves here.
  */
 export function setAsideRetiredWiki(projections: string, slug: string, tag: string = randomBytes(4).toString("hex")): { readonly from: string; readonly to: string } | null {
-  if (!SLUG.test(slug)) return null;
+  if (!WIKI_WORD.test(slug)) return null;
   const base = realmPlacement(projections).wikisBase(slug);
   if (base === null) return null;
   const from = join(base, slug);

@@ -332,6 +332,8 @@ export interface CallSource {
    * folds through. Absent, the book reads empty and every authority word refuses as out of reach.
    */
   readonly islandBook?: (() => IslandBook | Promise<IslandBook>) | undefined;
+  /** Each face's pet name bound to the space its daemon wiki rests in: a face's realm with a blank wiki folds there. Absent, no face names a realm. */
+  readonly faces?: (() => Readonly<Record<string, string>>) | undefined;
 }
 
 /** THE CALL HOST'S CLOCK SEAM: the one wall-clock read a call takes, the time an act happened, handed to CallSource.now. */
@@ -374,7 +376,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
     // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
     // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
-    const folded = foldAddressParams(params, source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]));
+    const folded = foldAddressParams(params, source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), { faces: source.faces?.() });
     if (folded.refusal !== undefined) {
       const { reason, detail, cure } = folded.refusal;
       throw new CallRefusal(reason, detail, cure === undefined ? undefined : cureCall(verb === "" ? "get" : verb, cure));

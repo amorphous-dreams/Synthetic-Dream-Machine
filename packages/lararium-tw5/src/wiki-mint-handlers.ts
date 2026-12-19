@@ -4,6 +4,7 @@ import { catalogViewOf } from "@lararium/mesh/catalog-view";
 import { floorCanonAddress, houseCanonUrl, resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
 import { isFacePrivateSlug } from "@lararium/mesh/working-layer";
+import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -24,8 +25,10 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const slug = stringArg(args, "slug");
     if (!slug) throw new Error("args.slug is required (the wiki name)");
     refuseTw5DocsReserved(slug, "init-wiki");
-    if (slug.includes("/") || slug.includes(" ")) {
-      throw new Error(`invalid slug: "${slug}" (no slashes or spaces)`);
+    // ONE NAME LAW: the slug fills an authority (`lar://<slug>/…`), so it reads the wiki word (letters, digits, '-', '_'; no dot, which
+    // would blur the authority into DNS).
+    if (!WIKI_WORD.test(slug)) {
+      throw new Error(`invalid slug: "${slug}" (a wiki word: lowercase letters, digits, '-' and '_', at most 63, never a dot, slash or space)`);
     }
 
     // ONE NAME, ONE URI: the nameless stack carries the wiki's name (`wikis/{slug}`), and the canon bag (`bags/{slug}`) stands as one

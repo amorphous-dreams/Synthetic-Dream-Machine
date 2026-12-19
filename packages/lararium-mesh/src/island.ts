@@ -23,6 +23,7 @@
  */
 import { sha256HexSync } from "./crypto.js";
 import { ISLAND_KEY_DOMAIN } from "./domains.js";
+import { HANDLE_WORD, OWNER_PETNAME, WIKI_WORD } from "./realm-prefix.js";
 export { ISLAND_KEY_DOMAIN };
 
 /** The group kinds an island names: a face's own fleet, or a group shared across faces. */
@@ -33,8 +34,8 @@ export interface IslandGroup { readonly kind: IslandGroupKind; readonly id: stri
 
 /** A group's sentinel id as the house names it (hex, or a doc id's own spelling), read as written: one word, no case folding. */
 const GROUP_ID = /^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$/;
-/** A space slug: a wiki's slug, the recipe a reader runs. */
-export const SPACE_SLUG = /^[a-z0-9][a-z0-9._-]{0,62}$/;
+/** A space slug: a wiki's slug, the recipe a reader runs. It reads the one wiki word (realm-prefix): no dot, digits may open it. */
+export const SPACE_SLUG = WIKI_WORD;
 /** An island key as it rides the wire: 64 lowercase hex. */
 export const ISLAND_KEY = /^[0-9a-f]{64}$/;
 
@@ -121,14 +122,15 @@ export function islandBookOf(opts: {
  * with no rebuild. A ring's PersonaGroup, a cabal's group and a handle join a label by its (owner, slug) key.
  */
 export const ISLAND_LABEL_PREFIX = "lar:///ha.ka.ba/lararium/islands/";
-/** An owner petname (realm or face, one table) or a slug as a label's key segment. */
-const LABEL_SEGMENT = /^[a-z0-9][a-z0-9_-]{0,62}$/;
-/** A petname a label answers to, and a handle petname a `who@` word speaks. */
-const PETNAME = /^[a-z][a-z0-9-]{0,62}$/;
+/** A label's key segments: its owner (a realm or a face, opening on a letter as an owner prefix does; the shipped `worn` stands too) and its wiki slug. */
+const LABEL_OWNER = OWNER_PETNAME;
+const LABEL_SLUG = WIKI_WORD;
+/** A petname a label answers to: the wiki word an authority speaks. A handle's `who` reads HANDLE_WORD apart. */
+const PETNAME = WIKI_WORD;
 /** The title one label rests at: keyed by its owner and its slug. */
 export function islandLabelTitle(owner: string, slug: string): string {
-  if (!LABEL_SEGMENT.test(owner)) throw new Error(`island-label-owner: ${owner} reads no owner petname`);
-  if (!LABEL_SEGMENT.test(slug)) throw new Error(`island-label-slug: ${slug} reads no wiki slug`);
+  if (!LABEL_OWNER.test(owner)) throw new Error(`island-label-owner: ${owner} reads no owner petname`);
+  if (!LABEL_SLUG.test(slug)) throw new Error(`island-label-slug: ${slug} reads no wiki slug`);
   return `${ISLAND_LABEL_PREFIX}${owner}/${slug}`;
 }
 /**
@@ -154,14 +156,14 @@ export function islandLabelOf(fields: Readonly<Record<string, unknown>> | undefi
   const title = String(fields?.["title"] ?? "");
   if (!title.startsWith(ISLAND_LABEL_PREFIX)) return null;
   const [owner, slug, ...rest] = title.slice(ISLAND_LABEL_PREFIX.length).split("/");
-  if (rest.length > 0 || !owner || !slug || !LABEL_SEGMENT.test(owner) || !LABEL_SEGMENT.test(slug)) return null;
+  if (rest.length > 0 || !owner || !slug || !LABEL_OWNER.test(owner) || !LABEL_SLUG.test(slug)) return null;
   const petname = String(fields?.["petname"] ?? slug);
   const space = String(fields?.["space"] ?? slug);
   if (!PETNAME.test(petname) || !SPACE_SLUG.test(space)) return null;
   const group = groupOfFields(fields);
   if (group === undefined) return null;
   const who = fields?.["who"];
-  if (who !== undefined && who !== "" && (typeof who !== "string" || !PETNAME.test(who))) return null;
+  if (who !== undefined && who !== "" && (typeof who !== "string" || !HANDLE_WORD.test(who))) return null;
   const nym = fields?.["nym"];
   return {
     owner, slug, petname, space,
@@ -211,7 +213,7 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
   }
   const out: Record<string, string>[] = [];
   for (const slug of [...new Set(slugs)].sort()) {
-    if (!LABEL_SEGMENT.test(slug) || !PETNAME.test(slug) || !SPACE_SLUG.test(slug)) continue;
+    if (!LABEL_SLUG.test(slug)) continue;
     if (slug === DAEMON_SLUG || claimed.has(slug) || held.has(`${WORN_OWNER}/${slug}`)) continue;
     out.push({ title: islandLabelTitle(WORN_OWNER, slug), owner: WORN_OWNER, slug, petname: slug, space: slug, type: "text/vnd.tiddlywiki" });
   }

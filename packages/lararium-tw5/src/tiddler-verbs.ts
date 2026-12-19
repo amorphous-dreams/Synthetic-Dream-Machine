@@ -161,6 +161,12 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   readonly floorCanon?: (bag: string) => LarTiddlerStore | null;
   /** The corpus CAS, by CID alone: a whole read takes a pointer's bytes here and verifies them. Absent: a pointer answers its handle. */
   readonly resolveByCid?: (cid: string) => Promise<Uint8Array | null>;
+  /**
+   * EACH FACE'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): `<face>:lar:///x` folds to that face's daemon
+   * wiki, never to a wiki of the face's own name. Maps a face's pet name to the space its daemon wiki rests in (the worn face:
+   * `default`). Absent: no face names a realm here, and only a labelled realm folds by name.
+   */
+  readonly faceRealms?: () => Readonly<Record<string, string>>;
 }
 
 /** What the named wikis' door answers: the wiki's own engine and composition, and the bag a read gates on where no write layer stands. */
@@ -3153,6 +3159,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
       return islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
     },
+    ...(opts.faceRealms === undefined ? {} : { faces: opts.faceRealms }),
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];
       const container = { recipe: typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default" };

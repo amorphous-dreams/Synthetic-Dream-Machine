@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { foldAddressParams } from "../src/address-fold.js";
-import { readQualifiedLar } from "../src/realm-prefix.js";
+import { HANDLE_WORD, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
 
 const STREAM = "ha.ka.ba/shrine/spirit/talos-sprite-awakens/talos.crest.hears-ci";
@@ -34,12 +34,12 @@ describe("an absolute title reads in the space its island word binds", () => {
     expect(refusal({ title: `lar://stranger@kwln/${STREAM}` }, book)).toBe("address-out-of-reach");
   });
 
-  test("a realm prefix rides beside the authority; words the ruling never stands refuse by name; a blank wiki under an owner refuses", () => {
+  test("a realm prefix rides beside the authority; words the ruling never stands refuse by name; an owner with no wiki and no label refuses", () => {
     const book = islandBookOf({ labels: { "kahu:notes": "notes" } });
     expect(foldAddressParams({ title: `kahu:lar://notes/${STREAM}` }, book)).toEqual({ params: { title: HOSTLESS, recipe: "notes" } });
     expect(refusal({ title: `kahu:lar://notes/${STREAM}` })).toBe("address-out-of-reach");
     for (const word of [`lar:lar://forge/${STREAM}`, `kahu:forge:lar://notes/${STREAM}`, `lar://notes.kahu/${STREAM}`]) expect(refusal({ title: word }), word).toBe("address-never-stands");
-    expect(refusal({ title: `kahu:lar:///${STREAM}` })).toBe("address-owner-needs-wiki");
+    expect(refusal({ title: `kahu:lar:///${STREAM}` })).toBe("address-owner-unknown");
   });
 
   test("no authority-bearing title lands as a literal title: a path off the bearing root, a malformed slug refuse", () => {
@@ -72,5 +72,86 @@ describe("a path-less authority names the wiki whole (the bearing root governs t
     expect(refusal({ title: "lar:///" })).toBe("address-names-a-wiki");
     expect(refusal({ title: "lar://forge/", filter: "[x]", recipe: "default" })).toBe("island-recipe-crossed");
     expect(refusal({ title: "lar://nowhere/", filter: "[x]" })).toBe("address-out-of-reach");
+  });
+});
+
+describe("one name law: the wiki word", () => {
+  test("a word of all digits, or opening on one, reads and folds", () => {
+    const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "4821") }, { title: islandLabelTitle("worn", "9lives_x") }]);
+    expect(readQualifiedLar(`lar://4821/${STREAM}`)).toMatchObject({ ok: true, lar: { slug: "4821" } });
+    expect(foldAddressParams({ title: `lar://4821/${STREAM}` }, book)).toEqual({ params: { title: HOSTLESS, recipe: "4821" } });
+    expect(foldAddressParams({ title: `lar://9lives_x/${STREAM}` }, book)).toEqual({ params: { title: HOSTLESS, recipe: "9lives_x" } });
+    expect(foldAddressParams({ title: "lar://4821/", filter: "[all[]]" }, book)).toEqual({ params: { filter: "[all[]]", recipe: "4821" } });
+  });
+
+  test("a wiki word holding a dot refuses by name; the label slug and the word grammar refuse it too", () => {
+    expect(readQualifiedLar(`lar://my.wiki/${STREAM}`)).toEqual({ ok: false, refusal: "dotted-slug" });
+    expect(refusal({ title: `lar://my.wiki/${STREAM}` })).toBe("address-never-stands");
+    expect(refusal({ title: `kahu:lar://my.wiki/${STREAM}` })).toBe("address-never-stands");
+    expect(WIKI_WORD.test("my.wiki")).toBe(false);
+    expect(WIKI_WORD.test("4821")).toBe(true);
+    expect(() => islandLabelTitle("worn", "my.wiki")).toThrow(/island-label-slug/);
+    expect(() => islandLabelTitle("4owner", "forge")).toThrow(/island-label-owner/);
+    expect(islandBookOfRecords([{ title: "lar:///ha.ka.ba/lararium/islands/worn/my.wiki" }]).petnames()).toEqual([]);
+  });
+
+  test("a dotted who resolves through the handle book, or refuses by name", () => {
+    const book = islandBookOfRecords([{ title: islandLabelTitle("kaimana", "kwln"), owner: "kaimana", slug: "kwln", petname: "kwln-home", who: "mara.example" }]);
+    expect(HANDLE_WORD.test("mara.example")).toBe(true);
+    expect(HANDLE_WORD.test("mara..x")).toBe(false);
+    expect(foldAddressParams({ title: `lar://mara.example@kwln/${STREAM}` }, book)).toEqual({ params: { title: HOSTLESS, recipe: "kwln" } });
+    expect(refusal({ title: `lar://stranger.example@kwln/${STREAM}` }, book)).toBe("address-out-of-reach");
+    expect(refusal({ title: `lar://Mara.Example@kwln/${STREAM}` }, book)).toBe("address-malformed");
+    expect(refusal({ title: `lar://mara.example@my.wiki/${STREAM}` }, book)).toBe("address-never-stands");
+  });
+
+  test("the session form keeps its road: who and grant split apart, the first @ ends the userinfo", () => {
+    expect(readQualifiedLar("lar://mara:operator@crossroads/operator.weighs.deps")).toMatchObject({ ok: true, lar: { who: "mara", grant: "operator", slug: "crossroads" } });
+    expect(readQualifiedLar("lar://mara@a@b/x.y.z")).toEqual({ ok: false, refusal: "slug-malformed" });
+    expect(foldAddressParams({ title: "lar://mara:operator@crossroads/operator.weighs.deps", recipe: "forge" }, BOOK)).toEqual({ params: { title: "lar://mara:operator@crossroads/operator.weighs.deps", recipe: "forge" } });
+  });
+
+  test("the reader splits the pin from the path and refuses empty and dot segments", () => {
+    const pin = "a".repeat(64);
+    expect(readQualifiedLar(`lar:///x.y.z/a@sha256:${pin}`)).toMatchObject({ ok: true, lar: { path: "x.y.z/a", pin: `sha256:${pin}` } });
+    expect(readQualifiedLar("lar:///x.y.z//a")).toEqual({ ok: false, refusal: "empty-segment" });
+    expect(readQualifiedLar("lar:///x.y.z/a/")).toEqual({ ok: false, refusal: "empty-segment" });
+    expect(readQualifiedLar("lar:///x.y.z/../a")).toEqual({ ok: false, refusal: "dot-segment" });
+    expect(readQualifiedLar("lar:///x.y.z/./a")).toEqual({ ok: false, refusal: "dot-segment" });
+    expect(refusal({ title: "lar://forge/x.y.z/../a" })).toBe("address-malformed");
+  });
+});
+
+describe("a realm with a blank wiki folds by name", () => {
+  const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
+  test("forge:lar:///x and forge:lar://forge/x fold alike", () => {
+    const blank = foldAddressParams({ title: `forge:lar:///${STREAM}` }, book);
+    expect(blank).toEqual(foldAddressParams({ title: `forge:lar://forge/${STREAM}` }, book));
+    expect(blank).toEqual({ params: { title: HOSTLESS, recipe: "forge" } });
+  });
+  test("a face's realm folds to that face's daemon wiki; an unlabelled realm refuses by name", () => {
+    expect(foldAddressParams({ title: `mara-face:lar:///${STREAM}` }, book, { faces: { "mara-face": "default" } })).toEqual({ params: { title: HOSTLESS, recipe: "default" } });
+    expect(refusal({ title: `nowhere:lar:///${STREAM}` })).toBe("address-owner-unknown");
+    expect(foldAddressParams({ title: `forge:lar:///${STREAM}`, recipe: "default" }, book).refusal?.reason).toBe("island-recipe-crossed");
+  });
+});
+
+describe("a local name rides the fragment", () => {
+  const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("herm", "herm") }]);
+  test("the encoded and the raw fragment read one title in that wiki; here reads the default", () => {
+    expect(foldAddressParams({ title: "lar://herm/#Room%204" }, book)).toEqual({ params: { title: "Room 4", recipe: "herm" } });
+    expect(foldAddressParams({ title: "lar://herm/#Room 4" }, book)).toEqual({ params: { title: "Room 4", recipe: "herm" } });
+    expect(foldAddressParams({ title: "lar:///#Room 4" }, book)).toEqual({ params: { title: "Room 4" } });
+    expect(foldAddressParams({ title: "lar://herm/#$%3A/config/x" }, book)).toEqual({ params: { title: "$:/config/x", recipe: "herm" } });
+    expect(foldAddressParams({ title: "herm:lar:///#Room 4" }, book)).toEqual({ params: { title: "Room 4", recipe: "herm" } });
+  });
+  test("an unescaped colon refuses by name and names the %3A cure; a bad escape refuses", () => {
+    const fold = foldAddressParams({ title: "lar://herm/#$:/config/x" }, book);
+    expect(fold.refusal).toMatchObject({ reason: "address-fragment-colon", cure: { title: "lar://herm/#$%3A/config/x" } });
+    expect(refusal({ title: "lar://herm/#100%" }, book)).toBe("address-malformed");
+  });
+  test("a fragment on a path still reads a slot; the wiki must be reachable", () => {
+    expect(foldAddressParams({ title: `lar://herm/${STREAM}#/intent` }, book)).toEqual({ params: { title: `${HOSTLESS}#/intent`, recipe: "herm" } });
+    expect(refusal({ title: "lar://nowhere/#Room 4" }, book)).toBe("address-out-of-reach");
   });
 });
