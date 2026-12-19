@@ -24,6 +24,7 @@ import { COMPACTION_DISPLAY } from "../../spirit-words.js";
 import { emit } from "../../render.js";
 
 import { otakiageScoped, shedLanded, type LandedRead } from "../spirit-otakiage.js";
+import { landedLanesOf, landedOfData } from "../../landed-read.js";
 import { wordOf } from "../door-call.js";
 
 
@@ -135,10 +136,15 @@ async function otakiageByScope(args: ParsedArgs, ctx: C, scope: string): Promise
   return 0;
 }
 
-/** `otakiage scope=landed [dry=true]` — every lane git shows inside develop sheds its bookkeeping (`./spirit-otakiage.ts` `shedLanded`). */
+/**
+ * `otakiage scope=landed landed=<lane,…> [dry=true]` — every lane the host's git shows inside develop sheds its bookkeeping
+ * (`./spirit-otakiage.ts` `shedLanded`). The landed set rides `landed=` as data from the host's hand (`tools/otakiage-landed.mjs`),
+ * since the vessel holds no git; with none named, the seam's reader answers (a suite's, else the refusal naming that hand).
+ */
 async function shedByLanded(args: ParsedArgs, ctx: C, facePool: () => Promise<string>): Promise<number> {
+  const named = wordOf(args.options["landed"]);
   const out = await shedLanded((verb, verbArgs) => door(args, "otakiage", verb, verbArgs), {
-    recipe: RECIPE, pool: wordOf(args.options["pool"]), dry: switchOf(args, "dry"), facePool, landed: ctx.landed,
+    recipe: RECIPE, pool: wordOf(args.options["pool"]), dry: switchOf(args, "dry"), facePool, landed: named === null ? ctx.landed : landedOfData(landedLanesOf(named)),
   });
   emit(args, {
     ok: true, data: { ...out },

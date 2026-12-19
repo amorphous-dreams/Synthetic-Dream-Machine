@@ -312,6 +312,7 @@ export function raiseKeeper(ports) {
     if (head && foldLanded !== null) {
       const heard = await hearTrunk(at, head, { read, put, folding: foldLanded });
       for (const stream of heard?.folded ?? []) say(`${short(head)}: folded ${stream}`);
+      for (const stream of heard?.hummed ?? []) say(`${short(head)}: the landing hummed ${stream} closed`);
       for (const b of heard?.broke ?? []) say(`${short(head)}: the fold of ${b.stream} broke (${b.why}); the next wake reads the head again`);
     }
     if (rev) { const was = await read(HOUSE_FACT); if ((was?.revision ?? '') !== rev || was?.forge !== at.forge || was?.repo !== at.repo) { await put(HOUSE_FACT, { revision: rev, forge: at.forge, repo: at.repo, place: 'host-seat' }); say(`house stands on ${short(rev)}`); } }

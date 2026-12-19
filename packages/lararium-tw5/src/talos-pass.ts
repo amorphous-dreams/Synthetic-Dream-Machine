@@ -205,10 +205,16 @@ export function talosPass(wiki: TalosWiki): void {
     const bench = slots.get(key);
     const title = `${HEARD}${key}`;
     const was = wiki.get(title);
-    const why = bench?.["state"] === BENCH_KAPAE ? asideWhy(bench) : unreadyWhy(bench, era);
     // a slot that left keeps the head and tree last judged, and reads no
     const judged = bench ?? was;
-    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev: (bench ? bench["head"] : was?.["rev"]) ?? "", tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", touches: judged?.["touches"] ?? "", forge: judged?.["forge"] ?? "", repo: judged?.["repo"] ?? "" };
+    const rev = (bench ? bench["head"] : was?.["rev"]) ?? "";
+    // A SPENT MARK LEAVES WITH ITS LANDED CREST (forge-hand.landing.hums-its-lane): a head a landed crest carried never queues
+    // again, so its mark reads no once (the gates withdraw it), then leaves; a landed slot standing on (the burn rides dry) writes
+    // none again. The pass alone writes `$:/state/lares/talos/heard/*`, and the door refuses every `$:/` title, so the writer burns them.
+    const landed = landedCrestOf(wiki, String(judged?.["branch"] ?? ""), rev);
+    if (landed !== undefined && (!was || (was["ready"] === "no" && was["rev"] === rev))) { if (was) wiki.remove(title); continue; }
+    const why = landed !== undefined ? `landed: ${landed} carried ${rev}` : bench?.["state"] === BENCH_KAPAE ? asideWhy(bench) : unreadyWhy(bench, era);
+    const heard: Record<string, string> = { title, ready: why === "" ? "yes" : "no", why, rev, tree: judged?.["tree"] ?? "", branch: judged?.["branch"] ?? "", touches: judged?.["touches"] ?? "", forge: judged?.["forge"] ?? "", repo: judged?.["repo"] ?? "" };
     if (was && Object.entries(heard).every(([key, value]) => was[key] === value)) continue;
     wiki.put(heard);
   }
@@ -345,6 +351,15 @@ export const armStreamOf = (branch: string): string | null => {
   const m = /^bench\/([a-z0-9][a-z0-9-]*)\/([a-zA-Z0-9][a-zA-Z0-9._-]*)$/.exec(branch);
   return m ? `${SPIRIT}${m[1]}/${m[2]}` : null;
 };
+
+/** The landed crest (never a sweep) that carried `<branch>@<rev>`, by title; undefined where none did. Pure over the wiki. */
+function landedCrestOf(wiki: Pick<TalosWiki, "get" | "titles">, branch: string, rev: string): string | undefined {
+  if (!branch || !rev) return undefined;
+  return wiki.titles(CREST).find((title) => {
+    const f = wiki.get(title);
+    return f?.["breath"] === "landed" && f["subscribable"] !== "sweep" && causedHeads(f["caused-by"]).some((h) => h.branch === branch && h.sha === rev);
+  });
+}
 
 /**
  * CONTAINED: the target already holds `sha` where a crest the land hand answered `landed` carried it, so a head re-heard after its

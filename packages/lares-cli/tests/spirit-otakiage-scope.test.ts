@@ -484,6 +484,38 @@ describe("a landed lane sheds its whole bookkeeping (lane-sheds-its-bookkeeping)
   });
 });
 
+describe("forge-hand.landing.hums-its-lane: the landed set arrives from the host as data, never read by the vessel from git", () => {
+  test("RED: scope=landed with no landed= and no seam refuses by name, naming the host's hand; nothing moved", async () => {
+    put(`${M}lane-head/ferry`, { about: `spirit/ferry@${A}` });
+    const before = JSON.stringify([...h.store.entries()]);
+    const r = await run(argv({ scope: "landed", dry: "true", pool }));
+    expect(r.exit).not.toBe(0);
+    expect(error(r).code).toBe("otakiage-landed-unnamed");
+    expect(error(r).message).toMatch(/tools\/otakiage-landed\.mjs/);
+    expect(JSON.stringify([...h.store.entries()])).toBe(before);
+  });
+
+  test("RED: landed=<lane,…> names the set: only candidates it names shed, and the answer says the set came as data", async () => {
+    put(`${M}lane-head/ferry`, { about: `spirit/ferry@${A}` });
+    put(`${M}seat/oar/1`, { status: "revoked" });
+    const r = await run(argv({ scope: "landed", dry: "true", pool, landed: "ferry, keel" }), { landed: async () => { throw new Error("the seam never reads once landed= names the set"); } });
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect((data(r)["lanes"] as Array<{ lane: string }>).map((l) => l.lane)).toEqual(["ferry"]);
+    expect(String(data(r)["staleness"])).toMatch(/arrived from the host as data \(2 lanes named\)/);
+  });
+
+  test("the host's candidate read names each lane once with its lane-head sha; a work/ record names none", async () => {
+    const { candidatesOf, landedLanesOf } = await import("../src/landed-read.js");
+    expect(candidatesOf([
+      { title: `${M}lane-head/ferry`, fields: { about: `spirit/ferry@${A}` } },
+      { title: `${M}seat/ferry/1`, fields: {} },
+      { title: `${M}seat/oar/ear-oar-x`, fields: {} },
+      { title: `${M}work/design-only`, fields: {} },
+    ])).toEqual([{ lane: "ferry", about: A }, { lane: "oar", about: null }]);
+    expect(landedLanesOf(" ferry,oar  ferry ")).toEqual(["ferry", "oar"]);
+  });
+});
+
 describe("the ash is the git history: every burn pins each record whole, and the restore reads it back byte-equal", () => {
   const long = "words ".repeat(120);
   test("RED: a lane burn pins fields, text and note whole in the pool's git; the restore reads them back equal, past the old 200-character line", async () => {

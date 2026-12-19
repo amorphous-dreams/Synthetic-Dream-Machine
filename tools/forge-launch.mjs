@@ -735,6 +735,7 @@ export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOf
   const once = async () => {
     for (const h of await mirrorsHear({ mirrors, house: await house(), read, put, folding })) {
       for (const stream of h.folded) say(`${h.at.repo}@${String(h.head).slice(0, 10)}: folded ${stream}`);
+      for (const stream of h.hummed ?? []) say(`${h.at.repo}@${String(h.head).slice(0, 10)}: the landing hummed ${stream} closed`);
       for (const b of h.broke) say(`${h.at.repo}@${String(h.head).slice(0, 10)}: the fold of ${b.stream} broke (${b.why}); the next wake reads it again`);
     }
   };

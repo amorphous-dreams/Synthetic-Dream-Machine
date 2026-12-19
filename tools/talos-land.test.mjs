@@ -1066,3 +1066,63 @@ test("RED a network red re-runs its failed jobs once and holds the crest owed; a
   assert.deepEqual(reruns, [50410203573, 9]);
   await rm(tree, { recursive: true, force: true });
 });
+
+// ── forge-hand.landing.hums-its-lane: a landing closes the lane its bench names, through the hum's own door ─────────────────────
+import { landingHumWords } from "./talos-land.mjs";
+/** Fold hands where the forge holds no stream and the home wiki holds the lane a harness om'd: `home` reads it, `hum` runs the door. */
+function laneStore(home) {
+  const said = { hums: [], burned: [], marks: [] };
+  const hands = {
+    read: async () => null,
+    kulana: async () => { throw new Error("no kulana for a home lane"); },
+    burn: async (t) => { said.burned.push(t); }, twin: async () => true, mark: async (t, f) => { said.marks.push([t, f]); },
+    home: async (title) => home.get(title) ?? null,
+    hum: async (pet, stream, words) => {
+      said.hums.push({ pet, stream, words });
+      const was = home.get(stream);
+      home.set(stream, { ...was, hummed: true });
+      return { hummed: true };
+    },
+  };
+  return { hands, said };
+}
+
+test("RED a landed bench whose lane breathes om in the home wiki hums closed at its landing, through the hum door, once", async () => {
+  const lane = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.river";
+  const home = new Map([[lane, { fields: { title: lane, breath: "om", text: "brief" }, hummed: false }]]);
+  const { hands, said } = laneStore(home);
+  const runs = async () => [{ title: "r", head: "a".repeat(40), branch: "bench/ferry/ferry.crosses.river" }];
+  const first = await trunkFolds({ forge: "node", repo: "r" }, "c".repeat(40), { runs, contains: async () => true, folds: hands });
+  assert.deepEqual(first.hummed, [lane], "the landing hums the lane its body never hummed");
+  assert.deepEqual([first.folded, first.waits, first.broke], [[], [], []]);
+  assert.equal(said.hums.length, 1);
+  assert.deepEqual([said.hums[0].pet, said.hums[0].stream], ["ferry", lane], "the hum names the pet and its stream, as a spirit's own return does");
+  assert.equal(said.hums[0].words, landingHumWords({ branch: "bench/ferry/ferry.crosses.river", sha: "a".repeat(10) }));
+  assert.deepEqual([said.burned, said.marks], [[], []], "the landing writes nothing past the hum door");
+  const again = await trunkFolds({ forge: "node", repo: "r" }, "c".repeat(40), { runs, contains: async () => true, folds: hands });
+  assert.deepEqual([again.hummed, again.waits, said.hums.length], [[], [], 1], "a lane already hummed reads idempotent");
+});
+
+test("RED the landing hums no lane it cannot own: a home twin, an absent lane, or a refused hum each leave the lane, named", async () => {
+  const twin = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.twin.points";
+  const home = new Map([[twin, { fields: { title: twin, "msg-to": "lar://forge/ha.ka.ba/shrine/spirit/ferry/ferry.twin.points", text: "" }, hummed: false }]]);
+  const { hands, said } = laneStore(home);
+  assert.deepEqual(await fold(twin, "abc1234", hands), { folded: false, why: "absent" }, "a twin points at a forge stream: the forge's own road folds it");
+  assert.deepEqual(await fold("lar:///ha.ka.ba/shrine/spirit/ferry/ferry.never.oms", "abc1234", hands), { folded: false, why: "absent" });
+  assert.equal(said.hums.length, 0);
+  const lane = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.owes.an-answer";
+  home.set(lane, { fields: { title: lane, breath: "om" }, hummed: false });
+  const refusing = { ...hands, hum: async () => ({ hummed: false, why: "return-unanswered: 1 partner finding stands unanswered" }) };
+  assert.deepEqual(await fold(lane, "abc1234", refusing), { folded: false, why: "the landing hum refused: return-unanswered: 1 partner finding stands unanswered" });
+  // the forge's breathing stream keeps its own kairos: its body's hum folds it
+  const { hands: forge, said: fsaid } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "om" });
+  const humming = { ...forge, home: async () => { throw new Error("never read"); }, hum: async () => { throw new Error("never hummed"); } };
+  assert.equal((await fold(FOLD_STREAM, "abc1234", humming)).folded, false);
+  assert.deepEqual(fsaid.marks, [[FOLD_STREAM, { [LANDED_FIELD]: "abc1234" }]]);
+});
+
+test("RED the landing hum's words name the bench and the head, and carry no lesson line", () => {
+  const words = landingHumWords({ branch: "bench/ferry/ferry.crosses.river", sha: "abc1234" });
+  assert.match(words, /bench\/ferry\/ferry\.crosses\.river@abc1234/);
+  assert.deepEqual(lessonsOf(words), [], "the landing speaks no lesson for the lane");
+});
