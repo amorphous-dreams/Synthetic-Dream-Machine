@@ -15,7 +15,7 @@
  * bag's store, and a test seats one over a map.
  *
  */
-import { ACT_CLOSED, actHeadingOf, actSlugOf, spiritOf, streamTitleOf, streamsFilterOf, streamsViewText, workSlotActs, type StreamWords } from "@lararium/mesh/spirit-stack";
+import { spiritOf, streamTitleOf } from "@lararium/mesh/spirit-stack";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { selectCourseEntry } from "./lane-course-entry.js";
@@ -29,8 +29,8 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export interface FoundingRecord { readonly fields: Record<string, string>; readonly hash: string }
 /** A shrine as the ground reads it: the carrier whole as text, and the canonical hash a writer hands back as its base. */
 export interface FoundingShrine { readonly text: string; readonly hash: string }
-/** A stream tiddler as the ground reads it: its plain words and the hash that guards it. */
-export interface FoundingStream { readonly text: string; readonly hash: string }
+/** A stream tiddler as the ground reads it: its plain words, the hash that guards it, and the head its `landed` field names (blank: none). */
+export interface FoundingStream { readonly text: string; readonly hash: string; readonly landed?: string }
 
 export interface FoundingGround {
   read(title: string): Promise<FoundingRecord | null>;
@@ -40,8 +40,6 @@ export interface FoundingGround {
   readShrine(uri: string): Promise<FoundingShrine | null>;
   /** One stream tiddler's words; null where none stands yet. */
   readStream(title: string): Promise<FoundingStream | null>;
-  /** Every stream tiddler the shrine's `#/streams` view reads (`[prefix[<shrine>/]]`), each with its words. */
-  readStreams(shrine: string): Promise<StreamWords[]>;
   /**
    * Land the course record and the stream's new words as ONE change. The ground refuses `moved` where the stream moved past
    * `baseHash` (null: none stood); `guard` runs last, synchronously, and throws to land nothing.
@@ -70,17 +68,13 @@ export function streamTextWith(text: string, entry: string): string {
 }
 
 /**
- * THE WAKE NAMES ITS ACT (the-wake.names.its-act): an act already landed founds no second time. The entry refuses `act-landed` where
- * it opens closed itself, or where the shrine's streams already hold an act of its heading marked landed (and none of it open).
+ * A LANDED STREAM FOUNDS NOTHING MORE (rulings/an-owed-act-is-a-stream-tiddler): a stream closes as it lands, its own tiddler
+ * reading `landed <head>` until Talos's fold burns it, so the course stream reading landed refuses `stream-landed`; a founding
+ * after the fold mints the stream anew. The course's words stay prose, never parsed for a closed mark.
  */
-function landedRefusal(slug: string, entry: string, view: string): VerbRefusal | null {
-  const first = entry.split("\n").find((line) => /^#\s+\S/.test(line))?.replace(/^#\s+/, "") ?? entry.trim().split("\n")[0] ?? "";
-  const heading = actHeadingOf(first);
-  const key = actSlugOf(heading);
-  if (key === "") return null;
-  const standing = workSlotActs(view).filter((a) => a.slug === key);
-  const closed = ACT_CLOSED.test(first.replace(/\s+/g, " ").trim()) || (standing.length > 0 && standing.every((a) => a.landed));
-  return closed ? new VerbRefusal("act-landed", `act-landed: the act "${heading}" already reads landed (${slug}'s streams), so founding it again would wake a body to finished work. Nothing moved. Name an act still open, or true the stream that holds it if the landing stands wrong: \`lares get filter='${streamsFilterOf(slug)}'\``) : null;
+function landedRefusal(work: string, stream: FoundingStream | null): VerbRefusal | null {
+  const head = (stream?.landed ?? "").trim();
+  return head === "" ? null : new VerbRefusal("stream-landed", `stream-landed: ${work} reads landed ${head}, so founding into it would wake a body to finished work. Nothing moved. Wait for its fold, which burns it, then found again (\`lares get title=${work}\` reads it).`);
 }
 
 export async function foundLane(ground: FoundingGround, ask: FoundingAsk): Promise<FoundingAnswer> {
@@ -96,9 +90,9 @@ export async function foundLane(ground: FoundingGround, ask: FoundingAsk): Promi
   if ("refused" in picked) {
     throw new VerbRefusal(picked.refused, `${picked.refused}: the lead "${lead}" selects ${picked.count} top-level course items. ${picked.cure} Nothing moved.`);
   }
-  const landed = landedRefusal(slug, picked.entry, streamsViewText(await ground.readStreams(uri)));
-  if (landed !== null) throw landed;
   const stream = await ground.readStream(work);
+  const landed = landedRefusal(work, stream);
+  if (landed !== null) throw landed;
   const answer = { work, shrine: uri, course: COURSE, entry: picked.entry, created: stream === null } as const;
   if (ask.preview === true) return { decision: "preview", ...answer };
   const guard = (): void => {

@@ -54,10 +54,10 @@ const storeSink = (store: FoundingStore): MemeSink => ({
   tombstone: () => { throw new VerbRefusal("shrine-refused", "shrine-refused: the founding reads the shrine and never writes it. Nothing moved."); },
 });
 
-/** A record's plain words and hash, as a stream reads; null where none stands. */
-const streamOf = (held: LarTiddlerRecord | null): { text: string; hash: string } | null => {
+/** A record's plain words, hash and landed head, as a stream reads; null where none stands. */
+const streamOf = (held: LarTiddlerRecord | null): { text: string; hash: string; landed: string } | null => {
   const rec = recordOf(held);
-  return rec === null ? null : { text: rec.fields["text"] ?? "", hash: rec.hash };
+  return rec === null ? null : { text: rec.fields["text"] ?? "", hash: rec.hash, landed: rec.fields["landed"] ?? "" };
 };
 
 /** The ground over one bag's store: reads and the one atomic change. */
@@ -73,15 +73,6 @@ export function storeGroundOf(store: FoundingStore, bag: string, origin: ChangeO
       return meme === null ? null : { text: meme.text, hash: meme.canonicalHash };
     },
     readStream: async (title) => streamOf(await store.get(title)),
-    readStreams: async (shrine) => {
-      const titles = (await store.listVisible()).filter((t) => t.startsWith(`${shrine}/`)).sort();
-      const out: { title: string; text: string }[] = [];
-      for (const title of titles) {
-        const held = streamOf(await store.get(title));
-        if (held !== null) out.push({ title, text: held.text });
-      }
-      return out;
-    },
     change: async (course, stream, guard) => {
       const was = await store.get(stream.title);
       const fields = { ...(was && was.meta?.deleted !== true ? stringsOf(was.tiddler as unknown as Record<string, unknown>) : {}), title: stream.title, text: stream.text };

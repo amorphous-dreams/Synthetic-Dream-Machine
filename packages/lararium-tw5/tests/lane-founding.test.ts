@@ -15,7 +15,8 @@ function groundOf(seed: Record<string, Record<string, string>>, shrines: Record<
   const words = new Map(Object.entries(streams));
   const hashOfFields = (f: Record<string, string>): string => JSON.stringify(Object.entries(f).sort());
   const record = (title: string): FoundingRecord | null => { const f = held.get(title); return f ? { fields: { ...f }, hash: hashOfFields(f) } : null; };
-  const stream = (title: string) => { const text = words.get(title); return text === undefined ? null : { text, hash: `h:${text}` }; };
+  const landed = new Map<string, string>();
+  const stream = (title: string) => { const text = words.get(title); return text === undefined ? null : { text, hash: `h:${text}`, landed: landed.get(title) ?? '' }; };
   const log: string[] = [];
   let before: (() => void) | null = null;
   const ground: FoundingGround = {
@@ -23,7 +24,6 @@ function groundOf(seed: Record<string, Record<string, string>>, shrines: Record<
     readNow: record,
     readShrine: async (uri) => { const text = memes.get(uri); return text === undefined ? null : { text, hash: `h:${text}` }; },
     readStream: async (title) => stream(title),
-    readStreams: async (shrine) => [...words].filter(([t]) => t.startsWith(`${shrine}/`)).map(([title, text]) => ({ title, text })),
     change: async (course, next, guard) => {
       before?.();
       if ((stream(next.title)?.hash ?? null) !== next.baseHash) throw Object.assign(new Error(`moved: ${next.title}`), { reason: 'moved' });
@@ -33,7 +33,7 @@ function groundOf(seed: Record<string, Record<string, string>>, shrines: Record<
       log.push(`change:${course.title}|${next.title}`);
     },
   };
-  return { ground, held, memes, words, log, beforeChange: (fn: () => void) => { before = fn; } };
+  return { ground, held, memes, words, landed, log, beforeChange: (fn: () => void) => { before = fn; } };
 }
 
 const course = "!! Rank\n\n# ''First lane.'' Keep every word.\n## child stays\n# ''Second lane.'' Work.\n";
@@ -100,23 +100,17 @@ describe('the founding act sets the course entry into the shrine\'s course strea
   });
 });
 
-describe('a landed act founds no second time (the-wake.names.its-act)', () => {
-  const words = "# landed 2061ada51 · ''First lane.'' Done before.\n\n# ''Other.'' Open.";
-  it("refuses act-landed where any of the shrine's streams already holds the heading landed, and moves nothing", async () => {
-    const g = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [FIRST]: SHRINE(FIRST) }, { [`${FIRST}/first-lane.lands.it`]: words });
-    await expect(foundLane(g.ground, { slug: 'first-lane', lead: 'First lane' })).rejects.toMatchObject({ reason: 'act-landed', message: expect.stringContaining(`[prefix[${FIRST}/]sort[title]]`) });
+describe('a landed stream founds nothing more (an-owed-act-is-a-stream-tiddler)', () => {
+  it("refuses stream-landed where the course stream's own tiddler reads landed, and moves nothing", async () => {
+    const g = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [FIRST]: SHRINE(FIRST) }, { [FIRST_COURSE]: "# ''Earlier.'' Done." });
+    g.landed.set(FIRST_COURSE, '2061ada51');
+    await expect(foundLane(g.ground, { slug: 'first-lane', lead: 'First lane' })).rejects.toMatchObject({ reason: 'stream-landed', message: expect.stringContaining('landed 2061ada51') });
     expect(g.log).toEqual([]);
     expect(g.held.get(COURSE)!['text']).toBe(course);
   });
-  it("founds where the same heading stands open beside a landed twin, or where the streams hold it nowhere", async () => {
-    const g = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [FIRST]: SHRINE(FIRST) }, { [FIRST_COURSE]: `${words}\n\n# ''First lane.'' Again, open.` });
+  it("a `landed` line in the stream's prose or the course closes nothing: the words stay prose", async () => {
+    const words = "# landed 2061ada51 · ''First lane.'' Done before.";
+    const g = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [FIRST]: SHRINE(FIRST) }, { [FIRST_COURSE]: words, [`${FIRST}/first-lane.lands.it`]: words });
     expect((await foundLane(g.ground, { slug: 'first-lane', lead: 'First lane' })).decision).toBe('founded');
-    const h = groundOf({ [COURSE]: { title: COURSE, text: course } }, { [SECOND]: SHRINE(SECOND) }, { [SECOND_COURSE]: words });
-    expect((await foundLane(h.ground, { slug: 'second-lane', lead: 'Second lane' })).decision).toBe('founded');
-  });
-  it("a course entry that opens closed refuses, and a preview refuses the same", async () => {
-    const closedCourse = "!! Rank\n\n# landed abc1234 · ''First lane.'' Done.\n";
-    const g = groundOf({ [COURSE]: { title: COURSE, text: closedCourse } }, { [FIRST]: SHRINE(FIRST) });
-    await expect(foundLane(g.ground, { slug: 'first-lane', lead: 'landed abc1234', preview: true })).rejects.toMatchObject({ reason: 'act-landed' });
   });
 });
