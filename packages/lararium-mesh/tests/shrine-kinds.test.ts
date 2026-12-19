@@ -23,7 +23,7 @@ describe("the shrine's kinds read from fields", () => {
 
 describe("a stream's words compose its head and its entries in the order they breathed", () => {
   const children: ShrineChild[] = [
-    child(STREAM, { breath: "om", text: "summoned by hand · errand: carry it\n# ''First act.'' open" }),
+    child(STREAM, { breath: "om", text: "summoned by hand · claude-cli\ncarry it\n# ''First act.'' open" }),
     // Titles sort against birth order on purpose: the h8 names no order, `created` does.
     child(`${STREAM}/ah/ffffffff`, { bearing: "streams.write.own-tiddler", breath: "ah", created: "20261217050000000", text: "one" }),
     child(`${STREAM}/ah/00000000`, { bearing: "streams.write.own-tiddler", breath: "ah", created: "20261217050000001", text: "two\n# ''Second act.'' open" }),
@@ -39,7 +39,7 @@ describe("a stream's words compose its head and its entries in the order they br
   test("RED without the composition: the stream reads its brief, then each entry's words; no entry reads as a stream of its own", () => {
     const words = streamWordsOf(children);
     expect(words.map((w) => w.title)).toEqual([STREAM, `${SHRINE}/notes/2026-12-17`]);
-    expect(words[0]!.text).toBe("summoned by hand · errand: carry it\n# ''First act.'' open\none\ntwo\n# ''Second act.'' open\nthree");
+    expect(words[0]!.text).toBe("summoned by hand · claude-cli\ncarry it\n# ''First act.'' open\none\ntwo\n# ''Second act.'' open\nthree");
     // An act landed in an entry reads open in the view the card and the hum read.
     expect(workSlotActs(streamsViewText(words)).map((a) => a.heading)).toEqual(["First act", "Second act"]);
   });

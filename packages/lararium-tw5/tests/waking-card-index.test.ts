@@ -30,7 +30,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
       { title: SHRINE, text: "" },
       { title: `${SHRINE}#/intent`, text: "! an intent ~ héllo" },
       { title: `${SHRINE}#/kulana`, text: "where it stands" },
-      { title: STREAM, breath: "om", "msg-to": STREAM, "msg-from": "hand", text: "summoned by hand · errand: carry it\n# ''Read the index.'' open" },
+      { title: STREAM, breath: "om", "msg-to": STREAM, "msg-from": "hand", text: "summoned by hand · claude-cli\ncarry it\n# ''Read the index.'' open" },
       // The h8 names no order: `created` does, so the second-born entry's title sorts first.
       ah(STREAM, "ffffffff", "20261217050000000", "first breath: the index reads kinds"),
       ah(STREAM, "00000000", "20261217050000001", "second breath: the card renders them in order"),
@@ -55,7 +55,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
     const at = card.indexOf("card.reads.the-index:\n");
     expect(at).toBeGreaterThan(-1);
     const block = card.slice(at, card.indexOf("\n\n", at));
-    expect(block).toBe("card.reads.the-index:\nsummoned by hand · errand: carry it\n# Read the index. open\nfirst breath: the index reads kinds\nsecond breath: the card renders them in order\nthird breath: the ewer pours each once");
+    expect(block).toBe("card.reads.the-index:\nsummoned by hand · claude-cli\ncarry it\n# Read the index. open\nfirst breath: the index reads kinds\nsecond breath: the card renders them in order\nthird breath: the ewer pours each once");
     // No entry reads as a stream of its own, in the work slot or the circle.
     expect(card).not.toMatch(/^card\.reads\.the-index\/ah\//m);
     expect(card).toContain("Sibling streams (each on its own bench; never take a sibling's): card.reads.the-index · far.breathes.on-forge · stream.rests.quiet");

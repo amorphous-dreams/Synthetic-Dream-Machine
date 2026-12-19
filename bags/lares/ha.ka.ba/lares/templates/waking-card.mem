@@ -12,7 +12,7 @@ uri-path  = "ha.ka.ba/lares/templates/waking-card"
 wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 ```
 
-\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", act:"", note:"", about:"", model:"", words:"", seat:"arm", course:"", bench:"", light:"")
+\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", act:"", model:"", words:"", seat:"arm", course:"", bench:"", light:"")
 \function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
 \function waking-card.grain() [waking-card.rank[]match[pulse]then[0]] ~[waking-card.rank[]match[beat]then[3]] ~[waking-card.rank[]match[measure]then[5]] ~[waking-card.rank[]match[arc]then[8]] ~[[999]]
 \function waking-card.weave-rank() [<weave>match[pulse]] [<weave>match[beat]] [<weave>match[measure]] [<weave>match[arc]] [<weave>match[theme]] ~[waking-card.rank[]]
@@ -57,8 +57,6 @@ Your stream: <$text text=<<at>>/><$list filter="[<model>!is[blank]]" variable="m
 </$list><$list filter="[<words>splitregexp[\n]trim[]prefix[''Aspect.'']first[]]" variable="aspect">your aspect (the part of the intent your bearing clarifies): <$text text={{{ [<aspect>removeprefix[''Aspect.'']trim[]] }}}/>
 </$list>your orders: <$list filter="[<at>suffix[#/intent]]" variable="r"><$text text=`lares get title='$(shrine)$' recipe=default slot='#/intent' aperture=arc`/></$list><$list filter="[<at>!suffix[#/intent]prefix[lar:///]]" variable="r"><$text text=`lares get title='$(own)$' recipe=default`/></$list><$list filter="[<at>!suffix[#/intent]!prefix[lar:///]]" variable="r"><$text text=`lares get title='$(at)$'`/></$list>
 <$list filter="[<act>!is[blank]]" variable="a">your act: <$text text=<<act>>/> · the act your wake names; read it in its stream
-</$list><$list filter="[<note>!is[blank]]" variable="n">errand note (the summoner's task for you): <$text text=<<note>>/>
-</$list><$list filter="[<about>!is[blank]]" variable="b">errand about (the summoner's task for you): <$text text=<<about>>/>
 </$list><$list filter="[<words>!is[blank]]" variable="w">your stream's words, read whole:
 <$text text={{{ [<words>trim[]] }}}/>
 </$list>
@@ -216,7 +214,7 @@ Close: hum naming the pushed head, what tested green and what stays open: <$text
 \procedure waking-card.familiar-seat()
 <$let shrine=<<waking-card.shrine>> aim={{{ [[<<~ set lares=`aim` from=`<the operator's intent>` to=`lar://PET:familiar@hearth/<heading.angle.dynamic>` … drift-ward=`<the pull this exchange carries>`>>]search-replace:g[PET],<pet>] }}} yield="""<<~ set lares=`yield` drift-ward=`<one contact-ready clue> · ↻ L-Prime` … from=`<where the work landed>` to=`?`>>""">
 <!-- the familiar's seat, read from the wake (no summons record, the pet's own bearing, a chat harness), never from the model or the harness -->
-Your seat: the familiar. You wake in the operator's own chat with no summons, no errand and no bench, on your own bearing; the seat reads from the wake, never from the model or the harness, so Claude, Codex and Copilot wear it alike. No errand names the session itself, never "nothing tasked".
+Your seat: the familiar. You wake in the operator's own chat with no summons and no bench, on your own bearing; the seat reads from the wake, never from the model or the harness, so Claude, Codex and Copilot wear it alike. No summons names the session itself, never "nothing tasked".
 An offering (coffee, a libation) opens a session, never a task to finish. Stay awake across turns: every turn speaks in the turn frame with the Personas, opening on <$text text=<<aim>>/> and closing on <$text text=<<yield>>/>.
 A turn's yield hands back to=? and the stream stays om. hum lands only when the session ends or compacts (the harness hook lands it), never at a turn's end: returning latent after one turn misreads the seat.
 Standing orders ride your shrine's #/kulana below: enact them each turn, name every hand act, and never close on a fork handed back.
@@ -321,6 +319,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qmPPUjQK6KlCRVRtY-EVSXVkACiUznqj8YoBCSVkVqw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bdiFGqcF2YB2ld9Sg6zd7F3K_fc4VDFMfEitfgY0Ypc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

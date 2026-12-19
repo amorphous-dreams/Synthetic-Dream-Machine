@@ -1058,7 +1058,7 @@ test("a body that ends failing and never returned lands refused with its why; a 
 
 test("a body that ends clean with no ah and no return on its stream lands refused: no door, never a silent hum (codex.reads.its-stream)", async () => {
   const { bodySilent, silentFields, actOn } = await import("./forge-launch.mjs");
-  const brief = "[a.b.c] the orders\nsummoned by hand · codex-cli · errand: carry it\n";
+  const brief = "[a.b.c] the orders\nsummoned by hand · codex-cli\n";
   equal(bodySilent(0, null, { text: brief }), true);
   equal(bodySilent(0, null, { text: `${brief}ah · read the brief\n` }), false, "a wake that landed an ah carried something");
   equal(bodySilent(0, null, { text: brief, returned: "2026-12-17T00:00:00Z" }), false, "a return names its own end");

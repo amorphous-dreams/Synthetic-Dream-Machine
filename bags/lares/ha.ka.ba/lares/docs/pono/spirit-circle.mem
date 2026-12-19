@@ -34,7 +34,7 @@ A freely written prompt that launches a sub-agent carries no deterministic conte
 |spirit (a multitude of arms) |who: one pet-named, multi-armed cluster of intent-streams, parallelism-capable: the whole animal, never one arm |its shrine (the mantle), in the room where it breathes: a working spirit's in the forge wiki, a familiar's on its daemon face |an explicit retirement by the hand (o-takiage); every arm may hum and the animal still rests whole on its mantle |
 |stream (an arm) |what reaches |one model's train of thought on one bearing, in one harness (a fire), its current drawn from any ley-line; never a number |the arm hums |
 |context |what one arm tastes |one stream's window |the arm hums or compaction folds it |
-|work |what the house asks |the Spirit's shrine: its course item moves whole and verbatim into the `#/intent` slot (`lares spirit found work=<pet>`) and leaves the course in the same act; the shrine carries the intent |its proof lands |
+|work |what the house asks |the Spirit's shrine: the founding om seeds its `#/intent` (`lares spirit om <pet> intent='…'`), naming each bearing's work; a course item moves whole into its course stream `<shrine>/course` (`lares spirit found work=<pet>`) and leaves the course in the same act; the shrine carries the intent |its proof lands |
 |grant |what the spirit may do |an attenuated, leased register entry |it lapses or the hand revokes it |
 
 ''A spirit reads as a whole animal of intent'' (operator, 2026-12-09: "who: one pet-named multi-armed cluster of intent-streams, parallelism-capable"). Our intent (operator and familiar, combined in talk) parts into slices the familiar names; the Lararium seats each slice as one pet-named spirit, and the spirit reaches through any number of streams, its arms, serial or parallel, each on its own ha.ka.ba bearing and each drawing its current from any ley-line. Streams feel and act, even to themselves, as seamless parts of one holistic multitude. The arms talk sideways through the weave, never through a central stream and never through the familiar: `lares spirit om <pet>` shows an instance the msgs pending and the newest sibling ahs, and `lares spirit ah <pet>`, its words on stdin, lands one ah as its own tiddler and answers the same. A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its work persist until the proof lands or the hand retires them.
@@ -111,7 +111,7 @@ The ʻĀlana Circle holds three spirit pattern integrities. Each stands as a nam
 Prose never stands in for the record. A short exchange MAY ride a bare line where unfolding a carrier would cost more than it carries; anything a later reader needs lands as a record.
 
 ''A turn under the model.''
-# The summoner founds the act into the Spirit's shrine (`lares spirit found`): the task in natural language inside memetic wikitext, its grounds as links or transclusions, the hand-back shape. The summons pins that shrine by its hash.
+# The summoner seeds the task into the Spirit's shrine on its founding om (`lares spirit om <pet> intent='…'`): the task in natural language inside memetic wikitext, naming each bearing a stream takes and its work, its grounds as links or transclusions, the hand-back shape. A summons wakes only where that `#/intent` names its bearing, or its stream already holds words of its own; a `note=` rides as a msg the body hears, never as the task.
 # The harness carries the doorbell line; the instance echoes the shrine's hash, so the house knows which bytes it read, and says so before acting when the record has moved past that hash.
 # The instance unfolds om, ah, hum only as deep as the work needs: the card, then the slots, then the whole.
 # It lands its findings as its own records, each with a base; each arm writes its own record and a shared page gathers them by filter, so no single record takes many hands at once.
@@ -283,6 +283,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;o8f6F7tFnXG-9D4Pw56mFzmTUwwwQ4Ee-ze99nivXYE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KZlNge-4G3kqSaLMoFDWK2ypKM3DJW_kTDgkZZZMO00`>>
 
 <<^ code=`&#x0004;` to=`?`>>
