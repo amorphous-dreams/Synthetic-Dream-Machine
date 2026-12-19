@@ -1,5 +1,5 @@
 /**
- * skins — the two plugin skins the one build packs, and the membership table that routes every module to one of them.
+ * skins — the three plugin skins the one build packs, and the membership table that routes every module to one of them.
  *
  * THE GRAMMAR (`lares-memetic-wikitext`) holds what every reader of a meme needs: the parser, the wikirules, the deserializer,
  * meme-ast and meme-laws, the grammar cache, the frame and TOML libraries, the addressing filters, the sigil procedures and the
@@ -10,8 +10,12 @@
  * the kahua shadow, the test floor's queue and ticket rule, ddate, the meme fold and the spirit unfold, the widgets and the house config. It requires the grammar; the grammar requires nothing of it, and
  * the build refuses a grammar module whose bundle requires a house title.
  *
+ * THE FORGE (`lares-lararium-forge`) holds what a forge realm's wiki alone runs: the wrapper that seats the Talos and Vulcan
+ * passes at kilo, and the bench board. It loads over the house, which requires nothing of it; only a recipe that names it takes it
+ * (`unnamedFloorPlugins`, mesh wiki-recipe), so every other wiki stands without the passes.
+ *
  * A module the table does not class refuses the build by name: a new module never drifts into a skin unsorted. Static `.tid`
- * tiddlers class by the island they rest in (`tiddlers/` or `tiddlers-lararium/`). Every module TITLE stays where it stood, so
+ * tiddlers class by the island they rest in (`tiddlers/`, `tiddlers-lararium/` or `tiddlers-forge/`). Every module TITLE stays where it stood, so
  * the heleuma anchors that name a module by title never move with the cut.
  *
  * THE CONTESTED LINES, RULED (the operator, 2026-11-24, the contested-lines ruling in memory/rulings; the test: grammar holds what a stranger's

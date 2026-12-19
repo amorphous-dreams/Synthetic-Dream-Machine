@@ -14,6 +14,7 @@ import { buildGenesisSeed } from "../src/genesis-doc.js";
 import { houseCanonBagsSeated } from "../src/kahu-canon-reach.js";
 import { daemonRecipe, foreignDocsOf, recipeFloorStack, CROSSROADS_BAG } from "../src/wiki-recipe.js";
 import { recipeUri } from "../src/lar-uris.js";
+import { deriveWikiRecipe } from "../src/surface-recipe.js";
 import type { LarTiddlerRecord } from "../src/tiddler-store.js";
 
 const INSTANCE = (slug: string) => new Set(["temp", "draft", "personal", "working"].map((k) => wikiSlotUri(slug, k as never)));
@@ -124,4 +125,11 @@ test("only an unnamed forge recipe defaults to the forge plugin", () => {
   expect(recipeFromRecord(forge, "forge").floorPlugins).toEqual([plugin]);
   expect(recipeFromRecord(minted("other", []), "other").floorPlugins).toBeUndefined();
   expect(recipeFromRecord({ tiddler: { ...forge.tiddler, "floor-plugins": "" } }, "forge").floorPlugins).toBeUndefined();
+});
+
+test("a forge wiki with no record of its own still takes the forge plugin", () => {
+  const canonUrl = "automerge:any";
+  const read = (slug: string) => { const d = deriveWikiRecipe({ slug, record: null, canonUrl }); return d.ok ? d.recipe.floorPlugins : d; };
+  expect(read("forge")).toEqual(["lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge"]);
+  expect(read("other")).toBeUndefined();
 });
