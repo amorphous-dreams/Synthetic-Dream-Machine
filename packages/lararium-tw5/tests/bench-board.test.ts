@@ -1,3 +1,4 @@
+import FORGE from "../plugins/lares-lararium-forge.json" with { type: "json" };
 /**
  * bench-board — the glass board over the bench slots (mantle.holds.intent, the bench rests on its bearing), as the house engine renders it: every slot under
  * the shrine children lists by seat and branch; a scripted click on a ready record's kapae sets it aside in place, naming the words typed
@@ -20,7 +21,7 @@ const record = (at: { forge: string; repo: string }, head: string): Record<strin
 
 describe.skipIf(wikiSkip)(`RED the glass bench board sets a head aside and lifts it, in place${skipNote}`, () => {
   let e: TW5Engine;
-  beforeAll(async () => { e = await bootTestWiki({ tiddlers: [record(HOUSE, "abcdef0123456789"), record(TW5, "0123456789abcdef")] }); }, 60_000);
+  beforeAll(async () => { e = await bootTestWiki({ extraPlugins: [FORGE], tiddlers: [record(HOUSE, "abcdef0123456789"), record(TW5, "0123456789abcdef")] }); }, 60_000);
 
   /** Render the board into the fake document and hand back each button's click, keyed by `<attribute> <record title>`. */
   const clicks = (): Map<string, () => void> => {

@@ -45,6 +45,8 @@
  * Schema: lar:///ha.ka.ba/lares/api/lararium/wiki-recipe
  */
 
+import { BENCH_RECIPE } from "./config-defaults.js";
+import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { FLOOR_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
@@ -534,6 +536,7 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
   let floorPlugins: string[] = [];
   let floorPluginsFault: string | undefined;
   try { floorPlugins = parseFloorPlugins(rec.tiddler["floor-plugins"]); } catch (err) { floorPluginsFault = String(err); }
+  if (slug === BENCH_RECIPE && rec.tiddler["floor-plugins"] === undefined) floorPlugins = [LARES_LARARIUM_FORGE_PLUGIN_URI];
   return {
     wikiSlug: slug,
     ...(floorPlugins.length ? { floorPlugins } : {}),

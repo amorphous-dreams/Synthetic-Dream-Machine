@@ -23,9 +23,9 @@
  *
  */
 
-import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
+import { LARES_LARARIUM_FORGE_PLUGIN_URI, LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 
-export type SkinName = "grammar" | "lararium";
+export type SkinName = "grammar" | "lararium" | "forge";
 
 export interface PluginSkin {
   readonly name: SkinName;
@@ -78,8 +78,18 @@ export const LARARIUM_SKIN: PluginSkin = Object.freeze({
   dependsOn: [GRAMMAR_SKIN],
 });
 
+export const FORGE_SKIN: PluginSkin = Object.freeze({
+  name: "forge", title: LARES_LARARIUM_FORGE_PLUGIN_URI,
+  tw5Title: "$:/plugins/lares/lararium-forge", stem: "lares-lararium-forge",
+  tiddlersDir: "tiddlers-forge", tiddlerSrcDir: "tiddlers-forge/src",
+  moduleManifest: "dist-plugin/forge/module-manifest.json",
+  sourceManifest: "dist-plugin/forge/plugin-source-manifest.json",
+  packTranscript: "dist-plugin/forge/pack-transcript.json",
+  exportName: "LARES_LARARIUM_FORGE_PLUGIN", dependsOn: [GRAMMAR_SKIN, LARARIUM_SKIN],
+});
+
 /** The skins in pack order: the grammar first, since the house depends on it. */
-export const PLUGIN_SKINS: readonly PluginSkin[] = Object.freeze([GRAMMAR_SKIN, LARARIUM_SKIN]);
+export const PLUGIN_SKINS: readonly PluginSkin[] = Object.freeze([GRAMMAR_SKIN, LARARIUM_SKIN, FORGE_SKIN]);
 
 /** The grammar's modules: what every meme reader needs. */
 export const GRAMMAR_MODULES: readonly string[] = Object.freeze([
@@ -101,13 +111,14 @@ export const LARARIUM_MODULES: readonly string[] = Object.freeze([
   "modules/host-globals", "modules/seat-wake", "modules/lar-story", "modules/lararium-writable", "modules/draft-compare",
   "modules/nalu-core", "modules/nalu-engine", "modules/reaction-router", "modules/worldline-read-vm",
   "modules/wiki-sense-indexer", "lib/wiki-sense-fold", "filters/wikisense", "filters/kahua-shadow", "filters/meme-fold", "filters/floor-owes", "filters/security-class",
-  "filters/afford", "modules/afford-face", "modules/call", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/kilo", "modules/forge-passes", "modules/meme-grade-hand", "modules/course-leaving", "modules/tag-index-holds",
+  "filters/afford", "modules/afford-face", "modules/call", "filters/stream", "filters/memory-stage", "modules/watch", "modules/face-story-bridge", "modules/kilo", "modules/meme-grade-hand", "modules/course-leaving", "modules/tag-index-holds",
   "macros/ddate", "macros/spirit-unfold",
   "widgets/action-oracle-cast", "widgets/action-meme-place", "widgets/action-call",
   // The house handlers load with the Relink offering.
   "relink/relink-sigil", "relink/relink-memetic",
 ].map((rest) => `${TW5}${rest}`));
 
+const FORGE_SET = new Set([`${TW5}modules/forge-passes`]);
 const GRAMMAR_SET = new Set(GRAMMAR_MODULES);
 const LARARIUM_SET = new Set(LARARIUM_MODULES);
 
@@ -115,6 +126,7 @@ const LARARIUM_SET = new Set(LARARIUM_MODULES);
 export function skinOfModule(title: string, sourcePath = title): PluginSkin {
   const g = GRAMMAR_SET.has(title), l = LARARIUM_SET.has(title);
   if (g && l) throw new Error(`[plugin-build] ${title} (${sourcePath}) stands in both skins' membership tables; class it once in plugin-build/skins.ts`);
+  if (FORGE_SET.has(title)) return FORGE_SKIN;
   if (g) return GRAMMAR_SKIN;
   if (l) return LARARIUM_SKIN;
   throw new Error(

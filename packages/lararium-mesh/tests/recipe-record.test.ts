@@ -117,3 +117,11 @@ test("floor plugin titles round-trip as a TW5 list and torn fields refuse select
   const torn = { tiddler: { title: recipeUri("catalog", "sdm"), ...fields, "floor-plugins": 42 } } as never;
   expect(recipeFromRecord(torn, "sdm").floorPluginsFault).toBeTruthy();
 });
+
+test("only an unnamed forge recipe defaults to the forge plugin", () => {
+  const plugin = "lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge";
+  const forge = minted("forge", []);
+  expect(recipeFromRecord(forge, "forge").floorPlugins).toEqual([plugin]);
+  expect(recipeFromRecord(minted("other", []), "other").floorPlugins).toBeUndefined();
+  expect(recipeFromRecord({ tiddler: { ...forge.tiddler, "floor-plugins": "" } }, "forge").floorPlugins).toBeUndefined();
+});
