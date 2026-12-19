@@ -33,6 +33,7 @@ import { findingsOf, foldedIds, laneFold, liftsOf, workFindingsOf, type FoldWorl
 import { stringifyDate } from "@lararium/mesh/field-form";
 import { FLOOR_RECIPE, lastTitleOf } from "../floor-gate.js";
 import { SpiritRefusal, fieldsAndHashOf, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
+import { LANE_CANDIDATES_FILTER, candidatesOf, type LandedRead } from "../landed-read.js";
 
 /** One door call, as the spirit door carries it. */
 export type OtakiageDoor = (verb: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
@@ -476,53 +477,18 @@ async function shedFloorLast(door: OtakiageDoor, holder: string): Promise<string
 const M = ROOT;
 /** The families a lane's bookkeeping stands in; the sweep reads each for the lanes that left entries there. */
 const SHED_FAMILIES = ["seat/", "lane-head/", "forge/", "aftermath/", "aftermath-invitation/"] as const;
-/** The families that name a lane at all: a bare `work/` design record (a rite's own words) never makes a candidate. */
-const LANE_FAMILIES = ["seat/", "lane-head/"] as const;
 /** The fields the lane's fold reads off each trace: the log graph's edges, its note and sender (`from`), its marks, its text. */
 export const LANE_FIELDS = ["title", "stream", "prev", "caused-by", "to", "from", "note", "tags", "status", "text", "memory-kind", "memory-class", "memory-protection", "seat", "lane", "about", "ancestry", "aftermath-status", "asks", "ask-day"] as const;
 
-/** A lane the sweep wonders about, with the head sha its `lane-head` record names (a pointer only: git reads the commit). */
-export interface LandedCandidate { readonly lane: string; readonly about: string | null }
-/** The host's git read: which candidates sit inside develop, and how stale the develop ref reads. A dry run never fetches. */
-export type LandedRead = (candidates: readonly LandedCandidate[], opts: { readonly fetch: boolean }) => Promise<{ readonly lanes: string[]; readonly staleness: string }>;
+export { landedReadIn, type LandedCandidate, type LandedRead } from "../landed-read.js";
 
 /**
- * THE GIT READ, run in the checkout (`repoRoot`, never the cwd); a real run fetches first, a dry run reads the local refs and
- * names how old `origin/develop` stands. A lane counts landed where its head is an ancestor of `origin/develop` yet sits off
- * develop's first-parent chain (the floor gate merges, never squashes, so a head came in by a merge; a branch at its base sits
- * on that chain and never counts), and no commit on that chain reverts the head or the merge that took it. The head reads from
- * every arm `origin/bench/<lane>/<bearing>`, else from the sha the lane-head record names (a pointer only: git judges the commit).
+ * THE VESSEL READS NO GIT (forge-hand.landing.hums-its-lane): with no `landed=` named, the sweep refuses and names the host's
+ * hand, which holds the checkout's git and hands the landed set over as data (`tools/otakiage-landed.mjs`). Nothing moved.
  */
-export const landedReadIn = (root: string): LandedRead => async (candidates, opts) => {
-  const git = (...a: string[]): string | null => { try { return execFileSync("git", ["-C", root, ...a], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 256 << 20 }).trim(); } catch { return null; } };
-  if (opts.fetch) git("fetch", "-q", "origin");
-  const at = git("log", "-1", "--format=%h %cI", "origin/develop");
-  const staleness = `origin/develop reads ${at ?? "unresolved"}${opts.fetch ? " (fetched)" : " (not fetched: a dry run reads the local refs)"}`;
-  const chain = new Set<string>();
-  const mergedAs = new Map<string, string>();
-  const mergeBase = new Map<string, string>();
-  for (const line of (git("rev-list", "--first-parent", "--parents", "origin/develop") ?? "").split("\n")) {
-    const [sha, , second] = line.split(" ");
-    if (sha === undefined || sha === "") continue;
-    chain.add(sha);
-    if (second !== undefined) { mergedAs.set(second, sha); mergeBase.set(sha, line.split(" ")[1]!); }
-  }
-  const reverted = new Set([...(git("log", "--first-parent", "--format=%B", "--grep=This reverts commit", "origin/develop") ?? "").matchAll(/This reverts commit ([0-9a-f]{40})/g)].map((m) => m[1]!));
-  const lanes: string[] = [];
-  for (const c of candidates) {
-    // THE LANE'S ARMS: every bench branch its Spirit pushed (`origin/bench/<lane>/<bearing>`), else the head its `about` names.
-    const arms = (git("for-each-ref", "--format=%(objectname)", `refs/remotes/origin/bench/${c.lane}/`) ?? "").split("\n").filter((sha) => sha !== "");
-    const about = c.about === null ? null : git("rev-parse", "--verify", "-q", `${c.about}^{commit}`);
-    const tips = arms.length > 0 ? arms : about === null || about === "" ? [] : [about];
-    if (tips.length === 0 || !tips.every((tip) => !chain.has(tip) && git("merge-base", "--is-ancestor", tip, "origin/develop") !== null)) continue;
-    // A first-parent revert of a head, its merge, or ANY commit of an arm's own range (the merge's first parent..head) takes the lane back out.
-    const range = new Set(tips.flatMap((tip) => { const merge = mergedAs.get(tip); return [tip, ...(merge === undefined ? [] : [merge, ...(git("rev-list", `${mergeBase.get(merge)!}..${tip}`) ?? "").split("\n")])]; }));
-    if ([...range].some((sha) => reverted.has(sha))) continue;
-    lanes.push(c.lane);
-  }
-  return { lanes, staleness };
+export const defaultLandedRead: LandedRead = async () => {
+  throw new SpiritRefusal("otakiage-landed-unnamed", "otakiage-landed-unnamed: the vessel reads no git, so it judges no lane landed; the host's hand reads the checkout's git and hands the landed set over: `node tools/otakiage-landed.mjs dry=true` (then without dry), or name the lanes: `lares spirit otakiage scope=landed landed=<lane,…>`. Nothing moved.", 2);
 };
-export const defaultLandedRead: LandedRead = landedReadIn(repoRoot);
 
 /** The shas the lane's arms stand at now (every `origin/bench/<lane>/<bearing>` and local `bench/<lane>/<bearing>`), read in the checkout. */
 export const defaultHeads = async (lane: string): Promise<string[]> => {
@@ -548,22 +514,12 @@ export async function shedLanded(realDoor: OtakiageDoor, ask: ShedAsk): Promise<
   const proving = ask.dry ? provingDryDoor(realDoor) : null;
   const door: OtakiageDoor = pagedDoor(proving === null ? realDoor : proving.door);
   const R = ask.recipe;
-  const listed = tiddlersOf(await door("wiki-filter", { recipe: R, filter: LANE_FAMILIES.map((f) => `[prefix[${M}${f}]]`).join(" "), fields: ["title", "about"] }));
-  const slugs = new Set<string>();
-  const about = new Map<string, string>();
-  for (const r of listed) {
-    if (!LANE_FAMILIES.some((f) => r.title.startsWith(`${M}${f}`))) continue;
-    const lane = /^[a-z0-9][a-z0-9.-]{0,79}(?=[/#]|$)/.exec(r.title.slice(M.length).replace(/^[a-z-]+\//, ""))?.[0];
-    if (lane === undefined) continue;
-    slugs.add(lane);
-    const sha = /^spirit\/.+@([0-9a-f]{40,64})$/.exec(String(r.fields["about"] ?? ""))?.[1];
-    if (r.title.startsWith(`${M}lane-head/`) && sha !== undefined) about.set(lane, sha);
-  }
-  const read = await ask.landed([...slugs].sort().map((lane) => ({ lane, about: about.get(lane) ?? null })), { fetch: !ask.dry });
+  const candidates = candidatesOf(tiddlersOf(await door("wiki-filter", { recipe: R, filter: LANE_CANDIDATES_FILTER, fields: ["title", "about"] })));
+  const read = await ask.landed(candidates, { fetch: !ask.dry });
   const landed = new Set(read.lanes);
   const lanes: ShedAnswer["lanes"] = [];
   const skipped: ShedAnswer["skipped"] = [];
-  for (const lane of [...slugs].sort()) {
+  for (const { lane } of candidates) {
     if (!landed.has(lane)) continue;
     const found = tiddlersOf(await door("wiki-filter", { recipe: R, filter: [`[prefix[${M}stream/${lane}-]]`, ...SHED_FAMILIES.map((f) => `[prefix[${M}${f}${lane}]]`)].join(" "), fields: [...LANE_FIELDS, "modified", "created"] }));
     const held = new Map<string, Record<string, string>>(found.map((entry) => [entry.title, stringy(entry.fields)]));
