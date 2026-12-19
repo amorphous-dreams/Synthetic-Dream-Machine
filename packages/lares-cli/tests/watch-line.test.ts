@@ -38,13 +38,13 @@ describe("lares watch holds its calls in a loop", () => {
     vi.spyOn(console, "log").mockImplementation((line: unknown) => { out.push(String(line)); });
     vi.spyOn(console, "error").mockImplementation(() => {});
     const asker = scripted([
-      answer({ band: "changed", id: "w1", asOf: "d1", total: 2, entries: [{ title: "lar:///message.one.arrives", fields: { stream: "forge", about: "work/forge", note: "hello\nsecond line" } }] }),
+      answer({ band: "changed", id: "w1", asOf: "d1", total: 2, entries: [{ title: "lar:///message.one.arrives", address: "lar://forge/message.one.arrives", fields: { stream: "forge", about: "work/forge", note: "hello\nsecond line" } }] }),
       answer({ band: "changed", id: "w1", asOf: "d2", total: 2, entries: [] }),
       answer({ band: "ended", id: "w1" }),
     ]);
     const textArgs: ParsedArgs = { ...args, flags: { json: false } };
     expect(await watchLine(textArgs, plan({ filter: "[tag[memory]]", fields: "note,stream,about" }), asker)).toBe(0);
-    expect(out).toEqual(["<<~ heard title=`lar:///message.one.arrives` from=`forge` about=`work/forge` note=`hello`>>", "<<~ ear band=`changed` total=`2`>>", "<<~ ear band=`ended`>>"]);
+    expect(out).toEqual(["<<~ heard title=`lar://forge/message.one.arrives` from=`forge` about=`work/forge` note=`hello`>>", "<<~ ear band=`changed` total=`2`>>", "<<~ ear band=`ended`>>"]);
   });
   test("prints the wiki's multiline arrival render unchanged", async () => {
     const out: string[] = [];
