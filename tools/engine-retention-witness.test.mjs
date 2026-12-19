@@ -70,3 +70,17 @@ test("RED: the resolved engine's wasm must match the vendored digest", () => {
     assert.match(r.stdout, /pin: resolved wasm hashes [0-9a-f]{64}; WASM_SHA256 records/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("RED: a changed gap fixture cannot silently weaken the load reading", () => {
+  const dir = mkdtempSync(join(tmpdir(), "engine-gap-fixture-"));
+  try {
+    mkdirSync(join(dir, "tools/idle-rust/fixtures"), { recursive: true });
+    cpSync(cli, join(dir, "tools/engine-retention-witness.mjs"));
+    writeFileSync(join(dir, "tools/idle-rust/fixtures/gap-k20000-m1000.automerge"), "altered");
+    const engine = join(dir, "engine.mjs");
+    writeFileSync(engine, fakeEngine(0));
+    const r = spawnSync(process.execPath, [join(dir, "tools/engine-retention-witness.mjs"), "--engine", engine], { encoding: "utf8" });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /✗ gap: gap fixture digest changed/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
