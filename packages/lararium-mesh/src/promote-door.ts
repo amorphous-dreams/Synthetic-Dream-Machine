@@ -23,7 +23,12 @@ export async function mutate<T>(store: Store<T>, fn: (standing: T) => T): Promis
 export type PromotionPorts = {
   wiki: string; ledger: Store<PromotionLedger>; local: Store<KapaeLocal>;
   items(): Promise<readonly PromoteItem[]>; board(): Promise<PromoteBoardReading>;
-  cas: { put(digest: string, bytes: Uint8Array): void | Promise<void>; pin(digest: string): void | Promise<void> };
+  /**
+   * The promoted code's CAS. `release`, where given, hears the whole digest set the ledger names after each turn (a commit, a
+   * supersession, an unpromote, an orphan's drop), so the body home lets go each body the ledger stopped pinning (RELEASE FOLLOWS
+   * THE PIN, `held-git.ts`).
+   */
+  cas: { put(digest: string, bytes: Uint8Array): void | Promise<void>; pin(digest: string): void | Promise<void>; release?(live: readonly string[]): unknown };
   who: PromoteWho;
   /**
    * THE WARD (seat-harness#/the-ward). A commit in the ward-bound wiki (the herm) signs its entry as the face
@@ -66,10 +71,11 @@ export function promotions(ports: PromotionPorts) {
       if (fresh.length > 0) throw new PromoteRefused("promote-floor-unlanded", `the ledger dropped the bound entry; its board floor did not land (${e instanceof Error ? e.message : String(e)}); the next verb or boot lands it`);
     }
   };
-  /** One atomic ledger turn that also hands back the ledger it turned from. */
+  /** One atomic ledger turn that also hands back the ledger it turned from; the CAS then releases what the turned ledger stopped naming. */
   const turn = async (fn: (standing: PromotionLedger) => PromotionLedger): Promise<{ before: PromotionLedger; next: PromotionLedger }> => {
     let before: PromotionLedger = { seq: 0, entries: [] };
     const next = await mutate(ports.ledger, (standing) => { before = standing; return fn(standing); });
+    await ports.cas.release?.(next.entries.map((entry) => entry.digest));
     return { before, next };
   };
   const own = (ledger: PromotionLedger) => ledger.entries.filter(entry => entry.wiki === wiki);
