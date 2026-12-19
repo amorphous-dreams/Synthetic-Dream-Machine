@@ -107,7 +107,7 @@
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle } from "@lararium/mesh/lar-uris";
-import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
+import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { ridesAsPointer } from "@lararium/mesh/content-handle";
 import { isContentAddress, POINTER_ADDRESS_FIELDS, POINTER_DIGEST_CODE, POINTER_INTEGRITY_CODE, readPointerAddress } from "@lararium/mesh/pointer-address";
@@ -137,6 +137,7 @@ import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
 import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { addressOf } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
@@ -961,6 +962,17 @@ function recordHas(title: string, fields: Record<string, string>, from: Provenan
   return hasLine(title, [...provenanceParams(from), ...tagTokens(fields["tags"]), ...measures], fields["description"] ?? fields["role"] ?? fields["caption"]);
 }
 
+/**
+ * A TITLE AS A REFUSAL'S CURE SPELLS IT IN A CALL: `title="<address>"`, hostless for the daemon wiki and `lar://<wiki>/…` for another.
+ * The reactor holds no island book, so the wiki's slug serves as its word, as every label the vessel derives reads
+ * (`derivedIslandLabels`); a wiki a hand labelled under another word refuses there by name.
+ */
+export const calledIn = (recipe: string, title: string): string => {
+  const address = addressOf(title, recipe, { book: islandBookOf({ labels: recipe === "default" ? {} : { [recipe]: recipe } }) });
+  return address === null ? `title="${title}"${besideIn(recipe)}` : `title="${address}"`;
+};
+export const besideIn = (recipe: string): string => (recipe === "default" ? "" : ` recipe=${recipe}`);
+
 /** The ports a read reaches beyond the engine: the corpus CAS, by CID alone (a web2 address names its body and never fetches). */
 type CasPort = TiddlerVerbOptions["resolveByCid"];
 
@@ -980,7 +992,7 @@ interface PointerBody {
   /** A put alone: the fields the door wrote to seat the pointer as the house reads it. */
   readonly seated?: readonly string[];
 }
-const CURE_READ = "read the body: `lares get title=<title> recipe=<wiki> form=text` (MCP `aperture=\"arc\"`)";
+const CURE_READ = "read the body: `lares get title=<address> form=text` (MCP `aperture=\"arc\"`), the address as this answer's has line names it";
 const CURE_STAGE = "`lares bag cas` surveys the content tier; an ingest of the file stages its bytes by their hash, and a resolved read then verifies them";
 const CURE_SOURCE = "fetch the bytes by hand, stage them into the content tier, and put the pointer by their hash (`_canonical_uri` as `ni:///sha-256;<base64url>`)";
 const CURE_NAME = "name the bytes in `_canonical_uri` as `ni:///sha-256;<base64url>`, `cid:<sha256 hex>` or `lar:///ha.ka.ba/cid/<sha256 hex>`";
@@ -1499,9 +1511,9 @@ export function spanCount(text: string, span: string): number {
  * THE REPLACE IN PLACE: the standing text with its one occurrence of `span` turned to `words`. A span that occurs zero times
  * or more than once refuses by name, naming the count and the read that shows the text, and nothing moves.
  */
-export function replacedText(standing: string, span: string, words: string, title: string, where: string): string {
+export function replacedText(standing: string, span: string, words: string, title: string, called: string): string {
   const count = spanCount(standing, span);
-  const read = `\`lares get title="${title}" ${where}\` shows the text as it stands`;
+  const read = `\`lares get ${called}\` shows the text as it stands`;
   if (count === 0) throw new VerbRefusal("replace-absent", `replace-absent: the span occurs 0 times in the text of "${title}"; copy the span byte for byte from the text as it stands (${read}) and replace again. Nothing moved.`);
   if (count > 1) throw new VerbRefusal("replace-ambiguous", `replace-ambiguous: the span occurs ${count} times in the text of "${title}", and a replace changes exactly one; widen \`replace=\` with the words around the one you mean until it occurs once (${read}), or send the whole text with \`text=\` / \`file=\` and \`base=\`. Nothing moved.`);
   const at = standing.indexOf(span);
@@ -1526,8 +1538,10 @@ interface PutSeat {
   readonly answered: Record<string, unknown>;
   /** The bag the put lands in, and the slot of a named wiki that bag stands as (`working`, `personal`, `draft`). */
   readonly landing: { readonly bag: string; readonly layer?: string };
-  /** The container as a cure spells it: `recipe=<slug>` or `bag=<slug>`. */
-  readonly where: string;
+  /** A title as a cure's call spells it in this container: its address, and the layer beside it where the call named one. */
+  readonly calls: (title: string) => string;
+  /** The container beside a call that carries no title of its own yet (a placeholder, a listing): blank for the daemon wiki, else with a leading space. */
+  readonly beside: string;
   /** The container's `has` param. */
   readonly provenance: string;
   /** The wiki a seat's executable record names to its exec lei. */
@@ -1599,7 +1613,8 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     rest: (titles) => wikiTitlesRested(opts.tw5, titles),
     answered: { recipe: anchor.recipe },
     landing: { bag: anchor.bag, ...(layer ? { layer } : {}) },
-    where: `recipe=${anchor.recipe}`,
+    calls: (title) => calledIn(anchor.recipe, title),
+    beside: besideIn(anchor.recipe),
     provenance: param("recipe", anchor.recipe),
     wiki: anchor.recipe,
     sink,
@@ -1655,7 +1670,8 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
   return {
     answered: because === null ? {} : { because },
     landing: { bag, ...(layer ? { layer } : {}) },
-    where: `${container.recipe && container.recipe !== "default" ? `recipe=${container.recipe} ` : ""}bag=${container.bag!}`,
+    calls: (title) => `${calledIn(container.recipe ?? "default", title)} bag=${container.bag!}`,
+    beside: `${besideIn(container.recipe ?? "default")} bag=${container.bag!}`,
     provenance: param("bag", bag),
     wiki: container.bag!,
     sink,
@@ -1713,10 +1729,10 @@ async function putBaseOf(raw: string | null, title: string, writesText: boolean,
   if (raw === null || slot === null || !raw.startsWith("partial:")) return readBase(raw, "tiddler-put", writesText);
   const span = partialSpanOf(raw);
   if (!span || !/^partial:(?:#\/[^:]+|p[1-9][0-9]*):.+$/.test(raw)) {
-    throw new VerbRefusal("base-outside-span", `base-outside-span: this partial base names no readable span; read the slot again (\`lares get title="${title}" ${seat.where} aperture=arc\`) or the whole carrier (\`lares get title="${root}" ${seat.where} aperture=arc\`) and put against that base. The span guards honest base reuse and grants no authorization. Nothing moved.`);
+    throw new VerbRefusal("base-outside-span", `base-outside-span: this partial base names no readable span; read the slot again (\`lares get ${seat.calls(title)} aperture=arc\`) or the whole carrier (\`lares get ${seat.calls(root)} aperture=arc\`) and put against that base. The span guards honest base reuse and grants no authorization. Nothing moved.`);
   }
   const base = readBase(raw, "tiddler-put", true, "accept");
-  const outside = (why: string): VerbRefusal => new VerbRefusal("base-outside-span", `base-outside-span: this base came from ${why}, and ${slot} lies outside it; read ${slot} (\`lares get title="${title}" ${seat.where} aperture=arc\`) or the whole carrier (\`lares get title="${root}" ${seat.where} aperture=arc\`) and put against that base. Nothing moved.`);
+  const outside = (why: string): VerbRefusal => new VerbRefusal("base-outside-span", `base-outside-span: this base came from ${why}, and ${slot} lies outside it; read ${slot} (\`lares get ${seat.calls(title)} aperture=arc\`) or the whole carrier (\`lares get ${seat.calls(root)} aperture=arc\`) and put against that base. Nothing moved.`);
   if ("slot" in span) {
     if (slot !== span.slot && !slot.startsWith(`${span.slot}/`)) throw outside(`a read of the slot ${span.slot}`);
   } else {
@@ -1750,7 +1766,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (flagOn(args["create"])) crossed.push("create");
     if (Object.prototype.hasOwnProperty.call(patchArg(args["fields"]), "text")) crossed.push("fields.text");
     if (unsetNames(args["unset"]).includes("text")) crossed.push("unset text");
-    if (crossed.length > 0) throw new VerbRefusal("replace-alone", `replace-alone: a replace changes one span of the standing text and carries no ${crossed.map((n) => `\`${n}\``).join(", ")}; send the whole text as its own put (\`lares put title="${title}" ${seat.where} file=<path> base=<hash>\`), or the replace alone. Nothing moved.`);
+    if (crossed.length > 0) throw new VerbRefusal("replace-alone", `replace-alone: a replace changes one span of the standing text and carries no ${crossed.map((n) => `\`${n}\``).join(", ")}; send the whole text as its own put (\`lares put ${seat.calls(title)} file=<path> base=<hash>\`), or the replace alone. Nothing moved.`);
   }
   const replace = typeof spanRaw === "string" ? spanRaw : null;
   const replaceWith = typeof withRaw === "string" ? withRaw : "";
@@ -1783,7 +1799,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (append !== null) {
       if (!standing && !flagOn(args["create"])) throw new VerbRefusal("append-target-missing", `append-target-missing: no record "${title}" stands to append to; name \`create\` (\`create=true\`) to land the words as a new record. Nothing moved.`);
     } else if (replace !== null) {
-      if (!standing) throw new VerbRefusal("replace-target-missing", `replace-target-missing: no record "${title}" stands to replace a span in; \`lares get title="${title}" ${seat.where}\` reads what stands, and \`lares put title="${title}" ${seat.where} text=…\` lands a new record. Nothing moved.`);
+      if (!standing) throw new VerbRefusal("replace-target-missing", `replace-target-missing: no record "${title}" stands to replace a span in; \`lares get ${seat.calls(title)}\` reads what stands, and \`lares put ${seat.calls(title)} text=…\` lands a new record. Nothing moved.`);
     } else if (flagOn(args["create"]) && (await seat.exists(title))) return answer("exists", unmoved);
     // A TEXT WRITE BY ANY PATH: `text`, a field patch naming `text`, or an unset of it. A card's base takes none of them.
     const writesText = cut.length > 0 || append !== null || replace !== null || typeof args["text"] === "string" || Object.prototype.hasOwnProperty.call(patchArg(args["fields"]), "text") || unsetNames(args["unset"]).includes("text");
@@ -1808,7 +1824,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (typeof args["text"] === "string") next["text"] = args["text"];
     // THE SPAN TURNS OVER THE TEXT THIS ROUND READ: a record that moved before the swap sends the round back, and the count
     // reads again over the newer text.
-    if (replace !== null) next["text"] = replacedText(before?.["text"] ?? "", replace, replaceWith, title, seat.where);
+    if (replace !== null) next["text"] = replacedText(before?.["text"] ?? "", replace, replaceWith, title, seat.calls(title));
     if (append !== null) {
       if (joined === null) next["text"] = appendedText(before?.["text"] ?? "", append);
       else if (joined.title === title) next["text"] = String(joined.fields.text);
@@ -1841,17 +1857,17 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const founds = !member && next["$fragment-parent"] === undefined && !isFragmentTitle(title) && (next["type"] === CARRIER_TYPE || (next["type"] === undefined && framed));
     const carriage = structural.filter((name) => name !== "text");
     if (member && carriage.length > 0) {
-      throw new VerbRefusal("family-carriage-derives", `family-carriage-derives: "${title}" stands as a meme ${place.position} and this put moves ${carriage.map((n) => `\`${n}\``).join(", ")}; a family's \`type\` and \`$\` carriage fields derive from its text at each split, and no put sets them. Put the text alone (\`lares put title="${title}" ${seat.where} text=…\`) and the split re-mints them; a field or tag patch lands in the same put. Nothing moved.`);
+      throw new VerbRefusal("family-carriage-derives", `family-carriage-derives: "${title}" stands as a meme ${place.position} and this put moves ${carriage.map((n) => `\`${n}\``).join(", ")}; a family's \`type\` and \`$\` carriage fields derive from its text at each split, and no put sets them. Put the text alone (\`lares put ${seat.calls(title)} text=…\`) and the split re-mints them; a field or tag patch lands in the same put. Nothing moved.`);
     }
     // A FRAGMENT ADDRESS UNDER A STANDING ROOT NAMES A SLOT: one the family does not hold joins through its parent's text alone.
     const strays = !standing && !founds && isFragmentTitle(title) && isMemeRoot(rootAddressOf(title), await seat.sink.read(rootAddressOf(title)));
     if (!standing && !founds && (next["type"] === CARRIER_TYPE || next["$fragment-parent"] !== undefined || strays)) {
       const parent = typeof next["$fragment-parent"] === "string" ? next["$fragment-parent"] : rootAddressOf(title);
-      throw new VerbRefusal("family-joins-by-text", `family-joins-by-text: "${title}" would land as a slot no parent text calls; a slot joins its family through its parent's text, and a fragment address founds no meme. Write the slot's \`<<~ ahu slot=…>>\` block into the parent's text (\`lares put title="${parent}" ${seat.where} text=…\`) and the split lands the slot. Nothing moved.`);
+      throw new VerbRefusal("family-joins-by-text", `family-joins-by-text: "${title}" would land as a slot no parent text calls; a slot joins its family through its parent's text, and a fragment address founds no meme. Write the slot's \`<<~ ahu slot=…>>\` block into the parent's text (\`lares put ${seat.calls(parent)} text=…\`) and the split lands the slot. Nothing moved.`);
     }
     const familyWrite = founds || (member && (structural.includes("text") || cut.length > 0 || joined !== null));
     if (cut.length > 0 && !(member && standing)) {
-      throw new VerbRefusal("cut-not-omitted", `cut-not-omitted: a cut names slots of a standing meme family, and "${title}" stands as ${standing ? "a plain tiddler" : "no record"}. Name the family's root or the slot's parent (\`lares put title=<root> ${seat.where} cut-slot='#/slot'\`). Nothing moved.`);
+      throw new VerbRefusal("cut-not-omitted", `cut-not-omitted: a cut names slots of a standing meme family, and "${title}" stands as ${standing ? "a plain tiddler" : "no record"}. Name the family's root or the slot's parent (\`lares put title=<root>${seat.beside} cut-slot='#/slot'\`). Nothing moved.`);
     }
     if (carrierBase !== null && !familyWrite) return answer("conflict", unmoved);
     // ONLY THE RENDERER WRITES A RENDERED TIDDLER: a put over one, or one that would land carrying `rendered-from`, refuses.
@@ -1899,7 +1915,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
         if (receipt.decision === "refuse") {
           const cutWall = receipt.diagnostics.find((d) => d.code === CUT_NOT_OMITTED_CODE);
           if (cutWall) throw new VerbRefusal(CUT_NOT_OMITTED_CODE, cutWall.message);
-          throw new VerbRefusal("family-gate-refused", `family-gate-refused: with this text the family of "${root}" no longer reads as one carrier: ${receipt.warnings.join("; ") || "the gate named no finding"}. Mend the text and put again; \`lares get title="${root}" ${seat.where} aperture=arc\` shows the carrier as it stands. Nothing moved.`);
+          throw new VerbRefusal("family-gate-refused", `family-gate-refused: with this text the family of "${root}" no longer reads as one carrier: ${receipt.warnings.join("; ") || "the gate named no finding"}. Mend the text and put again; \`lares get ${seat.calls(root)} aperture=arc\` shows the carrier as it stands. Nothing moved.`);
         }
         const landed = await seat.read(title);
         const family = { canonicalHash: receipt.canonicalHash ?? null, landed: receipt.landed, kept: receipt.kept ?? [], tombstoned: receipt.tombstoned, ...(receipt.warnings.length > 0 ? { warnings: receipt.warnings } : {}) };
@@ -1909,7 +1925,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
           return answer("conflict", { ...unmoved, ...family });
         }
         if (receipt.decision === "noop" && cut.length > 0) {
-          throw new VerbRefusal(CUT_NOT_OMITTED_CODE, `${CUT_NOT_OMITTED_CODE}: "${title}" calls none of ${cut.map((slot) => `\`${slot}\``).join(", ")}, so the cut moved nothing. Name the slot's parent as the put's title (\`lares get meme=true tree=true ${seat.where}\` shows which record calls it). Nothing moved.`);
+          throw new VerbRefusal(CUT_NOT_OMITTED_CODE, `${CUT_NOT_OMITTED_CODE}: "${title}" calls none of ${cut.map((slot) => `\`${slot}\``).join(", ")}, so the cut moved nothing. Name the slot's parent as the put's title (\`lares get meme=true tree=true${seat.beside}\` shows which record calls it). Nothing moved.`);
         }
         if (receipt.decision === "noop") return answer("noop", { ...unmoved, ...family });
         const hash = landed ? hashOf(landed) : null;
@@ -2440,7 +2456,7 @@ const forwarderText = (to: string): string => `<$transclude $tiddler=\`\`\`${to}
  */
 function refuseSystemTitleRename(named: string, title: string, to: string, recipe: string): void {
   if (!named.startsWith("$:/")) return;
-  throw new VerbRefusal("rename-system-title", `rename-system-title: "${named}" names a system title, and a rename leaves a forwarder at the title it moves from and relinks every tag and list onto the new one: the engine would read the forwarder as the setting, or hang every tagged record on a system tag. Land the record under its new title with \`lares put title="${to}" recipe=${recipe}\`, then clear the standing one with \`lares delete title="${title}" recipe=${recipe}\`. Nothing moved.`);
+  throw new VerbRefusal("rename-system-title", `rename-system-title: "${named}" names a system title, and a rename leaves a forwarder at the title it moves from and relinks every tag and list onto the new one: the engine would read the forwarder as the setting, or hang every tagged record on a system tag. Land the record under its new title with \`lares put ${calledIn(recipe, to)}\`, then clear the standing one with \`lares delete ${calledIn(recipe, title)}\`. Nothing moved.`);
 }
 
 /** The titles Relink's report marks impossible for a rename, or none when the offering stands absent from the wiki. */
@@ -2527,7 +2543,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
 
       // THE LAYERS: the record, and every member of its family, move out of the working layer alone, and only a stamp names a layer.
       if (bag === null) {
-        return refused("rename-source-layer", `"${title}" carries no layer's stamp (the engine's own record, or a write the shore still carries to its layer), so this door reads no layer it rests in and moves nothing on a guess. \`lares get title="${title}" recipe=${anchor.recipe}\` names its bag once it lands; rename it then. Nothing moved.`);
+        return refused("rename-source-layer", `"${title}" carries no layer's stamp (the engine's own record, or a write the shore still carries to its layer), so this door reads no layer it rests in and moves nothing on a guess. \`lares get ${calledIn(anchor.recipe, title)}\` names its bag once it lands; rename it then. Nothing moved.`);
       }
       if (bag !== anchor.bag) {
         return refused("rename-source-layer", `"${title}" rests in ${bag}, not in the working layer ${anchor.bag}; a rename would copy its content into a layer with other readers. A hand that writes ${bag} renames it there. Nothing moved.`);
@@ -2552,7 +2568,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
       if ((now ? hashOf(readRecord(now).fields) : null) !== hash) continue;
       if (wiki.tiddlerExists(to)) {
         return refused("rename-target-stands", seen(to)
-          ? `"${to}" already stands; run \`lares delete title="${to}" recipe=${anchor.recipe}\` to clear it (or name another title), then rename again. Nothing moved.`
+          ? `"${to}" already stands; run \`lares delete ${calledIn(anchor.recipe, to)}\` to clear it (or name another title), then rename again. Nothing moved.`
           : `a record this face may not read holds the new title; name another title (${reaches}). Nothing moved.`);
       }
 
@@ -2569,14 +2585,14 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         let why = `a member of this family refuses the rename (${first.code}); nothing moved.`;
         if (first.code === "slot-without-root") {
           why = read.family !== null && seen(read.family)
-            ? `"${title}" stands as a slot of ${read.family}; rename the root (\`lares rename title="${read.family}" to=<new> recipe=${anchor.recipe}\`) and its slots follow. Nothing moved.`
-            : `"${title}" stands as a slot, and no root this face reads stands over it; a family moves from its root, by a hand that reads it. \`lares get title="${title}" recipe=${anchor.recipe}\` reads where this face sees it stand. Nothing moved.`;
+            ? `"${title}" stands as a slot of ${read.family}; rename the root (\`lares rename ${calledIn(anchor.recipe, read.family)} to=<new>\`) and its slots follow. Nothing moved.`
+            : `"${title}" stands as a slot, and no root this face reads stands over it; a family moves from its root, by a hand that reads it. \`lares get ${calledIn(anchor.recipe, title)}\` reads where this face sees it stand. Nothing moved.`;
         } else if (first.code === "rename-target-stands") {
           const taken = read.refusals.filter((entry) => entry.code === "rename-target-stands").map((entry) => entry.title);
           const open = taken.find(seen);
           const closed = taken.filter((name) => !seen(name)).length;
           why = open !== undefined
-            ? `"${open}" already stands; run \`lares delete title="${open}" recipe=${anchor.recipe}\` to clear it (or name another title), then rename again. Nothing moved.`
+            ? `"${open}" already stands; run \`lares delete ${calledIn(anchor.recipe, open)}\` to clear it (or name another title), then rename again. Nothing moved.`
             : `${closed} title${closed === 1 ? "" : "s"} this rename would take already stand${closed === 1 ? "s" : ""}, held by records this face may not read; name another title (${reaches}). Nothing moved.`;
         }
         return refused(first.code, why, answers);
@@ -2618,7 +2634,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         const closed = impossible.length - open.length;
         const one = impossible.length === 1;
         const who = open.length > 0 ? `: ${open.map((name) => `"${name}"`).join(", ")}${closed > 0 ? ` and ${closed} more held by records this face may not read` : ""}` : ` (${closed} held by records this face may not read)`;
-        return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first (\`lares get title=<title> recipe=${anchor.recipe}\` reads one this face sees). Nothing moved.`, { impossible: impossible.length });
+        return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first (\`lares get title=<title>${besideIn(anchor.recipe)}\` reads one this face sees). Nothing moved.`, { impossible: impossible.length });
       }
       const family = new Set(members);
       const target = (member: string): string => (member === title ? to : to + member.slice(title.length));
@@ -2677,7 +2693,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
       for (const member of members) { wikiWearsNext(opts.tw5, member, face, act); wikiWearsNext(opts.tw5, target(member), face, act); }
       if (read.position === "root") {
         const moved = renameFamilyInWiki(wiki as never, title, to);
-        if (moved.refusals.length > 0) throw new Error(`tiddler-rename-incomplete: the family law refused the move of "${title}" (${moved.refusals[0]!.code}) after this door read it clear. Read it again with \`lares get title="${title}" recipe=${anchor.recipe}\` before another rename.`);
+        if (moved.refusals.length > 0) throw new Error(`tiddler-rename-incomplete: the family law refused the move of "${title}" (${moved.refusals[0]!.code}) after this door read it clear. Read it again with \`lares get ${calledIn(anchor.recipe, title)}\` before another rename.`);
       } else {
         const source = readRecord(wiki.getTiddler(title)!).fields;
         const moved: Record<string, string> = { ...source, title: to };
@@ -2725,7 +2741,7 @@ async function cutSlot(
   mode: string | null, ctx: VerbContext, read?: Consequence,
 ): Promise<Record<string, unknown>> {
   if (mode !== null) {
-    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: "${title}" stands as a slot, which leaves by a cut of its parent's text, and a cut names no layer for \`mode: "${mode}"\` to choose; drop the mode (\`lares delete title="${title}" ${seat.where} because=<reason>\`). Nothing moved.`);
+    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: "${title}" stands as a slot, which leaves by a cut of its parent's text, and a cut names no layer for \`mode: "${mode}"\` to choose; drop the mode (\`lares delete ${seat.calls(title)} because=<reason>\`). Nothing moved.`);
   }
   const slot = title.slice(rootAddressOf(title).length);
   const carrierBase = base !== null && base.startsWith("sha256:") ? base : null;
@@ -2780,10 +2796,10 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const dry = dryOf(args);
   if (cutsAsSlot(reading, before)) return cutOrDry(opts, seat, from, title, reading.parent!, hash, base, mode, ctx, dry);
   if (mode !== null) {
-    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: a mode chooses between the layers of a wiki's stack (\`kapae\`, \`reveal\`), and a bag holds one layer; drop the mode (\`lares delete title="${title}" ${seat.where} because=<reason>\`), or name the wiki (\`recipe=<slug>\`). Nothing moved.`);
+    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: a mode chooses between the layers of a wiki's stack (\`kapae\`, \`reveal\`), and a bag holds one layer; drop the mode (\`lares delete ${seat.calls(title)} because=<reason>\`), or name the wiki (\`recipe=<slug>\`). Nothing moved.`);
   }
   if (reading.position !== "plain" && !flagOn(args["family"])) {
-    return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${reading.position} of ${reading.root}, and this delete would move the family's records. Name the family act (\`family: true\`; \`lares delete title="${reading.root ?? title}" ${seat.where} because=<reason> family=true\`) to remove the root and its slots as one change. Nothing moved.`);
+    return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${reading.position} of ${reading.root}, and this delete would move the family's records. Name the family act (\`family: true\`; \`lares delete ${seat.calls(reading.root ?? title)} because=<reason> family=true\`) to remove the root and its slots as one change. Nothing moved.`);
   }
   const carrierBase = base !== null && base.startsWith("sha256:") ? base : null;
   const conflict = { ...from, title, decision: "conflict", mode: "plain", tombstoned: [], retracted: [], hash };
@@ -2866,7 +2882,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       return cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, named, ctx, dryOf(args), read);
     }
     if (read.position !== "plain" && !flagOn(args["family"])) {
-      return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete title="${read.family ?? title}" recipe=${anchor.recipe} family=true\`) to land it as one change. Nothing moved.`);
+      return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
     }
     const rendered = renderedWriteFault(title, fields, null, "tiddler delete");
     if (rendered !== null) return refused(RENDERED_DERIVES_REASON, rendered.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
@@ -2900,7 +2916,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     // A slot its parent calls leaves with the call: the parent's text would move, and that rides a put of the parent's text.
     const dangling = read.acts.find((entry) => entry.act === "put") ?? read.leaves.find((entry) => entry.why === "reference-dangles:kahea");
     if (dangling) {
-      return refused("tiddler-delete-in-a-family", `"${title}" stands as a slot "${dangling.title}" calls by \`kahea\`; the call leaves with the slot, and the parent's text moves by its own put: \`lares put title="${dangling.title}" recipe=${anchor.recipe} cut-slot='${String(title).slice(rootAddressOf(title).length)}'\` cuts the slot and its call in one put.`);
+      return refused("tiddler-delete-in-a-family", `"${title}" stands as a slot "${dangling.title}" calls by \`kahea\`; the call leaves with the slot, and the parent's text moves by its own put: \`lares put ${calledIn(anchor.recipe, dangling.title)} cut-slot='${String(title).slice(rootAddressOf(title).length)}'\` cuts the slot and its call in one put.`);
     }
     // A record no mounted layer holds (the engine's own, or a wiki with no store beneath it) has nothing to retract.
     const unheld = named === "reveal" ? read.acts.find((entry) => entry.act === "retract" && (entry.holds?.length ?? 0) === 0) : undefined;

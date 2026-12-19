@@ -112,6 +112,8 @@ export interface CallPlan {
   readonly carrier: string;
   readonly surface: AffordSurface;
   readonly params: Readonly<Record<string, unknown>>;
+  /** The params as the caller would speak them, the words a cure past the bind repeats; absent where a rig hands a plan by hand. */
+  readonly said?: Readonly<Record<string, unknown>> | undefined;
   /** True where a skin line names `handler/host` or `handler/seat`: the host (the CLI) or the seat runs the door, never the registry. */
   readonly host: boolean;
   /** True where the call's own surface line names `handler/seat`: the MCP seat's own process runs the act (fork 10). */
@@ -194,6 +196,13 @@ export function nearestName(word: string, names: Iterable<string>): string | nul
 
 /** A param's value as the sigil writes it: a switch stays `true`, a list or a map rides as its JSON, anything else as its string. */
 const sigilArg = (v: unknown): string | true => (v === true ? true : typeof v === "object" && v !== null ? JSON.stringify(v) : String(v));
+
+/**
+ * HOW A CURE SPELLS A CALL'S PARAMS: the params the caller gave, with another wiki named in the title's address and no default the
+ * caller never wrote (`spokenParams` at a door that holds the island book). A wiki VM reads no other wiki, so it says them as given.
+ */
+export type CallSpeech = (params: Readonly<Record<string, unknown>>) => Readonly<Record<string, unknown>>;
+const asGiven: CallSpeech = (params) => params;
 
 /** A neutral call rendered as a call sigil (landing 5): the cure a reader runs as written, on any surface, `call` reading it back. */
 export function cureCall(word: string, params: Readonly<Record<string, unknown>>): string {
@@ -591,17 +600,17 @@ function groupOf(line: HasLine, kind: "one-of" | "all-of"): string[] | null {
  * no address refuses `call-ambiguous` naming each choice as a call; a word nothing spells refuses `call-unrouted` with the
  * nearest spelling.
  */
-export function resolveCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, routes: AffordRoutes = reader.routes?.() ?? routesOf(reader.textOf, reader.titles(), reader.carriers)): { address: string; carrier: string } {
+export function resolveCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, routes: AffordRoutes = reader.routes?.() ?? routesOf(reader.textOf, reader.titles(), reader.carriers), speak: CallSpeech = asGiven): { address: string; carrier: string } {
   const route = routeOfCall(routes, word, params);
   if (route === null) {
     const spellings = AFFORD_SURFACES.flatMap((s) => [...Object.keys(routes.routes[s]), ...Object.keys(routes.chosen[s])]);
     // A spelling the caller already wrote as a param never cures the word: the cure names a spelling the call never wrote.
     const near = nearestName(word, spellings.filter((n) => params[n] === undefined));
-    throw new CallRefusal("call-unrouted", `no carrier on this stack spells "${word}"${near ? `; the nearest spelling: ${near}` : ""}`, near ? cureCall(near, params) : undefined);
+    throw new CallRefusal("call-unrouted", `no carrier on this stack spells "${word}"${near ? `; the nearest spelling: ${near}` : ""}`, near ? cureCall(near, speak(params)) : undefined);
   }
   if (route.address === null) {
     throw new CallRefusal("call-ambiguous", `"${word}" reaches ${route.choices.map((c) => `${bare(c.address)} by ${c.by}`).join(" · ")}; name exactly one of ${route.choices.map((c) => c.by).join(", ")}`,
-      route.choices.map((c) => cureCall(word, { ...params, [c.by]: `<${c.by}>` })).join(" · "));
+      route.choices.map((c) => cureCall(word, speak({ ...params, [c.by]: `<${c.by}>` }))).join(" · "));
   }
   // THE LEAP: what the API surface lists equals what the door does.
   const listed = reader.listed?.(route.address);
@@ -623,7 +632,7 @@ export function resolveCall(reader: CallReader, word: string, params: Readonly<R
  * carrier law, never inferred from a missing `takes/`. A value its kind refuses answers `param-malformed` with the call's cure.
  * The conversion runs here, in the VM, so a layer that re-tables a line's kind moves what a terminal's word means.
  */
-export function cliValuesOf(address: string, word: string, params: Readonly<Record<string, unknown>>, lines: readonly HasLine[]): Record<string, unknown> {
+export function cliValuesOf(address: string, word: string, params: Readonly<Record<string, unknown>>, lines: readonly HasLine[], speak: CallSpeech = asGiven): Record<string, unknown> {
   const kinds = new Map<string, { readonly switch: boolean; readonly shape: string }>();
   for (const line of lines) if (!kinds.has(line.name)) kinds.set(line.name, { switch: line.params["kind"] === "switch", shape: line.params["takes"] ?? "" });
   const out: Record<string, unknown> = {};
@@ -632,7 +641,7 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
     if (typeof value !== "string" || kind === undefined) { out[key] = value; continue; }
     const malformed = (why: string, cure: string = `<${key}>`): never => {
       const { [key]: _drop, ...rest } = params;
-      throw new CallRefusal("param-malformed", `${bare(address)} reads ${key} as ${why} (got ${JSON.stringify(value)})`, cureCall(word, { ...rest, [key]: cure }));
+      throw new CallRefusal("param-malformed", `${bare(address)} reads ${key} as ${why} (got ${JSON.stringify(value)})`, cureCall(word, speak({ ...rest, [key]: cure })));
     };
     if (kind.switch) {
       if (value !== "true" && value !== "false") malformed("a switch, true or false", "true");
@@ -653,8 +662,11 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
  * BIND: the params against the live `#/takes` lines of the carrier, on one surface (an arg whose `skins/` leaves the surface out,
  * or that its skin line `omits/`, takes no value there). Defaults fill first (a `one-of` member's default only where no member
  * rides); then `needs/` holds. Answers the params in neutral names, defaults filled.
+ *
+ * A CURE PRINTS WHAT THE CALLER SAID PLUS THE CHANGE: it reads the params as given, never the defaults the bind fills, through the
+ * door's own speech (`CallSpeech`).
  */
-export function bindCall(reader: CallReader, address: string, carrier: string, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface = "console", now?: () => string): Record<string, unknown> {
+export function bindCall(reader: CallReader, address: string, carrier: string, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface = "console", now?: () => string, speak: CallSpeech = asGiven): Record<string, unknown> {
   const omitted = skinOmits(skinLine(skinLines(reader.textOf, carrier), surface));
   const all = takesLines(reader.textOf, carrier);
   const lines = all.filter((r) => argOnSurface(r, surface, omitted));
@@ -668,9 +680,9 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
     const near = guess !== null && distance(key, guess) <= 2 ? guess : null;
     const { [key]: _drop, ...rest } = params;
     throw new CallRefusal("param-unknown", `${bare(address)} takes no param "${key}"${near ? `; the nearest: ${near}` : ""} (its takes: ${[...names].join(" · ")})`,
-      near ? cureCall(word, { ...rest, [near]: params[key] }) : undefined);
+      near ? cureCall(word, speak({ ...rest, [near]: params[key] })) : undefined);
   }
-  const bound: Record<string, unknown> = surface === "cli" ? cliValuesOf(address, word, params, lines) : { ...params };
+  const bound: Record<string, unknown> = surface === "cli" ? cliValuesOf(address, word, params, lines, speak) : { ...params };
   const present = (n: string): boolean => bound[n] !== undefined;
   for (const line of lines) {
     const fallback = line.params["default"];
@@ -695,10 +707,10 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
       const riding = choice.filter(present);
       if (riding.length > 1) {
         throw new CallRefusal("one-of-doubled", `${bare(address)} takes exactly one of ${choice.join(", ")}; the call names ${riding.join(" and ")}`,
-          cureCall(word, Object.fromEntries(Object.entries(bound).filter(([k]) => !riding.slice(1).includes(k)))));
+          cureCall(word, speak(Object.fromEntries(Object.entries(params).filter(([k]) => !riding.slice(1).includes(k))))));
       }
       if (riding.length === 0) {
-        throw new CallRefusal("param-needed", `${bare(address)} needs one of ${choice.join(", ")}`, cureCall(word, { ...bound, [choice[0]!]: `<${choice[0]}>` }));
+        throw new CallRefusal("param-needed", `${bare(address)} needs one of ${choice.join(", ")}`, cureCall(word, speak({ ...params, [choice[0]!]: `<${choice[0]}>` })));
       }
       continue;
     }
@@ -709,14 +721,14 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
       if (riding.length > 0 && riding.length < together.length) {
         const missing = together.filter((m) => !present(m));
         throw new CallRefusal("all-of-partial", `${bare(address)} takes ${together.join(", ")} together or not at all; the call leaves out ${missing.join(", ")}`,
-          cureCall(word, { ...bound, ...Object.fromEntries(missing.map((m) => [m, `<${m}>`])) }));
+          cureCall(word, speak({ ...params, ...Object.fromEntries(missing.map((m) => [m, `<${m}>`])) })));
       }
       continue;
     }
     seen.add(line.name);
     const needs = line.params["needs"];
     if ((needs === "required" || needs === "always") && !present(line.name)) {
-      throw new CallRefusal("param-needed", `${bare(address)} needs ${line.name}`, cureCall(word, { ...bound, [line.name]: `<${line.name}>` }));
+      throw new CallRefusal("param-needed", `${bare(address)} needs ${line.name}`, cureCall(word, speak({ ...params, [line.name]: `<${line.name}>` })));
     }
   }
   return bound;
@@ -759,19 +771,19 @@ export function walksDry(reader: CallReader, carrier: string, surface: AffordSur
 /**
  * THE DEPTH A CALL ASKS (landing 6): the bound `mu` read to a carry and looked up against the cells the carrier's `#/takes`
  * tables (`cell` lines, the shared slots it calls by `kahea` read in place). A fault refuses with its cure as a call sigil: the
- * nearest cell's words in `mu`, or the plain call with no `mu` (the read gradient).
+ * nearest cell's words in `mu`, or the plain call with no `mu` (the read gradient), over the params the caller gave (`said`).
  */
-export function muOfCall(reader: CallReader, carrier: string, word: string, bound: Readonly<Record<string, unknown>>): MuCall {
+export function muOfCall(reader: CallReader, carrier: string, word: string, bound: Readonly<Record<string, unknown>>, said: Readonly<Record<string, unknown>> = bound, speak: CallSpeech = asGiven): MuCall {
   const refuse = (fault: MuFault): never => {
-    const { mu: _drop, ...plain } = bound;
-    throw new CallRefusal(fault.reason, fault.message, cureCall(word, fault.cure === null ? plain : { ...plain, mu: fault.cure }));
+    const { mu: _drop, ...plain } = said;
+    throw new CallRefusal(fault.reason, fault.message, cureCall(word, speak(fault.cure === null ? plain : { ...plain, mu: fault.cure })));
   };
   const asked = String(bound["mu"]);
   const read = readMu(bound["mu"]);
   if (isMuFault(read)) return refuse(read);
   const reading = lookupMu(asked, read, muCellsOf(takesCells(reader, carrier)));
   if (isMuFault(reading)) return refuse(reading);
-  const next = reading.then === null ? null : cureCall(word, { ...bound, mu: muWordsOf(reading.then) });
+  const next = reading.then === null ? null : cureCall(word, speak({ ...said, mu: muWordsOf(reading.then) }));
   if (!isDryCarry(reading.carry)) return { ...reading, next };
   const hints = seatHintLines(reader.textOf, carrier).map(({ entity, name, params, role }): SeatHint => ({ entity, name, params, role }));
   return { ...reading, next, hints };
@@ -783,11 +795,11 @@ function takesCells(reader: CallReader, carrier: string): HasLine[] {
 }
 
 /** RESOLVE AND BIND: the whole plan, read over the live stack; a `mu` param meets the carrier's cells. */
-export function planCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>> = {}, surface: AffordSurface = "console", now?: () => string): CallPlan {
-  const { address, carrier } = resolveCall(reader, word, params);
-  const bound = bindCall(reader, address, carrier, word, params, surface, now);
-  const mu = bound["mu"] === undefined ? undefined : muOfCall(reader, carrier, word, bound);
-  const aperture = bound["aperture"] === undefined ? undefined : apertureOfCall(word, bound);
+export function planCall(reader: CallReader, word: string, params: Readonly<Record<string, unknown>> = {}, surface: AffordSurface = "console", now?: () => string, speak: CallSpeech = asGiven): CallPlan {
+  const { address, carrier } = resolveCall(reader, word, params, undefined, speak);
+  const bound = bindCall(reader, address, carrier, word, params, surface, now, speak);
+  const mu = bound["mu"] === undefined ? undefined : muOfCall(reader, carrier, word, bound, params, speak);
+  const aperture = bound["aperture"] === undefined ? undefined : apertureOfCall(word, bound, params, speak);
   const handler = handlerOf(reader, carrier, surface);
   const act = carrierActOf(reader, carrier);
   const shaped: Record<string, unknown> = { ...bound };
@@ -801,7 +813,7 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
   // a lone rank word rides as the rank. A door that reads a band takes the rank after the slash.
   if (aperture !== undefined) shaped["aperture"] = /\d/.test(aperture.asked) ? `${aperture.n}/${aperture.rank}` : aperture.rank;
   return {
-    address, carrier, surface, params: shaped,
+    address, carrier, surface, params: shaped, said: speak(params),
     host: handler !== null, seat: handler === "seat", dryWalks: handler !== null && walksDry(reader, carrier, surface),
     ...(mu !== undefined ? { mu, muDefaulted: params["mu"] === undefined } : {}),
     ...(aperture !== undefined ? { aperture } : {}),
@@ -810,11 +822,11 @@ export function planCall(reader: CallReader, word: string, params: Readonly<Reco
 }
 
 /** THE RANGE A CALL ASKS (the keyword head): the bound `aperture` read to its band; a fault refuses with the call's cure. */
-export function apertureOfCall(word: string, bound: Readonly<Record<string, unknown>>): Aperture {
+export function apertureOfCall(word: string, bound: Readonly<Record<string, unknown>>, said: Readonly<Record<string, unknown>> = bound, speak: CallSpeech = asGiven): Aperture {
   const read = readAperture(bound["aperture"]);
   if (!isApertureFault(read)) return read;
-  const { aperture: _drop, ...plain } = bound;
-  throw new CallRefusal(read.reason, read.message, cureCall(word, read.cure === null ? plain : { ...plain, aperture: read.cure }));
+  const { aperture: _drop, ...plain } = said;
+  throw new CallRefusal(read.reason, read.message, cureCall(word, speak(read.cure === null ? plain : { ...plain, aperture: read.cure })));
 }
 
 /**
@@ -860,7 +872,7 @@ export const isDryPlan = (plan: CallPlan): boolean => plan.mu !== undefined && i
  * names the plain call with no `mu`, so a preview never lands as a write.
  */
 export function dryUnwalked(plan: CallPlan): CallRefusal {
-  const { mu: _drop, ...plain } = plan.params;
+  const { mu: _drop, ...plain } = plan.said ?? plan.params;
   const carry = plan.mu?.carry ?? "_0";
   return new CallRefusal("mu-cell-empty", `${bare(plan.address)} walks no dry path, so a ${carry} (${muWordsOf(carry)}) call lands nothing; the plain call lands the act`, cureCall(plan.address, plain));
 }
@@ -998,7 +1010,7 @@ export async function voicedRefusal(fault: unknown, reader: CallReader, voice: C
   else if (isVerbRefusal(fault)) {
     const prefix = `${fault.reason}: `;
     const detail = fault.message.startsWith(prefix) ? fault.message.slice(prefix.length) : fault.message;
-    const cure = carrier === undefined ? undefined : cureCall("get", { title: carrier, mu: "relate" });
+    const cure = carrier === undefined ? undefined : cureCall("get", { title: carrier, mu: "cup" });
     refusal = Object.assign(new CallRefusal(fault.reason, detail, cure, fault.message), carryOwn(fault));
   } else return fault;
   const has = refusal.hasOf(asked);

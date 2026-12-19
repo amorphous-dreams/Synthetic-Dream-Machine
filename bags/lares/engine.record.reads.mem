@@ -16,7 +16,7 @@ uri-path  = "engine.record.reads"
 
 ! engine.record.reads ~ one record or one meme, read on a gradient
 
-Every record reads through this door, whatever its type: a plain note, a data tiddler, a meme's root or one of its slots. The title's authority names the wiki, and the read runs in that wiki's own TiddlyWiki engine: `lar:///…` (a blank) reads the worn face's daemon wiki, `lar://<wiki>/…` any wiki this face reaches (one it hosts or one shared to it), and a wiki it reaches none of refuses `wiki-unreached`. `recipe` names the wiki only where the title stands outside the scheme (`Room 4`, `$:/config/x`). `bag` names one bag and reads that bag's own record through its store, with no engine: the answer names the `bag`, and carries `floor: true` where the bag's floor snapshot answered. Exactly one of the two rides; a call that names neither reads the default the container arg carries, the daemon wiki. The address stays a candidate until the operator reads the landing's list.
+Every record reads through this door, whatever its type: a plain note, a data tiddler, a meme's root or one of its slots. The title's authority names the wiki, and the read runs in that wiki's own TiddlyWiki engine: `lar:///…` (a blank) reads the worn face's daemon wiki, `lar://<wiki>/…` any wiki this face reaches (one it hosts or one shared to it), and a wiki it reaches none of refuses `wiki-unreached`. `recipe` names the wiki only where the title stands outside the scheme (`Room 4`, `$:/config/x`). `bag` names one bag and reads that bag's own record through its store, with no engine: the answer names the `bag`, and carries `floor: true` where the bag's floor snapshot answered. Exactly one of the two rides; a call that names neither reads the default the container arg carries, the daemon wiki. The answer's `address`, its has line's name and the printed line spell the record as the caller stands (`lar:///…` at home, `lar://<wiki>/…` elsewhere, `lar://<wiki>/#Room%204` for a plain title there), so it hands straight back as `title=`; `title` and the body keep the wiki's own bytes. The address stays a candidate until the operator reads the landing's list.
 
 Every answer leads with a `has` line: provenance (`recipe/` or `bag/`, `layer/`, `floor/true`), the record's own tags, its measures (`type/ position/ family/ slots/ bytes/ base/`, a pointer's `_canonical_uri/ textCid/ _integrity/ size/` verbatim), then the description or role; a meme's has-stack adds one line per slot. Beside it `aperture` echoes {asked, applied, why} and `next` names the next unfold, or null.
 
@@ -161,6 +161,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ci7P9IhG8AfW0MA3vUUduH6YGh9w0NI8FMhsQOuaRgc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;f6naAzX5r2Mo0mjgMy0TjeAW-kGsCHxPbm9LGFj69IQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

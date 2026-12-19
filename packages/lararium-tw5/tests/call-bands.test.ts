@@ -60,7 +60,7 @@ describe("a refusal answers on the void band, cured as a call", () => {
     expect(out.detail).toBe("the forge wiki answers no mount");
     expect(out.has).toBe(refusalHas("lar:///engine.record.reads", "wiki-unreached", "the forge wiki answers no mount"));
     expect(out.cure).toContain("lar:///engine.record.reads");
-    expect(out.cure).toContain("relate");
+    expect(out.cure).toContain("cup");
     expect(out.recipe).toBe("forge");
   });
 

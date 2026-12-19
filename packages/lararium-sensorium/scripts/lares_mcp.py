@@ -417,10 +417,11 @@ def record_address(tool: str, params: dict) -> str:
 
 
 def answered_address(out) -> "str | None":
-    """The address an answer names: a plan's `address`, else the carrier its stamp names (the bare root)."""
+    """The affordance that answered: a plan's `address` where a host or a seat runs the act (`handler`), else the carrier the stamp
+    names (the bare root). A record answer's own `address` names the record it read or wrote, never the door that answered."""
     if not isinstance(out, dict):
         return None
-    if isinstance(out.get("address"), str) and out["address"]:
+    if out.get("handler") is not None and isinstance(out.get("address"), str) and out["address"]:
         return out["address"]
     carrier = (out.get("carrier") or {}).get("carrier") if isinstance(out.get("carrier"), dict) else None
     if not isinstance(carrier, str):

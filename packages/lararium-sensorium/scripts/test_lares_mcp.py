@@ -1057,6 +1057,21 @@ def test_act_refuses_a_seat_answer_it_holds_no_handler_for_and_an_unnamed_addres
     assert len(calls) == 1
 
 
+def test_a_record_answer_names_its_own_address_and_the_seat_reads_the_carrier_for_the_door_that_answered(monkeypatch):
+    # THE ADDRESS ON A RECORD ANSWER NAMES THE RECORD: the seat hands it back whole, and only the carrier's stamp crosses a class.
+    at = "lar://herm/ha.ka.ba/x"
+    answer = {"recipe": "herm", "title": "lar:///ha.ka.ba/x", "address": at, "has": f"<<~ has name=`{at}` params=`recipe/herm`>>",
+              "decision": "put", "carrier": {"carrier": "lar:///engine.record.puts", "bag": "b", "base": "h"}}
+    _wired(monkeypatch, lambda verb, args: {**answer, "carrier": {**answer["carrier"], "carrier": args["verb"]}})
+    tools = build_mcp(DaemonCoordinator(wing="w"))._tool_manager  # noqa: SLF001
+    assert tools.get_tool("get").fn(title=at)["address"] == at
+    assert tools.get_tool("put").fn(title=at, text="x")["title"] == "lar:///ha.ka.ba/x"
+    from lares_mcp import SeatArgumentRefused
+    _wired(monkeypatch, lambda verb, args: answer)
+    with pytest.raises(SeatArgumentRefused, match=r"tool-class-crossed.*lar:///engine\.record\.puts"):
+        tools.get_tool("get").fn(title=at)
+
+
 def test_a_hand_address_refuses_with_its_cure_and_a_host_act_names_the_terminal(monkeypatch):
     # RED on 421e4a4df^: no `act` tool stands, so the call answers an unknown tool. GREEN on 421e4a4df: the vessel's own
     # hand check refuses the call, and the tool error carries its words and its cure; an act the terminal's door runs
