@@ -49,6 +49,18 @@ test("RED codex-cli: the seed's tail names the one wake line as the command the 
   }
 });
 
+test("RED codex-cli: the wake tail names exec's one turn, so a first final answer never ends the work early (forge-hand.the-body.leaves-its.words)", () => {
+  // RED before: pueo's Luna body (2026-12-19 11:11, rollout 01a28dff) ran its om, read six files, then closed its one exec turn on
+  // "I haven't made that change yet … I can't report this wake as complete without doing that work", exit 0, no ah: the seed's
+  // turn frame closes each turn on a yield, and under `codex exec` the first close ends the body for good.
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  const dev = JSON.parse(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.find((v) => v.startsWith("developer_instructions=")).slice("developer_instructions=".length));
+  const tail = dev.slice(seed.length);
+  assert.match(tail, /ONE turn/);
+  assert.match(tail, /final answer ends the body/);
+  assert.match(tail, /never a status or a plan/);
+});
+
 test("RED codex-cli: a forge launch trusts its own bench as Codex's project, and no other road (codex.breathes-its.wake)", () => {
   // RED before: Codex warned "Untrusted project-local configuration is disabled" and skipped the bench's `.codex/config.toml`.
   const bench = "/lar/forge/benches/bench-1/the.dotted.bench";

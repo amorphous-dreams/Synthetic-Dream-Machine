@@ -917,18 +917,20 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
     return;
   }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
-  // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums. A
-  // body's words reach the house through its own hum alone; one that ended without it leaves its kept log, and nothing hums for it.
-  // A door that answers no read leaves the shore's view to decide.
+  // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums.
+  // THE BODY LEAVES ITS WORDS (forge-hand.the-body.leaves-its.words): a bench's log burns with the bench at the reap, so every end
+  // whose stream names no `returned` folds the log's tail onto the stream (a refusal's `why`, a clean hum's `why`), and every end
+  // blanks the stream's `log`: a wire lives one breath (the porch's own law, tools/porch-launch.mjs), and a stale `log` once steered
+  // a re-armed body's words into a bench already burned. A door that answers no read leaves the shore's view to decide.
   const ended = async (code, signal) => {
     await landed;
     const stands = await standing(open.title).catch(async () => (await shoreRecords()).find((fields) => fields.title === open.title));
+    const log = bodyLogOf({ ...open, result });
+    const words = stands?.returned || log === null ? "" : await tail(log).catch(() => "");
     if (bodyDied(code, signal, stands) || bodySilent(code, signal, stands)) {
-      const log = bodyLogOf({ ...open, result });
-      const words = log === null ? "" : await tail(log).catch(() => "");
-      await put(open.title, (bodyDied(code, signal, stands) ? diedFields : silentFields)(code, signal, words, log));
+      await put(open.title, { ...(bodyDied(code, signal, stands) ? diedFields : silentFields)(code, signal, words, log), log: "" });
     } else {
-      await put(open.title, humFields(code, signal));
+      await put(open.title, { ...humFields(code, signal), ...(words === "" ? {} : { why: `the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) with no return on its stream; its log's last words: ${words}` }), log: "" });
     }
     // THE BENCH'S WORK LEAVES THE BENCH before any reap: its head pushes, and a head the trunk lacks readies for Talos's crest.
     const bench = result?.bench ?? null, branch = result?.branch ?? open.ask?.branch ?? null;

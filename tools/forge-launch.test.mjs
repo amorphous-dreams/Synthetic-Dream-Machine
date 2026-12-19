@@ -1083,6 +1083,41 @@ test("a body that ends clean with no ah and no return on its stream lands refuse
   equal(puts[1].refused, "forge-body-silent");
 });
 
+test("a reaped bench's body words still read afterwards: a clean end with no return lands its log's tail and blanks the burning log (forge-hand.the-body.leaves-its.words)", async (t) => {
+  const { actOn } = await import("./forge-launch.mjs");
+  const bench = await mkdtemp(join(tmpdir(), "forge-words-"));
+  t.after(() => rm(bench, { recursive: true, force: true }));
+  const log = join(bench, ".lares", "body-ferry-ferry_crosses_2.log");
+  await mkdir(join(bench, ".lares"));
+  await writeFile(log, "== body start ferry\nERROR: model gpt-6-luna refused\n== body exit code=0 signal=none\n");
+  const title = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.2";
+  // The incident's stream: a hand's msg that names no `summoned by` line, so `wakeWords` reads nothing and the end hums.
+  const text = "the orders, as the hand sent them";
+  let exited; const puts = [];
+  const launch = async (_args, deps) => { exited = deps.exited; deps.out(JSON.stringify({ ok: true, pid: 7, log })); };
+  const open = { title, asked: "m", kind: "launch", ask: { cap: "codex-cli", prompt: forgeLineOf("ferry", 2), cwd: "/home/forge", model: null, log: null, branch: null } };
+  const done = new Promise((resolve) => {
+    void actOn(open, async (_t, f) => { puts.push(f); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", text }), rests: async () => { resolve(); } });
+  });
+  await new Promise((r) => setTimeout(r, 10));
+  exited(0, null);
+  await done;
+  // The reap burns the bench; the words stand on the stream.
+  await rm(bench, { recursive: true, force: true });
+  deepStrictEqual(puts.map((f) => f.breath), ["om", "hum"]);
+  ok(String(puts[1].why ?? "").includes("model gpt-6-luna refused"), JSON.stringify(puts[1]));
+  equal(puts[1].log, "", "the log burns with its bench, so the stream's wire to it blanks (a re-arm never writes into a burned bench)");
+  // A body that returned keeps its own words; its hum carries no tail.
+  const puts2 = [];
+  const done2 = new Promise((resolve) => {
+    void actOn(open, async (_t, f) => { puts2.push(f); }, { launch, probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om", text, returned: "r" }), tail: async () => "never read", rests: async () => { resolve(); } });
+  });
+  await new Promise((r) => setTimeout(r, 10));
+  exited(0, null);
+  await done2;
+  equal(puts2[1].why, undefined);
+});
+
 test("a fake cap that exits 1 at once lands refused with its why on its own stream, through the real launch", async (t) => {
   const { actOn } = await import("./forge-launch.mjs");
   const root = await mkdtemp(join(tmpdir(), "forge-dies-"));
