@@ -1,9 +1,9 @@
 /**
- * memory-ash — THE ASHES THE OLD RITE PINNED READ BACK (lar:///ha.ka.ba/lares/docs/pono/working-memory-stage#/ash). No burn pins
- * here any more: a landing burns under its landed git head (lar:///agathodaemon.the-rite-folds-at-landing), and git holds those
- * ashes. The `ash/<slug>` tags earlier burns left keep their restore and drill.
+ * memory-ash — AN ASH TAG READS BACK (lar:///ha.ka.ba/lares/docs/pono/working-memory-stage#/ash). A landing burns under its
+ * landed git head (lar:///agathodaemon.the-rite-folds-at-landing) and pins no ash; each `ash/<slug>` tag a pool holds keeps its
+ * restore and drill here.
  *
- * THE PIN (as those burns laid it): a disposal first wrote its manifest (each record's title, whole fields and content hash, the slug and the tests that
+ * THE PIN: a disposal writes its manifest (each record's title, whole fields and content hash, the slug and the tests that
  * prove the restore) into the face's projection git as one commit under `lar:///memory.ash.pins/<slug>`, its body naming every
  * TITLE and TEST, and tags that revision `ash/<slug>`. The tag holds the revision as a retention root: ordinary cleanup keeps it
  * reachable, where a branch moves and a bare object hash proves nothing. The pin commits only its own paths (the manifest and the
