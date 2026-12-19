@@ -320,8 +320,10 @@ canonical   = name-token              ; Hawaiian canonical name
 alias       = "\" name-token          ; English alias namespace
 sigil-name  = canonical / alias
 fragment    = "#" name-token          ; the value of a call's slot=
-URI-ref     = <a lar: URI or fragment, opaque here; see [LAR-URI]>
+URI-ref     = <a qualified lar: URI, or a fragment; opaque here; see [LAR-URI]>
                                       ; inside a tick-literal the host reads no named param
+                                      ; qualified: one `<realm>:` MAY lead it, as in
+                                      ;   kahu:lar://notes/ha.ka.ba/npc/veyra
 
 ; ── sigils, each a macro-call ───────────────────────────────
 block-close = "<<" "~/" sigil-name LWSP ">>"
@@ -751,6 +753,6 @@ A canvas reaction wire (flow surface):
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XCp7Ae1YBQtLOclsC_OzaTtlWZWlEmGc5Ueso368oiM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BVSsxk7MuXOwuaQ5yqb3LARbjCEpEcyqL48F4yMgFoI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -10,7 +10,7 @@ type: text/vnd.tiddlywiki
      in lar-sigil.ts findNextMatch. -->
 
 \widget ~pranala-header(to:"" template:"")
-<$set name="_ph-uri" filter="[<to>regexp[^#]]" value={{{ [<to>addprefix<currentTiddler>] }}} emptyValue=<<to>>>
+<$set name="_ph-uri" filter="[<to>regexp[^#]]" value={{{ [<currentTiddler>lar-uri:bare[]addsuffix<to>] }}} emptyValue=<<to>>>
 <$let pranala-header-uri=<<_ph-uri>>
       _ph-template={{{ [<template>!match[]] ~[all[shadows+tiddlers]tag[lar:///ha.ka.ba/tags/pranala-header-template]!is[draft]!has[draft.of]] :map:flat[subfilter{!!text}] +[first[]else[lar:///ha.ka.ba/lararium/templates/pranala-header/html]] }}}>
 <$transclude $tiddler=<<_ph-template>>/>

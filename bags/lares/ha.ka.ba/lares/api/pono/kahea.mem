@@ -82,8 +82,14 @@ URI form (creates transclusion edge):
 ```text
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/meme`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/meme#/law`>>
-<<~ kahea uri=`relative/path`>>
+<<~ kahea uri=`#/law`>>
 ```
+
+A `uri=` opening on `#` names a slot of the meme the call stands in, from its root and from any slot alike
+(<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/relative`>>). A `uri=` naming another wiki
+(`lar://herm/…`) names a record this wiki does not hold, so the embed renders as a missing link: a
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/loulou`>> link carries that address, and a copy of the bytes rides a pin
+(<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/crossings`>>).
 
 Name-call form (render-only, no edge):
 
@@ -153,6 +159,6 @@ canonical-roles = []   # held — transclusion role vocab deferred with the pono
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;J5eH7rc5_5oIYiVnBeKVnp3uRASitq2Wxa1n2NpSaII`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;741FtbysQ3MvtgnaOhyn00ElOP8skNSI5ZwNn1kMY2c`>>
 
 <<^ code=`&#x0004;` to=`?`>>
