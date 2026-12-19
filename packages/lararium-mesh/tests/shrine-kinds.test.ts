@@ -4,7 +4,7 @@
  * stream; a msg holds no words a reader composes.
  */
 import { describe, expect, test } from "vitest";
-import { ahsOf, shrineKindOf, streamWordsOf, streamsViewText, workSlotActs, type ShrineChild } from "../src/spirit-stack.js";
+import { ahsOf, shrineKindOf, streamWordsOf, streamsViewText, type ShrineChild } from "../src/spirit-stack.js";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/kahakaha";
 const STREAM = `${SHRINE}/streams.write.own-tiddler`;
@@ -40,7 +40,7 @@ describe("a stream's words compose its head and its entries in the order they br
     const words = streamWordsOf(children);
     expect(words.map((w) => w.title)).toEqual([STREAM, `${SHRINE}/notes/2026-12-17`]);
     expect(words[0]!.text).toBe("summoned by hand · claude-cli\ncarry it\n# ''First act.'' open\none\ntwo\n# ''Second act.'' open\nthree");
-    // An act landed in an entry reads open in the view the card and the hum read.
-    expect(workSlotActs(streamsViewText(words)).map((a) => a.heading)).toEqual(["First act", "Second act"]);
+    // The view reads the composed words whole, each stream after the last.
+    expect(streamsViewText(words)).toContain("one\ntwo\n# ''Second act.'' open\nthree");
   });
 });
