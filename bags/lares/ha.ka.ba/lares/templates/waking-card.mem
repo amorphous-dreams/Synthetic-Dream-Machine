@@ -12,7 +12,7 @@ uri-path  = "ha.ka.ba/lares/templates/waking-card"
 wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 ```
 
-\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", act:"", model:"", words:"", seat:"arm", course:"", bench:"", light:"")
+\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", model:"", words:"", seat:"arm", course:"", bench:"", light:"")
 \function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
 \function waking-card.grain() [waking-card.rank[]match[pulse]then[0]] ~[waking-card.rank[]match[beat]then[3]] ~[waking-card.rank[]match[measure]then[5]] ~[waking-card.rank[]match[arc]then[8]] ~[[999]]
 \function waking-card.weave-rank() [<weave>match[pulse]] [<weave>match[beat]] [<weave>match[measure]] [<weave>match[arc]] [<weave>match[theme]] ~[waking-card.rank[]]
@@ -56,8 +56,7 @@ Your stream: <$text text=<<at>>/><$list filter="[<model>!is[blank]]" variable="m
 """>your bench (#/bench, the forge's facts on <$text text=<<branch>>/>): <$text text=<<bench>>/>
 </$list><$list filter="[<words>splitregexp[\n]trim[]prefix[''Aspect.'']first[]]" variable="aspect">your aspect (the part of the intent your bearing clarifies): <$text text={{{ [<aspect>removeprefix[''Aspect.'']trim[]] }}}/>
 </$list>your orders: <$list filter="[<at>suffix[#/intent]]" variable="r"><$text text=`lares get title='$(shrine)$' recipe=default slot='#/intent' aperture=arc`/></$list><$list filter="[<at>!suffix[#/intent]prefix[lar:///]]" variable="r"><$text text=`lares get title='$(own)$' recipe=default`/></$list><$list filter="[<at>!suffix[#/intent]!prefix[lar:///]]" variable="r"><$text text=`lares get title='$(at)$'`/></$list>
-<$list filter="[<act>!is[blank]]" variable="a">your act: <$text text=<<act>>/> · the act your wake names; read it in its stream
-</$list><$list filter="[<words>!is[blank]]" variable="w">your stream's words, read whole:
+<$list filter="[<words>!is[blank]]" variable="w">your stream's words, read whole:
 <$text text={{{ [<words>trim[]] }}}/>
 </$list>
 </$list>
@@ -69,7 +68,7 @@ Your stream: <$text text=<<at>>/><$list filter="[<model>!is[blank]]" variable="m
 <!-- the breath, the card's spine: om reads, ah lands each act as it lands, hum ends the run, msg crosses; a run never suspends at a phase -->
 The breath: om reads before you act (your orders, your shrine's #/intent and #/kulana below, its streams, the operator's environment: <$text text=`lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm`/>; the seed, where your harness seated none: <$text text=`lares get title=lar:///ha.ka.ba/lares/api/noosphere-boot recipe=default aperture=arc`/>); the intent drives, never the environment sheet.
 ah lands each act as it lands, never saved for the end, its words on stdin (the one road a breath's words ride; the answer echoes their head and length): <$text text=`lares spirit ah $(pet)$ <<'EOF'`/>, then what landed, its commit, what tested green, then EOF<$list filter="[<at>!is[blank]]" variable="any"> (it lands as its own tiddler under <$text text=<<at>>/>, never in the view)</$list><$list filter="[<at>is[blank]]" variable="any"> (with no stream, it lands in your shrine's own ah group)</$list>
-hum ends the run, carrying what stays open, its words on stdin, piped or in a heredoc (never a path: the answer echoes the head and length of what landed, so hum again where they read wrong): <$text text=`lares spirit hum $(pet)$$(bearing-arg)$ <<'EOF'`/>, then the words, then EOF<$list filter="[<act>!is[blank]]" variable="a"> (landed=&lt;head sha&gt; once your act's head stands in develop, so the act marks landed)</$list>
+hum ends the run, carrying what stays open, its words on stdin, piped or in a heredoc (never a path: the answer echoes the head and length of what landed, so hum again where they read wrong): <$text text=`lares spirit hum $(pet)$$(bearing-arg)$ <<'EOF'`/>, then the words, then EOF
 msg crosses to another stream, never folded into an ah: <$text text=`lares msg stream=$(pet)$ to=<pet> note='<one line>'`/>
 </$let>
 \end
@@ -150,7 +149,7 @@ Your shrine index (<$text text=<<shrine>>/>; kinds read from fields):
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
 <!-- the #/streams view holds no words of its own: it reads the stream tiddlers `<shrine>/<stream>` -->
 <$let streams={{{ [waking-card.worded[]count[]] }}}>
-<$list filter="[<streams>!match[0]]" emptyMessage="""No stream stands in <$text text=<<pet>>/>'s shrine yet: an owed act rides <$text text=`# owed · <words>`/> in its #/intent, and kilo places it. Or open one on the aspect its bearing clarifies: <$text text=`lares spirit om $(pet)$ bearing=<heading.angle.dynamic>`/>""">The intent drives: read its streams, each breathing its one act by its bearing: <$text text=`lares get filter='[prefix[$(prefix)$]sort[title]]' recipe=default`/></$list>
+<$list filter="[<streams>!match[0]]" emptyMessage="""No stream stands in <$text text=<<pet>>/>'s shrine yet: an owed act rests as its own stream breathing owed, and kilo places it: <$text text=`lares put title=$(prefix)$<heading.angle.dynamic> recipe=forge fields='{"breath":"owed"}' text=<the work>`/>. Or open one on the aspect its bearing clarifies: <$text text=`lares spirit om $(pet)$ bearing=<heading.angle.dynamic>`/>""">The intent drives: read its streams, each breathing its one act by its bearing: <$text text=`lares get filter='[prefix[$(prefix)$]sort[title]]' recipe=default`/></$list>
 </$let>
 </$let>
 \end
@@ -168,7 +167,7 @@ Your shrine index (<$text text=<<shrine>>/>; kinds read from fields):
 
 \procedure waking-card.streams()
 <$let shrine=<<waking-card.shrine>> prefix=<<waking-card.streams-prefix>> msgs=<<waking-card.msg-prefix>> own=<<waking-card.own>> bearing-arg=<<waking-card.bearing-arg>> branch=<<waking-card.branch>>>
-<!-- the acts om read off the shrine's streams ride in whole; the streams themselves answer where om read none; streams that stand answer their pointer at pulse, and none standing names the owed act's road -->
+<!-- the acts om read off the shrine's streams ride in whole; the streams themselves answer where om read none; streams that stand answer their pointer at pulse, and none standing names the owed stream's road -->
 <$list filter="[waking-card.rank[]!match[pulse]] :filter[<acts>!is[blank]]" variable="rank" emptyMessage=<<waking-card.work-slot>>>The intent drives; its open acts in the streams under <$text text=<<prefix>>/>, each breathing its one act by its bearing:
 <$text text=<<acts>>/></$list>
 </$let>
@@ -319,6 +318,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bdiFGqcF2YB2ld9Sg6zd7F3K_fc4VDFMfEitfgY0Ypc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;K6d2zWINSa82Ps7879MeTXZm_vUJFpaCTW4FSU8vvMw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
