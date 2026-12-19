@@ -7,13 +7,11 @@
  * Meme: lar:///ha.ka.ba/shrine/sprite/vulcan#/raise
  */
 import { beforeAll, describe, expect, test } from "vitest";
-import { readFileSync } from "node:fs";
 import { UNFOLD_RANKS, WAKING_CARD_URI, lightCardOf, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { HOUSE_REPO, NODE_FORGE, OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, VULCAN_RAISE, forgeRepoTitle, trunkFactTitle } from "@lararium/mesh/config-defaults";
-import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { HOUSE_FACT, RAISE, memoryWiki, raiseOwesLight, raisePass } from "../src/vulcan-pass.js";
-import { bootTestWiki, GLOBAL_IMPORT, REPO, skipNote, wikiSkip } from "./test-wiki.js";
+import { bootTestWiki, GLOBAL_IMPORT, houseCanon, skipNote, wikiSkip } from "./test-wiki.js";
 
 const SEAT = { forge: NODE_FORGE, repo: HOUSE_REPO };
 const HEAD = "b7bc67f2f44df1f23997d7212f170f7455fcbfea", NEXT = "c8cd78a3a55e02a34aa8e8323a281a8566adcafb", OLD = "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432";
@@ -67,13 +65,11 @@ describe("RED the waking card names an owed light for every face, one line", () 
   });
 });
 
-const canon = (path: string, title: string): Record<string, string>[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Record<string, string>[];
-
 describe.skipIf(wikiSkip)(`RED the card renders the owed light at every band, for an arm and the familiar${skipNote}`, () => {
   const PET = "light-fixture";
   let e: TW5Engine;
   beforeAll(async () => {
-    e = await bootTestWiki({ tiddlers: [...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI), { title: `lar:///ha.ka.ba/shrine/spirit/${PET}`, text: "" }] });
+    e = await bootTestWiki({ tiddlers: [...houseCanon(WAKING_CARD_URI), { title: `lar:///ha.ka.ba/shrine/spirit/${PET}`, text: "" }] });
   }, 60_000);
   const render = (rank: (typeof UNFOLD_RANKS)[number], light: string | null, seat: "arm" | "familiar" = "arm"): string =>
     e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, rank, null, { light, seat })!);
