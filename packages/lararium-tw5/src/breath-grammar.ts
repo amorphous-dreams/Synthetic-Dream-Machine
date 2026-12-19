@@ -8,7 +8,7 @@
  * breaths land as entries `<stream>/ah/<h8>` (`@lararium/mesh/spirit-stack`).
  */
 import { refSplit } from "@lararium/mesh/spirit-summons";
-import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
+import { HANDLE_WORD, qualifiedLarOf } from "@lararium/mesh/realm-prefix";
 
 /** The longest note an entry carries, in characters: one line, the role law. */
 export const NOTE_MAX = 300;
@@ -35,9 +35,6 @@ export const isPetName = (raw: string): boolean => PET_NAME.test(raw.trim());
 /** True where a `to` names a repository's branch (`github.com/<owner>/<repo>@develop`): no stream writes as it (talos-gates). */
 export const isRepoAddress = (raw: string): boolean => REPO_BRANCH.test(raw);
 
-/** A handle petname as a `<who>@<slug>` word speaks it (who-at-island); a session form's `alias:grant` reads as none. */
-const HANDLE_WORD = /^[a-z][a-z0-9-]{0,62}$/;
-
 /**
  * True where a `to` names a PLACE by its `lar:` address (msg.names.another-island): a hostless `lar:///<root>/…` (here), an
  * island's space `lar://<slug>/<root>/…` or `lar://<who>@<slug>/…`, or a realm-prefixed crossing `<realm>:lar://<slug>/…`, its
@@ -47,7 +44,7 @@ const HANDLE_WORD = /^[a-z][a-z0-9-]{0,62}$/;
  */
 export function isPlaceAddress(raw: string): boolean {
   const lar = qualifiedLarOf(raw.trim());
-  return lar !== null && lar.root !== "" && (lar.who === null || HANDLE_WORD.test(lar.who)) && (lar.slug !== null || lar.owner === null);
+  return lar !== null && lar.root !== "" && lar.grant === null && (lar.who === null || HANDLE_WORD.test(lar.who)) && (lar.slug !== null || lar.owner === null);
 }
 
 /** True where a `to` names a Spirit (`lares-alpha`), a place by its `lar:` address, or a repository's branch. */

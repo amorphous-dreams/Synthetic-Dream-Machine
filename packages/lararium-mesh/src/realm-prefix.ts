@@ -6,14 +6,28 @@
  *
  *   qualified-lar = [ owner-petname ":" ] lar-uri
  *   owner-petname = %x61-7A *( %x61-7A / DIGIT / "-" )   ; 2..32 lowercase, one petname table for realms and faces
- *   lar-uri       = "lar://" [ [ who "@" ] wiki-slug ] "/" [ bearing-root [ path ] ] [ "#" fragment ]   ; no path names the wiki itself
- *   wiki-slug     = 1*( %x61-7A / DIGIT / "-" / "_" )     ; zero dots: no DNS semantics
+ *   lar-uri       = "lar://" [ [ userinfo "@" ] wiki-word ] "/" [ bearing-root [ path ] [ pin ] ] [ "#" fragment ]   ; no path names the wiki itself
+ *   userinfo      = who [ ":" grant ]                     ; the first "@" ends it; a grant makes the session form
+ *   wiki-word     = %x61-7A|DIGIT *62( %x61-7A / DIGIT / "-" / "_" )   ; may open on a digit; zero dots: no DNS semantics
+ *   pin           = "@sha256:" 64( DIGIT / %x61-66 )      ; after the last segment, apart from the path
  */
+
+// ONE NAME LAW (lar:///ha.ka.ba/memory/rulings/local-names-ride-the-fragment): each word an address names reads one grammar, by
+// what it names. A WIKI WORD fills the authority's host slot and the label slug a wiki rests under; a HANDLE fills the userinfo's
+// who (the part before "@", never the host); an OWNER PETNAME rides the prefix and opens on a letter, as a scheme does.
+/** The wiki word as a pattern source: lowercase letters, digits, hyphen, underscore; may open on a digit; zero dots. */
+export const WIKI_WORD_SOURCE = "[a-z0-9][a-z0-9_-]{0,62}";
+/** A wiki word: the authority's host slot, a wiki's slug, a label's petname. A dot would blur the host into DNS web2. */
+export const WIKI_WORD = new RegExp(`^${WIKI_WORD_SOURCE}$`);
+/** A handle as a pattern source: one lowercase word opening on a letter; dots may join its parts, since the userinfo never enters the host. */
+export const HANDLE_SOURCE = "[a-z][a-z0-9-]{0,62}(?:\\.[a-z0-9][a-z0-9-]{0,62})*";
+/** A handle (the `who` of `<who>@<wiki>`): colon-free; a colon would make the session form's grant. */
+export const HANDLE_WORD = new RegExp(`^${HANDLE_SOURCE}$`);
 
 /** An owner petname: a realm's or a face's, one table for both; 2..32 lowercase, opening on a letter. */
 export const OWNER_PETNAME = /^[a-z][a-z0-9-]{1,31}$/;
-/** A wiki slug: the authority's space word, zero dots (no DNS semantics). */
-export const WIKI_SLUG = /^[a-z0-9_-]+$/;
+/** A wiki slug: the wiki word under its older name. */
+export const WIKI_SLUG = WIKI_WORD;
 /** A bearing root: exactly three dot-separated terms, each a word or a hyphen-joined compound. */
 export const BEARING_ROOT = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
 /**
@@ -30,7 +44,9 @@ export type QualifiedRefusal =
   | "owner-malformed" // the prefix reads as no owner petname
   | "dotted-slug"     // `lar://<slug>.<realm>/…`: a slug carries zero dots
   | "slug-malformed"  // the slug reads outside the slug grammar
-  | "who-malformed"   // an empty `@`-speaker
+  | "who-malformed"   // an empty `@`-speaker, or a who that reads as no handle
+  | "empty-segment"   // `//` inside the path or a trailing `/`
+  | "dot-segment"     // a `.` or `..` path segment
   | "no-bearing-root"; // the path opens on no three-term bearing root
 
 /** A qualified lar URI read apart. `inner` holds the untouched `lar://…` the prefix wraps (referential opacity). */
@@ -39,13 +55,17 @@ export interface QualifiedLar {
   readonly owner: string | null;
   /** True where the owner spells an IANA scheme: a shore owner, never an ordinary realm. */
   readonly shore: boolean;
-  /** The speaker (`lar://<who>@<slug>/…`), null where none speaks. */
+  /** The speaker's handle (`lar://<who>@<slug>/…`), the userinfo before its colon; null where none speaks. */
   readonly who: string | null;
+  /** The grant after the userinfo's colon (`lar://<who>:<grant>@<slug>/…`, the session form); null where none stands. */
+  readonly grant: string | null;
+  /** The content pin (`@sha256:<hex>` after the last segment), kept apart from the path; null where none stands. */
+  readonly pin: string | null;
   /** The wiki slug (null: hostless `lar:///…`, here). */
   readonly slug: string | null;
   /** The bearing root (`t1.t2.t3`); empty where the word names the whole wiki (no path). */
   readonly root: string;
-  /** The path past the authority, opening on the root, without the fragment: `<root>[/<segments>]`. */
+  /** The path past the authority, opening on the root, without the pin and the fragment: `<root>[/<segments>]`. */
   readonly path: string;
   /** The fragment past `#`, null where none stands. */
   readonly fragment: string | null;
@@ -56,12 +76,15 @@ export interface QualifiedLar {
 export type QualifiedRead = { readonly ok: true; readonly lar: QualifiedLar } | { readonly ok: false; readonly refusal: QualifiedRefusal };
 
 const SCHEME = "lar://";
+const PIN = /@sha256:[0-9a-f]{64}$/;
 
 /** Read a word as a qualified lar URI, or name why it reads as none. */
 export function readQualifiedLar(word: string | null | undefined): QualifiedRead {
   const raw = String(word ?? "").trim();
   const at = raw.indexOf(SCHEME);
-  if (at < 0 || /\s/.test(raw)) return { ok: false, refusal: "not-lar" };
+  // A fragment may carry a raw local title (`lar:///#Room 4`); whitespace anywhere before it reads as no address.
+  const hashAt = raw.indexOf("#");
+  if (at < 0 || /\s/.test(hashAt < 0 ? raw : raw.slice(0, hashAt))) return { ok: false, refusal: "not-lar" };
   let owner: string | null = null;
   if (at > 0) {
     const prefix = raw.slice(0, at);
@@ -78,27 +101,43 @@ export function readQualifiedLar(word: string | null | undefined): QualifiedRead
   if (slash < 0) return { ok: false, refusal: "no-bearing-root" };
   const authority = rest.slice(0, slash);
   let who: string | null = null;
+  let grant: string | null = null;
   let slug: string | null = null;
   if (authority.length > 0) {
-    const atSign = authority.lastIndexOf("@");
+    // THE FIRST "@" ENDS THE USERINFO (RFC 3986 §3.2.1); a ":" inside it divides who from grant. The host word stands after it.
+    const atSign = authority.indexOf("@");
     const space = atSign >= 0 ? authority.slice(atSign + 1) : authority;
     if (atSign >= 0) {
-      who = authority.slice(0, atSign);
-      if (who.length === 0) return { ok: false, refusal: "who-malformed" };
+      const userinfo = authority.slice(0, atSign);
+      const colon = userinfo.indexOf(":");
+      who = colon >= 0 ? userinfo.slice(0, colon) : userinfo;
+      grant = colon >= 0 ? userinfo.slice(colon + 1) : null;
+      if (who.length === 0 || (grant !== null && grant.length === 0)) return { ok: false, refusal: "who-malformed" };
+      // A session form's alias reads as written; a plain who reads as a handle, or as none.
+      if (grant === null && !HANDLE_WORD.test(who)) return { ok: false, refusal: "who-malformed" };
     }
     if (space.includes(".")) return { ok: false, refusal: "dotted-slug" };
-    if (!WIKI_SLUG.test(space)) return { ok: false, refusal: "slug-malformed" };
+    if (!WIKI_WORD.test(space)) return { ok: false, refusal: "slug-malformed" };
     slug = space;
   }
   const afterAuthority = rest.slice(slash + 1);
   const hash = afterAuthority.indexOf("#");
-  const path = hash < 0 ? afterAuthority : afterAuthority.slice(0, hash);
+  let path = hash < 0 ? afterAuthority : afterAuthority.slice(0, hash);
   const fragment = hash < 0 ? null : afterAuthority.slice(hash + 1);
+  // THE PIN RIDES AFTER THE LAST SEGMENT, apart from the path (`…/x@sha256:<64 hex>`).
+  let pin: string | null = null;
+  const pinned = PIN.exec(path);
+  if (pinned !== null) { pin = pinned[0].slice(1); path = path.slice(0, pinned.index); }
   // THE BEARING ROOT GOVERNS THE FIRST PATH SEGMENT, NEVER THE AUTHORITY (the operator, 2026-12-19): a word with no path
   // (`lar://forge/`, `lar:///`) carries no segment for a root to fail, and names the wiki itself (`root` and `path` read empty).
   const root = path.split("/")[0] ?? "";
   if (path !== "" && !BEARING_ROOT.test(root)) return { ok: false, refusal: "no-bearing-root" };
-  return { ok: true, lar: { owner, shore: owner !== null && SHORE_SCHEMES.has(owner), who, slug, root, path, fragment, inner } };
+  if (path !== "") {
+    const segments = path.split("/");
+    if (segments.some((segment) => segment === "")) return { ok: false, refusal: "empty-segment" };
+    if (segments.some((segment) => segment === "." || segment === "..")) return { ok: false, refusal: "dot-segment" };
+  }
+  return { ok: true, lar: { owner, shore: owner !== null && SHORE_SCHEMES.has(owner), who, grant, pin, slug, root, path, fragment, inner } };
 }
 
 /** The qualified URI read apart, or null where it reads as none. */
@@ -108,9 +147,10 @@ export const qualifiedLarOf = (word: string | null | undefined): QualifiedLar | 
 };
 
 /** Write a qualified URI back from its parts: the prefix where an owner stands, then the inner URI. */
-export function qualifiedLarText(parts: Pick<QualifiedLar, "owner" | "who" | "slug" | "path" | "fragment">): string {
-  const authority = parts.slug === null ? "" : `${parts.who === null ? "" : `${parts.who}@`}${parts.slug}`;
-  const inner = `${SCHEME}${authority}/${parts.path}${parts.fragment === null ? "" : `#${parts.fragment}`}`;
+export function qualifiedLarText(parts: Pick<QualifiedLar, "owner" | "who" | "slug" | "path" | "fragment"> & Partial<Pick<QualifiedLar, "grant" | "pin">>): string {
+  const userinfo = parts.who === null ? "" : `${parts.who}${parts.grant == null ? "" : `:${parts.grant}`}@`;
+  const authority = parts.slug === null ? "" : `${userinfo}${parts.slug}`;
+  const inner = `${SCHEME}${authority}/${parts.path}${parts.pin == null ? "" : `@${parts.pin}`}${parts.fragment === null ? "" : `#${parts.fragment}`}`;
   return parts.owner === null ? inner : `${parts.owner}:${inner}`;
 }
 

@@ -59,7 +59,7 @@ export function porchAskOf(fields, island = 'forge') {
 }
 
 /** The island a shore holds: the space it projects (`…/wikis/<slug>`), else `forge`. Never the realm the projection rests under. */
-export const islandOfShore = shore => /\/wikis\/([a-z][a-z0-9-]{0,62})\/?$/.exec(String(shore ?? ''))?.[1] ?? 'forge';
+export const islandOfShore = shore => /\/wikis\/([a-z0-9][a-z0-9_-]{0,62})\/?$/.exec(String(shore ?? ''))?.[1] ?? 'forge';
 
 /** The `lares` a keeper calls: the released tree's bin where the stand named one (`LARES_BIN`), else the host's own on PATH. */
 export const laresCall = (env = process.env) => { const bin = (env.LARES_BIN ?? '').trim(); return bin ? [process.execPath, [bin]] : ['lares', []]; };

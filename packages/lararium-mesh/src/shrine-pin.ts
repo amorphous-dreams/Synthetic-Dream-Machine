@@ -5,6 +5,7 @@
  */
 import { PET_NAME, shq } from "./spirit-shrine.js";
 import { SPIRIT_PREFIX } from "./spirit-stack.js";
+import { HANDLE_SOURCE, WIKI_WORD, WIKI_WORD_SOURCE } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
 
 /** The 64 hex a shrine pin carries. */
@@ -20,11 +21,11 @@ export const SPIRIT_BEARING = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+
  * otherwise. No pin, no grant, no recipe rides the line. Groups: 1 pet, 2 the stream address, 3 its island (absent: hostless),
  * 4 its shrine's pet. The line names no face: the body reaches the face the house wears.
  */
-export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z][a-z0-9-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))$/;
+export const WAKE_LINE = /^lares spirit om ([a-z0-9][a-z0-9-]{0,62}) stream=(lar:\/\/(?:([a-z0-9][a-z0-9_-]{0,62}))?\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(?:#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+))$/;
 /** A stream's title: a shrine's `#/intent` slot or one of its stream tiddlers. Groups: 1 pet, 2 `#/intent` or `/<name>`. */
 export const STREAM_TITLE = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]{0,62})(#\/intent|(?:\/[a-z0-9][a-z0-9._-]*)+)$/;
 /** An island word: the authority slot of `lar://<island>/…`, the petname a reader calls an island by (the who-at-island ruling). */
-export const ISLAND_WORD = /^[a-z][a-z0-9-]{0,62}$/;
+export const ISLAND_WORD = WIKI_WORD;
 
 /** A stream title read apart: its Spirit's pet, its shrine, and the stream's name (`#/intent`, or the path past the shrine). */
 export interface StreamParts { readonly pet: string; readonly shrine: string; readonly name: string; readonly title: string }
@@ -44,7 +45,7 @@ export const streamAt = (shrine: string, name: string): string => (name.startsWi
  * keep custody on bags and leave the address. A stream's address carries its island where it breathes apart from the reader's own.
  */
 /** An address's island word: `<space>` or `<who>@<space>` (who-at-island, a handle petname before the space), then the path. */
-const ISLAND_ADDRESS = /^lar:\/\/((?:[a-z][a-z0-9-]{0,62}@)?[a-z][a-z0-9-]{0,62})?\/(.*)$/;
+const ISLAND_ADDRESS = new RegExp(`^lar://((?:${HANDLE_SOURCE}@)?${WIKI_WORD_SOURCE})?/(.*)$`);
 export interface StreamRef extends StreamParts { readonly island: string | null; readonly address: string }
 /** THE CARRIAGE ACT: a hostless `lar:///…` absolutizes to `lar://<island>/…` as it crosses; an address already absolute rides as written. */
 export const carriedAddress = (address: string, island: string | null | undefined): string =>
