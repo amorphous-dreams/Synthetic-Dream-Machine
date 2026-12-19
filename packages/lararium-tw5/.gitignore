@@ -9,3 +9,5 @@ src/generated-tw5-version.ts
 src/tw5-docs.generated.ts
 # TW5 core blob — Automerge seed artifact, not web-served
 tw5-core/
+
+tiddlers-forge/src/*.js

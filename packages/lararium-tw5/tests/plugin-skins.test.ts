@@ -1,3 +1,4 @@
+import FORGE from "../plugins/lares-lararium-forge.json" with { type: "json" };
 /**
  * plugin-skins — the grammar and the house ride two plugins, and the cut runs one way.
  *
@@ -129,4 +130,16 @@ describe.skipIf(wikiSkip)(`a wiki boots with the skins it loads${skipNote}`, () 
     expect(folded, "the operator answers a plain record as a carrier").toContain(record);
     expect(folded).toContain("a short record rides whole");
   });
+});
+
+
+describe.skipIf(wikiSkip)(`forge pass isolation${skipNote}`, () => {
+  test("only the forge plugin registers talos and vulcan", async () => {
+    for (const [extraPlugins, expected] of [[[], false], [[FORGE], true]] as const) {
+      const engine = await bootTestWiki({ extraPlugins: [...extraPlugins] });
+      const passes = (engine.$tw as unknown as { lares?: { kiloPasses?: Array<{name: string}> } }).lares?.kiloPasses ?? [];
+      expect(passes.some(p => p.name === "talos")).toBe(expected);
+      expect(passes.some(p => p.name === "vulcan")).toBe(expected);
+    }
+  }, 60000);
 });

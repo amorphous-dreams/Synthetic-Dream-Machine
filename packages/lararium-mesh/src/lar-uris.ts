@@ -675,3 +675,5 @@ export function islandEventPlaced(listenable: string, payload: Record<string, un
   const read = islandEventAsk(listenable, payload as Parameters<typeof islandEventAsk>[1]);
   return noiAsk(read, wornAtomKey ? `0x${wornAtomKey.replace(/^0x/, "")}` : "") ?? read;
 }
+
+export const LARES_LARARIUM_FORGE_PLUGIN_URI = `${HOUSE_PLUGINS_PREFIX}lares/lararium-forge`;
