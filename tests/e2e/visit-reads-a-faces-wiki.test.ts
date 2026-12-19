@@ -45,6 +45,8 @@ const wear = async (face: number): Promise<void> => {
   expect(a?.["wears"]).toBe(face);
 };
 const visit = (title: string, more: readonly string[] = []) => lar.cli(["get", `title=${title}`, "json=false", ...more]);
+/** Set where the share landing answered `hand-unattested`: no person's hand sits here, so the seated steps skip and V2 still runs. */
+let unattested = false;
 const printed = `engineer:lar://${SLUG}/${PAGE}`;
 
 describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, seated by the household default ★", () => {
@@ -76,6 +78,14 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     say("h0 wiki init side", side);
     const share = await lar.cli(["wiki", "share", "side", "read=h0", "json=false"]);
     say("h0 wiki share side (the landing that carries the household default)", share);
+    // ONLY ONE REFUSAL SKIPS: `share-set` asks for a person's hand by design, and a run where none attests reads that one code. Any other
+    // answer, a refusal under another name included, still fails here.
+    if (share.code !== 0 && /hand-unattested/.test(said(share))) {
+      unattested = true;
+      console.error("visit-reads-a-faces-wiki: the seated steps (V1, V3) SKIP: the share landing answered hand-unattested, and it asks a person's hand. "
+        + "A person runs this at their own terminal: `lares wiki share side read=h0` on a vessel with the engineer lit, then this suite. V2 still runs.");
+      return;
+    }
     expect(share.code, said(share)).toBe(0);
     await wear(1);
     await wear(0);
@@ -93,7 +103,8 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     say("h0 vessel roster", roster);
   }, 600_000);
 
-  test("V1: both spellings of the visit return the engineer's words and print the engineer's full address, which reads the same record back", async () => {
+  test("V1: both spellings of the visit return the engineer's words and print the engineer's full address, which reads the same record back", async (ctx) => {
+    if (unattested) ctx.skip();
     const bySeat = await visit(`lar://engineer@${SLUG}/${PAGE}`);
     say("h0 get lar://engineer@notes/…", bySeat);
     expect(bySeat.code, said(bySeat)).toBe(0);
@@ -118,7 +129,8 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     expect(said(ghost)).toMatch(/cross-face-wiki-(unseated|unreached)/);
   }, 240_000);
 
-  test("V3: the daemon restarts over the same root; wearing the engineer reads the page back whole, and the steward visits again", async () => {
+  test("V3: the daemon restarts over the same root; wearing the engineer reads the page back whole, and the steward visits again", async (ctx) => {
+    if (unattested) ctx.skip();
     const { root, port } = lar;
     await lar.stopDaemonOnly();
     lar = await openStaged({ tag: "visit-wiki-2", root, port, found: async () => {} });
