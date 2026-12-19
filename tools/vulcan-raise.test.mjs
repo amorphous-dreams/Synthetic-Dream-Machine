@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { abandonArgs, clearingOf, keptRun, landArgs, owedOf, raiseAnswer, raiseRunDir, stoppingLines, unranOf, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
+import { abandonArgs, clearingOf, keptRun, keptHeads, landArgs, owedOf, raiseAnswer, raiseRunDir, stoppingLines, unranOf, raiseGate, raiseKeeper, raiseMoved, riteOf, RAISE_DIR } from './vulcan-raise.mjs';
 import { raiseWakes } from './porch-keeper.mjs';
 import { HOUSE_FACT, RAISE, memoryWiki, raiseProposalOf, vulcanPass } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 import { HOUSE_REPO, NODE_FORGE, forgeRepoTitle, trunkFactTitle } from '../packages/lararium-mesh/src/config-defaults.ts';
@@ -324,6 +324,33 @@ test('RED: the hand keeps the rite\'s whole output in a file under its run dir, 
   assert.equal(bare.log, null);
   assert.equal(bare.why, 'lares-container: x');
   assert.equal((await readdir(join(dir, 'run', 'porch'))).length, 1);
+});
+
+// ── iris.run.holds-only-the-dark: the porch keeps the standing revision's raise log and one rollback, keyed on the heads the
+// house names (the head asked, the revision the vessel stands on, the permanent mark's head), never by age.
+test('RED: a kept run burns every earlier raise log no named head keys, and leaves the keeper\'s own files', async () => {
+  const { mkdtemp, readdir, writeFile, mkdir } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const porch = join(await mkdtemp(join(tmpdir(), 'vulcan-porch-')), 'run', 'porch');
+  await mkdir(porch, { recursive: true });
+  const old = ['kukulu-aaaaaaaaaa-2026-12-17T01-00-00-000Z.log', 'kukulu-bbbbbbbbbb-2026-12-17T02-00-00-000Z.log', 'kukulu-bbbbbbbbbb-2026-12-17T03-00-00-000Z.log',
+    'kukulu-cccccccccc-2026-12-17T04-00-00-000Z.log', 'kukulu-head-2026-12-17T05-00-00-000Z.log', 'keeper.log', 'keeper.owner', 'stand.owed'];
+  for (const f of old) await writeFile(join(porch, f), 'x\n');
+  // the vessel stands on bbbb… (the rollback once this raise lands), the mark names aaaa…, and the raise asks dddd….
+  const keep = keptHeads({ asked: 'dddddddddd' + '1'.repeat(30), standing: 'bbbbbbbbbb' + '2'.repeat(30) + '-dirty', mark: 'aaaaaaaaaa' + '3'.repeat(30) });
+  const r = await keptRun([process.execPath, ['-e', 'process.exit(0)']], { runDir: porch, name: 'kukulu-dddddddddd', keep });
+  assert.equal(r.ok, true);
+  const left = (await readdir(porch)).sort();
+  assert.deepEqual(left.filter((f) => !f.startsWith('kukulu-dddddddddd-')), ['keeper.log', 'keeper.owner', 'kukulu-aaaaaaaaaa-2026-12-17T01-00-00-000Z.log',
+    'kukulu-bbbbbbbbbb-2026-12-17T02-00-00-000Z.log', 'kukulu-bbbbbbbbbb-2026-12-17T03-00-00-000Z.log', 'stand.owed']);
+  assert.equal(left.filter((f) => f.startsWith('kukulu-dddddddddd-')).length, 1, 'the raise\'s own log rests');
+  // CONTROL: no `keep` named (a caller reading no heads) burns nothing.
+  await writeFile(join(porch, 'kukulu-eeeeeeeeee-2026-12-17T06-00-00-000Z.log'), 'x\n');
+  await keptRun([process.execPath, ['-e', 'process.exit(0)']], { runDir: porch, name: 'kukulu-ffffffffff' });
+  assert.ok((await readdir(porch)).includes('kukulu-eeeeeeeeee-2026-12-17T06-00-00-000Z.log'));
+  // keptHeads drops unread heads and shortens each to the log's key.
+  assert.deepEqual(keptHeads({ asked: 'abcdef0123456789', standing: null, mark: '' }), ['abcdef0123']);
 });
 
 // ── rite.abandons.by-the-lei: begun-stale never stalls a self-raise. The hand holds the kūkulu lei's grant as any seat does: a
