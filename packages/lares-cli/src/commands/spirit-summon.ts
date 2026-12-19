@@ -276,11 +276,12 @@ export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner
     ...(act === null ? [] : [`act ${act}`]), ...(note === null ? [] : [`errand: ${note}`]), ...(about === null ? [] : [`about ${about}`]),
   ].join(" · ")).replace(/\s+/g, " ").trim();
   const fields = { ...summonsFields(launch), "offered-as": ctx.hand() ? "hand" : "seat" };
-  // A MSG CARRIES WHOLE WORDS: where the errand's one line cut them, the whole words follow the summons line in the stream.
-  const tail = whole === null || whole.trim() === (note ?? "") ? "" : `${whole.trim()}\n`;
+  // A MSG CARRIES WHOLE WORDS: where the errand's one line cut them, the whole words land just above the summons line, so every
+  // line below that line stays the wake's own (hum core `wakeWords`): a body that landed nothing reads silent, never returned.
+  const lead = whole === null || whole.trim() === (note ?? "") ? "" : `${whole.trim()}\n`;
   // An append carries no fields (the put door's append-alone law): the words land first, then the msg fields as their own patch.
   // A STREAM CHILD NEVER STANDS BLANK: one the summons founds opens on the aspect of the shrine's intent its bearing clarifies.
-  const answer = await ctx.soft("tiddler-put", { recipe: FORGE_RECIPE, title: stream, append: `${aspect === null ? "" : `${aspect}\n`}${words}\n${tail}`, create: true });
+  const answer = await ctx.soft("tiddler-put", { recipe: FORGE_RECIPE, title: stream, append: `${aspect === null ? "" : `${aspect}\n`}${lead}${words}\n`, create: true });
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
   if (decision === "put" || decision === "noop") {
     await streamNotes(ctx, "summons", stream, fields);
@@ -503,7 +504,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   // A FORGE MUST WELCOME THE CRAFT before anything lands; the stream then rides the forge wiki, which every forge reads.
   await selectForge(ctx, launch);
   // A MSG TO A RESTING STREAM LANDS THE SAME RECORD AND WAKES THE STREAM WITH IT AS ERRAND: the record rides `about` where the
-  // summons names none, and the whole words follow the summons line in the stream.
+  // summons names none, and the whole words land just above the summons line in the stream.
   const msg = whole === null ? null : await landMsg(ctx, launch.pet, summoner, whole, address);
   if (msg !== null && paramOf(launch, "about") === null) launch = { ...launch, params: { ...launch.params, about: msg.delivers } };
   // THE WORDS AND THE MSG LAND AHEAD OF THE PROCESS: the stream the body serves already reads what woke it, and who asked.
