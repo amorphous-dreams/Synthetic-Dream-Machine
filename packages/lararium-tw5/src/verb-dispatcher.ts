@@ -45,11 +45,12 @@ import { NOI_LISTENABLES } from "@lararium/mesh/lar-uris";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
-import { foldAddressParams, type FaceVisits } from "@lararium/mesh/address-fold";
+import { foldAddressParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
+import { addressedAnswer } from "./answer-address.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { type CallEvaluator, CallRefusal, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
 
@@ -350,7 +351,8 @@ export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPla
  * THE DAEMON VERB `call` (comms-ux-enacts landing 4): `{verb, params, surface?}`. The verb word, skin spelling or address
  * resolves through the live routes the reader's stack spells, the params bind against the live `#/takes` (`planCall`), and
  * the plan runs through the registry (`runPlan`); a carrier whose door the host runs answers `handler/host` with its bound
- * params. Every answer names the carrier that shaped it (`carrier/ bag/ base/` on the has line).
+ * params. Every answer names the carrier that shaped it (`carrier/ bag/ base/` on the has line), and spells each record it names
+ * as an address its reader hands straight back (`addressedAnswer`).
  *
  * A SIGIL GOES IN (landing 5): `{sigil: "<<~ lares get=`…`>>"}` stands for `{verb, params}`, read by the engine's own macro-call
  * parser (`source.parse`); params given beside it fill what the sigil leaves out.
@@ -380,12 +382,20 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
     // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
     // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
-    const folded = foldAddressParams(params, source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), { faces: source.faces?.(ctx), visits: source.visits?.(ctx) });
+    const reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx) };
+    const folded = foldAddressParams(params, reach.book, reach);
     if (folded.refusal !== undefined) {
       const { reason, detail, cure } = folded.refusal;
-      throw new CallRefusal(reason, detail, cure === undefined ? undefined : cureCall(verb === "" ? "get" : verb, cure));
+      // The cure keeps every word the caller said and moves the address alone; a crossed `recipe=` or `target=` leaves, since the title names the wiki.
+      const crossed = reason === "island-recipe-crossed" ? "recipe" : reason === "address-target-crossed" ? "target" : null;
+      const kept = Object.fromEntries(Object.entries(params).filter(([key]) => key !== crossed));
+      throw new CallRefusal(reason, detail, cure === undefined ? undefined : cureCall(verb === "" ? "get" : verb, { ...kept, ...cure }));
     }
     params = folded.params;
+    // THE ADDRESS GOES BACK OUT AS IT CAME IN: a source that holds an island book stands at a shore, so its answers and cures spell
+    // another wiki in the address. A source with none (a wiki VM's own port) reads its one wiki, where every title already reads as here.
+    const atShore = source.islandBook !== undefined;
+    const speak: CallSpeech | undefined = atShore ? (said) => spokenParams(said, reach) : undefined;
     // THE BIND ALONE (`bind: true`): a terminal line's words, longest spelling first, bind against the carrier the stack routes,
     // and nothing runs. The answer names the address and the bound params; a line no spelling routes answers `bound: false`.
     // A door's own handler then runs on the terminal, so a typo refuses by name before any act, against the live stack.
@@ -396,7 +406,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
         for (let n = words.length; n > 0; n--) {
           const spelled = words.slice(0, n).join(" ");
           let plan: ReturnType<typeof planCall>;
-          try { plan = planCall(reader, spelled, params, surface, source.now); }
+          try { plan = planCall(reader, spelled, params, surface, source.now, speak); }
           catch (fault) { if (fault instanceof CallRefusal && fault.reason === "call-unrouted") continue; throw fault; }
           return { bound: true, spelled, address: plan.address, params: plan.params };
         }
@@ -413,7 +423,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     let carrier: string | undefined;
     try {
       let plan: ReturnType<typeof planCall>;
-      try { plan = planCall(reader, verb, params, surface, source.now); }
+      try { plan = planCall(reader, verb, params, surface, source.now, speak); }
       catch (fault) {
         // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
         if (folded.visit !== undefined && fault instanceof CallRefusal && fault.reason === "param-unknown" && fault.detail.includes('param "target"')) {
@@ -425,8 +435,9 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       asked = plan.address;
       carrier = plan.carrier;
       const receipt = reader.receiptOf(plan.carrier);
-      const answer = plan.host ? hostAnswer(plan, receipt) : muAnswer(stampAnswer(await runPlan(table, plan, ctx), plan.address, receipt), plan);
-      return await voicedAnswer(answer, reader, source.voice);
+      if (plan.host) return await voicedAnswer(hostAnswer(plan, receipt), reader, source.voice);
+      const answer = muAnswer(stampAnswer(await runPlan(table, plan, ctx), plan.address, receipt), plan);
+      return await voicedAnswer(addressedAnswer(answer, plan, atShore ? reach : null), reader, source.voice);
     } catch (fault) {
       throw await voicedRefusal(fault, reader, source.voice, asked, carrier);
     }

@@ -159,9 +159,19 @@ function answeredBy(output: Record<string, unknown>): string | null {
   return m?.[1] ?? null;
 }
 
-/** The container a call named, as a call spells it: a cure names the same wiki and layer the call named. */
-const whereOf = (params: Record<string, unknown>): string =>
-  `${typeof params["recipe"] === "string" && params["recipe"] !== "default" ? ` recipe=${params["recipe"]}` : ""}${typeof params["bag"] === "string" ? ` bag=${params["bag"]}` : ""}`;
+/**
+ * THE ADDRESS AN ANSWER NAMES ITS RECORD BY, as this terminal stands: the vessel spells it (`answer-address.ts`), hostless for the
+ * worn face's daemon wiki and `lar://<wiki>/…` for another, so a line copied back reaches the same record. `at` names a second
+ * record's (a rename's `toAddress`); an answer that spells none falls to its title.
+ */
+const addressIn = (output: Record<string, unknown>, title: string, at = "address"): string =>
+  typeof output[at] === "string" && output[at] !== "" ? output[at] : title;
+
+/** The call that reads one answered record, as a cure spells it: its address, the wiki beside it only where no address names one, and the layer the call named. */
+const recallOf = (output: Record<string, unknown>, params: Record<string, unknown>, title: string): string => {
+  const unspelled = typeof output["address"] !== "string" && typeof params["recipe"] === "string" && params["recipe"] !== "default";
+  return `${titleWord(addressIn(output, title))}${unspelled ? ` recipe=${String(params["recipe"])}` : ""}${typeof params["bag"] === "string" ? ` bag=${params["bag"]}` : ""}`;
+};
 
 /** True where a call's `mu` reads the Sword alone (`!0`, `!`, `sword`): the terminal prints the machine answer. */
 export function swordAlone(params: Record<string, unknown>): boolean {
@@ -426,15 +436,15 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     ran = step;
   }
   const output = ran.output;
-  const title = String(output["title"] ?? params["title"] ?? "");
+  const title = addressIn(output, String(output["title"] ?? params["title"] ?? ""));
   const tiddler = output["tiddler"] as GotTiddler | null | undefined;
   const meme = output["meme"] as GotMeme | undefined;
   // The family listing (a get with meme and no title) answers its roots.
   if (!meme && !tiddler && Array.isArray(output["roots"])) return printAnswer(args, ran);
   if (!meme && !tiddler) {
     const message = `no tiddler at ${title}`;
-    // A MISS READS AS A MISS: the data carries no `title` or `tiddler` field, which a check script would read as a hit.
-    const { title: _missed, tiddler: _none, ...rest } = output;
+    // A MISS READS AS A MISS: the data carries no `title`, `address` or `tiddler` field, which a check script would read as a hit.
+    const { title: _missed, address: _at, tiddler: _none, ...rest } = output;
     emit(args, { ok: false, requestId: ran.requestId, data: rest, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
     return exitFor("not-found");
   }
@@ -458,11 +468,11 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     : !meme && typeof recordText === "string" ? recordText : null;
   if (alone && meant === null) {
     const pointer = output["pointer"] as { owes?: string; cure?: string } | undefined;
-    const again = `\`lares get ${titleWord(title)}${whereOf(params)} form=text\``;
+    const again = `\`lares get ${recallOf(output, params, title)} form=text\``;
     const why = pointer?.owes
       ? `the pointer's body rode no text (${pointer.owes}); ${pointer.cure ?? "`lares bag cas` surveys the content tier the body resolves from"}`
       : meme
-        ? `the carrier answered its has-stack; \`lares get ${titleWord(title)}${whereOf(params)} aperture=arc form=text\` reads the whole carrier, its pages joined`
+        ? `the carrier answered its has-stack; \`lares get ${recallOf(output, params, title)} aperture=arc form=text\` reads the whole carrier, its pages joined`
         : `the answer left the text home (${range?.why ?? "no text field"}); ${again} asks the whole`;
     const message = `text-unread: ${title} answered no text alone: ${why}`;
     emit(args, { ok: false, requestId: ran.requestId, data, error: { code: "text-unread", message }, human: () => console.error(`lares get: ${message}`) });
@@ -514,7 +524,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   return faulted ? 1 : 0;
 }
 
-interface FilterEntryOut { title: string; fields: Record<string, string>; has?: string; omitted?: string[]; bytes?: number; slots?: Array<{ slot: string; bytes: number; first: string | null }>; lines?: Array<{ n: number; text: string; cut?: true }>; matches?: number }
+interface FilterEntryOut { title: string; address?: string; fields: Record<string, string>; has?: string; omitted?: string[]; bytes?: number; slots?: Array<{ slot: string; bytes: number; first: string | null }>; lines?: Array<{ n: number; text: string; cut?: true }>; matches?: number }
 
 /**
  * A GET BY FILTER ANSWERS IN PAGES. One call prints one page and names the cursor of the next on stderr (`after=` continues it);
@@ -525,6 +535,7 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   const params = paramsOf(plan);
   const follow = params["all"] === "true";
   const titles: string[] = [];
+  const addresses: string[] = [];
   const entries: FilterEntryOut[] = [];
   let last: Record<string, unknown> = {};
   let requestId = "";
@@ -535,7 +546,11 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     last = ran.output;
     pages++;
     if (Array.isArray(last["entries"])) entries.push(...(last["entries"] as FilterEntryOut[]));
-    else if (Array.isArray(last["titles"])) titles.push(...(last["titles"] as string[]));
+    else if (Array.isArray(last["titles"])) {
+      titles.push(...(last["titles"] as string[]));
+      // A page from another wiki spells each title's address beside it, position for position.
+      if (Array.isArray(last["addresses"])) addresses.push(...(last["addresses"] as string[]));
+    }
     const next = last["next"];
     if (!follow || typeof next !== "string" || next === "") break;
     if (next === after) {
@@ -549,15 +564,16 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     ran = step;
   }
   // One page rides as the verb answered it; `all=true` rides the pages joined, `next` null and the page count beside them.
-  const data = pages === 1 ? last : { ...last, ...(entries.length > 0 || Array.isArray(last["entries"]) ? { entries } : { titles }), next: last["next"] ?? null, pages };
+  const data = pages === 1 ? last : { ...last, ...(entries.length > 0 || Array.isArray(last["entries"]) ? { entries } : { titles, ...(addresses.length > 0 ? { addresses } : {}) }), next: last["next"] ?? null, pages };
   emit(args, {
     ok: true, requestId, data,
     human: () => {
       // One title per line; named fields follow their title, tab-joined, so a shell cuts them.
-      for (const title of titles) console.log(title);
+      // Each line prints the address this terminal hands back: another wiki's titles carry its name.
+      for (const title of addresses.length === titles.length ? addresses : titles) console.log(title);
       for (const entry of entries) {
         if (typeof entry.has === "string") { console.log(entry.has); continue; }
-        console.log([entry.title, ...(entry.bytes === undefined ? [] : [`bytes=${entry.bytes}`]), ...(entry.matches === undefined ? [] : [`matches=${entry.matches}`]), ...Object.entries(entry.fields).map(([name, value]) => `${name}=${value}`)].join("\t"));
+        console.log([entry.address ?? entry.title, ...(entry.bytes === undefined ? [] : [`bytes=${entry.bytes}`]), ...(entry.matches === undefined ? [] : [`matches=${entry.matches}`]), ...Object.entries(entry.fields).map(([name, value]) => `${name}=${value}`)].join("\t"));
         for (const slot of entry.slots ?? []) console.log(`  ${slot.slot}\tbytes=${slot.bytes}\t${slot.first ?? ""}`);
         // The lines lens, grep-shaped: the line number, then the line's own words (a cut line ends on `…`), under the full title.
         for (const line of entry.lines ?? []) console.log(`  ${line.n}:\t${line.text}${line.cut ? "…" : ""}`);
@@ -581,14 +597,14 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
   const dry = printDry(args, ran);
   if (dry !== null) return dry;
   const receipt = ran.output;
-  const title = String(receipt["title"] ?? params["title"] ?? "");
+  const title = addressIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
   const decision = String(receipt["decision"] ?? "");
   const changed = Array.isArray(receipt["changed"]) ? (receipt["changed"] as string[]) : [];
   const ok = decision === "put" || decision === "noop";
   const code = ok ? "ok" : decision === "conflict" || decision === "exists" ? "conflict" : "verb-error";
   const message = decision === "conflict" && params["append"] !== undefined ? `conflict: ${title} kept moving under the append; it reads ${receipt["hash"] ?? "absent"} now and nothing landed. Send the append again`
                 : decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now. Read again and hand back the live hash`
-                : decision === "exists" ? `exists: a tiddler already stands at ${title} (create=true lands only where none does); drop create and pass base=<hash> from \`lares get ${titleWord(title)}${whereOf(params)} aperture=measure\` to replace it`
+                : decision === "exists" ? `exists: a tiddler already stands at ${title} (create=true lands only where none does); drop create and pass base=<hash> from \`lares get ${recallOf(receipt, params, title)} aperture=measure\` to replace it`
                 : `${decision}: ${title}`;
   emit(args, {
     ok, requestId: ran.requestId, data: receipt,
@@ -626,7 +642,7 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   const dry = printDry(args, ran);
   if (dry !== null) return dry;
   const receipt = ran.output;
-  const title = String(receipt["title"] ?? params["title"] ?? "");
+  const title = addressIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
   const decision = String(receipt["decision"] ?? "");
   const code = decision === "removed" ? "ok" : decision === "conflict" ? "conflict" : decision === "absent" ? "not-found" : "verb-error";
   // A refusal the family law answers rides the receipt with the consequence it read: the code leads the message.
@@ -634,12 +650,12 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   const message = decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now`
                 : decision === "absent" ? `no tiddler at ${title}`
                 : refusal ? String(receipt["why"] ?? `${refusal}: ${title}`) : `${decision}: ${title}`;
-  const read = receipt["consequence"] as { acts?: Array<{ title: string; act: string; bag?: string | null; shadowed?: string[]; reveals?: string | null }>; leaves?: Array<{ title: string; why: string }> } | undefined;
+  const read = receipt["consequence"] as { acts?: Array<{ title: string; address?: string; act: string; bag?: string | null; shadowed?: string[]; reveals?: string | null }>; leaves?: Array<{ title: string; address?: string; why: string }> } | undefined;
   /** One act as a line: the layer it writes and what the wiki reads afterward. */
   const actLine = (entry: NonNullable<NonNullable<typeof read>["acts"]>[number]): string =>
-    entry.act === "retract" ? `${entry.reveals ? "retract" : "delete"} ${entry.title} from ${entry.bag ?? "?"} → ${entry.reveals ? `reveals ${entry.reveals}` : "reads absent"}`
-    : entry.act === "tombstone" ? `kapae ${entry.title} in ${entry.bag ?? "?"}${entry.shadowed?.length ? ` (shadows ${entry.shadowed.join(", ")})` : ""}`
-    : `${entry.act} ${entry.title}`;
+    entry.act === "retract" ? `${entry.reveals ? "retract" : "delete"} ${entry.address ?? entry.title} from ${entry.bag ?? "?"} → ${entry.reveals ? `reveals ${entry.reveals}` : "reads absent"}`
+    : entry.act === "tombstone" ? `kapae ${entry.address ?? entry.title} in ${entry.bag ?? "?"}${entry.shadowed?.length ? ` (shadows ${entry.shadowed.join(", ")})` : ""}`
+    : `${entry.act} ${entry.address ?? entry.title}`;
   emit(args, {
     ok: code === "ok", requestId: ran.requestId, data: receipt,
     ...(code === "ok" ? {} : { error: { code, message, ...(refusal ? { hint: `refusal: ${refusal}` } : {}) } }),
@@ -651,7 +667,7 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
       }
       console.log(`removed: ${title}`);
       for (const entry of read?.acts ?? []) console.log(`  ${actLine(entry)}`);
-      for (const entry of read?.leaves ?? []) console.log(`  leaves ${entry.title} (${entry.why})`);
+      for (const entry of read?.leaves ?? []) console.log(`  leaves ${entry.address ?? entry.title} (${entry.why})`);
       // A family's removal counts what left: tombstoned where a lower layer would surface, retracted where none would.
       const tombstoned = Array.isArray(receipt["tombstoned"]) ? (receipt["tombstoned"] as unknown[]).length : null;
       const retracted = Array.isArray(receipt["retracted"]) ? (receipt["retracted"] as unknown[]).length : null;
@@ -668,20 +684,20 @@ function printRename(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   const dry = printDry(args, ran);
   if (dry !== null) return dry;
   const receipt = ran.output;
-  const title = String(receipt["title"] ?? params["title"] ?? "");
+  const title = addressIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
   const decision = String(receipt["decision"] ?? "");
   const code = decision === "renamed" ? "ok" : decision === "conflict" ? "conflict" : decision === "absent" ? "not-found" : "verb-error";
   const refusal = decision === "refused" && typeof receipt["refusal"] === "string" ? receipt["refusal"] : null;
   const message = decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now`
                 : decision === "absent" ? `no tiddler at ${title}`
                 : refusal ? String(receipt["why"] ?? `${refusal}: ${title}`) : `${decision}: ${title}`;
-  const relinked = Array.isArray(receipt["relinked"]) ? (receipt["relinked"] as string[]) : [];
+  const relinked = (receipt["relinkedAddresses"] ?? receipt["relinked"] ?? []) as string[];
   emit(args, {
     ok: code === "ok", requestId: ran.requestId, data: receipt,
     ...(code === "ok" ? {} : { error: { code, message, ...(refusal ? { hint: `refusal: ${refusal}` } : {}) } }),
     human: () => {
       if (code !== "ok") { console.error(`lares rename: ${message}`); return; }
-      console.log(`renamed: ${title} -> ${String(receipt["to"] ?? params["to"] ?? "")}`);
+      console.log(`renamed: ${title} -> ${addressIn(receipt, String(receipt["to"] ?? params["to"] ?? ""), "toAddress")}`);
       console.log(`  forwarder stands at ${title}`);
       for (const name of relinked) console.log(`  relinked ${name}`);
       if (typeof receipt["skipped"] === "number") console.log(`  skipped ${receipt["skipped"]} stay-home referrer(s): each keeps its fields`);

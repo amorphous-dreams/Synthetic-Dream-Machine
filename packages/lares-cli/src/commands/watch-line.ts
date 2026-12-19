@@ -41,9 +41,9 @@ function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
   if (band === "changed" && entries.length > 0) {
     for (const entry of entries) {
       if (typeof entry !== "object" || entry === null) continue;
-      const item = entry as { title?: unknown; fields?: Record<string, unknown> };
+      const item = entry as { title?: unknown; address?: unknown; fields?: Record<string, unknown> };
       const fields = item.fields ?? {};
-      const parts = [`title=${quote(item.title)}`];
+      const parts = [`title=${quote(item.address ?? item.title)}`];
       for (const [name, value] of Object.entries(fields)) parts.push(`${name === "stream" ? "from" : name}=${quote(value)}`);
       console.log(`<<~ heard ${parts.join(" ")}>>`);
     }

@@ -76,7 +76,7 @@ import {
 import { frameCarrier } from "@lararium/memetic-frame";
 import { libraryIndexTitle, parseShelfTable, type ShelfIndexLine } from "@lararium/mesh/library-tier";
 import { deserializeCarrier } from "./deserializer.js";
-import { makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
+import { besideIn, calledIn, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { hasLine, param } from "./has-line.js";
 import type { CallSeat } from "./modules/call.js";
@@ -143,12 +143,18 @@ function handLine(args: Readonly<Record<string, unknown>>, asking: string, mode:
   const by = kind !== "" && kind !== DEFAULT_ORACLE_KIND ? ` by=${kind}` : "";
   const words = `${by}${asking !== "" ? ` asking=${JSON.stringify(asking)}` : ""}`;
   const hand = mode === "fresh" ? "fresh=true" : mode === "seed" ? "seed=<your words>" : "coins=<the six values you threw>";
-  return `lares oracle cast ${containerFlag(args)}${words} ${hand}`;
+  return `lares oracle cast${containerFlag(args)}${words} ${hand}`;
 }
 
-/** The container flag a line repeats: the one the caller named. */
+/** The container a cast line repeats, with its leading space: the one the caller named, and nothing for the daemon wiki. */
 function containerFlag(args: Readonly<Record<string, unknown>>): string {
-  return typeof args["bag"] === "string" ? `bag=${args["bag"]}` : `recipe=${typeof args["recipe"] === "string" ? args["recipe"] : "default"}`;
+  return typeof args["bag"] === "string" ? ` bag=${args["bag"]}` : besideIn(recipeOf(args));
+}
+const recipeOf = (args: Readonly<Record<string, unknown>>): string => (typeof args["recipe"] === "string" ? args["recipe"] : "default");
+
+/** A title and its container as a read line spells them: the address names the wiki, and a bag rides beside it. */
+function titleIn(args: Readonly<Record<string, unknown>>, title: string): string {
+  return `${calledIn(recipeOf(args), title)}${typeof args["bag"] === "string" ? ` bag=${args["bag"]}` : ""}`;
 }
 
 /** The container param a call repeats (`bag=<slug>` or `recipe=<slug>`): the one the caller named. */
@@ -206,7 +212,7 @@ async function readRecord(get: VerbReactor, container: Record<string, unknown>, 
   const read = recordOfRungs(rungs);
   if (read) return read;
   const where = containerParam(container);
-  throw new VerbRefusal("oracle-record-unread", `oracle-record-unread: neither the stack of ${where.replace("=", " ")} nor the baked affordance pack answers loop entries for ${ORACLE_AFFORDANCE}${RECORD_SLOT}${called ? ` (its carrier calls ${called.uri}${called.slot ?? RECORD_SLOT})` : ""}, so no act record lands; read it with \`lares get title=${ORACLE_AFFORDANCE} ${where} slot='${RECORD_SLOT}' aperture=arc\`, then seat a carrier whose #/record names act slots (or ingest the lares canon), or re-bake the pack (\`pnpm --filter @lararium/tw5 build\`)`);
+  throw new VerbRefusal("oracle-record-unread", `oracle-record-unread: neither the stack of ${where.replace("=", " ")} nor the baked affordance pack answers loop entries for ${ORACLE_AFFORDANCE}${RECORD_SLOT}${called ? ` (its carrier calls ${called.uri}${called.slot ?? RECORD_SLOT})` : ""}, so no act record lands; read it with \`lares get ${titleIn(container, ORACLE_AFFORDANCE)} slot='${RECORD_SLOT}' aperture=arc\`, then seat a carrier whose #/record names act slots (or ingest the lares canon), or re-bake the pack (\`pnpm --filter @lararium/tw5 build\`)`);
 }
 
 /**
@@ -276,7 +282,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
         const band: DoorBand = "asks";
         return {
           band, decision: "asks",
-          asks: { who: "the seat itself", answer: `lares oracle cast ${containerFlag(args)} uncertain='<what you hold>' asking='<the fork>'`, why: "name your query before the cast; a seat's throw stands on its asking" },
+          asks: { who: "the seat itself", answer: `lares oracle cast${containerFlag(args)} uncertain='<what you hold>' asking='<the fork>'`, why: "name your query before the cast; a seat's throw stands on its asking" },
           note: ORACLE_THROW_STANDS,
         };
       }
@@ -364,7 +370,6 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     if (readings === null) readings = await readingsOf(cast);
 
     const band: DoorBand = "answered";
-    const where = containerParam(args);
     // EVERY ANSWER NAMES THE CARRIER THAT ANSWERED (fork 4): the has line carries `carrier/<title> bag/<bag> base/<hash>`.
     const carrierParams = shaped ? [param("carrier", shaped.carrier), param("bag", shaped.bag), param("base", shaped.base)] : [];
     return {
@@ -379,7 +384,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
       asOf: sha256HexBytesSync(canonicalJsonBytes(readings)).slice(0, 16),
       uncertain: kept.uncertain, ground: kept.ground,
       ...(landed.length > 0 ? { slots: landed } : {}),
-      next: { read: `lares get title=${title} ${where} aperture=arc` },
+      next: { read: `lares get ${titleIn(args, title)} aperture=arc` },
       note: ORACLE_THROW_STANDS,
     };
   };

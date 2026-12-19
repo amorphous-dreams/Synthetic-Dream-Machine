@@ -241,7 +241,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(pages.map((p) => (p.ok ? p.data["next"] : "refused"))).toEqual([cursors[0], cursors[1], null]);
     const withFields = payload(said.results[3]);
     say("MCP get filter= tiddlers with named fields", withFields);
-    expect(withFields.ok && (withFields.data["entries"] as Array<{ title: string; fields: Record<string, string> }>)[0]).toEqual({ title: uriOf(2), fields: { status: "open", tags: "memory project" } });
+    expect(withFields.ok && (withFields.data["entries"] as Array<{ title: string; fields: Record<string, string> }>)[0]).toEqual({ title: uriOf(2), address: uriOf(2), fields: { status: "open", tags: "memory project" } });
     // CONTROL: a malformed filter refuses by name on both skins.
     const bad = payload(said.results[4]);
     say("MCP get filter= malformed", bad);
@@ -518,6 +518,23 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(unreached.ok === false && unreached.said.includes("wiki-unreached")).toBe(true);
     // CONTROL: the daemon wiki answers none of the named wiki's records.
     expect(dataOf(await lar.cli(["get", `filter=${filter}`, ...D]))).toMatchObject({ titles: [], total: 0 });
+    // THE ROUND TRIP: the address an answer printed, handed back with no wiki beside it, reads and puts the same record on both skins.
+    const address = (dataOf(seen!)["addresses"] as string[])[0]!;
+    expect(address).toBe(`lar://${WALK_WIKI}/#Walk%20wiki%20note`);
+    const back = { recipe: WALK_WIKI, title: "Walk wiki note", address };
+    expect(dataOf(await lar.cli(["get", `title=${address}`, "json=true"]))).toMatchObject({ ...back, tiddler: { fields: { text: "a note in the named wiki" } } });
+    expect(dataOf(await lar.cli(["put", `title=${address}`, "text=never lands", "mu=pentacle", "json=true"]))).toMatchObject({ ...back, dry: "summary" });
+    const trip = await speak(entry, [
+      { name: "get", arguments: { title: address } },
+      { name: "put", arguments: { title: address, text: "a note in the named wiki", base: (dataOf(got)["tiddler"] as { hash: string }).hash } },
+      { name: "get", arguments: { title: address } },
+    ]);
+    say("MCP get, put, get by the printed address", trip.results.map((r) => payload(r)));
+    expect(payload(trip.results[0])).toMatchObject({ ok: true, data: back });
+    expect(payload(trip.results[1])).toMatchObject({ ok: true, data: back });
+    expect(payload(trip.results[2])).toMatchObject({ ok: true, data: { ...back, tiddler: { fields: { text: "a note in the named wiki" } } } });
+    const said = await lar.cli(["get", `title=lar://${WALK_WIKI}/`, `filter=${filter}`, "json=false"]);
+    expect(said.stdout.trim()).toBe(address);
     const removed = await lar.cli(["delete", "title=Walk wiki note", ...W]);
     say(`CLI delete recipe=${WALK_WIKI}`, dataOf(removed));
     expect(dataOf(removed)).toMatchObject({ recipe: WALK_WIKI, decision: "removed" });

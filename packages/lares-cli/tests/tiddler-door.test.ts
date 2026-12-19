@@ -153,6 +153,40 @@ describe("verb-table-parity — the CLI half of the tiddler door's one table", (
   }
 });
 
+describe("a line the terminal prints hands straight back: another wiki's record prints its address", () => {
+  const carrier = (name: string) => ({ carrier: { carrier: `lar:///${name}`, bag: "b", base: "h" } });
+  const AT = "lar://herm/ha.ka.ba/x", TITLE = "lar:///ha.ka.ba/x";
+
+  test("a page prints each address, the pages joined; entries print theirs; a page with no second list prints its titles", async () => {
+    h.replyFor = (args) => ((args["params"] as Record<string, unknown>)["after"] === "c1"
+      ? { recipe: "herm", titles: ["Room 4"], addresses: ["lar://herm/#Room%204"], total: 2, next: null, ...carrier("engine.filter.pages") }
+      : { recipe: "herm", titles: [TITLE], addresses: [AT], total: 2, next: "c1", ...carrier("engine.filter.pages") });
+    expect((await prose(said("get", "title=lar://herm/", "filter=[all[]]", "all=true"))).out).toBe(`${AT}\nlar://herm/#Room%204\n`);
+    expect((await run(parseArgs(["get", "title=lar://herm/", "filter=[all[]]", "all=true", "json=true"]))).printed["data"]).toMatchObject({ titles: [TITLE, "Room 4"], addresses: [AT, "lar://herm/#Room%204"] });
+    h.replyFor = null;
+    h.reply = { recipe: "herm", entries: [{ title: TITLE, address: AT, fields: { role: "r" } }], total: 1, next: null, ...carrier("engine.filter.pages") };
+    expect((await prose(said("get", "title=lar://herm/", "filter=[all[]]", "fields=role"))).out).toBe(`${AT}\trole=r\n`);
+    h.reply = { recipe: "default", titles: [TITLE], total: 1, next: null, ...carrier("engine.filter.pages") };
+    expect((await prose(said("get", "filter=[all[]]"))).out).toBe(`${TITLE}\n`);
+  });
+
+  test("a write, a delete and a rename print the address; a miss and a standing record name it in their cure, with no recipe beside it", async () => {
+    h.reply = { recipe: "herm", title: TITLE, address: AT, decision: "put", created: true, changed: ["text"], ...carrier("engine.record.puts") };
+    expect((await prose(said("put", `title=${AT}`, "text=x"))).out).toContain(`put: ${AT}\n`);
+    h.reply = { recipe: "herm", title: TITLE, address: AT, decision: "exists", ...carrier("engine.record.puts") };
+    const held = (await prose(said("put", `title=${AT}`, "text=x", "create=true"))).err.join("\n");
+    expect(held).toContain(`lares get title=${AT} aperture=measure`);
+    h.reply = { recipe: "herm", title: TITLE, address: AT, decision: "removed", consequence: { acts: [{ title: TITLE, address: AT, act: "retract", bag: "w", reveals: null }] }, ...carrier("engine.record.removes") };
+    expect((await prose(said("delete", `title=${AT}`))).out).toContain(`removed: ${AT}\n  delete ${AT} from w`);
+    h.reply = { recipe: "herm", title: TITLE, address: AT, to: "Room 4", toAddress: "lar://herm/#Room%204", decision: "renamed", relinked: ["A"], relinkedAddresses: ["lar://herm/#A"], ...carrier("engine.record.renames") };
+    const moved = (await prose(said("rename", `title=${AT}`, "to=Room 4"))).out;
+    expect(moved).toContain(`renamed: ${AT} -> lar://herm/#Room%204\n`);
+    expect(moved).toContain("relinked lar://herm/#A");
+    h.reply = { recipe: "herm", title: TITLE, address: AT, tiddler: null, ...carrier("engine.record.reads") };
+    expect((await prose(said("get", `title=${AT}`))).err.join("\n")).toContain(`no tiddler at ${AT}`);
+  });
+});
+
 describe("the call door plans one call: {verb, params, surface: cli}", () => {
   test("★ each verb word sends its params as written, past every flag table ★", async () => {
     const plans: Array<[string[], ReturnType<typeof call>]> = [

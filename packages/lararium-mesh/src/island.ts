@@ -64,6 +64,30 @@ export interface IslandRing {
   islandKeyOf(space: string): string | null;
 }
 
+/** An island as an address spells it: the wiki word, and the owner prefix where one leads it. */
+export interface IslandWord { readonly owner: string | null; readonly slug: string }
+
+/** A petname as a word: a book bound by hand may name an island by its prefixed word (`kahu:notes`). */
+function wordOfPetname(petname: string): IslandWord {
+  const colon = petname.indexOf(":");
+  return colon < 0 ? { owner: null, slug: petname } : { owner: petname.slice(0, colon), slug: petname.slice(colon + 1) };
+}
+
+/**
+ * One word per space: the petname that spells the space itself first, then a bare word, then title order. A petname holding `@` names a
+ * seat beside its wiki; a seat belongs in an ask, so no such word spells a space.
+ */
+function wordsBySpace(islands: readonly Island[], crossed: ReadonlyMap<string, IslandWord> = new Map()): ReadonlyMap<string, IslandWord> {
+  const rank = (island: Island): number => (island.petname === island.space ? 0 : crossed.has(island.petname) ? 2 : 1);
+  const best = new Map<string, Island>();
+  for (const island of islands) {
+    if (island.petname.includes("@")) continue;
+    const held = best.get(island.space);
+    if (held === undefined || rank(island) < rank(held)) best.set(island.space, island);
+  }
+  return new Map([...best].map(([space, island]) => [space, crossed.get(island.petname) ?? wordOfPetname(island.petname)]));
+}
+
 /** The islands one reader reaches: by petname (what shows) and by key (what rides the wire). */
 export interface IslandBook {
   readonly islands: readonly Island[];
@@ -73,6 +97,11 @@ export interface IslandBook {
   spaceOf(word: string | null | undefined, here?: string): string | null;
   /** The petnames this book answers to, for a refusal that names the reach. */
   petnames(): readonly string[];
+  /**
+   * The word an address speaks for a space, `spaceOf` read backwards: the petname an authority carries, under its owner where a
+   * foreign wiki's bare slug stands taken (`{ owner: "kahu", slug: "default" }`). Null where no island here reaches the space.
+   */
+  wordOf(space: string): IslandWord | null;
 }
 
 /**
@@ -105,9 +134,11 @@ export function islandBookOf(opts: {
     const w = String(word ?? "").trim();
     return byPet.get(w) ?? byKey.get(w) ?? null;
   };
+  const words = wordsBySpace(islands);
   return Object.freeze({
     islands: Object.freeze(islands),
     islandOf,
+    wordOf: (space: string) => words.get(space) ?? null,
     spaceOf: (word: string | null | undefined, here = "default") => (!word ? here : islandOf(word)?.space ?? null),
     petnames: () => islands.map((i) => i.petname),
   });
@@ -240,10 +271,15 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     return label === null ? [] : [{ label, named }];
   }).sort((a, b) => `${a.label.owner}/${a.label.slug}`.localeCompare(`${b.label.owner}/${b.label.slug}`));
   const claims = new Map<string, IslandLabel>();
+  // A label whose bare slug stood taken answers `<owner>-<slug>`; an address spells it `<owner>:lar://<slug>/…`.
+  const crossed = new Map<string, IslandWord>();
   for (const { label } of read.filter((r) => r.named)) if (!claims.has(label.petname)) claims.set(label.petname, label);
   for (const { label } of read.filter((r) => !r.named)) {
     const word = claims.has(label.petname) ? `${label.owner}-${label.slug}` : label.petname;
-    if (PETNAME.test(word) && !claims.has(word)) claims.set(word, { ...label, petname: word });
+    if (PETNAME.test(word) && !claims.has(word)) {
+      claims.set(word, { ...label, petname: word });
+      if (word !== label.petname) crossed.set(word, { owner: label.owner, slug: label.slug });
+    }
   }
   const islands: Island[] = [];
   const byLabel = new Map<string, Island>();
@@ -271,9 +307,11 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     const w = String(word ?? "").trim();
     return byPet.get(w) ?? byKey.get(w) ?? byLabel.get(w) ?? null;
   };
+  const words = wordsBySpace(islands, crossed);
   return Object.freeze({
     islands: Object.freeze(islands),
     islandOf,
+    wordOf: (space: string) => words.get(space) ?? null,
     spaceOf: (word: string | null | undefined, here = "default") => (!word ? here : islandOf(word)?.space ?? null),
     petnames: () => islands.map((i) => i.petname),
   });

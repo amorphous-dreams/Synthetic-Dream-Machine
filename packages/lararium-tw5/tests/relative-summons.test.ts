@@ -1,3 +1,4 @@
+// vm-grammar-boundary: exempt — holds the page's sigils and the compile layer's OWN edge reader to one address, so it drives parseMemeText beside the render.
 /**
  * relative-summons — A REFERENCE OPENING ON `#` NAMES A SLOT OF THE MEME IT STANDS IN.
  *
