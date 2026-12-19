@@ -3175,7 +3175,10 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     ...(opts.visits === undefined ? {} : { visits: opts.visits }),
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];
-      const container = { recipe: typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default" };
+      // A VISIT TO A LIT FACE (`target`) resolves its carriers over the caller's own anchor: the named wiki is the TARGET's, composed
+      // under that face's own seat by the visit door (`crossFaceReactor`), never by the caller's reach.
+      const visiting = typeof params["target"] === "string" ? params["target"].trim() !== "" : typeof params["target"] === "number";
+      const container = { recipe: !visiting && typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default" };
       const wiki = (await namedWikiOptions(opts, container, "call", false)) ?? opts;
       const { view } = await viewFor(wiki, anchorOf(wiki, container, "call"), ctx.cap);
       return floorReaderOf(callReaderOf(view as never), await floor());

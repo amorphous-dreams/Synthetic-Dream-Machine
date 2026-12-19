@@ -2726,8 +2726,9 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     await expect(get(`lar://stranger@default/${ADDRESS.slice("lar:///".length)}`)).rejects.toMatchObject({ reason: "address-who-unknown" });
     // A dark face refuses face-not-open, never address-owner-unknown.
     await expect(get(`quiet:${ADDRESS}`)).rejects.toMatchObject({ reason: "face-not-open" });
-    // A wiki inside another face's realm: a visit reads the daemon wiki alone, so it refuses by name.
-    await expect(get(`ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`)).rejects.toMatchObject({ reason: "cross-face-wiki-unreached", message: expect.stringContaining("this house cannot visit that yet") });
+    // A wiki inside another face's realm folds to a visit of that NAMED wiki (recipe=garden target=h1): the fold no longer refuses it, and the
+    // island's visit door decides seat and reach (keyhive `face-realm-visit.test.ts`). This rig's stand-in reads no named wiki, so its own verb refuses.
+    await expect(get(`ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`)).rejects.toMatchObject({ reason: "wiki-unreached" });
     // A caller naming the realm and a different target refuses by name; the same face by ordinal is one visit.
     await expect(get(`ahi-nalu:${ADDRESS}`, { target: "h2" })).rejects.toMatchObject({ reason: "address-target-crossed" });
     await expect(get(`mara:${ADDRESS}`, { target: "h1" })).rejects.toMatchObject({ reason: "address-target-crossed" });

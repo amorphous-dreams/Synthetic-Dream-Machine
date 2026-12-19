@@ -28,8 +28,10 @@
  * layer, the shared libraries and the floor, never its personal layer), with no lei, under the target's own standing read; no
  * admin ask passes there. The door's order: a `bag` naming a PRIVATE layer refuses `cross-face-private` first; a verb outside
  * the read set refuses `cross-face-write-refused` (the cross-face write rite rides a lei, in a later lane); a target neither
- * mounted nor lit refuses `face-not-open`; a named wiki or a realm refuses `cross-face-wiki-unreached` (a sibling's named
- * wikis compose under its own catalog and working layer seat, which this island reads for the worn face alone). The answer names
+ * mounted nor lit refuses `face-not-open`; a realm refuses `cross-face-wiki-unreached`. A NAMED WIKI (`recipe=<slug>`) composes
+ * under the TARGET's own catalog half and working layer seat (`wikiView`, read-only; the half opens for reading alone and closes
+ * with the face): a target that holds no seat in the wiki refuses `cross-face-wiki-unseated` (a fact about the face), and a wiki
+ * the house cannot compose, or a door that stands without `wikiView`, refuses `cross-face-wiki-unreached` (a gap in the visit). The answer names
  * the face it read (`face`) and the face worn (`worn`), and carries `visit: true`, which the vessel's receipt doors read to
  * withhold a visit's body from every retrieval but the answer itself. A target naming the face worn reads as no target.
  * ONE OWNER OF A FACE'S LIFE: whether a visit's answer may leave, the vessel's face actor alone decides (`face-lifecycle`: the
@@ -148,6 +150,13 @@ export interface CrossFacePorts extends Pick<FaceLanePorts, "mountedKey" | "moun
   stands(face: number): boolean;
   /** The target's cross-face view over its daemon wiki, or null where none composes. */
   view(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
+  /**
+   * A LIT FACE'S NAMED WIKI, composed under THAT face's own catalog and standing (never the worn face's): the engine of the wiki
+   * `slug` as the target sees its shared layers, read-only. It refuses by name where the target holds no seat in the wiki
+   * (`cross-face-wiki-unseated`) or the house cannot reach it (`cross-face-wiki-unreached`). Absent, a named wiki refuses
+   * `cross-face-wiki-unreached`, as before.
+   */
+  wikiView?(face: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">>;
   /** The target's standing read: the cap a visit's door asks, which answers a read alone. */
   readAs(face: number): VerbContext["cap"];
 }
@@ -192,8 +201,16 @@ export function crossFaceReactor(
     if (!ports.stands(target)) {
       throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${target} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
     }
-    if (rest["realm"] !== undefined || (rest["recipe"] !== undefined && rest["recipe"] !== "default")) {
+    const named = typeof rest["recipe"] === "string" && rest["recipe"] !== "default" ? rest["recipe"] : null;
+    if (rest["realm"] !== undefined || (rest["recipe"] !== undefined && rest["recipe"] !== "default" && (named === null || ports.wikiView === undefined))) {
       throw new VerbRefusal("cross-face-wiki-unreached", `cross-face-wiki-unreached: ${verb} — a visit to face h${target} reads its daemon wiki (\`--recipe default\`, or one of its daemon bags); its named wikis compose under its own catalog and working layer seat, which this island reads for the worn face alone, and nothing ran.`);
+    }
+    if (named !== null) {
+      // THE NAMED WIKI: the target's own engine of that wiki answers, and the call reads it as its default (the engine IS the wiki).
+      const wiki = await ports.wikiView!(target, named);
+      const { recipe: _named, ...forWiki } = rest;
+      const answered = await viewOf(wiki)(forWiki, { ...ctx, cap: ports.readAs(target) });
+      return { ...withFace(answered, target), ...(worn !== null ? { worn } : {}), visit: true, wiki: named };
     }
     const view = await ports.view(target);
     if (view === null) {

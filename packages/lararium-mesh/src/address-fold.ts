@@ -127,19 +127,22 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
       return { refusal: { reason: "face-not-open", detail: `title=${said} names ${how}, which stands shut on this island; a visit reads a lit face alone, and nothing ran` } };
     }
     if (ordinal !== undefined) {
-      // A realm with a blank wiki, or a seat's default wiki, names the face's daemon wiki; any other wiki word names a wiki the visit cannot reach yet.
-      if (slug !== null && !(seat !== null && slug === "default")) {
-        return { refusal: { reason: "cross-face-wiki-unreached", detail: `title=${said} names the wiki ${slug} through ${how}; this house cannot visit that yet: a visit reads the face's daemon wiki alone (${face}:lar:///<path>), and composing ${face}'s named wikis under its own seat and catalog stands unbuilt (a gap in the visit, saying nothing of what ${face} holds a seat in), so nothing ran`, cure: { title: `${face}:lar:///${path}` } } };
+      // A realm with a blank wiki, or a seat's default wiki, names the face's daemon wiki; any other wiki word names that face's
+      // NAMED wiki, which the visit composes under the face's own catalog and seat (the island decides: a face that holds no seat
+      // in it refuses `cross-face-wiki-unseated`, a wiki the house cannot reach `cross-face-wiki-unreached`).
+      const named = slug !== null && !(seat !== null && slug === "default") ? slug : null;
+      if (named !== null && !blank(params["recipe"]) && params["recipe"] !== named) {
+        return { refusal: { reason: "address-target-crossed", detail: `title=${said} names the wiki ${named} through ${how}, and the call named recipe=${String(params["recipe"])}; drop recipe=, or name the one wiki`, cure: { title: said } } };
       }
       if (!blank(askedTarget) && ordinalOf(askedTarget) !== ordinal) {
         return { refusal: { reason: "address-target-crossed", detail: `title=${said} names ${how} (h${ordinal}), and the call named target=${String(askedTarget)}; drop target=, or name the one face`, cure: { title: said } } };
       }
       const visit = `h${ordinal}`;
       if (whole) {
-        const folded = wholeOrFragment(params, said, undefined, fragment);
+        const folded = wholeOrFragment(params, said, named ?? undefined, fragment);
         return folded.refusal === undefined ? { params: { ...folded.params, target: visit }, visit: face } : folded;
       }
-      return { params: { ...params, title: hostless, target: visit }, visit: face };
+      return { params: { ...params, title: hostless, target: visit, ...(named !== null ? { recipe: named } : {}) }, visit: face };
     }
   }
   // The caller's own face beside a target that names another face reads two wikis at once, so it refuses by name.

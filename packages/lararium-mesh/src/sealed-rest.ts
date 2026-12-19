@@ -828,12 +828,21 @@ export function sealedBagMap(input: {
   readonly docsOf: (bagId: string) => readonly (string | null | undefined)[];
   /** The catalog the vessel reads (the floor's, with a lit face's laid over it), or undefined before it stands. */
   readonly catalog?: () => LarDoc | undefined;
+  /**
+   * THE DOCUMENTS A LIT SIBLING OWNS BY ITS OWN NAME: each entry names one document, the face that owns it, and the bag id it
+   * already rests under (a lit sibling's catalog half takes the same bag id it takes while that face stands worn). The map answers
+   * `{ bagId, face }` with that face's own subject, never the worn face's, so one document keeps one bag identity whether its face
+   * stands worn or only lit, and a half sealed while the face stood worn opens as it was sealed. The list reads the vessel's lit
+   * set at each ask: a face that closes drops out of it, and its document then maps to nothing.
+   */
+  readonly siblingDocs?: () => ReadonlyArray<{ readonly documentId: string; readonly face: string; readonly bagId: string }>;
 }): { bagOf(documentId: string): SealedBag | null; bagRecord(bagId: string): SealedBag | null; docOf(bagId: string): string | null; names(documentId: string): boolean } {
   const ids = (bagId: string): string[] => input.docsOf(bagId).filter((id): id is string => typeof id === "string" && id.length > 0);
   return {
     bagOf(documentId) {
       const face = input.face();
       if (face !== null) {
+        for (const sibling of input.siblingDocs?.() ?? []) if (sibling.documentId === documentId && sibling.face !== face) return { bagId: sibling.bagId, face: sibling.face };
         for (const bagId of input.bags()) {
           // HOUSE CANON seals under no face (cap-tier.mem, house canon): it rests in the Kahu realm, never on a face's half.
           if (isHouseCanonBag(bagId)) continue;
@@ -859,6 +868,7 @@ export function sealedBagMap(input: {
     // of the catalog, whatever half or tier) carry this document by one of its names? `bagOf` decides whether it seals; this
     // answers only whether the vessel knows it, so a document no bag carries (an unsolicited push) reads unknown.
     names(documentId) {
+      if ((input.siblingDocs?.() ?? []).some((sibling) => sibling.documentId === documentId)) return true;
       const known = new Set(input.bags());
       for (const title of Object.keys(input.catalog?.()?.tiddlers ?? {})) if (isBagId(title)) known.add(title);
       for (const bagId of known) if (ids(bagId).includes(documentId)) return true;

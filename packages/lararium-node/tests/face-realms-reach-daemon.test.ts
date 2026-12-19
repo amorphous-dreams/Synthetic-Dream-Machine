@@ -11,6 +11,7 @@ import { VerbTable } from "@lararium/tw5";
 import { operatorDaemonOptions } from "@lararium/keyhive/operator-daemon-behavior";
 import { writeFaceLabel } from "../src/face-labels.js";
 import { faceRealmsOf, houseFaceRealms } from "../src/face-realms.js";
+import { standFoundedIsland } from "./stand-founded-island.js";
 
 const ATOM = "b".repeat(64);
 const DARK = "33333333-3333-4333-8333-333333333333";
@@ -65,5 +66,39 @@ describe("the island's call verb folds a face's realm through the real wiring", 
     expect(worn?.message).toContain("reading 'wiki'");
     // A presenter this island cannot place as the worn face or a lit sibling maps nothing: the realm refuses as unknown, never reads a wiki.
     await expect(asked(`mara:${ADDRESS}`, "0xstranger")).rejects.toMatchObject({ reason: "address-owner-unknown" });
+  });
+});
+
+describe("a lit face's NAMED wiki receives a visit through the real wiring (lar://B@notes/x)", () => {
+  const teardown: Array<() => void> = [];
+  afterEach(() => { while (teardown.length) teardown.pop()!(); });
+  const entryOf = (auth: any) => {
+    const { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags } = auth;
+    return { atom, personaGroupId, faceAnchor, personaKel, deviceEdge, signerDid, meshCabalDocIdHex, faceAddressSecret, registerBags };
+  };
+
+  test("B holds no seat in the wiki: the visit refuses cross-face-wiki-unseated by that fact; B darkened mid-life refuses face-not-open; a wiki B never seated stays apart from a gap", async () => {
+    writeFaceLabel({ relation: WORN, petname: "mara", handleIndex: 0 }, root);
+    writeFaceLabel({ relation: SIBLING, petname: "ahi-nalu", handleIndex: 1 }, root);
+    const a = await standFoundedIsland(teardown);
+    const b = await standFoundedIsland(teardown, { seedOffset: 10 });
+    const manifest = { daemonAuth: { ...a.daemonAuth, handleIndex: 0, faceRelation: WORN, joinedFaces: [{ ...entryOf(b.daemonAuth), handleIndex: 1, faceRelation: SIBLING }] } } as never;
+    const opts = operatorDaemonOptions(manifest, { faceRealms: houseFaceRealms, dyadReading: () => "clear" } as never);
+    await opts.verifierFactory!(a.ctx);
+    const registry = new VerbTable();
+    opts.wireWorkerVerbs!(registry, a.ctx);
+    // The visit door as the fold hands it: the registered tiddler-get with B's ordinal and the wiki word (the fold's own output, proved apart).
+    const get = registry.get("tiddler-get")!;
+    const ctxOf = { daemon: {} as never, invocation: { requestId: "r1" } as never, cap: async () => ({ ok: true }), presenter: `0x${a.daemonAuth.atom.key}`, local: true } as never;
+    const visit = (recipe: string) => get({ title: ADDRESS, recipe, target: 1 }, ctxOf) as Promise<unknown>;
+    // B's own standing, read at the ask, seats it in no realm of notes: refused by that fact, apart from any gap of the house.
+    const first = await visit("notes").then(() => null, (e: unknown) => e as { reason?: string; message?: string });
+    expect(first?.reason, String(first?.message)).toBe("cross-face-wiki-unseated");
+    expect(first?.message).toContain("holds no seat in the wiki notes");
+    // B's daemon wiki is no named wiki: the same door still reads it (control: a visit to the daemon wiki never asks a seat).
+    await expect(visit("default")).rejects.not.toMatchObject({ reason: "cross-face-wiki-unseated" });
+    // B darkened mid-life: the next visit refuses face-not-open, naming nothing of a seat.
+    await opts.onHostMessage!({ type: "daemon:face-drop", atomKey: b.daemonAuth.atom.key } as never, a.ctx);
+    await expect(visit("notes")).rejects.toMatchObject({ reason: "face-not-open" });
   });
 });
