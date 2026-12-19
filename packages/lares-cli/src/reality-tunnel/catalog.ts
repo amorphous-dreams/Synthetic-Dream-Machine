@@ -7,7 +7,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { parse as parseToml } from "smol-toml";
 import type { External, Item, Radius } from "./engine.js";
 import {
@@ -49,7 +49,12 @@ export function declared(repo: string, textOf: TextOf = treeText(repo)): Declare
   return { seed: d.seed, hooks: d.hooks, repo: d.repo ?? [], home };
 }
 
-/** The main clone a tree belongs to: the parent of git's common dir, or the tree itself. */
+/**
+ * The main clone a tree belongs to: the parent of git's common dir, or the tree itself. A common dir that no `.git` names (a
+ * bare repository's own dir, as the forge's mirror holds for every pin and bench it cuts) has no tree above it, so the tree
+ * handed in stands as its own clone; the forge's lares door once resolved its child against the mirrors' parent there
+ * (lar:///ha.ka.ba/kina/forge-door-resolves-no-child).
+ */
 export function mainCloneOf(root: string): string {
   try {
     // A leaked git env (a hook's GIT_DIR and its kin) would answer for another repository; the tree handed in decides.
@@ -58,7 +63,7 @@ export function mainCloneOf(root: string): string {
     const common = execFileSync("git", ["-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"], {
       encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], env,
     }).trim();
-    return realpathSync(dirname(common));
+    return basename(common) === ".git" ? realpathSync(dirname(common)) : realpathSync(root);
   } catch {
     return realpathSync(root);
   }

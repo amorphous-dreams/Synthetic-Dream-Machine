@@ -247,7 +247,9 @@ const DOORS_ONLY = {
  * BOTH HANDS, READ OFF ONE ARGV (the witness the suite holds every launch shape to): which of Iris's two hands a launch's argv
  * leaves its body, `{ cli, seat, eager }`. `seat` reads the lares server named (for Codex, with the house root forwarded to it); `eager` reads it started with the body (Codex
  * alone starts it lazily, so Claude and Copilot read true wherever the seat stands); `cli` reads a shell the argv leaves standing,
- * allowed to reach `lares` where the launch narrows its tools. Pure over the argv.
+ * allowed to reach `lares` where the launch narrows its tools. Pure over the argv. The argv names the seat; the door beneath it
+ * resolves where the body runs, a forge pin or bench cut from the bare mirror included, and `packages/lares-cli/tests/mcp-seat.test.ts`
+ * holds that joint (lar:///ha.ka.ba/kina/forge-door-resolves-no-child).
  */
 export function bothHands(cap, argv) {
   const after = (flag) => { const at = argv.indexOf(flag); return at < 0 ? null : argv[at + 1]; };
