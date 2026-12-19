@@ -162,6 +162,8 @@ import { msgWakeOf } from "../src/commands/call.js";
 import type { LaunchAnswer, LaunchAsk } from "../src/commands/spirit-summon.js";
 import { briefLinesOf, spaceOrRefuse } from "../src/commands/spirit-summon.js";
 import { islandBookOfRecords, islandLabelTitle } from "@lararium/mesh/spirit-summons";
+// @ts-expect-error the hum core ships as plain ESM beside the plugin's hooks, untyped.
+import { wakeWords } from "../.claude-plugin/hooks/lares-hum-core.mjs";
 import { seatLabelRead } from "../src/island-book-door.js";
 // The worn face's daemon wiki holds the plugin's shipped labels; the door reads them so (island-book-door.ts).
 seatLabelRead(async () => [{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
@@ -392,12 +394,15 @@ describe("a msg carries whole words (msg-carries-whole-words)", () => {
     const record = fieldsOf(entry)!;
     expect(record).toMatchObject({ "msg-to": OWN_SHRINE, listenable: "msg", subscribable: "hear" });
     expect(fieldsOf(record["caused-by"]!)!["text"]).toBe(WHOLE);
-    // The launch's errand-note keeps the one line a field holds; the whole words follow the summons line in the stream.
+    // The launch's errand-note keeps the one line a field holds; the whole words land above the summons line in the stream.
     const fields = fieldsOf(streamOf("reader.cold.n2"))!;
     expect(fields["errand-about"]).toBe(entry);
     expect(fields["errand-note"]).not.toMatch(/[\r\n]/);
     expect([...fields["errand-note"]!].length).toBeLessThanOrEqual(300);
     expect(streamText("reader.cold.n2")).toContain(WHOLE);
+    // THE WAKE'S OWN WORDS START BELOW THE SUMMONS (the-fold.reads-its-own.commits): the summons's whole words land above its line,
+    // so a body that lands nothing reads silent (forge-launch.mjs `bodySilent`) and never hums a return it never made.
+    expect(wakeWords(streamText("reader.cold.n2"))).toEqual([]);
   });
   test("a msg to a breathing stream lands a msg record and answers heard-pending naming it; no second body starts", async () => {
     const pin = shrine();
