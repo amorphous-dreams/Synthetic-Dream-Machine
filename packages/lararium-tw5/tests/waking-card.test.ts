@@ -10,7 +10,6 @@
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
  */
 import { describe, test, expect, beforeAll } from "vitest";
-import { readFileSync } from "node:fs";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { WAKING_CARD_URI, WEAVE_OPEN, UNFOLD_RANKS, wakingCardCall } from "@lararium/mesh/spirit-unfold";
 import { memeticWikitextDeserializer } from "../src/deserializer.js";
@@ -19,7 +18,7 @@ import { STREAM_STAGE } from "../src/msg-log.js";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 const SEAT_STAGE = stageTitleOf("seat/");
 import { TW5Engine } from "../src/tw5-vm.js";
-import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wiki.js";
+import { bootTestWiki, houseCanon, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 
 type Rec = Record<string, string | string[]>;
 const PET = "card-fixture";
@@ -35,8 +34,6 @@ function carrier(title: string, slots: ReadonlyArray<[slot: string, body: string
   const raw = `<<!DOCTYPE type=\`memetic-wikitext+tiddlywiki\` spec=\`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext\`>>\n\n<<^ code=\`&#x0001;\` from=\`?\` to=\`${title}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\ntitle     = "${title}"\ntype      = "text/memetic-wikitext+tiddlywiki"\nuri-path  = "${path}"\n\`\`\`\n\n${body}\n\n<<^ code=\`&#x0003;\` bcc=\`ni:///sha-256;AAAA\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`;
   return memeticWikitextDeserializer(stampCarrier(normalizeMemeSource(raw).text), { title }) as Rec[];
 }
-/** A canon meme as it rests in bags/lares. */
-const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
 
 const entry = (h8: string, writer: string, note: string, prev?: string): Rec => ({ title: `${STREAM_STAGE}${PET}-${h8}-beat`, stream: PET, writer, note, ...(prev ? { prev } : {}), text: "" });
 const BEATS = [
@@ -49,9 +46,9 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
-      ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
-      ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
+      ...houseCanon(WAKING_CARD_URI),
+      ...houseCanon("lar:///ha.ka.ba/lares/api/pono/weave"),
+      ...houseCanon("lar:///ha.ka.ba/lares/api/pono/working-procedures"),
       ...carrier(SHRINE, [["#/intent", `! ${PET} ~ a seated spirit's intent`], ["#/kulana", "A structure stands in for every count · wobble: a byte budget that slips back in."], ["#/streams", "<$list/>"]])
         .map((t) => ({ ...t, tags: "lar:///spirit.lane.holds lar:///feed.mail.moves", lane: "read a PR cold", inbox: "secret-box", sealed: "inbox" })),
       { title: `${SHRINE}/course`, breath: "om", text: "# compose the card from transclusions\n# ✓ name the integrities\n# read a carrier with `lar:///face.pool.lays`, then land it." },

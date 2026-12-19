@@ -25,8 +25,8 @@ import { join } from "node:path";
 import { stagedTarget, targetInstance, wikiWorkspaceDir, type LarInstance } from "../harness/instance.js";
 import { freshCarrierOf } from "../harness/promote.js";
 
-const REPO_ROOT = new URL("../..", import.meta.url).pathname;
-const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+/** The boot seed, by its house address: the harness finds its carrier through the house's canon walk. */
+const BOOT_MEME = "lar:///ha.ka.ba/lares/api/noosphere-boot";
 const BOOT_URI  = "lar:///ha.ka.ba/lares/api/working-loop-probe";
 const WORKING   = "lar:///ha.ka.ba/wikis/lares/working";
 const LARES     = "lar:///ha.ka.ba/bags/lares";

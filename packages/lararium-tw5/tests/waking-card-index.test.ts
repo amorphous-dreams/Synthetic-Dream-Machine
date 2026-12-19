@@ -7,11 +7,9 @@
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
  */
 import { describe, test, expect, beforeAll } from "vitest";
-import { readFileSync } from "node:fs";
 import { WAKING_CARD_URI, wakingCardCall } from "@lararium/mesh/spirit-unfold";
-import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { TW5Engine } from "../src/tw5-vm.js";
-import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wiki.js";
+import { bootTestWiki, houseCanon, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 
 type Rec = Record<string, string | string[]>;
 const PET = "index-fixture";
@@ -20,7 +18,6 @@ const STREAM = `${SHRINE}/card.reads.the-index`;
 const QUIET = `${SHRINE}/stream.rests.quiet`;
 const TWIN = `${SHRINE}/far.breathes.on-forge`;
 const LONE = "lar:///ha.ka.ba/shrine/spirit/lone-fixture";
-const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
 const ah = (stream: string, h8: string, created: string, text: string, breath = "ah"): Rec =>
   ({ title: `${stream}/ah/${h8}`, bearing: stream.split("/").pop()!, breath, writer: PET, created, text });
 
@@ -28,8 +25,8 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
-      ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
+      ...houseCanon(WAKING_CARD_URI),
+      ...houseCanon("lar:///ha.ka.ba/lares/api/pono/weave"),
       { title: SHRINE, text: "" },
       { title: `${SHRINE}#/intent`, text: "! an intent ~ héllo" },
       { title: `${SHRINE}#/kulana`, text: "where it stands" },

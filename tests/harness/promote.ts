@@ -2,6 +2,31 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import type { LarInstance } from "./instance.js";
+import { readCarrierFiles } from "../../packages/lararium-tw5/src/carrier-files.js";
+import { rootMetaFields } from "../../packages/lararium-tw5/src/root-meta.js";
+
+const REPO_ROOT = new URL("../..", import.meta.url).pathname;
+/** Each house-canon carrier's path by the title its frame declares, walked once per process. */
+let CANON_PATHS: Map<string, string> | null = null;
+
+/**
+ * THE FILE THE HOUSE'S CANON HOLDS UNDER `title`: the corpus walk (`readCarrierFiles`, the walk the checkout floor cut reads)
+ * finds every tracked carrier under `bags/`, and the one whose frame declares `title` answers with its absolute path. A suite
+ * names canon by its house address, never by a file path. Throws by title where no carrier declares it.
+ */
+export function canonCarrierPath(title: string): string {
+  if (!CANON_PATHS) {
+    CANON_PATHS = new Map();
+    for (const c of readCarrierFiles(REPO_ROOT)) {
+      if (!c.path.startsWith("bags/")) continue;
+      const declared = rootMetaFields(readFileSync(join(REPO_ROOT, c.path), "utf8"))["title"];
+      if (typeof declared === "string" && declared) CANON_PATHS.set(declared, join(REPO_ROOT, c.path));
+    }
+  }
+  const found = CANON_PATHS.get(title);
+  if (found === undefined) throw new Error(`canonCarrierPath: no carrier under bags/ declares ${title}`);
+  return found;
+}
 
 /** Move each landed carrier family from a wiki working slot into its canon bag. */
 export async function promoteLoadedTitles(
@@ -65,10 +90,12 @@ export async function seedUserBag(lar: { cli: (a: readonly string[]) => Promise<
 /**
  * A LIVE EDIT OF A FLOOR CARRIER (the-floor: a write equal to its floor record clears the overlay entry, so the floor answers
  * beneath and nothing reaches a mirror). The checkout's canon rides the floor, so a suite that wants the overlay to take, read
- * back and mirror a write feeds a copy whose first heading carries `mark`: that slot stands in the overlay, the rest of the
- * carrier falls through to the floor, and the mirror renders the carrier whole. Returns the copy's path (a scratch dir).
+ * back and mirror a write feeds a copy of the carrier canon holds under `title`, its first heading carrying `mark`: that slot
+ * stands in the overlay, the rest of the carrier falls through to the floor, and the mirror renders the carrier whole. Returns
+ * the copy's path (a scratch dir).
  */
-export function liveEditOf(file: string, mark = "(live edit)"): string {
+export function liveEditOf(title: string, mark = "(live edit)"): string {
+  const file = canonCarrierPath(title);
   const before = readFileSync(file, "utf8");
   const after = before.replace(/^(!\s+\S.*)$/m, `$1 ${mark}`);
   if (after === before) throw new Error(`liveEditOf: ${file} carries no heading to edit`);
@@ -78,11 +105,11 @@ export function liveEditOf(file: string, mark = "(live edit)"): string {
 }
 
 /**
- * A CARRIER THE FLOOR NEVER HELD: a copy of `file` whose every address `from` turns to `to`, so its whole family lands live
- * in the bag it enters (no floor record beneath any member). Returns the copy's path (a scratch dir).
+ * A CARRIER THE FLOOR NEVER HELD: a copy of the carrier canon holds under `title`, every address `from` turned to `to`, so its
+ * whole family lands live in the bag it enters (no floor record beneath any member). Returns the copy's path (a scratch dir).
  */
-export function freshCarrierOf(file: string, from: string, to: string): string {
-  const after = readFileSync(file, "utf8").split(from).join(to);
+export function freshCarrierOf(title: string, from: string, to: string): string {
+  const after = readFileSync(canonCarrierPath(title), "utf8").split(from).join(to);
   const out = join(mkdtempSync(join(tmpdir(), "lares-fresh-carrier-")), `${to}.mem`);
   writeFileSync(out, after);
   return out;

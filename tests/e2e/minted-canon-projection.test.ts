@@ -32,7 +32,8 @@ import { expectEntry } from "../harness/journal-expect.js";
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
 const NODE_CWD  = join(REPO_ROOT, "packages/lararium-node");
-const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+/** The boot seed, by its house address: the harness finds its carrier through the house's canon walk. */
+const BOOT_MEME = "lar:///ha.ka.ba/lares/api/noosphere-boot";
 const SLUG      = "my-world";
 const WORKING   = `lar:///ha.ka.ba/wikis/${SLUG}/working`;
 const CANON_BAG = `lar:///ha.ka.ba/bags/${SLUG}`;

@@ -38,6 +38,9 @@ import LARES_MEMETIC_WIKITEXT_PLUGIN from "../plugins/lares-memetic-wikitext.jso
 import LARES_LARARIUM_PLUGIN from "../plugins/lares-lararium.json" with { type: "json" };
 import { TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME, TW5_CORE_SHA256 } from "../src/generated-tw5-version.js";
 import type { TW5CoreBootBlob } from "../src/tw5-host-bridge.js";
+import { readCarrierFiles } from "../src/carrier-files.js";
+import { rootMetaFields } from "../src/root-meta.js";
+import { deserializeCarrier } from "../src/deserializer.js";
 
 /** Where the vendored core blob stands. */
 export const CORE_PATH = path.join(TW5_CORE_DIR, TW5_CORE_SCRIPT_FILENAME);
@@ -60,6 +63,35 @@ export function houseSkins(): Array<Record<string, unknown>> {
 
 /** The repository root, for a suite reading real carriers off disk. */
 export const REPO = new URL("../../..", import.meta.url).pathname;
+
+/** Each house-canon carrier's text by the title its frame declares, walked once per process. */
+let HOUSE_CANON: Map<string, string> | null = null;
+
+/**
+ * THE CARRIER THE HOUSE'S CANON HOLDS UNDER `title`: the corpus walk (`readCarrierFiles`, the walk the checkout floor cut reads)
+ * finds every tracked carrier under `bags/`, and the one whose frame declares `title` answers with its whole text. A suite names
+ * canon by its house address, never by a file path, so the record it seeds stands where the house finds it. Throws by title
+ * where no carrier declares it.
+ */
+export function houseCarrier(title: string): string {
+  if (!HOUSE_CANON) {
+    HOUSE_CANON = new Map();
+    for (const c of readCarrierFiles(REPO)) {
+      if (!c.path.startsWith("bags/")) continue;
+      const text = readFileSync(path.join(REPO, c.path), "utf8");
+      const declared = rootMetaFields(text)["title"];
+      if (typeof declared === "string" && declared) HOUSE_CANON.set(declared, text);
+    }
+  }
+  const text = HOUSE_CANON.get(title);
+  if (text === undefined) throw new Error(`houseCarrier: no carrier under bags/ declares ${title}`);
+  return text;
+}
+
+/** The records the house's canon carries under `title`, deserialized as the floor cut reads a carrier (`deserializeCarrier`). */
+export function houseCanon(title: string): Array<Record<string, string>> {
+  return deserializeCarrier(houseCarrier(title), { title }).records as Array<Record<string, string>>;
+}
 
 /**
  * False when a wiki can boot; otherwise the reason AND its cure, ready to read in the reporter line.

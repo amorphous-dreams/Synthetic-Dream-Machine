@@ -24,8 +24,8 @@ import { stagedTarget, targetInstance, type LarInstance } from "../harness/insta
 import { liveEditOf, promoteLoadedTitles } from "../harness/promote.js";
 import { memeticWikitextDeserializer, expandMemeRefs } from "../../packages/lararium-tw5/src/deserializer.js";
 
-const REPO_ROOT = new URL("../..", import.meta.url).pathname;
-const BOOT_MEME = join(REPO_ROOT, "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem");
+/** The boot seed, by its house address: the harness finds its carrier through the house's canon walk. */
+const BOOT_MEME = "lar:///ha.ka.ba/lares/api/noosphere-boot";
 const BOOT_URI  = "lar:///ha.ka.ba/lares/api/noosphere-boot";
 
 /** Canonical render of carrier text through the membrane (the V4 law's left side). */

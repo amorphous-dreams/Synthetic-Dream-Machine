@@ -6,14 +6,12 @@
  * Meme: lar:///ha.ka.ba/lares/templates/waking-card
  */
 import { describe, test, expect, beforeAll } from "vitest";
-import { readFileSync } from "node:fs";
 import { WAKING_CARD_URI, wakingCardCall, type WakingRead } from "@lararium/mesh/spirit-unfold";
-import { memeticWikitextDeserializer } from "../src/deserializer.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 const SEAT_STAGE = stageTitleOf("seat/");
 import { TW5Engine } from "../src/tw5-vm.js";
-import { bootTestWiki, GLOBAL_IMPORT, REPO, wikiSkip, skipNote } from "./test-wiki.js";
+import { bootTestWiki, houseCanon, GLOBAL_IMPORT, wikiSkip, skipNote } from "./test-wiki.js";
 
 type Rec = Record<string, string | string[]>;
 const PET = "whole-fixture";
@@ -21,7 +19,6 @@ const BARE = "bare-fixture";
 const WORK = `lar:///ha.ka.ba/shrine/spirit/${PET}/course`;
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const API = "lar:///ha.ka.ba/lares/api";
-const canon = (path: string, title: string): Rec[] => memeticWikitextDeserializer(readFileSync(`${REPO}bags/lares/${path}`, "utf8"), { title }) as Rec[];
 /** An entry as a stream lands one, with no writer field: the stream and the seat name who spoke. */
 const anon = (h8: string, fields: Rec): Rec => ({ title: `${STREAM_STAGE}${PET}-${h8}-beat`, text: "", ...fields });
 
@@ -29,9 +26,9 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   let e: TW5Engine;
   beforeAll(async () => {
     e = await bootTestWiki({ tiddlers: [
-      ...canon("ha.ka.ba/lares/templates/waking-card.mem", WAKING_CARD_URI),
-      ...canon("ha.ka.ba/lares/api/pono/weave.mem", "lar:///ha.ka.ba/lares/api/pono/weave"),
-      ...canon("ha.ka.ba/lares/api/pono/working-procedures.mem", "lar:///ha.ka.ba/lares/api/pono/working-procedures"),
+      ...houseCanon(WAKING_CARD_URI),
+      ...houseCanon("lar:///ha.ka.ba/lares/api/pono/weave"),
+      ...houseCanon("lar:///ha.ka.ba/lares/api/pono/working-procedures"),
       { title: SHRINE, text: "! a shrine holding no cap" },
       { title: WORK, text: "Acts: (1) read lar:///engine.record.reads, then land it; (2) true the card." },
       { title: "lar:///engine.record.reads", tags: API, text: "" },

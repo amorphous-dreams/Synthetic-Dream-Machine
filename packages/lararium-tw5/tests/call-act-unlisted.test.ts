@@ -7,13 +7,11 @@
  * Meme: lar:///ha.ka.ba/lares/api
  */
 import { describe, test, expect } from "vitest";
-import { readFileSync } from "node:fs";
 import { callReaderOf, floorReaderOf, resolveCall } from "../src/modules/call.js";
 import { HOUSE_FILTERS_TITLE } from "../src/house-filters.js";
-import { bootTestWiki, wikiSkip } from "./test-wiki.js";
+import { bootTestWiki, houseCarrier, wikiSkip } from "./test-wiki.js";
 
 const API = "lar:///ha.ka.ba/lares/api";
-const canon = (rel: string): string => readFileSync(new URL(`../../../bags/lares/${rel}`, import.meta.url), "utf8");
 
 /** A small carrier: its root (tagged as given), its skins (the cli spells `word`). */
 const carrier = (bearing: string, word: string, tags: string) => [
@@ -50,7 +48,7 @@ describe.skipIf(wikiSkip)("the door resolves a bearing through the API surface",
 
   test("a seated filters carrier re-seats the compass, and the listing follows it", async () => {
     const engine = await wiki();
-    const text = canon("ha.ka.ba/lares/api/filters.mem").replace("[removeprefix[lar:///]split[/]first[]split[#]first[]] :filter[split[.]count[]match[3]]", "[removeprefix[lar:///]match[nothing.answers.here]]");
+    const text = houseCarrier(HOUSE_FILTERS_TITLE).replace("[removeprefix[lar:///]split[/]first[]split[#]first[]] :filter[split[.]count[]match[3]]", "[removeprefix[lar:///]match[nothing.answers.here]]");
     engine.ingestCarrier(HOUSE_FILTERS_TITLE, text);
     expect(callReaderOf(engine.wiki as never).listed?.("lar:///test.echo.answers")).toEqual([]);
   });
