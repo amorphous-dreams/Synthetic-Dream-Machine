@@ -84,6 +84,7 @@ import { isCarrierType } from "@lararium/mesh/carrier-type";
 import { SHRINE_SLOTS, intentAsk, intentUnseeded, shrineSlotBody, MEMORY_PREFIX, PET_NAME, SPIRIT_RECIPE, SpiritRefusal, fieldsAndHashOf, shq, spiritRecordOf, spiritUnknown, cardRecordOf, type SpiritRecord } from "@lararium/mesh/spirit-shrine";
 
 import { INTENT_SLOT, spiritOf } from "@lararium/mesh/spirit-stack";
+import { courseTitleOf } from "@lararium/tw5/course-item";
 
 
 
@@ -113,7 +114,7 @@ export {
 } from "@lararium/mesh/spirit-shrine";
 
 /** Every verb the spirit door answers. */
-export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage", "found"] as const;
+export const SPIRIT_VERBS = ["help", "om", "ah", "hum", "otakiage"] as const;
 type Verb = (typeof SPIRIT_VERBS)[number];
 
 const RECIPE = SPIRIT_RECIPE;
@@ -163,6 +164,10 @@ async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft 
  * A pet's record, founded where none answers and an intent rides: the shrine lands at the one root, its `#/intent` the words the
  * founding om named (`intent=`), then the record reads back. NO PET FOUNDS WITHOUT ITS INTENT: where none rides (an ah or a hum onto
  * a pet no shrine answers, an om naming no `intent=`), the act refuses `spirit-intent-unseeded`, naming the om that seeds it.
+ * OM FOUNDS WITH INTENT (rulings/om-founds-with-intent): where the words lead with a course item's title (`''Title.''`), the item
+ * becomes this spirit's work by the same om. The engine's `course-leave` previews the cut first, so an ambiguous title refuses
+ * before anything lands; the shrine founds; then the item leaves `state/course`, keyed on its title. The shrine lands first, so a
+ * cut that fails leaves the item standing in the course beside the shrine, and no word goes missing.
  */
 /** The heading mark a founded `#/intent` opens on: words already a heading take none, and words already leading with the pet take the mark alone, so no `<pet> ~ <pet> ~` doubles. Pure. */
 export const intentLeadOf = (pet: string, words: string): string => (/^\s*!/.test(words) ? "" : new RegExp(`^\\s*${pet}\\s*~`).test(words) ? "! " : `! ${pet} ~ `);
@@ -177,9 +182,12 @@ async function foundedRecord(args: ParsedArgs, ctx: Ctx, label: string, pet: str
     const body = slot === INTENT_SLOT ? `${intentLeadOf(pet, seeded.words)}${seeded.words}\n\n''Founded by'' \`lares spirit ${label}\` ''on'' ${at}.` : shrineSlotBody(pet, slot, prompt);
     return `<<~ ahu slot=\`${slot}\`>>\n\n${body}\n\n<<~/ahu>>`;
   }).join("\n\n");
+  const item = courseTitleOf(seeded.words);
+  if (item !== null) await door(args, label, "course-leave", { title: item, dry: true });
   const receipt = await door(args, label, "tiddler-put", { recipe: RECIPE, title: spiritOf(pet), text: shrineCarrier(pet, words), create: true });
   const decision = String(receipt["decision"] ?? "");
   if (decision !== "put" && decision !== "noop" && decision !== "exists") throw new SpiritRefusal("spirit-write-refused", `spirit-write-refused: the tiddler door answered ${decision || "nothing"} founding ${spiritOf(pet)}; nothing landed. Read it: \`lares get title=${shq(spiritOf(pet))}\``, 4);
+  if (item !== null) await door(args, label, "course-leave", { title: item });
   return (await resolveRecord(args, label, pet))!;
 }
 
@@ -225,7 +233,7 @@ const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, resolveRecord, found
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { otakiage, found } = otakiageOf<Ctx>({ petOf, switchOf, resolveRecord, keyOf });
+const { otakiage } = otakiageOf<Ctx>({ petOf, switchOf, resolveRecord, keyOf });
 
 // ── the door ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -283,7 +291,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
   }
   return guardDoor(args, `spirit ${verb}`, async () => {
     // THE KAIROS (outbox.ts): a spirit verb reaching the door pours what rests in the outbox first.
-    if (verb !== "found") await (await import("./call.js")).pourOutbox();
+    await (await import("./call.js")).pourOutbox();
     try {
       const v = verb as Exclude<Verb, "help">;
       switch (v) {
@@ -291,7 +299,6 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         case "ah":            return await ah(args, ctx);
         case "hum":           return await humDoor(args, ctx);
         case "otakiage":      return await otakiage(args, ctx);
-        case "found":         return await found(args);
         default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
       }
     } catch (e) {

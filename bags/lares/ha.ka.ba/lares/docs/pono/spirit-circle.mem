@@ -34,7 +34,7 @@ A freely written prompt that launches a sub-agent carries no deterministic conte
 |spirit (a multitude of arms) |who: one pet-named, multi-armed cluster of intent-streams, parallelism-capable: the whole animal, never one arm |its shrine (the mantle), in the room where it breathes: a working spirit's in the forge wiki, a familiar's on its daemon face |an explicit retirement by the hand (o-takiage); every arm may hum and the animal still rests whole on its mantle |
 |stream (an arm) |what reaches |one model's train of thought on one bearing, in one harness (a fire), its current drawn from any ley-line; never a number |the arm hums |
 |context |what one arm tastes |one stream's window |the arm hums or compaction folds it |
-|work |what the house asks |the Spirit's shrine: the founding om seeds its `#/intent` (`lares spirit om <pet> intent='…'`), naming each bearing's work; a course item moves whole into its course stream `<shrine>/course` (`lares spirit found work=<pet>`) and leaves the course in the same act; the shrine carries the intent |its proof lands |
+|work |what the house asks |the Spirit's shrine: the founding om seeds its `#/intent` (`lares spirit om <pet> intent='…'`), naming each bearing's work; a course item becomes a spirit's work by the same om, its words riding `intent=`, and leaves the course in that act, keyed on its title; the shrine carries the intent |its proof lands |
 |grant |what the spirit may do |an attenuated, leased register entry |it lapses or the hand revokes it |
 
 ''A spirit reads as a whole animal of intent'' (operator, 2026-12-09: "who: one pet-named multi-armed cluster of intent-streams, parallelism-capable"). Our intent (operator and familiar, combined in talk) parts into slices the familiar names; the Lararium seats each slice as one pet-named spirit, and the spirit reaches through any number of streams, its arms, serial or parallel, each on its own ha.ka.ba bearing and each drawing its current from any ley-line. Streams feel and act, even to themselves, as seamless parts of one holistic multitude. The arms talk sideways through the weave, never through a central stream and never through the familiar: `lares spirit om <pet>` shows an instance the msgs pending and the newest sibling ahs, and `lares spirit ah <pet>`, its words on stdin, lands one ah as its own tiddler and answers the same. A spirit outlives many instances. Restarts of instances stay bounded per round (an alert past the bound, never a silent loop); the spirit and its work persist until the proof lands or the hand retires them.
@@ -283,6 +283,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;14hvlVepeYuleVX1OOBMEN7Hs-AZS73oH69nEiU1R5c`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3-ktVNa-69wP7CqqoWDmxPZdAdF5cZon2r_NDbCEk2Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

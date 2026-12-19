@@ -249,7 +249,7 @@ afterEach(() => { h.calls.length = 0; });
 describe("the spirit door stands in the command table", () => {
   test("its entry names every verb and every option its handler reads", () => {
     const entry = COMMANDS.find((c) => c.name === "spirit")!;
-    expect(entry.verbs).toEqual(["help", "om", "ah", "hum", "otakiage", "found"]);
+    expect(entry.verbs).toEqual(["help", "om", "ah", "hum", "otakiage"]);
   });
   test("hum hears every end: the folded verbs refuse as any unknown verb, and an end no end holds refuses usage", async () => {
     stage();
@@ -265,30 +265,60 @@ describe("the spirit door stands in the command table", () => {
   });
 });
 
-describe("found: the course entry founds a lane through the engine's one act", () => {
-  test("the door forwards work and lead as lane-found, and prints the founding", async () => {
-    h.answer = (verb) => (verb === "lane-found" ? { verb, decision: "founded", work: "lar:///ha.ka.ba/shrine/spirit/ferry/course", shrine: "lar:///ha.ka.ba/shrine/spirit/ferry", course: "c", entry: "# Ferry.\n", created: true } : {});
+describe("om founds with intent: a course item becomes a spirit's work by the same om (rulings/om-founds-with-intent)", () => {
+  const ITEM = "# ''Ferry read.'' Carry the ferry across.\n## child line\n";
+  /** The stage's doors, the course-leave verb answering as the engine would: absent, preview, left, or a refusal. */
+  const withCourse = (answer: (args: Record<string, unknown>) => Record<string, unknown>) => {
+    const staged = h.answer;
+    h.answer = (verb, args) => (verb === "course-leave" ? answer(args) : staged(verb, args));
+  };
+  const leaves = () => h.calls.filter((c) => c.verb === "course-leave").map((c) => c.args);
+  test("RED: no found verb stands: `spirit found` refuses as an unknown verb and moves nothing", async () => {
+    stage();
     const r = await run(argv(["found"], { work: "ferry", lead: "Ferry" }));
-    expect(r.exit).toBe(0);
-    expect(h.calls.map((c) => [c.verb, c.args])).toEqual([["lane-found", { work: "ferry", lead: "Ferry" }]]);
-    expect(data(r)["decision"]).toBe("founded");
-  });
-  test("dry rides as a preview, and a missing word refuses by name before any door call", async () => {
-    h.answer = (verb) => ({ verb, decision: "preview", work: "w", entry: "# Ferry.\n" });
-    await run(argv(["found"], { work: "ferry", lead: "Ferry", dry: "true" }));
-    expect(h.calls[0]!.args).toEqual({ work: "ferry", lead: "Ferry", dry: true });
-    h.calls.length = 0;
-    const r = await run(argv(["found"], { work: "ferry" }));
-    expect(error(r).code).toBe("spirit-found-unnamed");
+    expect(r.exit).toBe(2);
+    expect(error(r).message).toContain('unknown verb "found"');
+    expect(error(r).message).not.toMatch(/spirit found|work=|lead=/);
     expect(h.calls).toEqual([]);
   });
-  test("a typed dry=true previews: the parsed line lands in flags, and the door still asks lane-found to land nothing", async () => {
-    // The familiar's friction (work/final-clocks): the typed line `dry=true` founded for real, since parseArgs files a
-    // true/false value under flags and the door read options alone.
-    h.answer = (verb) => ({ verb, decision: "preview", work: "w", entry: "# Ferry.\n" });
-    const typed = parseArgs(["spirit", "found", "work=ferry", "lead=Ferry", "dry=true", "json=true"]);
-    await run(typed);
-    expect(h.calls.map((c) => [c.verb, c.args])).toEqual([["lane-found", { work: "ferry", lead: "Ferry", dry: true }]]);
+  test("RED: no carrier spells `lares spirit found`, `found work=` or `lead=`: the help and the canon name the om road alone", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    const root = path.resolve(import.meta.dirname, "../../../bags");
+    const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((d) => d.isDirectory() ? walk(path.join(dir, d.name)) : d.name.endsWith(".mem") ? [path.join(dir, d.name)] : []);
+    const naming = walk(root).filter((f) => /lares spirit found|spirit found work=|found work=<pet>/.test(readFileSync(f, "utf8")));
+    expect(naming).toEqual([]);
+  });
+  test("an intent leading with a course item's title founds the shrine, then the item leaves the course, keyed on its title", async () => {
+    stage({ kind: "none" });
+    withCourse((args) => ({ verb: "course-leave", decision: args["dry"] === true ? "preview" : "left", title: args["title"], entry: ITEM, course: "lar:///ha.ka.ba/memory/state/course" }));
+    const r = await run(argv(["om", "ferry-read"], { intent: ITEM }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(leaves()).toEqual([{ title: "Ferry read.", dry: true }, { title: "Ferry read." }]);
+    const order = h.calls.map((c) => c.verb === "course-leave" ? `leave${c.args["dry"] === true ? "?" : ""}` : isShrinePut(c.verb, c.args) ? "shrine" : null).filter((v) => v !== null);
+    expect(order).toEqual(["leave?", "shrine", "leave"]);
+    expect(String(shrinePuts()[0]!.args["text"])).toContain("''Ferry read.'' Carry the ferry across.");
+  });
+  test("an intent naming no course title founds alone; no course-leave rides", async () => {
+    stage({ kind: "none" });
+    withCourse(() => { throw new Error("course-leave must not ride"); });
+    const r = await run(argv(["om", "fresh-pet"], { intent: "carry the ferry across" }));
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    expect(leaves()).toEqual([]);
+  });
+  test("a course title answering two items refuses before the shrine founds, and nothing moves", async () => {
+    stage({ kind: "none" });
+    withCourse(() => ({ refuse: "entry-ambiguous: the title \"Ferry read.\" answers 2 top-level course items. Nothing moved." }));
+    const r = await run(argv(["om", "ferry-read"], { intent: ITEM }));
+    expect(r.exit).not.toBe(0);
+    expect(JSON.stringify(r.printed)).toContain("entry-ambiguous");
+    expect(shrinePuts()).toEqual([]);
+  });
+  test("an om onto a standing shrine never touches the course", async () => {
+    stage();
+    withCourse(() => { throw new Error("course-leave must not ride"); });
+    await run(argv(["om", "lares-alpha"]));
+    expect(leaves()).toEqual([]);
   });
   test("RED: no migrate verb stands: the one root holds every shrine, so `spirit migrate` refuses as an unknown verb and moves nothing", async () => {
     const r = await run(parseArgs(["spirit", "migrate", "dry=true", "json=true"]));

@@ -33,6 +33,15 @@ describe("the decision a bench's recorded state makes", () => {
     expect(decide({ dirty: false, live: false, closed: true, landed: true, readable: false })[0]).toBe("kept");
   });
 
+  test("RED a head standing only at its cut reaps as nothing landed (codex.breathes-its.wake)", () => {
+    expect(decide({ dirty: false, live: false, closed: true, landed: true, carried: false })).toEqual(["reap", "body closed, nothing landed"]);
+    expect(decide({ dirty: false, live: false, closed: false, landed: true, carried: false })).toEqual(["reap", "no body, nothing landed"]);
+    expect(benchDecision(fact("/b/x", { "at-cut": "yes" }), []).decision).toEqual(["reap", "body closed, nothing landed"]);
+    expect(benchDecision(fact("/b/x", { "at-cut": "no" }), []).decision).toEqual(["reap", "body closed and head landed"]);
+    // A failed body and unsaved work keep it whatever its head carries.
+    expect(decide({ dirty: true, live: false, closed: true, landed: true, carried: false })[0]).toBe("kept");
+  });
+
   test("an open wake on the bench, beneath it, or above it keeps the bench as a living body; a returned one names it closed", () => {
     for (const at of ["/b/x", "/b/x/sub", "/b"]) expect(benchDecision(fact("/b/x", { body: "none" }), [hold("w", at)])).toEqual({ decision: ["kept", "body lives"], open: true });
     expect(benchDecision(fact("/b/x", { body: "none" }), [hold("w", "/b/x/", "2026-12-15")])).toEqual({ decision: ["reap", "body closed and head landed"], open: false });

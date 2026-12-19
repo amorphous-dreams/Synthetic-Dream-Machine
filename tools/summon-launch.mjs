@@ -11,7 +11,7 @@
  * TIDDLER the summons landed (`wakeLineOfStream`: its title, the realm it rests in, its `face`), and it reads
  *   lares spirit om <pet> stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>
  * and any other prompt refuses (`launch-prompt-malformed`), so no brief rides the harness: the seed rides the system prompt (Codex
- * `instructions=`), the line rides the prompt alone, and its om renders the one waking card (lar:///ha.ka.ba/lares/templates/waking-card)
+ * `developer_instructions=`), the line rides the prompt alone, and its om renders the one waking card (lar:///ha.ka.ba/lares/templates/waking-card)
  * every seat reads: the stream's orders, its words and the breath it owes, read LIVE from the house; no pin, no grant rides the line. `WAKE_LINE` carries the same
  * pattern as the mesh core's (`shrine-pin.ts`); this tool's suite holds the two equal and runs the core's `wakeLine` and a kilo
  * wake through `launchPlan`, so neither drifts alone.
@@ -27,8 +27,8 @@
  * BOTH HANDS, EVERY BODY (lar:///ha.ka.ba/memory/rulings/every-agent-holds-both-hands): every launch shape below holds the `lares`
  * CLI and the lares MCP seat, the seat started with the body; `bothHands` reads that off the argv, and the suite holds every shape to it.
  *
- *   codex-cli    `codex exec [-m <slug>] -c approval_policy="never" --skip-git-repo-check -s danger-full-access <the one line>`,
- *                detached, in `cwd=`, as claude-cli runs
+ *   codex-cli    `codex exec -c developer_instructions=<seed + the wake> [-c projects={<cwd>=trusted}] [-m <slug>] -c approval_policy="never"
+ *                --skip-git-repo-check -s danger-full-access <the one line>`, detached, in `cwd=`, as claude-cli runs
  *   claude-cli   `claude -p <the one line> --permission-mode bypassPermissions [--model <slug>]`, detached, in `cwd=` (default: the
  *                caller's; a directory the host holds none of refuses `launch-workdir-absent`), its stream appended to `log=`
  *
@@ -37,7 +37,7 @@
  */
 import { spawn as nodeSpawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeSync } from "node:fs";
+import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeSync } from "node:fs";
 import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -247,7 +247,9 @@ const DOORS_ONLY = {
  * BOTH HANDS, READ OFF ONE ARGV (the witness the suite holds every launch shape to): which of Iris's two hands a launch's argv
  * leaves its body, `{ cli, seat, eager }`. `seat` reads the lares server named (for Codex, with the house root forwarded to it); `eager` reads it started with the body (Codex
  * alone starts it lazily, so Claude and Copilot read true wherever the seat stands); `cli` reads a shell the argv leaves standing,
- * allowed to reach `lares` where the launch narrows its tools. Pure over the argv.
+ * allowed to reach `lares` where the launch narrows its tools. Pure over the argv. The argv names the seat; the door beneath it
+ * resolves where the body runs, a forge pin or bench cut from the bare mirror included, and `packages/lares-cli/tests/mcp-seat.test.ts`
+ * holds that joint (lar:///ha.ka.ba/kina/forge-door-resolves-no-child).
  */
 export function bothHands(cap, argv) {
   const after = (flag) => { const at = argv.indexOf(flag); return at < 0 ? null : argv[at + 1]; };
@@ -285,8 +287,23 @@ export class LaunchRefused extends Error {
   constructor(code, message) { super(message); this.code = code; }
 }
 
-/** The command a launch runs, checked: a cap this table names, the one line, a model slug. */
-export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null }) {
+/**
+ * THE CODEX SEAT (forge-hand/codex.breathes-its.wake): Codex hands the model `developer_instructions`, while its `instructions` key
+ * reaches no model (codex 0.178 `debug prompt-input` shows it nowhere), so the seed rides that road, its tail naming the one line
+ * as the command the body runs first: a Codex body otherwise reads a bare line as text and ends without a breath. The prompt still
+ * holds the line alone. Pure.
+ */
+export const codexWakeOf = (seed, line) => `${seed}\n\nTHE WAKE: your user turn holds one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names, land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer.`;
+/**
+ * THE BENCH TRUSTED AS CODEX'S PROJECT: Codex reads a project's `.codex/config.toml` only where `projects.<path>.trust_level` names it
+ * trusted. The launch seats that one entry for its own bench per run, as an inline table under `projects` (Codex splits a dotted `-c`
+ * key at every dot, and a bench path carries dots), so no trust persists into the shared home (`--trust` would write it there) and no
+ * other path gains it. Pure.
+ */
+export const codexTrustOf = (cwd) => `projects={${JSON.stringify(cwd)}={trust_level="trusted"}}`;
+
+/** The command a launch runs, checked: a cap this table names, the one line, a model slug; `cwd` names the bench a Codex body trusts. */
+export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null, cwd = null }) {
   if (breath !== null && !STREAM_ADDRESS.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names the stream the body serves, absolute where it crosses (lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>); nothing started.");
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
@@ -297,7 +314,7 @@ export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breat
   // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line alone rides the prompt; its om renders the card every seat reads.
   const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${prompt}` : prompt, model) : held.argv(prompt, model);
   argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", seed] : []));
-  if (cap === "codex-cli") argv.splice(1, 0, "-c", `instructions=${JSON.stringify(seed)}`);
+  if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(codexWakeOf(seed, prompt))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
   return { cap, bin: held.bin, argv, model, breath, doorsOnly, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
 }
 
@@ -497,6 +514,9 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   });
 }
 
+/** The bench's own path as Codex keys it (its real path), or the path as named where none resolves. */
+const benchPathOf = (dir) => { try { return realpathSync(dir); } catch { return dir; } };
+
 /** The launch's words, each `name=value` (alpha law: no `--flag` rides a house tool); a value keeps every `=` after the first. */
 const LAUNCH_WORDS = { cap: "cap", prompt: "prompt", model: "model", cwd: "cwd", log: "log", breath: "breath" };
 const USAGE = "usage: node tools/summon-launch.mjs cap=<cap> prompt='<the one line>' [model=<slug>] [cwd=<dir>] [log=<file>] [doors-only=true] [dry-run=true]";
@@ -521,7 +541,7 @@ export async function run(argv, deps = {}) {
   const say = deps.out ?? ((line) => process.stdout.write(`${line}\n`));
   try {
     const o = parse(argv);
-    const plan = launchPlan(o);
+    const plan = launchPlan({ ...o, cwd: benchPathOf(o.cwd ?? process.cwd()) });
     if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv] })); return 0; }
     const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log }, deps);
     say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, ...(started.log == null ? {} : { log: started.log }), ...(started.poolNote ? { pool: started.poolNote } : {}), argv: [plan.bin, ...plan.argv] }));

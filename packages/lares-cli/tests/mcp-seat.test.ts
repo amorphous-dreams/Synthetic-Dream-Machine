@@ -20,7 +20,7 @@
  * nothing reads or writes a real `~/.lares`.
  */
 import { describe, it, expect, beforeEach, afterEach, onTestFinished } from "vitest";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { _resetPythonCache } from "@lararium/mempalace";
@@ -362,6 +362,49 @@ describe("a leaked git env never re-aims the seat's clone", () => {
     execFileSync("git", ["init", "-q", other]);
     process.env["GIT_DIR"] = join(other, ".git");
     expect(mainCloneOf(REPO)).toBe(honest);
+  });
+});
+
+/**
+ * EVERY BODY HOLDS BOTH HANDS (lar:///ha.ka.ba/kina/forge-door-resolves-no-child): the forge runs from its pin and cuts benches
+ * as worktrees of its BARE mirror, and a body's PATH reaches the pin's `lares`. git's common dir there names the mirror itself,
+ * whose parent holds no tree, so the seat once resolved its child against the repos dir and every forge body's lares door
+ * answered `child-unresolved` beside a seat its argv named (live 2026-12-19, bench-bd702fd39b631081).
+ */
+describe("a worktree of a bare mirror (a forge pin or bench) seats the door on its own tree", () => {
+  const git = (...args: string[]): void => {
+    const env = { ...process.env };
+    for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"]) delete env[k];
+    execFileSync("git", args, { stdio: "ignore", env });
+  };
+  /** The forge's shape: a bare mirror holding the fake clone's commit, and a bench cut from it as a worktree. */
+  const forgeBench = (): { mirror: string; bench: string } => {
+    const clone = fakeClone();
+    git("-C", clone, "init", "-q", "-b", "develop");
+    git("-C", clone, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A");
+    git("-C", clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "seat");
+    const mirror = join(dir, "repos", "owner-repo.git");
+    git("clone", "-q", "--bare", clone, mirror);
+    const bench = join(dir, "benches", "bench-1");
+    git("-C", mirror, "worktree", "add", "-q", bench, "develop");
+    return { mirror, bench };
+  };
+
+  it("RED: mainCloneOf names the bench itself, never the mirror's parent; the native seat resolves on the bench's own script; CONTROL: a worktree of a clone with a tree still names that clone", () => {
+    const priorPython = process.env["LARES_PYTHON"];
+    process.env["LARES_PYTHON"] ??= join(priorHome ?? "", ".venv", "bin", "python3");
+    onTestFinished(() => { if (priorPython === undefined) delete process.env["LARES_PYTHON"]; else process.env["LARES_PYTHON"] = priorPython; _resetPythonCache(); });
+    const { bench } = forgeBench();
+    const root = scratchHearth();
+    expect(mainCloneOf(bench)).toBe(realpathSync(bench));
+    const seat = resolveLaresSurface(mainCloneOf(bench));
+    expect(seat?.args).toEqual([join(realpathSync(bench), SEAT)]);
+    expect(seat?.env["LAR_ROOT"]).toBe(root);
+    // CONTROL: a lane cut from a clone with a tree aims at the clone, so the lane's removal strands no seat.
+    const clone = join(dir, "clone");
+    const lane = join(dir, "lane");
+    git("-C", clone, "worktree", "add", "-q", "-b", "lane", lane);
+    expect(mainCloneOf(lane)).toBe(realpathSync(clone));
   });
 });
 

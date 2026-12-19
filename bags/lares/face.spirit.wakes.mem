@@ -16,18 +16,19 @@ uri-path  = "face.spirit.wakes"
 
 ! face.spirit.wakes ~ om ~ the wake reads the record the pet name answers
 
-`lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and read in the worn face's wiki, and every command it hands back names no face: each reads the face the house wears when it runs. It reads the record's card, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact reads the card's `#/kulana` to the outgoing instance and marks nothing. `instance=` names the waking instance (its own carry chain answers) and hands back each slot's digest; no presence, epoch or crossing stands (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle); `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>` (or its `#/intent`) wakes the stream the launcher's one line names, on either hand: it reads that stream's words where its address says it rests and its shrine live, as the hook's road does. THE SHRINE HOLDS ONE CLEAR INTENT, AND EACH STREAM CLARIFIES AN ASPECT OF IT (mantle.holds.intent; operator, 2026-12-18): every om reads a shrine holding its `#/intent`, or refuses `spirit-intent-unseeded`, naming the slot and the act that seeds it; `intent=<words>` seeds it on the founding om alone (a pet no shrine answers founds with those words as its `#/intent`; a blank `#/intent` takes them), and `intent=` onto a shrine that holds one refuses `spirit-intent-stands`, naming it. `bearing=<ha.ka.ba>` makes or reads the stream child `<shrine>/<bearing>` and wakes on it: a child the om makes opens on its aspect line, the aspect of the intent its three terms clarify (heading.angle.dynamic, in words), so no stream child stands blank; the bearing carries the aspect, and no `aspect=` rides beside it. Its session key derives from the pet and the bearing alone, so a relaunch on any model (Claude, Codex) reads the same child under the same key; a body a summons started on that stream reads it where the summons landed it. A title's offer, where no record stands, reads the starter skeleton and founds nothing. Beside the wake it shows the msgs pending on the Spirit's stream and the newest sibling beats (`instance=` leaves its own out); no cursor stands.
+`lares spirit om <pet>` wakes the one record the pet name answers (`lar:///ha.ka.ba/lares/spirit/<pet>`, else `familiar/<pet>` or `spirit/<pet>` on the memory stage, else a card), folded in the wiki at `aperture=` (default `measure`) and read in the worn face's wiki, and every command it hands back names no face: each reads the face the house wears when it runs. It reads the record's card, `#/open`, the titles `#/attention` names, and the latest carry as testimony. `source=` names the wake's turn: a resume reads one line, a fork wakes framed as a fork, a compaction names the carry it inherits, a precompact reads the card's `#/kulana` to the outgoing instance and marks nothing. `instance=` names the waking instance (its own carry chain answers) and hands back each slot's digest; no presence, epoch or crossing stands (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle); `held=true` says the session's own counter holds it. `title=` wakes onto another record the shrine names. `stream=lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>` (or its `#/intent`) wakes the stream the launcher's one line names, on either hand: it reads that stream's words where its address says it rests and its shrine live, as the hook's road does. THE SHRINE HOLDS ONE CLEAR INTENT, AND EACH STREAM CLARIFIES AN ASPECT OF IT (mantle.holds.intent; operator, 2026-12-18): every om reads a shrine holding its `#/intent`, or refuses `spirit-intent-unseeded`, naming the slot and the act that seeds it; `intent=<words>` seeds it on the founding om alone (a pet no shrine answers founds with those words as its `#/intent`; a blank `#/intent` takes them), and `intent=` onto a shrine that holds one refuses `spirit-intent-stands`, naming it. OM FOUNDS WITH INTENT (lar:///ha.ka.ba/memory/rulings/om-founds-with-intent): no second founding verb stands; where the founding words lead with a course item's bold title (`''Title.''`), the item becomes this spirit's work by the same om: the engine's `course-leave` previews the cut (a title answering two items refuses `entry-ambiguous` before anything lands), the shrine founds, then the item leaves `lar:///ha.ka.ba/memory/state/course`, keyed on its title, never a clock. The shrine lands first, so a cut that refuses `moved` leaves the item standing in the course beside it. `bearing=<ha.ka.ba>` makes or reads the stream child `<shrine>/<bearing>` and wakes on it: a child the om makes opens on its aspect line, the aspect of the intent its three terms clarify (heading.angle.dynamic, in words), so no stream child stands blank; the bearing carries the aspect, and no `aspect=` rides beside it. Its session key derives from the pet and the bearing alone, so a relaunch on any model (Claude, Codex) reads the same child under the same key; a body a summons started on that stream reads it where the summons landed it. A title's offer, where no record stands, reads the starter skeleton and founds nothing. Beside the wake it shows the msgs pending on the Spirit's stream and the newest sibling beats (`instance=` leaves its own out); no cursor stands.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ wake · instance · resume
+!! shows ~ wake · instance · resume · found
 
 ```memetic-wikitext
 <<has entity=`example` name=`wake` params=`pet/lares-alpha ~ wake the record at the default range`>>
 <<has entity=`example` name=`instance` params=`pet/lares-alpha instance/s-01 ~ take each slot's digest`>>
 <<has entity=`example` name=`resume` params=`pet/lares-alpha source/resume ~ a resume reads one line`>>
+<<has entity=`example` name=`found` params=`pet/ferry-read intent/[[''Ferry read.'' Carry the ferry across.]] ~ found the shrine with the course item's words; the item leaves the course in that act`>>
 ```
 
 <<~/ahu>>
@@ -38,7 +39,7 @@ uri-path  = "face.spirit.wakes"
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name: lower-case letters, digits and hyphens`>>
-<<has entity=`arg` name=`intent` params=`takes/words ~ the shrine's #/intent, seeded on the founding om alone: a pet no shrine answers, or a blank #/intent; onto a standing intent it refuses spirit-intent-stands`>>
+<<has entity=`arg` name=`intent` params=`takes/words ~ the shrine's #/intent, seeded on the founding om alone: a pet no shrine answers, or a blank #/intent; onto a standing intent it refuses spirit-intent-stands. Words leading with a course item's title move that item out of the course in the founding act`>>
 <<has entity=`arg` name=`bearing` params=`takes/word ~ the stream's three-term root (heading.angle.dynamic): om makes or reads the child <shrine>/<bearing>, opening a new one on the aspect of the intent it clarifies, and wakes on it under the key its pet and bearing derive`>>
 <<has entity=`arg` name=`aperture` params=`takes/rank default/measure ~ the fold's range: a rank, a level 0..20, or the pair 10/measure`>>
 <<has entity=`arg` name=`source` params=`takes/word default/startup ~ the wake's turn: startup, resume, fork, compaction or precompact`>>
@@ -65,13 +66,15 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · spirit-pet-malformed · spirit-intent-unseeded · spirit-intent-stands · spirit-ambiguous · shrine-unknown · shrine-moved
+!! refuses ~ usage · spirit-pet-malformed · spirit-intent-unseeded · spirit-intent-stands · entry-ambiguous · moved · spirit-ambiguous · shrine-unknown · shrine-moved
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`usage` params=`cure/[[face.spirit.wakes pet/lares-alpha]] ~ a malformed aperture=, source=, instance=, shrine=, stream=, a bearing= with no three-term root, or a missing pet`>>
 <<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.wakes pet/lares-alpha]] ~ the word reads as no pet name`>>
 <<has entity=`refusal` name=`spirit-intent-unseeded` params=`cure/[[face.spirit.wakes pet/lares-alpha intent/<what this spirit wants>]] ~ the shrine holds no #/intent (or no shrine stands) and no intent= rides; nothing wakes and nothing founds`>>
 <<has entity=`refusal` name=`spirit-intent-stands` params=`cure/[[face.spirit.wakes pet/lares-alpha]] ~ intent= rides onto a shrine whose #/intent stands; the refusal names that intent`>>
+<<has entity=`refusal` name=`entry-ambiguous` params=`~ the founding words' course title answers more than one top-level course item; nothing founds and nothing leaves`>>
+<<has entity=`refusal` name=`moved` params=`~ the course changed between the preview and the cut; the shrine stands and the item stays in the course`>>
 <<has entity=`refusal` name=`spirit-ambiguous` params=`~ both familiar/<pet> and spirit/<pet> stand; the door names both and guesses neither`>>
 <<has entity=`refusal` name=`shrine-unknown` params=`~ no whole carrier answers the shrine the line pins`>>
 <<has entity=`refusal` name=`shrine-moved` params=`~ the shrine reads another canonical hash than the pin; the wake stops`>>
@@ -116,6 +119,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;L60HPiw6jTP8a4RWX7XndQHrwN_HCiUEnW8SO_oIrrY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oUMmM8C8BfC3Sxwo71OXnkzxHtx3kXNltI2ADZQR_xY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

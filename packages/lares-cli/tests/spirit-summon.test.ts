@@ -182,7 +182,7 @@ const BEARINGS = ["reader.cold.n2", "reader.cold.n3", "reader.cold.n4", "reader.
 const ORDERS = `<<~ ahu slot=\`#/intent\`>>\n\nRead PR 412 cold and hand back three findings.\n\nEach stream reads one file of the diff: ${BEARINGS.join(", ")}.\n\n<<~/ahu>>`;
 /** An intent that names no bearing's work. */
 const BARE_ORDERS = "<<~ ahu slot=`#/intent`>>\n\nRead PR 412 cold and hand back three findings.\n\n<<~/ahu>>";
-/** The course stream a founding writes: the stream tiddler the `#/streams` view shows. */
+/** A course stream holding open acts: a stream tiddler the `#/streams` view shows. */
 const COURSE_STREAM = `${SHRINE}/course`;
 /** The offering Spirit's shrine standing whole, its pin the canonical hash the meme lens answers. */
 function shrine(orders = ORDERS, drives: string | null = "# Read PR 412 cold."): string {

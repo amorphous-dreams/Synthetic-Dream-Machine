@@ -134,9 +134,10 @@ export const proposalTitle = (bench: string): string => `${PROPOSAL}${benchKeyOf
 export type Decision = readonly ["kept" | "reap", string];
 /**
  * One decision per bench, ranked: an unreadable bench keeps, unsaved work keeps it, a living body (or an open wake) keeps it, a held
- * claim keeps it, a failed body keeps its log, an unlanded head keeps it; past those it goes. No clock decides. Pure.
+ * claim keeps it, a failed body keeps its log, an unlanded head keeps it; past those it goes. No clock decides. A head standing at
+ * its own cut (`carried` false, the fact's `at-cut`) carried no commit, so its verdict names nothing landed. Pure.
  */
-export function decide({ dirty, live, held = false, closed, landed, readable = true, failed }: { dirty: boolean; live: boolean; held?: boolean; closed: boolean; landed: boolean; readable?: boolean; failed?: string }): ["kept" | "reap", string] {
+export function decide({ dirty, live, held = false, closed, landed, readable = true, failed, carried = true }: { dirty: boolean; live: boolean; held?: boolean; closed: boolean; landed: boolean; readable?: boolean; failed?: string; carried?: boolean }): ["kept" | "reap", string] {
   if (!readable) return ["kept", "record or tree unreadable"];
   if (dirty) return ["kept", "uncommitted work"];
   if (live) return ["kept", "body lives"];
@@ -145,6 +146,7 @@ export function decide({ dirty, live, held = false, closed, landed, readable = t
   // until a hand reads it (reaper-burns-failed-body-testimony).
   if (failed) return ["kept", `body failed (${failed}): its log keeps the testimony`];
   if (!landed) return ["kept", "head neither landed nor pushed"];
+  if (!carried) return ["reap", closed ? "body closed, nothing landed" : "no body, nothing landed"];
   return ["reap", closed ? "body closed and head landed" : "no body, head landed"];
 }
 
@@ -182,7 +184,7 @@ export function benchDecision(fact: Fields, wakes: readonly WakeHold[]): { decis
   const body = fact["body"] ?? "none";
   return {
     open,
-    decision: decide({ dirty: yes(fact["dirty"]), live: open || body === "live", held: yes(fact["held"]), closed: body === "closed" || handed, landed: yes(fact["landed"]), ...(fact["exit"] ? { failed: fact["exit"] } : {}) }),
+    decision: decide({ dirty: yes(fact["dirty"]), live: open || body === "live", held: yes(fact["held"]), closed: body === "closed" || handed, landed: yes(fact["landed"]), carried: !yes(fact["at-cut"]), ...(fact["exit"] ? { failed: fact["exit"] } : {}) }),
   };
 }
 
@@ -192,7 +194,7 @@ export function proposalOf(fact: Fields, wakes: readonly WakeHold[]): Record<str
   const { decision, open } = benchDecision(fact, wakes);
   const held = wakes.filter((w) => (w.bench !== "" && (wakeHolds(w, bench) || wakeHanded(w, bench))) || (!wakeEnded(w) && w.bench === ""));
   const reads = [
-    ...["bench", "repo", "head", "branch", "readable", "why", "dirty", "held", "body", "exit", "landed"].map((k) => `${k}=${fact[k] ?? ""}`),
+    ...["bench", "repo", "head", "branch", "readable", "why", "dirty", "held", "body", "exit", "landed", "at-cut"].map((k) => `${k}=${fact[k] ?? ""}`),
     ...held.map((w) => `wake=${w.title}|${w.bench}|${w.returned}|${w.breath}`).sort(),
   ].join("\n");
   return {
