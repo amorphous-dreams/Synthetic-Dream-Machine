@@ -40,7 +40,7 @@ import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { zstdChunks } from "./secret-scan-stream.js";
 import {
-  chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync,
+  chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync,
   symlinkSync, utimesSync, writeFileSync, type Stats,
 } from "node:fs";
 import { hostname, release, type as osType } from "node:os";
@@ -449,14 +449,17 @@ export function mirrorSessions(src: SessionSources, workspace: string, device: K
   /**
    * Compress each rollout under `from` into `<to>/<rel>.jsonl.zst`: copy the source once (the snapshot), hash the copy, and
    * compare with the hash of the bytes the kept copy holds. Equal hashes leave the kept copy untouched; any other answer
-   * compresses the snapshot in its place. A transcript mid-write mirrors as the bytes the snapshot caught, and its later
+   * compresses the snapshot in a private directory and renames the finished output into place. A transcript mid-write mirrors as the bytes the snapshot caught, and its later
    * bytes follow on the next keep. No clock and no file time enters the choice.
    */
+  const scratchParent = isDir(join(workspace, ".git")) ? join(workspace, ".git") : dirname(workspace);
+  const scratchDir = mkdtempSync(join(scratchParent, ".lares-sessions-"));
+  try {
   const packTranscripts = (from: string, to: string): void => {
     for (const r of transcriptsUnder(from)) {
       const f = join(from, ...r.split("/"));
       if (lstat(f) === null) continue;
-      const target = join(to, ...`${r}.zst`.split("/")), snap = `${target}.snap`;
+      const target = join(to, ...`${r}.zst`.split("/")), snap = join(scratchDir, `${r.split("/").pop()}.zst.snap`), tmp = join(scratchDir, "compressed.tmp");
       mkdirSync(dirname(target), { recursive: true });
       try {
         copyFileSync(f, snap);
@@ -465,8 +468,8 @@ export function mirrorSessions(src: SessionSources, workspace: string, device: K
           try { held = digest(src.unzstd(target)); } catch { held = null; }
           if (held === digest(readFileSync(snap))) continue;
         }
-        if (src.zstd(snap, `${target}.tmp`)) renameSync(`${target}.tmp`, target);
-        else { rmSync(`${target}.tmp`, { force: true }); unpacked.push(f); }
+        if (src.zstd(snap, tmp)) renameSync(tmp, target);
+        else { rmSync(tmp, { force: true }); unpacked.push(f); }
       } finally { rmSync(snap, { force: true }); }
     }
   };
@@ -485,4 +488,5 @@ export function mirrorSessions(src: SessionSources, workspace: string, device: K
   if (isFile(join(src.codexHome, "history.jsonl"))) { mkdirSync(codex, { recursive: true }); copyKeeping(join(src.codexHome, "history.jsonl"), join(codex, "history.jsonl")); }
   if (isDir(join(src.codexHome, "sessions"))) packTranscripts(join(src.codexHome, "sessions"), join(codex, "sessions"));
   return { device: device.dir, rel, unpacked };
+  } finally { rmSync(scratchDir, { recursive: true, force: true }); }
 }

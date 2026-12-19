@@ -20,7 +20,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
@@ -329,6 +329,32 @@ describe("the keep's session mirror", () => {
 });
 
 describe("the keep's transcript choice", () => {
+  test("overlapping mirrors keep private snapshots", () => {
+    const { env, claude } = fakeHome();
+    const base = sources(env), src: SessionSources = { ...base, zstd: (from, to) => { copyFileSync(from, to); return true; }, unzstd: readFileSync };
+    const dev = readOrMintDevice(src), ws = join(scratch, "ws");
+    mkdirSync(join(ws, ".git"), { recursive: true });
+    let nested = false;
+    const port: SessionSources = { ...src, zstd: (from, to) => {
+      if (!nested) { nested = true; expect(mirrorSessions(src, ws, dev).unpacked).toEqual([]); }
+      return src.zstd(from, to);
+    } };
+    expect(mirrorSessions(port, ws, dev).unpacked).toEqual([]);
+    for (const name of ["aaaa.jsonl", "live.jsonl", "aaaa/subagents/agent-1.jsonl"]) {
+      expect(src.unzstd(join(ws, "devices", dev.dir, "projects/-home-me-proj/sessions", `${name}.zst`))).toEqual(readFileSync(join(claude, "projects/-home-me-proj", name)));
+    }
+    expect(Object.keys(tree(join(ws, "devices"))).filter(k => k.endsWith(".snap") || k.endsWith(".tmp"))).toEqual([]);
+  });
+
+  test("compressor failure removes raw snapshots", () => {
+    const { env } = fakeHome();
+    const src = sources(env), dev = readOrMintDevice(src), ws = join(scratch, "ws");
+    mkdirSync(join(ws, ".git"), { recursive: true });
+    expect(() => mirrorSessions({ ...src, zstd: (_from, to) => { writeFileSync(to, "partial"); throw new Error("compressor failed"); } }, ws, dev)).toThrow("compressor failed");
+    expect(Object.keys(tree(join(ws, "devices"))).filter(k => k.endsWith(".snap") || k.endsWith(".tmp"))).toEqual([]);
+    expect(readdirSync(join(ws, ".git"))).toEqual([]);
+  });
+
   test("KS9 RED: bytes choose the transcripts: a fresh one mirrors, same bytes under a moved time stay, moved bytes under an older time follow, IDLE_MIN reads nowhere", () => {
     // RED before: IDLE_MIN and each file's modification time chose. A transcript written five seconds back stayed out, a source
     // whose time read older than its copy never compressed again, and a touched source compressed again with no byte moved.
