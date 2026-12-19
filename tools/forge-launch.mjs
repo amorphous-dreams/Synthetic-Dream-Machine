@@ -68,7 +68,12 @@ export function ownerLives(raw, { host = HOST, probe = processLives } = {}) {
 // keeps every lock word it took (`heldHere`): a lock naming this very process (pid, start tick, host) under a word this image never
 // took belongs to an image gone, and clears as a dead holder's does. A take nested inside its own hold (the async chain that holds
 // the lock, `heldChain`) re-enters rather than waiting; two sibling chains of one image still wait their turn.
+//
+// THE TURN NAMES ITSELF (forge-hand.the-hold.releases-before-the-re-exec): a sibling chain's wait on a word this image holds passes
+// in the image's own time and needs no holder named, so it says `bench-mirror-turn` once per mirror (`turnNamed`) and the
+// `bench-mirror-held` line stays for a holder outside this image.
 const heldHere = new Set();
+const turnNamed = new Set();
 const heldChain = new AsyncLocalStorage();
 const priorImage = (owner, host) => {
   if (heldHere.has(owner)) return false;
@@ -95,7 +100,9 @@ export async function withMirrorLock(mirror, work, { paceMs = 1_000, host = HOST
         if (again === owner) { const aside = `${lock}.stale-${process.pid}-${randomUUID()}`; try { await rename(lock, aside); await rm(aside, { recursive: true, force: true }); } catch { /* a peer cleared it first */ } }
         continue;
       }
-      if (named !== owner) { named = owner; say(`bench-mirror-held: ${mirror} waits on its holder (${holderOf(owner)}); it moves once that holder releases the lock or dies, never on a clock`); }
+      if (heldHere.has(owner)) {
+        if (!turnNamed.has(lock)) { turnNamed.add(lock); say(`bench-mirror-turn: ${mirror} passes between sibling acts of this one forge image (pid ${process.pid}); each waits for the image's own release, named here once`); }
+      } else if (named !== owner) { named = owner; say(`bench-mirror-held: ${mirror} waits on its holder (${holderOf(owner)}); it moves once that holder releases the lock or dies, never on a clock`); }
       await lockMoves(lock, { paceMs, watchDir });
     }
   }
