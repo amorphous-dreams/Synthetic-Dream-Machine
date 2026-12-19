@@ -1,5 +1,5 @@
 /*
- * lares-hear-core — IRIS'S EWER, THE BODY HEARS BETWEEN CALLS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/ewer.pours.every-breath;
+ * lares-hear-core — IRIS'S EWER, THE BODY HEARS BETWEEN CALLS (lar:///ha.ka.ba/shrine/sprite/iris#/ewer;
  * lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum). After each tool call (PostToolUse) and at each turn's start (UserPromptSubmit)
  * a summoned body reads what moved on its pins since it last heard:
  *

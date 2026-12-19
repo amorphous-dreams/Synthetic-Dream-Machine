@@ -1,6 +1,5 @@
 /**
- * island-book-door — THE NODE SEATS READ THE ISLAND BOOK THROUGH THE DOOR (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/
- * triad.stands.in-every-wiki). The book's data rests as label records in each wiki (`lar:///ha.ka.ba/lararium/islands/<owner>/<slug>`,
+ * island-book-door — THE NODE SEATS READ THE ISLAND BOOK THROUGH THE DOOR (lar:///ha.ka.ba/lares/api/pono/lar-uri#/islands). The book's data rests as label records in each wiki (`lar:///ha.ka.ba/lararium/islands/<owner>/<slug>`,
  * `@lararium/mesh` `islandBookOfRecords`), and no book stands in code. The CLI and the summons read the worn face's
  * daemon wiki's records through the one door (`wiki-filter` over `ISLAND_LABELS_FILTER`, the label fields named), once per process,
  * so a space added as a record reads reachable at the next call, with no rebuild. A door that answers nothing reads an empty book:

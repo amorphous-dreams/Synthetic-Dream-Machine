@@ -341,8 +341,8 @@ test("a landed stream whose body still breathes takes `landed` and keeps its wor
   assert.deepEqual(await fold(FOLD_STREAM, "abc1234", gone.hands), { folded: false, why: "absent" });
 });
 
-test("an AI stream's lesson lands in its OWN spirit shrine: a `-sprite-awakens` pet lays shrine/spirit/<pet>#/kulana, never the sprite's", async () => {
-  const stream = "lar:///ha.ka.ba/shrine/spirit/vulcan-sprite-awakens/vulcan.pass.sees-the-disk";
+test("an AI stream's lesson lands in its OWN spirit shrine: a pet sharing a sprite's name lays shrine/spirit/<pet>#/kulana, never the sprite's", async () => {
+  const stream = "lar:///ha.ka.ba/shrine/spirit/vulcan/vulcan.pass.sees-the-disk";
   const said = { kulana: [], laid: [], burned: [] };
   const hands = {
     read: async (title) => (title === stream ? { fields: { title, text: FOLD_TEXT, breath: "hum" }, hash: "sha256-live" } : null),
@@ -353,7 +353,7 @@ test("an AI stream's lesson lands in its OWN spirit shrine: a `-sprite-awakens` 
   };
   assert.deepEqual(await fold(stream, "abc1234", hands), { folded: true });
   assert.equal(said.laid.length, 1);
-  assert.equal(said.laid[0][0], `${SHRINE}vulcan-sprite-awakens${KULANA_SLOT}`, "the spirit's own shrine takes the lesson");
+  assert.equal(said.laid[0][0], `${SHRINE}vulcan${KULANA_SLOT}`, "the spirit's own shrine takes the lesson");
   assert.doesNotMatch(said.laid[0][0], /shrine\/sprite\//, "a sprite's shrine takes no AI stream's prose");
   assert.match(said.laid[0][1], /stream vulcan\.pass\.sees-the-disk, landed abc1234/);
   assert.deepEqual(said.burned, [[stream, "sha256-live"]]);

@@ -1,6 +1,6 @@
 /**
- * realm-title — AN ADDRESS THE HOUSE PRINTS RESOLVES WHERE A HAND HANDS IT BACK (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/lar.reads.its-realm),
- * THROUGH THE ISLAND BOOK ALONE (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/crossing.reads.one-book).
+ * realm-title — AN ADDRESS THE HOUSE PRINTS RESOLVES WHERE A HAND HANDS IT BACK (lar:///ha.ka.ba/memory/rulings/who-at-island),
+ * THROUGH THE ISLAND BOOK ALONE (lar:///ha.ka.ba/lares/api/pono/lar-uri#/islands).
  *
  * The house prints absolute addresses (`lar://forge/ha.ka.ba/shrine/spirit/…`, the who-at-island ruling: absolute where the record
  * breathes apart from the reader), and a body hands them straight back as a `title=`. No record carries that title: the record

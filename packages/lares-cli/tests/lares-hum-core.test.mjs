@@ -1,5 +1,5 @@
 /**
- * lares-hum-core — A SUMMONED BODY HUMS AT ITS END (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/ewer.pours.every-breath): its
+ * lares-hum-core — A SUMMONED BODY HUMS AT ITS END (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum): its
  * exit lands the return where its own hum never did, its compaction lands the summary as its carry, and nothing else hums.
  */
 import assert from "node:assert/strict";

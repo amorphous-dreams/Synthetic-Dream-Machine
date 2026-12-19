@@ -1,5 +1,5 @@
 /**
- * THE BOOK WIRES WHAT STANDS (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/island.book.wires-what-stands): each island lays,
+ * THE BOOK WIRES WHAT STANDS (lar:///ha.ka.ba/lares/api/pono/lar-uri#/islands): each island lays,
  * from the recipe planes it reads and the worn face's PersonaGroup (the group the vessel's identity ring holds), one derived label
  * per recipe and the ring record, into TiddlyWiki's shadow layer (`hasIslandBook`). The VM's book (`islandBookOfWiki`) then keys
  * every label and reaches herm and kahu with no hand authoring their labels; a moved recipe plane lays the book again. A handle's

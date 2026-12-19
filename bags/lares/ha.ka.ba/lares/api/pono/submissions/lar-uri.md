@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/docs/pono/lar-uri"
-source-check: "ni:///sha-256;VMseNQeaKrci4HJew_OehZ1dfOR7czp52SoQYGGPdtY"
+source-check: "ni:///sha-256;ckwOdc48YgArC4stcsvqlV_CW6AeldtXqBrgUicFVZM"
 title: "lar:///ha.ka.ba/lares/docs/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -146,7 +146,7 @@ Three slashes: scheme + `//` (empty authority) + path. Stable named graph addres
 **There** — the path in the wiki the reader calls `<slug>` (`lar://forge/…` the forge wiki, `lar://default/…` the worn face's memory-stage wiki):
 
 ```
-lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens
+lar://forge/ha.ka.ba/shrine/spirit/iris
 ```
 
 **There as who names it** and the **session form** — a speaker inside the authority, a grant beside it for an exchange span:

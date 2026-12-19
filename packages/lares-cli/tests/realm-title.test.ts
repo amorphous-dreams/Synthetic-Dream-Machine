@@ -1,7 +1,7 @@
 /**
  * realm-title.test.ts — AN ADDRESS THE HOUSE PRINTS RESOLVES WHERE A HAND HANDS IT BACK
- * (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/lar.reads.its-realm), THROUGH THE ISLAND BOOK ALONE
- * (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/crossing.reads.one-book).
+ * (lar:///ha.ka.ba/memory/rulings/who-at-island), THROUGH THE ISLAND BOOK ALONE
+ * (lar:///ha.ka.ba/lares/api/pono/lar-uri#/islands).
  *
  * The first live Codex wake called `lares get title=lar://forge/ha.ka.ba/shrine/spirit/…` and read "no tiddler"; the cure reads the
  * authority as an ISLAND the vessel's book binds to a space. realm.holds.many-wikis read a realm first (its own index of wikis);

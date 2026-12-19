@@ -1,8 +1,7 @@
 /**
  * history-census — WHICH RECORDS A DOCUMENT'S HISTORY HOLDS, RANKED BY WHAT A LOAD PAYS FOR THEM.
  *
- * A document's load pays for its history, never only its present state (lar:///ha.ka.ba/shrine/spirit/agathodaemon-sprite-awakens/
- * stage.loads.under-its-peak): a SCALAR body pays about `SCALAR_LOAD_BYTES_PER_CHAR` for each character of EVERY version it ever
+ * A document's load pays for its history, never only its present state: a SCALAR body pays about `SCALAR_LOAD_BYTES_PER_CHAR` for each character of EVERY version it ever
  * held, and a TEXT body about `TEXT_LOAD_BYTES_PER_CHAR` for each character its history ever inserted, deleted ones too. The op
  * count bills a scalar version as one op whatever its size, so an op meter never sees a body grown by whole-scalar rewrites.
  * This census reads the change graph op by op and bills each op to the record it lands in.

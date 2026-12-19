@@ -1,5 +1,5 @@
 /*
- * lares-host-core — ONE HOOK PER EVENT, EVERY HAND (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/hooks.serve.every-hand;
+ * lares-host-core — ONE HOOK PER EVENT, EVERY HAND (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity;
  * lar:///ha.ka.ba/memory/rulings/hooks-tend-by-intent). Every agentic stream fits the same hospitality: a Codex familiar, a Claude
  * body it launches and the reverse wake and hear alike, so a house hook reads the host off its stdin's shape and answers in that
  * host's shape, never one script per model family.

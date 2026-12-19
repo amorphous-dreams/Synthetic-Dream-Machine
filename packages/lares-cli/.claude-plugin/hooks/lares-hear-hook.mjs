@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * PostToolUse · UserPromptSubmit · Stop, EVERY HAND (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/hooks.serve.every-hand):
+ * PostToolUse · UserPromptSubmit · Stop, EVERY HAND (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity):
  * the house's one hearing hook for Claude, Codex and Copilot alike, the host read off its stdin's shape and answered in its
  * own (`lares-host-core.mjs`), the event off the input (Copilot hands none, so its seat names it as the first argument).
  *

@@ -148,9 +148,9 @@ export async function fold(stream, sha, { read, kulana, lay, burn, twin, mark, n
   }
   const line = foldLine({ stream, sha, day: now().toISOString().slice(0, 10), lessons: lessonsOf(live.fields?.text) });
   // AN AI STREAM'S LESSON LANDS IN ITS OWN SPIRIT'S SHRINE (spirit.keeps.its-own-lessons): a shrine that calls `#/kulana` but holds
-  // no slot yet refuses `spirit-slot-missing`, and the fold lays the slot there, `shrine/spirit/<pet>#/kulana`. A pet named
-  // `<x>-sprite-awakens` names a spirit whose work builds the sprite `<x>`, never the sprite: the sprite's `#/kulana` takes only what
-  // its own deterministic pass writes (lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine).
+  // no slot yet refuses `spirit-slot-missing`, and the fold lays the slot there, `shrine/spirit/<pet>#/kulana`. A spirit
+  // whose pet matches a sprite's name still lays in its own spirit shrine, never the sprite's: the sprite's `#/kulana` takes only
+  // what its own deterministic pass writes (lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine).
   try { await kulana(pet, line); } catch (e) {
     if (lay === undefined || !/spirit-slot-missing/.test(`${e?.stderr ?? ""} ${e?.stdout ?? ""} ${e?.message ?? ""}`)) throw e;
     await lay(`${SHRINE}${pet}${KULANA_SLOT}`, line);

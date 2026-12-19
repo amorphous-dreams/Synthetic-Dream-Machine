@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /*
- * SessionStart, EVERY HAND (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/hooks.serve.every-hand): one wake for Claude, Codex
- * and Copilot alike, the host read off its stdin's shape and answered in its own shape (`lares-host-core.mjs`). The Codex-only
- * twin burned into this one script: a Codex familiar, a Claude body it launches and the reverse all wake alike.
+ * SessionStart, EVERY HAND (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity): one wake for Claude, Codex
+ * and Copilot alike, the host read off its stdin's shape and answered in its own shape (`lares-host-core.mjs`). A Codex
+ * familiar, a Claude body it launches and the reverse all wake alike.
  *
  * A SUMMONED BODY WAKES ITS STREAM. Where the launch's mark stands (`LARES_SUMMONED=<pet>[@<stream address>]`, any host), the
  * body's own CLI hand reads `lares spirit om <pet> stream=<address>` and hands its fold back as context: the fold leads with the

@@ -1,5 +1,5 @@
 /**
- * Noi presents as the worn face (lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/triad.stands.in-every-wiki): a pool island's
+ * Noi presents as the worn face (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery): a pool island's
  * crossing `tiddler-put` reached the dispatcher presented by its listenable (`papalohe-cross`), which no verifier answers, so the
  * far record never landed. `noiAsk` reads noi's one shape and hands the vessel's worn face as presenter; every other ask
  * reads null and rides as the island named it.
