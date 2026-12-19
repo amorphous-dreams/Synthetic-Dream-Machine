@@ -381,12 +381,12 @@ export function digestsOf(raw) {
 
 /** A session's counter: the stops seen, a landing left unfiled, the title the session carried. */
 export function readState(path) {
-  const none = { turns: 0, unfiled: null, title: null, pet: null, offer: null, every: TRUE_UP_EVERY, digests: {} };
+  const none = { turns: 0, unfiled: null, ended: false, title: null, pet: null, offer: null, every: TRUE_UP_EVERY, digests: {} };
   if (path === null) return none;
   try {
     const s = JSON.parse(readFileSync(path, "utf8"));
     return {
-      turns: Number.isSafeInteger(s?.turns) ? s.turns : 0, unfiled: typeof s?.unfiled === "string" ? s.unfiled : null,
+      turns: Number.isSafeInteger(s?.turns) ? s.turns : 0, unfiled: typeof s?.unfiled === "string" ? s.unfiled : null, ended: s?.ended === true,
       title: typeof s?.title === "string" ? s.title : null, pet: typeof s?.pet === "string" && PET.test(s.pet) ? s.pet : null,
       offer: typeof s?.offer === "string" && PET.test(s.offer) ? s.offer : null,
       every: Number.isSafeInteger(s?.every) && s.every > 0 ? s.every : TRUE_UP_EVERY,
@@ -426,9 +426,52 @@ export function writeState(path, state, now = Date.now()) {
     for (const name of readdirSync(dir)) {
       if (!/^(?:stop|arm)-.*\.json$/.test(name)) continue;
       const at = join(dir, name);
-      try { if (now - statSync(at).mtimeMs > COUNTER_DAYS * 86_400_000) rmSync(at, { force: true }); } catch { /* a counter another hook moved */ }
+      // A counter still owing a landing never leaves by age: only the wake that surfaces its owe takes it (`takeOwes`).
+      try { if (now - statSync(at).mtimeMs > COUNTER_DAYS * 86_400_000 && readState(at).unfiled === null) rmSync(at, { force: true }); } catch { /* a counter another hook moved */ }
     }
   } catch { /* a counter that cannot land nudges nothing */ }
+}
+
+/** The owed line a wake prints for one session's unfiled landing. */
+export const owedLandingLine = (sessionId, unfiled) => `Lares spirit · owed from session ${sessionId}: ${String(unfiled).slice(0, 400)}`;
+
+/**
+ * THE OWES THE WAKE READS. Every counter in the dir still carrying `unfiled` (a landing a stream could not file) answers one owed
+ * line, read under its lock, so the next stream reads the owe where it wakes; the field clears once read, and a counter whose
+ * session already ended (`ended`, laid by `endSession`) leaves whole. No clock decides: the read takes the owe.
+ */
+export function takeOwes(dir) {
+  if (dir === null) return [];
+  let names;
+  try { names = readdirSync(dir); } catch { return []; }
+  const lines = [];
+  for (const name of names.sort()) {
+    const id = /^stop-([A-Za-z0-9_-]{1,128})\.json$/.exec(name)?.[1];
+    if (id === undefined) continue;
+    const path = join(dir, name);
+    try {
+      withLock(path, () => {
+        const cur = readState(path);
+        if (cur.unfiled === null) return;
+        lines.push(owedLandingLine(id, cur.unfiled));
+        if (cur.ended) rmSync(path, { force: true });
+        else writeState(path, { ...cur, unfiled: null });
+      });
+    } catch { /* a counter another hook moved */ }
+  }
+  return lines;
+}
+
+/** A session's end takes its own counter, keyed on the session id; one still owing a landing stays, marked ended, for the next wake. */
+export function endSession(path) {
+  if (path === null) return;
+  try {
+    withLock(path, () => {
+      const cur = readState(path);
+      if (cur.unfiled === null) rmSync(path, { force: true });
+      else writeState(path, { ...cur, ended: true });
+    });
+  } catch { /* the counter stands as it stood */ }
 }
 
 /** One stop: the counter moves; the nudge fires every `every` stops, or while a landing stands unfiled. The unfiled mark clears only once a nudge prints. */

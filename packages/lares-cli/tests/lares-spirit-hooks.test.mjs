@@ -260,7 +260,7 @@ test("the hooks, spawned whole", async (t) => {
     "",
   ].join("\n"), { mode: 0o755 });
   const spawn = (name, args, input) => {
-    const env = { ...process.env, HOME: root, LARES_HOUSE: join(root, "house") };
+    const env = { ...process.env, HOME: root, LARES_HOUSE: join(root, "house"), LAR_ROOT: join(root, "house") };
     delete env.NODE_TEST_CONTEXT;
     delete env.LARES_WORKSPACES;
     // A familiar session carries no summons: the mark (here the running body's own) turns the om hook to the summoned wake.
@@ -487,6 +487,40 @@ test("the hooks, spawned whole", async (t) => {
       writeFileSync(join(counters, "stop-s-7.json"), JSON.stringify({ turns: 2, pet: "lares-awakens", every: 3 }));
       const out = JSON.parse(spawn("lares-true-up-hook.mjs", [], at({ session_id: "s-7" })));
       assert.match(out.hookSpecificOutput.additionalContext, /lares spirit ah lares-awakens/);
+    });
+    await t.test("RED (the-hook.owes-in-the.house): a busy stop still counts, nudging nothing; a session that always runs background work still reaches its cadence", () => {
+      reset();
+      plant({ "vessel stand": UP });
+      writeFileSync(join(counters, "stop-s-busy.json"), JSON.stringify({ turns: 2, pet: "lares-alpha", every: 3 }));
+      assert.equal(spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-busy", background_tasks: [{ id: "t" }] })), "");
+      assert.equal(counter("s-busy").turns, 3);
+      spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-first", background_tasks: [{ id: "t" }] }));
+      assert.equal(counter("s-first").turns, 1, "a busy session's first stop lays its counter");
+    });
+    await t.test("RED (the-hook.owes-in-the.house): the next wake reads another stream's unfiled owe as an owed line, vessel down or up, and clears it; an ended session's counter goes whole", () => {
+      reset();
+      plant({ "vessel stand": DOWN });
+      writeFileSync(join(counters, "stop-s-live.json"), JSON.stringify({ turns: 4, pet: "lares-alpha", unfiled: "the vessel answered no up; land it by hand" }));
+      writeFileSync(join(counters, "stop-s-gone.json"), JSON.stringify({ turns: 9, pet: "lares-alpha", unfiled: "the door refused", ended: true }));
+      const told = JSON.parse(spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup", session_id: "s-next", session_title: "lares-alpha" }))).hookSpecificOutput.additionalContext;
+      assert.match(told, /owed .*s-live.*the vessel answered no up; land it by hand/);
+      assert.match(told, /owed .*s-gone.*the door refused/);
+      assert.match(told, /the vessel answers no up/, "the down line still rides beside the owes");
+      assert.equal(counter("s-live").unfiled, null);
+      assert.equal(counter("s-live").turns, 4);
+      assert.equal(existsSync(join(counters, "stop-s-gone.json")), false);
+      // Surfaced once: the next wake reads no owe.
+      const again = JSON.parse(spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "startup", session_id: "s-after", session_title: "lares-alpha" }))).hookSpecificOutput.additionalContext;
+      assert.doesNotMatch(again, /owed .*s-live/);
+    });
+    await t.test("RED (the-hook.owes-in-the.house): a session's end takes its own counter; one still owing stays, marked ended, for the next wake", () => {
+      reset();
+      writeFileSync(join(counters, "stop-s-end.json"), JSON.stringify({ turns: 4, pet: "lares-alpha" }));
+      writeFileSync(join(counters, "stop-s-owe.json"), JSON.stringify({ turns: 4, pet: "lares-alpha", unfiled: "land it" }));
+      spawn("lares-hum-hook.mjs", ["lares-alpha"], at({ hook_event_name: "SessionEnd", session_id: "s-end" }));
+      spawn("lares-hum-hook.mjs", ["lares-alpha"], at({ hook_event_name: "SessionEnd", session_id: "s-owe" }));
+      assert.equal(existsSync(join(counters, "stop-s-end.json")), false);
+      assert.deepEqual([counter("s-owe").unfiled, counter("s-owe").ended], ["land it", true]);
     });
     await t.test("handback: inside the house, the report rides whole on stdin through the hum door under its first line's pet, keyed by session and agent", () => {
       reset();

@@ -30,7 +30,8 @@ export function hookHouseRoot(env, surface) {
   return house !== "" && isAbsolute(house) ? house : null;
 }
 
-/** `<root>/run/<...parts>` for this process's env, or null where no house root stands named. */
+/** `<root>/run/<...parts>` for this process's env, or null where no house root stands named. A detached hook's `run/hooks/*.log`
+ *  holds its last run alone, a debug receipt where no memory reaches (a detached process holds no stream to land in). */
 export function hookRunPath(env = process.env, ...parts) {
   const root = hookHouseRoot(env, surfaceText(env));
   return root === null ? null : join(root, "run", ...parts);
