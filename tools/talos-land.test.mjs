@@ -1126,3 +1126,17 @@ test("RED the landing hum's words name the bench and the head, and carry no less
   assert.match(words, /bench\/ferry\/ferry\.crosses\.river@abc1234/);
   assert.deepEqual(lessonsOf(words), [], "the landing speaks no lesson for the lane");
 });
+
+// THE HEARD PUSH SURVIVES THE STAND-DOWN (forge-hand.heard.survives-the-stand-down): a filter read while the house stands down
+// answers the house's await (house-down-get.ts), which names no titles; read as an empty list it once let a walk ready blind over
+// every set-aside and a hearing fold nothing. It refuses by the house's own words, so the reader waits through the restand.
+test("RED a filter read the stood-down house answers refuses as standing down, never as no records", async () => {
+  const { titlesAnswered } = await import("./talos-land.mjs");
+  const { standsDown } = await import("./forge-config.mjs");
+  const down = JSON.stringify({ ok: true, data: { "house-down": true, await: { why: "the read needs the house's engine (a filter, a render, a slot, or an aperture past the whole text), and the house stands down" } } });
+  let refused = null;
+  try { titlesAnswered(down, "[prefix[x]]"); } catch (error) { refused = error; }
+  assert.ok(refused !== null && standsDown(refused), String(refused));
+  assert.deepStrictEqual(titlesAnswered(JSON.stringify({ ok: true, data: { titles: ["a", "b"] } }), "[prefix[x]]"), ["a", "b"]);
+  assert.deepStrictEqual(titlesAnswered(JSON.stringify({ ok: true, data: {} }), "[prefix[x]]"), []);
+});
