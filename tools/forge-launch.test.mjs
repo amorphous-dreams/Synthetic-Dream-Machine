@@ -505,6 +505,47 @@ test("the mirror lock's wait carries no deadline: no waitMs, no poll, no busy re
   ok(!/waitMs|pollMs|deadline|Date\.now|bench-mirror-busy/.test(body), body);
 });
 
+test("the hold never waits on itself: a lock its own process's prior image left (same pid, start tick, host; a word this image never took) clears, and a nested take re-enters", async (t) => {
+  const { withMirrorLock, ownerRecord } = await import("./forge-launch.mjs");
+  const { equal } = await import("node:assert/strict");
+  const root = await mkdtemp(join(tmpdir(), "forge-lock-self-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const mirror = join(root, "m.git");
+  // An execve keeps the pid and the start tick, so the image before it reads alive by the kernel's word; its lock words carry a nonce no image now holds.
+  await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), `${ownerRecord("h")}#an-image-before-the-execve`);
+  const said = [];
+  equal(await withMirrorLock(mirror, async () => "ran", { host: "h", paceMs: 600_000, say: (line) => said.push(line) }), "ran", "a prior image's lock never holds its own process");
+  equal(said.length, 0, "the self-wait never names itself as a holder");
+  equal(await withMirrorLock(mirror, () => withMirrorLock(mirror, async () => "inner", { host: "h", paceMs: 600_000 }), { host: "h", paceMs: 600_000 }), "inner", "a take nested inside its own hold re-enters");
+});
+
+test("the launcher re-execs only once its mirror holds drain and its git children end: no hold crosses an execve, no git child turns zombie under it", async (t) => {
+  const { withMirrorLock, mirrorHoldsDrain, liveGitChildren } = await import("./forge-launch.mjs");
+  const { equal, ok: truthy } = await import("node:assert/strict");
+  const { spawn } = await import("node:child_process");
+  const root = await mkdtemp(join(tmpdir(), "forge-lock-exec-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const mirror = join(root, "m.git");
+  let inner;
+  const holder = withMirrorLock(mirror, () => new Promise((r) => { inner = r; }), { host: "h" });
+  await new Promise((r) => setTimeout(r, 50));
+  let drained = false;
+  const drain = mirrorHoldsDrain({ paceMs: 20 }).then(() => { drained = true; });
+  await new Promise((r) => setTimeout(r, 100));
+  equal(drained, false, "a held mirror lock holds the re-exec");
+  inner(); await holder; await drain;
+  equal(drained, true, "the release opens the re-exec");
+  const git = spawn("git", ["hash-object", "--stdin"], { stdio: ["pipe", "ignore", "ignore"] });
+  await new Promise((r) => git.once("spawn", r));
+  truthy(liveGitChildren().includes(git.pid), "a running git child reads live under the launcher");
+  let quiet = false;
+  const quieted = mirrorHoldsDrain({ paceMs: 20 }).then(() => { quiet = true; });
+  await new Promise((r) => setTimeout(r, 100));
+  equal(quiet, false, "a running git child holds the re-exec");
+  git.stdin.end(); await new Promise((r) => git.once("exit", r)); await quieted;
+  equal(liveGitChildren().includes(git.pid), false);
+});
+
 test("a slow holder never deletes its successor's lock, and a lock lands whole with its owner", async (t) => {
   const { withMirrorLock, ownerRecord } = await import("./forge-launch.mjs");
   const { match } = await import("node:assert/strict");
