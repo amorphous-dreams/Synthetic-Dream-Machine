@@ -25,7 +25,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The courses a sketch may await: each names a road the house walks once it stands. */
-export const COURSES = new Set(["sensorium", "dreamnet", "nexus", "kumu", "offering", "browser-keeper", "security-wave", "carrier-act", "dreamdom"]);
+export const COURSES = new Set(["sensorium", "dreamnet", "nexus", "kumu", "offering", "browser-keeper", "security-wave", "carrier-act", "dreamdom", "bake-split"]);
 
 /**
  * Modules read close as neither sketch nor residue yet. Both close reads (2026-12-10; their rule rests at lar:///ha.ka.ba/memory/claude/feedback/sketches-are-not-residue)
