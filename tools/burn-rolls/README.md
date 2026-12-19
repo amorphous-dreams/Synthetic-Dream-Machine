@@ -16,7 +16,12 @@ Each runs from the checkout against the host house (`LARES_HOUSE`, else `~/.lare
 
 ## (1) F2 sprite era · `f2-sprite-era.mjs`
 
-Source: `lar:///ha.ka.ba/memory/forge/plans/percussive-maintenance` family F2. The roll takes the four filters F2 names, each in its recipe, and deletes each root with `family=true` (its slots leave inside the root's act).
+Source: `lar:///ha.ka.ba/memory/forge/plans/percussive-maintenance` family F2. The roll takes the four filters F2 names, each in its recipe, and walks two roads, by the familiar's ruling (the house manages its tools):
+
+- the daemon's memory traces burn through the house's own road, `lares spirit otakiage <pet>`, one hand act per sprite pet, never by a direct delete. Otakiage pins each record in the face's projection git first, holds whatever a link still reaches, and asks the person at the terminal; it refuses a seat (`hand-act-only`), so the dry lists each act with the traces its pet owns and leaves otakiage's own dry to the terminal;
+- the shrine streams and the ear cursors leave by direct delete, each root with `family=true` (its slots leave inside the root's act), each walked dry under its base.
+
+The burn runs otakiage first, reads every trace back (a trace otakiage holds stays and gets named, never deleted by hand), then runs the deletes against a fresh read (a record otakiage already took counts as gone), and reads each back at 0.
 
 Off the roll, each named in the dry output with its reason:
 
@@ -29,13 +34,15 @@ Restore: the daemon face's git (`faces/<worn face>`, which tracks the daemon wik
 
 Dry against the live house:
 
-| group | recipe | answer | roll | off |
-|---|---|---|---|---|
-| shrine streams | default | 90 | 82 | 8 |
-| shrine streams | forge | 140 | 132 | 8 |
-| ear cursors (`memory/seat/*/ear-*`) | forge | 48 | 48 | 0 |
-| memory traces | default | 106 | 102 | 4 |
-| total | | 384 | 364 | 20 |
+| group | recipe | road | answer | roll | off |
+|---|---|---|---|---|---|
+| memory traces | default | `lares spirit otakiage <pet>` | 106 | 102 | 4 |
+| shrine streams | default | direct delete | 90 | 82 | 8 |
+| shrine streams | forge | direct delete | 140 | 132 | 8 |
+| ear cursors (`memory/seat/*/ear-*`) | forge | direct delete | 48 | 48 | 0 |
+| total | | | 384 | 364 | 20 |
+
+The otakiage acts, one per sprite pet: `vulcan-sprite-awakens` (43 traces), `iris-sprite-awakens` (35), `agathodaemon-sprite-awakens` (20), `pulama-sprite-awakens` (3), `talos-sprite-awakens` (1). The 262 direct deletes run after them.
 
 The 20 off the roll:
 
@@ -44,8 +51,6 @@ The 20 off the roll:
 - 4 lift homes: `memory/gems/{agathodaemon,vulcan}-sprite-awakens`, `memory/finding/{agathodaemon,vulcan}-sprite-awakens#/findings`.
 
 A fixture cites an address as test data and reads no live record, so the operator may rule those 16 free; the roll holds them off until a ruling or a fixture rename frees them.
-
-F2's table routes the daemon memory traces through o-takiage's landed sweep. `lares spirit otakiage <pet>` refuses a seat (`hand-act-only`), so no dry of it ran here, and a scoped run burns only the 37 of the 106 that carry `ash-ready`. This roll walks the delete law for all 102 instead, under base checks, with the face git and the ash holding each restore. The operator chooses: this roll, or `lares spirit otakiage <pet>` per sprite pet at the terminal.
 
 ## (2) Library bag twins · `library-bag-twins.mjs`
 
