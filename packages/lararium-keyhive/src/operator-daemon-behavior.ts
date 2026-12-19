@@ -88,6 +88,8 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
  *  THE VEIL ARCHIVE RESTS HERE, never on the vessel (custody follows the keys): each face's Archive rests at this island's own
  *  rest grant (`sealedStore.rest`), sealed under the key that face's atom seed derives inside the island (`@lararium/mesh/veil-rest`),
  *  the mounted face's and each lit sibling's alike, by its PersonaGroup. No manifest field carries it and no port moves it. */
+/** A lit face as the island knows it: its ordinal and relation. */
+export interface FaceOrdinal { readonly handleIndex: number; readonly relation: string | null }
 type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | "runnableHulls"> & {
   /** Whether this island rests this face's Archive at all (a browser island's rest stands per worn atom, so it routes the worn
    *  face's alone). Absent: every face with an atom routes. A face it routes not exports nothing, so no card mints for it. */
@@ -149,11 +151,12 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  under the grants the vessel named for that face (`JoinedFaceAuth.diskMirrors`). keyhive stays fs-blind: the node entry
    *  mounts it (`mountLitFaceProjection`). Absent (a browser vessel) → a sibling projects nothing. */
   projectLitFace?: (ctx: IslandContext) => LitFaceProjectionMount;
-  /** `faceRealms` — EACH LIT FACE'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): the call verb's address fold
-   *  reads it at each call, handed the faces lit on this island then (the worn face and every lit sibling, each with its
-   *  ordinal and relation), and folds `<face>:lar:///x` to the space the map names. keyhive stays fs-blind: the node entry
-   *  reads the pet names off its label shelf. Absent (a browser vessel) → no face names a realm, and only a labelled realm folds. */
-  faceRealms?: (lit: ReadonlyArray<{ readonly handleIndex: number; readonly relation: string | null }>) => Readonly<Record<string, string>>;
+  /** `faceRealms` — THE CALLER'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): the call verb's address fold asks it
+   *  at each call, handed the face whose session placed the call (`caller`, null where this island cannot tell which face calls)
+   *  and the other lit faces. A face reaches its own daemon wiki alone (`recipe=default`), so `own` maps only the caller's pet name,
+   *  and `others` names the rest, whose realms refuse by name. keyhive stays fs-blind: the node entry reads the pet names off its
+   *  label shelf. Absent (a browser vessel) → no face names a realm, and only a labelled realm folds. */
+  faceRealms?: (faces: { readonly caller: FaceOrdinal | null; readonly others: readonly FaceOrdinal[] }) => { readonly own: Readonly<Record<string, string>>; readonly others: readonly string[] };
 };
 
 /** What a shore injects so the content-key holder can stand in the daemon island. */
@@ -1620,12 +1623,25 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // A WHOLE READ takes a pointer's bytes from the corpus CAS by CID alone (tiddler-get), so the engine verbs carry the shore.
       const casOpts = ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {};
       // The faces lit now are read at each call, since a face may light, shut or rename while this island stands.
-      const faceRealmsNow = faceRealms === undefined ? {} : {
-        faceRealms: () => faceRealms([
+      const faceRealmsNow = faceRealms === undefined ? {} : (() => {
+        // The caller reads off the session's presenter, as the face lanes read it: no presenter or the mount's key is the worn face, a
+        // lit sibling's key is that sibling, and any other key names no face this island can tell.
+        const litNow = (): FaceOrdinal[] => [
           ...(typeof daemonAuth.handleIndex === "number" ? [{ handleIndex: daemonAuth.handleIndex, relation: daemonAuth.faceRelation ?? null }] : []),
           ...[...litSiblings.values()].flatMap((f) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null }] : []),
-        ]),
-      };
+        ];
+        const read = (vctx: { readonly presenter?: string }) => {
+          const presenter = vctx.presenter === undefined ? null : vctx.presenter.trim().toLowerCase().replace(/^0x/, "");
+          const mount = daemonAuth.atom?.key?.trim().toLowerCase().replace(/^0x/, "") ?? null;
+          let caller: number | null = null;
+          if (presenter === null || presenter === mount) caller = typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null;
+          else for (const [key, f] of litSiblings) if (key.trim().toLowerCase().replace(/^0x/, "") === presenter && typeof f.handleIndex === "number") caller = f.handleIndex;
+          const lit = litNow();
+          const me = caller === null ? null : lit.find((f) => f.handleIndex === caller) ?? null;
+          return faceRealms({ caller: me, others: me === null ? [] : lit.filter((f) => f !== me) });
+        };
+        return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, otherFaces: (vctx: { readonly presenter?: string }) => read(vctx).others };
+      })();
       const engineOpts = { ...memeOpts, ...casOpts, ...faceRealmsNow, wikis: namedWikiEnginesOf(ctx, memeOpts) };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, tw5: engine.tw5, composite: engine.composite }), enginePorts,

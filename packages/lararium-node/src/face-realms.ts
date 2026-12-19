@@ -14,17 +14,34 @@ import { larHouseRoot } from "./vessel-paths.js";
 /** The space a face's daemon wiki answers to. */
 const DAEMON_SPACE = "default";
 
-/** The pet name of each lit face, bound to its daemon wiki's space; a face whose label stands unwritten names no realm. */
-export function faceRealmsOf(projections: string, lit: ReadonlyArray<{ readonly handleIndex: number; readonly relation: string | null }>): Record<string, string> {
-  const realms: Record<string, string> = {};
-  const labels = lit.some((face) => face.relation === null) ? labelledRelations(projections).map((r) => readFaceLabel(r, projections)) : [];
-  for (const face of lit) {
-    // A relation names its own label; where the island knows none, the label that carries this ordinal answers.
-    const label = face.relation !== null ? readFaceLabel(face.relation, projections) : labels.find((l) => l !== null && l.handleIndex === face.handleIndex) ?? null;
-    if (label !== null && label.handleIndex === face.handleIndex) realms[label.petname] = DAEMON_SPACE;
+/** A lit face as the island knows it: its ordinal and relation. */
+interface Lit { readonly handleIndex: number; readonly relation: string | null }
+
+/** The pet name a lit face wears on the label shelf, or null where its label stands unwritten or names another ordinal. */
+function petnameOf(projections: string, face: Lit, labels: () => ReturnType<typeof readFaceLabel>[]): string | null {
+  // A relation names its own label; where the island knows none, the label that carries this ordinal answers.
+  const label = face.relation !== null ? readFaceLabel(face.relation, projections) : labels().find((l) => l !== null && l.handleIndex === face.handleIndex) ?? null;
+  return label !== null && label.handleIndex === face.handleIndex ? label.petname : null;
+}
+
+/**
+ * The caller's own pet name bound to its daemon wiki (`own`), and the pet names of the other lit faces (`others`), which refuse by
+ * name. A face reaches its own daemon wiki alone, so a realm of another face never maps to `default`. Where the island cannot tell
+ * which face calls (`caller` null), nothing maps and no realm names a face.
+ */
+export function faceRealmsOf(projections: string, faces: { readonly caller: Lit | null; readonly others: readonly Lit[] }): { readonly own: Record<string, string>; readonly others: string[] } {
+  const own: Record<string, string> = {};
+  const others: string[] = [];
+  if (faces.caller === null) return { own, others };
+  const labels = () => labelledRelations(projections).map((r) => readFaceLabel(r, projections));
+  const mine = petnameOf(projections, faces.caller, labels);
+  if (mine !== null) own[mine] = DAEMON_SPACE;
+  for (const face of faces.others) {
+    const name = petnameOf(projections, face, labels);
+    if (name !== null && name !== mine) others.push(name);
   }
-  return realms;
+  return { own, others };
 }
 
 /** The island's own reader: the house root names the label shelf, read at each call. */
-export const houseFaceRealms = (lit: ReadonlyArray<{ readonly handleIndex: number; readonly relation: string | null }>): Record<string, string> => faceRealmsOf(larHouseRoot(), lit);
+export const houseFaceRealms = (faces: { readonly caller: Lit | null; readonly others: readonly Lit[] }) => faceRealmsOf(larHouseRoot(), faces);
