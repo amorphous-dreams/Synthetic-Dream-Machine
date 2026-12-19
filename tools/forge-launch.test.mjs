@@ -1337,3 +1337,36 @@ test("RED THE BURST RIDES WHOLE: a walk that throws still rests its seat's ready
   deepStrictEqual(seen, ["walking", "rested", "r: the pushed benches readied nothing (the mirror broke)"]);
   deepStrictEqual(readyingArgsOf(AT, "walking"), ["put", "title=$:/state/lares/talos/readying/node/r", "recipe=forge", `fields=${JSON.stringify({ state: "walking", forge: "node", repo: "r" })}`]);
 });
+
+// THE HEARD PUSH SURVIVES THE STAND-DOWN (forge-hand.heard.survives-the-stand-down): live, 2026-12-19, two pushes push-heard laid
+// sat unreadied while the trunk hearing waited (a restand's paced reads, then a mirror lock its own image held), since the sweep ran
+// the pushed walk only after the hearing settled. The walk reads by the heads the mirror holds, so it never waits on the hearing.
+test("RED a pushed record's sweep walks the pushed benches while the trunk hearing still waits", async () => {
+  const { forgeSweep } = await import("./forge-launch.mjs");
+  const seen = [];
+  let heard; const hearing = new Promise((resolve) => { heard = resolve; });
+  const sweep = forgeSweep({
+    reap: async () => { seen.push("reap"); },
+    hear: () => { seen.push("hear"); return hearing; },
+    readyPushed: async () => { seen.push("walk"); return []; },
+    attend: () => { seen.push("attend"); },
+  });
+  const swept = sweep();
+  for (let turn = 0; turn < 20; turn++) await new Promise((resolve) => setImmediate(resolve));
+  deepStrictEqual(seen, ["reap", "hear", "walk"]);
+  heard(); await swept;
+  deepStrictEqual(seen, ["reap", "hear", "walk", "attend"]);
+});
+
+test("RED a hearing or a walk that refuses leaves the other's word standing, and the pin still attends", async () => {
+  const { forgeSweep } = await import("./forge-launch.mjs");
+  const seen = [];
+  await forgeSweep({
+    reap: async () => {},
+    hear: async () => { throw new Error("the hearing broke"); },
+    readyPushed: async () => { seen.push("walk"); },
+    attend: () => { seen.push("attend"); },
+    say: (line) => seen.push(line),
+  })();
+  deepStrictEqual(seen, ["walk", "the sweep's hand refused: the hearing broke", "attend"]);
+});
