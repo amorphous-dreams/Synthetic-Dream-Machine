@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "burn what hum marked ash-ready inside a named scope (a crest, a lane, a family), or a spirit's residue by a person's hand"
+role      = "the hand's road home: a person's hand burns one spirit's residue through the delete door, the card staying; a landed lane's own traces burn at its landing, under the landed git head"
 tags      = ["lar:///ha.ka.ba/lares/api", "candidate"]
 title     = "lar:///face.spirit.burns"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -14,13 +14,11 @@ uri-path  = "face.spirit.burns"
 
 <<~ ahu slot=`#/head`>>
 
-! face.spirit.burns ~ otakiage ~ write the ash lines ahead, then burn
+! face.spirit.burns ~ otakiage ~ the hand sends a spirit home
 
-o-takiage stands apart from the breath: hum marks, o-takiage burns, each run inside a NAMED SCOPE (ruled 2026-12-03).
+A lane goes home at its landing: Talos's landing hums a lane no body hummed, and the final hum lifts the lane's gems, then burns every trace it marked under the lane-head's landed git head. That road needs no hand and no verb (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/otakiage#/hand`>>).
 
-`lares spirit otakiage scope=<scope>` burns the `ash-ready` tiddlers hum marked inside the scope and nothing else. `crest:<develop sha>` resolves that crest's lanes off the wave's landed verdicts, back along each landing's was-chain to `since=` (the crest raised before it); `lane:<slug>` holds one lane's traces and the tiddlers its own hum marked; `landed` sheds the bookkeeping of every lane the host's git reads inside develop, the set handed over as `landed=` words (the vessel reads no git); `family:<prefix>` holds a title prefix. The house's retain law holds every tiddler a link, pin or hold still reaches. Each burnable tiddler pins whole into the face's projection git (`pool=`, else LARES_ASH_POOL) as one ash tagged `ash/<slug>`, the restore drills against it, and only then the tiddler deletes under its base, leaving a ghost that names its restore. The answer names the scope's bytes before and after. The wave runs it once a crest's raise naps; a hand may run it too.
-
-`lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, a carry a standing carry names as parent, and anything a link or a mention still reaches, pins the rest whole in the face's projection git first (`ash/<slug>`), then burns them, and marks the burn complete with an `ashed/<slug>` tag; no wiki ledger stands. The card stays. A re-run completes a burn that stopped halfway.
+`lares spirit otakiage <pet>` runs on a person's hand alone. It lists the spirit's residue and carries, holds what the last distill mark leaves uncovered, words no hum lifted yet, a carry a standing carry names as parent, and anything a link or a mention still reaches, then deletes the rest through the delete door, each under the base its read names. The card stays. The answer names the lane-head's landed git head as the receipt where one stands; git holds the ashes.
 
 <<~/ahu>>
 
@@ -29,8 +27,6 @@ o-takiage stands apart from the breath: hum marks, o-takiage burns, each run ins
 !! shows ~ burn
 
 ```memetic-wikitext
-<<has entity=`example` name=`crest` params=`scope/crest:5c651d17b since/186b5084c ~ burn what hum marked across the lanes one crest landed`>>
-<<has entity=`example` name=`lane` params=`scope/lane:crest-otakiage dry/true ~ name what one lane would burn, burning nothing`>>
 <<has entity=`example` name=`burn` params=`pet/lares-alpha ~ burn what the distill mark covers`>>
 ```
 
@@ -38,57 +34,44 @@ o-takiage stands apart from the breath: hum marks, o-takiage burns, each run ins
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ pet · scope · since · landed · pool · day · dry
+!! takes ~ pet
 
 ```memetic-wikitext
-<<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name, whose residue burns by hand; absent beside scope=`>>
-<<has entity=`arg` name=`scope` params=`takes/scope ~ crest:<develop sha> · lane:<slug> · family:<title prefix>: what this run may burn`>>
-<<has entity=`arg` name=`since` params=`takes/commit ~ beside a crest scope, the crest raised before it (exclusive): the was-chain stops there`>>
-<<has entity=`arg` name=`landed` params=`takes/words ~ beside scope/landed, the lanes the host's git reads inside develop, comma or space joined: the vessel reads no git, so the host's hand (node tools/otakiage-landed.mjs) hands the set over as data`>>
-<<has entity=`arg` name=`pool` params=`takes/host-path ~ the face's projection root, where the ash pins before any burn (else LARES_ASH_POOL)`>>
-<<has entity=`arg` name=`day` params=`takes/date ~ the burn's causal day, YYYY-MM-DD (else the newest stamp the tiddlers carry)`>>
-<<has entity=`arg` name=`dry` params=`kind/switch ~ name what the scope would burn and hold; burn nothing`>>
+<<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name, whose residue burns by hand`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/gate`>>
 
-!! gate ~ hand (the pet's residue)
+!! gate ~ hand
 
 Testimony: the door checks; this slot grants nothing.
 
 ```memetic-wikitext
-<<has entity=`gate` name=`hand` params=`who/hand ~ beside a pet, the door reads the process chain; a seat's run refuses. A scope run reads no hand: what burns, hum already marked, and each burn keeps its restore`>>
+<<has entity=`gate` name=`hand` params=`who/hand ~ the door reads the process chain; a seat's run refuses`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ spirit-pet-malformed · hand-act-only · hand-unattested · otakiage-scope-malformed · otakiage-scope-empty · otakiage-landed-unnamed · otakiage-pool-unnamed · otakiage-day-unread
+!! refuses ~ spirit-pet-malformed · hand-act-only · hand-unattested
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`spirit-pet-malformed` params=`cure/[[face.spirit.burns pet/lares-alpha]] ~ the word reads as no pet name`>>
 <<has entity=`refusal` name=`hand-act-only` params=`~ an AI seat ran a hand's act; a person runs the line`>>
 <<has entity=`refusal` name=`hand-unattested` params=`~ nothing attests the branch as a hand`>>
-<<has entity=`refusal` name=`otakiage-ash-unmarked` params=`~ the burn pinned its ash and removed its tiddlers, but the pool took no ashed/<slug> tag; a re-run resumes it`>>
-<<has entity=`refusal` name=`otakiage-scope-malformed` params=`~ the scope word names no crest, lane or family`>>
-<<has entity=`refusal` name=`otakiage-scope-empty` params=`~ the scope resolves no lane or holds no ash-ready tiddler; the cure names the wave's landings or the hum that marks`>>
-<<has entity=`refusal` name=`otakiage-landed-unnamed` params=`~ scope/landed named no landed= set; the vessel reads no git, so the host's hand (node tools/otakiage-landed.mjs) reads it and hands it over`>>
-<<has entity=`refusal` name=`otakiage-pool-unnamed` params=`~ no projection pool rides for the ash; name pool= or LARES_ASH_POOL`>>
-<<has entity=`refusal` name=`otakiage-day-unread` params=`~ no tiddler carries a stamp; name day=`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ burned · scoped
+!! answers ~ burned
 
 ```memetic-wikitext
-<<has entity=`band` name=`burned` params=`exit/0 fields/[[pet uri kept burned held ledger]] ~ what burned, what holds and why; ledger names the git ash (slug and sha) and its restore`>>
-<<has entity=`band` name=`scoped` params=`exit/0 fields/[[scope lanes landings burnable burned held slug ash ghosts bytes dry restore]] ~ the scope's lanes, what burned and held, the ash that keeps each restore, the bytes before and after`>>
+<<has entity=`band` name=`burned` params=`exit/0 fields/[[pet uri kept burned held receipt distill]] ~ what burned, what holds and why; receipt names the lane-head's landed git head, or null where the lane reads unlanded`>>
 ```
 
 <<~/ahu>>
@@ -118,6 +101,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n_-nVylRux1RaH27EPUmqn6bR8lqTpSCc3zahrdVmlo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;prRkWeyGnTaRcSoivvN5RKpErCF9tGYKG0kV_IGMMNg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
