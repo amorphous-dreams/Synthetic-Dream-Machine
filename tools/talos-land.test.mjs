@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, memSealDriverOf, weighNetwork, CROSSING_RUN, CROSSING_GATE, crossingRedOf } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork, CROSSING_RUN, CROSSING_GATE, crossingRedOf } from "./talos-land.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -685,6 +685,32 @@ test("a body's end pushes what its bench holds and readies a head the trunk lack
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
+test("a bench whose body made no commit past its cut pushes nothing and readies nothing when the trunk moves past the cut (the-fold.reads-its-own.commits)", async () => {
+  const w = await world();
+  try {
+    const branch = "bench/pueo/the-patch.keeps-its.witness";
+    g(w.work, "checkout", "-B", branch, "origin/develop");
+    const cut = g(w.work, "rev-parse", "HEAD");
+    g(w.work, "update-ref", BENCH_CUT_REF, cut);
+    // The trunk moves on under the bench: another hand lands, so the trunk holds the bench's cut.
+    g(w.work, "checkout", "-B", "elsewhere", "origin/develop");
+    await writeFile(join(w.work, "packages/alpha/src/a.ts"), "export const a = 13;\n");
+    g(w.work, "commit", "-am", "an unrelated landing");
+    g(w.work, "push", "origin", "HEAD:develop");
+    g(w.work, "checkout", branch);
+    const git = async (args) => g(w.work, ...args.slice(2));
+    const r = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: () => "develop", ready: async () => { throw new Error("no ready owed"); } });
+    assert.deepEqual([r.pushed, r.readied], [false, false], r.why);
+    assert.match(r.why, /no commit of its own past its cut/);
+    assert.throws(() => g(w.origin, "rev-parse", "--verify", "-q", `refs/heads/${branch}`), "an unborn stream's branch never reaches the origin");
+    // One commit of its own past the cut readies as ever.
+    await writeFile(join(w.work, "packages/alpha/src/a.ts"), "export const a = 14;\n");
+    g(w.work, "commit", "-am", "its own");
+    const own = await benchReadies({ bench: w.work, branch }, { git, era: () => "alpha", aside: async () => null, trunk: () => "develop", ready: async () => {} });
+    assert.deepEqual([own.pushed, own.readied], [true, true], own.why);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
 test("the host seat walks every held crest and answers on its record; once none stays held, its hand act reads answered", async () => {
   const AT = { forge: NODE_FORGE, repo: "amorphous-dreams-Synthetic-Dream-Machine" };
   const crest = (key, breath, at = AT) => ({ title: `lar:///ha.ka.ba/shrine/sprite/talos/crest-${key}`, tags: "crest", breath, "caused-by": "bench/p/a.b@abc1234 bench/q/c.d@def5678", target: "develop", ...at });
@@ -1276,4 +1302,23 @@ test("RED a shed landing's ready slot lifts only once the trunk hearing folded a
     await pushedReadies(seatNow, ports(async () => sha));
     assert.deepEqual(lifted, ["slot"], "once folded, the slot lifts");
   } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+// THE RAISE WAKES THE FORGE (forge-hand.the-raise.wakes-the-forge): the sweep's four-minute pause between two CI reads rests
+// outside the act's hold (`rest`), so a ready pin re-execs there; the reads themselves run held.
+test("the whole-tier sweep rests each pause outside its hold; its reads run held", async () => {
+  const { sweepLand } = await import("./talos-land.mjs");
+  const benches = await mkdtemp(join(tmpdir(), "talos-sweep-rest-"));
+  const log = [];
+  let reads = 0;
+  const verdict = await sweepLand({ title: "crest", ask: { heads: [{ branch: "develop", sha: "a".repeat(40) }], sweep: true } }, {
+    put: async () => {}, refresh: async () => {}, mirror: "/m", benches,
+    git: async (args) => { if (args[3] === "rev-parse") return "a".repeat(40); if (args[3] === "worktree" && args[4] === "add") { await mkdir(args.at(-2), { recursive: true }); await writeFile(join(args.at(-2), ".git"), "gitdir: x"); } return ""; },
+    ci: async () => { log.push("read"); return ++reads < 3 ? { state: "unread", why: "running" } : { state: "green", why: "ok" }; },
+    pause: async () => { log.push("pause"); },
+    rest: async (work) => { log.push("rest"); try { return await work(); } finally { log.push("held"); } },
+  });
+  await rm(benches, { recursive: true, force: true });
+  assert.equal(verdict.outcome, "landed");
+  assert.deepEqual(log, ["read", "rest", "pause", "held", "read", "rest", "pause", "held", "read"]);
 });

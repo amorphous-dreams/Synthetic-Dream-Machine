@@ -572,8 +572,11 @@ async function walkCrest(open, hands) {
  */
 export const SWEEP_READS = 8;
 export const SWEEP_PAUSE_MS = 4 * 60 * 1000;
+// THE PAUSE HOLDS NO PIN (forge-hand.the-raise.wakes-the-forge): `rest(work)` runs the pause outside the act's hold on the forge's
+// running tree, so a ready pin re-execs between two reads; the sweep moves nothing and its crest stays `ask`, so the next image
+// takes it and reads again. Seen live 2026-12-19: one sweep's eight paced reads held a built pin 25 minutes, until a hand restarted.
 // clockless: P — the pause spaces two CI reads; the counted reads (SWEEP_READS) and the verdict, never the clock, end the wait.
-export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, claim = () => {}, release = () => {}, pause = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, claim = () => {}, release = () => {}, pause = (ms) => new Promise((r) => setTimeout(r, ms)), rest = (work) => work() }) {
   const head = open.ask?.heads?.[0];
   const answer = async (verdict) => {
     await put(open.title, landFields(verdict));
@@ -606,7 +609,7 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
       return ci(head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
     };
     reading = await read();
-    for (let n = 1; reading.state === "unread" && n < SWEEP_READS; n++) { await pause(SWEEP_PAUSE_MS); reading = await read(); }
+    for (let n = 1; reading.state === "unread" && n < SWEEP_READS; n++) { await rest(() => pause(SWEEP_PAUSE_MS)); reading = await read(); }
     if (reading.unpinned) return unpinned(reading.unpinned);
   } finally {
     await git(["-C", mirror, "worktree", "remove", "--force", tree]).catch(() => {});
@@ -751,6 +754,14 @@ export async function originHeadOf(git, mirror, branch) {
   try { return (await git(["-C", mirror, "rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}^{commit}`])).trim() || null; } catch { return null; }
 }
 
+/**
+ * THE BENCH NAMES ITS CUT: the forge lays the head it cut a bench at on the bench's own per-worktree ref, so a body's end reads
+ * whether it carries a commit of its own. Null where the bench names no cut (a bench cut before this ref, or a host checkout).
+ */
+export const BENCH_CUT_REF = "refs/worktree/cut";
+export async function cutOf(git, bench) {
+  try { return (await git(["-C", bench, "rev-parse", "--verify", "-q", `${BENCH_CUT_REF}^{commit}`])).trim() || null; } catch { return null; }
+}
 /** Whether `rev` stands in `ref`, through the `git` port (an ancestry read that throws reads as lacking). */
 const holds = async (git, dir, rev, ref) => { try { await git(["-C", dir, "merge-base", "--is-ancestor", rev, ref]); return true; } catch { return false; } };
 
@@ -765,6 +776,15 @@ export async function benchReadies({ bench, branch }, { git, ready, aside, trunk
   const pet = petOf(branch);
   if (!bench || !pet || streamOf(branch) === null) return { pushed: false, readied: false, why: `${branch ?? "no branch"} names no arm's bench` };
   const head = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
+  // AN UNBORN STREAM CARRIES NOTHING HOME (forge-hand/the-fold.reads-its-own.commits): a bench still at its cut, whose cut the
+  // trunk holds, made no commit of its own; it pushes no branch and readies nothing, so no hearing reads its cut as a landing.
+  const cut = await cutOf(git, bench);
+  if (cut !== null && cut === head) {
+    const seat = await seatOf(bench, git);
+    const trunk = await trunkHand(seat);
+    await git(["-C", bench, "fetch", "-q", "origin", `+refs/heads/${trunk}:refs/remotes/origin/${trunk}`]);
+    if (await holds(git, bench, head, `origin/${trunk}`)) return { pushed: false, readied: false, why: `${branch}@${head.slice(0, 10)} carries no commit of its own past its cut; nothing pushed, nothing readied` };
+  }
   try { await git(["-C", bench, "push", "-q", "origin", `HEAD:refs/heads/${branch}`]); }
   catch (error) { return { pushed: false, readied: false, why: `the push of ${branch}@${head.slice(0, 10)} refused: ${lastLine(error)}` }; }
   const seat = await seatOf(bench, git);

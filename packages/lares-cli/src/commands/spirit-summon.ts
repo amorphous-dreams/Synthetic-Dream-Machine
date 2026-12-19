@@ -264,7 +264,7 @@ async function landMsg(ctx: Pick<SummonCtx, "soft">, pet: string, summoner: stri
  * THE SUMMONS LANDS AS WORDS IN THE STREAM IT SERVES, AND THE STREAM IS THE MSG (wake.burns.into-the-stream): one plain line
  * appended to `<pet's shrine>/<bearing>` in the forge wiki, the msg fields and the launch laid on the same tiddler in one put.
  * It names who offered and the cap (and the act, where one rides), so the stream reads what woke it; the words a `note=` msg
- * carries follow whole. A stream that already reads its summons (`standing`) takes no second line.
+ * carries land whole just above it. A stream that already reads its summons (`standing`) takes no second line.
  */
 export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner: string | null, standing: boolean, whole: string | null = null, aspect: string | null = null): Promise<StreamLanding> {
   const stream = launchStream(launch);
@@ -275,11 +275,13 @@ export async function streamWords(ctx: SummonCtx, launch: SummonLaunch, summoner
     ...(act === null ? [] : [`act ${act}`]),
   ].join(" · ")).replace(/\s+/g, " ").trim();
   const fields = { ...summonsFields(launch), "offered-as": ctx.hand() ? "hand" : "seat" };
-  // A MSG CARRIES WHOLE WORDS: the words a `note=` msg carries follow the summons line in the stream, whole.
-  const tail = whole === null ? "" : `${whole.trim()}\n`;
+  // A MSG CARRIES WHOLE WORDS: the words a `note=` msg carries land whole just above the summons line, so every line below that
+  // line stays the wake's own (hum core `wakeWords`): a body that landed nothing reads silent, never returned.
+  const lead = whole === null ? "" : `${whole.trim()}
+`;
   // An append carries no fields (the put door's append-alone law): the words land first, then the msg fields as their own patch.
   // A STREAM CHILD NEVER STANDS BLANK: one the summons founds opens on the aspect of the shrine's intent its bearing clarifies.
-  const answer = await ctx.soft("tiddler-put", { recipe: FORGE_RECIPE, title: stream, append: `${aspect === null ? "" : `${aspect}\n`}${words}\n${tail}`, create: true });
+  const answer = await ctx.soft("tiddler-put", { recipe: FORGE_RECIPE, title: stream, append: `${aspect === null ? "" : `${aspect}\n`}${lead}${words}\n`, create: true });
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
   if (decision === "put" || decision === "noop") {
     await streamNotes(ctx, "summons", stream, fields);
@@ -483,7 +485,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   await taskHeld(ctx, launch, intent.body, stands.fields);
   // A FORGE MUST WELCOME THE CRAFT before anything lands; the stream then rides the forge wiki, which every forge reads.
   await selectForge(ctx, launch);
-  // A MSG TO A RESTING STREAM LANDS ITS RECORD BESIDE THE WAKE: the body hears it, and the whole words follow the summons line.
+  // A MSG TO A RESTING STREAM LANDS ITS RECORD BESIDE THE WAKE: the body hears it, and the whole words land above the summons line.
   const msg = whole === null ? null : await landMsg(ctx, launch.pet, summoner, whole, address);
   // THE WORDS AND THE MSG LAND AHEAD OF THE PROCESS: the stream the body serves already reads what woke it, and who asked.
   const blank = (stands.fields["text"] ?? "").trim() === "";

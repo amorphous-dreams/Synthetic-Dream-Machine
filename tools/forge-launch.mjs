@@ -15,7 +15,7 @@ import { evictUnheld } from "./build-cache.mjs";
 import { restingTmp, shedRested } from "./forge-tmp-shed.mjs";
 import { wakeWords } from "../packages/lares-cli/.claude-plugin/hooks/lares-hum-core.mjs";
 import { ownerStanding, processLives, startOf } from "../packages/lararium-mesh/src/owner-lives.ts";
-import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver } from "./talos-land.mjs";
+import { talosWalk, walkLine, forgeHands, burnHomeTwin, fold, foldHands, landFields, LANDED_FIELD, benchReadies, pushedReadies, readyInForge, readyingArgsOf, benchesInForge, liftBench, shedLanded, benchInForge, worktreesOf, mirrorsHear, trunkFolds, forgeRuns, containsOver, BENCH_CUT_REF } from "./talos-land.mjs";
 import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -364,6 +364,8 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
     const bench = await mkdtemp(prefix);
     try {
       await exec("git", ["-C", mirror, "worktree", "add", ...(local ? [bench, branch] : ["-b", branch, bench, remote ? `refs/remotes/origin/${branch}` : from ? (await hasRef(`refs/heads/${from}`) ? `refs/heads/${from}` : `refs/remotes/origin/${from}`) : `refs/remotes/origin/${trunk}`])]);
+      // THE BENCH NAMES ITS CUT (talos-land.mjs `BENCH_CUT_REF`): a body's end reads whether it carries a commit of its own.
+      await exec("git", ["-C", bench, "update-ref", BENCH_CUT_REF, "HEAD"]);
       await markOwned(bench);
     } catch (error) { await rm(bench, { recursive: true, force: true }); throw error; }
     return { bench, provision: true, fresh: true };
@@ -895,17 +897,20 @@ export function forgeSweep({ reap, hear, readyPushed, attend, say = (line) => co
 /** Answer one open ask, and where a body starts, hear its child's end on the same record (after the answer lands). */
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInForge, aside: benchInForge });
-export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p } : { put: p }); }, rests = streamRests, readies = readiesHere, hold = () => () => {}, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export async function actOn(open, put = putAnswer, { launch = run, probe = wakeReadiness, provision = provisionBench, standing = standingOf, tail = logTail, talos = async (o, p, rest) => { const at = seatOfFields(o.ask); return walkLand(o, at ? { ...(await talosHandsHere(at)), put: p, rest } : { put: p, rest }); }, rests = streamRests, readies = readiesHere, hold = () => () => {}, say = (line) => console.log(`forge: ${line}`) } = {}) {
   // THE ACT HOLDS ITS TREE (tools/forge-pin.mjs): a land walk holds the pin it started on until it answers, a body until its end
   // reaches this forge, so a re-pin waits for kairos and never hands a child new code under an old parent.
-  const release = hold();
+  let release = hold();
+  // A REST HOLDS NO TREE (forge-hand.the-raise.wakes-the-forge): `rest(work)` lets the hold go for the span of `work` (a sweep's
+  // pause between two CI reads) and takes a fresh hold after, so a ready pin re-execs inside the rest and never behind it.
+  const rest = async (work) => { release(); try { return await work(); } finally { release = hold(); } };
   // A land act answers on the crest on every exit: hands that throw before the walk (talos-land.mjs `land` guards the walk itself)
   // land `refused` with their words, so the crest never keeps breathing `ask` behind a refusal only this log names.
   if (open.kind === "land") {
     // Every answer says one line with its heads (talos-land.mjs `walkLine`): a landed walk writes one as a refused one does.
     let verdict;
     try {
-      try { verdict = await talos(open, put); }
+      try { verdict = await talos(open, put, rest); }
       catch (error) { verdict = { outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` }; await put(open.title, landFields(verdict)); }
       say(walkLine(open, verdict));
     } finally { release(); }

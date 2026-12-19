@@ -162,6 +162,8 @@ import { msgWakeOf } from "../src/commands/call.js";
 import type { LaunchAnswer, LaunchAsk } from "../src/commands/spirit-summon.js";
 import { briefLinesOf, spaceOrRefuse } from "../src/commands/spirit-summon.js";
 import { islandBookOfRecords, islandLabelTitle } from "@lararium/mesh/spirit-summons";
+// @ts-expect-error the hum core ships as plain ESM beside the plugin's hooks, untyped.
+import { wakeWords } from "../.claude-plugin/hooks/lares-hum-core.mjs";
 import { seatLabelRead } from "../src/island-book-door.js";
 // The worn face's daemon wiki holds the plugin's shipped labels; the door reads them so (island-book-door.ts).
 seatLabelRead(async () => [{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
@@ -300,7 +302,7 @@ describe("the summons door trues (founding night)", () => {
     expect((await run(summon("reader.cold.n2", pin, { note: "first word" }))).exit).toBe(0);
     expect(fieldsOf(streamOf("reader.cold.n2"))).toMatchObject({ "msg-to": addressOf("reader.cold.n2"), "msg-from": "hand", listenable: "summons", subscribable: "om", place: "forge-node" });
     expect(fieldsOf(streamOf("reader.cold.n2"))!["caused-by"]).toMatch(/^hand@[0-9a-f]{16}$/);
-    expect(streamText("reader.cold.n2")).toContain("summoned by hand · claude-cli\nfirst word\n");
+    expect(streamText("reader.cold.n2")).toContain("first word\nsummoned by hand · claude-cli\n");
     // A body that hummed re-arms on the same stream: the second summons's words join the first's.
     h.store.get(streamOf("reader.cold.n2"))!.fields["breath"] = "hum";
     expect((await run(summon("reader.cold.n2", pin, { note: "second word" }))).exit).toBe(0);
@@ -392,9 +394,12 @@ describe("a msg carries whole words (msg-carries-whole-words)", () => {
     const record = fieldsOf(entry)!;
     expect(record).toMatchObject({ "msg-to": OWN_SHRINE, listenable: "msg", subscribable: "hear" });
     expect(fieldsOf(record["caused-by"]!)!["text"]).toBe(WHOLE);
-    // No errand field rides the stream; the whole words follow the summons line there.
+    // No errand field rides the stream; the whole words land above the summons line there.
     expect(Object.keys(fieldsOf(streamOf("reader.cold.n2"))!).filter((k) => /errand/.test(k))).toEqual([]);
-    expect(streamText("reader.cold.n2")).toContain(`summoned by hand · claude-cli\n${WHOLE}\n`);
+    expect(streamText("reader.cold.n2")).toContain(`${WHOLE}\nsummoned by hand · claude-cli\n`);
+    // THE WAKE'S OWN WORDS START BELOW THE SUMMONS (the-fold.reads-its-own.commits): the summons's whole words land above its line,
+    // so a body that lands nothing reads silent (forge-launch.mjs `bodySilent`) and never hums a return it never made.
+    expect(wakeWords(streamText("reader.cold.n2"))).toEqual([]);
   });
   test("a msg to a breathing stream lands a msg record and answers heard-pending naming it; no second body starts", async () => {
     const pin = shrine();
