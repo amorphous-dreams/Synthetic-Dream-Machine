@@ -190,11 +190,17 @@ const WALKED = new Map<string, CarrierFile[]>();
 /** Drop the cached walk — for a caller that writes carriers and must re-read the tree it changed. */
 export function forgetCarrierFiles(repo?: string): void {
   if (repo === undefined) WALKED.clear();
-  else WALKED.delete(repo);
+  else for (const key of [...WALKED.keys()]) if (key === repo || key.startsWith(`${repo}\0`)) WALKED.delete(key);
 }
 
-export function readCarrierFiles(repo: string): CarrierFile[] {
-  const cached = WALKED.get(repo);
+/**
+ * `under` narrows the walk to one tracked subtree (a git pathspec, `bags` for the house's canon): the same law reads each file,
+ * and only the files beneath it pay the read. A whole-tree walk reads hundreds of megabytes a canon reader never asks for, and
+ * charged that cost to whichever test asked first (finding hand-gate.test-reads.true, 2026-12-18).
+ */
+export function readCarrierFiles(repo: string, under?: string): CarrierFile[] {
+  const key = under === undefined ? repo : `${repo}\0${under}`;
+  const cached = WALKED.get(key);
   if (cached) return cached;
 
   // THE MODULE STAYS IMPORTABLE WHERE IT CANNOT RUN. `declaresCarrier` reads bytes and holds in every
@@ -207,7 +213,7 @@ export function readCarrierFiles(repo: string): CarrierFile[] {
   const { readFileSync } = builtin("node:fs") as typeof import("node:fs");
   const { join } = builtin("node:path") as typeof import("node:path");
 
-  const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: repo, encoding: "utf8", maxBuffer: 1 << 28 })
+  const tracked = execFileSync("git", ["ls-files", "-z", ...(under === undefined ? [] : ["--", under])], { cwd: repo, encoding: "utf8", maxBuffer: 1 << 28 })
     .split("\0").filter(Boolean);
 
   const out: CarrierFile[] = [];
@@ -224,7 +230,7 @@ export function readCarrierFiles(repo: string): CarrierFile[] {
     const d = declaresCarrier(bytes.toString("utf8"));
     if (d) out.push({ path: rel, ...d });
   }
-  WALKED.set(repo, out);
+  WALKED.set(key, out);
   return out;
 }
 

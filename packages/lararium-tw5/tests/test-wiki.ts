@@ -68,16 +68,15 @@ export const REPO = new URL("../../..", import.meta.url).pathname;
 let HOUSE_CANON: Map<string, string> | null = null;
 
 /**
- * THE CARRIER THE HOUSE'S CANON HOLDS UNDER `title`: the corpus walk (`readCarrierFiles`, the walk the checkout floor cut reads)
- * finds every tracked carrier under `bags/`, and the one whose frame declares `title` answers with its whole text. A suite names
+ * THE CARRIER THE HOUSE'S CANON HOLDS UNDER `title`: the corpus walk (`readCarrierFiles`, the walk the checkout floor cut reads),
+ * narrowed to `bags/`, finds every tracked carrier there, and the one whose frame declares `title` answers with its whole text. A suite names
  * canon by its house address, never by a file path, so the record it seeds stands where the house finds it. Throws by title
  * where no carrier declares it.
  */
 export function houseCarrier(title: string): string {
   if (!HOUSE_CANON) {
     HOUSE_CANON = new Map();
-    for (const c of readCarrierFiles(REPO)) {
-      if (!c.path.startsWith("bags/")) continue;
+    for (const c of readCarrierFiles(REPO, "bags")) {
       const text = readFileSync(path.join(REPO, c.path), "utf8");
       const declared = rootMetaFields(text)["title"];
       if (typeof declared === "string" && declared) HOUSE_CANON.set(declared, text);
