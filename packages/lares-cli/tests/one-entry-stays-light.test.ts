@@ -161,6 +161,20 @@ describe("a render line (lar:///ink-clerk.the-render-answers-in-time)", () => {
   }, 60_000);
 });
 
+describe("spirit lines", () => {
+  for (const verb of ["om", "ah", "hum"]) {
+    it(`${verb} loads fewer than 400 modules without the dispatcher`, async () => {
+      const h = await scratchHouse("container", () => null);
+      try {
+        const loaded = await loadedAt("container", h.house, ["spirit", verb, "pueo"]);
+        expect(loaded).not.toContain(DISPATCHER);
+        expect(loaded).toContain(new URL("../dist/src/commands/spirit.js", import.meta.url).href);
+        expect(loaded.length).toBeLessThan(400);
+      } finally { h.close(); }
+    }, 60_000);
+  }
+});
+
 describe("the one seam", () => {
   it("a call the vessel binds as a host door loads the dispatcher only after the vessel answered", async () => {
     const h = await scratchHouse("host-root", (n, line) => n === 1

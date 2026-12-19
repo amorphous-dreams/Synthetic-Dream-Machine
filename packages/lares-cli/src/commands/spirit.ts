@@ -68,7 +68,7 @@
  */
 
 
-import { readOwnHand, type HandReading } from "@lararium/node";
+import { readOwnHand, type HandReading } from "@lararium/node/hand-act-gate";
 
 import { slots } from "./spirit/slots.js";
 import { omOf } from "./spirit/om.js";
