@@ -15,7 +15,9 @@
  * Records:
  *   `lar:///ha.ka.ba/shrine/spirit/<pet>/<bearing>` breathing `owed`: the source kilo reads (`[prefix[<shrine>/]breath[owed]]`).
  *       A hand lays one through the put door: `lares put title=<shrine>/<bearing> recipe=forge fields='{"breath":"owed","need-shell":"yes"}' text=<the work>`.
- *   `lar:///ha.ka.ba/lararium/place/<slug>` a place's declared affordances (the porch's and the forge's own records).
+ *   `lar:///ha.ka.ba/lararium/place/<slug>` a place's declared affordances (the porch's and the forge's own records), shipped as
+ *       the lararium plugin's shadows (`tiddlers-lararium/place-*.tid`), so every wiki that loads the plugin holds them; the pass
+ *       reads shadows and tiddlers both, and a tiddler laid at the same title overrides the shipped one.
  *   THE OWED STREAM takes the one msg shape (one-msg-shape): `msg-to` its own title, `msg-from` kilo's placement pass,
  *       `caused-by` its title and key, `listenable` `owed`, `subscribable` `om`, `place`, and `doors-only` where the place
  *       declares it; its breath stays `owed` until the keeper at `place` answers on it (`om`, or `refused` naming why). It carries
@@ -61,7 +63,8 @@ export interface PlaceWiki {
   get(title: string): Fields | undefined;
   put(fields: Fields): void;
   remove(title: string): void;
-  titles(prefix: string): string[];
+  /** Every title under `prefix`; `shadows` reads a plugin's shadow records too (the place records ship in the lararium plugin). */
+  titles(prefix: string, shadows?: boolean): string[];
 }
 
 type NeedKind = "list" | "bool" | "scalar";
@@ -200,7 +203,8 @@ const sourcesOf = (wiki: PlaceWiki): string[] => wiki.titles(SHRINE).filter((t) 
  */
 export function placePass(wiki: PlaceWiki, heard?: readonly string[]): PlaceAnswer {
   const places = new Map<string, Fields>();
-  for (const title of wiki.titles(PLACE)) { const f = wiki.get(title); if (f) places.set(slugOf(title, PLACE), f); }
+  // The place records ride the lararium plugin as shadows in every wiki (one writer per place: the plugin); a real tiddler overrides one.
+  for (const title of wiki.titles(PLACE, true)) { const f = wiki.get(title); if (f) places.set(slugOf(title, PLACE), f); }
   const own = islandOfPointer(wiki.get(KILO_POINTER));
   const here = (title: string): boolean => msgHere(wiki.get(title)?.["msg-to"], own);
   // THE ISLAND FIRST: an owed stream whose msg-to names another island stays whole, a crossing left for the carrier between islands.

@@ -8,9 +8,9 @@ grants: writer reader surveyor
 shell: yes
 web: unknown
 edit: yes
-lares-door: unknown
+lares-door: yes
 doors-only: no
 toolchain: git node
-evidence: tools/forge-launch.mjs; tools/summon-launch.mjs; shrine Stream 7
+evidence: tools/forge-launch.mjs; tools/summon-launch.mjs (each forge launch names the lares door: LARES_ONLY, CODEX_LARES_DOOR); shrine Stream 7
 
-A forge bench supplies a worktree and build tools. Its projection carries the forge realm; access to other records still needs the appropriate door and grant.
+A forge bench supplies a worktree, build tools and the house's lares door (`lares mcp aho` over the native seat). Its projection carries the forge realm; access to other records still needs the appropriate door and grant.
