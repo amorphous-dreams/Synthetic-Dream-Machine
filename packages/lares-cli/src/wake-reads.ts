@@ -14,7 +14,7 @@ import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 /** Where a Spirit's open acts show: its shrine's streams view, `shrine/spirit/<pet>#/streams`. */
 export const streamsOf = streamsSlotOf;
 /** The read that shows a Spirit's streams whole: the view's filter over `<shrine>/<stream>`. */
-export const streamsReadOf = (pet: string): string => `lares get filter='${streamsFilterOf(pet)}' recipe=default`;
+export const streamsReadOf = (pet: string): string => `lares get filter='${streamsFilterOf(pet)}'`;
 
 export interface WorkAct { readonly n: number; readonly text: string; readonly open: boolean }
 
@@ -54,7 +54,7 @@ const cut = (text: string, chars: number): string => (text.length <= chars ? tex
  * The wake's one line for the streams: their open acts, compact at the rank, and the read that shows them whole. Streams that
  * name no act, or hold every act closed, say so; no streams (`null`) give no line.
  */
-export function openActsLine(uri: string, acts: readonly WorkAct[] | null, rank: UnfoldRank, read: string = `lares get title=${uri} recipe=default aperture=arc`): string | null {
+export function openActsLine(uri: string, acts: readonly WorkAct[] | null, rank: UnfoldRank, read: string = `lares get title=${uri} aperture=arc`): string | null {
   if (acts === null) return null;
   if (acts.length === 0) return `The streams ${uri} name no numbered act ((1) … or # lines); read them: ${read}`;
   const open = acts.filter((a) => a.open);
@@ -109,5 +109,5 @@ export function owedLine(reader: string, msgs: readonly OwedMsg[] | null, rank: 
     return `${authorOf(msg.fields)}: ${cut(note, grain.chars)}`;
   });
   const more = msgs.length > shown.length && shown.length > 0 ? `; ${msgs.length - shown.length} more` : "";
-  return `${msgs.length} msg${msgs.length === 1 ? "" : "s"} owed to ${reader}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · answer one: lares msg caused-by=<title> note='<answer>' · read them: lares get filter='${owedFilter(reader)}' recipe=default`;
+  return `${msgs.length} msg${msgs.length === 1 ? "" : "s"} owed to ${reader}${shown.length > 0 ? `: ${shown.join("; ")}${more}` : ""} · answer one: lares msg caused-by=<title> note='<answer>' · read them: lares get filter='${owedFilter(reader)}'`;
 }

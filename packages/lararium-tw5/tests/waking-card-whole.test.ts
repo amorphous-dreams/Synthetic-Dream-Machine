@@ -71,7 +71,7 @@ describe.skipIf(wikiSkip)(`a waking stream arrives whole${skipNote}`, () => {
   test("RED: a pet with no record reads the same card, its work, stack and comms each naming the next move", () => {
     const card = render(BARE, "measure");
     expect(card).toContain(`Waking card ~ ${BARE} at measure`);
-    expect(card).toContain(`No stream stands in ${BARE}'s shrine yet: an owed act rests as its own stream breathing owed, and kilo places it: lares put title=lar:///ha.ka.ba/shrine/spirit/${BARE}/<heading.angle.dynamic> recipe=forge fields='{"breath":"owed"}' text=<the work>.`);
+    expect(card).toContain(`No stream stands in ${BARE}'s shrine yet: an owed act rests as its own stream breathing owed, and kilo places it: lares put title=lar://forge/ha.ka.ba/shrine/spirit/${BARE}/<heading.angle.dynamic> fields='{"breath":"owed"}' text=<the work>.`);
     expect(card).toContain("The stack it holds:\n* nothing set yet");
     expect(card).toContain(`Your circle: ${BARE} holds one circle`);
     expect(card).toContain(`lares spirit hum ${BARE} bearing=<bearing> <<'EOF'`);

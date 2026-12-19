@@ -76,12 +76,12 @@ export const foldData = (f: Fold): Record<string, unknown> => ({
 /** No fold stands: the line names which of the three reasons, and the read that shows or cures it. */
 export function unfoldedLine(f: Fold, uri: string): string {
   if (typeof f.unfolded === "object") {
-    return `The wiki's render door refused the fold (${redactedText(f.unfolded.refused).replace(/\s+/g, " ").slice(0, 240)}), so this read stands unfolded. Read the carrier itself: lares get title=${shq(uri)} recipe=${RECIPE} aperture=arc`;
+    return `The wiki's render door refused the fold (${redactedText(f.unfolded.refused).replace(/\s+/g, " ").slice(0, 240)}), so this read stands unfolded. Read the carrier itself: lares get title=${shq(uri)} aperture=arc`;
   }
   if (f.unfolded === "truncated") {
-    return `The fold ran past the render's ${FOLD_RENDER_BYTES}-byte ceiling even with every slot folded (truncated at the cap), so this read stands unfolded. Read the carrier by page: lares get title=${shq(uri)} recipe=${RECIPE} aperture=arc`;
+    return `The fold ran past the render's ${FOLD_RENDER_BYTES}-byte ceiling even with every slot folded (truncated at the cap), so this read stands unfolded. Read the carrier by page: lares get title=${shq(uri)} aperture=arc`;
   }
-  return `This wiki's lares-lararium skin answered no ${FOLD_OPERATOR} (a house skin adopted before the fold holds none), so this read stands unfolded. Read whether the skin holds it: lares get filter='[[${FOLD_MODULE}]is[shadow]]' recipe=${RECIPE}`;
+  return `This wiki's lares-lararium skin answered no ${FOLD_OPERATOR} (a house skin adopted before the fold holds none), so this read stands unfolded. Read whether the skin holds it: lares get filter='[[${FOLD_MODULE}]is[shadow]]'`;
 }
 
 /** The weave as a wake read it: the rank it folded at, and the folded carrier, or the one line that names its read. */
@@ -96,7 +96,7 @@ export async function weaveOf(args: ParsedArgs, rank: UnfoldRank): Promise<Weave
   const text = answer.ok && typeof answer.output["text"] === "string" && answer.output["truncated"] !== true ? answer.output["text"].replace(/\s+$/, "") : "";
   if (text !== "") return { rank, text, folded: true };
   const why = answer.ok ? "the weave answered nothing in this wiki" : `the render door refused the weave (${redactedText(answer.message).replace(/\s+/g, " ").slice(0, 160)})`;
-  return { rank, text: `${why}; read it: lares get title=${WEAVE_URI} recipe=${RECIPE} aperture=arc`, folded: false };
+  return { rank, text: `${why}; read it: lares get title=${WEAVE_URI} aperture=arc`, folded: false };
 }
 export const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri: WEAVE_URI, aperture: w.rank, folded: w.folded } });
 

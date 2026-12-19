@@ -130,7 +130,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).toContain(`hum ends the run, carrying what stays open, its words on stdin, piped or in a heredoc (never a path: the answer echoes the head and length of what landed, so hum again where they read wrong): lares spirit hum ${PET} bearing=<bearing> <<'EOF', then the words, then EOF`);
     expect(card).toContain(`msg crosses to another stream, never folded into an ah: lares msg stream=${PET} to=<pet>`);
     expect(card.match(/operator-environment/g)).toEqual(["operator-environment"]);
-    expect(card).toContain("lares get title=lar:///ha.ka.ba/herm/operator-environment recipe=herm");
+    expect(card).toContain("lares get title=lar://herm/ha.ka.ba/herm/operator-environment");
     // TheClose
     expect(card).toContain(`Close: hum naming the pushed head, what tested green and what stays open: lares spirit hum ${PET} bearing=<bearing> <<< '<head; tests; open>'`);
     expect(card).not.toContain("undefined");
@@ -139,13 +139,13 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
   test("RED: pulse folds every integrity to its line and its read; theme opens the weave whole", () => {
     const pulse = render("pulse");
     expect(pulse).toContain(`Your circle: ${PET} holds one circle`);
-    expect(pulse).toContain(`Your shrine: lares get title='${SHRINE}' recipe=default slot='#/intent' aperture=arc`);
+    expect(pulse).toContain(`Your shrine: lares get title='${SHRINE}' slot='#/intent' aperture=arc`);
     expect(pulse).not.toContain("Your shrine's #/intent:");
     // a folded weave slot carries its heading and first line; its body stays folded
     expect(pulse).toContain("The Weave ~ how streams move through one Spirit · ");
     expect(pulse).not.toContain("A Spirit's shrine holds its intent");
     expect(pulse).not.toContain("# compose the card");
-    expect(pulse).toContain(`lares get filter='[prefix[${SHRINE}/]sort[title]]' recipe=default`);
+    expect(pulse).toContain(`lares get filter='[prefix[${SHRINE}/]sort[title]]'`);
     expect(pulse).not.toContain("* luna ->");
     expect(pulse).toContain("Work in OODA-HA loops until you feel tired, then hum");
     expect(pulse.length).toBeLessThan(render("measure").length);
@@ -225,7 +225,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
   test("RED: a stream with no cursor record still names who it streams as and its return", () => {
     const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall("nobody-heard", "measure")!);
     expect(card).toContain("Your circle: nobody-heard holds one circle until its intent lands as a crest. No sibling stream breathes beside yours.");
-    expect(card).toContain(`No stream stands in nobody-heard's shrine yet: an owed act rests as its own stream breathing owed, and kilo places it: lares put title=lar:///ha.ka.ba/shrine/spirit/nobody-heard/<heading.angle.dynamic> recipe=forge fields='{"breath":"owed"}' text=<the work>.`);
+    expect(card).toContain(`No stream stands in nobody-heard's shrine yet: an owed act rests as its own stream breathing owed, and kilo places it: lares put title=lar://forge/ha.ka.ba/shrine/spirit/nobody-heard/<heading.angle.dynamic> fields='{"breath":"owed"}' text=<the work>.`);
     expect(card).toContain("lares spirit hum nobody-heard bearing=<bearing> <<'EOF'");
   });
 
@@ -248,9 +248,9 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     expect(card).not.toMatch(/undefined|<<~ set lares=`aim`|ooda-ha=/);
     // A stream at home reads by its title in the default wiki; an #/intent stream reads its slot; the act's landing waits on an act.
     const home = call(`${SHRINE}/card.reads.whole`);
-    expect(home).toContain(`your orders: lares get title='${SHRINE}/card.reads.whole' recipe=default`);
+    expect(home).toContain(`your orders: lares get title='${SHRINE}/card.reads.whole'`);
     expect(home).not.toContain("landed=<head sha>");
-    expect(call(`${SHRINE}#/intent`)).toContain(`your orders: lares get title='${SHRINE}' recipe=default slot='#/intent' aperture=arc`);
+    expect(call(`${SHRINE}#/intent`)).toContain(`your orders: lares get title='${SHRINE}' slot='#/intent' aperture=arc`);
     // A seated wake names no stream section.
     expect(render("measure")).not.toContain("Your stream:");
   });
@@ -288,7 +288,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
     // Narrower ranks name each ground's read; pulse names the shrine's read.
     expect(familiar("measure")).toContain(`* ${HELD} ~ lares get title=${HELD} aperture=arc`);
     expect(familiar("measure")).not.toContain("! Held-out map");
-    expect(familiar("pulse")).toContain(`Your shrine: lares get title='${SHRINE}' recipe=default slot='#/intent' aperture=arc`);
+    expect(familiar("pulse")).toContain(`Your shrine: lares get title='${SHRINE}' slot='#/intent' aperture=arc`);
     // A familiar with no grounds names no course; an arm's card stays an arm's.
     expect(familiar("arc", [])).not.toContain("The course");
     expect(render("measure")).not.toContain("Your seat: the familiar");

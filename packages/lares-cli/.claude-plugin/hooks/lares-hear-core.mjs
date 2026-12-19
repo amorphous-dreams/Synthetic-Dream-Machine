@@ -225,7 +225,7 @@ export function hearBlock(at, moved) {
     const [head = "", ...rest] = m.line.split("\n");
     return `· ${m.who} · ${m.title}${head === "" ? "" : ` · ${head}`}${rest.map((l) => `\n    ${l}`).join("")}`;
   });
-  return `Iris hears ${moved.length} moved on ${at.title} since your last call (read any whole: lares get title=<address> aperture=arc${at.recipe ? ` recipe=${at.recipe}` : ""}):\n${lines.join("\n")}`;
+  return `Iris hears ${moved.length} moved on ${at.title} since your last call (read any whole: lares get title=${at.recipe ? `lar://${at.recipe}/<root>/<path>` : "<address>"} aperture=arc):\n${lines.join("\n")}`;
 }
 
 /**

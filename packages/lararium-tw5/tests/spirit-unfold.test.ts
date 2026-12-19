@@ -42,7 +42,7 @@ function canonical(text: string): void {
   expect(read.faults, "normalize names a fault").toEqual([]);
   expect(read.text === text, `normalize moves the text: ${read.notes.join(" · ")}`).toBe(true);
 }
-const commandsIn = (text: string): string[] => [...text.matchAll(/^`(lares get title=\S+ recipe=default(?: face=\S+)? slot='[^']+' aperture=arc)`$/gm)].map((m) => m[1]!);
+const commandsIn = (text: string): string[] => [...text.matchAll(/^`(lares get title=\S+(?: face=\S+)? slot='[^']+' aperture=arc)`$/gm)].map((m) => m[1]!);
 
 describe.skipIf(wikiSkip)(`a spirit folds as a carrier by aperture${skipNote}`, () => {
   let e: TW5Engine;
@@ -197,15 +197,15 @@ describe("the fold's pure core", () => {
 
   test("every printed command quotes a word a shell would split or expand", () => {
     expect(shellWord("lar:///ha.ka.ba/memory/spirit/verb-wright")).toBe("lar:///ha.ka.ba/memory/spirit/verb-wright");
-    expect(slotCommand("lar:///a.b.c/x", "#/kulana")).toBe("lares get title=lar:///a.b.c/x recipe=default slot='#/kulana' aperture=arc");
+    expect(slotCommand("lar:///a.b.c/x", "#/kulana")).toBe("lares get title=lar:///a.b.c/x slot='#/kulana' aperture=arc");
     const wild = "A title; rm -rf $HOME `id` it's";
     const quoted = `'A title; rm -rf $HOME \`id\` it'\\''s'`;
     expect(shellWord(wild)).toBe(quoted);
     expect([recordCommand(wild), wholeCommand(wild), slotCommand(wild, "#/x"), cardRenderCommand(wild)]).toEqual([
-      `lares get title=${quoted} recipe=default`,
-      `lares get title=${quoted} recipe=default aperture=arc`,
-      `lares get title=${quoted} recipe=default slot='#/x' aperture=arc`,
-      `lares wiki render ${quoted} recipe=default form=text`,
+      `lares get title=${quoted}`,
+      `lares get title=${quoted} aperture=arc`,
+      `lares get title=${quoted} slot='#/x' aperture=arc`,
+      `lares wiki render ${quoted} form=text`,
     ]);
   });
 

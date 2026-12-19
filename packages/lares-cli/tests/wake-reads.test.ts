@@ -36,7 +36,7 @@ describe("the work slot's acts", () => {
     const uri = streamsOf("weave-lives");
     expect(uri).toBe("lar:///ha.ka.ba/shrine/spirit/weave-lives#/streams");
     const read = streamsReadOf("weave-lives");
-    expect(read).toBe("lares get filter='[prefix[lar:///ha.ka.ba/shrine/spirit/weave-lives/]sort[title]]' recipe=default");
+    expect(read).toBe("lares get filter='[prefix[lar:///ha.ka.ba/shrine/spirit/weave-lives/]sort[title]]'");
     const acts = actsOf(INLINE);
     const pulse = openActsLine(uri, acts, "pulse", read)!;
     expect(pulse).toContain("3 open acts");
@@ -71,7 +71,7 @@ describe("the msgs a stream owes, read off its shrine (weave#/hearing)", () => {
     const pulse = owedLine("weave-lives", msgs, "pulse")!;
     expect(pulse).toContain("4 msgs owed to weave-lives");
     expect(pulse).not.toContain("finding:");
-    expect(pulse).toContain("lares get filter='[lares.owed[weave-lives]]' recipe=default");
+    expect(pulse).toContain("lares get filter='[lares.owed[weave-lives]]'");
     expect(pulse).toContain("lares msg caused-by=<title> note='<answer>'");
     const beat = owedLine("weave-lives", msgs, "beat")!;
     expect(beat).toContain(`${SIB}: finding: the floor reads stale`);

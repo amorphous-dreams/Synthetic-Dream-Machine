@@ -31,10 +31,10 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 !! shows ~ a-plain-delete · a-family · reveal · kapae · one-bag
 
 ```memetic-wikitext
-<<has entity=`example` name=`a-plain-delete` params=`title/[[Old Note]] recipe/default base/<hash> ~ the record leaves; a stale base moves nothing`>>
-<<has entity=`example` name=`a-family` params=`title/lar:///ha.ka.ba/memory/x recipe/default family/true ~ a meme root and its slots, one change`>>
-<<has entity=`example` name=`reveal` params=`title/[[Room 4]] recipe/default way/reveal ~ drop my copy; the layer beneath surfaces`>>
-<<has entity=`example` name=`kapae` params=`title/[[Room 4]] recipe/default way/kapae ~ hide the title; the layers beneath keep theirs`>>
+<<has entity=`example` name=`a-plain-delete` params=`title/[[Old Note]] base/<hash> ~ the record leaves; a stale base moves nothing`>>
+<<has entity=`example` name=`a-family` params=`title/lar:///ha.ka.ba/memory/x family/true ~ a meme root and its slots, one change`>>
+<<has entity=`example` name=`reveal` params=`title/[[Room 4]] way/reveal ~ drop my copy; the layer beneath surfaces`>>
+<<has entity=`example` name=`kapae` params=`title/[[Room 4]] way/kapae ~ hide the title; the layers beneath keep theirs`>>
 <<has entity=`example` name=`one-bag` params=`title/[[Old Note]] bag/notes because/custody ~ that one bag's record leaves through its store`>>
 ```
 
@@ -80,11 +80,11 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ wiki-unreached · conflict · tiddler-delete-in-a-family · delete-mode-needed · reveal-top-unwritable · rendered-derives · cross-face-write-refused
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.removes title/<title> recipe/default]] ~ no wiki this face hosts or holds a share of answers the slug`>>
-<<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<title> recipe/default]] ~ the record moved past the base; read again, then delete with the live base`>>
-<<has entity=`refusal` name=`tiddler-delete-in-a-family` params=`cure/[[engine.record.removes title/<title> recipe/default family/true]] ~ the title stands in a meme family; the answer quotes the consequence, and family names the act`>>
-<<has entity=`refusal` name=`delete-mode-needed` params=`cure/[[engine.record.removes title/<title> recipe/default way/reveal]] ~ a lower layer holds the title too; kapae hides it, reveal surfaces it`>>
-<<has entity=`refusal` name=`reveal-top-unwritable` params=`cure/[[engine.record.removes title/<title> recipe/default way/kapae]] ~ the face cannot write the layer holding the top record, so a reveal retracts nothing`>>
+<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.removes title/lar://<wiki>/<root>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
+<<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<title>]] ~ the record moved past the base; read again, then delete with the live base`>>
+<<has entity=`refusal` name=`tiddler-delete-in-a-family` params=`cure/[[engine.record.removes title/<title> family/true]] ~ the title stands in a meme family; the answer quotes the consequence, and family names the act`>>
+<<has entity=`refusal` name=`delete-mode-needed` params=`cure/[[engine.record.removes title/<title> way/reveal]] ~ a lower layer holds the title too; kapae hides it, reveal surfaces it`>>
+<<has entity=`refusal` name=`reveal-top-unwritable` params=`cure/[[engine.record.removes title/<title> way/kapae]] ~ the face cannot write the layer holding the top record, so a reveal retracts nothing`>>
 <<has entity=`refusal` name=`rendered-derives` params=`~ only the renderer writes a rendered tiddler; it leaves when its source drops projection: rendered`>>
 <<has entity=`refusal` name=`cross-face-write-refused` params=`~ a delete writes the face it wears; target names a face to read`>>
 ```
@@ -151,6 +151,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;xLcHUZdSQlzPY0Txsm4tAdnhgSxQTG_cBeWapQ69ypg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;v3IyJT3l_ajr3h6e5ez3PlC8c2YNrWw6WZGCwe-4xYA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

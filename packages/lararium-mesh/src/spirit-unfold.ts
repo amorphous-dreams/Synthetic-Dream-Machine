@@ -83,13 +83,13 @@ export function unfoldRank(aperture: string | null | undefined): UnfoldRank | nu
 export const shellWord = (word: string): string => (/^[A-Za-z0-9_./:@%+=,-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`);
 
 /** The command that reads one slot of a carrier whole, in the worn face's wiki. */
-export const slotCommand = (uri: string, slot: string): string => `lares get title=${shellWord(uri)} recipe=default slot=${shellWord(slot)} aperture=arc`;
+export const slotCommand = (uri: string, slot: string): string => `lares get title=${shellWord(uri)} slot=${shellWord(slot)} aperture=arc`;
 /** The command that reads a whole carrier. */
-export const wholeCommand = (uri: string): string => `lares get title=${shellWord(uri)} recipe=default aperture=arc`;
+export const wholeCommand = (uri: string): string => `lares get title=${shellWord(uri)} aperture=arc`;
 /** The command that reads one plain record. */
-export const recordCommand = (uri: string): string => `lares get title=${shellWord(uri)} recipe=default`;
+export const recordCommand = (uri: string): string => `lares get title=${shellWord(uri)}`;
 /** The command that renders a card through the template its text transcludes. */
-export const cardRenderCommand = (card: string): string => `lares wiki render ${shellWord(card)} recipe=default form=text`;
+export const cardRenderCommand = (card: string): string => `lares wiki render ${shellWord(card)} form=text`;
 
 // ── THE CALL ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
