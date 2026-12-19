@@ -1,8 +1,8 @@
 /**
  * memory-close-fold — HUM FOLDS THE LANE (yin-cut 2026-12-03: the close only
  * closes; the fold rides a bare `lares spirit hum <pet>`, the stream's closing slot). The lane's traces (its
- * streams, ear cursors, invitation, aftermath request) fold by class; hum marks what folds `ash-ready`, and o-takiage
- * stays the burn. Nothing here deletes.
+ * streams, ear cursors, invitation, aftermath request) fold by class; hum marks what folds `ash-ready`, and the landed
+ * lane's final hum burns it. Nothing here deletes.
  *
  * THE CLASSES (the work record's words):
  *   plain             claims, finding-less beats, ear cursors, stream roots, invitations, requests: one line per stream
@@ -79,7 +79,7 @@ export function foldedIds(slot: string): Set<string> {
 /**
  * ONE LAW FOR A LANE'S TRACE, read off the title and the record's own `stream` field: its streams (root and entries, the stream
  * field naming the lane, so a neighbour whose name shares a prefix stays out), its seat mirrors, its work record, its
- * aftermath request and invitation. The fold classes these; o-takiage's lane scope holds the same set (`otakiage-scope.ts`).
+ * aftermath request and invitation. The fold classes these, and the final hum burns the same set at the landing.
  */
 export function isLaneTrace(title: string, f: Fields | undefined, lane: string): boolean {
   if (!LANE.test(lane)) return false;
@@ -166,7 +166,7 @@ export interface LaneFold {
  * THE LANE'S FOLD. The lane's own talk folds always; its other traces fold for a landed lane alone (`lane-head/<lane>` reads `in-develop` on its own branch or develop's merge).
  * `settled` names the stream entries hum's own law reads settled (`settledOf`): a plain or answered-finding
  * entry folds only once settled, and the other traces fold only once the lane lands. Entries already
- * marked `ash-ready` count in the bytes and fold no second time. `bytes.after` reads what stands once o-takiage burns the
+ * marked `ash-ready` count in the bytes and fold no second time. `bytes.after` reads what stands once the final hum burns the
  * entries this fold marks: the lane's bytes, less the marked entries, plus the lines the fold writes.
  */
 export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: string; readonly settled: ReadonlySet<string>; /** The scale the lines speak at; unnamed reads measure. */ readonly span?: Span; /** True where the read reaches the pet's own talk alone, the lane's other traces left unread. */ readonly talkOnly?: boolean; /** The lane's final fold (the final hum, the landed sweep): git or the hum proved the landing, every stream entry counts settled, and the work record sheds with the rest. */ readonly final?: boolean; /** The shas the lane\'s branches stand at now. A continuing lane\'s earlier round never counts as landed: the lane-head fact must name every one. */ readonly heads?: readonly string[] }): LaneFold {
@@ -217,7 +217,7 @@ export function laneFold(world: FoldWorld, lane: string, opts: { readonly day: s
     const was = text(world.get(title)?.["text"]);
     const fresh = asked.map((t) => `* [[${t}]] · lane/${lane} · class/${entries.find((r) => r.title === t)!.cls}`).filter((l) => !was.includes(l));
     if (fresh.length > 0) {
-      const head = was.trimEnd() || `!! Aftermath ask · ${opts.day}\nOne named human yes answers the entries below (each carries a protection mark); a yes tags each entry \`${ASH_READY}\` for o-takiage, and an entry left unanswered stays.`;
+      const head = was.trimEnd() || `!! Aftermath ask · ${opts.day}\nOne named human yes answers the entries below (each carries a protection mark); a yes tags each entry \`${ASH_READY}\` for the final hum's burn, and an entry left unanswered stays.`;
       const body = `${head}\n${fresh.join("\n")}\n`;
       ask = { title, fields: { title, "memory-kind": "working", "ask-day": opts.day, asks: String(body.split("\n").filter((l) => l.startsWith("* [[")).length), text: body } };
     }

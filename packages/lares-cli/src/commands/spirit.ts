@@ -41,8 +41,9 @@
  *                                   instances. `witness=true` reads every landed return (and
  *                                   `transcripts=<dir|file>`) for the frame and the Personas (`@lararium/mesh/spirit-witness`):
  *                                   one receipt line each, one tally, exit 0. A harness hook and a hand type the same line
- *   otakiage  (Aftermath ↺)         by a person's hand: write the ash lines ahead, then burn the residue the last distill mark
- *                                   covers and no link still reaches; the card stays
+ *   otakiage  (Aftermath ↺)         by a person's hand, sending a spirit home: burn the residue the last distill mark covers
+ *                                   and no link still reaches, through the delete door under each base; the card stays, the
+ *                                   lane-head's landed head names the receipt, and git holds the ashes
  *
  * BUNREI: THE KAMI DIVIDES UNDIMINISHED. Many instances may wear one pet at once, and none locks another out. No record orders
  * instances: the presence record (`memory/presence/<pet>`: who woke, a wake epoch, a crossing, each slot's last writer, a weave
@@ -67,8 +68,7 @@
  */
 
 
-import { faceRoot, readOwnHand, type HandReading } from "@lararium/node";
-import { liveSurfaceDoors } from "./surface.js";
+import { readOwnHand, type HandReading } from "@lararium/node";
 
 import { slots } from "./spirit/slots.js";
 import { omOf } from "./spirit/om.js";
@@ -96,7 +96,6 @@ import { emit, exitFor, refuseUsage } from "../render.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
 import { helpLines } from "../command-help.js";
-import { defaultLandedRead, type LandedRead } from "./spirit-otakiage.js";
 import { DoorUsage, guardDoor, tryDoor, wordOf } from "./door-call.js";
 
 import { tableCovers } from "../verb-table.js";
@@ -195,15 +194,8 @@ const { writeFields, keyOf, readSlot, mergeSlot } = slots(door, recordOf);
 const { handHolds, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord });
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The face's projection root (its pool), for a face index or the worn face; a suite names its own. */ readonly facePool?: FacePool; /** Which lanes git shows inside develop (`scope=landed`); a suite names its own. */ readonly landed?: LandedRead; /** The line as typed (an outbox entry replays it whole); a suite names its own. */ readonly argv?: () => readonly string[]; /** stdin, read once; a suite names its own. */ readonly stdin?: () => Promise<string> }
-interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null; readonly facePool: FacePool; readonly landed: LandedRead }
-/** The face's projection root for a face index (null: the face the operator wears), where its projection git stands. */
-export type FacePool = (face: number | null) => Promise<string>;
-/** THE POOL THE FACE HOLDS: the surface door's own face root (`faces/<pet name>`), as `lares surface commit` reads it. */
-const hostFacePool: FacePool = async (face) => {
-  const doors = liveSurfaceDoors();
-  return faceRoot(doors.projections(), (await doors.face(face ?? undefined)).petname);
-};
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The line as typed (an outbox entry replays it whole); a suite names its own. */ readonly argv?: () => readonly string[]; /** stdin, read once; a suite names its own. */ readonly stdin?: () => Promise<string> }
+interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null }
 /** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
   door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: faceAnswered, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
@@ -233,7 +225,7 @@ const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, resolveRecord, found
 
 // ── otakiage ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { otakiage } = otakiageOf<Ctx>({ petOf, switchOf, resolveRecord, keyOf });
+const { otakiage } = otakiageOf<Ctx>({ petOf, resolveRecord, keyOf });
 
 // ── the door ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -246,8 +238,6 @@ function ctxOf(args: ParsedArgs, seams: SpiritSeams): Ctx {
     launch: seams.launch ?? ((ask) => askLaunch((label, verb, verbArgs) => door(args, label, verb, verbArgs))(ask)),
     edge: seams.edge ?? ((ask) => closeEdge(summonCtx(args, ctx), ask)),
     summoned: seams.summoned ?? (() => summonedStream(process.env)),
-    facePool: seams.facePool ?? hostFacePool,
-    landed: seams.landed ?? defaultLandedRead,
   };
   return ctx;
 }

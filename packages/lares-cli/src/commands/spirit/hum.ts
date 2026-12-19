@@ -7,7 +7,7 @@ import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine } from "./wake.js";
 import { slots } from "./slots.js";
 import { omOf } from "./om.js";
 import { ahOf } from "./ah.js";
-import { door, faceAnswered } from "./door.js";
+import { door } from "./door.js";
 import { transcriptWitness } from "./transcript-witness.js";
 import { landedEcho, residueWords, wordsEcho } from "./words.js";
 
@@ -33,7 +33,7 @@ const RECIPE = SPIRIT_RECIPE;
 const PET = PET_NAME;
 const INSTANCE = INSTANCE_ID;
 type Record_ = SpiritRecord;
-type HumCtx = { hand: () => HandReading; now: () => Date; facePool: (face: number | null) => Promise<string>; summoned: () => string | null; edge: (ask: { pet: string; bearing: string | null; stream: string | null; words: string; landed?: string | null }) => Promise<{ edge: string; offerer: string; decision: "put" | "standing"; join?: StreamLanding; landed?: string | null; shrine?: string } | null> };
+type HumCtx = { hand: () => HandReading; now: () => Date; summoned: () => string | null; edge: (ask: { pet: string; bearing: string | null; stream: string | null; words: string; landed?: string | null }) => Promise<{ edge: string; offerer: string; decision: "put" | "standing"; join?: StreamLanding; landed?: string | null; shrine?: string } | null> };
 /** Where a lane fold lands its talk: the asked slot, else the fold slot where the record holds it, else the `#/kulana` every shrine
  *  carries (every distill lands there) ~ never the `#/streams` view, which holds no words of its own. Pure. */
 export function laneFoldSlot(holds: readonly string[], asked: string | null, fold: string = KULANA_SLOT): string {
@@ -58,7 +58,7 @@ interface HumFold { readonly data: Record<string, unknown>; readonly lines: stri
  * gate reads the lane landed. Plain talk folds to one line per stream in `slot=` (default `#/kulana`, where every distill lands), each
  * answered finding lands its own line, with its answer, in the lane's `finding/<lane>#/findings`, an entry carrying a protection mark joins
  * the day's one ask record, and rulings, returns, operator words and open findings stay. Only once the lines land does each
- * folded entry take `ash-ready` and a `folded` field: o-takiage stays the burn, and nothing here deletes.
+ * folded entry take `ash-ready` and a `folded` field: the final hum burns them once the lane lands, and nothing here deletes.
  */
 async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord): Promise<HumFold> {
   const slot = laneFoldSlot(measure(rec).slots.map((x) => x.slot), wordOf(args.options["slot"]), STREAM_FOLD_SLOT);
@@ -90,7 +90,7 @@ async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord)
     (["put", "noop"].includes(String(marked["decision"] ?? "")) ? folded : unmarked).push(title);
   }
   const data = { slot, span: fold.span, classes: fold.classes, landed: fold.landed, heads, lines: fold.lines, folded, unmarked, asked: fold.asked, ask: fold.ask?.title ?? null, findings: fold.findings?.title ?? null, bytes: fold.bytes, ...(findings === null ? {} : { findingsPut: findings }), ...(ask === null ? {} : { askPut: ask }), ...(Object.keys(receipt).length === 0 ? {} : { receipt }) };
-  const out: string[] = [`  fold: ${folded.length} trace${folded.length === 1 ? "" : "s"} marked ${ASH_READY} for o-takiage into ${rec.uri}${slot}; bytes ${fold.bytes.before} -> ${fold.bytes.after} once o-takiage burns them`];
+  const out: string[] = [`  fold: ${folded.length} trace${folded.length === 1 ? "" : "s"} marked ${ASH_READY} into ${rec.uri}${slot}; bytes ${fold.bytes.before} -> ${fold.bytes.after} once the landing burns them`];
   out.push(`  classes: ${Object.entries(fold.classes).map(([k, n]) => `${k}/${n}`).join(" ")}`);
   for (const line of fold.lines) out.push(`  ${line}`);
   if (fold.findings !== null) out.push(`  answered findings folded into ${fold.findings.title}`);
@@ -101,21 +101,17 @@ async function humFold(args: ParsedArgs, pet: string, ctx: C, rec: SpiritRecord)
 }
 
 /**
- * THE FINAL HUM (`./spirit-otakiage.ts` `finalHum`): once the lane's crest landed, the hum lifts the
- * lane's gems into their homes, and hands the residue to o-takiage in the same scope. The pool reads as
- * the scoped rite reads it (`pool=`, LARES_ASH_POOL, else the face's own root).
+ * THE FINAL HUM (`./spirit-otakiage.ts` `finalHum`): once the lane landed, the hum lifts the lane's gems into their homes and burns
+ * the traces it marked under the lane-head's landed head, the receipt Talos's landing rides; git holds the ashes.
  */
-async function humFinal(args: ParsedArgs, ctx: C, pet: string, fold: HumFold): Promise<{ data: Record<string, unknown>; lines: string[] }> {
-  const out = await finalHum((verb, verbArgs) => door(args, "hum", verb, verbArgs), {
-    lane: pet, world: fold.world, recipe: RECIPE, pool: wordOf(args.options["pool"]), span: fold.span,
-    facePool: async () => ctx.facePool(faceAnswered()),
-  });
+async function humFinal(args: ParsedArgs, pet: string, fold: HumFold): Promise<{ data: Record<string, unknown>; lines: string[] }> {
+  const out = await finalHum((verb, verbArgs) => door(args, "hum", verb, verbArgs), { lane: pet, world: fold.world, recipe: RECIPE });
   const lines = [`  final: ${out.lifts.length} gem(s) lifted${out.homes.length === 0 ? "" : ` into ${out.homes.join(", ")}`}`];
   for (const l of out.lifts) lines.push(`    ${l.id} · ${l.kind} -> ${l.home}`);
-  if (out.otakiage !== null) lines.push(`  o-takiage lane:${pet}: burned ${out.otakiage.burned.length}; held ${out.otakiage.held.length}; bytes ${out.otakiage.bytes.before} -> ${out.otakiage.bytes.after}${out.otakiage.ash === null ? "" : `; ash ${out.otakiage.slug} at ${out.otakiage.ash.slice(0, 12)}`}`);
-  if (out.refused !== null) lines.push(`  o-takiage lane:${pet} refused: ${out.refused.message}`);
+  if (out.burn !== null) lines.push(`  burned ${out.burn.burned.length}; held ${out.burn.held.length}; receipt ${out.burn.receipt} (git holds the ashes)`);
+  if (out.refused !== null) lines.push(`  ${out.refused.message}`);
   if (out.floor !== "absent") lines.push(`  floor: the herm's last/${pet} verdict ${out.floor === "removed" ? "leaves with the lane" : `stays (${out.floor})`}`);
-  return { data: { lifts: out.lifts, homes: out.homes, otakiage: out.otakiage, refused: out.refused, floor: out.floor }, lines };
+  return { data: { lifts: out.lifts, homes: out.homes, burn: out.burn, refused: out.refused, floor: out.floor }, lines };
 }
 
 /** The branch heads the host's hand named (`heads=<sha,…>`), or null where it named none; a word naming no sha refuses usage. */
@@ -151,7 +147,7 @@ async function hum(args: ParsedArgs, ctx: C): Promise<number> {
   const folded = fold === null ? await foldSpirit(args, pet, ask, null) : null;
   if (fold === null) {
     const laneFolded = await humFold(args, pet, ctx, rec);
-    const final = laneFolded.final ? await humFinal(args, ctx, pet, laneFolded) : null;
+    const final = laneFolded.final ? await humFinal(args, pet, laneFolded) : null;
     const stack = stackOf(rec.fields);
     const m = measure(rec);
     const over = m.slots.filter((s) => s.over);
