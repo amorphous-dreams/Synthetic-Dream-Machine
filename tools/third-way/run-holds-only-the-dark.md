@@ -4,12 +4,12 @@
 
 ## The law
 
-A TiddlyWiki house keeps its state in tiddlers. The vessel's islands hold the wikis, and the sprites work as code hands outside those VMs. So `<house>/run/` earns a place only for the moments the house stands dark: a raise (kūkulu), a vessel down, an OOM. In those moments no door answers and a hand still owes its words somewhere. run/ serves as **Iris's outbox** (ten-enactions #9). A dark-time write rests there and drains into the house at the next stand. Each entry burns once its tiddler takes it, so a standing house leaves run/ empty except for the levers a raise reads.
+A TiddlyWiki house keeps its state in tiddlers. The vessel's islands hold the wikis, and the sprites work as code hands outside those VMs. So `<house>/run/` earns a place only for the moments the house stands dark: a raise (kūkulu), a vessel down, an OOM. In those moments no door answers and a hand still owes its words somewhere. run/ serves as **Iris's outbox** (ten-enactions #9, `iris#/outbox`), and the house keeps one outbox, not two: `packages/lares-cli/src/outbox.ts` at `run/outbox`. A hand outside the VMs that finds the house dark runs its write through the CLI (`lares put`, `lares msg`, `lares spirit ah|hum`). The CLI rests it whole as a `call` or `line` entry that answers `band/owed act/<id>`. The next call that reaches the door pours the entries in the seat's count, and each landed entry burns. A standing house therefore leaves run/ holding an empty outbox and the levers a raise reads.
 
 Three rules follow:
 
 - **An online-only writer keeps no run/ state.** A hook or verb that runs only while the house stands writes its counter, record or log to its tiddler: the sprite's shrine record, the face wiki, or the stream.
-- **A dark-time writer writes run/ as outbox.** Its entry carries its intent whole. The next stand pours it into its tiddler, and the poured entry burns.
+- **A dark-time writer writes through the outbox.** Its entry carries its intent whole as a `lares` write aimed at its tiddler, so no writer keeps a drawer of its own. The first call after the stand pours it, and the poured entry burns.
 - **Per-raise logs keep by content, never by age.** The porch keeps the standing revision's raise log and one rollback, the way images keep their tags: logs keyed on the heads the house names stay, and every other one burns.
 
 ## The writers
@@ -25,7 +25,7 @@ The census covers every writer `git grep` finds under packages/, tools/ and the 
 | `tools/lares-container.d/down.sh` | `vessel-last.log`: the vessel's closing slice | `lares shore log` (the flat fallback) | yes: it witnesses the down itself | outbox. The next stand pours the slice into the daemon face's temp layer, where the live log already lands while the vessel stands, and the file burns. |
 | `lares-hum-hook.mjs`, `lares-hum-run.mjs` | `hooks/hum-hook.log`, `hooks/hum-{arm,exit,compaction}.log`, a `.words` file that unlinks itself | the operator | partly: a dark house refuses the hum, and the log witnesses the refusal | the hum lands on its stream record. A hum that finds no door already queues into `outbox/` (`outbox.ts`, `line` intent), which leaves the log redundant. The log burns once every hum rides the CLI's queue. *Left to stream ink-clerk/the-hook.owes-in-the.house: the SessionEnd hum and the PostCompact hook.* |
 | `lares-keep-hook.mjs` | `hooks/keep-hook.log` | the operator | yes: SessionEnd fires whether the house stands or not | outbox. Its words join the keep receipt's drain. |
-| `lares-spirit-core.mjs` (Stop hook) | `familiar/stop-<session>.json`: the per-session counter | the familiar hooks | **no**: these hooks run online only | the familiar's shrine record or its stream. *Left to stream ink-clerk/the-hook.owes-in-the.house, which cures the unfiled owe and the Stop hook's root resolution.* |
+| `lares-spirit-core.mjs` (Stop hook) | `familiar/stop-<session>.json`: the per-session counter | the familiar hooks | **no**: these hooks run online only | the familiar's shrine record or its stream. The unfiled owe pours the same way: the hook runs `lares spirit ah` (or `put`) on the stream, and a door that goes dark mid-session rests that line in the outbox. *Left to stream ink-clerk/the-hook.owes-in-the.house, which cures the unfiled owe and the Stop hook's root resolution.* |
 | `reality-tunnel/places.ts` (`lares home tend`) | `reality-tunnel/home/*`: undo records for host files the tend rewrote | `lares home undo`, `lares home verify` | yes: the tend and its undo run on the host with no vessel | these records restore the operator's own files and must outlive a re-founding, so they belong in `config/reality-tunnel/` (house config) rather than in a spool |
 | `lares-loads-hook.mjs` | `reality-tunnel/loads.jsonl`: one line per InstructionsLoaded | `lares home verify` | yes: it fires each session start, standing or not | outbox. The lines drain onto the wearing face's tunnel record, and verify reads the record. |
 | `outbox.ts` | `outbox/<digest>.json` | the CLI's next door call (the pour) | yes: this is the outbox | pono as it stands. A pour burns each entry it lands, and an entry the house refuses stays marked HELD. |
@@ -38,12 +38,13 @@ The census covers every writer `git grep` finds under packages/, tools/ and the 
 ## Enacted here
 
 - **The porch keeps two raises.** `keptRun` takes `keep` (`keptHeads({asked, standing, mark})`). Before a rite writes its log, every earlier `kukulu-<key>-….log` whose key matches no kept head burns. `hostHands.kukulu` reads the heads before the rite runs: the head asked, the revision the vessel stands on (the rollback once the raise lands), and the permanent mark's head (`config/kukulu-permanent.json`). A house that names neither a standing vessel nor a mark burns nothing, so an unnamed rollback never burns. The keeper's own files stay. No clock decides. Proof: `tools/vulcan-raise.test.mjs` (`a kept run burns every earlier raise log no named head keys`).
+- **The outbox answers on its band and pours in order.** A queued write answers `band/owed act/<id>`, plus `base/<base>` where the call named one (`owedBand`, `owedParams`). Each entry carries the seat's count, and the pour replays in that count, never by digest or clock. `iris.mem #/outbox` names what stands. Proof: `packages/lares-cli/tests/outbox.test.ts`.
 - **Online-only writers.** Only the familiar's Stop counter writes run/ while running online only, and stream ink-clerk/the-hook.owes-in-the.house holds that cure. The vessel's tmpfs writers never reach the host's run/.
 
 ## Next steps, smallest first
 
 1. `keeper.owner` moves to `lock/porch.owner`, since a claim belongs among the locks.
-2. A **drain at stand**: the stand's first door call pours `vessel-last.log`, `keep-last.log`, `hooks/keep-hook.log` and `reality-tunnel/loads.jsonl` into their tiddlers, by the outbox's road (one `call` entry each), and burns them. After that, these writers write outbox entries directly rather than files.
+2. **The drawers become outbox entries.** `down.sh` rests the vessel's closing slice, `keep.sh` and the keep hook rest the keep's words, and the loads hook rests each load, each as a `lares put` the outbox queues while the house stands dark. Their readers (`lares shore log`, `lares home verify`) then read the tiddler, plus the outbox while dark. `vessel-last.log`, `keep-last.log`, `hooks/keep-hook.log` and `loads.jsonl` burn with their readers, and no reader of an old path stays.
 3. The keep's trap removes its fifo.
 4. `reality-tunnel/home/` moves to `config/reality-tunnel/home/`.
 5. The temp layer's audit becomes a tiddler. The shore ash drains into the daemon temp layer, or burns.
