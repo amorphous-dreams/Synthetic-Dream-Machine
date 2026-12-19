@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { spawn, spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -439,6 +439,29 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
       expect(exec.join(" ")).not.toMatch(/xterm-256color|s3cret|SOME_TOKEN/);
     } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
+
+  it("a write against a stood-down house rests in that house's outbox and exits 6; a withdrawal burns it; a get queues nothing", () => {
+    // RED before (two-keeps-share-a-snapshot): the bridge refused the put with 3 before the outbox could take it, so the down's
+    // closing words dropped; and a host shell names no house root, so the outbox found no seat either.
+    const b = bench({ running: false });
+    try {
+      writeFileSync(join(b.dir, "compose.yml"), "name: lares-surface\nservices: {}\n");
+      const box = join(b.dir, "house", "run", "outbox");
+      const run = (argv: string[], input = ""): { status: number | null; stderr: string } => spawnSync(process.execPath, [BIN, ...argv], { env: { ...b.env, TERM: "dumb" }, encoding: "utf8", input });
+      const r = run(["put", "title=Room 4", "file=-", "recipe=default"], "the down's closing words");
+      expect(r.status, r.stderr).toBe(6);
+      expect(r.stderr).toMatch(/no-vessel/);
+      const [name] = readdirSync(box);
+      const entry = JSON.parse(readFileSync(join(box, name!), "utf8")) as { id: string; intent: { args: { verb: string; params: Record<string, string> } } };
+      expect(entry.intent.args.verb).toBe("put");
+      expect(JSON.stringify(entry.intent.args.params)).toContain("the down's closing words");
+      expect(run(["get", "title=Room 4"]).status).not.toBe(6);
+      expect(readdirSync(box)).toHaveLength(1);
+      const gone = run(["put", `act=${entry.id}`, "mu=arcana"]);
+      expect(gone.status, gone.stderr).toBe(0);
+      expect(readdirSync(box)).toEqual([]);
+    } finally { rmSync(b.dir, { recursive: true, force: true }); }
+  }, 30_000);
 
   it("with no vessel standing the shim's void refusal passes through: code 3, the stand as its cure, no container run", () => {
     const b = bench({ running: false });
