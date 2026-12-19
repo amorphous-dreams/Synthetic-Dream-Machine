@@ -511,7 +511,7 @@ test("an alpha crest lands on the merge, the build and the bake, with no local s
     const v = await land(ask(`bench/ahi/a.ci@${a}`), h);
     assert.equal(v.outcome, "landed");
     assert.equal(g(w.origin, "rev-parse", "develop^2"), a);
-    assert.deepEqual(h.ran, [["bash", ...BARE_RUN].join(" "), ["bash", ...BARE_RUN].join(" "), ["bash", ...CROSSING_RUN].join(" ")], "CI's sharded verdict stands in for the local suites; the merged tree reads only the fast witnesses");
+    assert.deepEqual(h.ran, [["bash", ...BARE_RUN].join(" "), ["bash", ...CROSSING_RUN].join(" ")], "CI's sharded verdict stands in for the local suites; the merged tree reads only the fast witnesses");
     assert.equal(h.baked.length, 1, "the landing bakes genesis and reads its parity, its own duty");
     assert.match(h.appends[0].text, new RegExp(`landed .* \\(gates: the build, ${CI_AFTER}, ${CROSSING_GATE}\\)\\.`));
   } finally { await rm(w.root, { recursive: true, force: true }); }
@@ -533,7 +533,7 @@ test("THE CROSSING READS THE MERGED TREE: each landing runs the house's fast wit
     const h = hands(w, { ci: ciOf({}) });
     const green = await land(ask(`bench/vulcan/card.reads.by-path@${a}`), h);
     assert.equal(green.outcome, "landed", green.why);
-    assert.deepEqual(h.ran, [["bash", ...BARE_RUN].join(" "), ["bash", ...BARE_RUN].join(" "), ["bash", ...CROSSING_RUN].join(" ")], "the crossing reuses witness-all's own fast tier, never a new list");
+    assert.deepEqual(h.ran, [["bash", ...BARE_RUN].join(" "), ["bash", ...CROSSING_RUN].join(" ")], "the crossing reuses witness-all's own fast tier, never a new list");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -584,7 +584,7 @@ test("THE ERA ROUTES THE GATE: a beta crest reads CI at each head before the pus
     assert.equal(green.outcome, "landed", green.why);
     assert.equal(g(w.origin, "rev-parse", "develop^2"), a);
     assert.equal(h.baked.length, 1, "beta bakes genesis and reads its parity too");
-    assert.deepEqual(h.ran, [["bash", ...BARE_RUN].join(" "), ["bash", ...BARE_RUN].join(" "), ["bash", ...CROSSING_RUN].join(" ")], "CI's verdict stands in for the local suites; the merged tree reads the fast witnesses");
+    assert.deepEqual(h.ran, [["bash", ...BARE_RUN].join(" "), ["bash", ...CROSSING_RUN].join(" ")], "CI's verdict stands in for the local suites; the merged tree reads the fast witnesses");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -1323,27 +1323,27 @@ test("the whole-tier sweep rests each pause outside its hold; its reads run held
   assert.deepEqual(log, ["read", "rest", "pause", "held", "read", "rest", "pause", "held", "read"]);
 });
 
-
-test("bare crossing blames only the second head and ignores trunk reds", async () => {
+test("the bare crossing runs once on a clean landing; a red walks back and blames the one head that turned it, before any build", async () => {
   const w = await world();
   try {
     const a = await w.arm("bench/a/a.first.head", { "a.txt": "a" });
     const b = await w.arm("bench/b/b.second.head", { "b.txt": "b" });
     const h = hands(w, { ci: ciOf({}) });
-    let calls = 0, provisioned = false;
-    h.provision = async () => { provisioned = true; };
-    h.run = async (_cmd, args) => {
-      if (!args.includes("--bare")) return;
-      calls++;
-      const reds = calls === 3 ? "  old-witness RED exit 1\n  new-witness RED exit 1\n" : "  old-witness RED exit 1\n";
-      throw Object.assign(new Error("red"), { stdout: reds });
+    const red = (stdout = "") => { throw Object.assign(new Error("exit 1"), { code: 1, stdout, stderr: "" }); };
+    let built = 0;
+    const provision = h.provision;
+    h.provision = async (bench) => { built++; return provision(bench); };
+    // `old-witness` reads red on every tree, the trunk's own included; `new-witness` reads red wherever b.txt stands.
+    h.run = async (_cmd, args, { cwd }) => {
+      const fails = existsSync(join(cwd, "b.txt"));
+      if (args.includes("--bare")) red(`  old-witness RED exit 1\n${fails ? "  new-witness RED exit 1\n" : ""}`);
+      if (args[0] === "tools/old-witness.sh" || (args[0] === "tools/new-witness.sh" && fails)) red();
     };
     const v = await land(ask(`bench/a/a.first.head@${a}`, `bench/b/b.second.head@${b}`), h);
     assert.deepEqual(v.red, ["bench/b/b.second.head"]);
-    assert.match(v.why, /new-witness read red once bench\/b\/b.second.head@/);
-    assert.equal(provisioned, false);
-    calls = 0;
-    const single = await land(ask(`bench/a/a.first.head@${a}`), h);
-    assert.equal(single.outcome, "landed");
+    assert.match(v.why, /^red: crossing — new-witness read red once bench\/b\/b\.second\.head@/);
+    assert.equal(built, 0, "the red answers before the build");
+    const alone = await land(ask(`bench/a/a.first.head@${a}`), h);
+    assert.equal(alone.outcome, "landed", "a witness red on the trunk itself blames no head");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

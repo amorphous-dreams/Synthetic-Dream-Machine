@@ -81,6 +81,8 @@ const FOREIGN = [
   /\bsqlite3\.Row\b/g,
   // Third-party symbols canon names while it describes another system: Datasette's limit, cr-sqlite's two clocks.
   /\bmax_returned_rows\b/g,
+  // This witness's own name, wherever a roster lists it.
+  /\brow-blur-witness\b/g,
   /\b(?:local_)?row_time\b/g,
   // TiddlyWiki's own table classes, which a camera golden captures as the engine renders them.
   /\b(?:even|odd)Row\b/g,

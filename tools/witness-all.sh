@@ -57,7 +57,9 @@ declare -A LANDING=(
 # Witnesses heavy enough to run in a CI cell of their own (`tools/ci-cells.mjs` names the cell of each). A bare run
 # still runs them all; `--except-apart` leaves them to their cells, and `--only <name>` runs exactly one of them.
 APART=(contract-witness)
-BARE=(meme-check-hook-witness exact-deps-witness submission-currency-hook-witness mesh-coverage-witness disk-witness vessel-parity-witness barrier-witness pre-commit-hook-witness test-credential-witness direct-repo-witness suite-roots-witness source-pointer-witness seed-census-witness hearths-gate-witness test-reads-source-witness evergreen-boundary-witness ro""w-blur-witness speech-ward-witness)
+# THE BARE TIER (`--bare`, inside `--fast`): the witnesses that pass on a checkout with no node_modules and no dist. A landing asks them
+# before it builds. A witness that comes to need a build leaves this list.
+BARE=(meme-check-hook-witness exact-deps-witness submission-currency-hook-witness mesh-coverage-witness disk-witness vessel-parity-witness barrier-witness pre-commit-hook-witness test-credential-witness direct-repo-witness suite-roots-witness source-pointer-witness seed-census-witness hearths-gate-witness test-reads-source-witness evergreen-boundary-witness row-blur-witness speech-ward-witness)
 is_bare() { local a; for a in "${BARE[@]}"; do [ "$a" = "$1" ] && return 0; done; return 1; }
 
 mode=all
