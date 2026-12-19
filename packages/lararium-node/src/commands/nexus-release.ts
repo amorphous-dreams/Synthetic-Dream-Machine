@@ -126,7 +126,7 @@ export async function runFloorRelease(opts: {
   if (!verdict.ok) {
     throw new NexusCabalError(`the release counts nothing here: ${describe(verdict.reason)}`);
   }
-  // The released manifest holds its floor's closure under `refs/held/floor/<manifest>`, read from this CAS (held-git.ts).
+  // The released manifest holds its floor's closure under `refs/held/staging/<manifest>`, read from this CAS, until the floor collect reads the board entry below (held-git.ts).
   holdStagedFloors([{ cid: manifest, bytes: manifestBytes }], vesselHeldHomes(opts.casDir));
   board.change((draft) => writeFloorRelease(draft, release));
   return { nexus: core.nexus, release, counted: verdict.counted, threshold: verdict.threshold };

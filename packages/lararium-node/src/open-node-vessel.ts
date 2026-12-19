@@ -185,7 +185,7 @@ import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
-import { foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
+import { boardReleaseManifests, foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, settleFloorHolds, type HeldHomes, type HoldReading } from "./held-git.js";
 import { readGenesisPinCommit } from "./genesis-resolve.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
@@ -3516,7 +3516,12 @@ async function prepareNodeBootOn(
         if (refusal !== null) throw new Error(refusal);
       };
       const founding = genesisCasCidsFromFloor(islandHandle.doc()!);
-      census([holdNamed("founding", foundingKey(founding), founding, heldHomes)], "founding");
+      const foundingSet = foundingKey(founding);
+      census([holdNamed("founding", foundingSet, founding, heldHomes)], "founding");
+      // RELEASE FOLLOWS THE PIN: the founding record names one set, so every other founding set's ref (an older founding's,
+      // whose record this realm outlived) leaves here, once the census stood this one whole.
+      const foundingReleased = releaseHeld(heldHomes.realmRoot, "founding", [foundingSet]);
+      if (foundingReleased.length > 0) console.log(`[openNodeVessel] held: ${foundingReleased.length} founding set(s) no founding record names left git's refs`);
       // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
       // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
       // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
@@ -5421,6 +5426,17 @@ async function prepareNodeBootOn(
         const held = [...new Set(floors)].map((m) => holdNamed("floor", m, [m], heldHomes));
         const refusal = heldCensusRefusal(held, heldHomes);
         if (refusal !== null) console.warn(`[floor] ${refusal}`);
+        // RELEASE FOLLOWS THE PIN (held-git.ts `settleFloorHolds`): the live set reads whole here (the floor document, the
+        // daemon's accepts with base and prior, the house pointer, the genesis floor, and every release the publication board
+        // carries); each staged floor it names carries to its floor ref, and each floor ref outside it leaves, with no clock asked.
+        // A floor staged and still unpinned rests under its staging ref, which no collect releases. An unread board or a missed
+        // census settles nothing.
+        const genesisFloor = genesisFloorCidOf(assembly.islandHandle.doc());
+        const board = publicationHandle?.doc();
+        if (refusal === null && board !== undefined) {
+          const { released } = settleFloorHolds(heldHomes.realmRoot, [...floors, ...(genesisFloor ? [genesisFloor] : []), ...boardReleaseManifests(board)]);
+          if (released.length > 0) console.log(`[floor] ${released.length} superseded floor ref(s) left the holding realm's git`);
+        }
         const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
         if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);
         else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor member(s) left the CAS · ${r.kept.length} held`);

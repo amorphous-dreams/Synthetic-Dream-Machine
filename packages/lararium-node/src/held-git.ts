@@ -15,8 +15,20 @@
  *   floor     `refs/held/floor/<manifest>` a floor's whole closure: manifest, plugins offering and each plugin blob, each record
  *                                           index and each envelope an index names (a checkout cut, an accept's floor, its
  *                                           base and prior, a superseded seed floor, a released manifest)
+ *   staging   `refs/held/staging/<manifest>` a floor a stager (a checkout cut, an accept, a release, a carried head) holds whole
+ *                                           before its pin lands; no collect releases it, and the collect that first reads its
+ *                                           manifest in the live set carries it to `refs/held/floor/<manifest>`
  *   promoted  `refs/held/promoted/<cid>`   the code a promotion ledger pins by digest
  *   offering  `refs/held/offering/<cid>`   a plugin offering this vessel published, keyed by its plugins cid
+ *
+ * RELEASE FOLLOWS THE PIN (`releaseHeld`): the act that moves a class's pinning record drops every ref of that class its live
+ * set omits, a set difference and never an age. The founding census releases each founding set but the one the
+ * founding record names; the floor collect (`settleFloorHolds`) carries each staged floor the live set names to its floor ref
+ * and releases each floor no mount entry, accept (its base and prior), house pointer, genesis floor or board release names. A
+ * staged floor whose pin has yet to land rests under its staging ref, which no collect reads, so a stager in another process
+ * never races the collect. A promoted body's ledger drop and a published offering carry no
+ * release yet: a promotion ledger rests per face, sealed, so no one act reads every ledger, and no act retracts a published
+ * offering from its board.
  *
  * Each ref names ONE parentless commit whose tree carries each body flat at its cid; a hold that adds bodies re-cuts that
  * commit over the union (`git fast-import`, one process per hold). The cid stays sha-256 over the raw bytes, never git's oid;
@@ -34,6 +46,8 @@ import { basename, dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
+import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import { listGitRefs, readGitBlobByOid, readGitRef, readGitTreeBlobs } from "./git-tree-reader.js";
 import { FLOOR_INDEX_HEAD, FLOOR_MANIFEST_HEAD, layReplicaEntriesFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
 import { RECEIVING_REALM } from "./offering.js";
@@ -44,7 +58,7 @@ import { larRealmsHome } from "./vessel-paths.js";
 export const HELD_REFS = "refs/held";
 
 /** The class a held body rests under: the record kind that pins it. */
-export type HeldClass = "founding" | "floor" | "promoted" | "offering";
+export type HeldClass = "founding" | "floor" | "staging" | "promoted" | "offering";
 
 /** The ref a class's pinning record keys: `refs/held/<class>/<key>`. */
 export const heldRef = (cls: HeldClass, key: string): string => `${HELD_REFS}/${cls}/${key}`;
@@ -362,7 +376,7 @@ export function holdBodies(cls: HeldClass, key: string, bodies: readonly Body[],
 
 /**
  * HOLD A FLOOR STAGE AT ITS WRITE: the staged bodies land in the replica cache, and each floor manifest among them holds its
- * whole closure under `refs/held/floor/<manifest>`, read from the stage, the held refs, the cache and the genesis. A member
+ * whole closure under `refs/held/staging/<manifest>` until the floor collect reads its pin (`settleFloorHolds`), read from the stage, the held refs, the cache and the genesis. A member
  * no home holds yet reads in the answer; the stand's census refuses on it.
  */
 export function holdStagedFloors(bodies: readonly Body[], homes: HeldHomes): HoldReading[] {
@@ -371,7 +385,59 @@ export function holdStagedFloors(bodies: readonly Body[], homes: HeldHomes): Hol
   const staged = new Map(bodies.map((b) => [b.cid, b.bytes] as const));
   return bodies
     .filter((b) => opensWith(b.bytes, FLOOR_MANIFEST_HEAD) && !("refusal" in readFloorManifest(b.bytes)))
-    .map((m) => holdNamed("floor", m.cid, [m.cid], homes, staged));
+    .map((m) => holdNamed("staging", m.cid, [m.cid], homes, staged));
+}
+
+/**
+ * RELEASE FOLLOWS THE PIN: every `refs/held/<cls>/<key>` whose key `live` never names leaves the holding realm, read as a set
+ * difference over the refs standing now and never by age (lar:///ha.ka.ba/memory/claude/project/no-global-now-attacker-clock).
+ * The act that moves a class's pinning record calls it with the whole live set that record names, so no sweep guesses. A body
+ * a released ref shared with a live one stays reachable through the live ref's tree; a body no ref reaches any more leaves git
+ * at its next gc. Each delete names the commit it read, so a hold that re-cut the ref meanwhile keeps it. Answers the keys it
+ * released; a realm with no git releases none.
+ */
+export function releaseHeld(realmRoot: string, cls: HeldClass, live: Iterable<string>): string[] {
+  if (!existsSync(join(realmRoot, ".git"))) return [];
+  const keep = new Set([...live].map((k) => k.toLowerCase()));
+  const prefix = `${HELD_REFS}/${cls}`;
+  const released: string[] = [];
+  for (const [ref, commit] of [...listGitRefs(realmRoot, prefix)].sort(([a], [b]) => a.localeCompare(b))) {
+    const key = ref.slice(prefix.length + 1);
+    if (keep.has(key)) continue;
+    if (git(realmRoot, ["update-ref", "-d", ref, commit]).code === 0) released.push(key);
+  }
+  return released;
+}
+
+/**
+ * THE FLOOR COLLECT'S SETTLE: each `refs/held/staging/<manifest>` whose manifest `live` names moves to
+ * `refs/held/floor/<manifest>` (where the census has yet to hold one there), and its staging ref leaves; then every floor ref
+ * `live` omits releases (`releaseHeld`). A staging ref `live` omits stands untouched: its stager, in this process or another,
+ * may write its pin next. Answers the manifests it carried and the floor keys it released.
+ */
+export function settleFloorHolds(realmRoot: string, live: Iterable<string>): { readonly carried: string[]; readonly released: string[] } {
+  if (!existsSync(join(realmRoot, ".git"))) return { carried: [], released: [] };
+  const named = new Set([...live].map((k) => k.toLowerCase()));
+  const prefix = `${HELD_REFS}/staging`;
+  const carried: string[] = [];
+  for (const [ref, commit] of [...listGitRefs(realmRoot, prefix)].sort(([a], [b]) => a.localeCompare(b))) {
+    const key = ref.slice(prefix.length + 1);
+    if (!named.has(key)) continue;
+    const floor = heldRef("floor", key);
+    if (readGitRef(realmRoot, floor) === null && git(realmRoot, ["update-ref", floor, commit, "0".repeat(40)]).code !== 0 && readGitRef(realmRoot, floor) === null) continue;
+    if (git(realmRoot, ["update-ref", "-d", ref, commit]).code === 0) carried.push(key);
+  }
+  return { carried, released: releaseHeld(realmRoot, "floor", named) };
+}
+
+/** The floor manifest each release on a publication board names: a release pins its manifest while the board carries it. */
+export function boardReleaseManifests(board: LarDoc | null | undefined): string[] {
+  const out = new Set<string>();
+  for (const { record } of floorReleaseEntriesFromBoard(board)) {
+    const manifest = (record as { body?: { manifest?: unknown } } | null)?.body?.manifest;
+    if (typeof manifest === "string" && CID.test(manifest)) out.add(manifest);
+  }
+  return [...out];
 }
 
 /** The stand's refusal where a census reads a miss, naming each class and cid and the homes it read; null where none misses. */
