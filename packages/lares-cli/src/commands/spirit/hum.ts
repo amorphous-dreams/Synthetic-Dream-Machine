@@ -318,7 +318,7 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
   await answersAll(args, who.pet, who.bearing === null ? who.pet : `${spiritOf(who.pet)}/${who.bearing}`);
   const words = read.text, cut = read.cut;
   const stream = wordOf(args.options["stream"]);
-  const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, stream, words, landed: landedHead });
+  const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, stream, words, ...(landedHead === null ? {} : { landed: landedHead }) });
   if (closed === null) throw new SpiritRefusal("return-streamless", `return-streamless: no stream answers ${who.tag}: no summons started this process under one, and the line names none; nothing landed. Name the stream the words belong in: \`lares spirit hum ${who.pet} bearing=<ha.ka.ba> <<'EOF' … EOF\` (or stream=<address>)`, 4);
   emit(args, {
     ok: true,
