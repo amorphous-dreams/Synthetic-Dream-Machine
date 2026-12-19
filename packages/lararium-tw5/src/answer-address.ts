@@ -14,7 +14,7 @@
  * `address` BESIDE A PLAN KEEPS ITS OLDER SENSE: an answer whose `handler` hands the act to a host or a seat, and a carrier's own
  * act, name the affordance there, and this pass leaves each as it stands.
  */
-import { addressOf, type AddressReach } from "@lararium/mesh/address-fold";
+import { addressOf, faceOfVisit, type AddressReach } from "@lararium/mesh/address-fold";
 import { quoted } from "./has-line.js";
 import { readSigilAttrs } from "./sigil-attrs.js";
 import type { CallPlan } from "./modules/call.js";
@@ -56,8 +56,10 @@ function hasNamed(has: string, names: (name: string) => string | null): string {
 export function addressedAnswer(answer: Fields, plan: Pick<CallPlan, "address" | "params">, reach: AddressReach | null): Fields {
   if (answer["handler"] !== undefined) return answer;
   const space = spaceOf(answer, plan);
-  const elsewhere = reach !== null && space !== (reach.here ?? "default");
-  const spell = (title: string): string | null => (reach === null ? title : addressOf(title, space, reach));
+  // ANOTHER LIT FACE ANSWERED (`visit: true`, its ordinal in `face`): its realm stands in front, and a face no pet name reaches leaves the title bare.
+  const visited = reach !== null && answer["visit"] === true ? faceOfVisit(answer["face"], reach) : undefined;
+  const elsewhere = reach !== null && (visited !== undefined || space !== (reach.here ?? "default"));
+  const spell = (title: string): string | null => (reach === null ? title : visited === null ? null : addressOf(title, space, reach, visited));
   const titled = (record: Fields): Fields => {
     const title = typeof record["title"] === "string" ? record["title"] : typeof record["uri"] === "string" ? record["uri"] : null;
     const address = title === null || title === "" ? null : spell(title);

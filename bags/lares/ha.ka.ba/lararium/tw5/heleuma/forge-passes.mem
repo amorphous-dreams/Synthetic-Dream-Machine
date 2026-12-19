@@ -1,0 +1,26 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lararium/tw5/heleuma/forge-passes`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable     = true
+heleuma       = "ha"
+module-ref    = "lar:///ha.ka.ba/lararium/tw5/modules/forge-passes"
+role          = "the forge registers Talos and Vulcan at kilo's pass seat"
+source-file   = "packages/lararium-tw5/src/modules/forge-passes.ts"
+title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/forge-passes"
+type          = "text/memetic-wikitext+tiddlywiki"
+uri-path      = "ha.ka.ba/lararium/tw5/heleuma/forge-passes"
+source-sha256 = "sha256:108b3ed9001746beea58a7a70539d713c289b5cc6d7dde5f4a9ada1b9170f6a2"
+```
+
+<<~ ahu slot=`#/source`>>
+
+<$transclude $tiddler="lar:///ha.ka.ba/lararium/tw5/modules/forge-passes"/>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bBAa50Mz-RIvQlAWlMeXGIzGVbR3QEXnYgvKZNNQ_Gg`>>
+
+<<^ code=`&#x0004;` to=`?`>>

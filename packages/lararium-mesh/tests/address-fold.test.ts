@@ -5,7 +5,7 @@
  * authority-bearing title lands as a literal title.
  */
 import { describe, expect, test } from "vitest";
-import { addressOf, foldAddressParams, spokenParams } from "../src/address-fold.js";
+import { addressOf, faceOfVisit, foldAddressParams, spokenParams } from "../src/address-fold.js";
 import { HANDLE_WORD, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
 
@@ -185,6 +185,20 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(addressOf("$:/config/x", "ilo-daemon", reach)).toBe("ilo-face:lar:///#$%3A/config/x");
     expect(addressOf(HOSTLESS, "default", { ...reach, here: "forge" })).toBe(`mara-face:lar:///${STREAM}`);
     expect(addressOf(HOSTLESS, "unlabelled", reach)).toBeNull();
+  });
+
+  test("a lit face's visit reads back under that face's realm, and a spoken visit carries its face in the title", () => {
+    const house = { book, faces: { "mara-face": "default" }, visits: { self: 0, lit: { "ilo-face": 1 }, dark: ["quiet"] } };
+    for (const title of [HOSTLESS, "Room 4", "$:/config/x", `lar://forge/${STREAM}`]) {
+      const address = addressOf(title, "default", house, "ilo-face");
+      expect(address, title).toMatch(/^ilo-face:lar:\/\/\//);
+      expect(foldAddressParams({ title: address! }, book, house)).toEqual({ params: { title, target: "h1" }, visit: "ilo-face" });
+    }
+    expect(addressOf(HOSTLESS, "forge", house, "ilo-face")).toBeNull();
+    expect([faceOfVisit("h1", house), faceOfVisit("h0", house), faceOfVisit("h7", house), faceOfVisit("<atom>", house)]).toEqual(["ilo-face", undefined, null, undefined]);
+    expect(spokenParams({ title: HOSTLESS, target: "h1", aperture: "arc" }, house)).toEqual({ title: `ilo-face:${HOSTLESS}`, aperture: "arc" });
+    expect(spokenParams({ filter: "[all[]]", target: "h1" }, house)).toEqual({ title: "ilo-face:lar:///", filter: "[all[]]" });
+    expect(spokenParams({ title: HOSTLESS, target: "h7" }, house)).toEqual({ title: HOSTLESS, target: "h7" });
   });
 
   test("a spoken call names its wiki in the title and drops the default; a layer and an unreached wiki keep their recipe", () => {

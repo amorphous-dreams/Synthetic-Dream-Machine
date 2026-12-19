@@ -66,7 +66,7 @@ export function bootSetPluginCids(
   blobs: Record<string, CasBlobLike> | undefined,
 ): readonly string[] {
   return Object.values(blobs ?? {})
-    .filter((b) => b.id !== ENGINE_CORE_ID && b.mimeType === "application/json" && typeof b.sha256 === "string")
+    .filter((b) => (b as CasBlobLike & { kind?: string }).kind !== "recipe-plugin" && b.id !== ENGINE_CORE_ID && b.mimeType === "application/json" && typeof b.sha256 === "string")
     .map((b) => b.sha256 as string);
 }
 

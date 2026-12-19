@@ -149,6 +149,7 @@ export type GenesisBlobKind =
   | "base"      // required base seed (API/shadow tiddlers) — ships, ratchets nothing
   | "plugin"   // an operator's own offering, layered on top of the required base
   | "stock"    // a stock TW5 plugin (the vanilla and snowwhite themes) packed from the core's own TW5 revision — ships, ratchets nothing
+  | "recipe-plugin"
   | "floor";   // the floor manifest, its record indexes and its plugins offering
 
 /**

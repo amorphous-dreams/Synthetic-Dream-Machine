@@ -254,6 +254,8 @@ export interface WikiRecipe {
    * carries (see `island-protocol.ts`'s `IslandMsg_Manifest.pluginCids` docblock) — the recipe
    * never SOURCES the floor, even though the wire field ends up carrying both.
    */
+  readonly floorPlugins?: readonly string[];
+  readonly floorPluginsFault?: string;
   readonly pluginOfferings?: readonly string[];
   /**
    * M2 — a `plugin-offerings` field this record cannot honestly parse (a bare number, an array
@@ -529,8 +531,13 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
   } catch (err) {
     pluginOfferingsFault = err instanceof Error ? err.message : String(err);
   }
+  let floorPlugins: string[] = [];
+  let floorPluginsFault: string | undefined;
+  try { floorPlugins = parseFloorPlugins(rec.tiddler["floor-plugins"]); } catch (err) { floorPluginsFault = String(err); }
   return {
     wikiSlug: slug,
+    ...(floorPlugins.length ? { floorPlugins } : {}),
+    ...(floorPluginsFault ? { floorPluginsFault } : {}),
     ...(libraryBags.length > 0 ? { libraryBags } : {}),
     ...(pluginOfferings.length > 0 ? { pluginOfferings } : {}),
     ...(pluginOfferingsFault !== undefined ? { pluginOfferingsFault } : {}),
@@ -551,6 +558,11 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
  * "an absent offering never reads as an empty or successful recipe" extends here to the FIELD
  * itself — a malformed field must never read as an empty one either.
  */
+function parseFloorPlugins(raw: unknown): string[] {
+  if (typeof raw !== "string") return parsePluginOfferings(raw);
+  return Array.from(raw.matchAll(/\[\[([^\]]*)\]\]|([^\s]+)/g), (match) => match[1] ?? match[2]!);
+}
+
 export function parsePluginOfferings(raw: unknown): string[] {
   if (raw === undefined || raw === null) return [];
   if (typeof raw === "string") {
@@ -578,7 +590,7 @@ export function parsePluginOfferings(raw: unknown): string[] {
  */
 export function recipeRecordFields(
   r: WikiRecipe,
-): { label: string; "bag-stack": string; "writable-bag": string; "plugin-offerings"?: string } {
+): { label: string; "bag-stack": string; "writable-bag": string; "plugin-offerings"?: string; "floor-plugins"?: string } {
   // The instance slots and the foreign docs the table places never ride a record: the table derives them on every read.
   const instance = new Set<SlotUri>([...WIKI_SLOT_KINDS.map((k) => wikiSlotUri(r.wikiSlug, k)), ...foreignDocsOf(r.wikiSlug)]);
   const stack = [...expandRecipe(r)].reverse().filter((uri) => !instance.has(uri));
@@ -586,6 +598,7 @@ export function recipeRecordFields(
     label: r.wikiSlug,
     "bag-stack": stack.join(" "),
     "writable-bag": wikiSlotUri(r.wikiSlug, "working"),
+    ...(r.floorPlugins?.length ? { "floor-plugins": r.floorPlugins.map((title) => /\s/.test(title) ? `[[${title}]]` : title).join(" ") } : {}),
     ...(r.pluginOfferings?.length ? { "plugin-offerings": r.pluginOfferings.join(" ") } : {}),
   };
 }
