@@ -40,6 +40,17 @@ export const memSealDriverOf = (shore) => `${JSON.stringify(process.execPath)} $
 
 /** The witness fleet every landing runs, whatever it touched: CI's own roster (ci-cells.mjs, the `rest` cell), where a witness enrols by existing. */
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
+/**
+ * THE CROSSING READS THE MERGED TREE (talos.crossing.reads-the-merged-tree): two benches each green alone can cross red once
+ * merged (a test reads a card by path while a witness cure lands beside it), and CI reads the trunk only after the push. So a
+ * CI-era landing runs the house's fast tree witnesses (test-reads-source, evergreen-boundary, the typecheck-tests
+ * ratchet among them) on the MERGED tree before it pushes, through witness-all's own `--fast` tier, never a list of its own:
+ * a witness enrols by existing, and the slow and landing-ground ones stay where witness-all routes them.
+ */
+export const CROSSING_RUN = ["tools/witness-all.sh", "--fast"];
+export const CROSSING_GATE = "the fast tree witnesses on the merged tree";
+/** The witnesses witness-all's verdict table reads RED, in its order. Pure. */
+export const crossingRedOf = (output) => [...String(output ?? "").matchAll(/^\s+(\S+)\s+RED\s+exit\s+\d+/gm)].map((m) => m[1]);
 /** The tag a crest msg carries (talos-pass.ts `CREST_TAG`). */
 export const CREST_TAG = "crest";
 /** The seat a held crest awaits: the familiar's host seat (talos-pass.ts `HOST_SEAT`). */
@@ -70,7 +81,7 @@ export function gatesOf(paths) {
 
 /** The verdict line Talos lands in the asking spirit's working slot. Pure. */
 export function verdictLine({ at, about, outcome, landed, why, gates, contained, trunk }) {
-  const ran = gates?.ci ? ` (gates: the build, ${gates.ci})` : gates ? ` (gates: ${[...gates.packages.map((p) => `${p} suite`), "witnesses", ...gates.host.map((h) => `${h} owed to the host`)].join(", ")})` : "";
+  const ran = gates?.ci ? ` (gates: the build, ${gates.ci}${gates.crossing ? `, ${gates.crossing}` : ""})` : gates ? ` (gates: ${[...gates.packages.map((p) => `${p} suite`), "witnesses", ...gates.host.map((h) => `${h} owed to the host`)].join(", ")})` : "";
   if (outcome === "landed" && contained) return `[${at}] Talos: landed ${about}: contained, ${trunk}@${landed} already holds its every commit.`;
   if (outcome === "landed") return `[${at}] Talos: landed ${about} on ${trunk} as ${landed}${ran}.`;
   if (outcome === "held") return `[${at}] Talos: held ${about}: ${why}${ran}. The familiar's host seat runs the host gate and lands it.`;
@@ -465,6 +476,16 @@ async function walkCrest(open, hands) {
       if (bake) {
         try { await bake(bench); }
         catch (error) { return await answerBoth({ outcome: "refused", why: `the genesis bake or its parity reads red: ${lastLine(error)}`, gates }); }
+      }
+      // THE CROSSING: the merged (and baked) tree reads the fast witnesses before the push; a red names each witness and the
+      // benches it crossed, and a lone head stands named red (a crest of many bisects).
+      gates = { ...gates, crossing: CROSSING_GATE };
+      try { await run("bash", CROSSING_RUN, { cwd: bench }); }
+      catch (error) {
+        const witnesses = crossingRedOf(error?.stdout);
+        const named = witnesses.length ? witnesses.join(", ") : `witness-all (${lastLine(error)})`;
+        const crossedBy = heads.map((h) => `${h.branch}@${h.sha.slice(0, 10)}`).join(", ");
+        return await answerBoth({ outcome: "refused", ...(heads.length === 1 ? { red: [heads[0].branch] } : {}), why: `red: crossing — ${named} read red on ${trunk} merged with ${crossedBy}`, gates });
       }
     } else {
       for (const pkg of gates.packages) {
