@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,4 +24,22 @@ test("an inherited live root gives way to a marked scratch; a marked root stays;
   const [fromNone, markedNone] = rootAfter(undefined);
   assert.ok(fromNone.includes("lar-suite-house-"));
   assert.equal(markedNone, "true");
+});
+
+
+test("sweeps only marked scratch folders with dead workers", () => {
+  const temp = mkdtempSync(join(tmpdir(), "sweep-test-"));
+  try {
+    const dead = mkdtempSync(join(temp, "lar-suite-house-dead-"));
+    const live = mkdtempSync(join(temp, "lar-suite-house-live-"));
+    const unmarked = mkdtempSync(join(temp, "lar-suite-house-unmarked-"));
+    writeFileSync(join(dead, ".lar-test-scratch"), "worker (pid 2147483647)\n");
+    writeFileSync(join(live, ".lar-test-scratch"), `worker (pid ${process.pid})\n`);
+    const child = spawnSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(SETUP)})`],
+      { env: { ...process.env, LAR_ROOT: "", TMPDIR: temp }, encoding: "utf8" });
+    assert.equal(child.status, 0, child.stderr);
+    assert.equal(existsSync(dead), false);
+    assert.equal(existsSync(live), true);
+    assert.equal(existsSync(unmarked), true);
+  } finally { rmSync(temp, { recursive: true, force: true }); }
 });
