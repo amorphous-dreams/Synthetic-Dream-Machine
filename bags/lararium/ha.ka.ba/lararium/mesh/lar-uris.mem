@@ -43,21 +43,18 @@ segment for a bag would enrol half the namespace.
 
 <<~ ahu slot=`#/owner-prefix`>>
 
-!! The owner prefix ~ a realm rides beside the authority
+!! The address reader ~ one parser, and who calls it
 
-`[<owner>:]lar://[<who>@][<slug>]/<t1.t2.t3>/…` reads through ONE isomorphic parser (`readQualifiedLar`,
-`packages/lararium-mesh/src/realm-prefix.ts`), shared by the wiki VM (kilo's `wire` pass) and every Node seat (the CLI's absolute
-title). The inner `lar://…` stays untouched; the prefix names the owner (a realm or a face, one petname table) whose
-holdings it names (`lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing`).
+The law stands at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/scheme-syntax`>>; `packages/lararium-mesh/src/realm-prefix.ts` enacts
+it, and the wiki VM (kilo's `wire` pass) and every Node seat share it:
 
-# ''One prefix at most, never `lar`, a slug with zero dots.'' The parser refuses each by name (`stacked-prefix`, `owner-lar`,
-`dotted-slug`); a prefix spelled as an IANA scheme reads as a SHORE owner, and no ordinary realm or face takes such a name
-(`ownerPetnameRefusal`).
-# ''A record reads in the realm its `namespace` names.'' The `.mem` head's `namespace=` and the deserializer's `namespace` field
-carry one value; `realmOfRecord` reads an owner petname there, and a floor glyph names no realm.
-# ''The carriage prefixes; a reader strips only its own.'' `carriedRef` absolutizes `lar:///…` leaving a wiki and prefixes the
-source realm leaving a realm; `readerRefOf` drops the reader's own realm, then its own wiki, and leaves every other owner and space
-as written.
+* `readQualifiedLar` reads a word apart or names the refusal (`stacked-prefix`, `owner-lar`, `dotted-slug`, …), the inner `lar://…` untouched.
+* `ownerPetnameRefusal` answers whether an ordinary realm or face may take a petname.
+* `realmOfRecord` reads the owner petname a record's `namespace` holds; a floor glyph there names no realm.
+* `carriedRef` writes a reference for a crossing; `readerRefOf` strips the reader's own realm, then its own wiki
+(<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/islands`>>).
+* `foldAddressParams` (`packages/lararium-mesh/src/address-fold.ts`) folds a call's `title` into the hostless title and the wiki it names,
+once, in the vessel: `lar:///ha.ka.ba/x` stays here, `lar://herm/ha.ka.ba/x` reads `lar:///ha.ka.ba/x` in herm.
 
 <<~/ahu>>
 
@@ -78,12 +75,13 @@ machinery-written fields would admit anything the machinery could produce.
 
 <<~ pranala slot=`#source` from=`?` to=`packages/lararium-mesh/src/lar-uris.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#owner-prefix` from=`?` to=`packages/lararium-mesh/src/realm-prefix.ts` family=`code` role=`has`>>
+<<~ pranala slot=`#owner-prefix` from=`?` to=`packages/lararium-mesh/src/address-fold.ts` family=`code` role=`has`>>
 
 <<~/ahu>>
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/one-name-one-relation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;P2uHAO2JA9Ap5vapiQTPfSzl-MHGipQCfb45kMCjGag`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;D4KIcl-XLStOIkdoqLTJ-EBL89pZEgdOhveg3VrxJIc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

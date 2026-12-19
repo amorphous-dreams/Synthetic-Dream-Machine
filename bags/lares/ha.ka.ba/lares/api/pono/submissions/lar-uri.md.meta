@@ -1,7 +1,7 @@
 law: projected artifact — hand edits do not survive re-projection
 projected-by: weave (lares meme project to=md · meme-project)
-source: lar:///ha.ka.ba/lares/docs/pono/lar-uri
-source-check: ni:///sha-256;ckwOdc48YgArC4stcsvqlV_CW6AeldtXqBrgUicFVZM
+source: lar:///ha.ka.ba/lares/api/pono/lar-uri
+source-check: ni:///sha-256;1dz7RFqWDylD5bspYyjAmtll8L6MQsmiVLptsI9Spdg
 title: lar:///ha.ka.ba/lares/api/pono/submissions/lar-uri
 tongue: en
 type: text/markdown

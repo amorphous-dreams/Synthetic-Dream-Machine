@@ -91,7 +91,7 @@ Explicit operator-mediated promotion MAY move content upward by creating or revi
 
 ''The guards carry the trust.'' A label alone steers nothing; residency makes it trustworthy. A law entry prints only where a canon layer answers its record, under a title that reads as one `lar:` address, and a face's pins reorder canon and add none, so nothing a face writes prints as law. A read verb carries no outward channel. A door MUST keep these guards whole, and MUST NOT word its framing as a wall the reader's attention cannot cross.
 
-''A recipe names the layers a read stacks.'' `recipe="default"` composes the worn face's daemon wiki over the oracle floor and never a canon bag, so canon text searches through `recipe="<canon slug>"` (`lares`, for one). The oracle floor answering canon titles under `default` stands by design.
+''A wiki's recipe names the layers a read stacks, and the address names the wiki.'' A blank wiki (`lar:///…`) composes the worn face's daemon wiki over the oracle floor and never a canon bag, so canon text searches through the canon wiki's word: `title=lar://lares/` beside the filter, for one. The oracle floor answering canon titles under a blank wiki stands by design: `lares get title=lar:///ha.ka.ba/lares/api/pono/meme aperture=measure` answers from it, and `title=lar://lares/ha.ka.ba/lares/api/pono/meme` asks the canon wiki.
 
 <<~/ahu>>
 
@@ -107,6 +107,6 @@ Explicit operator-mediated promotion MAY move content upward by creating or revi
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BV4qm2bazgqA0mPQ0n6ep32UQR7fQrrLJVrZDmW9R5Q`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uHRn4y7MMJRTcqe9BaTxqQaW52WsHbJ1ZWI8nRsVgTc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

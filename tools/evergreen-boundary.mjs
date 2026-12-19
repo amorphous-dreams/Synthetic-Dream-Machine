@@ -92,6 +92,7 @@ export const EXCEPTIONS = [
   { rule: "canon-narration", file: "bags/lares/ha.ka.ba/lares/api/pono/talk-story/skill-peek.mem", match: "burn the old skill", reason: "The peek projects the skill's moolelo block, which quotes the operator's founding words." },
   { rule: "canon-dated-meta", file: "bags/lares/ha.ka.ba/lares/api/pono/memetic-wikitext.mem", match: "date", reason: "The submittable spec projects to an RFC I-D whose kramdown-rfc2629 front matter requires a date; weave's I-D profile reads this key (packages/lararium-tw5/src/weave/index.ts requiredMeta)." },
   { rule: "canon-dated-meta", file: "bags/lares/ha.ka.ba/lares/api/pono/memetic-wikitext-framing.mem", match: "date", reason: "The submittable framing spec projects to an RFC I-D whose kramdown-rfc2629 front matter requires a date; weave's I-D profile reads this key (packages/lararium-tw5/src/weave/index.ts requiredMeta)." },
+  { rule: "canon-dated-meta", file: "bags/lares/ha.ka.ba/lares/api/pono/lar-uri.mem", match: "date", reason: "The submittable lar: URI spec projects to an RFC I-D whose kramdown-rfc2629 front matter requires a date; weave's I-D profile reads this key (packages/lararium-tw5/src/weave/index.ts requiredMeta)." },
 ];
 const REPO = fileURLToPath(new URL("../", import.meta.url));
 const SOURCE = /\.(?:ts|mts|cts|js|mjs|cjs|sh|py)$/;
