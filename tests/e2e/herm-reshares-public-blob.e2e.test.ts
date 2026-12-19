@@ -6,13 +6,13 @@
  * dialing it, a same-operator joiner C dialing A's `/ws` for the CRDT and the Herm for bytes, naming the Herm's
  * read-face as its public shore (`LAR_HERM_SHORE`). Then:
  *
- *   ③ The book walks W27's road: A LOADs `photo.png` (+ `.meta`) into working, MOVEs it to canon, and declares it PUBLIC → A's `cid/` holds the bytes
+ *   ③ The book walks W27's road: A LOADs `photo.png` (+ `.meta`) into working, MOVEs it to canon, and declares it PUBLIC → A's git rests the bytes (`refs/offered/<cid>`) and its CAS cache holds them
  *   ④ C lists its face's public book and canon pointer through every realm it stands in
  *   ⑤ MEASURE: what the Herm's `/cas/<cid>` answers while A still stands
  *   ⑥ A goes DARK (`stopDaemonOnly` — A's staged root only; the home vessel is never touched)
  *   ★ ⑦ THE SHUT: with A dark and a Herm that dials no hearth (`a herm dials no hearth`), the Herm holds no public
  *       pointer even after ⑤b plants bytes, so its `/cas/<cid>` stays closed and C's fetch reads `held:false`. (The re-share itself — the fleet leg
- *       misses, the Herm leg `hermCasTransit` answers, the sha256 verifies, the bytes land in C's `cid/` — waits on a
+ *       misses, the Herm leg `hermCasTransit` answers, the sha256 verifies, the bytes land in C's git and cache — waits on a
  *       gate-native herm route; the vector it owes is quoted at ⑦.)
  * The 2026-10-18 ruling seats system canon writes with the Kahu alone; this book therefore lives in a public user bag.
  *
@@ -62,7 +62,7 @@
  * `readCasBlobFromFs(cid, casDir)` — local bytes only. Even with the index, the Herm holds no bytes until
  * something makes it FETCH them, and with A dark at ⑦ the fetch must already have happened. ⑤ is the natural
  * seat for it (the Herm's own `/cas/<cid>` while A still stands, fetching on a public-and-missing read
- * through the Socket-B door and writing through into `cid/`).
+ * through the Socket-B door and writing through into its CAS cache).
  *
  * CONTROLS: a ghost cid draws the Herm's 404 byte-identical with A dark; the boot CAS still serves at
  * `/bulb/<cid>.bin`; C's fetch of a ghost reads `held:false` and writes nothing.
@@ -74,7 +74,7 @@ import { describe, test, expect, beforeAll, afterAll, afterEach, vi } from "vite
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { openStagedFleet, vesselStorageDir, type LarInstance, type StagedFleet } from "../harness/instance.js";
+import { openStagedFleet, vesselCasDir, offeredOn, type LarInstance, type StagedFleet } from "../harness/instance.js";
 import { expectEntry } from "../harness/journal-expect.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -94,7 +94,7 @@ const BOOK_BAG = `lar:///ha.ka.ba/bags/${BOOK_SLUG}`;
 const BOOK_WORKING = `lar:///ha.ka.ba/wikis/${BOOK_SLUG}/working`;
 
 const said = (r: { stdout: string; stderr: string }): string => `${r.stdout}\n${r.stderr}`;
-const casDirOf = (v: LarInstance): string => join(vesselStorageDir(v), "cas");
+const casDirOf = (v: LarInstance): string => vesselCasDir(v);
 const listCas = (v: LarInstance): string[] => { try { return readdirSync(casDirOf(v)).filter((n) => /^[0-9a-f]{64}$/.test(n)); } catch { return []; } };
 const sha = (b: Uint8Array): string => createHash("sha256").update(b).digest("hex");
 
@@ -166,7 +166,8 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     await expectEntry(A, { kind: "bag-projected", match: (entry) => (entry.data as Record<string, unknown>)["bagId"] === BOOK_BAG }, { budgetMs: 90_000 });
     const casA = listCas(A);
     cid = casA.includes(CID_RAW) ? CID_RAW : casA.includes(CID_BASE64) ? CID_BASE64 : "";
-    expect(cid, `A's cid/ holds neither sha256(raw) nor sha256(base64); it holds ${casA.map((c) => c.slice(0, 12)).join(",")}`).not.toBe("");
+    expect(cid, `A's CAS cache holds neither sha256(raw) nor sha256(base64); it holds ${casA.map((c) => c.slice(0, 12)).join(",")}`).not.toBe("");
+    expect(offeredOn(A, cid), `A's realms hold no offering for ${cid.slice(0, 12)}`).toBe(true);
     const decl = await A.cli(["bag", "declare", BOOK_SLUG, "tier=public", "json=true"]);
     expect(decl.json?.["ok"], said(decl)).toBe(true);
   }, 120_000);
@@ -194,7 +195,7 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     const hermBags = await fleet!.herm.cli(["nexus", "realm-bags", "json=true"]);
     const aBags    = await fleet!.A.cli(["nexus", "realm-bags", "json=true"]);
     console.error([
-      `herm-reshares MEASURE herm: GET /cas/${cid.slice(0, 12)}… → ${res.status} (A up) · herm cid/ holds the cid: ${hermCas.includes(cid)} (${hermCas.length} blobs)`,
+      `herm-reshares MEASURE herm: GET /cas/${cid.slice(0, 12)}… → ${res.status} (A up) · herm cache holds the cid: ${hermCas.includes(cid)} (${hermCas.length} blobs)`,
       `  A   nexus realm-bags → ${said(aBags).trim().slice(0, 300)}`,
       `  herm nexus realm-bags → ${said(hermBags).trim().slice(0, 300)}`,
       `  herm dial (last 4): ${fleet!.herm.bootLog().split("\n").filter((l) => /nexus-join|lar-leaf|realm|dial-out/.test(l)).slice(-4).join(" | ")}`,
@@ -206,9 +207,9 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
   // carries the doc url for a PUBLIC-tier book, and the Herm folds its shore off the announces it already
   // replicates (`announcedRealmBooks`) rather than off a realm doc that withholds from a carrier. The BYTE half
   // stands open — the Herm holds no carriage CLIENT (it IS the relay), so nothing ever makes it fetch A's body.
-  // Plant the body by hand in the Herm's own `cid/` and the two halves separate: a 200 here says the index
+  // Plant the body by hand in the Herm's own CAS cache and the two halves separate: a 200 here says the index
   // stands and the byte lane alone is owed; a 404 says the index still withholds.
-  test("⑤b MEASURE: with the body planted in the Herm's cid/, does the index alone open /cas/<cid>?", async () => {
+  test("⑤b MEASURE: with the body planted in the Herm's CAS cache, does the index alone open /cas/<cid>?", async () => {
     expect(cid, "③ never staged the blob").not.toBe("");
     const hermCas = casDirOf(fleet!.herm);
     mkdirSync(hermCas, { recursive: true });
@@ -216,7 +217,7 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     const res = await fetch(`${fleet!.hermShore}/cas/${cid}`);
     const ghost = await fetch(`${fleet!.hermShore}/cas/${GHOST}`);
     console.error([
-      `herm-reshares MEASURE the INDEX half: body planted in the Herm's cid/ → GET /cas/${cid.slice(0, 12)}… → ${res.status}`,
+      `herm-reshares MEASURE the INDEX half: body planted in the Herm's cache → GET /cas/${cid.slice(0, 12)}… → ${res.status}`,
       `  CONTROL a ghost cid (planted by nobody) → ${ghost.status}`,
       `  herm announce lane: ${fleet!.herm.bootLog().split("\n").filter((l) => /announce lane/.test(l)).slice(-6).join(" | ") || "(silent — the shore never asked)"}`,
     ].join("\n"));
@@ -244,17 +245,19 @@ describe.skipIf(gaps.length > 0)("★ a fleet peer stages a PUBLIC blob and goes
     if (existsSync(held)) rmSync(held, { force: true });
     const direct = await fetch(`${hermShore}/cas/${cid}`);
     const planted = existsSync(join(casDirOf(herm), cid));
+    const offeredOnC = offeredOn(C, cid);
     const r = await C.cli(["bag", "cas", `fetch=${cid}`, "json=true"]);
     console.error([
-      `herm-reshares MEASURE the shut (A dark): GET ${hermShore}/cas/${cid.slice(0, 12)}… → ${direct.status} · Herm cid/ holds it by ⑤b's plant: ${planted}`,
+      `herm-reshares MEASURE the shut (A dark): GET ${hermShore}/cas/${cid.slice(0, 12)}… → ${direct.status} · Herm cache holds it by ⑤b's plant: ${planted} · C's git holds it on offer: ${offeredOnC}`,
       `  bag cas --fetch → ${said(r).trim().slice(0, 300)}`,
     ].join("\n"));
-    // ⑤b planted the body by hand in the Herm's cid/ and the index still withholds (the Herm learns no pointer through a shut
+    // ⑤b planted the body by hand in the Herm's cache and the index still withholds (the Herm learns no pointer through a shut
     // dial), so the Herm's door stays closed on the cid it holds bytes for but was never told is public.
     expect(direct.status).toBe(404);
     expect(r.json?.["ok"], said(r)).toBe(true);
     expect((r.json?.["data"] as Record<string, unknown> | undefined)?.["held"]).toBe(false);
     expect(existsSync(held)).toBe(false);
+    expect(offeredOn(C, cid), "no offering of A's body rests in C's git").toBe(false);
   }, 90_000);
 
   test("CONTROL: a ghost cid draws the Herm's closed door with A dark", async () => {

@@ -4,19 +4,19 @@
  * THE LAW (tiddler-carriage #/law): a tiddler IS a CRDT record and syncs by the share policy; the
  * bytes a CID names are FETCHED on request by a peer holding the pointer and the read cap, never
  * synced with the record. This witness stands the pair `meme-two-vessel-bag` proves — a founder A
- * and a same-operator joiner B — and carries a `.png` POINTER (bytes in A's `cid/`, the handle in
+ * and a same-operator joiner B — and carries a `.png` POINTER (bytes offered in A's git and cached in its `replica/cas`, the handle in
  * the CRDT) into A’s own `bags/lares`, then measures what B holds:
  *
- *   ⑤ A LOADs `photo.png` (+ `.meta`) once B stands → A's `cid/` holds the bytes; the CRDT the handle
+ *   ⑤ A LOADs `photo.png` (+ `.meta`) once B stands → A's git rests the bytes (`refs/offered/<cid>`) and its cache holds them; the CRDT the handle
  *   ⑦ B, after sync, measures the absence of A’s live system pointer (W24/W27 owns its BOOK crossing)
- *   ★ B's `cid/` — do the BYTES stand there? By which door?
+ *   ★ B's cache and git — do the BYTES stand there? By which door?
  *
  * The rite (①–⑥) copies `meme-two-vessel-bag` step for step; that file stays untouched.
  *
  * THE FETCH DOOR (basket-one #/the-fetch-door): B's resolver composes
  * `makeCidResolver(localRead, casTransit, cacheWriteThrough)`, and its transit is the Herm's public shore alone
  * (`LAR_HERM_SHORE`). This pair names no shore, and carriage peering ships SHUT by name, so the bytes stay on A: a
- * READ on B that misses `cid/` answers "not held" at the `local-only` door and writes nothing.
+ * READ on B that misses its cache answers "not held" at the `local-only` door and writes nothing.
  * Fetch-on-read: a byte crosses only when B reads
  * (`lares bag cas fetch=<cid>`), never before — ★ measures the absence FIRST, as the control.
  */
@@ -25,7 +25,7 @@ import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import { openStagedJoinee, vesselStorageDir, type StagedJoinee, type LarInstance, type CliResult } from "../harness/instance.js";
+import { openStagedJoinee, vesselCasDir, offeredOn, type StagedJoinee, type LarInstance, type CliResult } from "../harness/instance.js";
 import { promoteLoadedTitles } from "../harness/promote.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -46,7 +46,7 @@ const LARES_BAG = "lar:///ha.ka.ba/bags/lares";
 const WORKING_LARES = "lar:///ha.ka.ba/wikis/lares/working";
 
 const said = (r: { stdout: string; stderr: string }): string => `${r.stdout}\n${r.stderr}`;
-const casDirOf = (v: LarInstance): string => join(vesselStorageDir(v), "cas");
+const casDirOf = (v: LarInstance): string => vesselCasDir(v);
 const listCas = (v: LarInstance): string[] => { try { return readdirSync(casDirOf(v)).filter((n) => /^[0-9a-f]{64}$/.test(n)); } catch { return []; } };
 
 /** Read a TW5 field block (`name: value` lines up to the first blank line). */
@@ -111,7 +111,7 @@ let A: LarInstance | null = null;
 let B: LarInstance | null = null;
 let admitted: CliResult | null = null;
 let joinGate = "";
-/** The cid the stager wrote on A — whichever derivation its `cid/` answers. */
+/** The cid the stager wrote on A — whichever derivation its CAS cache answers. */
 let cid = "";
 
 describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B measures the byte door ★", () => {
@@ -140,7 +140,7 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     expect(admitted?.stdout).toContain("the face stands on this vessel");
   });
 
-  test("⑤ on A: the bytes rest in A's cid/ and the CRDT holds a POINTER (no text)", async () => {
+  test("⑤ on A: the bytes rest in A's git and CAS cache and the CRDT holds a POINTER (no text)", async () => {
     // The pointer lands on A through the one shared door: a `.png` + `.meta` laid under a
     // `bags/lares/<w.w.w>/` path so the loci title reads `lar:///t.witness.blob/photo`.
     const srcDir = join(A!.root, "blob-stage/bags/lares", LOCI);
@@ -152,10 +152,12 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     await promoteLoadedTitles(A!, ((ld.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []), "lares");
     const casA = listCas(A!);
     cid = casA.includes(CID_RAW) ? CID_RAW : casA.includes(CID_BASE64) ? CID_BASE64 : "";
-    console.error(`blob-follows-pointer MEASURE A: LOAD → ${said(ld).trim().slice(0, 600)}\n  A cid/ (${casDirOf(A!)}): ${casA.length} blobs; raw-cid ${casA.includes(CID_RAW)} · base64-cid ${casA.includes(CID_BASE64)}`);
+    console.error(`blob-follows-pointer MEASURE A: LOAD → ${said(ld).trim().slice(0, 600)}\n  A cache (${casDirOf(A!)}): ${casA.length} blobs; raw-cid ${casA.includes(CID_RAW)} · base64-cid ${casA.includes(CID_BASE64)}`);
     const earlyWhich = await A!.cli(["wiki", "which", `lar:///${LOCI_EARLY}/photo`, "json=false"]);
     console.error(`blob-follows-pointer MEASURE A (after B stood): the early pointer → wiki which: ${/primary:\s+(\S+)/.exec(earlyWhich.stdout)?.[1]}`);
-    expect(cid, `A's cid/ holds neither sha256(raw) ${CID_RAW.slice(0, 12)} nor sha256(base64) ${CID_BASE64.slice(0, 12)}; it holds ${listCas(A!).map((c) => c.slice(0, 12)).join(",")}`).not.toBe("");
+    expect(cid, `A's CAS cache holds neither sha256(raw) ${CID_RAW.slice(0, 12)} nor sha256(base64) ${CID_BASE64.slice(0, 12)}; it holds ${listCas(A!).map((c) => c.slice(0, 12)).join(",")}`).not.toBe("");
+    // The body rests in A's git before the LOAD answers (`stageBodyToCas` → `refs/offered/<cid>`), so the cache may drop whole.
+    expect(offeredOn(A!, cid), `A's realms hold no offering for ${cid.slice(0, 12)}`).toBe(true);
     // The CRDT read first: the bag holds the title.
     const which = await awaitWhich(A!, 30_000);
     console.error(`blob-follows-pointer MEASURE A: wiki which ${TITLE}\n${which.trim()}`);
@@ -189,7 +191,7 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     expect(pointer).toBeNull();
   });
 
-  test("⑦ MEASURE on B: what the cid/ dir, the projection, the boot log and `bag cas` say about the BYTES", async () => {
+  test("⑦ MEASURE on B: what the CAS cache, the git offerings, the projection, the boot log and `bag cas` say about the BYTES", async () => {
     // Laid flat, never ruled here. Every line names a dir or a socket the operator can open.
     await new Promise((r) => setTimeout(r, 5000));   // a fetch, if any door carried one, has had the record for a while
     const casB = listCas(B!);
@@ -198,19 +200,20 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     const casLines = B!.bootLog().split("\n").filter((l) => /cas|cid|lazy|blob/i.test(l) && !/genesis|mirror/i.test(l)).slice(-8);
     const cas = await B!.cli(["bag", "cas", "all=true", "json=true"]);
     console.error([
-      `blob-follows-pointer MEASURE B: cid/ = ${casDirOf(B!)}`,
-      `  blobs on B: ${casB.length} (genesis + staged); holds ${cid.slice(0, 16)}…: ${bytesOnB}`,
+      `blob-follows-pointer MEASURE B: cache = ${casDirOf(B!)}`,
+      `  blobs on B: ${casB.length} (genesis + staged); holds ${cid.slice(0, 16)}…: ${bytesOnB} · offered in B's git: ${offeredOn(B!, cid)}`,
       `  photo.png beside the .meta on B's disk: ${pngOnB}`,
       `  B boot-log lines naming cas/cid/lazy/blob (last 8):\n    ${casLines.join("\n    ") || "(none)"}`,
       `  B \`bag cas all=true json=true\`: ${said(cas).trim().slice(0, 600)}`,
     ].join("\n"));
     // A CONTROL for the vector below: A still holds the blob the pointer names.
     expect(existsSync(join(casDirOf(A!), cid))).toBe(true);
+    expect(offeredOn(A!, cid)).toBe(true);
   });
 
   // THE VECTOR THE LAW OWES — a fleet peer holding the pointer fetches the bytes on a READ. MEASURED
   // 2026-09-11: B's wiki island reads the pointer as it lands (the lazy resolver's render → `cas:want`), so
-  // the bytes usually stand in B's cid/ before any CLI read — that IS fetch-on-read through the worker's own
+  // the bytes usually stand in B's cache before any CLI read — that reads as fetch-on-read through the worker's own
   // resolver, not a prefetch (the prefetch cap stays off). The explicit `bag cas --fetch` then reads
   // `held:true`; whichever door fired first is reported, never assumed.
   test("★ the BYTES stay behind the SHUT carriage: a READ on B answers held:false at the local-only door ★", async () => {
@@ -229,6 +232,7 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     expect(data?.["held"]).toBe(false);
     expect(data?.["fetched"]).toBe(false);
     expect(existsSync(join(casDirOf(B!), cid))).toBe(false);
+    expect(offeredOn(B!, cid), "no offering of A's body rests in B's git").toBe(false);
     expect(data?.["door"], "the read names the door it read through").toBe("local-only");
   }, 60_000);
 
@@ -239,5 +243,6 @@ describe.skipIf(gaps.length > 0)("★ A’s live pointer stays local while B mea
     expect(r.json?.["ok"]).toBe(true);
     expect((r.json?.["data"] as Record<string, unknown> | undefined)?.["held"]).toBe(false);
     expect(existsSync(join(casDirOf(B!), ghost))).toBe(false);
+    expect(offeredOn(B!, ghost)).toBe(false);
   }, 60_000);
 });
