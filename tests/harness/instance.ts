@@ -29,6 +29,8 @@ import { performance } from "node:perf_hooks";
 import type { DeviceDelegationTiddler } from "../../packages/lararium-mesh/src/device-delegation.js";
 import { FACE_PLANES, faceRoot, realmRoot, REALM_PLANES } from "../../packages/lararium-node/src/bag-paths.js";
 import { realmPlacement } from "../../packages/lararium-node/src/realm-labels.js";
+import { vesselCasCacheDir } from "../../packages/lararium-node/src/vessel-homes.js";
+import { offeredBlobReader } from "../../packages/lararium-node/src/offering.js";
 
 /**
  * Remove a staged root, and WAIT OUT THE DAEMON'S LAST WRITES.
@@ -614,6 +616,23 @@ export async function awaitRendezvous(instance: LarInstance, timeoutMs = 60_000)
 
 export function vesselStorageDir(instance: LarInstance): string {
   return join(instance.root, "hearth", "vessel");
+}
+
+/**
+ * The vessel's CAS cache, the dir its CLI stager writes and its worker reads first: `<hearth>/vessel/replica/cas`
+ * (`vesselCasCacheDir`, replica-fated). A rebuild drops it whole, so a witness that asks where a body RESTS reads
+ * `offeredOn` beside it.
+ */
+export function vesselCasDir(instance: LarInstance): string {
+  return vesselCasCacheDir(vesselStorageDir(instance));
+}
+
+/**
+ * Whether some realm under the instance's house root holds `cid` on offer in its git (`refs/offered/<cid>` or the
+ * `refs/offerings` fold), re-hashed to the cid: the road a staged or received body rests on before the cache takes it.
+ */
+export function offeredOn(instance: LarInstance, cid: string): boolean {
+  return offeredBlobReader(join(instance.root, "realms"))(cid) !== null;
 }
 
 /**
