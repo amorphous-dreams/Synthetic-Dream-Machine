@@ -31,7 +31,7 @@ async function world() {
   const face = { group: GROUP, grant: (k: string) => k === root.key, device: (k: string) => k === atom.key, ward: { accepts: () => true } };
   const state = {
     ledger: EMPTY_LEDGER as PromotionLedger, local: EMPTY_KAPAE_LOCAL as KapaeLocal, items: new Map<string, PromoteItem[]>(), acts: [] as unknown[],
-    cas: new Map<string, Uint8Array>(), pinned: new Set<string>(), loaded: new Set<string>(), restarts: 0, failRestart: false, boardReadable: true,
+    cas: new Map<string, Uint8Array>(), pinned: new Set<string>(), released: [] as string[][], loaded: new Set<string>(), restarts: 0, failRestart: false, boardReadable: true,
   };
   const ports = (wiki: string, who: PromoteWho): PromotionPorts => ({
     wiki,
@@ -39,7 +39,7 @@ async function world() {
     local: { read: async () => state.local, write: async (l) => { state.local = l; } },
     items: async () => state.items.get(wiki) ?? [],
     board: async () => { if (!state.boardReadable) throw new Error("board-unreadable"); return readPromoteBoard(state.acts, face); },
-    cas: { put: (d, b) => { state.cas.set(d, b); }, pin: (d) => { state.pinned.add(d); } },
+    cas: { put: (d, b) => { state.cas.set(d, b); }, pin: (d) => { state.pinned.add(d); }, release: (live) => { state.released.push([...live].sort()); } },
     who,
   });
   return {
@@ -116,6 +116,21 @@ describe("the ledger takes concurrent commits whole", () => {
     };
     expect(await run(false)).toEqual([W1, W2].sort());
     expect(await run(true), "a concurrent commit never loses its neighbour").toEqual([W1, W2].sort());
+  });
+
+  test("RED: each ledger turn hands the CAS the whole set the ledger names after it, across every wiki; CONTROL: a read moves no release", async () => {
+    const w = await world();
+    const OTHER = { title: "rites/other", text: "exports.other = 1", fields: { "module-type": "startup" } };
+    const NEWER = { ...RITE, text: "exports.startup = function(){ /* newer */ }" };
+    w.state.items.set(W1, [itemOf(RITE)]); w.state.items.set(W2, [itemOf(OTHER)]);
+    await promotions(w.ports(W1, HAND)).promote({ digest: D });
+    await promotions(w.ports(W2, HAND)).promote({ digest: promoteDigest(OTHER) });
+    w.state.items.set(W1, [itemOf(NEWER, "r2")]);
+    await promotions(w.ports(W1, HAND)).promote({ digest: promoteDigest(NEWER) });
+    await promotions(w.ports(W2, HAND)).unpromote({ digest: promoteDigest(OTHER) });
+    expect(w.state.released).toEqual([[D], [D, promoteDigest(OTHER)].sort(), [promoteDigest(NEWER), promoteDigest(OTHER)].sort(), [promoteDigest(NEWER)]]);
+    await promotions(w.ports(W1, HAND)).list(); await promotions(w.ports(W1, HAND)).boot();
+    expect(w.state.released).toHaveLength(4);
   });
 
   test("RED: a commit and an unpromote of another wiki at once keep both effects", async () => {

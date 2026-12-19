@@ -9,7 +9,8 @@ import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { readCustodyRecord, updateCustodyRecord, writeCustodyRecord } from "./custody-seat.js";
 import { personaGroupDigest } from "./persona-group-file.js";
 import { pinCas } from "./node-cas.js";
-import { holdBodies, type HeldHomes } from "./held-git.js";
+import { HELD_REFS, holdBodies, releaseHeld, type HeldHomes } from "./held-git.js";
+import { listGitRefs } from "./git-tree-reader.js";
 import type { KapaeLocal } from "@lararium/mesh/promote-kapae";
 import type { PromotionLedger } from "@lararium/mesh/promote";
 
@@ -46,15 +47,26 @@ export function nodePromoteStores(group: string): { ledger: Entries<PromotionLed
 
 /**
  * The promoted code's CAS: a promotion ledger pins each body by digest after the wiki item it came from moves on, so no head
- * re-derives it. Each body rests under `refs/held/promoted/<digest>` in the holding realm's git at its put, and lands in the
- * replica cache the islands read (lar:///iris.founding.rests-in-git); the pin rides beside the cache.
+ * re-derives it. Each body rests under `refs/held/promoted/<group digest>/<digest>` in the holding realm's git at its put, and
+ * lands in the replica cache the islands read (lar:///iris.founding.rests-in-git); the pin rides beside the cache.
+ *
+ * RELEASE FOLLOWS THE PIN: one ledger per face names every promotion of that face, so each ledger turn hands `release` its whole
+ * live set and every ref under this face's group the set omits leaves (`releaseHeld`); another face's refs stand untouched. A ref
+ * no group names (an older era's flat key) leaves at the first turn. A release that races a put of the same face's next commit
+ * may let that ref go before its entry lands; the ledger carries each entry's bytes, and the next boot holds every runnable one again.
  */
-export function nodePromoteCas(homes: Pick<HeldHomes, "realmRoot" | "cacheDir">, holder: string): { put(digest: string, bytes: Uint8Array): void; pin(digest: string): void } {
+export function nodePromoteCas(homes: Pick<HeldHomes, "realmRoot" | "cacheDir">, holder: string, group: string): { put(digest: string, bytes: Uint8Array): void; pin(digest: string): void; release(live: readonly string[]): string[] } {
+  const scope = personaGroupDigest(group);
   return {
     put(digest, bytes) {
       if (sha256HexBytesSync(bytes) !== digest) throw new Error(`cas-digest-mismatch: ${digest}`);
-      holdBodies("promoted", digest, [{ cid: digest, bytes }], homes);
+      holdBodies("promoted", `${scope}/${digest}`, [{ cid: digest, bytes }], homes);
     },
     pin(digest) { pinCas(homes.cacheDir, { cid: digest, tier: "veil", holder }); },
+    release(live) {
+      const prefix = `${HELD_REFS}/promoted/`;
+      const others = [...listGitRefs(homes.realmRoot, `${HELD_REFS}/promoted`).keys()].map((ref) => ref.slice(prefix.length)).filter((key) => key.includes("/") && !key.startsWith(`${scope}/`));
+      return releaseHeld(homes.realmRoot, "promoted", [...others, ...live.map((digest) => `${scope}/${digest}`)]);
+    },
   };
 }
