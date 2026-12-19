@@ -5429,13 +5429,15 @@ async function prepareNodeBootOn(
         // RELEASE FOLLOWS THE PIN (held-git.ts `settleFloorHolds`): the live set reads whole here (the floor document, the
         // daemon's accepts with base and prior, the house pointer, the genesis floor, and every release the publication board
         // carries); each staged floor it names carries to its floor ref, and each floor ref outside it leaves, with no clock asked.
-        // A floor staged and still unpinned rests under its staging ref, which no collect releases. An unread board or a missed
-        // census settles nothing.
+        // A floor staged and still unpinned rests under its staging ref while a stager it names stands, and leaves once the
+        // kernel witnesses every one gone; no await parts this read from the settle, so a pin a gone stager wrote reads here. An
+        // unread board or a missed census settles nothing.
         const genesisFloor = genesisFloorCidOf(assembly.islandHandle.doc());
         const board = publicationHandle?.doc();
         if (refusal === null && board !== undefined) {
-          const { released } = settleFloorHolds(heldHomes.realmRoot, [...floors, ...(genesisFloor ? [genesisFloor] : []), ...boardReleaseManifests(board)]);
+          const { released, abandoned } = settleFloorHolds(heldHomes.realmRoot, [...floors, ...(genesisFloor ? [genesisFloor] : []), ...boardReleaseManifests(board)]);
           if (released.length > 0) console.log(`[floor] ${released.length} superseded floor ref(s) left the holding realm's git`);
+          if (abandoned.length > 0) console.log(`[floor] ${abandoned.length} staged floor ref(s) whose stager left unpinned left the holding realm's git`);
         }
         const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
         if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);

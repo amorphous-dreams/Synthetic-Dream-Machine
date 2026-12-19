@@ -16,8 +16,10 @@
  *                                           index and each envelope an index names (a checkout cut, an accept's floor, its
  *                                           base and prior, a superseded seed floor, a released manifest)
  *   staging   `refs/held/staging/<manifest>` a floor a stager (a checkout cut, an accept, a release, a carried head) holds whole
- *                                           before its pin lands; no collect releases it, and the collect that first reads its
- *                                           manifest in the live set carries it to `refs/held/floor/<manifest>`
+ *                                           before its pin lands; its commit names each stager by the kernel's witness
+ *                                           (`stagerOf`), the collect that first reads its manifest in the live set carries it
+ *                                           to `refs/held/floor/<manifest>`, and one whose every stager the kernel witnesses gone and
+ *                                           whose pin never landed releases
  *   promoted  `refs/held/promoted/<cid>`   the code a promotion ledger pins by digest
  *   offering  `refs/held/offering/<cid>`   a plugin offering this vessel published, keyed by its plugins cid
  *
@@ -25,8 +27,8 @@
  * set omits, a set difference and never an age. The founding census releases each founding set but the one the
  * founding record names; the floor collect (`settleFloorHolds`) carries each staged floor the live set names to its floor ref
  * and releases each floor no mount entry, accept (its base and prior), house pointer, genesis floor or board release names. A
- * staged floor whose pin has yet to land rests under its staging ref, which no collect reads, so a stager in another process
- * never races the collect. A promoted body's ledger drop and a published offering carry no
+ * staged floor whose pin has yet to land rests under its staging ref while any stager it names stands, so a stager in another
+ * process never races the collect; once the kernel witnesses every one gone (`stagerStands`), the collect releases it. A promoted body's ledger drop and a published offering carry no
  * release yet: a promotion ledger rests per face, sealed, so no one act reads every ledger, and no act retracts a published
  * offering from its board.
  *
@@ -41,7 +43,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/blob-carriage
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readlinkSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
@@ -159,6 +161,64 @@ type Body = { readonly cid: string; readonly bytes: Uint8Array };
 const CID = /^[0-9a-f]{64}$/;
 const CID_OR_OID = /^[0-9a-f]{40,64}$/;
 
+/**
+ * THE STAGER'S NAME, AS THE KERNEL WITNESSES IT: `pid N start M boot B ns X` — the pid, the start tick the kernel gave that pid
+ * (`/proc/<pid>/stat` field 22), the boot it runs under (`/proc/sys/kernel/random/boot_id`) and its pid namespace
+ * (`/proc/<pid>/ns/pid`). NO CLOCK DECIDES (lar:///ha.ka.ba/memory/claude/project/no-global-now-attacker-clock): the same pid
+ * under the same start tick and boot names the same process, so a recycled pid reads gone. Null where no `/proc` answers: such
+ * a stager names no one, and its hold stands through every collect.
+ */
+export function stagerOf(pid: number = process.pid, proc = "/proc"): string | null {
+  const start = startTickOf(pid, proc);
+  const boot = bootOf(proc), ns = pidNsOf(String(pid), proc);
+  return start === null || boot === null || ns === null ? null : `pid ${pid} start ${start} boot ${boot} ns ${ns}`;
+}
+
+const STAGER = /^pid (\d+) start (\d+) boot (\S+) ns (\S+)$/;
+
+/**
+ * DOES THE STAGER STILL STAND, by the kernel's own words: a record naming another boot reads gone (no process outlives its
+ * boot); one under this boot in another pid namespace reads standing, since this process cannot probe it; otherwise it stands
+ * while `/proc/<pid>/stat` carries the start tick it names. Words no kernel wrote read standing: no witness, no release.
+ */
+export function stagerStands(stager: string, proc = "/proc"): boolean {
+  const m = STAGER.exec(stager.trim());
+  if (m === null) return true;
+  const boot = bootOf(proc);
+  if (boot === null) return true;
+  if (m[3] !== boot) return false;
+  if (m[4] !== pidNsOf("self", proc)) return true;
+  return startTickOf(Number(m[1]), proc) === m[2];
+}
+
+/** `/proc/<pid>/stat`'s start tick (field 22); the comm field may hold spaces and parens, so the fields after its last `)` read by position. */
+function startTickOf(pid: number, proc: string): string | null {
+  try {
+    const raw = readFileSync(join(proc, String(pid), "stat"), "utf8");
+    const start = raw.slice(raw.lastIndexOf(")") + 2).split(" ")[19];
+    return start !== undefined && /^\d+$/.test(start) ? start : null;
+  } catch { return null; }
+}
+function bootOf(proc: string): string | null {
+  try { const b = readFileSync(join(proc, "sys", "kernel", "random", "boot_id"), "utf8").trim(); return /^\S+$/.test(b) ? b : null; } catch { return null; }
+}
+function pidNsOf(pid: string, proc: string): string | null {
+  try { return /^pid:\[(\d+)\]$/.exec(readlinkSync(join(proc, pid, "ns", "pid")))?.[1] ?? null; } catch { return null; }
+}
+
+/** The stagers a held ref's commit names (`stager <name>` lines in its message), sorted; none where the ref stands nowhere. */
+export function heldStagers(realmRoot: string, ref: string): string[] {
+  const commit = readGitRef(realmRoot, ref);
+  return commit === null ? [] : stagersOfCommit(realmRoot, commit);
+}
+function stagersOfCommit(realmRoot: string, commit: string): string[] {
+  const r = git(realmRoot, ["cat-file", "commit", commit]);
+  if (r.code !== 0) return [];
+  const text = r.out.toString("utf8");
+  const message = text.slice(text.indexOf("\n\n") + 2);
+  return [...new Set(message.split("\n").filter((l) => l.startsWith("stager ")).map((l) => l.slice("stager ".length).trim()))].sort();
+}
+
 /** A git act on the realm, its config and author fixed so the operator's global config never steers a held write. */
 function git(cwd: string, args: readonly string[], input?: Buffer): { readonly code: number; readonly out: Buffer; readonly err: string } {
   const env: Record<string, string> = {};
@@ -195,17 +255,23 @@ export function heldEverywhere(realmRoot: string): Map<string, string> {
 /**
  * HOLD BODIES UNDER ONE REF: each body whose bytes hash to its cid joins the ref's commit, beside every body it carries already
  * and each `link` (a cid another ref holds, named by its blob oid, so no byte crosses twice). The ref moves to one parentless
- * commit over the union, through one `git fast-import`, before this answers. A hold that adds nothing writes nothing.
+ * commit over the union, through one `git fast-import`, before this answers. Each `stagers` name (`stagerOf`) joins the
+ * stagers the commit names already, one `stager <name>` line each, so a second stager of one floor re-cuts the commit even
+ * where it adds no body. A hold that adds nothing writes nothing.
  * Founds the realm's git where none stands. Throws where git refuses, so a write that called it answers the refusal.
  */
-export function holdInGit(realmRoot: string, ref: string, bodies: readonly Body[], link: ReadonlyMap<string, string> = new Map()): { readonly written: number } {
+export function holdInGit(realmRoot: string, ref: string, bodies: readonly Body[], link: ReadonlyMap<string, string> = new Map(), stagers: readonly string[] = []): { readonly written: number } {
   ensureRealmGit(realmRoot);
   const standing = heldEntries(realmRoot, ref);
   const fresh = new Map<string, Uint8Array>();
   for (const b of bodies) if (!standing.has(b.cid) && !fresh.has(b.cid) && sha256HexBytesSync(b.bytes) === b.cid) fresh.set(b.cid, b.bytes);
   const linked = [...link].filter(([cid]) => !standing.has(cid) && !fresh.has(cid));
-  if (fresh.size === 0 && linked.length === 0) return { written: 0 };
-  const message = Buffer.from(`lar:///held.body.rests/hold — ${ref}: ${standing.size + fresh.size + linked.length} bod${standing.size + fresh.size + linked.length === 1 ? "y" : "ies"}\n`, "utf8");
+  const named = stagers.length === 0 ? [] : heldStagers(realmRoot, ref);
+  const stagedBy = [...new Set([...named, ...stagers.map((s) => s.trim()).filter((s) => s.length > 0 && !s.includes("\n"))])].sort();
+  const total = standing.size + fresh.size + linked.length;
+  if (total === 0 || (fresh.size === 0 && linked.length === 0 && stagedBy.length === named.length)) return { written: 0 };
+  const message = Buffer.from(`lar:///held.body.rests/hold — ${ref}: ${total} bod${total === 1 ? "y" : "ies"}\n` +
+    (stagedBy.length > 0 ? `\n${stagedBy.map((s) => `stager ${s}\n`).join("")}` : ""), "utf8");
   const parts: Buffer[] = [
     Buffer.from(`commit ${ref}\ncommitter lares <lares@ha.ka.ba> 0 +0000\ndata ${message.length}\n`, "utf8"), message,
   ];
@@ -359,7 +425,9 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
     }
     level = next;
   }
-  if (fresh.length > 0 || link.size > 0) holdInGit(homes.realmRoot, ref, fresh, link);
+  // A staging hold names this process as its stager, so the collect keeps it while this process stands (`stagerStands`).
+  const stager = cls === "staging" ? stagerOf() : null;
+  if (fresh.length > 0 || link.size > 0 || stager !== null) holdInGit(homes.realmRoot, ref, fresh, link, stager !== null ? [stager] : []);
   if (lay.length > 0) layReplicaEntriesFs(lay, homes.cacheDir);
   return { ref, counted: seen.size, ingested: fresh.map((b) => b.cid), laid: lay.map((b) => b.cid), rested, missing };
 }
@@ -376,7 +444,8 @@ export function holdBodies(cls: HeldClass, key: string, bodies: readonly Body[],
 
 /**
  * HOLD A FLOOR STAGE AT ITS WRITE: the staged bodies land in the replica cache, and each floor manifest among them holds its
- * whole closure under `refs/held/staging/<manifest>` until the floor collect reads its pin (`settleFloorHolds`), read from the stage, the held refs, the cache and the genesis. A member
+ * whole closure under `refs/held/staging/<manifest>`, its commit naming this process as a stager (`stagerOf`), until the floor
+ * collect reads its pin or witnesses every stager gone (`settleFloorHolds`), read from the stage, the held refs, the cache and the genesis. A member
  * no home holds yet reads in the answer; the stand's census refuses on it.
  */
 export function holdStagedFloors(bodies: readonly Body[], homes: HeldHomes): HoldReading[] {
@@ -412,22 +481,32 @@ export function releaseHeld(realmRoot: string, cls: HeldClass, live: Iterable<st
 /**
  * THE FLOOR COLLECT'S SETTLE: each `refs/held/staging/<manifest>` whose manifest `live` names moves to
  * `refs/held/floor/<manifest>` (where the census has yet to hold one there), and its staging ref leaves; then every floor ref
- * `live` omits releases (`releaseHeld`). A staging ref `live` omits stands untouched: its stager, in this process or another,
- * may write its pin next. Answers the manifests it carried and the floor keys it released.
+ * `live` omits releases (`releaseHeld`). A staging ref `live` omits stands while any stager its commit names stands
+ * (`stagerStands`), or where it names none: that stager, in this process or another, may write its pin next. One whose every
+ * stager the kernel witnesses gone leaves (`abandoned`): a stager writes its pin before it exits, so the witness reads FIRST,
+ * before `live` (a thunk reads at that moment), and a pin that landed before its stager left reads in the set. Each delete names
+ * the commit it read, so a stager that re-cut the ref meanwhile keeps it. Answers the manifests it carried, the floor keys it
+ * released and the staging keys it let go.
  */
-export function settleFloorHolds(realmRoot: string, live: Iterable<string>): { readonly carried: string[]; readonly released: string[] } {
-  if (!existsSync(join(realmRoot, ".git"))) return { carried: [], released: [] };
-  const named = new Set([...live].map((k) => k.toLowerCase()));
+export function settleFloorHolds(realmRoot: string, live: Iterable<string> | (() => Iterable<string>)): { readonly carried: string[]; readonly released: string[]; readonly abandoned: string[] } {
+  if (!existsSync(join(realmRoot, ".git"))) return { carried: [], released: [], abandoned: [] };
   const prefix = `${HELD_REFS}/staging`;
-  const carried: string[] = [];
-  for (const [ref, commit] of [...listGitRefs(realmRoot, prefix)].sort(([a], [b]) => a.localeCompare(b))) {
-    const key = ref.slice(prefix.length + 1);
-    if (!named.has(key)) continue;
+  const staging = [...listGitRefs(realmRoot, prefix)].sort(([a], [b]) => a.localeCompare(b)).map(([ref, commit]) => {
+    const stagers = stagersOfCommit(realmRoot, commit);
+    return { ref, commit, key: ref.slice(prefix.length + 1), gone: stagers.length > 0 && stagers.every((s) => !stagerStands(s)) };
+  });
+  const named = new Set([...(typeof live === "function" ? live() : live)].map((k) => k.toLowerCase()));
+  const carried: string[] = [], abandoned: string[] = [];
+  for (const { ref, commit, key, gone } of staging) {
+    if (!named.has(key)) {
+      if (gone && git(realmRoot, ["update-ref", "-d", ref, commit]).code === 0) abandoned.push(key);
+      continue;
+    }
     const floor = heldRef("floor", key);
     if (readGitRef(realmRoot, floor) === null && git(realmRoot, ["update-ref", floor, commit, "0".repeat(40)]).code !== 0 && readGitRef(realmRoot, floor) === null) continue;
     if (git(realmRoot, ["update-ref", "-d", ref, commit]).code === 0) carried.push(key);
   }
-  return { carried, released: releaseHeld(realmRoot, "floor", named) };
+  return { carried, released: releaseHeld(realmRoot, "floor", named), abandoned };
 }
 
 /** The floor manifest each release on a publication board names: a release pins its manifest while the board carries it. */
