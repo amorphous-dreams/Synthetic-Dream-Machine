@@ -248,7 +248,7 @@ export async function cmdTunnelDoor(door: Door, args: ParsedArgs, hand: () => Ha
     return EXIT.aligned;
   }
 
-  const v: VerifyResult = verifyLoads({ door, repo, home: homedir(), probe: args.flags["probe"] === true });
+  const v: VerifyResult = verifyLoads({ door, repo, probe: args.flags["probe"] === true });
   emit(args, { ok: v.ok, data: { radius: door, ...v }, human: () => {
     console.log(v.ok ? "verify: every host loads the seed once" : "verify: a host's loads read off the tunnel");
     for (const line of v.lines) console.log(`  ${line}`);

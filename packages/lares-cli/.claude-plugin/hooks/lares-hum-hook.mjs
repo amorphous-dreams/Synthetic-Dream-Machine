@@ -2,8 +2,8 @@
 /*
  * SessionEnd hums: the breath's closing. Where a familiar wears this session (its counter names the pet, or the seated default
  * stands), inside the house, the hook STARTS `lares spirit hum <pet>` and leaves: a SessionEnd hook holds a short budget and a
- * hum folds a lane, so the hum runs on in its own session and its lines land in the state home's log
- * (`$XDG_STATE_HOME/lares/hum-hook.log`, the last run alone). Whatever om opened, this hum closes or names why it held:
+ * hum folds a lane, so the hum runs on in its own session and its lines land in the house root's log
+ * (`<root>/run/hooks/hum-hook.log`, the last run alone; no root named, they go nowhere: `lares-house-root.mjs`). Whatever om opened, this hum closes or names why it held:
  * the hum folds the pet's talk, the over-budget slots' settled lines, and refuses by name where it cannot tell gem from trace.
  *
  * A SUMMONED BODY (`--summoned` as the first argument, never a pet name, the seat a checkout's repo item names: `claude.hum-exit`) hums its own stream
@@ -15,13 +15,13 @@
  */
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { armWakePath, burnArmWake, hookInput, houseSession, liveArmWake, petOf, readState, sessionCounter, sessionPet, spiritArgv, summonedEnv } from "./lares-spirit-core.mjs";
 import { summonedHumDeps } from "./lares-hum-run.mjs";
 import { humSummoned } from "./lares-hum-core.mjs";
 import { eventOf } from "./lares-host-core.mjs";
+import { hookRunPath } from "./lares-house-root.mjs";
 
 let raw = "";
 try { raw = readFileSync(0, "utf8"); } catch { /* An empty input hums nothing. */ }
@@ -38,19 +38,19 @@ try {
   const pet = sessionPet(readState(sessionCounter(input)), petOf(process.argv));
   if (pet !== null && houseSession(input, import.meta.url)) {
     const laresBin = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "bin", "lares.mjs");
-    const stateHome = process.env.XDG_STATE_HOME?.trim() || join(process.env.HOME?.trim() || homedir(), ".local", "state");
-    const logPath = join(stateHome, "lares", "hum-hook.log");
-    mkdirSync(dirname(logPath), { recursive: true });
-    const log = openSync(logPath, "w");
+    const logPath = hookRunPath(process.env, "hooks", "hum-hook.log");
+    if (logPath !== null) mkdirSync(dirname(logPath), { recursive: true });
+    const log = logPath === null ? "ignore" : openSync(logPath, "w");
+    const say = (line) => { if (log !== "ignore") writeSync(log, line); };
     try {
-      if (!existsSync(laresBin)) writeSync(log, `hum hook: ${laresBin} stands absent; nothing hummed\n`);
+      if (!existsSync(laresBin)) say(`hum hook: ${laresBin} stands absent; nothing hummed\n`);
       else {
         const instance = typeof input.session_id === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(input.session_id) ? [`instance=${input.session_id}`] : [];
         const argv = spiritArgv("hum", pet, ...instance).filter((a) => a !== "json=true");
-        writeSync(log, `hum hook: session end; lares ${argv.join(" ")}\n`);
+        say(`hum hook: session end; lares ${argv.join(" ")}\n`);
         spawn(process.execPath, [laresBin, ...argv], { detached: true, stdio: ["ignore", log, log] }).unref();
       }
-    } finally { closeSync(log); }
+    } finally { if (log !== "ignore") closeSync(log); }
   }
 } catch { /* No log, no hum: `lares spirit hum <pet>` hums by hand, and the next wake reads the record as it stands. */ }
 process.exit(0);

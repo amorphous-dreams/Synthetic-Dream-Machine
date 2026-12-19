@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { tunnelCacheDir } from "./places.js";
 
 export interface Homes {
   /** The home this process runs under. */
@@ -35,10 +36,10 @@ function askWindows(): string | null {
 /**
  * The Windows profile, as Windows itself names it. A guess from the Linux user name could name
  * another account's profile, so none stands: the answer comes from `%USERPROFILE%`, asked once and
- * kept in the home's state, and a profile Windows does not name reads as none.
+ * kept in the house's cache (`tunnelCacheDir`), and a profile Windows does not name reads as none.
  */
-export function windowsProfile(native: string, opts: { state?: string; ask?: () => string | null; persist?: boolean } = {}): string | null {
-  const state = opts.state ?? join(process.env["XDG_STATE_HOME"]?.trim() || join(native, ".local", "state"), "lares", "reality-tunnel");
+export function windowsProfile(opts: { state?: string; ask?: () => string | null; persist?: boolean } = {}): string | null {
+  const state = opts.state ?? tunnelCacheDir();
   const cache = join(state, "windows-profile");
   try {
     const held = readFileSync(cache, "utf8").trim();
@@ -55,7 +56,7 @@ export function resolveHomes(opts: { home?: string; windows?: string | null; env
   const native = opts.home ?? homedir();
   if (opts.windows !== undefined) return { native, windows: opts.windows };
   const env = opts.env ?? process.env;
-  return { native, windows: process.platform === "linux" && onWsl(env) ? windowsProfile(native, { persist: opts.persist === true }) : null };
+  return { native, windows: process.platform === "linux" && onWsl(env) ? windowsProfile({ persist: opts.persist === true }) : null };
 }
 
 /** Every home in the set, each with the name an entry prints. */

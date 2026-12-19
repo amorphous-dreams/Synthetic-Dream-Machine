@@ -15,9 +15,9 @@
  * ever blocks a compaction.
  */
 import { mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { envValue, hookHouseRoot, surfaceText } from "./lares-house-root.mjs";
 import { OWED_READ, TERM_GRACE_MS, observation, observeArgv, spawnRead } from "./lares-wake-core.mjs";
 
 /**
@@ -84,7 +84,7 @@ export function summonedEnv(input, env, readArm) {
 }
 
 /** Where an arm's wake rests between its hooks: one record per arm beside the session counters, or null for an unsafe id. */
-export const armWakePathOf = (dir, agentId) => (typeof agentId === "string" && SESSION.test(agentId) ? join(dir, `arm-${agentId}.json`) : null);
+export const armWakePathOf = (dir, agentId) => (dir !== null && typeof agentId === "string" && SESSION.test(agentId) ? join(dir, `arm-${agentId}.json`) : null);
 /** The arm's record path under the house's state dir (`stateDirOf`). */
 export const armWakePath = (agentId, env = process.env) => armWakePathOf(stateDirOf(env, surfaceText(env)), agentId);
 /** The word an arm's record holds, or null. */
@@ -362,31 +362,16 @@ export function precompactText({ pet, inherits = null, card = "", instructions =
 /** Does the session hold work still running (background tasks, crons)? The true-up waits for it. */
 export const busy = (input) => [input?.background_tasks, input?.session_crons].some((v) => Array.isArray(v) ? v.length > 0 : v !== undefined && v !== null && typeof v === "object" && Object.keys(v).length > 0);
 
-/** One name's value as the shim reads it: the environment first, else the env file's last plain KEY=VALUE line. */
-export function envValue(name, env, text) {
-  const set = String(env?.[name] ?? "").trim();
-  if (set) return set;
-  let last = "";
-  for (const line of String(text ?? "").split("\n")) { const m = new RegExp(`^\\s*${name}=(.*)$`).exec(line); if (m) last = m[1].trim(); }
-  return last;
-}
-
-/** The operator's surface env file, or null. */
-export function surfaceText(env) {
-  try { return readFileSync(join(env?.HOME || homedir(), ".lares", "lares-surface.env"), "utf8"); } catch { return null; }
-}
-
-/** Where the familiar hooks keep their counters: the house's run dir (`$LARES_HOUSE/run/familiar`), else the state home's. */
+/** Where the familiar hooks keep their counters: the house root's run dir (`<root>/run/familiar`, the root `LAR_ROOT`, else the
+ *  shim's LARES_HOUSE), or null where no root stands named (HouseRootUnnamed: the counters rest nowhere, no home stands in). */
 export function stateDirOf(env, surface) {
-  const house = envValue("LARES_HOUSE", env, surface);
-  if (house.startsWith("/")) return join(house, "run", "familiar");
-  const stateHome = String(env?.XDG_STATE_HOME ?? "").trim() || join(String(env?.HOME ?? "").trim() || homedir(), ".local", "state");
-  return join(stateHome, "lares", "familiar");
+  const root = hookHouseRoot(env, surface);
+  return root === null ? null : join(root, "run", "familiar");
 }
 
 const SESSION = /^[A-Za-z0-9_-]{1,128}$/;
 /** One session's counter file, or null where the session id reads unsafe as a file name. */
-export const statePathOf = (dir, sessionId) => (typeof sessionId === "string" && SESSION.test(sessionId) ? join(dir, `stop-${sessionId}.json`) : null);
+export const statePathOf = (dir, sessionId) => (dir !== null && typeof sessionId === "string" && SESSION.test(sessionId) ? join(dir, `stop-${sessionId}.json`) : null);
 
 /** The slot digests a wake handed back (`#/slot` -> 16 hex), each checked; anything else drops. */
 export function digestsOf(raw) {

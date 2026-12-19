@@ -19,10 +19,9 @@ const saved: Record<string, string | undefined> = {};
 let scratch = "";
 beforeAll(() => {
   scratch = mkdtempSync(join(tmpdir(), "sense-lenses-"));
-  for (const k of ["LAR_ROOT", "HOME", "XDG_STATE_HOME"]) saved[k] = process.env[k];
+  for (const k of ["LAR_ROOT", "HOME"]) saved[k] = process.env[k];
   process.env["LAR_ROOT"] = join(scratch, "root");
   process.env["HOME"] = join(scratch, "home");
-  process.env["XDG_STATE_HOME"] = join(scratch, "state");
 });
 afterAll(() => {
   for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;

@@ -32,7 +32,7 @@ An operator's machine holds what the operator declares, through one door per RAD
 * ''Observing never mutates.'' `read` and `verify` write nothing outside the ledger's own read; `tend` alone writes.
 * ''Two diffs.'' `read` answers, per item, the live bytes against the tunnel (what `tend` would do) and the live bytes against what the house last wrote there (a hand touched it).
 * ''Foreign bytes refuse.'' A target the house does not own (a file that lacks its marker, JSON or TOML that does not parse, a regular file where a link belongs) refuses with exit 3; `force=true` takes it, and the ledger keeps its prior bytes.
-* ''Every write records a generation'': each target's prior bytes and the hash of what the write left. `undo` restores a generation and records the restore, for both radii. The home ledger rests in the home's own state (`$XDG_STATE_HOME/lares/reality-tunnel/home`); the repo ledger rests in the checkout's git dir.
+* ''Every write records a generation'': each target's prior bytes and the hash of what the write left. `undo` restores a generation and records the restore, for both radii. The home ledger and the load log rest under the house root's spool (`<root>/run/reality-tunnel/`, the root `LAR_ROOT`, else on the host the `LARES_HOUSE` the shim binds; neither named refuses `HouseRootUnnamed`, and no home or XDG directory stands in); the repo ledger rests in the checkout's git dir.
 * ''The memory guard never lowers.'' Each harness's retention rises to its maximum and no door lowers it: the conversation store seeds the operator's memory.
 * ''The exit contract'': 0 aligned · 1 drift · 2 usage · 3 foreign bytes refused · 4 a host stands but a piece an item needs does not. An absent host reads as absent and leaves the exit alone.
 * ''Verify reads what the host loaded.'' A file on disk proves nothing about a session; `verify` reads the load log the Claude hook keeps, and `probe=true` asks Codex and Copilot what they hold.
@@ -835,6 +835,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;b-MM0MeB7UVNz7amvG3SO_h7d4v5mhpObfLgv_OT8zU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;RAESthGMWr7_Pu9yDSJhw22EEECeGKfqv5MYoe7dCww`>>
 
 <<^ code=`&#x0004;` to=`?`>>
