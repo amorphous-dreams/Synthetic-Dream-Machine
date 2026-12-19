@@ -257,7 +257,12 @@ export function iris(): Iris {
       ask({ kind: "list", acc: [] }, "tools/list");
       return;
     }
-    // A child that lists no tools at all (an error answer) reads as an empty list.
+    if (object(frame["error"])) {
+      const message = typeof frame["error"]["message"] === "string" ? frame["error"]["message"] : HEARTH_SLEEPS;
+      for (const waiter of listWaiters.splice(0)) client(rpcError(waiter, message));
+      if (tools === null) out.push({ type: "kill" });
+      return;
+    }
     const result = object(frame["result"]) ? frame["result"] : {};
     if (Array.isArray(result["tools"])) owner.acc.push(...result["tools"]);
     if (typeof result["nextCursor"] === "string" && result["nextCursor"].length > 0) { ask(owner, "tools/list", { cursor: result["nextCursor"] }); return; }
@@ -274,7 +279,10 @@ export function iris(): Iris {
     child = "none"; handshaking = false; fell = true;
     move("sleeps");
     for (const waiter of initWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: initAnswer() });
-    for (const waiter of listWaiters.splice(0)) answerList(waiter);
+    for (const waiter of listWaiters.splice(0)) {
+      if (tools === null) client(rpcError(waiter, HEARTH_SLEEPS));
+      else answerList(waiter);
+    }
     log("child-down");
     if (!closed) out.push({ type: "spawn" });
   }
