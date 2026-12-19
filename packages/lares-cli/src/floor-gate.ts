@@ -16,11 +16,11 @@
  *           prints; the command's code exits.
  *
  * DARK: where no door answers (a kūkulu, a dark house) the run still holds the floor's lock and runs metered, marked dark;
- * its `last/<holder>` entry lands in the herm's projection, which the house ingests at its next stand.
+ * its `last/<holder>` entry rides the same put, which rests in the outbox and pours at the next lares call (iris#/outbox).
  */
 import { recheckAfter } from "./recheck-cadence.js";
 import { spawn, spawnSync } from "node:child_process";
-import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { flockOn, kernelLockHolder, lockDirOf } from "./kernel-lock.js";
@@ -37,8 +37,9 @@ export type Fields = Readonly<Record<string, string>>;
 
 /** The house as the gate reaches it: the record door and the watch door, or a fake in a test. */
 export interface FloorHouse {
-  /** Put fields on a record; `create` lands only where none stands. False where no door answers. */
-  put(title: string, fields: Record<string, string>, opts?: { readonly create?: boolean }): Promise<boolean>;
+  /** Put fields on a record; `create` lands only where none stands. "queued" where no door answers and the outbox holds it; false
+   *  where it rests nowhere. */
+  put(title: string, fields: Record<string, string>, opts?: { readonly create?: boolean }): Promise<boolean | "queued">;
   /** One record's fields, or null where none stands; undefined where no door answers. */
   get(title: string): Promise<Fields | null | undefined>;
   /** The titles under a prefix, or undefined where no door answers. */
@@ -259,32 +260,6 @@ export function verdictLine(key: string, r: RunResult, line: FloorLine, band: st
   return `floor: ${verdict} run=${key}${mark} wrote=${gb(r.wroteBytes)}G c-drop=${gb(r.cDropBytes)}G · ${why} · ${line.command.join(" ")}${at}${r.free0 === null ? " (no C: here: unmetered)" : ""}`;
 }
 
-/** The realm a dark record rests in under a house root: the herm, where its reader (the floor ledger, `lares floor`) reads, and
- *  only where the root holds the hearth. A hearthless root (the forge, since its bind cut) holds no herm, so the record rests
- *  nowhere: written into the forge wiki it rotted unread. */
-export function darkRealmOf(houseRoot: string): string | null {
-  return existsSync(join(houseRoot, "hearth")) ? FLOOR_RECIPE : null;
-}
-
-/** The dark road's file for a ledger title, under the house root: `<root>/realms/herm/wikis/herm/<path>.tid`; null where no herm stands. */
-export function projectionFileOf(houseRoot: string, title: string): string | null {
-  const path = title.replace(/^lar:\/\/\//, "");
-  const realm = darkRealmOf(houseRoot);
-  return realm === null ? null : join(houseRoot, "realms", realm, "wikis", realm, `${path}.tid`);
-}
-
-/** Write one record as a `.tid` into the herm's projection (the dark road): the house ingests it at its next stand. Answers the
- *  file, or null where the root holds no herm and the record rests only in the printed line. */
-export function writeProjected(houseRoot: string, fields: Record<string, string>): string | null {
-  const file = projectionFileOf(houseRoot, fields["title"]!);
-  if (file === null) return null;
-  mkdirSync(dirname(file), { recursive: true });
-  const { text = "", ...head } = fields;
-  const lines = Object.entries(head).map(([k, v]) => `${k}: ${v.replace(/\n/g, " ")}`);
-  writeFileSync(file, `${lines.join("\n")}\n\n${text}`);
-  return file;
-}
-
 export const lastTitleOf = (holder: string): string => `${FLOOR_ROOT}/last/${encodeURIComponent(holder)}`;
 
 export interface RunDeps {
@@ -294,8 +269,6 @@ export interface RunDeps {
   /** The checkout a `ref=` bench adds its worktree from, and the floor's own provisioner. */
   readonly root?: string;
   readonly provisioner?: string;
-  /** The house root a dark run projects its record under; null where none stands. */
-  readonly houseRoot?: string | null;
   /** The floor's hold; the host's flock on the floor lock by default. */
   readonly lock?: FloorLock;
   /** Hears a stop for this run: calls back on one, answers the unsubscribe (the gate's stop signal by default). */
@@ -434,21 +407,18 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
     await release?.();
   }
 
-  // THE ANSWER: the holder's last verdict (bytes written included), through the record door, or into the projection where none
-  // takes it. No per-run copy lands beside it: a `gauge/<key>` per run grew write-only, and `last/<holder>` carries the same entry.
+  // THE ANSWER: the holder's last verdict (bytes written included), through the record door, which rests it in
+  // the outbox where the house stands dark. No per-run copy lands beside it: a `gauge/<key>` per run grew write-only, and `last/<holder>` carries the same entry.
   const verdict = verdictOf(r);
   const memFacts: Record<string, string> = {};
   if (memAtAsk.available !== null) memFacts["mem-available"] = String(memAtAsk.available);
   if (memAtAsk.pressure !== null) memFacts["mem-pressure"] = String(memAtAsk.pressure);
   const entry = { ...memFacts, holder: line.holder, key, command: line.command.join(" "), ref: line.ref, verdict, code: String(r.code), "wrote-bytes": Number.isFinite(r.wroteBytes) ? String(r.wroteBytes) : "", "c-drop-bytes": Number.isFinite(r.cDropBytes) ? String(r.cDropBytes) : "" };
   if (!inside) {
-    const lastTook = band === "admitted" && await house.put(lastTitleOf(line.holder), { ...entry, band: "admitted" }).catch(() => false);
-    if (!lastTook) band = "dark";
-    if (!lastTook && deps.houseRoot) {
-      try {
-        const landed = writeProjected(deps.houseRoot, { title: lastTitleOf(line.holder), ...entry, band: "dark" });
-        say(landed === null ? "floor: the dark run's record rests only in this line (the root holds no herm to read it)" : `floor: the dark run's record lands at ${landed}`);
-      } catch (err) { say(`floor: the dark run's record could not land (${(err as Error).message})`); }
+    const took = await house.put(lastTitleOf(line.holder), { ...entry, band }).catch(() => false as const);
+    if (took !== true) {
+      band = "dark";
+      say(took === "queued" ? "floor: the house stands dark; the run's record rests in the outbox and pours at the next lares call" : "floor: the dark run's record rests only in this line (no outbox took it)");
     }
   }
   say(verdictLine(key, r, line, band));
@@ -486,13 +456,14 @@ export function liveHouse(bin: readonly string[] = [process.execPath, process.ar
     child.on("exit", (c) => res({ code: c ?? 1, out }));
     child.on("error", () => res({ code: 127, out: "" }));
   });
-  const json = (out: string): { ok?: boolean; data?: Record<string, unknown> } | null => {
-    try { return JSON.parse(out.trim().split("\n").filter(Boolean).pop() ?? "") as { ok?: boolean; data?: Record<string, unknown> }; } catch { return null; }
+  const json = (out: string): { ok?: boolean; data?: Record<string, unknown>; error?: { code?: string } } | null => {
+    try { return JSON.parse(out.trim().split("\n").filter(Boolean).pop() ?? "") as { ok?: boolean; data?: Record<string, unknown>; error?: { code?: string } }; } catch { return null; }
   };
   return {
     async put(title, fields, opts) {
       const r = await call(["put", `title=${title}`, `fields=${JSON.stringify(fields)}`, ...(opts?.create ? ["create=true"] : [])]);
-      return json(r.out)?.ok === true;
+      const said = json(r.out);
+      return said?.ok === true ? true : said?.error?.code === "queued" ? "queued" : false;
     },
     async get(title) {
       const r = await call(["get", `title=${title}`]);

@@ -33,7 +33,7 @@ import { islandBookAtDoor } from "../island-book-door.js";
 import type { IslandBook } from "@lararium/mesh/spirit-summons";
 import { answerHouseDown } from "../house-down-get.js";
 import { DaemonUnreachable } from "../verb-call.js";
-import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
+import { ArgsError, CALL_VERBS, parseArgs, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
 import { withdraw } from "../outbox.js";
@@ -296,6 +296,17 @@ export async function queueCall(given: ParsedArgs, sources: CallSources, error: 
     human: () => console.error(`lares ${head}: queued: the door answered nothing (${why}); the write ${words}`),
   });
   return exitFor("queued");
+}
+
+/**
+ * A RECORD CALL THE HOST'S DOOR COULD NOT OPEN FOR: a withdrawal burns its held call, a write rests in the outbox (exit 6). Null
+ * where the line names neither (a read, a wake, a malformed line), so the door's own refusal stands.
+ */
+export async function restDark(argv: readonly string[], why: string): Promise<number | null> {
+  let given: ParsedArgs;
+  try { given = parseArgs(argv); } catch { return null; }
+  if (msgWakeOf(given) !== null) return null;
+  return withdrawCall(given) ?? await queueCall(given, LIVE_SOURCES, new Error(why));
 }
 
 /**

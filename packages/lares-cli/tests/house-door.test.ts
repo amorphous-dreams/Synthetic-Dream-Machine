@@ -114,7 +114,7 @@ describe("one house, one engine, one door", () => {
 
   it("refuses by name where no container runs, its cure `lares up`", async () => {
     const r = await seatHouseDoor({ argv: ["get", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("") });
-    expect(r).toEqual({ refused: expect.stringMatching(/^lares get: no-vessel: no container of the house \(house-x\) runs.*cure: `lares up`$/) });
+    expect(r).toEqual({ refused: expect.stringMatching(/^lares get: no-vessel: no container of the house \(house-x\) runs.*cure: `lares up`$/), dark: true });
   });
 
   it("refuses naming the daemon's standing where the socket answers nothing, its cure `lares vessel stand`; no second engine", async () => {
@@ -124,7 +124,7 @@ describe("one house, one engine, one door", () => {
     writeFileSync(at.replace(/\.sock$/, ".standing"), "restand face lit\n");
     const r = await seatHouseDoor({ argv: ["put", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
     rmSync(at.replace(/\.sock$/, ".standing"), { force: true });
-    expect(r).toEqual({ refused: expect.stringMatching(/^lares put: door-silent: the vessel \(house-x\) runs and its socket answers nothing \(ENOENT\); the daemon's standing: restand face lit; cure: `lares vessel stand`$/) });
+    expect(r).toEqual({ refused: expect.stringMatching(/^lares put: door-silent: the vessel \(house-x\) runs and its socket answers nothing \(ENOENT\); the daemon's standing: restand face lit; cure: `lares vessel stand`$/), dark: true });
   });
 
   it("seats the door where the probe reaches the daemon, its hello naming the place; no house root moves", async () => {

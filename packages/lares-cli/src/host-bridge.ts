@@ -470,13 +470,19 @@ async function forwardCall(argv: readonly string[], shim: string | null): Promis
   // name with its cure; it never reaches the shim. The lifecycle family and every other vessel verb ride the shim's hand.
   if (recordCall(translated.argv)) {
     const house = envValue("LARES_HOUSE", process.env, envFileText);
+    // THE OUTBOX'S SEAT (iris#/outbox): a host shell names no house root, so this process names the one the surface env file holds;
+    // a write the house cannot take rests there, and the next record call from any host shell pours it.
+    if (house.startsWith("/")) process.env["LARES_HOUSE"] = house;
     const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
     const door = await seatHouseDoor({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env });
     if ("refused" in door) {
       // A HOUSE THAT STANDS DOWN (no vessel, a silent door) ANSWERS A `get` FROM ITS PROJECTION: the bare file path, or the await
-      // naming the command to run once the house stands (`house-down-get.ts`); every other record call refuses by name.
+      // naming the command to run once the house stands (`house-down-get.ts`); a write rests in the outbox and answers queued
+      // (exit 6); every other record call refuses by name.
       const said = house.startsWith("/") ? answerHouseDown(translated.argv, real(house)) : null;
       if (said !== null) return said;
+      const rested = door.dark === true ? await (await import("./commands/call.js")).restDark(translated.argv, door.refused) : null;
+      if (rested !== null) return rested;
       console.error(door.refused); return DOOR_REFUSED_EXIT;
     }
     return { dispatch: translated.argv };
