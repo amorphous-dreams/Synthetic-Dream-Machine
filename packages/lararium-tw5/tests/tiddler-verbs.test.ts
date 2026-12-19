@@ -2719,10 +2719,15 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     expect(visited).toMatchObject({ face: 1, visit: true });
     expect(JSON.stringify(visited)).toContain("FACE-B-WORDS");
     expect(JSON.stringify(visited)).not.toContain("FACE-A-WORDS");
+    // who@ names the seat: another lit face's seat with its default wiki is the same visit; a stranger who refuses by its own name.
+    const bySeat = await get(`lar://ahi-nalu@default/${ADDRESS.slice("lar:///".length)}`);
+    expect(bySeat).toMatchObject({ face: 1, visit: true });
+    expect(JSON.stringify(bySeat)).toContain("FACE-B-WORDS");
+    await expect(get(`lar://stranger@default/${ADDRESS.slice("lar:///".length)}`)).rejects.toMatchObject({ reason: "address-who-unknown" });
     // A dark face refuses face-not-open, never address-owner-unknown.
     await expect(get(`quiet:${ADDRESS}`)).rejects.toMatchObject({ reason: "face-not-open" });
     // A wiki inside another face's realm: a visit reads the daemon wiki alone, so it refuses by name.
-    await expect(get(`ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`)).rejects.toMatchObject({ reason: "cross-face-wiki-unreached", message: expect.stringContaining("a gap in this house") });
+    await expect(get(`ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`)).rejects.toMatchObject({ reason: "cross-face-wiki-unreached", message: expect.stringContaining("this house cannot visit that yet") });
     // A caller naming the realm and a different target refuses by name; the same face by ordinal is one visit.
     await expect(get(`ahi-nalu:${ADDRESS}`, { target: "h2" })).rejects.toMatchObject({ reason: "address-target-crossed" });
     await expect(get(`mara:${ADDRESS}`, { target: "h1" })).rejects.toMatchObject({ reason: "address-target-crossed" });
