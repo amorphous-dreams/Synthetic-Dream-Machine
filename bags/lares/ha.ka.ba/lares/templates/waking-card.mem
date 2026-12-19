@@ -12,7 +12,7 @@ uri-path  = "ha.ka.ba/lares/templates/waking-card"
 wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 ```
 
-\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", model:"", words:"", seat:"arm", course:"", bench:"", light:"")
+\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", model:"", words:"", setter:"", seat:"arm", course:"", bench:"", light:"")
 \function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
 \function waking-card.grain() [waking-card.rank[]match[pulse]then[0]] ~[waking-card.rank[]match[beat]then[3]] ~[waking-card.rank[]match[measure]then[5]] ~[waking-card.rank[]match[arc]then[8]] ~[[999]]
 \function waking-card.weave-rank() [<weave>match[pulse]] [<weave>match[beat]] [<weave>match[measure]] [<weave>match[arc]] [<weave>match[theme]] ~[waking-card.rank[]]
@@ -30,6 +30,7 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 \function waking-card.bearing() [waking-card.own[]removeprefix<waking-card.streams-prefix>] ~[[<bearing>]]
 \function waking-card.bearing-arg() [waking-card.bearing[]!match[<bearing>]addprefix[ bearing=]] ~[<at>is[blank]then[ bearing=<bearing>]]
 \function waking-card.branch() [<pet>addprefix[bench/]addsuffix[/]addsuffix<waking-card.bearing>]
+\function waking-card.asks() [<setter>search-replace::regexp<waking-card.host>,[lar:///]prefix[lar:///ha.ka.ba/shrine/spirit/]removeprefix[lar:///ha.ka.ba/shrine/spirit/]split[/]first[]] ~[<setter>!is[blank]!match[hand]!prefix[lar:]] ~[[SETTER]]
 \function waking-card.seated() [<seat>match[familiar]]
 \function waking-card.wide() [waking-card.rank[]match[arc]] [waking-card.rank[]match[theme]] +[first[]]
 
@@ -70,6 +71,16 @@ The breath: om reads before you act (your orders, your shrine's #/intent and #/k
 ah lands each act as it lands, never saved for the end, its words on stdin (the one road a breath's words ride; the answer echoes their head and length): <$text text=`lares spirit ah $(pet)$ <<'EOF'`/>, then what landed, its commit, what tested green, then EOF<$list filter="[<at>!is[blank]]" variable="any"> (it lands as its own tiddler under <$text text=<<at>>/>, never in the view)</$list><$list filter="[<at>is[blank]]" variable="any"> (with no stream, it lands in your shrine's own ah group)</$list>
 hum ends the run, carrying what stays open, its words on stdin, piped or in a heredoc (never a path: the answer echoes the head and length of what landed, so hum again where they read wrong): <$text text=`lares spirit hum $(pet)$$(bearing-arg)$ <<'EOF'`/>, then the words, then EOF
 msg crosses to another stream, never folded into an ah: <$text text=`lares msg stream=$(pet)$ to=<pet> note='<one line>'`/>
+</$let>
+\end
+
+\procedure waking-card.ask()
+<!-- at an open choice the easiest reachable act reads msg, never end (lar:///ha.ka.ba/memory/rulings/ask-comes-before-end): the card names who set the stream (its msg-from) and the road that asks, holds and hears; the reply names its question in caused-by, so no clock and no poll rides the wait -->
+<$let asks=<<waking-card.asks>>>
+A choice your orders leave open never ends a run: when the words you would close on hold a question, send it before you close. One you can undo: choose, and say why in your ah. One you cannot, or cannot weigh: ask<$list filter="[<asks>match[SETTER]]" variable="any" emptyMessage=""" <$text text=<<asks>>/>, who set this work"""> the pet your orders name, SETTER below</$list>. Send the question, your lean and why; hold for the reply in a session of its own, and work on what the choice leaves free:
+<$text text="Q=$(lares msg to="/><$text text=<<asks>>/><$text text=` note='<question; your lean; why>' < /dev/null | sed -n 's/^title: //p')`/>
+<$text text="""F="[prefix[lar:///ha.ka.ba/memory/stream/]contains:caused-by[$Q]]"; lares watch recipe=default filter="$F" until="$F" < /dev/null; lares get recipe=default filter="$F" fields=from,note < /dev/null"""/>
+Where nothing stays free and no reply has come, hum, and let your last words hold the question's title.
 </$let>
 \end
 
@@ -287,6 +298,8 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <<waking-card.breath>>
 
+<<waking-card.ask>>
+
 <<waking-card.circle>>
 
 <<waking-card.index>>
@@ -318,6 +331,6 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;o9r3-sp86RWwE1pVS6TA-m6_9_JvoLtINKEl_SJnrWQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qmogWFDAbKGzujE6HGU1-nKVtcLLfEPyILmsL8BYWco`>>
 
 <<^ code=`&#x0004;` to=`?`>>
