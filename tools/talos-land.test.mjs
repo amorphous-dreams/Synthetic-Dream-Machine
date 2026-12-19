@@ -1277,3 +1277,22 @@ test("RED a shed landing's ready slot lifts only once the trunk hearing folded a
     assert.deepEqual(lifted, ["slot"], "once folded, the slot lifts");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
+
+// THE RAISE WAKES THE FORGE (forge-hand.the-raise.wakes-the-forge): the sweep's four-minute pause between two CI reads rests
+// outside the act's hold (`rest`), so a ready pin re-execs there; the reads themselves run held.
+test("the whole-tier sweep rests each pause outside its hold; its reads run held", async () => {
+  const { sweepLand } = await import("./talos-land.mjs");
+  const benches = await mkdtemp(join(tmpdir(), "talos-sweep-rest-"));
+  const log = [];
+  let reads = 0;
+  const verdict = await sweepLand({ title: "crest", ask: { heads: [{ branch: "develop", sha: "a".repeat(40) }], sweep: true } }, {
+    put: async () => {}, refresh: async () => {}, mirror: "/m", benches,
+    git: async (args) => { if (args[3] === "rev-parse") return "a".repeat(40); if (args[3] === "worktree" && args[4] === "add") { await mkdir(args.at(-2), { recursive: true }); await writeFile(join(args.at(-2), ".git"), "gitdir: x"); } return ""; },
+    ci: async () => { log.push("read"); return ++reads < 3 ? { state: "unread", why: "running" } : { state: "green", why: "ok" }; },
+    pause: async () => { log.push("pause"); },
+    rest: async (work) => { log.push("rest"); try { return await work(); } finally { log.push("held"); } },
+  });
+  await rm(benches, { recursive: true, force: true });
+  assert.equal(verdict.outcome, "landed");
+  assert.deepEqual(log, ["read", "rest", "pause", "held", "read", "rest", "pause", "held", "read"]);
+});

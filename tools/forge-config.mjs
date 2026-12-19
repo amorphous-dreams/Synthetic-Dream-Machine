@@ -38,8 +38,14 @@ export async function forgeRecord(title, cmd = (args) => ['lares', args]) {
   throw new Error(`the forge wiki refused ${title}: ${answer?.error?.message ?? 'no cause named'}`);
 }
 
-/** A door read that answered for no wiki: the house's own await words (`forgeRecord`, house-down-get.ts). Pure. */
-export const standsDown = (error) => /the house stands down/.test(String(error?.message ?? error));
+/**
+ * A door read that answered for no wiki: the house's own await words (`forgeRecord`, house-down-get.ts). Pure.
+ * A WRITE THE CLI QUEUED reads the same (forge-hand.the-raise.wakes-the-forge): the forge holds no key of its own and presents the
+ * place the vessel's standing names beside its socket, so a put that meets a vessel still re-standing (its socket up, its standing
+ * naming no place yet) rests in the outbox as `queued: the door answered nothing (no vessel key under …)`. That answer names the
+ * vessel mid-raise, never a refusal: the reader waits through it on the one wait below, and the outbox pours at its next call.
+ */
+export const standsDown = (error) => /the house stands down|queued: the door answered nothing|no vessel key under/.test(String(error?.message ?? error));
 /** The first pace a reader spends waiting for the house's wikis to load under an answering door; each wait doubles it. */
 export const STANDS_DOWN_PACE_MS = 2_000;
 /** The widest pace between two reads that wait for the wikis. */
