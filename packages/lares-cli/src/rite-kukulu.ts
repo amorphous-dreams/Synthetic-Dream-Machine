@@ -27,8 +27,8 @@
  *                   lit keeper's own held keys pass sealed to it, and the rite's begin spends the return); returns spent, or
  *                   no lei standing, names the hand's ONE act (`lares lei kui rite=kukulu …`), after which the seat restands
  *                   alone; a lei read that answered nothing twice stops as `kukulu-lei-unread` and asks no hand at all, unless a
- *                   the kukulu lei's keeper half holds a return, which then carries the light; the scheduled struck fire (`keeper: struck-due`)
- *                   no lei carries, so it stops here before the begin and names the hand. A new vessel's image no admission and no offer carries
+ *                   the kukulu lei's keeper half holds a return, which then carries the light (no count of handed links gates
+ *                   it: operator ruling 2026-12-19, the lei carries every successor). A new vessel's image no admission and no offer carries
  *                   takes the keeper half's admit BEFORE the raise (`admitByLei`); a refusal stops as `kukulu-admit-refused`, so no
  *                   raise stands a vessel the keeper would hold locked
  *   5. rite-begin   IN THE VESSEL, where a vessel stands: every lit face's kukulu lei returns once and rests its guest
@@ -128,13 +128,11 @@ export interface StandReading {
   readonly hoala?: boolean;
   /**
    * THE KEEPER TALLY, where the pūlama's code moved and it stands lit: `vests` where a successor the hand made names the
-   * closure the new image carries (the raise hands the living fire to a successor, unattended, and asks no route); `struck-due`
-   * where the handed run reached its count (the hand lights the successor); `lei` where no commit names the closure yet and the
+   * closure the new image carries (the raise hands the living fire to a successor, unattended, and asks no route); `lei` where
+   * no commit names the closure yet and the
    * keeper could rest one the kukulu lei licenses (`keeperLeiSpend`, no route). Absent, or null, the light rides as it did.
    */
-  readonly keeper?: "vests" | "struck-due" | "lei" | null;
-  /** The handed links left before the struck fire, as the lit keeper counts them before this raise; absent where none reads. */
-  readonly remain?: number;
+  readonly keeper?: "vests" | "lei" | null;
   readonly lit: boolean | null;
   readonly admitted: boolean | null;
   /** A kukulu offer resting from an earlier run names the image. */
@@ -339,11 +337,6 @@ export function kukuluSeedLine(head: string, offer: SeedOffer): string {
 
 export const RITE_KUKULU = "kukulu";
 
-/** The line a vested handoff says (the keeper's own words, `keeperRemainLine`): the handed links left before the struck fire. */
-export function vestedRemainLine(left: number): string {
-  return left <= 0 ? "vested · 0 handed links remain: the next raise asks the struck fire" : `vested · ${left} handed ${left === 1 ? "link remains" : "links remain"} before the struck fire`;
-}
-
 /** The hand act a seat with no terminal names where the day owes a route. */
 export const HAND_ACT = "lares rite kukulu";
 /** The one door a route lights the keeper by. */
@@ -403,7 +396,7 @@ export const owesLight = (r: StandReading): boolean => r.pulama === "absent" || 
 export interface HandFacts {
   readonly pulama: StandReading["pulama"];
   readonly lit: boolean | null;
-  readonly keeper?: "vests" | "struck-due" | "lei" | null;
+  readonly keeper?: "vests" | "lei" | null;
   readonly vessel: "standing" | "down";
   readonly current: boolean;
   readonly admitted: boolean | null;
@@ -452,7 +445,6 @@ function handVerdict(f: HandFacts): string {
     if (moved && f.lit === true && f.keeper === "lei" && leiUnread && f.vessel === "standing") return LEI_UNREAD;
     const why = f.pulama === "absent" ? "no pūlama runs"
       : f.lit === false ? "the pūlama stands unlit"
-      : keeper === "struck-due" ? "closure moved; struck due"
       : leiUnread && f.vessel === "down" ? "closure moved; no vessel stands to read the kukulu lei"
       : f.keeper === "lei" && f.lei === RETURNS_SPENT_REFUSAL ? "closure moved; the kukulu lei's returns lie spent"
       : leiOk || leiUnread ? "closure moved; keeper lei path off"
@@ -662,10 +654,8 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     return { code: 0, data: { ...base, ...extra, begun: false, awaits: "hand", hand, why } };
   };
   // THE LEI'S KEEPER HALF LICENSES THE LIGHT, a moved closure included: the raise spends its return where the keeper stands dark, and steps
-  // back to the prior keeper closure where the new code fails its waking. No hand gets asked while a return stands, save one: THE
-  // SCHEDULED STRUCK FIRE (the handed run reached its count) keeps the hand's route practiced by law, so no lei carries it, and the
-  // shim's restand refuses it as well; the rite stops here, before its begin spends a lei, rather than promise a wake the raise refuses.
-  const hoalaLicenses = light && !tty && r.hoala === true && r.keeper !== "struck-due";
+  // back to the prior keeper closure where the new code fails its waking. No hand gets asked while a return stands.
+  const hoalaLicenses = light && !tty && r.hoala === true;
   if (hoalaLicenses) ports.say(`kūkulu: the keeper owes its light (${r.pulama === "moved" ? "its code closure moved" : r.pulama === "absent" ? "no pūlama runs" : "it stands unlit"}), and the kukulu lei's keeper half holds a return: the raise wakes the keeper under the lei with no route; the prior keeper image stays tagged as the rollback (lares rite kukulu rollback=true)`);
   // THE LEI'S PATH NAMES ITS OWN CURE: where the lit keeper offers it and the line's lei licenses nothing, the hand's act strings
   // the lei (one route, once), never a route per restand; a guard that refused the licensed successor names its own cure above.
@@ -684,9 +674,9 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   // next run walks on from there. A moved closure or an absent keeper still rides the raise, which re-stands the keeper first.
   if (!hoalaLicenses && light && r.hoala !== true && r.pulama !== "moved" && r.pulama !== "absent") return awaitsHand("the pūlama stands unlit", {}, LIGHT_ACT);
   if (!hoalaLicenses && light && !tty) {
-    const why = r.pulama === "moved" ? (r.keeper === "struck-due" ? "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in an entry; the scheduled passphrase light keeps your route practiced, so no vouch and no lei carries it, and the run starts over after it)" : "the pūlama's code closure moved") : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
+    const why = r.pulama === "moved" ? "the pūlama's code closure moved" : r.pulama === "absent" ? "no pūlama runs" : "the pūlama stands unlit";
     // A MOVED CLOSURE NAMES THE HANDED FIRE TOO: a successor on a terminal lets the next run vest the successor with no route.
-    const handed = r.pulama === "moved" && r.lit === true && r.keeper !== "struck-due" ? " (or name its successor ahead on a terminal: lares pulama name-successor, and the next run hands it the living fire with no route; a kukulu lei with returns left on the line licenses that commit itself)" : "";
+    const handed = r.pulama === "moved" && r.lit === true ? " (or name its successor ahead on a terminal: lares pulama name-successor, and the next run hands it the living fire with no route; a kukulu lei with returns left on the line licenses that commit itself)" : "";
     return awaitsHand(`${why}, and its light reads your route on a terminal, which this seat holds none of${handed}`);
   }
   const tesseraeOf = (faces: readonly StandingBegin[]) => faces.map((f) => ({ face: f.face, tessera: f.tessera }));
@@ -1097,12 +1087,6 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
     return { code: 1, data: { ...base, ...spent, begun, landed: false, stopped: "raise" } };
   }
   await readRan();
-  // EVERY VESTED HANDOFF SAYS THE LINKS LEFT before the struck fire (operator ruling, 2026-12-03 late), counting this vest.
-  if (keeperMove !== null && typeof r.remain === "number") {
-    const left = Math.max(0, r.remain - 1);
-    spent["remain"] = left;
-    ports.say(`kūkulu: ${vestedRemainLine(left)}`);
-  }
   if (!begun) return readAfter ? landWhatStands({ ...base, ...spent, begun: false, raised: true }) : kept({ code: 0, data: { ...base, ...spent, begun: false, raised: true } });
   return landAll(begunFaces, { ...base, ...spent });
 }

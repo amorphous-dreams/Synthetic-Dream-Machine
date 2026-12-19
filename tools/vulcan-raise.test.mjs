@@ -483,7 +483,7 @@ test('CONTROL: a half begun at another head is no debt of this raise: the hand l
 // ── THE RAISE NAMES THE LIGHT IT NEEDS (vulcan.the-raise.names-the-light-it-needs) ─────────────────────────────────────────
 // Live 2026-12-18 23:41Z: the rite for b7bc67f2f4 stopped at the pūlama's gate (exit 0, `awaits: hand`), the answer buried the
 // light at char ~230 under breath `answered`, and every later trunk head piled up unraised with nothing telling the operator.
-const LIGHT_WHY = "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in an entry; the scheduled passphrase light keeps your route practiced, so no vouch and no lei carries it, and the run starts over after it), and its light reads your route on a terminal, which this seat holds none of";
+const LIGHT_WHY = "the pūlama stands unlit, and its light reads your route on a terminal, which this seat holds none of";
 const awaitsLight = { ok: true, data: { rite: 'kukulu', branch: 'develop', head: HEAD, begun: false, awaits: 'hand', hand: 'lares rite kukulu', why: LIGHT_WHY }, stops: [`kūkulu: ${LIGHT_WHY}; the house stands as it stood, the image waits built, and nothing spent; your hand: lares rite kukulu on a terminal`, 'kūkulu: step-in · phase 4-gate · hand: a seat with no terminal (the familiar, the wave)'] };
 
 /** The forge wiki whose puts patch (fields merge, `unset` names leave) and whose kilo pass hears each put. */

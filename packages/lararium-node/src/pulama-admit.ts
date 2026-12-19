@@ -128,7 +128,7 @@ export interface KeeperLapsedBody {
 export interface KeeperLandedBody {
   readonly kind: typeof PULAMA_TESSERA_DOMAIN; readonly act: "keeper-landed"; readonly tessera: string; readonly v: number; readonly prev: string;
   readonly begun: string; readonly closure: string; readonly image: string | null; readonly faces: readonly AdmittedFace[]; readonly worn: number | null;
-  readonly budget: KeeperBudget; readonly vestings: number; readonly vest: KeeperVest | null; readonly nonce: string;
+  readonly budget: KeeperBudget; readonly vest: KeeperVest | null; readonly nonce: string;
 }
 /** THE KEEPER SLOT: the sealed vest, alive for one handoff. It crosses the host's pipe once and never rests on disk. */
 export interface KeeperSlotBody {

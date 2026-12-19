@@ -2658,14 +2658,12 @@ test(`${name}: RED F7 the-light-door-lands-only-its-own-commit: a hand's light w
   assert.equal(own.status, 0, own.stdout + own.stderr);
   assert.match(own.calls, /pulama-main\.js light admit=true[\s\S]*pulama-main\.js keeper-land/);
 });
-test(`${name}: RED the-light-door-lands-the-struck-fire: a hand's light on a due run lands struck with no live commit, and over one naming another closure`, { skip: skip || !haveScript }, async () => {
-  for (const successor of ["", `"successor":"${CL("c")}",`]) {
-    const after = `{"op":"status","lit":true,"admitted":["sha256:new"],"ended":[],"closure":"${CL("b")}","keeper":{${successor}"struckDue":true}}`;
-    const r = await run(shim, ["pulama", "light"], { envFile: PULAMA_ENV, tty: "", env: { FAKE_PULAMA_STATUS_AFTER: after } });
-    assert.equal(r.status, 0, r.stdout + r.stderr);
-    assert.match(r.calls, /pulama-main\.js light[\s\S]*pulama-main\.js keeper-land/);
-    assert.doesNotMatch(r.stdout + r.stderr, /stays for its own rite/);
-  }
+test(`${name}: RED the-light-door-strikes-no-scheduled-fire: no handed run falls due (operator ruling, 2026-12-19), so a hand's light with no live commit lands nothing`, { skip: skip || !haveScript }, async () => {
+  const after = `{"op":"status","lit":true,"admitted":["sha256:new"],"ended":[],"closure":"${CL("b")}","keeper":{"v":60}}`;
+  const r = await run(shim, ["pulama", "light"], { envFile: PULAMA_ENV, tty: "", env: { FAKE_PULAMA_STATUS_AFTER: after } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.calls, /pulama-main\.js light/);
+  assert.doesNotMatch(r.calls, /pulama-main\.js keeper-land/);
 });
 const VEST_TO = "cd".repeat(32);
 const VESTS = { ...REBUILT, FAKE_IMAGE_CLOSURE: CL("b"), FAKE_PULAMA_CLOSURE: CL("a"), FAKE_PULAMA_B_ID: "p2", FAKE_PULAMA_B_RUNNING: "1", FAKE_PULAMA_STATUS: `{"op":"status","lit":true,"admitted":["sha256:new"],"keeper":{"successor":"${CL("b")}"},"vestReady":"${CL("b")}","fire":true}`, FAKE_VEST_ANSWER: '{"op":"keeper-vest","reading":"vested","slot":{"body":{"act":"keeper-slot"},"signer":"s","sig":"g"}}' };
@@ -2737,11 +2735,9 @@ test(`${name}: RED the fire's keeper serves: with two keepers running the verbs 
   assert.equal(lock.status, 0, lock.stderr);
   assert.match(lock.calls, /exec -T pulama node \S+ lock\n[\s\S]*exec -T pulama-b node \S+ lock/);
 });
-test(`${name}: rebuild-image-names-the-keeper: a moved closure a live commit names reads keeper vests; the struck fire due reads struck-due; CONTROL: no commit names no keeper`, { skip }, async () => {
+test(`${name}: rebuild-image-names-the-keeper: a moved closure a live commit names reads keeper vests; CONTROL: no commit names no keeper`, { skip }, async () => {
   const vests = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: VESTS });
   assert.match(vests.stdout, /"keeper":"vests"/);
-  const due = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"keeper":{"struckDue":true}}' } });
-  assert.match(due.stdout, /"keeper":"struck-due"/);
   const none = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true}' } });
   assert.doesNotMatch(none.stdout, /"keeper"/);
 });
@@ -2819,7 +2815,7 @@ test(`${name}: RED name-successor-lei-stays-internal: the rite's own step refuse
   assert.match(r.stdout, /the rite's own step[\s\S]*lares rite kukulu/);
   assert.doesNotMatch(r.calls, /name-successor-lei/);
 });
-test(`${name}: RED rebuild-image-names-the-keeper-lei: a moved closure the keeper's lei could spend on reads keeper lei, a stale live commit too; CONTROL: a live, current hand commit or the struck fire due reads no lei`, { skip: skip || shim !== SH }, async () => {
+test(`${name}: RED rebuild-image-names-the-keeper-lei: a moved closure the keeper's lei could spend on reads keeper lei, a stale live commit too; CONTROL: a live, current hand commit reads no lei`, { skip: skip || shim !== SH }, async () => {
   const lei = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"keeper":{"v":1},"keeperLei":{"left":3,"floor":true},"leiReady":true}' } });
   assert.match(lei.stdout, /"keeper":"lei"/);
   const pending = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: `{"op":"status","lit":true,"keeper":{"successor":"${CL("c")}"},"leiReady":true}` } });
@@ -2827,8 +2823,6 @@ test(`${name}: RED rebuild-image-names-the-keeper-lei: a moved closure the keepe
   // A STALE live commit (the pūlama reads `staleSuccessor`) binds nothing current: the lei supersedes it, so the reading names lei.
   const stale = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: `{"op":"status","lit":true,"keeper":{"successor":"${CL("c")}","staleSuccessor":true,"staleSuccessorWhy":"self-successor"},"leiReady":true}` } });
   assert.match(stale.stdout, /"keeper":"lei"/);
-  const due = await run(shim, ["rebuild", "image=true"], { envFile: PULAMA_ENV, checkout: "clean", env: { ...VESTS, FAKE_PULAMA_STATUS: '{"op":"status","lit":true,"keeper":{"struckDue":true},"leiReady":true}' } });
-  assert.match(due.stdout, /"keeper":"struck-due"/);
 });
 test(`${name}: rebuild-stops-before-the-down-with-no-terminal: a moved closure, an unlit pūlama (named to its one light door), or an image neither admitted nor offered names the hand act and moves nothing`, { skip }, async () => {
   for (const [env, why] of [
@@ -3058,7 +3052,7 @@ test("sh: pulama-status-names-the-kukulu-reading: each entry of the shared table
     // `admitted` and `offer` name the image the tag holds where it carries the head (its revision label), whatever the vessel runs;
     // `kept`: the tag holds an older revision, and a kept image `rev-<head12>` carries the head's, so they name that one.
     const himg = f.kept ? "sha256:kept" : "sha256:new";
-    const status = { op: "status", ...(f.lit === null ? {} : { lit: f.lit }), ...(f.keeper === "struck-due" ? { keeper: { struckDue: true } } : {}), ...(f.keeper === "vests" ? { vestReady: mine } : {}), ...(f.keeper === "lei" ? { leiReady: true } : {}), ...(f.admitted ? { admitted: [himg] } : {}) };
+    const status = { op: "status", ...(f.lit === null ? {} : { lit: f.lit }), ...(f.keeper === "vests" ? { vestReady: mine } : {}), ...(f.keeper === "lei" ? { leiReady: true } : {}), ...(f.admitted ? { admitted: [himg] } : {}) };
     const env = {
       FAKE_IMAGE_ID: "sha256:new", FAKE_IMAGE_REV_LABEL: (f.admitted || f.offer) && !f.kept ? "@HEAD@" : "e".repeat(40),
       ...(f.kept ? { FAKE_KEPT_ID: himg, FAKE_KEPT_LABEL: "@HEAD@" } : {}),

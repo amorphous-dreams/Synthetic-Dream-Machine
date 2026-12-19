@@ -1360,19 +1360,18 @@ function ResolveImage([string]$want) {
 # THE PŪLAMA'S OWN STATUS (`pulama-main.js status`, read detached): whether it stands lit, and whether the admitted set it
 # reads under its key names the image and no tombstone ends it. An unlit pūlama lists no admission; a status that never
 # answers leaves both unread.
-$script:PsLit = ''; $script:PsAdmitted = ''; $script:PsVest = ''; $script:PsStruck = $false; $script:PsSuccessor = ''; $script:PsStale = ''
+$script:PsLit = ''; $script:PsAdmitted = ''; $script:PsVest = ''; $script:PsSuccessor = ''; $script:PsStale = ''
 function PulamaStatusRead([string]$digest) {
-  $script:PsLit = ''; $script:PsAdmitted = ''; $script:PsVest = ''; $script:PsStruck = $false; $script:PsSuccessor = ''; $script:PsStale = ''; $script:PsClosure = ''
+  $script:PsLit = ''; $script:PsAdmitted = ''; $script:PsVest = ''; $script:PsSuccessor = ''; $script:PsStale = ''; $script:PsClosure = ''
   $out = $null | & docker compose @Base --profile pulama exec -T (PulamaSvc) node $PulamaMain status 2>$null
   if ($LASTEXITCODE -ne 0) { return }
   $flat = (($out -join '') -replace '\s', '')
-  # THE KEEPER TALLY: the live successor's successor closure where it can vest, whether the struck fire is due, and any live successor.
+  # THE KEEPER TALLY: the live successor's successor closure where it can vest, and any live successor.
   $script:PsVest = ([regex]::Match($flat, '"vestReady":"(sha256:[0-9a-f]{64})"')).Groups[1].Value
   $script:PsSuccessor = ([regex]::Match($flat, '"successor":"(sha256:[0-9a-f]{64})"')).Groups[1].Value
   # A STALE live successor (`staleSuccessor`, its `staleSuccessorWhy`) binds nothing current: the next kukulu lei commit supersedes it.
   if ($flat -match '"staleSuccessor":true') { $why = ([regex]::Match($flat, '"staleSuccessorWhy":"([a-z-]+)"')).Groups[1].Value; $script:PsStale = if ($why) { $why } else { 'stale' } }
   $script:PsClosure = ([regex]::Match($flat, '"closure":"(sha256:[0-9a-f]{64})"')).Groups[1].Value
-  $script:PsStruck = $flat.Contains('"struckDue":true')
   if ($flat.Contains('"lit":true')) { $script:PsLit = 'yes' }
   elseif ($flat.Contains('"lit":false')) { $script:PsLit = 'no'; return }
   else { return }
@@ -1423,8 +1422,7 @@ function PrintReading {
     if ($script:PsLit -eq 'yes') { $lit = 'true' } elseif ($script:PsLit -eq 'no') { $lit = 'false' }
     if ($script:PsAdmitted -eq 'yes') { $adm = 'true' } elseif ($script:PsAdmitted -eq 'no') { $adm = 'false' }
     if ($pul -eq 'moved') {
-      if ($script:PsStruck) { $keeper = ',"keeper":"struck-due"' }
-      elseif ($script:PsVest -and $script:PsVest -eq (ClosureLabel 'image' $ImageRef)) { $keeper = ',"keeper":"vests"' }
+      if ($script:PsVest -and $script:PsVest -eq (ClosureLabel 'image' $ImageRef)) { $keeper = ',"keeper":"vests"' }
     }
   }
   # An offer that rests names when it rested (its file's time, UTC), so a resumed rite names the begin it picks up.
@@ -1466,12 +1464,11 @@ function StandHouse {
     'absent' { $restand = $true; $light = $true; $why = 'no pūlama runs' }
     'moved' {
       # THE HANDED FIRE: a lit keeper whose live successor names the closure the new image carries vests its successor with no
-      # route; else (no commit, another closure, the struck fire due, an unlit keeper) the struck fire relights by hand.
+      # route; else (no commit, another closure, an unlit keeper) the struck fire relights by hand.
       PulamaStatusRead $digest
-      if ($script:KeeperTo -and $script:PsLit -eq 'yes' -and -not $script:PsStruck -and $script:PsVest -and $script:PsVest -eq (ClosureLabel 'image' $ImageRef)) { $vest = $true }
+      if ($script:KeeperTo -and $script:PsLit -eq 'yes' -and $script:PsVest -and $script:PsVest -eq (ClosureLabel 'image' $ImageRef)) { $vest = $true }
       else {
         $restand = $true; $light = $true; $why = "the pūlama's code closure moved"
-        if ($script:PsStruck) { $why = "the pūlama's code closure moved and the keeper's handed run owes the struck fire" }
       }
     }
     default {

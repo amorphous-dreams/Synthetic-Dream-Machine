@@ -34,9 +34,7 @@ keeper_vest() {
   kv_vest=$(compose --profile pulama exec -T "$KV_OLD" node "$PULAMA_MAIN" keeper-vest "$kv_frame" </dev/null) || kv_fail "the lit keeper refused the vest ($(keeper_reading "$kv_vest"))"
   kv_slot=$(printf '%s' "$kv_vest" | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{const a=JSON.parse(s);if(!a.slot)process.exit(1);process.stdout.write(JSON.stringify({slot:a.slot}))})') || kv_fail "the vest's answer carried no slot"
   kv_land=$(compose --profile pulama exec -T "$KV_NEW" node "$PULAMA_MAIN" keeper-receive "$kv_slot" </dev/null) || kv_fail "the successor read the keeper pair red ($(keeper_reading "$kv_land")) and locked; the old keeper passes the fire and writes nothing"
-  # EVERY VESTED HANDOFF SAYS THE LINKS LEFT before the struck fire (the successor's answer names it).
-  kv_remain=$(printf '%s' "$kv_land" | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{try{const a=JSON.parse(s);if(typeof a.line==="string")process.stdout.write(a.line)}catch{}})') || kv_remain=""
-  printf 'lares-container: rebuild: the keeper pair reads par; the successor (%s) stands lit by vest, and asked no route%s\n' "$KV_NEW" "${kv_remain:+; $kv_remain}" >&2
+  printf 'lares-container: rebuild: the keeper pair reads par; the successor (%s) stands lit by vest, and asked no route\n' "$KV_NEW" >&2
 }
 # After the down (the fire-holder still served the vessel's keep and census): the fire-holder locks and stops, then the successor
 # claims the vessel socket. Two keepers never both hold it: the claim refuses while the fire-holder still answers.
@@ -188,8 +186,8 @@ keeper_wake_or_rollback() {
 # THE KEEPER LIGHTS BY THE CHEAPEST LIVING ANSWER (boot order, step 2). It stands lit: nothing. A lit successor took the fire
 # already (`keeper_settle`, inside `stand_pulama`). Else the hoʻāla lei, with no route. Else it stays dark and KL_WHY names the one
 # door a route lights by, `lares pulama light admit=true`: no stand asks a route of its own. It answers 0 lit, else 1 with KL_WHY.
-# THE HAND'S LIGHT LANDS ITS OWN LINK (`keeper_after_light`, run by the light door): the keeper rests the link the struck fire lit,
-# so the handed count starts over. A red pair stops loudly and locks nothing.
+# THE HAND'S LIGHT LANDS THE LIVE SUCCESSOR NAMING ITS CLOSURE (`keeper_after_light`, run by the light door). A red pair stops loudly
+# and locks nothing.
 keeper_land_struck() {
   kl_out=$(compose --profile pulama exec -T "$(pulama_svc)" node "$PULAMA_MAIN" keeper-land </dev/null 2>/dev/null) || {
     kl_why=$(printf '%s' "$kl_out" | tr -d ' \t\r\n' | sed -n 's/.*"red":"\([a-z-]*\)".*/\1/p')
@@ -207,16 +205,16 @@ keeper_light() {
   KL_WHY="$KL_WHY, and the keeper lights by your route at one door: \`lares pulama light admit=true\` on a terminal or glass, gated by your password (then, so the next restart asks nothing: $HOALA_LEI_STRING)"
   return 1
 }
-# AFTER THE HAND'S LIGHT (the light door): a due run lands the struck fire whatever stands pending, and a live successor lands struck
+# AFTER THE HAND'S LIGHT (the light door): a live successor lands struck
 # only on its own closure (blind read F7); a plain relight on another closure leaves the commit standing for its own rite.
 keeper_after_light() {
   pulama_status_read "$(image_id)"
   [ "$ps_lit" = yes ] || return 0
-  if [ -z "$ps_struck" ] && [ -n "$ps_successor" ] && [ "$ps_closure" != "$ps_successor" ]; then
+  if [ -n "$ps_successor" ] && [ "$ps_closure" != "$ps_successor" ]; then
     if [ -n "$ps_stale" ]; then printf 'lares-container: a successor pūlama stands pending, naming %s, and reads stale (%s; a self-successor moves nothing); the next kukulu lei successor supersedes it\n' "$ps_successor" "$ps_stale" >&2
     else printf 'lares-container: a successor pūlama stands pending, naming %s, and this keeper runs %s; it stays for its own rite\n' "$ps_successor" "${ps_closure:-no reported closure}" >&2; fi
   fi
-  if [ -n "$ps_struck" ] || { [ -n "$ps_successor" ] && [ "$ps_closure" = "$ps_successor" ]; }; then keeper_land_struck; fi
+  if [ -n "$ps_successor" ] && [ "$ps_closure" = "$ps_successor" ]; then keeper_land_struck; fi
 }
 # THE IMAGE THE TAG NAMES STANDS ADMITTED, OR THE STAND NAMES IT (boot order, step 3). Under a lit keeper, before a vessel
 # starts: the image the tag holds stands in the keeper's admitted set, or a kūkulu offer carries it; else the tag STEPS BACK to

@@ -106,7 +106,7 @@
  *                  tree (whole: the keeper hashes and checks it), the CI push run (annotation alone, never a gate) and the device
  *                  count; a missing, foreign or red verdict rides as its reading (`benchLine`) and a count read nowhere reads one
  *                  device; the keeper refuses a face read at more than one device, a fork, a live hand successor (a lei never supersedes
- *                  it), a vested commit unlanded, a red last pair and the struck fire due, then rests the same commit
+ *                  it), a vested commit unlanded and a red last pair, then rests the same commit
  *                  `name-successor` rests, naming the license. The vest's live rite spends that lei's return (the same return the
  *                  rite spends for the lit face) and names it. `KEEPER_LEI_STANDS` (a code constant inside the closure) turns it off.
  * ── THE HOʻĀLA LEI (`pulama-hoala`): a restarted keeper stands lit again, one counted return per restart ──
@@ -159,7 +159,7 @@ import { pulamaRecordCid } from "./pulama-admit.js";
 import { companionLine, rekeyServingTree, rekeyWardTree, slotsTheRouteLeaves, type CompanionRekey } from "./slot-rekey.js";
 import {
   CLOSURE, KEEPER_LEI_STANDS, keeperNameSuccessor, keeperNameSuccessorByLei, keeperEphemeral, keeperFold, keeperLand, keeperLeiReady, keeperLicensed, keeperSuccessorStale,
-  keeperPayloadDrop, keeperRemainLine, keeperSlotBinds, keeperSlotOf, keeperVest, type KeeperEphemeral, type KeeperRiteReading, type KeeperStanding,
+  keeperPayloadDrop, keeperSlotBinds, keeperSlotOf, keeperVest, type KeeperEphemeral, type KeeperRiteReading, type KeeperStanding,
 } from "./pulama-keeper.js";
 import type { PulamaAdmissions } from "./pulama-admit.js";
 import { readFaceIndexSync } from "./face-index.js";
@@ -323,10 +323,10 @@ export function pulamaHandDoor(a: {
       keeperLei: { floor: leiFloor, licensed },
       ...(keeperLeiReady(fold, leiFloor, closure) && !passing ? { leiReady: true } : {}),
       // `staleSuccessor` (with `staleSuccessorWhy`) names a live successor that binds nothing current: the next lei commit supersedes it.
-      keeper: { v: fold.v, vestings: fold.vestings, struckDue: fold.struckDue, remain: fold.remain, fork: fold.fork, tip: fold.tip, ...(fold.successor ? { successor: fold.successor.next } : {}), staleSuccessor: stale !== null, ...(stale !== null ? { staleSuccessorWhy: stale } : {}), ...(last ? { last: last.par ? "par" : last.red } : {}) },
-      // VEST-READY ONLY WHERE A VEST COULD PROCEED: a live successor, no struck fire due, and a face of one device as the commit read it,
+      keeper: { v: fold.v, fork: fold.fork, tip: fold.tip, ...(fold.successor ? { successor: fold.successor.next } : {}), staleSuccessor: stale !== null, ...(stale !== null ? { staleSuccessorWhy: stale } : {}), ...(last ? { last: last.par ? "par" : last.red } : {}) },
+      // VEST-READY ONLY WHERE A VEST COULD PROCEED: a live successor, and a face of one device as the commit read it,
       // or a face of two whose commit carries its co-sign.
-      ...(fold.successor && !fold.struckDue && !passing && (fold.successor.devices === null || fold.successor.devices === 1 || (fold.successor.devices !== null && fold.successor.devices > 1 && Array.isArray(fold.successor.body.cosigns))) ? { vestReady: fold.successor.next } : {}),
+      ...(fold.successor && !passing && (fold.successor.devices === null || fold.successor.devices === 1 || (fold.successor.devices !== null && fold.successor.devices > 1 && Array.isArray(fold.successor.body.cosigns))) ? { vestReady: fold.successor.next } : {}),
     };
   };
   /** The admitted digests and the ended ones, read under the pūlama's key: an unlit pūlama names none. */
@@ -828,10 +828,8 @@ export function pulamaHandDoor(a: {
           litBy = "vest";
           lived = true;
           server.refresh();
-          // EVERY VESTED HANDOFF SAYS THE LINKS LEFT before the struck fire (operator ruling, 2026-12-03 late).
-          const remainLine = keeperRemainLine(landed.fold.vestings);
-          log(`keeper landed by vest: v${landed.fold.v} par, ${adopted.length} face(s) carried; ${remainLine}`);
-          return { op: "keeper-receive", reading: "landed", pair: landed.pair, vestings: landed.fold.vestings, remain: landed.fold.remain, line: remainLine, ...status() };
+          log(`keeper landed by vest: v${landed.fold.v} par, ${adopted.length} face(s) carried`);
+          return { op: "keeper-receive", reading: "landed", pair: landed.pair, ...status() };
         } finally { keeperPayloadDrop(payload); }
       }
       case "keeper-land": {
