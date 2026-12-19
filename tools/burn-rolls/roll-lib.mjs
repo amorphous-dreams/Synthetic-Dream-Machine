@@ -145,3 +145,66 @@ export function say(head, lines = []) {
   process.stdout.write(`\n== ${head}\n`);
   for (const l of lines) process.stdout.write(`  ${l}\n`);
 }
+
+/** The checkout's citation of a title, or null: its exact `ha.ka.ba/…` path stands in a tracked file. */
+let citedOnce = null;
+export function citeOf(title) {
+  if (citedOnce === null) citedOnce = citedTokens("ha\\.ka\\.ba/[A-Za-z0-9._/#%$-]+");
+  const path = pathOf(title);
+  return citedOnce.has(path) ? `the checkout cites ${path}` : null;
+}
+
+/**
+ * THE DIRECT ROAD, shared by every roll that deletes by hand: `groups` hold acts (`{ title, slots }`, a root leaving with its
+ * slots by `family=true`), each walked dry under its base; an act refused dry, or one that would move a title off the roll,
+ * holds. `off` names each title the roll leaves standing, with its reason. On `--burn`: the restore heads (`heads`, git roots
+ * read before anything moves), the ash, each delete against a fresh read under its base, and the read-back at 0.
+ * Answers the exit code.
+ */
+export async function directRoll({ roll, mode, groups, off = [], heads = [], counts = [] }) {
+  for (const g of groups) {
+    const rolled = new Set(g.acts.flatMap((a) => [a.title, ...(a.slots ?? [])]));
+    const walked = await pool(g.acts, 6, async (a) => {
+      const rec = await recordOf(a.title, g.recipe);
+      if (rec === null) return { ...a, slots: a.slots ?? [], rec, dry: { ok: false, refusal: "absent" } };
+      const fam = (a.slots ?? []).length > 0 || a.family === true;
+      return { ...a, slots: a.slots ?? [], rec, dry: await dryDelete([`title=${a.title}`, `recipe=${g.recipe}`, ...(fam ? ["family=true"] : []), `base=${rec.hash}`]) };
+    });
+    g.refused = walked.filter((w) => !w.dry.ok || w.dry.moves.some((t) => !rolled.has(t)) || [w.title, ...w.slots].some((t) => !w.dry.moves.includes(t)));
+    g.ready = walked.filter((w) => !g.refused.includes(w));
+    say(`${g.name} · recipe=${g.recipe}`, [
+      `${g.ready.length} acts ready moving ${g.ready.reduce((n, w) => n + w.dry.moves.length, 0)} titles · ${g.refused.length} acts refused dry`,
+      ...g.ready.map((w) => `roll  ${w.title}${w.slots.length ? `  (+${w.slots.length} slots in its family)` : ""}${w.note ? `  — ${w.note}` : ""}`),
+      ...g.refused.map((w) => `HOLD  ${w.title}  ${w.dry.ok ? `moves ${JSON.stringify(w.dry.moves)}` : w.dry.refusal}`),
+    ]);
+  }
+  say("off the roll", off.map((o) => `${o.recipe ?? ""}  ${o.title}  — ${o.why}`));
+  const total = groups.reduce((n, g) => n + g.ready.reduce((m, w) => m + w.dry.moves.length, 0), 0);
+  say("counts", [...counts, ...groups.map((g) => `${g.name}: ${g.ready.reduce((m, w) => m + w.dry.moves.length, 0)} titles roll · ${g.refused.length} acts held dry`), `off the roll: ${off.length}`, `total rolled: ${total}`]);
+  if (mode === "dry" || total === 0) { say(mode === "dry" ? "dry" : "burn", [mode === "dry" ? "nothing landed; `--burn` runs this roll" : "nothing to burn"]); return 0; }
+
+  const restore = heads.map(headOf);
+  say("restore heads (read before any burn)", restore.map((h) => `git -C ${h.root} rev-parse HEAD  ->  ${h.head}  (${h.dirty} paths dirty)`));
+  const records = [];
+  for (const g of groups) for (const w of g.ready) for (const t of w.dry.moves) records.push(t === w.title ? w.rec : await recordOf(t, g.recipe));
+  const ash = writeAsh(roll, restore, records.filter(Boolean));
+  say("ash", [`${records.filter(Boolean).length} records written whole to ${ash}`]);
+  let landed = 0, gone = 0;
+  const failed = [];
+  for (const g of groups) {
+    for (const w of g.ready) {
+      const now = await recordOf(w.title, g.recipe);
+      if (now === null) { gone += w.dry.moves.length; continue; }
+      const fam = w.slots.length > 0 || w.family === true;
+      const got = await liveDelete([`title=${w.title}`, `recipe=${g.recipe}`, ...(fam ? ["family=true"] : []), `base=${now.hash}`]);
+      if (got.ok) landed += got.moves.length; else failed.push(`${g.recipe}  ${w.title}  ${got.refusal}`);
+    }
+  }
+  const standing = [];
+  for (const g of groups) for (const w of g.ready) for (const t of w.dry.moves) if ((await recordOf(t, g.recipe)) !== null) standing.push(`${g.recipe}  ${t}`);
+  say("burn", [
+    `${landed} titles removed · ${gone} already gone · ${failed.length} acts refused · ${standing.length} rolled titles still read (the read-back wants 0)`,
+    ...failed.map((f) => `REFUSED  ${f}`), ...standing.map((s) => `STANDS   ${s}`),
+  ]);
+  return failed.length + standing.length === 0 ? 0 : 1;
+}

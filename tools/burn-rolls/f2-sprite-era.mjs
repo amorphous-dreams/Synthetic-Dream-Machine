@@ -51,6 +51,19 @@ if (opens === null) throw new Error(`${OPENS} reads absent: the lift must stand 
 const homes = new Set();
 for (const line of String(opens.fields.text).split("\n").filter((l) => l.startsWith("Home:"))) for (const m of line.matchAll(/lar:\/\/\/[^\s,;()`]+/g)) homes.add(pathOf(m[0]));
 
+// THE SPIRIT-ID TRACES: otakiage keys its residue on the card's `spirit-id` as well as the pet word, and a trace keyed by the id
+// alone (`memory/hooili/<id>-<hex12>`, `memory/spirit/<id>-return-<hex12>`, …) carries no `-sprite-awakens` in its title, so
+// the traces filter reads each sprite card's id and asks for those families too.
+const idToPet = new Map();
+{
+  const S0 = "lar:///ha.ka.ba/shrine/spirit/";
+  const { titles } = await titlesOf("default", `[prefix[${S0}]search:title[-sprite-awakens]]`);
+  for (const t of titles.filter((x) => /^[a-z0-9-]+-sprite-awakens$/.test(x.slice(S0.length)))) { const card = await recordOf(t, "default"); const id = card?.fields["spirit-id"]; if (id) idToPet.set(String(id), t.split("/").pop()); }
+  const M0 = "lar:///ha.ka.ba/memory/";
+  const traces0 = GROUPS.find((g) => g.road === "otakiage");
+  traces0.filter += [...idToPet.keys()].map((id) => ` [prefix[${M0}hooili/${id}-]] [prefix[${M0}spirit/${id}-return-]] [prefix[${M0}stream/${id}-]] [[${M0}state/ear-seen-${id}]is[tiddler]] [prefix[${M0}lanes/${id}/]]`).join("");
+}
+
 const roll = [];
 const off = [];
 let face = null;
@@ -78,7 +91,8 @@ for (const g of GROUPS) {
 }
 
 /** The sprite pet a title names (`iris-sprite-awakens`). */
-const petOf = (title) => /([a-z0-9]+(?:-[a-z0-9]+)*?-sprite-awakens)/.exec(pathOf(title).split("/").find((seg) => seg.includes("-sprite-awakens")) ?? "")?.[1] ?? null;
+const petOf = (title) => /([a-z0-9]+(?:-[a-z0-9]+)*?-sprite-awakens)/.exec(pathOf(title).split("/").find((seg) => seg.includes("-sprite-awakens")) ?? "")?.[1]
+  ?? [...idToPet].find(([id]) => pathOf(title).split("/").some((seg) => seg.startsWith(`${id}-`) || seg === id))?.[1] ?? null;
 
 // THE OTAKIAGE ROAD, read as otakiage reads it (packages/lares-cli/src/commands/spirit/otakiage.ts): the pet form keys on the
 // sprite card's `spirit-id` and the pet word (`vulcan-sprite-awakens`, never the living `vulcan`), and its residue takes only
