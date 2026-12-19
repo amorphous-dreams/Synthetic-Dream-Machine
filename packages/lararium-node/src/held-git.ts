@@ -18,6 +18,13 @@
  *   promoted  `refs/held/promoted/<cid>`   the code a promotion ledger pins by digest
  *   offering  `refs/held/offering/<cid>`   a plugin offering this vessel published, keyed by its plugins cid
  *
+ * RELEASE FOLLOWS THE PIN (`releaseHeld`): the act that moves a class's pinning record drops every ref of that class its live
+ * set omits, a set difference and never an age. The founding census releases each founding set but the one the
+ * founding record names; the floor collect releases each floor no mount entry, accept (its base and prior), house pointer,
+ * genesis floor or board release names (`floorHoldRelease`). A promoted body's ledger drop and a published offering carry no
+ * release yet: a promotion ledger rests per face, sealed, so no one act reads every ledger, and no act retracts a published
+ * offering from its board.
+ *
  * Each ref names ONE parentless commit whose tree carries each body flat at its cid; a hold that adds bodies re-cuts that
  * commit over the union (`git fast-import`, one process per hold). The cid stays sha-256 over the raw bytes, never git's oid;
  * the tree entry's name joins the two, and every read hashes the bytes back to the cid before it answers.
@@ -34,6 +41,8 @@ import { basename, dirname, join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { floorIndexEnvelopeCids, readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { readFloorOffering } from "@lararium/mesh/floor-offering";
+import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
+import type { LarDoc } from "@lararium/mesh/base-doc";
 import { listGitRefs, readGitBlobByOid, readGitRef, readGitTreeBlobs } from "./git-tree-reader.js";
 import { FLOOR_INDEX_HEAD, FLOOR_MANIFEST_HEAD, layReplicaEntriesFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
 import { RECEIVING_REALM } from "./offering.js";
@@ -372,6 +381,57 @@ export function holdStagedFloors(bodies: readonly Body[], homes: HeldHomes): Hol
   return bodies
     .filter((b) => opensWith(b.bytes, FLOOR_MANIFEST_HEAD) && !("refusal" in readFloorManifest(b.bytes)))
     .map((m) => holdNamed("floor", m.cid, [m.cid], homes, staged));
+}
+
+/**
+ * RELEASE FOLLOWS THE PIN: every `refs/held/<cls>/<key>` whose key `live` never names leaves the holding realm, read as a set
+ * difference over the refs standing now and never by age (lar:///ha.ka.ba/memory/claude/project/no-global-now-attacker-clock).
+ * The act that moves a class's pinning record calls it with the whole live set that record names, so no sweep guesses. A body
+ * a released ref shared with a live one stays reachable through the live ref's tree; a body no ref reaches any more leaves git
+ * at its next gc. Each delete names the commit it read, so a hold that re-cut the ref meanwhile keeps it. Answers the keys it
+ * released; a realm with no git releases none.
+ */
+export function releaseHeld(realmRoot: string, cls: HeldClass, live: Iterable<string>): string[] {
+  if (!existsSync(join(realmRoot, ".git"))) return [];
+  const keep = new Set([...live].map((k) => k.toLowerCase()));
+  const prefix = `${HELD_REFS}/${cls}`;
+  const released: string[] = [];
+  for (const [ref, commit] of [...listGitRefs(realmRoot, prefix)].sort(([a], [b]) => a.localeCompare(b))) {
+    const key = ref.slice(prefix.length + 1);
+    if (keep.has(key)) continue;
+    if (git(realmRoot, ["update-ref", "-d", ref, commit]).code === 0) released.push(key);
+  }
+  return released;
+}
+
+/**
+ * THE FLOOR CLASS'S RELEASE, one per vessel life: a floor this life staged waits as IN FLIGHT until a live record first names
+ * it (a mount entry, an accept, the house pointer, a release on the board), so a cut whose pointer has yet to land never loses
+ * its ref; once named, it leaves in flight, and the first floor move whose live set omits it releases its ref. A
+ * staged floor no record ever names stays the life through and leaves at the next life's first move. Counted by events, never
+ * by a clock.
+ */
+export function floorHoldRelease(realmRoot: string): { staged(readings: readonly HoldReading[]): void; release(live: Iterable<string>): string[] } {
+  const inFlight = new Set<string>();
+  const prefix = `${heldRef("floor", "")}`;
+  return {
+    staged(readings) { for (const r of readings) if (r.ref.startsWith(prefix)) inFlight.add(r.ref.slice(prefix.length)); },
+    release(live) {
+      const named = new Set(live);
+      for (const m of inFlight) if (named.has(m)) inFlight.delete(m);
+      return releaseHeld(realmRoot, "floor", [...named, ...inFlight]);
+    },
+  };
+}
+
+/** The floor manifest each release on a publication board names: a release pins its manifest while the board carries it. */
+export function boardReleaseManifests(board: LarDoc | null | undefined): string[] {
+  const out = new Set<string>();
+  for (const { record } of floorReleaseEntriesFromBoard(board)) {
+    const manifest = (record as { body?: { manifest?: unknown } } | null)?.body?.manifest;
+    if (typeof manifest === "string" && CID.test(manifest)) out.add(manifest);
+  }
+  return [...out];
 }
 
 /** The stand's refusal where a census reads a miss, naming each class and cid and the homes it read; null where none misses. */

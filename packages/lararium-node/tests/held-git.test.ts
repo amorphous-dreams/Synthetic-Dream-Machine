@@ -12,6 +12,8 @@
  *   · a genesis body a later bake pruned reads from the checkout's own history (lar:///iris.genesis.rests-in-git)
  *   · a founding member develop's genesis carries (at its tip or the pinned commit) rests in the checkout's git, never copied;
  *     a floor ref keeps its whole closure
+ *   · release follows the pin: a superseded floor's ref leaves by set difference, its shared bodies still read through the
+ *     floor that supersedes it; a floor in flight keeps its ref until a live record first names it; an older founding set leaves
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -22,7 +24,7 @@ import { cutFloor, floorCutMembers, floorIndexEnvelopeCids, type FloorCut } from
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
-import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, heldRederives, heldRef, holdBodies, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes } from "../src/held-git.js";
+import { GENESIS_CAS_PATH, HELD_REFS, foundingKey, genesisGitBodies, genesisGitOf, heldBlobReader, heldCensusRefusal, heldEntries, floorHoldRelease, heldRederives, heldRef, holdBodies, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, type HeldHomes } from "../src/held-git.js";
 import { nodePromoteCas } from "../src/promoted-store.js";
 
 const roots: string[] = [];
@@ -39,6 +41,7 @@ function scratchVessel(): { readonly root: string; readonly storage: string; rea
 }
 const dropReplica = (storage: string): void => { rmSync(join(storage, "replica"), { recursive: true, force: true }); };
 const ship = (dir: string, bodies: readonly { cid: string; bytes: Uint8Array }[]): void => { for (const b of bodies) writeFileSync(join(dir, b.cid), b.bytes); };
+const listRefs = (realmRoot: string, cls: string): string[] => git(realmRoot, "for-each-ref", "--format=%(refname)", `${HELD_REFS}/${cls}`).split("\n").filter(Boolean);
 const body = (s: string) => { const bytes = utf8Bytes(s); return { cid: sha256HexBytesSync(bytes), bytes }; };
 
 const ENGINE = "e".repeat(64);
@@ -311,5 +314,58 @@ describe("a founding member develop's genesis carries rests in the checkout's gi
     expect(readings.flatMap((r) => r.rested)).toEqual([]);
     const held = heldEntries(homes.realmRoot, heldRef("floor", genesisCut.manifestCid));
     for (const cid of [parts.offering.cid, ...parts.blobs.map((b) => b.cid), ...membersOf(genesisCut).map((m) => m.cid)]) expect(held.has(cid)).toBe(true);
+  });
+});
+
+describe("release follows the pin: a ref leaves once no live record names it, read as a set difference", () => {
+  test("two floors cut: the first's ref leaves, its shared bodies read through the second, and the census reads clean", async () => {
+    const { storage, homes } = scratchVessel();
+    const parts = await floorParts(["plugin one", "plugin two"]);
+    const first = cutOne(parts.offering.cid, "the first floor's lares record");
+    const second = cutOne(parts.offering.cid, "the second floor's lares record");
+    holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(first)], homes);
+    holdStagedFloors(membersOf(second), homes);
+    expect(releaseHeld(homes.realmRoot, "floor", [second.manifestCid])).toEqual([first.manifestCid]);
+    expect(listRefs(homes.realmRoot, "floor")).toEqual([heldRef("floor", second.manifestCid)]);
+    dropReplica(storage);
+    const held = heldBlobReader(homes.realmRoot);
+    const secondCids = new Set(membersOf(second).map((m) => m.cid));
+    for (const m of [parts.offering, ...parts.blobs, ...membersOf(second)]) expect(held(m.cid)).toEqual(m.bytes);
+    for (const m of membersOf(first).filter((m) => !secondCids.has(m.cid))) expect(held(m.cid)).toBeNull();
+    const census = holdNamed("floor", second.manifestCid, [second.manifestCid], homes);
+    expect(census.missing).toEqual([]);
+    expect(census.ingested).toEqual([]);
+    expect(releaseHeld(homes.realmRoot, "floor", [second.manifestCid])).toEqual([]);
+  });
+
+  test("a floor in flight keeps its ref until a live record first names it; the move after that releases it", async () => {
+    const { homes } = scratchVessel();
+    const parts = await floorParts(["plugin one"]);
+    const a = cutOne(parts.offering.cid, "floor a"), b = cutOne(parts.offering.cid, "floor b");
+    const holds = floorHoldRelease(homes.realmRoot);
+    holds.staged(holdStagedFloors([parts.offering, ...parts.blobs, ...membersOf(a)], homes));
+    expect(holds.release([])).toEqual([]);
+    expect(holds.release([a.manifestCid])).toEqual([]);
+    holds.staged(holdStagedFloors(membersOf(b), homes));
+    expect(holds.release([a.manifestCid])).toEqual([]);
+    expect(holds.release([b.manifestCid])).toEqual([a.manifestCid]);
+    expect(listRefs(homes.realmRoot, "floor")).toEqual([heldRef("floor", b.manifestCid)]);
+  });
+
+  test("an older founding set's ref leaves once the founding record names a new one; other classes stand untouched", () => {
+    const { homes } = scratchVessel();
+    const older = body("/* the older founding's engine */"), newer = body("/* the newer founding's engine */"), promoted = body("/* promoted */");
+    writeCasEntriesFs([older, newer], homes.cacheDir);
+    holdNamed("founding", foundingKey([older.cid]), [older.cid], homes);
+    holdNamed("founding", foundingKey([newer.cid]), [newer.cid], homes);
+    holdBodies("promoted", promoted.cid, [promoted], homes);
+    expect(releaseHeld(homes.realmRoot, "founding", [foundingKey([newer.cid])])).toEqual([foundingKey([older.cid])]);
+    expect(listRefs(homes.realmRoot, "founding")).toEqual([heldRef("founding", foundingKey([newer.cid]))]);
+    expect(heldEntries(homes.realmRoot, heldRef("promoted", promoted.cid)).has(promoted.cid)).toBe(true);
+  });
+
+  test("a realm with no git releases nothing", () => {
+    const { homes } = scratchVessel();
+    expect(releaseHeld(homes.realmRoot, "floor", [])).toEqual([]);
   });
 });

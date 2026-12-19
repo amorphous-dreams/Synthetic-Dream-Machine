@@ -185,7 +185,7 @@ import { readDocCensus, type DocCensusDoor } from "./doc-census-door.js";
 import { nodePromoteStores, nodePromoteCas } from "./promoted-store.js";
 import { casDirForStorage, casFetchReading, corpusCasDirFromEnv, makeNodeCasResolver, type IslandCasData, mirrorGenesisCasFs, installCasSweep, makeRealmPaceCell, readCasPins, hermCasTransitFromEnv, collectSupersededFloors, listCasBlobs } from "./node-cas.js";
 import { libraryBlobReader, tendLibrary } from "./library-store.js";
-import { foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, holdingRealm, type HeldHomes, type HoldReading } from "./held-git.js";
+import { boardReleaseManifests, floorHoldRelease, foundingKey, genesisGitOf, heldBlobReader, heldCensusRefusal, heldRederives, holdNamed, holdStagedFloors, holdingRealm, releaseHeld, type HeldHomes, type HoldReading } from "./held-git.js";
 import { readGenesisPinCommit } from "./genesis-resolve.js";
 import { RECEIVING_REALM, offeredBlobReader, realmTakesOfferings } from "./offering.js";
 import { offeringHand } from "./offering-hand.js";
@@ -2638,6 +2638,9 @@ async function prepareNodeBootOn(
   // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis. A body develop's genesis
   // carries (its tip, or the commit the seed witness pins) rests in the checkout's git and takes no copy (iris.genesis.rests-in-git).
   const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(dirname(genesisCasDir(genesisDir))), genesisPin: readGenesisPinCommit(storageDir) };
+  // THE FLOOR CLASS'S RELEASE (held-git.ts `floorHoldRelease`): each floor this life stages rides in flight until a live record
+  // names it; the floor collect releases every `refs/held/floor/<manifest>` the live set omits.
+  const floorHolds = floorHoldRelease(heldHomes.realmRoot);
   // THE BLOBS THAT RESTED BEFORE THIS LIFE (kīnā cas-sweep-never-paced): read before the boot stages anything, so the stand's
   // shed (`installCasSweep` `stand`) weighs only these, and a body this life stages waits for its record.
   const restedBeforeLife = new Set(listCasBlobs(cidDir).map((b) => b.cid));
@@ -3391,7 +3394,7 @@ async function prepareNodeBootOn(
       entries: async () => floorReleaseEntriesFromBoard(board.doc()), nexus: pick.nexus, genesisManifest: genesis,
       requiredBlobIds: floorRequiredBlobIds(islandDoc()?.blobs),
       fetchCas: async (cid) => readCasBlobFromFs(cid, cidDir),
-      stage: async (blobs) => { holdStagedFloors(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), heldHomes); },
+      stage: async (blobs) => { floorHolds.staged(holdStagedFloors(blobs.map((b) => ({ cid: b.cid, bytes: b.bytes })), heldHomes)); },
     });
   };
   // ONE ATTEMPT PER BOOT (`claimStagedFloor`): this boot's identity, minted once per open and never a time. A staged floor at
@@ -3409,7 +3412,7 @@ async function prepareNodeBootOn(
   // attempt, floor.mounts.what-it-stages), and the floor each cut stands on for the boot's par settlement. Every member stages in the
   // runtime CAS before the pointer moves (§18 G8): no island reads a floor whose bytes it cannot reach.
   const house = houseFloor({
-    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); } }),
+    cut: (code, known) => cutCheckoutFloor({ repoRoot: dirname(resolvePath(daemonBagsDir())), floorDir: checkoutFloorDir(), ...code, ...(known ? { known } : {}), stage: (members) => { floorHolds.staged(holdStagedFloors(members, heldHomes)); for (const m of members) sweepProtect.add(m.cid); } }),
     codeOf: (manifest) => floorCodeFieldsOf(readCasBlobFromFs(manifest, cidDir)),
   });
   // Whether the boot stood a house floor code at all: the hints' re-cut arms only where it did.
@@ -3432,7 +3435,7 @@ async function prepareNodeBootOn(
     } catch (error) {
       // A REFUSED RECUT KEEPS THE LAST VERIFIED CHECKOUT FLOOR (G4): the pointer's floor, read whole and staged; none, the baked floor.
       const why = error instanceof Error ? error.message : String(error);
-      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { holdStagedFloors(members, heldHomes); for (const m of members) sweepProtect.add(m.cid); });
+      const last = await lastVerifiedCheckoutFloor(checkoutFloorDir(), (members) => { floorHolds.staged(holdStagedFloors(members, heldHomes)); for (const m of members) sweepProtect.add(m.cid); });
       if (last.cid !== null) house.standOn(last.cid);
       checkoutFloorStanding = last.cid !== null
         ? `last verified checkout floor ${last.cid} stands; checkout cut refused: ${why}`
@@ -3516,7 +3519,12 @@ async function prepareNodeBootOn(
         if (refusal !== null) throw new Error(refusal);
       };
       const founding = genesisCasCidsFromFloor(islandHandle.doc()!);
-      census([holdNamed("founding", foundingKey(founding), founding, heldHomes)], "founding");
+      const foundingSet = foundingKey(founding);
+      census([holdNamed("founding", foundingSet, founding, heldHomes)], "founding");
+      // RELEASE FOLLOWS THE PIN: the founding record names one set, so every other founding set's ref (an older founding's,
+      // whose record this realm outlived) leaves here, once the census stood this one whole.
+      const foundingReleased = releaseHeld(heldHomes.realmRoot, "founding", [foundingSet]);
+      if (foundingReleased.length > 0) console.log(`[openNodeVessel] held: ${foundingReleased.length} founding set(s) no founding record names left git's refs`);
       // THE HOUSE'S OWN FLOOR (floor-design §3, §14 Q4): a house whose canon source stands in a checkout cuts that checkout's
       // public house canon into `<root>/cache/floor/` at each boot, over the genesis floor's engine and plugins, and stages the
       // members a mount reads whole in the runtime CAS. A cut the checkout refuses keeps the genesis floor and names why.
@@ -5421,6 +5429,15 @@ async function prepareNodeBootOn(
         const held = [...new Set(floors)].map((m) => holdNamed("floor", m, [m], heldHomes));
         const refusal = heldCensusRefusal(held, heldHomes);
         if (refusal !== null) console.warn(`[floor] ${refusal}`);
+        // RELEASE FOLLOWS THE PIN (held-git.ts `floorHoldRelease`): the live set reads whole here (the floor document, the
+        // daemon's accepts with base and prior, the house pointer, the genesis floor, and every release the publication board
+        // carries), and each held floor ref outside it leaves, with no clock asked. An unread board or a missed census releases none.
+        const genesisFloor = genesisFloorCidOf(assembly.islandHandle.doc());
+        const board = publicationHandle?.doc();
+        if (refusal === null && board !== undefined) {
+          const released = floorHolds.release([...floors, ...(genesisFloor ? [genesisFloor] : []), ...boardReleaseManifests(board)]);
+          if (released.length > 0) console.log(`[floor] ${released.length} superseded floor ref(s) left the holding realm's git`);
+        }
         const r = collectSupersededFloors({ casDir: cidDir, floors, protect: new Set([...genesisHeld, ...sweepProtect]), references, pins: readCasPins(cidDir), currentLife: storeClaim.life });
         if (r.withheld) console.warn(`[floor] superseded floor members stay: ${r.withheld}`);
         else if (r.collected.length > 0) console.log(`[floor] ${r.collected.length} superseded floor member(s) left the CAS · ${r.kept.length} held`);
