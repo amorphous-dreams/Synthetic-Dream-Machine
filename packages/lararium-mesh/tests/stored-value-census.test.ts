@@ -39,6 +39,8 @@ const DOORS: Readonly<Record<string, string>> = {
 const EXEMPT: Readonly<Record<string, { readonly count: number; readonly reason: string }>> = {
   "packages/lararium-mesh/src/parallel-drafts.ts": { count: 1, reason: "reads the conflict operations beside the live record; every value it answers passes its own `plain`, which unwraps through the read door" },
   "packages/lararium-mesh/src/genesis-doc.ts": { count: 9, reason: "builds and reads the genesis SEED, which stands as plain data; the document it materializes wraps every record through `storedRecord`" },
+  "tools/third-way/title-base-write.ts": { count: 3, reason: "the OOM investigation's scratch demo seeds and writes synthetic plain records into a throwaway document under whichever engine AUTOMERGE_ENTRY names; a door bound to the house's pinned engine would void the engine comparison, and no house document passes through it" },
+  "tools/third-way/view-diff.mjs": { count: 1, reason: "the OOM investigation compares two saved scratch documents through `toJS` under whichever engine AUTOMERGE_ENTRY names, a plain JSON view it only prints; it writes nothing and feeds no house record" },
 };
 
 /** Lines that wait on another hand's uncommitted change in the same file: none stands owed. An entry
