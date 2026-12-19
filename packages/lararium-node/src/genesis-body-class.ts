@@ -9,6 +9,11 @@
  *   · `vendored` ~ the TW5 engine core, rendered from the tiddlywiki pin (`build:tw5-vendor`).
  *
  * A member the seed names no blob for reads `authored`: only a floor index names it. Pure; the caller reads the seed and the dir.
+ *
+ * Sketch: lar:///ha.ka.ba/lararium/node/genesis-island · awaits bake-split
+ *
+ * No production source reads the class yet: `tools/third-way/bake-splits-authored-from-derived.md` §4 parks the steps
+ * that do (step 2 teaches `pruneGenesisCas` and genesis parity the class; step 3 holds each pinned built body at raise).
  */
 import type { GenesisSeed } from "@lararium/mesh/genesis-doc";
 
