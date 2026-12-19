@@ -86,6 +86,8 @@ async function plantPulamaTree(root) {
   await put("packages/lararium-web/src/index.ts", "export const w = 3;\n");
 }
 
+// A fake host CLI's put arm: the title and the words on stdin append to "$CALL_LOG.puts"; the put answers FAKE_PUT_RC (6, queued).
+const PUT_RECORDER = `case "$1" in put) t=""; for a in "$@"; do case "$a" in title=*) t=\${a#title=};; esac; done; { printf '== %s\\n' "$t"; cat; } >> "$CALL_LOG.puts"; exit "\${FAKE_PUT_RC:-6}";; esac\n`;
 async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, checkout, wornFace, houseFiles = {}, viaHarnessShell = false, rawSeat = false, unfounded = false, hostInput, input, refuseInput = false, hostName = "host.mem", hostSibling, fifo = false, hostCwd = false, origin = false, sync, readFiles = [] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "lares-container-"));
   try {
@@ -303,7 +305,12 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     const cmd0 = viaHarnessShell ? ["sh", ["-c", 'env -u CLAUDECODE "$0" "$@"; true', direct[0], ...direct[1]]] : direct;
     // A standing vessel answers a steady verdict unless a test scripts another answer.
     const steady = '{"data":{"standing":{"act":"attach","reason":"steady"}}}';
-    const base = { PATH: `${dir}:${process.env.PATH}`, CALL_LOG: log, HOME: home, LARES_COMPOSE_FILE: compose, FAKE_OBSERVE_OUTPUT: steady, ...gitEnv };
+    // THE HOST'S LARES DOOR (a test names its own LARES_HOST_CLI where it scripts one): this recorder logs each line and keeps
+    // each put's words (`file=-` on stdin) under its title, answering FAKE_PUT_RC (6, queued: the house stands dark) for a put.
+    const hostCli = join(dir, "hostcli");
+    await writeFile(hostCli, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\n` + PUT_RECORDER + `exit 0\n`);
+    await chmod(hostCli, 0o755);
+    const base = { PATH: `${dir}:${process.env.PATH}`, CALL_LOG: log, HOME: home, LARES_COMPOSE_FILE: compose, FAKE_OBSERVE_OUTPUT: steady, LARES_HOST_CLI: hostCli, ...gitEnv };
     // `@HEAD@` (and `@HEAD12@`, its first twelve) in an env value names the scratch checkout's own HEAD.
     const head = checkout && checkout !== "none" ? spawnSync("git", ["-C", join(dir, "repo"), "rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim() : "";
     const tree = head ? spawnSync("git", ["-C", join(dir, "repo"), "rev-parse", "HEAD^{tree}"], { encoding: "utf8" }).stdout.trim() : "";
@@ -329,12 +336,14 @@ async function run(shim, argv, { env = {}, envFile, envAt = "hearth", tty, check
     const made = {};
     for (const c of ["hearth", "sensoriums", "faces", "realms", "config", "forge", "pulama/socket"]) { try { await readdir(join(house, c)); made[c] = true; } catch { made[c] = false; } }
     let cacheLeft = null; try { cacheLeft = await readdir(join(house, "cache")); } catch {}
-    let vesselLog = null; try { vesselLog = await readFile(join(house, "run", "vessel-last.log"), "utf8"); } catch {}
+    // WHAT THE SHIM RESTED THROUGH THE OUTBOX: each put's words by title, the last put of a title standing.
+    const puts = {}; try { for (const block of (await readFile(`${log}.puts`, "utf8")).split(/^== /m).filter(Boolean)) { const at = block.indexOf("\n"); puts[block.slice(0, at)] = block.slice(at + 1); } } catch {}
+    const vesselLog = puts["$:/status/lares/vessel-last"] ?? null;
     const read = {}; for (const rel of readFiles) { try { read[rel] = await readFile(join(house, rel), "utf8"); read[`${rel}:mode`] = (await stat(join(house, rel))).mode & 0o777; } catch {} }
     let keepOwed = false; try { await stat(join(house, "run", "keep-owed")); keepOwed = true; } catch {}
     // A standing report outlives no call: the shim reads and removes the one its route asked about, and drops every other.
     let reportsLeft = []; try { reportsLeft = (await readdir(join(house, "config"))).filter((f) => f.startsWith("standing-report.")); } catch {}
-    return { ...r, read, calls, received, dir, made, worn, cacheLeft, vesselLog, keepOwed, reportsLeft, house };
+    return { ...r, read, calls, received, dir, made, worn, cacheLeft, vesselLog, puts, keepOwed, reportsLeft, house };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
 
@@ -1270,51 +1279,56 @@ for (const [name, shim] of shims) {
     assert.ok(r.stderr.includes(UNASKED), r.stderr);
   });
 
-  // THE VESSEL'S LOG OUTLIVES THE DOWN. A down removes the container and its log with it (a captured repro once lost its
-  // [wire] lines so), so down saves the last 20000 lines to the house's run/vessel-last.log first, overwritten each
-  // down, and names the file in one line. A log that cannot be read never blocks the down.
-  test(`${name}: down-saves-the-vessel-log: the container's log lands in run/vessel-last.log before the stop, named in one line; a refused read still stops`, async () => {
-    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_VESSEL_LOG: "[wire] share verdict landed", FAKE_VESSEL_LOG_ERR: "[wire] stderr side" }, houseFiles: { "run/vessel-last.log": "an older down's log\n" } });
+  // THE VESSEL'S LOG OUTLIVES THE DOWN, AS AN OUTBOX ENTRY. A down removes the container and its log with it (a captured repro
+  // once lost its [wire] lines so), so down reads the last 20000 lines before the stop and, once the vessel stands down, rests
+  // them as the tiddler $:/status/lares/vessel-last through the host's `lares put` (the house dark, the put queues in the one
+  // outbox), naming it in one line. No drawer rests under run/. A log that cannot be read never blocks the down.
+  test(`${name}: down-saves-the-vessel-log: the container's log rests through the outbox as $:/status/lares/vessel-last after the stop, named in one line; no run/ drawer; a refused read still stops`, async () => {
+    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_VESSEL_LOG: "[wire] share verdict landed", FAKE_VESSEL_LOG_ERR: "[wire] stderr side" }, readFiles: ["run/vessel-last.log"] });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.calls, /^logs --tail 20000 vessel$/m);
     assert.ok(r.calls.indexOf("logs --tail") < r.calls.indexOf("down --remove-orphans"), r.calls);
+    assert.ok(r.calls.indexOf("down --remove-orphans") < r.calls.indexOf("HOSTCLI put title=$:/status/lares/vessel-last file=- recipe=default"), r.calls);
     assert.match(r.vesselLog ?? "", /\[wire\] share verdict landed/);
     assert.match(r.vesselLog ?? "", /\[wire\] stderr side/);
-    assert.doesNotMatch(r.vesselLog ?? "", /an older down's log/, "each down overwrites the file");
-    assert.equal(r.stderr.split("\n").filter((l) => /vessel-last\.log/.test(l)).length, 1, r.stderr);
-    assert.match(r.stderr, new RegExp(`lares-container: the vessel's log \\(its last 20000 lines\\) rests at ${r.house.replaceAll("/", "\\/")}\\/run\\/vessel-last\\.log`));
+    assert.equal(r.read["run/vessel-last.log"], undefined, "no drawer of the shim's own rests under run/");
+    assert.match(r.stderr, /lares-container: the vessel's log \(its last 20000 lines\) rests in the house's outbox as \$:\/status\/lares\/vessel-last; it pours at the next lares call/);
+    const landed = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_VESSEL_LOG: "[wire] x", FAKE_PUT_RC: "0" } });
+    assert.match(landed.stderr, /the vessel's log \(its last 20000 lines\) landed at \$:\/status\/lares\/vessel-last/);
     const refused = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_LOGS_RC: "1" } });
     assert.equal(refused.status, 0, refused.stderr);
     assert.match(refused.stderr, /the vessel's log could not be read; the down goes on/);
     assert.match(refused.calls, /down --remove-orphans/);
+    assert.doesNotMatch(refused.calls, /HOSTCLI put/, "an unread log rests nothing");
     const none = await run(shim, ["down"], { env: { ...MOUNTS } });
     assert.doesNotMatch(none.calls, /logs --tail/, "no vessel stood, so no log is read");
+    assert.doesNotMatch(none.calls, /HOSTCLI put/);
   });
 
   // THE CLOSING SLICE: where the vessel folds its log into records (its live log, one JSON line per event change), the down
-  // writes each event's last line to run/vessel-last.log, one per event in the order each last changed, and names it in one
-  // line; the raw tail is read only where no live log answers.
-  test(`${name}: down-saves-the-closing-slice: the vessel's live log lands in run/vessel-last.log as one line per event`, async () => {
+  // rests each event's last line, one per event in the order each last changed, and names it in one line; the raw tail is
+  // read only where no live log answers.
+  test(`${name}: down-saves-the-closing-slice: the vessel's live log rests through the outbox as one line per event`, async () => {
     const live = [
       '{"key":"a","kind":"sealed-rest/save-unsealed","count":1,"boot":"b1"}',
       '{"key":"b","kind":"faces/skips","count":1,"boot":"b1"}',
       '{"key":"a","kind":"sealed-rest/save-unsealed","count":7,"boot":"b1"}',
     ].join("\n");
-    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_VESSEL_LIVE: live, FAKE_VESSEL_LOG: "[wire] raw line" }, houseFiles: { "run/vessel-last.log": "an older down's log\n" } });
+    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_VESSEL_LIVE: live, FAKE_VESSEL_LOG: "[wire] raw line" } });
     assert.equal(r.status, 0, r.stderr);
     const lines = (r.vesselLog ?? "").split("\n").filter((l) => l.trim() !== "");
     assert.deepEqual(lines, ['{"key":"b","kind":"faces/skips","count":1,"boot":"b1"}', '{"key":"a","kind":"sealed-rest/save-unsealed","count":7,"boot":"b1"}']);
     assert.doesNotMatch(r.vesselLog ?? "", /\[wire\] raw line/, "the raw tail stays unread where the live log answers");
     assert.doesNotMatch(r.calls, /^logs --tail/m);
-    assert.equal(r.stderr.split("\n").filter((l) => /vessel-last\.log/.test(l)).length, 1, r.stderr);
-    assert.match(r.stderr, /lares-container: the vessel's closing slice \(2 event\(s\), one line each\) rests at .*\/run\/vessel-last\.log/);
+    assert.equal(r.stderr.split("\n").filter((l) => /vessel-last/.test(l)).length, 1, r.stderr);
+    assert.match(r.stderr, /lares-container: the vessel's closing slice \(2 event\(s\), one line each\) rests in the house's outbox as \$:\/status\/lares\/vessel-last/);
   });
 
-  // THE STOP'S OWN LINES JOIN THE SAVED LOG: the closing slice reads while the vessel still stands, so it ends before the
+  // THE STOP'S OWN LINES JOIN THE VESSEL'S WORDS: the closing slice reads while the vessel still stands, so it ends before the
   // stand-down speaks. Under a pūlama the vessel stops, and before its container leaves the down reads its log once more
-  // and appends the lines from the LAST `graceful shutdown` line on, as printed, naming their count in one line.
-  // CONTROL: a stop that printed no shutdown line appends nothing and says nothing.
-  test(`${name}: down-keeps-the-stand-down: the stop's own lines join run/vessel-last.log after the stop and before the removal`, async () => {
+  // and adds the lines from the LAST `graceful shutdown` line on, as printed, naming their count in one line; the whole
+  // rests through the outbox after the removal. CONTROL: a stop that printed no shutdown line adds nothing and says nothing.
+  test(`${name}: down-keeps-the-stand-down: the stop's own lines join the vessel's words after the stop, and they rest after the removal`, async () => {
     const underPulama = "LARES_HOUSE=@HOUSE@\nLARES_WORKSPACE=@HOUSE@/ws\n";
     const live = ['{"key":"a","kind":"sealed-rest/save-unsealed","count":7,"boot":"b1"}', '{"key":"b","kind":"faces/skips","count":1,"boot":"b1"}'].join("\n");
     const stop = [
@@ -1332,7 +1346,8 @@ for (const [name, shim] of shims) {
     const at = (re) => r.calls.search(re);
     assert.ok(at(/ stop lares$/m) >= 0 && at(/ stop lares$/m) < at(/^logs --tail 2000 vessel$/m), r.calls);
     assert.ok(at(/^logs --tail 2000 vessel$/m) < at(/ rm -f lares$/m), r.calls);
-    assert.match(r.stderr, /lares-container: the stop's own lines \(\d+, from its graceful shutdown on\) join the saved log/);
+    assert.ok(at(/ rm -f lares$/m) < at(/^HOSTCLI put title=\$:\/status\/lares\/vessel-last/m), r.calls);
+    assert.match(r.stderr, /lares-container: the stop's own lines \(\d+, from its graceful shutdown on\) join the vessel's words/);
     const silent = await run(shim, ["down"], { envFile: underPulama, env: { ...fakes, FAKE_VESSEL_LIVE: live, FAKE_VESSEL_LOG: "[wire] no stop line here" } });
     assert.equal(silent.status, 0, silent.stderr);
     assert.deepEqual((silent.vesselLog ?? "").split("\n").filter((l) => l.trim() !== ""), live.split("\n"));
@@ -1350,7 +1365,7 @@ for (const [name, shim] of shims) {
   const fakeHostCli = async (rc) => {
     const d = await mkdtemp(join(tmpdir(), "lares-keep-cli-"));
     const f = join(d, "lares");
-    await writeFile(f, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\n${rc === 0 ? `printf '%s\\n' '${KEPT_ENVELOPE}'\n` : ""}exit ${rc}\n`);
+    await writeFile(f, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\n` + PUT_RECORDER + `${rc === 0 ? `printf '%s\\n' '${KEPT_ENVELOPE}'\n` : ""}exit ${rc}\n`);
     await chmod(f, 0o755);
     return f;
   };
@@ -1369,22 +1384,24 @@ for (const [name, shim] of shims) {
     assert.match(r.stderr, /the keep did not complete/);
     assert.match(r.calls, /down --remove-orphans/);
   });
-  test(`${name}: keep-leaves-its-words: a refused keep's stderr rests at run/keep-last.log, and still reaches the terminal`, async () => {
+  test(`${name}: keep-leaves-its-words: a refused keep's stderr reaches the terminal and rests as $:/status/lares/keep-last through the host's put; no run/ drawer or fifo stays`, async () => {
     const d = await mkdtemp(join(tmpdir(), "lares-keep-cli-"));
     const cli = join(d, "lares");
-    await writeFile(cli, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\nprintf '%s\\n' 'keep: lei-returns-spent: the hand strings one' >&2\nexit 1\n`);
+    await writeFile(cli, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\n` + PUT_RECORDER + `printf '%s\\n' 'keep: lei-returns-spent: the hand strings one' >&2\nexit 1\n`);
     await chmod(cli, 0o755);
-    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, LARES_KEEP_WORKSPACE: "house-backup", LARES_HOST_CLI: cli }, readFiles: ["run/keep-last.log"] });
+    const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, LARES_KEEP_WORKSPACE: "house-backup", LARES_HOST_CLI: cli, FAKE_PUT_RC: "0" }, readFiles: ["run/keep-last.log"] });
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stderr, /lei-returns-spent: the hand strings one/);
-    assert.match(r.read?.["run/keep-last.log"] ?? "", /lei-returns-spent: the hand strings one/);
-    if (name === "sh") { const m = (r.read["run/keep-last.log:mode"] ?? 0o777) & 0o077; assert.equal(m, 0, "the log carries no group or world access"); }
+    assert.match(r.puts["$:/status/lares/keep-last"] ?? "", /lei-returns-spent: the hand strings one/);
+    assert.match(r.stderr, /the keep's words landed at \$:\/status\/lares\/keep-last/);
+    assert.ok(r.calls.indexOf("HOSTCLI rite keep") < r.calls.indexOf("HOSTCLI put title=$:/status/lares/keep-last"), r.calls);
+    assert.equal(r.read["run/keep-last.log"], undefined, "no drawer of the shim's own rests under run/");
   });
   test(`${name}: CONTROL down with no keep workspace named runs no keep`, async () => {
     const cli = await fakeHostCli(0);
     const r = await run(shim, ["down"], { env: { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, LARES_HOST_CLI: cli } });
     assert.equal(r.status, 0, r.stderr);
-    assert.doesNotMatch(r.calls, /HOSTCLI/);
+    assert.doesNotMatch(r.calls, /HOSTCLI rite keep/);
     assert.doesNotMatch(r.stderr, /keeping first/);
   });
 
@@ -1911,7 +1928,7 @@ for (const [name, shim] of shims) {
     const d = await mkdtemp(join(tmpdir(), "lares-keep-cli-"));
     const f = join(d, "lares");
     // A keep that kept answers the CLI's envelope naming its workspace, as `rite keep if-due=true json=true` does.
-    await writeFile(f, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\nif [ -e "$CALL_LOG.kept1" ]; then rc=${second}; else : > "$CALL_LOG.kept1"; rc=${first}; fi\n[ "$rc" -ne 0 ] || printf '%s\\n' '${KEPT_ENVELOPE}'\nexit $rc\n`);
+    await writeFile(f, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\n${PUT_RECORDER}if [ -e "$CALL_LOG.kept1" ]; then rc=${second}; else : > "$CALL_LOG.kept1"; rc=${first}; fi\n[ "$rc" -ne 0 ] || printf '%s\\n' '${KEPT_ENVELOPE}'\nexit $rc\n`);
     await chmod(f, 0o755);
     return f;
   };
@@ -1999,7 +2016,7 @@ for (const [name, shim] of shims) {
     assert.equal(after.keepOwed, false);
     const deferred = await run(shim, ["keep-owed"], { houseFiles: { "run/keep-owed": "" }, env: { ...env, FAKE_CENSUS_OUTPUT: ITEMS, FAKE_CENSUS_RC: "3", LARES_HOST_CLI: await keepTwice(0, 0) } });
     assert.equal(deferred.status, 0, deferred.stderr);
-    assert.doesNotMatch(deferred.calls, /HOSTCLI/);
+    assert.doesNotMatch(deferred.calls, /HOSTCLI rite keep/);
     assert.match(deferred.stderr, /keep: deferred: the census after the raise still names what rests nowhere yet/);
     assert.equal(deferred.keepOwed, true);
     const none = await run(shim, ["keep-owed"], { env: { ...env, LARES_HOST_CLI: await keepTwice(0, 0) } });
@@ -2015,13 +2032,13 @@ for (const [name, shim] of shims) {
     for (const extra of [{ FAKE_RECEIPTS: pending }, { FAKE_RECEIPTS: "", FAKE_RECEIPTS_RC: "2" }]) {
       const waits = await run(shim, ["keep-owed"], { houseFiles: { "run/keep-owed": "" }, env: { ...env, ...extra, LARES_HOST_CLI: await keepTwice(0, 0) } });
       assert.equal(waits.status, 0, waits.stderr);
-      assert.doesNotMatch(waits.calls, /HOSTCLI/);
+      assert.doesNotMatch(waits.calls, /HOSTCLI rite keep/);
       assert.match(waits.stderr, /keep: owed; a kūkulu half rests unlanded \(or the debt reads nowhere\), so the keep waits for `lares rite kukulu` to land it/);
       assert.equal(waits.keepOwed, true);
     }
     const r = await run(shim, ["rebuild", "keep-after-landing=true"], { checkout: "clean", houseFiles: { "run/keep-owed": "" }, env: { ...KEEPER, ...env, LARES_HOST_CLI: await keepTwice(0, 0) } });
     assert.equal(r.status, 0, r.stderr);
-    assert.doesNotMatch(r.calls, /HOSTCLI/);
+    assert.doesNotMatch(r.calls, /HOSTCLI rite keep/);
     assert.match(r.stderr, /the keep a down left owed waits for the rite's landing/);
     assert.equal(r.keepOwed, true);
   });
@@ -2038,11 +2055,11 @@ for (const [name, shim] of shims) {
   test(`${name}: keep-owed-reads-the-debt-whole (the fourth read): a debt read that exits non-zero waits even where its output names no pending half; a keep that resolves no workspace keeps the mark`, async () => {
     const env = { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CUSTODY_OUTPUT: HELD, LARES_KEEP_WORKSPACE: "house-backup" };
     const masked = await run(shim, ["keep-owed"], { houseFiles: { "run/keep-owed": "" }, env: { ...env, FAKE_RECEIPTS: '{"ok":true,"data":{"pending":[]}}', FAKE_RECEIPTS_RC: "2", LARES_HOST_CLI: await keepTwice(0, 0) } });
-    assert.doesNotMatch(masked.calls, /HOSTCLI/);
+    assert.doesNotMatch(masked.calls, /HOSTCLI rite keep/);
     assert.equal(masked.keepOwed, true);
     const d = await mkdtemp(join(tmpdir(), "lares-keep-cli-"));
     const none = join(d, "lares");
-    await writeFile(none, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\nprintf '%s\\n' '{"ok":true,"data":{"rite":"keep","due":false,"workspace":null,"why":"no keep workspace named"}}'\nexit 0\n`);
+    await writeFile(none, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\n${PUT_RECORDER}printf '%s\\n' '{"ok":true,"data":{"rite":"keep","due":false,"workspace":null,"why":"no keep workspace named"}}'\nexit 0\n`);
     await chmod(none, 0o755);
     const nothing = await run(shim, ["keep-owed"], { houseFiles: { "run/keep-owed": "" }, env: { ...env, FAKE_RECEIPTS: '{"ok":true,"data":{"pending":[]}}', LARES_HOST_CLI: none } });
     assert.match(nothing.calls, /HOSTCLI rite keep if-due=true/);
@@ -2054,7 +2071,7 @@ for (const [name, shim] of shims) {
     for (const out of ["", "kept, probably", '{"ok":true,"data":{"rite":"keep","workspace":""}}', '{"ok":false,"data":{"workspace":"house-backup"}}', '{"ok":true,"data":{"workspace":"house-backup"', '{"ok":true,"note":"x","data":{"workspace":7},"also":{"workspace":"house-backup"}}', '{"ok":1,"data":{"workspace":"house-backup"}}', '[{"ok":true,"data":{"workspace":"house-backup"}}]', '{"ok":true,"data":{"workspace":"house-backup",},}', '{"ok":true,"n":NaN,"data":{"workspace":"house-backup"}}', '{"ok":true,"data":["house-backup"]}']) {
       const d = await mkdtemp(join(tmpdir(), "lares-keep-cli-"));
       const cli = join(d, "lares");
-      await writeFile(cli, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\nprintf '%s\\n' '${out}'\nexit 0\n`);
+      await writeFile(cli, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\n${PUT_RECORDER}printf '%s\\n' '${out}'\nexit 0\n`);
       await chmod(cli, 0o755);
       const r = await run(shim, ["keep-owed"], { houseFiles: { "run/keep-owed": "" }, env: { ...env, LARES_HOST_CLI: cli } });
       assert.match(r.calls, /HOSTCLI rite keep if-due=true/);
@@ -2069,7 +2086,7 @@ for (const [name, shim] of shims) {
     for (const out of ["", '{"ok":1,"data":{"workspace":"house-backup"}}', '{"ok":true,"data":{"workspace":null}}']) {
       const d = await mkdtemp(join(tmpdir(), "lares-keep-cli-"));
       const cli = join(d, "lares");
-      await writeFile(cli, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\nprintf '%s\\n' '${out}'\nexit 0\n`);
+      await writeFile(cli, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\n${PUT_RECORDER}printf '%s\\n' '${out}'\nexit 0\n`);
       await chmod(cli, 0o755);
       const r = await run(shim, ["down"], { env: { ...env, LARES_HOST_CLI: cli } });
       assert.equal(r.status, 0, r.stderr);
@@ -3505,7 +3522,8 @@ test("the hand verbs the shims send to the pūlama stay the names it dispatches 
     const cliDir = await mkdtemp(join(tmpdir(), "lares-keep-cli-"));
     try {
       const cli = join(cliDir, "lares"), ran = join(cliDir, "ran");
-      await writeFile(cli, `#!/bin/sh\n: > "${ran}"\nexit 1\n`); await chmod(cli, 0o755);
+      // The recorder marks a keep alone: the down's own put (the vessel's words through the outbox) still rides this CLI.
+      await writeFile(cli, `#!/bin/sh\n[ "$1" = put ] && exit 6\n: > "${ran}"\nexit 1\n`); await chmod(cli, 0o755);
       const r = await run(shim, ["down"], { env: { ...VESSEL, FAKE_CENSUS_OUTPUT: SINCE_BOOT, FAKE_CUSTODY_OUTPUT: LOCKED, LARES_KEEP_WORKSPACE: "house-backup", LARES_HOST_CLI: cli } });
       assert.equal(r.status, 0, r.stderr);
       assert.equal(stopped(r.calls), true, r.calls);
@@ -3682,7 +3700,7 @@ for (const shard of PS1_SHARDS) {
   const fakeHostCli = async (rc) => {
     const d = await mkdtemp(join(tmpdir(), "lares-whole-cli-"));
     const f = join(d, "lares");
-    await writeFile(f, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\nexit ${rc}\n`);
+    await writeFile(f, `#!/bin/sh\nprintf 'HOSTCLI %s\\n' "$*" >> "$CALL_LOG"\n${PUT_RECORDER}exit ${rc}\n`);
     await chmod(f, 0o755);
     return f;
   };

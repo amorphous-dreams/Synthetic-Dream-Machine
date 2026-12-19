@@ -36,6 +36,7 @@ import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
+import { withdraw } from "../outbox.js";
 import type { WorkPorts } from "../work-door.js";
 
 /** The heads that name the msg door: its verb word and its address. */
@@ -201,6 +202,9 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   // that pet against it; the spirit door's summons machinery holds the pin and asks the forge. Every other msg rides the engine.
   const wake = msgWakeOf(given);
   if (wake !== null) return await (await import("./spirit.js")).cmdMsgWake(wake);
+  // THE CALLER WITHDRAWS ITS OWN HELD CALL (iris#/outbox): `act=<id> mu=arcana` burns that entry on the body's disk, no door dialed.
+  const withdrawn = withdrawCall(given);
+  if (withdrawn !== null) return withdrawn;
   return guardDoor(given, "call", async () => {
     // THE KAIROS (outbox.ts): a call reaching the door pours what rests in the outbox first, oldest first.
     await pourOutbox();
@@ -217,6 +221,35 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
       throw error;
     }
   });
+}
+
+/** The lens words that unask a question (the seed's Arcana, `00`): beside `act=<id>` they withdraw that held call. */
+const UNASK: ReadonlySet<string> = new Set(["arcana", "00", "rest"]);
+
+/**
+ * WITHDRAW A HELD CALL (iris#/outbox): a line naming `act=<id>` and `mu=arcana` (or `00`) burns that outbox entry where its head
+ * matches this line's head (`put` withdraws a put), never another's. Null where the line names no withdrawal: it stays a call.
+ */
+export function withdrawCall(given: ParsedArgs): number | null {
+  let line: CallLine;
+  try { line = callLineOf(given); } catch { return null; }
+  return withdrawHeld(given, line.params["act"], line.params["mu"], line.words[0] ?? given.command ?? "");
+}
+
+/** The withdrawal a line's `act=` and `mu=` name under its head, answered; null where they name none. */
+export function withdrawHeld(given: ParsedArgs, act: unknown, mu: unknown, head: string): number | null {
+  if (typeof act !== "string" || typeof mu !== "string" || !UNASK.has(mu.toLowerCase())) return null;
+  const said = withdraw(act, head);
+  if (said.state === "withdrawn") {
+    emit(given, { ok: true, data: { band: "answered", act, withdrawn: true, head: said.head }, human: () => console.log(`withdrew act/${act} (${said.head}) from the outbox: it never pours`) });
+    return 0;
+  }
+  const code = said.state === "absent" ? "not-found" : "cap-denied";
+  const message = said.state === "absent"
+    ? `no held call act/${act} rests in the outbox (it poured, or another hand withdrew it): \`lares shore\` names what rests`
+    : `act/${act} rests as a ${said.head}, not a ${head}: a caller withdraws its own held call alone, by the head it sent`;
+  emit(given, { ok: false, error: { code, message }, human: () => console.error(`lares ${head}: ${message}`) });
+  return exitFor(code);
 }
 
 /** The heads that name a write: the record writes and the msg door, by word or address. A write the door could not take queues. */

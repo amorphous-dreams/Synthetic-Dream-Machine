@@ -4,10 +4,12 @@
  *
  *   KHK1  the hook starts this checkout's `lares rite keep if-due=true json=false` and exits 0 at once, never waiting on the keep:
  *         a SessionEnd hook holds a short budget, and a keep cuts, commits and pushes;
- *   KHK2  the keep's own lines land in the house root's log (`<root>/run/hooks/keep-hook.log`, the root the shim names), so a keep that refused
- *         (no return left, a secret-shaped string) leaves its reading where the operator finds it;
- *   KHK3  a checkout with no CLI standing exits 0 and names the fault in the log: a session's end never stops for the house;
- *   KHK4  no house root named (no LAR_ROOT, no LARES_HOUSE): the keep still starts, and the hook writes nothing, no home or XDG
+ *   KHK2  the keep's own lines land as the tiddler `$:/status/lares/keep-last` through the CLI's put under the house root the shim
+ *         names (LARES_HOUSE), so a keep that refused (no return left, a secret-shaped string) leaves its reading where the operator
+ *         finds it: the house standing dark, the put rests in the one outbox (iris#/outbox) and pours at the next call. No drawer
+ *         rests under run/;
+ *   KHK3  a checkout with no CLI standing exits 0 and writes nothing: a session's end never stops for the house;
+ *   KHK4  no house root named (no LAR_ROOT, no LARES_HOUSE): the keep still starts, and the hook puts nothing, no home or XDG
  *         state directory standing in.
  *
  * A scratch tree and a scratch HOME; the `lares` the hook runs here is a recorder.
@@ -23,8 +25,13 @@ let scratch: string;
 beforeEach(() => { scratch = mkdtempSync(join(tmpdir(), "lar-keep-hook-")); });
 afterEach(() => { rmSync(scratch, { recursive: true, force: true }); });
 
+/** The recorder `lares` the hook runs: each line it ran lands as `<SEEN>.<first word>` (its argv, its LARES_HOUSE, its stdin). */
+const RECORDER = (before = "") => `import { readFileSync, writeFileSync } from "node:fs";\n${before}\n` +
+  `const argv = process.argv.slice(2); let stdin = ""; if (argv[0] === "put") { try { stdin = readFileSync(0, "utf8"); } catch {} }\n` +
+  `writeFileSync(process.env.SEEN + "." + argv[0], JSON.stringify({ argv, house: process.env.LARES_HOUSE ?? null, stdin }));\n`;
+
 /** The hook in a scratch checkout, run to its exit under a scratch HOME; the answer names how long it held the session. */
-function run(withCli: string | null, named = true): { status: number | null; ms: number; log: string; seen: string; home: string } {
+function run(withCli: string | null, named = true, waitFor: "put" | "rite" = "put"): { status: number | null; ms: number; keep: Seen | null; put: Seen | null; home: string; house: string } {
   const hooks = join(scratch, "packages/lares-cli/.claude-plugin/hooks"), bin = join(scratch, "packages/lares-cli/bin"), home = join(scratch, "home");
   mkdirSync(hooks, { recursive: true });
   mkdirSync(bin, { recursive: true });
@@ -38,35 +45,40 @@ function run(withCli: string | null, named = true): { status: number | null; ms:
   const t0 = Date.now();
   const r = spawnSync(process.execPath, [join(hooks, "lares-keep-hook.mjs")], { env, input: JSON.stringify({ hook_event_name: "SessionEnd", reason: "exit" }), encoding: "utf8", timeout: 10_000 });
   const ms = Date.now() - t0;
-  const log = join(house, "run/hooks/keep-hook.log"), seen = join(scratch, "seen");
+  const seen = (word: string): Seen | null => { const f = join(scratch, `seen.${word}`); return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) as Seen : null; };
   // The keep outlives the hook: wait for the recorder's own mark, inside a bound.
   const until = Date.now() + 8000;
-  while (withCli !== null && !existsSync(seen) && Date.now() < until) spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 50)"]);
-  return { status: r.status, ms, log: existsSync(log) ? readFileSync(log, "utf8") : "", seen: existsSync(seen) ? readFileSync(seen, "utf8") : "", home };
+  while (withCli !== null && seen(waitFor) === null && Date.now() < until) spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 50)"]);
+  return { status: r.status, ms, keep: seen("rite"), put: seen("put"), home, house };
 }
+interface Seen { readonly argv: string[]; readonly house: string | null; readonly stdin: string }
 
 describe("the keep hook at a session's end", () => {
-  test("KHK1 KHK2 RED: the hook starts `lares rite keep if-due=true json=false`, exits 0 without waiting on it, and the keep's lines land in the log", () => {
+  test("KHK1 KHK2 RED: the hook starts `lares rite keep if-due=true json=false`, exits 0 without waiting on it, and the keep's lines land through the CLI's put", () => {
     // A keep that takes a second and a half: the hook returns long before it ends.
-    const out = run('import { writeFileSync } from "node:fs";\nconsole.error("keep: no keep lei holds a return");\nsetTimeout(() => writeFileSync(process.env.SEEN, JSON.stringify(process.argv.slice(2))), 1500);\n');
+    const out = run(RECORDER('if (process.argv[2] === "rite") { console.error("keep: no keep lei holds a return"); await new Promise((r) => setTimeout(r, 1500)); }'));
     expect(out.status).toBe(0);
     expect(out.ms).toBeLessThan(1400);
-    expect(JSON.parse(out.seen)).toEqual(["rite", "keep", "if-due=true", "json=false"]);
-    expect(out.log).toMatch(/^keep hook: session end \(exit\); lares rite keep if-due=true\n/);
-    expect(out.log).toContain("keep: no keep lei holds a return");
+    expect(out.keep!.argv).toEqual(["rite", "keep", "if-due=true", "json=false"]);
+    expect(out.put!.argv).toEqual(["put", "title=$:/status/lares/keep-last", "file=-", "recipe=default"]);
+    expect(out.put!.house).toBe(out.house);
+    expect(out.put!.stdin).toMatch(/^keep hook: session end \(exit\); lares rite keep if-due=true\n/);
+    expect(out.put!.stdin).toContain("keep: no keep lei holds a return");
+    expect(existsSync(join(out.house, "run"))).toBe(false);
   });
 
-  test("KHK3 RED: a checkout with no CLI standing exits 0 and names the fault in the log", () => {
+  test("KHK3 RED: a checkout with no CLI standing exits 0 and writes nothing", () => {
     const out = run(null);
     expect(out.status).toBe(0);
-    expect(out.log).toMatch(/keep hook: .*lares\.mjs stands absent; nothing kept/);
+    expect(existsSync(join(out.house, "run"))).toBe(false);
   });
 
-  test("KHK4 RED: no house root named, the keep still starts and the hook writes nothing outside the house", () => {
-    const out = run('import { writeFileSync } from "node:fs";\nwriteFileSync(process.env.SEEN, JSON.stringify(process.argv.slice(2)));\n', false);
+  test("KHK4 RED: no house root named, the keep still starts and the hook puts nothing", () => {
+    const out = run(RECORDER(), false, "rite");
     expect(out.status).toBe(0);
-    expect(JSON.parse(out.seen)).toEqual(["rite", "keep", "if-due=true", "json=false"]);
-    expect(out.log).toBe("");
+    expect(out.keep!.argv).toEqual(["rite", "keep", "if-due=true", "json=false"]);
+    spawnSync(process.execPath, ["-e", "setTimeout(() => {}, 300)"]);
+    expect(existsSync(join(scratch, "seen.put"))).toBe(false);
     expect(existsSync(join(out.home, ".local"))).toBe(false);
     expect(existsSync(join(scratch, "xdg"))).toBe(false);
     expect(existsSync(join(scratch, "house"))).toBe(false);

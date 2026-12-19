@@ -16,7 +16,8 @@
  * THE KAIROS, NEVER A CLOCK. Nothing here waits or polls. The outbox pours when a hand next reaches the door: the CLI's next
  * call, and so the forge's dial-count wait too: a wake that rides the door through a vessel's restart starts a body whose first
  * `lares spirit om` is that next call.
- * A poured entry burns. A door still silent stops the pour and keeps everything. A write the house refuses (a base it moved
+ * A poured entry burns, and so does one whose act already stands (VOID ON REPLAY: the house answers a no-op, keyed on the
+ * content it holds, so a write that landed before its answer went missing pours as nothing). A door still silent stops the pour and keeps everything. A write the house refuses (a base it moved
  * past, a conflict, any refusal by name) keeps its entry, marked HELD with the refusal, for a hand to read and burn or re-send.
  *
  * WHERE IT RESTS: `LARES_OUTBOX`, else the forge body's home (`LARES_FORGE_HOME/.lares/outbox`), else the house root's run
@@ -52,11 +53,15 @@ export interface OutboxEntry {
 /** One pour's answer for one entry, as the sender reads it. */
 export type PourAnswer =
   | { readonly state: "landed" }
+  /** VOID ON REPLAY: the act already stands (the house answers a no-op), so the entry burns as landed, named apart. */
+  | { readonly state: "void"; readonly message: string }
   | { readonly state: "silent"; readonly message: string }
   | { readonly state: "refused"; readonly message: string };
 
 export interface PourReport {
   readonly landed: string[];
+  /** The entries whose act already stood: each burned as a no-op, keyed on the house's own answer, never a clock. */
+  readonly voided: string[];
   readonly held: { id: string; message: string }[];
   /** The door went silent mid-pour (or never answered): the entries left rest for the next kairos. */
   readonly silent: string | null;
@@ -178,8 +183,9 @@ export function owesPour(dir: string | null = outboxDir()): boolean {
 export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv } = {}): Promise<PourReport> {
   const dir = opts.dir === undefined ? outboxDir(opts.env) : opts.dir;
   const landed: string[] = [];
+  const voided: string[] = [];
   const held: { id: string; message: string }[] = [];
-  if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null) return { landed, held, silent: null, resting: listOutbox(dir).length };
+  if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null) return { landed, voided, held, silent: null, resting: listOutbox(dir).length };
   let silent: string | null = null;
   for (const entry of listOutbox(dir)) {
     if (entry.held !== undefined) continue;
@@ -188,19 +194,21 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
     catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
     if (answer.state === "silent") { silent = answer.message; break; }
     if (answer.state === "landed") { burn(entry.id, dir); landed.push(entry.id); continue; }
+    if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); continue; }
     writeEntry(dir, { ...entry, held: answer.message });
     held.push({ id: entry.id, message: answer.message });
   }
-  return { landed, held, silent, resting: listOutbox(dir).length };
+  return { landed, voided, held, silent, resting: listOutbox(dir).length };
 }
 
 /** The decisions a write answers where nothing landed (the seat's `unlanded_refusal` reads the same three): the pour holds such an entry. */
 const UNLANDED = new Set(["conflict", "exists", "refused"]);
 
-/** Read a call's answer for the pour: a write's unlanded decision holds, as a refusal does. */
+/** Read a call's answer for the pour: a write's unlanded decision holds, as a refusal does; a no-op reads void (the act stands). */
 export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?: string }): PourAnswer {
   if (!outcome.ok) return { state: "refused", message: outcome.error ?? "the verb refused" };
   const o = (outcome.output !== null && typeof outcome.output === "object" ? outcome.output : {}) as Record<string, unknown>;
+  if (o["decision"] === "noop") return { state: "void", message: `noop: the act already stands${typeof o["reason"] === "string" ? ` · reason ${o["reason"]}` : ""}` };
   if (typeof o["decision"] === "string" && UNLANDED.has(o["decision"])) {
     const said = [`${o["decision"]}: nothing landed`];
     for (const key of ["refusal", "consequence", "hash", "observed"]) if (o[key] !== undefined && o[key] !== null) said.push(`${key} ${typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])}`);
@@ -226,9 +234,54 @@ export function queuedWords(path: string, fresh: boolean): string {
 
 /** The pour's report in one line, or null where nothing moved. */
 export function pourLine(report: PourReport): string | null {
-  if (report.landed.length === 0 && report.held.length === 0) return null;
+  if (report.landed.length === 0 && report.voided.length === 0 && report.held.length === 0) return null;
   const parts = [`outbox: poured ${report.landed.length}`];
+  if (report.voided.length > 0) parts.push(`voided ${report.voided.length} (each already stood)`);
   if (report.held.length > 0) parts.push(`held ${report.held.length} (${report.held.map((h) => `${h.id}: ${h.message}`).join("; ")}); read them in the outbox dir`);
   if (report.silent !== null) parts.push(`the door went silent with ${report.resting} resting`);
   return parts.join(" · ");
+}
+
+/** The head an entry's intent names: the verb word a call carried (`put`, `msg`), or a line's first two words (`spirit hum`). */
+export function entryHead(entry: OutboxEntry): string {
+  const intent = entry.intent;
+  if (intent.kind === "line") return intent.argv.slice(0, 2).join(" ");
+  const verb = intent.args["verb"];
+  return typeof verb === "string" ? verb : intent.verb;
+}
+
+/**
+ * THE CALLER WITHDRAWS ITS OWN HELD CALL (iris#/outbox, `mu=arcana`: the seed's `00`, unasking the question): the entry burns
+ * where its head matches the head the withdrawing call carries (`put` withdraws a put, `spirit` a spirit line), never another's.
+ */
+export function withdraw(id: string, head: string, dir: string | null = outboxDir()): { state: "withdrawn"; head: string } | { state: "another"; head: string } | { state: "absent" } {
+  if (dir === null) return { state: "absent" };
+  const entry = readEntry(dir, id);
+  if (entry === null) return { state: "absent" };
+  const own = entryHead(entry);
+  if (own !== head && own.split(" ")[0] !== head) return { state: "another", head: own };
+  burn(id, dir);
+  return { state: "withdrawn", head: own };
+}
+
+/** One entry as the floor names it. */
+export interface OwedLine { readonly id: string; readonly count: number; readonly head: string; readonly why: string; readonly base?: string; readonly held?: string }
+
+/**
+ * THE FLOOR READS THE OUTBOX: what rests owed (waiting to pour) and held (refused at replay, waiting on a hand), each by id, head
+ * and why, in the seat's count. A raise that dies leaves its fullness visible here, standing house or dark.
+ */
+export function outboxOwed(dir: string | null = outboxDir()): { dir: string | null; owed: number; held: number; entries: OwedLine[] } {
+  const entries = listOutbox(dir).map((e): OwedLine => ({ id: e.id, count: e.count, head: entryHead(e), why: e.why, ...(e.base !== undefined ? { base: e.base } : {}), ...(e.held !== undefined ? { held: e.held } : {}) }));
+  return { dir, owed: entries.filter((e) => e.held === undefined).length, held: entries.filter((e) => e.held !== undefined).length, entries };
+}
+
+/** The floor's lines for the outbox, or none where nothing rests. */
+export function owedLines(owed: ReturnType<typeof outboxOwed>): string[] {
+  if (owed.entries.length === 0) return [];
+  return [
+    `outbox: ${owed.owed} owed, ${owed.held} held at ${owed.dir ?? "(unseated)"}`,
+    ...owed.entries.map((e) => `  ${e.count}. ${e.head} act/${e.id}${e.base !== undefined ? ` base/${e.base}` : ""} · ${e.held !== undefined ? `held: ${e.held}` : `owed: ${e.why}`}`),
+    "  each owed entry pours at the next lares call; withdraw one with `lares <head> act=<id> mu=arcana`",
+  ];
 }

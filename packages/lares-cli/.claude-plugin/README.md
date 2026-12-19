@@ -15,7 +15,7 @@ On every `SessionStart`, `hooks/lares-wake-hook.mjs` starts its reads together a
 
 Before a compaction, `hooks/lares-compact-hook.mjs` (`PreCompact`) prints the same entries in play and index by `lar:` address; Claude Code appends that text to the compaction's instructions. The wake fires again on the session start that follows a compaction and prints both into the new context. What either hook says lives in `hooks/lares-wake-core.mjs`.
 
-At a session's end, `hooks/lares-keep-hook.mjs` (`SessionEnd`) starts `lares rite keep if-due=true` and leaves at once: the keep carries the house and this device's Claude Code sessions into the operator's repo under a keep lei, each push spending one return. Its lines land in the house root's `run/hooks/keep-hook.log` (`LAR_ROOT`, else the shim's `LARES_HOUSE`; the last run alone); a keep with no workspace named, or with nothing moved, keeps nothing.
+At a session's end, `hooks/lares-keep-hook.mjs` (`SessionEnd`) starts `lares rite keep if-due=true` and leaves at once: the keep carries the house and this device's Claude Code sessions into the operator's repo under a keep lei, each push spending one return. Its lines land as the tiddler `$:/status/lares/keep-last` through the CLI's `lares put` under the house root (`LAR_ROOT`, else the shim's `LARES_HOUSE`; the last run alone), resting in the one outbox while the house stands dark; a keep with no workspace named, or with nothing moved, keeps nothing.
 
 The static `CLAUDE.md` @-import carries the canonical seed (always-true); this plugin grounds it in live state (true-right-now). A degraded wake never blocks the session — it exits 0 with each read's own cause in the frame, inside one 12-second budget under the harness's 15.
 
