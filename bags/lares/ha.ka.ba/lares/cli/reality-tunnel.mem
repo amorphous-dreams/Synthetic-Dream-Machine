@@ -451,7 +451,7 @@ script = "packages/lares-cli/.claude-plugin/hooks/lares-true-up-hook.mjs"
 runner = "node"
 timeout = 11
 familiar = "optional"
-what = "every 25 turns, or while a hoʻoili stands unfiled, a stop names `lares spirit ah` and `hum` to true the familiar's record"
+what = "every 25 turns a stop names `lares spirit ah` and `hum` to true the familiar's record (a hoʻoili that could not land rests in the one outbox)"
 
 [[home]]
 id = "claude.rename-hook"
@@ -835,6 +835,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RAESthGMWr7_Pu9yDSJhw22EEECeGKfqv5MYoe7dCww`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;JaNGfkqag-upb454UxEpMZzTs0PJfL3c30D1E2fGG-0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

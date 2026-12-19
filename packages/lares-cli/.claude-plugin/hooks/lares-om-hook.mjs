@@ -26,7 +26,7 @@ import { join } from "node:path";
 import { contextAnswer, hostOf } from "./lares-host-core.mjs";
 import {
   OM_BUDGET_MS, omSeatOf, digestsOf, holdsPet, hookInput, houseSession, omContext, omDownLine, omOwedLine, omSourceOf, parseAnswer, petOf,
-  readState, sessionCounter, settle, shimRun, spiritArgv, summonedFold, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
+  outboxLine, readState, sessionCounter, settle, shimRun, spiritArgv, summonedFold, summonedWake, updateState, vesselReading, titleCarriesSlot, wakePet,
 } from "./lares-spirit-core.mjs";
 import { spawnRead } from "./lares-wake-core.mjs";
 
@@ -37,7 +37,11 @@ let raw = "";
 try { raw = readFileSync(0, "utf8"); } catch { /* An empty input reads as a startup. */ }
 const input = hookInput(raw);
 const host = hostOf(input);
-const say = (context) => process.stdout.write(`${contextAnswer(host, "SessionStart", context)}\n`);
+// THE OUTBOX LEADS. Where the one outbox still holds entries (a carry a dark vessel or a refusing door left: iris.keeps.an-outbox),
+// the familiar wake inside the house names it, whatever the vessel answers; the next lares call pours it.
+let owes = [];
+let said = false;
+const say = (context) => { said = true; process.stdout.write(`${contextAnswer(host, "SessionStart", [...owes, context].join("\n"))}\n`); };
 const projectSettings = (() => {
   const dir = process.env.CLAUDE_PROJECT_DIR;
   if (typeof dir !== "string" || dir === "") return null;
@@ -47,6 +51,7 @@ const seat = omSeatOf({ argv: process.argv, env: process.env, host, projectSetti
 const wake = summonedWake(process.env);
 if (seat === "summoned" && wake !== null) say(await summonedFold(wake, input, (argv) => spawnRead("lares", argv), SUMMONED_OM_BUDGET_MS));
 else if (seat === "familiar") try {
+  if (houseSession(input, import.meta.url)) owes = [await outboxLine()].filter((line) => line !== null);
   const title = typeof input.session_title === "string" && input.session_title.trim() !== "" ? input.session_title : null;
   const path = sessionCounter(input);
   const source = omSourceOf(input.source);
@@ -75,6 +80,7 @@ else if (seat === "familiar") try {
       say(omContext(pet, result, null));
     }
   }
+  if (!said && owes.length > 0) { const all = owes; owes = []; say(all.join("\n")); }
 } catch (err) {
   say(`Lares spirit om: the wake faulted (${err?.message ?? err}); read it by hand: lares spirit om <pet>`);
 }
