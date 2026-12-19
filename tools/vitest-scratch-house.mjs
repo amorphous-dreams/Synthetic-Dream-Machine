@@ -7,7 +7,7 @@
 // door both read it as scratch. A worker keeps an inherited LAR_ROOT ONLY where that root carries the marker (a suite
 // that staged its own scratch); a live house root it inherited (a forge bench body wakes with LAR_ROOT=/lar) never
 // reaches a suite: the worker names a fresh scratch over it, so no test writes into the house it runs beside.
-// The directory leaves on exit; before creating one, a worker sweeps marked siblings whose recorded PID no longer lives.
+// The directory leaves on exit; before creating one, a worker sweeps marked siblings whose recorded PID names no living process.
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
