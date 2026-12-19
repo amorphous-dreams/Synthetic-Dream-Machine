@@ -63,7 +63,7 @@ import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
 import { edgeLedgerDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc, canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
-import { openVisitedWorkingLayer } from "./visited-wiki.js";
+import { openVisitedWorkingLayer, unreached as unreachedRefusal } from "./visited-wiki.js";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
@@ -883,7 +883,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     }
   };
   const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
-    const unreached = (why: string): VerbRefusal => new VerbRefusal("cross-face-wiki-unreached", `cross-face-wiki-unreached: a visit to face h${handleIndex} could not reach its wiki ${slug}: ${why}; this is a gap in this house's visit, saying nothing of what the face holds a seat in, and nothing ran.`);
+    const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
     const wornFace = typeof daemonAuth.handleIndex === "number" && daemonAuth.handleIndex === handleIndex;
     let lit: { readonly group: string; readonly key: string; readonly hive: KeyhiveProvider | null; readonly catalogUrl: string | null } | null = null;
     if (wornFace && daemonAuth.personaGroupId && daemonAuth.atom) lit = { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, hive: kh ?? null, catalogUrl: ctx.faceCatalogUrl ?? null };

@@ -23,8 +23,8 @@ export interface VisitedWorkingLayerPorts<S> {
   readonly open: (url: string) => Promise<S>;
 }
 
-const unreached = (handleIndex: number, slug: string, why: string): VerbRefusal =>
-  new VerbRefusal("cross-face-wiki-unreached", `cross-face-wiki-unreached: a visit to face h${handleIndex} could not reach its wiki ${slug}: ${why}; this is a gap in this house's visit, saying nothing of what the face holds a seat in, and nothing ran.`);
+export const unreached = (handleIndex: number, slug: string, why: string): VerbRefusal =>
+  new VerbRefusal("cross-face-wiki-unreached", `cross-face-wiki-unreached: a visit to face h${handleIndex} could not reach its wiki ${slug}: ${why}; the house's visit holds a gap here, saying nothing of what the face holds a seat in, and nothing ran.`);
 
 /** Open the working layer of `slug` for a visit to `handleIndex`, the map asked first. */
 export async function openVisitedWorkingLayer<S>(p: VisitedWorkingLayerPorts<S>): Promise<S> {

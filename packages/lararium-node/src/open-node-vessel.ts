@@ -3004,7 +3004,7 @@ async function prepareNodeBootOn(
     const owned = deviceDocs.ids().filter((id) => deviceDocs.bagOf(id, [{ group, relation: expected.relation, face: expected.face }])?.face === expected.face && expected.face !== null);
     const { dropped, held } = settleFaceSaves(owned, why, { forget: (ids) => sealedRest.forget(ids), keep: (ids) => sealedRest.keep(ids) });
     for (const id of owned) void repo.removeFromCache(id as never).catch(() => {});
-    // THE VISIT'S READ LEAVES WITH THE FACE: the sibling's catalog half drops from this Repo's cache, so its opened bytes stay no longer than its light.
+    // THE VISIT'S READ LEAVES WITH THE FACE: the sibling's catalog half drops from this Repo's cache, so its opened bytes leave with its light.
     if (expected.catalogDoc !== null) void repo.removeFromCache(expected.catalogDoc as never).catch(() => {});
     if (why === "refused") {
       refusedHeldDocs.set(expected.ordinal, [...new Set([...(refusedHeldDocs.get(expected.ordinal) ?? []), ...owned, ...planes])]);
