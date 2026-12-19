@@ -38,6 +38,8 @@ export interface OutboxEntry {
   readonly hand: string;
   /** The request id every pour sends (minted once, at queue time). */
   readonly requestId: string;
+  /** THE SEAT'S COUNT: one past the highest count resting when it queued. The pour replays by it, never by digest or clock. */
+  readonly count: number;
   /** The base the write lands over, where it named one (read off the params for the hand's eye). */
   readonly base?: string;
   /** Why it queued: the door's own refusal words. */
@@ -124,7 +126,8 @@ export function enqueue(intent: OutboxIntent, opts: { readonly hand: string; rea
   const standing = readEntry(dir, id);
   if (standing !== null) return { entry: standing, path, fresh: false };
   const base = baseOf(intent);
-  const entry: OutboxEntry = { id, hand: opts.hand, requestId: `outbox-${randomUUID()}`, ...(base !== undefined ? { base } : {}), why: opts.why, intent };
+  const count = listOutbox(dir).reduce((n, e) => Math.max(n, e.count), 0) + 1;
+  const entry: OutboxEntry = { id, hand: opts.hand, requestId: `outbox-${randomUUID()}`, count, ...(base !== undefined ? { base } : {}), why: opts.why, intent };
   writeEntry(dir, entry);
   return { entry, path, fresh: true };
 }
@@ -133,13 +136,14 @@ function readEntry(dir: string, id: string): OutboxEntry | null {
   try { return JSON.parse(readFileSync(fileOf(dir, id), "utf8")) as OutboxEntry; } catch { return null; }
 }
 
-/** Every entry resting, in id order; a file that reads as no entry is skipped (a hand reads it by path). */
+/** Every entry resting, in the order the seat counted them; a file that reads as no entry is skipped (a hand reads it by path). */
 export function listOutbox(dir: string | null = outboxDir()): OutboxEntry[] {
   if (dir === null) return [];
   let names: string[];
   try { names = readdirSync(dir); } catch { return []; }
   return names.filter((n) => n.endsWith(".json") && !n.startsWith(".")).sort()
-    .map((n) => readEntry(dir, n.slice(0, -".json".length))).filter((e): e is OutboxEntry => e !== null);
+    .map((n) => readEntry(dir, n.slice(0, -".json".length))).filter((e): e is OutboxEntry => e !== null)
+    .sort((a, b) => a.count - b.count || a.id.localeCompare(b.id));
 }
 
 /** Burn one entry by id (a hand's act, or a pour's landing). True where it stood. */
@@ -167,7 +171,7 @@ export function owesPour(dir: string | null = outboxDir()): boolean {
 }
 
 /**
- * POUR THE OUTBOX through `send`, oldest id first: a landed entry burns; a refusal holds its entry with the refusal's words; a
+ * POUR THE OUTBOX through `send`, in the seat's count: a landed entry burns; a refusal holds its entry with the refusal's words; a
  * silent door stops the pour, every entry left resting. Held entries are skipped. A process replaying a line from the outbox
  * (`LARES_OUTBOX_POURING`) pours nothing.
  */
@@ -203,6 +207,16 @@ export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?:
     return { state: "refused", message: said.join(" · ") };
   }
   return { state: "landed" };
+}
+
+/** THE OWED BAND a queued write answers on (iris#/outbox): the held call's id as its act, and the base it names. */
+export function owedBand(entry: OutboxEntry): { band: "owed"; act: string; base?: string } {
+  return { band: "owed", act: entry.id, ...(entry.base !== undefined ? { base: entry.base } : {}) };
+}
+
+/** The owed band as has-line params: `band/owed act/<id>`, then `base/<base>` where the call named one. */
+export function owedParams(entry: OutboxEntry): string {
+  return `band/owed act/${entry.id}${entry.base !== undefined ? ` base/${entry.base}` : ""}`;
 }
 
 /** The words a queued write hands back: where it rests and when it pours. */
