@@ -12,7 +12,7 @@
 // deleting one once hung the gates' flight in vessel memory. A crest newer than the current one stays for Talos's next landing.
 //
 // Bench slots (`shrine/spirit/<pet>/<stream>#/bench/<forge>/<repo>`, the forge's readying facts) roll where their `head` sits
-// inside develop at or before the current crest's position; the sprite-era pets' slots ride f2-sprite-era.mjs.
+// inside develop at or before the current crest's position; the sprite-era pets' slots left with the sprite-era roll.
 //
 // Off this roll by law: the heard marks (`$:/state/lares/talos/heard/*`) and Vulcan's facts (`$:/state/lares/vulcan/*`). The
 // door refuses every `$:/` title, so only Talos's own burn reaches them: the dry names the ones it would burn (a writer cure
