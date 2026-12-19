@@ -225,7 +225,7 @@ describe.skipIf(wikiSkip)(`the waking card assembles itself${skipNote}`, () => {
   test("RED: a stream with no cursor record still names who it streams as and its return", () => {
     const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall("nobody-heard", "measure")!);
     expect(card).toContain("Your circle: nobody-heard holds one circle until its intent lands as a crest. No sibling stream breathes beside yours.");
-    expect(card).toContain("No stream stands in nobody-heard's shrine yet: an owed act rests as its own stream breathing owed, and kilo places it: lares put title=lar:///ha.ka.ba/shrine/spirit/nobody-heard/<heading.angle.dynamic> recipe=forge fields='{"breath":"owed"}' text=<the work>.");
+    expect(card).toContain(`No stream stands in nobody-heard's shrine yet: an owed act rests as its own stream breathing owed, and kilo places it: lares put title=lar:///ha.ka.ba/shrine/spirit/nobody-heard/<heading.angle.dynamic> recipe=forge fields='{"breath":"owed"}' text=<the work>.`);
     expect(card).toContain("lares spirit hum nobody-heard bearing=<bearing> <<'EOF'");
   });
 
