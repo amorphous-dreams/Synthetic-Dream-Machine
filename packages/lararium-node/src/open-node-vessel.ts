@@ -2636,7 +2636,8 @@ async function prepareNodeBootOn(
   // THE HELD HOMES (held-git.ts): every body a live record pins and no head re-derives (the founding record's members, each held
   // floor's closure, promoted code) rests under `refs/held/<class>/<key>` in the holding realm's git at its write, beside the
   // replica cache that drops whole; the stand's census reads git, the cache and the shipped genesis. A body develop's genesis
-  // carries (its tip, or the commit the seed witness pins) rests in the checkout's git and takes no copy (iris.genesis.rests-in-git).
+  // carries (its tip, the commit the seed witness pins, or a commit a held ref names) rests in the checkout's git and takes no copy,
+  // a canon floor body as much as a founding member (iris.genesis.rests-in-git, iris.canon-floor.rests-in-checkout-git).
   const heldHomes: HeldHomes = { realmRoot: holdingRealm(larRealmsHome()), cacheDir: cidDir, genesisCasDir: genesisCasDir(genesisDir), genesisGit: genesisGitOf(dirname(genesisCasDir(genesisDir))), genesisPin: readGenesisPinCommit(storageDir) };
   // THE BLOBS THAT RESTED BEFORE THIS LIFE (kīnā cas-sweep-never-paced): read before the boot stages anything, so the stand's
   // shed (`installCasSweep` `stand`) weighs only these, and a body this life stages waits for its record.
@@ -2669,7 +2670,7 @@ async function prepareNodeBootOn(
     }, (e: unknown) => { console.warn(`[offerings] ${realm}: the fold faulted: ${e instanceof Error ? e.message : String(e)}`); });
   };
   const resolveCid = makeNodeCasResolver({
-    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: heldBlobReader(heldHomes.realmRoot),
+    cidDir, corpusCasDir, shore: hermShore, library: libraryBlobReader(larRealmsHome()), offered: offeredBlobReader(larRealmsHome()), held: heldBlobReader(heldHomes.realmRoot, heldHomes.genesisGit),
     offer: (bytes) => { if (realmTakesOfferings(receivingRealm)) offering.arrive(bytes, { origin: "shore" }); },
   });
   // The floor stack carries `resolveCid` as the record's `cas` (below): a boot that refuses before it composes leaves no `cas` behind.

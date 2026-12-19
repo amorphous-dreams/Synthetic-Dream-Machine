@@ -9,9 +9,13 @@
  *   founding  `refs/held/founding/<set>`   the engine, plugins and index envelopes the founding record names; `<set>` reads
  *                                           the sha-256 over its sorted member cids, so a re-founding keys a ref of its own
  *
- * A founding member develop's genesis carries (`durableGenesisBodies`: the tip of develop, or the founding commit the seed
- * witness pins) rests in the checkout's own git and takes no copy under the founding ref; an image founding and a shallow or
- * bench-only pin copy as before. A floor ref keeps its whole closure, so every crossing carries whole.
+ * ONE HOME PER BYTE (lar:///iris.canon-floor.rests-in-checkout-git): a body develop's genesis carries (`durableCheckoutBodies`:
+ * the tip of develop, the commit the founding's seed witness pins, or a commit the ref already names) rests in the checkout's
+ * own git and takes no copy under any held ref ~ a founding member and a canon floor body alike. The ref's commit names each
+ * checkout commit its rested bodies rest at, one `rests-in <commit>` line each, so a later bake that prunes them from develop's
+ * tree still resolves them through history develop never rewrites. A hold copies into the realm's git only the bodies no such
+ * commit carries (a cut past the last bake, an accept's or a peer's floor, a received offering); an image founding, a shallow
+ * clone or a bench-only pin answers no checkout body, and copies whole as before.
  *   floor     `refs/held/floor/<manifest>` a floor's whole closure: manifest, plugins offering and each plugin blob, each record
  *                                           index and each envelope an index names (a checkout cut, an accept's floor, its
  *                                           base and prior, a superseded seed floor, a released manifest)
@@ -52,6 +56,7 @@ import { floorReleaseEntriesFromBoard } from "@lararium/mesh/floor-release";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { listGitRefs, readGitBlobByOid, readGitRef, readGitTreeBlobs } from "./git-tree-reader.js";
 import { FLOOR_INDEX_HEAD, FLOOR_MANIFEST_HEAD, layReplicaEntriesFs, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
+import { daemonGenesisDir } from "./lares-config.js";
 import { RECEIVING_REALM } from "./offering.js";
 import { initRealmPool } from "./pool-tree.js";
 import { larRealmsHome } from "./vessel-paths.js";
@@ -88,21 +93,19 @@ export interface HeldHomes {
 /** The refs whose history never rewrites: a commit they reach keeps every genesis body it carried. */
 export const DURABLE_GENESIS_REFS = ["refs/heads/develop", "refs/remotes/origin/develop"] as const;
 
+/** Where a checkout body rests: its blob oid, and the checkout commit whose tree carries it at `genesis/cas/<cid>`. */
+export interface CheckoutRest { readonly oid: string; readonly commit: string }
+
 /**
- * THE GENESIS BODIES THAT REST IN THE CHECKOUT'S GIT FOR GOOD, as `cid -> blob oid`: every `genesis/cas/<cid>` the tip of a
- * durable ref (`DURABLE_GENESIS_REFS`) carries, and every one the pinned founding commit carries where a durable ref reaches
- * that commit. A held ref need copy none of them: the checkout's own history keeps the bytes, and each read hashes them back
- * to the cid. A pin only a bench reaches, a shallow clone missing the pin, or no git at all answers nothing here, so the
- * census copies as before.
+ * THE BODIES THE NAMED CHECKOUT COMMITS CARRY, as `cid -> { oid, commit }`: every `genesis/cas/<cid>` each commit's tree
+ * carries, one `ls-tree` each, the first commit named winning a cid. No ancestry reads here: the caller vets the commits, and
+ * each read hashes the bytes back to the cid, so a commit no checkout holds answers nothing.
  */
-export function durableGenesisBodies(checkout: string, pin?: string | null): Map<string, string> {
-  const out = new Map<string, string>();
-  const refs = DURABLE_GENESIS_REFS.filter((ref) => git(checkout, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).code === 0);
-  if (refs.length === 0) return out;
-  const trees: string[] = [...refs];
-  if (pin && CID_OR_OID.test(pin) && refs.some((ref) => git(checkout, ["merge-base", "--is-ancestor", pin, ref]).code === 0)) trees.push(pin);
-  for (const tree of trees) {
-    const r = git(checkout, ["ls-tree", "-z", tree, `${GENESIS_CAS_PATH}/`]);
+export function checkoutBodiesAt(checkout: string, commits: Iterable<string>): Map<string, CheckoutRest> {
+  const out = new Map<string, CheckoutRest>();
+  for (const commit of new Set(commits)) {
+    if (!CID_OR_OID.test(commit)) continue;
+    const r = git(checkout, ["ls-tree", "-z", commit, `${GENESIS_CAS_PATH}/`]);
     if (r.code !== 0) continue;
     for (const entry of r.out.toString("utf8").split("\0")) {
       // `100644 blob <oid>\tgenesis/cas/<cid>`
@@ -110,10 +113,28 @@ export function durableGenesisBodies(checkout: string, pin?: string | null): Map
       if (tab < 0) continue;
       const [, type, oid] = entry.slice(0, tab).split(" ");
       const cid = basename(entry.slice(tab + 1));
-      if (type === "blob" && oid !== undefined && CID.test(cid)) out.set(cid, oid);
+      if (type === "blob" && oid !== undefined && CID.test(cid) && !out.has(cid)) out.set(cid, { oid, commit });
     }
   }
   return out;
+}
+
+/**
+ * THE BODIES THAT REST IN THE CHECKOUT'S GIT FOR GOOD, as `cid -> { oid, commit }`: every `genesis/cas/<cid>` a `pins` commit
+ * carries where a durable ref (`DURABLE_GENESIS_REFS`) reaches that commit, then every one the tip of a durable ref carries,
+ * each named by the resolved commit (never the moving ref), pins first so a re-census names the commits its ref already names.
+ * A held ref need copy none of them: develop's history keeps the bytes, and each read hashes them back to the cid. A pin only
+ * a bench reaches, a shallow clone missing the pin, or no git at all answers nothing here, so the hold copies as before.
+ */
+export function durableCheckoutBodies(checkout: string, pins: Iterable<string | null | undefined> = []): Map<string, CheckoutRest> {
+  const tips = DURABLE_GENESIS_REFS
+    .map((ref) => git(checkout, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]))
+    .filter((r) => r.code === 0).map((r) => r.out.toString("utf8").trim());
+  if (tips.length === 0) return new Map();
+  const reached = [...new Set(pins)].filter((pin): pin is string => typeof pin === "string" && CID_OR_OID.test(pin) &&
+    tips.some((tip) => git(checkout, ["merge-base", "--is-ancestor", pin, tip]).code === 0))
+    .map((pin) => git(checkout, ["rev-parse", "--verify", "--quiet", `${pin}^{commit}`]).out.toString("utf8").trim());
+  return checkoutBodiesAt(checkout, [...reached, ...tips]);
 }
 
 /** The tracked path every genesis body rests at in a checkout's git: `genesis/cas/<cid>`. */
@@ -152,9 +173,15 @@ export function genesisGitBodies(checkout: string): Map<string, string> {
   return out;
 }
 
-/** The homes a vessel's own holds take: the holding realm under the named house root, beside the cache `cacheDir` names. */
+/**
+ * The homes a vessel's own holds take: the holding realm under the named house root, beside the cache `cacheDir` names, and the
+ * checkout whose git tracks the house's resolved genesis (`genesisGitOf`), so a floor an accept or a release stages rests each
+ * body develop carries there; an image's genesis names no checkout, and a config that refuses to resolve names none either.
+ */
 export function vesselHeldHomes(cacheDir: string, genesisCasDir?: string | null): HeldHomes {
-  return { realmRoot: holdingRealm(larRealmsHome()), cacheDir, ...(genesisCasDir !== undefined ? { genesisCasDir } : {}) };
+  let genesisGit: string | null = null;
+  try { genesisGit = genesisGitOf(daemonGenesisDir()); } catch { /* no resolvable genesis: the hold copies whole */ }
+  return { realmRoot: holdingRealm(larRealmsHome()), cacheDir, genesisGit, ...(genesisCasDir !== undefined ? { genesisCasDir } : {}) };
 }
 
 type Body = { readonly cid: string; readonly bytes: Uint8Array };
@@ -209,14 +236,21 @@ function pidNsOf(pid: string, proc: string): string | null {
 /** The stagers a held ref's commit names (`stager <name>` lines in its message), sorted; none where the ref stands nowhere. */
 export function heldStagers(realmRoot: string, ref: string): string[] {
   const commit = readGitRef(realmRoot, ref);
-  return commit === null ? [] : stagersOfCommit(realmRoot, commit);
+  return commit === null ? [] : noteOfCommit(realmRoot, commit, "stager");
 }
-function stagersOfCommit(realmRoot: string, commit: string): string[] {
+/** The checkout commits a held ref's rested bodies rest at (`rests-in <commit>` lines), sorted; none where the ref stands nowhere. */
+export function heldRestsIn(realmRoot: string, ref: string): string[] {
+  const commit = readGitRef(realmRoot, ref);
+  return commit === null ? [] : noteOfCommit(realmRoot, commit, "rests-in");
+}
+type Note = "stager" | "rests-in";
+/** The `<note> <value>` lines a held commit's message carries, values deduped and sorted. */
+function noteOfCommit(realmRoot: string, commit: string, note: Note): string[] {
   const r = git(realmRoot, ["cat-file", "commit", commit]);
   if (r.code !== 0) return [];
   const text = r.out.toString("utf8");
   const message = text.slice(text.indexOf("\n\n") + 2);
-  return [...new Set(message.split("\n").filter((l) => l.startsWith("stager ")).map((l) => l.slice("stager ".length).trim()))].sort();
+  return [...new Set(message.split("\n").filter((l) => l.startsWith(`${note} `)).map((l) => l.slice(note.length + 1).trim()))].sort();
 }
 
 /** A git act on the realm, its config and author fixed so the operator's global config never steers a held write. */
@@ -257,21 +291,26 @@ export function heldEverywhere(realmRoot: string): Map<string, string> {
  * and each `link` (a cid another ref holds, named by its blob oid, so no byte crosses twice). The ref moves to one parentless
  * commit over the union, through one `git fast-import`, before this answers. Each `stagers` name (`stagerOf`) joins the
  * stagers the commit names already, one `stager <name>` line each, so a second stager of one floor re-cuts the commit even
- * where it adds no body. A hold that adds nothing writes nothing.
+ * where it adds no body; each `restsIn` checkout commit joins the same way, one `rests-in <commit>` line each, so a floor whose
+ * every body rests in the checkout still stands as a ref that names where. A hold that adds nothing writes nothing.
  * Founds the realm's git where none stands. Throws where git refuses, so a write that called it answers the refusal.
  */
-export function holdInGit(realmRoot: string, ref: string, bodies: readonly Body[], link: ReadonlyMap<string, string> = new Map(), stagers: readonly string[] = []): { readonly written: number } {
+export function holdInGit(realmRoot: string, ref: string, bodies: readonly Body[], link: ReadonlyMap<string, string> = new Map(), stagers: readonly string[] = [], restsIn: readonly string[] = []): { readonly written: number } {
   ensureRealmGit(realmRoot);
   const standing = heldEntries(realmRoot, ref);
   const fresh = new Map<string, Uint8Array>();
   for (const b of bodies) if (!standing.has(b.cid) && !fresh.has(b.cid) && sha256HexBytesSync(b.bytes) === b.cid) fresh.set(b.cid, b.bytes);
   const linked = [...link].filter(([cid]) => !standing.has(cid) && !fresh.has(cid));
-  const named = stagers.length === 0 ? [] : heldStagers(realmRoot, ref);
+  const commit = readGitRef(realmRoot, ref);
+  const named = commit === null ? [] : noteOfCommit(realmRoot, commit, "stager");
+  const rested = commit === null ? [] : noteOfCommit(realmRoot, commit, "rests-in");
   const stagedBy = [...new Set([...named, ...stagers.map((s) => s.trim()).filter((s) => s.length > 0 && !s.includes("\n"))])].sort();
+  const restsAt = [...new Set([...rested, ...restsIn.filter((c) => CID_OR_OID.test(c))])].sort();
   const total = standing.size + fresh.size + linked.length;
-  if (total === 0 || (fresh.size === 0 && linked.length === 0 && stagedBy.length === named.length)) return { written: 0 };
+  if (fresh.size === 0 && linked.length === 0 && stagedBy.length === named.length && restsAt.length === rested.length) return { written: 0 };
+  const notes = [...stagedBy.map((s) => `stager ${s}\n`), ...restsAt.map((c) => `rests-in ${c}\n`)];
   const message = Buffer.from(`lar:///held.body.rests/hold — ${ref}: ${total} bod${total === 1 ? "y" : "ies"}\n` +
-    (stagedBy.length > 0 ? `\n${stagedBy.map((s) => `stager ${s}\n`).join("")}` : ""), "utf8");
+    (notes.length > 0 ? `\n${notes.join("")}` : ""), "utf8");
   const parts: Buffer[] = [
     Buffer.from(`commit ${ref}\ncommitter lares <lares@ha.ka.ba> 0 +0000\ndata ${message.length}\n`, "utf8"), message,
   ];
@@ -306,14 +345,34 @@ function readBlobsBatch(realmRoot: string, oids: readonly string[]): Map<string,
 
 /**
  * THE HELD TIER of the vessel's CAS: a cid any held ref carries reads out of the holding realm's git, hashed back to the cid.
- * Each ref's tree reads once per commit; a ref that moves reads afresh.
+ * Each ref's tree reads once per commit; a ref that moves reads afresh. Given the `checkout` whose git the refs' rested bodies
+ * rest in, a cid no ref's tree carries reads at the checkout commits the refs name (`rests-in`), out of the checkout's git, hashed
+ * back to the cid the same way; those commits' trees read once per set named.
  */
-export function heldBlobReader(realmRoot: string): (cid: string) => Uint8Array | null {
+export function heldBlobReader(realmRoot: string, checkout?: string | null): (cid: string) => Uint8Array | null {
   const trees = new Map<string, Map<string, string>>();
+  const notes = new Map<string, string[]>();
+  let rests: { readonly key: string; readonly bodies: Map<string, CheckoutRest> } | null = null;
+  const fromCheckout = (want: string, commits: Iterable<string>): Uint8Array | null => {
+    if (!checkout) return null;
+    const named = [...new Set([...commits].flatMap((commit) => {
+      let n = notes.get(commit);
+      if (n === undefined) { n = noteOfCommit(realmRoot, commit, "rests-in"); notes.set(commit, n); }
+      return n;
+    }))].sort();
+    if (named.length === 0) return null;
+    const key = named.join(" ");
+    if (rests?.key !== key) rests = { key, bodies: checkoutBodiesAt(checkout, named) };
+    const at = rests.bodies.get(want);
+    if (at === undefined) return null;
+    const bytes = readBlobsBatch(checkout, [at.oid]).get(at.oid);
+    return bytes !== undefined && sha256HexBytesSync(new Uint8Array(bytes)) === want ? new Uint8Array(bytes) : null;
+  };
   return (cid) => {
     const want = cid.toLowerCase();
     if (!CID.test(want)) return null;
-    for (const commit of new Set(listGitRefs(realmRoot, HELD_REFS).values())) {
+    const commits = new Set(listGitRefs(realmRoot, HELD_REFS).values());
+    for (const commit of commits) {
       let tree = trees.get(commit);
       if (tree === undefined) {
         try { tree = readGitTreeBlobs(realmRoot, commit); } catch { tree = new Map(); }
@@ -326,7 +385,7 @@ export function heldBlobReader(realmRoot: string): (cid: string) => Uint8Array |
         if (sha256HexBytesSync(bytes) === want) return new Uint8Array(bytes);
       } catch { /* a blob that reads torn answers nothing here */ }
     }
-    return null;
+    return fromCheckout(want, commits);
   };
 }
 
@@ -336,7 +395,7 @@ export interface HoldReading {
   readonly counted:  number;
   readonly ingested: readonly string[];
   readonly laid:     readonly string[];
-  /** The founding cids that rest in the checkout's git for good (`durableGenesisBodies`): counted, laid where the cache lacks them, never copied. */
+  /** The cids that rest in the checkout's git for good (`durableCheckoutBodies`): counted, laid where the cache lacks them, never copied. */
   readonly rested:   readonly string[];
   readonly missing:  readonly { readonly class: HeldClass; readonly cid: string }[];
 }
@@ -366,7 +425,8 @@ function closureOf(node: Node, bytes: Uint8Array): Node[] {
 /**
  * THE CENSUS OVER ONE PINNING RECORD: walk `roots` and their closure by content (a floor manifest names its offering and
  * record indexes; an offering, its plugin blobs; an index, its envelopes), resolve each cid from `staged`, the held refs, the
- * replica cache, the shipped genesis and that genesis's checkout history (`genesisGit`), and hold under `refs/held/<cls>/<key>` every cid the ref lacks: a body another ref
+ * replica cache, the shipped genesis and that genesis's checkout history (`genesisGit`), and hold under `refs/held/<cls>/<key>` every cid the ref lacks: a body
+ * develop's history carries (`durableCheckoutBodies`) rests there and the ref names the commit (`rests-in`), a body another ref
  * carries links by oid, a body found outside git writes in (the ingest). Each body the cache lacks lays back into it. A cid no
  * home holds reads `missing` under `cls`, and any closure behind it stays unread. Idempotent by content.
  */
@@ -381,11 +441,14 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   // THE CHECKOUT'S OWN HISTORY answers last, and only a cid every nearer home misses: its index reads once per census, on the first
   // miss, and each body reads by its oid and hashes back to the cid.
   let genesisHistory: Map<string, string> | null = null;
-  // WHAT REST IN THE CHECKOUT'S GIT FOR GOOD reads once per census: develop's tips and the pinned founding commit, one ls-tree each.
-  // Only the founding class rests uncopied: a floor ref keeps its whole closure, so a peer fetching `refs/held/floor/<x>` reads
-  // every body it names (git's content addressing stores a body shared across refs once in the pack).
-  const durable = cls === "founding" && homes.genesisGit ? durableGenesisBodies(homes.genesisGit, homes.genesisPin) : new Map<string, string>();
+  // WHAT RESTS IN THE CHECKOUT'S GIT FOR GOOD reads once per census, for every class: the commits this ref already names, the
+  // pinned founding commit and develop's tips, one ls-tree each. ONE HOME PER BYTE: a canon floor body the checkout carries takes
+  // no copy; a peer that fetches the ref reads the commits it names out of the shared develop history, and a body no checkout
+  // commit carries (a cut past the last bake, a peer's floor) copies in whole.
+  const ownRests = existsSync(join(homes.realmRoot, ".git")) ? heldRestsIn(homes.realmRoot, ref) : [];
+  const durable = homes.genesisGit ? durableCheckoutBodies(homes.genesisGit, [...ownRests, homes.genesisPin]) : new Map<string, CheckoutRest>();
   const rested: string[] = [];
+  const restsIn = new Set<string>();
   const fromGenesisGit = (cid: string): Uint8Array | null => {
     if (!homes.genesisGit) return null;
     genesisHistory ??= genesisGitBodies(homes.genesisGit);
@@ -401,7 +464,9 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
     const nodes = level.filter((n) => { if (seen.has(n.cid)) return false; seen.add(n.cid); return true; });
     const plan = nodes.map((n) => {
       // A body this ref already carries stays as it stands; any other body develop's genesis carries rests in the checkout's git.
-      const rests = own.has(n.cid) ? undefined : durable.get(n.cid);
+      const at = own.has(n.cid) ? undefined : durable.get(n.cid);
+      const rests = at?.oid;
+      if (at !== undefined) restsIn.add(at.commit);
       const oid = rests !== undefined ? undefined : own.get(n.cid) ?? everywhere.get(n.cid);
       const cached = existsSync(join(homes.cacheDir, n.cid));
       const known = oid !== undefined || rests !== undefined;
@@ -427,7 +492,7 @@ export function holdNamed(cls: HeldClass, key: string, roots: Iterable<string>, 
   }
   // A staging hold names this process as its stager, so the collect keeps it while this process stands (`stagerStands`).
   const stager = cls === "staging" ? stagerOf() : null;
-  if (fresh.length > 0 || link.size > 0 || stager !== null) holdInGit(homes.realmRoot, ref, fresh, link, stager !== null ? [stager] : []);
+  if (fresh.length > 0 || link.size > 0 || stager !== null || restsIn.size > 0) holdInGit(homes.realmRoot, ref, fresh, link, stager !== null ? [stager] : [], [...restsIn]);
   if (lay.length > 0) layReplicaEntriesFs(lay, homes.cacheDir);
   return { ref, counted: seen.size, ingested: fresh.map((b) => b.cid), laid: lay.map((b) => b.cid), rested, missing };
 }
@@ -492,7 +557,7 @@ export function settleFloorHolds(realmRoot: string, live: Iterable<string> | (()
   if (!existsSync(join(realmRoot, ".git"))) return { carried: [], released: [], abandoned: [] };
   const prefix = `${HELD_REFS}/staging`;
   const staging = [...listGitRefs(realmRoot, prefix)].sort(([a], [b]) => a.localeCompare(b)).map(([ref, commit]) => {
-    const stagers = stagersOfCommit(realmRoot, commit);
+    const stagers = noteOfCommit(realmRoot, commit, "stager");
     return { ref, commit, key: ref.slice(prefix.length + 1), gone: stagers.length > 0 && stagers.every((s) => !stagerStands(s)) };
   });
   const named = new Set([...(typeof live === "function" ? live() : live)].map((k) => k.toLowerCase()));
@@ -535,7 +600,7 @@ export function heldCensusRefusal(readings: readonly HoldReading[], homes: HeldH
  * lay it back. Each answer hashes the bytes back to the cid; the history index reads once, on the first cid the nearer homes miss.
  */
 export function heldRederives(homes: HeldHomes): (cid: string) => boolean {
-  const held = heldBlobReader(homes.realmRoot);
+  const held = heldBlobReader(homes.realmRoot, homes.genesisGit);
   let history: Map<string, string> | null = null;
   return (cid) => {
     const want = cid.toLowerCase();
