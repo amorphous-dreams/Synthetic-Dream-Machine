@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { forgePasses } from "../src/modules/forge-passes.js";
 /**
  * kilo (proposals): THE WATCHER READS SEAT MIRRORS AND SPIRIT STREAMS AND PROPOSES (lar:///ha.ka.ba/lares/docs/pono/spirit-circle/kilo#/passes). Each
  * proposal lands on the story river and no pass acts. Move 1: a free circle proposes the next Spirit from the held-out map.
@@ -155,7 +157,7 @@ describe("kilo move 4: one gauge entry per Spirit per cycle", () => {
 describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => {
   test("the hearer proposes on a seat change and opens the proposal on the story river", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: KILO_POINTER, kumu: "kilo" }] });
-    standKilo(e.wiki as unknown as KiloTw5Wiki);
+    standKilo(e.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     await new Promise((r) => setTimeout(r, 20));
     expect(e.wiki.tiddlerExists(`${PROPOSAL}summon/lanai-watch`)).toBe(true);
@@ -163,7 +165,7 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
   });
   test("a question beat and a stall land as proposals and a gauge entry stands for each Spirit, in the booted wiki", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: "lar:///ha.ka.ba/memory/forge/ferry", text: "The bridge stands on the far bank." }, { title: KILO_POINTER, kumu: "kilo" }] });
-    standKilo(e.wiki as unknown as KiloTw5Wiki);
+    standKilo(e.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     e.wiki.addTiddler({ title: `${STREAMS}ferry-aaaa1111-q`, stream: "ferry", mode: "question", note: "where does the bridge stand?" });
     e.wiki.addTiddler({ title: `${SEAT}ghost/1`, status: "revoked" });
     await new Promise((r) => setTimeout(r, 20));
@@ -173,7 +175,7 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
   });
   test("a wiki whose pointer stands absent hears nothing: no gauge entry and no proposal lands there", async () => {
     const e = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }] });
-    standKilo(e.wiki as unknown as KiloTw5Wiki);
+    standKilo(e.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     e.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
     e.wiki.addTiddler({ title: `${STREAMS}ferry-aaaa1111-q`, stream: "ferry", mode: "question", note: "where?" });
     await new Promise((r) => setTimeout(r, 20));
@@ -182,7 +184,7 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
   });
   test("the forge's pointer names placement and talos: a run fact lands a heard record and no proposal; a pointer naming none hears no run", async () => {
     const forge = await bootTestWiki({ tiddlers: [{ title: HELD_OUT_MAP, text: MAP }, { title: KILO_POINTER, kumu: "kilo", passes: "placement talos" }] });
-    standKilo(forge.wiki as unknown as KiloTw5Wiki);
+    standKilo(forge.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     const seat = { forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" }, branch = "bench/ahi/ahi.crosses.east";
     forge.wiki.addTiddler({ title: benchTitleOf(seat, branch)!, head: "r1", state: "ready", tree: "t1", staged: "t1", build: "0", tests: "0:a.test.ts", branch, seat: "node/amorphous-dreams-Synthetic-Dream-Machine", ...seat });
     forge.wiki.addTiddler({ title: `${SEAT}weave/1`, status: "live" });
@@ -190,7 +192,7 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
     expect(forge.wiki.getTiddler(heardTitleOf(seat, branch)!)?.fields).toMatchObject({ ready: "yes", branch: "bench/ahi/ahi.crosses.east" });
     expect(forge.wiki.tiddlerExists(`${PROPOSAL}summon/lanai-watch`)).toBe(false);
     const plain = await bootTestWiki({ tiddlers: [{ title: KILO_POINTER, kumu: "kilo" }] });
-    standKilo(plain.wiki as unknown as KiloTw5Wiki);
+    standKilo(plain.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     plain.wiki.addTiddler({ title: benchTitleOf(seat, branch)!, head: "r1", state: "ready", tree: "t1", staged: "t1", build: "0", tests: "", branch, ...seat });
     await new Promise((r) => setTimeout(r, 20));
     expect(plain.wiki.tiddlerExists(heardTitleOf(seat, branch)!)).toBe(false);
@@ -198,13 +200,13 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
   test("a pointer naming aftermath invites the lane a seat change lands; a pointer naming none, or a wiki with none, invites nothing", async () => {
     const landed = [{ title: `${LANE_HEAD}ferry`, about: `spirit/ferry@${sha}`, ancestry: "in-develop" }];
     const herm = await bootTestWiki({ tiddlers: [...landed, { title: KILO_POINTER, kumu: "kilo", passes: "aftermath" }] });
-    standKilo(herm.wiki as unknown as KiloTw5Wiki);
+    standKilo(herm.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     herm.wiki.addTiddler({ title: `${SEAT}ferry/1`, status: "revoked" });
     await new Promise((r) => setTimeout(r, 20));
     expect(herm.wiki.getTiddler(`${INVITATION}ferry`)?.fields).toMatchObject({ "aftermath-notice": "owed", subscribable: "aftermath" });
     for (const pointer of [[{ title: KILO_POINTER, kumu: "kilo" }], []]) {
       const plain = await bootTestWiki({ tiddlers: [...landed, ...pointer] });
-      standKilo(plain.wiki as unknown as KiloTw5Wiki);
+      standKilo(plain.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
       plain.wiki.addTiddler({ title: `${SEAT}ferry/1`, status: "revoked" });
       plain.wiki.addTiddler({ title: TRIGGER_STATE, text: "1" });
       await new Promise((r) => setTimeout(r, 20));
@@ -213,9 +215,38 @@ describe.skipIf(wikiSkip)(`kilo (proposals) in a booted wiki${skipNote}`, () => 
   });
   test("a hand moving the trigger counter asks the whole walk where the pointer names aftermath", async () => {
     const herm = await bootTestWiki({ tiddlers: [{ title: `${LANE_HEAD}ferry`, about: `spirit/ferry@${sha}`, ancestry: "in-develop" }, { title: `${SEAT}ferry/1`, status: "revoked" }, { title: KILO_POINTER, kumu: "kilo", passes: "aftermath" }] });
-    standKilo(herm.wiki as unknown as KiloTw5Wiki);
+    standKilo(herm.wiki as unknown as KiloTw5Wiki, { passes: () => forgePasses });
     herm.wiki.addTiddler({ title: TRIGGER_STATE, text: "1" });
     await new Promise((r) => setTimeout(r, 20));
     expect(herm.wiki.tiddlerExists(`${INVITATION}ferry`)).toBe(true);
   });
+});
+
+test("a late registered named pass hears only while named and runs once", () => {
+  const records = new Map<string, { fields: Record<string, unknown> }>();
+  records.set(KILO_POINTER, { fields: { title: KILO_POINTER, passes: "external" } });
+  const wiki: KiloTw5Wiki = {
+    getTiddler: (title) => records.get(title),
+    addTiddler: (fields) => { records.set(String(fields.title), { fields }); },
+    deleteTiddler: (title) => { records.delete(title); },
+    filterTiddlers: () => [], addEventListener: () => {},
+  };
+  const registry: Array<{ name: string; hears: (titles: string[]) => boolean; run: () => void }> = [];
+  const hear = standKilo(wiki, { passes: () => registry });
+  let runs = 0;
+  const pass = { name: "external", hears: (titles: string[]) => titles.includes("moved"), run: () => { runs++; } };
+  registry.push(pass, pass);
+  hear({ unrelated: {} });
+  expect(runs).toBe(0);
+  hear({ moved: {} });
+  expect(runs).toBe(1);
+  records.set(KILO_POINTER, { fields: { title: KILO_POINTER, passes: "" } });
+  hear({ moved: {} });
+  expect(runs).toBe(1);
+});
+
+test("kilo imports no forge pass or gate", () => {
+  const source = readFileSync(new URL("../src/modules/kilo.ts", import.meta.url), "utf8");
+  const imports = source.match(/^import .*$/gm) ?? [];
+  expect(imports.join("\n")).not.toMatch(/talos-|vulcan-/);
 });

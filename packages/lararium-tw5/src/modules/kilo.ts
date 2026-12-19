@@ -59,8 +59,6 @@ module-type: startup
 import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
 import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
-import { talosPass, HEARD, TALOS_PASS } from "../talos-pass.js";
-import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, type WireCross, type WireGraph } from "../wire-pass.js";
@@ -72,8 +70,6 @@ import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pas
 import { compactPass, COMPACT_PASS, COMPACT_PROPOSAL, LOAD_BILL } from "../compact-pass.js";
 import { offeringHears, offeringPass, OFFERING_PASS, type OfferingAsk } from "../offering-pass.js";
 import { VERSE_EVENT } from "../papalohe-cross.js";
-import * as gates from "../talos-gates.js";
-import { vulcanPass, BENCH_FACT, DISK, HOUSE_FACT, PROPOSAL as VULCAN_PROPOSAL, RAISE, STREAMS as VULCAN_STREAMS, TRUNK_FACTS, VULCAN_PASS } from "../vulcan-pass.js";
 import type { LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
 
@@ -121,7 +117,9 @@ export function kiloWikiOf(wiki: KiloTw5Wiki): KiloWiki {
  * `$tw.lares.reactionGraph`), which the `wire` pass reads; `cross` the crossing port the `wire` pass fires noi through (the
  * island book its own records hold, its own space word and the wiki's `dispatchEvent`).
  */
+export interface KiloPass { name: string; hears(titles: string[], view: KiloWiki): boolean; run(view: KiloWiki, titles: string[]): void }
 export interface KiloGrants {
+  readonly passes?: () => readonly KiloPass[];
   readonly floorJudge?: () => boolean; readonly triad?: () => boolean; readonly wires?: () => WireGraph | undefined; readonly cross?: WireCross;
   /** Where the `offering` pass fires a fold ask: the wiki's `dispatchEvent` as a verse event, which the vessel's fold hand hears. */
   readonly fold?: (ask: OfferingAsk) => void;
@@ -154,9 +152,9 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const proposing = passes.has("proposals") && titles.some((t) => t.startsWith(SEAT) || t.startsWith(LANE_HEAD) || t.startsWith(STREAM) || t.startsWith(DIALS_ROOT) || t === HELD_OUT_MAP || t === KILO_STATE
       // a wave inside its band, with no proposal standing over it, asks no pass
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
-    const hearing = passes.has(TALOS_PASS) && (pointer || titles.some((t) => isBenchSlot(t) || t.startsWith(HEARD)));
-    const forging = passes.has(VULCAN_PASS) && (pointer || titles.some((t) => t.startsWith(BENCH_FACT) || t.startsWith(VULCAN_PROPOSAL) || t.startsWith(DISK) || t.startsWith(VULCAN_STREAMS)
-      || t.startsWith(TRUNK_FACTS) || t === HOUSE_FACT || t === RAISE));
+    const registered = new Map<string, KiloPass>();
+    for (const pass of grants.passes?.() ?? []) if (!registered.has(pass.name)) registered.set(pass.name, pass);
+    const external = [...registered.values()].filter((pass) => passes.has(pass.name) && pass.hears(titles, view));
     const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
     const compacting = passes.has(COMPACT_PASS) && (pointer || titles.some((t) => t.startsWith(LOAD_BILL) || t.startsWith(COMPACT_PROPOSAL)));
     const offering = passes.has(OFFERING_PASS) && (pointer || titles.some(offeringHears));
@@ -169,15 +167,14 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const graph = triad ? withMsgWires(grants.wires?.(), raw.fields) : undefined;
     const sources = graph ? titles.filter((t) => t.startsWith("lar:")) : [];
     const slots = passes.has(GRADE_PASS) ? titles.filter((t) => composedRootOf(t) !== null) : [];
-    if (!placing && owed.length === 0 && !proposing && !hearing && !forging && !lending && !compacting && !offering && !walking && lanes.length === 0 && !judging
+    if (!placing && owed.length === 0 && !proposing && external.length === 0 && !lending && !compacting && !offering && !walking && lanes.length === 0 && !judging
       && sources.length === 0 && slots.length === 0) return;
     busy = true;
     try {
       // A place or the pointer moving re-reads every shrine source; a source moving reads itself alone.
       if (placing || owed.length > 0) placePass(view, placing ? undefined : owed);
       if (proposing) proposePass(view);
-      if (hearing) talosPass(view);
-      if (forging) vulcanPass(view);
+      for (const pass of external) pass.run(view, titles);
       if (lending) pulamaPass(view);
       if (compacting) compactPass(view);
       if (offering) offeringPass(view, grants.fold);
@@ -202,11 +199,11 @@ export const after = ["startup"];
 export const synchronous = true;
 
 export function startup(): void {
-  if ($tw) ($tw.lares ??= {})["talos"] = gates;
   const tw = $tw;
   const wiki = tw?.wiki as unknown as (KiloTw5Wiki & { dispatchEvent?(type: string, event: unknown): void }) | undefined;
   if (!wiki) return;
   const standing = standKilo(wiki, {
+    passes: () => (tw!.lares?.["kiloPasses"] as KiloPass[] | undefined) ?? [],
     floorJudge: () => tw!.lares?.floorJudge === true,
     triad: () => tw!.lares?.[TRIAD_GRANT] === true,
     wires: () => tw!.lares?.["reactionGraph"] as WireGraph | undefined,
