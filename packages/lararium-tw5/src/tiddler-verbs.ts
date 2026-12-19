@@ -143,6 +143,7 @@ import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from 
 import { wikiCollectReceipts, wikiCollectsAct, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
+import type { FaceVisits } from "@lararium/mesh/address-fold";
 
 export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "libraryWritable" | "slotStore" | "realmReadable" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
   readonly composite: CompositeStore;
@@ -167,8 +168,8 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
    * `default`). Absent: no face names a realm here, and only a labelled realm folds by name.
    */
   readonly faceRealms?: (ctx: VerbContext) => Readonly<Record<string, string>>;
-  /** The pet names of the other lit faces, asked per call: their realms refuse by name and read no wiki of the caller's. */
-  readonly otherFaces?: (ctx: VerbContext) => readonly string[];
+  /** The other faces this house holds, asked per call: a lit face's realm folds to a visit, a dark one's refuses by name. */
+  readonly visits?: (ctx: VerbContext) => FaceVisits;
 }
 
 /** What the named wikis' door answers: the wiki's own engine and composition, and the bag a read gates on where no write layer stands. */
@@ -3171,7 +3172,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       return islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
     },
     ...(opts.faceRealms === undefined ? {} : { faces: opts.faceRealms }),
-    ...(opts.otherFaces === undefined ? {} : { otherFaces: opts.otherFaces }),
+    ...(opts.visits === undefined ? {} : { visits: opts.visits }),
     readerOf: async (ctx, params) => {
       const asked = params["recipe"];
       const container = { recipe: typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default" };

@@ -13,6 +13,7 @@ import { writeFaceLabel } from "../src/face-labels.js";
 import { faceRealmsOf, houseFaceRealms } from "../src/face-realms.js";
 
 const ATOM = "b".repeat(64);
+const DARK = "33333333-3333-4333-8333-333333333333";
 const WORN = "11111111-1111-4111-8111-111111111111";
 const SIBLING = "22222222-2222-4222-8222-222222222222";
 const ADDRESS = "lar:///ha.ka.ba/probe/face-realms.reach-their.daemon";
@@ -21,22 +22,23 @@ let priorRoot: string | undefined;
 beforeEach(() => { priorRoot = process.env["LAR_ROOT"]; root = mkdtempSync(join(tmpdir(), "lar-face-realms-")); process.env["LAR_ROOT"] = root; });
 afterEach(() => { if (priorRoot === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = priorRoot; rmSync(root, { recursive: true, force: true }); });
 
-describe("faceRealmsOf: only the caller's own realm folds to its daemon wiki", () => {
-  test("the caller maps to default, another lit face is named apart, an unknown caller maps nothing, and a rename follows the shelf at each call", () => {
+describe("faceRealmsOf: the caller's realm folds to its wiki, another lit face's to a visit, a dark face's refuses", () => {
+  test("own, self, lit and dark follow the label shelf at each call", () => {
     writeFaceLabel({ relation: WORN, petname: "mara", handleIndex: 0 }, root);
     writeFaceLabel({ relation: SIBLING, petname: "ahi-nalu", handleIndex: 1 }, root);
+    writeFaceLabel({ relation: DARK, petname: "quiet", handleIndex: 2 }, root);
     const mara = { handleIndex: 0, relation: WORN };
     const sibling = { handleIndex: 1, relation: SIBLING };
-    expect(faceRealmsOf(root, { caller: mara, others: [sibling] })).toEqual({ own: { mara: "default" }, others: ["ahi-nalu"] });
-    expect(faceRealmsOf(root, { caller: sibling, others: [mara] })).toEqual({ own: { "ahi-nalu": "default" }, others: ["mara"] });
+    expect(faceRealmsOf(root, { caller: mara, others: [sibling] })).toEqual({ own: { mara: "default" }, self: 0, lit: { "ahi-nalu": 1 }, dark: ["quiet"] });
+    expect(faceRealmsOf(root, { caller: sibling, others: [mara] })).toEqual({ own: { "ahi-nalu": "default" }, self: 1, lit: { mara: 0 }, dark: ["quiet"] });
     // Where the island cannot tell which face calls, nothing maps.
-    expect(faceRealmsOf(root, { caller: null, others: [mara, sibling] })).toEqual({ own: {}, others: [] });
+    expect(faceRealmsOf(root, { caller: null, others: [mara, sibling] })).toEqual({ own: {}, self: null, lit: {}, dark: [] });
     // A face lit with no relation known reads by its ordinal; a former instance's label (another ordinal) names nothing.
-    expect(faceRealmsOf(root, { caller: { handleIndex: 1, relation: null }, others: [] })).toEqual({ own: { "ahi-nalu": "default" }, others: [] });
-    expect(faceRealmsOf(root, { caller: { handleIndex: 5, relation: SIBLING }, others: [] })).toEqual({ own: {}, others: [] });
+    expect(faceRealmsOf(root, { caller: { handleIndex: 1, relation: null }, others: [] }).own).toEqual({ "ahi-nalu": "default" });
+    expect(faceRealmsOf(root, { caller: { handleIndex: 5, relation: SIBLING }, others: [] }).own).toEqual({});
     // A rename lands on the shelf and the next read follows it.
     writeFaceLabel({ relation: SIBLING, petname: "iris", handleIndex: 1 }, root);
-    expect(faceRealmsOf(root, { caller: mara, others: [sibling] })).toEqual({ own: { mara: "default" }, others: ["iris"] });
+    expect(faceRealmsOf(root, { caller: mara, others: [sibling] }).lit).toEqual({ iris: 1 });
   });
 });
 

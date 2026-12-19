@@ -25,22 +25,29 @@ function petnameOf(projections: string, face: Lit, labels: () => ReturnType<type
 }
 
 /**
- * The caller's own pet name bound to its daemon wiki (`own`), and the pet names of the other lit faces (`others`), which refuse by
- * name. A face reaches its own daemon wiki alone, so a realm of another face never maps to `default`. Where the island cannot tell
- * which face calls (`caller` null), nothing maps and no realm names a face.
+ * The faces' realms as the caller sees them (lit-faces; faces-are-one-human): the caller's own pet name bound to its daemon wiki
+ * (`own`) and its ordinal (`self`), each other lit face's pet name bound to its ordinal (`lit`, a realm that folds to a visit), and
+ * the pet names the shelf holds for faces that stand shut (`dark`, a realm that refuses `face-not-open`). Where the island cannot
+ * tell which face calls (`caller` null), nothing maps.
  */
-export function faceRealmsOf(projections: string, faces: { readonly caller: Lit | null; readonly others: readonly Lit[] }): { readonly own: Record<string, string>; readonly others: string[] } {
+export function faceRealmsOf(projections: string, faces: { readonly caller: Lit | null; readonly others: readonly Lit[] }): { readonly own: Record<string, string>; readonly self: number | null; readonly lit: Record<string, number>; readonly dark: string[] } {
   const own: Record<string, string> = {};
-  const others: string[] = [];
-  if (faces.caller === null) return { own, others };
-  const labels = () => labelledRelations(projections).map((r) => readFaceLabel(r, projections));
+  const lit: Record<string, number> = {};
+  const dark: string[] = [];
+  if (faces.caller === null) return { own, self: null, lit, dark };
+  const shelf = labelledRelations(projections).map((r) => readFaceLabel(r, projections));
+  const labels = () => shelf;
   const mine = petnameOf(projections, faces.caller, labels);
   if (mine !== null) own[mine] = DAEMON_SPACE;
   for (const face of faces.others) {
     const name = petnameOf(projections, face, labels);
-    if (name !== null && name !== mine) others.push(name);
+    if (name !== null && name !== mine) lit[name] = face.handleIndex;
   }
-  return { own, others };
+  // A face the house holds that no lit face wears stands shut; a former instance of a lit face's pet name never counts.
+  for (const label of shelf) {
+    if (label !== null && label.petname !== mine && !(label.petname in lit) && !dark.includes(label.petname)) dark.push(label.petname);
+  }
+  return { own, self: faces.caller.handleIndex, lit, dark };
 }
 
 /** The island's own reader: the house root names the label shelf, read at each call. */

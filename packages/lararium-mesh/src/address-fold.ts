@@ -18,19 +18,34 @@
  * An unescaped colon divides a title from a filter in TiddlyWiki, so it refuses by name and names the `%3A` cure.
  *
  * Refusals by name, never a literal title: address-out-of-reach, island-recipe-crossed, address-never-stands, address-malformed,
- * address-owner-unknown, address-face-not-yours, address-names-a-wiki, address-fragment-colon. A speaker's session form (`lar://alias:grant@host/…`)
+ * address-owner-unknown, face-not-open, cross-face-wiki-unreached, address-target-crossed, address-names-a-wiki, address-fragment-colon. A speaker's session form (`lar://alias:grant@host/…`)
  * rides untouched. Pure: no IO, no clock.
  */
 import { readQualifiedLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
 
-/** What a fold may know beyond the book: each face's pet name, bound to the space its daemon wiki rests in. */
-export interface AddressFoldContext {
-  /** The caller's own face: its pet name bound to its daemon wiki's space. */
-  readonly faces?: Readonly<Record<string, string>> | undefined;
-  /** The other lit faces' pet names: their realms refuse by name, since a face reaches its own daemon wiki alone through `recipe=default`. */
-  readonly otherFaces?: readonly string[] | undefined;
+/** The faces a house holds, as the caller sees them: its own ordinal, each other lit face by pet name and ordinal, each dark one by pet name. */
+export interface FaceVisits {
+  /** The caller's own ordinal, null where the island cannot tell which face calls. */
+  readonly self: number | null;
+  /** Each other lit face's pet name bound to its ordinal: its realm folds to a visit. */
+  readonly lit: Readonly<Record<string, number>>;
+  /** The pet names of faces the house holds that stand shut: their realms refuse `face-not-open`. */
+  readonly dark: readonly string[];
 }
+
+/** What a fold may know beyond the book: the caller's own face and the faces beside it. */
+export interface AddressFoldContext {
+  /** The caller's own face: its pet name bound to its daemon wiki's space (`recipe=default`). */
+  readonly faces?: Readonly<Record<string, string>> | undefined;
+  /** The other faces this house holds: a lit one's realm folds to a visit (`target=h<N>`), a dark one's refuses by name. */
+  readonly visits?: FaceVisits | undefined;
+}
+/** A target word as the cross-face reactor reads it: an ordinal, or `h<N>`; any other word names no ordinal here. */
+const ordinalOf = (raw: unknown): number | null => {
+  if (typeof raw === "number" && Number.isSafeInteger(raw) && raw >= 0) return raw;
+  return typeof raw === "string" && /^h?(0|[1-9]\d*)$/.test(raw.trim()) ? Number(raw.trim().replace(/^h/, "")) : null;
+};
 /** A title that opens on `lar://`, with an optional owner prefix: the authority word captured. */
 const LAR_OPENING = /^(?:[a-z][a-z0-9-]*:)*lar:\/\/([^/]*)/;
 
@@ -47,7 +62,7 @@ const MALFORMED = new Set(["slug-malformed", "who-malformed", "no-bearing-root",
 export interface AddressRefusal { readonly reason: string; readonly detail: string; readonly cure?: Readonly<Record<string, unknown>> }
 
 /** The params a call sends once its address folds, or the refusal that names why it cannot. */
-export type AddressFold = { readonly params: Record<string, unknown>; readonly refusal?: undefined } | { readonly refusal: AddressRefusal; readonly params?: undefined };
+export type AddressFold = { readonly params: Record<string, unknown>; readonly visit?: string; readonly refusal?: undefined } | { readonly refusal: AddressRefusal; readonly params?: undefined };
 
 const blank = (v: unknown): boolean => v === undefined || v === null || v === "";
 
@@ -81,6 +96,36 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // A blank wiki under a realm names that realm's own wiki (a face's realm: its daemon wiki).
   let space: string | null = null;
   let word = "";
+  // THE PREFIX ALWAYS HOLDS A REALM, and a daemon face reads as a realm inside the house, so its pet name stands in that slot (the operator, 2026-12-19).
+  // ANOTHER FACE'S REALM IS A VISIT (lar:///ha.ka.ba/memory/forge/design/lit-faces; faces-are-one-human): every face belongs to one human,
+  // a lit face answers and a dark one refuses. The fold hands the standing cross-face reactor its own form (`target=h<N>`), whose laws
+  // hold unchanged: the face's own engine answers, its personal and draft layers refuse, a write asks that face.
+  const askedTarget = params["target"];
+  const own = owner !== null && ctx.faces?.[owner] !== undefined;
+  if (owner !== null && ctx.visits !== undefined && !own) {
+    const ordinal = ctx.visits.lit[owner];
+    if (ctx.visits.dark.includes(owner)) {
+      return { refusal: { reason: "face-not-open", detail: `title=${said} names the realm of the face ${owner}, which stands shut on this island; a visit reads a lit face alone, and nothing ran` } };
+    }
+    if (ordinal !== undefined) {
+      if (slug !== null) {
+        return { refusal: { reason: "cross-face-wiki-unreached", detail: `title=${said} names the wiki ${slug} through the realm of the face ${owner}; a visit cannot yet reach a face's named wikis (a gap in this house's visit, saying nothing of what ${owner} holds a seat in), and it reads the face's daemon wiki alone (${owner}:lar:///<path>), so nothing ran`, cure: { title: `${owner}:lar:///${path}` } } };
+      }
+      if (!blank(askedTarget) && ordinalOf(askedTarget) !== ordinal) {
+        return { refusal: { reason: "address-target-crossed", detail: `title=${said} names the realm of the face ${owner} (h${ordinal}), and the call askedTarget target=${String(askedTarget)}; drop target=, or name the one face`, cure: { title: said } } };
+      }
+      const visit = `h${ordinal}`;
+      if (whole) {
+        const folded = wholeOrFragment(params, said, undefined, fragment);
+        return folded.refusal === undefined ? { params: { ...folded.params, target: visit }, visit: owner } : folded;
+      }
+      return { params: { ...params, title: hostless, target: visit }, visit: owner };
+    }
+  }
+  // The caller's own realm beside a target that names another face reads two wikis at once, so it refuses by name.
+  if (own && !blank(askedTarget) && ctx.visits !== undefined && ordinalOf(askedTarget) !== ctx.visits.self) {
+    return { refusal: { reason: "address-target-crossed", detail: `title=${said} names the caller's own realm ${owner}, and the call askedTarget target=${String(askedTarget)}, another face; drop target=, or name that face's realm`, cure: { title: said } } };
+  }
   if (slug === null) {
     if (owner === null) {
       if (!whole) return { params: { ...params } };
@@ -88,9 +133,6 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     }
     const faceSpace = ctx.faces?.[owner];
     if (faceSpace !== undefined) { space = faceSpace; word = owner; }
-    else if (ctx.otherFaces?.includes(owner) === true) {
-      return { refusal: { reason: "address-face-not-yours", detail: `title=${said} names the realm of the face ${owner}, another lit face than the caller's, and a blank wiki there reads the caller's own daemon wiki, never ${owner}'s; read ${owner}'s daemon wiki with the read's target: title=${hostless} target=${owner}`, cure: { title: hostless, target: owner } } };
-    }
     else {
       word = `${owner}:${owner}`;
       space = book.spaceOf(word);

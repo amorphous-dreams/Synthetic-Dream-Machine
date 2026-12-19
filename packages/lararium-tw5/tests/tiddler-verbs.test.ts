@@ -34,6 +34,7 @@ import {
 } from "../src/tiddler-verbs.js";
 import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
 import { VerbTable, callDoorOf, makeCallReactor, type VerbContext } from "../src/verb-dispatcher.js";
+import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { TIDDLER_CALL_SEATS, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
@@ -2680,34 +2681,65 @@ describe.skipIf(wikiSkip)(`names read by one law: a digit wiki, a realm's own wi
   });
 });
 
-describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki alone, read live at each call${skipNote}`, () => {
+describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another lit face's realm visits it, read live at each call${skipNote}`, () => {
   const ADDRESS = "lar:///ha.ka.ba/probe/face-realms.reach-their.daemon";
-  test("RED: the caller's own realm reads its daemon wiki; another lit face's realm refuses by name and hands back no record, the same title standing in the caller's wiki as the control; a labelled realm folds to its own wiki; a rename follows the next call", async () => {
-    const named = await rig();
-    const r = await callRig(named, { slug: "forge" });
+  test("RED: the caller's own realm reads its daemon wiki; another lit face's realm folds to a visit (target=h<N>) and B's words come back, the same title standing in A's wiki; a dark face refuses face-not-open; a wiki inside B's realm, a crossed target and a write refuse by name; a labelled realm folds to its own wiki", async () => {
+    const forge = await rig();
+    const faceB = await rig();
+    const r = await callRig(forge, { slug: "forge" });
     r.engine.wiki.addTiddler({ title: islandLabelTitle("house", "forge") });
     r.engine.wiki.addTiddler({ title: islandLabelTitle("forge", "forge") });
-    named.engine.wiki.addTiddler({ title: ADDRESS, text: "the forge wiki's own" });
-    r.engine.wiki.addTiddler({ title: ADDRESS, text: "RECORD-IN-THE-CALLERS-WIKI" });
+    forge.engine.wiki.addTiddler({ title: ADDRESS, text: "the forge wiki's own" });
+    faceB.engine.wiki.addTiddler({ title: ADDRESS, text: "FACE-B-WORDS" });
+    r.engine.wiki.addTiddler({ title: ADDRESS, text: "FACE-A-WORDS" });
+    // The visit stands as the cross-face reactor hands it (keyhive tests/face-realm-visit.test.ts runs the real one): a read carrying
+    // `target` answers from the target's own wiki and names its face.
+    const table = new VerbTable();
+    const realGet = makeTiddlerGetReactor(r.opts);
+    const faceBGet = makeTiddlerGetReactor(faceB.opts);
+    const seen: Array<Record<string, unknown>> = [];
+    table.register("tiddler-get", async (args, c) => {
+      seen.push(args);
+      const { target, ...rest } = args;
+      return target === undefined ? realGet(args, c) : { ...(await faceBGet(rest, c)), face: 1, visit: true };
+    });
+    table.register("tiddler-put", makeTiddlerPutReactor(r.opts));
+    for (const [address, seat] of Object.entries(TIDDLER_CALL_SEATS)) table.answer(address, seat);
+    let visits: FaceVisits = { self: 0, lit: { "ahi-nalu": 1 }, dark: ["quiet"] };
     let own: Record<string, string> = { mara: "default" };
-    let others: string[] = ["ahi-nalu"];
-    const reactor = makeCallReactor(r.table, tiddlerCallSource({ ...r.opts, faceRealms: () => own, otherFaces: () => others }, () => null));
-    const get = (title: string) => reactor({ verb: "get", params: { title, aperture: "arc" }, surface: "cli" }, ctx());
+    const reactor = makeCallReactor(table, tiddlerCallSource({ ...r.opts, faceRealms: () => own, visits: () => visits }, () => null));
+    const go = (verb: string, params: Record<string, unknown>) => reactor({ verb, params, surface: "cli" }, ctx());
+    const get = (title: string, more: Record<string, unknown> = {}) => go("get", { title, aperture: "arc", ...more });
     const mine = await get(`mara:${ADDRESS}`);
     expect(mine).toMatchObject({ recipe: "default" });
-    expect(JSON.stringify(mine)).toContain("RECORD-IN-THE-CALLERS-WIKI");
-    // Another lit face's realm never reads the caller's wiki: it refuses by name, and the cure names the read's target.
-    const refused = await get(`ahi-nalu:${ADDRESS}`).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
-    expect(refused?.reason).toBe("address-face-not-yours");
-    expect(refused?.message).toContain("target=ahi-nalu");
-    expect(JSON.stringify(refused)).not.toContain("RECORD-IN-THE-CALLERS-WIKI");
+    expect(JSON.stringify(mine)).toContain("FACE-A-WORDS");
+    // Another lit face's realm folds to the visit, and B's words come back naming B's face; A's words never answer.
+    const visited = await get(`ahi-nalu:${ADDRESS}`);
+    expect(seen.at(-1)).toMatchObject({ target: "h1" });
+    expect(visited).toMatchObject({ face: 1, visit: true });
+    expect(JSON.stringify(visited)).toContain("FACE-B-WORDS");
+    expect(JSON.stringify(visited)).not.toContain("FACE-A-WORDS");
+    // A dark face refuses face-not-open, never address-owner-unknown.
+    await expect(get(`quiet:${ADDRESS}`)).rejects.toMatchObject({ reason: "face-not-open" });
+    // A wiki inside another face's realm: a visit reads the daemon wiki alone, so it refuses by name.
+    await expect(get(`ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`)).rejects.toMatchObject({ reason: "cross-face-wiki-unreached", message: expect.stringContaining("a gap in this house") });
+    // A caller naming the realm and a different target refuses by name; the same face by ordinal is one visit.
+    await expect(get(`ahi-nalu:${ADDRESS}`, { target: "h2" })).rejects.toMatchObject({ reason: "address-target-crossed" });
+    await expect(get(`mara:${ADDRESS}`, { target: "h1" })).rejects.toMatchObject({ reason: "address-target-crossed" });
+    expect(await get(`ahi-nalu:${ADDRESS}`, { target: "h1" })).toMatchObject({ face: 1 });
+    // A write to another face's realm refuses by name; its words say a read visits and a write asks that face.
+    const write = await go("put", { title: `ahi-nalu:${ADDRESS}`, text: "x" }).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
+    expect(write?.reason).toBe("cross-face-write-refused");
+    expect(write?.message).toContain("a write asks that face");
+    expect(write?.message).toContain("lares intent issue tiddler-put");
+    // A labelled realm still folds to its own wiki, and a stranger refuses as unknown.
     expect(await get(`forge:${ADDRESS}`)).toMatchObject({ recipe: "forge" });
     await expect(get(`nowhere:${ADDRESS}`)).rejects.toMatchObject({ reason: "address-owner-unknown" });
     // A rename lands, and the next call follows it; a call whose caller the island cannot tell maps nothing.
-    own = { iris: "default" }; others = [];
+    own = { iris: "default" }; visits = { self: 0, lit: {}, dark: [] };
     await expect(get(`mara:${ADDRESS}`)).rejects.toMatchObject({ reason: "address-owner-unknown" });
     expect(await get(`iris:${ADDRESS}`)).toMatchObject({ recipe: "default" });
-    own = {};
+    own = {}; visits = { self: null, lit: {}, dark: [] };
     await expect(get(`iris:${ADDRESS}`)).rejects.toMatchObject({ reason: "address-owner-unknown" });
   });
 });

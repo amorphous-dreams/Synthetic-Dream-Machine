@@ -69,6 +69,7 @@ import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { isVesselGround } from "@lararium/mesh/register-bags";
 import { VesselUnavailable } from "@lararium/mesh/answer-home";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
+import type { FaceVisits } from "@lararium/mesh/address-fold";
 import type { CompactSlotPort, ComposedIslandContext, IslandBehavior, IslandContext, DaemonBehaviorOptions, VerbReactor, VerbTable } from "@lararium/tw5";
 import type { IslandMsg_Manifest, JoinedFaceAuth } from "@lararium/mesh/island-protocol";
 import type { Hand } from "@lararium/mesh/session-contract";
@@ -151,12 +152,13 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  under the grants the vessel named for that face (`JoinedFaceAuth.diskMirrors`). keyhive stays fs-blind: the node entry
    *  mounts it (`mountLitFaceProjection`). Absent (a browser vessel) → a sibling projects nothing. */
   projectLitFace?: (ctx: IslandContext) => LitFaceProjectionMount;
-  /** `faceRealms` — THE CALLER'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): the call verb's address fold asks it
-   *  at each call, handed the face whose session placed the call (`caller`, null where this island cannot tell which face calls)
-   *  and the other lit faces. A face reaches its own daemon wiki alone (`recipe=default`), so `own` maps only the caller's pet name,
-   *  and `others` names the rest, whose realms refuse by name. keyhive stays fs-blind: the node entry reads the pet names off its
-   *  label shelf. Absent (a browser vessel) → no face names a realm, and only a labelled realm folds. */
-  faceRealms?: (faces: { readonly caller: FaceOrdinal | null; readonly others: readonly FaceOrdinal[] }) => { readonly own: Readonly<Record<string, string>>; readonly others: readonly string[] };
+  /** `faceRealms` — THE FACES' REALMS (a-realm-always-holds-its-own-wiki; lit-faces): the call verb's address fold asks it at each call,
+   *  handed the face whose session placed the call (`caller`, null where this island cannot tell which face calls) and the other
+   *  lit faces. It answers the caller's own pet name bound to its daemon wiki (`own`), the caller's ordinal (`self`), each other lit
+   *  face's pet name bound to its ordinal (`lit`: its realm folds to a visit, the standing cross-face reactor), and the pet names of
+   *  faces the house holds that stand shut (`dark`: their realms refuse `face-not-open`). keyhive stays fs-blind: the node entry reads
+   *  the pet names off its label shelf. Absent (a browser vessel) → no face names a realm, and only a labelled realm folds. */
+  faceRealms?: (faces: { readonly caller: FaceOrdinal | null; readonly others: readonly FaceOrdinal[] }) => { readonly own: Readonly<Record<string, string>> } & FaceVisits;
 };
 
 /** What a shore injects so the content-key holder can stand in the daemon island. */
@@ -1640,7 +1642,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const me = caller === null ? null : lit.find((f) => f.handleIndex === caller) ?? null;
           return faceRealms({ caller: me, others: me === null ? [] : lit.filter((f) => f !== me) });
         };
-        return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, otherFaces: (vctx: { readonly presenter?: string }) => read(vctx).others };
+        return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, visits: (vctx: { readonly presenter?: string }) => { const { own: _own, ...visits } = read(vctx); return visits; } };
       })();
       const engineOpts = { ...memeOpts, ...casOpts, ...faceRealmsNow, wikis: namedWikiEnginesOf(ctx, memeOpts) };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
