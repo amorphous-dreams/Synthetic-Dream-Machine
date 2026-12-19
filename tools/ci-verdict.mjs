@@ -62,6 +62,11 @@ import { ghStands, restSh } from "./gh-rest.mjs";
 
 /** A run that reached its own end: it measured something. A cancelled or skipped run measured nothing whole. */
 const WHOLE = new Set(["success", "failure", "timed_out", "startup_failure", "action_required"]);
+/**
+ * NO CLOCK ORDERS THE RUNS (lar:///ha.ka.ba/memory/claude/project/no-global-now-attacker-clock): newest first by run id
+ * (databaseId), then by attempt within one run; a run's createdAt never reaches this reader. Pure.
+ */
+export const byRunId = (a, b) => (Number(b.databaseId) - Number(a.databaseId)) || (Number(b.attempt ?? 1) - Number(a.attempt ?? 1));
 /** A job or step conclusion that counts as a red. */
 const RED = new Set(["failure", "timed_out", "startup_failure", "action_required"]);
 
@@ -126,12 +131,12 @@ export function witnessOf({ scoped, runs, ancestry, views = {} }) {
 /**
  * Read the verdict for `head` off a branch's runs.
  *
- * @param runs   `gh run list --json databaseId,headSha,status,conclusion,createdAt,url`, in any order
+ * @param runs   `gh run list --json databaseId,headSha,status,conclusion,url,attempt`, in any order
  * @param head   the full sha asked about
  * @param views  run views by `databaseId` (`gh run view --json jobs`); only the head's run and the last whole run get read
  */
 export function readVerdict({ runs, head, views = {} }) {
-  const newestFirst = [...runs].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const newestFirst = [...runs].sort(byRunId);
   const own = newestFirst.find((r) => r.headSha === head) ?? null;
   const lastWhole = newestFirst.find((r) => r.status === "completed" && WHOLE.has(r.conclusion)) ?? null;
   const cancelledSince = lastWhole === null ? 0
@@ -210,14 +215,14 @@ export function heldOutDrivers(view, drivers = DRIVERS.map((d) => d.driver)) {
 /**
  * The third reading: what the held-out drivers say about `head`.
  *
- * @param runs    `gh run list --workflow held-out.yml --json databaseId,headSha,status,conclusion,createdAt,url`
+ * @param runs    `gh run list --workflow held-out.yml --json databaseId,headSha,status,conclusion,url,attempt`
  * @param head    the full sha asked about
  * @param views   run views by `databaseId`; only the run shown gets read
  * @param behind  how many commits the shown run's head stands behind `head` (`git rev-list --count`), or null
  *                where the checkout cannot say
  */
 export function readHeldOut({ runs, head, views = {}, behind = null }) {
-  const newestFirst = [...runs].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+  const newestFirst = [...runs].sort(byRunId);
   const shown = newestFirst.find((r) => r.headSha === head) ?? newestFirst[0] ?? null;
   if (shown === null) {
     return { state: "unread", why: "no held-out run stands on this branch: no container driver measured any head of it", head, run: null, runHead: null, coversHead: false, behind: null, url: null, drivers: heldOutDrivers(undefined).entries, other: [] };
@@ -339,7 +344,7 @@ export function heldOutDark(head, reason) {
 
 /** The held-out reading from the run's own conclusion alone, where its jobs endpoint stayed unreadable. */
 export function heldOutByConclusion({ runs, head }) {
-  const run = [...runs].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).find((r) => r.headSha === head);
+  const run = [...runs].sort(byRunId).find((r) => r.headSha === head);
   const base = heldOutUnreadable(head, "no held-out run names this head");
   if (!run) return base;
   const note = "run conclusion only; its jobs endpoint stayed unreadable";
@@ -352,7 +357,7 @@ export function heldOutByConclusion({ runs, head }) {
 
 // SUBSTRATE BOUND: sixty seconds bounds one `gh` or `git` call against a network that may never answer; it reports that call unreadable and judges no CI.
 const defaultSh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60000, maxBuffer: 64 * 1024 * 1024 }).trim();
-const FIELDS = "databaseId,headSha,status,conclusion,createdAt,url,attempt";
+const FIELDS = "databaseId,headSha,status,conclusion,url,attempt";
 const reasonOf = (e) => String(e?.stderr || e?.message || e).trim().split("\n")[0].slice(0, 200);
 
 /** One whole reading of `head`. A call that reads UNREADABLE marks its failure `dark` and hands it up; a hard failure throws as it stands. */

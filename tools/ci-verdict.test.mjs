@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
-import { MERGE_JOB, classifyFailure, driverOf, exitOf, failing, heldOutBranchPatterns, heldOutDrivers, heldOutMeasures, heldOutUnreadable, jobMinutes, main, readHeldOut, readVerdict, render, renderHeldOut, renderJobMinutes } from "./ci-verdict.mjs";
+import { MERGE_JOB, byRunId, classifyFailure, driverOf, exitOf, failing, heldOutBranchPatterns, heldOutDrivers, heldOutMeasures, heldOutUnreadable, jobMinutes, main, readHeldOut, readVerdict, render, renderHeldOut, renderJobMinutes } from "./ci-verdict.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const { runs, views, heldOutRuns, heldOutViews } = JSON.parse(readFileSync(join(HERE, "ci-verdict.fixture.json"), "utf8"));
@@ -74,7 +74,7 @@ test("UNREAD: a head whose run still runs, and a head no run names", () => {
 
 test("the count of runs cancelled since the last whole verdict reads off the list, in any order", () => {
   // Drop the two newest entries: the newest left is a cancelled run, with two more between it and the red run before them.
-  const older = [...runs].sort((x, y) => y.createdAt.localeCompare(x.createdAt)).slice(2);
+  const older = [...runs].sort(byRunId).slice(2);
   const v = readVerdict({ runs: [...older].reverse(), head: older[0].headSha, views: {} });
   assert.equal(v.state, "unread");
   assert.equal(v.last.run, 38373405073);
@@ -127,7 +127,7 @@ const unfolded = (over = {}) => ({ jobs: [
   { name: "Held-out · contract-witness", status: "completed", conclusion: "success" },
   { name: "Merge the cells", status: "completed", conclusion: "success" },
 ].map((j) => ({ ...j, ...(over[j.name] ?? {}) })) });
-const heldRun = (over = {}) => [{ databaseId: 7, headSha: "c".repeat(40), status: "completed", conclusion: "success", createdAt: "2026-10-14T02:00:00Z", url: "https://example.invalid/7", ...over }];
+const heldRun = (over = {}) => [{ databaseId: 7, headSha: "c".repeat(40), status: "completed", conclusion: "success", url: "https://example.invalid/7", ...over }];
 
 test("CONTROL: the held-out recording holds a whole red run of one job per driver, and a job name reads its driver", () => {
   assert.equal(heldOutRuns[0].databaseId, HELD_RUN);
@@ -265,7 +265,7 @@ test("a detached checkout refuses an unnamed branch before reading runs; an atta
 // ── B3: the three-state verdict, one whole read, and the job-minutes line ─────────────────────────────────────────────
 const T0 = "2026-10-30T10:00:00Z", T1 = "2026-10-30T10:06:00Z";
 const SHA = "a".repeat(40);
-const mkRun = (o = {}) => ({ databaseId: 11, headSha: SHA, status: "completed", conclusion: "success", createdAt: T0, url: "https://example/run/11", ...o });
+const mkRun = (o = {}) => ({ databaseId: 11, headSha: SHA, status: "completed", conclusion: "success", url: "https://example/run/11", ...o });
 const mkHeld = (o = {}) => mkRun({ databaseId: 22, url: "https://example/run/22", ...o });
 const mkJob = (name, startedAt, completedAt, o = {}) => ({ name, status: "completed", conclusion: "success", startedAt, completedAt, steps: [], ...o });
 const heldGreenView = () => ({ jobs: [...DRIVERS.map((d) => mkJob(`Held-out · ${d.driver}`, T0, T1)), mkJob(MERGE_JOB, T0, T1)] });
@@ -501,4 +501,18 @@ test("RED a red whose failed steps all read checkout or fetch reads red: network
   assert.equal(c.network, false);
   const gatesOnly = readVerdict({ runs: [mkRun({ conclusion: "failure" })], head: SHA, views: { 11: { jobs: net.jobs.slice(1) } } });
   assert.equal(gatesOnly.network, false, "a gate red alone names no network");
+});
+
+// NO CLOCK CHOOSES THE RUN (lar:///ha.ka.ba/memory/claude/project/no-global-now-attacker-clock): where two runs name one head, the
+// run id (databaseId, then attempt) decides which speaks, never createdAt; a planted createdAt that disagrees moves nothing.
+test("RED a head's run reads by run id and attempt, never by createdAt", () => {
+  const older = mkRun({ databaseId: 11, conclusion: "failure", createdAt: "2099-01-01T00:00:00Z" });
+  const newer = mkRun({ databaseId: 12, conclusion: "success", createdAt: "1999-01-01T00:00:00Z" });
+  const v = readVerdict({ runs: [older, newer], head: SHA, views: { 12: { jobs: [mkJob("Test", T0, T1)] } } });
+  assert.equal(v.run, 12);
+  assert.equal(v.state, "green");
+  const h = readHeldOut({ runs: [mkHeld({ databaseId: 30, conclusion: "failure", createdAt: "2099-01-01T00:00:00Z" }), mkHeld({ databaseId: 31, createdAt: "1999-01-01T00:00:00Z" })], head: SHA });
+  assert.equal(h.run, 31);
+  const a = readVerdict({ runs: [mkRun({ attempt: 2, conclusion: "success", createdAt: "1999-01-01T00:00:00Z" }), mkRun({ attempt: 1, conclusion: "failure", createdAt: "2099-01-01T00:00:00Z" })], head: SHA, views: { 11: { jobs: [mkJob("Test", T0, T1)] } } });
+  assert.equal(a.state, "green", "the later attempt of one run speaks");
 });
