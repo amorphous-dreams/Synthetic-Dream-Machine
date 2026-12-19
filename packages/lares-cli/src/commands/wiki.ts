@@ -35,6 +35,7 @@ import { DoorUsage, countOf, guardDoor, runDoor, wordOf, type DoorPlan } from ".
 import { targetOf } from "../target-option.js";
 import { helpLines } from "../command-help.js";
 import { stdout } from "node:process";
+import { cmdWikiRender } from "./wiki-render.js";
 import type { ParsedArgs } from "../parse-args.js";
 
 type WikiSubcommand = (args: ParsedArgs) => Promise<number>;
@@ -687,41 +688,8 @@ export async function cmdWikiWhich(args: ParsedArgs): Promise<number> {
 
 // ── THE TIDDLER DOOR's engine verbs: render · status ─────────────────────────────────────────
 
-/** `lares wiki render <title>` or `lares wiki render text='<span>'`: the daemon verb `wiki-render` and its args. */
-export function wikiRenderPlan(args: ParsedArgs): DoorPlan {
-  const title = args.positional[0];
-  const span = typeof args.options["text"] === "string" ? args.options["text"] : "";
-  if (args.options["output"] !== undefined) {
-    if (args.options["output"] !== "workspace") throw new DoorUsage("output= names workspace alone");
-    if (!title || span || args.options["target"] !== undefined || args.options["after"] !== undefined || args.options["form"] !== undefined) throw new DoorUsage("wiki render output=workspace needs one source filter and takes no span, visit, cursor or form");
-    const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki render"), filter: title, output: "workspace" };
-    if (args.options["filename"] !== undefined) out["filename"] = args.options["filename"];
-    if (args.options["type"] !== undefined) out["type"] = args.options["type"];
-    if (args.options["template"] !== undefined) out["template"] = args.options["template"];
-    if (args.flags["overwrite"] === true) out["overwrite"] = true;
-    if (args.options["variables"] !== undefined) {
-      let variables: unknown;
-      try { variables = JSON.parse(args.options["variables"]!); } catch { throw new DoorUsage("variables= reads a JSON object of paired names and values"); }
-      if (!variables || typeof variables !== "object" || Array.isArray(variables) || Object.values(variables).some((v) => typeof v !== "string")) throw new DoorUsage("variables= reads a JSON object of paired names and values");
-      out["variables"] = variables;
-    }
-    return { verb: "wiki-render-out", args: out };
-  }
-  if (Boolean(title) === Boolean(span)) throw new DoorUsage("name one source: a title (`lares wiki render \"My Note\" recipe=default`) or a span (`text=\"''bold'' {{My Note}}\"`)");
-  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki render"), ...(title ? { title } : { text: span }), ...targetOf(args) };
-  const form = wordOf(args.options["form"]);
-  if (form) {
-    if (form !== "text" && form !== "html") throw new DoorUsage(`form= reads text or html (got "${form}")`);
-    out["form"] = form;
-  }
-  const type = wordOf(args.options["type"]);
-  if (type) out["type"] = type;
-  const maxBytes = countOf(args.options["max-bytes"], "max-bytes");
-  if (maxBytes !== null) out["maxBytes"] = maxBytes;
-  const after = wordOf(args.options["after"]);
-  if (after) out["after"] = after;
-  return { verb: "wiki-render", args: out };
-}
+// The render's plan and handler rest in `wiki-render.ts`, light enough that a render line loads them alone (jalan).
+export { wikiRenderPlan } from "./wiki-render.js";
 
 /** `lares wiki parse <title>` or `lares wiki parse text='<span>'`: the daemon verb `wiki-parse` (lar:///engine.wiki.parses), cut by `aperture=`. */
 export function wikiParsePlan(args: ParsedArgs): DoorPlan {
@@ -752,31 +720,6 @@ async function cmdWikiParse(args: ParsedArgs): Promise<number> {
 /** `lares wiki status`: the daemon verb `wiki-status` and its args. */
 function wikiStatusPlan(args: ParsedArgs): DoorPlan {
   return { verb: "wiki-status", args: { ...engineContainerArgs(args, "wiki status"), ...targetOf(args) } };
-}
-
-async function cmdWikiRender(args: ParsedArgs): Promise<number> {
-  return guardDoor(args, "wiki render", async () => {
-    const plan = wikiRenderPlan(args);
-    const ran = await runDoor(args, "wiki render", plan);
-    if (!ran.ok) return ran.exit;
-    const out = ran.output;
-    if (plan.verb === "wiki-render-out" && out["outcome"] === "partial") {
-      emit(args, { ok: false, requestId: ran.requestId, data: out,
-        error: { code: "render-partial", message: String(out["refusal"] ?? "render output stopped after some files landed") },
-        human: () => { console.error(String(out["has"] ?? "")); console.error(String(out["refusal"] ?? "render output stopped")); } });
-      return 4;
-    }
-    emit(args, {
-      ok: true, requestId: ran.requestId, data: out,
-      // The render alone reaches stdout, so a pipe carries it; the reading rides stderr.
-      human: () => {
-        if (plan.verb === "wiki-render-out") { console.log(String(out["has"] ?? "")); for (const file of (out["files"] as Array<{ name: string; bytes: number }> ?? [])) console.log(`${file.name}\t${file.bytes}`); return; }
-        stdout.write(String(out["text"] ?? ""));
-        if (out["truncated"] === true) console.error(`\ntruncated at the byte cap (${out["bytes"]} bytes whole) · next: after=${out["next"]}`);
-      },
-    });
-    return 0;
-  });
 }
 
 async function cmdWikiStatus(args: ParsedArgs): Promise<number> {

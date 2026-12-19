@@ -165,7 +165,7 @@ event = "UserPromptSubmit"
 script = "lares-tick-hook.mjs"
 command = 'node "$CLAUDE_PROJECT_DIR/packages/lares-cli/.claude-plugin/hooks/lares-tick-hook.mjs"'
 timeout = 25
-what = "a prompt opening on ``<<~ tick title=`<title>`>>`` (a session cron's tick) hears that title rendered through the wiki render door (`lares wiki render '<title>' recipe=default form=text`, through the checkout's shim) as its context, headed by the title; the vessel's observation answers first, and a house that answers no up hands one line naming the render owed; any fault stays silent and never blocks the prompt (`lares-tick-hook.mjs`)"
+what = "a prompt opening on ``<<~ tick title=`<title>`>>`` (a session cron's tick) hears that title rendered through the wiki render door (`lares wiki render '<title>' recipe=default form=text`, through the checkout's shim) as its context, headed by the title; the render's own answer decides in one read, and a render that refuses (a house standing down refuses by name) or lands no text hands one line naming the render owed; any fault stays silent and never blocks the prompt (`lares-tick-hook.mjs`)"
 
 [[repo]]
 id = "claude.hear-stop"
@@ -846,6 +846,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iaIchEh142tkLA-YCo3ZuX75vQEDOn1n__PuUfG3fDw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;bVjdG1bedUefC-jQBqurly0z8Er48GrXCK74IJ_Xh38`>>
 
 <<^ code=`&#x0004;` to=`?`>>

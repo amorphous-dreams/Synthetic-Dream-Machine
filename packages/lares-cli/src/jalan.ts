@@ -4,7 +4,8 @@
  * chooses the hand). The committed bin hands every line here, from
  * every seat (host, container, bench), and this entry loads what a call needs alone: the bridge, the call door and the relay. It
  * reads no seat and no environment to pick a road: a call (a call word, an address, a bearing, `-`) rides the vessel's socket under
- * one key (`verb-call.ts`), and `lares help <words>` renders the carriers your wiki holds. THE ONE SEAM: any other line (a door, a
+ * one key (`verb-call.ts`), `lares help <words>` renders the carriers your wiki holds, and a render line (`lares wiki render`,
+ * no `output=`) loads its own handler alone (`commands/wiki-render.ts`). THE ONE SEAM: any other line (a door, a
  * keyword line, the bare line, the door list) and a call the vessel binds as a host door (`handler: host`, `commands/call.ts`) load
  * the dispatcher (`bin/lares.ts`), which runs what needs this machine.
  */
@@ -25,7 +26,15 @@ export function jalanOf(argv: readonly string[]): "house" | "hand" {
   return head !== undefined && isCallWord(head) && !rest.some(HELP_ASK) ? "house" : "hand";
 }
 
-async function run(argvIn: readonly string[]): Promise<number> {
+/** True where a line renders through its own road: `wiki render` with a source, landing no files (`output=`) and asking no help. */
+export function renderLine(argv: readonly string[]): boolean {
+  return argv[0] === "wiki" && argv[1] === "render" && argv.length > 2 && !argv.slice(2).some((t) => HELP_ASK(t) || t.startsWith("output="));
+}
+
+async function run(argvIn: readonly string[], render: boolean): Promise<number> {
+  // A RENDER LINE WALKS ITS OWN ROAD (`commands/wiki-render.ts`): the vessel renders in one ask, so the line loads the render's
+  // handler alone and never the dispatcher's table.
+  if (render) return await (await import("./commands/wiki-render.js")).runRenderLine(argvIn);
   const forwarded = await bridge([...argvIn], CALL_VERBS);
   if (typeof forwarded === "number") return forwarded;
   const argv = forwarded === null ? argvIn : [...forwarded.dispatch];
@@ -40,7 +49,8 @@ async function seam(): Promise<void> {
 
 export async function main(): Promise<void> {
   const argv = bearingArgv(process.argv.slice(2));
-  if (jalanOf(argv) === "hand") return seam();
+  const render = renderLine(argv);
+  if (!render && jalanOf(argv) === "hand") return seam();
   // A help no carrier spells: the dispatcher names the cure (a shim verb's entry, an unknown door).
   if (argv[0] === "help") {
     if (await (await import("./command-help.js")).renderCommandHelp(argv.slice(1))) return;
@@ -48,7 +58,7 @@ export async function main(): Promise<void> {
   }
   const pipes = guardClosedStreams([{ name: "stdout", stream: process.stdout }, { name: "stderr", stream: process.stderr }]);
   let code: number;
-  try { code = await run(argv); }
+  try { code = await run(argv, render); }
   catch (err) {
     releaseRelays();
     if (houseRootUnnamed(err)) { console.error(crashReading(err)); process.exitCode = HOUSE_ABSENT_EXIT; return; }
