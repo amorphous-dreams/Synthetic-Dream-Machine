@@ -27,7 +27,7 @@ test("the wake carries the memory index beside the frame and the homes line", as
   assert.match(context, /Lares memory index: 2 entries\n/);
   assert.match(context, /lar:\/\/\/ha\.ka\.ba\/memory\/project\/house-laws — The seven house laws\.\n/);
   assert.match(context, /lar:\/\/\/ha\.ka\.ba\/memory\/state\/open-ledger — What stands open\.\n/);
-  assert.match(context, /read an entry: get\(title=<title>, recipe="default", aperture="arc"\)/);
+  assert.match(context, /read an entry: get\(title=<title>, aperture="arc"\)/);
   assert.doesNotMatch(context, /after=/);
   // The read rides the vessel's own door: the daemon wiki, the index tag, title and description, an entry limit, a byte cap.
   assert.deepEqual(calls.index, ["get", "filter=[tag[stage/index]] -[lares.stage[state]]", "fields=title,description", "limit=32", `max-bytes=${INDEX_BYTES}`, "json=true"]);
@@ -41,7 +41,7 @@ test("a page with a cursor names the call that reads further", async () => {
     index: answered(page([entry("a/one", "One."), entry("a/two", "Two.")], { total: 6, next: "2.90a1a6dbea5e1f15" })),
   }) });
   assert.match(context, /Lares memory index: 6 entries \(2 shown\)\n/);
-  assert.match(context, /read further: get\(filter="\[tag\[stage\/index\]\] -\[lares\.stage\[state\]\]", recipe="default", params=\{"fields": "title,description"\}, after="2\.90a1a6dbea5e1f15"\)/);
+  assert.match(context, /read further: get\(filter="\[tag\[stage\/index\]\] -\[lares\.stage\[state\]\]", params=\{"fields": "title,description"\}, after="2\.90a1a6dbea5e1f15"\)/);
 });
 
 test("the byte cap cuts the index and says so", () => {
@@ -171,7 +171,7 @@ test("wake-leads-with-entries-in-play: every wake prints the state entries befor
     // The rest keep the door's own order.
     assert.equal(lines[head + 2], "lar:///ha.ka.ba/memory/state/porch-2026-11-16 — The porch: what the last sitting left on the step.");
     assert.equal(lines[head + 4], "lar:///ha.ka.ba/memory/state/standing-orders — The orders that stand.");
-    assert.match(lines[head + 5], /read an entry: get\(title=<title>, recipe="default", aperture="arc"\)/);
+    assert.match(lines[head + 5], /read an entry: get\(title=<title>, aperture="arc"\)/);
     // The read derives the entries by their address prefix, slot titles (`…#/entry`) left out: no list of addresses rides the wake.
     // No sort by `modified`: the stage memes carry no such field, so the door's title order stands.
     assert.deepEqual(calls.state, stateArgv());
@@ -406,7 +406,7 @@ test("wake-offers-the-law: the pins lead, marked, then the first law entries the
   assert.equal(lines[head + 3], `📌 ${API}/mu — null-oracle core`);
   assert.equal(lines[head + 6], `   ${API}/pono/law-00 — the law of pono/law-00`);
   assert.equal(lines[head + 5 + LAW_ENTRIES], `   ${API}/pono/law-07 — the law of pono/law-07`);
-  assert.ok(lines[head + 6 + LAW_ENTRIES].startsWith(`read the rest: act(address="lar:///engine.law.indexes", args={"after": <next>}) or lares law index all=true; the filter: get(filter="${LAW_INDEX_FILTER}", recipe="default", params={"fields": "title,description,role"}); pin or unpin: act(address="lar:///engine.law.pins"`));
+  assert.ok(lines[head + 6 + LAW_ENTRIES].startsWith(`read the rest: act(address="lar:///engine.law.indexes", args={"after": <next>}) or lares law index all=true; the filter: get(filter="${LAW_INDEX_FILTER}", params={"fields": "title,description,role"}); pin or unpin: act(address="lar:///engine.law.pins"`));
   assert.doesNotMatch(context, /law-08/);
   // Both reads ride the vessel's own filter door over the daemon wiki.
   assert.deepEqual(calls.law, lawArgv());

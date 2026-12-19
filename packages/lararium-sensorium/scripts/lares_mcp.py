@@ -217,8 +217,8 @@ SHORE_ISLANDS = ("wiki", "daemon")
 
 # What the seat tells a client at its first contact: read the house's law before acting.
 SEAT_LEAD = (
-    "Seven tools reach the house, each one call shape: `get`, `put`, `delete` and `rename` move records (`get(title=..., "
-    "aperture=\"arc\")` reads a meme whole, `aperture=\"measure\"` its card; `get(filter=...)` pages a TiddlyWiki filter; `put` and "
+    "Seven tools reach the house, each one call shape: `get`, `put`, `delete` and `rename` move records (`get(title=\"lar:///ha.ka.ba/memory/x\")` reads the daemon wiki, `get(title=\"lar://herm/ha.ka.ba/herm/operator-environment\")` another wiki: the "
+    "word between the slashes names the wiki, a blank names your own; `aperture=\"arc\"` reads a meme whole, `aperture=\"measure\"` its card; `get(filter=...)` pages a TiddlyWiki filter; `put` and "
     "`delete` take `mu=\"pentacle\"` to preview and land nothing), and `act(address=..., args={...})` runs any affordance by its "
     "lar: address, its args bound at the vessel against the carrier's #/takes as the stack resolves it. A carrier seated in any "
     "layer brings its affordance with no new tool. Read the house's law first: `act(address=\"lar:///engine.law.indexes\")` "

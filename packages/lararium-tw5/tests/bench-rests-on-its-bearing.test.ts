@@ -105,6 +105,6 @@ describe.skipIf(wikiSkip)(`RED the waking card shows the stream's #/bench at its
   });
 
   test("a stream with no bench slot names the read that shows one", () => {
-    expect(render("measure", null)).toContain(`your bench (#/bench): none stands yet; the forge lays it when the bench's head pushes: lares get filter='[prefix[${STREAM}#/bench/]]' recipe=forge`);
+    expect(render("measure", null)).toContain(`your bench (#/bench): none stands yet; the forge lays it when the bench's head pushes: lares get title=lar://forge/ filter='[prefix[${STREAM}#/bench/]]'`);
   });
 });

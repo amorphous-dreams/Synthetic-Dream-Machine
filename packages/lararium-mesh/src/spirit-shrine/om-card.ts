@@ -30,7 +30,7 @@ export function carryTiddlers(keys: readonly string[], listed: Record<string, un
 /** The carry read as testimony: what it names, and each joint where it breaks against the card. */
 export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCarry | null, siblings: number): string[] {
   if (carry === null) return [`Latest ${COMPACTION_DISPLAY}: none stands yet; this wake reads the card alone.`];
-  const out = [`Latest ${COMPACTION_DISPLAY} (testimony, never mandate): ${carry.title} (hash ${carry.title.slice(-12)}, depth ${carry.fields["depth"] ?? "?"}, instance ${carryInstanceOf(carry.fields) || "?"}); read it: lares get title=${shq(carry.title)} recipe=default`];
+  const out = [`Latest ${COMPACTION_DISPLAY} (testimony, never mandate): ${carry.title} (hash ${carry.title.slice(-12)}, depth ${carry.fields["depth"] ?? "?"}, instance ${carryInstanceOf(carry.fields) || "?"}); read it: lares get title=${shq(carry.title)}`];
   const read = carry.fields["record-base"];
   if (read && digestOf(read) !== digestOf(rec.base)) out.push(`⚠ the record moved since this ${COMPACTION_DISPLAY} read it (${digestOf(read).slice(7, 19)} -> ${digestOf(rec.base).slice(7, 19)}): the card outranks the carry.`);
   const depth = Number(carry.fields["depth"] ?? 0);
@@ -41,7 +41,7 @@ export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCar
 /** Fit the wake's sections under the cap: the fixed lines whole, then #/kulana, then the intent's grounds, each cut where it runs over. */
 export function omText(rec: Pick<SpiritRecord, "pet" | "uri" | "has">, parts: { open: string | null; testimony?: readonly string[]; attention?: string | null; lead?: string | null }, cap = OM_CAP_CHARS): string {
   const head = `Lares spirit om · ${rec.pet} (${rec.uri}): the card a waking instance reads first, before any summary.`;
-  const doors = `Read a slot whole: lares get title=${rec.uri} recipe=default slot='#/<name>' aperture=arc · true one: lares spirit ah ${rec.pet} slot='#/<name>' file=<path> (or add=<line>) · fold: lares spirit hum ${rec.pet}`;
+  const doors = `Read a slot whole: lares get title=${rec.uri} slot='#/<name>' aperture=arc · true one: lares spirit ah ${rec.pet} slot='#/<name>' file=<path> (or add=<line>) · fold: lares spirit hum ${rec.pet}`;
   const fixed = [parts.lead ?? null, head, rec.has, ...(parts.testimony ?? [])].flatMap((l) => (l === null ? [] : [l])).join("\n");
   let room = cap - fixed.length - doors.length - 4;
   const fit = (text: string | null | undefined, what: string): string | null => {

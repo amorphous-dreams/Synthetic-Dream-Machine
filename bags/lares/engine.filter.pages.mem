@@ -24,7 +24,7 @@ The answer reads {recipe, filter, titles, total, next, asOf}; name `fields` and 
 
 The answer pages: at most 32 entries and `max-bytes` (65536 by default) per call; `total` counts every match and `next` names the cursor of the page behind: hand it back as `after` until `next` reads null (a terminal's `all` walks every page). A wiki that moved between pages refuses `filter-cursor-stale`; read again from the first page. A filter the engine cannot parse refuses `filter-malformed` with the engine's words.
 
-A rendered tiddler's slice: where one read of the whole render (the record carrying `rendered-from`) answers more than you need, filter its sources for the slice, `[tag[road/rank]sort[order]]` with `fields` naming `text`. `recipe` names the wiki, and the filter runs in that wiki's own engine: `default` names the worn face's daemon wiki, a slug any wiki this face reaches; a wiki it reaches none of refuses `wiki-unreached`. A bag names no wiki and takes no filter (`wiki-not-anchored`): read a bag's record through the record read. `target` names another lit face this read visits, through its canon and working layer alone. A filter result carries the named wiki's words; turn it through the five tools.
+A rendered tiddler's slice: where one read of the whole render (the record carrying `rendered-from`) answers more than you need, filter its sources for the slice, `[tag[road/rank]sort[order]]` with `fields` naming `text`. The wiki rides in the address: `title=lar://forge/` beside the filter names forge, and a call with no title reads the worn face's daemon wiki; `recipe` still names a wiki, and the filter runs in that wiki's own engine (`default` names the daemon wiki, a slug any wiki this face reaches); a wiki it reaches none of refuses `wiki-unreached`. A bag names no wiki and takes no filter (`wiki-not-anchored`): read a bag's record through the record read. `target` names another lit face this read visits, through its canon and working layer alone. A filter result carries the named wiki's words; turn it through the five tools.
 
 <<~/ahu>>
 
@@ -33,12 +33,13 @@ A rendered tiddler's slice: where one read of the whole render (the record carry
 !! shows ~ one-page · the-link-graph · the-work-slots · a-page-of-cards · hear-one-voice · a-visit
 
 ```memetic-wikitext
-<<has entity=`example` name=`one-page` params=`filter/[tag[memory]sort[title]] recipe/default limit/5 ~ one page; after continues it, all walks it`>>
-<<has entity=`example` name=`the-link-graph` params=`filter/[[[[Room 4]backlinks[]]]] recipe/default ~ every record that links to Room 4`>>
-<<has entity=`example` name=`the-work-slots` params=`filter/[prefix[lar:///ha.ka.ba/memory/rulings/]] recipe/default aperture/measure ~ each meme entry as its card: its bytes and its slots`>>
-<<has entity=`example` name=`a-page-of-cards` params=`filter/[tag[memory]sort[title]] recipe/default aperture/measure ~ a page of has lines: the card's range on a filter's page`>>
-<<has entity=`example` name=`hear-one-voice` params=`filter/[[[all[tiddlers]search:text:literal[Lares (Stranger)]]]] match/[[Lares (Stranger)]] recipe/default ~ one persona heard across every body: the filter narrows, the lens shows the lines`>>
-<<has entity=`example` name=`a-visit` params=`filter/[tag[memory]] recipe/default target/h1 ~ a lit sibling's daemon wiki, read while you keep your own face`>>
+<<has entity=`example` name=`one-page` params=`filter/[tag[memory]sort[title]] limit/5 ~ one page; after continues it, all walks it`>>
+<<has entity=`example` name=`in-another-wiki` params=`title/lar://forge/ filter/[tag[memory]sort[title]] limit/5 ~ the same page read in the forge wiki: the authority names it, the filter runs there`>>
+<<has entity=`example` name=`the-link-graph` params=`filter/[[[[Room 4]backlinks[]]]] ~ every record that links to Room 4`>>
+<<has entity=`example` name=`the-work-slots` params=`filter/[prefix[lar:///ha.ka.ba/memory/rulings/]] aperture/measure ~ each meme entry as its card: its bytes and its slots`>>
+<<has entity=`example` name=`a-page-of-cards` params=`filter/[tag[memory]sort[title]] aperture/measure ~ a page of has lines: the card's range on a filter's page`>>
+<<has entity=`example` name=`hear-one-voice` params=`filter/[[[all[tiddlers]search:text:literal[Lares (Stranger)]]]] match/[[Lares (Stranger)]] ~ one persona heard across every body: the filter narrows, the lens shows the lines`>>
+<<has entity=`example` name=`a-visit` params=`filter/[tag[memory]] target/h1 ~ a lit sibling's daemon wiki, read while you keep your own face`>>
 ```
 
 <<~/ahu>>
@@ -87,11 +88,11 @@ Testimony: the door checks; this slot grants nothing.
 !! refuses ~ filter-malformed · filter-cursor-stale · filter-context-alone · wiki-unreached · wiki-not-anchored · cross-face-private · face-not-open
 
 ```memetic-wikitext
-<<has entity=`refusal` name=`filter-malformed` params=`cure/[[engine.filter.pages filter/<filter> recipe/default]] ~ the engine cannot parse the filter; its words ride the refusal`>>
-<<has entity=`refusal` name=`filter-cursor-stale` params=`cure/[[engine.filter.pages filter/<filter> recipe/default]] ~ the wiki moved between pages; read again from the first page`>>
-<<has entity=`refusal` name=`filter-context-alone` params=`cure/[[engine.filter.pages filter/<filter> recipe/default match/<words> context/1]] ~ context shapes the lines match finds; name match beside it`>>
-<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.filter.pages filter/<filter> recipe/default]] ~ no wiki this face hosts or holds a share of answers the slug`>>
-<<has entity=`refusal` name=`wiki-not-anchored` params=`cure/[[engine.filter.pages filter/<filter> recipe/default]] ~ a filter runs in a wiki's engine; a bag names no wiki`>>
+<<has entity=`refusal` name=`filter-malformed` params=`cure/[[engine.filter.pages filter/<filter>]] ~ the engine cannot parse the filter; its words ride the refusal`>>
+<<has entity=`refusal` name=`filter-cursor-stale` params=`cure/[[engine.filter.pages filter/<filter>]] ~ the wiki moved between pages; read again from the first page`>>
+<<has entity=`refusal` name=`filter-context-alone` params=`cure/[[engine.filter.pages filter/<filter> match/<words> context/1]] ~ context shapes the lines match finds; name match beside it`>>
+<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.filter.pages filter/<filter> recipe/<wiki>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
+<<has entity=`refusal` name=`wiki-not-anchored` params=`cure/[[engine.filter.pages filter/<filter> recipe/<wiki>]] ~ a filter runs in a wiki's engine; a bag names no wiki`>>
 <<has entity=`refusal` name=`cross-face-private` params=`~ a visit reads another face's canon and working layer alone`>>
 <<has entity=`refusal` name=`face-not-open` params=`~ the face named stands shut; a visit reads a lit face alone`>>
 ```
@@ -155,6 +156,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CMDizI_A3oWiYhNcW3hl7oGQw0kOLSkQQhH14Ghnflw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qqgTz5AAsNV8SPxvseM8bW4WS64OeoYLRlE9pjRTe80`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -2,7 +2,7 @@
 /*
  * UserPromptSubmit · THE TICK RENDERS FROM THE WIKI (lar:///ink-clerk.the-tick.renders-from-the-wiki): a prompt that opens on
  * ``<<~ tick title=`<title>`>>`` (a session cron's tick, any hand's) hears that title rendered through the wiki render door
- * (`lares wiki render '<title>' recipe=default form=text`, through the checkout's shim), so the tick's notes ride the turn as a
+ * (`lares wiki render '<title>' form=text`, through the checkout's shim), so the tick's notes ride the turn as a
  * transclusion of the daemon wiki's record, its own transclusions (the dials, the rulings) carried whole. Generic: each tick
  * renders its own title, and a prompt that opens on anything else hears nothing from this hook.
  *
@@ -37,7 +37,7 @@ export function tickTitleOf(prompt) {
 export const renderArgv = (title) => ["wiki", "render", title, "recipe=default", "form=text", "json=true"];
 
 /** The door a hand takes where the render stays owed. */
-export const renderByHand = (title) => `lares wiki render '${title.replace(/'/g, `'\\''`)}' recipe=default form=text`;
+export const renderByHand = (title) => `lares wiki render '${title.replace(/'/g, `'\\''`)}' form=text`;
 
 /** The one line a tick hears where its render stays owed (`why` names the reason). */
 export const owedLine = (title, why) => `Tick · ${title}: ${why}, so its render stays owed; take it by hand: \`${renderByHand(title)}\``;

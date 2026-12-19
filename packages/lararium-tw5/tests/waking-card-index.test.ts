@@ -64,11 +64,11 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
   test("RED: the shrine index groups by kind read from fields; a note reads under notes, never as a stream", () => {
     const card = render("measure");
     expect(card).toContain(`Your shrine index (${SHRINE}; kinds read from fields):`);
-    expect(card).toContain(`Slots: #/intent 20 bytes · #/kulana 15 bytes · read one: lares get title='${SHRINE}' recipe=default slot='#/<name>' aperture=arc`);
-    expect(card).toMatch(new RegExp(`^\\* hum: stream\\.rests\\.quiet \\(0 ah\\) lares get filter='\\[\\[${esc(QUIET)}\\]\\] \\[prefix\\[${esc(QUIET)}/ah/\\]sort\\[created\\]\\]' recipe=default$`, "m"));
+    expect(card).toContain(`Slots: #/intent 20 bytes · #/kulana 15 bytes · read one: lares get title='${SHRINE}' slot='#/<name>' aperture=arc`);
+    expect(card).toMatch(new RegExp(`^\\* hum: stream\\.rests\\.quiet \\(0 ah\\) lares get filter='\\[\\[${esc(QUIET)}\\]\\] \\[prefix\\[${esc(QUIET)}/ah/\\]sort\\[created\\]\\]'$`, "m"));
     expect(card).toMatch(new RegExp(`^\\* om: card\\.reads\\.the-index \\(3 ah\\) lares get filter=`, "m"));
-    expect(card).toContain(`Msgs pending (1): msg/hear/0f68a1c4e484d5 from lar:///ha.ka.ba/shrine/spirit/luna lares get title='${SHRINE}/msg/hear/0f68a1c4e484d5' recipe=default`);
-    expect(card).toContain(`Notes and other: notes/2026-12-17 lares get title='${SHRINE}/notes/2026-12-17' recipe=default`);
+    expect(card).toContain(`Msgs pending (1): msg/hear/0f68a1c4e484d5 from lar:///ha.ka.ba/shrine/spirit/luna lares get title='${SHRINE}/msg/hear/0f68a1c4e484d5'`);
+    expect(card).toContain(`Notes and other: notes/2026-12-17 lares get title='${SHRINE}/notes/2026-12-17'`);
     // The circle names streams alone: no note, no msg, no entry.
     const circle = card.slice(card.indexOf("Your circle:"), card.indexOf("\n", card.indexOf("Your circle:")));
     expect(circle).not.toContain("notes/");
@@ -77,7 +77,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
 
   test("RED (ah.lands.everywhere): the shrine's own ah group reads in the index with its count and its read, never as a stream, a note or a msg", () => {
     const card = render("measure");
-    expect(card).toContain(`The shrine's own breath (ahs landed with no stream, beside the streams): 2 ah lares get filter='[prefix[${SHRINE}/ah/]sort[created]]' recipe=default`);
+    expect(card).toContain(`The shrine's own breath (ahs landed with no stream, beside the streams): 2 ah lares get filter='[prefix[${SHRINE}/ah/]sort[created]]'`);
     expect(card).not.toMatch(/Notes and other:[^\n]*\bah\//);
     const circle = card.slice(card.indexOf("Your circle:"), card.indexOf("\n", card.indexOf("Your circle:")));
     expect(circle).not.toContain("ah/");
@@ -85,7 +85,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
 
   test("a crossed stream's line names the island it breathes on and reads there", () => {
     const card = render("measure");
-    expect(card).toContain(`* crossed (breathes on another island): far.breathes.on-forge (breathes on forge) lares get filter='[[${TWIN}]] [prefix[${TWIN}/ah/]sort[created]]' recipe=forge`);
+    expect(card).toContain(`* crossed (breathes on another island): far.breathes.on-forge (breathes on forge) lares get title=lar://forge/ filter='[[${TWIN}]] [prefix[${TWIN}/ah/]sort[created]]'`);
   });
 
   test("a shrine holding no msg says so on its own line", () => {
@@ -95,7 +95,7 @@ describe.skipIf(wikiSkip)(`the waking card reads a shrine index${skipNote}`, () 
 
   test("every read the index hands reaches the worn face, naming none", () => {
     const card = e.wiki.renderText("text/plain", "text/vnd.tiddlywiki", GLOBAL_IMPORT + wakingCardCall(PET, "measure")!);
-    expect(card).toContain(`Notes and other: notes/2026-12-17 lares get title='${SHRINE}/notes/2026-12-17' recipe=default`);
+    expect(card).toContain(`Notes and other: notes/2026-12-17 lares get title='${SHRINE}/notes/2026-12-17'`);
     expect(card).not.toContain("face=");
   });
 });
