@@ -66,7 +66,7 @@ export const SPIRIT_STREAMS = "lar:///ha.ka.ba/shrine/spirit/";
 export const GEMS = "lar:///ha.ka.ba/memory/gems/";
 /** The fields a summons lays on an arm's stream; they burn once the body rests, and the words stay. */
 export const SUMMONS_FIELDS = [
-  "asked", "bench", "branch", "cap", "caused-by", "cwd", "errand-note", "exit", "face", "listenable", "log",
+  "asked", "bench", "branch", "cap", "caused-by", "cwd", "exit", "face", "listenable", "log",
   "msg-from", "msg-to", "offered-as", "offerer", "pid", "place", "subscribable",
 ] as const;
 

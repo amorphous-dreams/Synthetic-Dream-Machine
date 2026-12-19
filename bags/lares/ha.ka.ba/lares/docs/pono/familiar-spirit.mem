@@ -53,7 +53,7 @@ A familiar persists in its shrine at `lar:///ha.ka.ba/shrine/spirit/<pet-name>` 
 
 The slots read as one sentence: a spirit holds an intent, stands somewhere, and breathes through streams (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/shrine-streams-as-tiddlers`>>). The pet name stands as the title.
 
-* ''#/intent:'' what the spirit wants and its bearing, founded whole and verbatim (`lares spirit found`), with the canon and stage titles a waking stream reads first.
+* ''#/intent:'' what the spirit wants and its bearing, seeded whole on the founding om (`lares spirit om <pet> intent='…'`), with the canon and stage titles a waking stream reads first.
 * ''#/kulana:'' where it stands now: the loops still open and what each hum distills, written through so the next body reads them.
 * ''#/streams:'' a view over its stream tiddlers, `<shrine>/<stream>`, each a stream's own plain words; it holds no text of its own.
 * ''#/grant'' (a familiar's shrine alone): the trust grant, lei-shaped (scope, the never-list, the lapse, the attenuation).
@@ -130,6 +130,6 @@ The house speaks a spirit's life in working words: body, record, pet name, hoʻo
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;V7h0ouXNFy3ekF66kQMrI2LqpFwGXaz8ih3U5GVq7HY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;kSI8lW6gPsUqD5sZsEW8CXLshg2W6_0oXekw9-C2ST0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
