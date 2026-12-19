@@ -658,7 +658,8 @@ async function raiseHouse(ports: RitePorts, opts: { readonly branch?: string; re
   const light = owesLight(leiGone || !ports.keeperStand ? { ...r, keeper: r.keeper === "vests" ? null : r.keeper ?? null } : r);
   const awaitsHand = (why: string, extra: Record<string, unknown> = {}, hand: string = HAND_ACT) => {
     ports.say(`kūkulu: ${why}; the house stands as it stood, the image waits built, and nothing spent; your hand: ${hand} on a terminal`);
-    return { code: 0, data: { ...base, ...extra, begun: false, awaits: "hand", hand } };
+    // THE RAISE NAMES THE LIGHT IT NEEDS: the answer carries the stop's own `why`, so a hand outside the rite reads it by field.
+    return { code: 0, data: { ...base, ...extra, begun: false, awaits: "hand", hand, why } };
   };
   // THE LEI'S KEEPER HALF LICENSES THE LIGHT, a moved closure included: the raise spends its return where the keeper stands dark, and steps
   // back to the prior keeper closure where the new code fails its waking. No hand gets asked while a return stands, save one: THE

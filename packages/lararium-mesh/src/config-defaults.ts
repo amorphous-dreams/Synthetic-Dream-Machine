@@ -322,3 +322,18 @@ export function configShadowBody(title: string): string {
     ? `title: ${title}\ntype: text/vnd.tiddlywiki\n\n${entry.text}\n`
     : `title: ${title}\ntype: text/vnd.tiddlywiki\n`;
 }
+
+/**
+ * THE RAISE NAMES THE LIGHT IT NEEDS (vulcan.the-raise.names-the-light-it-needs): Vulcan's one raise proposal rests in the forge
+ * wiki (`VULCAN_RAISE`, recipe `BENCH_RECIPE`). Where a raise stops at the pūlama's gate on a light only the operator's route
+ * strikes (the rite answers `awaits: hand`), the raise hand writes the record breathing `owed`, its `owes` field naming
+ * `operator-light` and its `hand` field the act that strikes it. An owed light holds every later trunk head unasked until the house
+ * moves off the revision the record names (the light landed); the waking card reads it for every face as one line.
+ */
+export const VULCAN_RAISE = "lar:///ha.ka.ba/shrine/sprite/vulcan/raise";
+/** The breath a raise holds while it waits on a hand the raise hand never holds. */
+export const RAISE_OWED_BREATH = "owed";
+/** What an owed raise owes: the operator's light, struck by their route on a terminal. */
+export const OWES_OPERATOR_LIGHT = "operator-light";
+/** The fields only an owed light carries; a fresh proposal or a landed light unsets them. */
+export const OWED_LIGHT_FIELDS: readonly string[] = Object.freeze(["owes", "hand"]);

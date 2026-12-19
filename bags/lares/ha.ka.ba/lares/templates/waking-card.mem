@@ -12,7 +12,7 @@ uri-path  = "ha.ka.ba/lares/templates/waking-card"
 wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 ```
 
-\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", act:"", note:"", about:"", model:"", words:"", seat:"arm", course:"", bench:"")
+\parameters(pet, aperture:"measure", stream:"", acts:"", scan:"", holders:"", weave:"", at:"", act:"", note:"", about:"", model:"", words:"", seat:"arm", course:"", bench:"", light:"")
 \function waking-card.rank() [<aperture>match[pulse]] [<aperture>match[beat]] [<aperture>match[measure]] [<aperture>match[arc]] [<aperture>match[theme]] ~[[measure]]
 \function waking-card.grain() [waking-card.rank[]match[pulse]then[0]] ~[waking-card.rank[]match[beat]then[3]] ~[waking-card.rank[]match[measure]then[5]] ~[waking-card.rank[]match[arc]then[8]] ~[[999]]
 \function waking-card.weave-rank() [<weave>match[pulse]] [<weave>match[beat]] [<weave>match[measure]] [<weave>match[arc]] [<weave>match[theme]] ~[waking-card.rank[]]
@@ -38,6 +38,12 @@ wave      = "github.com/amorphous-dreams/Synthetic-Dream-Machine@develop"
 <!-- the shrine holds one clear intent, its heading at every rank; each stream clarifies an aspect of it (mantle.holds.intent) -->
 <$list filter="[<shrine>addsuffix[#/intent]get[text]splitregexp[\n]search-replace::regexp[^\s*!+\s*],[]trim[]!is[blank]first[]]" variable="heading" emptyMessage="""Your intent: none stands in your shrine's #/intent; seed it: <$text text=<<seed>>/>""">Your intent: <$text text=<<heading>>/></$list>
 </$let>
+\end
+
+\procedure waking-card.light()
+<!-- the raise names the light it needs (vulcan.the-raise.names-the-light-it-needs): om reads Vulcan's raise record off the forge wiki and, where it breathes owed on the operator's light, hands its one line here; every face reads it at every band, once per owed light -->
+<$list filter="[<light>!is[blank]]" variable="any"><$text text={{{ [<light>trim[]] }}}/>
+</$list>
 \end
 
 \procedure waking-card.your-stream()
@@ -307,12 +313,14 @@ Work in OODA-HA loops until you feel tired, then hum: take as many turns as you 
 
 ! Waking card ~ <$text text=<<pet>>/> at <$text text=<<waking-card.rank>>/><$list filter="[waking-card.seated[]]" variable="seated"> · the familiar's seat</$list>
 
+<<waking-card.light>>
+
 <<waking-card.intent-head>>
 
 <<waking-card.your-stream>>
 
 <$list filter="[waking-card.seated[]]" variable="seated" emptyMessage=<<waking-card.arm>>><<waking-card.familiar>></$list>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Xu9ALzajVk7FCEEQq575WYiEm4tPSRxVUS0kXwZ8b_g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;qmPPUjQK6KlCRVRtY-EVSXVkACiUznqj8YoBCSVkVqw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

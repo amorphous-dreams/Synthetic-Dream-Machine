@@ -175,7 +175,10 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
   it("RED (pulama-handoff): a struck fire due stops before the begin even where a hoʻāla lei holds a return: no lei spends, no raise, and the hand line names the scheduled struck fire; CONTROL: a moved closure under a hoʻāla lei with no struck fire due raises by the lei", async () => {
     const to = "c".repeat(64), closure = "sha256:" + "9".repeat(64);
     const f = fakes({ tty: false, reading: { pulama: "moved", lit: true, keeper: "struck-due", hoala: true }, keeper: { to, closure } });
-    expect(await riteKukulu(f.ports, {})).toMatchObject({ code: 0, data: { begun: false, awaits: "hand", hand: "lares rite kukulu" } });
+    const out = await riteKukulu(f.ports, {});
+    expect(out).toMatchObject({ code: 0, data: { begun: false, awaits: "hand", hand: "lares rite kukulu" } });
+    // THE RAISE NAMES THE LIGHT IT NEEDS: the answer carries the stop's own why, so a hand outside the rite reads the light by field.
+    expect(String(out.data["why"])).toMatch(/^the pūlama's code closure moved and the keeper's handed run owes the struck fire[\s\S]*on a terminal, which this seat holds none of$/);
     expect(f.calls).toEqual(["checkout", STAGE]);
     const said = f.said.join("\n");
     expect(said).not.toMatch(/wakes the keeper under the lei/);
@@ -281,7 +284,7 @@ describe("kukulu-asks-a-route-only-where-the-day-owes-one", () => {
     const kui = `lares lei kui rite=kukulu branch=main returns=${KUKULU_LEI_RETURNS} all=true`;
     const untouched = (g: ReturnType<typeof fakes>) => g.calls.filter((c) => c.startsWith("keeper-lei-spend") || c === "keeper-stand" || c.startsWith("rite-") || c.startsWith("raise"));
     const spent = fakes({ ...keeperLei, leiStands: "returns-spent" });
-    expect(await riteKukulu(spent.ports, {})).toEqual({ code: 0, data: { rite: "kukulu", branch: "main", head: HEAD, lei: "returns-spent", begun: false, awaits: "hand", hand: kui } });
+    expect(await riteKukulu(spent.ports, {})).toEqual({ code: 0, data: { rite: "kukulu", branch: "main", head: HEAD, lei: "returns-spent", begun: false, awaits: "hand", hand: kui, why: expect.stringContaining("stands with no return left") } });
     expect(untouched(spent)).toEqual([]);
     expect(spent.said.join("\n")).toMatch(/the kukulu lei on main stands with no return left, so no successor takes the living fire and nothing lights; one route on a terminal strings more, and the next `lares rite kukulu` from this seat then restands with no route; the house stands as it stood, the image waits built, and nothing spent; your hand: lares lei kui rite=kukulu branch=main returns=\d+ all=true on a terminal/);
     expect(spent.said.join("\n")).not.toMatch(/its light reads your route/);

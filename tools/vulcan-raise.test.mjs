@@ -479,3 +479,73 @@ test('CONTROL: a half begun at another head is no debt of this raise: the hand l
   assert.deepEqual(h.calls, ['halves']);
   assert.equal(h.wiki.get(RAISE).answer, `raised ${HEAD.slice(0, 10)}`);
 });
+
+// ── THE RAISE NAMES THE LIGHT IT NEEDS (vulcan.the-raise.names-the-light-it-needs) ─────────────────────────────────────────
+// Live 2026-12-18 23:41Z: the rite for b7bc67f2f4 stopped at the pūlama's gate (exit 0, `awaits: hand`), the answer buried the
+// light at char ~230 under breath `answered`, and every later trunk head piled up unraised with nothing telling the operator.
+const LIGHT_WHY = "the pūlama's code closure moved and the keeper's handed run owes the struck fire (the run reached its count of handed links in an entry; the scheduled passphrase light keeps your route practiced, so no vouch and no lei carries it, and the run starts over after it), and its light reads your route on a terminal, which this seat holds none of";
+const awaitsLight = { ok: true, data: { rite: 'kukulu', branch: 'develop', head: HEAD, begun: false, awaits: 'hand', hand: 'lares rite kukulu', why: LIGHT_WHY }, stops: [`kūkulu: ${LIGHT_WHY}; the house stands as it stood, the image waits built, and nothing spent; your hand: lares rite kukulu on a terminal`, 'kūkulu: step-in · phase 4-gate · hand: a seat with no terminal (the familiar, the wave)'] };
+
+/** The forge wiki whose puts patch (fields merge, `unset` names leave) and whose kilo pass hears each put. */
+function lightHouse({ trunk = HEAD, kukulu = awaitsLight } = {}) {
+  const wiki = memoryWiki();
+  const state = { trunk, stands: OLD, rites: 0, lines: [] };
+  const keeper = raiseKeeper({
+    read: async (t) => wiki.get(t) ?? null,
+    put: async (t, f, unset = []) => { const next = { ...(wiki.get(t) ?? {}), ...f, title: t }; for (const u of unset) delete next[u]; wiki.put(next); vulcanPass(wiki); },
+    trunk: async () => state.trunk, trunkName: async () => 'develop', seat: async () => SEAT, house: async () => state.stands, rite: async () => null,
+    forgeMoves: async () => false, bodies: async () => [],
+    kukulu: async () => { state.rites++; return kukulu; }, say: (line) => state.lines.push(line),
+  });
+  return { wiki, state, keeper };
+}
+
+test('RED THE RAISE NAMES THE LIGHT: a rite that stops at the gate on the operator\'s light leaves the raise owed, naming the light and the hand at its head', async () => {
+  const h = lightHouse();
+  const r = await h.keeper.reconcile();
+  const raise = h.wiki.get(RAISE);
+  assert.equal(r.outcome, 'owed');
+  assert.equal(raise.breath, 'owed', 'never `answered`: the raise waits on the light');
+  assert.equal(raise.owes, 'operator-light');
+  assert.equal(raise.hand, 'lares rite kukulu on a terminal');
+  assert.match(raise.answer, /^owes operator-light: lares rite kukulu on a terminal/, 'the answer leads with the light');
+  assert.ok(raise.why.startsWith(LIGHT_WHY), "the why leads with the rite's own words");
+  assert.equal(raise['caused-by'], HEAD);
+});
+
+test('RED AN OWED LIGHT HOLDS EVERY LATER HEAD: a newer trunk head runs no rite and asks no raise until the house moves', async () => {
+  const h = lightHouse();
+  await h.keeper.reconcile();
+  h.state.trunk = '2b3c4d5e6f708192a3b4c5d6e7f8091234567890';
+  const again = await h.keeper.reconcile();
+  assert.equal(h.state.rites, 1, 'the second head piles up no rite behind the light');
+  assert.equal(again.outcome, 'none');
+  assert.equal(h.wiki.get(RAISE).breath, 'owed');
+  assert.equal(h.wiki.get(RAISE)['caused-by'], HEAD, 'the owed record keeps its own head; no proposal lands over it');
+});
+
+test('RED THE LIGHT LANDS: once the operator\'s terminal moves the house, the owed light clears and the next head asks again', async () => {
+  const h = lightHouse();
+  await h.keeper.reconcile();
+  // The operator strikes the light on a terminal: their rite stands the house on the owed head.
+  h.state.stands = HEAD;
+  await h.keeper.reconcile();
+  const raise = h.wiki.get(RAISE);
+  assert.equal(raise.breath, 'answered');
+  assert.equal(raise.answer, `raised ${short10(HEAD)}`);
+  assert.equal(raise.owes, undefined, 'the light leaves the record once it lands');
+  assert.equal(raise.hand, undefined);
+  // A later head asks and raises on its own again.
+  const NEXT = '2b3c4d5e6f708192a3b4c5d6e7f8091234567890';
+  h.state.trunk = NEXT;
+  await h.keeper.reconcile();
+  assert.equal(h.state.rites, 2, 'the next head runs its rite once the light landed');
+});
+
+test('CONTROL: a rite that refused for another cause answers refused, never owed', async () => {
+  const h = lightHouse({ kukulu: { ok: false, why: 'kūkulu: the image step answered 1', data: { stopped: 'image' } } });
+  await h.keeper.reconcile();
+  assert.equal(h.wiki.get(RAISE).breath, 'answered');
+  assert.match(h.wiki.get(RAISE).answer, /^refused /);
+  assert.equal(h.wiki.get(RAISE).owes, undefined);
+});

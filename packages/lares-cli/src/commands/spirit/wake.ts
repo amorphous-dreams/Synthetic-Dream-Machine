@@ -1,8 +1,8 @@
 /** DAM: imports wiki door reads, wake laws and spirit render helpers; holds no state. */
 import { SPIRIT_RECIPE, redactedText, shq, tiddlersOf } from "@lararium/mesh/spirit-shrine";
 import { SHRINE_KIND_FIELDS, streamWordsOf, streamsFilterOf, streamsViewText, type SpiritHold } from "@lararium/mesh/spirit-stack";
-import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, benchCardOf, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
-import { BENCH_RECIPE, BENCH_SLOT, SPIRIT_ROOT } from "@lararium/mesh/config-defaults";
+import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, benchCardOf, lightCardOf, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
+import { BENCH_RECIPE, BENCH_SLOT, OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, SPIRIT_ROOT, VULCAN_RAISE } from "@lararium/mesh/config-defaults";
 import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
 import { actsOf, owedFilter, owedLine, openActLines, openActsLine, streamsOf, streamsReadOf, type WorkAct } from "../../wake-reads.js";
 import type { ParsedArgs } from "../../parse-args.js";
@@ -110,7 +110,7 @@ export const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri:
 export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
   // The work slot's acts ride in whole: om reads them off the shrine (one shape reader) and hands the template their lines.
   const acts = openActLines((await workActsOf(args, pet)), rank);
-  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course, bench: wake === null ? null : await benchOfWake(args, wake.at, rank) };
+  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course, bench: wake === null ? null : await benchOfWake(args, wake.at, rank), light: await lightOfWake(args) };
   const call = wakingCardCall(pet, rank, stream === pet ? null : stream, read);
   if (call === null) return null;
   try {
@@ -118,6 +118,22 @@ export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, 
     if (!answer.ok || typeof answer.output["text"] !== "string" || answer.output["truncated"] === true) return null;
     const text = answer.output["text"].replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
     return text === "" ? null : { text, weave: rank };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * THE RAISE NAMES THE LIGHT IT NEEDS (vulcan.the-raise.names-the-light-it-needs): one filter read of Vulcan's raise record in the forge
+ * wiki, answering only where it breathes owed on the operator's light; the card shows that one line to every face. Null where none
+ * stands owed or the door refuses: the wake never stops for it.
+ */
+export const LIGHT_FILTER = `[title[${VULCAN_RAISE}]field:breath[${RAISE_OWED_BREATH}]field:owes[${OWES_OPERATOR_LIGHT}]]`;
+export async function lightOfWake(args: ParsedArgs): Promise<string | null> {
+  try {
+    const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: BENCH_RECIPE, filter: LIGHT_FILTER, fields: ["title", "breath", "owes", "hand", "why", "caused-by"] } });
+    if (!listed.ok) return null;
+    return lightCardOf(tiddlersOf(listed.output)[0]?.fields ?? null);
   } catch {
     return null;
   }
