@@ -821,3 +821,49 @@ describe("RED one bench, one record", () => {
     expect(held.get(houseCrest["title"]!)).toMatchObject({ breath: "refused" });
   });
 });
+
+describe("forge-hand.landing.hums-its-lane: a landed crest's heard marks leave with it", () => {
+  const live = (held: Map<string, Record<string, string>>): TalosWiki => ({
+    get: (t) => held.get(t), put: (f) => { held.set(f["title"]!, { ...f }); }, remove: (t) => { held.delete(t); },
+    titles: (p) => [...held.keys()].filter((t) => t.startsWith(p)).sort(),
+  });
+  const branch = "bench/ahi/ahi.crosses.east";
+  const crest = `${CREST}landed-one`;
+  const landedCrest = { title: crest, tags: CREST_TAG, breath: "landed", landed: "trunk1", "caused-by": `${branch}@r1`, ...SEAT };
+
+  it("RED a slot still standing at a head a landed crest carried spends its mark: a yes reads no once (the gates withdraw), then it leaves, and no pass writes it again", () => {
+    const held = new Map<string, Record<string, string>>([[benchOf(branch), { title: benchOf(branch), ...green }]]);
+    const wiki = live(held);
+    talosPass(wiki);
+    expect(held.get(heardOf(branch))).toMatchObject({ ready: "yes", rev: "r1" });
+    held.set(crest, landedCrest);
+    talosPass(wiki);
+    expect(held.get(heardOf(branch)), "the landed head reads no first, so the gates withdraw it").toMatchObject({ ready: "no", why: expect.stringMatching(/landed/) });
+    const withdrawn: string[] = [];
+    talosFeed(wiki, () => ({ ingest: () => {}, withdraw: (b) => { withdrawn.push(b); } }));
+    expect(withdrawn).toEqual([branch]);
+    talosPass(wiki);
+    expect(held.has(heardOf(branch)), "a spent mark leaves").toBe(false);
+    talosPass(wiki);
+    expect(held.has(heardOf(branch)), "a landed slot that still stands (the burn rides dry) writes no mark again").toBe(false);
+    expect(held.has(benchOf(branch)), "the slot itself stays the burn's to take").toBe(true);
+  });
+
+  it("RED a mark whose slot left leaves once its head reads landed; a newer head on the same branch hears afresh", () => {
+    const held = new Map<string, Record<string, string>>([[heardOf(branch), { title: heardOf(branch), ready: "no", why: "no run", rev: "r1", tree: "t1", branch, touches: "", ...SEAT }], [crest, landedCrest]]);
+    const wiki = live(held);
+    talosPass(wiki);
+    expect(held.has(heardOf(branch))).toBe(false);
+    held.set(benchOf(branch), { title: benchOf(branch), ...green, head: "r2" });
+    talosPass(wiki);
+    expect(held.get(heardOf(branch))).toMatchObject({ ready: "yes", rev: "r2" });
+  });
+
+  it("a mark whose slot left and whose head no crest landed keeps reading no, as before", () => {
+    const held = new Map<string, Record<string, string>>([[heardOf(branch), { title: heardOf(branch), ready: "yes", why: "", rev: "r1", tree: "t1", branch, touches: "", ...SEAT }]]);
+    const wiki = live(held);
+    talosPass(wiki);
+    talosPass(wiki);
+    expect(held.get(heardOf(branch))).toMatchObject({ ready: "no", why: "no run" });
+  });
+});

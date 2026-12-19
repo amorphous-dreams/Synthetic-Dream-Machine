@@ -11,6 +11,8 @@
  *                lands; the burn drops it while it still reads `ready` at the landed head (a kapae slot never crests, and a newer
  *                head keeps its own slot).
  *   heard mark   `$:/state/lares/talos/heard/<key>` in the forge's state, keyed on the slot's seat and branch. KAIROS: its rev lands.
+ *                Its writer, the talos pass, spends it live whatever this burn's flag reads (talos-pass.ts `landedCrestOf`): the door
+ *                refuses every `$:/` title, so no hand's sweep could take it.
  *   vulcan fact  `$:/state/lares/vulcan/fact/<key>` and its proposal `$:/state/lares/vulcan/bench-<key>`, for the bench whose
  *                `branch` and `head` name the landed head. KAIROS: the head lands (the reap hand lays the fact again from the
  *                host if the bench still stands; the reap kairos clears it after).
