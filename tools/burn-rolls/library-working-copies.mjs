@@ -8,9 +8,9 @@
 // bag's index surfaces, and reads the working layer back absent.
 //
 //   node tools/burn-rolls/library-working-copies.mjs           # --dry: diff and walk each delete's law dry; writes nothing
-//   node tools/burn-rolls/library-working-copies.mjs --burn    # print the realm head, write the ash, reveal, read back
+//   node tools/burn-rolls/library-working-copies.mjs --burn    # print the realm head, refuse an uncommitted copy, reveal, read back
 
-import { modeOf, recordOf, dryDelete, liveDelete, headOf, writeAsh, say, HOUSE } from "./roll-lib.mjs";
+import { modeOf, recordOf, dryDelete, liveDelete, headOf, sayHeads, gitHoldsTheBytes, say, HOUSE } from "./roll-lib.mjs";
 import { join } from "node:path";
 
 const USAGE = "usage: node tools/burn-rolls/library-working-copies.mjs [--dry | --burn]";
@@ -67,11 +67,11 @@ say("held off the roll", held);
 say("counts", [`working copies roll: ${ready.length} · held: ${held.length}`]);
 if (mode === "dry") { say("dry", ["nothing landed; `--burn` runs this roll"]); process.exit(0); }
 
-// BURN: the realm head, the ash (each working copy and the bag index it hid), the reveal, the read-back.
+// BURN: the realm head (git carries the ashes: each working copy and the bag index it hid), the gate that git holds their
+// bytes, the reveal, the read-back.
 const head = headOf(join(HOUSE, "realms", "library"));
-say("restore head (read before any delete)", [`git -C ${head.root} rev-parse HEAD  ->  ${head.head}  (${head.dirty} paths dirty)`]);
-const ash = writeAsh("library-working-copies", [head], ready.flatMap((r) => [r.work, r.bag]));
-say("ash", [`${ready.length} working copies (with the bag index each hid) written whole to ${ash}`]);
+sayHeads([head]);
+if (!gitHoldsTheBytes([head], ready.map((r) => r.title))) process.exit(1);
 const failed = [];
 for (const r of ready) {
   const got = await liveDelete([`title=${r.title}`, "recipe=library", "way=reveal", "family=true", `base=${r.work.hash}`]);
