@@ -108,5 +108,20 @@ describe("lares watch takes its ask up again", () => {
     expect(retakes).toBe(1);
     expect(inner.calls.map((c) => [c.params["id"], c.params["as-of"]])).toEqual([[undefined, undefined], ["w1", "d1"]]);
     expect(said.filter((l) => l.includes("watch w1") && l.includes("taking the ask up again"))).toHaveLength(1);
+    expect(said.some((l) => l.includes("may go unheard"))).toBe(false);
+  });
+
+  test("a loss before any answer, with no until, says a word may go unheard", async () => {
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const said: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((line: unknown) => { said.push(String(line)); });
+    const inner = scripted([answer({ band: "ended", id: "w1" })]);
+    let asks = 0;
+    const door: WatchDoor = {
+      ask: (callArgs) => ++asks === 1 ? Promise.reject(new OutcomeUnknown("call", "r1")) : inner.ask(callArgs),
+      retake: async () => {},
+    };
+    expect(await watchLine(args, plan({ filter: "[tag[memory]]" }), door)).toBe(0);
+    expect(said.filter((l) => l.includes("may go unheard"))).toHaveLength(1);
   });
 });

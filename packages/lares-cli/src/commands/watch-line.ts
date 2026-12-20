@@ -133,7 +133,9 @@ export async function watchLine(args: ParsedArgs, plan: DoorPlan, asker: WatchDo
   const takeUp = async (retake: () => Promise<void>, why: string | null): Promise<void> => {
     if (why === null || why !== said) {
       const watch = typeof params["id"] === "string" ? `watch ${params["id"]}` : "the watch";
-      console.error(`lares watch: the house closed under ${watch}${why === null ? "" : ` (${why})`}; taking the ask up again once the house answers`);
+      // No answer read and no `until`: the new ask has nothing to weigh the standing state against, so the line says what it may miss.
+      const blind = params["as-of"] === undefined && params["until"] === undefined ? "; no digest read yet, so a word landed meanwhile may go unheard" : "";
+      console.error(`lares watch: the house closed under ${watch}${why === null ? "" : ` (${why})`}; taking the ask up again once the house answers${blind}`);
     }
     said = why;
     await retake();
