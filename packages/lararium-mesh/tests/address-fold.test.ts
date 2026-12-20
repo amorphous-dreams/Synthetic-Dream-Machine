@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { addressedParams, addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
-import { HANDLE_WORD, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
+import { HANDLE_WORD, qualifiedLarText, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
 import { wikiTitle } from "../src/wiki-title.js";
 
@@ -225,6 +225,19 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(addressOf(HOSTLESS, "porch", at)).toBe(`lar://kahu/${STREAM}`);
     // A realm holding no wiki of its own pet name: the blank form refuses, so the `default` word stands as the one road back.
     expect(foldAddressParams({ title: `kahu:lar:///${STREAM}` }, book).refusal).toMatchObject({ reason: "address-owner-unknown" });
+  });
+
+  test("RED: a seat with a blank wiki names that face's own daemon wiki; the worn face's own folds away; a seat nobody holds refuses", () => {
+    const book = islandBookOf({ labels: {} }), ctx = { book, faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["steward"] } };
+    expect(readQualifiedLar(`lar://engineer@/${STREAM}`)).toMatchObject({ ok: true, lar: { who: "engineer", slug: null } });
+    expect(foldAddressParams({ title: `lar://engineer@/${STREAM}` }, book, ctx)).toEqual(foldAddressParams({ title: `engineer:lar:///${STREAM}` }, book, ctx));
+    expect(foldAddressParams({ title: `lar://mara@/${STREAM}` }, book, ctx).params).toEqual({ title: HOSTLESS });
+    expect(foldAddressParams({ title: `lar://steward@/${STREAM}` }, book, ctx).refusal?.reason).toBe("face-not-open");
+    expect(foldAddressParams({ title: `lar://stranger@/${STREAM}` }, book, ctx).refusal?.reason).toBe("address-who-unknown");
+    expect(refusal({ title: `lar://stranger@/${STREAM}` })).toBe("address-who-unknown");
+    for (const word of ["lar://engineer@/", `engineer:lar://engineer@/${STREAM}`]) { const r = readQualifiedLar(word); expect(r.ok && qualifiedLarText(r.lar), word).toBe(word); }
+    expect(readQualifiedLar(`lar://mara:operator@/${STREAM}`), "a session speaker names its host").toEqual({ ok: false, refusal: "slug-malformed" });
+    expect(readQualifiedLar(`lar://@/${STREAM}`)).toEqual({ ok: false, refusal: "who-malformed" });
   });
 
   test("a who belongs in an ask: whatever seat a call names, the printed address names the realm, carries no who@, and reads the same record", () => {

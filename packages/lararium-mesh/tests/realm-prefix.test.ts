@@ -68,6 +68,7 @@ describe("the carriage", () => {
   const forge = { realm: "forge", wiki: "forge" };
   test("crossing a realm prefixes the untouched URI, absolutizing a hostless one first", () => {
     expect(carriedRef("lar:///ha.ka.ba/x", forge, { realm: "kahu", wiki: "notes" })).toBe("forge:lar://forge/ha.ka.ba/x");
+    expect(carriedRef("lar://mara@/ha.ka.ba/x", forge, { realm: "kahu", wiki: "notes" }), "a seat's blank wiki names its own").toBe("lar://mara@/ha.ka.ba/x");
     expect(carriedRef("lar://herm/ha.ka.ba/x", forge, { realm: "kahu", wiki: "notes" })).toBe("forge:lar://herm/ha.ka.ba/x");
   });
   test("crossing a wiki within one realm absolutizes and prefixes nothing", () => {
