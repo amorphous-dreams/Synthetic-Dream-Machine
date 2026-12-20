@@ -835,7 +835,7 @@ describe("a write into another face's layer rides as a votum (comms-ux-enacts la
     await door.heed();
     expect(paid, "the plane's face holds no such bag, so its actor pays nothing").not.toHaveBeenCalled();
     await expect(admitShoreVotum(f.group, "tiddler-put", (intentEntryRecordsOfGroup(own.doc, f.group)[0] as { body: { args: Record<string, unknown> } }).body.args, null, async () => ({ ok: true }), (bag) => bag === BAG))
-      .rejects.toThrow(/votum-bag-unheld: .*votum route/);
+      .rejects.toThrow(/votum-bag-unheld: .*no seat in that wiki/);
     const clean = plane();
     const control = makeFaceIntentDoor({ group: f.group, plane: clean.handle, personaRecords: () => f.log, kelChain: () => [f.inception], verbs: faceIntentVerbs(), log: () => {},
       atom: f.h1, standing: () => "stands",

@@ -926,6 +926,18 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(r.engine.wiki.getTiddlerText("Room 4")).toBe("bed by the window");
   });
 
+  test("a put another face left names its sender in the writer field, an append included (leftBy)", async () => {
+    const r = await rig();
+    const put = makeTiddlerPutReactor(r.opts);
+    await put({ ...A, title: "Left page", create: true, text: "first", leftBy: "steward" }, ctx());
+    expect(r.engine.wiki.getTiddler("Left page")!.fields["modifier"]).toBe("steward");
+    await put({ ...A, title: "Left page", append: "second", leftBy: "scribe" }, ctx());
+    expect(r.engine.wiki.getTiddlerText("Left page")).toBe("first\nsecond");
+    expect(r.engine.wiki.getTiddler("Left page")!.fields["modifier"]).toBe("scribe");
+    await put({ ...A, title: "Plain page", create: true, text: "no sender" }, ctx());
+    expect(r.engine.wiki.getTiddler("Plain page")!.fields["modifier"]).toBeUndefined();
+  });
+
   test("an append lands at the end with one joining newline, leads with its has line, and refuses a base, a text, a field patch or a missing title", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);

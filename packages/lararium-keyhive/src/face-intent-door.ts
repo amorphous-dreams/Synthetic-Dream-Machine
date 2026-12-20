@@ -351,7 +351,10 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
         const fields = receiptFields(result);
         try { await publish(state.id, state.verb, fields); }
         catch (error) { owed.set(state.id, { verb: state.verb, fields }); ports.log(`face intent ${state.id} ran; its receipt is owed: ${String(error)}`); }
-      } catch (error) { refused.set(state.id, error instanceof Error ? error.message : String(error)); ports.log(`face intent ${state.id} faulted: ${String(error)}`); }
+      } catch (error) {
+        // A votum that waits on another face (a face not yet lit) stays open and silent: it answers at the next pass that finds the face.
+        if ((error as { owed?: unknown } | null)?.owed !== true) { refused.set(state.id, error instanceof Error ? error.message : String(error)); ports.log(`face intent ${state.id} faulted: ${String(error)}`); }
+      }
       finally {
         answering.done();
         if (fenced) {
@@ -466,7 +469,16 @@ const PRIVATE_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:personal|draft)$/
  * this vessel holds (the roster the vessel keeps, never a claim the votum carries) and `face`, the group the proof names, matches the group
  * that atom serves. Another person's face, a key no roster holds and a face name moved after signing all answer false.
  */
-export interface HouseRoster { siblingOf(key: string, face: string | null): boolean | Promise<boolean> }
+export interface HouseRoster {
+  /** True where this house's faces name the vower; `"waits"` where the proof names a face this house seated before but whose atom stands unread while it is locked (the votum waits for that face and never refuses); false otherwise. */
+  siblingOf(key: string, face: string | null): boolean | "waits" | Promise<boolean | "waits">;
+}
+
+/** A votum that waits on a face that stands locked: the door leaves it open without a refusal, and the face's next light drains it. */
+export class VotumWaits extends Error {
+  readonly owed = true;
+  constructor(readonly why: string) { super(`votum-waits: ${why}`); }
+}
 
 /** The vower's grant on a bag, as the house's capability verifier answers for the vower's own key. */
 export type VowerGrant = (vowerKey: string, bag: string) => Promise<{ readonly ok: boolean; readonly reason?: string | undefined }>;
@@ -490,11 +502,13 @@ export async function admitShoreVotum(holder: string, verb: string, args: Readon
   if (bag === "") throw new VerbRefusal("votum-bag-unnamed", `votum-bag-unnamed: ${verb} names no bag, so no vower's grant reads for it; nothing paid. \`lares intent show\` reads the plane.`);
   // THE HOLDER'S ACTOR DECIDES ITS OWN LAYER ALONE: a plane pays a door write only into a bag its own face holds. A write naming a
   // bag another face holds rides the shore's votum route to THAT face's plane, never through this one.
-  if (!(await holds(bag))) throw new VerbRefusal("votum-bag-unheld", `votum-bag-unheld: ${verb} names ${bag}, a bag face ${holder.slice(0, 12)}… does not hold, so its plane pays nothing; a write into another face's layer rides the island shore's votum route to the face that holds it (write it through the wiki, \`lares put title=<title> recipe=<slug>\`).`);
+  if (!(await holds(bag))) throw new VerbRefusal("votum-bag-unheld", `votum-bag-unheld: ${verb} names ${bag}, a layer face ${holder.slice(0, 12)}… holds no seat in, so its plane pays nothing; no seat in that wiki: the wiki's owner seats the face (\`lares wiki share\`) before a put can leave a record there.`);
   // A FACE LEAVES A THING FOR ANOTHER FACE OF THE SAME HOUSE (lar:///ha.ka.ba/memory/rulings/a-face-leaves-things-for-another-at-once): the
   // vower's own key, read off this house's roster at the drain (never a claim the votum carries), names a sibling face, and a sibling's put
   // lands in the holder's working layer with no standing grant. A personal or draft layer refuses; a delete asks the grant as before.
-  if (roster !== undefined && verb === "tiddler-put" && await roster.siblingOf(read.vower.key, read.vower.face)) {
+  const sibling = roster !== undefined && verb === "tiddler-put" ? await roster.siblingOf(read.vower.key, read.vower.face) : false;
+  if (sibling === "waits") throw new VotumWaits(`the vower's face stands locked, so its atom reads again when it lights; the put waits for it`);
+  if (sibling) {
     if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the working layer (\`<face>:lar:///<path>\`), nothing paid.`);
     if (WORKING_LAYER.test(bag)) return read.args;
   }

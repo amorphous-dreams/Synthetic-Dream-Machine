@@ -1848,6 +1848,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (patch["title"] !== undefined && patch["title"] !== title) throw new VerbRefusal("fields-malformed", "fields-malformed: a put never re-titles; `fields.title` must match args.title or stay absent.");
     const next: Record<string, string> = { ...(before ?? {}), ...patch, title };
     if (typeof args["text"] === "string") next["text"] = args["text"];
+    // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`, an append included.
+    if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
     // THE SPAN TURNS OVER THE TEXT THIS ROUND READ: a record that moved before the swap sends the round back, and the count
     // reads again over the newer text.
     if (replace !== null) next["text"] = replacedText(before?.["text"] ?? "", replace, replaceWith, title, seat.calls(title));
