@@ -9,7 +9,7 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
 import { hasHeads, type AutomergeDoc } from "@lararium/mesh/automerge";
-import type { StorageAdapterInterface } from "@automerge/automerge-repo";
+import type { DocStorage } from "@lararium/mesh/automerge-repo";
 import { isMainThread, parentPort } from "node:worker_threads";
 import { headsRestAt, vesselHeadsAsker, type HeadsRestReading } from "@lararium/mesh/sealed-rest";
 
@@ -32,7 +32,7 @@ export function repoHeadsRestAt(
  * THE SAVE BOOK'S REST, HEARD: wrap the inner rest so each save that lands there names its document to `saved`. The vessel
  * reads the document's waiting saves there and tells its islands once none wait (`rest:rested`). No clock paces it.
  */
-export function restedOnSave(inner: StorageAdapterInterface, saved: (documentId: string) => void): StorageAdapterInterface {
+export function restedOnSave(inner: DocStorage, saved: (documentId: string) => void): DocStorage {
   const tell = (key: readonly string[]): void => { if (typeof key[0] === "string") { try { saved(key[0]); } catch { /* a listener's fault never fails a save */ } } };
   return {
     load: (key) => inner.load(key),

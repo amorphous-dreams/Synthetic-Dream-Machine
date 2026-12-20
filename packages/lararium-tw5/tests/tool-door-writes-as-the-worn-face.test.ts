@@ -23,7 +23,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { wireIdentityOf } from "@lararium/mesh/wire-identity-door";
-import { type DocHandle, type Repo as RepoType, type StorageAdapterInterface } from "@lararium/mesh/automerge";
+import { type DocHandle, type Repo as RepoType, type DocStorage } from "@lararium/mesh/automerge-repo";
 import { seedDrained } from "../src/island-recipe.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
@@ -33,7 +33,7 @@ import { standIslandOverSeed } from "./island-over-seed.js";
 
 // THE ENGINE THE MESH LOADS: this package holds no automerge dependency of its own, so the suite reads the mesh's copy.
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { storage?: StorageAdapterInterface; peerId?: string; network: unknown[] }) => RepoType;
+const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { storage?: DocStorage; peerId?: string; network: unknown[] }) => RepoType;
 const A = meshRequire("@automerge/automerge") as {
   getAllChanges(doc: LarDoc): Uint8Array[];
   decodeChange(change: Uint8Array): { hash?: string; actor: string };
@@ -42,7 +42,7 @@ const A = meshRequire("@automerge/automerge") as {
 type StorageKey = string[];
 type Chunk = { key: StorageKey; data: Uint8Array | undefined };
 
-class MemoryStore implements StorageAdapterInterface {
+class MemoryStore implements DocStorage {
   readonly #entries = new Map<string, { key: StorageKey; data: Uint8Array }>();
   async load(key: StorageKey) { return this.#entries.get(key.join("\u0000"))?.data; }
   async save(key: StorageKey, data: Uint8Array) { this.#entries.set(key.join("\u0000"), { key: [...key], data }); }

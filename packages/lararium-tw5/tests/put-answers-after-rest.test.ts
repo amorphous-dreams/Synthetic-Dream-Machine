@@ -19,7 +19,7 @@ import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { wireIdentityOf } from "@lararium/mesh/wire-identity-door";
 import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
-import { type Repo as RepoType, type StorageAdapterInterface } from "@lararium/mesh/automerge";
+import { type Repo as RepoType, type DocStorage } from "@lararium/mesh/automerge-repo";
 import { seedDrained } from "../src/island-recipe.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { makeReceiptCapability } from "../src/receipt.js";
@@ -29,11 +29,11 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
 
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { storage?: StorageAdapterInterface; peerId?: string; network: unknown[] }) => RepoType;
+const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { storage?: DocStorage; peerId?: string; network: unknown[] }) => RepoType;
 type StorageKey = string[];
 type Chunk = { key: StorageKey; data: Uint8Array | undefined };
 
-class DiskStore implements StorageAdapterInterface {
+class DiskStore implements DocStorage {
   readonly entries = new Map<string, { key: StorageKey; data: Uint8Array }>();
   async load(key: StorageKey) { return this.entries.get(key.join("\u0000"))?.data; }
   async save(key: StorageKey, data: Uint8Array) { this.entries.set(key.join("\u0000"), { key: [...key], data: Uint8Array.from(data) }); }

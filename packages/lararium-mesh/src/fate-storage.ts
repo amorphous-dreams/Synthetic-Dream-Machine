@@ -24,7 +24,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/fate-storage
  */
-import type { Chunk, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";
+import type { DocStorageChunk, DocStorage, DocStorageKey } from "./automerge-repo.js";
 
 /** The three homes. */
 export type Fate = "custody" | "replica" | "transit";
@@ -32,12 +32,12 @@ export type Fate = "custody" | "replica" | "transit";
 export type NamedFate = Exclude<Fate, "transit">;
 
 export interface FateHomes {
-  readonly custody: StorageAdapterInterface;
-  readonly replica: StorageAdapterInterface;
-  readonly transit: StorageAdapterInterface;
+  readonly custody: DocStorage;
+  readonly replica: DocStorage;
+  readonly transit: DocStorage;
 }
 
-export interface FateStorage extends StorageAdapterInterface {
+export interface FateStorage extends DocStorage {
   /** The home `documentId` rests in now (the directory's record), or null where no home holds a byte of it. */
   homeOf(documentId: string): Promise<Fate | null>;
   /** A caller names `documentId` before its bytes (a local open, a slot announcement): it rests in replica unless its fate
@@ -56,10 +56,10 @@ export interface FateStorage extends StorageAdapterInterface {
 }
 
 const SYNC_STATE = "sync-state";
-const keyOf = (key: StorageKey): string => key.join("\u0000");
-const isSyncState = (key: StorageKey): boolean => key.length >= 2 && key[1] === SYNC_STATE;
-const isStoreKey = (key: StorageKey): boolean => key.length === 1;
-const withoutSyncState = (chunks: Chunk[]): Chunk[] => chunks.filter((c) => !isSyncState(c.key));
+const keyOf = (key: DocStorageKey): string => key.join("\u0000");
+const isSyncState = (key: DocStorageKey): boolean => key.length >= 2 && key[1] === SYNC_STATE;
+const isStoreKey = (key: DocStorageKey): boolean => key.length === 1;
+const withoutSyncState = (chunks: DocStorageChunk[]): DocStorageChunk[] => chunks.filter((c) => !isSyncState(c.key));
 
 /**
  * Compose the three homes. `fateOf` reads a document's fate from what names it (the vessel's held homes for custody; the
@@ -144,7 +144,7 @@ export function fateStorage(input: {
     return chosen;
   };
 
-  const homeForKey = async (key: StorageKey): Promise<StorageAdapterInterface> => {
+  const homeForKey = async (key: DocStorageKey): Promise<DocStorage> => {
     if (isStoreKey(key)) return homes.replica;
     if (isSyncState(key)) return homes.transit;
     return homes[await saveHome(key[0]!)];
@@ -202,9 +202,9 @@ export function fateStorage(input: {
 }
 
 /** A home that rests in this process's memory alone (the transit home; a test's custody and replica). */
-export function memoryStorage(): StorageAdapterInterface {
-  const chunks = new Map<string, Chunk>();
-  const under = (prefix: StorageKey): Chunk[] => [...chunks.values()].filter((c) => prefix.every((term, i) => c.key[i] === term));
+export function memoryStorage(): DocStorage {
+  const chunks = new Map<string, DocStorageChunk>();
+  const under = (prefix: DocStorageKey): DocStorageChunk[] => [...chunks.values()].filter((c) => prefix.every((term, i) => c.key[i] === term));
   return {
     async load(key) { return chunks.get(keyOf(key))?.data; },
     async save(key, data) { chunks.set(keyOf(key), { key: [...key], data: Uint8Array.from(data) }); },
