@@ -6,8 +6,51 @@
 
 import type { DocHandle } from "@automerge/automerge-repo";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
-import { storedLarRecord } from "./stored-record.js";
-import { ownEntry } from "./stored-value.js";
+import { storedRecord } from "./stored-record.js";
+import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
+
+/** What a writer says of an entry: a string sets the field, `null` clears it, an unnamed field stands as it stood. */
+export type CatalogEntryFields = Readonly<Record<string, string | null>>;
+
+/**
+ * The entry that names `title`'s document, or null where the standing entry already says it.
+ *
+ * ONE HAND NAMES A DOCUMENT IN A CATALOG. While the entry names the same document, a field its writer does not mention
+ * stands: a tier declared over a bag the vessel minted at its floor keeps `face-reach` and `minted-by`, the mark that
+ * seats the entry on the half where its document rests (`catalog-view` `isVeilBagEntry`). An entry that turns to another
+ * document starts bare, since those fields spoke of the document it left.
+ */
+export function catalogEntryFor(
+  standing:  StoredLarRecord | null | undefined,
+  title:     string,
+  url:       string,
+  fields:    CatalogEntryFields,
+  authority: string,
+): WrappedLarRecord | null {
+  const held = storedDeleted(standing) ? null : plainRecordOrNull(standing);
+  const same = held !== null && held.tiddler["text"] === url;
+  const next: Record<string, unknown> = { ...(same ? held.tiddler : {}), title, text: url };
+  let moved = !same;
+  for (const [field, value] of Object.entries(fields)) {
+    if (value === null) { if (field in next) { delete next[field]; moved = true; } }
+    else if (next[field] !== value) { next[field] = value; moved = true; }
+  }
+  return moved ? storedRecord({ tiddler: next, meta: { authority } } as Parameters<typeof storedRecord>[0]) : null;
+}
+
+/** Name `title`'s document in a catalog. Answers whether the entry moved; an entry already true takes no write. */
+export function nameInCatalog(
+  catalog:   Pick<DocHandle<LarDoc>, "change" | "doc">,
+  title:     string,
+  url:       string,
+  fields:    CatalogEntryFields,
+  authority: string,
+): boolean {
+  const entry = catalogEntryFor(ownEntry(catalog.doc()?.tiddlers, title), title, url, fields, authority);
+  if (entry === null) return false;
+  catalog.change((doc) => { doc.tiddlers[title] = entry; });
+  return true;
+}
 
 /**
  * resolveCatalogEntry — the catalog-entry resolution protocol, in one place.
@@ -36,9 +79,7 @@ export async function resolveCatalogEntry(
   const entryUrl = tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, entryKey)) ?? null;
   const handle    = await resolve(entryUrl);
   if (!entryUrl) {
-    catalogHandle.change((doc) => {
-      doc.tiddlers[entryKey] = storedLarRecord(entryKey, { text: handle.url }, provenance);
-    });
+    nameInCatalog(catalogHandle, entryKey, handle.url, {}, provenance);
   }
   return handle;
 }

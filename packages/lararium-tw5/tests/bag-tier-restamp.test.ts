@@ -12,6 +12,7 @@ import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { catalogNamedBags } from "@lararium/mesh/register-bags";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { plainField } from "@lararium/mesh/stored-value";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type Repo as RepoType } from "@lararium/mesh/automerge";
 
@@ -64,6 +65,21 @@ describe("the declare act re-stamps the catalog entry", () => {
     expect(await reactor({ bagUrl: book }, ctx)).toMatchObject({ status: "no-entry" });
     view.change((d) => { d.tiddlers[book] = entry(book, "public"); });
     expect(await reactor({ bagUrl: book }, ctx)).toMatchObject({ status: "unchanged" });
+  });
+});
+
+describe("a declare changes the tier and leaves the rest of the entry standing", () => {
+  test("RED — a bag the vessel minted at its floor keeps its mark, so its entry stays on the half its document rests on", async () => {
+    const { floor, face, view, accessor } = await stand();
+    const book = bagUri("veil-minted");
+    view.change((d) => { d.tiddlers[book] = storedLarRecord(book, { text: "automerge:x", kind: "registry", "cap-tier": "public", "face-reach": "vessel-only", "minted-by": "hex" }, "test"); });
+    const out = await makeRestampBagTierReactor({ catalog: accessor, bagTier: () => "private" as CapTier })({ bagUrl: book }, ctx);
+    expect(out).toMatchObject({ status: "restamped", tier: null });
+    const entry = floor.doc()?.tiddlers[book];
+    expect(plainField(entry, "face-reach")).toBe("vessel-only");
+    expect(plainField(entry, "minted-by")).toBe("hex");
+    expect(plainField(entry, "cap-tier")).toBeUndefined();
+    expect(catalogNamedBags(face.doc())).not.toContain(book);
   });
 });
 

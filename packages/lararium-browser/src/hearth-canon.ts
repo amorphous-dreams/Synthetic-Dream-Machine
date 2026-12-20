@@ -22,9 +22,9 @@
 import { interpretAsDocumentId, isValidAutomergeUrl, type AutomergeUrl, type DocumentId, type PeerId } from "@lararium/mesh/automerge-repo";
 import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
 
 /** The canon titles an admit may name: the bags a leaf's wiki reads from its hearth. */
@@ -209,10 +209,12 @@ export interface CatalogRegistry {
  * names them takes no write.
  */
 export function seatHearthCanon(registry: CatalogRegistry, named: HearthCanonDocs): void {
-  const owed = Object.entries(admittedCanonDocs(named))
-    .filter(([title, url]) => tiddlerText(ownEntry(registry.doc()?.tiddlers, title)) !== url);
+  const owed = Object.entries(admittedCanonDocs(named)).flatMap(([title, url]) => {
+    const entry = catalogEntryFor(ownEntry(registry.doc()?.tiddlers, title), title, url, {}, "hearth-canon");
+    return entry === null ? [] : [[title, entry] as const];
+  });
   if (owed.length === 0) return;
   registry.change((doc) => {
-    for (const [title, url] of owed) doc.tiddlers[title] = storedLarRecord(title, { text: url }, "hearth-canon");
+    for (const [title, entry] of owed) doc.tiddlers[title] = entry;
   });
 }
