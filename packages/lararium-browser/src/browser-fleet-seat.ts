@@ -67,7 +67,7 @@ export async function browserSeatGrant(opts: { readonly idbName: string; readonl
   // THE GRANT THAT ANSWERS THIS REQUEST (`seatGrantAnswering`): the door's outcome for this very intent names the grant it
   // wrote. A replayed request meets that outcome again; a request whose card the leaf minted again is another intent, and a
   // grant an earlier intent left standing for the device never answers it.
-  placeSeatRequest(intents, request);
+  await placeSeatRequest(intents, request);
   // THE DOOR ANSWERS ON THE PLANES: wait on the intents and persona planes' own changes. NO CLOCK DECIDES ABSENCE: the wait
   // ends on the door's grant, on its refusal, or on the caller's abandon (`signal`), each by name; a door still syncing
   // its planes keeps the request waiting.

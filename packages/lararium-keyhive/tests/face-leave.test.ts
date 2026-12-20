@@ -347,8 +347,9 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     const id = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, bag: BAG }, act: "leave#engineer#req-1" }).catch(() => "");
     expect(id, "the vow needs the receiver's seat").toBe("");
     isl.light(r, planes.r);
+    // The sender locks as the vow reaches the receiver's plane: the landing awaits, so the receiver's own wake would drain it first.
+    let locked = false; planes.r.handle.on("change", () => { if (!locked) { locked = true; isl.lock(s); } });
     const vowed = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, bag: BAG }, act: "leave#engineer#req-1" });
-    isl.lock(s);
     await isl.doors.get("face-r")!.heed();
     expect(landed.size, "the sender stands locked: the vow waits").toBe(0);
     expect(isl.refusals.filter((l) => /votum-vower-ungranted|forged/.test(l)), "waiting never refuses").toEqual([]);

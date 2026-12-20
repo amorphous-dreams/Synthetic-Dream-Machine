@@ -1,7 +1,7 @@
 /** The founding's hand act and the boot's read of the face's engine vota. */
 import type { Repo } from "@automerge/automerge-repo";
 import { buildIntent, buildOutcome, faceRosterForIntents } from "@lararium/mesh/intent-issue";
-import { intentEntryRecordsOfGroup, intentId, readIntentEntry, writeIntentEntry } from "@lararium/mesh/intent-entry";
+import { intentEntryRecordsOfGroup, intentId, landIntent, readIntentEntry } from "@lararium/mesh/intent-entry";
 import { intentAdmissionRecordsOfGroup } from "@lararium/mesh/intent-admission";
 import { readEngineBlessings, readIntentPlane } from "@lararium/mesh/intent-read";
 import { loadFaceFold, loadFacePlane } from "./commands/intent.js";
@@ -30,7 +30,7 @@ export async function landFoundingEngineBlessing(repo: Repo, charter: string, ci
   const intent = await buildIntent({ group: fold.group, signer: fold.signer, verb: "engine-bless", args: { cid, parent: charter },
     nonce: "", audience: { mode: "pinned", atom: fold.signer.key }, verbs: fold.verbs });
   const outcome = await buildOutcome({ group: fold.group, signer: fold.signer, cause: intentId(intent.body as never), result: { status: "done" } });
-  plane.change((doc) => { writeIntentEntry(doc, intent); writeIntentEntry(doc, outcome); });
+  await landIntent(plane, intent, outcome);
   await repo.flush();
 }
 
