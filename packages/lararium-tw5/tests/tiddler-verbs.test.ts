@@ -33,7 +33,7 @@ import {
   makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, lineDiff, pageFilterAnswer, WIKI_FILTER_ENTRIES, type FilterPage, type TiddlerVerbOptions,
 } from "../src/tiddler-verbs.js";
 import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
-import { VerbTable, callDoorOf, makeCallReactor, type VerbContext } from "../src/verb-dispatcher.js";
+import { VerbTable, callDoorOf, makeCallReactor, type VerbContext, type LeaveAnswer } from "../src/verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
 import { islandBookOfRecords } from "@lararium/mesh/spirit-summons";
@@ -924,6 +924,18 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
       .toEqual({ title: "Room 4", type: "text/vnd.tiddlywiki", tags: "room [[night shift]]", todo: "open", text: "bed by the window" });
     expect(await put({ ...A, title: "Room 4", create: true, text: "again" }, ctx())).toMatchObject({ decision: "exists", hash: made["hash"] });
     expect(r.engine.wiki.getTiddlerText("Room 4")).toBe("bed by the window");
+  });
+
+  test("a put another face left names its sender in the writer field, an append included (leftBy)", async () => {
+    const r = await rig();
+    const put = makeTiddlerPutReactor(r.opts);
+    await put({ ...A, title: "Left page", create: true, text: "first", leftBy: "steward" }, ctx());
+    expect(r.engine.wiki.getTiddler("Left page")!.fields["modifier"]).toBe("steward");
+    await put({ ...A, title: "Left page", append: "second", leftBy: "scribe" }, ctx());
+    expect(r.engine.wiki.getTiddlerText("Left page")).toBe("first\nsecond");
+    expect(r.engine.wiki.getTiddler("Left page")!.fields["modifier"]).toBe("scribe");
+    await put({ ...A, title: "Plain page", create: true, text: "no sender" }, ctx());
+    expect(r.engine.wiki.getTiddler("Plain page")!.fields["modifier"]).toBeUndefined();
   });
 
   test("an append lands at the end with one joining newline, leads with its has line, and refuses a base, a text, a field patch or a missing title", async () => {
@@ -2955,8 +2967,32 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     // A write to another face's realm refuses by name; its words say a read visits and a write asks that face.
     const write = await go("put", { title: `ahi-nalu:${ADDRESS}`, text: "x" }).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
     expect(write?.reason).toBe("cross-face-write-refused");
-    expect(write?.message).toContain("wear it, or ask its person");
-    expect(write?.message).toContain("a gap in this house");
+    expect(write?.message).toContain("leaves its record in that face's working layer at once");
+    expect(write?.message).toContain("`lares wear <n>`");
+    expect(write?.message).not.toContain("a gap in this house");
+    // WITH THE ISLAND'S LEAVE, a put to that realm leaves the record there: the call waits for the drain's real outcome and answers landed
+    // with the address, or owed with the votum's id where the face stands locked; a delete and a dark read still refuse.
+    const left: Array<Record<string, unknown>> = [];
+    let outcome: LeaveAnswer = { status: "landed", id: "vote-1", outcome: "cid-1" };
+    const leaving = makeCallReactor(table, tiddlerCallSource({ ...r.opts, faceRealms: () => own, visits: () => visits,
+      leave: async (input) => { left.push({ face: input.face, ordinal: input.ordinal, dark: input.dark, vower: input.vower, wiki: input.wiki, args: input.args, address: input.address }); return outcome; } }, () => null));
+    const leave = (title: string, more: Record<string, unknown> = {}) => leaving({ verb: "put", params: { title, text: "left words", create: true, ...more }, surface: "cli" }, ctx());
+    expect(await leave(`ahi-nalu:${ADDRESS}`)).toMatchObject({ landed: true, status: "landed", id: "vote-1", address: `ahi-nalu:${ADDRESS}`, face: "ahi-nalu" });
+    expect(left.at(-1)).toMatchObject({ face: "ahi-nalu", ordinal: 1, dark: false, vower: "mara", wiki: null, args: { title: ADDRESS, text: "left words", create: true } });
+    expect(left.at(-1)!["args"], "the leave rides no recipe, bag or target").not.toHaveProperty("target");
+    outcome = { status: "owed", id: "vote-2" };
+    expect(await leave(`quiet:${ADDRESS}`)).toMatchObject({ owed: true, status: "owed", id: "vote-2", address: `quiet:${ADDRESS}` });
+    expect(left.at(-1)).toMatchObject({ face: "quiet", dark: true });
+    outcome = { status: "refused", reason: "base-stale", detail: "base-stale: the record moved past the base" };
+    await expect(leave(`ahi-nalu:${ADDRESS}`)).rejects.toMatchObject({ reason: "base-stale" });
+    const reads = left.length;
+    await expect(leaving({ verb: "get", params: { title: `quiet:${ADDRESS}` }, surface: "cli" }, ctx())).rejects.toMatchObject({ reason: "face-not-open" });
+    await expect(leaving({ verb: "delete", params: { title: `ahi-nalu:${ADDRESS}` }, surface: "cli" }, ctx())).rejects.toMatchObject({ reason: "cross-face-write-refused" });
+    expect((await leaving({ verb: "get", params: { title: `ahi-nalu:${ADDRESS}`, aperture: "arc" }, surface: "cli" }, ctx()))).toMatchObject({ face: 1, visit: true });
+    expect(left.length, "a read and a delete leave nothing").toBe(reads);
+    // A WIKI'S CARD STANDS IN THE READER'S OWN WIKI, whatever realm its title opens on, so a put there refuses as a card and leaves no page.
+    for (const card of ["ahi-nalu:lar:///ha.ka.ba/wikis/notes", "quiet:lar:///ha.ka.ba/wikis/notes", "lar:///ha.ka.ba/wikis/notes"]) await expect(leave(card), card).rejects.toMatchObject({ reason: "wiki-card-derived" });
+    expect(left.length, "no card leaves for another face").toBe(reads);
     expect(write?.message, "no votum command: a plain issued word pays nothing (face-intent-door.test.ts votum-vower-missing)").not.toContain("lares intent issue");
     // A labelled realm still folds to its own wiki, and a stranger refuses as unknown.
     expect(await get(`forge:${ADDRESS}`)).toMatchObject({ recipe: "forge" });

@@ -58,7 +58,7 @@ async function house(specs: readonly WikiSpec[], more: { locked?: string[]; stan
   const abroad = await engineOf("home", { working: [boat("Engineer's boat")], personal: [boat("Engineer's own boat")] });
   const engines = new Map<string, Promise<WikiEngine>>();
   const reach = { faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: more.locked ?? [] } };
-  const base: TiddlerVerbOptions = { tw5: home.tw5, composite: home.composite };
+  const base: VisitedEngine["opts"] = { tw5: home.tw5, composite: home.composite };
   const wikis: ReachedWiki<VisitedEngine>[] = [
     { realm: "mara", slug: "daemon", place: "mara:lar:///", faces: ["mara"], open: async () => ({ opts: base, cap: ctx().cap, space: "default" }) },
     { realm: "engineer", slug: "daemon", place: "engineer:lar:///", faces: ["engineer"], open: async () => ({ opts: { tw5: abroad.tw5, composite: abroad.composite }, cap: ctx().cap, space: "default", visited: "engineer" }) },
@@ -75,7 +75,7 @@ async function house(specs: readonly WikiSpec[], more: { locked?: string[]; stan
       },
     })),
   ];
-  const directory: WikiDirectory<VisitedEngine> = { wikis, locked: more.locked ?? [], unread: [], reach, stands: more.stands ?? (() => true) };
+  const directory: WikiDirectory<VisitedEngine> = { wikis, asker: "mara", locked: more.locked ?? [], unread: [], reach, stands: more.stands ?? (() => true) };
   // The house labels each wiki the worn face's recipes stand, as the island book does.
   home.tw5.setShadowTiddlers("$:/temp/test-book", specs.filter((s) => s.faces[0] === "mara").map(({ slug }) => ({ title: `lar:///ha.ka.ba/lararium/islands/worn/${slug}`, owner: "worn", slug, petname: slug, space: slug })));
   const opts: TiddlerVerbOptions = { ...base, directory: async () => directory };

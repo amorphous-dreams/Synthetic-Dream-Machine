@@ -34,7 +34,10 @@ describe("an absolute title reads in the space its island word binds", () => {
       expect(foldAddressParams({ title: card }, book, reach), card).toEqual({ params: { title: card } });
       expect(addressOf(card, "notes", reach), card).toBe(card);
     }
-    expect(foldAddressParams({ title: "engineer:lar:///ha.ka.ba/wikis/notes/working" }, book, reach).visit).toBe("engineer");
+    expect(foldAddressParams({ title: "engineer:lar:///ha.ka.ba/wikis/notes/working" }, book, reach)).toMatchObject({ visit: "engineer" });
+    const leaving = { ...reach, visits: { self: 0, lit: {}, dark: ["engineer"] }, leaving: true };
+    expect(foldAddressParams({ title: "engineer:lar:///ha.ka.ba/wikis/notes" }, book, leaving), "a dark face's card leaves no page").toEqual({ params: { title: "engineer:lar:///ha.ka.ba/wikis/notes" } });
+    expect(foldAddressParams({ title: "engineer:lar:///ha.ka.ba/x" }, book, leaving), "CONTROL: its page does").toMatchObject({ visit: "engineer", dark: true });
     expect(foldAddressParams({ title: "forge:lar://notes/ha.ka.ba/x" }, book, reach).params).toEqual({ title: "lar:///ha.ka.ba/x", recipe: "notes" });
   });
 
