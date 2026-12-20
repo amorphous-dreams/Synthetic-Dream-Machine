@@ -6267,8 +6267,10 @@ async function prepareNodeBootOn(
           }
           if (downed) return;
           // A REALM ALWAYS HOLDS A WIKI OF ITS OWN NAME: each label whose own-named wiki stands missing mints it by the same `init-wiki`, under the worn face.
+          // The worn face's list names only what it reaches; the vessel's ledger names each wiki any face founded, so the two together decide.
           try {
             const now = new Set<string>(await askDaemon("list-wikis", {}).then((a) => { const w = (a as { wikis?: unknown } | null)?.wikis; return Array.isArray(w) ? w.flatMap((x) => (typeof (x as { slug?: unknown })?.slug === "string" ? [(x as { slug: string }).slug] : [])) : []; }));
+            for (const held of ledgerWorkingLayers(readLedger())) now.add(held.slug);
             const healed = await healOwnWikis(houseRoot, now, async (slug) => { await askDaemon("init-wiki", { slug }); const bound = ledgerWorkingLayerRealms(readLedger(), slug); return { id: bound.length === 1 ? bound[0]! : null }; });
             for (const line of healed.lines) console.log(`[realms] ${line}`);
           } catch (e) { console.warn(`[realms] the own-named wikis wait (${e instanceof Error ? e.message : String(e)})`); }
