@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
 import { READER_WORDS, readerTurnOf, claudeTurnOf, codexTurnOf, CLAUDE_WORDS, GOAL_WORDS, WAKE_CLOSE, cardOf, cardOfAnswer } from "./body-wake.mjs";
-import { BODY_NICE, CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { BODY_NICE, CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, arrivedLines, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
 import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
@@ -376,31 +376,32 @@ test("codex preflight checks the model and each reported pool window before spaw
   assert.equal(fake.calls.length, 1);
 });
 
-test("a pool signal with no live window starts and names the stale signal; a window at the floor still refuses", async () => {
+test("a refusing reading gets one probe turn: the reading that arrives decides, and no probe reading leaves the refusal standing", async () => {
   const depleted = JSON.stringify({ payload: { rate_limits: { rate_limit_reached_type: "workspace_owner_credits_depleted" } } });
-  const atFloor = JSON.stringify({ payload: { rate_limits: { primary: { used_percent: 95, window_minutes: 300 }, secondary: { used_percent: 20, window_minutes: 10080 }, rate_limit_reached_type: "x" } } });
-  const readers = (line) => ({ modelsCache: () => "{}", rolloutLines: () => [line] });
-  const fake = fakeSpawn();
-  const stale = await answer(["cap=codex-cli", `prompt=${LINE}`], { ...fake, codexReaders: readers(depleted) });
-  assert.equal(stale.exit, 0);
-  assert.match(stale.out.pool, /stale pool signal.*workspace_owner_credits_depleted/);
-  assert.equal(fake.calls.length, 1);
-  const shut = fakeSpawn();
-  const refused = await answer(["cap=codex-cli", `prompt=${LINE}`], { ...shut, codexReaders: readers(atFloor) });
-  assert.equal(refused.exit, 2);
-  assert.equal(refused.out.code, "codex-pool-floor");
-  assert.equal(shut.calls.length, 0);
-});
-
-test("a window past its own reset refuses nobody; one still running, or the other window at its floor, still refuses", async () => {
-  const at = 1_000_000;
-  const reading = (five, seven) => JSON.stringify({ payload: { rate_limits: { primary: { used_percent: five, window_minutes: 300, resets_at: at }, secondary: { used_percent: seven, window_minutes: 10080, resets_at: at + 9000 } } } });
-  for (const [now, five, seven, exit] of [[at - 1, 91, 48, 2], [at + 1, 91, 48, 0], [at + 1, 91, 95, 2]]) {
+  const open = JSON.stringify({ payload: { rate_limits: { primary: { used_percent: 5, window_minutes: 300 }, secondary: { used_percent: 40, window_minutes: 10080 } } } });
+  for (const [after, exit] of [[open, 0], [depleted, 2], [null, 2]]) {
+    let probes = 0, held = [depleted];
     const fake = fakeSpawn();
-    const got = await answer(["cap=codex-cli", `prompt=${LINE}`], { ...fake, codexReaders: { modelsCache: () => "{}", rolloutLines: () => [reading(five, seven)], now: () => now * 1000 } });
-    assert.equal(got.exit, exit, `${now} ${five} ${seven}`);
+    const reader = { modelsCache: () => "{}", rolloutLines: () => held, probe: async () => { probes++; if (after !== null) held = [after]; } };
+    const got = await answer(["cap=codex-cli", `prompt=${LINE}`], { ...fake, codexReaders: reader });
+    assert.equal(got.exit, exit, String(after));
+    assert.equal(probes, 1);
     assert.equal(fake.calls.length, exit === 0 ? 1 : 0);
   }
+  let probes = 0;
+  await answer(["cap=codex-cli", `prompt=${LINE}`], { ...fakeSpawn(), codexReaders: { modelsCache: () => "{}", rolloutLines: () => [open], probe: async () => { probes++; } } });
+  assert.equal(probes, 0, "an open reading spends no probe");
+});
+
+test("the pool reads by arrival: unseen rollouts decide, the tightest of them binds, and none arrived keeps the held reading", () => {
+  const at = (used) => [JSON.stringify({ payload: { rate_limits: { primary: { used_percent: used, window_minutes: 300 } } } })];
+  const read = (file) => at(Number(file.split("-")[1]));
+  const first = arrivedLines(["r-20", "r-95"], {}, read);
+  assert.deepEqual(first.lines, at(95));
+  const second = arrivedLines(["r-20", "r-95"], first.seen, read);
+  assert.deepEqual(second.lines, at(95), "nothing arrived: the held reading stands");
+  const third = arrivedLines(["r-20", "r-95", "r-30"], second.seen, read);
+  assert.deepEqual(third.lines, at(30), "a newly arrived rollout decides, whatever its name or time");
 });
 
 // ---- the lanai launch: doors-only per harness (a reader or surveyor wakes at place=lanai with no bench) ----
@@ -510,9 +511,9 @@ test("a named log that takes no append refuses by its own name, and nothing star
 });
 
 // ONE ENGINE (forge-engine): the pool reads once; the rollout walk already reads every candidate file until a reading answers, so no second read retries it.
-test("codex preflight reads the pool once; a null reading refuses with no second read", () => {
+test("codex preflight reads the pool once; a null reading refuses with no second read", async () => {
   let reads = 0;
-  assert.throws(() => codexPreflight(null, { modelsCache: () => "{}", rolloutLines: () => { reads++; return null; } }), (e) => e.code === "codex-pool-unavailable");
+  await assert.rejects(codexPreflight(null, { modelsCache: () => "{}", rolloutLines: () => { reads++; return null; } }), (e) => e.code === "codex-pool-unavailable");
   assert.equal(reads, 1);
 });
 
@@ -635,8 +636,8 @@ test("the wake-hook read: a home whose SessionStart names the one om script stan
 test("a forge Codex launch over a stale wake hook refuses before anything starts; a lanai launch reads its own room's hook", async () => {
   const pool = () => [JSON.stringify({ type: "event_msg", payload: { type: "token_count", rate_limits: { primary: { used_percent: 5, window_minutes: 300 }, secondary: { used_percent: 5, window_minutes: 10080 } } } })];
   const readers = (script) => ({ modelsCache: () => "{}", rolloutLines: pool, config: () => HOME_TOML(script) });
-  assert.throws(() => codexPreflight(null, readers("lares-codex-om-hook.mjs")), (e) => e.code === "codex-wake-hook-unseated" && /lares home tend item=codex\.om-hook/.test(e.message));
-  assert.doesNotThrow(() => codexPreflight(null, readers("lares-om-hook.mjs")));
+  await assert.rejects(codexPreflight(null, readers("lares-codex-om-hook.mjs")), (e) => e.code === "codex-wake-hook-unseated" && /lares home tend item=codex\.om-hook/.test(e.message));
+  await codexPreflight(null, readers("lares-om-hook.mjs"));
   let spawned = 0;
   const spawn = () => { spawned++; const c = new EventEmitter(); c.pid = 1; c.unref = () => {}; setImmediate(() => c.emit("spawn")); return c; };
   await assert.rejects(launch(launchPlan({ cap: "codex-cli", prompt: LINE }), { cwd: "/" }, { codexReaders: readers("lares-codex-om-hook.mjs"), spawn, holdsDir: () => true }), (e) => e.code === "codex-wake-hook-unseated");
