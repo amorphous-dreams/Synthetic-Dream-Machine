@@ -16,6 +16,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import subprocess
+from pathlib import Path
 
 # The `mcp` this seat builds on — the pin `requirements.txt` names and the image lock repeats (a test welds
 # all three). An older `mcp` lacks `mcp.server.mcpserver`, and a seat that died on that import inside its build
@@ -313,6 +316,27 @@ def floor_stamp(pack):
     that answer the same content answer the same stamp; no clock and no file time enters."""
     import hashlib
     return hashlib.sha256(json.dumps(pack, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+# THE EWER BESIDE THE ANSWER (lar:///ha.ka.ba/memory/forge/owed/iris-lays-the-pour-beside-her-answer): a client with no hook hears
+# what moved for its stream in the answer to its own call. The pour, its pass and its one cursor per stream all stand in the ewer's
+# script (`tools/ewer-pour.mjs`, shared with the PostToolUse hook); the seat only asks it and lays the words as one more block.
+EWER_SCRIPT = Path(__file__).resolve().parents[3] / "tools" / "ewer-pour.mjs"
+EWER_SECONDS = 20   # two door reads at the ewer's own 8 s ceiling each
+
+
+def ewer_words() -> "str | None":
+    """What the ewer pours for the stream this seat was summoned on (`LARES_SUMMONED`), or None: no summons, no ewer or node on
+    this ground, a dry pour, or any fault. A pour never fails a call that already answered."""
+    node = shutil.which("node")
+    if not (os.environ.get("LARES_SUMMONED") or "").strip() or node is None or not EWER_SCRIPT.is_file():
+        return None
+    try:
+        ran = subprocess.run([node, str(EWER_SCRIPT), "--words"], capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                             timeout=EWER_SECONDS)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+    return ran.stdout if ran.returncode == 0 and ran.stdout.strip() else None
 
 
 # The seat's own tools and the carriers whose mcp skins dress them.
@@ -1045,7 +1069,7 @@ def build_mcp(coordinator: LaresCoordinator):
     import anyio.lowlevel
     from mcp.server.mcpserver import MCPServer
     from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
-    from mcp.types import ToolAnnotations
+    from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
     class _Seat(MCPServer):
         """THE SEAT SPEAKS ITS REFUSALS. The SDK reads any exception outside its own `ToolError` family as a crash and
@@ -1101,6 +1125,15 @@ def build_mcp(coordinator: LaresCoordinator):
                 raise outcome["fault"]
             return outcome["value"]
 
+        async def _poured(self, answer):
+            """A finished answer with the ewer's words as one more text block; the answer itself crosses unread."""
+            if not isinstance(answer, CallToolResult) or answer.is_error:
+                return answer
+            words = await anyio.to_thread.run_sync(ewer_words)
+            if words is None:
+                return answer
+            return answer.model_copy(update={"content": [*answer.content, TextContent(type="text", text=words)]})
+
         async def call_tool(self, name, arguments, context=None):
             if self.refresh_menu() and context is not None:
                 try:
@@ -1127,7 +1160,7 @@ def build_mcp(coordinator: LaresCoordinator):
             # a sibling task waits on the call's own cancellation and closes the sockets the call opened (`lares_uds.withdraw`);
             # the blocked read returns, and the vessel withdraws each held ask on the hang-up.
             try:
-                return await self._held_call(name, arguments, context)
+                return await self._poured(await self._held_call(name, arguments, context))
             except UnexpectedToolError as crash:
                 if isinstance(crash.__cause__, REFUSALS):
                     raise ToolError(f"Error executing tool {name}: {crash.__cause__}") from crash.__cause__

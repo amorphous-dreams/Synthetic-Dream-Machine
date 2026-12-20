@@ -594,3 +594,13 @@ test("modern clients receive no tool-change notice without a matching subscripti
   const refresh = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", method: "notifications/tools/list_changed" } }))[0]!;
   expect(toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: refresh["id"], result: { tools: [tool("b")] } } }))).toEqual([]);
 });
+
+// iris-lays-the-pour-beside-her-answer: the surface lays the pour as a second content block, and the seat carries it as written.
+describe("a second content block", () => {
+  test("crosses the seat untouched", () => {
+    const f = fixture().open();
+    const sent = toChild(f.client({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "status" } }))[0]!;
+    const content = [{ type: "text", text: "the answer" }, { type: "text", text: "Iris's ewer pours what moved" }];
+    expect(toClient(f.child({ jsonrpc: "2.0", id: sent["id"], result: { content } }))).toEqual([{ jsonrpc: "2.0", id: 9, result: { content } }]);
+  });
+});
