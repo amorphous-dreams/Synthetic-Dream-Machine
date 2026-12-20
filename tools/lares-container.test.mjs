@@ -2023,9 +2023,13 @@ for (const [name, shim] of shims) {
     const env = { ...STANDING, FAKE_CENSUS_OUTPUT: CLEAN, FAKE_CUSTODY_OUTPUT: HELD, FAKE_IMAGE_REV_LABEL: "0123456789abcdef0123456789abcdef01234567", LARES_KEEP_WORKSPACE: "house-backup", FAKE_RECEIPTS: '{"ok":true,"data":{"rite":"kukulu","standing":[],"pending":[],"offer":null}}' };
     const r = await run(shim, ["rebuild", "keep-after-landing=true"], { checkout: "clean", env: { ...KEEPER, ...env, LARES_HOST_CLI: await keepTwice(1, 0) } });
     assert.equal(r.status, 0, r.stderr);
-    assert.equal(r.calls.split("\n").filter((l) => /HOSTCLI rite keep/.test(l)).length, 1, r.calls);
+    assert.doesNotMatch(r.calls, /HOSTCLI rite keep/, "the house stands before any keep pushes");
+    assert.match(r.calls, /vessel census/, "the stop still reads what it would drop");
     assert.match(r.stderr, /keep: owed; it runs after the rite lands its halves/);
     assert.equal(r.keepOwed, true);
+    const unnamed = await run(shim, ["rebuild", "keep-after-landing=true"], { checkout: "clean", env: { ...KEEPER, ...env, LARES_KEEP_WORKSPACE: "", LARES_HOST_CLI: await keepTwice(0, 0) } });
+    assert.equal(unnamed.status, 0, unnamed.stderr);
+    assert.equal(unnamed.keepOwed, false, "a house that names no workspace owes no keep");
     const after = await run(shim, ["keep-owed"], { houseFiles: { "run/keep-owed": "" }, env: { ...env, LARES_HOST_CLI: await keepTwice(0, 0) } });
     assert.equal(after.status, 0, after.stderr);
     assert.match(after.calls, /HOSTCLI rite keep if-due=true/);
@@ -2056,7 +2060,7 @@ for (const [name, shim] of shims) {
     const r = await run(shim, ["rebuild", "keep-after-landing=true"], { checkout: "clean", houseFiles: { "run/keep-owed": "" }, env: { ...KEEPER, ...env, LARES_HOST_CLI: await keepTwice(0, 0) } });
     assert.equal(r.status, 0, r.stderr);
     assert.doesNotMatch(r.calls, /HOSTCLI rite keep/);
-    assert.match(r.stderr, /the keep a down left owed waits for the rite's landing/);
+    assert.match(r.stderr, /the keep waits for the rite's landing/);
     assert.equal(r.keepOwed, true);
   });
   test(`${name}: keep-owed-names-a-face: the debt read names the face last worn (face 0, the keep's face, where none rests remembered), so a house with several faces open answers; a read that refuses names "wear a face"`, async () => {
