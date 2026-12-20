@@ -21,7 +21,7 @@
  * newest run that ran to its own end, with the count of runs cancelled since, and every failing job and step.
  *
  * ── THE GATED BRANCH ────────────────────────────────────────────────────────────────────────────
- * A push to a gated branch (`gate-proof/**`; .github/workflows/ci.yml, THE GATED BRANCH) runs its small checks, stands the
+ * A push to a gated branch (.github/workflows/ci.yml, THE GATED BRANCH) runs its small checks, stands the
  * heavy jobs aside and asks for one full run by dispatch. The reader names no branch; it reads the run's own jobs:
  *   small checks only  the push run's ask job answered success beside cells that stood aside: unread, never green, and no
  *                      whole verdict (the `last` line passes it by). The dispatched run for the same head, always the newer

@@ -242,6 +242,7 @@ const flagOn = (raw: unknown): boolean => raw === true || raw === "true" || raw 
 
 interface EngineTiddler { fields: Record<string, unknown>; getFieldStrings(): Record<string, string> }
 interface EngineWiki extends FilterWiki {
+  isShadowTiddler(title: string): boolean;
   filterTiddlers(filter: string, widget?: unknown, iterator?: unknown): string[];
   makeTiddlerIterator(titles: string[]): unknown;
   parseTiddler(title: string): unknown;
@@ -479,7 +480,14 @@ async function reachOf(opts: TiddlerVerbOptions, anchor: Anchor, cap: VerbContex
     if (bag === null) return Promise.resolve(true);
     let known = memo.get(bag);
     if (!known) {
-      known = (async () => wikiSlotKindOf(anchor.slug, bag) === "temp" || (await cap("read", bag)).ok || (opts.floorCanon?.(bag) ?? null) !== null)();
+      // A PASSING FAILURE IS NO "NO" (lar:///blank.names-its.cause): `bag not registered` says the bag's cap has not minted yet
+      // (a rested house, a first mount), so the reach asks once more before it hides the bag; a real denial answers as it stood.
+      known = (async () => {
+        if (wikiSlotKindOf(anchor.slug, bag) === "temp") return true;
+        let proof = await cap("read", bag);
+        if (!proof.ok && proof.kind === "bag-not-registered") proof = await cap("read", bag);
+        return proof.ok || (opts.floorCanon?.(bag) ?? null) !== null;
+      })();
       memo.set(bag, known);
     }
     return known;
@@ -1612,6 +1620,14 @@ export const makeWikiRenderOutReactor = everyWiki("wiki-render-out-prepare", tru
   return { recipe: anchor.recipe, files, skipped };
 });
 
+/** The titles a wikitext source transcludes by name: `{{Title}}`, `{{Title||Template}}` and `$tiddler="Title"`; a computed name (`<<var>>`, `{{ref}}`) names none. */
+function transclusionTargetsOf(source: string): string[] {
+  const found = new Set<string>();
+  for (const m of source.matchAll(/\{\{([^{}|]+)(?:\|\|([^{}]*))?\}\}/g)) { found.add(m[1]!.trim()); if (m[2]) found.add(m[2].trim()); }
+  for (const m of source.matchAll(/\$tiddler\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) found.add((m[1] ?? m[2] ?? "").trim());
+  return [...found].filter((t) => t !== "" && !t.includes("<<") && !t.includes("{{"));
+}
+
 export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: TiddlerVerbOptions): VerbReactor => {
   return async (args, ctx) => {
     const anchor = anchorOf(opts, args, "wiki-render");
@@ -1641,6 +1657,16 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
       const type = optionalStringArg(args, "type") ?? WIKITEXT;
       // The carrier type reads as a superset of wikitext, so the import pragma leads both; any other type renders as it stands.
       rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!);
+    }
+    // A BLANK RENDER NAMES ITS CAUSE: an answer of nothing, whose source transcludes a title the reader may not read or the
+    // wiki does not hold, refuses by name. A template that truly renders nothing (every target stands and reads) stays blank.
+    if (rendered === "") {
+      const source = title !== null ? String(wiki.getTiddler(title)?.fields["text"] ?? "") : span!;
+      for (const target of transclusionTargetsOf(source)) {
+        const held = wiki.tiddlerExists(target) || wiki.isShadowTiddler(target);
+        if (!held) throw new VerbRefusal("render-template-absent", `render-template-absent: the render transcludes "${target}", which stands in no layer of wiki "${anchor.recipe}" now; it answered blank where it would have rendered. Ask again once the record lands.`);
+        if (!view.tiddlerExists(target)) throw new VerbRefusal("render-template-withheld", `render-template-withheld: the render transcludes "${target}", which this reader may not read (its bag answered no grant), so it would have answered blank.`);
+      }
     }
     // THE BYTE CAP, WITH A CURSOR: the cursor names the render it continues (an offset and the render's digest), so a
     // wiki that moved between two pages refuses by name and never splices two renders.

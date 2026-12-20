@@ -2117,6 +2117,32 @@ describe.skipIf(wikiSkip)(`the reader's view: a filter and a render compute over
     expect(r.engine.wiki.filterTiddlers("[[$:/temp/lares/secret]get[text]]")).toEqual(["device-local"]);
   });
 
+  // lar:///blank.names-its.cause — a render of a standing template answered 0 bytes with no refusal on a first round after a rest.
+  test("blank-names-its-cause: a grant that answers a passing failure once (bag not registered) hid the template's bag and the render answered 0 bytes; the reach asks again, and a real no refuses by name", async () => {
+    const r = await rig();
+    const TEMPLATE = "lar:///ha.ka.ba/lares/templates/waking-card";
+    const TBAG = bagUri("template-shelf");
+    r.engine.wiki.addTiddler({ title: TEMPLATE, text: "the whole card", "$origin-bag": TBAG });
+    const render = makeWikiRenderReactor(r.opts);
+    const span = `<$transclude $tiddler="${TEMPLATE}" $mode="block"/>`;
+    // A rested house: the template's bag reads `bag not registered` once, then registers.
+    let asks = 0;
+    const settling: Cap = async (_access, bag) => bag === DAEMON ? { ok: true } : ++asks === 1 ? { ok: false, kind: "bag-not-registered", bagUrl: bag, reason: `bag not registered: ${bag}` } : { ok: true };
+    expect(String((await render({ ...A, text: span }, ctx(settling)))["text"]).trim()).toBe("the whole card");
+    // A real no (no grant) refuses by name, never blank; a span that renders text beside the withheld one keeps its words.
+    const closed: Cap = async (_access, bag) => bag === DAEMON ? { ok: true } : { ok: false, reason: "no-grant" };
+    await expect(render({ ...A, text: span }, ctx(closed))).rejects.toMatchObject({ reason: "render-template-withheld" });
+    await expect(render({ ...A, text: "see: {{Note 01}} " + span }, ctx(closed))).resolves.toMatchObject({ text: "see: the first note " });
+    // The title leaves the engine between two waves: a render in the gap refuses by name.
+    r.engine.wiki.deleteTiddler(TEMPLATE);
+    await expect(render({ ...A, text: span }, ctx())).rejects.toMatchObject({ reason: "render-template-absent" });
+    await expect(render({ ...A, text: `{{${TEMPLATE}}}` }, ctx())).rejects.toMatchObject({ reason: "render-template-absent" });
+    // CONTROL: a template that truly renders nothing stays an honest empty render.
+    r.engine.wiki.addTiddler({ title: "Quiet", text: "", "$origin-bag": DAEMON });
+    expect((await render({ ...A, text: `<$transclude $tiddler="Quiet"/>` }, ctx()))["text"]).toBe("");
+    expect((await render({ ...A, text: "" + "<$list filter='[tag[none]]'>x</$list>" }, ctx()))["text"]).toBe("");
+  });
+
   test("a fold reads through the reader's view: a record in a bag the face may not read and a withheld title fold to nothing, no body, tagline or command; CONTROL: a reader of the bag reads the fold", async () => {
     const r = await rig();
     const SEALED = bagUri("sealed");

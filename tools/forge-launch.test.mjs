@@ -567,6 +567,105 @@ test("the launcher re-execs only once its mirror holds drain and its git childre
   equal(liveGitChildren().includes(git.pid), false);
 });
 
+test("drain counts a hung child and names its pid and command before passing it", async () => {
+  const { mirrorHoldsDrain } = await import("./forge-launch.mjs");
+  const lines = [];
+  let looks = 0;
+  await mirrorHoldsDrain({ paceMs: 1, maxChildLooks: 3, children: () => { looks++; return [{ pid: 43210, command: "node hung-worker.mjs", start: "1" }]; }, say: line => lines.push(line) });
+  equal(looks, 3);
+  equal(lines.length, 1);
+  ok(lines[0].includes("43210") && lines[0].includes("node hung-worker.mjs"));
+});
+
+test("a real hung child gets named and passed", async (t) => {
+  const { spawn } = await import("node:child_process");
+  const { mirrorHoldsDrain } = await import("./forge-launch.mjs");
+  // clockless: E — the fixture stays alive until the test sends a signal.
+  const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 60000)", "hung-forge-fixture"], { stdio: "ignore" });
+  const exited = new Promise(resolve => child.once("exit", resolve));
+  t.after(async () => { child.kill(); await exited; });
+  await new Promise((resolve, reject) => { child.once("spawn", resolve); child.once("error", reject); });
+  const lines = [];
+  await mirrorHoldsDrain({ paceMs: 10, maxChildLooks: 3, say: line => lines.push(line) });
+  equal(lines.length, 1);
+  ok(lines[0].includes(String(child.pid)) && lines[0].includes("hung-forge-fixture"), lines.join("\n"));
+  equal(child.exitCode, null);
+});
+
+test("a re-exec waits for a short node child and leaves no zombie", async (t) => {
+  const { spawn } = await import("node:child_process");
+  const root = await mkdtemp(join(tmpdir(), "forge-reexec-child-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const script = join(root, "parent.mjs");
+  const launcher = new URL("./forge-launch.mjs", import.meta.url).href;
+  await writeFile(script, `import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { mirrorHoldsDrain } from ${JSON.stringify(launcher)};
+if (!process.env.REEXEC_CHILD) {
+  // clockless: E — the child exits on its own; the delay only makes it overlap the drain.
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 300)'], { stdio: 'ignore' });
+  await new Promise(r => child.once('spawn', r));
+  await mirrorHoldsDrain({ paceMs: 10, maxChildLooks: 100 });
+  process.execve(process.execPath, [process.execPath, process.argv[1]], { ...process.env, REEXEC_CHILD: String(child.pid) });
+} else {
+  // clockless: E — give an undrained child time to exit before inspecting the kernel's state.
+  await new Promise(r => setTimeout(r, 500));
+  let state = 'gone'; try { state = readFileSync('/proc/' + process.env.REEXEC_CHILD + '/stat', 'utf8').split(') ')[1][0]; } catch {}
+  console.log(state);
+}`);
+  const child = spawn(process.execPath, [script], { stdio: ["ignore", "pipe", "pipe"] });
+  let out = "", err = ""; child.stdout.on("data", b => out += b); child.stderr.on("data", b => err += b);
+  const code = await new Promise(r => child.on("close", r));
+  equal(code, 0, err);
+  equal(out.trim(), "gone", `child state after re-exec: ${out} ${err}`);
+});
+
+test("a running wake supervisor becomes an orphan and does not hold the drain", async (t) => {
+  const { mirrorHoldsDrain, childProcesses } = await import("./forge-launch.mjs");
+  const { fork } = await import("node:child_process");
+  const root = await mkdtemp(join(tmpdir(), "forge-supervisor-parent-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const worker = join(root, "worker.mjs"), pidFile = join(root, "pid"), doneFile = join(root, "done");
+  const supervisor = new URL("./forge-wake-supervisor.mjs", import.meta.url).href;
+  await writeFile(worker, `import { writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { runSupervisor } from ${JSON.stringify(supervisor)};
+process.once('message', ({ open }) => {
+  writeFileSync(open.pidFile, String(process.pid));
+  void runSupervisor(open, { pin: open.pin, act: async (_open, _put, { hold }) => {
+    // clockless: E — the body ends by itself after the bridge has exited.
+    const body = spawn(process.execPath, ['-e', 'setTimeout(() => process.exit(7), 1000)'], { stdio: 'ignore' });
+    const code = await new Promise(resolve => body.once('exit', resolve));
+    writeFileSync(open.doneFile, String(code));
+    hold()();
+  }});
+});`);
+  const bridge = fork(new URL("./forge-wake-supervisor.mjs", import.meta.url), ["--bridge", worker], { stdio: ["ignore", "ignore", "pipe", "ipc"] });
+  let err = ""; bridge.stderr.on("data", b => err += b);
+  const ready = new Promise((resolve, reject) => { bridge.once("message", resolve); bridge.once("error", reject); });
+  const closed = new Promise(resolve => bridge.once("exit", (code, signal) => resolve({ code, signal })));
+  bridge.send({ open: { pidFile, doneFile, pin: root, title: "fixture" } });
+  await ready;
+  const pid = Number(await readFile(pidFile, "utf8"));
+  let completed = false;
+  t.after(() => { if (!completed) try { process.kill(pid, "SIGTERM"); } catch {} });
+  deepStrictEqual(await closed, { code: 0, signal: null }, err);
+  equal(childProcesses().some(child => child.pid === pid), false);
+  const status = await readFile(`/proc/${pid}/status`, "utf8");
+  ok(!status.includes(`PPid:\t${process.pid}\n`), status);
+  let named = [];
+  await mirrorHoldsDrain({ paceMs: 1, maxChildLooks: 3, say: line => named.push(line) });
+  equal(named.some(line => line.includes(String(pid))), false);
+  let result;
+  for (let n = 0; n < 200; n++) {
+    try { result = await readFile(doneFile, "utf8"); break; } catch (error) { if (error.code !== "ENOENT") throw error; }
+    // clockless: E — pace observations of the fixture's exit record.
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  equal(result, "7", "the reparented supervisor hears the body's exit");
+  completed = true;
+});
+
 test("a slow holder never deletes its successor's lock, and a lock lands whole with its owner", async (t) => {
   const { withMirrorLock, ownerRecord } = await import("./forge-launch.mjs");
   const { match } = await import("node:assert/strict");
@@ -946,6 +1045,27 @@ test("a launch its child already ended reads closed even where its answer put ne
   deepStrictEqual(askOf(base)?.kind, "launch");
 });
 
+// No suite reads a live house: the launcher's card read answers dark here, one look, so the body starts on the bare line.
+const DARK_CARD = { read: async () => ({ error: new Error("dark"), stdout: "" }), looks: 1, pace: 0, sleep: async () => {} };
+
+test("the forge's launch hands the card its launcher read, whole, in the body's turn; the one-line ask is unchanged", async (t) => {
+  const { EventEmitter } = await import("node:events");
+  const bench = await mkdtemp(join(tmpdir(), "bench-card-"));
+  t.after(() => rm(bench, { recursive: true, force: true }));
+  const text = "! Waking card ~ ember\n\nthe orders, whole";
+  const lit = { read: async () => ({ error: null, stdout: `${JSON.stringify({ ok: true, data: { card: { uri: "lar:///ha.ka.ba/lares/templates/waking-card" }, text } })}\n` }), looks: 1, pace: 0, sleep: async () => {} };
+  let argv, env;
+  const spawn = (_bin, a, opts) => { argv = a; env = opts.env; const child = new EventEmitter(); child.pid = 78; child.unref = () => {}; queueMicrotask(() => child.emit("spawn")); return child; };
+  const prompt = wakeOf("ember", "north");
+  const result = await answer({ ...ask, prompt, branch: "bench/ember" }, (args, deps) => run(args, { ...deps, spawn, holdsDir: () => true, card: lit }), async () => ({ ok: true }), async () => bench, quiet);
+  equal(result.ok, true);
+  const turn = argv[argv.indexOf("-p") + 1];
+  ok(turn.includes(text), "the card rides the turn whole");
+  equal(turn.split("\n").at(-1), prompt, "the ask stays one line, last");
+  equal(env.LARES_CARD_HANDED, "1", "the launch marks the handed card beside LARES_SUMMONED");
+  ok(argv.some((a) => a === prompt) === false, "no second copy of the line rides alone");
+});
+
 // A body hummed silent (wake 63e98dd00b07d2ac): the launch found no log for a forge-cut bench, wired the child's stdout to /dev/null, and only the forge's own start mark landed. The bench's log takes the stream.
 test("a body in a forge-cut bench streams into its bench log, which closes on its exit", async (t) => {
   const { EventEmitter } = await import("node:events");
@@ -953,7 +1073,7 @@ test("a body in a forge-cut bench streams into its bench log, which closes on it
   t.after(() => rm(bench, { recursive: true, force: true }));
   let child, stdio;
   const spawn = (_bin, _argv, opts) => { stdio = opts.stdio; child = new EventEmitter(); child.pid = 77; child.unref = () => {}; queueMicrotask(() => child.emit("spawn")); return child; };
-  const result = await answer({ ...ask, prompt: wakeOf("ember", "north"), branch: "bench/ember" }, (args, deps) => run(args, { ...deps, spawn, holdsDir: () => true }), async () => ({ ok: true }), async () => bench, quiet);
+  const result = await answer({ ...ask, prompt: wakeOf("ember", "north"), branch: "bench/ember" }, (args, deps) => run(args, { ...deps, spawn, holdsDir: () => true, card: DARK_CARD }), async () => ({ ok: true }), async () => bench, quiet);
   equal(result.ok, true);
   equal(typeof stdio[1], "number", "the body's stdout takes the bench log, never /dev/null");
   child.emit("exit", 0, null);
