@@ -48,10 +48,10 @@ export type DoorAnswer =
  * RUN ONE PLANNED CALL AND HAND BACK ITS ANSWER, printing nothing: a caller holding another way to read (a fold falling back to
  * the unfolded text) reads the refusal and goes on. `runDoor` prints the refusal and names the exit.
  */
-export async function tryDoor(_args: ParsedArgs, plan: DoorPlan): Promise<DoorAnswer> {
+export async function tryDoor(_args: ParsedArgs, plan: DoorPlan, opts: { readonly requestId?: string } = {}): Promise<DoorAnswer> {
   // THE WORN FACE REACHES (rulings/the-worn-face-is-the-default-reach): the one-shot acts for the face the house wears, and the
   // plan's own `recipe`, `realm` or `target` reach any other wiki or face.
-  const result = await runVerb(plan.verb, plan.args, await vesselDid());
+  const result = await runVerb(plan.verb, plan.args, await vesselDid(), opts.requestId === undefined ? {} : { requestId: opts.requestId });
   const outcome = readVerbOutcome(result);
   const output = outcome.output;
   if (outcome.ok) return { ok: true, requestId: result.requestId, output };
@@ -67,8 +67,9 @@ export async function tryDoor(_args: ParsedArgs, plan: DoorPlan): Promise<DoorAn
  */
 /** `carryOwed`: an owed answer hands back its receipt (with `rest`) unprinted, for a caller that names the band itself in its
  *  own testimony (the wake's bookkeeping writes): the band still rides the output, never dropped. */
-export async function runDoor(args: ParsedArgs, label: string, plan: DoorPlan, opts: { readonly carryOwed?: boolean } = {}): Promise<{ ok: true; requestId: string; output: Record<string, unknown> } | { ok: false; exit: number }> {
-  const answer = await tryDoor(args, plan);
+export async function runDoor(args: ParsedArgs, label: string, plan: DoorPlan, opts: { readonly carryOwed?: boolean; readonly requestId?: string; readonly heard?: (answer: DoorAnswer) => void } = {}): Promise<{ ok: true; requestId: string; output: Record<string, unknown> } | { ok: false; exit: number }> {
+  const answer = await tryDoor(args, plan, opts);
+  opts.heard?.(answer);
   if (answer.ok) return answer;
   if (answer.owed !== undefined && opts.carryOwed === true) return { ok: true, requestId: answer.requestId, output: answer.owed.output };
   const { message, named } = answer;

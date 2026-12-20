@@ -12,7 +12,7 @@ import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { OutcomeUnknown, UdsUnreachable } from "./local-connector.js";
 import { DaemonUnreachable } from "./verb-call.js";
-import { callPourAnswer, listOutbox, outboxDir, pour, POURING_ENV, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
+import { callPourAnswer, outboxDir, owesPour, pour, POURING_ENV, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
 
 /** The faults that read as a door still silent: the pour stops and keeps the entry (an unknown outcome re-sends its own
  *  request id at the next kairos, so a write that did land answers as a retry, never twice). */
@@ -25,20 +25,27 @@ function silentFault(err: unknown): boolean {
 /** Words a replayed line prints where its own door went silent again (it queued, or found no daemon). */
 const SILENT_WORDS = /daemon-unreachable|no lares daemon|door-silent|no-vessel|queued in the outbox|outcome-unknown/;
 
+/** Words a replayed line prints where its write stands in memory and waits unsealed. */
+const OWED_WORDS = /\bowed: the write landed/;
+
 /** The lares entry a line replays through. */
 export const LARES_BIN = fileURLToPath(new URL("./bin/lares.js", import.meta.url));
 
 /** Replay one CLI line in a child `lares`; its exit and its words read the answer. */
 export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" }>, env: NodeJS.ProcessEnv = process.env): Promise<PourAnswer> {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [LARES_BIN, ...entry.argv], { env: { ...env, [POURING_ENV]: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+    // The line replays under the summons it ran under, never the pouring hand's own.
+    const { LARES_SUMMONED: _pourer, ...rest } = env;
+    const summons = entry.summoned !== undefined ? { LARES_SUMMONED: entry.summoned } : {};
+    const child = spawn(process.execPath, [LARES_BIN, ...entry.argv], { env: { ...rest, ...summons, [POURING_ENV]: "1" }, stdio: ["pipe", "pipe", "pipe"] });
     let said = "";
     child.stdout.on("data", (b: Buffer) => { said += b.toString("utf8"); });
     child.stderr.on("data", (b: Buffer) => { said += b.toString("utf8"); });
     child.on("error", (err) => resolve({ state: "silent", message: `the replay could not start: ${err.message}` }));
     child.on("close", (code) => {
-      if (code === 0) return resolve({ state: "landed" });
       const tail = said.trim().split("\n").slice(-3).join(" · ") || `exit ${code}`;
+      if (code === 0) return resolve({ state: "landed" });
+      if (OWED_WORDS.test(said)) return resolve({ state: "owed", message: tail });
       resolve(SILENT_WORDS.test(said) ? { state: "silent", message: tail } : { state: "refused", message: tail });
     });
     child.stdin.end(entry.stdin ?? "");
@@ -76,9 +83,10 @@ export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
       result = await ask(intent.verb, intent.args, { requestId: entry.requestId });
     }
     const outcome = readVerbOutcome(result);
-    // OWED: the write ran and its save waits unsealed (sealed-store#/owed); the vessel holds it now, so the entry burns.
-    if (!outcome.ok && outcome.code === "owed") return { state: "landed" };
-    return callPourAnswer({ ok: outcome.ok, output: outcome.output, ...(typeof outcome.error === "string" ? { error: outcome.error } : {}) });
+    // OWED: the write ran and its save waits unsealed (sealed-store#/owed). A stop before the seal loses it, so the entry keeps.
+    if (!outcome.ok && outcome.code === "owed") return { state: "owed", message: outcome.error ?? "owed" };
+    const verb = typeof intent.args["verb"] === "string" ? intent.args["verb"] : intent.verb;
+    return callPourAnswer({ ok: outcome.ok, output: outcome.output, ...(typeof outcome.error === "string" ? { error: outcome.error } : {}) }, verb);
   } catch (err) {
     if (silentFault(err)) return { state: "silent", message: err instanceof Error ? err.message : String(err) };
     return { state: "refused", message: `door-fault: ${err instanceof Error ? err.message : String(err)}` };
@@ -92,6 +100,6 @@ export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
 export async function pourBeforeCall(send: (entry: OutboxEntry) => Promise<PourAnswer> = liveSend, env: NodeJS.ProcessEnv = process.env): Promise<PourReport | null> {
   if (env[POURING_ENV] === "1") return null;
   const dir = outboxDir(env);
-  if (dir === null || !listOutbox(dir).some((e) => e.held === undefined)) return null;
+  if (dir === null || !owesPour(dir)) return null;
   return pour(send, { dir, env });
 }

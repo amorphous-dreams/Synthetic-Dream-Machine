@@ -1,9 +1,9 @@
 /**
  * outbox — IRIS KEEPS AN OUTBOX (lar:///ha.ka.ba/shrine/sprite/iris#/outbox).
  *
- * THE PUKA IT CLOSES. When the house sleeps or sits down (the vessel stands down, restarts under a raise, or its door reads
- * gone), a hand's `put`, `msg` or closing `spirit hum` never vanishes or refuses wordless: a write that finds no door rests on
- * the body's own disk, one file per write, its intent whole, and names itself QUEUED to the hand.
+ * THE PUKA IT CLOSES. A hand's `put`, `msg` or closing `spirit hum` rests on the body's own disk BEFORE it gets sent, one file
+ * per write, its intent whole, so a call its caller ends while the house restarts leaves its word behind. A `delete` or `rename`
+ * that finds no door rests the same way. A write that finds no door names itself QUEUED to the hand.
  *
  * TWO KINDS OF INTENT, ONE OUTBOX. A `call` entry holds the vessel verb and its args as the door would have sent them (a
  * record write, a msg: one call); a `line` entry holds a CLI line whole (a spirit `ah`/`hum`: several calls the CLI runs in
@@ -12,6 +12,14 @@
  * IDEMPOTENT BY INTENT. An entry's file names the digest of its intent (kind, verb or line, params, face, stdin), so the same
  * write queued twice rests as one entry. Each entry mints its request id once, at queue time, and every pour sends that id:
  * a pour whose answer went missing re-sends a retry of the same request, never a second write.
+ *
+ * ONE HAND POURS AT A TIME: a pour holds the kernel's flock in the outbox dir, and lists what rests once it holds it. A call
+ * still running its own entry marks it in flight (pid and start time), so no pour sends it under that hand's feet; a dead
+ * hand's mark reads as none.
+ *
+ * AN ENTRY BURNS ONLY ON A LANDED WORD: the house says the write landed and its save sealed (or the act already stands). `owed`
+ * (the write stands in memory and rests nowhere yet), `rested: false` and an answer naming no decision the pour knows all KEEP
+ * the entry, and the next pour sends it again under the same request id.
  *
  * THE KAIROS, NEVER A CLOCK. Nothing here waits or polls. The outbox pours when a hand next reaches the door: the CLI's next
  * call, and so the forge's dial-count wait too: a wake that rides the door through a vessel's restart starts a body whose first
@@ -27,11 +35,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { flockOn } from "./kernel-lock.js";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =
   | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number }
-  | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string };
+  /** `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
+  | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly summoned?: string };
 
 export interface OutboxEntry {
   readonly id: string;
@@ -48,6 +58,8 @@ export interface OutboxEntry {
   readonly intent: OutboxIntent;
   /** HELD: the house answered and refused; the pour keeps the entry for a hand and sends it no more. */
   readonly held?: string;
+  /** IN FLIGHT: the live process sending it right now; no pour touches it while that process lives. */
+  readonly flight?: { readonly pid: number; readonly start: string };
 }
 
 /** One pour's answer for one entry, as the sender reads it. */
@@ -56,6 +68,8 @@ export type PourAnswer =
   /** VOID ON REPLAY: the act already stands (the house answers a no-op), so the entry burns as landed, named apart. */
   | { readonly state: "void"; readonly message: string }
   | { readonly state: "silent"; readonly message: string }
+  /** OWED or unknown: the house took it and cannot say it sealed, so the entry keeps and pours again. */
+  | { readonly state: "owed"; readonly message: string }
   | { readonly state: "refused"; readonly message: string };
 
 export interface PourReport {
@@ -63,6 +77,8 @@ export interface PourReport {
   /** The entries whose act already stood: each burned as a no-op, keyed on the house's own answer, never a clock. */
   readonly voided: string[];
   readonly held: { id: string; message: string }[];
+  /** Sent, and kept: the house did not say it sealed. */
+  readonly owed: { id: string; message: string }[];
   /** The door went silent mid-pour (or never answered): the entries left rest for the next kairos. */
   readonly silent: string | null;
   readonly resting: number;
@@ -137,6 +153,52 @@ export function enqueue(intent: OutboxIntent, opts: { readonly hand: string; rea
   return { entry, path, fresh: true };
 }
 
+/** A process's start time off /proc, so a recycled pid never reads as the hand that marked an entry; "" where /proc answers none. */
+function startOf(pid: number): string {
+  try { const stat = readFileSync(`/proc/${pid}/stat`, "utf8"); return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19] ?? ""; }
+  catch { return ""; }
+}
+
+/** True where the hand that marked the entry in flight still lives. */
+export function inFlight(entry: OutboxEntry): boolean {
+  const flight = entry.flight;
+  if (flight === undefined) return false;
+  try { process.kill(flight.pid, 0); } catch (err) { if ((err as { code?: unknown }).code === "ESRCH") return false; }
+  return startOf(flight.pid) === flight.start;
+}
+
+/** True where a pour sends this entry: not held, and no live hand is sending it. */
+const pourable = (entry: OutboxEntry): boolean => entry.held === undefined && !inFlight(entry);
+
+/** The why an entry reads while its own call still sends it. */
+export const RESTING = "resting before it is sent";
+
+/**
+ * REST ONE WRITE BEFORE IT GETS SENT, marked in flight by this process. The same intent already resting keeps its request id (a
+ * caller that lost its answer and sends again lands nothing twice); a HELD one takes a fresh id, since its hand sends again
+ * on purpose and the house would otherwise hand back the old refusal. Null where this process names no outbox.
+ */
+export function rest(intent: OutboxIntent, opts: { readonly hand: string; readonly dir?: string | null }): { entry: OutboxEntry; path: string; fresh: boolean } | null {
+  const dir = opts.dir === undefined ? outboxDir() : opts.dir;
+  if (dir === null) return null;
+  const rested = enqueue(intent, { hand: opts.hand, why: RESTING, dir });
+  // One atomic write over the held entry: the words never leave the disk between the two.
+  const { held, ...standingEntry } = rested.entry;
+  const entry: OutboxEntry = { ...standingEntry, ...(held !== undefined ? { requestId: `outbox-${randomUUID()}`, why: RESTING } : {}), flight: { pid: process.pid, start: startOf(process.pid) } };
+  writeEntry(dir, entry);
+  return { entry, path: rested.path, fresh: rested.fresh || held !== undefined };
+}
+
+/** END A HAND'S FLIGHT: burn the entry (the house said it landed, or the caller heard a refusal), or keep it with its why. */
+export function settle(id: string, outcome: "burn" | { readonly keep: string }, dir: string | null = outboxDir()): void {
+  if (dir === null) return;
+  if (outcome === "burn") { burn(id, dir); return; }
+  const entry = readEntry(dir, id);
+  if (entry === null) return;
+  const { flight: _flight, ...left } = entry;
+  writeEntry(dir, { ...left, why: outcome.keep });
+}
+
 function readEntry(dir: string, id: string): OutboxEntry | null {
   try { return JSON.parse(readFileSync(fileOf(dir, id), "utf8")) as OutboxEntry; } catch { return null; }
 }
@@ -172,49 +234,76 @@ export function unhold(id: string, dir: string | null = outboxDir()): boolean {
 
 /** True where entries rest waiting to pour (held ones never pour by themselves). */
 export function owesPour(dir: string | null = outboxDir()): boolean {
-  return listOutbox(dir).some((e) => e.held === undefined);
+  return listOutbox(dir).some(pourable);
 }
 
 /**
- * POUR THE OUTBOX through `send`, in the seat's count: a landed entry burns; a refusal holds its entry with the refusal's words; a
- * silent door stops the pour, every entry left resting. Held entries are skipped. A process replaying a line from the outbox
- * (`LARES_OUTBOX_POURING`) pours nothing.
+ * POUR THE OUTBOX through `send`, in the seat's count: a landed entry burns; an owed one keeps and pours again; a refusal holds
+ * its entry with the refusal's words; a silent door stops the pour, every entry left resting. Held entries and entries a live
+ * hand is sending are skipped. One hand pours at a time: the list reads under the outbox's flock. A process replaying a line
+ * from the outbox (`LARES_OUTBOX_POURING`) pours nothing.
  */
 export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, opts: { readonly dir?: string | null; readonly env?: NodeJS.ProcessEnv } = {}): Promise<PourReport> {
   const dir = opts.dir === undefined ? outboxDir(opts.env) : opts.dir;
   const landed: string[] = [];
   const voided: string[] = [];
   const held: { id: string; message: string }[] = [];
-  if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null) return { landed, voided, held, silent: null, resting: listOutbox(dir).length };
+  const owed: { id: string; message: string }[] = [];
   let silent: string | null = null;
-  for (const entry of listOutbox(dir)) {
-    if (entry.held !== undefined) continue;
-    let answer: PourAnswer;
-    try { answer = await send(entry); }
-    catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
-    if (answer.state === "silent") { silent = answer.message; break; }
-    if (answer.state === "landed") { burn(entry.id, dir); landed.push(entry.id); continue; }
-    if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); continue; }
-    writeEntry(dir, { ...entry, held: answer.message });
-    held.push({ id: entry.id, message: answer.message });
-  }
-  return { landed, voided, held, silent, resting: listOutbox(dir).length };
+  const report = (): PourReport => ({ landed, voided, held, owed, silent, resting: listOutbox(dir).length });
+  if ((opts.env ?? process.env)[POURING_ENV] === "1" || dir === null || !owesPour(dir)) return report();
+  // Where no `flock` answers (a host without it), the pour runs unlocked: each entry's one request id still joins a second send.
+  const release = await flockOn(join(dir, ".pour.lock"), true, "outbox-pour");
+  try {
+    for (const listed of listOutbox(dir)) {
+      // Read again at its turn: its own caller may have settled or claimed it since the list.
+      const entry = readEntry(dir, listed.id);
+      if (entry === null || !pourable(entry)) continue;
+      let answer: PourAnswer;
+      try { answer = await send(entry); }
+      catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
+      if (answer.state === "silent") { silent = answer.message; break; }
+      if (answer.state === "landed") { burn(entry.id, dir); landed.push(entry.id); continue; }
+      if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); continue; }
+      // Withdrawn while it rode: nothing to write back.
+      if (readEntry(dir, entry.id) === null) continue;
+      if (answer.state === "owed") { writeEntry(dir, { ...entry, why: answer.message }); owed.push({ id: entry.id, message: answer.message }); continue; }
+      writeEntry(dir, { ...entry, held: answer.message });
+      held.push({ id: entry.id, message: answer.message });
+    }
+  } finally { await release?.(); }
+  return report();
 }
 
 /** The decisions a write answers where nothing landed (the seat's `unlanded_refusal` reads the same three): the pour holds such an entry. */
 const UNLANDED = new Set(["conflict", "exists", "refused"]);
+/** The decisions that say a write landed: a put, a delete, a rename, and a msg's own acts. */
+const LANDED = new Set(["put", "removed", "renamed", "retracted", "mended"]);
+/** The decisions that say the act already stands, or lands nothing by design. */
+const STANDS = new Set(["noop", "whole", "mend-dry"]);
 
-/** Read a call's answer for the pour: a write's unlanded decision holds, as a refusal does; a no-op reads void (the act stands). */
-export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?: string }): PourAnswer {
+/**
+ * Read a call's answer for the pour and for the live hand. Unlanded holds, as a refusal does; a no-op reads void (the act
+ * stands). `rested: false`, a decision that waits (`owed`, `asks`) and an answer naming no decision this reading knows are
+ * OWED: nothing burns on an answer that does not say it landed.
+ */
+export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?: string }, verb?: string): PourAnswer {
   if (!outcome.ok) return { state: "refused", message: outcome.error ?? "the verb refused" };
   const o = (outcome.output !== null && typeof outcome.output === "object" ? outcome.output : {}) as Record<string, unknown>;
-  if (o["decision"] === "noop") return { state: "void", message: `noop: the act already stands${typeof o["reason"] === "string" ? ` · reason ${o["reason"]}` : ""}` };
-  if (typeof o["decision"] === "string" && UNLANDED.has(o["decision"])) {
-    const said = [`${o["decision"]}: nothing landed`];
+  const decision = typeof o["decision"] === "string" ? o["decision"] : null;
+  if (o["dry"] !== undefined && o["dry"] !== false) return { state: "void", message: "dry: the call lands nothing by design" };
+  if (o["rested"] === false) return { state: "owed", message: `not rested: ${typeof o["restWhy"] === "string" ? o["restWhy"] : "the vessel named no reason"}` };
+  if (decision === "noop" || (decision !== null && STANDS.has(decision))) return { state: "void", message: `${decision}: the act already stands${typeof o["reason"] === "string" ? ` · reason ${o["reason"]}` : ""}` };
+  // A delete that finds nothing stands done; a rename that finds no source holds for a hand.
+  const removes = verb === "delete" || verb === "lar:///engine.record.removes";
+  if (decision === "absent" && removes) return { state: "void", message: "absent: nothing stands to delete" };
+  if (decision !== null && (UNLANDED.has(decision) || decision === "absent")) {
+    const said = [`${decision}: nothing landed`];
     for (const key of ["refusal", "consequence", "hash", "observed"]) if (o[key] !== undefined && o[key] !== null) said.push(`${key} ${typeof o[key] === "string" ? o[key] : JSON.stringify(o[key])}`);
     return { state: "refused", message: said.join(" · ") };
   }
-  return { state: "landed" };
+  if (decision !== null && LANDED.has(decision)) return { state: "landed" };
+  return { state: "owed", message: `the answer names ${decision === null ? "no decision" : `the decision ${decision}`}, so nothing says it landed` };
 }
 
 /** THE OWED BAND a queued write answers on (iris#/outbox): the held call's id as its act, and the base it names. */
@@ -234,10 +323,11 @@ export function queuedWords(path: string, fresh: boolean): string {
 
 /** The pour's report in one line, or null where nothing moved. */
 export function pourLine(report: PourReport): string | null {
-  if (report.landed.length === 0 && report.voided.length === 0 && report.held.length === 0) return null;
+  if (report.landed.length === 0 && report.voided.length === 0 && report.held.length === 0 && report.owed.length === 0) return null;
   const parts = [`outbox: poured ${report.landed.length}`];
   if (report.voided.length > 0) parts.push(`voided ${report.voided.length} (each already stood)`);
   if (report.held.length > 0) parts.push(`held ${report.held.length} (${report.held.map((h) => `${h.id}: ${h.message}`).join("; ")}); read them in the outbox dir`);
+  if (report.owed.length > 0) parts.push(`kept ${report.owed.length} owed (${report.owed.map((o) => `${o.id}: ${o.message}`).join("; ")}); each pours again`);
   if (report.silent !== null) parts.push(`the door went silent with ${report.resting} resting`);
   return parts.join(" · ");
 }

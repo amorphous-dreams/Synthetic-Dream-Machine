@@ -25,7 +25,7 @@ import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor } from "../render.js";
-import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
+import { DoorUsage, guardDoor, runDoor, type DoorAnswer, type DoorPlan } from "./door-call.js";
 import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu, wordRuns } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
@@ -34,7 +34,7 @@ import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, parseArgs, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
-import { withdraw } from "../outbox.js";
+import { callPourAnswer, POURING_ENV, rest, settle, withdraw, type OutboxEntry } from "../outbox.js";
 import type { WorkPorts } from "../work-door.js";
 
 /** The heads that name the msg door: its verb word and its address. */
@@ -215,18 +215,20 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   const withdrawn = withdrawCall(given);
   if (withdrawn !== null) return withdrawn;
   return guardDoor(given, "call", async () => {
+    // stdin reads once: a write rests in the outbox with the same bytes the call sends.
+    const once = stdinOnce(sources);
+    // A PUT OR MSG RESTS BEFORE IT IS SENT (outbox.ts): a call its caller ends while the house restarts leaves its word behind.
+    const rested = await restFirst(given, once);
     // THE KAIROS (outbox.ts): a call reaching the door pours what rests in the outbox first, oldest first.
     await pourOutbox();
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
     // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`). The parser
     // lifts `json=true` off the line into a flag, so the line hands it back here: a caller that asked the envelope parses one.
     const down = (): number | null => answerHouseDown(["get", ...given.positional, ...(given.flags["json"] === true ? ["json=true"] : [])], houseRootNamed());
-    // stdin reads once: a write the door could not take rests in the outbox with the same bytes the call sent.
-    const once = stdinOnce(sources);
-    try { return await cmdCallLive(given, once); }
+    try { return rested === null ? await cmdCallLive(given, once) : await sendRested(given, once, rested); }
     catch (error) {
       if (given.command === "get" && houseStandsSilent(error)) { const said = down(); if (said !== null) return said; }
-      if (houseStandsSilent(error)) { const queued = await queueCall(given, once, error); if (queued !== null) return queued; }
+      if (houseStandsSilent(error)) { const queued = await queueCall(given, once, error, rested?.fresh); if (queued !== null) return queued; }
       throw error;
     }
   });
@@ -264,6 +266,64 @@ export function withdrawHeld(given: ParsedArgs, act: unknown, mu: unknown, head:
 /** The heads that name a write: the record writes and the msg door, by word or address. A write the door could not take queues. */
 const WRITE_HEADS: ReadonlySet<string> = new Set(["put", "delete", "rename", "msg", "lar:///engine.record.puts", "lar:///engine.record.removes", "lar:///engine.record.renames", "lar:///engine.msg.lands"]);
 
+/** The heads whose words rest in the outbox before they are sent. A delete or a rename rests only where no door answers: a
+ *  replay of a delete long after its caller left could take a page written since. */
+const REST_FIRST_HEADS: ReadonlySet<string> = new Set(["put", "msg", "lar:///engine.record.puts", "lar:///engine.msg.lands"]);
+
+interface Rested { readonly entry: OutboxEntry; readonly path: string; readonly fresh: boolean; readonly plan: DoorPlan }
+
+/** Rest a put's or msg's plan in the outbox, marked in flight; null where the line rests nothing (another head, a line that
+ *  plans no call, a replayed line, or a process that names no outbox). */
+async function restFirst(given: ParsedArgs, sources: CallSources): Promise<Rested | null> {
+  if (process.env[POURING_ENV] === "1" || msgWakeOf(given) !== null) return null;
+  let line: CallLine;
+  try { line = callLineOf(given); } catch { return null; }
+  if (!REST_FIRST_HEADS.has(line.words.join(" ").trim())) return null;
+  let plan: DoorPlan;
+  // A line that plans no call refuses by name where the call itself runs.
+  try { plan = (await callPlan(given, sources)).plan; } catch { return null; }
+  // A disk that takes no entry never stops a send: the call runs as it would with no outbox, and says so.
+  try {
+    const rested = rest({ kind: "call", verb: plan.verb, args: plan.args }, { hand: "cli" });
+    return rested === null ? null : { ...rested, plan };
+  } catch (error) {
+    console.error(`outbox: the write could not rest (${error instanceof Error ? error.message : String(error)}); sending it unrested`);
+    return null;
+  }
+}
+
+/**
+ * SEND A RESTED WRITE under its entry's request id, and settle the entry by what the house said: it burns where the write
+ * landed and sealed (or already stood), or where this caller heard it refused; `owed`, an unknown outcome, a silent door and an
+ * answer naming no decision keep it for the next pour.
+ */
+async function sendRested(given: ParsedArgs, sources: CallSources, rested: Rested): Promise<number> {
+  const { entry, path } = rested;
+  const head = String(rested.plan.args["verb"]);
+  const kept = (why: string): void => console.error(`outbox: kept ${entry.id} at ${path} (${why}); it pours at the next lares call`);
+  let keep: string | null = "the send ended with no answer";
+  let told = false;
+  try {
+    return await cmdCallLive(given, sources, {
+      plan: rested.plan, requestId: entry.requestId,
+      heard: (answer) => {
+        told = true;
+        if (!answer.ok && answer.owed !== undefined) { keep = answer.message; return; }
+        // A refusal reaches this caller, who holds the words; an answer is read by its own decision.
+        const read = answer.ok ? callPourAnswer({ ok: true, output: answer.output }, head) : null;
+        keep = read?.state === "owed" ? read.message : null;
+      },
+    });
+  } catch (error) {
+    // A silent house queues the call below, which says so itself; any other fault leaves the outcome unknown.
+    if (!told) { keep = error instanceof Error ? error.message : String(error); if (!houseStandsSilent(error)) kept(keep); }
+    throw error;
+  } finally {
+    settle(entry.id, keep === null ? "burn" : { keep });
+    if (told && keep !== null) kept(keep);
+  }
+}
+
 /** Sources whose stdin reads once and answers the same bytes after. */
 function stdinOnce(sources: CallSources): CallSources {
   let read: Promise<Buffer> | null = null;
@@ -283,7 +343,7 @@ export async function pourOutbox(): Promise<void> {
  * A WRITE THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX (iris.keeps.an-outbox): its plan, whole, as the door would have sent it,
  * and the call answers `queued` (exit 6, owed's kin) naming where it rests. Null where the line names no write.
  */
-export async function queueCall(given: ParsedArgs, sources: CallSources, error: unknown): Promise<number | null> {
+export async function queueCall(given: ParsedArgs, sources: CallSources, error: unknown, restedFresh?: boolean): Promise<number | null> {
   let planned: Awaited<ReturnType<typeof callPlan>>;
   try { planned = await callPlan(given, sources); } catch { return null; }
   const head = typeof planned.plan.args["verb"] === "string" ? planned.plan.args["verb"] : null;
@@ -297,7 +357,8 @@ export async function queueCall(given: ParsedArgs, sources: CallSources, error: 
     if (e instanceof OutboxUnseated) return null;
     throw e;
   }
-  const words = queuedWords(queued.path, queued.fresh);
+  // The entry this call rested before sending is new to the hand, though it already stands on disk.
+  const words = queuedWords(queued.path, restedFresh ?? queued.fresh);
   emit(given, {
     ok: false, requestId: queued.entry.requestId,
     data: { ...owedBand(queued.entry), queued: queued.entry.id, path: queued.path, requestId: queued.entry.requestId, why },
@@ -337,9 +398,9 @@ function houseRootNamed(): string | null {
   return null;
 }
 
-async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<number> {
+async function cmdCallLive(given: ParsedArgs, sources: CallSources, sent?: { readonly plan: DoorPlan; readonly requestId: string; readonly heard: (answer: DoorAnswer) => void }): Promise<number> {
   {
-    const { plan } = await callPlan(given, sources);
+    const plan = sent?.plan ?? (await callPlan(given, sources)).plan;
     const args: ParsedArgs = given;
     // THE LONG LINE (landing 16): a watch holds its calls in a loop, one has line per change (`commands/watch-line.ts`).
     if (plan.args["verb"] === "watch") return await cmdWatchLine(args, plan);
@@ -348,7 +409,7 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<num
     // envelope verbatim, on a terminal or a pipe.
     const prose = swordAlone(params) ? { ...args, flags: { ...args.flags, json: true } }
       : args;
-    const ran = await runDoor(prose, typeof plan.args["verb"] === "string" ? plan.args["verb"] : "-", plan);
+    const ran = await runDoor(prose, typeof plan.args["verb"] === "string" ? plan.args["verb"] : "-", plan, sent === undefined ? {} : { requestId: sent.requestId, heard: sent.heard });
     if (!ran.ok) return ran.exit;
     // A DOOR THE TERMINAL RUNS (landing 9): the vessel bound the act by its address and answered `handler/host` with the bound
     // params; the terminal's own door runs them (a residency act reads host files and asks y/N; the draft pull), a `_` carry
