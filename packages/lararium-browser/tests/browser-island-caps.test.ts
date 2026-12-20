@@ -135,6 +135,19 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     await lifted.dispose();
   });
 
+  it("a visit's named-rest ask answers through the floor the browser composes, and a floor with no such door refuses by name", async () => {
+    const named = new Set(["DocWikiOfAnotherLitFace111"]);
+    const floor = larVesselOf(await composeVessel(islandFloorStack({ cas: async () => null, restsNamed: async (id) => named.has(id) })));
+    const w = wire();
+    answerIslandAsks(w.vesselSide, floor.record);
+    expect(await w.ask({ type: "rest:ask", requestId: "n1", documentId: "DocWikiOfAnotherLitFace111", reads: "named" })).toMatchObject({ named: true });
+    expect(await w.ask({ type: "rest:ask", requestId: "n2", documentId: "DocNeverNamed2222222222222", reads: "named" })).toMatchObject({ named: false });
+    const bare = await floorOf();
+    const w2 = wire();
+    answerIslandAsks(w2.vesselSide, bare.record);
+    expect(await w2.ask({ type: "rest:ask", requestId: "n3", documentId: "DocWikiOfAnotherLitFace111", reads: "named" })).toMatchObject({ refused: "rest-unread" });
+  });
+
   it("the vessel worker answers its daemon island through the record its vessel composed (a census of the spawn seam)", () => {
     const strip = (path: string): string => (SOURCES[`../src/${path}`] ?? "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     const vm = strip("open-browser-daemon-vm.ts");
@@ -142,6 +155,7 @@ describe("slice 5b: the browser's island asks answer through its capability reco
     expect(vm.match(/answerIslandAsks\(/g)?.length).toBe(1);
     const open = strip("open-browser-vessel.ts");
     expect(open).toMatch(/islandFloorStack\(/);
+    expect(open).toMatch(/restsNamed: \(documentId\) => sealedRest\.namesDocument\(documentId\)/);
     expect(open).toMatch(/islandLiftStack\(/);
     expect(open).not.toMatch(/composeBrowserIslandCaps\(|liftBrowserIslandCaps\(/);
     const island = strip("daemon-island-start.ts");
