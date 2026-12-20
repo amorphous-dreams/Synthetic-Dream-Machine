@@ -573,7 +573,7 @@ function RestThroughOutbox([string]$title, [string]$file, [string]$what) {
   try {
     $env:LARES_HOUSE = $House
     $cmd = $h.Cmd; $pre = $h.Pre
-    Get-Content -LiteralPath $file -Raw | & $cmd @pre put "title=$title" file=- recipe=default *> $null
+    Get-Content -LiteralPath $file -Raw | & $cmd @pre put "title=$title" file=- *> $null
     $rc = $LASTEXITCODE
   } catch { $rc = -1 } finally { $env:LARES_HOUSE = $prior }
   switch ($rc) {

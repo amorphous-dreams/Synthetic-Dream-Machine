@@ -657,9 +657,9 @@ export function talosWalk(walk = land) {
 export function forgeHands({ mirror, benches, provision, refresh, claim, release }) {
   const git = async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout;
   const run = (cmd, args, opts) => exec(cmd, args, { maxBuffer: 64 * 1024 * 1024, ...opts });
-  const put = (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]);
+  const put = (title, fields) => exec("lares", ["put", `title=${wikiTitle("forge", title)}`, `fields=${JSON.stringify(fields)}`]);
   // An arm's stream rests in the forge wiki: the verdict lands there, never on its home twin (a twin that took words never burns).
-  const append = (title, text) => exec("lares", ["put", `title=${title}`, "recipe=forge", `append=${text}`]);
+  const append = (title, text) => exec("lares", ["put", `title=${wikiTitle("forge", title)}`, `append=${text}`]);
   const scratch = () => mkdtemp(join(benches, ".talos-lar-"));
   // The CI reader: GitHub's verdict on a pushed head, run from the tree each read names; the era picks when it reads.
   // A landing names its bench and a sweep its tree pinned to the landed sha (`tree`), so the reader runs from the tree it judges.
@@ -706,12 +706,12 @@ export function foldHands() {
       if (!live?.hash) throw new Error(`no shrine stands at ${root} to lay ${slot} in`);
       const text = laidText(live.fields.text, slot, line);
       if (text === null) throw new Error(`${title} already stands; the slot write refused for another cause`);
-      const { stdout } = await exec("lares", ["put", `title=${root}`, `recipe=${HOME_RECIPE}`, `base=${live.hash}`, `text=${text}`, "json=true"]);
+      const { stdout } = await exec("lares", ["put", `title=${wikiTitle(HOME_RECIPE, root)}`, `base=${live.hash}`, `text=${text}`, "json=true"]);
       if (JSON.parse(stdout)?.data?.decision !== "put") throw new Error(`the lay of ${title} answered ${stdout.slice(0, 200)}`);
     },
     burn: async (title, hash) => { if (!(await doorBurn(title, "forge", hash))) throw new Error(`the stream ${title} moved past ${hash}`); },
     twin: burnHomeTwin,
-    mark: (title, fields) => exec("lares", ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`]),
+    mark: (title, fields) => exec("lares", ["put", `title=${wikiTitle("forge", title)}`, `fields=${JSON.stringify(fields)}`]),
     // THE LANE A HARNESS OM'D rests in the home wiki: its root, and whether it or any child already breathes `hum`.
     home: async (title) => {
       const live = await doorRead(title, HOME_RECIPE);
@@ -903,7 +903,7 @@ export const benchFilterOf = (step = "") => `[prefix[${SPIRIT_ROOT}]regexp[${BEN
 export function readyArgsOf(record) {
   const title = benchTitleOf(record, record?.branch);
   if (title === null) throw new Error(`${record?.forge ?? "?"}/${record?.repo ?? "?"} ${record?.branch ?? "?"} names no bench slot`);
-  return ["put", `title=${title}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify(record)}`];
+  return ["put", `title=${wikiTitle(RUN_RECIPE, title)}`, `fields=${JSON.stringify(record)}`];
 }
 export const readyInForge = (record) => exec("lares", readyArgsOf(record));
 /** Every bench slot of one seat the forge wiki holds, through the door: its fields with `title` and `hash` each. */
@@ -922,7 +922,7 @@ export const liftBench = (record) => doorBurn(record.title, RUN_RECIPE, record.h
 /** The seat's bench slot for a branch in the forge wiki, or null. */
 export const benchInForge = async (at, branch) => { const title = benchTitleOf(at, branch); return title === null ? null : (await doorRead(title, RUN_RECIPE))?.fields ?? null; };
 /** The readying record's door argv: one record per seat (@lararium/mesh `readyingTitleOf`), its `state` the walk's. Pure. */
-export const readyingArgsOf = (at, state) => ["put", `title=${readyingTitleOf(at)}`, `recipe=${RUN_RECIPE}`, `fields=${JSON.stringify({ state, forge: at.forge, repo: at.repo })}`];
+export const readyingArgsOf = (at, state) => ["put", `title=${wikiTitle(RUN_RECIPE, readyingTitleOf(at))}`, `fields=${JSON.stringify({ state, forge: at.forge, repo: at.repo })}`];
 
 /** The non-bare worktrees `git worktree list --porcelain` names, each with its branch. Pure. */
 export function worktreesOf(porcelain) {

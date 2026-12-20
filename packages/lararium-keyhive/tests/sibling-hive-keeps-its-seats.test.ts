@@ -14,7 +14,7 @@ import { openVisitedWorkingLayer } from "../src/visited-wiki.js";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
 import { SealedDocumentStore } from "@lararium/mesh/sealed-doc-store";
 import { materializeSharedLarDoc, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
-import { documentIdOfUrl } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText } from "@lararium/mesh/base-doc";

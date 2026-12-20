@@ -11,7 +11,7 @@
  *
  *   R1 — POSITIVE FIRST: a marker placed into the daemon document by name (`bag=daemon`, the floor half that rests
  *        clear) reads back off B's store, so the scan reads what rests
- *   R2 — B puts a marker into its face's working bag through the meme door (`recipe=lares` lands `layer: working`), and B
+ *   R2 — B puts a marker into its face's working bag through the meme door (`lar://lares/…` lands `layer: working`), and B
  *        stands down at once
  *   R3 — at rest, every file of B's root outside the disk projection (`bags/`, `wikis/`, the operator's cleartext) that holds
  *        the marker rests in ONE document's shard under `hearth/vessel/replica/`: none in `hearth/vessel/custody/`, none in
@@ -178,7 +178,7 @@ describe.runIf(staged)("a face's wiki write survives a stand-down at once and a 
     // The positive control plants below the engine into the floor's clear ground, a write the door names `genesis`.
     const clear = await B.cli(["put", `title=${CLEAR_URI}`, "bag=daemon", "because=genesis", `file=${memeFile(CLEAR_URI, CLEAR_MARK)}`, "json=true"]);
     expect(clear.code, clear.stderr + clear.stdout).toBe(0);
-    const put = await B.cli(["put", `title=${SEALED_URI}`, "recipe=lares", `file=${memeFile(SEALED_URI, SEALED_MARK)}`, "json=true"]);
+    const put = await B.cli(["put", `title=${wikiTitle("lares", SEALED_URI)}`, `file=${memeFile(SEALED_URI, SEALED_MARK)}`, "json=true"]);
     expect(put.code, put.stderr + put.stdout).toBe(0);
     expect(put.stdout, "the put lands in the face's working layer").toContain(`"layer":"working"`);
     // THE STAND-DOWN AT ONCE: no wait past the put's own answer.

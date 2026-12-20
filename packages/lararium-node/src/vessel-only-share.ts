@@ -1,6 +1,6 @@
 import { SECRET_HOME_ID, bagUri } from "@lararium/mesh/lar-uris";
 import { DAEMON_SLOT_PREFIX } from "@lararium/mesh/device-daemon-docs";
-import { documentIdOfUrl } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 
 /**

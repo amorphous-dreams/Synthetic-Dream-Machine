@@ -9,7 +9,7 @@
  * THE WIRE KEEPS ITS LOCAL TITLE. `title`, `titles`, `uri` and every body stay as the wiki holds them, since hooks, scripts and
  * bases read those bytes; the address rides beside each: `address` by a `title` or a `uri`, `addresses` by `titles`, position for
  * position. A `titles` page that stands in the reader's own wiki carries no second list, since each title there reads as its own
- * address. The has line's name takes the address, so every human line says it.
+ * address. The has line's name takes the address, so every human line says it once and no `recipe/` token stands beside it.
  *
  * `address` BESIDE A PLAN KEEPS ITS OLDER SENSE: an answer whose `handler` hands the act to a host or a seat, and a carrier's own
  * act, name the affordance there, and this pass leaves each as it stands.
@@ -47,8 +47,12 @@ function hasNamed(has: string, names: (name: string) => string | null): string {
   const name = has.startsWith("<<~ has ") ? readSigilAttrs(has).find((a) => a.name === "name") : undefined;
   if (name === undefined) return has;
   const address = names(name.value);
-  if (address === null || address === name.value) return has;
-  return `${has.slice(0, name.start)}name=${quoted(address)}${has.slice(name.end)}`;
+  if (address === null) return has;
+  // THE ADDRESS SAYS THE WIKI, so the line's leading `recipe/` token leaves. A wiki no word reaches keeps its token above.
+  const params = readSigilAttrs(has).find((a) => a.name === "params");
+  const rest = params === undefined ? has.slice(name.end)
+    : `${has.slice(name.end, params.start)}params=${quoted(params.value.replace(/^recipe\/(?:\[\[[^\]]*\]\]|\S+)\s*/, ""))}${has.slice(params.end)}`;
+  return `${has.slice(0, name.start)}name=${quoted(address)}${rest}`;
 }
 
 /**
