@@ -4,7 +4,6 @@
  * Wave: lar:///ha.ka.ba/memory/wave/spirit-om-ah-hum
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -49,7 +48,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
-import { bootTestWiki, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
+import { bootTestWiki, houseCanon, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall, weaveCall } from "@lararium/mesh/spirit-unfold";
@@ -1766,8 +1765,7 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
 
   test("the real waking-card template carries home on both breath instructions", async () => {
     const engine = await bootTestWiki({ tiddlers: [{ title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: bagUri("daemon") }] });
-    const source = readFileSync(new URL("../../../bags/lares/ha.ka.ba/lares/templates/waking-card.mem", import.meta.url), "utf8");
-    for (const record of engine.wiki.deserializeTiddlers("text/memetic-wikitext+tiddlywiki", source, { title: WAKING_CARD_URI })) engine.setTiddler(record as never);
+    for (const record of houseCanon(WAKING_CARD_URI)) engine.setTiddler(record as never);
     const composite = new CompositeStore();
     const bag = bagUri("daemon");
     composite.addLayer({ bagId: bag, store: new MemoryTiddlerStore(bag), writable: true });
