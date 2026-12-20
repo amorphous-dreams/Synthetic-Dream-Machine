@@ -22,7 +22,7 @@ export function repoOf(url) {
 }
 
 /** A `gh run list` entry, read from a REST workflow run. Pure. */
-export const runReading = (r) => ({ databaseId: r.id, headSha: r.head_sha, status: r.status, conclusion: r.conclusion ?? "", url: r.html_url, attempt: r.run_attempt ?? 1 });
+export const runReading = (r) => ({ databaseId: r.id, headSha: r.head_sha, status: r.status, conclusion: r.conclusion ?? "", url: r.html_url, attempt: r.run_attempt ?? 1, ...(r.event ? { event: r.event } : {}) });
 /** A `gh run view --json jobs` job from a REST job. Pure. */
 export const jobReading = (j) => ({
   databaseId: j.id, name: j.name, status: j.status, conclusion: j.conclusion ?? "", startedAt: j.started_at, completedAt: j.completed_at,

@@ -293,20 +293,24 @@ export function jobDetail(text, id) {
   const withAt = body.findIndex((l) => /^ {4}with:\s*$/.test(l));
   const withMap = {};
   if (withAt !== -1) for (const l of blockOf(body, withAt, 4)) { const m = /^ {6}([\w-]+):\s*(.+?)\s*$/.exec(l); if (m) withMap[m[1]] = m[2]; }
+  // A job's `outputs:` map: each name to its expression (`runPlan` reads the ones that name no step).
+  const outAt = body.findIndex((l) => /^ {4}outputs:\s*$/.test(l));
+  const outputs = {};
+  if (outAt !== -1) for (const l of blockOf(body, outAt, 4)) { const m = /^ {6}([\w-]+):\s*(.+?)\s*$/.exec(l); if (m) outputs[m[1]] = m[2]; }
   const steps = [];
   for (const l of body) {
     if (/^ {6}- /.test(l)) steps.push({ name: /^ {6}- name:\s*(.+?)\s*$/.exec(l)?.[1] ?? null, ifText: /^ {6}- if:\s*(.+?)\s*$/.exec(l)?.[1] ?? null });
     else if (steps.length && /^ {8}name:/.test(l)) steps.at(-1).name = l.replace(/^ {8}name:\s*/, "").trim();
     else if (steps.length && /^ {8}if:/.test(l)) steps.at(-1).ifText = l.replace(/^ {8}if:\s*/, "").trim();
   }
-  return { name, with: withMap, steps };
+  return { name, with: withMap, outputs, steps };
 }
 
 /**
  * Every job one event raises, each with what it answers: `run`, or `skipped` (its own `if:` read false, or a job it needs
  * did not run and its `if:` names no status function), and the names of the steps a running job would walk. `ctx`
  * carries `github` (`event_name`, `ref`, `event`) and `outputs` (`{ <job>: { <name>: value } }`, the answers a job's steps
- * would hand on at run time); a job reads `needs.<id>.result` and `needs.<id>.outputs` of its DIRECT needs alone, as
+ * would hand on at run time; a job's own `outputs:` that read the event alone, with no step, evaluate in place); a job reads `needs.<id>.result` and `needs.<id>.outputs` of its DIRECT needs alone, as
  * Actions hands them, and a job that skipped hands on no outputs. A called workflow reads `inputs` off the caller's `with:`. A called job
  * reads under the name GitHub gives its check, `Caller / Callee`; a skipped caller raises its own name and none of the
  * callee's, which is how a required `Caller / Callee` check goes missing.
@@ -314,16 +318,20 @@ export function jobDetail(text, id) {
 export function runPlan(rootName, files, ctx, prefix = "", namePrefix = "") {
   const text = files[rootName];
   const state = new Map();
+  const emitted = new Map();
   const out = [];
   for (const j of readJobs(text)) {
     const d = jobDetail(text, j.id);
     const needsOk = j.needs.every((n) => state.get(n) === "run");
     // `ctx.red` names jobs that RUN and end failure (a planted red gate): a dependant reads `failure`, never `success`.
-    const needs = Object.fromEntries(j.needs.map((n) => [n, ctx.red?.includes(n) && state.get(n) === "run" ? { result: "failure", outputs: {} } : state.get(n) === "run" ? { result: "success", outputs: { ...(ctx.outputs?.[n] ?? {}) } } : { result: "skipped", outputs: {} }]));
+    const needs = Object.fromEntries(j.needs.map((n) => [n, ctx.red?.includes(n) && state.get(n) === "run" ? { result: "failure", outputs: {} } : state.get(n) === "run" ? { result: "success", outputs: { ...(emitted.get(n) ?? {}) } } : { result: "skipped", outputs: {} }]));
     const jctx = { ...ctx, needs, needsOk: needsOk && !j.needs.some((n) => ctx.red?.includes(n)) };
     const cond = j.ifText ?? "success()";
     const runs = STATUS_FN.test(cond) ? evalExpr(cond, jctx) : jctx.needsOk && evalExpr(cond, jctx);
     state.set(j.id, runs ? "run" : "skipped");
+    // What a running job hands on: its `outputs:` that read the event alone (no step of a real run is walked here), under the
+    // answers a test plants for the ones a step would write.
+    if (runs) emitted.set(j.id, { ...Object.fromEntries(Object.entries(d.outputs).filter(([, v]) => !/\bsteps\./.test(v)).map(([k, v]) => [k, String(evalValue(v, jctx) ?? "")])), ...(ctx.outputs?.[j.id] ?? {}) });
     if (j.uses && runs) {
       const called = /^\.\/\.github\/workflows\/(.+)$/.exec(j.uses)[1];
       const inputs = Object.fromEntries(Object.entries(d.with).map(([k, v]) => [k, /^\$\{\{/.test(v) ? evalExpr(v, jctx) : v]));
