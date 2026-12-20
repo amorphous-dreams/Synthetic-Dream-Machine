@@ -21,6 +21,12 @@
  * (the write stands in memory and rests nowhere yet), `rested: false` and an answer naming no decision the pour knows all KEEP
  * the entry, and the next pour sends it again under the same request id.
  *
+ * A NOT-YET IS NO FINAL NO. `wiki-unreached` answers a house still seating its wikis: the entry waits, never held, under a fresh
+ * request id (the vessel keeps the old id's refusal and would hand it back).
+ *
+ * OLD STATE NEVER LANDS OVER NEW FROM THE SAME OUTBOX. Where a whole-page put lands, an older whole-page put of that title still
+ * resting is HELD for a hand, its words kept. A newer value another body wrote stays outside this outbox's sight.
+ *
  * THE KAIROS, NEVER A CLOCK. Nothing here waits or polls. The outbox pours when a hand next reaches the door: the CLI's next
  * call, and so the forge's dial-count wait too: a wake that rides the door through a vessel's restart starts a body whose first
  * `lares spirit om` is that next call.
@@ -70,6 +76,8 @@ export type PourAnswer =
   | { readonly state: "silent"; readonly message: string }
   /** OWED or unknown: the house took it and cannot say it sealed, so the entry keeps and pours again. */
   | { readonly state: "owed"; readonly message: string }
+  /** NOT YET: nothing landed and the house may take it later, so the entry waits under a fresh request id. */
+  | { readonly state: "waiting"; readonly message: string }
   | { readonly state: "refused"; readonly message: string };
 
 export interface PourReport {
@@ -148,7 +156,7 @@ export function enqueue(intent: OutboxIntent, opts: { readonly hand: string; rea
   if (standing !== null) return { entry: standing, path, fresh: false };
   const base = baseOf(intent);
   const count = listOutbox(dir).reduce((n, e) => Math.max(n, e.count), 0) + 1;
-  const entry: OutboxEntry = { id, hand: opts.hand, requestId: `outbox-${randomUUID()}`, count, ...(base !== undefined ? { base } : {}), why: opts.why, intent };
+  const entry: OutboxEntry = { id, hand: opts.hand, requestId: freshRequestId(), count, ...(base !== undefined ? { base } : {}), why: opts.why, intent };
   writeEntry(dir, entry);
   return { entry, path, fresh: true };
 }
@@ -184,19 +192,48 @@ export function rest(intent: OutboxIntent, opts: { readonly hand: string; readon
   const rested = enqueue(intent, { hand: opts.hand, why: RESTING, dir });
   // One atomic write over the held entry: the words never leave the disk between the two.
   const { held, ...standingEntry } = rested.entry;
-  const entry: OutboxEntry = { ...standingEntry, ...(held !== undefined ? { requestId: `outbox-${randomUUID()}`, why: RESTING } : {}), flight: { pid: process.pid, start: startOf(process.pid) } };
+  const entry: OutboxEntry = { ...standingEntry, ...(held !== undefined ? { requestId: freshRequestId(), why: RESTING } : {}), flight: { pid: process.pid, start: startOf(process.pid) } };
   writeEntry(dir, entry);
   return { entry, path: rested.path, fresh: rested.fresh || held !== undefined };
 }
 
-/** END A HAND'S FLIGHT: burn the entry (the house said it landed, or the caller heard a refusal), or keep it with its why. */
-export function settle(id: string, outcome: "burn" | { readonly keep: string }, dir: string | null = outboxDir()): void {
+const freshRequestId = (): string => `outbox-${randomUUID()}`;
+
+/** The refusals that read "not yet": the house refused before it seated what the write names. */
+export const notYet = (message: string): boolean => /(^|\W)wiki-unreached:/.test(message);
+
+/** The title a whole-page put replaces, or null where the intent is no such write (an append, a create, another verb, a line). */
+function wholePutTitle(intent: OutboxIntent): string | null {
+  if (intent.kind !== "call") return null;
+  if (intent.args["verb"] !== "put" && intent.args["verb"] !== "lar:///engine.record.puts") return null;
+  const params = (intent.args["params"] ?? {}) as Record<string, unknown>;
+  if (typeof params["title"] !== "string" || typeof params["text"] !== "string" || params["append"] !== undefined || params["create"] !== undefined) return null;
+  return JSON.stringify([params["title"], params["recipe"] ?? null, params["bag"] ?? null, params["target"] ?? null]);
+}
+
+/** A newer whole-page put landed: HOLD each older one of the same page still resting, so no pour writes old words over it. */
+function holdSuperseded(landed: OutboxEntry, dir: string): void {
+  const title = wholePutTitle(landed.intent);
+  if (title === null) return;
+  for (const older of listOutbox(dir)) {
+    if (older.count >= landed.count || older.held !== undefined || inFlight(older) || wholePutTitle(older.intent) !== title) continue;
+    writeEntry(dir, { ...older, held: "superseded: a newer write of this page landed, so pouring this one would write old words over it" });
+  }
+}
+
+/** END A HAND'S FLIGHT: the house said it landed (`landed`), the caller heard a refusal (`burn`), or the entry keeps with its
+ *  why, under a fresh request id where the house answered not-yet. */
+export function settle(id: string, outcome: "landed" | "burn" | { readonly keep: string }, dir: string | null = outboxDir()): void {
   if (dir === null) return;
-  if (outcome === "burn") { burn(id, dir); return; }
   const entry = readEntry(dir, id);
   if (entry === null) return;
+  if (typeof outcome === "string") {
+    burn(id, dir);
+    if (outcome === "landed") holdSuperseded(entry, dir);
+    return;
+  }
   const { flight: _flight, ...left } = entry;
-  writeEntry(dir, { ...left, why: outcome.keep });
+  writeEntry(dir, { ...left, why: outcome.keep, ...(notYet(outcome.keep) ? { requestId: freshRequestId() } : {}) });
 }
 
 function readEntry(dir: string, id: string): OutboxEntry | null {
@@ -263,11 +300,15 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
       try { answer = await send(entry); }
       catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
       if (answer.state === "silent") { silent = answer.message; break; }
-      if (answer.state === "landed") { burn(entry.id, dir); landed.push(entry.id); continue; }
+      if (answer.state === "landed") { burn(entry.id, dir); holdSuperseded(entry, dir); landed.push(entry.id); continue; }
       if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); continue; }
       // Withdrawn while it rode: nothing to write back.
       if (readEntry(dir, entry.id) === null) continue;
-      if (answer.state === "owed") { writeEntry(dir, { ...entry, why: answer.message }); owed.push({ id: entry.id, message: answer.message }); continue; }
+      if (answer.state === "owed" || answer.state === "waiting") {
+        writeEntry(dir, { ...entry, why: answer.message, ...(answer.state === "waiting" ? { requestId: freshRequestId() } : {}) });
+        owed.push({ id: entry.id, message: answer.message });
+        continue;
+      }
       writeEntry(dir, { ...entry, held: answer.message });
       held.push({ id: entry.id, message: answer.message });
     }
@@ -288,7 +329,10 @@ const STANDS = new Set(["noop", "whole", "mend-dry"]);
  * OWED: nothing burns on an answer that does not say it landed.
  */
 export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?: string }, verb?: string): PourAnswer {
-  if (!outcome.ok) return { state: "refused", message: outcome.error ?? "the verb refused" };
+  if (!outcome.ok) {
+    const message = outcome.error ?? "the verb refused";
+    return { state: notYet(message) ? "waiting" : "refused", message };
+  }
   const o = (outcome.output !== null && typeof outcome.output === "object" ? outcome.output : {}) as Record<string, unknown>;
   const decision = typeof o["decision"] === "string" ? o["decision"] : null;
   if (o["dry"] !== undefined && o["dry"] !== false) return { state: "void", message: "dry: the call lands nothing by design" };
@@ -327,7 +371,7 @@ export function pourLine(report: PourReport): string | null {
   const parts = [`outbox: poured ${report.landed.length}`];
   if (report.voided.length > 0) parts.push(`voided ${report.voided.length} (each already stood)`);
   if (report.held.length > 0) parts.push(`held ${report.held.length} (${report.held.map((h) => `${h.id}: ${h.message}`).join("; ")}); read them in the outbox dir`);
-  if (report.owed.length > 0) parts.push(`kept ${report.owed.length} owed (${report.owed.map((o) => `${o.id}: ${o.message}`).join("; ")}); each pours again`);
+  if (report.owed.length > 0) parts.push(`kept ${report.owed.length} waiting (${report.owed.map((o) => `${o.id}: ${o.message}`).join("; ")}); each pours again`);
   if (report.silent !== null) parts.push(`the door went silent with ${report.resting} resting`);
   return parts.join(" · ");
 }

@@ -147,3 +147,36 @@ describe("only an answer that says it landed burns", () => {
     expect(callPourAnswer({ ok: true, output: { decision: "absent" } }, "delete").state).toBe("void");
   });
 });
+
+describe("a not-yet waits, and old words never land over new", () => {
+  const notYet = (requestId: string) => ({ status: "error", requestId, errorMessage: 'wiki-unreached: call — no wiki "forge" this face reaches' });
+  const whole = (text: string) => ({ kind: "call" as const, verb: "call", args: { verb: "put", params: { title: "mark", text } } });
+
+  it("a live wiki-unreached keeps the entry under a fresh request id, so the vessel never hands the refusal back", async () => {
+    door.answer = notYet;
+    expect(await put()).not.toBe(0);
+    const [kept] = listOutbox();
+    expect(kept!.held).toBeUndefined();
+    expect(kept!.requestId).not.toBe(door.sent[0]!.requestId);
+  });
+
+  it("a poured wiki-unreached waits, never held, and pours again under a fresh id", async () => {
+    const made = enqueue(whole("a"), { hand: "cli", why: "w" }).entry;
+    await pour(async () => callPourAnswer({ ok: false, error: "wiki-unreached: no wiki forge" }));
+    const [kept] = listOutbox();
+    expect(kept!.held).toBeUndefined();
+    expect(kept!.requestId).not.toBe(made.requestId);
+    expect((await pour(async () => ({ state: "landed" }))).landed).toEqual([made.id]);
+  });
+
+  it("a newer whole put that lands holds the older one of the same page, words kept; an append stays owed", async () => {
+    const old = enqueue(whole("readying"), { hand: "cli", why: "w" }).entry;
+    const append = enqueue({ ...whole("x"), args: { verb: "put", params: { title: "mark", append: "line" } } }, { hand: "cli", why: "w" }).entry;
+    const newer = rest(whole("ready"), { hand: "cli" })!.entry;
+    settle(newer.id, "landed");
+    const left = listOutbox();
+    expect(left.find((e) => e.id === old.id)!.held).toMatch(/^superseded/);
+    expect(left.find((e) => e.id === old.id)!.intent).toEqual(whole("readying"));
+    expect(left.find((e) => e.id === append.id)!.held).toBeUndefined();
+  });
+});

@@ -12,7 +12,7 @@ import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { OutcomeUnknown, UdsUnreachable } from "./local-connector.js";
 import { DaemonUnreachable } from "./verb-call.js";
-import { callPourAnswer, outboxDir, owesPour, pour, POURING_ENV, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
+import { callPourAnswer, notYet, outboxDir, owesPour, pour, POURING_ENV, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
 
 /** The faults that read as a door still silent: the pour stops and keeps the entry (an unknown outcome re-sends its own
  *  request id at the next kairos, so a write that did land answers as a retry, never twice). */
@@ -46,6 +46,7 @@ export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" 
       const tail = said.trim().split("\n").slice(-3).join(" · ") || `exit ${code}`;
       if (code === 0) return resolve({ state: "landed" });
       if (OWED_WORDS.test(said)) return resolve({ state: "owed", message: tail });
+      if (notYet(said)) return resolve({ state: "waiting", message: tail });
       resolve(SILENT_WORDS.test(said) ? { state: "silent", message: tail } : { state: "refused", message: tail });
     });
     child.stdin.end(entry.stdin ?? "");

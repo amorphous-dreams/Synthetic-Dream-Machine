@@ -303,15 +303,17 @@ async function sendRested(given: ParsedArgs, sources: CallSources, rested: Reste
   const kept = (why: string): void => console.error(`outbox: kept ${entry.id} at ${path} (${why}); it pours at the next lares call`);
   let keep: string | null = "the send ended with no answer";
   let told = false;
+  let landed = false;
   try {
     return await cmdCallLive(given, sources, {
       plan: rested.plan, requestId: entry.requestId,
       heard: (answer) => {
         told = true;
         if (!answer.ok && answer.owed !== undefined) { keep = answer.message; return; }
-        // A refusal reaches this caller, who holds the words; an answer is read by its own decision.
-        const read = answer.ok ? callPourAnswer({ ok: true, output: answer.output }, head) : null;
-        keep = read?.state === "owed" ? read.message : null;
+        // A refusal reaches this caller, who holds the words, save a not-yet; an answer is read by its own decision.
+        const read = callPourAnswer(answer.ok ? { ok: true, output: answer.output } : { ok: false, error: answer.message }, head);
+        keep = read.state === "owed" || read.state === "waiting" ? read.message : null;
+        landed = read.state === "landed" || read.state === "void";
       },
     });
   } catch (error) {
@@ -319,7 +321,7 @@ async function sendRested(given: ParsedArgs, sources: CallSources, rested: Reste
     if (!told) { keep = error instanceof Error ? error.message : String(error); if (!houseStandsSilent(error)) kept(keep); }
     throw error;
   } finally {
-    settle(entry.id, keep === null ? "burn" : { keep });
+    settle(entry.id, keep !== null ? { keep } : landed ? "landed" : "burn");
     if (told && keep !== null) kept(keep);
   }
 }
