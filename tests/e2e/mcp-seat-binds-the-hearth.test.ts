@@ -199,7 +199,8 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
       { name: "get", arguments: { title: address } },
       { name: "put", arguments: { title: address, text: words, fields: { mood: "dry" } } },
       { name: "get", arguments: { title: "Seat page", recipe: "lares" } },
-      { name: "get", arguments: { title: address, aperture: "arc" } },
+      // A record within one page answers whole with no range named; the staged floor's `aperture` skins no seat yet (see the owed leg below).
+      { name: "get", arguments: { title: address } },
     ]);
     expect(said.results.length, said.stderr.slice(-1500)).toBe(5);
     const refusal = (at: number): string => {

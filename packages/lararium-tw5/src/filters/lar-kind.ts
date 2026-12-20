@@ -50,6 +50,9 @@ export const PERSONAL_TITLE_EXACT: readonly string[] = [
 export const PERSONAL_TITLE_PREFIXES: readonly string[] = [
   "$:/state/folded/",
   "$:/state/tab-",
+  // The ear's marks (`$:/lares/ear/hear`): what each stream last heard outlives a seat's restart and the island's, and never
+  // reaches disk (the ProjectionFilter withholds `$:/state/`).
+  "$:/state/lares/ear/",
 ];
 
 export function isPersonalTitle(title: string): boolean {

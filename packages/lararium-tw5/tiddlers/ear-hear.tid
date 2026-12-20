@@ -1,0 +1,54 @@
+title: $:/lares/ear/hear
+type: text/vnd.tiddlywiki
+
+\whitespace trim
+\procedure ear.head-shape() ^/[^/]+$
+\procedure ear.entry-shape() ^/[^/]+/ah/[^/]+$
+\procedure ear.nonword() [^a-z0-9]+
+\function ear.nl() [charcode[10]]
+\function ear.indent() [charcode[10]addsuffix[    ]]
+\function ear.bare(t) [<t>lowercase[]search-replace:g:regexp<ear.nonword>,[]]
+\function ear.said() [function[ear.bare],<ear-said>]
+\function ear.fired() [<currentTiddler>get[listenable]else[?]] =[<currentTiddler>get[subscribable]else[?]] +[join[ -> ]]
+\function ear.text() [<currentTiddler>get[text]] ~[<currentTiddler>get[note]] ~[function[ear.fired]]
+\function ear.mark() [function[ear.text]length[]] =[function[ear.text]sha256[]] +[join[ ]]
+\function ear.old() [<ear-marks>get[text]else[{}]]
+\function ear.was() [<ear-marks>getindex<currentTiddler>]
+\function ear.from-self() [enlist<ear-self>match{!!msg-from}]
+\function ear.is-msg() [<currentTiddler>has[msg-to]] -[function[ear.from-self]then<currentTiddler>]
+\function ear.is-slot() [<ear-shrine>addsuffix[#/intent]] [<ear-shrine>addsuffix[#/kulana]] +[match<currentTiddler>]
+\function ear.is-head() [<currentTiddler>removeprefix<ear-shrine>regexp<ear.head-shape>]
+\function ear.is-entry() [<currentTiddler>has[bearing]removeprefix<ear-shrine>regexp<ear.entry-shape>]
+\function ear.bearing() [<currentTiddler>removeprefix<ear-shrine>split[/]nth[2]]
+\function ear.own() [function[ear.bearing]match<ear-bearing>] -[function[ear.is-msg]then<ear-bearing>]
+\function ear.admit() [function[ear.is-msg]] [function[ear.is-slot]] [function[ear.is-head]] [function[ear.is-entry]]
+\function ear.kept() [subfilter<ear-pins>is[tiddler]] :filter[function[ear.admit]]
+\function ear.moved() [function[ear.kept]] :filter[function[ear.was]else[-]!match<ear.mark>]
+\function ear.n() [function[ear.was]split[ ]first[]]
+\function ear.h() [function[ear.was]split[ ]last[]]
+\function ear.n-after() [function[ear.n]add[1]]
+\function ear.appended() [function[ear.text]split[]first<ear.n>join[]sha256[]match<ear.h>]
+\function ear.c() [function[ear.text]split[]first<ear.n>join[]splitregexp[\n]count[]]
+\function ear.bump() [function[ear.text]split[]nth<ear.n-after>match<ear.nl>then[1]else[0]]
+\function ear.touched() [function[ear.c]subtract[1]add<ear.bump>]
+\function ear.from() [function[ear.appended]then<ear.touched>else[0]]
+\function ear.since() [function[ear.text]splitregexp[\n]rest<ear.from>trim[]!is[blank]]
+\function ear.unsaid() [function[ear.bare],<currentTiddler>!is[blank]] :filter[<ear.said>split<currentTiddler>count[]compare:number:lt[2]]
+\function ear.cap(l) [<l>length[]compare:number:gt[160]then<l>split[]first[159]join[]addsuffix[…]] ~[<l>]
+\function ear.whole() [<currentTiddler>get[caused-by]get[text]] ~[function[ear.text]] =[<currentTiddler>get[caused-by]addprefix[(caused-by ]addsuffix[)]] +[join<ear.nl>trim[]search-replace:g<ear.nl>,<ear.indent>]
+\function ear.own-first() [function[ear.since]] :filter[function[ear.unsaid]] +[first[]] :map[function[ear.cap],<currentTiddler>]
+\function ear.other-first() [function[ear.since]first[]] :map[function[ear.cap],<currentTiddler>]
+\function ear.say() [function[ear.is-msg]then<ear.whole>] ~[function[ear.own]then<ear.own-first>] ~[function[ear.other-first]] +[!is[blank]]
+\function ear.compose() [[· ]] =[function[ear.who]] =[[ · ]] =[<currentTiddler>] =[[ · ]] =[function[ear.say]] +[join[]]
+\function ear.who() [function[ear.is-msg]] :map[get[msg-from]else[inbox]] ~[function[ear.is-slot]then[your shrine]] ~[function[ear.own]then[your stream]] ~[function[ear.bearing]addprefix[sibling ]]
+\function ear.line() [function[ear.say]] :then[function[ear.compose]]
+\function ear.lines() [function[ear.moved]] :map[function[ear.line]] +[!is[blank]]
+\function ear.marks() [function[ear.moved]] :reduce[<accumulator>!is[blank]else<ear.old>jsonset<currentTiddler>,<ear.mark>]
+\function ear.laid() [function[ear.kept]] :reduce[<accumulator>!is[blank]else[{}]jsonset<currentTiddler>,<ear.mark>] ~[[{}]]
+
+<$list filter="[<ear-marks>!is[tiddler]]" variable="_">
+<$action-setfield $tiddler=<<ear-marks>> type="application/json" text=<<ear.laid>> heard="" pending="0"/>
+</$list>
+<$list filter="[function[ear.moved]first[]] :filter[<ear-marks>is[tiddler]]" variable="_">
+<$action-setfield $tiddler=<<ear-marks>> text=<<ear.marks>> heard={{{ [function[ear.lines]join<ear.nl>] }}} pending={{{ [function[ear.lines]count[]] }}}/>
+</$list>

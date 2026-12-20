@@ -730,9 +730,10 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
       if (decision === "put" && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);
-      // TWO BASES, EACH FOR ITS OWN WRITE: the record hash guards a put on this one record; the carrier hash guards a put of the
-      // family's whole carrier on its root.
-      if (receipt["hash"]) console.log(`  base: ${receipt["hash"]} (record: hand it back on a put to ${title})`);
+      // TWO BASES, EACH FOR ITS OWN WRITE: the record's heads (its hash where the layer named none) land the next write at this
+      // moment; the carrier hash guards a put of the family's whole carrier on its root.
+      const record = receipt["base"] ?? receipt["hash"];
+      if (record) console.log(`  base: ${String(record)} (record: hand it back on a put to ${title})`);
       if (receipt["canonicalHash"]) console.log(`  base: ${receipt["canonicalHash"]} (carrier: hand it back on a whole-carrier put to the root)`);
     },
   });
