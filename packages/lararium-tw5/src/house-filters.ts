@@ -52,7 +52,7 @@ export function registeredHouseOperatorsOf(wiki: OperatorWiki): string[] {
 }
 
 /** The house's function names, in the carrier's order: the `lares.` set, then the compass (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`), which reads a lar: title's bearing and its terms from the title alone; then the address (`lar` prints one, `lar.form` names a word's form, `lar.address` speaks a title from another wiki). */
-export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.course.citers", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached", "lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.rules", "lar.address"];
+export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.mentions.whole", "lares.mentions.by", "lares.mentions", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached", "lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.rules", "lar.address"];
 
 /**
  * THE FLOOR: the carrier's `\function` blocks as the source carries them, read only where no layer the reader reads holds the
@@ -71,12 +71,20 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
 [tag[stage/road]] :filter[tags[]removeprefix[road/state/]match<state>]
 \end
 
-\function lares.course.citers(pattern,t)
-[all[tiddlers]prefix[lar:///ha.ka.ba/memory/]!match<t>search:text:literal,casesensitive<t>regexp:text<pattern>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]]
+\function lares.mentions.whole(t)
+[<t>escaperegexp[]addsuffix[(?:\.(?!\w|-)|#/|(?!(?:-|\.|/|#))\W|$)]]
+\end
+
+\function lares.mentions.by(pattern,t)
+[all[tiddlers]!match<t>search:text:literal,casesensitive<t>regexp:text<pattern>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]]
+\end
+
+\function lares.mentions(t)
+[lares.mentions.whole<t>] :map:flat[lares.mentions.by<currentTiddler>,<t>]
 \end
 
 \function lares.course.text-uncited(t)
-[<t>escaperegexp[]addsuffix[(?:\.(?!\w|-)|#/|(?!(?:-|\.|/|#))\W|$)]] :map[lares.course.citers<currentTiddler>,<t>count[]] +[match[0]]
+[lares.mentions<t>prefix[lar:///ha.ka.ba/memory/]] +[count[]match[0]]
 \end
 
 \function lares.course.uncited(t)

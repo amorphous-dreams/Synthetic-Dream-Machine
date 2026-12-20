@@ -93,6 +93,9 @@ across build homes that keep the same remaps; a build without the remaps yields 
 
 ## Dropping it
 
+Read the new release beside this one first: `node tools/engine-ab.mjs --dirty` (or a copy of a real document in place of
+`--dirty`) runs vendored, published 3.5.0 and published 3.6.0, or whichever `name=<engine>` arms you give it.
+
 When an upstream release carries the fix, set the override in `pnpm-workspace.yaml` back to that published version,
 run `pnpm install`, delete this directory, and point the witness's pin reading at the published version (or retire the
 pin reading and keep the retention and byte readings). `STOCK_BYTES_SHA256` pins the byte reading to 3.5.0 encoding;

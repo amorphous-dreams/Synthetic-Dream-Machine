@@ -210,21 +210,26 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
         if (inside(tree.worktree, cwd) || resolve(tree.worktree) === resolve(cwd)) throw new Error('current worktree');
         const dirty = dirtyOutsideGenerated(git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=all'], tree.worktree));
         const body = bench(tree.worktree);
+        // THE BENCH NAMES ITS CUT (talos-land.mjs `BENCH_CUT_REF`): a head still at its cut carried no commit, so its verdict names
+        // nothing landed and it crests nothing.
+        let cut = null;
+        if (tree.HEAD) { try { cut = git(['rev-parse', '--verify', '-q', `${BENCH_CUT_REF}^{commit}`], tree.worktree).trim() || null; } catch { /* no cut named */ } }
+        const atCut = cut !== null && cut === tree.HEAD;
+        // A HAND CUT THIS ONE (kīnā the-sweep-takes-a-bench-before-its-first-write): no forge cut it and no body logged here, so no pid
+        // shows whose it stays between two commands. It leaves once develop holds commits of its own, never at its first base and
+        // never for a push alone.
+        const handCut = cut === null && !body.closed;
         let landed = false;
-        if (!dirty && !body.live && tree.HEAD) {
+        if (!dirty && !body.live && tree.HEAD && !(handCut && onTrunkChain(tree.HEAD))) {
           const name = fact.branch ? fact.branch.replace(/^refs\/heads\//, '') : null;
           const trunk = landingTargets(tree.branch);
-          for (const target of [...trunk, ...(name ? [`origin/${name}`] : [])]) {
+          for (const target of [...trunk, ...(name && !handCut ? [`origin/${name}`] : [])]) {
             try { git(['merge-base', '--is-ancestor', tree.HEAD, target], repo); landed = true; intoTrunk = trunk.includes(target); break; } catch { /* unmerged or unreadable: keep */ }
           }
           // THE BENCH LEAVES WHEN ITS STRAND LANDS (kīnā forge-benches-never-reap): develop may carry the strand's patches under
           // other shas (a rebased landing), and a branch that left origin names a strand its keeper burned or landed.
           if (!landed) landed = patchesLanded(git, repo, tree.HEAD, trunk) || (name !== null && leftOrigin(git, repo, name));
         }
-        // THE BENCH NAMES ITS CUT (talos-land.mjs `BENCH_CUT_REF`): a head still at its cut carried no commit, so its verdict names
-        // nothing landed and it crests nothing; a bench cut before the ref reads as it always did.
-        let atCut = false;
-        if (tree.HEAD) { try { atCut = git(['rev-parse', '--verify', '-q', `${BENCH_CUT_REF}^{commit}`], tree.worktree).trim() === tree.HEAD; } catch { /* no cut named */ } }
         Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no', ...(atCut ? { 'at-cut': 'yes' } : {}), ...(body.failed ? { exit: body.failed } : {}) });
         if (atCut) intoTrunk = false;
       } catch (e) { Object.assign(fact, { readable: 'no', why: e.message.replace(/\s+/g, ' ') }); }
