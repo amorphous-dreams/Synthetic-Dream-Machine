@@ -7,7 +7,8 @@
 import type { DocHandle } from "@automerge/automerge-repo";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { storedRecord } from "./stored-record.js";
-import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
+import { type LarTiddlerRecord } from "./tiddler-store.js";
+import { ownEntry, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "./stored-value.js";
 
 /** What a writer says of an entry: a string sets the field, `null` clears it, an unnamed field stands as it stood. */
 export type CatalogEntryFields = Readonly<Record<string, string | null>>;
@@ -26,7 +27,7 @@ export function catalogEntryFor(
   url:       string,
   fields:    CatalogEntryFields,
   authority: string,
-): WrappedLarRecord | null {
+): LarTiddlerRecord | null {
   const held = storedDeleted(standing) ? null : plainRecordOrNull(standing);
   const same = held !== null && held.tiddler["text"] === url;
   const next: Record<string, unknown> = { ...(same ? held.tiddler : {}), title, text: url };
@@ -35,7 +36,7 @@ export function catalogEntryFor(
     if (value === null) { if (field in next) { delete next[field]; moved = true; } }
     else if (next[field] !== value) { next[field] = value; moved = true; }
   }
-  return moved ? storedRecord({ tiddler: next, meta: { authority } } as Parameters<typeof storedRecord>[0]) : null;
+  return moved ? { tiddler: next as LarTiddlerRecord["tiddler"], meta: { authority } } : null;
 }
 
 /** Name `title`'s document in a catalog. Answers whether the entry moved; an entry already true takes no write. */
@@ -48,7 +49,7 @@ export function nameInCatalog(
 ): boolean {
   const entry = catalogEntryFor(ownEntry(catalog.doc()?.tiddlers, title), title, url, fields, authority);
   if (entry === null) return false;
-  catalog.change((doc) => { doc.tiddlers[title] = entry; });
+  catalog.change((doc) => { doc.tiddlers[title] = storedRecord(entry); });
   return true;
 }
 

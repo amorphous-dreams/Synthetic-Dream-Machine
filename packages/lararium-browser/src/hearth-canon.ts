@@ -23,6 +23,7 @@ import { interpretAsDocumentId, isValidAutomergeUrl, type AutomergeUrl, type Doc
 import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
+import { storedRecord } from "@lararium/mesh/stored-record";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
@@ -215,6 +216,6 @@ export function seatHearthCanon(registry: CatalogRegistry, named: HearthCanonDoc
   });
   if (owed.length === 0) return;
   registry.change((doc) => {
-    for (const [title, entry] of owed) doc.tiddlers[title] = entry;
+    for (const [title, entry] of owed) doc.tiddlers[title] = storedRecord(entry);
   });
 }
