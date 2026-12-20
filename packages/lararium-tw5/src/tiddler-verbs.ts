@@ -2088,6 +2088,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // page landed and before its receipt rested) must neither answer `exists` or `conflict` for a page it left, nor append its words twice.
     const mark = leaveMark(args);
     if (mark !== undefined && await seat.sink.carriesMessage?.(mark)) return answer("noop", { ...unmoved, already: mark });
+    // A NEW WRITE LIFTS A KĀPAE (lar:///ha.ka.ba/lares/api/pono/kapae): a page that reads absent here and rests set aside returns, and the answer says so in one line.
+    const lifts = !standing && (await seat.sink.setAside?.(title)) === true;
 
     // CREATE-ONLY ON REQUEST, and the base where one rides: either answers before any field moves. An append to a missing
     // title refuses unless `create` names it; with `create`, an append lands a new record or joins the standing one.
@@ -2251,7 +2253,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const hash = hashOf(landed);
     return {
       ...(append !== null ? { has: hasLine(title, [seat.provenance, param("decision", "put"), param("hash", hash)]) } : {}),
-      ...answer("put", { created: !standing, changed: Object.keys({ ...(before ?? {}), ...next }).filter(moved), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}) }),
+      ...answer("put", { created: !standing, changed: Object.keys({ ...(before ?? {}), ...next }).filter(moved), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}), ...(lifts ? { note: `${title} stood set aside (a kāpae); this write lifted it and its words stand` } : {}) }),
     };
   }
 }

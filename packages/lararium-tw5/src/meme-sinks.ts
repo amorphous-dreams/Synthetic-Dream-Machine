@@ -47,6 +47,7 @@ export function storeMemeSink(
       return rec.tiddler as unknown as TiddlerFields;
     },
     ...(typeof store.headsWhere === "function" ? { headsWhere: (title: string, matches: (fields: Record<string, unknown>) => boolean) => store.headsWhere!(title, matches) } : {}),
+    setAside: async (title) => (await store.get(title))?.meta?.deleted === true,
     ...(typeof store.carriesMessage === "function" ? { carriesMessage: (message: string) => store.carriesMessage!(message) } : {}),
     land: async (fields, writtenOn, message) => {
       const title = String(fields.title);
