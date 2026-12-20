@@ -54,8 +54,8 @@ interface Fold { readonly asked: UnfoldRank; readonly rank: UnfoldRank; readonly
  * door that refuses (a cap, a vessel whose render verb reads other args) and a fold past the ceiling each answer no carrier and say
  * which, and the caller reads as it read before the fold stood.
  */
-export async function foldSpirit(args: ParsedArgs, pet: string, ask: FoldAsk, room: number | null): Promise<Fold> {
-  let rank = ask.rank;
+export async function foldSpirit(args: ParsedArgs, pet: string, ask: FoldAsk, room: number | null, start: UnfoldRank = ask.rank): Promise<Fold> {
+  let rank = start;
   for (;;) {
     const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: unfoldCall(pet, rank)!, form: "text", maxBytes: FOLD_RENDER_BYTES } });
     if (!answer.ok) return { asked: ask.rank, rank, carrier: null, unfolded: { refused: answer.message } };

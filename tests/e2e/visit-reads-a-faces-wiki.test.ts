@@ -123,13 +123,18 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     const LEFT = `${PAGE}-left`;
     const LEFT_WORDS = `left by the steward ${process.pid}`;
     if (!unattested) {
-      const put = await lar.cli(["put", `title=engineer:lar://${SLUG}/${LEFT}`, `text=${LEFT_WORDS}`, "create=true", "json=false"]);
+      // THE LEAVE LANDS IN THE ENGINEER'S DAEMON WIKI (its realm's own wiki). The refusal at its named wiki marks an OWED ROAD, never law: the
+      // island resolves an unmounted face's daemon slots alone today, and opening a lit face's named wiki comes next (a-leave.reaches-named.wikis).
+      const named = await lar.cli(["put", `title=engineer:lar://${SLUG}/${LEFT}`, `text=${LEFT_WORDS}`, "create=true", "json=false"]);
+      say("h0 put at the engineer's named wiki", named);
+      expect(said(named)).toMatch(/leave-named-wiki-unreached/);
+      const put = await lar.cli(["put", `title=engineer:lar:///${LEFT}`, `text=${LEFT_WORDS}`, "create=true", "json=false"]);
       say("h0 put through the visit", put);
       expect(put.code, said(put)).toBe(0);
       expect(said(put)).toMatch(/landed/);
-      expect(said(put)).toContain(`engineer:lar://${SLUG}/${LEFT}`);
+      expect(said(put)).toContain(`engineer:lar:///${LEFT}`);
       await wear(1);
-      const back = await lar.cli(["get", `title=${wikiTitle(SLUG, `lar:///${LEFT}`)}`, "json=false"]);
+      const back = await lar.cli(["get", `title=lar:///${LEFT}`, "json=false"]);
       say("h1 reads what the steward left", back);
       expect(said(back)).toContain(LEFT_WORDS);
       expect(said(back), "the page names who left it").toContain("steward");

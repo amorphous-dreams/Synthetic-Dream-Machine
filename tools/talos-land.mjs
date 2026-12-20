@@ -41,50 +41,6 @@ export const memSealDriverOf = (shore) => `${JSON.stringify(process.execPath)} $
 
 /** The witness fleet every landing runs, whatever it touched: CI's own roster (ci-cells.mjs, the `rest` cell), where a witness enrols by existing. */
 export const WITNESS_RUN = ["tools/witness-all.sh", "--except-apart"];
-/**
- * THE CROSSING READS THE MERGED TREE (talos.crossing.reads-the-merged-tree): two benches each green alone can cross red once
- * merged (a test reads a card by path while a witness cure lands beside it), and CI reads the trunk only after the push. So a
- * CI-era landing runs the house's fast tree witnesses (test-reads-source, evergreen-boundary, the typecheck-tests
- * ratchet among them) on the MERGED tree before it pushes, through witness-all's own `--fast` tier, never a list of its own:
- * a witness enrols by existing, and the slow and landing-ground ones stay where witness-all routes them.
- */
-export const CROSSING_RUN = ["tools/witness-all.sh", "--fast"];
-/**
- * THE QUICK QUESTIONS COME FIRST (lamplighter/crossing.speaks-before.the-build): the witnesses that pass on a tree with no
- * node_modules and no dist read the merged tree once, ahead of the build, so a red there answers in seconds and names its bench.
- */
-export const BARE_RUN = ["tools/witness-all.sh", "--bare", "--jobs", "3"];
-export const CROSSING_GATE = "the fast tree witnesses on the merged tree";
-/**
- * The bare tier over the merged tree: null where it reads clean, or where every red already stood on the trunk. A red walks back
- * over the merges, running the red witnesses alone, and the first merge that turns one red names its head. A witness absent from
- * a step (exit 127) read nothing there. The tree returns to the last merge before anything answers.
- */
-export async function bareCrossing({ git, run, bench, base, steps, trunk }) {
-  let names;
-  try { await run("bash", BARE_RUN, { cwd: bench }); return null; }
-  catch (error) {
-    names = crossingRedOf(error?.stdout);
-    if (!names.length) return { why: `red: crossing — witness-all (${lastLine(error)}) on the merged tree` };
-  }
-  const redHere = async (name) => { try { await run("bash", [`tools/${name}.sh`], { cwd: bench }); return false; } catch (error) { return error?.code !== 127; } };
-  const tip = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
-  try {
-    await git(["-C", bench, "checkout", "-q", "--detach", base]);
-    const fresh = [];
-    for (const name of names) if (!(await redHere(name))) fresh.push(name);
-    if (!fresh.length) return null;
-    for (const step of steps) {
-      await git(["-C", bench, "checkout", "-q", "--detach", step.at]);
-      const turned = [];
-      for (const name of fresh) if (await redHere(name)) turned.push(name);
-      if (turned.length) return { red: [step.branch], why: `red: crossing — ${turned.join(", ")} read red once ${step.branch}@${step.sha.slice(0, 10)} merged into ${trunk}` };
-    }
-    return { why: `red: crossing — ${fresh.join(", ")} read red on the merged tree and on no single merge` };
-  } finally { await git(["-C", bench, "checkout", "-q", "--detach", tip]); }
-}
-/** The witnesses witness-all's verdict table reads RED, in its order. Pure. */
-export const crossingRedOf = (output) => [...String(output ?? "").matchAll(/^\s+(\S+)\s+RED\s+exit\s+\d+/gm)].map((m) => m[1]);
 /** The tag a crest msg carries (talos-pass.ts `CREST_TAG`). */
 export const CREST_TAG = "crest";
 /** The seat a held crest awaits: the familiar's host seat (talos-pass.ts `HOST_SEAT`). */
@@ -115,7 +71,7 @@ export function gatesOf(paths) {
 
 /** The verdict line Talos lands in the asking spirit's working slot. Pure. */
 export function verdictLine({ at, about, outcome, landed, why, gates, contained, trunk }) {
-  const ran = gates?.ci ? ` (gates: the build, ${gates.ci}${gates.crossing ? `, ${gates.crossing}` : ""})` : gates ? ` (gates: ${[...gates.packages.map((p) => `${p} suite`), "witnesses", ...gates.host.map((h) => `${h} owed to the host`)].join(", ")})` : "";
+  const ran = gates?.ci ? ` (gates: the build, ${gates.ci})` : gates ? ` (gates: ${[...gates.packages.map((p) => `${p} suite`), "witnesses", ...gates.host.map((h) => `${h} owed to the host`)].join(", ")})` : "";
   if (outcome === "landed" && contained) return `[${at}] Talos: landed ${about}: contained, ${trunk}@${landed} already holds its every commit.`;
   if (outcome === "landed") return `[${at}] Talos: landed ${about} on ${trunk} as ${landed}${ran}.`;
   if (outcome === "held") return `[${at}] Talos: held ${about}: ${why}${ran}. The familiar's host seat runs the host gate and lands it.`;
@@ -510,7 +466,6 @@ async function walkCrest(open, hands) {
     // A head the trunk already holds brings nothing.
     // Every merge names the walk's own tree's seal driver, whose build the bench lacks (`memSealDriverOf`).
     let brought = 0;
-    const steps = [];
     for (const h of heads) {
       try { await git(["-C", bench, "cat-file", "-e", `${h.sha}^{commit}`]); }
       catch { return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
@@ -533,16 +488,11 @@ async function walkCrest(open, hands) {
         }
       }
       brought++;
-      steps.push({ ...h, at: (await git(["-C", bench, "rev-parse", "HEAD"])).trim() });
     }
     // CONTAINED: a crest whose every commit already stands on the trunk landed before it asked; it answers landed, never refused.
     if (brought === 0) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${trunk}@${base.slice(0, 10)}`, shed: await shedOf(heads, base) });
     const paths = (await git(["-C", bench, "diff", "--name-only", `${base}..HEAD`])).split("\n").filter(Boolean);
     gates = gatesOf(paths);
-    if (ci !== null) {
-      const early = await bareCrossing({ git, run, bench, base, steps, trunk });
-      if (early) return await answerBoth({ outcome: "refused", ...early, gates });
-    }
     try { await provision(bench); }
     catch (error) { return await answerBoth({ outcome: "refused", why: `the build refused: ${lastLine(error)}`, gates }); }
     // THE ERA ROUTES THE GATE (Talos #/kulana), read at each landing so a flip needs no restart. With a CI hand: alpha pushes on
@@ -559,22 +509,14 @@ async function walkCrest(open, hands) {
         if (stop) return await answerBoth({ ...stop, gates });
       } else {
         // THE ALPHA LANDING (lar:///ha.ka.ba/memory/rulings/land-early-ci-delivers): the push holds only on what the landing alone
-        // can do, the merge, the build, the genesis bake and genesis parity. CI judges the pushed trunk after, through the sweep.
+        // can do, the merge, the build, the genesis bake and genesis parity. No suite and no witness runs
+        // here (the operator, 2026-12-20: "CI carries the full QA weight _after_ crests land"); CI judges the pushed trunk after, through the sweep,
+        // and a red two branches make between them gets its cure landed after.
         gates = { ...gates, ci: CI_AFTER };
       }
       if (bake) {
         try { await bake(bench); }
         catch (error) { return await answerBoth({ outcome: "refused", why: `the genesis bake or its parity reads red: ${lastLine(error)}`, gates }); }
-      }
-      // THE CROSSING: the merged (and baked) tree reads the fast witnesses before the push; a red names each witness and the
-      // benches it crossed, and a lone head stands named red (a crest of many bisects).
-      gates = { ...gates, crossing: CROSSING_GATE };
-      try { await run("bash", CROSSING_RUN, { cwd: bench }); }
-      catch (error) {
-        const witnesses = crossingRedOf(error?.stdout);
-        const named = witnesses.length ? witnesses.join(", ") : `witness-all (${lastLine(error)})`;
-        const crossedBy = heads.map((h) => `${h.branch}@${h.sha.slice(0, 10)}`).join(", ");
-        return await answerBoth({ outcome: "refused", ...(heads.length === 1 ? { red: [heads[0].branch] } : {}), why: `red: crossing — ${named} read red on ${trunk} merged with ${crossedBy}`, gates });
       }
     } else {
       for (const pkg of gates.packages) {

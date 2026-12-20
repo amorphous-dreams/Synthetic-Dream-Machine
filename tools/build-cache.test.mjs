@@ -83,6 +83,22 @@ test("a tracked file a build rewrote replays on a hit", () => {
   assert.ok(existsSync(join(f.root, "core", keys.core, "files/packages/core/src/a.ts")));
 });
 
+test("RED a hit seats dist-plugin too: the module manifest the landing's stamp writer reads stands after a skipped build, and a stale one leaves", () => {
+  const f = fixture();
+  writeFileSync(join(f.repo, ".gitignore"), "dist/\ndist-plugin/\n");
+  const exec = (p) => { for (const d of ["dist", "dist-plugin"]) { mkdirSync(join(f.repo, "packages", p.dir, d), { recursive: true }); writeFileSync(join(f.repo, "packages", p.dir, d, "out.json"), p.dir); } return 0; };
+  const packages = workspacePackages(f.repo);
+  const run = () => buildAll({ repo: f.repo, packages, root: f.root, exec, say: () => {} });
+  run();
+  const seat = join(f.repo, "packages/core/dist-plugin");
+  rmSync(seat, { recursive: true, force: true });
+  mkdirSync(seat, { recursive: true });
+  writeFileSync(join(seat, "stale.json"), "old");
+  assert.ok(run().did.every((d) => d.hit));
+  assert.equal(readFileSync(join(seat, "out.json"), "utf8"), "core");
+  assert.equal(existsSync(join(seat, "stale.json")), false);
+});
+
 test("an ignored generated source a build made replays on a hit (the typecheck reads it)", () => {
   const f = fixture();
   writeFileSync(join(f.repo, ".gitignore"), "*.generated.ts\n");

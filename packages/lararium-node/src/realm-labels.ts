@@ -271,7 +271,8 @@ export interface OwnWikiHeal { readonly minted: readonly string[]; readonly line
 
 /**
  * A REALM ALWAYS HOLDS A WIKI OF ITS OWN NAME (operator ruling): each label this house holds whose own-named wiki stands missing
- * (`standing` names the wikis that stand) mints it through `mint` (the one `init-wiki` act, which completes a partial shell and
+ * (`standing` names every wiki that stands for ANY face, never the worn face's list alone: a wiki another face founded stands, and a
+ * mint here would hand it to the wrong hand unshared; a label that already names its own-named wiki never founds a second one) mints it through `mint` (the one `init-wiki` act, which completes a partial shell and
  * changes nothing the second time), and the new wiki joins that same label. A pet name that reads no wiki word (a capital, a
  * space, a dot) mints none and draws one line; a name no label holds is never reached; the private slugs and a slug another realm
  * holds join no regrouping. A mint that refuses leaves its line and the label as it stood.
@@ -285,6 +286,12 @@ export async function healOwnWikis(
   for (const label of labels) {
     const pet = label.petName;
     if (standing.has(pet) || isPrivateProjectionSlug(pet)) continue;
+    // A WIKI THE LABEL NAMES STANDS SOMEWHERE: a wrong founding hands out a second wiki of one name, a missed one costs a line.
+    const named = label.realms.find((r) => r.slug === pet);
+    if (named !== undefined) {
+      if (named.id === null) lines.push(`${pet}: the label names the wiki of this name, and neither the worn face nor the ledger reaches it, so the heal founds nothing`);
+      continue;
+    }
     if (!WIKI_WORD.test(pet)) { lines.push(`${pet}: the pet name reads no wiki word (a-z, 0-9, '_', '-'), so the realm mints no wiki of its own name`); continue; }
     if (labels.some((o) => o !== label && (o.realms.some((r) => r.slug === pet) || o.bags.includes(pet)))) continue;
     try {

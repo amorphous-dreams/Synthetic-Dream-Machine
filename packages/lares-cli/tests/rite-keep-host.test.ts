@@ -568,4 +568,40 @@ describe("the keep rite flushes every shore before the cut", () => {
     const idle = await riteKeepHost(r.ports, { workspace: "backup", sessions: false, ifDue: true });
     expect(idle.data).toMatchObject({ kept: false, due: false });
   });
+  test("held pins ride the keep, staging stays home, and parentless recuts force the ref", async () => {
+    const r = rig();
+    expect((await riteKeepHost(r.ports, { workspace: "backup", sessions: false })).code).toBe(0);
+    const first = must(r.herm.dir, "rev-parse", "HEAD");
+    must(r.herm.dir, "update-ref", "refs/held/bag/one", first);
+    must(r.herm.dir, "update-ref", "refs/held/staging/floor", first);
+    must(r.herm.dir, "pack-refs", "--all");
+    const due = await riteKeepHost(r.ports, { workspace: "backup", sessions: false, ifDue: true });
+    expect(due.code).toBe(0);
+    expect(due.data).toMatchObject({ due: true, held: [{ tree: "realms/herm", ref: "refs/held/bag/one", pushed: true }] });
+    expect(r.said.some((line) => line.includes("1 held ref(s) pushed"))).toBe(true);
+    expect(must(r.herm.bare!, "rev-parse", "refs/held/bag/one")).toBe(first);
+    expect(runGit(r.herm.bare!, ["rev-parse", "--verify", "refs/held/staging/floor"]).code).not.toBe(0);
+    expect((await riteKeepHost(r.ports, { workspace: "backup", sessions: false, ifDue: true })).data).toMatchObject({ due: false });
+    const second = must(r.herm.dir, "commit-tree", `${first}^{tree}`, "-m", "parentless recut");
+    must(r.herm.dir, "update-ref", "refs/held/bag/one", second);
+    expect((await riteKeepHost(r.ports, { workspace: "backup", sessions: false, ifDue: true })).code).toBe(0);
+    expect(must(r.herm.bare!, "rev-parse", "refs/held/bag/one")).toBe(second);
+    must(r.herm.dir, "update-ref", "-d", "refs/held/bag/one");
+    expect(must(r.herm.bare!, "rev-parse", "refs/held/bag/one")).toBe(second);
+  });
+
+  test("a refused held ref does not stop another tree carrying its pin", async () => {
+    const r = rig();
+    expect((await riteKeepHost(r.ports, { workspace: "backup", sessions: false })).code).toBe(0);
+    for (const tree of [r.steward, r.herm]) must(tree.dir, "update-ref", "refs/held/test", must(tree.dir, "rev-parse", "HEAD"));
+    const git = r.ports.git;
+    const ports: KeepHostPorts = { ...r.ports, git: async (dir, args, env) =>
+      dir === r.steward.dir && args[0] === "push" && args.some((arg) => arg.endsWith(":refs/held/test"))
+        ? { code: 1, stdout: "", stderr: "refused pin" } : git(dir, args, env) };
+    const out = await riteKeepHost(ports, { workspace: "backup", sessions: false, ifDue: true });
+    expect(out.code).not.toBe(0);
+    expect(must(r.herm.bare!, "rev-parse", "refs/held/test")).toBe(must(r.herm.dir, "rev-parse", "HEAD"));
+    expect(runGit(r.steward.bare!, ["rev-parse", "--verify", "refs/held/test"]).code).not.toBe(0);
+  });
+
 });

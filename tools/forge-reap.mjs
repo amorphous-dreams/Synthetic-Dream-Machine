@@ -55,8 +55,16 @@ export function patchesLanded(git, repo, head, trunk) {
 export function leftOrigin(git, repo, name) {
   try { return git(['for-each-ref', '--format=%(upstream:track)', `refs/heads/${name}`], repo).trim() === '[gone]'; } catch { return false; }
 }
-function call(cmd, args, cwd) {
-  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+/**
+ * A HOUSE CALL NEVER HOLDS THE FORGE (seen live 2026-12-20): this call blocks the forge's one loop, so a `lares get` that hung froze
+ * Talos, the pin and every body for eight minutes, until a hand ended it. Past the bound the child ends and the call throws, so the
+ * sweep reads that answer as unread, as it reads any refusal. Git's own calls carry no bound.
+ */
+export const HOUSE_CALL_BOUND_MS = 30_000;
+export function call(cmd, args, cwd, bound = cmd === 'lares' ? HOUSE_CALL_BOUND_MS : undefined) {
+  // clockless: P — the bound ends one wait; the sweep's own rule over an unread answer decides, never the clock.
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, ...(bound === undefined ? {} : { timeout: bound, killSignal: 'SIGKILL' }) });
+  if (r.error?.code === 'ETIMEDOUT') throw new Error(`${cmd} ${args[0] ?? ''} gave no answer inside ${bound} ms, and its process ended`);
   if (r.status !== 0) throw new Error((r.stderr || r.error?.message || `${cmd} exit ${r.status}`).trim());
   return r.stdout;
 }

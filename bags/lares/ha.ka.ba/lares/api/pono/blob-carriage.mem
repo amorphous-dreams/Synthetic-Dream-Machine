@@ -43,6 +43,8 @@ Clauses 1-6 stand in code, each with its witness. Clause 7 stands in part: a cle
 
 <<~/ahu>>
 
+The keep carries a realm's `refs/held/*` pins to its origin, excluding `refs/held/staging/*`; those refs retain the bodies a live record pins. Release leaves remote pins in place until the house can distinguish this device’s pushes from another device’s.
+
 <<~ ahu slot=`#/held-cases`>>
 
 !! Held cases ~ the law the scout's three cases carry
@@ -82,6 +84,6 @@ The shapes, the field and what the house holds and lacks for each case read at <
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;8CWjn8VcOxGp8wpSJaOGQS707_rwL7dRjT2dIyxT7Do`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;l5vRfrAQKOFzMN_MzzFUfEnzUJE0c41wAZd9-vGxZaY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
