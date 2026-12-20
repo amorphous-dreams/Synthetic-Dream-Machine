@@ -154,13 +154,16 @@ export function carrierBaseRelPath(uri: string): string | null {
   const [pathPart, frag] = splitHash(bare);
   if (frag || !pathPart) return null;                    // a fragment never owns a file
   // ANY LAWFUL ROOT SITES AT ITS OWN PATH (operator: "any path root reads; three terms read best"): a root of three terms and a bare
-  // bearing read as before; a looser root (`notes/x`, `two.terms/x`) sites the same way once a path follows it. A loose root with a `.`, `..`, blank
-  // or backslash segment owns no file (a stable root's traversal still meets the confinement ward and refuses loudly), and a lone word with no path (`lar:///notes`) stays out with `lar:///` itself.
+  // bearing read as before; a looser root sites the same way, a lone word included (`lar:///notes` rests as `notes` plus its extension,
+  // beside the folder `notes/` its rooms rest in). A loose root with a `.`, `..`, blank or backslash segment owns no file (a stable
+  // root's traversal still meets the confinement ward and refuses loudly). The word `meta` stays out: `meta.mem` at a holding
+  // folder's root belongs to the bag's own declaration.
   const stable = /^\w+\.\w+\.\w+\//.test(bare) || BARE_BEARING.test(bare);
   if (!stable) {
     const segments = pathPart.split("/");
-    if (segments.length < 2 || segments.some((seg) => seg.length === 0 || seg === "." || seg === ".." || /[\\\0]/.test(seg))) return null;
+    if (segments.some((seg) => seg.length === 0 || seg === "." || seg === ".." || /[\\\0]/.test(seg))) return null;
   }
+  if (stripMemeExt(pathPart) === "meta") return null;
   return stripMemeExt(pathPart);
 }
 

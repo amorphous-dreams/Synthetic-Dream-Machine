@@ -975,7 +975,7 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
       catch (error) { verdict = { outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` }; await put(open.title, landFields(verdict)); }
       say(walkLine(open, verdict));
     } finally { release(); }
-    return;
+    return verdict;
   }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums.
@@ -1036,7 +1036,7 @@ export const putCause = (error) => {
  * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
 export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
-  const taken = new Map(), owed = new Map(), flying = new Set();
+  const taken = new Map(), owed = new Map(), flying = new Set(), retrying = new Set();
   const flush = async (title) => {
     if (flying.has(title) || !owed.has(title)) return;
     flying.add(title);
@@ -1067,7 +1067,15 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = as
       if (!admits(ask)) continue;
       taken.set(ask.title, ask.asked);
       say(`${ask.title}: taken (asked ${ask.asked || "unmarked"})`); // a take names itself, so a stranded ask reads unheard or hung, never both
-      try { void Promise.resolve(act(ask, land)).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`)); }
+      try { void Promise.resolve(act(ask, land)).then((result) => {
+        if (result?.outcome !== "ask" || taken.get(ask.title) !== ask.asked) return;
+        taken.delete(ask.title);
+        if (retrying.has(ask.title)) return;
+        retrying.add(ask.title);
+        // clockless: P — this pause only wakes another pass; the read, never elapsed time, decides the sweep.
+        const timer = setTimeout(() => { retrying.delete(ask.title); void reconcile(); }, result.retryAfterMs ?? 4 * 60 * 1000);
+        timer.unref?.();
+      }).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`)); }
       catch (error) { say(`${ask.title}: the act refused (${putCause(error)})`); }
     }
     void sweep();
