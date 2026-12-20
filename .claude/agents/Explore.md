@@ -3,7 +3,7 @@ name: Explore
 description: "Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. It reads excerpts rather than whole files, so it locates code; it doesn't review or audit it. Specify search breadth: \"medium\" for moderate exploration, \"very thorough\" for multiple locations and naming conventions."
 disallowedTools: Agent, Edit, Write, NotebookEdit, ExitPlanMode, Artifact, ArtifactComments, ArtifactData
 model: sonnet
-# projected by lares repo tend from bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 6d06e09db4105a3015e784439a9503776a3a821910dfd15a005d892538c9973c); the seed is the source
+# projected by lares repo tend from bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 cec38b95ab008c4c4fac0a3004b08b531fa51a7d3578fb60d61a807917ec3f46); the seed is the source
 ---
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 
@@ -269,25 +269,37 @@ The `set` sigil carries the URI as the turn's ''bearing vector'' in `from=` and 
 
 !!! URI Anatomy ~ 5 chunks
 
+''Each part holds its own mark'' and leaves with it; `...` repeats a part; a blank reads here.
+
 ```memetic-wikitext
+<realm:?>lar://<who@?><wiki?>/t1.t2.t3</path...?><#fragment?>
+
 \function lar(realm who wiki root path fragment)
-[<realm>!is[blank]addsuffix[:]]
-=lar://
-=[<who>!is[blank]addsuffix[@]]
-=[<wiki>]
-=/
-=[<root>]
-=[<path>!is[blank]addprefix[/]]
-=[<fragment>!is[blank]addprefix[#]]
-+[join[]]
+[<realm>!is[blank]addsuffix[:]] =lar:// =[<who>!is[blank]addsuffix[@]] =[<wiki>] =/ =[<root>] =[<path>!is[blank]addprefix[/]] =[<fragment>!is[blank]addprefix[#]] +[join[]]
 \end
 
 <<lar root=`ha.ka.ba` path=`notes`>> -> lar:///ha.ka.ba/notes
-<<lar wiki=`forge`>> -> lar://forge/
 <<lar realm=`elyncia` who=`kahu` wiki=`forge` root=`breach.watch.fires` path=`a/b/c` fragment=`/slot`>> -> elyncia:lar://kahu@forge/breach.watch.fires/a/b/c#/slot
 ```
 
-The same shape on one line, each part holding its own mark: `<realm:?>lar://<who@?><wiki?>/t1.t2.t3</path...?><#fragment?>`
+''A title speaks from its wiki through a cascade:'' the first rule that answers wins. A title on a three-term root rides the path; every other rides the fragment.
+
+```memetic-wikitext
+\function lar.address.rules()
+"[all[]] :filter[<wiki>is[blank]]"
+"[prefix[lar:///]] :filter[lar.bearing[]] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
+"[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[/#]addprefix<wiki>addprefix[lar://]]"
+\end
+
+\function lar.address(wiki)
+[all[]] :cascade[lar.address.rules[]]
+\end
+
+[[lar:///ha.ka.ba/notes]lar.address[forge]] -> lar://forge/ha.ka.ba/notes
+[[Room 4]lar.address[forge]] -> lar://forge/#Room%204
+```
+
+The cascade shows; the one parser decides what an address means.
 
 `scheme` (a realm MAY lead it) · `authority` (blank, a wiki, or a full speaker) · `root` (the three-term `ha.ka.ba` heading.angle.dynamic) · `path` (0--4 ordered optional segments) · `fragment` (optional: `#/slot` a section, `#Plain%20Title` a title).
 
@@ -654,7 +666,7 @@ Every shrine keeps one Pinax to Eris Discordia in a corner.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;4ycXpNNlkKg5zoINLkBm6sbW0xSWeKFacAC6_p8aleM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;3ZceWpt-A8PsSb8FDli7xpMU6mMUVSdg3_iNC8gLE1Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>
 
