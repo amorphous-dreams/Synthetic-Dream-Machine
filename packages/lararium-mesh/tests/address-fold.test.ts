@@ -5,7 +5,7 @@
  * authority-bearing title lands as a literal title.
  */
 import { describe, expect, test } from "vitest";
-import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
+import { addressedParams, addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
 import { HANDLE_WORD, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
 import { wikiTitle } from "../src/wiki-title.js";
@@ -363,5 +363,29 @@ describe("wikiTitle spells what the fold reads", () => {
     expect(foldAddressParams({ title: wikiTitle("default"), meme: "true" }, book).params).not.toHaveProperty("title");
     expect(wikiTitle("default", "Room 4")).toBe("Room 4");
     expect(wikiTitle(null, "lar:///ha.ka.ba/x")).toBe("lar:///ha.ka.ba/x");
+  });
+});
+
+describe("a call that spoke recipe= says itself again as an address", () => {
+  const book = islandBookOf({ labels: { forge: "forge" } });
+  const reach = { book, visits: { self: 0, lit: { engineer: 1 }, dark: [] }, faces: { steward: "default" } };
+  test("every shape loses the word, and folds back to the wiki it named", () => {
+    for (const said of [
+      { title: "lar:///ha.ka.ba/x", recipe: "forge", aperture: "arc" }, { title: "Room 4", recipe: "forge" }, { filter: "[all[]]", recipe: "forge" },
+      { meme: "true", recipe: "forge" }, { title: "Room 4", recipe: "default" }, { filter: "[all[]]", recipe: "default" }, { title: "$:/x", recipe: "forge", bag: "forge" },
+    ]) {
+      const again = addressedParams(said, reach);
+      expect(again, JSON.stringify(said)).not.toHaveProperty("recipe");
+      const folded = foldAddressParams(again, book, reach);
+      expect(folded.refusal, JSON.stringify(again)).toBeUndefined();
+      const { recipe, ...rest } = said;
+      expect(folded.params, JSON.stringify(again)).toMatchObject(recipe === "default" ? rest : { ...rest, recipe });
+    }
+  });
+  test("a title that names a place wins; a word no label binds still rides as an address; a visit keeps its face", () => {
+    expect(addressedParams({ title: "lar://forge/ha.ka.ba/x", recipe: "herm" }, reach)).toEqual({ title: "lar://forge/ha.ka.ba/x" });
+    expect(addressedParams({ title: "Room 4", recipe: "nowhere" }, reach)).toEqual({ title: "lar://nowhere/#Room%204" });
+    expect(addressedParams({ title: "lar:///ha.ka.ba/x", recipe: "notes", target: "h1" }, reach)).toEqual({ title: "engineer:lar://notes/ha.ka.ba/x" });
+    expect(addressedParams({ filter: "[all[]]", recipe: "default", target: "h1" }, reach)).toEqual({ title: "engineer:lar:///", filter: "[all[]]" });
   });
 });
