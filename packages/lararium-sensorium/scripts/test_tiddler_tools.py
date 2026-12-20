@@ -490,5 +490,9 @@ def test_a_get_that_speaks_recipe_crosses_so_the_vessel_refuses_it_and_the_seat_
     daemon.output = {"has": "<<~ has name=`lar:///t/x`>>", "title": "lar:///t/x", "recipe": "default", "meme": {"uri": "lar:///t/x", "text": "ab", "canonicalHash": "h1", "bytes": 2}, "next": None}
     _call(mcp, "get", {"title": "lar:///t/x", "recipe": "forge"})
     assert daemon.wire() == call_line("get", {"title": "lar:///t/x", "recipe": "forge"})
+    # A put crosses the same way, its words beside the word that refuses, so the cure carries them back.
+    assert "recipe" not in inspect.signature(_tools()["put"]).parameters
+    _call(mcp, "put", {"title": "lar:///t/x", "text": "kept", "recipe": "forge", "params": {"tag-add": "a"}})
+    assert daemon.wire() == call_line("put", {"title": "lar:///t/x", "text": "kept", "tag-add": "a", "recipe": "forge"})
     is_error, said = _call(mcp, "get", {"title": "lar:///t/x", "recip": "forge"})
     assert is_error and "recip" in said

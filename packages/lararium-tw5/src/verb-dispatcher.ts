@@ -422,7 +422,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       const words = args["bind"] === true && Array.isArray(args["words"]) ? (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "") : [];
       const spelled = words.length > 0 ? words.map((_, i) => words.slice(0, words.length - i).join(" ")) : verb === "" ? [] : [verb];
       for (const word of spelled) {
-        const refused = recipeUnspoken(own, word, params, surface, (said) => addressedParams(said, reach), sigil !== "");
+        const refused = recipeUnspoken(own, word, params, surface, (said) => addressedParams(said, reach), sigil !== "", typeof args["file"] === "string" ? args["file"] : "");
         if (refused !== null) throw await voicedRefusal(refused, own, source.voice, word);
       }
     }

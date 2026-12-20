@@ -186,6 +186,35 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect(privateTitlesProjected(lar.root), "control: a control, secret or daemon-document title projected").toEqual([]);
   }, 120_000);
 
+  test("a put and a get that speak `recipe` through the seat refuse with the whole call as an address, and the put as printed lands its words", async () => {
+    // The floor a genesis cuts trails the checkout, so the checkout's own two cards seat above it.
+    for (const card of ["engine.record.puts", "engine.record.reads"]) {
+      const seated = await lar.cli(["put", `title=lar:///${card}`, `file=${join(REPO_ROOT, `bags/lares/${card}.mem`)}`, "json=true"]);
+      expect(seated.code, seated.stderr).toBe(0);
+    }
+    const words = "it's \"kept\"\n`whole`\n";
+    const address = "lar://lares/#Seat%20page";
+    const said = await speak(entry, harnessEnv(entry.env), [
+      { name: "put", arguments: { title: "Seat page", recipe: "lares", text: words, fields: { mood: "dry" } } },
+      { name: "get", arguments: { title: address } },
+      { name: "put", arguments: { title: address, text: words, fields: { mood: "dry" } } },
+      { name: "get", arguments: { title: "Seat page", recipe: "lares" } },
+      { name: "get", arguments: { title: address, aperture: "arc" } },
+    ]);
+    expect(said.results.length, said.stderr.slice(-1500)).toBe(5);
+    const refusal = (at: number): string => {
+      const r = said.results[at] as { isError?: boolean; content?: Array<{ text?: string }> };
+      expect(r.isError, JSON.stringify(r).slice(0, 800)).toBe(true);
+      return r.content?.map((c) => c.text ?? "").join("\n") ?? "";
+    };
+    expect(refusal(0)).toContain("recipe-unspoken");
+    expect(refusal(0)).toContain(`put(title="${address}", text=${JSON.stringify(words)}, fields={"mood":"dry"})`);
+    expect(payload(said.results[1])["tiddler"], "the refused put landed nothing").toBeNull();
+    expect(payload(said.results[2])["decision"]).toBe("put");
+    expect(refusal(3)).toContain(`get(title="${address}")`);
+    expect(JSON.stringify(payload(said.results[4]))).toContain(JSON.stringify(words).slice(1, -1));
+  }, 120_000);
+
   // THE DIALS RIDE THE SEAT FIRST-CLASS (f5cd1a9766): engine.record.reads#/takes — "A call that names a range opens the meme
   // lens, and the `mu` lens rides beside it (`?0` cup)"; `arc` answers the whole carrier, and the cup reads "the same bytes at
   // the asked range, its has line naming what it reaches". Rides after the put above, against the bytes it landed.

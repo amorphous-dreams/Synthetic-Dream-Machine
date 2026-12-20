@@ -1115,8 +1115,8 @@ def build_mcp(coordinator: LaresCoordinator):
             schema = getattr(held, "parameters", None) or {}
             if held is not None and arguments and schema.get("additionalProperties") is not True:
                 declared = set(schema.get("properties") or {})
-                # A READ THAT SPEAKS `recipe` CROSSES, so the vessel refuses it with the same call spelled as an address.
-                if name == "get" and "recipe" in arguments and isinstance(arguments.get("params") or {}, dict):
+                # A GET OR A PUT THAT SPEAKS `recipe` CROSSES, so the vessel refuses it with the whole call spelled as an address.
+                if name in ("get", "put") and "recipe" in arguments and isinstance(arguments.get("params") or {}, dict):
                     arguments = {**{k: v for k, v in arguments.items() if k != "recipe"},
                                  "params": {**(arguments.get("params") or {}), "recipe": arguments["recipe"]}}
                 stray = sorted(k for k in arguments if k not in declared)
@@ -2011,10 +2011,10 @@ def build_mcp(coordinator: LaresCoordinator):
 
     @mcp.tool(annotations=writes)
     def put(title: str, text: "str | None" = None, append: "str | None" = None, fields: "dict | None" = None,
-            base: "str | None" = None, create: "bool | None" = None, mu: "str | None" = None, recipe: "str | None" = None,
+            base: "str | None" = None, create: "bool | None" = None, mu: "str | None" = None,
             bag: "str | None" = None, params: "dict | None" = None) -> dict:
         return _door(RECORD_ADDRESSES["put"][0], _params({"title": title, "text": text, "append": append, "fields": fields, "base": base,
-                                                        "create": create, "mu": mu, "recipe": recipe, "bag": bag}, params), "put")
+                                                        "create": create, "mu": mu, "bag": bag}, params), "put")
 
     @mcp.tool(annotations=writes)
     def delete(title: str, way: "str | None" = None, family: "bool | None" = None, base: "str | None" = None,
