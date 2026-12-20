@@ -27,7 +27,7 @@
  * and asker stay its own) and answers from the TARGET's cross-face view (`composeCrossFaceView`: its daemon canon and working
  * layer, the shared libraries and the floor, never its personal layer), with no lei, under the target's own standing read; no
  * admin ask passes there. The door's order: a `bag` naming a PRIVATE layer refuses `cross-face-private` first; a verb outside
- * the read set refuses `cross-face-write-refused` (a put leaves its record through the realm's address, `<face>:lar:///x`); a target neither
+ * the read set refuses `cross-face-write-refused` (a put leaves its record through the address of the face's own realm, under its pet name, `<realm>:lar:///x`); a target neither
  * mounted nor lit refuses `face-not-open`; a realm refuses `cross-face-wiki-unreached`. A NAMED WIKI (`recipe=<slug>`) composes
  * under the TARGET's own catalog half and working layer seat (`wikiView`, read-only; the half opens for reading alone and closes
  * with the face): a target that holds no seat in the wiki refuses `cross-face-wiki-unseated` (a fact about the face), and a wiki
@@ -70,6 +70,8 @@ export interface FaceLanePorts {
 export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit">, Partial<Pick<FaceLanePorts, "target">> {
   /** The lit face's own engine over its own daemon documents, or null where none composes. */
   engine(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
+  /** The door's one address fold for `verb`, so the wiki a title names reads as the call's container; absent, the args ride as given. */
+  fold?(args: Readonly<Record<string, unknown>>, ctx: VerbContext, verb: string): Promise<Readonly<Record<string, unknown>>>;
 }
 
 const bare = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
@@ -121,11 +123,12 @@ export function faceEngineReactor(
   /** The verb over a sibling's own lane (`FACE_LANE_BAG_VERBS` naming `bag`); absent, a bag refuses as any other container. */
   laneOf?: (lane: { readonly bag: string; readonly store: LarTiddlerStore }) => VerbReactor,
 ): VerbReactor {
-  return async (args, ctx) => {
+  return async (spoken, ctx) => {
     const sibling = presenterFace(verb, ctx, ports);
-    if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
+    if (sibling === "mounted") return withFace(await mounted(spoken, ctx), ports.mountedOrdinal());
+    const args = ports.fold === undefined ? spoken : await ports.fold(spoken, ctx, verb);
     const holds = (why: string): VerbRefusal =>
-      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face h${sibling.handleIndex} reaches its own daemon wiki alone (\`--recipe default\`, in its own engine) or its own lane by its bag; ${why}, and nothing moved.`);
+      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face h${sibling.handleIndex} reaches its own daemon wiki alone (\`title=lar:///<path>\`, in its own engine) or its own lane by its bag; ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;
     // A BAG RIDES INSIDE ITS RECIPE (affordance#/takes/container: "one layer inside the recipe's own stack"): the one call fills
     // `recipe: default` beside the bag it names, so a bag inside the face's own daemon wiki reaches its lane as a bare bag does.
@@ -196,7 +199,7 @@ export function crossFaceReactor(
     const worn = wearing === "mounted" ? ports.mountedOrdinal() : wearing.handleIndex;
     if (target === worn) return routed(rest, ctx);
     if (!CROSS_FACE_READ_VERBS.has(verb)) {
-      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${target} while the session wears ${worn === null ? "no face" : `h${worn}`}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write through a target flag stays with the face it wears, so nothing moved; a put names the face's realm in its address (\`<face>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, and any other write there needs that face worn (\`lares wear <n>\`).`);
+      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${target} while the session wears ${worn === null ? "no face" : `h${worn}`}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write through a target flag stays with the face it wears, so nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, and any other write there needs that face worn (\`lares wear <n>\`).`);
     }
     if (!ports.stands(target)) {
       throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${target} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);

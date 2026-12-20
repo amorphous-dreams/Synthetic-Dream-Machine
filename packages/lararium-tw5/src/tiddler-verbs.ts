@@ -141,6 +141,7 @@ import { changeCountOf } from "./wiki-change-count.js";
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
+import { namesWholeWiki } from "@lararium/mesh/wiki-title";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
@@ -169,7 +170,7 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   /** The corpus CAS, by CID alone: a whole read takes a pointer's bytes here and verifies them. Absent: a pointer answers its handle. */
   readonly resolveByCid?: (cid: string) => Promise<Uint8Array | null>;
   /**
-   * EACH FACE'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): `<face>:lar:///x` folds to that face's daemon
+   * EACH FACE'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): `<realm>:lar:///x` folds to that face's daemon
    * wiki, never to a wiki of the face's own name. Maps a face's pet name to the space its daemon wiki rests in (the worn face:
    * `default`). Absent: no face names a realm here, and only a labelled realm folds by name.
    */
@@ -353,14 +354,18 @@ export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "fac
   if ((ctx as { addressFolded?: unknown }).addressFolded === true) return args;
   const title = args["title"];
   if (typeof args["recipe"] === "string" || typeof args["bag"] === "string") return args;
-  if (typeof title !== "string" || !/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\//.test(title.trim())) return args;
+  // A wiki named whole answers a survey of its layers, and a span that renders or parses in it.
+  const whole = namesWholeWiki(title) && (verb === "wiki-status" || ((verb === "wiki-render" || verb === "wiki-parse") && typeof args["text"] === "string" && args["text"] !== ""));
+  if (typeof title !== "string" || !(whole || /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\//.test(title.trim()))) return args;
   const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
   const realms = opts.realmLabels?.() ?? [];
   const book = islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}), { realms });
-  const reach = { faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx), realms };
+  const reach = { faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx), realms, whole };
   const read = foldAddressParams(args, book, reach);
   const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, book, reach) : read;
   if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
+  // A visit rides the standing reactor by its `target`, read before this door runs, so a wiki named whole would answer from the caller's own.
+  if (folded.visit !== undefined && whole) throw new VerbRefusal("address-target-crossed", `address-target-crossed: title=${title.trim()} names the wiki of the face ${folded.visit}; name that face with target=${String(folded.params["target"])} and drop the title`);
   return folded.visit === undefined ? folded.params : args;
 }
 
@@ -1257,7 +1262,6 @@ export const calledIn = (recipe: string, title: string): string => {
 };
 /** A family's root as a cure's call spells it where the refusal names no one title. */
 const rootIn = (recipe: string): string => (recipe === "default" ? "title=<root>" : `title=lar://${recipe}/<root>`);
-export const besideIn = (recipe: string): string => (recipe === "default" ? "" : ` recipe=${recipe}`);
 /** The wiki whole, as a listing's call names it: nothing for the daemon wiki. */
 const wholeIn = (recipe: string): string => (recipe === "default" ? "" : ` title=${wikiTitle(recipe)}`);
 
@@ -2885,7 +2889,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
     const act = actOf(ctx);
     /** A standing record this face reads. */
     const seen = (name: string): boolean => { const held = wiki.getTiddler(name); return held !== undefined && visible(name, held); };
-    const reaches = `\`lares wiki status recipe=${anchor.recipe}\` names the layers this face reaches`;
+    const reaches = `\`lares wiki status title=${wikiTitle(anchor.recipe)}\` names the layers this face reaches`;
 
     for (let round = 0; ; round++) {
       const standing = wiki.tiddlerExists(title) ? wiki.getTiddler(title) : undefined;
@@ -2993,7 +2997,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         const closed = impossible.length - open.length;
         const one = impossible.length === 1;
         const who = open.length > 0 ? `: ${open.map((name) => `"${name}"`).join(", ")}${closed > 0 ? ` and ${closed} more held by records this face may not read` : ""}` : ` (${closed} held by records this face may not read)`;
-        return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first (\`lares get title=<title>${besideIn(anchor.recipe)}\` reads one this face sees). Nothing moved.`, { impossible: impossible.length });
+        return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first${open.length > 0 ? ` (\`lares get ${calledIn(anchor.recipe, open[0]!)}\` reads ${open.length === 1 ? "it" : "the first"})` : ""}. Nothing moved.`, { impossible: impossible.length });
       }
       const family = new Set(members);
       const target = (member: string): string => (member === title ? to : to + member.slice(title.length));

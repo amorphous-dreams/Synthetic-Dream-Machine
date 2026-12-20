@@ -26,10 +26,11 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ hold-a-line · until-it-lands · continue-a-watch · list-the-watches · drop-a-watch
+!! shows ~ hold-a-line · in-another-wiki · until-it-lands · continue-a-watch · list-the-watches · drop-a-watch
 
 ```memetic-wikitext
 <<has entity=`example` name=`hold-a-line` params=`filter/[tag[memory]] ~ one has line per change until you stop it`>>
+<<has entity=`example` name=`in-another-wiki` params=`title/lar://forge/ filter/[tag[memory]] ~ the same watch held in the forge wiki`>>
 <<has entity=`example` name=`until-it-lands` params=`filter/[tag[memory]] until/[[[[Room 4]is[tiddler]]]] ~ the watch ends once Room 4 stands`>>
 <<has entity=`example` name=`continue-a-watch` params=`id/<id> as-of/<as-of> filter/[tag[memory]] ~ a stale cursor answers at once; a fresh one holds`>>
 <<has entity=`example` name=`list-the-watches` params=`filter/[prefix[$:/state/lares/watch/]] ~ every live watch, read through the filter door`>>
@@ -40,7 +41,7 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ filter · until · id · as-of · recipe · mu
+!! takes ~ filter · until · id · as-of · title · recipe · mu
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
@@ -53,7 +54,8 @@ A watch reads, lists and dies like any record: `lares get filter='[prefix[$:/sta
 <<has entity=`arg` name=`as-of` params=`takes/digest ~ the digest a prior answer named; a stale one answers at once`>>
 <<has entity=`arg` name=`fields` params=`takes/text ~ comma-separated fields carried by newly entered tiddlers`>>
 <<has entity=`arg` name=`render` params=`takes/text ~ render each newly entered tiddler through this template as plain text; an empty value selects $:/lares/templates/ear-arrival`>>
-<<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default ~ the wiki whose engine runs the watch; default names the worn face's daemon wiki`>>
+<<has entity=`arg` name=`title` params=`takes/address rides/fold whole/alone ~ a whole wiki answers here: lar://<wiki>/ names the wiki whose engine runs the watch; left out, the worn face's daemon wiki`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
 ```
 
 <<~/ahu>>
@@ -72,9 +74,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ param-needed · filter-malformed · watch-id-malformed · watch-unnamed · watch-faceless · watch-bound · watch-withdrawn · wiki-unreached
+!! refuses ~ recipe-unspoken · param-needed · filter-malformed · watch-id-malformed · watch-unnamed · watch-faceless · watch-bound · watch-withdrawn · wiki-unreached
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.filter.watches title/lar://<wiki>/ filter/<filter>]] ~ the address in title names the wiki; the refusal carries the same call spelled so`>>
 <<has entity=`refusal` name=`param-needed` params=`cure/[[engine.filter.watches filter/<filter>]] ~ a bind names its filter`>>
 <<has entity=`refusal` name=`filter-malformed` params=`cure/[[engine.filter.watches filter/<filter>]] ~ the engine cannot parse the filter or the until; its words ride the refusal`>>
 <<has entity=`refusal` name=`watch-id-malformed` params=`cure/[[engine.filter.watches filter/<filter>]] ~ an id reads lower-case words and dashes, 64 at most; drop it to start a watch`>>
@@ -82,7 +85,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`watch-faceless` params=`cure/[[engine.filter.watches filter/<filter>]] ~ the call rode no session, so it names no face to attribute the watch to; a watch line rides the worn face's session`>>
 <<has entity=`refusal` name=`watch-bound` params=`cure/[[engine.filter.watches id/<id> mu/00]] ~ this face holds its whole bound of watches, every one held by a call; let one answer or drop one`>>
 <<has entity=`refusal` name=`watch-withdrawn` params=`cure/[[engine.filter.watches filter/<filter>]] ~ the caller left mid-hold, so the watch dropped with its record`>>
-<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.filter.watches filter/<filter> recipe/<wiki>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
+<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.filter.watches title/lar://<wiki>/ filter/<filter>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
 ```
 
 <<~/ahu>>
@@ -146,6 +149,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;L08G4DZKEiYArZ4OUplmXbvaa4W7T3shzf5GmH53AiU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;R8sAZoXhoTOh0TS287HD-Se-q5UuAuo_em-ui4r_v2M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -163,7 +163,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     expect(said(monday)).toMatch(/landed/);
     await wear(1);
     expect(said(await readsWithin("o4", words))).toContain(words);
-    const gone = await bound("delete o4", lar.cli(["delete", `title=lar:///${pageOf("o4")}`, "recipe=default", "json=false"]), 90_000);
+    const gone = await bound("delete o4", lar.cli(["delete", `title=lar:///${pageOf("o4")}`, "json=false"]), 90_000);
     say("h1 deletes the page", gone);
     expect(gone.code, said(gone)).toBe(0);
     await wear(0);

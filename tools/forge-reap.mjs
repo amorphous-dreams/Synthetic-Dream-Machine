@@ -110,7 +110,7 @@ export function houseVulcanWiki(cwd = process.cwd(), { read = (args) => house(ar
       run(['put', `title=${wikiTitle('forge', fields.title)}`, `fields=${JSON.stringify(own)}`, ...(unset.length ? [`unset=${unset.join(' ')}`] : [])]);
       wiki.put(fields);
     },
-    remove(title) { run(['delete', `title=${title}`, 'recipe=forge']); wiki.remove(title); },
+    remove(title) { run(['delete', `title=${wikiTitle('forge', title)}`]); wiki.remove(title); },
   };
 }
 /** The streams the hand already read stand in its snapshot as the pass reads them (a snapshot's store alone; nothing writes through). */

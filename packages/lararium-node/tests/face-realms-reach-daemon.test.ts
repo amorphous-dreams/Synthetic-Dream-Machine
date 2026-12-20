@@ -1,5 +1,5 @@
 /**
- * EACH LIT FACE'S REALM REACHES ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki). `<face>:lar:///x` folds to the face's
+ * EACH LIT FACE'S REALM REACHES ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki). `<realm>:lar:///x` folds to the face's
  * daemon wiki through the island's own wire (`operatorDaemonOptions` -> `wireWorkerVerbs` -> the `call` verb), the pet names
  * read off the label shelf at each call. A missing wire reads red here: the fold refuses `address-owner-unknown`.
  */
