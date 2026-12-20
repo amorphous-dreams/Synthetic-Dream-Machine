@@ -35,8 +35,6 @@ import {
   realmBagRegistrationsFromDoc,
   realmDocUrl,
   signRealmBagRegistration,
-  writeRealmBagRegistration,
-  realmBagKey,
   type RealmBagRegistration,
   type StewardSigner, landRealmBagRegistration,
 } from "@lararium/mesh/realm-bag";
@@ -253,10 +251,7 @@ async function standKahuRegistrations(
         const resealed = await signRealmBagRegistration({ realmId, bagUri, docUrl, readTier, ...(charters ? { charters } : {}), ...(expiry !== undefined ? { expiry } : {}) }, [head]);
         if (!(await realmBagRegistrationCounts(resealed, nexus))) throw new NexusCabalError(`the Kahu steward's head could not re-seal ${bagUri}: its seal does not verify`);
         keepKahuRegistration(sealHome, resealed);
-        realm.change((draft) => {
-          writeRealmBagRegistration(draft, resealed, line.head, true);
-          delete draft.tiddlers[realmBagKey(bagUri, sealedBy)];
-        });
+        await landRealmBagRegistration(realm, resealed, line.head, true, sealedBy);
         kept = resealed;
         restored.push(bagUri);
       } finally { head.done(); }

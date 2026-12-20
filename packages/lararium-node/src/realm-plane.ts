@@ -29,7 +29,7 @@
 
 import { interpretAsDocumentId, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "@lararium/mesh/automerge-repo";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type NexusDoc, nexusAidOf } from "@lararium/mesh/nexus-seal-seed";
 import { type FederationGate, type NexusMembership } from "@lararium/mesh/federation-gate";
@@ -331,10 +331,10 @@ export function makeRealmPlane(opts: {
 
     /** Pin THIS vessel's own steward name in THIS realm on its OWN plane: the write path reads stewardship from
      *  here. Written the moment this hand seals, never from a name another hand wrote. */
-    const pinSteward = (nym: string): void => {
+    const pinSteward = async (nym: string): Promise<void> => {
       const key = realmStewardPointer(realmId);
       if (tiddlerText(ownEntry(registry.doc()?.tiddlers, key)) === nym) return;
-      registry.change((d) => { d.tiddlers[key] = storedLarRecord(key, { text: nym }, "realm-bag"); });
+      await landRecords(registry, { [key]: storedLarRecord(key, { text: nym }, "realm-bag") });
     };
 
     // The pointers on the vessel's OWN catalog: the daemon island's reach reads a realm's doc from here, never off
@@ -346,16 +346,16 @@ export function makeRealmPlane(opts: {
       const catalog = registry.doc();
       const wantsDefault = kind === "charter" && tiddlerText(ownEntry(catalog?.tiddlers, REALM_ID_TIDDLER)) !== realmId;
       if (tiddlerText(ownEntry(catalog?.tiddlers, docPointer)) !== realmUrl || wantsDefault) {
-        registry.change((d) => {
-          d.tiddlers[docPointer] = storedLarRecord(docPointer, { text: realmUrl }, "vessel-boot");
-          if (kind === "charter") d.tiddlers[REALM_ID_TIDDLER] = storedLarRecord(REALM_ID_TIDDLER, { text: realmId }, "vessel-boot");
+        await landRecords(registry, {
+          [docPointer]: storedLarRecord(docPointer, { text: realmUrl }, "vessel-boot"),
+          ...(kind === "charter" ? { [REALM_ID_TIDDLER]: storedLarRecord(REALM_ID_TIDDLER, { text: realmId }, "vessel-boot") } : {}),
         });
       }
       await refold();
     } catch (e) {
       dropped = true;
       realmHandle.off("change", onChange);
-      unpin(realmId);
+      await unpin(realmId);
       throw e;
     }
     log(`realm ${realmId.slice(0, 16)}… stands (${kind}) — doc ${realmUrl}`);
@@ -406,7 +406,7 @@ export function makeRealmPlane(opts: {
         // The announce carries the ford's existence — and only once the record actually counts, so a proposal
         // never tells the board a ford stands that no fold has seated.
         if (counts) await landRealmBagAnnounce(announceHandle, rec);
-        pinSteward(by);
+        await pinSteward(by);
         await refold();
         return rec;
       },
@@ -425,7 +425,7 @@ export function makeRealmPlane(opts: {
         };
         const rec = await proposeRealmBagRegistration(parts, [{ ...asker, signer: nym }], stands.keptBy);
         await landRealmBagRegistration(realmHandle, rec, nym, false);
-        pinSteward(nym);
+        await pinSteward(nym);
         await refold();
         return rec;
       },
@@ -473,7 +473,7 @@ export function makeRealmPlane(opts: {
         await landRealmBagRegistration(realmHandle, rec, nym, counts);
         // The announce follows a counted record alone: a record still short of a hand tells the board nothing.
         if (counts) await landRealmBagAnnounce(announceHandle, rec);
-        pinSteward(nym);
+        await pinSteward(nym);
         await refold();
         return rec;
       },
@@ -492,10 +492,10 @@ export function makeRealmPlane(opts: {
 
   const dropAll = (): void => { for (const s of stood.values()) s.drop(); stood.clear(); };
   /** A realm this vessel left takes its pointers with it: the island reads no verdict of a plane that stands no more. */
-  const unpin = (realmId: string): void => {
+  const unpin = async (realmId: string): Promise<void> => {
     const keys = [realmDocPointer(realmId), realmStewardPointer(realmId), realmStandingPointer(realmId)];
     if (!keys.some((k) => ownEntry(registry.doc()?.tiddlers, k) !== undefined)) return;
-    registry.change((d) => { for (const k of keys) delete d.tiddlers[k]; });
+    await landRecords(registry, {}, keys);
   };
 
   /** The ledger's notes, read whole; a ledger that will not read notes nothing. */
@@ -529,7 +529,7 @@ export function makeRealmPlane(opts: {
       if (charterRealm !== null) {
         const left = [...stood.keys()];
         dropAll();
-        for (const realm of left) unpin(realm);
+        for (const realm of left) await unpin(realm);
         charterRealm = null;
         entered.clear();
       } else {
@@ -542,7 +542,7 @@ export function makeRealmPlane(opts: {
       // entered under the Nexus it left stands again only where the ledger notes it under the next one, or under none.
       const left = [...stood.keys()];
       dropAll();
-      for (const realm of left) unpin(realm);
+      for (const realm of left) await unpin(realm);
       entered.clear();
       // The holder names its Nexus only while that Nexus's own plane stands: a stand that fails leaves the holder
       // inert, and the next refresh stands it again.
@@ -558,7 +558,7 @@ export function makeRealmPlane(opts: {
       const elsewhere = new Set((await readNoted()).filter((n) => n.conflict || (n.nexus !== null && n.nexus !== charterRealm)).map((n) => n.realm.trim().toLowerCase()));
       for (const realm of [...stood.keys()]) {
         if (realm === charterRealm || !elsewhere.has(realm)) continue;
-        stood.get(realm)!.drop(); stood.delete(realm); unpin(realm); entered.delete(realm);
+        stood.get(realm)!.drop(); stood.delete(realm); await unpin(realm); entered.delete(realm);
       }
       for (const realm of [...entered].sort()) {
         if (realm === charterRealm || stood.has(realm) || elsewhere.has(realm)) continue;
@@ -570,7 +570,7 @@ export function makeRealmPlane(opts: {
     const carriedAids = new Set((opts.carried?.() ?? []).map((doc) => nexusAidOf(doc)).filter((aid): aid is string => aid !== null && aid !== charterRealm));
     if (opts.contracted) for (const aid of carriedAids) if (!(await opts.contracted(aid))) carriedAids.delete(aid);
     for (const [realm, s] of [...stood.entries()]) {
-      if (s.kind === "carried" && !carriedAids.has(realm)) { s.drop(); stood.delete(realm); unpin(realm); }
+      if (s.kind === "carried" && !carriedAids.has(realm)) { s.drop(); stood.delete(realm); await unpin(realm); }
     }
     for (const aid of [...carriedAids].sort()) {
       if (stood.has(aid)) continue;
@@ -623,7 +623,7 @@ export function makeRealmPlane(opts: {
         // THE LEDGER NOTES FIRST: a realm the vessel's own ledger failed to note stands nowhere, so the next
         // boot and this run agree on which realms the vessel entered.
         try { await opts.noteRealm?.(name, nexus); }
-        catch (e) { fresh.drop(); unpin(name); throw e; }
+        catch (e) { fresh.drop(); await unpin(name); throw e; }
         stood.set(name, fresh);
         entered.add(name);
         return fresh.plane;

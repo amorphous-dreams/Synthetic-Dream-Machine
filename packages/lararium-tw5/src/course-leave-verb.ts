@@ -48,7 +48,7 @@ export function storeGroundOf(store: CourseStore, bag: string, origin: ChangeOri
   return {
     read: async (title) => recordOf(await store.get(title)),
     readNow: (title) => recordOf(store.readNow(title).record),
-    change: async (course, guard) => {
+    put: async (course, guard) => {
       await store.writeFamily!([{ tiddler: course.fields as unknown as LarTiddlerRecord["tiddler"] }], [], origin, { bag, guard });
     },
   };

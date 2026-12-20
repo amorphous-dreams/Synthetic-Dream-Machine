@@ -86,7 +86,7 @@ import type { VesselBootstrap, VesselCoreAssembly } from "@lararium/mesh/open-ve
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DiskMirrorGrant } from "@lararium/mesh/vessel-island-pool-core-door";
 import { emptyLarDoc, tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import {
@@ -3307,10 +3307,7 @@ async function prepareNodeBootOn(
     const held = Object.entries(state.doc()?.tiddlers ?? {}).map(([, r]) => shareEntryOf((plainRecordOrNull(r as never)?.tiddler ?? {}) as Record<string, unknown>)).filter((r): r is ShareEntry => r !== null);
     const { put, remove } = reconcileShareEntries(file, held);
     if (put.length + remove.length === 0) return;
-    state.change((doc) => {
-      for (const entry of put) { const { title: _t, ...fields } = shareEntryFields(entry); const title = shareEntryTitle(entry.slug); doc.tiddlers[title] = storedLarRecord(title, fields, "share-config"); }
-      for (const title of remove) delete doc.tiddlers[title];
-    });
+    await landRecords(state, Object.fromEntries(put.map((entry) => { const { title: _t, ...fields } = shareEntryFields(entry); const title = shareEntryTitle(entry.slug); return [title, storedLarRecord(title, fields, "share-config")]; })), remove);
     console.log(`[share] the share config's file reconciled into the vessel state: ${put.length} entry(s) written, ${remove.length} removed`);
   };
   // THE LIT FACE'S BASES SIDECAR (`face-labels`): kept true off the face's own working slots while it stands.
@@ -4839,7 +4836,7 @@ async function prepareNodeBootOn(
       const reading: FloorBootMount | null = daemonFloorReading?.source === "floor"
         ? { source: "floor", manifest: house.floorOf(daemonFloorReading.manifest) }
         : daemonFloorReading;
-      const out = settleStagedFloor({ home: { doc: () => daemon.doc(), change: (fn) => { daemon.change(fn); } }, floorKey: floorKeyRefusal, nexus, genesisManifest: genesis }, reading, floorBoot);
+      const out = settleStagedFloor({ home: daemon, floorKey: floorKeyRefusal, nexus, genesisManifest: genesis }, reading, floorBoot);
       if (out.act === "confirmed") console.info(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reached par at boot and confirms`);
       if (out.act === "reverted") console.warn(`[floor] the staged floor ${out.settlement.floor.slice(0, 12)}… reverts to ${out.settlement.stands.slice(0, 12)}…: ${out.settlement.par}`);
       if (out.act === "held") console.info(`[floor] the staged floor waits for a later boot: ${out.why}`);

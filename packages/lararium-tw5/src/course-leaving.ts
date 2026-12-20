@@ -11,6 +11,7 @@
  * Isomorphic: the act reads and writes through a `CourseGround`; the verb (`course-leave-verb.ts`) seats a ground over the working
  * bag's store, and a test seats one over a map.
  *
+ * DAM: no clock, no state; writes only through its ground's `put`, which the verb rides on the bag's own store.
  */
 import { stageTitleOf } from "@lararium/mesh/stage-roots";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -25,8 +26,8 @@ export interface CourseGround {
   read(title: string): Promise<CourseRecord | null>;
   /** The record as it stands this instant; no await between this read and the change it guards. */
   readNow(title: string): CourseRecord | null;
-  /** Land the course record's new fields; `guard` runs last, synchronously, and throws to land nothing. */
-  change(course: { readonly title: string; readonly fields: Record<string, string> }, guard: () => void): Promise<void>;
+  /** Land the course record's new fields through the bag's own store; `guard` runs last, synchronously, and throws to land nothing. */
+  put(course: { readonly title: string; readonly fields: Record<string, string> }, guard: () => void): Promise<void>;
 }
 
 export interface CourseLeaveAsk { readonly title: string; readonly preview?: boolean }
@@ -54,6 +55,6 @@ export async function leaveCourse(ground: CourseGround, ask: CourseLeaveAsk): Pr
   const guard = (): void => {
     if (ground.readNow(COURSE)?.hash !== course.hash) throw new VerbRefusal("moved", `moved: ${COURSE} changed since you read it, so the item stays in the course. Nothing moved.`);
   };
-  await ground.change({ title: COURSE, fields: { ...course.fields, title: COURSE, text: picked.rest } }, guard);
+  await ground.put({ title: COURSE, fields: { ...course.fields, title: COURSE, text: picked.rest } }, guard);
   return { decision: "left", course: COURSE, title, entry: picked.entry };
 }

@@ -753,7 +753,10 @@ export class RealmBoardGate implements FederationGate {
   }
 }
 
-export async function landRealmBagRegistration(realm: Landing<LarDoc>, rec: RealmBagRegistration, by?: string, counts?: boolean): Promise<void> { await landOn(realm, (draft) => writeRealmBagRegistration(draft, rec, by, counts)); }
+/** A registration lands; a re-seal names the signer it `retires`, and that signer's entry for the bag leaves in the same change. */
+export async function landRealmBagRegistration(realm: Landing<LarDoc>, rec: RealmBagRegistration, by?: string, counts?: boolean, retires?: string): Promise<void> {
+  await landOn(realm, (draft) => { writeRealmBagRegistration(draft, rec, by, counts); if (retires !== undefined) delete draft.tiddlers[realmBagKey(rec.bagUri, retires)]; });
+}
 export async function landRealmBagAnnounce(board: Landing<LarDoc>, rec: RealmBagRegistration): Promise<void> { await landOn(board, (draft) => writeRealmBagAnnounce(draft, rec)); }
 
 export async function landRealmStanding(registry: Landing<LarDoc>, realmId: string, standing: ReadonlyMap<string, RealmBagRegistration>): Promise<void> { await landOn(registry, (draft) => { writeRealmStanding(draft, realmId, standing); }); }

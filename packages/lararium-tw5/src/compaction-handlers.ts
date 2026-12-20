@@ -16,14 +16,15 @@
  * survive the Epoch. They migrate as first-class state, not history. A
  * tiddler deleted in bag-H to unshadow bag-L's copy must persist after
  * the Epoch or the deletion gets lost on restart.
+ *
+ * DAM: writes a document only through mesh's `landRecords` door; holds no state between calls.
  */
 
 import { automergeSave, type Repo, type AutomergeUrl } from "@lararium/mesh/automerge";
 import { cutCompactBase } from "@lararium/mesh/sealed-doc-store";
 import { plainEntries, plainRecordOrNull, ownEntry } from "@lararium/mesh/stored-value";
-import { storedRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { type LarDoc, emptyLarDoc } from "@lararium/mesh/base-doc";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { mkDaemonResidencyOp, mkDaemonWikiAlert } from "@lararium/mesh/island-protocol";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { recipeUri } from "@lararium/mesh/lar-uris";
@@ -139,22 +140,19 @@ export function makeCompactBagReactor(opts: EpochHandlerOptions): VerbReactor {
     // Mint a fresh doc and populate it with the materialized state.
     const newHandle = opts.repo.create<LarDoc>(emptyLarDoc());
     await newHandle.whenReady();
-    newHandle.change((doc) => {
-      for (const [title, rec] of oldEntry) {
-        // Honor the Cassandra rule: tombstones survive Epochs as first-class
-        // state. Carry deleted flag forward unchanged.
-        doc.tiddlers[title] = storedRecord(rec);
-        if (rec.meta?.deleted) tombstoneCount++;
-        else             tiddlerCount++;
-      }
-    });
+    // Honor the Cassandra rule: tombstones survive Epochs as first-class state, their deleted flag carried forward unchanged.
+    await landRecords(newHandle, Object.fromEntries(oldEntry.map(([title, rec]) => {
+      if (rec.meta?.deleted) tombstoneCount++;
+      else             tiddlerCount++;
+      return [title, storedRecord(rec)];
+    })));
 
     // Update the catalog oracle tiddler. Reached through the registry doc —
     // same pattern as wiki-init's oracle write.
     const catalogHandle = await opts.catalog.handle();
-    catalogHandle.change((doc) => {
-      const existing = plainRecordOrNull(ownEntry(doc.tiddlers, bagUrl));
-      doc.tiddlers[bagUrl] = storedRecord({
+    const existing = plainRecordOrNull(ownEntry(catalogHandle.doc()?.tiddlers, bagUrl));
+    await landRecords(catalogHandle, {
+      [bagUrl]: storedRecord({
         tiddler: {
           ...(existing?.tiddler ?? { title: bagUrl }),
           title: bagUrl,
@@ -166,7 +164,7 @@ export function makeCompactBagReactor(opts: EpochHandlerOptions): VerbReactor {
           ...(existing?.meta ?? {}),
           authority: existing?.meta?.authority ?? "lares-cli:bag-compact",
         },
-      });
+      }),
     });
 
     // No live-composite layer swap, no residency re-pin: the oracle change syncs;
@@ -302,55 +300,27 @@ export function makeRotateRecipeReactor(opts: RotateRecipeOptions): VerbReactor 
     const newHandle = opts.repo.create<LarDoc>(emptyLarDoc());
     await newHandle.whenReady();
 
-    // Update catalog: wiki oracle → new URL; previous-canon oracle → old URL.
-    const catalogHandle = await opts.catalog.handle();
-    catalogHandle.change((doc) => {
-      const tiddlers = doc.tiddlers;
-      const existingWiki = plainRecordOrNull(ownEntry(tiddlers, wikiKey));
-      const followed = typeof existingWiki?.tiddler?.["rotated-from"] === "string" ? existingWiki.tiddler["rotated-from"] as string : null;
-      tiddlers[wikiKey] = storedRecord({
-        tiddler: {
-          ...(existingWiki?.tiddler ?? { title: wikiKey }),
-          title: wikiKey,
-          text: newHandle.url,
-          "rotated-at": new Date().toISOString(),
-          "rotated-prev": oldDocUrl,
-          "rotated-from": previousCanonUri,
-        },
-        meta: {
-          ...(existingWiki?.meta ?? {}),
-          authority: existingWiki?.meta?.authority ?? "lares-cli:rotate-recipe",
-        },
-      });
-      tiddlers[previousCanonUri] = storedLarRecord(previousCanonUri, {
-        text: oldDocUrl,
-        kind: "previous-canon",
-        ...(followed ? { "rotated-from": followed } : {}),
-        "frozen-at": new Date().toISOString(),
-      }, "lares-cli:rotate-recipe");
-    });
-
-    // Mutate recipe: insert previous-canon just BELOW the wiki slot. The recipe is
-    // user registry data — it lives in the catalog registry, written via the accessor.
+    // Insert previous-canon just BELOW the wiki slot in the recipe (user registry data in the catalog registry).
     const wikiIdx = stack.indexOf(wikiKey);
     const nextStack: string[] = wikiIdx >= 0
       ? [...stack.slice(0, wikiIdx), previousCanonUri, ...stack.slice(wikiIdx)]
       : [...stack, previousCanonUri, wikiKey];
 
-    catalogHandle.change((doc) => {
-      doc.tiddlers[recipeTitle] = storedRecord({
-        tiddler: {
-          ...recipeRec.tiddler,
-          title: recipeTitle,
-          "bag-stack": nextStack.join(" "),
-          "updated-at": new Date().toISOString(),
-          "rotated-from": previousCanonUri,
-        },
-        meta: {
-          ...(recipeRec.meta ?? {}),
-          authority: recipeRec.meta?.authority ?? "lares-cli:rotate-recipe",
-        },
-      });
+    // One landing on the catalog: wiki oracle → new URL; previous-canon oracle → old URL; the recipe's stack.
+    const catalogHandle = await opts.catalog.handle();
+    const existingWiki = plainRecordOrNull(ownEntry(catalogHandle.doc()?.tiddlers, wikiKey));
+    const followed = typeof existingWiki?.tiddler?.["rotated-from"] === "string" ? existingWiki.tiddler["rotated-from"] as string : null;
+    const now = new Date().toISOString();
+    await landRecords(catalogHandle, {
+      [wikiKey]: storedRecord({
+        tiddler: { ...(existingWiki?.tiddler ?? { title: wikiKey }), title: wikiKey, text: newHandle.url, "rotated-at": now, "rotated-prev": oldDocUrl, "rotated-from": previousCanonUri },
+        meta: { ...(existingWiki?.meta ?? {}), authority: existingWiki?.meta?.authority ?? "lares-cli:rotate-recipe" },
+      }),
+      [previousCanonUri]: storedLarRecord(previousCanonUri, { text: oldDocUrl, kind: "previous-canon", ...(followed ? { "rotated-from": followed } : {}), "frozen-at": now }, "lares-cli:rotate-recipe"),
+      [recipeTitle]: storedRecord({
+        tiddler: { ...recipeRec.tiddler, title: recipeTitle, "bag-stack": nextStack.join(" "), "updated-at": now, "rotated-from": previousCanonUri },
+        meta: { ...(recipeRec.meta ?? {}), authority: recipeRec.meta?.authority ?? "lares-cli:rotate-recipe" },
+      }),
     });
 
     // No live-composite layer swap (oracle + recipe changes sync; islands reconcile),
