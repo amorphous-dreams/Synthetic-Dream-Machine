@@ -5,10 +5,13 @@
  * rests with the seat. The doors and the seat ride injected, so no CLI runs.
  */
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { contextAnswer, eventOf, hostOf, noticeAnswer } from "../.claude-plugin/hooks/lares-host-core.mjs";
-import { earTitle, hearOnce, inboxFilter, movedLine, markOf, saidOf, siblingOf, slotBody, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
-import { hear, unseatedLine } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
+import { familiarMark, hearOnce, inboxFilter, movedLine, markOf, saidOf, siblingOf, slotBody, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
+import { familiarOf, hear, unseatedLine } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
 
 const PET = "iris-sprite-awakens";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/hooks.serve.every-hand`;
@@ -17,12 +20,11 @@ const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
 const ENV = { LARES_SUMMONED: `${PET}@${ADDRESS}` };
 const MSG = "lar:///ha.ka.ba/memory/forge/msg/to-iris-1";
 
-/** An island of records the injected doors read and write: `{ realm: {title: {text, fields}}, default: {...} }`. */
+/** An island of records the injected doors read, and the cursor they hold: `{ realm: {title: {text, fields}}, default: {...} }`. */
 function island({ stream = "orders", shrine = null, inbox = {} } = {}) {
   const records = { forge: { [STREAM]: { text: stream } }, default: {} };
   if (shrine !== null) records.default[SHRINE] = { text: shrine };
   for (const [title, r] of Object.entries(inbox)) records.forge[title] = { text: r.text, fields: { "msg-to": r.to ?? ADDRESS, "msg-from": r.from ?? "" } };
-  const writes = [];
   const reads = [];
   const doors = {
     read: (filter, recipe) => {
@@ -38,9 +40,9 @@ function island({ stream = "orders", shrine = null, inbox = {} } = {}) {
       }
       return out;
     },
-    write: (title, text, recipe) => { writes.push(title); records[recipe ?? "default"][title] = { text }; },
+    cursor: { pins: null },
   };
-  return { records, doors, writes, reads };
+  return { records, doors, reads };
 }
 
 const at = summonedOf(ENV);
@@ -48,34 +50,20 @@ const POST = { hook_event_name: "PostToolUse", session_id: "s1", permission_mode
 /** A seat standing over an island's doors, as the hook asks it. */
 const seatOver = (doors) => async (_at, { event, said }) => hearOnce(at, doors, { move: event !== "Stop", said });
 
-test("the summons names the stream, its shrine, its realm and a cursor record in the seat class", () => {
+test("the summons names the stream, its shrine and its realm", () => {
   assert.deepEqual(at, { pet: PET, title: STREAM, address: ADDRESS, shrine: SHRINE, bearing: "hooks.serve.every-hand", recipe: "forge" });
-  assert.equal(earTitle(at), `lar:///ha.ka.ba/memory/seat/${PET}/ear-hooks-serve-every-hand`);
   assert.equal(summonedOf({}), null);
   assert.equal(summonedOf({ LARES_SUMMONED: `ferry@${ADDRESS}` }), null, "a mark whose pet differs from its stream's reads as none");
   for (const name of [ADDRESS, STREAM, SHRINE, `lar://forge/ha.ka.ba/shrine/spirit/${PET}`, PET]) assert.ok(inboxFilter(at).includes(`[field:msg-to[${name}]]`), name);
 });
 
-test("the first hearing lays the cursor silently; no change hands nothing and writes nothing", () => {
+test("the first hearing lays the cursor silently; no change hands nothing and moves nothing", () => {
   const i = island();
   assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 });
-  assert.deepEqual(i.writes, [earTitle(at)]);
+  const laid = i.doors.cursor.pins;
+  assert.notEqual(laid, null);
   assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 });
-  assert.deepEqual(i.writes, [earTitle(at)], "a quiet call moves no cursor");
-});
-
-// house-sheds-what-it-made (writers.leave-only-what-is-read): a `lar://forge/…` summons laid its cursor in the forge wiki, where
-// hum's fold and the landed sweep never read `seat/<pet>/` (they read the shrine's wiki), so 48 forge cursors stood forever. The
-// cursor rests beside its shrine, and leaves with the pet's other seat traces.
-test("RED: the cursor rests in the shrine's wiki, never the stream's realm, so the pet's fold and sweep take it", () => {
-  const i = island();
-  hearOnce(at, i.doors);
-  assert.ok(i.records.default[earTitle(at)], "the cursor lands beside the shrine");
-  assert.equal(i.records.forge[earTitle(at)], undefined, "no cursor lands in the stream's realm");
-  i.records.forge[STREAM].text = "orders\na hand's new word";
-  const { block } = hearOnce(at, i.doors);
-  assert.match(block ?? "", /a hand's new word/, "the shrine-side cursor reads back and moves");
-  assert.equal(i.records.forge[earTitle(at)], undefined);
+  assert.equal(i.doors.cursor.pins, laid, "a quiet call moves no cursor");
 });
 
 test("a change hands ONE compact block once (who, address, a stream's first moved line; a msg's whole words: msg-carries-whole-words); a second call after delivery hands nothing", () => {
@@ -101,8 +89,9 @@ test("Stop reads a pending count and moves nothing; the next call still hands th
   const i = island();
   hearOnce(at, i.doors);
   i.records.forge[STREAM].text = "orders, retold";
+  const laid = i.doors.cursor.pins;
   assert.deepEqual(hearOnce(at, i.doors, { move: false }), { block: null, pending: 1 });
-  assert.equal(i.writes.length, 1);
+  assert.equal(i.doors.cursor.pins, laid);
   assert.match(hearOnce(at, i.doors).block, /orders, retold/);
 });
 
@@ -273,4 +262,24 @@ test("a shrine slot resting as its own record reads there, once", () => {
   i.records.default[`${SHRINE}#/kulana`].text = "Open.\nthe seat hears";
   assert.match(hearOnce(at, i.doors).block, new RegExp(`· your shrine · ${SHRINE.replace(/[./]/g, "\\$&")}#/kulana · the seat hears$`));
   assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 });
+});
+
+// A familiar's own session (live 2026-12-20: neither arm of one familiar heard a word laid for it) hears by the stream its title names.
+test("a familiar's title names its stream; the session's title reads first, its record's next; an arm and a summoned body name none", () => {
+  const title = "ahi-nalu:familiar/house.forges.forgetting";
+  const mark = "ahi-nalu@lar:///ha.ka.ba/shrine/spirit/ahi-nalu/house.forges.forgetting";
+  for (const t of [title, "ahi-nalu:familiar@hearth/house.forges.forgetting"]) assert.equal(familiarMark(t), mark);
+  for (const t of [null, "", "fix the tests", "ahi-nalu", "pueo:agent@forge/one.two.three", "ahi-nalu:familiar/two.terms"]) assert.equal(familiarMark(t), null, String(t));
+  const root = mkdtempSync(join(tmpdir(), "familiar-"));
+  try {
+    const post = { ...POST, session_title: title };
+    assert.equal(familiarOf(post, {}, root), mark);
+    writeFileSync(join(root, "stop-s1.json"), JSON.stringify({ turns: 1, title }));
+    assert.equal(familiarOf({ session_id: "s1" }, {}, root), mark);
+    assert.equal(familiarOf({ ...post, agent_id: "a7" }, {}, root), null);
+    assert.equal(familiarOf(post, { LARES_SUMMONED: "pueo" }, root), null);
+    assert.equal(familiarOf({ session_id: "s2", session_title: "fix the tests" }, {}, root), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

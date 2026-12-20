@@ -1,24 +1,32 @@
 /*
- * lares-ear-seat — THE EAR ON THE SEAT (lar://forge/ha.ka.ba/shrine/spirit/lamplighter/ear.asks-the.seat). The body's standing seat
- * (`lares mcp aho`) holds ONE connection to the house: a standing watch (filter-watch, its as-of digest carried call to call, the
- * road `lares watch` rides) on the body's stream, its siblings, its shrine (#/intent, #/kulana) and its inbox. What moved gathers
- * in the seat as it arrives; the seat holds the ONE cursor per stream in its own memory, so a hearing never replays.
+ * lares-ear-seat — THE EAR ON THE SEAT (lar://forge/ha.ka.ba/shrine/spirit/lamplighter/ear.holds-its.cursor). Every body's standing
+ * seat (`lares mcp aho`) listens on one local socket in the house's run dir, named for the body that spawned it (`seatPath`), so a
+ * summoned body, a familiar and its arms all reach it. Each ask names its stream; the seat stands that stream's ear at its first ask:
+ * a standing watch (filter-watch, its as-of digest carried call to call) on the stream, its siblings, its shrine (#/intent, #/kulana)
+ * and its inbox, one per wiki those read (a watch binds one wiki's engine). What moved gathers in the ear; the ear holds the ONE
+ * cursor in memory, so a hearing never replays. An ask answers at once; the cursor moves when an ask takes the block (a Stop only
+ * counts). No seat standing: the asker hears nothing, and no clock decides.
  *
- * Every asker reads the same cursor over one local socket the seat opens in the house's run dir (`earSocketPath`): the hearing
- * hook between calls, and the MCP seat's pour beside its answers. An ask answers at once off what the seat gathered; the cursor
- * moves when an ask takes the block (a Stop only counts). No seat standing: the asker hears nothing, and no clock decides.
- *
- * kani.ka.pu (lar:///ha.ka.ba/memory/forge/owed/every-mind-hears-and-wakes, item 5) rides the same watch: `moved` fires on every
- * gather, its one place to sound a wake. It sounds nothing yet.
+ * kani.ka.pu (lar:///ha.ka.ba/memory/forge/owed/every-mind-hears-and-wakes, item 5) sounds its wake from `standEar`'s gather.
  */
 import { createHash } from "node:crypto";
 import { createConnection, createServer } from "node:net";
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { earTitle, hearOnce, inboxFilter } from "./lares-hear-core.mjs";
+import { hearOnce, inboxFilter, summonedOf } from "./lares-hear-core.mjs";
 
-/** Where a stream's seat listens: `<root>/run/ear/<digest>.sock`, one per stream, short enough for a unix socket's path. */
-export const earSocketPath = (root, address) => join(root, "run", "ear", `${createHash("sha256").update(address).digest("hex").slice(0, 16)}.sock`);
+/** Where a body's seat listens: `<root>/run/ear/<digest>.sock`, one per body (its host and pid), short enough for a unix socket's path. */
+export const seatPath = (root, host, pid) => join(root, "run", "ear", `${createHash("sha256").update(`${host}:${pid}`).digest("hex").slice(0, 16)}.sock`);
+
+/** The pids above `pid`, nearest first, read off /proc: a hook's body (the process that spawned its seat) stands among them. */
+export function ancestorsOf(pid) {
+  const out = [];
+  for (let p = pid; p > 1 && out.length < 16;) {
+    out.push(p);
+    try { p = Number(/\)\s+\S+\s+(\d+)/.exec(readFileSync(`/proc/${p}/stat`, "utf8"))?.[1] ?? 0); } catch { break; }
+  }
+  return out;
+}
 
 /** The watches the seat stands, one per wiki the hearing reads: the stream's realm, and the shrine's home where it differs. */
 export function watchesOf(at) {
@@ -37,7 +45,7 @@ export async function gather(at, read) {
   const kept = new Map();
   for (let walked = 0; walked < 4; walked++) {
     const unread = [];
-    hearOnce(at, { read: (f, r) => (kept.has(keyOf(f, r)) ? kept.get(keyOf(f, r)) : (unread.push([f, r]), null)), write() {} }, { move: false });
+    hearOnce(at, { read: (f, r) => (kept.has(keyOf(f, r)) ? kept.get(keyOf(f, r)) : (unread.push([f, r]), null)), cursor: { pins: null } }, { move: false });
     if (unread.length === 0) break;
     for (const [f, r] of unread) kept.set(keyOf(f, r), await read(f, r));
   }
@@ -46,23 +54,13 @@ export async function gather(at, read) {
 
 /**
  * The ear's state: what the last gather kept, and the one cursor. `ask({ event, said })` answers `{ block, pending }` at once.
- * The first gather lays the cursor (the wake already read the stream whole), so an ask before any gather hears nothing.
+ * The first whole gather lays the cursor (the wake already read the stream whole), so an ask before it hears nothing.
  */
 export function earOf(at) {
   let kept = new Map();
-  let cursor = null;
-  const ear = earTitle(at);
-  const doors = {
-    read(filter, recipe) {
-      const got = kept.get(keyOf(filter, recipe));
-      if (got === undefined || got === null || !filter.includes(`[[${ear}]]`)) return got ?? null;
-      const { [ear]: _house, ...rest } = got;
-      return cursor === null ? rest : { ...rest, [ear]: { text: cursor } };
-    },
-    write(_title, text) { cursor = text; },
-  };
+  const doors = { read: (filter, recipe) => kept.get(keyOf(filter, recipe)) ?? null, cursor: { pins: null } };
   return {
-    take(next) { kept = next; if (cursor === null) hearOnce(at, doors, {}); },
+    take(next) { kept = next; if (doors.cursor.pins === null) hearOnce(at, doors, {}); },
     ask({ event, said = "" }) { return hearOnce(at, doors, { move: event !== "Stop", said }); },
   };
 }
@@ -80,38 +78,56 @@ export function askSeat(path, ask) {
   });
 }
 
+/** Ask the first seat standing above this process (`ancestorsOf`), or null where none answers. */
+export async function askAbove(root, host, pid, ask) {
+  for (const p of ancestorsOf(pid)) {
+    const path = seatPath(root, host, p);
+    if (!existsSync(path)) continue;
+    const got = await askSeat(path, ask);
+    if (got !== null) return got;
+  }
+  return null;
+}
+
 /**
- * Stand the ear: the socket at `path`, and one watch loop per wiki on `door` (`watch({ recipe, filter, id, asOf })` holds until
- * the watch moves and answers `{ band, id, asOf }`; `read(filter, recipe)` answers `{title: fields}` or null). The watch is
- * asked before the gather reads, so a word landing between the two moves the watch and gathers again. `moved()` fires after each
- * gather (kani.ka.pu's place). Answers `{ ready, gathered, ask, close }`.
+ * Stand one stream's ear: one watch loop per wiki on `door` (`watch({ recipe, filter, id, asOf })` holds until the watch moves and
+ * answers `{ band, id, asOf }`; `read(filter, recipe)` answers `{title: fields}` or null). The watch is asked before the gather
+ * reads, so a word landing between the two moves the watch and gathers again. A watch that ends calls `ended()`, so the seat
+ * stands the ear afresh at the next ask. Answers `{ gathered, ask, close }`.
  */
-export function standEar(at, path, door, { moved = () => {} } = {}) {
+export function standEar(at, door, { ended = () => {} } = {}) {
   const state = earOf(at);
   let open = true;
   let gathering = Promise.resolve();
-  let server = null;
-  // The held watches end with the door's own close (the session withdraws them); nothing here waits on the house.
-  const close = () => { if (!open) return; open = false; server?.close(); rmSync(path, { force: true }); };
-  const regather = () => {
-    gathering = gathering.then(async () => { if (open) { state.take(await gather(at, door.read)); moved(); } }).catch(() => {});
-    return gathering;
-  };
+  const close = () => { if (open) { open = false; ended(); } };
+  const regather = () => (gathering = gathering.then(async () => { if (open) state.take(await gather(at, door.read)); }).catch(() => {}));
   for (const { recipe, filter } of watchesOf(at)) void (async () => {
     let id, asOf;
     while (open) {
       const held = door.watch({ recipe, filter, id, asOf });
       void regather();
       let answer;
-      // A watch that ends (refused, removed, its door gone) leaves the ear deaf: the seat closes it, so an asker hears no seat.
       try { answer = await held; } catch { answer = null; }
       if (answer === null || !["changed", "unchanged"].includes(answer.band)) { close(); return; }
       ({ id, asOf } = answer);
     }
   })();
+  return { gathered: () => gathering, ask: (asked) => state.ask(asked), close };
+}
+
+/**
+ * Stand the seat's socket at `path`: each ask `{ stream, event, said }` reaches the ear `earFor(at)` stands for its stream (kept
+ * until its watch ends), so every body the seat serves hears its own stream. Answers `{ ready, ears, close }`.
+ */
+export function standSeat(path, earFor) {
+  const ears = new Map();
+  const earOfStream = (at) => {
+    if (!ears.has(at.address)) ears.set(at.address, earFor(at, () => ears.delete(at.address)));
+    return ears.get(at.address);
+  };
   mkdirSync(dirname(path), { recursive: true });
   rmSync(path, { force: true });
-  server = createServer((sock) => {
+  const server = createServer((sock) => {
     let raw = "";
     sock.setEncoding("utf8");
     sock.on("error", () => {});
@@ -120,17 +136,18 @@ export function standEar(at, path, door, { moved = () => {} } = {}) {
       const nl = raw.indexOf("\n");
       if (nl < 0) return;
       let answer = { block: null, pending: 0 };
-      try { answer = state.ask(JSON.parse(raw.slice(0, nl))); } catch { /* a garbled ask hears nothing */ }
+      try {
+        const asked = JSON.parse(raw.slice(0, nl));
+        const at = summonedOf({ LARES_SUMMONED: asked.stream });
+        if (at !== null) answer = earOfStream(at).ask(asked);
+      } catch { /* a garbled ask hears nothing */ }
       sock.end(JSON.stringify(answer));
     });
   });
+  let open = true;
+  const close = () => { if (!open) return; open = false; server.close(); rmSync(path, { force: true }); for (const ear of [...ears.values()]) ear.close(); };
   // A socket that cannot stand leaves the seat earless, never fallen: every asker then hears that no seat stands.
   server.on("error", close);
   server.listen(path);
-  return {
-    ready: new Promise((resolve) => server.once("listening", resolve)),
-    gathered: () => gathering,
-    ask: (asked) => state.ask(asked),
-    close,
-  };
+  return { ready: new Promise((resolve) => server.once("listening", resolve)), ear: earOfStream, close };
 }
