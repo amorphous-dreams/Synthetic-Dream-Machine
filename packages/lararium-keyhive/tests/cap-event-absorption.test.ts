@@ -72,7 +72,7 @@ async function crossing(): Promise<{ joineeSeed: Uint8Array; capEvents: readonly
   };
   const out = await runFaceJoin(phone, {
     kind:        "face-join",
-    contactCard: new TextDecoder().decode(await laptop.contactCard()),
+    contactCard: Buffer.from(await laptop.contactCard()).toString("base64"),
     deviceEdge:  edge,
   }, ctx);
   if (!out.ok) throw new Error(`the fixture's own join failed: ${JSON.stringify(out)}`);
@@ -84,7 +84,7 @@ async function joinee(seed: Uint8Array, founderCard: string): Promise<{ kh: Keyh
   const store = recordingStore();
   const kh = new KeyhiveProvider();
   await kh.init({ seed, eventStore: store });
-  await kh.receiveContactCard(new TextEncoder().encode(founderCard));
+  await kh.receiveContactCard(new Uint8Array(Buffer.from(founderCard, "base64")));
   return { kh, store };
 }
 

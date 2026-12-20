@@ -5,12 +5,11 @@
  * worker spawns, so the content-key holder stands there too (`operator-daemon-behavior` seats it where a shore names a
  * sealed store), and the island's start hands it this shore. No bare key crosses a port and none reaches IndexedDB.
  *
- * FOUR SHELVES, ONE DATABASE, as the node keeps four directories:
+ * THREE SHELVES, ONE DATABASE, as the node keeps three directories:
  *   rest     lockboxes, signed records and index records, by `<kind>/<name>`: no secret, no name, no key in the clear.
  *   values   the sealed values themselves, by `blake3:` address; a value reads back only where its bytes still
  *            recompute to its address.
  *   staged   the cleartext-local tier a staged body reads from and an opened body lands in, by its plaintext's SHA-256.
- *   chunks   the Keyhive ciphertext each identity tracks per bag, by `<shelf>/<ref>`.
  *
  * A WRITE ANSWERS ONLY ONCE ITS TRANSACTION COMMITS, under strict durability, so a wrap that answered can open again
  * after a reload. A name that already rests keeps its bytes, for every kind but `own` (`@lararium/mesh`
@@ -21,10 +20,9 @@
 import { isRestKind, isRestName, restNameHolds, type RestKind, type SealedStoreRest } from "@lararium/mesh/sealed-store-rest";
 import { sealedAddressOf } from "@lararium/mesh/sealed-chunk-door";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import type { ProviderChunkRest } from "@lararium/keyhive";
 import type { SealedStoreShore } from "@lararium/keyhive/operator-daemon-behavior";
 
-const SHELVES = ["rest", "values", "staged", "chunks"] as const;
+const SHELVES = ["rest", "values", "staged"] as const;
 type Shelf = (typeof SHELVES)[number];
 
 /** The prefix the browser daemon island's rest grant names (`openBrowserDaemonVm`'s `rest`). */
@@ -84,27 +82,8 @@ export function idbSealedStoreShore(dbName: string): SealedStoreShore {
     },
   };
 
-  const chunks: ProviderChunkRest = {
-    async put(shelf, refHex, ciphertext) { await put("chunks", `${hexName(shelf)}/${hexName(refHex)}`, ciphertext); },
-    async list(shelf) {
-      const out: { refHex: string; ciphertext: Uint8Array }[] = [];
-      for (const key of await keysUnder("chunks", `${hexName(shelf)}/`)) {
-        const ciphertext = await get("chunks", key);
-        if (ciphertext !== null) out.push({ refHex: `0x${key.slice(key.indexOf("/") + 1)}`, ciphertext });
-      }
-      return out;
-    },
-    async drop(shelf) {
-      const keys = await keysUnder("chunks", `${hexName(shelf)}/`);
-      const tx = (await db()).transaction("chunks", "readwrite", { durability: "strict" });
-      for (const key of keys) tx.objectStore("chunks").delete(key);
-      await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onerror = tx.onabort = () => reject(tx.error); });
-    },
-  };
-
   return {
     rest,
-    chunks,
     values: {
       read: async (address) => {
         const bytes = await get("values", address);
@@ -127,12 +106,4 @@ export function idbSealedStoreShore(dbName: string): SealedStoreShore {
       },
     },
   };
-}
-
-const HEX = /^[0-9a-f]{1,128}$/;
-/** A chunk shelf and a content reference read as hex alone, so no URL forms a key here. */
-function hexName(id: string): string {
-  const name = id.toLowerCase().replace(/^0x/, "");
-  if (!HEX.test(name)) throw new TypeError("browser-sealed-store: a chunk shelf and a content reference read as hex alone");
-  return name;
 }

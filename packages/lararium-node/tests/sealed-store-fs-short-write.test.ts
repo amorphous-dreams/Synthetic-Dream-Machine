@@ -31,10 +31,10 @@ vi.mock("node:fs", async (original) => {
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fsProviderChunkRest, fsSealedStoreRest } from "../src/sealed-store-fs.js";
+import { fsSealedStoreRest } from "../src/sealed-store-fs.js";
 
 describe("a write the file system takes in pieces", () => {
-  it("rests every byte of a store value and of a tracked chunk before it answers", async () => {
+  it("rests every byte of a store value before it answers", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sealed-fs-short-"));
     try {
       const bytes = Uint8Array.from({ length: 100 }, (_, i) => i);
@@ -43,9 +43,6 @@ describe("a write the file system takes in pieces", () => {
       expect(short.calls).toBeGreaterThan(1);                          // CONTROL: the file system did take the value in pieces
       expect(Array.from(readFileSync(join(dir, "sealed", "own", "note.one")))).toEqual(Array.from(bytes));
       expect(Array.from((await rest.get("own", "note.one"))!)).toEqual(Array.from(bytes));
-      const chunks = fsProviderChunkRest(join(dir, "chunks"));
-      await chunks.put("ab", "cd", bytes);
-      expect((await chunks.list("ab")).map((c) => Array.from(c.ciphertext))).toEqual([Array.from(bytes)]);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
@@ -62,11 +59,6 @@ describe("a write the file system takes in pieces", () => {
       short.flushed.length = 0;
       await rest.put("own", "note.two", Uint8Array.of(4));
       expect(dirs()).toEqual([join(sealed, "own")]);                   // CONTROL: nothing new got made
-      const home = join(dir, "chunks");
-      const chunks = fsProviderChunkRest(home);
-      short.flushed.length = 0;
-      await chunks.put("ab", "cd", Uint8Array.of(9));
-      expect(dirs().sort()).toEqual([dir, home, join(home, "ab")].sort());
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

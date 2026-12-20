@@ -10,46 +10,17 @@
  *                       the same remint on an ordinary stand reads `ContentKeyNotHeld`, and a tampered seal keeps its own name.
  */
 import { describe, expect, test } from "vitest";
-import { ContentKeyNotHeld, InMemoryEventStore, KeyhiveProvider, PrekeySecretAbsent, SealedUnderLostDocument, registerBagsDurably, type BagDocLedger } from "../src/index.js";
+import { ContentKeyNotHeld, InMemoryEventStore, KeyhiveProvider, PrekeySecretAbsent, SealedUnderLostDocument, registerBagsDurably } from "../src/index.js";
+import { ledgerOf, walkStale } from "./retired-prekeys.js";
 
 const BAG = "lar:///probe.recard.bag";
 const text = (s: string): Uint8Array => new TextEncoder().encode(s);
 
-function ledgerOf(): BagDocLedger & { readonly entries: Map<string, string> } {
-  const entries = new Map<string, string>();
-  return { entries, get: async (bag) => entries.get(bag) ?? null, put: async (bag, docId) => { entries.set(bag, docId); } };
-}
-
-/** One before-the-card stand: restore, replay, register, Archive taken BEFORE its card. */
-async function staleStand(seed: Uint8Array, store: InMemoryEventStore, ledger: BagDocLedger, archive: Uint8Array | null, i: number): Promise<Uint8Array> {
-  const p = new KeyhiveProvider();
-  await p.init({ seed, eventStore: store, ...(archive ? { archiveBytes: archive } : {}) });
-  try {
-    await p.hydrateFromEventStore();
-    await registerBagsDurably({ provider: p, bags: [BAG, `lar:///probe.recard.stand-${i}`], ledger });
-    const next = await p.exportArchive();
-    await p.contactCard();
-    await p.settleEvents();
-    return next;
-  } finally { await p.dispose(); }
-}
-
-/** Walk a lineage stale: answers the last Archive whose stand stood, the one the refusing stand restored. */
-async function walkStale(seed: Uint8Array, store: InMemoryEventStore, ledger: BagDocLedger): Promise<Uint8Array> {
-  let archive: Uint8Array | null = null;
-  for (let i = 0; i < 120; i++) {
-    try { archive = await staleStand(seed, store, ledger, archive, i); }
-    catch (error) { expect(error).toBeInstanceOf(PrekeySecretAbsent); return archive!; }
-  }
-  throw new Error("the lineage never walked stale within the bound");
-}
-
 describe("the recard's keyhive floor", () => {
   test("CARD FIRST: the stale stand registers once its card mints first, under the same identity, and its Archive after that card opens the next stand", async () => {
     const seed = new Uint8Array(32).fill(0x73);
-    const store = new InMemoryEventStore();
-    const ledger = ledgerOf();
-    const stale = await walkStale(seed, store, ledger);
+    const { store, ledger, archive: stale, refusal } = await walkStale(seed, BAG);
+    expect(refusal).toBeInstanceOf(PrekeySecretAbsent);
     // CONTROL: the stale Archive, registered in the ordinary order, refuses.
     const control = new KeyhiveProvider();
     await control.init({ seed, eventStore: store, archiveBytes: stale });

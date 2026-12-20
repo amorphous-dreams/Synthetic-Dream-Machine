@@ -32,9 +32,7 @@ describe("the island's rest grant", () => {
     try {
       const shore = nodeSealedStoreShore(islandRestDirOf({ rest: { type: "nodefs", dir: root } })!);
       const cid = await shore.staged.write(new TextEncoder().encode("a staged body"));
-      await shore.chunks!.put("ab", "cd", new Uint8Array([1, 2, 3]));
       expect(existsSync(join(root, "replica", "cas", cid))).toBe(true);
-      expect(existsSync(join(root, "sealed", "keyhive-chunks", "ab", "cd"))).toBe(true);
       for (const name of readdirSync(root)) expect(["sealed", "cad", "replica"]).toContain(name);
       // The held set the vessel's door names: the cad tier's addresses alone, never the cleartext tier's.
       expect(await shore.held!()).toEqual([]);

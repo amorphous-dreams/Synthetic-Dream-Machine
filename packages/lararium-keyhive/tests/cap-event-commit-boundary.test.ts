@@ -34,13 +34,13 @@ async function crossing() {
   const pg = await phone.createGroup();
   const edge = await buildDeviceDelegation({ personaRootSeed: seedOf(214), atomSeed: laptopSeed, hearthTrueName: "", boundEpoch: 0 });
   const ctx: FaceJoinContext = { personaRootDid: edge.personaRootDid, hearthTrueName: "", personaGroupId: pg.groupId, dyad: () => "clear", leaseEpoch: 0 };
-  const out = await runFaceJoin(phone, { kind: "face-join", contactCard: new TextDecoder().decode(await laptop.contactCard()), deviceEdge: edge }, ctx);
+  const out = await runFaceJoin(phone, { kind: "face-join", contactCard: Buffer.from(await laptop.contactCard()).toString("base64"), deviceEdge: edge }, ctx);
   if (!out.ok) throw new Error(`the fixture's own join failed: ${JSON.stringify(out)}`);
   await laptop.dispose();
   const store = recordingStore();
   const kh = new KeyhiveProvider();
   await kh.init({ seed: laptopSeed, eventStore: store });
-  await kh.receiveContactCard(new TextEncoder().encode(out.grant.founderCard));
+  await kh.receiveContactCard(new Uint8Array(Buffer.from(out.grant.founderCard, "base64")));
   const before = store.entries.length;
   return { kh, store, before, group: pg.groupId, events: out.grant.capEvents.map(b64), dispose: async () => { await kh.dispose(); await phone.dispose(); } };
 }

@@ -41,7 +41,7 @@ async function house() {
   const request = await composeSeatRequest({ group: GROUP, atom, hearthAtom: hearthKey, contactCard: "{\"card\":1}", deviceEdge: edge });
   const reminted = await composeSeatRequest({ group: GROUP, atom, hearthAtom: hearthKey, contactCard: "{\"card\":2}", deviceEdge: edge });
   const record = async (signer = FOUNDER_SEED): Promise<FaceGrantRecord> => signFaceGrantRecord({
-    kind: "face-join-grant", groupId: GROUP, joineeAgentIdHex: device, founderCard: "{}", capEvents: ["AQID"], reKeyed: true, serial: 1, reSealed: [], founderEdge: g.edge,
+    kind: "face-join-grant", groupId: GROUP, joineeAgentIdHex: device, founderCard: "{}", capEvents: ["AQID"], reKeyed: true, serial: 1, founderEdge: g.edge,
   }, ed25519SignerFromSeed(signer));
   const causeOf = (r: FleetSeatRequest) => intentId(r.entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string });
   const grant = async (rec: FaceGrantRecord, answering: FleetSeatRequest | null, signer = hearth): Promise<FleetSeatGrant> => ({

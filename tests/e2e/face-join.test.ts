@@ -219,7 +219,7 @@ beforeAll(async () => {
   const p = new KeyhiveProvider();
   await p.init({ seed, eventStore: { put: async () => {}, list: async () => [] } });
   joineeKey  = (await p.whoami()).replace(/^0x/, "");
-  joineeCard = new TextDecoder().decode(await p.contactCard());
+  joineeCard = Buffer.from(await p.contactCard()).toString("base64");
 
   // The hearth's OWN root signs the edge that licenses it, through the fleet-join door: the hearth offers, the
   // throwaway joinee requests under its own key (its face-scoped keys rest in this process alone), the hearth answers.

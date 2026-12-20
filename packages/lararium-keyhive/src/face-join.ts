@@ -35,12 +35,12 @@
  */
 import { verifyDeviceDelegation, type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { type EdgeStanding } from "@lararium/mesh/edge-kapae";
-import { bytesToBase64 } from "./bytes-base64.js";
+import { base64ToBytes, bytesToBase64 } from "./bytes-base64.js";
 
 /** The summons a joinee writes: what it holds (the card) and what licenses it (the edge). */
 export interface FaceJoinSummons {
   readonly kind: "face-join";
-  /** The joinee's OWN self-certifying ContactCard (`ContactCard.toJson()`) — it carries the prekey the group
+  /** The joinee's OWN self-certifying ContactCard, base64 of its bytes — it carries the prekey the group
    *  path encrypts to, which a raw verifying key cannot supply. */
   readonly contactCard: string;
   /** The signed root→joinee edge the founder issued. The joinee presents it; the gate verifies it. */
@@ -62,17 +62,6 @@ export interface FaceJoinGrant {
   /** True when this call actually added the member (and so re-keyed the group); false when it handed back an
    *  existing seat. A joinee reads it as "the group moved" vs "you were already here". */
   readonly reKeyed: boolean;
-  /**
-   * The pre-seat chunks RE-SEALED to the group's current key — the reach a seat cannot confer on its own.
-   *
-   * The PersonaGroup stands as a Keyhive group, so a seat joins the key agreement of every bag the group reaches,
-   * and content sealed after the seat opens for the member with no re-delegation. Keyhive reads FORWARD-ONLY: a
-   * chunk sealed before this seat stays keyed to an epoch the new member stands outside of and reads `Key not
-   * found`. The holder therefore re-encrypts each standing chunk at the current epoch here; the joinee ingests
-   * these to reach what the group held before it arrived. Empty when nothing stood sealed on the named bags (a
-   * freshly minted bag), or when the provider tracks no content.
-   */
-  readonly reSealed: readonly { bagUrl: string; contentRefB64: string; ciphertextB64: string }[];
 }
 
 export type FaceJoinRefusal = { readonly ok: false; readonly reason: string };
@@ -86,10 +75,6 @@ export interface FaceJoinProvider {
   /** Roll one seat: revoke it and say how the key group answered (`KeyhiveProvider.revokeGroupSeat`). A join
    *  for a device that returns while its earlier seat stands runs this first. Absent, such a join refuses. */
   revokeGroupSeat?(memberIdentifierHex: string, groupId: string): Promise<{ how: "revoked" | "gone" | "no-authority" }>;
-  /** Re-seal a bag's standing chunks to the group's current key, returning the fresh ciphertext per chunk — the
-   *  step a seat cannot do, because keyhive reads FORWARD-ONLY and a chunk sealed before the seat stays keyed to
-   *  an epoch the new member stands outside of. Absent when the holder tracks no bag content. */
-  reSealBag?(bagUrl: string): Promise<{ contentRef: Uint8Array; ciphertext: Uint8Array }[]>;
   eventsForPeer(peerAgentIdHex: string): Promise<Uint8Array[]>;
   contactCard(): Promise<Uint8Array>;
 }
@@ -101,14 +86,6 @@ export interface FaceJoinContext {
   readonly hearthTrueName: string;
   /** The PersonaGroup the joinee joins: a Keyhive group's id, which also names the audience its bags delegate to. */
   readonly personaGroupId: string;
-  /**
-   * The bags whose standing chunks the join RE-SEALS once the seat lands: bags this vessel ALREADY delegated to
-   * the group. The seat reaches every such bag's later content by itself (a group carries a seat into the key
-   * agreement of every document it reaches); the chunks sealed before it stay keyed to an epoch the member
-   * stands outside of, and only a re-seal carries them across. The list grants no reach the group lacks, and it
-   * belongs to the caller that knows its own grants.
-   */
-  readonly reseal?: readonly string[];
   /**
    * THE LEASE AUTHORITY — this face's verified signed epoch (`signedLeaseEpoch` over its slots).
    * A grant whose `boundEpoch` sits below it reads STALE and the gate refuses. The verified maximum
@@ -122,10 +99,10 @@ export interface FaceJoinContext {
    *   · `aside`    — the fleet root set this device aside. The gate answers as though no delegation stood: the
    *                  summons draws the refusal an edge with a false signature draws, word for word, and names
    *                  no cause.
-   *   · `returned` — a raise once set the device aside and its lift stands. The seat lands FRESH: the group
-   *                  re-keys forward, and NOTHING the group sealed before this seat gets re-sealed to it. A lift
-   *                  restores standing, never keys (kapae#/re-admission); a holder hands the missed span over by
-   *                  a separate, explicit act alone.
+   *   · `returned` — a raise once set the device aside and its lift stands. The seat lands FRESH. Keyhive 0.11
+   *                  carries the bags' earlier keys with every seat, so the returned device reads the span it
+   *                  missed in a bag sealed through the group's own Keyhive document. Content under a lockbox
+   *                  keeps that span shut: each wrap seats its own readers (kapae#/re-admission).
    *   · `owing`    — the same, and the vessel has not yet answered every raise: where the device's earlier seat
    *                  still stands, the join rolls it first (revoke, then a fresh seat), or refuses where this
    *                  hand holds no authority over that seat.
@@ -208,7 +185,7 @@ export async function runFaceJoin(
 
   let joineeAgentIdHex: string;
   try {
-    const received = await provider.receiveContactCard(new TextEncoder().encode(summons.contactCard));
+    const received = await provider.receiveContactCard(base64ToBytes(summons.contactCard));
     joineeAgentIdHex = received.id;
   } catch (err) {
     return { ok: false, reason: `contact card unreadable: ${(err as Error)?.message ?? String(err)}` };
@@ -227,12 +204,8 @@ export async function runFaceJoin(
   // A joinee whose group was re-founded holds no seat in the NEW group, so the add genuinely runs.
   const seated = await provider.verifyGroupMembership(joineeAgentIdHex, ctx.personaGroupId);
   const addUnlessRolled = summons.force === true || !seated.ok;
-  // A DEVICE THAT RETURNS AFTER A LIFT TAKES A FRESH SEAT AND NO EARLIER KEY. The seat reaches each bag FORWARD;
-  // the re-seal that would carry the standing chunks across stays out, since those chunks hold the span the
-  // device missed.
   const dyad = ctx.dyad(summons.deviceEdge.deviceVerifyingKey);
   if (dyad === "unknown") return { ok: false, reason: "no qualifying signed edge frontier" };
-  const returned = dyad === "returned" || dyad === "owing";
   // THE EARLIER SEAT LEAVES FIRST. A device that returns while a raise still owes its roll may hold the very seat
   // the raise names, and its earlier key epoch with it. So the join rolls the seat before it seats: revoke, then add.
   // Where this hand holds no authority over the earlier seat, or no revoke capability at all, the join REFUSES:
@@ -246,28 +219,16 @@ export async function runFaceJoin(
     rolledFirst = true;
   }
   const mustAdd = addUnlessRolled || rolledFirst;
-  const reSealed: { bagUrl: string; contentRefB64: string; ciphertextB64: string }[] = [];
   if (mustAdd) {
     await provider.addGroupMember(joineeAgentIdHex, ctx.personaGroupId);
-    // The seat joins the key agreement of every bag the group reaches, FORWARD only. A chunk the group held before
-    // this seat stays keyed to an epoch the member stands outside of, so RE-SEAL each standing chunk at the
-    // group's current key, after the add. Absent a re-seal capability, or an empty bag, this adds nothing and the
-    // pre-seat chunks stay unreached, visibly (an empty `reSealed`).
-    for (const bagUrl of returned ? [] : (ctx.reseal ?? [])) {
-      for (const chunk of (await provider.reSealBag?.(bagUrl)) ?? []) {
-        reSealed.push({
-          bagUrl,
-          contentRefB64: bytesToBase64(chunk.contentRef),
-          ciphertextB64: bytesToBase64(chunk.ciphertext),
-        });
-      }
-    }
+    // The seat joins the key agreement of every bag the group reaches and carries their earlier root secrets with it,
+    // so nothing gets sealed again here. A device that returns after a lift reads the span it missed the same way.
   }
 
-  // CAPTURE LAST — the events must carry the add AND every re-seal above, or the joinee ingests a membership whose
-  // re-sealed chunks open under no key it holds (the add→encrypt→capture order `packPersonaCrossing` also keeps).
+  // CAPTURE LAST — the events must carry the add, or the joinee ingests a membership that names no seat for it
+  // (the add→capture order `packPersonaCrossing` also keeps).
   const events = await provider.eventsForPeer(joineeAgentIdHex);
-  const founderCard = new TextDecoder().decode(await provider.contactCard());
+  const founderCard = bytesToBase64(await provider.contactCard());
 
   return {
     ok: true,
@@ -277,7 +238,6 @@ export async function runFaceJoin(
       founderCard,
       capEvents: events.map(bytesToBase64),
       reKeyed: mustAdd,
-      reSealed,
     },
   };
 }

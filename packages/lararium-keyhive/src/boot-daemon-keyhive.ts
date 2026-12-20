@@ -21,7 +21,7 @@
 import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
 import { registerBagsDurably, type BagDocLedger, type DurableRegistration } from "./bag-doc-ledger.js";
 import type { ArchiveFloorOutcome } from "./archive-floor-write.js";
-import type { CapabilityProviderInitOpts, ProviderChunkRest } from "./capability-provider.js";
+import type { CapabilityProviderInitOpts } from "./capability-provider.js";
 import { checkFacePins, leaseEpochUnderAnchor, type FaceAnchor } from "@lararium/mesh/face-anchor";
 import { verifyEdgeAgainstPersonaKel, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
 import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
@@ -76,9 +76,6 @@ export interface BootDaemonKeyhiveInput {
    *  admitted into a PersonaGroup restores from it so its prekeys match the card the founder minted-to —
    *  without it, a fresh boot regenerates prekeys and the shared content reads "Key not found". */
   readonly veilArchiveBytes?: Uint8Array;
-  /** Durable rest for the Keyhive chunks this identity tracks per bag (`KeyhiveProvider` `chunkRest`). Absent:
-   *  they rest in memory alone, and a restart finds none. */
-  readonly chunkRest?: ProviderChunkRest;
   /** The face's handle-index on this vessel, where the caller knows it: a refusal names the command for that face. */
   readonly handle?: number;
   /**
@@ -202,7 +199,6 @@ export async function bootDaemonKeyhive(input: BootDaemonKeyhiveInput): Promise<
   await keyhive.init({
     seed: input.atomSeed, eventStore: input.eventStore,
     ...(input.veilArchiveBytes ? { archiveBytes: input.veilArchiveBytes } : {}),
-    ...(input.chunkRest ? { chunkRest: input.chunkRest } : {}),
   });
 
   try {

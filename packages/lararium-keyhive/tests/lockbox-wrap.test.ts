@@ -33,7 +33,7 @@ async function setup(seed: number) {
 }
 
 describe("the bag document cannot hold a lockbox", () => {
-  test("a wrap through the bag's own document still opens for a removed reader, so no lockbox wraps there", async () => {
+  test("a seat given back opens the span it missed through the bag's own document, so no lockbox wraps there", async () => {
     const { f, c, sentinel, bag } = await setup(0x41);
     const before = await f.encryptContent(bag, enc("before"));
     await c.ingestPeerEvents(await f.eventsForPeer(await c.vesselIdentifierHex()));
@@ -41,7 +41,10 @@ describe("the bag document cannot hold a lockbox", () => {
     await f.revokeSentinelMember(await c.vesselIdentifierHex(), sentinel.docIdHex);
     const after = await f.encryptContent(bag, enc("after"));
     await c.ingestPeerEvents(await f.eventsForPeer(await c.vesselIdentifierHex()));
-    expect(await c.decryptContent(bag, after)).toBeInstanceOf(Uint8Array);
+    await expect(c.decryptContent(bag, after)).rejects.toThrow(/key not found/i);       // the removal rolled the bag's key
+    await f.addSentinelMember(await c.vesselIdentifierHex(), sentinel.docIdHex);
+    await c.ingestPeerEvents(await f.eventsForPeer(await c.vesselIdentifierHex()));
+    expect(await c.decryptContent(bag, after)).toBeInstanceOf(Uint8Array);               // and a fresh seat hands it over
   });
 });
 
@@ -198,7 +201,7 @@ describe("the wrap serves exactly reached readers", () => {
     const payloadValue = await payload(), id = await r.vesselIdentifierHex(), shore = shoreFor([f]);
     const a = await wrapLockbox({ payload: payloadValue, readers: [id], shore }), b = await wrapLockbox({ payload: payloadValue, readers: [id], shore });
     expect(opened(a) && opened(b)).toBe(true);
-    if (opened(a) && opened(b)) { expect(a.lockbox.box).not.toEqual(b.lockbox.box); expect(await f.holdsHand(bag)).toBe(true); expect(await f.reSealBag(bag)).toEqual([]); }
+    if (opened(a) && opened(b)) { expect(a.lockbox.box).not.toEqual(b.lockbox.box); expect(await f.holdsHand(bag)).toBe(true); }
   });
 });
 

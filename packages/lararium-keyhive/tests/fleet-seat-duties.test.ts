@@ -147,18 +147,18 @@ describe("a vessel under its own shadow performs no key act", () => {
   });
 });
 
-describe("revoke authority follows the seating lineage", () => {
-  test("a hearth that did not seat the device says so, keeps the roll, and leaves the seat standing", async () => {
+describe("any admin hand revokes a seat, and nobody revokes the founder's", () => {
+  test("a hearth that did not seat the device revokes it; the founder's own seat reads no-authority, its roll kept and the seat standing", async () => {
     const f = await fleet(0x90);
     const peer = f.others[1]!;                                  // seated beside the device, by the founder
     await ship(f.founder, peer);
-    const raise = await f.act(f.ids[0]!, true);
-    const out = await f.answer(peer, [raise], { own: [f.ids[1]!] });
+    const founderId = await f.founder.vesselIdentifierHex();
+    const out = await f.answer(peer, [await f.act(founderId, true)], { own: [f.ids[1]!] });
     expect(out.outcomes.map((o) => o.did)).toEqual(["no-authority"]);
     expect(out.rolls.map((r) => r.how)).toEqual(["no-authority"]);
-    expect(await f.holds(peer, f.ids[0]!)).toBe(true);
-    // CONTROL: the hand that seated it revokes it.
-    expect((await f.answer(f.founder, [raise])).outcomes.map((o) => o.did)).toEqual(["revoked"]);
+    expect(await f.holds(peer, founderId)).toBe(true);
+    expect((await f.answer(peer, [await f.act(f.ids[0]!, true)], { own: [f.ids[1]!] })).outcomes.map((o) => o.did)).toEqual(["revoked"]);
+    expect(await f.holds(peer, f.ids[0]!)).toBe(false);
   });
 
   test("a subscriber that refuses the roll leaves the raise owed, and the next run brings the roll again", async () => {
@@ -173,28 +173,31 @@ describe("revoke authority follows the seating lineage", () => {
 });
 
 describe("the provider says how a seat answered", () => {
-  test("the seating hand revokes, a second ask finds the seat gone, a peer holds no authority, and a stranger never sat", async () => {
+  test("a hand revokes, a second ask finds the seat gone, the founder's seat holds, and a stranger never sat", async () => {
     const f = await fleet(0xb0);
     const peer = f.others[1]!;
     await ship(f.founder, peer);
-    expect(await peer.revokeGroupSeat(f.ids[0]!, f.groupId)).toEqual({ how: "no-authority" });
-    expect(await f.holds(peer, f.ids[0]!)).toBe(true);
+    const founderId = await f.founder.vesselIdentifierHex();
+    expect(await peer.revokeGroupSeat(founderId, f.groupId)).toEqual({ how: "no-authority" });
+    expect(await f.holds(peer, founderId)).toBe(true);
     expect(await f.founder.revokeGroupSeat(f.ids[0]!, f.groupId)).toEqual({ how: "revoked" });
     expect(await f.founder.revokeGroupSeat(f.ids[0]!, f.groupId)).toEqual({ how: "gone" });      // done reads as done, and throws nothing
     expect(await f.founder.revokeGroupSeat(`0x${"7e".repeat(32)}`, f.groupId)).toEqual({ how: "gone" });
     expect(await f.holds(f.founder, f.ids[1]!)).toBe(true);                                             // CONTROL
   });
 
-  test("MEASURE (road T34): a joinee's island answers its own seat duties, holds no authority, and still hands its subscriber the roll", async () => {
+  test("MEASURE (road T34): a joinee's island answers its own seat duties, revokes, and hands its subscriber the roll", async () => {
     const f = await fleet(0xc0);
     const joinee = f.others[1]!;
     await ship(f.founder, joinee);
     const raise = await f.act(f.ids[0]!, true);
     const heard: SeatRoll[] = [];
     const out = await f.answer(joinee, [raise], { own: [f.ids[1]!], sink: (r) => { heard.push(r); } });
-    expect(out.outcomes.map((o) => o.did)).toEqual(["no-authority"]);
-    expect(heard.map((r) => [r.how, r.raiseCids])).toEqual([["no-authority", [raise.actCid]]]);
+    expect(out.outcomes.map((o) => o.did)).toEqual(["revoked"]);
+    expect(heard.map((r) => [r.how, r.raiseCids])).toEqual([["revoked", [raise.actCid]]]);
     expect(out.rolls).toHaveLength(1);
-    expect(await f.holds(f.founder, f.ids[0]!), "the seat stands until its seating hand revokes it").toBe(true);
+    expect(await f.holds(f.founder, f.ids[0]!), "CONTROL: the founder has not heard the act yet").toBe(true);
+    await ship(joinee, f.founder);
+    expect(await f.holds(f.founder, f.ids[0]!)).toBe(false);
   });
 });

@@ -226,7 +226,7 @@ describe("PersonaGroup identity-slot ring — a real boot, a real grant, a real 
       capEvents: [],
       reKeyed: false,
       serial: 1,
-      reSealed: [],
+     
       founderEdge: anchors.deviceEdge,
     }, ed25519SignerFromSeed(founderSeed));
     const grantTitle = faceGrantTitle(personaGroupId, joineeAgentIdHex);

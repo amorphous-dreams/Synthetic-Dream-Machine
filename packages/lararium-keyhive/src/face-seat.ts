@@ -217,7 +217,7 @@ export function makeFaceSeat(ports: FaceSeatPorts) {
         judged.add(record.sig);
         taken = true;
         const nowSeated = await seated();
-        ports.log(`face-join grant record taken from the PersonaGroup plane (${record.capEvents.length} cap events, ${record.reSealed?.length ?? 0} chunks re-sealed) — face ${nowSeated ? "SEATED" : "still unseated after ingest"}`);
+        ports.log(`face-join grant record taken from the PersonaGroup plane (${record.capEvents.length} cap events) — face ${nowSeated ? "SEATED" : "still unseated after ingest"}`);
         if (nowSeated) { announcedUnseated = false; void lift(); return true; }
         announcedUnseated = true;
       }

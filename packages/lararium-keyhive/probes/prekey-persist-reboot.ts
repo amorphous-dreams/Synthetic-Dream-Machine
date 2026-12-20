@@ -23,12 +23,13 @@ function changeId(fill: number): KH.ChangeId {
   for (let i = 0; i < 32; i++) b[i] = (fill + i) & 0xff;
   return new KH.ChangeId(b);
 }
+const cardText = (card: KH.ContactCard): string => Buffer.from(card.toBytes()).toString("base64");
 async function init(label: string, fill: number): Promise<KH.Keyhive> {
   const kh = await KH.Keyhive.init(KH.Signer.memorySignerFromBytes(seed(fill)), KH.CiphertextStore.newInMemory(), () => {});
   console.log(`[probe] ${label} up; whoami=${kh.idString.slice(0, 20)}…`);
   return kh;
 }
-async function publicEventsFor(kh: KH.Keyhive, agent: KH.Agent): Promise<unknown[]> {
+async function publicEventsFor(kh: KH.Keyhive, agent: KH.Principal): Promise<unknown[]> {
   const map = await kh.eventsForAgent(agent);
   return [...(map as Map<unknown, unknown>).values()];
 }
@@ -46,18 +47,18 @@ async function main(): Promise<void> {
 
   // Card A generated ONCE. Compare its shareKey against a fresh same-seed init (reboot) to show prekeys are random.
   const cardA = await joineeA.contactCard();
-  const cardAShareKey = cardA.toJson();
-  console.log(`[probe] card-A json=${cardAShareKey.slice(0, 24)}…`);
+  const cardAShareKey = cardText(cardA);
+  console.log(`[probe] card-A bytes=${cardAShareKey.slice(0, 24)}…`);
 
   // Founder admits card-A, then encrypts (order load-bearing: add BEFORE encrypt).
   const indivA = await founder.receiveContactCard(cardA);
   await joineeA.receiveContactCard(await founder.contactCard());
   const docId = await founder.generateDocument([], changeId(0), []);
   const docBytes = docId.toBytes();
-  const access = KH.Access.tryFromString("read")!;
-  const agentA = await founder.getAgent(indivA.toIdentifier());
+  const access = KH.Power.tryFromString("read")!;
+  const agentA = await founder.getPrincipal(indivA.toIdentifier());
   if (!agentA) throw new Error("founder cannot resolve the introduced joinee agent");
-  await founder.addMember(indivA.toIdentifier(), KH.MemberedId.document(docId), access, []);
+  await founder.addMember(indivA.toIdentifier(), KH.MemberedId.document(docId), access);
   const encBytes = (await founder.tryEncrypt(docId, changeId(50), [], new TextEncoder().encode(PLAINTEXT))).encryptedContent().toBytes();
   const pub = await publicEventsFor(founder, agentA);
   console.log(`[probe] founder admitted card-A + encrypted; ${pub.length} public events captured`);
@@ -75,8 +76,8 @@ async function main(): Promise<void> {
   // ── REBOOT: fresh init, SAME seed 100, brand-new store → new random prekeys ──
   const joineeB = await init("joinee-B (reboot, same seed)", 100);
   const cardB = await joineeB.contactCard();
-  const cardBShareKey = cardB.toJson();
-  console.log(`[probe] reboot card json=${cardBShareKey.slice(0, 24)}…  ${cardBShareKey === cardAShareKey ? "SAME as A (seed-deterministic!)" : "DIFFERENT from A → prekeys are RANDOM per init"}`);
+  const cardBShareKey = cardText(cardB);
+  console.log(`[probe] reboot card bytes=${cardBShareKey.slice(0, 24)}…  ${cardBShareKey === cardAShareKey ? "SAME as A (seed-deterministic!)" : "DIFFERENT from A → prekeys are RANDOM per init"}`);
 
   // ── READING 1: rebooted B WITHOUT import ──
   await joineeB.receiveContactCard(await founder.contactCard());
@@ -94,10 +95,10 @@ async function main(): Promise<void> {
   console.log(`[probe] READING 2 (reboot, AFTER importPrekeySecrets): ${r2 === PLAINTEXT ? "SUCCESS — the cure holds" : "FAIL → " + r2}`);
 
   // ── Q3: does the rebooted+imported device RE-EXPOSE the same contact card A advertised? ──
-  const cardAJson = cardA.toJson();
+  const cardAJson = cardText(cardA);
   let existingJson = "‹threw›", freshJson = "‹threw›";
-  try { existingJson = (await joineeB.getExistingContactCard()).toJson(); } catch (e) { existingJson = `THREW: ${(e as Error).message}`; }
-  try { freshJson = (await joineeB.contactCard()).toJson(); } catch (e) { freshJson = `THREW: ${(e as Error).message}`; }
+  try { existingJson = cardText((await joineeB.getExistingContactCard())); } catch (e) { existingJson = `THREW: ${(e as Error).message}`; }
+  try { freshJson = cardText((await joineeB.contactCard())); } catch (e) { freshJson = `THREW: ${(e as Error).message}`; }
   console.log(`[probe] Q3 getExistingContactCard == card-A ? ${existingJson === cardAJson ? "YES (same card re-exposed)" : "NO"}`);
   console.log(`[probe] Q3 fresh contactCard()  == card-A ? ${freshJson === cardAJson ? "YES" : "NO (the reboot exposes a fresh card)"}`);
 
@@ -108,7 +109,7 @@ async function main(): Promise<void> {
     const archive = await joineeA.toArchive();
     const restored = await archive.tryToKeyhive(KH.CiphertextStore.newInMemory(), KH.Signer.memorySignerFromBytes(seed(100)), () => {});
     try { arcDecrypt = await tryDecrypt(restored, docBytes, encBytes); } catch (e) { arcDecrypt = `THREW: ${(e as Error).message}`; }
-    try { arcCardSame = (await restored.getExistingContactCard()).toJson() === cardAJson ? "YES (same card re-exposed)" : "NO"; } catch (e) { arcCardSame = `THREW: ${(e as Error).message}`; }
+    try { arcCardSame = cardText((await restored.getExistingContactCard())) === cardAJson ? "YES (same card re-exposed)" : "NO"; } catch (e) { arcCardSame = `THREW: ${(e as Error).message}`; }
   } catch (e) { arcDecrypt = `toArchive/tryToKeyhive THREW: ${(e as Error).message}`; }
   console.log(`[probe] Q1b ARCHIVE restore decrypt: ${arcDecrypt === PLAINTEXT ? "SUCCESS" : "FAIL → " + arcDecrypt}`);
   console.log(`[probe] Q1b ARCHIVE restore card == card-A ? ${arcCardSame}`);

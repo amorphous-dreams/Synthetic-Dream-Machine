@@ -24,7 +24,7 @@ async function byteStream(store: InMemoryEventStore): Promise<string> {
   return (await store.list()).map((record) => hex(record.bytes)).join("|");
 }
 
-// MEASURED 2026-10-18 (three runs, Keyhive 0.3.0-alpha.1): ISOLATION HOLDS. Interleaved register, delegate and revoke,
+// MEASURED 2026-10-18 (three runs, Keyhive 0.3.0-alpha.1; the same answers on 0.11.0, 2026-12-20): ISOLATION HOLDS. Interleaved register, delegate and revoke,
 // a dispose-and-re-init over each own store and archive, and a lawful cross-read leave neither hive knowing the other's
 // agents, holding the other's bag, verifying for the other, or carrying the other's identifier or bag doc id in its
 // store or archive; the shared-store control reads both identifiers, so the scan bites. K15's house reading (one process

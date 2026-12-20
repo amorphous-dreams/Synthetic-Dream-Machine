@@ -2,10 +2,9 @@
  * persona-crossing — the catalog-registry admit crossing as one composable pair: admit a vessel into the human's
  * PersonaGroup and hand it everything it needs to READ the group's shared content.
  *
- * The verified primitives live on KeyhiveProvider; this composes them in the ONE load-bearing order keyhive
- * demands. keyhive read runs FORWARD-ONLY, so the founder ADDS the joinee first, ENCRYPTS after the add (the
- * fresh PCS op keys the content to the joinee's leaf), and CAPTURES the events after the encrypt (they carry
- * that PCS op). Ship the bundle over any relay — it holds only public CGKA/membership ops + already-encrypted
+ * The verified primitives live on KeyhiveProvider; this composes them in one order: the founder ADDS the joinee,
+ * ENCRYPTS, and CAPTURES the events last, since they carry the op the ciphertext keys to. Content sealed before the
+ * add opens as well (`tests/pre-seat-reach.test.ts`). Ship the bundle over any relay — it holds only public CGKA/membership ops + already-encrypted
  * ciphertext; the joinee decrypts with its OWN prekey secret, nothing secret crosses the wire.
  *
  * The bags must already delegate to the PersonaGroup (production wires that at bind-mint). This pair assumes
@@ -70,7 +69,7 @@ export async function packPersonaCrossing(
   if (seat !== founder) {
     try { await founder.receiveContactCard(joineeContactCardBytes); } catch { /* already known reads fine */ }
   }
-  await seat.addGroupMember(joineeAgentId, personaGroup.groupId);  // ADD first — forward-only demands it
+  await seat.addGroupMember(joineeAgentId, personaGroup.groupId);
 
   // Two-handed, the bag reaches the group THROUGH THE SEAT: the vessel never learns the group agent
   // (an event addressed at the vessel would spell its raw key into the carried log — the byte-law).
@@ -111,8 +110,7 @@ export async function packPersonaCrossing(
 
 /**
  * JOINEE side: apply a crossing bundle — receive the founder, ingest membership, decrypt each shared chunk.
- * Returns the recovered plaintext per bag. A bag whose content keyed to an epoch before this vessel's add
- * throws — the forward-only boundary, honestly surfaced (route A owes a re-encrypt).
+ * Returns the recovered plaintext per bag. A bag whose key this vessel holds none of throws `ContentKeyNotHeld`.
  */
 export async function applyPersonaCrossing(
   joinee: KeyhiveProvider,

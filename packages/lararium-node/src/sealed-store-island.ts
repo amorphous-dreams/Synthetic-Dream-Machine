@@ -24,7 +24,7 @@ import { join } from "node:path";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { SealedStoreShore } from "@lararium/keyhive/operator-daemon-behavior";
 import { casDirForStorage, readVerifiedCasBlobFromFs, writeCasEntriesFs } from "./node-cas.js";
-import { fsProviderChunkRest, fsSealedStoreRest, sealedStoreDir } from "./sealed-store-fs.js";
+import { fsSealedStoreRest, sealedStoreDir } from "./sealed-store-fs.js";
 
 /** The tiers beneath a node island's rest grant: the one place they take their names. */
 export function islandRestTiers(restDir: string): { readonly sealed: string; readonly cad: string; readonly cas: string } {
@@ -56,7 +56,6 @@ export function nodeSealedStoreShore(restDir: string): SealedStoreShore {
   const casDir = tiers.cas;
   return {
     rest: fsSealedStoreRest(tiers.sealed),
-    chunks: fsProviderChunkRest(join(tiers.sealed, "keyhive-chunks")),
     held: () => listSealedCids(cadDir),
     values: {
       read:  async (address) => readVerifiedCasBlobFromFs(address, cadDir),

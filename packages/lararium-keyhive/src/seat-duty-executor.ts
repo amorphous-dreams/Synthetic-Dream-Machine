@@ -4,9 +4,9 @@
  * The plan arrives pure (`planSeatDuties`, mesh). This module answers each entry through a key shore and reports
  * what it did, so the vessel marks the raises it answered in its own ledger.
  *
- * NO COORDINATOR. Every vessel that counted the raise runs its own plan. A vessel that holds a hand over the
- * seat revokes it; one that holds none says so and leaves the seat to the hand that seated it. Two hands of one
- * lineage that revoke at once land one outcome, and a second act that finds the party gone reads as done.
+ * NO COORDINATOR. Every vessel that counted the raise runs its own plan. Any admin hand
+ * revokes the seat; one that holds no such standing, or meets the founder's own seat, says so and moves nothing. Two
+ * hands that revoke at once land one outcome, and a second act that finds the party gone reads as done.
  *
  * ORDER, AND WHY. For one entry: the key act, then the roll's subscribers, then the fresh seat. The subscribers
  * hear the roll BEFORE any fresh seat lands, so a content-key roll never keys to a seat that returned. A raise

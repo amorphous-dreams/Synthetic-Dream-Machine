@@ -59,7 +59,7 @@ describe("a face-join request rides the intents plane to the pinned hearth", () 
     const ops1 = memoryStore(), ops2 = memoryStore();
     const door1 = makeFaceIntentDoor({ ...base, atom: h1, effects: new Map([["face-join", effectFor(h1.key, ops1)]]) });
     const door2 = makeFaceIntentDoor({ ...base, atom: h2, effects: new Map([["face-join", effectFor(h2.key, ops2)]]) });
-    const summons = { kind: "face-join" as const, contactCard: new TextDecoder().decode(await joinee.contactCard()), deviceEdge: joineeEdge };
+    const summons = { kind: "face-join" as const, contactCard: Buffer.from(await joinee.contactCard()).toString("base64"), deviceEdge: joineeEdge };
     const id = await requestFaceJoin({ group: group.groupId, plane: shared.handle, atom: j, projection: { admissions: [{ deviceKey: h1.key }] }, summons, verbs });
 
     await door2.heed();
@@ -71,7 +71,7 @@ describe("a face-join request rides the intents plane to the pinned hearth", () 
     const entries = intentEntryRecordsOfGroup(shared.doc, group.groupId) as Array<{ body: { entry: string; cause?: string } }>;
     expect(entries.filter((e) => e.body.entry === "outcome" && e.body.cause === id)).toHaveLength(1);
     const grant = JSON.parse([...grants.records.values()][0]!.tiddler.text as string) as { capEvents: string[]; founderCard: string };
-    await joinee.receiveContactCard(new TextEncoder().encode(grant.founderCard));
+    await joinee.receiveContactCard(new Uint8Array(Buffer.from(grant.founderCard, "base64")));
     await joinee.ingestPeerEvents(grant.capEvents.map((b) => new Uint8Array(Buffer.from(b, "base64"))));
     expect(await joinee.knowsAgent(group.groupId)).toBe(true);
 

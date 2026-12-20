@@ -104,7 +104,7 @@ async function grantFor(overrides: Partial<FaceGrantRecord> = {}, rootSeed = ROO
     joineeAgentIdHex: `0x${JOINEE_KEY}`,
     founderCard: '{"founder":"card"}',
     capEvents: ["AQID", "BAU="],
-    reKeyed: true, serial: 1, reSealed: [],
+    reKeyed: true, serial: 1, 
     founderEdge: edge,
     ...overrides,
   };
@@ -171,7 +171,6 @@ describe("the later grant — a signed record the joinee verifies offline", () =
     expect(faceGrantRecordCid(reordered)).toBe(cid);
     const moved: Array<[string, FaceGrantRecord]> = [
       ["one more cap event", { ...rec, capEvents: [...rec.capEvents, "Zm9yZ2Vk"] }],
-      ["one more re-seal",   { ...rec, reSealed: [...rec.reSealed, { bagUrl: "lar:///b", contentRefB64: "AA==", ciphertextB64: "AQ==" }] }],
       ["reKeyed",            { ...rec, reKeyed: !rec.reKeyed }],
       ["the signature",      { ...rec, sig: `${rec.sig.slice(0, -1)}${rec.sig.endsWith("0") ? "1" : "0"}` }],
       ["the joinee",         { ...rec, joineeAgentIdHex: `0x${"5".repeat(64)}` }],

@@ -7,7 +7,7 @@
  * a rest, a store of sealed values and a session's signer. Nothing stands in for Keyhive.
  *
  * WHAT THE REMOVAL PROOF RESTS ON, stated once: (1) Keyhive's key agreement inside a FRESH document holds a
- * leaf for each identity the wrapper added and for nobody else (`lockbox-wrap.test.ts`, on 0.3.0-alpha.1);
+ * leaf for each identity the wrapper added and for nobody else (`lockbox-wrap.test.ts`, on Keyhive 0.11.0);
  * (2) the minting vessel's own reading of who to leave out: the seat its roll names, and each party its edge
  * reading sets aside; (3) the removed device's prekey secrets staying its own. It rests on NO revocation
  * reaching the bag's document: the lockbox wraps into a fresh document no group reaches.
@@ -291,18 +291,18 @@ describe("a removed device opens nothing sealed after its removal", () => {
     const { group, devices: [f, b, c] } = await fleet(0x40, ["f", "b", "c"]);
     await seal(f!, "v1");
     await carry(f!, b!); await carry(f!, c!);
-    // b sits beside c and seated nobody: its revoke meets `no-authority`, and the roll still comes.
+    // f founded the group, and no hand revokes a founder's seat: b's act meets `no-authority`, and the roll still comes.
     b!.raises.add("raise-1");
-    const outcomes = await runSeatDuties(keyhiveSeatShore(b!.provider), [{ kind: "revoke", scope: SCOPE, edgeId: "edge-c", seat: { group, member: c!.id }, raiseCids: ["raise-1"], then: "leave-out" }], (r) => b!.rolls.announce(r));
+    const outcomes = await runSeatDuties(keyhiveSeatShore(b!.provider), [{ kind: "revoke", scope: SCOPE, edgeId: "edge-f", seat: { group, member: f!.id }, raiseCids: ["raise-1"], then: "leave-out" }], (r) => b!.rolls.announce(r));
     expect(outcomes.map((o) => o.did)).toEqual(["no-authority"]);
-    expect((await b!.provider.verifyGroupMembership(c!.id, group)).ok).toBe(true);    // the seat still stands
+    expect((await b!.provider.verifyGroupMembership(f!.id, group)).ok).toBe(true);    // the seat still stands
     expect(b!.reports.map((r) => r.result)).toEqual(["rolled"]);
     const after = await seal(b!, "sealed by b after the raise");
     await carry(b!, f!); await carry(b!, c!);
-    f!.raises.add("raise-1");
-    await carry(b!, f!);
-    expect(await opens(f!, after.body.ref)).toBe("sealed by b after the raise");
-    expect(await opens(c!, after.body.ref)).toBe("REFUSED:reference-unknown");
+    c!.raises.add("raise-1");
+    await carry(b!, c!);
+    expect(await opens(c!, after.body.ref)).toBe("sealed by b after the raise");
+    expect(await opens(f!, after.body.ref)).toBe("REFUSED:reference-unknown");
   });
 
   it("RED: an unknown fleet frontier keeps a reader out of a new content key; CONTROL: a clear reader opens it", async () => {

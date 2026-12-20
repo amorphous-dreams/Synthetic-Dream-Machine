@@ -1,7 +1,7 @@
 /// <reference path="./keyhive-wasm-base64.d.ts" />
 /**
  * KeyhiveProvider — CapabilityProvider implementation atop @keyhive/keyhive
- * (@keyhive/keyhive 0.3.0-alpha.1).
+ * (@keyhive/keyhive 0.11.0).
  *
  * Mapping:
  *   - Lararium bag URL ↔ Keyhive Document, 1:1; wrap documents name no bag
@@ -34,7 +34,6 @@ import type {
   CapabilityProvider, CapabilityProviderInitOpts,
   DelegateArgs, DelegateResult, VerifyArgs, VerifyResult,
   PeerDID,
-  ProviderChunkRest,
 } from "./capability-provider.js";
 
 /** Events one replay chunk hands keyhive between two host yields. */
@@ -99,18 +98,25 @@ function bytesToHex(bytes: Uint8Array): string {
 /**
  * eventIsland (CIV-3) — self-attribute a cap-event's island (the target Document's id hex, the
  * same key-space bagToDocId + list(islandId) route on) off the event's OWN bytes. DELEGATED reads
- * `subjectId`; REVOKED reads `delegation.subjectId`. The subject is the Document the op acts
+ * `subjectId`; REVOKED names the delegation it withdraws by digest alone, so `seats` (delegation digest ->
+ * subject, filled as each DELEGATED passes) answers its subject. The subject is the Document the op acts
  * ON (e.g. the MeshCabal a persona is added INTO), so the founding cross-island edges self-stamp
  * for free. CGKA_OPERATION / PREKEY_ROTATED expose no docId at the JS boundary → undefined, and an
  * unattributed event co-loads into every island's slice — exactly the reach a per-principal prekey
  * needs for RESTORE-OR-FRESH replay. Zero timing dependency; the event carries its own scope.
  */
-function eventIsland(e: KH.Event): string | undefined {
+function eventIsland(e: KH.Event, seats: Map<string, string>): string | undefined {
   try {
     const sd = e.asSignedDelegation();
-    if (sd) return bytesToHex(sd.subjectId.toBytes());
-    const sr = e.asSignedRevocation();
-    if (sr) return bytesToHex(sr.delegation.subjectId.toBytes());
+    if (sd) {
+      const subject = sd.subjectId;
+      if (!subject) return undefined;
+      const island = bytesToHex(subject.toBytes());
+      seats.set(hexEncode(sd.id), island);
+      return island;
+    }
+    const revoked = e.asSignedRevocation()?.revocation?.revoked;
+    if (revoked) return seats.get(hexEncode(revoked));
   } catch { /* a variant without a recoverable subject stays cross-cutting */ }
   return undefined;
 }
@@ -118,6 +124,11 @@ function eventIsland(e: KH.Event): string | undefined {
 function hexToBytes(hex: string): Uint8Array {
   const clean = hex.startsWith("0x") ? hex.slice(2) : hex;
   return hexDecode(clean);
+}
+
+/** The identifier a hex names, or null where its bytes parse as no key: a malformed name reaches nobody, and never throws. */
+function identifierOf(hex: string): KH.Identifier | null {
+  try { return new KH.Identifier(hexToBytes(hex)); } catch { return null; }
 }
 
 /** Stable ChangeId for a bag URL — deterministic so two registrations of
@@ -146,7 +157,7 @@ export class ArchiveIdentityMismatch extends Error {
  * `GenerateDocError::OwnerHoldsNoPrekeySecret`). The replayed cap events carry every prekey this identity presented,
  * each card mint rotating one; the secrets ride only in the Archive taken after that mint. A stand restored from an
  * Archive taken before its later cards finds the event log naming prekeys whose secrets it never held, and once the
- * last archived prekey rotates out, no Document mints. The refusal names the bag it met and nothing secret.
+ * last archived prekey rotates out, no Document mints (while one stays live, keyhive keys the Document to that one). The refusal names the bag it met and nothing secret.
  */
 export class PrekeySecretAbsent extends Error {
   override readonly name = "PrekeySecretAbsent";
@@ -171,7 +182,7 @@ export class SealedUnderLostDocument extends Error {
 /**
  * Content sealed to a key this face holds none of FOR NOW (keyhive's `Key not found`). keyhive answers it for several causes it
  * does not tell apart: a key update that has not arrived by sync yet (an unknown PCS key), key agreement not yet initialized here,
- * an epoch before this face's seat, or a prekey whose secret rested only in an Archive nobody kept (a face whose Archive fell
+ * a removal that rolled the key past this face, or a prekey whose secret rested only in an Archive nobody kept (a face whose Archive fell
  * behind its cards; a recard does not bring that secret back). So the name claims no permanent loss. The message keeps keyhive's
  * own words and names the bag, nothing secret.
  */
@@ -182,8 +193,26 @@ export class ContentKeyNotHeld extends Error {
   }
 }
 
+/**
+ * A revocation that would leave a Document or Group with members nobody stands behind. Keyhive seats its founder by the
+ * subject's own root certificate, and every later seat rests on the hand that gave it; revoking the only root cuts off the
+ * revoker too, and the subject then names no member at all, for good (`persona-group-substrate.test.ts` G3, G8). Nothing moved.
+ */
+export class RevocationStrandsMembers extends Error {
+  override readonly name = "RevocationStrandsMembers";
+  constructor(readonly member: string, readonly subject: string) {
+    super(`revoking ${member.slice(0, 16)}… would leave ${subject.slice(0, 16)}… with members no standing hand seated: seats rest on that party, and nothing moved`);
+  }
+}
+
+/** keyhive's refusal of an Archive whose identity the signer does not carry: it names the archive's, then the signer's. */
+const ARCHIVE_OF_ANOTHER = /archive of (0x[0-9a-f]+) cannot be loaded with the signer of (0x[0-9a-f]+)/;
+
 /** keyhive's `DecryptError` for a key this stand does not hold. */
 const KEY_NOT_FOUND = "Key not found";
+
+/** keyhive's `RevokeMemberError::NoAuthority`. */
+const NO_STANDING_TO_REVOKE = "no standing to revoke that member";
 
 /** keyhive's own words for `OwnerHoldsNoPrekeySecret` (document.rs), the one generation fault this shore renames. */
 const OWNER_HOLDS_NO_PREKEY_SECRET = "no secret key for the prekey the document's owner is added with";
@@ -191,14 +220,14 @@ const OWNER_HOLDS_NO_PREKEY_SECRET = "no secret key for the prekey the document'
 export class KeyhiveProvider implements CapabilityProvider {
   private kh:         KH.Keyhive | null = null;
   private eventStore: CapabilityProviderInitOpts["eventStore"] | null = null;
-  /** Durable rest for the tracked chunks (`bagChunks`). Absent: they rest in memory alone. */
-  private chunkRest: ProviderChunkRest | undefined;
   /** CIV-3 — the island (target Document hex) a doc-scoped op is CURRENTLY re-keying. The
    *  fire-and-forget handler reads it to attribute CGKA_OPERATION events, which carry no docId of
    *  their own. Safe because keyhive fires the handler SYNCHRONOUSLY within the op (proven) and the
    *  provider awaits each doc-op sequentially (single-writer law), so set-before / clear-after
    *  never straddles two ops; a CGKA firing OUTSIDE any op reads undefined → cross-cutting. */
   private _activeIsland: string | undefined;
+  /** Delegation digest -> the island it seats into: a REVOKED event names its delegation by digest alone. */
+  private readonly seatSubjects = new Map<string, string>();
   /** The handler's in-flight store writes. It fires SYNCHRONOUSLY inside a keyhive op and persists
    *  fire-and-forget, so a caller that reads the store the instant an op returns can read it before the
    *  write lands. `settleEvents` awaits these; a first-writer-wins store makes that ordering load-bearing
@@ -220,13 +249,6 @@ export class KeyhiveProvider implements CapabilityProvider {
   private readonly delegationAudience = new Map<string, string>();
   /** delegationId → bag URL (so revoke knows which document's membership to close). */
   private readonly delegationBag = new Map<string, string>();
-  /** bagUrl → (contentRef hex → its latest ciphertext). A re-key re-seals these to the current membership:
-   *  keyhive reads FORWARD-ONLY, so a member seated after a chunk was sealed reaches it only once the holder
-   *  re-encrypts it at the member's epoch (`reSealBag`). Only ciphertext is held — this holder already decrypts
-   *  its own chunks, so plaintext never rests here. Where a `chunkRest` stands, each chunk writes through to it
-   *  before `encryptContent` answers, and a provider that stands again finds what it held. A lockbox never
-   *  enters this map: it wraps into a document of its own (`wrapToReaders`). */
-  private readonly bagChunks = new Map<string, Map<string, Uint8Array>>();
   /** The one contact card this stand mints (see `contactCard`): the mint itself, in flight or settled; null until
    *  the first ask. */
   private standCard: Promise<Uint8Array> | null = null;
@@ -249,14 +271,9 @@ export class KeyhiveProvider implements CapabilityProvider {
     ensureKeyhiveWasm();
     ensurePanicHook();
     this.eventStore = opts.eventStore;
-    this.chunkRest = opts.chunkRest;
 
     const signer = KH.Signer.memorySignerFromBytes(opts.seed);
     const store  = KH.CiphertextStore.newInMemory();
-    // The identity a boot stands is the SEED's — an Individual's Identifier IS its signer's verifying key
-    // (`whoami.toBytes()` === `signer.verifyingKey`). An archive that restores a DIFFERENT identity is a cache
-    // of some other founding, never this seed's identity.
-    const seedIdentity = bytesToHex(signer.verifyingKey);
 
     const handler = (event: unknown): void => {
       // Fire-and-forget persistence. Errors get swallowed at this shore —
@@ -271,7 +288,7 @@ export class KeyhiveProvider implements CapabilityProvider {
         // CIV-3 — stamp the island (target Document): DELEGATED / REVOKED self-attribute off their
         // own bytes; CGKA_OPERATION borrows the doc-op's `_activeIsland` (synchronous, single-writer
         // safe); PREKEY_ROTATED stays unattributed (per-principal → co-loaded across every slice).
-        const island  = eventIsland(e) ?? (variant === "CGKA_OPERATION" ? this._activeIsland : undefined);
+        const island  = eventIsland(e, this.seatSubjects) ?? (variant === "CGKA_OPERATION" || variant === "REVOKED" ? this._activeIsland : undefined);
         const put = this.eventStore?.put({ hash, variant, bytes, ...(island !== undefined ? { island } : {}) });
         if (put) this.pendingWrites.push(put.catch(() => { this.failedWrites += 1; }));
       } catch (err) {
@@ -294,17 +311,14 @@ export class KeyhiveProvider implements CapabilityProvider {
       // AN ARCHIVE THAT DOES NOT DECODE REFUSES THE STAND. These bytes opened under the vessel key, so a decode
       // fault means this build cannot read what the vessel keeps; standing a fresh identity in its place would
       // strand every group the kept one created, silently. The fault names itself and nothing mints over it.
-      this.kh = await new KH.Archive(opts.archiveBytes).tryToKeyhive(store, signer, handler);
-      // A READABLE ARCHIVE OF ANOTHER IDENTITY REFUSES THE STAND. An Individual's identifier IS its signer's
-      // verifying key, so an archive that restores any other identity belongs to another seed. Restoring it would
-      // split the provider (`whoami` reads the archive's key while the contact card presents the seed's signer),
-      // and standing fresh in its place would let the next export land an empty identity over the kept entry. The
-      // entry and the seed disagree: the fault names itself, the provider holds nothing, and whoever founds a face
-      // anew writes that face's own archive in the act that founds it.
-      if (bytesToHex(this.kh.whoami.toBytes()) !== seedIdentity) {
-        const restored = bytesToHex(this.kh.whoami.toBytes()).slice(0, 20);
-        this.kh = null;
-        throw new ArchiveIdentityMismatch(restored, seedIdentity.slice(0, 20));
+      //
+      // A READABLE ARCHIVE OF ANOTHER IDENTITY REFUSES THE STAND TOO. Keyhive checks the archive against the signer and
+      // names both; the fault leaves here typed, so a caller tells a foreign archive from an unreadable one.
+      try { this.kh = await new KH.Archive(opts.archiveBytes).tryToKeyhive(store, signer, handler); }
+      catch (error) {
+        const other = ARCHIVE_OF_ANOTHER.exec(error instanceof Error ? error.message : String(error));
+        if (other) throw new ArchiveIdentityMismatch(other[1]!.slice(0, 20), other[2]!.slice(0, 20));
+        throw error;
       }
     } else {
       this.kh = await KH.Keyhive.init(signer, store, handler);
@@ -370,10 +384,7 @@ export class KeyhiveProvider implements CapabilityProvider {
     // THE MINT IN FLIGHT IS THE CARD. Two asks that arrive together await one mint: the promise rests here before
     // the wasm answers, so a second ask never passes an empty slot and mints a second prekey.
     this.standCard ??= (async () => {
-      // ContactCard serializes as JSON (toJson / fromJson).
-      // We wrap it in a UTF-8 byte form so transport layers stay byte-uniform.
-      const card = await this.requireKh().contactCard();
-      return new TextEncoder().encode(card.toJson());
+      return (await this.requireKh().contactCard()).toBytes();
     })();
     const minting = this.standCard;
     try {
@@ -395,9 +406,7 @@ export class KeyhiveProvider implements CapabilityProvider {
   }
 
   async receiveContactCard(bytes: Uint8Array): Promise<{ id: PeerDID }> {
-    const json = new TextDecoder().decode(bytes);
-    const card = KH.ContactCard.fromJson(json);
-    const individual = await this.requireKh().receiveContactCard(card);
+    const individual = await this.requireKh().receiveContactCard(KH.ContactCard.fromBytes(bytes));
     const idBytes = individual.toBytes();
     return { id: bytesToHex(idBytes) };
   }
@@ -445,10 +454,6 @@ export class KeyhiveProvider implements CapabilityProvider {
   async remintBag(bagUrl: string): Promise<{ docId: string }> {
     const prior = this.bagToDocId.get(bagUrl);
     if (prior) { this.bagToDocId.delete(bagUrl); this.docIdToBag.delete(prior); }
-    // Ciphertext this process remembered for the bag belongs to the document that leaves; a later re-seal reads
-    // the chunk cache through the bag's CURRENT document and would refuse on every one of them.
-    this.bagChunks.delete(bagUrl);
-    if (prior && this.chunkRest) await this.chunkRest.drop(await this.chunkShelf(bagUrl, prior));
     const minted = await this.registerBag(bagUrl);
     if (prior && this.recarding) this.remintedBags.add(bagUrl);
     return minted;
@@ -457,15 +462,13 @@ export class KeyhiveProvider implements CapabilityProvider {
   /**
    * FORGET a bag's Document mapping (`lares wiki retire`): this provider names no Document for `bagUrl` until a later
    * `registerBag` or `adoptBag`. The Document's capability events stay where they rest (Keyhive keeps no delete); only this
-   * stand's binding and the ciphertext it cached for the bag leave. Returns the Document id it named, or null.
+   * stand's binding leaves. Returns the Document id it named, or null.
    */
   async forgetBag(bagUrl: string): Promise<string | null> {
     const prior = this.bagToDocId.get(bagUrl);
     if (!prior) return null;
     this.bagToDocId.delete(bagUrl);
     this.docIdToBag.delete(prior);
-    this.bagChunks.delete(bagUrl);
-    if (this.chunkRest) await this.chunkRest.drop(await this.chunkShelf(bagUrl, prior));
     return prior;
   }
 
@@ -488,12 +491,9 @@ export class KeyhiveProvider implements CapabilityProvider {
     await this.ensureIsland(docIdHex);   // CIV-2b — first access materializes a boot-deferred island
     const docId = new KH.DocumentId(hexToBytes(docIdHex));
 
-    const access = KH.Access.tryFromString(args.access);
-    if (!access) throw new Error(`invalid access: ${args.access} (Keyhive accepts only "relay", "read", "edit", or "admin")`);
-
+    const access = KH.Power.fromString(args.access);
     const audienceId = new KH.Identifier(hexToBytes(args.audience));
-    const audienceAgent = await this.requireKh().getAgent(audienceId);
-    if (!audienceAgent) throw new Error(`audience not known to this provider — exchange contact cards first`);
+    if (!(await this.requireKh().hasAgent(audienceId))) throw new Error(`audience not known to this provider — exchange contact cards first`);
 
     // A grant names a document this provider holds; an id it cannot resolve refuses here, by bag.
     const doc = await this.requireKh().getDocument(docId);
@@ -501,7 +501,7 @@ export class KeyhiveProvider implements CapabilityProvider {
 
     // addMember returns the SignedDelegation directly (the group re-keys to the new reader's own prekey).
     const signedDelegation = await this.withActiveIsland(docIdHex, () => this.requireKh().addMember(
-      audienceAgent.id, KH.MemberedId.document(docId), access, [],
+      audienceId, KH.MemberedId.document(docId), access,
     ));
 
     // SignedDelegation exposes .signature: Uint8Array (unique per delegation) — we use
@@ -530,10 +530,13 @@ export class KeyhiveProvider implements CapabilityProvider {
   /**
    * Encrypt content INTO a bag's document — the CGKA keys it to every current member's leaf.
    *
-   * ORDER IS LOAD-BEARING: keyhive read runs FORWARD-ONLY, so a member reads only content encrypted AT OR
-   * AFTER its own `delegate()`/add. Call `registerBag` then `delegate` (add every reader vessel) BEFORE this,
-   * or the fresh reader will hit `Key not found` on `decryptContent`. Granting a member PRE-EXISTING content
-   * means re-encrypting each chunk here after the add (the same public-ops path, no secret leaves).
+   * A MEMBER READS BACK AS WELL AS FORWARD: `delegate` wraps the document's earlier root secrets to the member it
+   * adds, so a member seated later opens what this stand could open when it seated it. A removal shuts only what
+   * gets sealed while the party stands outside; a party seated again reads that span too. Content that must stay
+   * shut to a later member takes a document of its own (`wrapToReaders`).
+   *
+   * A SEAL MAY ROLL THE DOCUMENT'S KEY, and this identity then reads it after a restart only from an Archive taken
+   * after the seal (`tests/archive-trails-the-act.probe.test.ts`): a caller that keeps the ciphertext rests one.
    *
    * `contentRef` names the chunk (a real Automerge integration passes the change hash); absent, the content
    * hashes to its own ref. The returned bytes are the ciphertext blob to ship — E2E, safe on any relay.
@@ -548,52 +551,7 @@ export class KeyhiveProvider implements CapabilityProvider {
     const docIdHex = this.bagToDocId.get(bagUrl)!; // requireDoc guaranteed it (throws when absent)
     const result = await this.withActiveIsland(docIdHex, () => this.requireKh().tryEncrypt(doc.docId, cid, preds, content));
     const ciphertext = result.encryptedContent().toBytes();
-    // Remember the chunk by its ref so a later re-key can RE-SEAL it — the pre-seat chunk a re-delegate cannot
-    // reach on its own (forward-only read). A re-seal overwrites this same entry with the fresh ciphertext.
-    let chunks = this.bagChunks.get(bagUrl);
-    if (!chunks) { chunks = new Map(); this.bagChunks.set(bagUrl, chunks); }
-    chunks.set(bytesToHex(refBytes), ciphertext);
-    if (this.chunkRest) await this.chunkRest.put(await this.chunkShelf(bagUrl, docIdHex), bytesToHex(refBytes), ciphertext);
     return ciphertext;
-  }
-
-  /**
-   * RE-SEAL a bag's standing chunks to the CURRENT membership, returning the fresh ciphertext per chunk.
-   *
-   * keyhive reads FORWARD-ONLY: a member seated after a chunk was sealed reads `Key not found` on it, and a
-   * re-delegate re-keys the bag FORWARD without moving any already-sealed chunk. This decrypts each tracked
-   * chunk with this holder's own key and re-encrypts it at the current epoch, so a just-seated member reaches
-   * it. Run it AFTER the seat + re-delegate. Plaintext is transient — never held, never returned; the caller
-   * persists and ships the fresh ciphertext. Empty when this holder tracks no chunk for the bag.
-   */
-  async reSealBag(bagUrl: string): Promise<{ contentRef: Uint8Array; ciphertext: Uint8Array }[]> {
-    let chunks = this.bagChunks.get(bagUrl);
-    if ((!chunks || chunks.size === 0) && this.chunkRest) {
-      const docId = this.bagToDocId.get(bagUrl);
-      if (docId) {
-        const entries = await this.chunkRest.list(await this.chunkShelf(bagUrl, docId));
-        if (entries.length) {
-          chunks = new Map(entries.map(({ refHex, ciphertext }) => [refHex, Uint8Array.from(ciphertext)]));
-          this.bagChunks.set(bagUrl, chunks);
-        }
-      }
-    }
-    if (!chunks || chunks.size === 0) return [];
-    const out: { contentRef: Uint8Array; ciphertext: Uint8Array }[] = [];
-    // Snapshot the entries — encryptContent overwrites this same map as it re-seals each chunk.
-    for (const [refHex, ct] of [...chunks.entries()]) {
-      const plaintext = await this.decryptContent(bagUrl, ct);
-      const refBytes = hexToBytes(refHex);
-      const fresh = await this.encryptContent(bagUrl, plaintext, { contentRef: refBytes });
-      out.push({ contentRef: refBytes, ciphertext: fresh });
-    }
-    return out;
-  }
-
-  /** The opaque name a bag's tracked chunks rest under: a digest of the bag URL and its document, so the URL
-   *  never reaches the rest. A reminted bag takes a fresh shelf, and the shelf under its prior document gets dropped. */
-  private async chunkShelf(bagUrl: string, docIdHex: string): Promise<string> {
-    return hexEncode(await webDigest("SHA-256", new TextEncoder().encode(`${bagUrl}\n${docIdHex}`)));
   }
 
   /**
@@ -601,9 +559,8 @@ export class KeyhiveProvider implements CapabilityProvider {
    * (lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-records).
    *
    * A wrap document belongs to one lockbox. It takes its members here and never again, seals this one payload
-   * under `contentRef` with no predecessor, and names no bag: it never enters the bag maps or the tracked
-   * chunks. A removal therefore never has to reach it, and a later seat finds no earlier key in it
-   * (`tests/seat-roll-substrate.probe.test.ts` 8 measures why a wrap through a bag's own document fails both).
+   * under `contentRef` with no predecessor, and names no bag: it never enters the bag maps. A removal therefore never has to reach it, and a later seat finds no earlier key in it
+   * (`tests/seat-roll-substrate.probe.test.ts` 5 measures what a later seat reads through a bag's own document).
    *
    * A reader this identity holds no contact card for goes `unreached`, and no member gets added for it. A
    * failure after the document minted throws: no half-wrapped answer leaves.
@@ -618,21 +575,19 @@ export class KeyhiveProvider implements CapabilityProvider {
     const kh = this.requireKh();
     const self = bytesToHex(kh.whoami.toBytes());
     const readers = [...new Set(args.readers.map((id) => bytesToHex(hexToBytes(id))))].filter((id) => id !== self);
-    const known: { id: string; agent: KH.Agent }[] = [];
+    const known: { id: string; agent: KH.Identifier }[] = [];
     const unreached: string[] = [];
     for (const id of readers) {
-      const agent = await kh.getAgent(new KH.Identifier(hexToBytes(id)));
-      if (agent) known.push({ id, agent }); else unreached.push(id);
+      const agent = identifierOf(id);
+      if (agent && await kh.hasAgent(agent)) known.push({ id, agent }); else unreached.push(id);
     }
-    const read = KH.Access.tryFromString("read");
-    if (!read) throw new Error("[keyhive] Access.tryFromString('read') returned undefined");
     await this.settleEvents();
     const failedBefore = this.failedWrites;
     const docId = await this.generateOwned(new KH.ChangeId(args.contentRef), "a lockbox");
     const docIdHex = bytesToHex(docId.toBytes());
     this.hydratedIslands.add(docIdHex);   // minted here: live in memory, never deferred
     const encrypted = await this.withActiveIsland(docIdHex, async () => {
-      for (const { agent } of known) await kh.addMember(agent.id, KH.MemberedId.document(docId), read, []);
+      for (const { agent } of known) await kh.addMember(agent, KH.MemberedId.document(docId), KH.Power.read());
       return kh.tryEncrypt(docId, new KH.ChangeId(args.contentRef), [], args.payload);
     });
     await this.settleEvents();
@@ -653,15 +608,21 @@ export class KeyhiveProvider implements CapabilityProvider {
   /**
    * Decrypt a ciphertext blob a peer shipped for a bag's document. Succeeds only when this vessel already
    * holds membership reaching the chunk's CGKA epoch (it decrypts with its OWN prekey secret — nothing
-   * secret ever crossed the wire). A member added AFTER the chunk was encrypted reads `Key not found`.
+   * secret ever crossed the wire). A member whose
+   * add, or the update that keyed the chunk, has not arrived here yet reads `Key not found`.
    */
   async decryptContent(bagUrl: string, encryptedBytes: Uint8Array): Promise<Uint8Array> {
-    const doc = await this.requireDoc(bagUrl);
+    const docIdHex = this.bagToDocId.get(bagUrl);
+    if (!docIdHex) throw new Error(`bag not registered: ${bagUrl} (call registerBag first)`);
+    await this.ensureIsland(docIdHex);   // CIV-2b — first access materializes a boot-deferred island
+    const docId = new KH.DocumentId(hexToBytes(docIdHex));
     try {
-      return await this.requireKh().tryDecrypt(doc.docId, KH.Encrypted.fromBytes(encryptedBytes));
+      return await this.requireKh().tryDecrypt(docId, KH.Encrypted.fromBytes(encryptedBytes));
     } catch (error) {
-      // ONLY A KEY NOT FOUND takes a name here; a tamper or any other decrypt fault keeps its own.
-      if (!String(error instanceof Error ? error.message : error).includes(KEY_NOT_FOUND)) throw error;
+      // ONLY AN ABSENT KEY takes a name here; a tamper or any other decrypt fault keeps its own. A document whose key
+      // agreement this stand never joined holds no key at all: keyhive answers it as no document.
+      const said = String(error instanceof Error ? error.message : error);
+      if (!said.includes(KEY_NOT_FOUND) && await this.requireKh().getDocument(docId)) throw error;
       // A BAG A RECARD REMINTED names its lost Document: the seal most likely belongs to the Document that left.
       if (this.remintedBags.has(bagUrl)) throw new SealedUnderLostDocument(bagUrl, error);
       throw new ContentKeyNotHeld(bagUrl, error);
@@ -675,9 +636,9 @@ export class KeyhiveProvider implements CapabilityProvider {
    * prekey secret, no archive, no application key rides here — the joinee holds only its own prekey secret.
    */
   async eventsForPeer(peerAgentIdHex: string): Promise<Uint8Array[]> {
-    const agent = await this.requireKh().getAgent(new KH.Identifier(hexToBytes(peerAgentIdHex)));
-    if (!agent) throw new Error(`peer not known to this provider — exchange contact cards first: ${peerAgentIdHex.slice(0, 16)}…`);
-    const map = await this.requireKh().eventsForAgent(agent);
+    const peer = new KH.Identifier(hexToBytes(peerAgentIdHex));
+    if (!(await this.requireKh().hasAgent(peer))) throw new Error(`peer not known to this provider — exchange contact cards first: ${peerAgentIdHex.slice(0, 16)}…`);
+    const map = await this.requireKh().eventsForAgent(await this.requireKh().getPrincipal(peer));
     return [...(map as Map<unknown, unknown>).values()] as Uint8Array[];
   }
 
@@ -756,15 +717,9 @@ export class KeyhiveProvider implements CapabilityProvider {
     if (!doc) throw new Error(`revoke(): document not in scope: ${bagUrl}`);
 
     const audienceId    = new KH.Identifier(hexToBytes(audience));
-    const audienceAgent = await this.requireKh().getAgent(audienceId);
-    if (!audienceAgent) throw new Error(`revoke(): audience agent not known: ${audience.slice(0, 16)}…`);
+    if (!(await this.requireKh().hasAgent(audienceId))) throw new Error(`revoke(): audience agent not known: ${audience.slice(0, 16)}…`);
 
-    const revocations = await this.withActiveIsland(docIdHex, () => this.requireKh().revokeMember(
-      audienceAgent.id, true, KH.MemberedId.document(docId),
-    ));
-    if (!revocations || revocations.length === 0) {
-      throw new Error("revoke(): revokeMember produced no revocation events");
-    }
+    const revocations = await this.revokeSeat(audienceId, KH.MemberedId.document(docId), docIdHex);
     // Mirror delegate()'s "signature as id"; the events themselves ride the event_handler → EventStore.
     return revocations[0]!.signature;
   }
@@ -776,9 +731,8 @@ export class KeyhiveProvider implements CapabilityProvider {
     }
     await this.ensureIsland(docIdHex);   // CIV-2b — first access materializes a boot-deferred island
     const docId = new KH.DocumentId(hexToBytes(docIdHex));
-    const presenterId = new KH.Identifier(hexToBytes(args.presenter));
-
-    const granted = await this.requireKh().accessForDoc(presenterId, docId);
+    const presenterId = identifierOf(args.presenter);
+    const granted = presenterId && await this.requireKh().accessForDoc(presenterId, docId);
     if (!granted) {
       return { ok: false, reason: "no access granted" };
     }
@@ -824,9 +778,9 @@ export class KeyhiveProvider implements CapabilityProvider {
    * names the group as a membership target and as the audience a bag delegates to.
    *
    * A PersonaGroup founds here (kapae#/keys). A revocation travels down to the documents a group reaches and rolls
-   * their key, where a sentinel Document rolls none; and a member seated after the group reached a document joins
-   * that document's key agreement with no re-delegation (`tests/persona-group-substrate.test.ts`). The founding
-   * identity stands as the group's first admin and upstream of every seat it makes.
+   * their key; and a member seated after the group reached a document joins that document's key agreement with no
+   * re-delegation (`tests/persona-group-substrate.test.ts`). The founding identity holds the group's one root seat,
+   * and the group falls with it (`RevocationStrandsMembers`).
    */
   async createGroup(): Promise<{ groupId: string }> {
     const kh = this.requireKh();
@@ -860,11 +814,8 @@ export class KeyhiveProvider implements CapabilityProvider {
     const kh = this.requireKh();
     const { gid } = await this.requireGroup(groupId);
     const identifier = new KH.Identifier(hexToBytes(memberIdentifierHex));
-    const agent = await kh.getAgent(identifier);
-    if (!agent) throw new Error(`[keyhive] agent not found for group addMember: ${memberIdentifierHex.slice(0, 16)}…`);
-    const access = KH.Access.tryFromString("admin");
-    if (!access) throw new Error("[keyhive] Access.tryFromString('admin') returned undefined");
-    await this.withActiveIsland(groupId, () => kh.addMember(agent.id, KH.MemberedId.group(gid), access, []));
+    if (!(await kh.hasAgent(identifier))) throw new Error(`[keyhive] agent not found for group addMember: ${memberIdentifierHex.slice(0, 16)}…`);
+    await this.withActiveIsland(groupId, () => kh.addMember(identifier, KH.MemberedId.group(gid), KH.Power.admin()));
   }
 
   /**
@@ -875,40 +826,65 @@ export class KeyhiveProvider implements CapabilityProvider {
    *                      writes nothing and never throws.
    *   · `revoked`      — this identity revoked the seat. The removal converges across replicas, and every document
    *                      the group reaches rolls its key past the party.
-   *   · `no-authority` — the seat stands, and this identity holds no hand over it. REVOKE AUTHORITY FOLLOWS THE
-   *                      SEATING LINEAGE: the hand that seated a party revokes it, and so does a hand upstream of
-   *                      that seat; a peer seated beside the party holds none, admin or not, and a junior never
-   *                      revokes the founder (`tests/persona-group-substrate.test.ts`).
-   *
-   * A THROW AFTER THE GROUP MOVED READS AS DONE. The founder's own departure while it seated others throws, and its
-   * seat still leaves (the same file's canary, G8). So any other fault reads the seat again: a direct seat that
-   * left answers `revoked`, and the roll the removal owes still reaches its subscribers
-   * (`persona-group-founder-removal.test.ts`); a seat that still stands names a refusal before any mutation, and
-   * the fault rides out.
+   *   · `no-authority` — the seat stands, and this identity cannot take it: it holds less than admin and did not give
+   *                      the seat itself, or the group would fall with the seat (`RevocationStrandsMembers`). Any other
+   *                      seat falls to any admin, whoever gave it.
    */
   async revokeGroupSeat(memberIdentifierHex: string, groupId: string): Promise<{ how: "revoked" | "gone" | "no-authority" }> {
     const kh = this.requireKh();
     const { gid } = await this.requireGroup(groupId);
-    const identifier = new KH.Identifier(hexToBytes(memberIdentifierHex));
-    const agent = await kh.getAgent(identifier);
-    if (!agent) return { how: "gone" };
-    // A party with no direct seat here draws an empty revocation from Keyhive (measured), so it reads `gone`.
+    const identifier = identifierOf(memberIdentifierHex);
+    if (!identifier || !(await kh.hasAgent(identifier))) return { how: "gone" };
+    // Keyhive signs a fresh revocation over a seat already dead, so the seat gets read first.
+    if (!(await this.directSeatStands(identifier, groupId))) return { how: "gone" };
     try {
-      const revocations = await this.withActiveIsland(groupId, () => kh.revokeMember(agent.id, true, KH.MemberedId.group(gid)));
-      return revocations.length === 0 ? { how: "gone" } : { how: "revoked" };
+      await this.revokeSeat(identifier, KH.MemberedId.group(gid), groupId);
+      return { how: "revoked" };
     } catch (err) {
-      const said = err instanceof Error ? err.message : String(err);
-      if (/proof missing/i.test(said)) return { how: "no-authority" };
-      if (!(await this.directSeatStands(identifier, groupId))) return { how: "revoked" };
+      if (err instanceof RevocationStrandsMembers || (err instanceof Error && err.message.includes(NO_STANDING_TO_REVOKE))) return { how: "no-authority" };
       throw err;
     }
+  }
+
+  /** Revoke one party's seats in a Document or Group, its other members kept; refuses where the members would fall with it. */
+  private async revokeSeat(party: KH.Identifier, membered: KH.MemberedId, subject: string): Promise<KH.SignedRevocation[]> {
+    const who = bytesToHex(party.toBytes());
+    if (await this.strandsWithout(who, subject)) throw new RevocationStrandsMembers(who, subject);
+    return this.withActiveIsland(subject, () => this.requireKh().revokeMember(party, true, membered));
+  }
+
+  /**
+   * Whether the subject's members fall when `who` leaves. It walks the live certificates from the subject's own root,
+   * passing `who` by. Keyhive re-issues the leaving party's seats from the REVOKER, so one hand must still stand without
+   * `who`: this identity's own. Where this identity itself leaves nobody re-issues, so every other member must stand.
+   */
+  private async strandsWithout(who: string, subject: string): Promise<boolean> {
+    const kh = this.requireKh();
+    const self = bytesToHex(kh.whoami.toBytes());
+    const certificates = [...(await kh.membershipOpsForAgent(await kh.getPrincipal(kh.whoami.toIdentifier()))).values()] as KH.Event[];
+    const revoked = new Set(certificates.flatMap((e) => { const id = e.asSignedRevocation()?.revocation?.revoked; return id ? [hexEncode(id)] : []; }));
+    const seats: { from: string; to: string }[] = [];
+    for (const event of certificates) {
+      const signed = event.asSignedDelegation();
+      const seat = signed?.delegation;
+      if (!signed || !seat || revoked.has(hexEncode(signed.id)) || bytesToHex(seat.subject.toBytes()) !== subject) continue;
+      seats.push({ from: bytesToHex(seat.issuer.toBytes()), to: bytesToHex(seat.delegate.toBytes()) });
+    }
+    const reached = (passing?: string): Set<string> => {
+      const out = new Set([subject]);
+      for (const at of out) for (const { from, to } of seats) if (from === at && to !== passing) out.add(to);
+      return out;
+    };
+    const before = reached(), after = reached(who);
+    if (who !== self) return before.has(self) && !after.has(self);
+    return [...before].some((id) => id !== self && !after.has(id));
   }
 
   /** Whether `identifier` holds a DIRECT seat in the group on this replica: a seat through a member group reads no. */
   private async directSeatStands(identifier: KH.Identifier, groupId: string): Promise<boolean> {
     const { group } = await this.requireGroup(groupId);
     const want = bytesToHex(identifier.toBytes());
-    return (await group.members()).some(({ who }) => bytesToHex(who.id.toBytes()) === want);
+    return (await group.members()).some(({ who }) => bytesToHex(who.toBytes()) === want);
   }
 
   /** Whether an agent reaches a group, directly or through a member group, on this replica. A group this replica
@@ -918,9 +894,9 @@ export class KeyhiveProvider implements CapabilityProvider {
     const found = await this.findGroup(groupId);
     if (!found) return { ok: false, reason: `[keyhive] group not found: ${groupId.slice(0, 16)}…` };
     const { group } = found;
-    const identifier = new KH.Identifier(hexToBytes(agentIdentifierHex));
+    const agent = bytesToHex(hexToBytes(agentIdentifierHex));
     const members = await group.transitiveMembers();
-    return members.some((membership) => bytesToHex(membership.who.id.toBytes()) === bytesToHex(identifier.toBytes()))
+    return members.some((membership) => bytesToHex(membership.who.id.toBytes()) === agent)
       ? { ok: true }
       : { ok: false, reason: "no access granted in group" };
   }
@@ -950,13 +926,9 @@ export class KeyhiveProvider implements CapabilityProvider {
     if (!doc) throw new Error(`[keyhive] sentinel doc not found: ${sentinelDocIdHex.slice(0, 16)}…`);
 
     const agentId = new KH.Identifier(hexToBytes(memberIdentifierHex));
-    const agent   = await this.requireKh().getAgent(agentId);
-    if (!agent) throw new Error(`[keyhive] agent not found for sentinel addMember: ${memberIdentifierHex.slice(0, 16)}…`);
+    if (!(await this.requireKh().hasAgent(agentId))) throw new Error(`[keyhive] agent not found for sentinel addMember: ${memberIdentifierHex.slice(0, 16)}…`);
 
-    const access  = KH.Access.tryFromString("admin");
-    if (!access) throw new Error("[keyhive] Access.tryFromString('admin') returned undefined");
-
-    await this.withActiveIsland(sentinelDocIdHex, () => this.requireKh().addMember(agent.id, KH.MemberedId.document(docId), access, []));
+    await this.withActiveIsland(sentinelDocIdHex, () => this.requireKh().addMember(agentId, KH.MemberedId.document(docId), KH.Power.admin()));
   }
 
   /**
@@ -981,13 +953,9 @@ export class KeyhiveProvider implements CapabilityProvider {
     if (!doc) throw new Error(`[keyhive] sentinel doc not found for revoke: ${sentinelDocIdHex.slice(0, 16)}…`);
 
     const agentId = new KH.Identifier(hexToBytes(memberIdentifierHex));
-    const agent   = await this.requireKh().getAgent(agentId);
-    if (!agent) throw new Error(`[keyhive] agent not found for sentinel revoke: ${memberIdentifierHex.slice(0, 16)}…`);
+    if (!(await this.requireKh().hasAgent(agentId))) throw new Error(`[keyhive] agent not found for sentinel revoke: ${memberIdentifierHex.slice(0, 16)}…`);
 
-    const revocations = await this.withActiveIsland(sentinelDocIdHex, () => this.requireKh().revokeMember(agent.id, true, KH.MemberedId.document(docId)));
-    if (!revocations || revocations.length === 0) {
-      throw new Error("[keyhive] revokeSentinelMember produced no revocation events");
-    }
+    const revocations = await this.revokeSeat(agentId, KH.MemberedId.document(docId), bytesToHex(docId.toBytes()));
     return { bytes: revocations[0]!.signature };
   }
 
@@ -1025,8 +993,8 @@ export class KeyhiveProvider implements CapabilityProvider {
     sentinelDocIdHex:   string,
   ): Promise<{ ok: boolean; reason?: string }> {
     const docId      = new KH.DocumentId(hexToBytes(sentinelDocIdHex));
-    const identifier = new KH.Identifier(hexToBytes(agentIdentifierHex));
-    const access     = await this.requireKh().accessForDoc(identifier, docId);
+    const identifier = identifierOf(agentIdentifierHex);
+    const access     = identifier && await this.requireKh().accessForDoc(identifier, docId);
     if (!access) return { ok: false, reason: "no access granted in sentinel" };
     return { ok: true };
   }
@@ -1050,7 +1018,6 @@ export class KeyhiveProvider implements CapabilityProvider {
       await this.ensureIsland(id);
       const kh = this.requireKh();
       const docId = new KH.DocumentId(hexToBytes(id));
-      if (!(await kh.getDocument(docId))) return null;
       const access = await kh.accessForDoc(new KH.Identifier(hexToBytes(agentIdentifierHex)), docId);
       return access ? access.toString().toLowerCase() : null;
     } catch { return null; }
@@ -1062,8 +1029,8 @@ export class KeyhiveProvider implements CapabilityProvider {
    * once its membership events reached this provider (the seat), never from the pinned id alone.
    */
   async knowsAgent(agentIdentifierHex: string): Promise<boolean> {
-    const agent = await this.requireKh().getAgent(new KH.Identifier(hexToBytes(agentIdentifierHex)));
-    return agent !== undefined && agent !== null;
+    const agent = identifierOf(agentIdentifierHex);
+    return agent !== null && this.requireKh().hasAgent(agent);
   }
 
   /**
@@ -1174,6 +1141,6 @@ export class KeyhiveProvider implements CapabilityProvider {
     this.delegations.clear();
     this.delegationAudience.clear();
     this.delegationBag.clear();
-    this.bagChunks.clear();
+    this.seatSubjects.clear();
   }
 }

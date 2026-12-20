@@ -13,7 +13,7 @@ export type {
   PeerDID, KeyhiveAccess, EventStoreRef,
 } from "./capability-provider.js";
 
-export { KeyhiveProvider, ArchiveIdentityMismatch, PrekeySecretAbsent, SealedUnderLostDocument, ContentKeyNotHeld, ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-provider.js";
+export { KeyhiveProvider, ArchiveIdentityMismatch, RevocationStrandsMembers, PrekeySecretAbsent, SealedUnderLostDocument, ContentKeyNotHeld, ensureKeyhiveWasm, setKeyhiveWasmBytes, KEYHIVE_TRACE_ENV, keyhiveTraceAsked } from "./keyhive-provider.js";
 export { makeFaceBagDoor, faceOwnerVerifier } from "./face-bag-door.js";
 export type { FaceBagDoor } from "./face-bag-door.js";
 export { answerKahuaCap } from "./kahua-cap.js";
@@ -31,8 +31,6 @@ export { certificateUnderChain, chainName, faceStanding, ownChainStanding } from
 export type { RealmWriters } from "./island-session-proof.js";
 export type { IslandSessionProof, SessionAsk, SessionReading } from "./island-session-proof.js";
 export { islandSessionDoor } from "./island-session-proof.js";
-export type { ProviderChunkRest } from "./capability-provider.js";
-export { memoryProviderChunkRest } from "./capability-provider.js";
 export { packPersonaCrossing, applyPersonaCrossing } from "./persona-crossing.js";
 export type { PersonaCrossingBundle, CrossingContent, CrossingPlaintext } from "./persona-crossing.js";
 export { runFaceJoin, gateFaceJoin } from "./face-join.js";

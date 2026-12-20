@@ -188,8 +188,6 @@ export interface SealedStoreShore {
   /** The cleartext-local tier: a staged body by its plaintext address, and the landing of a body this vessel
    *  opened. It answers the plaintext's own address. */
   readonly staged: { read(cid: string): Uint8Array | null | Promise<Uint8Array | null>; write(plaintext: Uint8Array): string | Promise<string> };
-  /** Durable rest for the Keyhive chunks each identity tracks per bag: ciphertext under opaque shelf names. */
-  readonly chunks?: ProviderChunkRest;
   /** Every sealed value's address this rest holds (names alone, no byte opened): the held set the vessel's re-share names. */
   readonly held?: () => readonly string[] | Promise<readonly string[]>;
 }
@@ -272,7 +270,6 @@ import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
 import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier } from "./face-bag-door.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
-import type { ProviderChunkRest } from "./capability-provider.js";
 import { seatContentKeys, type ContentKeySeat } from "./content-key-seat.js";
 import { faceSeatTable, standSiblingEntry, type FaceSeat } from "./face-seat-table.js";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_LANE_VERBS, type CrossFacePorts, type FaceEnginePorts, type FaceLanePorts } from "./face-lane.js";
@@ -483,7 +480,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       ...(lease.kind === "epoch" ? { expectedEpoch: lease.n } : {}),
       dyad: await requireDyadReader(dyadReading, "the Binding Gate")(face.deviceEdge.personaRootDid, face.deviceEdge.deviceVerifyingKey),
       ...await (async () => { const archive = await readVeilAtRest(face.atom.seed, face.personaGroupId, handle); return archive ? { veilArchiveBytes: archive } : {}; })(),
-      ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
       ...(typeof face.handleIndex === "number" ? { handle: face.handleIndex } : {}),
       ...(face.recard ? { recard: true as const } : {}),
     });
@@ -1486,7 +1482,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const archive = await readVeilAtRest(daemonAuth.atom!.seed, daemonAuth.personaGroupId!, typeof daemonAuth.handleIndex === "number" ? `h${daemonAuth.handleIndex}` : "worn");
             return archive ? { veilArchiveBytes: archive } : {};
           })() : {}),
-          ...(sealedStore?.chunks ? { chunkRest: sealedStore.chunks } : {}),
           ...(typeof daemonAuth.handleIndex === "number" ? { handle: daemonAuth.handleIndex } : {}),
         }));
       } catch (error) {
@@ -2161,8 +2156,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               verifyGroupMembership:    (a: string, g: string) => veil.verifyGroupMembership(a, g),
               addGroupMember:           (a: string, g: string) => veil.addGroupMember(a, g),
               revokeGroupSeat:          (a: string, g: string) => veil.revokeGroupSeat(a, g),
-              // The provider holding each bag re-seals its standing chunks for the new seat.
-              reSealBag:                (bagUrl: string) => veil.reSealBag(bagUrl),
               eventsForPeer:            (peer: string) => veil.eventsForPeer(peer),
               contactCard:              () => veil.contactCard(),
             };
@@ -2191,8 +2184,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
                 personaGroupId:         faceGroup(),
                 leaseEpoch:             lease.n,
                 dyad:                   () => joineeDyad,
-                // Re-seal the standing chunks of registered bags for the new seat.
-                reseal: daemonAuth.registerBags,
               },
               founderEdge: ownEdge, signGrant: faceAtom().sign, atomSeed: meshHexToBytes(daemonAuth.atom!.seed),
               founderProof: { personaKel: founderKel, dyad: (key) => key.toLowerCase() === ownEdge.deviceVerifyingKey.toLowerCase() ? founderDyad : "unknown" },

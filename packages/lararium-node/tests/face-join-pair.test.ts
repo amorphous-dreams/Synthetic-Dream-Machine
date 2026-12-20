@@ -58,7 +58,7 @@ describe("face-join — the granting half, proven end to end", () => {
 
     const outcome = await runFaceJoin(founder, {
       kind: "face-join",
-      contactCard: new TextDecoder().decode(await joinee.contactCard()),
+      contactCard: Buffer.from(await joinee.contactCard()).toString("base64"),
       deviceEdge: edge,
     }, ctx);
 
@@ -69,7 +69,7 @@ describe("face-join — the granting half, proven end to end", () => {
     const joineeAgentIdHex = outcome.grant.joineeAgentIdHex;
 
     // The joinee becomes a member off the grant alone — no seed crossed, only public ops.
-    await joinee.receiveContactCard(new TextEncoder().encode(outcome.grant.founderCard));
+    await joinee.receiveContactCard(new Uint8Array(Buffer.from(outcome.grant.founderCard, "base64")));
     await joinee.ingestPeerEvents(outcome.grant.capEvents.map(b64));
 
     // Seal AFTER the add, so the ciphertext keys to an epoch the joinee stands inside.
@@ -90,17 +90,17 @@ describe("face-join — the granting half, proven end to end", () => {
     expect(new TextDecoder().decode(read)).toBe("the face reads this");
   }, 60_000);
 
-  test("content sealed BEFORE the add stays shut — the forward-only boundary holds", async () => {
+  test("content sealed BEFORE the add opens for the seat the join gives, with no second delegation", async () => {
     const founder = await makeVessel(11);
     const joinee  = await makeVessel(112);
 
     const pg = await founder.createGroup();   // the founder stands seated in the group it founds
 
-    // Sealed FIRST — the joinee has no seat yet, so this chunk keys to an epoch it never stood in.
+    // Sealed FIRST — the joinee has no seat yet. Keyhive hands a newcomer the keys that stood before it.
     const BAG = "lar:///ha.ka.ba/bags/catalog/before-the-join";
     const { docId } = await founder.registerBag(BAG);
     await founder.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
-    const sealedEarly = await founder.encryptContent(BAG, new TextEncoder().encode("sealed too soon"));
+    const sealedEarly = await founder.encryptContent(BAG, new TextEncoder().encode("sealed before the join"));
 
     const edge = await buildDeviceDelegation({
       personaRootSeed:    ROOT_SEED,
@@ -110,7 +110,7 @@ describe("face-join — the granting half, proven end to end", () => {
     });
     const outcome = await runFaceJoin(founder, {
       kind: "face-join",
-      contactCard: new TextDecoder().decode(await joinee.contactCard()),
+      contactCard: Buffer.from(await joinee.contactCard()).toString("base64"),
       deviceEdge: edge,
     }, {
       personaRootDid: edge.personaRootDid, hearthTrueName: HEARTH,
@@ -120,27 +120,21 @@ describe("face-join — the granting half, proven end to end", () => {
     expect(outcome.ok).toBe(true);
     if (!outcome.ok) return;
 
-    await joinee.receiveContactCard(new TextEncoder().encode(outcome.grant.founderCard));
+    await joinee.receiveContactCard(new Uint8Array(Buffer.from(outcome.grant.founderCard, "base64")));
     await joinee.ingestPeerEvents(outcome.grant.capEvents.map(b64));
     await joinee.ingestPeerEvents(await founder.eventsForPeer(outcome.grant.joineeAgentIdHex));
     joinee.adoptBag(BAG, docId);
 
-    // THE RE-DELEGATE. A bag delegated to the group BEFORE this member joined does not see the re-keyed group:
-    // the transitive re-key never propagates backward onto an earlier delegation. So the founder delegates it
-    // again, and only then does the bag's tree carry an epoch this member stands inside. A face-join that
-    // seated a member and stopped here would leave that member reading nothing in every bag the group already
-    // held — membership without reach.
-    await founder.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
-
-    // THE CONTROL. A chunk sealed AFTER the add, in the very same bag, opens — which proves the joinee's scope,
-    // membership and key material all stand. Without it, the refusal below could read as a doc the joinee never
-    // resolved, and the test would pass while proving nothing about ordering.
+    expect(new TextDecoder().decode(await joinee.decryptContent(BAG, sealedEarly))).toBe("sealed before the join");
     const sealedLate = await founder.encryptContent(BAG, new TextEncoder().encode("sealed in time"));
     await joinee.ingestPeerEvents(await founder.eventsForPeer(outcome.grant.joineeAgentIdHex));
     expect(new TextDecoder().decode(await joinee.decryptContent(BAG, sealedLate))).toBe("sealed in time");
-
-    // A seat does NOT reach backward. Same bag, same member, same scope — and the early chunk stays shut.
-    await expect(joinee.decryptContent(BAG, sealedEarly)).rejects.toThrow();
+    // CONTROL: a vessel the group never seated holds the same events and opens neither.
+    const stranger = await makeVessel(119);
+    await stranger.receiveContactCard(await founder.contactCard());
+    await stranger.ingestPeerEvents(await founder.eventsForPeer(outcome.grant.joineeAgentIdHex));
+    stranger.adoptBag(BAG, docId);
+    for (const sealed of [sealedEarly, sealedLate]) await expect(stranger.decryptContent(BAG, sealed)).rejects.toThrow();
   }, 60_000);
 
   test("a WIPED joinee recovers from its ARCHIVE — never from a re-summons, forced or not", async () => {
@@ -168,7 +162,7 @@ describe("face-join — the granting half, proven end to end", () => {
       personaRootDid: edge.personaRootDid, hearthTrueName: HEARTH,
       personaGroupId: pg.groupId, dyad: () => "clear", leaseEpoch: 0, now: NOW,
     };
-    const cardOf = async (v: KeyhiveProvider) => new TextDecoder().decode(await v.contactCard());
+    const cardOf = async (v: KeyhiveProvider) => Buffer.from(await v.contactCard()).toString("base64");
 
     const first = await runFaceJoin(founder, { kind: "face-join", contactCard: await cardOf(joinee), deviceEdge: edge }, ctx);
     expect(first.ok).toBe(true);
@@ -177,7 +171,7 @@ describe("face-join — the granting half, proven end to end", () => {
     const BAG = "lar:///ha.ka.ba/bags/catalog/wiped-store";
     const { docId } = await founder.registerBag(BAG);
     await founder.delegate({ bagUrl: BAG, audience: pg.groupId, access: "read" });
-    await joinee.receiveContactCard(new TextEncoder().encode(first.grant.founderCard));
+    await joinee.receiveContactCard(new Uint8Array(Buffer.from(first.grant.founderCard, "base64")));
     await joinee.ingestPeerEvents(first.grant.capEvents.map(b64));
     await joinee.ingestPeerEvents(await founder.eventsForPeer(first.grant.joineeAgentIdHex));
     joinee.adoptBag(BAG, docId);
@@ -198,7 +192,7 @@ describe("face-join — the granting half, proven end to end", () => {
     expect(plain.ok).toBe(true);
     if (!plain.ok) return;
     expect(plain.grant.reKeyed).toBe(false);
-    await wiped.receiveContactCard(new TextEncoder().encode(plain.grant.founderCard));
+    await wiped.receiveContactCard(new Uint8Array(Buffer.from(plain.grant.founderCard, "base64")));
     await wiped.ingestPeerEvents(plain.grant.capEvents.map(b64));
     wiped.adoptBag(BAG, docId);
     await expect(wiped.decryptContent(BAG, sealed)).rejects.toThrow();
@@ -237,7 +231,7 @@ describe("face-join — the granting half, proven end to end", () => {
     };
     const summons = {
       kind: "face-join" as const,
-      contactCard: new TextDecoder().decode(await joinee.contactCard()),
+      contactCard: Buffer.from(await joinee.contactCard()).toString("base64"),
       deviceEdge: edge,
     };
 

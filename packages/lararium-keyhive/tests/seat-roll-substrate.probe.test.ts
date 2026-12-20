@@ -3,30 +3,28 @@
  *
  * The law says a seat without standing gets revoked by every vessel that reads the shadow and holds revoke
  * authority, with no coordinator. That holds only as far as the substrate holds it, so this file MEASURES
- * Keyhive 0.3.0-alpha.1 and asserts what it read. Each assertion stands as a canary: an upstream that answers
- * otherwise re-scopes the key side, and this file says so first.
+ * Keyhive 0.11.0 and asserts what it read. Each assertion stands as a canary: an upstream that answers
+ * otherwise re-scopes the key side, and this file says so first. The reading on 0.3.0-alpha.1 differed at 1, 4, 5, 6, 7
+ * and 8.
  *
  * WHAT IT READ.
- *   1. REVOKE AUTHORITY FOLLOWS THE SEATING LINEAGE. The hand that seated a party revokes it, and so does any
- *      hand upstream of that seat. A peer seated beside the party, admin or not, holds no revoke authority.
- *   2. Two hands of one lineage that revoke at once land one outcome on every replica.
+ *   1. ANY ADMIN REVOKES ANY SEAT. A peer seated beside the party revokes it as the seating hand does.
+ *   2. Two hands that revoke at once land one outcome on every replica.
  *   3. A revocation runs forward only: the removed party keeps what it read and opens nothing sealed after.
- *   4. A second revocation of a seat already gone produces no event (the provider throws on it).
- *   5. A fresh seat after a revocation opens nothing from the span it missed.
- *   6. A party seated by two hands leaves only under a hand upstream of BOTH seats; a hand upstream of one
- *      meets a refusal for the whole call.
- *   7. A junior never revokes its senior, so two peers cannot revoke each other at the key layer.
- *   8. A SENTINEL DOCUMENT'S REVOCATION ROLLS NO BAG KEY. A bag delegated to a sentinel Document keeps the removed
- *      party's leaf: the lattice answers "no access" while content sealed AFTER the revocation still opens for
- *      the removed party, re-delegated or not. Keyhive carries a removal down to the documents a GROUP reaches
- *      and to nothing a Document reaches.
- *   9. A true Keyhive Group in the same seat rolls the bag's key at the revocation.
+ *   4. A second revocation of a seat already gone signs a second certificate and moves nothing.
+ *   5. A FRESH SEAT AFTER A REVOCATION OPENS THE SPAN IT MISSED. Every add hands the document's earlier keys to the
+ *      newcomer. What must stay shut to a returned party rides a content key of its own (`keyhive-lockbox.ts`).
+ *   6. A party seated by two hands leaves both seats under either hand.
+ *   7. A junior whose own seat hangs from its senior meets this house's refusal (`RevocationStrandsMembers`), since
+ *      that act would cut the junior off too.
+ *   8. A sentinel Document's revocation rolls the key of a bag delegated to it.
+ *   9. A Keyhive Group in the same seat rolls the bag's key as well.
  *
  * A probe measures; it does not wish.
  */
 import { describe, test, expect } from "vitest";
 import * as KH from "@keyhive/keyhive/slim";
-import { KeyhiveProvider, InMemoryEventStore } from "../src/index.js";
+import { KeyhiveProvider, InMemoryEventStore, RevocationStrandsMembers } from "../src/index.js";
 import { ensureKeyhiveWasm } from "../src/keyhive-provider.js";
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -73,11 +71,12 @@ async function lineage(base: number) {
 const holds = async (p: KeyhiveProvider, id: string, doc: string) => (await p.verifySentinelMembership(id, doc)).ok;
 
 describe("the substrate under a seat's roll", () => {
-  test("PROBE 1: revoke authority follows the seating lineage, and a peer beside the seat holds none", async () => {
+  test("PROBE 1: a peer beside the seat revokes it, as the seating hand would", async () => {
     const { b, ids, docIdHex } = await lineage(0x40);
     expect(await holds(b, ids.c, docIdHex)).toBe(true);
-    await expect(b.revokeSentinelMember(ids.c, docIdHex)).rejects.toThrow(/proof missing/i);
-    expect(await holds(b, ids.c, docIdHex)).toBe(true);
+    await b.revokeSentinelMember(ids.c, docIdHex);
+    expect(await holds(b, ids.c, docIdHex)).toBe(false);
+    for (const stays of [ids.f, ids.a, ids.b]) expect(await holds(b, stays, docIdHex)).toBe(true);
   });
 
   test("PROBE 2: the seating hand and a hand upstream revoke at once, and every replica lands one outcome", async () => {
@@ -108,50 +107,50 @@ describe("the substrate under a seat's roll", () => {
     expect(dec(await a.decryptContent(BAG, after))).toBe("sealed after c left");     // a member that stayed reads on
   });
 
-  test("PROBE 4: a second revocation of a seat already gone produces no event", async () => {
+  test("PROBE 4: a second revocation of a seat already gone moves nothing", async () => {
     const { f, a, ids, docIdHex } = await lineage(0x70);
     await a.revokeSentinelMember(ids.c, docIdHex);
     await ship(a, f);
     expect(await holds(f, ids.c, docIdHex)).toBe(false);
-    await expect(f.revokeSentinelMember(ids.c, docIdHex)).rejects.toThrow(/no revocation events/i);
+    await f.revokeSentinelMember(ids.c, docIdHex);       // a second certificate over the dead seat, and no throw
+    expect(await holds(f, ids.c, docIdHex)).toBe(false);
+    for (const stays of [ids.f, ids.a, ids.b]) expect(await holds(f, stays, docIdHex)).toBe(true);
   });
 
-  test("PROBE 5: a fresh seat after a revocation opens nothing from the span it missed", async () => {
+  test("PROBE 5: a fresh seat after a revocation opens the span it missed", async () => {
     const { f, a, c, ids, docIdHex } = await lineage(0x80);
     await a.revokeSentinelMember(ids.c, docIdHex);
     await ship(a, f);
     const missed = await f.encryptContent(BAG, enc("sealed in the span c missed"));
     await f.addSentinelMember(ids.c, docIdHex);
     const fresh = await f.encryptContent(BAG, enc("sealed after the fresh seat"));
-    await ship(a, c); await ship(f, c);
+    await ship(a, c);
+    await expect(c.decryptContent(BAG, missed)).rejects.toThrow();                   // CONTROL: shut until the fresh seat arrives
+    await ship(f, c);
     expect(await holds(f, ids.c, docIdHex)).toBe(true);
     expect(dec(await c.decryptContent(BAG, fresh))).toBe("sealed after the fresh seat");
-    await expect(c.decryptContent(BAG, missed)).rejects.toThrow();
+    expect(dec(await c.decryptContent(BAG, missed))).toBe("sealed in the span c missed");
   });
 
-  test("PROBE 6: a party seated by two hands leaves only under a hand upstream of BOTH seats", async () => {
+  test("PROBE 6: a party seated by two hands leaves both seats under either hand", async () => {
     const { f, a, ids, docIdHex } = await lineage(0x90);
     await f.addSentinelMember(ids.c, docIdHex);          // a second seat for c, from the founder's own hand
     await ship(f, a);
-    // The junior hand seated c once and stands upstream of that seat alone: its revoke REFUSES whole.
-    await expect(a.revokeSentinelMember(ids.c, docIdHex)).rejects.toThrow(/proof missing/i);
-    const afterJunior = await holds(a, ids.c, docIdHex);
-    await ship(a, f);
-    await f.revokeSentinelMember(ids.c, docIdHex);       // the founder stands upstream of both
-    await ship(f, a);
-    expect(afterJunior).toBe(true);                      // the refused call left the seat standing
-    expect(await holds(f, ids.c, docIdHex)).toBe(false);
+    await a.revokeSentinelMember(ids.c, docIdHex);       // the junior hand seated c once, and clears both seats
     expect(await holds(a, ids.c, docIdHex)).toBe(false);
+    await ship(a, f);
+    expect(await holds(f, ids.c, docIdHex)).toBe(false);
+    for (const stays of [ids.f, ids.a, ids.b]) expect(await holds(f, stays, docIdHex)).toBe(true);
   });
 
-  test("PROBE 7: a junior never revokes its senior", async () => {
+  test("PROBE 7: a junior whose seat hangs from its senior never revokes it", async () => {
     const { a, c, ids, docIdHex } = await lineage(0xa0);
-    await expect(c.revokeSentinelMember(ids.a, docIdHex)).rejects.toThrow(/proof missing/i);
+    await expect(c.revokeSentinelMember(ids.a, docIdHex)).rejects.toBeInstanceOf(RevocationStrandsMembers);
     await a.revokeSentinelMember(ids.c, docIdHex);       // while the senior revokes the junior freely
     expect(await holds(a, ids.c, docIdHex)).toBe(false);
     expect(await holds(a, ids.a, docIdHex)).toBe(true);
   });
-  test("PROBE 8: a sentinel Document's revocation rolls no key of a bag delegated to it", async () => {
+  test("PROBE 8: a sentinel Document's revocation rolls the key of a bag delegated to it", async () => {
     const f = await stand(0xb0), c = await stand(0xb1), d = await stand(0xb2);
     await introduce([f, c, d]);
     const pg = await f.createSentinelDoc("lar:///probe.seat.roll/sentinel-over-a-bag");
@@ -174,14 +173,10 @@ describe("the substrate under a seat's roll", () => {
     expect((await f.verify({ bagUrl: HELD, presenter: idC, access: "read" })).ok).toBe(false);
     const after = await f.encryptContent(HELD, enc("sealed after the revocation"));
     await sync();
-    // CANARY (measured on 0.3.0-alpha.1): the bag's key agreement keeps the removed party's leaf.
-    expect(await opens(c, after)).toBe(true);
+    // CANARY (measured on 0.11.0): the removal reaches the bag's key agreement through the Document.
+    expect(await opens(c, after)).toBe(false);
     expect(await opens(d, after)).toBe(true);
-    // A re-delegation to the same sentinel rolls nothing either.
-    await f.delegate({ bagUrl: HELD, audience: pg.agentIdHex, access: "read" });
-    const regranted = await f.encryptContent(HELD, enc("sealed after the re-delegation"));
-    await sync();
-    expect(await opens(c, regranted)).toBe(true);
+    expect(await opens(c, before)).toBe(true);           // forward only
   });
 
   test("PROBE 9: a Keyhive Group in the same seat rolls the bag's key at the revocation", async () => {
@@ -195,23 +190,23 @@ describe("the substrate under a seat's roll", () => {
     await d.receiveContactCard(await f.contactCard());
     const gid = await f.generateGroup([]);
     const group = (await f.getGroup(gid))!;
-    const admin = KH.Access.tryFromString("admin")!, read = KH.Access.tryFromString("read")!;
-    const cAgent = (await f.getAgent(cInd.toIdentifier()))!, dAgent = (await f.getAgent(dInd.toIdentifier()))!;
-    await f.addMember(cAgent.id, KH.MemberedId.group(gid), admin, []);
-    await f.addMember(dAgent.id, KH.MemberedId.group(gid), admin, []);
+    const admin = KH.Power.tryFromString("admin")!, read = KH.Power.tryFromString("read")!;
+    const cId = cInd.toIdentifier(), dId = dInd.toIdentifier();
+    await f.addMember(cId, KH.MemberedId.group(gid), admin);
+    await f.addMember(dId, KH.MemberedId.group(gid), admin);
     const docId = await f.generateDocument([], cid(1), []);
-    await f.addMember(group.toAgent().id, KH.MemberedId.document(docId), read, []);
+    await f.addMember(gid.toIdentifier(), KH.MemberedId.document(docId), read);
     const sync = async () => {
       for (const p of [c, d]) {
-        const agent = (await f.getAgent((await p.individual()).id))!;
+        const agent = (await f.getPrincipal((await p.individual()).id))!;
         await p.ingestEventsBytes([...(await f.eventsForAgent(agent) as Map<unknown, Uint8Array>).values()]);
       }
     };
     const opens = (p: KH.Keyhive, ct: Uint8Array) => p.tryDecrypt(docId, KH.Encrypted.fromBytes(ct)).then(() => true, () => false);
-    const before = (await f.tryEncrypt(docId, cid(2), [cid(1)], enc("sealed while c stood"))).encryptedContent().toBytes();
+    const before = (await f.tryEncrypt(docId, cid(2), [], enc("sealed while c stood"))).encryptedContent().toBytes();
     await sync();
     expect(await opens(c, before)).toBe(true);
-    await f.revokeMember(cAgent.id, true, KH.MemberedId.group(gid));
+    await f.revokeMember(cId, true, KH.MemberedId.group(gid));
     const after = (await f.tryEncrypt(docId, cid(3), [cid(2)], enc("sealed after the revocation"))).encryptedContent().toBytes();
     await sync();
     expect(await opens(c, after)).toBe(false);

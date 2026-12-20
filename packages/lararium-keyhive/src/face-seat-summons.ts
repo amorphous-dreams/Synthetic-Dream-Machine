@@ -22,6 +22,7 @@ import type { IntentVerbRegistry } from "@lararium/mesh/intent-verbs";
 import type { IntentView } from "@lararium/mesh/intent-read";
 import type { DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import type { IntentSigner } from "@lararium/mesh/intent-issue";
+import { bytesToBase64 } from "./bytes-base64.js";
 import { requestFaceJoin } from "./face-intent-door.js";
 import type { FaceJoinSummons } from "./face-join.js";
 
@@ -94,7 +95,7 @@ export function makeSeatSummons(ports: SeatSummonsPorts): { summon(): Promise<Se
     const card = await ports.contactCard();
     if (!card) return "no-card";
     // The summons as the node CLI sends it (`intent.ts`): the card and the edge; the hearth reads no kind off it.
-    const summons: Omit<FaceJoinSummons, "kind"> = { contactCard: new TextDecoder().decode(card), deviceEdge: edge };
+    const summons: Omit<FaceJoinSummons, "kind"> = { contactCard: bytesToBase64(card), deviceEdge: edge };
     const id = await requestFaceJoin({ group: ports.group, plane: ports.plane, atom: ports.atom, hearthAtom: hearth, summons, verbs: ports.verbs });
     // The line names the intent alone: no key, public or not, rides a log.
     ports.log(`the seat summons issued (${id.slice(0, 12)}…), pinned to the founding hearth`);

@@ -6,8 +6,8 @@
  * in all three. The document's CGKA does not follow the name: it initialises only for a holder of the prekey
  * secret the creator's leaf was keyed to. A probe measures; each entry below is a reading with its control.
  *
- *   EVENTS ALONE              the document is known and its CGKA stands empty: the creator can neither seat
- *                             a member nor seal a chunk ("Cgka is not initialized").
+ *   EVENTS ALONE              the CGKA never joins, and the hive answers the document as out of scope: the
+ *                             creator can neither seat a member nor seal a chunk.
  *   PREKEY SECRETS + EVENTS   the replay initialises the CGKA: the creator seats and seals.
  *   ARCHIVE                   the creator seats, seals, and opens what it sealed before.
  *
@@ -55,7 +55,7 @@ async function seats(p: KeyhiveProvider, sentinelDocIdHex: string, fill: number)
 }
 
 describe("a creator re-stood from its seed", () => {
-  test("EVENTS ALONE: the name stands, the document is known, and the creator's hand is gone", async () => {
+  test("EVENTS ALONE: the name stands, and the creator's hand is gone with the document's scope", async () => {
     const f = await founded();
     const store = new InMemoryEventStore();
     const p = new KeyhiveProvider();
@@ -63,10 +63,10 @@ describe("a creator re-stood from its seed", () => {
     const replay = await replayInto(p, f.events, store);
     expect(replay.skipped).toBe(0);                                         // CONTROL: every event was readable
     expect(replay.ingested).toBeGreaterThan(0);
-    expect(await p.sentinelCgkaMembers(f.sentinel.docIdHex)).toEqual([]);    // known, with an empty CGKA
-    await expect(seats(p, f.sentinel.docIdHex, 0x61)).rejects.toThrow(/Cgka is not initialized/);
+    await expect(p.sentinelCgkaMembers(f.sentinel.docIdHex)).rejects.toThrow(/not found/);    // its CGKA never joined, so no document answers
+    await expect(seats(p, f.sentinel.docIdHex, 0x61)).rejects.toThrow(/document not in scope|not found/);
     p.adoptBag(f.bagUrl, f.docId);
-    await expect(p.encryptContent(f.bagUrl, new Uint8Array([1]))).rejects.toThrow(/Cgka is not initialized/);
+    await expect(p.encryptContent(f.bagUrl, new Uint8Array([1]))).rejects.toThrow(/document not in scope/);
     await expect(p.decryptContent(f.bagUrl, f.sealed)).rejects.toThrow();
     await p.dispose();
   });

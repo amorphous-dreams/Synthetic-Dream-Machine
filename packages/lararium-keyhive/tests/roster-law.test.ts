@@ -93,7 +93,7 @@ describe("THE_ROSTER_LAW", () => {
     await joineeAtomProbe.dispose();
     const seated = await withArchive(founderAtomSeed, face.veilArchive);
     try {
-      await seated.receiveContactCard(new TextEncoder().encode(joinee.contactCardJson));
+      await seated.receiveContactCard(new Uint8Array(Buffer.from(joinee.contactCardB64, "base64")));
       await seated.addGroupMember(joineeAtomId, face.personaGroupId);
       const founderAtomId = await seated.vesselIdentifierHex();
       const roster = await seated.groupMembers(face.personaGroupId);

@@ -216,9 +216,9 @@ export interface FoundingCeremonyResult {
   personaBagId:           string;
   personaGroupId:   string;
   meshCabalDocIdHex:     string;
-  /** The operator's self-certifying ContactCard JSON, minted once during the
+  /** The operator's self-certifying ContactCard (base64), minted once during the
    *  ceremony. The caller caches it for the light leaf-identity path (OP-AP5). */
-  contactCardJson:       string;
+  contactCardB64:       string;
   /** The PINNED signer DID ("0x"+hex) — provenance (the founding op-key = the KEL inception op-key). The
    *  Binding Gate pins `personaKelPrefix` instead and walks the KEL to the current head (no raw-pin hybrid). */
   signerDid:       string;
@@ -338,7 +338,7 @@ export interface FaceFoundingResult {
   /** The atom seed handed to the shore for custody. */
   atomSeed:               Uint8Array;
   /** The atom's self-certifying contact card. */
-  contactCardJson:        string;
+  contactCardB64:        string;
   /** The MeshCabal this face founds — a membership structure whose members read as PersonaGroups. */
   meshCabalDocIdHex:      string;
   identitiesUrl:          string;
@@ -630,7 +630,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // THE VEIL'S ARCHIVE LEAVES BEFORE ITS PROVIDER DOES. The veil created the group and the cabal in this act; the
   // key agreement state that lets it seat a member or seal a chunk lives in its provider alone. The vessel's own
   // The face provider carries the atom's archive and contact card together.
-  const contactCardJson = new TextDecoder().decode(await veilKeyhive.contactCard());
+  const contactCardB64 = bytesToBase64(await veilKeyhive.contactCard());
   const veilArchive = await veilKeyhive.exportArchive();
   await veilKeyhive.dispose();
 
@@ -650,7 +650,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
     founderEdge,
     groupSecretSeal,
     atomSeed,
-    contactCardJson,
+    contactCardB64,
   };
   const events = (await store.list()).filter((e) => !standing.has(e.hash)).map((e) => ({ hash: e.hash, variant: e.variant, bytes: bytesToBase64(e.bytes), ...(e.island ? { island: e.island } : {}) }));
   const { atomSeed: _heldSeed, ...publicResult } = result;
@@ -890,8 +890,8 @@ export interface ApplyAdmitInput {
 }
 
 export interface ApplyAdmitResult {
-  /** The joinee's own self-certifying ContactCard JSON — the leaf identity it presents at a peer's gate. */
-  contactCardJson: string;
+  /** The joinee's own self-certifying ContactCard (base64) — the leaf identity it presents at a peer's gate. */
+  contactCardB64: string;
   /** The joinee's own keyhive Archive: the prekey secrets behind that card and the membership it absorbed. RAW
    *  SECRET material; the shore seals it at rest. */
   archive:         Uint8Array;
@@ -1059,12 +1059,12 @@ export async function runApplyAdmitPayload(
   } else {
     const keyhive = new KeyhiveProvider();
     await keyhive.init({ seed: atomSeed, eventStore: capStore, ...(input.archiveBytes ? { archiveBytes: input.archiveBytes } : {}) });
-    const contactCardJson = new TextDecoder().decode(await keyhive.contactCard());
+    const contactCardB64 = bytesToBase64(await keyhive.contactCard());
     if (payload.capEvents?.length) await absorbCapEvents(keyhive, capStore, payload.capEvents.map(base64ToBytes));
     const archive = await keyhive.exportArchive();
     await keyhive.dispose();
     result = {
-      contactCardJson, archive,
+      contactCardB64, archive,
       identitiesUrl: sharedIdentitiesUrl ?? identitiesHandle!.url as string,
       circlesUrl: sharedCirclesUrl ?? circlesHandle!.url as string,
       sessionsUrl: sessionsHandle.url as string,

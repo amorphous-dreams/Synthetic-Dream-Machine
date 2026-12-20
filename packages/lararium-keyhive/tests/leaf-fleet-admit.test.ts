@@ -62,7 +62,7 @@ const ctxFor = (rootDid: string, pg: { groupId: string }): FaceJoinContext => ({
 
 /** Take a grant and become a member — what a leaf's own boot does with an outcome it reads back. */
 async function absorb(joinee: KeyhiveProvider, grant: { founderCard: string; capEvents: readonly string[] }) {
-  await joinee.receiveContactCard(new TextEncoder().encode(grant.founderCard));
+  await joinee.receiveContactCard(new Uint8Array(Buffer.from(grant.founderCard, "base64")));
   await joinee.ingestPeerEvents(grant.capEvents.map(b64));
 }
 
@@ -78,7 +78,7 @@ describe("an end-user's fleet — leaves only, no node anywhere", () => {
 
     const out = await runFaceJoin(phone, {
       kind: "face-join",
-      contactCard: new TextDecoder().decode(await laptop.contactCard()),
+      contactCard: Buffer.from(await laptop.contactCard()).toString("base64"),
       deviceEdge: edge,
     }, ctxFor(edge.personaRootDid, pg));
 
@@ -110,7 +110,7 @@ describe("an end-user's fleet — leaves only, no node anywhere", () => {
     for (const v of [laptop, tablet]) {
       const e = await leafEdge(ROOT, v);
       const o = await runFaceJoin(phone, {
-        kind: "face-join", contactCard: new TextDecoder().decode(await v.contactCard()), deviceEdge: e,
+        kind: "face-join", contactCard: Buffer.from(await v.contactCard()).toString("base64"), deviceEdge: e,
       }, ctx(e.personaRootDid));
       expect(o.ok).toBe(true);
       if (!o.ok) return;
@@ -147,7 +147,7 @@ describe("an end-user's fleet — leaves only, no node anywhere", () => {
 
     const out = await runFaceJoin(mine, {
       kind: "face-join",
-      contactCard: new TextDecoder().decode(await stranger.contactCard()),
+      contactCard: Buffer.from(await stranger.contactCard()).toString("base64"),
       deviceEdge: theirEdge,
     }, ctxFor(myEdge.personaRootDid, pg));
 
@@ -165,7 +165,7 @@ describe("an end-user's fleet — leaves only, no node anywhere", () => {
     const edge = await leafEdge(ROOT, laptop);
     const summons = {
       kind: "face-join" as const,
-      contactCard: new TextDecoder().decode(await laptop.contactCard()),
+      contactCard: Buffer.from(await laptop.contactCard()).toString("base64"),
       deviceEdge: edge,
     };
     const ctx = ctxFor(edge.personaRootDid, pg);
