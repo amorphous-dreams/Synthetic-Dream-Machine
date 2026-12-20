@@ -424,7 +424,7 @@ export interface CrestHead { readonly branch: string; readonly sha: string }
  * reads the crest seat's entry in the forge wiki), the seat (`forge`, `repo`) whose mirror it lands through; `sweep` marks the whole-tier sweep (`subscribable=sweep`, its one head the
  * target at the landed sha).
  */
-export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string | null; readonly forge: string | null; readonly repo: string | null; readonly sweep?: true }
+export interface CrestAsk { readonly heads: readonly CrestHead[]; readonly target: string | null; readonly forge: string | null; readonly repo: string | null; readonly sweep?: true; readonly control?: true; readonly at?: string }
 export type OpenAsk =
   | { readonly title: string; readonly asked: string; readonly kind: "land"; readonly ask: CrestAsk }
   | { readonly title: string; readonly asked: string; readonly kind: "launch"; readonly ask: LaunchAsk };
@@ -442,7 +442,7 @@ export function askOf(fields: Fields | null | undefined): OpenAsk | null {
   if (tags.includes(CREST_TAG)) {
     const sweep = fields["subscribable"] === "sweep";
     if (fields["subscribable"] !== "land" && !sweep) return null;
-    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target"), forge: opt("forge"), repo: opt("repo"), ...(sweep ? { sweep: true as const } : {}) } };
+    return { title: fields["title"], asked, kind: "land", ask: { heads: crestHeadsOf(fields["caused-by"]), target: opt("target"), forge: opt("forge"), repo: opt("repo"), ...(sweep ? { sweep: true as const } : {}), ...(fields["control"] === "yes" ? { control: true as const, at: fields["at"] } : {}) } };
   }
   if (!tags.includes(WAKE_TAG) || fields["place"] !== "forge-node") return null;
   return { title: fields["title"], asked, kind: "launch", ask: {

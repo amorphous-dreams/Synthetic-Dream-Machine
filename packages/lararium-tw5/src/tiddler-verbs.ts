@@ -1412,9 +1412,11 @@ async function memeAnswer(
     return fields;
   };
   if (!rootHeld || !isMemeRoot(root, rootHeld)) {
-    const record = rootHeld ?? (await sink.read(named));
-    if (!record) return { ...from.answered, title: named, lens: "meme", tiddler: null };
-    const title = rootHeld ? root : named;
+    // THE TITLE ANSWERS ITSELF: a parent that holds no meme owns no slot, so `<parent>#/<slot>` names the tiddler bearing that very
+    // title, never the parent.
+    const title = slot === null ? named : `${root}${slot}`;
+    const record = title === root ? rootHeld : await sink.read(title);
+    if (!record) return { ...from.answered, title, lens: "meme", tiddler: null };
     const fields = fieldsOf(record as Record<string, unknown>);
     const read = await recordRead(engine, fields, title, args, asked, cas);
     return recordAnswer(from, title, read, from.layer ?? from.bag ?? null, placeOfTitle(title, fields), `${title} holds no meme: the record answers`);
