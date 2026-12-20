@@ -98,7 +98,6 @@ import { DaemonUnreachable } from "../verb-call.js";
 import { stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
 import { helpLines } from "../command-help.js";
 import { DoorUsage, guardDoor, tryDoor, wordOf } from "./door-call.js";
-import { liveFaces } from "../vessel-faces.js";
 
 import { tableCovers } from "../verb-table.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -280,7 +279,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     return refuseUsage(args, "spirit", helpLines("spirit"), verb === undefined || verb === "help" ? undefined : `unknown verb "${verb}"`);
   }
   if ((verb === "ah" || verb === "hum") && args.options["home"]) {
-    const faces = await liveFaces().catch(() => []);
+    const faces = await (await import("../vessel-faces.js")).liveFaces().catch(() => []);
     const mounted = faces.filter((face) => face.mounted === true);
     if (mounted.length === 1 && mounted[0]!.petname === args.options["home"]) {
       const { home: _home, ...options } = args.options;
