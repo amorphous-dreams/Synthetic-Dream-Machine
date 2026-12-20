@@ -35,7 +35,7 @@ function putRealBlob(casDir: string, bytes: Uint8Array): string {
   return cid;
 }
 
-async function buildHighlightOffering(blobBytes: Uint8Array, blobSha: string): Promise<{ offering: PluginOffering; cid: string }> {
+async function buildHighlightOffering(blobSha: string): Promise<{ offering: PluginOffering; cid: string }> {
   const blob: OfferedBlob = {
     id: "$:/plugins/tiddlywiki/highlight", version: "0.9.0", sha256: blobSha,
     provenance: {
@@ -80,7 +80,7 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     const highlightSha = sha256HexBytesSync(highlightBytes);
     putRealBlob(casDir, highlightBytes);
 
-    const { offering, cid: offeringCid } = await buildHighlightOffering(highlightBytes, highlightSha);
+    const { offering, cid: offeringCid } = await buildHighlightOffering(highlightSha);
     const crossroadsDoc = crossroadsDocHolding([offering]);
     const lookup = nodeOfferingLookup(crossroadsDoc);
 
@@ -123,7 +123,7 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     const highlightBytes = new TextEncoder().encode("bytes that never reach the CAS");
     const highlightSha = sha256HexBytesSync(highlightBytes);
     // Deliberately NOT written to casDir.
-    const { offering, cid: offeringCid } = await buildHighlightOffering(highlightBytes, highlightSha);
+    const { offering, cid: offeringCid } = await buildHighlightOffering(highlightSha);
     const lookup = nodeOfferingLookup(crossroadsDocHolding([offering]));
     const readBytes = (cid: string) => { try { return new Uint8Array(readFileSync(join(casDir, cid))); } catch { return null; } };
 
@@ -140,7 +140,7 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     // Write DIFFERENT bytes under the claimed cid — a torn / tampered local CAS entry.
     mkdirSync(casDir, { recursive: true });
     writeFileSync(join(casDir, highlightSha), new TextEncoder().encode("tampered bytes, wrong digest"));
-    const { offering, cid: offeringCid } = await buildHighlightOffering(highlightBytes, highlightSha);
+    const { offering, cid: offeringCid } = await buildHighlightOffering(highlightSha);
     const lookup = nodeOfferingLookup(crossroadsDocHolding([offering]));
     const readBytes = (cid: string) => { try { return new Uint8Array(readFileSync(join(casDir, cid))); } catch { return null; } };
 

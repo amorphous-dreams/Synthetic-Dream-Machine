@@ -8,11 +8,12 @@
  *       a bench fact its proposal, and no pass reads unrun
  *   F2  RED: a wiki opened by its mount and by a door lists the same plugins, its recipe's floor plugin, its offering and its promoted module
  *       among them, and a second wiki lists neither by either road
+ *   F3  RED: a house founded on an older engine, before the forge had a plugin, follows the shipped seed, and both roads hold it
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
@@ -32,13 +33,15 @@ import * as ed from "@noble/ed25519";
 import { runPromoteVerb } from "../../dist/src/commands/promote.js";
 import { nodeNexusIsland } from "../../dist/src/nexus-standing.js";
 import { makeCatalogAccessor } from "@lararium/tw5";
-import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import type { PortMsg_Answer } from "@lararium/mesh/record-port";
+import { ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import type { PortIslandToVesselMsg, PortMsg_Answer } from "@lararium/mesh/record-port";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { materializeSharedLarDoc, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
-import { computePluginsCid } from "@lararium/mesh/genesis-doc";
+import { GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorManifest } from "@lararium/mesh/floor-manifest";
+import { floorRequiredBlobIds, genesisOfferorSeed, resolveFloorOffering, signFloorOffering } from "@lararium/mesh/floor-offering";
+import { computeEngineCid, computePluginsCid } from "@lararium/mesh/genesis-doc";
 import { LARES_LARARIUM_FORGE_PLUGIN_URI, recipeUri } from "@lararium/mesh/lar-uris";
 import { writeOfferingAnnounce } from "@lararium/mesh/offering-announce";
 import { pluginOfferingCid, signPluginOffering } from "@lararium/mesh/plugin-offering";
@@ -65,11 +68,35 @@ afterEach(async () => { while (leaving.length) await leaving.pop()!(); }, 120_00
 
 interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
 
-async function stageFounded(): Promise<Staged> {
+const SHIPPED = join(import.meta.dirname, "..", "..", "..", "..", "genesis");
+
+/** Rewrite the shipped genesis at `dir` as one an older engine baked, before the forge had a plugin: another core, and an offering without it. */
+async function ageGenesis(dir: string): Promise<void> {
+  const read = (cid: string) => new Uint8Array(readFileSync(join(dir, "cas", cid)));
+  const rest = (bytes: Uint8Array) => { const cid = sha256HexBytesSync(bytes); writeFileSync(join(dir, "cas", cid), bytes); return cid; };
+  const seed = JSON.parse(readFileSync(join(dir, "seed.json"), "utf8")) as { actorSeed: string; blobs: Record<string, { id: string; sha256: string }>; tiddlers: Record<string, { tiddler: { text?: string; cid?: string } }> };
+  for (const [title, { tiddler }] of Object.entries(seed.tiddlers)) if (tiddler.text === LARES_LARARIUM_FORGE_PLUGIN_URI) delete seed.tiddlers[title];
+  delete seed.blobs[LARES_LARARIUM_FORGE_PLUGIN_URI];
+  const floor = seed.tiddlers[GENESIS_FLOOR_TIDDLER]!.tiddler.cid!, shipped = readFloorManifest(read(floor));
+  if ("refusal" in shipped) throw new Error(shipped.reason);
+  const offered = await resolveFloorOffering(shipped.manifest, async (cid) => read(cid), { required: floorRequiredBlobIds(seed.blobs) });
+  if ("refusal" in offered) throw new Error(offered.reason);
+  const core = seed.blobs[ENGINE_CORE_ID]!.sha256;
+  const olderCore = rest(new Uint8Array([...read(core), ...new TextEncoder().encode("\n// an older bake\n")]));
+  const offering = await signFloorOffering({ seed: genesisOfferorSeed(seed.actorSeed), blobs: offered.offering.blobs.filter((b) => b.id !== LARES_LARARIUM_FORGE_PLUGIN_URI) });
+  const olderFloor = rest(floorManifestBytes({ ...shipped.manifest, engine: computeEngineCid(olderCore), plugins: rest(offering.bytes) }));
+  // Every place the seed names one of the four moved addresses names the older one.
+  const moved = [[core, olderCore], [computeEngineCid(core), computeEngineCid(olderCore)], [shipped.manifest.plugins, offering.cid], [floor, olderFloor]] as const;
+  writeFileSync(join(dir, "seed.json"), moved.reduce((text, [from, to]) => text.replaceAll(from, to), JSON.stringify(seed)));
+}
+
+/** `older`: the house founds on an aged genesis (`ageGenesis`). */
+async function stageFounded(older = false): Promise<Staged> {
   const root = mkdtempSync(join(tmpdir(), "forge-runs-passes-"));
   const genesisDir = join(root, "genesis");
   const storageDir = join(root, "hearth", "vessel");
-  cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), genesisDir, { recursive: true });
+  cpSync(SHIPPED, genesisDir, { recursive: true });
+  if (older) await ageGenesis(genesisDir);
   leaving.push(async () => { rmSync(root, { recursive: true, force: true }); });
   await withLarRoot(root, () => direct(runInit)({ storageDir, genesisDir, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } }));
   await withLarRoot(root, () => foundSeedCharter({ name: "forge passes founder", readBack: async () => {} }));
@@ -146,6 +173,27 @@ async function until<T>(read: () => Promise<T>, pred: (v: T) => boolean, ms: num
   return last;
 }
 
+type Ask = (slug: string, filter: string) => Promise<string[]>;
+/** The waits a vessel's `onPortMessage` settles, by ask. */
+type Answered = Map<string, (answer: PortMsg_Answer) => void>;
+const hearing = (answered: Answered) => ({ onPortMessage: (_binding: string, _island: string, msg: PortIslandToVesselMsg) => { if (msg.type === "port:answer") answered.get(msg.askId)?.(msg); } });
+
+/** One filter, two roads: the engine behind the doors answers a verb, and the mounted island answers its record port. */
+function roads(at: Staged, vessel: NodeVesselResult, answered: Answered): { byDoor: Ask; byMount: Ask } {
+  const byDoor: Ask = async (slug, filter) => outputOf(await askVerb(at, vessel, "wiki-filter", { recipe: slug, filter }))["titles"] as string[];
+  const byMount: Ask = async (slug, filter) => {
+    const portId = `${slug}:${filter}`;
+    expect(vessel.ports.place(slug, "probe", { type: "port:open", portId, wikiUri: slug, width: "none", actor: "probe", maxRecordBytes: 4096, maxBatchBytes: 65536 })).toEqual({ ok: true });
+    const answer = await new Promise<PortMsg_Answer>((resolve) => {
+      answered.set(portId, resolve);
+      expect(vessel.ports.place(slug, "probe", { type: "port:ask", portId, askId: portId, kind: "filter", subject: filter })).toEqual({ ok: true });
+    });
+    expect(answer.status, JSON.stringify(answer)).toBe("answered");
+    return (answer.result as { titles: string[] }).titles;
+  };
+  return { byDoor, byMount };
+}
+
 describe("the forge wiki's own engine runs the passes its pointer names, on a real vessel", () => {
   test("F1 RED: the house, trunk and bench facts laid through the door land the raise page and the bench's proposal", async () => {
     const at = await stageFounded();
@@ -197,8 +245,8 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
 
     await first.down();
 
-    const answered = new Map<string, (answer: PortMsg_Answer) => void>();
-    const { vessel } = await composeLit(at, "workshop", { onPortMessage: (_binding, _island, msg) => { if (msg.type === "port:answer") answered.get(msg.askId)?.(msg); } });
+    const answered: Answered = new Map();
+    const { vessel } = await composeLit(at, "workshop", hearing(answered));
     await vessel.homeWikiSettled();
 
     // A MODULE promoted to the workshop. The commit reloads the workshop by both roads.
@@ -218,18 +266,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     canon.change((d) => { delete d.tiddlers[MODULE]; });
     for (const slug of ["workshop", "notes"]) await vessel.restartWiki(slug);
 
-    type Ask = (slug: string, filter: string) => Promise<string[]>;
-    const byDoor: Ask = async (slug, filter) => outputOf(await askVerb(at, vessel, "wiki-filter", { recipe: slug, filter }))["titles"] as string[];
-    const byMount: Ask = async (slug, filter) => {
-      const portId = `${slug}:${filter}`;
-      expect(vessel.ports.place(slug, "probe", { type: "port:open", portId, wikiUri: slug, width: "none", actor: "probe", maxRecordBytes: 4096, maxBatchBytes: 65536 })).toEqual({ ok: true });
-      const answer = await new Promise<PortMsg_Answer>((resolve) => {
-        answered.set(portId, resolve);
-        expect(vessel.ports.place(slug, "probe", { type: "port:ask", portId, askId: portId, kind: "filter", subject: filter })).toEqual({ ok: true });
-      });
-      expect(answer.status, JSON.stringify(answer)).toBe("answered");
-      return (answer.result as { titles: string[] }).titles;
-    };
+    const { byDoor, byMount } = roads(at, vessel, answered);
     const loaded = async (ask: Ask, slug: string) => ({
       plugins: (await ask(slug, "[has[plugin-type]]")).sort(),
       promoted: await ask(slug, "[[probe]probepromoted[]]"),
@@ -243,5 +280,27 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(other.plugins).not.toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
     expect(other.promoted).not.toContain("probe-promoted");
     expect(await loaded(byDoor, "notes")).toEqual(other);
+  }, 300_000);
+
+  test("F3 RED: a house founded on an older engine, before the forge had a plugin, opens the forge with it by its mount and by a door", async () => {
+    const at = await stageFounded(true);
+    const first = await composeLit(at, "lares");
+    expect((await askVerb(at, first.vessel, "init-wiki", { slug: "forge" }))["status"], "the face mints forge").toBe("done");
+    await first.down();
+    // A raise: the image's genesis moves to the shipped one, and the next boot follows it.
+    cpSync(SHIPPED, at.genesisDir, { recursive: true });
+
+    const answered: Answered = new Map();
+    const { vessel } = await composeLit(at, "forge", hearing(answered));
+    await vessel.homeWikiSettled();
+    const { byDoor, byMount } = roads(at, vessel, answered);
+    // The founding record names no forge plugin; only the followed floor carries it.
+    const founded = (await vessel.repo.find<LarDoc>(vessel.floorDocUrl as never)).doc()?.blobs ?? {};
+    const shipped = (JSON.parse(readFileSync(join(SHIPPED, "seed.json"), "utf8")) as { blobs: Record<string, { sha256: string }> }).blobs;
+    expect(founded[ENGINE_CORE_ID]?.sha256).not.toBe(shipped[ENGINE_CORE_ID]!.sha256);
+    expect(Object.keys(founded)).not.toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
+    const mounted = (await byMount("forge", "[has[plugin-type]]")).sort();
+    expect(mounted).toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
+    expect((await byDoor("forge", "[has[plugin-type]]")).sort()).toEqual(mounted);
   }, 300_000);
 });
