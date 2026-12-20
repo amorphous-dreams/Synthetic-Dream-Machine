@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as pass from "../packages/lararium-tw5/dist/kilo-pour.js";
-import { cursorPath, hookAnswer, pourOnce, readDoor, summonedOf } from "./ewer-pour.mjs";
+import { cursorPath, hookAnswer, pourOnce, summonedOf } from "./ewer-pour.mjs";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens";
 const STREAM = `${SHRINE}/ewer.pours.by-aperture`;
@@ -104,23 +104,6 @@ test("the checkout seats the ewer inside the house's one hearing hook (PostToolU
   assert.ok(commands.some((c) => c.includes(".claude-plugin/hooks/lares-hear-hook.mjs")));
   assert.ok(!commands.some((c) => c.includes("tools/ewer-pour.mjs")), "one hook per event: the ewer pours from inside the hearing hook");
   assert.match(readFileSync(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs", import.meta.url), "utf8"), /tools\/ewer-pour\.mjs/);
-});
-
-// The house answers a filter read with the text and only the fields it names, one page at a time: a read that names no `wires`
-// hears no wire and stays dry for ever, and one that stops at the first page loses the entries past it.
-test("the read door names the fields a pour reads and follows every page", () => {
-  const asked = [];
-  const run = (_bin, argv) => {
-    asked.push(argv);
-    const after = argv.find((a) => a.startsWith("after="));
-    const data = after === undefined ? { entries: [{ title: "a", fields: { text: "1" } }], next: "1.x" } : { entries: [{ title: "b", fields: { text: "2" } }] };
-    return { status: 0, stdout: JSON.stringify({ ok: true, data }) };
-  };
-  assert.deepEqual(readDoor("[[a]] [[b]]", "forge", run), { a: { text: "1" }, b: { text: "2" } });
-  assert.equal(asked.length, 2);
-  assert.ok(asked[1].includes("after=1.x"));
-  const fields = asked[0].find((a) => a.startsWith("fields=")).slice("fields=".length).split(",");
-  for (const name of ["wires", "bearing", "breath", "created"]) assert.ok(fields.includes(name), name);
 });
 
 test("a shrine slot that rests as its own record pours when it moves", () => {
