@@ -233,7 +233,7 @@ export {
 } from "./tiddler-verbs.js";
 export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 export { WatchBook, watchBookOf, WATCH_PREFIX } from "./modules/watch.js";
-export type { NamedWikiEngine, TiddlerVerbOptions } from "./tiddler-verbs.js";
+export type { NamedWikiEngine, TiddlerVerbOptions, VisitedEngine } from "./tiddler-verbs.js";
 // The msg door: one entry lands in its stream; the inbox reads and a retract withdraws (comms-ux-enacts landings 14 and 15).
 export { makeMsgReactor, MSG_CALL_SEATS, MSG_ADDRESS } from "./msg-verbs.js";
 export { ASH_READY, STREAM_STAGE, streamRootOf, entryOf, headsOf, inboxOf, settledOf } from "./msg-log.js";
@@ -261,6 +261,8 @@ export type { ResidencyHandlerOptions } from "./residency-handlers.js";
 export { makeCatalogAccessor, makeCatalogAccessorOver, findOrThrow, catalogCanonAddress } from "./catalog-accessor.js";
 export type { CatalogAccessor } from "./catalog-accessor.js";
 export { RECIPE_PLANES, effectiveRecipe, effectiveRecipeOf } from "./recipe-planes.js";
+export { recipeSlugsOf } from "./island-book-cap.js";
+export type { ReachedWiki, WikiDirectory } from "./wiki-directory.js";
 export type { RecipePlane, EffectiveRecipe } from "./recipe-planes.js";
 export {
   composeCoreVessel,

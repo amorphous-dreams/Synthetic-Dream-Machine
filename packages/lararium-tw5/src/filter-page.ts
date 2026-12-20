@@ -205,6 +205,40 @@ export interface FilterWiki {
   getFilterRunPrefixes(): Record<string, unknown>;
 }
 
+/** One operator of a parsed run, as far as a visit reads it. */
+interface ParsedOperator { readonly operator?: string; readonly prefix?: string; readonly operands?: ReadonlyArray<{ readonly text?: string; readonly indirect?: boolean; readonly variable?: boolean }> }
+interface ParsedRun { readonly namedPrefix?: string; readonly suffixes?: readonly unknown[]; readonly operators?: readonly ParsedOperator[] }
+
+/** A filter that visits, read apart: the wikis it lists, the run each of them answers, and the faces whose seats it named. */
+export interface VisitFilter { readonly head: string; readonly body: string; readonly seats: readonly string[] }
+
+/**
+ * `<wikis> :visit[<run>]` READ APART, or null where the filter visits nothing. TiddlyWiki's own parser decides where a run starts, so a
+ * `:visit[` inside an operand stays words. `:visit` ends the filter, once, and takes no flag.
+ */
+export function visitFilterOf(wiki: unknown, filter: string): VisitFilter | null {
+  const w = wiki as { parseFilter(filter: string): ParsedRun[] };
+  const parse = (text: string): ParsedRun[] | null => { try { return w.parseFilter(text); } catch { return null; } };
+  const tree = parse(filter);
+  if (tree === null) return null;
+  const at = tree.findIndex((run) => run.namedPrefix === "visit");
+  if (at < 0) return null;
+  const refuse = (why: string): VerbRefusal => new VerbRefusal("visit-misplaced", `visit-misplaced: ${why}; write the wikis first and one :visit at the end: [all[wikis]] :visit[search[boat]] (in ${JSON.stringify(filter.slice(0, 200))})`);
+  if (at !== tree.length - 1) throw refuse(":visit ends the filter, once, with nothing after it");
+  if ((tree[at]!.suffixes ?? []).length > 0) throw refuse(":visit takes no flag");
+  const heads = JSON.stringify(tree.slice(0, at));
+  for (let i = filter.lastIndexOf(":visit"); i >= 0; i = i === 0 ? -1 : filter.lastIndexOf(":visit", i - 1)) {
+    const head = filter.slice(0, i).trim(), body = filter.slice(i + ":visit".length).trim();
+    const left = parse(head), right = parse(body);
+    if (left === null || right === null || right.length !== 1 || JSON.stringify(left) !== heads) continue;
+    const seats = left.flatMap((run) => run.operators ?? [])
+      .filter((op) => op.operator === "face" && !(op.prefix ?? "").includes("!"))
+      .flatMap((op) => (op.operands ?? []).filter((o) => !o.indirect && !o.variable && o.text).map((o) => o.text!));
+    return { head, body, seats: [...new Set(seats)] };
+  }
+  throw refuse("the run :visit carries could not be read apart");
+}
+
 /**
  * A MALFORMED FILTER REFUSES BY NAME. TiddlyWiki's own `filterTiddlers` answers a parse fault as a one-title list
  * holding the error text, which a caller would read as a result. The parse runs here first, through the engine's own
@@ -217,6 +251,9 @@ export function checkFilter(wiki: unknown, filter: string): void {
   catch (fault) { throw new VerbRefusal("filter-malformed", `filter-malformed: ${String(fault)} (in ${JSON.stringify(filter.slice(0, 200))})`); }
   const prefixes = w.getFilterRunPrefixes();
   for (const run of tree) {
+    if (run.namedPrefix === "visit") {
+      throw new VerbRefusal("visit-one-wiki", `visit-one-wiki: this reader stands in one wiki, and :visit asks many; run it through get: lares get filter='[all[wikis]] :visit[search[boat]]' (in ${JSON.stringify(filter.slice(0, 200))})`);
+    }
     if (run.namedPrefix && !Object.hasOwn(prefixes, run.namedPrefix)) {
       throw new VerbRefusal("filter-malformed", `filter-malformed: unknown filter run prefix ":${run.namedPrefix}" (in ${JSON.stringify(filter.slice(0, 200))})`);
     }

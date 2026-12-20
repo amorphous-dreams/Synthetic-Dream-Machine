@@ -106,7 +106,8 @@
 
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { assertStorableTitle } from "@lararium/mesh/lar-uris";
+import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
+import { isPrivateBag } from "@lararium/mesh/cross-face-reach";
 import { ISLAND_LABELS_FILTER, PIN_HASH, refSplit, islandBookOf, islandBookOfRecords } from "@lararium/mesh/spirit-summons";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { ridesAsPointer } from "@lararium/mesh/content-handle";
@@ -115,7 +116,7 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
-import { wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
+import { wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { type ChangeOrigin, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
@@ -130,7 +131,8 @@ import { readCarrierShape } from "./carrier-shape.js";
 import type { TiddlerFields } from "./deserializer.js";
 import { alertNamedTitles, isHouseAlert, isOpenAlert, redactedAlertFields, staysHome, withheldFromDoor, doorWithheldReason, withheldFromReads } from "./stay-home.js";
 import { filtersText, functionPragmasOf, houseNamesOf, houseWidgetOf, refuseUnknownHouseOperators, registeredHouseOperatorsOf } from "./house-filters.js";
-import { pageFilterAnswer, filterCursor, checkFilter, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterWiki } from "./filter-page.js";
+import { pageFilterAnswer, filterCursor, checkFilter, visitFilterOf, lineLensOf, matchingLines, WIKI_FILTER_ENTRIES, WIKI_FILTER_BYTES, WIKI_ANSWER_BYTES_MAX, type FilterEntry, type FilterPage, type FilterWiki, type VisitFilter } from "./filter-page.js";
+import { noWikis, notAWiki, seatFor, wikiCard, wikiNamed, WIKI_CARDS_PLUGIN, type ReachedWiki, type WikiDirectory } from "./wiki-directory.js";
 import { optionalStringArg, stringArg } from "./handler-args.js";
 import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -171,6 +173,20 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   readonly faceRealms?: (ctx: VerbContext) => Readonly<Record<string, string>>;
   /** The other faces this house holds, asked per call: a lit face's realm folds to a visit, a dark one's refuses by name. */
   readonly visits?: (ctx: VerbContext) => FaceVisits;
+  /**
+   * EVERY WIKI THE LIT FACES REACH, asked per call (one-ask-visits-every-wiki): each wiki with the standing road that opens it, the
+   * faces that stand locked, and how the asking face spells an address. Absent: no wiki lists here, and a `:visit` refuses.
+   */
+  readonly directory?: (ctx: VerbContext) => Promise<WikiDirectory<VisitedEngine>>;
+}
+
+/** A wiki a visit opened: the options its engine answers under, the standing it reads by, and the other face whose wiki answered. */
+export interface VisitedEngine {
+  readonly opts: TiddlerVerbOptions;
+  readonly cap: VerbContext["cap"];
+  /** The space the asking face reads the wiki as, for its answers' addresses. */
+  readonly space: string;
+  readonly visited?: string;
 }
 
 /** What the named wikis' door answers: the wiki's own engine and composition, and the bag a read gates on where no write layer stands. */
@@ -326,14 +342,58 @@ export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "fac
   return folded.visit === undefined ? folded.params : args;
 }
 
+// ── THE WIKIS' CARDS ──────────────────────────────────────────────────────────────────────────────────
+
+/** A wiki's card follows its recipe and its seats, so no hand writes one. */
+function refuseCardWrite(args: Readonly<Record<string, unknown>>, verb: string): void {
+  for (const title of [args["title"], args["to"]]) {
+    if (typeof title === "string" && wikiCardOf(title) !== null) {
+      throw new VerbRefusal("wiki-card-derived", `wiki-card-derived: ${verb} — ${title.trim()} tells about a wiki and follows its recipe and its seats, so no hand writes it; nothing moved.`);
+    }
+  }
+}
+
+/** Whether a read may look at a card: a card's own title, or words that list the wikis. The other reads take no census. */
+const asksForCards = (args: Readonly<Record<string, unknown>>): boolean =>
+  (typeof args["title"] === "string" && wikiCardOf(args["title"]) !== null)
+  || [args["filter"], args["text"]].some((words) => typeof words === "string" && (words.includes("wikis") || words.includes(":visit")));
+
+/** One directory per call: the cards a list reads and the roads a visit walks come off the same census. */
+const DIRECTORIES = new WeakMap<VerbContext, Promise<WikiDirectory<VisitedEngine>>>();
+function directoryOf(opts: TiddlerVerbOptions, ctx: VerbContext): Promise<WikiDirectory<VisitedEngine>> | null {
+  let held = DIRECTORIES.get(ctx);
+  if (held === undefined && opts.directory !== undefined) DIRECTORIES.set(ctx, held = opts.directory(ctx));
+  return held ?? null;
+}
+
+/**
+ * LAY EVERY WIKI'S CARD where this read runs, as shadows no store holds; a set that stands as it reads lays nothing. A hostless card
+ * title (`lar:///ha.ka.ba/wikis/notes`) then names the one card it means: the asking face's own first.
+ */
+const LAID = new WeakMap<object, string>();
+async function withCards(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
+  const directory = await directoryOf(opts, ctx);
+  const engine = opts.tw5 as Pick<TW5Engine, "$tw"> & Partial<Pick<TW5Engine, "setShadowTiddlers">>;
+  if (directory === null || typeof engine.setShadowTiddlers !== "function") return args;
+  const cards = directory.wikis.map(wikiCard);
+  const said = JSON.stringify(cards), wiki = engine.$tw.wiki as object;
+  if (LAID.get(wiki) !== said) { engine.setShadowTiddlers(WIKI_CARDS_PLUGIN, cards); LAID.set(wiki, said); }
+  const title = args["title"];
+  if (typeof title !== "string" || wikiCardOf(title)?.realm !== null) return args;
+  const named = wikiNamed(title, directory.wikis, directory.asker);
+  return named === null ? args : { ...args, title: wikiCard(named.wiki)["title"] };
+}
+
 function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions) => VerbReactor): (opts: TiddlerVerbOptions) => VerbReactor {
   return (opts) => {
     const anchor = make(opts);
     return async (rawArgs, ctx) => {
-      const args = await foldedDoorArgs(opts, verb, rawArgs, ctx);
+      let args = await foldedDoorArgs(opts, verb, rawArgs, ctx);
       const named = await namedWikiOptions(opts, args, verb, write);
       await refuseUnstackedLayer(named ?? opts, readContainer(args, verb), verb);
       const active = named ?? opts;
+      if (write) refuseCardWrite(args, verb);
+      else if (asksForCards(args)) args = await withCards(active, args, ctx);
       const answer = await (named ? make(named)(args, ctx) : anchor(args, ctx));
       const title = args["title"];
       if (!["tiddler-get", "tiddler-delete", "tiddler-rename"].includes(verb) || typeof title !== "string" ||
@@ -708,74 +768,232 @@ function filterDepthOf(raw: unknown): "card" | "whole" | null {
   throw new VerbRefusal("filter-depth-unknown", `filter-depth-unknown: a filter's depth reads card or whole (got ${JSON.stringify(raw)}); a call names it as \`aperture=measure\` or \`aperture=arc\`.`);
 }
 
+/** One record a filter answered, where it stands: the wiki that holds it and the view the reader reads it through. */
+interface Hit { readonly anchor: Anchor; readonly view: EngineWiki; readonly title: string }
+
+/** A filter over the reader's view; the answer gate then drops a hidden TITLE an index still named, and counts it. */
+function answeredBy(view: EngineWiki, visible: Visible, anchor: Anchor, filter: string): { titles: string[]; withheld: number } {
+  const answered = view.filterTiddlers(filter);
+  const titles = answered.filter((title) => visible(title, anchor.engine.wiki.getTiddler(title)));
+  return { titles, withheld: answered.length - titles.length };
+}
+
+/**
+ * ONE PAGE OVER WHAT A FILTER ANSWERED, in one wiki or in many: `all` names each record as the answer spells it, and `at` says where
+ * it stands. Every lens a page carries (fields, depth, collapse, matching lines) reads the record through its own wiki's view.
+ */
+async function pageOver(all: readonly string[], at: (name: string) => Hit, args: Readonly<Record<string, unknown>>): Promise<FilterPage> {
+  // A misspelt lines lens refuses by name (`filter-context-alone`, `filter-context-range`, `filter-match-*`).
+  const lens = lineLensOf(args["match"], args["context"]);
+  const names = namesArg(args["fields"]);
+  const collapse = flagOn(args["collapse"]);
+  const depth = filterDepthOf(args["depth"]);
+  const limit = countArg(args["limit"], WIKI_FILTER_ENTRIES, 1, WIKI_FILTER_ENTRIES);
+  const after = optionalStringArg(args, "after");
+  // THE COLLAPSE LENS: each entry of the page's window carries its bytes, and a meme root its slots, read through the one skinny
+  // builder (`collapseOf`: `readMeme` and `memeGradient` at the skinny grain, the has-stack `lares get title=… aperture=measure` answers).
+  // The window reads ahead of the page law, which stays sync; an entry the byte cap leaves for the next page costs one wasted read.
+  const collapsed = new Map<string, { bytes: number; slots?: CarrierSlot[]; withheld?: number }>();
+  if (collapse) {
+    // The reader's titles and each wiki's read once for the whole window, never once per entry.
+    const listed = new Map<EngineWiki, { readable: string[]; readableSet: Set<string>; held: string[] }>();
+    const { offset } = filterCursor(all, after);
+    for (const name of all.slice(offset, offset + limit)) {
+      const { anchor, view, title } = at(name);
+      let lists = listed.get(view);
+      if (lists === undefined) { const readable = view.allTitles(); listed.set(view, lists = { readable, readableSet: new Set(readable), held: anchor.engine.wiki.allTitles() }); }
+      const { readable, readableSet, held } = lists;
+      const sink = { titles: () => readable, read: (t: string) => (view.getTiddler(t) as { fields?: TiddlerFields } | undefined)?.fields };
+      const entry = await collapseOf(sink, title, readRecord(view.getTiddler(title)!).fields);
+      // As `lares get title=… meme=true` names it: slot records this face may not read never enter the slots, and the entry says so.
+      const prefix = `${title}#`;
+      const withheldSlots = entry.slots === undefined ? 0 : held.filter((t) => t.startsWith(prefix) && !staysHome(t) && !readableSet.has(t)).length;
+      collapsed.set(name, withheldSlots > 0 ? { ...entry, withheld: withheldSlots } : entry);
+    }
+  }
+  // THE LINES LENS (S5): `match` names the words (or a `/regexp/`) a line must hold and `context` the lines around each; every
+  // entry then carries its record's matching lines, read off the same view the filter ran on, so a sweep takes no read per title.
+  // A record that holds no text (a pointer) carries no lines; a withheld title never reaches an entry.
+  // THE DEPTH (`mu`, landing 6): `card` hands each entry its has line (`*?`, a page of has lines); `whole` adds the record's text,
+  // or beside `match` its matching lines (`*!`, a page whose entries carry their lines). Both read the same view the filter ran on.
+  const scentOf = (view: EngineWiki) => (view as unknown as Record<string, unknown>)["laresScentStrength"] as Map<string, string> | undefined;
+  const plain = names === null && !collapse && lens === null && depth === null && !(all.length > 0 && scentOf(at(all[0]!).view));
+  const entryOf = plain ? undefined : (name: string): FilterEntry => {
+    const { anchor, view, title } = at(name);
+    const tiddler = view.getTiddler(title);
+    const record = tiddler ? readRecord(tiddler) : null;
+    const held = record?.fields ?? {};
+    const fields: Record<string, string> = {};
+    for (const field of names ?? []) if (typeof held[field] === "string") fields[field] = held[field]!;
+    const strength = scentOf(view)?.get(title);
+    if (strength !== undefined) fields["strength"] = strength;
+    if (depth === "whole" && lens === null && typeof held["text"] === "string") fields["text"] = held["text"];
+    const lines = lens !== null && typeof held["text"] === "string" ? matchingLines(held["text"], lens) : {};
+    const has = depth !== null && record !== null
+      ? { has: recordHas(name, held, { layer: record.bag }, placeOf(anchor, view, title), cardBase(hashOf(held), depth === "card" || typeof fields["text"] !== "string")) }
+      : {};
+    return { title: name, ...has, fields, ...collapsed.get(name), ...lines };
+  };
+  return pageFilterAnswer(all, {
+    after,
+    limit,
+    maxBytes: countArg(args["maxBytes"], WIKI_FILTER_BYTES, 64, WIKI_ANSWER_BYTES_MAX),
+    ...(entryOf ? { entryOf } : {}),
+  });
+}
+
+// ── :visit ────────────────────────────────────────────────────────────────────────────────────────────
+
+/** The layers a visit leaves unsearched: what one face keeps for itself, its unsaved edits, and one engine's own session. */
+const unsearched = (bag: string): boolean => isPrivateBag(bag) || /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/temp$/.test(bag);
+
+/**
+ * A WIKI AS ITS SHARED LAYERS READ IT: each record a personal, draft or temp layer answered (or hid under a tombstone) reads from the
+ * next shared layer beneath it, or reads absent. A wiki those layers leave untouched answers itself.
+ */
+async function sharedWikiOf(opts: TiddlerVerbOptions, anchor: Anchor): Promise<Anchor> {
+  const { engine } = anchor, { wiki } = engine, composite = opts.composite;
+  const layers = [...composite.layerIds].reverse();
+  const shared = layers.filter((bag) => !unsearched(bag));
+  const covered = new Set<string>();
+  wiki.each((tiddler, title) => { if (unsearched(String(tiddler.fields[ORIGIN_BAG] ?? ""))) covered.add(title); });
+  // A record a private layer deletes stands in no engine, and a shared layer beneath still holds it for every other reader.
+  const kept = layers.filter(unsearched).map((bag) => composite.storeForBag(bag)).filter((store) => store !== null);
+  for (const bag of kept.length > 0 ? shared : []) {
+    for (const title of await composite.storeForBag(bag)?.listVisible() ?? []) {
+      if (covered.has(title) || wiki.tiddlerExists(title)) continue;
+      for (const store of kept) if ((await store.get(title))?.meta?.deleted === true) { covered.add(title); break; }
+    }
+  }
+  if (covered.size === 0) return anchor;
+  const under = new Map<string, EngineTiddler | undefined>();
+  for (const title of covered) {
+    let found: EngineTiddler | undefined;
+    for (const bag of shared) {
+      const record = await composite.storeForBag(bag)?.get(title);
+      if (!record) continue;
+      if (record.meta?.deleted !== true) found = new engine.Tiddler({ ...record.tiddler, title, [ORIGIN_BAG]: bag });
+      break;
+    }
+    under.set(title, found);
+  }
+  const view = Object.create(wiki) as EngineWiki & Record<string, unknown>;
+  const standing = [...under].filter((entry): entry is [string, EngineTiddler] => entry[1] !== undefined);
+  const over = (run: EngineWiki["each"]): EngineWiki["each"] => (callback) => {
+    run((tiddler, title) => { if (!under.has(title)) callback(tiddler, title); });
+    for (const [title, tiddler] of standing) callback(tiddler, title);
+  };
+  view.getTiddler = (title) => (under.has(title) ? under.get(title) : wiki.getTiddler(title));
+  view.tiddlerExists = (title) => (under.has(title) ? under.get(title) !== undefined : wiki.tiddlerExists(title));
+  view.each = over((callback) => wiki.each(callback));
+  view.eachTiddlerPlusShadows = over((callback) => wiki.eachTiddlerPlusShadows(callback));
+  view.eachShadowPlusTiddlers = over((callback) => wiki.eachShadowPlusTiddlers(callback));
+  view.allTitles = () => [...wiki.allTitles().filter((title) => !under.has(title)), ...standing.map(([title]) => title)];
+  // The engine's indexes hold the layers above; a lookup scans this wiki instead.
+  view["getIndexer"] = () => null;
+  view["caches"] = Object.create(null);
+  view["globalCache"] = Object.create(null);
+  return { ...anchor, engine: Object.create(engine, { wiki: { value: view } }) as Engine };
+}
+
+/** Whether two readings of one bag's title carry the same record. */
+function sameRecord(a: EngineTiddler, b: EngineTiddler): boolean {
+  const left = readRecord(a).fields, right = readRecord(b).fields;
+  const names = Object.keys(left);
+  return names.length === Object.keys(right).length && names.every((name) => left[name] === right[name]);
+}
+
+/**
+ * ONE ASK VISITS EVERY WIKI (lar:///ha.ka.ba/memory/forge/design/one-ask-visits-every-wiki). What stands before `:visit` lists wikis
+ * here; each then answers the visit's run in its own engine, under the seat of the asking face or of the first lit face that holds
+ * one. Answers group by wiki in the list's order, each under its own address, and nothing ranks across them. A record one bag holds
+ * answers once, under the wiki whose own bag it rests in where that wiki answers too. A wiki that fails names itself and the rest go on.
+ */
+async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit: VisitFilter, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
+  const directory = await directoryOf(opts, ctx);
+  if (directory === null) throw new VerbRefusal("visit-unreached", "visit-unreached: this island lists no wikis, so :visit reaches none from here; run it through get on a standing house.");
+  if (visit.head !== "") checkFilter(here, visit.head);
+  checkFilter(here, visit.body);
+  const asks = new Map<ReachedWiki<VisitedEngine>, string>();
+  for (const title of visit.head === "" ? [] : here.filterTiddlers(visit.head)) {
+    const named = wikiNamed(title, directory.wikis, directory.asker);
+    if (named === null) throw notAWiki(title, directory);
+    if (!asks.has(named.wiki)) asks.set(named.wiki, seatFor(named.wiki, named.seat === null ? visit.seats : [named.seat]));
+  }
+  if (asks.size === 0) throw noWikis(visit.head, directory);
+
+  const book = islandBookOfRecords(engineOf(opts).wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => engineOf(opts).wiki.getTiddler(t)?.fields ?? {}));
+  // A page of many wikis stands in none of them, so the asking face's own records name their realm too (`here` blank), where its label
+  // gives it one that folds back.
+  const abroad = { ...directory.reach, book }, nowhere = Object.keys(directory.reach.faces ?? {}).length === 0 ? abroad : { ...abroad, here: "" };
+  const failed: { wiki: string; reason: string }[] = [...directory.unread];
+  const answered: Array<{ wiki: ReachedWiki<VisitedEngine>; face: string; hits: Map<string, Hit>; withheld: number }> = [];
+  for (const [wiki, face] of asks) {
+    try {
+      const road = await wiki.open(face);
+      if (road === null) throw new VerbRefusal("wiki-unreached", `wiki-unreached: none of its layers stands for ${face}`);
+      const anchor = await sharedWikiOf(road.opts, anchorOf(road.opts, { recipe: road.opts.wiki?.slug ?? "default" }, "wiki-filter"));
+      const { view, visible } = await viewFor(road.opts, anchor, road.cap);
+      const { titles, withheld } = answeredBy(view, visible, anchor, visit.body);
+      const hits = new Map<string, Hit>();
+      for (const title of titles) hits.set(addressOf(title, road.space, road.visited === undefined ? nowhere : abroad, road.visited) ?? `${wiki.place}#${encodeURIComponent(title)}`, { anchor, view, title });
+      answered.push({ wiki, face, hits, withheld });
+    } catch (fault) {
+      failed.push({ wiki: wiki.place, reason: fault instanceof Error ? fault.message : String(fault) });
+    }
+  }
+
+  // A FACE THAT LOCKED WHILE ITS WIKIS ANSWERED says nothing: asked once more, after the last word was read and before any leaves.
+  const speaking = answered.filter(({ wiki, face }) => {
+    if (directory.stands(face)) return true;
+    failed.push({ wiki: wiki.place, reason: `face-not-open: ${face} locked before its answer left` });
+    return false;
+  });
+
+  // ONE RECORD, ONE ANSWER: the same bag and title carrying the same words. A face's own layer of its daemon wiki shares a bag's name
+  // with every other face's, so there the wiki counts too.
+  const holders = new Map<string, Array<{ wiki: ReachedWiki<VisitedEngine>; address: string; tiddler: EngineTiddler }>>();
+  for (const { wiki, hits } of speaking) {
+    for (const [address, { view, title }] of hits) {
+      const tiddler = view.getTiddler(title);
+      if (tiddler === undefined) continue;
+      const bag = String(tiddler.fields[ORIGIN_BAG] ?? "");
+      const key = JSON.stringify([bag, title, bag.startsWith("lar:///ha.ka.ba/wikis/") ? [wiki.realm, wiki.slug] : null]);
+      const held = holders.get(key);
+      if (held === undefined) holders.set(key, [{ wiki, address, tiddler }]);
+      else held.push({ wiki, address, tiddler });
+    }
+  }
+  const echoes = new Set<string>();
+  for (const held of holders.values()) {
+    const bag = held.length > 1 ? String(held[0]!.tiddler.fields[ORIGIN_BAG] ?? "") : "";
+    const first = held.find(({ wiki }) => wikiBagUri(wiki.slug) === bag) ?? held[0]!;
+    for (const other of held) if (other !== first && sameRecord(other.tiddler, first.tiddler)) echoes.add(other.address);
+  }
+
+  const at = new Map<string, Hit>();
+  for (const { hits } of speaking) for (const [address, hit] of hits) if (!echoes.has(address) && !at.has(address)) at.set(address, hit);
+  const page = await pageOver([...at.keys()], (address) => at.get(address)!, args);
+  const withheld = speaking.reduce((sum, one) => sum + one.withheld, 0);
+  return {
+    ...(page.entries ? { entries: page.entries } : { titles: page.titles }),
+    total: page.total, next: page.next, asOf: page.asOf,
+    ...(withheld > 0 ? { withheld } : {}),
+    visited: { asked: asks.size, failed, locked: [...directory.locked], unsearched: ["personal", "draft", "temp"] },
+  };
+}
+
 export const makeWikiFilterReactor = everyWiki("wiki-filter", false, (opts: TiddlerVerbOptions): VerbReactor => {
   return async (args, ctx) => {
     const anchor = anchorOf(opts, args, "wiki-filter");
     const filter = stringArg(args, "filter");
     if (!filter.trim()) throw new Error("wiki-filter: args.filter is required (a TiddlyWiki filter, e.g. \"[tag[memory]sort[title]]\")");
     const { view, visible } = await viewFor(opts, anchor, ctx.cap);
-    const wiki = anchor.engine.wiki;
+    const visit = visitFilterOf(view, filter);
+    if (visit !== null) return { recipe: anchor.recipe, filter, ...await visitEveryWiki(opts, view, visit, args, ctx) };
     checkFilter(view, filter);
-    // A misspelt lines lens refuses by name before the filter runs (`filter-context-alone`, `filter-context-range`, `filter-match-*`).
-    const lens = lineLensOf(args["match"], args["context"]);
-    // The filter runs on the reader's view; the answer gate then drops a hidden TITLE an index still named.
-    const answered = view.filterTiddlers(filter);
-    const titles: string[] = [];
-    let withheld = 0;
-    for (const title of answered) {
-      if (visible(title, wiki.getTiddler(title))) titles.push(title);
-      else withheld++;
-    }
-    const names = namesArg(args["fields"]);
-    const collapse = flagOn(args["collapse"]);
-    const depth = filterDepthOf(args["depth"]);
-    const limit = countArg(args["limit"], WIKI_FILTER_ENTRIES, 1, WIKI_FILTER_ENTRIES);
-    const after = optionalStringArg(args, "after");
-    // THE COLLAPSE LENS: each entry of the page's window carries its bytes, and a meme root its slots, read through the one skinny
-    // builder (`collapseOf`: `readMeme` and `memeGradient` at the skinny grain, the has-stack `lares get title=… aperture=measure` answers).
-    // The window reads ahead of the page law, which stays sync; an entry the byte cap leaves for the next page costs one wasted read.
-    const collapsed = new Map<string, { bytes: number; slots?: CarrierSlot[]; withheld?: number }>();
-    if (collapse) {
-      // The reader's titles and the wiki's read once for the whole window, never once per entry.
-      const readable = view.allTitles();
-      const held = wiki.allTitles();
-      const sink = { titles: () => readable, read: (t: string) => (view.getTiddler(t) as { fields?: TiddlerFields } | undefined)?.fields };
-      const { offset } = filterCursor(titles, after);
-      const readableSet = new Set(readable);
-      for (const title of titles.slice(offset, offset + limit)) {
-        const entry = await collapseOf(sink, title, readRecord(view.getTiddler(title)!).fields);
-        // As `lares get title=… meme=true` names it: slot records this face may not read never enter the slots, and the entry says so.
-        const prefix = `${title}#`;
-        const withheldSlots = entry.slots === undefined ? 0 : held.filter((t) => t.startsWith(prefix) && !staysHome(t) && !readableSet.has(t)).length;
-        collapsed.set(title, withheldSlots > 0 ? { ...entry, withheld: withheldSlots } : entry);
-      }
-    }
-    // THE LINES LENS (S5): `match` names the words (or a `/regexp/`) a line must hold and `context` the lines around each; every
-    // entry then carries its record's matching lines, read off the same view the filter ran on, so a sweep takes no read per title.
-    // A record that holds no text (a pointer) carries no lines; a withheld title never reaches an entry.
-    // THE DEPTH (`mu`, landing 6): `card` hands each entry its has line (`*?`, a page of has lines); `whole` adds the record's text,
-    // or beside `match` its matching lines (`*!`, a page whose entries carry their lines). Both read the same view the filter ran on.
-    const scentStrength = (view as unknown as Record<string, unknown>)["laresScentStrength"] as Map<string, string> | undefined;
-    const entryOf = names === null && !collapse && lens === null && depth === null && !scentStrength ? undefined : (title: string): FilterEntry => {
-      const tiddler = view.getTiddler(title);
-      const record = tiddler ? readRecord(tiddler) : null;
-      const held = record?.fields ?? {};
-      const fields: Record<string, string> = {};
-      for (const name of names ?? []) if (typeof held[name] === "string") fields[name] = held[name]!;
-      if (scentStrength?.has(title)) fields["strength"] = scentStrength.get(title)!;
-      if (depth === "whole" && lens === null && typeof held["text"] === "string") fields["text"] = held["text"];
-      const lines = lens !== null && typeof held["text"] === "string" ? matchingLines(held["text"], lens) : {};
-      const has = depth !== null && record !== null
-        ? { has: recordHas(title, held, { layer: record.bag }, placeOf(anchor, view, title), cardBase(hashOf(held), depth === "card" || typeof fields["text"] !== "string")) }
-        : {};
-      return { title, ...has, fields, ...collapsed.get(title), ...lines };
-    };
-    const page = pageFilterAnswer(titles, {
-      after,
-      limit,
-      maxBytes: countArg(args["maxBytes"], WIKI_FILTER_BYTES, 64, WIKI_ANSWER_BYTES_MAX),
-      ...(entryOf ? { entryOf } : {}),
-    });
+    const { titles, withheld } = answeredBy(view, visible, anchor, filter);
+    const page = await pageOver(titles, (title) => ({ anchor, view, title }), args);
     return {
       recipe: anchor.recipe, filter,
       ...(page.entries ? { entries: page.entries } : { titles: page.titles }),
