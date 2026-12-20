@@ -1959,7 +1959,7 @@ for (const [name, shim] of shims) {
     assert.equal(keeps.length, 2, r.calls);
     assert.ok(keeps[0] < up && keeps[1] > up, `the second keep follows the up:\n${r.calls}`);
     assert.ok(lines.findLastIndex((l) => /vessel census json=false/.test(l)) > up, `the census after the up asks before the keep:\n${r.calls}`);
-    assert.match(r.stderr, /the keep before the down did not complete; the new vessel's census reads clean, so the keep runs now/);
+    assert.match(r.stderr, /a keep rests owed from before this raise; the new vessel's census reads clean, so the keep runs now/);
     assert.match(r.stderr, /keep: kept after the raise \(rite keep if-due=true\)/);
     const once = await run(shim, ["rebuild"], { checkout: "clean", env: { ...KEEPER, ...env, LARES_HOST_CLI: await keepTwice(0, 0) } });
     assert.equal(once.status, 0, once.stderr);
