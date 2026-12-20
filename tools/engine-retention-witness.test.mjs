@@ -56,6 +56,7 @@ test("RED: the resolved engine's wasm must match the vendored digest", () => {
   try {
     for (const part of ["tools", "packages/lararium-mesh", "third-party/automerge", "node_modules/@automerge"]) mkdirSync(join(dir, part), { recursive: true });
     cpSync(cli, join(dir, "tools/engine-retention-witness.mjs"));
+    cpSync(join(dirname(cli), "engine-load.mjs"), join(dir, "tools/engine-load.mjs"));
     cpSync(join(repo, "pnpm-workspace.yaml"), join(dir, "pnpm-workspace.yaml"));
     cpSync(join(repo, "third-party/automerge"), join(dir, "third-party/automerge"), { recursive: true });
     const require = createRequire(join(repo, "packages/lararium-mesh/package.json"));
@@ -76,6 +77,7 @@ test("RED: a changed gap fixture cannot silently weaken the load reading", () =>
   try {
     mkdirSync(join(dir, "tools/idle-rust/fixtures"), { recursive: true });
     cpSync(cli, join(dir, "tools/engine-retention-witness.mjs"));
+    cpSync(join(dirname(cli), "engine-load.mjs"), join(dir, "tools/engine-load.mjs"));
     writeFileSync(join(dir, "tools/idle-rust/fixtures/gap-k20000-m1000.automerge"), "altered");
     const engine = join(dir, "engine.mjs");
     writeFileSync(engine, fakeEngine(0));
