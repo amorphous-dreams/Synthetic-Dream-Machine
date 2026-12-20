@@ -387,6 +387,27 @@ test('RED: a kept run burns every earlier raise log no named head keys, and leav
   assert.deepEqual(keptHeads({ asked: 'abcdef0123456789', standing: null, mark: '' }), ['abcdef0123']);
 });
 
+test("a refused raise keeps its log, beside the green ones it outlives, until a later raise ends green", async () => {
+  const { mkdtemp, mkdir, readdir, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const porch = join(await mkdtemp(join(tmpdir(), 'vulcan-refused-')), 'run', 'porch');
+  await mkdir(porch, { recursive: true });
+  const green = 'kukulu-aaaaaaaaaa-2026-12-20T01-00-00-000Z.log', refused = 'kukulu-cccccccccc-2026-12-20T02-00-00-000Z.log';
+  await writeFile(join(porch, green), 'built\n\n[exit 0]\n');
+  await writeFile(join(porch, refused), 'the rite refused\n\n[exit 1]\n');
+  const keep = keptHeads({ asked: 'dddddddddd' + '1'.repeat(30), standing: 'bbbbbbbbbb' + '2'.repeat(30) });
+  const shut = await keptRun([process.execPath, ['-e', 'process.exit(1)']], { runDir: porch, name: 'kukulu-dddddddddd', keep });
+  assert.equal(shut.ok, false);
+  let left = await readdir(porch);
+  assert.ok(!left.includes(green), 'a green log no kept head keys burns at the start');
+  assert.ok(left.includes(refused), 'an earlier refusal keeps its cause through another refusal');
+  const ok = await keptRun([process.execPath, ['-e', 'process.exit(0)']], { runDir: porch, name: 'kukulu-eeeeeeeeee', keep: keptHeads({ asked: 'eeeeeeeeee' + '1'.repeat(30) }) });
+  assert.equal(ok.ok, true);
+  left = await readdir(porch);
+  assert.deepEqual(left.filter((f) => f.startsWith('kukulu-')).map((f) => f.slice(7, 17)), ['eeeeeeeeee'], 'a green raise burns every log no kept head keys');
+});
+
 // ── rite.abandons.by-the-lei: begun-stale never stalls a self-raise. The hand holds the kūkulu lei's grant as any seat does: a
 // begun half the rite names it can neither land at its own head and the running image nor resume, it sets down by the rite's
 // words, then raises once more. Live (4d4fe3430f, 2026-12-17): h0 h1 h2 begun at 417f2af rested, every re-run read
