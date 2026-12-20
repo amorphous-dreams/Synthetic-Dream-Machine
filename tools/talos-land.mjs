@@ -176,7 +176,7 @@ export async function fold(stream, sha, { read, kulana, lay, burn, twin, mark, h
     if (lay === undefined || !/spirit-slot-missing/.test(`${e?.stderr ?? ""} ${e?.stdout ?? ""} ${e?.message ?? ""}`)) throw e;
     await lay(`${SHRINE}${pet}${KULANA_SLOT}`, line);
   }
-  await burn(stream, live.hash);
+  await burn(stream, live.base ?? live.hash);
   await twin(stream).catch(() => false);
   return { folded: true };
 }
@@ -681,7 +681,7 @@ export async function doorRead(title, recipe) {
   try {
     const { stdout } = await exec("lares", ["get", `title=${wikiTitle(recipe, title)}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
     const tiddler = JSON.parse(stdout)?.data?.tiddler;
-    return tiddler?.hash ? { fields: tiddler.fields ?? {}, hash: tiddler.hash } : null;
+    return tiddler?.hash ? { fields: tiddler.fields ?? {}, hash: tiddler.hash, base: tiddler.base ?? tiddler.hash } : null;
   } catch { return null; }
 }
 /** A base-checked delete through the door; answers whether the record left. */
@@ -690,7 +690,7 @@ export async function doorBurn(title, recipe, base) {
   return JSON.parse(stdout)?.ok === true;
 }
 /** The home twin's hands: read and burn in the shrine's home wiki. */
-export const homeTwinHands = () => ({ read: (title) => doorRead(title, HOME_RECIPE), remove: (title, hash) => doorBurn(title, HOME_RECIPE, hash) });
+export const homeTwinHands = () => ({ read: async (title) => { const live = await doorRead(title, HOME_RECIPE); return live && { ...live, hash: live.base }; }, remove: (title, base) => doorBurn(title, HOME_RECIPE, base) });
 /** Burn a forge stream's home twin where it reads twin-only. */
 export const burnHomeTwin = (title) => twinBurns(title, FORGE_REALM, homeTwinHands());
 /** The fold's real hands, over the house's doors: the forge's hum and the host's trunk hearing each reach them. */
@@ -706,7 +706,7 @@ export function foldHands() {
       if (!live?.hash) throw new Error(`no shrine stands at ${root} to lay ${slot} in`);
       const text = laidText(live.fields.text, slot, line);
       if (text === null) throw new Error(`${title} already stands; the slot write refused for another cause`);
-      const { stdout } = await exec("lares", ["put", `title=${wikiTitle(HOME_RECIPE, root)}`, `base=${live.hash}`, `text=${text}`, "json=true"]);
+      const { stdout } = await exec("lares", ["put", `title=${wikiTitle(HOME_RECIPE, root)}`, `base=${live.base}`, `text=${text}`, "json=true"]);
       if (JSON.parse(stdout)?.data?.decision !== "put") throw new Error(`the lay of ${title} answered ${stdout.slice(0, 200)}`);
     },
     burn: async (title, hash) => { if (!(await doorBurn(title, "forge", hash))) throw new Error(`the stream ${title} moved past ${hash}`); },
@@ -913,12 +913,12 @@ export async function benchesInForge(at) {
   const out = [];
   for (const title of titlesAnswered(stdout, filter)) {
     const live = await doorRead(title, RUN_RECIPE);
-    if (live) out.push({ ...live.fields, title, hash: live.hash });
+    if (live) out.push({ ...live.fields, title, hash: live.hash, base: live.base });
   }
   return out;
 }
 /** Lift one bench slot through a base-checked delete: a slot moved since the read stays. */
-export const liftBench = (record) => doorBurn(record.title, RUN_RECIPE, record.hash);
+export const liftBench = (record) => doorBurn(record.title, RUN_RECIPE, record.base ?? record.hash);
 /** The seat's bench slot for a branch in the forge wiki, or null. */
 export const benchInForge = async (at, branch) => { const title = benchTitleOf(at, branch); return title === null ? null : (await doorRead(title, RUN_RECIPE))?.fields ?? null; };
 /** The readying record's door argv: one record per seat (@lararium/mesh `readyingTitleOf`), its `state` the walk's. Pure. */

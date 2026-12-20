@@ -330,6 +330,13 @@ test("a landed stream that rests folds: its lessons reach #/kulana, then the str
   assert.deepEqual(said.twins, [FOLD_STREAM]);
 });
 
+test("a fold burns against the document base when it differs from the record hash", async () => {
+  const { hands, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
+  hands.read = async () => ({ fields: { text: FOLD_TEXT, breath: "hum" }, hash: "record-hash", base: "document-base" });
+  await fold(FOLD_STREAM, "abc1234", hands);
+  assert.deepEqual(said.burned, [[FOLD_STREAM, "document-base"]]);
+});
+
 test("a landed stream whose body still breathes takes `landed` and keeps its words for its hum", async () => {
   const { hands, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "om" });
   const done = await fold(FOLD_STREAM, "abc1234", hands);
