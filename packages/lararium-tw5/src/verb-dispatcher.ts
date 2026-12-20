@@ -45,12 +45,12 @@ import { NOI_LISTENABLES } from "@lararium/mesh/lar-uris";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
-import { foldAddressParams, foldRenameTarget, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
+import { foldAddressParams, foldRenameTarget, addressedParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { addressedAnswer } from "./answer-address.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
 import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
-import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, recipeUnspoken, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
 
@@ -415,6 +415,17 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
     const reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
     const spokenTitle = typeof params["title"] === "string" ? params["title"].trim() : "";
+    // THE ADDRESS ALONE NAMES A READ'S WIKI: a spoken `recipe` refuses before the fold sets the one the door reads by, against the
+    // caller's own carriers, since the word itself may name a wiki out of reach.
+    if (params["recipe"] !== undefined) {
+      const own = await source.readerOf(ctx, {});
+      const words = args["bind"] === true && Array.isArray(args["words"]) ? (args["words"] as unknown[]).filter((w): w is string => typeof w === "string" && w !== "") : [];
+      const spelled = words.length > 0 ? words.map((_, i) => words.slice(0, words.length - i).join(" ")) : verb === "" ? [] : [verb];
+      for (const word of spelled) {
+        const refused = recipeUnspoken(own, word, params, surface, (said) => addressedParams(said, reach), sigil !== "", typeof args["file"] === "string" ? args["file"] : "");
+        if (refused !== null) throw await voicedRefusal(refused, own, source.voice, word);
+      }
+    }
     // A RENAME'S `to=` rides the same fold: the title's wiki and the new title's wiki read as one, or the call refuses by name.
     const renames = verb === "rename" || /\/engine\.record\.renames$/.test(verb);
     const read = foldAddressParams(params, reach.book, reach);

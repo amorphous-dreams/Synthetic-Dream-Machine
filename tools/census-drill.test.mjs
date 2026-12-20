@@ -26,6 +26,7 @@ import { census, compareCensus, CENSUS_SCHEMA, MAY_DIFFER, RECEIPT_SCHEMA, recei
 import { unlockTestCustody } from "./unlock-test-custody.mjs";
 import { daemonStood } from "./daemon-stood.mjs";
 import { HARNESS_SEAT_MARKS } from "../packages/lares-cli/dist/src/local-connector.js";
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 
 // THE DRILL'S HOUSES STAND ON THE OPERATOR'S HAND. A harness shell (Claude Code's `CLAUDECODE=1`, Codex's sandbox marks) hands
 // its mark to every process this test spawns, and a marked `lares` line acts as the AI seat (`harnessSeatMarked`): its
@@ -378,10 +379,10 @@ test("P2 two real houses: copy the owner trees into a fresh root, found, par; th
     old.must(["wiki", "hold", "quiet"]);
     const page = join(scratch, "page.mem");
     writeFileSync(page, memeText(PAGE, "a page on the shared wiki", ""));
-    old.must(["put", `title=${PAGE}`, "recipe=notes", `file=${page}`, "json=true"]);
+    old.must(["put", `title=${wikiTitle("notes", PAGE)}`, `file=${page}`, "json=true"]);
     const quietPage = join(scratch, "quiet-page.mem");
     writeFileSync(quietPage, memeText(QUIET_PAGE, "a page on the quiet wiki", ""));
-    old.must(["put", `title=${QUIET_PAGE}`, "recipe=quiet", `file=${quietPage}`, "json=true"]);
+    old.must(["put", `title=${wikiTitle("quiet", QUIET_PAGE)}`, `file=${quietPage}`, "json=true"]);
     for (const [uri, body, meta] of [[HERON, "remember the heron", `tags = "stage/index"\ndescription = "the heron"\n`], [POND, "the pond at dusk", ""], [KITE, "fly the kite low", ""]]) {
       const file = join(scratch, `${uri.split("/").pop()}.mem`);
       writeFileSync(file, memeText(uri, body, meta));

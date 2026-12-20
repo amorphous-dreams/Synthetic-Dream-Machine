@@ -627,7 +627,8 @@ async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe:
  * while its stream read `ask`): the keeper's `om` answer rides its own put after the spawn, and a put the door refuses waits on
  * the shore's next move. The body's own wake answers the moment instead: a wake from the process a summons started on THIS
  * stream (`LARES_SUMMONED`) finds it still asking and moves it to `om` in the same put that lays its wires; the keeper's later
- * answer adds the pid and bench. A hand's wake on an asking stream moves nothing, so the keeper still launches. Pure.
+ * answer adds the pid and bench. A hand's wake on an asking stream, and the launcher's own om ahead of the spawn, move nothing, so
+ * the ask stands until a body does. Pure.
  */
 export const omLands = (fields: Readonly<Record<string, string>>): Record<string, string> => (fields["breath"] === "ask" || fields["breath"] === "owed" ? { breath: "om" } : {});
 
@@ -658,7 +659,7 @@ async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, wo
   // same key on any model, so a relaunch finds the stream it left.
   const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.name) };
   const body = summonedStreamRef(env)?.title === stream.title;
-  // A mu=pentacle preview lands nothing: no wires, no om mark (the launcher's read; the body's own wake lays them).
+  // A mu=pentacle preview lands nothing: no wires, no om mark (a mind's re-read; the opener's om lays them).
   if (!preview && read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, space, body, snapshot ?? undefined, siblings);
   return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, stream: streamWaking(stream, read, stream.island), shrineRead };
 }

@@ -74,7 +74,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`kahua-lift-unconfirmed` params=`cure/[[face.hand.lifts title/T taint/none digest/<digest>]] ~ a lift needs eyes: name the digest the preview printed, or type it back at a terminal`>>
 <<has entity=`refusal` name=`kahua-lift-digest-moved` params=`cure/[[face.hand.lifts title/T taint/none]] ~ the staged tiddler moved since the preview, or the digest named differs; read the preview again`>>
-<<has entity=`refusal` name=`kahua-lift-unstaged` params=`cure/[[engine.record.puts title/T recipe/default bag/daemon-<F> because/canon-copy-up text/<body>]] ~ no tiddler stands staged at the title, or the line carried a body or fields: stage them first`>>
+<<has entity=`refusal` name=`kahua-lift-unstaged` params=`cure/[[engine.record.puts title/T bag/daemon-<F> because/canon-copy-up text/<body>]] ~ no tiddler stands staged at the title, or the line carried a body or fields: stage them first`>>
 <<has entity=`refusal` name=`kahua-act-refused` params=`cure/[[face.hand.lifts title/T taint/none]] ~ a lift names its taint: none, or a comma-joined list`>>
 <<has entity=`refusal` name=`ward-needs-tty` params=`~ the face's passphrase comes from a person at a terminal; digest= spares the typed-back digest alone`>>
 <<has entity=`refusal` name=`kahua-hand-malformed` params=`~ the pūlama's answer names the wrong kind, or both terms=true and land= stood on one line`>>
@@ -119,6 +119,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RcKToHcnHivu_LGYQIylQ4h5YE7NZHa1B9IesTLcSnU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EqQ0SpzaGy6OBEEqvigXHT36AjJbvJye4eAmxJ59Jdk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

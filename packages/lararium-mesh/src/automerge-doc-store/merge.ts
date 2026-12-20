@@ -70,7 +70,7 @@ export function sameValue(name: string | undefined, stored: unknown, next: unkno
  * instant as a timestamp, and a MEMBERS field (`tags`, `list`) edits its list in place, member by
  * member, where the writer named a base (`based`), and assigns whole where it named none.
  */
-export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord, based: boolean): void {
+export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerRecord, based: boolean, lowers = true): void {
   const nextMeta = record.meta ?? {};
   // A `__proto__` KEY REFUSES BY NAME, before the merge touches the document: a parsed
   // record's own `__proto__` field or meta key would reach the change proxy, where automerge 3.5.0 throws a
@@ -91,14 +91,16 @@ export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerR
     writeField(t, record.tiddler, key, raw, based);
   }
 
-  if (!target.meta) target.meta = {};
-  const m = target.meta;
+  // THE `meta` MAP STAYS ONCE MADE: a hand that raised the mark at an older version writes into this map, and a write that dropped an
+  // emptied map would take that mark with it.
+  const m = target.meta ?? ((target.meta = {}), target.meta);
   for (const [key, value] of Object.entries(nextMeta)) {
     if (key === "deleted" || value === undefined) continue;
     if (hasOwnEntry(m, key) && sameValue(undefined, m[key], value)) continue;
     m[key] = storedValue(value);
   }
-  const deleted = nextMeta.deleted === true;
-  if (m.deleted !== deleted) m.deleted = deleted;
-  if (Object.keys(m).length === 0) delete target.meta;
+  // THE MARK BELONGS TO THE HAND THAT RAISES OR LOWERS IT, never to an edit. A raise writes `true`. A write that read the raised mark
+  // (or read no page at all) lowers it by taking the key off; a write made before the mark rose leaves it standing, its words beneath.
+  if (nextMeta.deleted === true) { if (m.deleted !== true) m.deleted = true; }
+  else if (lowers && m.deleted === true) delete m.deleted;
 }

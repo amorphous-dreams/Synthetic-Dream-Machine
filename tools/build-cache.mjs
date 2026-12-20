@@ -248,7 +248,8 @@ export function buildAll({ repo, packages, root, exec, say = console.log, keys =
   const did = [];
   for (const p of packages) {
     const entry = root ? entryOf(root, p.dir, keys[p.dir]) : null;
-    if (entry && existsSync(join(entry, "files.json"))) {
+    // AN ENTRY WITH NO `dist/` NAMES NO BUILD: a tree that left mid-build once saved one, and every later cut seated nothing (2026-12-20).
+    if (entry && existsSync(join(entry, "files.json")) && existsSync(join(entry, "dist"))) {
       restore(repo, p.dir, entry);
       used(join(root, p.dir), keys[p.dir]);
       say(`build-cache: ${p.name} HIT ${keys[p.dir].slice(0, 12)} (sources did not move; build skipped)`);
@@ -260,6 +261,10 @@ export function buildAll({ repo, packages, root, exec, say = console.log, keys =
     const code = exec(p);
     did.push({ dir: p.dir, hit: false, code });
     if (code !== 0) return { code, did };
+    if (!existsSync(join(repo, "packages", p.dir, "dist"))) {
+      say(`build-cache: ${p.name} answered green and left no dist/ (its tree may have left under it); nothing saved`);
+      return { code: 1, did };
+    }
     if (entry) {
       try { save(repo, p.dir, entry, movedFiles(repo, p.dir)); used(join(root, p.dir), keys[p.dir]); } catch (err) { say(`build-cache: ${p.name} not saved (${err.message})`); }
       const gone = trim(join(root, p.dir), KEEP, keys[p.dir]);

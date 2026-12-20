@@ -71,7 +71,7 @@ import { isDoorBand, type DoorBand } from "@lararium/mesh/door-band";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
-import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, sigilQuote, skinOmits, skinLine } from "../affordance-lines.js";
+import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
 import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
 import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
@@ -656,6 +656,61 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
     } else out[key] = value;
   }
   return out;
+}
+
+/** The params each MCP seat tool names itself; every other param of its call rides inside `params`. */
+const SEAT_READ_ARGS: ReadonlySet<string> = new Set(["title", "filter", "mu", "aperture", "meme", "collapse", "bag", "slot", "after"]);
+const SEAT_PUT_ARGS: ReadonlySet<string> = new Set(["title", "text", "append", "fields", "base", "create", "mu", "bag"]);
+
+/** A param as the seat's caller writes it, its type kept: a string quoted even where it reads as a number, an object as JSON. */
+const seatValue = (v: unknown): string => (v === true ? "True" : v === false ? "False" : JSON.stringify(v));
+
+/**
+ * The refused call as a terminal runs it. Words past one shell word's reach (`SHELL_WORD_MAX`) never start a command, so they ride
+ * the file the caller read them from, where the terminal named one, else a pipe into `text=-` or `append=-`, which holds any length.
+ */
+function terminalLine(spells: string, params: ReadonlyArray<readonly [string, string]>, file: string): string {
+  const long = params.find(([k, v]) => (k === "text" || k === "append") && !(k === "text" && file !== "") && !wordRuns(k, v));
+  const words = params.map(([k, v]) => (k === "text" && file !== "" ? `file=${shellValue(file)}` : long?.[0] === k ? `${k}=-` : `${k}=${shellValue(v)}`));
+  const line = [spells, ...words].join(" ");
+  return long === undefined ? line : `printf %s ${shellValue(long[1])} | ${line}`;
+}
+
+/**
+ * The refused call as a sigil, or the console's own call where no literal holds one of its values whole: a caller's words come
+ * back entire or on another road, never cut at a quote.
+ */
+function wholeCall(word: string, said: Readonly<Record<string, unknown>>): string {
+  const held = Object.values(said).every((v) => { const text = String(sigilArg(v)); return unquoted(sigilQuote(text)) === text; });
+  return held ? cureCall(word, said) : `$tw.lares.call(${JSON.stringify(word)}, ${JSON.stringify(said)})`;
+}
+
+/**
+ * THE ADDRESS NAMES THE WIKI, AND A DOOR WHOSE CARD SAYS SO TAKES NO WORD BESIDE IT: where the carrier's `recipe` line reads
+ * `rides/inside`, the fold alone sets that param, so a caller who spoke it gets one line back, the same call with the wiki in its
+ * title, spelled as the caller's own surface runs it. Asked before the fold runs; null where the door still takes the word.
+ */
+export function recipeUnspoken(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface, addressed: CallSpeech, sigil = false, file = ""): CallRefusal | null {
+  if (params["recipe"] === undefined) return null;
+  // A title beside a filter names the wiki alone, so the filter picks the door.
+  const { title: _title, ...untitled } = params;
+  let door: { address: string; carrier: string };
+  try { door = resolveCall(reader, word, params["filter"] === undefined ? params : untitled); } catch { return null; }
+  if (!takesLines(reader.textOf, door.carrier).some((r) => r.name === "recipe" && r.params["rides"] === "inside")) return null;
+  const said = addressed(params);
+  const own = skinLine(skinLines(reader.textOf, door.carrier), surface);
+  const spells = own?.params["spells"] ?? bare(door.address);
+  let line: string;
+  if (sigil || (surface !== "cli" && surface !== "mcp")) line = wholeCall(word, said);
+  else if (surface === "cli") line = terminalLine(spells, Object.entries(said).map(([k, v]) => [spellArg("cli", k, own), String(sigilArg(v))] as const), file);
+  else {
+    const names = door.address === "lar:///engine.record.puts" ? SEAT_PUT_ARGS : SEAT_READ_ARGS;
+    const named = Object.entries(said).filter(([k]) => names.has(k)).map(([k, v]) => `${spellArg("mcp", k, own)}=${seatValue(v)}`);
+    const more = Object.fromEntries(Object.entries(said).filter(([k]) => !names.has(k)));
+    line = `${spells}(${[...named, ...(Object.keys(more).length === 0 ? [] : [`params=${JSON.stringify(more)}`])].join(", ")})`;
+  }
+  const kept = file === "" ? "" : `; keep file=${file} as it stands and change only title=`;
+  return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; the address in title= names the wiki${kept}`, line);
 }
 
 /**

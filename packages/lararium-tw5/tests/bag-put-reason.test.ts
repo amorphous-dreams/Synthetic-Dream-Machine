@@ -4,7 +4,7 @@
  * Every write the memory stage cares about passes through the wiki engine, so the engine's hooks and the touch log see every
  * path. A bag's own seat writes the store past the engine, so the door lets it stand only for a named reason (`because=`:
  * genesis, custody, canon-copy-up, realm-book, sibling-lane) and echoes that reason in its receipt; a bag put naming none
- * refuses `bag-put-unreasoned` and names the cure (`recipe=<slug>`, which rides the engine).
+ * refuses `bag-put-unreasoned` and names the cure (the wiki's own address, which rides the engine).
  */
 import { describe, test, expect } from "vitest";
 import { CompositeStore } from "@lararium/mesh/composite-store";
@@ -33,10 +33,10 @@ function rig() {
 }
 
 describe("a bag put names the reason it stands below the engine", () => {
-  test("RED: a bag put with no `because` refuses bag-put-unreasoned, names recipe= as the cure, and lands nothing", async () => {
+  test("RED: a bag put with no `because` refuses bag-put-unreasoned, names the wiki's address as the cure, and lands nothing", async () => {
     const r = rig();
     const put = makeTiddlerPutReactor(r.opts)({ bag: "daemon", title: "Bag note", text: "one" }, ctx());
-    await expect(put).rejects.toMatchObject({ reason: "bag-put-unreasoned", message: expect.stringMatching(/recipe=<slug>.*because=(genesis|custody)/s) });
+    await expect(put).rejects.toMatchObject({ reason: "bag-put-unreasoned", message: expect.stringMatching(/lar:\/\/<wiki>\/<path>.*because=(genesis|custody)/s) });
     expect(await r.store.get("Bag note")).toBeNull();
   });
 
@@ -68,9 +68,9 @@ describe("a bag delete names the reason it stands below the engine", () => {
     return r;
   };
 
-  test("RED: a bag delete with no `because` refuses bag-delete-unreasoned, names recipe= as the cure, and removes nothing", async () => {
+  test("RED: a bag delete with no `because` refuses bag-delete-unreasoned, names the wiki's address as the cure, and removes nothing", async () => {
     const r = await seeded();
-    await expect(makeTiddlerDeleteReactor(r.opts)({ bag: "daemon", title: "Bag note" }, ctx())).rejects.toMatchObject({ reason: "bag-delete-unreasoned", message: expect.stringMatching(/recipe=<slug>.*because=(genesis|custody)/s) });
+    await expect(makeTiddlerDeleteReactor(r.opts)({ bag: "daemon", title: "Bag note" }, ctx())).rejects.toMatchObject({ reason: "bag-delete-unreasoned", message: expect.stringMatching(/lar:\/\/<wiki>\/<path>.*because=(genesis|custody)/s) });
     expect((await r.store.get("Bag note"))?.meta?.deleted).toBeFalsy();
   });
 

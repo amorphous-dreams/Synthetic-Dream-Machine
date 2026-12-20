@@ -39,8 +39,8 @@ type Entry = SpiritTiddler;
 type Hearing = { readonly stream: string; readonly fresh: readonly unknown[]; readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>; readonly lines: readonly string[] };
 /**
  * THE PREVIEW (mu=pentacle, the house's one preview word): the wake reads the card as it would render and lands nothing: no spirit-id
- * mint, no wires, no seeded stream, no founded shrine, no `om` mark. A launcher reads the card this way before it starts the body;
- * the body's own wake lays the wires and the key. Pure over the args.
+ * mint, no wires, no seeded stream, no founded shrine, no `om` mark. A mind reads its card again this way; whoever opens the stream (a
+ * launcher, a session's hook, a hand) says the om that lays the wires and the key. Pure over the args.
  */
 const previews = (args: ParsedArgs): boolean => wordOf(args.options["mu"]) === "pentacle";
 /** Where no canon card renders, a summoned wake still names its stream and the read that answers it. */

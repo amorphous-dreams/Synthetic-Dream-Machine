@@ -771,11 +771,10 @@
     },
     {
       "tool": "put",
-      "cli": {"command": "put", "positional": ["title=Road note", "recipe=kahu", "text=first words", "create=true"], "options": {}, "flags": {}},
-      "call": {"verb": "put", "params": {"title": "Road note", "recipe": "kahu", "text": "first words", "create": "true"}},
+      "cli": {"command": "put", "positional": ["title=lar://kahu/#Road%20note", "text=first words", "create=true"], "options": {}, "flags": {}},
+      "call": {"verb": "put", "params": {"title": "lar://kahu/#Road%20note", "text": "first words", "create": "true"}},
       "mcp": {
-        "title": "Road note",
-        "recipe": "kahu",
+        "title": "lar://kahu/#Road%20note",
         "text": "first words",
         "create": true
       },

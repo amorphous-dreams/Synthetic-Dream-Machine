@@ -76,6 +76,9 @@ test("a trunk move re-pins only where it touches code the forge runs; a refused 
     const pins = join(root, "pins");
     await assert.rejects(cutPin(c, { mirror, root: pins, git, provision: async () => { throw new Error("install red"); } }), /install red/);
     assert.ok(!existsSync(join(pins, c)));
+    // A provision that answers and leaves no build refuses too, so the forge runs on and never re-execs onto an empty pin.
+    await assert.rejects(cutPin(c, { mirror, root: pins, git, provision: async () => {} }), /left no build in the pin/);
+    assert.ok(!existsSync(join(pins, c)));
     assert.equal(pinHeadOf(join(root, "elsewhere"), pins), null);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

@@ -2,7 +2,7 @@
  * e2e/stage-walk — the stage walk's two halves as they stand (road `L4`, measured 2026-11-01): a staged hearth (a scratch
  * `LAR_ROOT`, founded and unlocked through the test door) and a real Chromium joined to its face through the fleet-join door.
  *
- *   S1 — the node half: a CLI `put recipe=default` lands in the daemon wiki's working layer, its carrier projects
+ *   S1 — the node half: a hostless CLI `put` lands in the daemon wiki's working layer, its carrier projects
  *        under `<root>/faces/<pet name>/wiki/` (the face-bound daemon wiki the operator works in), and `get title=lar:///… aperture=arc` reads the same bytes; the repo's tree takes no write.
  *        It doubles as the KNOWN POSITIVE for S3's disk instrument: a write under the root reads as a write.
  *   S2 — a fresh browser joins the hearth's face (offer → request → answer → land), crosses connected, and SUMMONS its own
@@ -274,7 +274,7 @@ const textOf = (stdout: string): string | undefined => {
  * terminal. The digest comes off that preview, as the person names it back.
  */
 async function stageForLift(title: string, body: string, proposal: string): Promise<string> {
-  const staged = await hearth!.cli(["put", `title=${title}`, "recipe=default", "bag=daemon-0", "because=canon-copy-up", `text=${body}`, "json=true"]);
+  const staged = await hearth!.cli(["put", `title=${title}`, "bag=daemon-0", "because=canon-copy-up", `text=${body}`, "json=true"]);
   expect(staged.code, `${staged.stdout}\n${staged.stderr}`).toBe(0);
   const preview = await hearth!.cli(["kahua", "lift", title, `proposal=${proposal}`, "taint=none"]);
   expect(preview.stderr, preview.stderr).toMatch(/kahua-lift-unconfirmed/);
@@ -289,7 +289,7 @@ describe("the stage walk: the node half, the join, and the page's save route", (
     const file = join(scratch, "cli.txt");
     writeFileSync(file, "hello from the CLI\n");
     const repoBefore = filesUnder(join(REPO, "wikis")).length;
-    const put = await hearth!.cli(["put", `title=${uri}`, "recipe=default", `file=${file}`, "json=true"]);
+    const put = await hearth!.cli(["put", `title=${uri}`, `file=${file}`, "json=true"]);
     expect(put.code, `${put.stdout.slice(-400)}\n${put.stderr.slice(-400)}`).toBe(0);
     // A utf8 file rides as words with no type the line never named (5c98deac9), so the carrier projects as a `.tid`.
     const carrier = draftPath("t.stage.walk/cli-put", ".tid");

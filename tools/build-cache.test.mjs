@@ -119,6 +119,25 @@ test("a red build stops the run and saves nothing", () => {
   assert.equal(existsSync(f.root), false);
 });
 
+test("RED a green build that left no dist/ stops the run and saves nothing, so no later cut seats an empty build", () => {
+  const f = fixture();
+  const left = (p) => { f.exec(p); if (p.dir === "mid") rmSync(join(f.repo, "packages/mid/dist"), { recursive: true }); return 0; };
+  const r = buildAll({ repo: f.repo, packages: workspacePackages(f.repo), root: f.root, exec: left, say: () => {} });
+  assert.equal(r.code, 1);
+  assert.equal(existsSync(join(f.root, "mid")), false);
+});
+
+test("RED an entry already saved with no dist/ never reads as a hit: the package builds again and the entry stands whole", () => {
+  const f = fixture();
+  run(f);
+  const entry = join(f.root, "mid", readdirSync(join(f.root, "mid")).find((n) => n !== USES));
+  rmSync(join(entry, "dist"), { recursive: true });
+  f.built.length = 0;
+  assert.equal(run(f).code ?? 0, 0);
+  assert.deepEqual(f.built, ["mid"]);
+  assert.equal(readFileSync(join(entry, "dist/out.js"), "utf8"), "built mid");
+});
+
 test("with no cache named every package builds plain", () => {
   const f = fixture();
   buildAll({ repo: f.repo, packages: workspacePackages(f.repo), root: null, exec: f.exec, say: () => {} });

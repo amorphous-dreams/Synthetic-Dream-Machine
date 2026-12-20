@@ -7,6 +7,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { defaultSources } from './forge-reap.mjs';
+import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { diskGaugeOf, dockerDfOf, duOf, gitObjectsOf, DISK_KINDS } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 
 function run(cmd, args, cwd) {
@@ -37,7 +38,7 @@ export function readDisk({ cwd = process.cwd(), sources = defaultSources({ cwd }
 export const gaugesOf = (readings, place = '') => DISK_KINDS.map((kind) => diskGaugeOf(kind, readings[kind] ?? { why: 'unread' }, place));
 
 /** Lay each gauge whole: every field named, so an overwrite leaves nothing stale behind. */
-export function layGauges(gauges, { cwd = process.cwd(), put = (title, fields) => run('lares', ['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`], cwd), out = console.log } = {}) {
+export function layGauges(gauges, { cwd = process.cwd(), put = (title, fields) => run('lares', ['put', `title=${wikiTitle('forge', title)}`, `fields=${JSON.stringify(fields)}`], cwd), out = console.log } = {}) {
   for (const { title, ...fields } of gauges) {
     try { put(title, fields); out(`${fields.kind} · ${fields.readable === 'yes' ? `${fields.bytes} bytes` : `unread (${fields.why})`}`); }
     catch (e) { out(`${fields.kind} · gauge unlaid (${String(e.message).replace(/\s+/g, ' ')})`); }
