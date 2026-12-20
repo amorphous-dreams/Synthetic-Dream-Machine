@@ -14,6 +14,7 @@ import { ownEntry, plainRecordOrNull, type StoredTiddlers } from "@lararium/mesh
 import { ISLAND_LABELS_FILTER, derivedIslandLabels, islandRingRecord } from "@lararium/mesh/spirit-summons";
 import type { IslandGroup } from "@lararium/mesh/island";
 import { makeCatalogAccessor } from "./catalog-accessor.js";
+import { CATALOG_SLUG } from "./catalog-wiki.js";
 /**
  * THE BOOK'S DERIVED LABELS AND ITS RING (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery): each island derives, from the recipe
  * planes it already reads (the floor's and the catalog's, `recipeUri(<plane>, <slug>)`), one label record per wiki slug no standing
@@ -68,6 +69,7 @@ export function hasIslandBook(): IslandCap {
       let laid = "";
       const lay = (): void => {
         const slugs = [
+          ...(catHandle ? [CATALOG_SLUG] : []),
           ...recipeSlugsOf(sysHandle?.doc()?.tiddlers, "floor"),
           ...recipeSlugsOf(catHandle?.doc()?.tiddlers, "catalog"),
         ];

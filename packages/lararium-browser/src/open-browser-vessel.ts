@@ -54,6 +54,7 @@ import { automergeSave, type AutomergeDoc } from "@lararium/mesh/automerge";
 import type { DocHandle, AutomergeUrl, PeerId } from "@automerge/automerge-repo";
 import { emptyLarDoc, ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
 import { CATALOG_DOC_URI, DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, noiAsk } from "@lararium/mesh/lar-uris";
 import { handActOf } from "@lararium/mesh/hand-refusal";
@@ -1909,8 +1910,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // and gate that reads a persona plane (the face bag ledger, the join's crash-replay record, the grant record) resolves
       // it from the catalog registry. Idempotent: the url the seed already names re-writes identically.
       const registerInCatalog = (bagId: string, url: string | null | undefined): void => {
-        if (!url || tiddlerText(ownEntry(assembly.catalogHandle.doc()?.tiddlers, bagId)) === url) return;
-        assembly.catalogHandle.change((doc) => { doc.tiddlers[bagId] = storedLarRecord(bagId, { text: url, kind: "registry" }, "vessel-boot"); });
+        if (url) nameInCatalog(assembly.catalogHandle, bagId, url, { kind: "registry" }, "vessel-boot");
       };
       // The planes register AFTER the face proof below, and only the ones a proof vouched for.
       // The worker boots on the WORN persona's binding. The face atom seeds its Keyhive Individual;

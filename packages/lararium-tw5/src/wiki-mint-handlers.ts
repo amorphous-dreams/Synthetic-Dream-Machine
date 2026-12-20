@@ -1,5 +1,6 @@
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import type { AutomergeUrl } from "@lararium/mesh/automerge";
+import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
 import { catalogViewOf } from "@lararium/mesh/catalog-view";
 import { floorCanonAddress, houseCanonUrl, resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
@@ -7,6 +8,7 @@ import { isFacePrivateSlug } from "@lararium/mesh/working-layer";
 import { WIKI_WORD } from "@lararium/mesh/realm-prefix";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
+import { refuseCatalogReserved } from "./catalog-wiki.js";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
@@ -25,6 +27,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
     const slug = stringArg(args, "slug");
     if (!slug) throw new Error("args.slug is required (the wiki name)");
     refuseTw5DocsReserved(slug, "init-wiki");
+    refuseCatalogReserved(slug, "init-wiki");
     // ONE NAME LAW: the slug fills an authority (`lar://<slug>/…`), so it reads the wiki word (letters, digits, '-', '_'; no dot, which
     // would blur the authority into DNS).
     if (!WIKI_WORD.test(slug)) {
@@ -89,15 +92,15 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       // The oracle AND the user recipe land in catalog (registry) — one write.
       const catalogHandle = await opts.catalog.handle();
       const updatedAt = new Date().toISOString();
+      const canonEntry = catalogEntryFor(ownEntry(catalogHandle.doc()?.tiddlers, canonBag), canonBag, wikiHandle.url, {
+        kind: "registry",
+        "path-filter": "lar-bag-path[wiki-shadow]",
+        // The veil's mark: the vessel itself minted this wiki with no face, so the entry rests on the floor's half.
+        ...(opts.veilFloor && !existingWikiUrl ? { "face-reach": "vessel-only", "minted-by": opts.veilFloor.mintedBy } : {}),
+      }, "lares-cli:wiki-init");
       catalogHandle.change((doc) => {
         const tiddlers = doc.tiddlers;
-        tiddlers[canonBag] = storedLarRecord(canonBag, {
-          text: wikiHandle.url,
-          kind: "registry",
-          "path-filter": "lar-bag-path[wiki-shadow]",
-          // The veil's mark: the vessel itself minted this wiki with no face, so the entry rests on the floor's half.
-          ...(opts.veilFloor && !existingWikiUrl ? { "face-reach": "vessel-only", "minted-by": opts.veilFloor.mintedBy } : {}),
-        }, "lares-cli:wiki-init");
+        if (canonEntry !== null) tiddlers[canonBag] = canonEntry;
         if (!existingRecipeRec) {
           tiddlers[recipeTitle] = storedLarRecord(recipeTitle, {
             ...recipeRecordFields({ wikiSlug: slug }),

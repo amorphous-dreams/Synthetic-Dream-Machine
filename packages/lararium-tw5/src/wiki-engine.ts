@@ -49,6 +49,8 @@ import { MemoryTiddlerStore } from "./memory-store.js";
 import { composeFaceEngine, enginePool, type FaceBoot, type FaceEngine, type FaceEngineSource } from "./face-engine.js";
 import type { RecipeReadyBinding } from "./island-recipe.js";
 import { isTw5Docs, isTw5DocsLibraryBag, tw5DocsStore, tw5LibraryBag, tw5LibraryRecipe, tw5LibraryStackStore } from "./tw5-docs-library.js";
+import { CATALOG_RECIPE, CATALOG_SLUG, catalogReadFace } from "./catalog-wiki.js";
+import { CATALOG_DOC_URI } from "@lararium/mesh/lar-uris";
 import { hearRunsWhileNamed, landWaves, openWaveChannel, type RunWiki } from "./wave-shore.js";
 
 /** The doors a named wiki's engine composes through: the meme door's own reaches, the island's held documents, and the boot. */
@@ -67,6 +69,8 @@ export interface WikiEngineDeps {
   readonly floorCanon?: (bag: string) => FloorBag | null;
   /** Hear each live swap of the island's floor (`IslandContext.floorSwapped`); `floorCanon` answers the new floor by then. */
   readonly floorSwapped?: (fn: () => void) => () => void;
+  /** The asking face's catalog as a store, for `lar://catalog/` (`catalog-wiki`); absent where the island holds none. */
+  readonly catalog?: () => Promise<LarTiddlerStore | null>;
   /** A fresh engine, booted from the island's own boot set over wave zero. */
   readonly boot: FaceBoot;
   /** The island Repo's actor door. */
@@ -107,6 +111,11 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   if (isTw5Docs(slug)) {
     const bag = tw5LibraryBag(slug);
     return { boot: deps.boot, recipe: tw5LibraryRecipe(slug), ready: [{ slot: bag, store: await tw5DocsStore(bag) }], gate: bag };
+  }
+  // THE CATALOG: one read-only layer over the entries the face's catalog holds, live, and no write layer (`catalog-wiki`).
+  if (slug === CATALOG_SLUG) {
+    const store = (await deps.catalog?.()) ?? null;
+    return store && { boot: deps.boot, recipe: CATALOG_RECIPE, ready: [{ slot: CATALOG_DOC_URI, store: catalogReadFace(store) }], gate: CATALOG_DOC_URI };
   }
   const record = await deps.recipeOf(slug);
   if (record === null) return null;
@@ -223,7 +232,7 @@ export function wikiEngines(
   return {
     of: async (slug, need) => {
       let engine = await pool.of(slug);
-      if (engine !== null && opts.seatOf && !isTw5Docs(slug)) {
+      if (engine !== null && opts.seatOf && !isTw5Docs(slug) && slug !== CATALOG_SLUG) {
         const seat = await opts.seatOf(slug);
         if (seat !== engine.seat) { await pool.drop(slug); engine = await pool.of(slug); }
       }

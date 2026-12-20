@@ -16,9 +16,9 @@
  */
 
 import { CATALOG_ENTRY_TIER_FIELD } from "@lararium/mesh/catalog-view";
-import { ownEntry, plainField } from "@lararium/mesh/stored-value";
+import { ownEntry } from "@lararium/mesh/stored-value";
 import { refuseTw5DocsReserved } from "@lararium/mesh/tw5-docs-name";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { type CapTier } from "@lararium/mesh/cap-tier";
 import type { VerbReactor } from "./verb-dispatcher.js";
@@ -42,10 +42,7 @@ export function makeRestampBagTierReactor(opts: RestampBagTierOptions): VerbReac
     const url = tiddlerText(standing);
     if (!standing || !url) return { bagUrl, status: "no-entry" };
     const tier = opts.bagTier(bagUrl) === "public" ? "public" : null;
-    if ((plainField(standing, CATALOG_ENTRY_TIER_FIELD) ?? null) === tier) return { bagUrl, status: "unchanged", tier };
-    handle.change((doc) => {
-      doc.tiddlers[bagUrl] = storedLarRecord(bagUrl, { text: url, kind: "registry", ...(tier ? { [CATALOG_ENTRY_TIER_FIELD]: tier } : {}) }, "lares-cli:bag-declare");
-    });
-    return { bagUrl, status: "restamped", tier };
+    const moved = nameInCatalog(handle, bagUrl, url, { [CATALOG_ENTRY_TIER_FIELD]: tier }, "lares-cli:bag-declare");
+    return { bagUrl, status: moved ? "restamped" : "unchanged", tier };
   };
 }
