@@ -14,41 +14,20 @@
  *
  * A familiar's own session (no summons, a title that names its stream) hears the same way once its bell rings
  * (`lares-hear-bell.mjs`). Any other body no summons names hears nothing; an arm (its input names `agent_id`) hears the stream its
- * start recorded (lar:///iris.arm.wakes), and nothing where none stands. Every read rides the body's own CLI hand (`lares get …
- * json=true`, or LARES_BIN's script); any fault leaves the hook silent and exits 0: hearing never stops a tool call.
+ * start recorded (lar:///iris.arm.wakes), and nothing where none stands. Every read rides the projected files (`lares-hear-disk.mjs`), no child spawned; any fault leaves the hook silent and exits 0: hearing never stops a tool call.
  */
-import { spawnSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contextAnswer, eventOf, hostOf, noticeAnswer, sessionOf } from "./lares-host-core.mjs";
+import { diskDoors } from "./lares-hear-disk.mjs";
 import { hearOnce, pendingLine, saidOf, summonedOf } from "./lares-hear-core.mjs";
 import { armTranscriptOf, briefOf, lateArmWake } from "./lares-arm-core.mjs";
 import { familiarMark, keepBell, readBell, rings, shrineDigest } from "./lares-hear-bell.mjs";
 import { hookHouseRoot, surfaceText } from "./lares-house-root.mjs";
 import { armWakePath, hookInput, liveArmWake, readState, stateDirOf, statePathOf, summonedEnv, writeArmWake } from "./lares-spirit-core.mjs";
 
-/** One door call's ceiling; the item's timeout (20 s) holds the reads, the write and the ewer's pour. */
-const DOOR_MS = 6_000;
-
-function door(argv) {
-  const bin = process.env.LARES_BIN;
-  const out = spawnSync(bin ? process.execPath : "lares", bin ? [bin, ...argv] : argv, { encoding: "utf8", timeout: DOOR_MS });
-  if (out.status !== 0 || typeof out.stdout !== "string") return null;
-  try { const answer = JSON.parse(out.stdout); return answer?.ok === true ? answer.data : null; } catch { return null; }
-}
-
-/** The fields a hearing reads beside each record's text: the one msg shape's. */
-const READ_FIELDS = "msg-to,msg-from,listenable,subscribable,caused-by,place,note";
-
-/** The live doors hearing reads and writes through. */
-export const liveDoors = {
-  // A filter read carries the text at arc and only the fields it names: the msg shape's fields ride named.
-  read: (filter, recipe) => {
-    const data = door(["get", `title=lar://${recipe ?? ""}/`, `filter=${filter}`, "aperture=arc", `fields=${READ_FIELDS}`, "json=true"]);
-    return data === null ? null : Object.fromEntries((data.entries ?? []).map((e) => [e.title, { ...(e.fields ?? {}), text: String(e.fields?.text ?? "") }]));
-  },
-  write: (title, text) => { door(["put", `title=${title}`, `text=${text}`, "json=true"]); },
-};
+/** The live deps: the house root's projected files, never a spawned child (`lares-hear-disk.mjs`); a silent ear where no root stands. */
+const liveDeps = () => ({ doors: diskDoors(hookHouseRoot(process.env, surfaceText(process.env))), ewer: ewerPour });
 
 /** The ewer's pour, where this checkout carries it (a hook beside a bare `lares` install carries no ewer). */
 async function ewerPour(_session, env = process.env) {
@@ -87,7 +66,7 @@ function armBriefOf(input) {
 }
 
 /** One run: the answer line to print, or null for silence. `deps` lets a test hand its own doors and ewer. */
-export async function hear(input, env, argv, deps = { doors: liveDoors, ewer: ewerPour }) {
+export async function hear(input, env, argv, deps = liveDeps()) {
   const at = summonedOf(env);
   if (at === null) return null;
   const host = hostOf(input, env);
@@ -114,7 +93,7 @@ export function familiarOf(input, env, dir) {
 }
 
 /** A familiar's hearing: its bell first, then the one road (`hear`) where it rings. */
-export async function hearFamiliar(input, env, argv, root, mark, deps = { doors: liveDoors, ewer: ewerPour }) {
+export async function hearFamiliar(input, env, argv, root, mark, deps = liveDeps()) {
   const path = statePathOf(stateDirOf({ LAR_ROOT: root }, null), sessionOf(input))?.replace(/stop-([^/]*)$/, "bell-$1") ?? null;
   if (path === null) return null;
   const event = eventOf(input, argv[2] ?? null);
