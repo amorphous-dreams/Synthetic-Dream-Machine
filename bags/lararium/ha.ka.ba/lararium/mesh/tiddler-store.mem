@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "invariant law: LarTiddlerStore — the TW5-NEUTRAL store contract. Five layers with a stated priority, and four hard rules: the live view may override canon and MUST NOT mutate it, the session layer must not leak drafts or temp into shared state, canon promotion stays closed until a receipt graph stands, and deletion marks rather than removes."
 source-file   = "packages/lararium-mesh/src/tiddler-store.ts"
-source-sha256 = "sha256:706d86aa27aa308e14c5a8e8de94eaf792ce0a00fe9810beea068be454ce968c"
+source-sha256 = "sha256:9dfbc51ac378dad0c45b5175c2cc17d1fee1ee52e4f392e325daddb44cd5d984"
 title         = "lar:///ha.ka.ba/lararium/mesh/tiddler-store"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/tiddler-store"
@@ -65,6 +65,6 @@ rather than an absence it must guess at.
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/docs/meme-provider`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lararium/api/disk-projection`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Zxw553lSiPeIHtaijuS00EhyprxEqQv3CJYvhWNrVsc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iWnBqZGzExqVWwf0JUWh9Exchfvvlu4K1nZS6b0JbZQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
