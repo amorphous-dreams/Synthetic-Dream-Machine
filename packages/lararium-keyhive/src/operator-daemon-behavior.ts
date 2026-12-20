@@ -252,7 +252,7 @@ import { kairosActEffect } from "./kairos-act.js";
 import { SHORE_VOTUM_VERBS } from "@lararium/mesh/shore-votum";
 import { faceDoors } from "./face-doors.js";
 import { readSiblingFacePlanes, recheckSiblingPlanes } from "@lararium/mesh/sibling-plane-mount";
-import { intentPlaneSelf, writeIntentEntry } from "@lararium/mesh/intent-entry";
+import { intentPlaneSelf, landIntent } from "@lararium/mesh/intent-entry";
 import { buildIntent } from "@lararium/mesh/intent-issue";
 import { mkDaemonFaceSettled } from "@lararium/mesh/island-protocol";
 import { type FaceAnchor } from "@lararium/mesh/face-anchor";
@@ -3020,7 +3020,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const stopKairos = startKairosBridge(ctx.tw5.$tw.wiki as Parameters<typeof startKairosBridge>[0], atom.key, async (args, digest) => {
               const entry = await buildIntent({ group, signer: atom, verb: "kairos-act", args, nonce: digest,
                 audience: { mode: "pinned", atom: atom.key.toLowerCase() }, verbs: faceIntentVerbs() });
-              plane.change((draft) => writeIntentEntry(draft, entry));
+              await landIntent(plane, entry);
             }, (message) => console.log(`[daemon] ${message}`));
             summon();
             doorStop = () => { stopKairos(); void intentDoors.drop(turnKey); personaPlane.off("change", wake); plane.off("change", summon); };

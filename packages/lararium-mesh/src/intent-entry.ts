@@ -8,6 +8,7 @@ import { verifyEd25519 } from "./ed25519-door.js";
 import { storedLarRecord } from "./stored-record.js";
 import { identitySlug } from "./lar-uris.js";
 import { personaBagIdFor, personaSiblingBagIds } from "./persona-scope.js";
+import { landOn, type Landing } from "./land-on.js";
 
 export type IntentEntryKind = "intent" | "outcome" | "asks" | "answer" | "claim" | "release" | "takeover" | "supersede" | "cancel" | "delegate" | "delegate-revoke";
 export type IntentAudience = { readonly mode: "pinned"; readonly atom: string } | { readonly mode: "prefer"; readonly atoms: readonly string[] } | { readonly mode: "class"; readonly capability: string } | { readonly mode: "every" } | { readonly mode: "asks" };
@@ -108,6 +109,10 @@ export function writeIntentEntry(draft: LarDoc, entry: SignedIntentEntry): void 
   if (self !== null && self !== own) throw new IntentPlaneMisfiled(`intent-plane-misfiled: an entry of ${entry.body.group.slice(0, 12)}… names ${own ?? "no plane"}, and this plane names itself ${self}`);
   const cid = intentEntryCid(entry), key = intentEntryKey(entry.body.group, cid);
   draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(entry) }, cid);
+}
+/** THE INTENT PLANE'S DOOR: land each entry, in order, as one change (all or none); a refusal inside it rejects the promise and lands nothing. */
+export async function landIntent(plane: Landing<LarDoc>, ...entries: readonly SignedIntentEntry[]): Promise<void> {
+  await landOn(plane, (draft) => { for (const entry of entries) writeIntentEntry(draft, entry); });
 }
 export function intentEntryRecordsOfGroup(doc: LarDoc | undefined | null, group: string): unknown[] {
   const prefix = `${INTENT_ENTRY_PREFIX}${encodeURIComponent(group)}/`, out: unknown[] = [];

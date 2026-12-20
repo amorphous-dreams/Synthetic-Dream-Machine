@@ -45,7 +45,7 @@ import {
   type KahuaSource,
 } from "@lararium/mesh/kahua-stage";
 import { buildOutcome } from "@lararium/mesh/intent-issue";
-import { intentEntryCid, intentId, writeIntentEntry } from "@lararium/mesh/intent-entry";
+import { intentEntryCid, intentId, landIntent } from "@lararium/mesh/intent-entry";
 import { faceRelationOf } from "@lararium/mesh/face-relation";
 import { readKahuaStagedMeme, kahuaStagedSource, type KahuaRecompose, type KahuaStagedMeme } from "@lararium/mesh/kahua-staged";
 import { recomposeMeme } from "@lararium/tw5";
@@ -276,7 +276,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
       try {
         entry = await buildKahuaProposal({ group, signer: ports.atom, session: input.session ?? ports.session(), nonce: randomBytes(16).toString("hex"), proposals, verbs: ports.verbs });
       } catch (e) { throw new KahuaRefused(e instanceof Error ? e.message : String(e)); }
-      ports.intents.change((d) => writeIntentEntry(d, entry));
+      await landIntent(ports.intents, entry);
       await ports.repo.flush();
       return { id: intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string }), cid: intentEntryCid(entry) };
     },
@@ -343,7 +343,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
         if ("terms" in done) return marked({ terms: done.terms }, mark);
         if (proposalCause) {
           const outcome = await buildOutcome({ group, signer: ports.atom, cause: proposalCause.id, result: { lifted: done.cid, title: input.title } });
-          ports.intents.change((d) => writeIntentEntry(d, outcome));
+          await landIntent(ports.intents, outcome);
         }
         await ports.repo.flush();
         return marked({ cid: done.cid, parent, landed: true, session: origin.session }, mark);
@@ -356,7 +356,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
       const cid = await land(act);
       if (proposalCause) {
         const outcome = await buildOutcome({ group, signer: ports.atom, cause: proposalCause.id, result: { lifted: cid, title: input.title } });
-        ports.intents.change((d) => writeIntentEntry(d, outcome));
+        await landIntent(ports.intents, outcome);
       }
       await ports.repo.flush();
       return marked({ cid, parent, landed: true }, mark);

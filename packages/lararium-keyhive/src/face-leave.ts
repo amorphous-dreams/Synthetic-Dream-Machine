@@ -11,7 +11,7 @@
  * idempotent votum, which lands nothing twice.
  */
 import { buildIntent } from "@lararium/mesh/intent-issue";
-import { intentId, writeIntentEntry } from "@lararium/mesh/intent-entry";
+import { intentId, landIntent } from "@lararium/mesh/intent-entry";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
 import type { IntentVerbRegistry } from "@lararium/mesh/intent-verbs";
 import { VotumWaits, type FaceVowSeat, type ShoreVowInput, type VotumOutcome } from "./face-intent-door.js";
@@ -27,7 +27,7 @@ export async function restLeave(seat: FaceVowSeat, word: LeaveWord, verbs: Inten
   const entry = await buildIntent({ group: seat.group, signer: seat.atom, verb: "face-leave", args: { face: word.face, bag: word.bag, args: word.args, act: word.act, ...named },
     nonce, audience: { mode: "pinned", atom: seat.atom.key.toLowerCase() }, verbs });
   const id = intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string });
-  seat.plane.change((draft) => writeIntentEntry(draft, entry));
+  await landIntent(seat.plane, entry);
   return id;
 }
 

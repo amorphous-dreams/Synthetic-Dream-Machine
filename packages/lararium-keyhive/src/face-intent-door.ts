@@ -12,7 +12,7 @@ import { buildIntent, buildOutcome, faceRosterForIntents } from "@lararium/mesh/
 import { readShoreVotum, vowShoreVotum } from "@lararium/mesh/shore-votum";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { choreReceiptMark, choreReceiptMarkOf } from "@lararium/mesh/chore-ask";
-import { intentEntryCid, intentEntryRecordsOfGroup, intentId, writeIntentEntry } from "@lararium/mesh/intent-entry";
+import { intentEntryCid, intentEntryRecordsOfGroup, intentId, landIntent } from "@lararium/mesh/intent-entry";
 import { intentPaneModel } from "@lararium/mesh/intent-view";
 import { mayAct, readIntentPlane } from "@lararium/mesh/intent-read";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -20,7 +20,7 @@ import {
   intentAdmissionRecordsOfGroup,
   readIntentAdmission,
   signIntentAdmission,
-  writeIntentAdmission,
+  landIntentAdmission,
   localIntentHeads,
   decideAdmission,
 } from "@lararium/mesh/intent-admission";
@@ -228,10 +228,7 @@ export async function admitAgentEntry(ports: FaceIntentAdmissionPorts, raw: unkn
         if (fingerprint(readInput) !== fingerprint(fresh.readInput)) continue;
         const previous = priorReceipt(doc, current.cid);
         if (current.duplicate && previous) return { status: "duplicate", receipt: previous };
-        ports.plane.change(draft => {
-          if (!current.duplicate) writeIntentEntry(draft, current.entry);
-          writeIntentAdmission(draft, receipt);
-        });
+        await landIntentAdmission(ports.plane, receipt, current.duplicate ? undefined : current.entry);
         return { status: current.duplicate ? "duplicate" : "admitted", receipt };
       }
       return { status: "refused", refusal: "fault" };
@@ -287,7 +284,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     if (detached) throw new Error("the door detached; the receipt stays owed");
     const receipt = await buildOutcome({ group: ports.group, signer: ports.atom, cause: id, result: { status: "done", ...fields } });
     if (detached) throw new Error("the door detached; the receipt stays owed");
-    ports.plane.change((draft) => writeIntentEntry(draft, receipt));
+    await landIntent(ports.plane, receipt);
     const face = ports.acting?.() ?? null;
     const chore = face === null ? null : choreReceiptMarkOf(choreReceiptMark({ chore: verb, face, asker: { hand: "seat", session: null, generation: null } }, face));
     if (chore) answered.set(id, { outcome: intentEntryCid(receipt), chore });
@@ -471,7 +468,7 @@ export function faceShoreVow(input: { readonly seatOf: (holder: string) => FaceV
     const atom = seat.atom.key.toLowerCase();
     const entry = await buildIntent({ group: seat.group, signer: seat.atom, verb: votum.verb, args, nonce: "", audience: { mode: "pinned", atom }, verbs: input.verbs });
     const id = intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string });
-    seat.plane.change((draft) => writeIntentEntry(draft, entry));
+    await landIntent(seat.plane, entry);
     return id;
   };
 }
@@ -543,6 +540,6 @@ export async function requestFaceJoin(input: { readonly group: string; readonly 
   const entry = await buildIntent({ group: input.group, signer: input.atom, verb: "face-join", args: { summons: input.summons },
     nonce: faceJoinNonce(input.atom.key, { mode: "pinned", atom: hearth }), audience: { mode: "pinned", atom: hearth.toLowerCase() }, verbs: input.verbs });
   const id = intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string });
-  input.plane.change((draft) => writeIntentEntry(draft, entry));
+  await landIntent(input.plane, entry);
   return id;
 }

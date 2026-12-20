@@ -3,7 +3,8 @@ import { tiddlerText } from "./base-doc.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { INTENT_ADMISSION_DOMAIN } from "./domains.js";
 import { verifyEd25519 } from "./ed25519-door.js";
-import { intentId, readIntentEntry, type SignedIntentEntry } from "./intent-entry.js";
+import { intentId, readIntentEntry, writeIntentEntry, type SignedIntentEntry } from "./intent-entry.js";
+import { landOn, type Landing } from "./land-on.js";
 import { readIntentPlane, type IntentReadInput } from "./intent-read.js";
 import type { IntentRelayRefusal } from "./intent-relay-door.js";
 import { storedLarRecord } from "./stored-record.js";
@@ -30,6 +31,10 @@ export function readIntentAdmission(raw: unknown, opts: { readonly group: string
 export const INTENT_ADMISSION_PREFIX = "lar:///ha.ka.ba/dreamnet/intent-admission/";
 export function intentAdmissionKey(group: string, cid: string): string { return `${INTENT_ADMISSION_PREFIX}${encodeURIComponent(group)}/${cid}`; }
 export function writeIntentAdmission(draft: LarDoc, admission: SignedIntentAdmission): void { const cid = intentAdmissionCid(admission), key = intentAdmissionKey(admission.body.group, cid); draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(admission) }, cid); }
+/** A SIGNED ADMISSION'S DOOR: the entry it admits (none where the plane already holds it) and its receipt land as one change. */
+export async function landIntentAdmission(plane: Landing<LarDoc>, receipt: SignedIntentAdmission, entry?: SignedIntentEntry): Promise<void> {
+  await landOn(plane, (draft) => { if (entry) writeIntentEntry(draft, entry); writeIntentAdmission(draft, receipt); });
+}
 export function intentAdmissionRecordsOfGroup(doc: LarDoc | undefined | null, group: string): unknown[] { const prefix = `${INTENT_ADMISSION_PREFIX}${encodeURIComponent(group)}/`, out: unknown[] = []; for (const [key, record] of Object.entries(doc?.tiddlers ?? {})) { if (!key.startsWith(prefix)) continue; const text = tiddlerText(record); if (text !== null) try { out.push(JSON.parse(text)); } catch { /* torn carriage */ } } return out; }
 export function localIntentHeads(records: readonly unknown[]): readonly string[] { const all = new Map<string, SignedIntentEntry>(); for (const raw of records) { if (!obj(raw) || !obj(raw.body) || typeof raw.body.group !== "string") continue; const r = readIntentEntry(raw, { group: raw.body.group, authorize: () => true }); if (r.ok) all.set(r.cid, r.entry); } const refs = new Set([...all.values()].flatMap(e => [...e.body.refs])); return [...all.keys()].filter(cid => !refs.has(cid)).sort(); }
 export function decideAdmission(input: { readonly group: string; readonly raw: unknown; readonly read: Omit<IntentReadInput, "records">; readonly records: readonly unknown[] }): { ok: true; entry: SignedIntentEntry; cid: string; delegation: string; duplicate: boolean } | { ok: false; refusal: IntentRelayRefusal } {
