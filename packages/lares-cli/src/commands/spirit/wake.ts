@@ -100,14 +100,18 @@ export async function weaveOf(args: ParsedArgs, rank: UnfoldRank): Promise<Weave
 }
 export const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri: WEAVE_URI, aperture: w.rank, folded: w.folded } });
 
+/** A wake's card, or the one reason none rendered. */
+export type WakeCard = { readonly text: string; readonly weave: UnfoldRank; readonly absent?: undefined } | { readonly absent: string };
+const oneLine = (words: string): string => redactedText(words).replace(/\s+/g, " ").slice(0, 200);
+
 /**
  * OM RENDERS THE WAKING CARD (lar:///ha.ka.ba/lares/templates/waking-card): one render composes the weave, the seat's identity,
  * the work's open acts, the comms, the landing, the floor, the grant and the close from the house's own records, each folded at
- * the wake's rank. A wiki whose canon holds no template, or a render door that refuses, answers null, and the wake reads those
- * integrities line by line instead; the card never fails a wake. The seat names whose card renders: an arm's (a summoned stream)
+ * the wake's rank. Where no card renders, the answer names why (`absent`): the wake says it aloud and reads those integrities
+ * line by line instead; the card never fails a wake, and never goes missing in silence. The seat names whose card renders: an arm's (a summoned stream)
  * or the familiar's (no summons), whose course reads the grounds its #/intent names.
  */
-export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null, streams?: Promise<string | null>): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
+export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null, streams?: Promise<string | null>): Promise<WakeCard> {
   // The work slot's acts ride in whole: om reads them off the shrine (one shape reader) and hands the template their lines.
   const [work, bench, light] = await Promise.all([
     streams === undefined ? workActsOf(args, pet) : streams.then(actsFromText),
@@ -117,14 +121,16 @@ export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, 
   const acts = openActLines(work, rank);
   const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course, bench, light };
   const call = wakingCardCall(pet, rank, stream === pet ? null : stream, read);
-  if (call === null) return null;
+  if (call === null) return { absent: "the pet or stream name reads malformed" };
   try {
     const answer = await tryDoor(args, { verb: "wiki-render", args: { recipe: RECIPE, text: call, form: "text", maxBytes: FOLD_RENDER_BYTES } });
-    if (!answer.ok || typeof answer.output["text"] !== "string" || answer.output["truncated"] === true) return null;
+    if (!answer.ok) return { absent: `the render door refused: ${oneLine(answer.message)}` };
+    if (answer.output["truncated"] === true) return { absent: `the card ran past the render's ${FOLD_RENDER_BYTES}-byte ceiling` };
+    if (typeof answer.output["text"] !== "string") return { absent: "the render door answered no text" };
     const text = answer.output["text"].replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
-    return text === "" ? null : { text, weave: rank };
-  } catch {
-    return null;
+    return text === "" ? { absent: "the template rendered nothing in this wiki" } : { text, weave: rank };
+  } catch (e) {
+    return { absent: `the render call failed: ${oneLine(e instanceof Error ? e.message : String(e))}` };
   }
 }
 
