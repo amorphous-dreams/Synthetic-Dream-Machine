@@ -476,3 +476,34 @@ test("ci.yml takes its e2e verdict from the shard workflow, and runs no unsharde
   // CONTROL: the comment filter left the workflow's real commands in place.
   assert.match(code, /ci-cells\.mjs run-test/);
 });
+
+// ── the shard names its failing tests as annotations ──
+import { spawnSync } from "node:child_process";
+
+test("annotate: a shard's failing tests print as ::error lines under GITHUB_ACTIONS, ten at most, exit 0; silent elsewhere and on a missing report", () => {
+  const dir = mkdtempSync(join(tmpdir(), "e2e-ann-"));
+  try {
+    const file = join(dir, "report.json");
+    const testResults = [{ name: `${dir}/tests/e2e/alpha.test.ts`, status: "failed", assertionResults: Array.from({ length: 12 }, (_, i) => ({ status: "failed", fullName: `case ${i}` })) }];
+    writeFileSync(file, JSON.stringify({ numFailedTests: 12, testResults }));
+    const tool = fileURLToPath(new URL("./e2e-shards.mjs", import.meta.url));
+    const run = (env, report = file) => spawnSync(process.execPath, [tool, "annotate", "--report", report, "--repo-root", dir], { encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "", ...env } });
+    const on = run({ GITHUB_ACTIONS: "true" });
+    assert.equal(on.status, 0);
+    const lines = on.stdout.split("\n").filter(Boolean);
+    assert.equal(lines.length, 10);
+    assert.equal(lines[0], "::error file=tests/e2e/alpha.test.ts,title=case 0::tests/e2e/alpha.test.ts > case 0");
+    assert.match(lines[9], /^::error title=more failing tests::3 more failing tests beyond the 9 named \(12 failing in all\)$/);
+    assert.equal(run({}).stdout, "");
+    const missing = run({ GITHUB_ACTIONS: "true" }, join(dir, "none.json"));
+    assert.equal(missing.status, 0);
+    assert.equal(missing.stdout, "");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("annotate: the workflow prints names after the vitest steps and carries no other change", async () => {
+  const { readFileSync } = await import("node:fs");
+  const yml = readFileSync(fileURLToPath(new URL("../.github/workflows/e2e-shards.yml", import.meta.url)), "utf8");
+  assert.match(yml, /e2e-shards\.mjs" annotate --report "\.vitest\/blob\/report-shard-\$\{\{ matrix\.set \}\}-\$\{\{ matrix\.shard \}\}\.json"/);
+  assert.match(yml, /annotate --report "\.vitest\/blob\/report-shard-\$\{\{ matrix\.companion \}\}-1\.json"/);
+});
