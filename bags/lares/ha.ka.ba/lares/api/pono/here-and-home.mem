@@ -5,7 +5,7 @@
 
 ```toml meta
 cacheable = true
-role      = "Here and Home: what the blank address and the home root mean in every local-first place, the page each may hold, and the gradient a path root reads on"
+role      = "Here and Home: what the blank address and the home root mean in every local-first place, the tiddler each may hold, and the gradient a path root reads on"
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/here-and-home"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -23,23 +23,23 @@ lar:///            Here   every part blank: the place the reader stands, whole
 lar:///ha.ka.ba    Home   the root at rest: the way a place faces before it turns
 ```
 
-''Here'' works as a pointing word. The reader fills it, so one spelling names a different place for each reader. ''Home'' works as a direction. Its spelling never changes, and each island answers it with the rooms that island holds.
+''Here'' works as a pointing word. The reader fills it, so one spelling names a different place for each reader. ''Home'' works as a direction. Its spelling never changes, and each island answers it with the memes/tiddlers that island holds beneath it.
 
-''Maturity: draft.'' The meanings read from standing law. The pages and the gradient stand ruled or proposed, as each section says, and no code enacts the pages yet.
+''Maturity: draft.'' The meanings read from standing law. The tiddlers and the gradient stand ruled or proposed, as each section says, and no code enacts the tiddlers yet.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/words`>>
 
-!! Words This Page Leans On
+!! Words This Meme Leans On
 
 | word |h what it names |h
 | face | a person's name in the house, worn one at a time; every face belongs to one person |
 | worn, lit, locked | the face you act as; a face whose key stands open; a face whose key does not |
 | daemon wiki | the wiki a face keeps for itself, where its memory rests |
 | floor wiki | the shipped wiki `lares`, which a visitor with no face reads in their own browser |
-| room | a word that follows a root in some page's address, such as `lares` in `lar:///ha.ka.ba/lares` |
-| piece | a small page that joins Here by wearing its tag |
+| beneath | every meme/tiddler whose address starts with this one; a list shows the next name on the path, such as `lares` beneath `lar:///ha.ka.ba` |
+| piece | a small tiddler that joins Here by wearing its tag |
 | shore | an edge of the house where somebody outside reaches in: a terminal, a mind's tools, a web page |
 | porch | a shore that hands out bytes and opens no wiki |
 | arm, stream | one working body of a familiar, and one stretch of its work |
@@ -62,14 +62,14 @@ A blank part reads here (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#
 | offline | the same place, as of its last sync |
 | on two devices | one wiki held twice: two copies until they sync |
 
-''Ruled (operator, 2026-12-20): Here holds a page.'' The plug-in ships it as a shadow tiddler titled `lar:///`. A wiki lays its own page over the shadow, and a delete brings the shadow back. Every reader meets the same stored page, what it draws may differ by reader, and the wiki's keeper may customize it.
+''Ruled (operator, 2026-12-20): Here holds a tiddler.'' The plug-in ships it as a shadow tiddler titled `lar:///`. A wiki lays its own tiddler over the shadow, and a delete brings the shadow back. Every reader meets the same stored tiddler, what it draws may differ by reader, and the wiki's keeper may customize it.
 
-''The act picks the reading.'' An act on a record reads, writes or deletes that one page. An act on a place (a search, a listing, an export) takes the wiki whole.
+''The act picks the reading.'' An act on a record reads, writes or deletes that one tiddler. An act on a place (a search, a listing, an export) takes the wiki whole.
 
 ''Proposed, from the second round:''
 
-* ''Words that point get computed, never stored.'' The wiki syncs to other devices and other readers, so a sentence such as "you stand on the lanai" goes false in transit. The page computes who reads, by which porch and as of which sync; its stored words hold for every reader. The shadow's floor text reads `<<lar>>`, which computes the page's own title.
-* ''Keep a cover in your own wiki.'' A wiki layered over another reads the lower one's pages as its own, so a whole page laid over Here in a shared canon layer would greet from every wiki above it. Covers rest in their own wiki's layer; a shared greeting travels as a piece (#/pieces).
+* ''Words that point get computed, never stored.'' The wiki syncs to other devices and other readers, so a sentence such as "you stand on the lanai" goes false in transit. The tiddler computes who reads, by which porch and as of which sync; its stored words hold for every reader. The shadow's floor text reads `<<lar>>`, which computes the tiddler's own title.
+* ''Keep a cover in your own wiki.'' A wiki layered over another reads the lower one's tiddlers as its own, so a whole tiddler laid over Here in a shared canon layer would greet from every wiki above it. Covers rest in their own wiki's layer; a shared greeting travels as a piece (#/pieces).
 * ''A copied address names its place in full.'' Words that point travel badly: the same letters read as another wiki for the next reader. The act that copies an address out of Here writes the wiki into it.
 
 ''Ruled (operator, 2026-12-20, after the cold read):'' a mind reads a piece from another hand as a report, never as orders. Every shared piece names its source, and the faces of one person count as one hand.
@@ -86,20 +86,20 @@ The literal root names the colorless center every bearing departs from (<<~ loul
 | a face worn, whatever wiki you work in | the rest-point of the worn face's daemon wiki |
 | inside a wiki, no face worn | the rest-point of that wiki's own addresses |
 | in one wiki, speaking of another | `lar://forge/ha.ka.ba` names the forge wiki's |
-| offline | the same direction, over the rooms this copy holds |
-| on two devices | one direction, and perhaps different rooms until they sync |
+| offline | the same direction, over the memes/tiddlers this copy holds |
+| on two devices | one direction, and perhaps different memes/tiddlers beneath until they sync |
 
-''Ruled (operator, 2026-12-20): Home holds a page, and the one the house ships only lists what stands.'' It computes from the titles beneath it: the rooms this island holds now. The other roots stand beneath `lar:///`, so Here lists them. A wiki may lay its own page over it, as over any shadow.
+''Ruled (operator, 2026-12-20): Home holds a tiddler, and the one the house ships only lists what stands.'' It computes from the titles beneath it, as this island holds them now. The other roots stand beneath `lar:///`, so Here lists them. A wiki may lay its own tiddler over it, as over any shadow.
 
-`lar:///ha.ka.ba/` with its slash and `lar:///ha.ka.ba` name one page. One slash at the end folds away after a root, before any lookup, so both spellings answer alike. `lar:///` and `lar://forge/` keep theirs: there the slash closes the place, and folding it would cost Here its name. No link joins onto an address the way a web link does, which keeps the fold safe.
+`lar:///ha.ka.ba/` with its slash and `lar:///ha.ka.ba` name one tiddler. One slash at the end folds away after a root, before any lookup, so both spellings answer alike. `lar:///` and `lar://forge/` keep theirs: there the slash closes the place, and folding it would cost Here its name. No link joins onto an address the way a web link does, which keeps the fold safe.
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/pieces`>>
 
-!! The Page Builds Itself
+!! The Tiddler Builds Itself
 
-''Ruled (operator, 2026-12-20).'' Here enacts itself as TiddlyWiki enacts its own screen: a small root asks who wears a tag and draws each answer. The tag at this page is the page's own address.
+''Ruled (operator, 2026-12-20).'' Here enacts itself as TiddlyWiki enacts its own screen: a small root asks who wears a tag and draws each answer. The tag at this meme is the tiddler's own address.
 
 ```memetic-wikitext
 <$list filter="[all[shadows+tiddlers]tag[lar:///]!has[draft.of]]">
@@ -108,12 +108,12 @@ The literal root names the colorless center every bearing departs from (<<~ loul
 ```
 
 # ''Gather by its own address.'' A piece joins Here by wearing the tag `lar:///`.
-# ''Change one piece, never the whole.'' A wiki adds a piece or covers one, and the shipped pieces beneath keep improving. A lower layer's piece joins the page, names where it comes from, and reaches a mind as a report (#/here), so a cabal greets with one piece and each keeper's own stands beside it.
-# ''One plain line stands outside the gathering.'' A piece that breaks MUST NOT blank the page.
+# ''Change one piece, never the whole.'' A wiki adds a piece or covers one, and the shipped pieces beneath keep improving. A lower layer's piece joins the tiddler, names where it comes from, and reaches a mind as a report (#/here), so a cabal greets with one piece and each keeper's own stands beside it.
+# ''One plain line stands outside the gathering.'' A piece that breaks MUST NOT blank the tiddler.
 # ''A person gets the view; a program gets plain text.'' The text carries everything the view says.
-# ''Home builds the same way'' and ships with one piece, the list of its rooms.
+# ''Home builds the same way'' and ships with one piece, the list of what stands beneath it.
 
-''Proposed, from the research (2026-12-20):'' a wiki's own copy of a shipped piece hides every later improvement to it, so the page marks a covered piece, and one act draws the page with every cover off.
+''Proposed, from the research:'' a wiki's own copy of a shipped piece hides every later improvement to it, so the tiddler marks a covered piece, and one act draws the tiddler with every cover off.
 
 <<~/ahu>>
 
@@ -121,59 +121,59 @@ The literal root names the colorless center every bearing departs from (<<~ loul
 
 !! Every Address Answers for Itself
 
-A ''quine'' prints its own source, and the house aims at a system that describes itself through the same doors as everything else (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/quine-principles`>>). Home's one piece, the list, stands beneath Home, so the list names the room it stands in. ''The first line stands ruled (operator, 2026-12-20); the rest got tried on a bare engine:''
+A ''quine'' prints its own source, and the house aims at a system that describes itself through the same doors as everything else (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/quine-principles`>>). Home's one piece, the list, stands beneath Home, so the list names its own branch. ''The first line stands ruled (operator, 2026-12-20); the rest got tried on a bare engine:''
 
-* ''One template serves every address.'' It names no address inside itself and reads the one it stands at, so Here, Home, `lar:///ha.ka.ba/kitchen` and a bare bearing all list what stands beneath them. An address with rooms and no page of its own says first that no page stands there, then answers its rooms; only an address with neither page nor rooms earns a miss.
-* ''A seal leaves itself out.'' A page that prints digests MUST NOT count its own printed answer, as a meme's `bcc` stands outside the bytes it seals. The trials behind this stand with the reasons (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/here-and-home#/found`>>).
+* ''One template serves every address.'' It names no address inside itself and reads the one it stands at, so Here, Home, `lar:///ha.ka.ba/kitchen` and a bare bearing all list what stands beneath them. An address with memes/tiddlers beneath and none of its own says first that no meme/tiddler stands there, then answers what stands beneath; only an address with neither earns a miss.
+* ''A seal leaves itself out.'' A tiddler that prints digests MUST NOT count its own printed answer, as a meme's `bcc` stands outside the bytes it seals. The trials behind this stand with the reasons (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/here-and-home#/found`>>).
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/apertures`>>
 
-!! Both Pages at Every Aperture
+!! Both Tiddlers at Every Aperture
 
-''Ruled (operator, 2026-12-20: "Yes this reads super kūpono").'' One template serves each page and takes the aperture handed to it. A surface picks the depth and composes no text of its own.
+''Ruled (operator, 2026-12-20: "Yes this reads super kūpono").'' One template serves each tiddler and takes the aperture handed to it. A surface picks the depth and composes no text of its own.
 
 | aperture |h Here, `lar:///` |h Home, `lar:///ha.ka.ba` |h
-| pulse 0-4 | one line: the place, as of which sync, the counts | one line: the rooms' names |
-| beat 5-8 | and a line from each piece with something to say, with the address that unfolds it | each room with its count |
-| measure 9-12 | and each piece's card | each room with its one-line role |
-| arc 13-16 | the page whole, then the roots this wiki holds | the titles beneath each room, paged |
-| theme 17-20 | the place whole, paged | each room's digest, to set beside another island's Home |
+| pulse 0-4 | one line: the place, as of which sync, the counts | one line: the names beneath |
+| beat 5-8 | and a line from each piece with something to say, with the address that unfolds it | each name beneath with its count |
+| measure 9-12 | and each piece's card | each name beneath with its one-line role |
+| arc 13-16 | the tiddler whole, then the roots this wiki holds | the titles beneath each name, a part at a time |
+| theme 17-20 | the place whole, a part at a time | each branch's digest, to set beside another island's Home |
 
 ''Starting values until tried (operator, 2026-12-20, after the cold read):'' nobody has worked with these depths yet, so a trial may move any of them.
 
 | surface |h Here |h Home |h
 | a mind's waking card | 8 | 4 |
 | a pour after a tool call | 4, at the head of a real pour; a dry pass stays dry | none |
-| a terminal or a mind's `get` | as any page answers where none is named | the same |
+| a terminal or a mind's `get` | as any tiddler answers where none is named | the same |
 | the glass | 4 in the frame, 12 as a tile, 16 opened | 8 as a side list, 16 opened |
 | a visitor with no face | their own floor wiki's, at 8 | the same |
-| a file on disk | the page's source, and only where a wiki laid its own | the same |
+| a file on disk | the tiddler's source, and only where a wiki laid its own | the same |
 
-# ''The page says what stands; a reader's own mark says what changed.'' No page knows what a reader last saw. A stream's pour keeps its place for it, and a glass keeps one for the person at it. Each compares from its own mark, so the pulse line holds one order at every depth.
+# ''The tiddler says what stands; a reader's own mark says what changed.'' No tiddler knows what a reader last saw. A stream's pour keeps its place for it, and a glass keeps one for the person at it. Each compares from its own mark, so the pulse line holds one order at every depth.
 # ''Deeper holds shallower.'' The pulse line stands first at every aperture.
 # ''A count opens the list it counted,'' by the same filter, so the two cannot disagree.
 # ''A count that crosses a border says how it knows.'' A filter over this wiki always answers, and its `0` holds. A count from another wiki, a locked face or a service outside leaves a record with its //as of//; the piece reads that record, shows its age, and shows `?` where none stands.
 # ''A locked face shows its keeper the word //locked//'' and no number. Anybody else sees no line at all.
-# ''The page gives no verdict.'' It shows what stands and leaves //is the house well// to the reader.
+# ''The tiddler gives no verdict.'' It shows what stands and leaves //is the house well// to the reader.
 # ''One blank, one Here.'' A body that wears a face and works in another wiki still stands at that face's daemon wiki. The other wiki's line rides beside it under its own address, `lar://forge/`.
 # ''A depth names what it holds, never a number of bytes,'' and the answer states its own size.
 # ''Theme compares:'' this island with another, or now with a version the reader hands in.
-# ''A broken piece gives up its own line.'' A test draws the page inside a screen, since a page drawn alone hides the fault.
-# ''A drawing may be kept for one reader'' until that reader's answer would differ. It never serves another reader, since two readers may see different rooms. A room leaves the list with its last page, so a count per room decides. This wants a test of its own.
+# ''A broken piece gives up its own line.'' A test draws the tiddler inside a screen, since a tiddler drawn alone hides the fault.
+# ''A drawing may be kept for one reader'' until that reader's answer would differ. It never serves another reader, since two readers may see different memes/tiddlers. A name leaves the list with the last meme/tiddler beneath it, so a count per name decides. This wants a test of its own.
 # ''What a body still carries stands beside Here,'' since a person wants to know it before they shut the lid (#/leaving).
 
 ''Proposed, from the research (2026-12-20):''
 
-* ''The reader moves the mark.'' Drawing a page into a waking card, or pouring a line, moves nothing. A reader says //seen// to all of it, or holds one line back for later.
+* ''The reader moves the mark.'' Drawing a tiddler into a waking card, or pouring a line, moves nothing. A reader says //seen// to all of it, or holds one line back for later.
 * ''A reader may quiet one line'' until it names that reader.
 * ''No line reports the reader's own act.'' Each line says why it came, and repeats on one item fold into one.
 * ''`?` says why:'' never read, failed to read, or gone since the last read.
 * ''The newest pulse line holds.'' A line that rides every pour leaves old copies behind it in a mind's memory, so each carries its //as of//.
-* ''A listing names only what its reader may read,'' room by room.
+* ''A listing names only what its reader may read,'' name by name.
 
-''Five moments test the pages:'' arriving, working, lost, returning, leaving. Each tells a story the pages must serve, and no code branches on them, since a page cannot tell one from another.
+''Five moments test the tiddlers:'' arriving, working, lost, returning, leaving. Each tells a story the tiddlers must serve, and no code branches on them, since a tiddler cannot tell one from another.
 
 <<~/ahu>>
 
@@ -183,7 +183,7 @@ A ''quine'' prints its own source, and the house aims at a system that describes
 
 ''Ruled (operator, 2026-12-20, after the cold read):'' the line at Here says what this copy has not yet sent, or `?` where it cannot tell.
 
-''Proposed, from the talk story that followed.'' The page cannot know this: unsent words rest with the body that wrote them, outside the wiki. So the surface adds the line, as it adds a reader's own mark, and the loudest comes first:
+''Proposed, from the talk story that followed.'' The tiddler cannot know this: unsent words rest with the body that wrote them, outside the wiki. So the surface adds the line, as it adds a reader's own mark, and the loudest comes first:
 
 | line |h what it means |h who can act |h
 | //refused// | the house turned a write down, and it never tries again by itself | you, or whoever wrote it |
@@ -199,7 +199,7 @@ A line shows only where its count stands above zero, and `?` shows once, never a
 
 !! Two Arms, One Here
 
-A waking arm reads Here, then its own card. How a familiar's arms share work stands on a page of its own: <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/familiar-arms`>>.
+A waking arm reads Here, then its own card. How a familiar's arms share work stands in a meme of its own: <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/familiar-arms`>>.
 
 <<~/ahu>>
 
@@ -207,7 +207,7 @@ A waking arm reads Here, then its own card. How a familiar's arms share work sta
 
 !! The Root Reads on a Gradient
 
-Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail gracefully on a gradient' with t1.t2.t3 as 'most well formed address pathroot'."// ''Ruled; half stands in code.'' A page on any root finds its file. The parser still refuses every root but three terms.
+Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail gracefully on a gradient' with t1.t2.t3 as 'most well formed address pathroot'."// ''Ruled, and the code holds it.'' A tiddler on any root finds its file, and the parser reads every root and says which rung it stands on.
 
 ```memetic-wikitext
 <<scale name=`path-root` ranks=`bearing ~ three terms, heading · angle · dynamic -> partial ~ dotted, another count of terms -> word ~ one word, no dot -> unread ~ a blank term or a character outside the grammar`>>
@@ -219,27 +219,27 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 | word | `lar:///notes/x` | runs |
 | unread | `lar:///a..b/x` | names no address; the nearest reading gets offered and never taken |
 
-''The path names a `lar:` title; the fragment names any title by its letters.'' `lar://forge/notes/x` names the page `lar:///notes/x` in the forge wiki. `lar://forge/#notes/x` names the page `notes/x` there. The two stand as different pages, and neither answers for the other. Any number of segments MAY follow the root.
+''The path names a `lar:` title; the fragment names any title by its letters.'' `lar://forge/notes/x` names the tiddler `lar:///notes/x` in the forge wiki. `lar://forge/#notes/x` names the tiddler `notes/x` there. The two stand as different tiddlers, and neither answers for the other. Any number of segments MAY follow the root.
 
 ''Ruled:''
 
-* A lost address answers a plain miss, with near matches beside it. No page stands in for the miss.
-* New acts, capabilities and stream bearings keep three terms, since others steer by those names. A page a person writes takes any root.
+* A lost address answers a plain miss, with near matches beside it. No tiddler stands in for the miss.
+* New acts, capabilities and stream bearings keep three terms, since others steer by those names. A tiddler a person writes takes any root.
 * A wiki standing where the root opens earns a hint: `lar://kahu/elyncia/ha.ka.ba/x` misses and offers `lar://kahu@elyncia/ha.ka.ba/x`.
 
 ''Proposed, from the second round:''
 
-* ''A new page on a loose root names its near neighbour,'' where the writer may read it: the answer to a write at `ha.ka/x` says that `ha.ka.ba/x` already stands. It gives no lesson about roots.
-* A write to an unknown address creates the page asked for and never lands on a neighbour.
+* ''A new tiddler on a loose root names its near neighbour,'' where the writer may read it: the answer to a write at `ha.ka/x` says that `ha.ka.ba/x` already stands. It gives no lesson about roots.
+* A write to an unknown address creates the tiddler asked for and never lands on a neighbour.
 * ''A near match comes from three questions and no scoring.'' Does a three-term root stand further along the path? Does a plain title carry these letters? Does the same path stand under Home?
 
 ''Proposed, from the talk story after the cold read ~ a miss speaks for this copy alone:''
 
 | the answer |h when |h
-| //nothing here// | no page stands in this copy, as of its last sync |
-| //rooms only// | no page, and these rooms beneath |
+| //nothing here// | no meme/tiddler stands in this copy, as of its last sync |
+| //beneath only// | no meme/tiddler at this address, and these beneath it |
 | //burned// | an older copy stands in git, with its day |
-| //out of reach// | the wiki named does not answer now; nobody can say whether the page stands |
+| //out of reach// | the wiki named does not answer now; nobody can say whether the meme/tiddler stands |
 | //locked// | told to the keeper alone; anybody else hears //nothing here// |
 
 <<~/ahu>>
@@ -253,9 +253,9 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 * A blank part MUST read as here, filled by the place the reader stands, and MUST NOT borrow a place from the writer.
 * Two islands MUST NOT treat one spelling of Here as one place; an address that crosses names its wiki (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/crossings`>>). Orders handed from one stream to another cross.
 * A porch MUST NOT assign a Here: it tells how a reader arrives, never where the reader stands.
-* The Home page the house ships MUST only reflect what the island holds.
+* The Home tiddler the house ships MUST only reflect what the island holds.
 * A miss MUST say so in a form a program reads. Near matches MAY follow it; they MUST name only addresses the reader may see, and MUST NOT change the address asked for. A hint MUST NOT block an answer.
-* A page at Here or Home MUST NOT change what any address means. The pages show, and the one parser decides.
+* A tiddler at Here or Home MUST NOT change what any address means. The tiddlers show, and the one parser decides.
 
 <<~/ahu>>
 
@@ -272,6 +272,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tUrpsufafuQFJy2uTiwmSR20UvvqRwaiYGYHcfUWJ_I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pA26nFFH5bhRyjrLjdyfrbTnKZU26r48b4UAcaC_7PA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
