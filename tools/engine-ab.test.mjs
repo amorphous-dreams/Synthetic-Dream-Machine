@@ -44,9 +44,9 @@ test("the made document holds a writer of its own for every stale change", () =>
 test("two engines that agree read one table and exit 0", () => {
   const run = ab(doc, "a=vendored", "b=vendored");
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  const rows = run.stdout.split("\n").filter((l) => /^[ab] /.test(l)).map((l) => l.split(/\s+/));
-  assert.equal(rows.length, 2);
-  for (const [, opens, heads, content, peak, edited] of rows) {
+  const readings = run.stdout.split("\n").filter((l) => /^[ab] /.test(l)).map((l) => l.split(/\s+/));
+  assert.equal(readings.length, 2);
+  for (const [, opens, heads, content, peak, edited] of readings) {
     assert.equal(opens, "yes");
     assert.match(heads, /^\d+:[0-9a-f]{12}$/);
     assert.match(content, /^[0-9a-f]{12}$/);

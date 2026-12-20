@@ -156,14 +156,14 @@ function engineEntry(spec, scratch) {
   return statSync(path).isDirectory() ? packageEntry(path) : path;
 }
 
-function table(rows) {
+function table(readings) {
   const head = ["engine", "opens", "heads", "content", "load peak MiB", `after ${EDITS} edits MiB`, "load ms"];
-  const body = rows.map(([name, r]) => r.opens
+  const body = readings.map(([name, r]) => r.opens
     ? [name, "yes", `${r.heads.length}:${createHash("sha256").update(r.heads.join()).digest("hex").slice(0, 12)}`,
       r.digest.slice(0, 12), r.peakMiB.toFixed(1), r.editedMiB.toFixed(1), String(Math.round(r.ms))]
     : [name, "NO", "-", "-", "-", "-", "-"]);
-  const widths = head.map((h, i) => Math.max(h.length, ...body.map((row) => row[i].length)));
-  return [head, ...body].map((row) => row.map((c, i) => c.padEnd(widths[i])).join("  ").trimEnd()).join("\n");
+  const widths = head.map((h, i) => Math.max(h.length, ...body.map((line) => line[i].length)));
+  return [head, ...body].map((line) => line.map((c, i) => c.padEnd(widths[i])).join("  ").trimEnd()).join("\n");
 }
 
 function compare(file, specs, scratch) {
@@ -175,11 +175,11 @@ function compare(file, specs, scratch) {
   });
   if (arms.length < 2) throw new Usage("an A/B takes two engines or more");
   const entries = arms.map(([name, spec]) => [name, engineEntry(spec, scratch)]);
-  const rows = entries.map(([name, entry]) => [name, runChild(entry, resolve(file))]);
-  process.stdout.write(`${table(rows)}\n`);
+  const readings = entries.map(([name, entry]) => [name, runChild(entry, resolve(file))]);
+  process.stdout.write(`${table(readings)}\n`);
 
-  const faults = rows.filter(([, r]) => !r.opens).map(([name, r]) => `${name} failed to open it: ${r.why}`);
-  const opened = rows.filter(([, r]) => r.opens);
+  const faults = readings.filter(([, r]) => !r.opens).map(([name, r]) => `${name} failed to open it: ${r.why}`);
+  const opened = readings.filter(([, r]) => r.opens);
   for (const [name, r] of opened.slice(1)) {
     const [first, want] = opened[0];
     if (r.heads.join() !== want.heads.join()) faults.push(`${name} reads other heads than ${first}`);
