@@ -198,10 +198,10 @@ export function libraryLine(frame) {
 }
 
 /** The shim's argv for the TW5 docs library's read: its status, which composes it where the vessel answers it. */
-export const docsArgv = () => ["wiki", "status", "recipe=tw5-docs", "json=true"];
+export const docsArgv = () => ["wiki", "status", "title=lar://tw5-docs/", "json=true"];
 
 /**
- * The TW5 docs library's line, read off the vessel's own answer: where `wiki status recipe=tw5-docs` answers, the library
+ * The TW5 docs library's line, read off the vessel's own answer: where `wiki status title=lar://tw5-docs/` answers, the library
  * (the vendored tw5.com edition every face reads read-only, `tw5-docs-library`) with the read that opens a page and the one
  * that lists the operator vocabulary; where it refuses or stays silent,
  * `Library: tw5-docs unread (<cause>)`, so the wake never names a library the vessel does not answer.

@@ -6,7 +6,7 @@
  * PRIVATE and refuse every cross-face reach: the personal layer of every wiki (`wikis/<slug>/personal`, what one face keeps
  * for itself and carries to its own devices alone) stands as the first, and the draft layer (`wikis/<slug>/draft`, a face's
  * unsaved edits, face-reach as personal is) beside it, on the house lean the operator holds pending. A write naming another
- * face refuses; a put leaves its record through the realm's address (`<face>:lar:///x`), and a delete waits.
+ * face refuses; a put leaves its record through the address of the face's own realm, under its pet name (`<realm>:lar:///x`), and a delete waits.
  *
  * THE CLASSIFICATION READS THE LAYER'S OWN ADDRESS. A layer's kind rides its slot URI (`wikiSlotUri`), the one address the
  * minter writes and every composition lays, so the classification needs no record a hand could edit and no lookup a missing

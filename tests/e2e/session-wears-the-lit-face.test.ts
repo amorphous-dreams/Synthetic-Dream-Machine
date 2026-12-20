@@ -114,14 +114,14 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     // terminal alone, so the staged test door performs the acts: wear face 1, then wear face 0 again with face 1 lit beside it.
     const door = await import(TEST_DOOR) as { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
     const faceBagOf = (r: CliResult): string => ((data(r)["layers"] ?? []) as Array<{ bag: string }>).map((l) => l.bag).find((b) => /\/bags\/daemon-/.test(b)) ?? "";
-    const wornBag = faceBagOf(await walk.cli(["wiki", "status", "recipe=default", "json=true"]));
+    const wornBag = faceBagOf(await walk.cli(["wiki", "status", "title=lar:///", "json=true"]));
     faceZeroBag = wornBag;
     await door.unlockTestCustody(walk.root, "lock");
     const wearOne = await door.unlockTestCustody(walk.root, "unlock", 1);
     if ((wearOne as { wears?: number } | null)?.wears !== 1) throw new Error(`the test door never wore face 1: ${JSON.stringify(wearOne)}`);
     if (!(await awaitRendezvous(walk))) throw new Error(`the daemon bound no rendezvous after wearing face 1:\n${walk.bootLog().slice(-800)}`);
     for (let look = 0; look < 90 && (siblingBag === "" || siblingBag === wornBag); look++) {
-      const status = await walk.cli(["wiki", "status", "recipe=default", "json=true"]);
+      const status = await walk.cli(["wiki", "status", "title=lar:///", "json=true"]);
       siblingBag = status.code === 0 ? faceBagOf(status) : "";
       if (siblingBag === "" || siblingBag === wornBag) await new Promise((r) => setTimeout(r, 1000));
     }
@@ -131,7 +131,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     if ((wearZero as { wears?: number } | null)?.wears !== 0) throw new Error(`the test door never wore face 0 again: ${JSON.stringify(wearZero)}`);
     if (!(await awaitRendezvous(walk))) throw new Error(`the daemon bound no rendezvous after wearing face 0:\n${walk.bootLog().slice(-800)}`);
     for (let look = 0; look < 90; look++) {
-      const status = await walk.cli(["wiki", "status", "recipe=default", "json=true"]);
+      const status = await walk.cli(["wiki", "status", "title=lar:///", "json=true"]);
       if (status.code === 0 && faceBagOf(status) === wornBag) break;
       await new Promise((r) => setTimeout(r, 1000));
     }
@@ -139,7 +139,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
   afterAll(async () => { await restand?.stopDaemonOnly(); await walk?.stop(); });
 
   /**
-   * ONE ACT ON A FACE'S OWN SESSION: the words a CLI line would carry (`put title=… bag=…`, `wiki status recipe=…`), sent as
+   * ONE ACT ON A FACE'S OWN SESSION: the words a CLI line would carry (`put title=… bag=…`, `wiki status title=…`), sent as
    * the call door's plan over a session of face `face`, and read back in the CLI's json shape. A `file=` crosses as its text,
    * and a get that answers no record reads `not-found`, as the CLI's get door words it.
    */
@@ -165,7 +165,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
   const out = (r: CliResult): string => `${r.stdout}\n${r.stderr}`;
 
   test("W0: the sibling's engine composes over its own daemon wiki: its daemon canon opens for reading (promotion-only) and its working layer takes a write", async () => {
-    const s = await asFace(walk, 1, ["wiki", "status", "recipe=default", "json=true"]);
+    const s = await asFace(walk, 1, ["wiki", "status", "title=lar:///", "json=true"]);
     expect(s.code, out(s)).toBe(0);
     const status = data(s) as { working: string | null; layers: Array<{ bag: string; read?: boolean; write: boolean; mounted?: string; working?: boolean }> };
     expect(status["face" as never], "the answer names the sibling").toBe(1);
@@ -407,7 +407,7 @@ describe("e2e/two-face-walk: a lit sibling writes into its own layers while anot
     const faceBagOf = (r: CliResult): string => ((data(r)["layers"] ?? []) as Array<{ bag: string }>).map((l) => l.bag).find((b) => /\/bags\/daemon-/.test(b)) ?? "";
     const wornBagOf = async (instance: LarInstance): Promise<string> => {
       for (let look = 0; look < 90; look++) {
-        const status = await instance.cli(["wiki", "status", "recipe=default", "json=true"]);
+        const status = await instance.cli(["wiki", "status", "title=lar:///", "json=true"]);
         if (status.code === 0 && faceBagOf(status) === siblingBag) return siblingBag;
         await new Promise((r) => setTimeout(r, 1000));
       }

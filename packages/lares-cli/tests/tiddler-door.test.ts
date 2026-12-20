@@ -382,6 +382,17 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
     expect((await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", target: "h1" }))).exit).toBe(2);
     expect(h.calls).toEqual([]);
   });
+  test("RED: a span and a survey name their wiki whole; a workspace filter rides its own word", async () => {
+    expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/", text: "{{T}}" })).args).toEqual({ title: "lar://notes/", text: "{{T}}" });
+    expect(wikiParsePlan(argv("wiki", [], { title: "lar:///", text: "{{T}}" })).args).toEqual({ title: "lar:///", text: "{{T}}" });
+    expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/#T" })).args).toEqual({ title: "lar://notes/#T" });
+    expect(() => wikiRenderPlan(argv("wiki", [], { title: "lar://notes/a.b.c/x", text: "{{T}}" }))).toThrow(/one source/);
+    expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/", filter: "[tag[x]]", output: "workspace" })))
+      .toEqual({ verb: "wiki-render-out", args: { title: "lar://notes/", filter: "[tag[x]]", output: "workspace" } });
+    h.reply = { recipe: "notes", working: null, layers: [] };
+    await run(argv("wiki", ["status"], { title: "lar://notes/" }));
+    expect(h.calls).toEqual([{ verb: "wiki-status", args: { title: "lar://notes/" } }]);
+  });
   test("a render names one source", () => {
     expect(() => wikiRenderPlan(argv("wiki", ["T"], { recipe: "default", text: "span" }))).toThrow(/one source/);
     expect(() => wikiRenderPlan(argv("wiki", [], { recipe: "default" }))).toThrow(/one source/);

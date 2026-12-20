@@ -48,7 +48,7 @@ describe.skipIf(wikiSkip)("the door resolves a bearing through the API surface",
 
   test("a seated filters carrier re-seats the compass, and the listing follows it", async () => {
     const engine = await wiki();
-    const text = houseCarrier(HOUSE_FILTERS_TITLE).replace("[removeprefix[lar:///]split[/]first[]split[#]first[]] :filter[split[.]count[]match[3]]", "[removeprefix[lar:///]match[nothing.answers.here]]");
+    const text = houseCarrier(HOUSE_FILTERS_TITLE).replace("[removeprefix[lar:///]split[/]first[]split[#]first[]split[@]first[]]", "[removeprefix[lar:///]match[nothing.answers.here]]");
     engine.ingestCarrier(HOUSE_FILTERS_TITLE, text);
     expect(callReaderOf(engine.wiki as never).listed?.("lar:///test.echo.answers")).toEqual([]);
   });

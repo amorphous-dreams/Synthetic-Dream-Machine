@@ -16,20 +16,25 @@ function refuseBare(args: ParsedArgs, verb: string): void {
   }
 }
 
+/** Whether a title carries its wiki (`lar://<wiki>/…`, `<realm>:lar:///…`) or names one whole (`lar:///`, here): the vessel's one fold then picks it. */
+const namesItsWiki = (title: string | undefined): boolean =>
+  title !== undefined && /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\/|^lar:\/\/\/$/.test(title.trim());
+
 /**
- * Name the wiki a CLI record verb reads or writes, and the layer inside it: `recipe=<slug>` names the wiki (naming none names the
- * worn face's daemon wiki, `recipe=default`), and `bag=<slug>` beside it (or alone, reading the default wiki) picks one layer of
+ * Name the wiki a CLI record verb reads or writes, and the layer inside it: the address in its title names the wiki (naming none names the
+ * worn face's daemon wiki), and `bag=<slug>` beside it (or alone, reading the default wiki) picks one layer of
  * that wiki's own stack. The door always carries a recipe; a bag its wiki does not stack refuses `wiki-layer-unstacked` there.
  */
-export function containerArgs(args: ParsedArgs, verb: string, _direction: "read" | "write" = "read"): Record<string, string> {
+export function containerArgs(args: ParsedArgs, verb: string, _direction: "read" | "write" = "read", title?: string): Record<string, string> {
   refuseBare(args, verb);
   const recipe = typeof args.options["recipe"] === "string" ? args.options["recipe"].trim() : "";
   const bag = typeof args.options["bag"] === "string" ? args.options["bag"].trim() : "";
+  if (recipe === "" && namesItsWiki(title)) return bag ? { bag } : {};
   return { recipe: recipe || "default", ...(bag ? { bag } : {}) };
 }
 
 /**
- * Name the wiki an ENGINE verb runs in (`wiki render | status | act`): `recipe=<slug>` alone. A bag names one store and no
+ * Name the wiki an ENGINE verb runs in (`wiki render | parse | status`): the address in its title, the worn face's daemon wiki where none rides. A bag names one store and no
  * wiki, so these verbs refuse `bag=` before the wire and name the door that answers a bag: a read rides
  * `lares get title=… bag=<slug>` (one record; `aperture=arc` a meme whole) and `lares get meme=true bag=<slug>` (its roots); a write
  * rides `lares put title=… bag=<slug> because=<reason>` and `lares delete title=… bag=<slug>`, which take one bag through its store.
@@ -46,6 +51,6 @@ export function engineContainerArgs(args: ParsedArgs, verb: string, direction: "
   }
   // AN ADDRESS NAMES ITS WIKI (shores-speak-the-address): a title that carries `lar://<wiki>/…` sends no default beside it, since the vessel's
   // one fold reads the wiki word from the title and a `recipe=default` beside it would read as a second, crossed word.
-  if (recipe === "" && title !== undefined && /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]/.test(title.trim())) return {};
+  if (recipe === "" && namesItsWiki(title)) return {};
   return { recipe: recipe || "default" };
 }

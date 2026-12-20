@@ -523,7 +523,7 @@ export async function admitShoreVotum(holder: string, verb: string, args: Readon
   const sibling = roster !== undefined ? await roster.siblingOf(read.vower.key, read.vower.face) : false;
   if (sibling === "waits") throw new VotumWaits(`the vower's face stands locked, so its atom reads again when it lights; the put waits for it`);
   if (sibling) {
-    if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the working layer (\`<face>:lar:///<path>\`), nothing paid.`);
+    if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the working layer of the face's own realm, under its pet name (\`<realm>:lar:///<path>\`), nothing paid.`);
     if (WORKING_LAYER.test(bag)) return read.args;
   }
   const proof = await grant(read.vower.key, bag);

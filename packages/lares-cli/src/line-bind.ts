@@ -3,8 +3,8 @@
  *
  * Before a door's handler runs, a line that carries params asks the vessel's `call` to bind it alone (`bind: true`): the
  * vessel routes the line's words, longest spelling first, through the worn face's live stack, binds the params against the
- * carrier's `#/takes`, and runs nothing. A param the carrier takes nowhere (`param-unknown`) or a word its kind refuses
- * (`param-malformed`) refuses here by name, with the vessel's cure, before any act. Every other answer lets the handler run:
+ * carrier's `#/takes`, and runs nothing. A param the carrier takes nowhere (`param-unknown`), a word its kind refuses
+ * (`param-malformed`) or a wiki named beside the address (`recipe-unspoken`) refuses here by name, with the vessel's cure, before any act. Every other answer lets the handler run:
  * the handler reads its positionals and its needs itself.
  *
  * The ask rides this process's one door to its house (`house-door.ts`): the vessel's socket inside the vessel, the record
@@ -20,7 +20,7 @@ import { readVerbOutcome } from "./verb-result.js";
 export interface LineRefusal { readonly code: string; readonly message: string }
 
 /** The refusals that stop a line before its handler runs; every other answer leaves the handler its own reading. */
-const STOPS: ReadonlySet<string> = new Set(["param-unknown", "param-malformed"]);
+const STOPS: ReadonlySet<string> = new Set(["param-unknown", "param-malformed", "recipe-unspoken"]);
 
 /** What binds one line: its words (the door, then its positionals) and its named params. */
 export type LineBinder = (words: readonly string[], params: Readonly<Record<string, unknown>>) => Promise<LineRefusal | null>;
@@ -55,4 +55,16 @@ export function seatLineBinder(binder: LineBinder): LineBinder {
 export async function bindLine(words: readonly string[], params: Readonly<Record<string, unknown>>): Promise<LineRefusal | null> {
   if (Object.keys(params).length === 0) return null;
   return await seated(words, params);
+}
+
+/**
+ * THE PARAMS A LINE BINDS TO, its address folded: what a door that runs its own plan reads to learn the wiki `title=lar://<wiki>/…`
+ * names. Null where no house answers or the carrier takes the line another way; the door then reads the words as written.
+ */
+export async function boundParams(words: readonly string[], params: Readonly<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>> | null> {
+  const ask = await houseAsk();
+  if (ask === null) return null;
+  const outcome = readVerbOutcome(await ask("call", { words: [...words].slice(0, 4), params, surface: "cli", bind: true }));
+  const bound = outcome.ok ? outcome.output["params"] : undefined;
+  return typeof bound === "object" && bound !== null && !Array.isArray(bound) ? bound as Record<string, unknown> : null;
 }

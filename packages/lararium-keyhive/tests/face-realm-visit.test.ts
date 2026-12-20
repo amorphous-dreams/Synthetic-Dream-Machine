@@ -1,7 +1,7 @@
 /**
  * face-realm-visit — ANOTHER FACE'S REALM IS A VISIT (lar:///ha.ka.ba/memory/forge/design/lit-faces; faces-are-one-human): the
  * address fold hands the REAL cross-face reactor (`crossFaceReactor`) the form it reads, `title=lar:///x target=h<N>`, so
- * `<face>:lar:///x` asked from face A answers out of face B's own wiki and names B's face. The same title rests in both faces'
+ * `<realm>:lar:///x` asked from face A answers out of face B's own wiki and names B's face. The same title rests in both faces'
  * wikis; B's words come back and A's never do. The reactor's laws stand unchanged: B's personal layer refuses, a write refuses.
  */
 import { describe, expect, it } from "vitest";

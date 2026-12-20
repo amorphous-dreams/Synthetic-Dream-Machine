@@ -582,7 +582,7 @@ test("wake-names-the-docs-library: the line names the library only where the ves
   const base = { observe: answered(UP), homes: answered("h"), index: answered(page([])) };
   const read = await wake({ run: runner({ ...base, docs: answered(status) }, calls) });
   assert.match(read, /^Library: tw5-docs \(TiddlyWiki docs, read-only\)/m);
-  assert.deepEqual(calls.docs, ["wiki", "status", "recipe=tw5-docs", "json=true"]);
+  assert.deepEqual(calls.docs, ["wiki", "status", "title=lar://tw5-docs/", "json=true"]);
   assert.deepEqual(calls.docs, core.docsArgv());
   const older = JSON.stringify({ ok: false, error: { code: "wiki-unreached", message: "wiki-unreached: wiki-status — no wiki \"tw5-docs\" this face reaches" } });
   const unreached = await wake({ run: runner({ ...base, docs: answered(older, 4) }) });
