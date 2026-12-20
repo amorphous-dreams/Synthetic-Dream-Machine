@@ -1954,7 +1954,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
   const sink: MemeSink = !wikiCollectsAct(opts.tw5, act) ? bare : {
     ...bare,
     land: async (fields, base, message) => { const title = String((fields as { title?: unknown }).title ?? ""); const before = await read(title); await bare.land(fields, base, message); stamp("save", title, before, stringsOf(fields as Record<string, unknown>)); },
-    tombstone: async (gone, message) => { const before = await read(gone); await bare.tombstone(gone, message); stamp("delete", gone, before, null); },
+    tombstone: async (gone, message, at) => { const before = await read(gone); await bare.tombstone(gone, message, at); stamp("delete", gone, before, null); },
     ...(bare.tombstoneFamily ? { tombstoneFamily: async (titles: readonly string[]) => {
       const before = await Promise.all(titles.map(read));
       await bare.tombstoneFamily!(titles);
@@ -2097,6 +2097,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // page landed and before its receipt rested) must neither answer `exists` or `conflict` for a page it left, nor append its words twice.
     const mark = leaveMark(args);
     if (mark !== undefined && await seat.sink.carriesMessage?.(mark)) return answer("noop", { ...unmoved, already: mark });
+    // A NEW WRITE LIFTS A KĀPAE (lar:///ha.ka.ba/lares/api/pono/kapae): a page that reads absent here and rests set aside returns, and the answer says so in one line.
+    const lifts = !standing && (await seat.sink.setAside?.(title)) === true;
 
     // CREATE-ONLY ON REQUEST, and the base where one rides: either answers before any field moves. An append to a missing
     // title refuses unless `create` names it; with `create`, an append lands a new record or joins the standing one.
@@ -2260,7 +2262,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const hash = hashOf(landed);
     return {
       ...(append !== null ? { has: hasLine(title, [seat.provenance, param("decision", "put"), param("hash", hash)]) } : {}),
-      ...answer("put", { created: !standing, changed: Object.keys({ ...(before ?? {}), ...next }).filter(moved), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}) }),
+      ...answer("put", { created: !standing, changed: Object.keys({ ...(before ?? {}), ...next }).filter(moved), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}), ...(lifts ? { note: `${title} stood set aside (a kāpae); this write lifted it and its words stand` } : {}) }),
     };
   }
 }
@@ -3134,7 +3136,14 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     const needs = { base: hash, ...(receipt.canonicalHash !== undefined ? { carrierBase: receipt.canonicalHash } : {}) };
     return dryAnswer(answer, dry, needs, dry === "diff" ? await dryDiffOf(shadow, seat) : null);
   }
-  if (base !== null && base !== hash) return conflict;
+  // A LEFT DELETE LANDS AT THE HEADS IT READ: a page that moved since keeps its newer words beneath the raised kāpae, and nothing refuses.
+  let leftAt: readonly string[] | undefined;
+  if (base !== null && base !== hash) {
+    const found = typeof args["leftBy"] === "string" && args["leftBy"] !== "" && typeof seat.sink.headsWhere === "function"
+      ? await seat.sink.headsWhere(title, (fields) => hashOf(stringsOf(fields)) === base) : null;
+    if (found === null) return conflict;
+    leftAt = found.heads;
+  }
   const sink = seat.sink;
   if (dry !== null) {
     const hides = sink.beneath && sink.leaveFamily ? await sink.beneath(title) : true;
@@ -3146,7 +3155,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     await sink.leaveFamily(hides ? [title] : [], hides ? [] : [title]);
     return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash };
   }
-  await sink.tombstone(title, mark);
+  await sink.tombstone(title, mark, leftAt);
   return { ...from, title, decision: "removed", mode: "plain", tombstoned: [title], retracted: [], hash };
 }
 

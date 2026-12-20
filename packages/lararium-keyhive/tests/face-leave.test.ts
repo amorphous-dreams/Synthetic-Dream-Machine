@@ -96,10 +96,9 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
         const have = landed.get(title);
         const marks = marksOf.get(landed) ?? marksOf.set(landed, new Set()).get(landed)!;
         const mark = typeof leave["leftId"] === "string" ? `votum:${leave["leftId"]}` : null;
-        // The delete law the door verb keeps: an absent page answers absent, a base that moved answers conflict naming the page's hash, else the page leaves.
+        // The delete law the door verb keeps: an absent page answers absent, a left delete whose base moved lands at the heads it read (the kāpae rises over the newer words), else the page leaves.
         if (verb === "tiddler-delete") {
           if (have === undefined) return { decision: "absent", tombstoned: [] };
-          if (typeof leave["base"] === "string" && leave["base"] !== have["text"]) return { decision: "conflict", tombstoned: [], hash: String(have["text"]) };
           if (mark !== null && marks.has(mark)) return { decision: "absent", tombstoned: [] };
           landed.delete(title);
           if (mark !== null) marks.add(mark);
@@ -392,13 +391,15 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     const counts = new Map<string, number>();
     let planes = { s: plane(), r: plane() };
     const gone = { title: "Left note", leftBy: "steward" };
-    // THE LIT ROAD: a base the page still carries removes it; a base it moved past refuses by name and removes nothing.
+    // THE LIT ROAD: a base the page still carries removes it; a base it moved past lands as well, the newer words resting beneath the kāpae.
     const lit = island({ s, r }, planes, landed, new Set(), counts);
     lit.light(s, planes.s); lit.light(r, planes.r);
     const cross = (args: Record<string, unknown>, act: string) => crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r",
       { vowerGroup: "face-s", bag: BAG, args, act, verb: "tiddler-delete" });
-    expect(await cross({ ...gone, base: "v0" }, "leave#engineer#stale")).toMatchObject({ status: "refused", detail: expect.stringMatching(/delete-conflict.*v1/) });
-    expect(landed.has("Left note"), "a moved base removes nothing").toBe(true);
+    expect(await cross({ ...gone, base: "v0" }, "leave#engineer#stale")).toMatchObject({ status: "landed" });
+    expect(landed.has("Left note"), "a moved base lands: the kāpae rises over the newer words").toBe(false);
+    landed.set("Left note", { title: "Left note", text: "v1" });
+    counts.clear();
     expect(await cross({ ...gone, base: "v1" }, "leave#engineer#fresh")).toMatchObject({ status: "landed" });
     expect(landed.has("Left note")).toBe(false);
     // A REPEAT of the same votum lands nothing again, even where the page stands once more.

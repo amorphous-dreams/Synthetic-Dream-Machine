@@ -71,10 +71,12 @@ export interface MemeSink {
   land(fields: TiddlerFields, base?: readonly string[], message?: string): MaybePromise<void>;
   /** Where the holder keeps history: true where a change of its document carries `message` (a leave's mark rides its change). */
   carriesMessage?(message: string): Promise<boolean>;
+  /** True where the holder keeps the title as a raised kāpae: the page reads absent while its words rest beneath the mark. */
+  setAside?(title: string): Promise<boolean>;
   /** Where the holder keeps history: the heads (and the fields) at which the title read as `matches` says, or null. */
   headsWhere?(title: string, matches: (fields: Record<string, unknown>) => boolean): Promise<{ readonly heads: readonly string[]; readonly fields: Record<string, unknown> } | null>;
   /** Remove one title. */
-  tombstone(title: string, message?: string): MaybePromise<void>;
+  tombstone(title: string, message?: string, base?: readonly string[]): MaybePromise<void>;
   /**
    * Remove a family's titles as ONE change, where the holder can carry one (a bag's document). Absent, a
    * removal tombstones title by title, and the holder's own shore gathers them (the island's drain lands a
