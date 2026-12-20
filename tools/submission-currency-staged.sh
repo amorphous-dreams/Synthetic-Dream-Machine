@@ -128,7 +128,7 @@ if [ "$CODE" -eq 0 ]; then
   exit 0
 fi
 
-if ! printf '%s\n' "$OUT" | grep -Eq '^  [A-Za-z0-9_.-]+: '; then
+if ! grep -Eq '^  [A-Za-z0-9_.-]+: ' <<<"$OUT"; then
   printf '[submission-currency-staged] REFUSED — CLI check failed at %s:\n%s\n' "$LARES" "$OUT" >&2
   exit 1
 fi

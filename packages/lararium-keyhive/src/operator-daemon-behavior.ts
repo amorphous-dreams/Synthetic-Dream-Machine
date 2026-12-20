@@ -112,7 +112,7 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  host injects the ask that resolves once the vessel's own store holds the named documents durably. Present →
    *  every slot mint waits on it before its binding lands. Absent → the island's own Repo flush stands alone. */
   askReceipt?: (documentIds: readonly string[], gateClear?: Promise<void>, heads?: Record<string, string[]>) => Promise<void>;
-  /** `restsAtVessel` — does the vessel's own map name this document (`vesselRestAsker`, answered by `SealedDocumentStore.holdsSealed`)?
+  /** `restsAtVessel` — does the vessel's own map name this document (`vesselRestAsker`, answered by `SealedDocumentStore.namesDocument`, sealed or clear)?
    *  A visit to a lit face's named wiki asks it BEFORE it opens that wiki's working layer, so a document the map leaves out refuses
    *  `cross-face-wiki-unreached` and nothing waits on a find the vessel cannot answer. Absent: the visit reaches no named wiki. */
   restsAtVessel?: (documentId: string) => Promise<boolean>;
@@ -167,9 +167,10 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  faces the house holds that stand shut (`dark`: their realms refuse `face-not-open`). keyhive stays fs-blind: the node entry reads
    *  the pet names off its label shelf. Absent (a browser vessel) → no face names a realm, and only a labelled realm folds. */
   faceRealms?: (faces: { readonly caller: FaceOrdinal | null; readonly others: readonly FaceOrdinal[] }) => { readonly own: Readonly<Record<string, string>> } & FaceVisits;
-  /** `wikiRealms` — THE REALM THAT HOLDS EACH WIKI, by slug, off the house's realm labels, read at each ask. Absent (a browser vessel) →
-   *  a wiki's card reads the wiki's own slug as its realm, the name a realm minted for it would wear. */
-  wikiRealms?: () => ReadonlyMap<string, string>;
+  /** `realmLabels` — THE REALMS THE HOUSE LABELS (`config/realm-labels`): each (realm pet name, wiki slug) a label names, read at each
+   *  call so a label added or renamed while this island stands reads true at once. A label names a wiki and seats no one; keyhive stays
+   *  fs-blind, so the node entry reads the shelf. Absent (a browser vessel) → no label names a realm. */
+  realmLabels?: () => ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
 };
 
 /** What a shore injects so the content-key holder can stand in the daemon island. */
@@ -342,7 +343,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
   const {
-    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms, wikiRealms,
+    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms, realmLabels,
     bagTier, askReceipt, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
@@ -1566,7 +1567,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }, async (args, vctx) => {
         const title = args["tiddler"];
         if (typeof title !== "string") return args;
-        const folded = await foldedDoorArgs({ tw5: ctx.tw5 }, "where", { title }, vctx);
+        const folded = await foldedDoorArgs({ tw5: ctx.tw5, ...(realmLabels === undefined ? {} : { realmLabels }) }, "where", { title }, vctx);
         return { ...args, tiddler: String(folded["title"] ?? title) };
       }));
       registry.register("resolve",    makeResolveReactor(ctx.composite));
@@ -1766,7 +1767,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         const held = new Map<number, KeyhiveProvider | null>();
         for (const [key, entry] of litSiblings) if (typeof entry.handleIndex === "number") held.set(entry.handleIndex, providers.get(key)?.provider ?? null);
         const ledger = (await workingLayerLedgerOf(ctx)).doc();
-        const realms = wikiRealms?.();
+        const realms = realmLabels?.();
         const { wikis: _wikis, directory: _directory, ...ownOpts } = engineOpts;
         return reachedWikis<VisitedEngine>({
           caller, worn, siblings: [...held.keys()],
@@ -1784,7 +1785,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const hive = face === worn ? kh ?? null : held.get(face!) ?? null;
             return hive !== null && (await seatedWorkingLayers(hive, ledger, slug)).length > 0;
           },
-          realmOf: (slug) => realms?.get(slug) ?? null,
+          realmOf: (slug) => realms?.find((label) => label.slug === slug)?.owner ?? null,
           stands: (face) => face === null || crossPorts.stands(face),
           open: async (face, slug, visited) => {
             const at = { space: slug ?? "default", ...(visited !== undefined ? { visited } : {}) };
@@ -1803,7 +1804,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           },
         });
       };
-      const engineOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), directory, wikis: namedWikiEnginesOf(ctx, memeOpts) };
+      const engineOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), ...(realmLabels === undefined ? {} : { realmLabels }), directory, wikis: namedWikiEnginesOf(ctx, memeOpts) };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make);
@@ -2632,17 +2633,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               const { id } = await ownerHive.receiveContactCard(await hive.contactCard());
               seats.push({ face: m.group, agentHex: id, access: m.access, hive });
             }
+            // EACH MEMBER'S HIVE HEARS WHAT THE LANDING DID, a landing that throws part way included: a pen the owner's hive took back
+            // leaves the member's own replica too, so no refused landing leaves a face writing on a stale reading.
+            const tell = async (): Promise<void> => { for (const seat of seats) await seat.hive.ingestPeerEvents(await ownerHive.eventsForPeer(seat.agentHex)); };
             const landed = await landWorkingLayer(entry, seats.map(({ face, agentHex, access }) => ({ face, agentHex, access })), {
               provider: ownerHive, ledger: asLedgerDoc(await workingLayerLedgerOf(ctx)), ownerFace: owner.group,
               checkoutSourced: isHouseCanonBag(meshBagUri(entry.slug)),
               // A MEMBER'S CURE NAMES ITS OWN HANDLE: the seat's agent reads back to the member face that took it.
               keyholder: () => realmKeyholder(entry.slug, owner, context, (agentHex) => members.find((m) => m.group === seats.find((one) => one.agentHex === agentHex)?.face)?.handleIndex),
-            });
+            }).catch(async (error: unknown) => { await tell().catch(() => {}); throw error; });
+            await tell();
             const keyDoc = workingLayerKeyDocs((await workingLayerLedgerOf(ctx)).doc(), landed.realmId, entry.slug)[0];
-            for (const seat of seats) {
-              await seat.hive.ingestPeerEvents(await ownerHive.eventsForPeer(seat.agentHex));
-              if (keyDoc) adoptWorkingLayer(seat.hive, entry.slug, keyDoc);
-            }
+            if (keyDoc) for (const seat of seats) adoptWorkingLayer(seat.hive, entry.slug, keyDoc);
             // The landing moved the roster: the realm's writer book reads it again.
             await readRealmBook(ctx, entry.slug);
             // ROLL NOW (a revoke rotates at once, not at the next write): the owner's seat rolls the head the removed faces
@@ -2653,7 +2655,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               if (rolled === null || "refusal" in rolled) console.log(`[working layer] ${entry.slug}: ${landed.removed.length} seat(s) left the realm; the working layer's key rolls at its next seal${rolled !== null && "refusal" in rolled ? ` (roll-now refused: ${rolled.refusal})` : " (no owner session signs here)"}`);
             }
             const unhanded = landed.unhanded.map((u) => ({ handleIndex: members.find((m) => m.group === u.face)?.handleIndex ?? null, cause: u.cause }));
-            return { slug: landed.slug, realmId: landed.realmId, founded: landed.founded, members: landed.members, seated: landed.seated, removed: landed.removed, ...(unhanded.length > 0 ? { unhanded } : {}) };
+            return { slug: landed.slug, realmId: landed.realmId, founded: landed.founded, members: landed.members, seated: landed.seated, removed: landed.removed,
+              demoted: landed.demoted.flatMap((face) => members.find((m) => m.group === face)?.handleIndex ?? []), ...(unhanded.length > 0 ? { unhanded } : {}) };
           },
           // THE UNSHARE TAKES THE READER BACK: the owner's hive revokes the grantee's agent from the bag, by the pair (the delegation id
           // lived only in the process that made it).

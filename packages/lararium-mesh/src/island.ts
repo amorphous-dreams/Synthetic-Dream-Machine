@@ -262,6 +262,13 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
 export function islandBookOfRecords(records: Iterable<Readonly<Record<string, unknown>>>, opts: {
   readonly ring?: IslandRing | null;
   readonly cabals?: Readonly<Record<string, { readonly space: string; readonly groupId: string }>>;
+  /**
+   * THE REALMS A HOUSE LABELS (`config/realm-labels`): each (owner, slug) a realm label names. A label NAMES a wiki and seats no one, so
+   * it adds the prefixed word `<owner>:<slug>` to the island that already reaches the wiki's slug (the space a derived or shipped label
+   * binds), and claims no petname and spells no address: the book's printed words stay as they stood. A label whose wiki no island here
+   * reaches binds nothing, so its word reads out of reach.
+   */
+  readonly realms?: ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
 } = {}): IslandBook {
   const all = [...records];
   const ring = opts.ring !== undefined ? opts.ring : all.map(islandRingOf).find((r) => r !== null) ?? null;
@@ -297,6 +304,12 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     const { space, groupId } = opts.cabals![petname]!;
     const group: IslandGroup = { kind: "cabal-group", id: groupId };
     islands.push({ petname, space, group, key: islandKeyOf(group, space) });
+  }
+  for (const { owner, slug } of opts.realms ?? []) {
+    if (!LABEL_OWNER.test(owner) || !LABEL_SLUG.test(slug) || byLabel.has(`${owner}:${slug}`)) continue;
+    const reaching = islands.filter((i) => i.space === slug && !i.petname.includes("@"));
+    const island = reaching.find((i) => i.petname === slug) ?? reaching[0];
+    if (island !== undefined) byLabel.set(`${owner}:${slug}`, island);
   }
   const byPet = new Map(islands.map((i) => [i.petname, i] as const));
   const byKey = new Map(islands.flatMap((i) => (i.key === null ? [] : [[i.key, i] as const])));

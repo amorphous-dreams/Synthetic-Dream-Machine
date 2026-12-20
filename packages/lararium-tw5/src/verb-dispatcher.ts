@@ -339,6 +339,9 @@ export interface CallSource {
   /** The other faces this house holds, asked per call with the caller's context: a lit face's realm with a blank wiki folds to a visit
    *  (`target=h<N>`), a dark one's refuses `face-not-open`. Absent, a face this map does not name refuses as an unknown realm. */
   readonly visits?: ((ctx: VerbContext) => FaceVisits) | undefined;
+  /** The realms the house's labels name (`config/realm-labels`), read at each call so a label added or renamed reads true at once: each
+   *  (owner, slug) a label names reaches a wiki whose slug the book binds. A label names a wiki and seats no one. */
+  readonly realms?: (() => ReadonlyArray<{ readonly owner: string; readonly slug: string }>) | undefined;
 }
 
 /** THE CALL HOST'S CLOCK SEAM: the one wall-clock read a call takes, the time an act happened, handed to CallSource.now. */
@@ -385,7 +388,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
     // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
     // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
-    const reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx) };
+    const reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.() };
     // A RENAME'S `to=` rides the same fold: the title's wiki and the new title's wiki read as one, or the call refuses by name.
     const renames = verb === "rename" || /\/engine\.record\.renames$/.test(verb);
     const read = foldAddressParams(params, reach.book, reach);

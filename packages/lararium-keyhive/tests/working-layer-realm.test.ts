@@ -15,6 +15,8 @@
  * K11 (one vessel, one working layer) the ledger binds a slug to one realm: the mount reads the face's seat in the realm's OWN key
  *     Document, so a face seated nowhere mounts no other face's working layer and founds none of its own for a bound slug; a
  *     seat reads its hand (`workingLayerWriterSeat`).
+ * K12 (the pen leaves) a writer an entry names as a reader loses its pen and keeps its read, on the owner's replica and its own; a replay
+ *     moves nothing, the owner keeps its pen, and a landing that fails between the revoke and the seat falls closed.
  * K10 (one owner) device A revokes a face while device B's ledger still holds that face's seat entry: once B's hive ingests A's
  *     revoke, the roster's projection drops the entry and B's wire guard refuses the face.
  */
@@ -130,6 +132,68 @@ describe("K5/K6/K8 — stand, land, revoke: no announce, one founding", () => {
     expect(third.removed).toEqual(["joshua-fontany-engineer"]);
     expect(await workingLayerFaceHolds(owner, "notes", eng, "read")).toBe(false);
     expect(third.docUrl).toBe(landed.docUrl);
+  });
+});
+
+describe("K12 — a writer turned reader loses its pen", () => {
+  const SHARED = "garden", WRITES = "write" as const, READS = "read" as const;
+  /** An owner that stands a shared wiki and two faces it seats as writers, each member's hive holding its seat. */
+  async function house(fills: readonly [number, number, number]) {
+    const owner = await face(fills[0]), engineer = await face(fills[1]), referee = await face(fills[2]);
+    const ledger = memDoc();
+    const eng = await introduce(owner, engineer), ref = await introduce(owner, referee);
+    const member = (name: string, agentHex: string, access: "read" | "write") => ({ face: name, agentHex, access });
+    const both = (e: "read" | "write", r: "read" | "write") => [member("engineer", eng, e), member("referee", ref, r)];
+    const land = (members: ReturnType<typeof both>, ports: Partial<Parameters<typeof landWorkingLayer>[2]> = {}) =>
+      landWorkingLayer({ slug: SHARED }, members, { provider: owner, ledger, ownerFace: "steward", ...ports });
+    const realm = await land(both(WRITES, WRITES));
+    const keyDoc = workingLayerKeyDocs(ledger.d, realm.realmId, SHARED)[0]!;
+    const tell = async () => { for (const [hive, id] of [[engineer, eng], [referee, ref]] as const) { await hive.ingestPeerEvents(await owner.eventsForPeer(id)); adoptWorkingLayer(hive, SHARED, keyDoc); } };
+    await tell();
+    return { owner, engineer, referee, ledger, eng, ref, both, land, keyDoc, tell };
+  }
+
+  test("RED: the demoted writer reads and writes no more, on the owner's replica and on its own; the owner and an unnarrowed writer keep the pen; a replay moves nothing", async () => {
+    const h = await house([0xa1, 0xa2, 0xa3]);
+    expect(await workingLayerWriterSeat(h.engineer, h.ledger.d, SHARED), "CONTROL: the engineer stands as a writer").toBe(true);
+    const handed: string[] = [];
+    const holder = { keyholder: async () => ({ handOver: async (agentHex: string) => { handed.push(agentHex); } }) };
+    const landed = await h.land(h.both(READS, WRITES), holder);
+    await h.tell();
+    expect([await h.owner.accessInDoc(h.eng, h.keyDoc), await workingLayerWriterSeat(h.engineer, h.ledger.d, SHARED)], "the narrowed writer holds a reader's access, and its own hive reads no pen").toEqual(["read", false]);
+    expect(landed).toMatchObject({ demoted: ["engineer"], removed: [], seated: 0 });
+    expect(handed, "its box hands over beside the other seat's").toEqual([h.eng, h.ref]);
+    await expect(requireWorkingLayerWriter(h.owner, SHARED, h.eng)).rejects.toThrow(/working-layer-not-a-member/);
+    expect(await workingLayerWriterSeat(h.owner, h.ledger.d, SHARED), "the owner keeps its pen").toBe(true);
+    expect(await workingLayerWriterSeat(h.referee, h.ledger.d, SHARED), "the writer the entry still names keeps its own").toBe(true);
+    const events = (await h.owner.eventsForPeer(h.eng)).length, ledger = JSON.stringify(h.ledger.d);
+    expect(await h.land(h.both(READS, WRITES), holder)).toMatchObject({ demoted: [], removed: [], seated: 0 });
+    expect([(await h.owner.eventsForPeer(h.eng)).length, JSON.stringify(h.ledger.d)], "a replay signs no event and writes no entry").toEqual([events, ledger]);
+    expect(await faceWorkingLayerRealm(h.engineer, h.ledger, SHARED, "engineer", true), "and still mounts the realm it reads").toBe(landed.realmId);
+    // A reader named a writer again takes its pen back.
+    await h.land(h.both(WRITES, WRITES));
+    expect(await workingLayerFaceHolds(h.owner, SHARED, h.eng, "write")).toBe(true);
+    await h.tell();
+    expect(await workingLayerWriterSeat(h.engineer, h.ledger.d, SHARED), "on its own hive too").toBe(true);
+  });
+
+  test("RED: no key holder lit holds back no demotion, and an owner the members name keeps its pen", async () => {
+    const h = await house([0xa4, 0xa5, 0xa6]);
+    const self = await h.owner.whoami();
+    const landed = await h.land([...h.both(READS, READS), { face: "steward", agentHex: self, access: READS }], { keyholder: async () => ({ cure: "wear the owner" }) });
+    expect(landed.demoted).toEqual(["engineer", "referee"]);
+    expect(await workingLayerWriterSeat(h.owner, h.ledger.d, SHARED)).toBe(true);
+  });
+
+  test("RED: a landing that fails between the revoke and the reader's seat falls closed: that face holds neither pen nor read, every other seat stands, and the next landing seats it as a reader", async () => {
+    const h = await house([0xa7, 0xa8, 0xa9]);
+    const torn = new Proxy(h.owner, { get: (t, k) => { if (k === "delegate") return async () => { throw new Error("the hive went away"); }; const v = Reflect.get(t, k, t) as unknown; return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(t) : v; } });
+    await expect(h.land(h.both(READS, WRITES), { provider: torn })).rejects.toThrow(/the hive went away/);
+    expect(await h.owner.accessInDoc(h.eng, h.keyDoc), "no pen, and no read until the next landing").toBeNull();
+    expect(await workingLayerWriterSeat(h.owner, h.ledger.d, SHARED), "the owner never stands out").toBe(true);
+    expect(await workingLayerFaceHolds(h.owner, SHARED, h.ref, "write")).toBe(true);
+    expect(await h.land(h.both(READS, WRITES))).toMatchObject({ seated: 1, demoted: [] });
+    expect(await h.owner.accessInDoc(h.eng, h.keyDoc)).toBe("read");
   });
 });
 

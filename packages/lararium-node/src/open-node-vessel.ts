@@ -1464,6 +1464,7 @@ async function prepareNodeBootOn(
   const docStoreDoor: NonNullable<CapabilityRecord["docStore"]> = (port) => docStorePort.attach(port);
   // V2: the daemon island's secret home asks this rest before each secret act (`vesselRestAsker`).
   const restsSealedDoor: NonNullable<CapabilityRecord["restsSealed"]> = (documentId) => sealedRest.restsSealed(documentId);
+  const restsNamedDoor: NonNullable<CapabilityRecord["restsNamed"]> = (documentId) => sealedRest.namesDocument(documentId);
   // THE BASE PINS WHAT SEALED: each island's Synced tree asks whether the heads a pin read rest here before the pin reaches
   // its directory. This replica holds them, that one document's flush lands, and no save of it waits in memory.
   // The Repo stands further down this boot, so the door reads it at each ask, never at composition.
@@ -3286,7 +3287,7 @@ async function prepareNodeBootOn(
   // THE FLOOR COMPOSES (slice 5b): one record through the one composer, before any island stands. Its stand-down runs
   // after the islands shut (T27): its resource phase follows their shutdown phase, so their final asks still read the floor.
   const islandFloor = await composeVessel(islandFloorStack({
-    receipt: receiptDoor, cas: resolveCid, dyad: dyadDoor, docStore: docStoreDoor, restsSealed: restsSealedDoor, restsAt: restsAtDoor, rested: restedDoor,
+    receipt: receiptDoor, cas: resolveCid, dyad: dyadDoor, docStore: docStoreDoor, restsSealed: restsSealedDoor, restsNamed: restsNamedDoor, restsAt: restsAtDoor, rested: restedDoor,
   }));
   const islandVessel = larVesselOf(islandFloor);
   const islandCaps = islandVessel.record;

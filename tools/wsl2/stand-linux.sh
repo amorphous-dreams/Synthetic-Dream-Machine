@@ -178,7 +178,7 @@ earlyoom_apply() { own_file "$EARLYOOM_DROPIN" "$EARLYOOM_UNIT" && sudo systemct
 # its prior command line, so an active daemon must also show `-m 5` on its command line before the step reads already.
 earlyoom_live_ok() {
   [[ "$earlyoom_active" == active ]] || return 0
-  tr '\0' ' ' < /proc/"$(systemctl show -p MainPID --value earlyoom 2>/dev/null)"/cmdline 2>/dev/null | grep -q -- '-m 5 '
+  tr '\0' ' ' < /proc/"$(systemctl show -p MainPID --value earlyoom 2>/dev/null)"/cmdline 2>/dev/null | grep -- '-m 5 ' >/dev/null
 }
 # Without systemd as PID 1 (/run/systemd/system absent: the first run before step 2's wsl --shutdown) every
 # systemctl call answers "has not been booted with systemd" and both actions would read FAILED for a wait

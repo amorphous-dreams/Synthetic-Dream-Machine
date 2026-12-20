@@ -95,7 +95,8 @@ describe("the founding reads the route once", () => {
       const custodyId = (at as { custodyId: string }).custodyId;
       const tree = decodeSlotTree(readFileSync(join(homes.identity, "faces", custodyId, "fk-slots.bin")));
       expect(tree.reading).toBe("readable");
-      for (const sl of (tree as { tree: { slots: Array<{ id: string }> } }).tree.slots) slotIds.add(sl.id);
+      if (tree.reading !== "readable") throw new Error("slot tree unreadable");
+      for (const sl of tree.tree.slots) slotIds.add(sl.id);
       const o = await openFaceTree({ io, homes, custodyId, credentials: [{ kind: "passphrase", passphrase: TEST_PASSPHRASE }] });
       expect(o.reading, `h${n} opens under the founding's one route`).toBe("opens");
       if (o.reading === "opens") o.fck.fill(0);

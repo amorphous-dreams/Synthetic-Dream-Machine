@@ -171,6 +171,9 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
    * `default`). Absent: no face names a realm here, and only a labelled realm folds by name.
    */
   readonly faceRealms?: (ctx: VerbContext) => Readonly<Record<string, string>>;
+  /** THE REALMS THE HOUSE LABELS (`config/realm-labels`), read at each call: each (owner, slug) a label names reads as the prefixed word
+   *  `<owner>:<slug>` of the wiki the book already binds to that slug. A label names a wiki and seats no one. */
+  readonly realmLabels?: () => ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
   /** The other faces this house holds, asked per call: a lit face's realm folds to a visit, a dark one's refuses by name. */
   readonly visits?: (ctx: VerbContext) => FaceVisits;
   /**
@@ -328,14 +331,15 @@ async function namedWikiOptions(opts: TiddlerVerbOptions, args: Readonly<Record<
  * (and a rename's `to=`) through the one fold the call verb stands on (`foldAddressParams`), so the wiki word the address carries picks the
  * engine and no second reader stands. A hostless title passes as given; a refusal names itself; a visit leaves the call as the caller spelled it.
  */
-export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits">, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
+export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits" | "realmLabels">, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
   if ((ctx as { addressFolded?: unknown }).addressFolded === true) return args;
   const title = args["title"];
   if (typeof args["recipe"] === "string" || typeof args["bag"] === "string") return args;
-  if (typeof title !== "string" || !/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]/.test(title.trim())) return args;
+  if (typeof title !== "string" || !/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\//.test(title.trim())) return args;
   const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
-  const book = islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
-  const reach = { faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx) };
+  const realms = opts.realmLabels?.() ?? [];
+  const book = islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}), { realms });
+  const reach = { faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx), realms };
   const read = foldAddressParams(args, book, reach);
   const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, book, reach) : read;
   if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
@@ -922,7 +926,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   }
   if (asks.size === 0) throw noWikis(visit.head, directory);
 
-  const book = islandBookOfRecords(engineOf(opts).wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => engineOf(opts).wiki.getTiddler(t)?.fields ?? {}));
+  const book = islandBookOfRecords(engineOf(opts).wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => engineOf(opts).wiki.getTiddler(t)?.fields ?? {}), { realms: opts.realmLabels?.() ?? [] });
   // A page of many wikis stands in none of them, so the asking face's own records name their realm too (`here` blank), where its label
   // gives it one that folds back.
   const abroad = { ...directory.reach, book }, nowhere = Object.keys(directory.reach.faces ?? {}).length === 0 ? abroad : { ...abroad, here: "" };
@@ -3423,8 +3427,9 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
     // added as a record reads reachable at once; no engine reads an empty book.
     islandBook: () => {
       const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
-      return islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
+      return islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}), { realms: opts.realmLabels?.() ?? [] });
     },
+    ...(opts.realmLabels === undefined ? {} : { realms: opts.realmLabels }),
     ...(opts.faceRealms === undefined ? {} : { faces: opts.faceRealms }),
     ...(opts.visits === undefined ? {} : { visits: opts.visits }),
     readerOf: async (ctx, params) => {

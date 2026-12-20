@@ -172,7 +172,7 @@ stage_custody "$A_ROOT" A
 step "A founds its hearth (the Stable founding act)"
 SEEDCARD=""
 A_AID=""
-if FOUND=$(as_a found hearth=true name=adc-0 faces=adc-1,adc-2 skip-build=true json=true 2>&1) && printf '%s' "$FOUND" | grep -q '"ok":true'; then
+if FOUND=$(as_a found hearth=true name=adc-0 faces=adc-1,adc-2 skip-build=true json=true 2>&1) && grep -q '"ok":true' <<<"$FOUND"; then
   SEEDCARD=$(printf '%s' "$FOUND" | grep -oE '"code":"[0-9a-f-]+"' | head -1 | cut -d'"' -f4)
   A_AID=$(printf '%s' "$FOUND" | grep -oE '"nexusAid":"nexus-[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
   if [ -n "$SEEDCARD" ]; then ok; else bad "the founding printed no seed card on a staged root"; fi
@@ -196,12 +196,12 @@ for spec in "0:adc-0:Kahu Alpha" "1:adc-1:Kahu Beta" "2:adc-2:Kahu Gamma"; do
 done
 step "A rolls its seed charter to the three chairs (the seed card reveals; the roll prints each chair's card)"
 CARDS=""
-if SEAT=$(as_a nexus seal rotate cold-key="$SEEDCARD" threshold=2 json=true 2>&1) && printf '%s' "$SEAT" | grep -q '"ok":true'; then
+if SEAT=$(as_a nexus seal rotate cold-key="$SEEDCARD" threshold=2 json=true 2>&1) && grep -q '"ok":true' <<<"$SEAT"; then
   CARDS=$(printf '%s' "$SEAT" | grep -oE '"code":"[0-9a-f-]+"' | cut -d'"' -f4 | paste -sd, -)
   if [ -n "$CARDS" ]; then ok; else bad "the roll printed no card on a staged root"; fi
 else bad "$(printf '%s' "$SEAT" | grep -oE '"message":"[^"]+"' | head -1)"; fi
 step "A's quorum STANDS"
-if as_a nexus seal show json=true 2>/dev/null | grep -q '"quorumSeated":true'; then ok; else bad "quorum not seated"; fi
+if as_a nexus seal show json=true 2>/dev/null | grep '"quorumSeated":true' >/dev/null; then ok; else bad "quorum not seated"; fi
 
 # ── ② VESSEL B — found independently ─────────────────────────────────────────────────────────────
 say "② vessel B — an INDEPENDENT operator founds their own hearth"
@@ -243,12 +243,12 @@ step "★ B's key is FOREIGN to A — no shared seed on disk ★"
 vessel_key_of() { cat "$1"/hearth/identity/.vessel-key.json 2>/dev/null | grep -oE '"verifyingKey": *"[0-9a-f]{64}"' | head -1 | grep -oE '[0-9a-f]{64}'; }
 A_LIST=$(as_a persona list json=true 2>/dev/null); B_LIST=$(as_b persona list json=true 2>/dev/null)
 A_VESSEL=$(vessel_key_of "$A_ROOT"); B_VESSEL=$(vessel_key_of "$B_ROOT")
-if ! printf '%s' "$B_LIST" | grep -qs '"ok":true'; then bad "B's persona list gave no answer"
-elif ! printf '%s' "$B_LIST" | grep -qs "$B_PROBE"; then bad "the probe names nothing under B — the absence below would measure the grep"
-elif ! printf '%s' "$A_LIST" | grep -qs '"ok":true'; then bad "A's persona list gave no answer — an absence read off it would measure a fault"
-elif printf '%s' "$A_LIST" | grep -qs "$B_PROBE"; then bad "A's custody names B's persona"
+if ! grep -qs '"ok":true' <<<"$B_LIST"; then bad "B's persona list gave no answer"
+elif ! grep -qs "$B_PROBE" <<<"$B_LIST"; then bad "the probe names nothing under B — the absence below would measure the grep"
+elif ! grep -qs '"ok":true' <<<"$A_LIST"; then bad "A's persona list gave no answer — an absence read off it would measure a fault"
+elif grep -qs "$B_PROBE" <<<"$A_LIST"; then bad "A's custody names B's persona"
 elif [ -z "$B_PERSONA_KEY" ] || [ -z "$KAHU_KEYS" ]; then bad "a persona key went unread — the key comparison would measure nothing"
-elif printf '%s' "$KAHU_KEYS" | grep -qs "$B_PERSONA_KEY"; then bad "B's persona key stands among A's kahu keys"
+elif grep -qs "$B_PERSONA_KEY" <<<"$KAHU_KEYS"; then bad "B's persona key stands among A's kahu keys"
 elif [ -z "$A_VESSEL" ] || [ -z "$B_VESSEL" ]; then bad "a vessel key went unread"
 elif [ "$A_VESSEL" = "$B_VESSEL" ]; then bad "the two vessels share one floor key"
 elif [ -d "$A_ROOT" ] && ! grep -rqs "$B_PROBE" "$A_ROOT" 2>/dev/null; then ok
@@ -271,7 +271,7 @@ else ok; fi
 step "carry A's charter → B, beside B's own seed charter (public material)"
 A_CHARTER="$XFER/a-charter.mem"
 if as_a nexus seal export json=false > "$A_CHARTER" 2>/dev/null && [ -s "$A_CHARTER" ] \
-   && as_b nexus seal import carry="$A_CHARTER" json=true 2>&1 | grep -q '"ok":true'; then ok
+   && as_b nexus seal import carry="$A_CHARTER" json=true 2>&1 | grep '"ok":true' >/dev/null; then ok
 else bad "A's charter did not carry to B"; fi
 
 step "★ the carried charter grants B no QUORUM — B's own seed charter stands as it stood ★"
@@ -292,15 +292,15 @@ if CARRIAGE=$(as_b nexus accept-carriage index=0 nexus="$A_AID" json=true 2>&1);
 else bad "$?"; printf '%s\n' "$CARRIAGE" | tail -4 | sed 's/^/      /'; B_NYM=""; B_SIG=""; fi
 
 step "★ A has never held this key ★"
-if [ -n "$B_NYM" ] && ! as_a persona list json=true 2>/dev/null | grep -q "${B_NYM#0x}"; then ok
+if [ -n "$B_NYM" ] && ! as_a persona list json=true 2>/dev/null | grep "${B_NYM#0x}" >/dev/null; then ok
 elif [ -z "$B_NYM" ]; then bad "no nym to check"
 else bad "B's nym appears among A's own personas"; fi
 
 if [ -n "$B_NYM" ] && [ -n "$B_SIG" ]; then
   run_sh_a "★ A's quorum ADMITS a foreign key ★" \
-    "node '$LARES' nexus contract '$B_NYM' sig='$B_SIG' json=true | grep -q '\"memberHeld\":true'"
+    "node '$LARES' nexus contract '$B_NYM' sig='$B_SIG' json=true | grep '\"memberHeld\":true' >/dev/null"
   step "A's members board folds B IN"
-  if as_a nexus members list=true json=true 2>/dev/null | grep -q "${B_NYM#0x}"; then ok; else bad "B absent from the fold"; fi
+  if as_a nexus members list=true json=true 2>/dev/null | grep "${B_NYM#0x}" >/dev/null; then ok; else bad "B absent from the fold"; fi
 else
   step "A's quorum admits a foreign key"; bad "no token captured"
 fi
@@ -590,13 +590,13 @@ else bad "alone=$GATE_HONEST beside-edge=$GATE_EDGE"; fi
 # ── ⑥ THE REFUSALS ───────────────────────────────────────────────────────────────────────────────
 say "⑥ the refusals — a gate only shown saying yes is no gate"
 step "a foreign nym with NO contract-in refuses"
-if as_a nexus contract 1111111111111111111111111111111111111111111111111111111111111111 json=true 2>&1 | grep -q '"ok":true'; then
+if as_a nexus contract 1111111111111111111111111111111111111111111111111111111111111111 json=true 2>&1 | grep '"ok":true' >/dev/null; then
   bad "admitted without consent"; else ok; fi
 
 step "a FORGED signature refuses"
 if [ -n "$B_NYM" ]; then
   FORGED=$(printf '%0128d' 0 | tr '0' 'a')
-  if as_a nexus contract "$B_NYM" sig="$FORGED" json=true 2>&1 | grep -q '"ok":true'; then
+  if as_a nexus contract "$B_NYM" sig="$FORGED" json=true 2>&1 | grep '"ok":true' >/dev/null; then
     bad "a forged contract-in verified"; else ok; fi
 else bad "no nym"; fi
 
@@ -607,7 +607,7 @@ step "A's kahu-0 leaf is admitted on A's board"
 if SELF=$(as_a nexus accept-carriage index=0 json=true 2>&1); then
   A_LEAF=$(printf '%s' "$SELF" | grep -oE '"nym":"[0-9a-f]{64}"' | head -1 | cut -d'"' -f4)
   A_LEAF_SIG=$(printf '%s' "$SELF" | grep -oE '"contractSig":"[0-9a-f]+"' | head -1 | cut -d'"' -f4)
-  if as_a nexus contract "$A_LEAF" sig="$A_LEAF_SIG" json=true 2>&1 | grep -q '"memberHeld":true'; then ok
+  if as_a nexus contract "$A_LEAF" sig="$A_LEAF_SIG" json=true 2>&1 | grep '"memberHeld":true' >/dev/null; then ok
   else bad "the leaf admit did not land"; fi
 else bad "$?"; A_LEAF=""; fi
 
@@ -636,7 +636,7 @@ else bad "no stranger grant"; fi
 say "⑧ closing — non-renewal, never deletion"
 if [ -n "$B_NYM" ]; then
   run_sh_a "A revokes — the board SUPERSEDES" \
-    "node '$LARES' nexus revoke '$B_NYM' json=true | grep -q '\"memberHeld\":false'"
+    "node '$LARES' nexus revoke '$B_NYM' json=true | grep '\"memberHeld\":false' >/dev/null"
 else step "A revokes"; bad "no nym"; fi
 
 step "★ (3) a revoke descending from the admit reads DENIED ★"
@@ -647,7 +647,7 @@ if [ "$VD" = "denied" ]; then ok; else bad "$VD"; fi
 say "⑨ the epoch roll — consent to one epoch is not consent to the next"
 # THE CONTROL FIRST: before the roll, B's same token re-admits, so the refusal after the roll is the roll's.
 step "CONTROL: before the roll, B's token re-admits"
-if [ -n "$B_NYM" ] && [ -n "$B_SIG" ] && as_a nexus contract "$B_NYM" sig="$B_SIG" json=true 2>&1 | grep -q '"memberHeld":true'; then ok
+if [ -n "$B_NYM" ] && [ -n "$B_SIG" ] && as_a nexus contract "$B_NYM" sig="$B_SIG" json=true 2>&1 | grep '"memberHeld":true' >/dev/null; then ok
 else bad "the token did not re-admit before the roll"; fi
 
 # THE CLOSING KEYS SIGN ONE ADMIT NOW, at the epoch the roll closes, and it lands on no board: after the roll it
@@ -658,11 +658,11 @@ if [ -n "$B_NYM" ] && [ -n "$B_SIG" ] && SC=$(s6_a sign-closing "$B_NYM" "$B_SIG
 else bad "${SC:-no token}"; fi
 
 step "A rotates the charter (the committed reveal)"
-if ROT=$(as_a nexus seal rotate cold-key="$CARDS" json=true 2>&1) && printf '%s' "$ROT" | grep -q '"ok":true'; then ok
+if ROT=$(as_a nexus seal rotate cold-key="$CARDS" json=true 2>&1) && grep -q '"ok":true' <<<"$ROT"; then ok
 else bad "$(printf '%s' "$ROT" | grep -oE '"message":"[^"]+"' | head -1)"; fi
 
 step "the rotate landed a ROLL ANCHOR on A's board"
-if printf '%s' "$ROT" | grep -qE '"rollAnchor":\{"cid":"[0-9a-f]{64}"'; then ok
+if grep -qE '"rollAnchor":\{"cid":"[0-9a-f]{64}"' <<<"$ROT"; then ok
 else bad "no anchor in the rotate's report"; fi
 
 step "★ the committed hands SIGNED the roll, and the lineage verifies whole ★"
@@ -673,7 +673,7 @@ step "★ a REPLAY across an epoch roll refuses ★"
 # The sharpest property: a contract-in binds to the epoch it consented under. Roll A's charter and the
 # old token must stop verifying — consent to one epoch is not consent to the next.
 if [ -n "$B_NYM" ] && [ -n "$B_SIG" ]; then
-  if as_a nexus contract "$B_NYM" sig="$B_SIG" json=true 2>&1 | grep -q '"ok":true'; then
+  if as_a nexus contract "$B_NYM" sig="$B_SIG" json=true 2>&1 | grep '"ok":true' >/dev/null; then
     bad "a contract-in signed under the PRIOR epoch still verified"
   else ok; fi
 else bad "no token"; fi

@@ -26,6 +26,7 @@ import { fileJournal } from "./vessel-journal-file.js";
 import { admitJournalAppend } from "./journal-append-gate.js";
 import { larDataDir, larSealHome } from "./vessel-paths.js";
 import { houseFaceRealms } from "./face-realms.js";
+import { houseRealmLabels } from "./realm-wiki-labels.js";
 import { readKahuCabalBoard } from "./commands/nexus-cabal.js";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -49,9 +50,9 @@ A.free(stepProbe);
 // vessel for a durability receipt over the new document and records its binding only on the vessel's acknowledgment.
 const receiptFromVessel = parentPort ? vesselReceiptAsker(parentPort) : null;
 // The vessel keeps the live fleet reading on its main thread and answers the daemon through its dyad capability.
-// THE VESSEL'S MAP, ASKED BEFORE A VISIT OPENS A DOCUMENT: does the vessel's own rest map name it (`SealedDocumentStore.holdsSealed`)?
+// THE VESSEL'S MAP, ASKED BEFORE A VISIT OPENS A DOCUMENT: does the vessel's own map name it, sealed or clear (`SealedDocumentStore.namesDocument`)?
 const mapAtVessel = parentPort
-  ? vesselRestAsker({ post: (msg) => parentPort!.postMessage(msg), listen: (cb) => { parentPort!.on("message", cb); return () => { parentPort!.off("message", cb); }; } }, { idPrefix: `visit-map-${process.pid}` })
+  ? vesselRestAsker({ post: (msg) => parentPort!.postMessage(msg), listen: (cb) => { parentPort!.on("message", cb); return () => { parentPort!.off("message", cb); }; } }, { idPrefix: `visit-map-${process.pid}`, reads: "named" })
   : null;
 const dyadOnVessel = parentPort ? vesselDyadAsker(parentPort) : null;
 // THE SESSION SIGN DOOR: this island holds no session key. It names the invocation a session placed, and the vessel's
@@ -106,6 +107,7 @@ runSovereignWorker((manifest) => {
     projectLitFace: (ctx: IslandContext) => (face, engine) => mountLitFaceProjection(manifest, face, engine, ctx, { journal, log: (line) => console.log(`[faces] ${line}`) }),
     // EACH LIT FACE'S REALM names its daemon wiki: the call verb's address fold reads the pet names off the label shelf at each call.
     faceRealms:     houseFaceRealms,
+    realmLabels:    houseRealmLabels,
     ...(receiptFromVessel ? { askReceipt: receiptFromVessel } : {}),
     ...(mapAtVessel ? { restsAtVessel: mapAtVessel } : {}),
     ...(dyadOnVessel ? { dyadReading: dyadOnVessel } : {}),

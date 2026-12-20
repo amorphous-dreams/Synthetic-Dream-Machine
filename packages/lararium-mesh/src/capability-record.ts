@@ -50,6 +50,8 @@ export interface CapabilityRecord {
   /** Does the vessel's rest hold a document sealed? The daemon island's secret home asks before each secret act
    *  (`vesselRestAsker`, `sealed-rest.ts`). Absent → the rest reads unread (`rest-unread`). */
   restsSealed?: ((documentId: string) => Promise<boolean>) | undefined;
+  /** Does the vessel's map name a document, sealed or clear? A visit asks before it opens another face's working layer (`vesselRestAsker` with `reads: "named"`). */
+  restsNamed?: ((documentId: string) => Promise<boolean>) | undefined;
   /** Do these heads of a document rest in the vessel's sealed rest (`headsRestAt`, `sealed-rest.ts`)? A projector's Synced
    *  base pins only what sealed: each island's tree asks before a pin reaches its directory. Absent → every heads ask
    *  answers `unread`, and each pin stays pending in memory. */
@@ -106,6 +108,11 @@ export async function answerSessionSign(caps: CapabilityRecord, ask: Partial<Isl
 export async function answerRestAsk(caps: CapabilityRecord, ask: Partial<IslandMsg_RestAsk> & { requestId: string }): Promise<IslandMsg_RestAnswer> {
   const base = { type: "rest:answer" as const, requestId: ask.requestId };
   if (typeof ask.documentId !== "string" || ask.documentId.length === 0) return { ...base, refused: "ask-malformed" };
+  if (ask.reads === "named") {
+    const restsNamed = caps.restsNamed;
+    if (!restsNamed) return { ...base, refused: "rest-unread" };
+    try { return { ...base, named: (await restsNamed(ask.documentId)) === true }; } catch { return { ...base, refused: "rest-fault" }; }
+  }
   const restsSealed = caps.restsSealed;
   if (!restsSealed) return { ...base, refused: "rest-unread" };
   try { return { ...base, sealed: (await restsSealed(ask.documentId)) === true }; } catch { return { ...base, refused: "rest-fault" }; }

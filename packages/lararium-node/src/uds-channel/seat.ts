@@ -260,6 +260,11 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         return sessionRefuse(sock, "malformed-message", requestId);
       }
       if (!opts.sessions) return sessionRefuse(sock, "no-session-door", requestId);
+      if (frame["faceRef"] === "worn") {
+        const worn = mountOf();
+        if (worn === null) return sessionRefuse(sock, "face-not-worn", requestId, "No face is worn; use lares wear first.");
+        frame["faceRef"] = `h${worn}`;
+      }
       // THE PEER BINDS THE HAND (`uds-peer`): ANY session opened from a harness's branch (`cli`, `tab`, `watcher` alike) wears
       // the seat's hand and profile, so no hand a client names lifts a harness's line past the seat's gates.
       // A PEER NOTHING READS BOOKS NO HAND: the session keeps the hand it names for its profile, but a hand-only act refuses
@@ -273,7 +278,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
       const seatAsks = (frame["hand"] === "seat" || seatKindOf(frame) !== null) && faceRefOrdinal(frame["faceRef"]) !== null;
       const seatRefused = !seatAsks ? null : seatFaceRefusal({ seat: frame["hand"] === "seat" ? "ai" : seatKindOf(frame), named: faceRefOrdinal(frame["faceRef"]), worn: opts.mountOrdinal?.() ?? null, lit: await litOf() });
       if (seatRefused !== null) return sessionRefuse(sock, seatRefusalClass(seatRefused), requestId);
-      const supplied = await opts.sessions.open({ faceRef: frame["faceRef"], hand: frame["hand"] as Hand })
+      const supplied = await opts.sessions.open({ faceRef: frame["faceRef"] as string, hand: frame["hand"] as Hand })
         .catch((error: unknown) => {
           log(`session door failed: ${error instanceof Error ? error.message : String(error)}`);
           return { ok: false as const, refusal: "door-failed" };

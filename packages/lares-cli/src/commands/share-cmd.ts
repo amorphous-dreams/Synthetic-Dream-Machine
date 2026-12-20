@@ -43,7 +43,7 @@ import {
 } from "@lararium/mesh/share-config";
 import { ensureRealmLabel, handCodeOf, handRefusalOf, readOwnHand } from "@lararium/node";
 import type { ParsedArgs } from "../parse-args.js";
-import { LIVE_SHARE_DOORS, landShares, shareSetArgs, type ShareDoors } from "../share-doors.js";
+import { LIVE_SHARE_DOORS, demotedLine, landShares, shareSetArgs, type ShareDoors } from "../share-doors.js";
 
 /** Resolve `hN` tokens to face N's pet-name (bracketed where it holds a space); every other token stands as written. */
 export function petnamesOf(filter: string, faces: readonly ShareFace[]): string {
@@ -218,6 +218,9 @@ export function cmdShare(kind: "bag" | "wiki", doors: ShareDoors = LIVE_SHARE_DO
       doors.out(`  revoked: ${Number(applied["retracted"] ?? 0)} grant(s) the names this line took out had landed`);
     } else if (retract.length > 0) doors.out(echo);
     let unhandedSeats = 0;
+    // A FACE THAT LOST ITS PEN names itself: it reads the wiki on, and its writes refuse from this landing.
+    const demoted = demotedLine(applied, faces);
+    if (demoted !== null) doors.out(`  ${demoted}`);
     if (applied !== null) {
       const carried = Number(applied["carried"] ?? 0), pending = Number(applied["pending"] ?? 0);
       doors.out(`  landed: ${Number(applied["granted"] ?? 0)} grant(s)`

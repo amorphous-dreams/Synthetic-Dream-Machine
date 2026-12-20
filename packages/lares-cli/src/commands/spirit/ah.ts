@@ -155,6 +155,7 @@ async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Pr
   try {
     const shrine = spiritOf(pet);
     const mine = own === null ? null : hostless(own);
+    const inboxRead = tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream: pet, read: "inbox" } }).catch(() => null);
     const all: HeardAh[] = [];
     let after: string | null = null;
     for (let page = 0; page < STREAM_PAGES; page++) {
@@ -172,8 +173,8 @@ async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Pr
     const siblings = all.filter((e) => e.stream !== mine);
     const fresh = siblings.slice(-WEAVE_SHOWN);
     const waiting = siblings.length - fresh.length;
-    const asked = await tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream: pet, read: "inbox" } });
-    const inbox = asked.ok && Array.isArray(asked.output["inbox"]) ? (asked.output["inbox"] as Array<Record<string, unknown>>).map((e) => ({ title: String(e["title"] ?? ""), from: String(e["from"] ?? ""), note: String(e["note"] ?? "") })) : [];
+    const asked = await inboxRead;
+    const inbox = asked !== null && asked.ok && Array.isArray(asked.output["inbox"]) ? (asked.output["inbox"] as Array<Record<string, unknown>>).map((e) => ({ title: String(e["title"] ?? ""), from: String(e["from"] ?? ""), note: String(e["note"] ?? "") })) : [];
     const whereOf = (e: HeardAh): string => (e.stream === shrine ? "the shrine" : tailOf(e.stream));
     const lines = [
       fresh.length === 0 ? `Weave ${pet}: no sibling ah stands.` : `Weave ${pet}: ${fresh.length + waiting} sibling ah${fresh.length + waiting === 1 ? "" : "s"}${waiting > 0 ? ` (the newest ${fresh.length} below; ${waiting} older stand under the shrine)` : ""}:`,

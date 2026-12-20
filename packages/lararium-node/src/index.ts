@@ -253,6 +253,7 @@ export type { FoundHearthOptions, FoundHearthResult, HearthCard } from "./comman
 // THE ROOT-CARD READER: the split-root cards build a face's body in the person's own process — see `face-card-restore`.
 export { buildCardBody, CardRestoreRefused, CARD_REFUSALS } from "./face-card-restore.js";
 // THE REALM LABELS: each realm's local pet name and the canon realms and bags its folder holds (`realm-labels`).
+export { realmWikiLabels, realmWikiOwner, houseRealmLabels, type RealmWiki } from "./realm-wiki-labels.js";
 export { REALM_LABELS_DIR, REALM_LABEL_SCHEMA, realmLabelsDir, realmLabelPath, readRealmLabels, findRealmLabel, realmPetNameRefusal,
   nameRealm, placeInRealm, ensureRealmLabel, releaseRealmId, setAsideRetiredWiki, settleRealmMoves, realmPlacement, RealmRefused, type RealmLabel, type RealmLabelRealm, type RealmRefusalCode,
   realmFoldersOnDisk, moveWikiToRealm, type RealmMove, type RealmFolder, type RealmNaming, type RealmPlacement, type RealmEnsured, type RealmSettle } from "./realm-labels.js";

@@ -107,10 +107,15 @@ export const weaveData = (w: Weave): Record<string, unknown> => ({ weave: { uri:
  * integrities line by line instead; the card never fails a wake. The seat names whose card renders: an arm's (a summoned stream)
  * or the familiar's (no summons), whose course reads the grounds its #/intent names.
  */
-export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
+export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null, streams?: Promise<string | null>): Promise<{ readonly text: string; readonly weave: UnfoldRank } | null> {
   // The work slot's acts ride in whole: om reads them off the shrine (one shape reader) and hands the template their lines.
-  const acts = openActLines((await workActsOf(args, pet)), rank);
-  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course, bench: wake === null ? null : await benchOfWake(args, wake.at, rank), light: await lightOfWake(args) };
+  const [work, bench, light] = await Promise.all([
+    streams === undefined ? workActsOf(args, pet) : streams.then(actsFromText),
+    wake === null ? Promise.resolve(null) : benchOfWake(args, wake.at, rank),
+    lightOfWake(args),
+  ]);
+  const acts = openActLines(work, rank);
+  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course, bench, light };
   const call = wakingCardCall(pet, rank, stream === pet ? null : stream, read);
   if (call === null) return null;
   try {
@@ -200,6 +205,8 @@ export async function streamsTextOf(args: ParsedArgs, pet: string): Promise<stri
   }
 }
 
+const actsFromText = (text: string | null): WorkAct[] | null => text === null ? null : actsOf(text);
+
 /** The shrine's streams' acts as a wake reads them; null where no stream answers. */
 async function workActsOf(args: ParsedArgs, pet: string): Promise<WorkAct[] | null> {
   const text = await streamsTextOf(args, pet);
@@ -239,9 +246,9 @@ interface WorkRead { readonly uri: string; readonly open: number; readonly line:
  * the acts its Spirit's streams hold open (the `#/streams` view over `<shrine>/<stream>`), compact at the wake's rank (`wake-reads`).
  * Like the weave, it never fails a wake: streams that stand nowhere, or a door that refuses, leave the line out.
  */
-export async function workOfWake(args: ParsedArgs, pet: string, rank: UnfoldRank): Promise<WorkRead | null> {
+export async function workOfWake(args: ParsedArgs, pet: string, rank: UnfoldRank, streams?: Promise<string | null>): Promise<WorkRead | null> {
   const uri = streamsOf(pet);
-  const text = await streamsTextOf(args, pet);
+  const text = await (streams ?? streamsTextOf(args, pet));
   if (text === null) return null;
   const acts = actsOf(text);
   const line = openActsLine(uri, acts, rank, streamsReadOf(pet));
