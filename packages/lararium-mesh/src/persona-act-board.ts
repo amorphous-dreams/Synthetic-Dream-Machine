@@ -10,8 +10,9 @@
  */
 
 import * as A from "@automerge/automerge";
-import { parseAutomergeUrl, type AutomergeUrl, type Chunk, type Repo, type StorageAdapterInterface } from "@automerge/automerge-repo";
+import { parseAutomergeUrl, type AutomergeUrl, type Repo, type DocStorageChunk, type DocStorage } from "./automerge-repo.js";
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { PERSONA_ACT_DOMAIN } from "./domains.js";
 import { markEngineActSync } from "./engine-raise-ledger.js";
@@ -122,19 +123,19 @@ export type RestingAbsence =
 export type RestingRead = { readonly doc: LarDoc } | { readonly absent: RestingAbsence };
 
 /** One adapter read waiting, and the callers listening for it. */
-interface PendingRead { readonly listeners: Set<(chunks: Chunk[] | null) => void> }
+interface PendingRead { readonly listeners: Set<(chunks: DocStorageChunk[] | null) => void> }
 /** The adapter reads still waiting on each store, by document and scope (the caller's custody opening). */
 const pendingReads = new WeakMap<object, Map<string, PendingRead>>();
 
 /** Join the key's waiting read, or start one: one adapter call per key serves every caller listening while it waits. */
-function joinRead(storage: Pick<StorageAdapterInterface, "loadRange">, documentId: string, key: string): { readonly pending: PendingRead; readonly reads: Map<string, PendingRead> } {
+function joinRead(storage: Pick<DocStorage, "loadRange">, documentId: string, key: string): { readonly pending: PendingRead; readonly reads: Map<string, PendingRead> } {
   let reads = pendingReads.get(storage);
   if (reads === undefined) { reads = new Map(); pendingReads.set(storage, reads); }
   const standing = reads.get(key);
   if (standing !== undefined) return { pending: standing, reads };
   const pending: PendingRead = { listeners: new Set() };
   reads.set(key, pending);
-  let read: Promise<Chunk[] | null>;
+  let read: Promise<DocStorageChunk[] | null>;
   try { read = Promise.resolve(storage.loadRange([documentId])).catch(() => null); }
   catch { read = Promise.resolve(null); }   // an adapter that throws on the call refuses, as one that rejects does
   const held = reads;
@@ -167,17 +168,17 @@ function joinRead(storage: Pick<StorageAdapterInterface, "loadRange">, documentI
  * chunks by then: its interface lists no sizes before it loads them, so the cap bounds the decode, not the adapter's own load).
  */
 export async function readRestingDoc(
-  storage: Pick<StorageAdapterInterface, "loadRange">, url: string, opts: { readonly scope?: string } = {},
+  storage: Pick<DocStorage, "loadRange">, url: string, opts: { readonly scope?: string } = {},
 ): Promise<RestingRead> {
   let documentId: string;
   try { documentId = parseAutomergeUrl(url as AutomergeUrl).documentId; } catch { return { absent: "url-malformed" }; }
   const key = `${documentId}\u0000${opts.scope ?? ""}`;
   const { pending } = joinRead(storage, documentId, key);
   {
-    const chunks = await new Promise<Chunk[] | null>((resolve) => { pending.listeners.add(resolve); });
+    const chunks = await new Promise<DocStorageChunk[] | null>((resolve) => { pending.listeners.add(resolve); });
     if (chunks === null) return { absent: "refused" };
     // The engine's own order (`StorageSubsystem.loadDocData`): snapshots, then incrementals; no other role carries the doc.
-    const role = (c: Chunk): number => (c.key[1] === "snapshot" ? 0 : c.key[1] === "incremental" ? 1 : -1);
+    const role = (c: DocStorageChunk): number => (c.key[1] === "snapshot" ? 0 : c.key[1] === "incremental" ? 1 : -1);
     const parts = chunks.filter((c) => role(c) >= 0);
     if (parts.length === 0) return { absent: "nothing-rests" };
     if (parts.length > RESTING_DOC_MAX_CHUNKS) return { absent: "over-cap" };
@@ -204,3 +205,5 @@ export async function readRestingDoc(
     } catch { return { absent: "torn" }; }
   }
 }
+
+export async function landPersonaActs(board: Landing<LarDoc>, acts: readonly SignedAct[]): Promise<void> { await landOn(board, (draft) => { for (const act of acts) writePersonaAct(draft, act); }); }

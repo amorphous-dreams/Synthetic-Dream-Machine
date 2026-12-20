@@ -23,7 +23,7 @@
  */
 import * as A from "@automerge/automerge";
 import { withLoaded } from "./automerge-loaded.js";
-import { type DocumentId, type Repo, type StorageAdapterInterface } from "@automerge/automerge-repo";
+import { type DocumentId, type Repo, type DocStorage } from "./automerge-repo.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { PEER_WRITER_BOUND, type DocumentValue, type HolderRefusal, type OpenedValue } from "./content-key-holder.js";
 import { hex, utf8Bytes } from "./crypto.js";
@@ -495,7 +495,7 @@ export interface SealedRest<S extends SaveSession = SaveSession> {
  * late since the Repo stands on this store.
  */
 export function composeSealedRest<S extends SaveSession>(input: {
-  readonly inner: StorageAdapterInterface;
+  readonly inner: DocStorage;
   readonly bagOf: (documentId: string) => SealedBag | null;
   /** The map before the bytes (`SealedDocumentPorts.bagRecord`): the record a document of a bag maps to, read by the bag alone. */
   readonly bagRecord?: (bagId: string) => SealedBag | null;

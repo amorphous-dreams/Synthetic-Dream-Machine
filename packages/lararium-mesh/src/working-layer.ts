@@ -28,6 +28,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry } from "./stored-value.js";
@@ -254,7 +255,7 @@ export interface WorkingLayerRemoval { readonly face: string; readonly agent: st
  * removed again owes a roll of its own). The vessel's own ledger counts it: it carries the evidence a removal version counts by.
  * Call INSIDE `handle.change()`. Answers the act.
  */
-export function noteWorkingLayerRemoval(draft: LarDoc, realmId: string, slug: string, face: string, agentHex: string): string {
+function noteWorkingLayerRemoval(draft: LarDoc, realmId: string, slug: string, face: string, agentHex: string): string {
   const realm = realmScope(realmId);
   const agent = agentHex.trim().toLowerCase().replace(/^0x/, "");
   const prior = workingLayerRemovals(draft, realm, slug).filter((r) => r.agent === agent).length;
@@ -318,4 +319,10 @@ export function workingLayerDecider(opts: {
     if (!realm || !face) return false;
     try { return (await opts.holds(realm, face, documentId)) === true; } catch { return false; }
   };
+}
+
+export async function landWorkingLayerSeat(ledger: Landing<LarDoc>, realmId: string, slug: string, face: string, agentHex: string): Promise<void> { await landOn(ledger, (d) => noteWorkingLayerSeat(d, realmId, slug, face, agentHex)); }
+/** A seat leaves the ledger: its entry drops, and a `was` agent names the removal entry in the same change. */
+export async function landWorkingLayerLeft(ledger: Landing<LarDoc>, realmId: string, slug: string, face: string, was?: string): Promise<void> {
+  await landOn(ledger, (d) => { dropWorkingLayerSeat(d, realmId, slug, face); if (was !== undefined) noteWorkingLayerRemoval(d, realmId, slug, face, was); });
 }

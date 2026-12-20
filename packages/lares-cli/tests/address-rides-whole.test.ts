@@ -55,8 +55,16 @@ describe("the CLI sends an address as spoken; the vessel's call verb folds it (p
     expect(await sent(["get", "title=lar://forge/", "filter=[tag[x]]"])).toEqual({ title: "lar://forge/", filter: "[tag[x]]" });
   });
 
+  test("a file too long for one shell word rides beside its path, so a refusal names the file; a shorter one and stdin ride as words alone", async () => {
+    const args = async (text: string, file: string) => (await callPlan(parseArgs(["put", "title=T", "recipe=shelf", `file=${file}`]), { ...seat, read: () => Buffer.from(text), stdin: async () => Buffer.from(text) })).plan.args;
+    const long = "a".repeat(140_000);
+    expect(await args(long, "/tmp/x.md")).toEqual({ verb: "put", params: { title: "T", recipe: "shelf", text: long }, surface: "cli", file: "/tmp/x.md" });
+    expect(await args("short", "/tmp/x.md")).not.toHaveProperty("file");
+    expect(await args(long, "-")).not.toHaveProperty("file");
+  });
+
   test("CONTROL: a hostless title and a plain title pass untouched", async () => {
-    expect(await sent(["get", `title=${HOSTLESS}`, "recipe=forge"])).toEqual({ title: HOSTLESS, recipe: "forge" });
+    expect(await sent(["get", `title=${HOSTLESS}`])).toEqual({ title: HOSTLESS });
     expect(await sent(["get", "title=Room 4"])).toEqual({ title: "Room 4" });
   });
 

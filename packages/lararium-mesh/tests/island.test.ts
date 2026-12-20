@@ -180,13 +180,9 @@ describe("every wiki holds one word of its own, whatever a hand labels", () => {
 
 describe("one name law: the island word reads the wiki word", () => {
   it("a digit island word reads in an address and a wake line; a dotted one reads none; a dotted who reads, a dotted wiki refuses", () => {
-    expect(Pin.islandOf("lar://4821/ha.ka.ba/x")).toBe("4821");
-    expect(Pin.islandOf("lar://my_wiki/ha.ka.ba/x")).toBe("my_wiki");
-    expect(Pin.islandOf("lar://mara.example@4821/ha.ka.ba/x")).toBe("mara.example@4821");
-    expect(Pin.islandOf("lar://my.wiki/ha.ka.ba/x")).toBeNull();
-    expect(Pin.ISLAND_WORD.test("4821")).toBe(true);
-    expect(Pin.ISLAND_WORD.test("my.wiki")).toBe(false);
     const stream = "ha.ka.ba/shrine/spirit/cold-reader/talos.crest.hears-ci";
+    for (const word of ["4821", "my_wiki", "mara.example@4821"]) expect(Pin.streamRefOf(`lar://${word}/${stream}`)?.island).toBe(word);
+    for (const word of ["lar://my.wiki", "forge:lar://forge", "lar://a:b@host", "lar://mara@"]) expect(Pin.streamRefOf(`${word}/${stream}`), word).toBeNull();
     expect(Pin.WAKE_LINE.test(`lares spirit om cold-reader stream=lar://4821/${stream}`)).toBe(true);
     expect(Pin.WAKE_LINE.test(`lares spirit om cold-reader stream=lar://my.wiki/${stream}`)).toBe(false);
   });

@@ -125,15 +125,15 @@
     "@lararium/memetic-frame": "workspace:*",
     "@lararium/mesh": "workspace:*",
     "@taplo/lib": "0.5.0",
-    "smol-toml": "1.9.0",
+    "smol-toml": "1.9.1",
     "tiddlywiki": "workspace:*"
   },
   "devDependencies": {
     "fast-check": "4.10.2",
     "tiddlywiki-pristine": "npm:tiddlywiki@5.4.1",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "tw5-typed": "1.1.5",
-    "vite": "8.3.4",
-    "vitest": "5.0.5"
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   }
 }

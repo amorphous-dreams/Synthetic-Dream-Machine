@@ -124,11 +124,15 @@ export interface LarWriteOptions {
    * tombstone), so the cascade falls through and a record beneath surfaces. A reveal delete of a family rides here.
    */
   readonly retracts?: readonly string[];
+  /** The change's own message, written in the same atomic change as the words (`carriesMessage` reads it back). */
+  readonly message?: string;
 }
 
 /** What a tombstone may name beside its title. */
 export interface LarTombstoneOptions {
   readonly base?: readonly string[];
+  /** The change's own message (see `LarWriteOptions.message`). */
+  readonly message?: string;
   /**
    * A BARE tombstone: the record leaves with its fields, and the title and the deleted mark alone stand in its place. A
    * kāpae hide keeps the fields it held; a bounded store's eviction rides bare, so a body it let go stops weighing on
@@ -250,11 +254,10 @@ export interface LarTiddlerStore {
    * Stores that omit this method behave as if it returned null.
    */
   getHeads?(): Promise<readonly string[] | null>;
-  /**
-   * The heads at which a title's record read as `matches` says, with the fields it held there, or null (no single change names that
-   * version, or the store keeps no history). Stores that omit it behave as if it returned null.
-   */
-  headsWhere?(title: string, matches: (fields: Record<string, unknown>) => boolean): Promise<{ readonly heads: readonly string[]; readonly fields: Record<string, unknown> } | null>;
+  /** One record as the store held it at `heads` (null where it stood absent); callers ask only after `holdsHeads` answers true. */
+  getAt?(title: string, heads: readonly string[]): LarTiddlerRecord | null;
+  /** True where a change of this document carries `message` (a leave's mark rides its change); a store that keeps no history omits it. */
+  carriesMessage?(message: string): Promise<boolean>;
   /** Synchronous causal snapshot for a final guarded write; remote notifications may lag it. */
   headsNow?(): readonly string[] | null;
 
@@ -274,6 +277,8 @@ export interface LarTiddlerStore {
 
   /** Optional: true where the document holds every head in `named` (those changes reached this replica). */
   holdsHeads?(named: readonly string[]): boolean;
+  /** Whose edit a page took since `named` (null where it held still): a delete at older heads raises the kāpae over that edit. */
+  editedSince?(title: string, named: readonly string[]): string | null;
 
   /** Optional: hear each change the document takes, a sync merge included (a wait over `holdsHeads` looks again on each). Returns the unsubscribe. */
   onDocumentMoved?(listener: () => void): () => void;

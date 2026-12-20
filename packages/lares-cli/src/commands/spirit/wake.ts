@@ -2,6 +2,7 @@
 import { SPIRIT_RECIPE, redactedText, shq, tiddlersOf } from "@lararium/mesh/spirit-shrine";
 import { SHRINE_KIND_FIELDS, streamWordsOf, streamsFilterOf, streamsViewText, type SpiritHold } from "@lararium/mesh/spirit-stack";
 import { FOLD_OPERATOR, UNFOLD_RANKS, WEAVE_URI, benchCardOf, lightCardOf, narrowerRank, unfoldCall, unfoldRank, wakingCardCall, weaveCall, type UnfoldRank, type WakingRead, type WakingSeat, type WakingStream } from "@lararium/mesh/spirit-unfold";
+import { placelessTitle } from "@lararium/mesh/realm-prefix";
 import { BENCH_RECIPE, BENCH_SLOT, OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, SPIRIT_ROOT, VULCAN_RAISE } from "@lararium/mesh/config-defaults";
 import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
 import { actsOf, owedFilter, owedLine, openActLines, openActsLine, streamsOf, streamsReadOf, type WorkAct } from "../../wake-reads.js";
@@ -160,7 +161,7 @@ const CREST_READ_FIELDS = ["title", "breath", "caused-by", "forge", "repo"] as c
  * crests a slot's head rides. Null where the address names no stream child (the shrine, a slot, a bare pet). Pure.
  */
 export function benchReadsOf(at: string): { readonly recipe: string; readonly slots: string; readonly crests: (s: { branch?: string; head?: string }) => string } | null {
-  const stream = `lar:///${String(at).replace(/^lar:\/\/[a-z0-9-]*\//, "")}`;
+  const stream = placelessTitle(String(at));
   const rest = stream.startsWith(SPIRIT_ROOT) ? stream.slice(SPIRIT_ROOT.length) : "";
   if (!/^[a-z0-9][a-z0-9-]*\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(rest)) return null;
   return {

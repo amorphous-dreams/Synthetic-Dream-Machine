@@ -26,8 +26,9 @@
  */
 
 export { automergeLoad, automergeSave, automergeInit, automergeChange, automergeFrom, automergeFree, getHeads, hasHeads } from "./automerge.js";
-export { decodeHeads, documentIdIn, interpretAsDocumentId, isValidAutomergeUrl, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "./automerge-repo.js";
-export type { Heads, AutomergeDoc, Repo, DocHandle, AutomergeUrl, StorageAdapterInterface } from "./automerge.js";
+export { decodeHeads, documentIdIn, interpretAsDocumentId, isValidAutomergeUrl, openRepo, parseAutomergeUrl, setLoggerFactory, shareWithEveryPeer, stringifyAutomergeUrl } from "./automerge-repo.js";
+export type { Heads, AutomergeDoc, Repo, DocHandle, AutomergeUrl } from "./automerge.js";
+export type { DocStorage, DocStorageChunk, DocStorageKey, RepoOpening } from "./automerge-repo.js";
 export * from "./base-doc.js";
 export * from "./stored-value.js";
 export * from "./stored-record.js";
@@ -206,7 +207,7 @@ export {
   makePersonaGroupIdentityRing, governedPlaneDocIds, provenVesselKeyOf,
   type PersonaGroupIdentityRing, type PersonaGroupGrantReading, type PlaneCatalog,
 } from "./persona-group-ring.js";
-export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, SPACE_SLUG, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
+export { ISLAND_GROUP_KINDS, ISLAND_KEY, ISLAND_KEY_DOMAIN, islandBookOf, islandKeyOf, type Island, type IslandBook, type IslandGroup, type IslandRing } from "./island.js";
 export * from "./realm-prefix.js";
 export * from "./address-fold.js";
 export { PULAMA_BOARD, boardLinesOf, boardText, leiBoardLines, leiBoardVerb, leiKey, type LeiBoardLine, type LeiGiver, type LeiShowLine } from "./pulama-board.js";
@@ -276,7 +277,8 @@ export * from "./sealed-box.js";
 export * from "./ed25519-door.js";
 export * from "./veil-lift.js";
 export * from "./kapae-antigen.js";
-export { antigenEntriesFromBoard, writeAntigenEntry, antigenEntryKey, ANTIGEN_ENTRY_PREFIX } from "./antigen-board.js";
+export { antigenEntriesFromBoard, writeAntigenEntry, antigenEntryKey, ANTIGEN_ENTRY_PREFIX, landAntigen
+} from "./antigen-board.js";
 // The operator MEMBERS-registry — the Kapae-antigen's ALLOW-twin (members{} ⊥ blocked{}); contracts, never identities.
 export * from "./carriage-registry.js";
 export * from "./carriage-log.js";
@@ -289,12 +291,12 @@ export {
 } from "./held-nexus-root.js";
 export {
   carriageEntriesFromBoard, writeCarriageEntry, carriageEntryKey, CARRIAGE_ENTRY_PREFIX, coerceCarriageEntry,
-  rollAnchorsFromBoard, carriageAncestryFromBoard, writeRollAnchor, rollAnchorKey, presentationFromBoardDoc,
+  rollAnchorsFromBoard, carriageAncestryFromBoard, writeRollAnchor, rollAnchorKey, presentationFromBoardDoc, landRollAnchor
 } from "./carriage-board.js";
 export {
   personaKelEventsFromBoard, personaKelChainsFromBoard, personaKelChainForPrefix,
   personaKelFoldsFromBoard, personaKelFoldForPrefix,
-  writePersonaKelEvent, personaKelEntryKey, PERSONA_KEL_ENTRY_PREFIX, coercePersonaKelEvent,
+  writePersonaKelEvent, personaKelEntryKey, PERSONA_KEL_ENTRY_PREFIX, coercePersonaKelEvent, landPersonaKelEvents
 } from "./persona-kel-board.js";
 export * from "./mu-void.js";
 export * from "./nexus-seal-seed.js";
@@ -318,7 +320,7 @@ export * from "./genesis-intake.js";
 export * from "./island-protocol.js";
 export * from "./conformance-verb-breathing.js";
 export * from "./social-seed.js";
-export { didKeyFromVerifyingKey, buildCeremonyTiddlers } from "./cold-boot-ceremony.js";
+export { didKeyFromVerifyingKey, buildCeremonyTiddlers, landCeremonyTiddlers } from "./cold-boot-ceremony.js";
 export type { CeremonyTiddler } from "./cold-boot-ceremony.js";
 export { RECIPE_PLANES, effectiveRecipe, recipeRecordStands } from "./recipe-planes.js";
 export type { EffectiveRecipe, RecipePlane } from "./recipe-planes.js";
@@ -355,7 +357,7 @@ export {
   isHostingGrant, grantInfo, issueGrant, grantVerifiesAt, renewGrant,
   redeemClaim, claimDigest, lineageOf, encodeInvite, decodeInvite, INVITE_SCHEME,
   allowance, mintMarker, batchDigest, evaluateWalkerBatch, blindWalkerBatch, finalizeWalkerBatch,
-  carryRecordKey, walkCarrySecret, lapseRatio, foldRhythm, RECLAIM_RATIO,
+  carryRecordKey, walkCarrySecret, lapseRatio, foldRhythm, RECLAIM_RATIO, landHosting
 } from "./hosting.js";
 export type {
   HostingAct, HostingEpoch, HostingFork, InvitePurpose, InviteToken, HostingGrant, HostingInvite, PendingMint, PendingMintItem,
@@ -402,7 +404,7 @@ export {
   NEXUS_KEY_HAND_OVER_DOMAIN, NEXUS_KEY_HAND_OVER_PREFIX, NEXUS_KEY_LINE_BOUND,
   nexusKeyHandOverBytes, nexusKeyHandOverId, nexusKeyHandOverKey, signNexusKeyHandOver, readNexusKeyHandOver,
   writeNexusKeyHandOver, nexusKeyHandOversFromBoard, followNexusKeyLine, admittedKeyOf,
-  type NexusKeyHandOver, type NexusKeyLine, type NexusKeyLineRefusal,
+  type NexusKeyHandOver, type NexusKeyLine, type NexusKeyLineRefusal, landNexusKeyHandOver
 } from "./nexus-key-line.js";
 export type { FaceKeyCustody, WithdrawalMemory, FaceAuthorityRefusal } from "./face-authority.js";
 export type { FaceScope, FaceWithdrawal } from "./face-proof-subjects.js";
@@ -456,7 +458,7 @@ export {
   PLACE_FLOOR_PIN_KIND, PLACE_FLOOR_PIN_PREFIX, PLACE_FLOOR_PIN_REFUSALS, placeFloorPinImage, signPlaceFloorPin, readPlaceFloorPin,
   placeFloorPinKey, writePlaceFloorPin, placeFloorPinsFromBoard, filePlaceFloorPins, placeArmFor, foldClaimHead,
   type PlaceFloorPinStatement, type PlaceFloorPinRefusal, type PlaceFloorPinReading, type ClaimReadAt, type ClaimStanding,
-  type ClaimHeadReading, type ClaimFilingReport, type ClaimIndex,
+  type ClaimHeadReading, type ClaimFilingReport, type ClaimIndex, landCarriage
 } from "./place-floor-pin.js";
 export { gateNativeCarriagePull, CARRIAGE_PIN_ABSENT, type GateNativeCarriagePullDeps } from "./carriage-pull.js";
 export { SOVEREIGN_SYNC_ROUTE, ADMIT_GATE_PIN_REFUSALS, readAdmitGatePin, readAdmitGatePinAt, admitGatePinDigest, dialPinKeyOf, hearthPinIndex } from "./admit-gate-pin.js";

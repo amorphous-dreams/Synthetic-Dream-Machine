@@ -8,7 +8,7 @@ const MEMORY = 'lar:///ha.ka.ba/memory/';
 const valid = /^[A-Za-z0-9][A-Za-z0-9._#-]*$/;
 
 export function door(args, input) {
-  const r = spawnSync(process.env.LARES_BIN || 'lares', [...args, ...(args[0] === 'get' ? [] : ['recipe=default']), 'json=true'], { input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(process.env.LARES_BIN || 'lares', [...args, 'json=true'], { input, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`lares ${args[0]} failed: ${r.stderr || r.stdout || r.error}`);
   const answer = JSON.parse(r.stdout);
   if (!answer.ok) throw new Error(`lares ${args[0]} refused: ${r.stdout}`);
@@ -33,7 +33,7 @@ export function plan(root, call = door) {
     for (const title of titles(prefix, call)) {
       const record = call(['get', `title=${title}`, 'aperture=arc']).tiddler;
       if (!record?.hash) throw new Error(`unreadable sidecar ${title}`);
-      sidecars.push({ title, hash: record.hash });
+      sidecars.push({ title, hash: record.base ?? record.hash });
     }
   }
   return { root, streams, sidecars };

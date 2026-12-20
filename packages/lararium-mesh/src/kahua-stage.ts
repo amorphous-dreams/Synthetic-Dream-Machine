@@ -37,6 +37,7 @@
  */
 import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { KAHUA_ACT_DOMAIN } from "./domains.js";
@@ -423,3 +424,5 @@ export function findKahuaProposal(intents: LarDoc | undefined | null, group: str
 
 /** The sha-256 digest a proposal names for a body. */
 export function kahuaBodyDigest(text: string): string { return sha256HexBytesSync(new TextEncoder().encode(text)); }
+
+export async function landKahuaAct(board: Landing<LarDoc>, act: SignedKahuaAct): Promise<void> { await landOn(board, (draft) => writeKahuaAct(draft, act)); }

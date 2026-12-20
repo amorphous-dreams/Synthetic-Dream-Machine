@@ -68,11 +68,19 @@ export interface MemeSink {
   /** The fields under one title, or undefined. */
   read(title: string): MaybePromise<TiddlerFields | undefined>;
   /** Land one record (create or replace under its title); `base` names the heads the writer's words stand on, so a page that moved since merges or shards by the store's own road. */
-  land(fields: TiddlerFields, base?: readonly string[]): MaybePromise<void>;
-  /** Where the holder keeps history: the heads (and the fields) at which the title read as `matches` says, or null. */
-  headsWhere?(title: string, matches: (fields: Record<string, unknown>) => boolean): Promise<{ readonly heads: readonly string[]; readonly fields: Record<string, unknown> } | null>;
+  land(fields: TiddlerFields, base?: readonly string[], message?: string): MaybePromise<void>;
+  /** Where the holder keeps history: true where a change of its document carries `message` (a leave's mark rides its change). */
+  carriesMessage?(message: string): Promise<boolean>;
+  /** True where the holder keeps the title as a raised kāpae: the page reads absent while its words rest beneath the mark. */
+  setAside?(title: string): Promise<boolean>;
+  /** Where the holder keeps history: the document's heads now, whether it holds given heads in its past, and a record as it stood at them. */
+  headsNow?(): readonly string[] | null;
+  holdsHeads?(heads: readonly string[]): boolean;
+  /** Whose edit a page took since `base` (null where it held still): a delete that read older heads raises the kāpae over it. */
+  editedSince?(title: string, base: readonly string[]): string | null;
+  readAt?(title: string, heads: readonly string[]): Record<string, unknown> | null;
   /** Remove one title. */
-  tombstone(title: string): MaybePromise<void>;
+  tombstone(title: string, message?: string, base?: readonly string[]): MaybePromise<void>;
   /**
    * Remove a family's titles as ONE change, where the holder can carry one (a bag's document). Absent, a
    * removal tombstones title by title, and the holder's own shore gathers them (the island's drain lands a
@@ -386,6 +394,13 @@ function retitled(fields: Record<string, unknown>, to: string, extra: Record<str
   return next;
 }
 
+/** One member of a family that moves from `from` to `to`, under its new title `next`: the parent edge follows the root. */
+export function retitledMember(fields: Record<string, unknown>, from: string, to: string, next: string): Record<string, unknown> {
+  const parent = fields["$fragment-parent"];
+  const follows = typeof parent === "string" && (parent === from || parent.startsWith(`${from}#`));
+  return retitled(fields, next, follows ? { "$fragment-parent": to + parent.slice(from.length) } : {});
+}
+
 /**
  * THE SLOTS FOLLOW THEIR ROOT. Re-title every slot record standing beneath `from` (by its parent edges, at
  * every depth, whether or not `from` itself still stands) under `to`: the title, the parent edge and the
@@ -401,29 +416,11 @@ export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: str
     if (!fields || !old.startsWith(prefix)) continue;
     const next = to + old.slice(from.length);
     if (wiki.getTiddler(next) !== undefined) continue;
-    const parent = String(fields["$fragment-parent"] ?? "");
-    const parentNext = parent === from || parent.startsWith(prefix) ? to + parent.slice(from.length) : parent;
-    wiki.addTiddler(retitled(fields, next, { "$fragment-parent": parentNext }));
+    wiki.addTiddler(retitledMember(fields, from, to, next));
     wiki.deleteTiddler(old);
     moved.push(next);
   }
   return moved;
-}
-
-/**
- * RENAME, MEME-AWARE, over a live wiki: the consequence gets read first, and a refusal lands nothing. A root
- * re-titles and its slots follow it (the root first, so its writes lead its slots'); a plain tiddler
- * re-titles alone; a slot refuses (`slot-without-root`). Relinking the references other tiddlers hold stays
- * the engine's own act (`relinkTiddler`). Answers the consequence it read.
- */
-export function renameFamilyInWiki(wiki: FamilyRenameWiki, from: string, to: string): Consequence {
-  const read = consequence(wikiFamilyView(wiki as never), { kind: "rename", title: from, to });
-  if (read.refusals.length > 0) return read;
-  const fields = fieldsIn(wiki, from)!;
-  wiki.addTiddler(retitled(fields, to));
-  wiki.deleteTiddler(from);
-  if (read.position === "root") retitleSlotsInWiki(wiki, from, to);
-  return read;
 }
 
 /**

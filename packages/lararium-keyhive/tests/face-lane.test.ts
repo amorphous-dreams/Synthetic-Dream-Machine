@@ -13,6 +13,8 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { describe, expect, it } from "vitest";
+import { foldAddressParams } from "@lararium/mesh/address-fold";
+import { islandBookOfRecords } from "@lararium/mesh/island";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_ENGINE_VERBS, FACE_LANE_BAG_VERBS, FACE_LANE_VERBS } from "../src/face-lane.js";
 
 const MOUNT = "a".repeat(64), SIB = "b".repeat(64), SHUT = "c".repeat(64);
@@ -37,7 +39,7 @@ function rig() {
 
 describe("each hat reached by name: the island's per-face lane", () => {
   it("the lane carries the family listing and the tiddler door's engine verbs", () => {
-    expect([...FACE_ENGINE_VERBS].sort()).toEqual(["oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
+    expect([...FACE_ENGINE_VERBS].sort()).toEqual(["oracle-cast", "tiddler-delete", "tiddler-get", "tiddler-put", "tiddler-rename", "wiki-filter", "wiki-parse", "wiki-render", "wiki-status"]);
     // ONE DOOR READS AND WRITES: a lit sibling reads, lands and removes through the tiddler door; the internal `meme-get` rides no lane.
     expect([...FACE_LANE_VERBS].sort()).toEqual(["meme-list", ...FACE_ENGINE_VERBS].sort());
   });
@@ -137,10 +139,21 @@ describe("each hat reached by name: a lit sibling's own engine answers the tiddl
 
   it("ITS OWN WIKI ALONE: a sibling naming another wiki, a bag or a realm refuses face-lane-holds-its-own before any engine runs", async () => {
     const r = engineRig();
-    for (const args of [{ recipe: "garden" }, { bag: "lar:///ha.ka.ba/bags/daemon-rel-b" }, { recipe: "default", realm: "r" }, {}]) {
+    for (const args of [{ title: "lar://garden/" }, { recipe: "garden" }, { bag: "lar:///ha.ka.ba/bags/daemon-rel-b" }, { recipe: "default", realm: "r" }, {}]) {
       await expect(r.reactor({ title: "T", ...args }, r.ctx(`0x${SIB}`)), JSON.stringify(args)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
     }
     expect(r.ran).toEqual([]);
+  });
+
+  it("RED: A SIBLING NAMES ITS OWN WIKI BY ADDRESS: `title=lar:///` folds before the lane reads the container, so its own engine answers", async () => {
+    const r = engineRig();
+    const door = crossFaceReactor("tiddler-put", r.reactor, () => async () => ({}), {
+      mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key) => (key === SIB ? { handleIndex: 1 } : null),
+      stands: () => true, view: async () => null, readAs: () => async () => ({ ok: false, reason: "none" }),
+      fold: async (args) => foldAddressParams(args, islandBookOfRecords([]), { whole: true }).params!,
+    });
+    expect(await door({ title: "lar:///" }, r.ctx(`0x${SIB}`))).toMatchObject({ decision: "put", face: 1 });
+    expect(r.ran).toEqual(["engine:engine-h1:composite-h1"]);
   });
 });
 

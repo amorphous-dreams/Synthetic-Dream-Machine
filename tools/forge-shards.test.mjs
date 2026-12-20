@@ -88,13 +88,13 @@ test("land creates, patches without create, and deletes through lares, every cal
   const told = land("/r", planOf([shard("tools/new.mjs"), shard("tools/moved.mjs", { cid: "c2" })]), h.run, () => false);
   assert.deepEqual(told, { created: 1, refreshed: 1, removed: 1 });
   assert.equal(FORGE_WIKI, "forge");
-  assert.ok(h.calls.every((args) => (args[0] === "delete" ? args.includes(`recipe=${FORGE_WIKI}`) : args.some((a) => a.startsWith(`title=lar://${FORGE_WIKI}/`))) && !args.includes("recipe=default")));
+  assert.ok(h.calls.every((args) => args.some((a) => a.startsWith(`title=lar://${FORGE_WIKI}/`)) && !args.some((a) => a.startsWith("recipe="))));
   assert.equal(h.calls.filter((args) => args[0] === "get").length, 1);
   const [, created, patched, removed, manifest] = h.calls;
   assert.ok(!manifest.includes("create=true") && manifest.includes(`title=${wikiTitle(FORGE_WIKI, `${PROJECT}/manifest`)}`));
   assert.ok(created.includes("create=true") && created.includes(`title=${wikiTitle(FORGE_WIKI, title("tools/new.mjs"))}`));
   assert.ok(!patched.includes("create=true") && patched.includes(`title=${wikiTitle(FORGE_WIKI, title("tools/moved.mjs"))}`));
-  assert.deepEqual(removed, ["delete", `title=${title("tools/gone.mjs")}`, "recipe=forge"]);
+  assert.deepEqual(removed, ["delete", `title=${wikiTitle(FORGE_WIKI, title("tools/gone.mjs"))}`]);
 });
 
 test("a refusal stops the land", () => {

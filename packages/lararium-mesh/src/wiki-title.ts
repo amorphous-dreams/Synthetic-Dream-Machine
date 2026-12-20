@@ -1,6 +1,6 @@
 /**
  * wiki-title — ONE RECORD IN ONE WIKI, SPELLED AS THE ADDRESS A DOOR READS (lar:///ha.ka.ba/lares/api/pono/lar-uri). A hand that holds
- * a wiki's word and a title writes one argument: `lar://<wiki>/<root>/<path>` for a bearing title, `lar://<wiki>/#<title>` for any
+ * a wiki's word and a title writes one argument: `lar://<wiki>/<root>/<path>` for a title on a path root, `lar://<wiki>/#<title>` for any
  * other, and `lar://<wiki>/` for the wiki whole, beside `filter=` or `meme=true`. The worn face's daemon wiki (`default`) reads
  * hostless, its title untouched.
  *
@@ -8,8 +8,8 @@
  * (`addressOf`). This module imports nothing, so a host script loads it beside the source tree.
  */
 
-/** A title on a three-term bearing root, which an address carries as its path. */
-const BEARING_TITLE = /^lar:\/\/\/[^/.#@]+\.[^/.#@]+\.[^/.#@]+(?:[/#@]|$)/;
+/** A title on a path root, which an address carries as its path: the parser's own root pattern, written again since this module imports nothing. */
+const ROOTED_TITLE = /^lar:\/\/\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*(?:[/#@]|$)/;
 
 /** A plain title as an address's fragment: percent-encoded, `/` and `$` left readable, every shell-active mark encoded. */
 export const titleFragment = (title: string): string => encodeURIComponent(title).replace(/%2F/g, "/").replace(/%24/g, "$")
@@ -19,5 +19,41 @@ export const titleFragment = (title: string): string => encodeURIComponent(title
 export function wikiTitle(word: string | null | undefined, title = ""): string {
   if (word === null || word === undefined || word === "" || word === "default") return title === "" ? "lar:///" : title;
   if (title === "") return `lar://${word}/`;
-  return BEARING_TITLE.test(title) ? `lar://${word}/${title.slice("lar:///".length)}` : `lar://${word}/#${titleFragment(title)}`;
+  return ROOTED_TITLE.test(title) ? `lar://${word}/${title.slice("lar:///".length)}` : `lar://${word}/#${titleFragment(title)}`;
 }
+
+/** What a read answers where no meme or tiddler stands: its kind, the next path segments beneath (counted, the first ones named) and what stands near. */
+export interface Miss {
+  readonly kind: "nothing-here" | "beneath-only";
+  readonly beneath?: { readonly count: number; readonly names: readonly string[] };
+  readonly near?: readonly string[];
+  /** The miss said to a person, spelled once for every surface. */
+  readonly words?: string;
+}
+
+/** How many segments beneath the words name before a mark says the list runs on. */
+const SAID = 8;
+
+/** A miss in words, at the address its reader spoke. */
+export function missWords(address: string, miss: Omit<Miss, "kind"> = {}): string {
+  const { beneath, near } = miss;
+  const names = beneath === undefined ? [] : [...beneath.names.slice(0, SAID), ...(beneath.count > SAID ? ["…"] : [])];
+  return [`no meme/tiddler at ${address} in this copy`,
+    ...(beneath === undefined ? [] : [`${beneath.count} ${beneath.count === 1 ? "meme/tiddler" : "memes/tiddlers"} beneath: ${names.join(" · ")}`]),
+    ...(near === undefined ? [] : [`near it: ${near.join(" · ")}`])].join("; ");
+}
+
+/** The miss an answer carries, as the vessel says it, or the bare words where it carries none. */
+export const missSaid = (answer: Readonly<Record<string, unknown>>, address: string): string => (answer["miss"] as Miss | undefined)?.words ?? missWords(address);
+
+/** Where a renamed meme or tiddler went: its new title, the address this reader asks it by, and the same in words. */
+export interface MovedTo { readonly title: string; readonly address?: string; readonly words: string }
+
+/** A rename's forwarder in words, at the address its reader asks next. */
+export const movedWords = (address: string): string => `this meme/tiddler moved to ${address}`;
+
+/** The memes and tiddlers whose text still names a deleted title: how many, the first few, and the same in words. */
+export interface Mentions { readonly count: number; readonly named: readonly string[]; readonly words: string }
+
+export const mentionsOf = (count: number, named: readonly string[]): Mentions =>
+  ({ count, named, words: `still named by ${count} ${count === 1 ? "meme/tiddler" : "memes/tiddlers"}: ${[...named, ...(count > named.length ? ["…"] : [])].join(" · ")}` });

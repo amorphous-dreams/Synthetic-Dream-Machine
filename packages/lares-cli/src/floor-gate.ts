@@ -21,7 +21,7 @@
 import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { recheckAfter } from "./recheck-cadence.js";
 import { spawn, spawnSync } from "node:child_process";
-import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statfsSync } from "node:fs";
 import { tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { flockOn, kernelLockHolder, lockDirOf } from "./kernel-lock.js";
@@ -106,6 +106,56 @@ const readOr = (file: string): string | null => { try { return readFileSync(file
 export const memAvailable = (proc = "/proc"): number | null => { const t = readOr(join(proc, "meminfo")); return t === null ? null : memAvailableOf(t); };
 export const memPressure = (proc = "/proc"): number | null => { const t = readOr(join(proc, "pressure", "memory")); return t === null ? null : memPressureOf(t); };
 
+export interface Progress { readonly cpu: number; readonly io: number; readonly threads: number }
+
+/** Sum live members of the detached process group; unread counters never masquerade as stillness. */
+export function groupProgress(group: number, proc = "/proc"): Progress | null {
+  let entries: string[];
+  try { entries = readdirSync(proc); } catch { return null; }
+  let cpu = 0, io = 0, threads = 0, members = 0;
+  for (const name of entries) {
+    if (!/^\d+$/.test(name)) continue;
+    const stat = readOr(join(proc, name, "stat"));
+    if (!stat) continue;
+    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(/\s+/);
+    if (Number(fields[2]) !== group || fields[0] === "Z") continue;
+    const data = readOr(join(proc, name, "io"));
+    const read = data && /^rchar:\s+(\d+)/m.exec(data);
+    const wrote = data && /^wchar:\s+(\d+)/m.exec(data);
+    if (!read || !wrote) return null;
+    const values = [Number(fields[11]), Number(fields[12]), Number(fields[17]), Number(read[1]), Number(wrote[1])];
+    if (values.some((v) => !Number.isFinite(v))) return null;
+    cpu += values[0]! + values[1]!; threads += values[2]!; io += values[3]! + values[4]!; members++;
+  }
+  return members ? { cpu, io, threads } : null;
+}
+
+/** Find the detached command group underneath the lock-owning gate. */
+export function holderProgress(holder: number, proc = "/proc"): Progress | null {
+  let entries: string[];
+  try { entries = readdirSync(proc); } catch { return null; }
+  for (const name of entries) {
+    if (!/^\d+$/.test(name)) continue;
+    const stat = readOr(join(proc, name, "stat"));
+    if (!stat) continue;
+    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(/\s+/);
+    if (Number(fields[1]) === holder && Number(fields[2]) === Number(name)) return groupProgress(Number(name), proc);
+  }
+  return null;
+}
+
+/**
+ * How many processes and threads the box's own slot limit has refused so far (`max` in the cgroup's pids.events), or null where none is
+ * kept. A program refused its threads as it starts waits for them forever, so a count that rose since a run began proves the cause a
+ * still group alone never shows: a docker client whose build works behind the socket stands exactly as still (2026-12-20).
+ */
+export const slotRefusals = (file = "/sys/fs/cgroup/pids.events"): number | null => { const m = /^max (\d+)$/m.exec(readOr(file) ?? ""); return m ? Number(m[1]) : null; };
+
+/** True on the looks a still run speaks: each doubling, so a long wait stays named and never floods the log. */
+const speaks = (looks: number): boolean => looks > 0 && Number.isInteger(looks) && (looks & (looks - 1)) === 0;
+
+const sameProgress = (a: Progress, b: Progress): boolean => a.cpu === b.cpu && a.io === b.io;
+
 export const LIVE_FACTS: HostFacts = {
   pid: process.pid,
   stat: (pid) => procStat(pid),
@@ -182,7 +232,7 @@ export function removeBench(root: string, bench: string): void {
 /** What one metered run answers. */
 export interface RunResult {
   readonly code: number;
-  readonly stopped: "floor" | "memory" | "asked" | null;
+  readonly stopped: "floor" | "memory" | "asked" | "stillness" | null;
   readonly wroteBytes: number;
   readonly cDropBytes: number;
   readonly free0: number | null;
@@ -197,6 +247,10 @@ export interface MeterOptions {
   readonly memPressureMax?: number;
   readonly cwd?: string;
   readonly pace?: number;
+  readonly stillLooks?: number;
+  readonly readProgress?: (pid: number) => Progress | null;
+  readonly readHolderProgress?: (pid: number) => Progress | null;
+  readonly readRefusals?: () => number | null;
   readonly say?: (line: string) => void;
   /** Resolves when a hand asks this run to stop; the gate kills its group then. */
   readonly stopAsked?: Promise<void>;
@@ -208,20 +262,21 @@ export interface MeterOptions {
 export async function meteredRun(command: readonly string[], opts: MeterOptions): Promise<RunResult> {
   const { floorBytes, readFree = () => cFree(), pace = 2000, say = (s) => console.error(s) } = opts;
   const free0 = readFree();
+  const readRefusals = opts.readRefusals ?? (() => slotRefusals()), refused0 = readRefusals();
   const scratch = mkdtempSync(join(tmpdir(), "floor-run-"));
   const timeOut = join(scratch, "time");
   const [bin, ...argv] = existsSync(TIME_BIN) ? [TIME_BIN, "-f", "%O", "-o", timeOut, ...command] : [...command];
   const child = spawn(bin!, argv, { stdio: "inherit", detached: true, ...(opts.cwd ? { cwd: opts.cwd } : {}), ...(opts.env ? { env: opts.env as NodeJS.ProcessEnv } : {}) });
   let stopped: RunResult["stopped"] = null;
   const kill = (sig: NodeJS.Signals): void => { try { if (child.pid) process.kill(-child.pid, sig); } catch { /* the group has gone */ } };
-  const halt = (why: "floor" | "memory" | "asked"): void => {
+  const halt = (why: "floor" | "memory" | "asked" | "stillness", detail = ""): void => {
     if (stopped) return;
     stopped = why;
     say(why === "floor"
       ? `floor: STOPPING the run: C: fell under the ${gb(floorBytes)}G floor; free space on C: before running again`
       : why === "memory"
         ? "floor: STOPPING the run: memory fell under its floor or pressure crossed its ceiling; let the box breathe before running again"
-        : "floor: STOPPING the run: a hand asked it to stop");
+        : why === "stillness" ? `floor: STOPPING stillness: ${detail}` : "floor: STOPPING the run: a hand asked it to stop");
     kill("SIGTERM");
   };
   const onInt = (): void => kill("SIGINT"), onTerm = (): void => kill("SIGTERM");
@@ -229,6 +284,7 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
   void opts.stopAsked?.then(() => halt("asked"), () => undefined);
   // THE METER re-reads C: and memory (no event announces either); the re-read cadence spaces the reads and the reading decides.
   let running = true;
+  let previous: Progress | null = null, still = 0;
   void (async () => {
     while (running) {
       await recheckAfter(pace);
@@ -237,6 +293,17 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
       const mem = opts.readMem?.() ?? { available: null, pressure: null };
       const v = stopVerdict({ freeNow: now, floorBytes, memAvailable: mem.available, memFloorBytes: opts.memFloorBytes ?? 0, memPressure: mem.pressure, memPressureMax: opts.memPressureMax ?? Infinity });
       if (v) halt(v);
+      if (stopped || !child.pid) continue;
+      const progress = (opts.readProgress ?? groupProgress)(child.pid);
+      if (!progress) { previous = null; still = 0; continue; }
+      still = previous && sameProgress(previous, progress) ? still + 1 : 0;
+      previous = progress;
+      // STILLNESS NAMES, A REFUSED SLOT STOPS: work behind a socket reads as still, so the run ends only where the limit refused a slot since it began.
+      const looks = opts.stillLooks ?? FLOOR_DEFAULTS.stillLooks;
+      if (still < looks) continue;
+      const where = `pid ${child.pid} command ${command.join(" ")} threads ${progress.threads} ${still} looks`, refused = readRefusals();
+      if (refused0 !== null && refused !== null && refused > refused0) halt("stillness", `${where}; the slot limit refused ${refused - refused0} since it began`);
+      else if (speaks(still / looks)) say(`floor: the run stands still: ${where}; no refused slot explains it, so it keeps the floor`);
     }
   })();
   const code = await new Promise<number>((res) => {
@@ -255,7 +322,7 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
 /** The verdict line, keeping bench-run's words. */
 export function verdictLine(key: string, r: RunResult, line: FloorLine, band: string): string {
   const verdict = verdictOf(r);
-  const why = r.stopped === "floor" ? "floor: stopped below the C: floor" : r.stopped === "memory" ? "floor: stopped on memory (under its floor or past its pressure ceiling)" : r.stopped === "asked" ? "stopped at a hand's ask" : `exit ${r.code}`;
+  const why = r.stopped === "floor" ? "floor: stopped below the C: floor" : r.stopped === "memory" ? "floor: stopped on memory (under its floor or past its pressure ceiling)" : r.stopped === "stillness" ? "stopped on stillness" : r.stopped === "asked" ? "stopped at a hand's ask" : `exit ${r.code}`;
   const at = line.ref ? ` · bench at ${line.ref}` : "";
   const mark = band === "admitted" ? "" : ` [${band}]`;
   return `floor: ${verdict} run=${key}${mark} wrote=${gb(r.wroteBytes)}G c-drop=${gb(r.cDropBytes)}G · ${why} · ${line.command.join(" ")}${at}${r.free0 === null ? " (no C: here: unmetered)" : ""}`;
@@ -276,7 +343,7 @@ export interface RunDeps {
   readonly stops?: (onStop: () => void) => () => void;
   /** The environment the gate reads its ancestor's key from and hands its command (process.env by default). */
   readonly env?: Readonly<Record<string, string | undefined>>;
-  readonly meter?: Pick<MeterOptions, "pace">;
+  readonly meter?: Pick<MeterOptions, "pace" | "readProgress" | "readHolderProgress" | "readRefusals">;
 }
 
 /** The floor's hold: the kernel's flock on the floor lock (kernel-lock.ts). A test plants its own. */
@@ -365,8 +432,22 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
     release = await lock.tryTake();
     if (release === null) {
       const h = lock.holder();
-      say(`floor: run ${key} waits: the floor stands held by ${h ? `pid ${h.pid} (${h.cmdline})` : "a holder the kernel's table no longer names"}`);
-      release = await lock.take();
+      say(`floor: run ${key} waits: the floor stands held by ${h ? `pid ${h.pid} (${h.cmdline})` : "a holder the kernel's table no longer names"}; waiter ${line.holder}`);
+      let waiting = true, previous: Progress | null = null, still = 0, previousPid = 0;
+      void (async () => {
+        while (waiting) {
+          // clockless: pacing only; the holder's sampled counters decide the stillness count.
+          await recheckAfter(deps.meter?.pace ?? 2000);
+          if (!waiting) break;
+          const holder = lock.holder();
+          const sample = holder && (deps.meter?.readHolderProgress ?? holderProgress)(holder.pid);
+          if (!holder || !sample) { previous = null; still = 0; say(`floor: run ${key} (${line.holder}) waits: holder progress unread`); continue; }
+          still = previous && previousPid === holder.pid && sameProgress(previous, sample) ? still + 1 : 0;
+          previous = sample; previousPid = holder.pid;
+          if (speaks(still)) say(`floor: run ${key} (${line.holder}) waits: pid ${holder.pid} (${holder.cmdline}) threads ${sample.threads}, ${still} looks still`);
+        }
+      })();
+      try { release = await lock.take(); } finally { waiting = false; }
     }
   }
 
@@ -398,7 +479,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
       command = benchCommand(deps.root, bench, line.ref, line.command, deps.provisioner);
     }
     r = await meteredRun(command, {
-      floorBytes, readFree: () => facts.cFree(), readMem, memFloorBytes, memPressureMax: config.memPressureMax, say, ...deps.meter,
+      floorBytes, readFree: () => facts.cFree(), readMem, memFloorBytes, memPressureMax: config.memPressureMax, stillLooks: config.stillLooks, say, ...deps.meter,
       ...(stopAsked ? { stopAsked } : {}),
       env: inside ? env : { ...env, [FLOOR_KEY_ENV]: key },
     });
@@ -423,7 +504,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
     }
   }
   say(verdictLine(key, r, line, band));
-  return r.stopped === "floor" || r.stopped === "memory" ? STOPPED_EXIT : r.code;
+  return r.stopped === "floor" || r.stopped === "memory" || r.stopped === "stillness" ? STOPPED_EXIT : r.code;
 }
 
 /** `lares floor stop key=`: signal the held run's gate (its key names its pid and start tick); its gate kills its group. */
@@ -481,7 +562,7 @@ export function liveHouse(bin: readonly string[] = [process.execPath, process.ar
       return (j.data?.["titles"] as string[] | undefined) ?? [];
     },
     async delete(title) {
-      const r = await call(["delete", `title=${title}`, `recipe=${FLOOR_RECIPE}`]);
+      const r = await call(["delete", `title=${wikiTitle(FLOOR_RECIPE, title)}`]);
       return json(r.out)?.ok === true;
     },
   };

@@ -1,5 +1,5 @@
 /** DAM: no clock, no state; imports file and stdin reads, spirit word checks, and the CLI door grammar. */
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { stdin } from "node:process";
 import { residueCut, secretCount, SpiritRefusal } from "@lararium/mesh/spirit-shrine";
 import { DoorUsage } from "../door-call.js";
@@ -11,6 +11,12 @@ export async function sourceText(flag: "file", source: string): Promise<string> 
   }
   return stdinWords();
 }
+/** True where a value stands as one slashed token naming a file here: a path handed where its words belong. */
+export function namesAFile(value: string): boolean {
+  const token = value.trim();
+  if (/\s/.test(token) || !token.includes("/")) return false;
+  try { return statSync(token).isFile(); } catch { return false; }
+}
 /** stdin, read ONCE for the whole command: a line the door could not take rests in the outbox with the same words it read. */
 let stdinRead: Promise<string> | null = null;
 /** A suite's stdin (`SpiritSeams.stdin`), else null for the process's own. */
@@ -19,8 +25,9 @@ let stdinFrom: (() => Promise<string>) | null = null;
 let stdinTty = (): boolean => Boolean(stdin.isTTY);
 /** Seat the stdin a command reads: a suite's reader, or null for the process's own. The once-read cache starts fresh. */
 export function useStdin(read: (() => Promise<string>) | null): void {
+  // The process's own stdin reads once: words already read off it stand, since a second read finds it drained.
+  if (read !== null || stdinFrom !== null) stdinRead = null;
   stdinFrom = read;
-  stdinRead = null;
   stdinTty = read === null ? () => Boolean(stdin.isTTY) : () => false;
 }
 /** True where this command already read its stdin (a breath's words): an outbox line keeps them, since its argv names no `-`. */

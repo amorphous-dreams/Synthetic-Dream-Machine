@@ -712,6 +712,11 @@ export class CompositeStore implements LarTiddlerStore {
     return found ? { bagId: found.layer.bagId, record: found.record, ...(found.heads !== undefined ? { heads: found.heads } : {}) } : null;
   }
 
+  /** The layer whose store holds these heads in its history: the bag a handed-back `base` names, or null where none does. */
+  layerHolding(heads: readonly string[]): CompositeLayer | null {
+    return this.layers.find((layer) => layer.store.holdsHeads?.(heads) === true) ?? null;
+  }
+
   /**
    * Residency Model — list bag IDs that explicitly tombstone `title`,
    * ordered highest-priority first. Sibling of resolveAll (presence report);

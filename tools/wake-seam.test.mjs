@@ -19,7 +19,8 @@ import { placePass } from "../packages/lararium-tw5/dist/kilo-place.js";
 import { answer, askOf, tidFields } from "./forge-launch.mjs";
 import { porchAskOf } from "./porch-keeper.mjs";
 import { launchPorch } from "./porch-launch.mjs";
-import { claudeTurnOf, launchPlan, run, wakeOfLine } from "./summon-launch.mjs";
+import { claudeTurnOf } from "./body-wake.mjs";
+import { launchPlan, run, wakeOfLine } from "./summon-launch.mjs";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/ferry";
 const STREAM = `${SHRINE}/bridge.reads.far-bank`;

@@ -37,7 +37,7 @@
  *   `lar:///ha.ka.ba/lararium/kilo/crowding` stands, aloud, while more owed streams stay open than the bound.
  */
 import { sha256HexSync } from "@lararium/mesh/crypto";
-import { WIKI_WORD, WIKI_WORD_SOURCE } from "@lararium/mesh/realm-prefix";
+import { WIKI_WORD, qualifiedLarOf } from "@lararium/mesh/realm-prefix";
 import { SPIRIT_PREFIX, entryStreamOf } from "@lararium/mesh/spirit-stack";
 
 /** Every shrine's root; an owed stream stands under one. */
@@ -189,8 +189,8 @@ export const islandOfPointer = (pointer: Fields | undefined): string | null => {
 export function msgHere(msgTo: string | undefined, own: string | null): boolean {
   const word = (msgTo ?? "").trim();
   if (word === "" || word.startsWith("lar:///")) return true;
-  const island = new RegExp(`^lar://(${WIKI_WORD_SOURCE})/`).exec(word)?.[1] ?? null;
-  return island !== null && island === own;
+  const lar = qualifiedLarOf(word);
+  return lar !== null && lar.owner === null && lar.who === null && lar.slug !== null && lar.slug === own;
 }
 
 /** Every stream title the wiki holds under a shrine. */

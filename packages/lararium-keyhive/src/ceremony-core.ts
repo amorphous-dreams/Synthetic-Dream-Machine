@@ -44,7 +44,6 @@
 
 import type { Repo } from "@lararium/mesh/automerge";
 import {
-  IDENTITIES_NAMESPACE,
   SECRET_HOME_ID,
   MESH_CABAL_SENTINEL_URI,
   CAP_EVENT_TAG,
@@ -67,7 +66,7 @@ import {
   type DeviceDelegationRootHalf,
 } from "@lararium/mesh/device-delegation";
 import { personaKelBoardDocUrl, materializeSharedLarDoc, fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
-import { writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
+import { writePersonaKelEvent, landPersonaKelEvents } from "@lararium/mesh/persona-kel-board";
 import { writeEdgeFrontier, writeFrontierSnapshot } from "@lararium/mesh/edge-frontier-board";
 import { frontierSnapshotCid, type EdgeFrontier } from "@lararium/mesh/edge-frontier";
 import { verifyingKeyFromDid } from "@lararium/mesh/lar-did";
@@ -80,7 +79,7 @@ import { provisionThresholdRecoveryAtFounding } from "@lararium/mesh/recovery-ke
 import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";
 import { enrolDevice, sealGroupSecret, groupSecretSealTitle, type GroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { writePersonaAct, signFoundingLog } from "@lararium/mesh/persona-act-board";
+import { writePersonaAct, signFoundingLog, landPersonaActs } from "@lararium/mesh/persona-act-board";
 import { FACE_PLANE, faceRelationOf, mintFaceRelation } from "@lararium/mesh/face-relation";
 import { faceRootCommitment, edgeBodyDigest } from "@lararium/mesh/face-anchor";
 import { landFleetGenesis } from "@lararium/mesh/fleet-frontier";
@@ -90,10 +89,11 @@ import { PROMOTE_PLANE, promoteBoardDocUrl, promotePlaneUrl } from "@lararium/me
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
+import { landSecret } from "@lararium/mesh/secret-home";
 import { type VesselFaceTagDoor } from "@lararium/mesh/vessel-face-tag";
 
 import { bytesToBase64, base64ToBytes } from "./bytes-base64.js";
-import { buildCeremonyTiddlers } from "@lararium/mesh/cold-boot-ceremony";
+import { buildCeremonyTiddlers, landCeremonyTiddlers } from "@lararium/mesh/cold-boot-ceremony";
 import { webDigest, hex as hexEncode } from "@lararium/mesh/crypto";
 import { plainEntries, type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
@@ -377,8 +377,13 @@ async function readFaceCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atom
 
 /** Retire the founding write-ahead record after the node commits this face's local carriers. */
 export async function retireFaceCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atomSeed: Uint8Array): Promise<void> {
-  const title = `${FACE_FOUNDING_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
-  if (ownEntry(handle.doc()?.tiddlers, title)) handle.change((doc) => { delete doc.tiddlers[title]; });
+  await retireCheckpoint(handle, FACE_FOUNDING_CHECKPOINT_PREFIX, atomSeed);
+}
+
+/** The twins' one door: the record leaves the secret home in one change, only where it stands. */
+async function retireCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, prefix: string, atomSeed: Uint8Array): Promise<void> {
+  const title = `${prefix}${await checkpointId(atomSeed)}`;
+  await landSecret(handle, (doc) => { if (ownEntry(doc.tiddlers, title)) delete doc.tiddlers[title]; });
 }
 
 async function landFaceCheckpoint(secretHandle: ReturnType<typeof seedDaemonDoc>, checkpoint: FaceCheckpoint): Promise<void> {
@@ -386,7 +391,7 @@ async function landFaceCheckpoint(secretHandle: ReturnType<typeof seedDaemonDoc>
   const events = new InMemoryEventStore();
   for (const e of checkpoint.events) await events.put({ hash: e.hash, variant: e.variant, bytes: base64ToBytes(e.bytes), ...(e.island ? { island: e.island } : {}) });
   await flushCapEvents(events, secretHandle, result.personaGroupId);
-  secretHandle.change((doc) => {
+  await landSecret(secretHandle, (doc) => {
     writeGroupSecretSeal(doc, result.personaGroupId, result.groupSecretSeal);
     writeDyad(doc, checkpoint.dyad);
   });
@@ -438,7 +443,7 @@ async function landFaceGenesis(input: { repo: Repo; binding: FoundingBinding; at
   await materializeSharedLarDoc(input.repo, kahuaStageDocUrl(face.personaGroupId), "kahua:stage");
   await materializeSharedLarDoc(input.repo, promoteBoardDocUrl(face.personaGroupId), "promote:board");
   const plane = await input.repo.find<LarDoc>(face.personaUrl as never);
-  plane.change((draft) => { for (const act of acts) writePersonaAct(draft, act); });
+  await landPersonaActs(plane, acts);
   const lineage = makeHandLineage([{ epoch: 0, signers: [rootKey], threshold: 1 }])!;
   const board = await materializeSharedLarDoc(input.repo, fleetEdgeBoardDocUrl(rootKey), "board:edge-kapae");
   const draft = { tiddlers: {} } as unknown as LarDoc;
@@ -513,14 +518,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
 
   // The operator's own identity + circle tiddlers land on the planes that now carry this face's tag.
   const ceremonyTiddlers = buildCeremonyTiddlers(atom.key, vesselDisplayName);
-  for (const t of ceremonyTiddlers) {
-    const handle = t.bag === IDENTITIES_NAMESPACE ? identitiesHandle : circlesHandle;
-    handle.change((doc) => {
-      if (!ownEntry(doc.tiddlers, t.title)) {
-        doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } });
-      }
-    });
-  }
+  await landCeremonyTiddlers(identitiesHandle, circlesHandle, ceremonyTiddlers);
 
   // The cabal stands WITH the face, seated on the PersonaGroup that can actually hold a seat in it.
   // THE SENTINEL SEEDS FROM THE HEARTH. A constant seed named one cabal on every vessel; the hearth's AID names
@@ -601,7 +599,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // identifier→head mapping from its OWN local replica — no advertisement, no mint-race (materialize converges
   // on byte-identical blank bytes). The board federates once (DeterministicFederationGate).
   const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(input.nexusPubkey), "board:persona-kel");
-  kelBoard.change((draft) => { for (const e of seatedEvents) writePersonaKelEvent(draft, e); });
+  await landPersonaKelEvents(kelBoard, seatedEvents);
 
   // ── THE PERSONAGROUP SECRET, sealed beside the edge (persona-group-secret) ──
   // Self-stood, the root in these hands seals its secret to this device in the act that signed the edge; contracted,
@@ -659,7 +657,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const checkpointText = await sealCheckpoint(checkpoint, atomSeed);
   const foundingCheckpointTitle = `${FACE_FOUNDING_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
   await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
-  secretHandle.change((doc) => {
+  await landSecret(secretHandle, (doc) => {
     const title = foundingCheckpointTitle;
     doc.tiddlers[title] = storedRecord({ tiddler: { title, text: checkpointText, kind: "face-founding-checkpoint" }, meta: { authority: "lares-init" } });
   });
@@ -678,7 +676,7 @@ async function flushCapEvents(
   for (const evt of await store.list()) {
     const hash    = hexEncode(await webDigest("SHA-256", evt.bytes));
     const title   = capEventTitle(face, hash);
-    secretHandle.change((doc) => {
+    await landSecret(secretHandle, (doc) => {
       if (!ownEntry(doc.tiddlers, title)) {
         doc.tiddlers[title] = storedRecord({
           tiddler: {
@@ -937,8 +935,7 @@ async function readApplyCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, ato
 
 /** Retire the admission write-ahead record after the node commits this face's local carriers. */
 export async function retireApplyCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atomSeed: Uint8Array): Promise<void> {
-  const title = `${APPLY_ADMIT_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
-  if (ownEntry(handle.doc()?.tiddlers, title)) handle.change((doc) => { delete doc.tiddlers[title]; });
+  await retireCheckpoint(handle, APPLY_ADMIT_CHECKPOINT_PREFIX, atomSeed);
 }
 
 /**
@@ -1023,22 +1020,8 @@ export async function runApplyAdmitPayload(
   const personaUrl = payload.personaUrl;
 
   const ceremonyTiddlers = buildCeremonyTiddlers(atom.key, vesselDisplayName);
-  for (const t of ceremonyTiddlers) {
-    // A shared document is not held yet on a fresh device; the founder seeded it, and this device's own entry joins it on a boot that holds it.
-    if (t.bag === IDENTITIES_NAMESPACE) {
-      identitiesHandle?.change((doc) => {
-        if (!ownEntry(doc.tiddlers, t.title)) {
-          doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } });
-        }
-      });
-    } else {
-      circlesHandle?.change((doc) => {
-        if (!ownEntry(doc.tiddlers, t.title)) {
-          doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } });
-        }
-      });
-    }
-  }
+  // A shared document is not held yet on a fresh device; the founder seeded it, and this device's own entry joins it on a boot that holds it.
+  await landCeremonyTiddlers(identitiesHandle, circlesHandle, ceremonyTiddlers);
 
   // The joinee's DYAD: its veil derives off its OWN veil root, scoped by the group it joins. No group
   // root stands on this vessel, so the slot lands binding:null — presented, not yet gathered — and
@@ -1080,7 +1063,7 @@ export async function runApplyAdmitPayload(
     const checkpointText = await sealCheckpoint(stored, atomSeed);
     const applyCheckpointTitle = `${APPLY_ADMIT_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
     await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
-    secretHandle.change((doc) => {
+    await landSecret(secretHandle, (doc) => {
       const title = applyCheckpointTitle;
       doc.tiddlers[title] = storedRecord({
         tiddler: { title, text: checkpointText, kind: "apply-admit-checkpoint" },
@@ -1093,7 +1076,7 @@ export async function runApplyAdmitPayload(
   // and the root→joinee edge (mirrors the founding write). The joinee boots through its Binding
   // Gate on these alone: verifyDeviceDelegation(edge, signerDid) — no cap events, no Beelay.
   await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
-  secretHandle.change((doc) => {
+  await landSecret(secretHandle, (doc) => {
     writeDyad(doc, joineeDyad);
     writeGroupSecretSeal(doc, payload.personaGroupId, seal, "lares-init-admit");
     // THE CARRIED PERSONA ACTS, kept in the vessel's secret home until the face's PersonaGroup plane syncs: a joined face

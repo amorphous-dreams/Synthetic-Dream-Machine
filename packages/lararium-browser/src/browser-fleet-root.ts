@@ -53,7 +53,7 @@ import { openBrowserSecretHome } from "./browser-secret-home.js";
 import { readFrontierPins } from "@lararium/mesh/edge-frontier-board";
 import { readLedgeredEdgeBoard } from "@lararium/mesh/edge-ledger";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { writePersonaAct } from "@lararium/mesh/persona-act-board";
+import { landPersonaActs } from "@lararium/mesh/persona-act-board";
 import { type FaceScope } from "@lararium/mesh/face-proof-subjects";
 import { type SignedAct } from "@lararium/mesh/signed-act";
 import { runDeviceAdmitEdge, type DeviceAdmitPayload } from "@lararium/keyhive";
@@ -257,7 +257,7 @@ export async function browserSeatDevice(input: BrowserSeatInput): Promise<FleetJ
         personaUrl: face.personaUrl,
       }),
     });
-    if (seat.appended.length) personaHandle.change((draft) => { for (const act of seat.appended) writePersonaAct(draft, act as SignedAct); });
+    if (seat.appended.length) await landPersonaActs(personaHandle, seat.appended as readonly SignedAct[]);
     // THE ISLAND THIS ROOT HOLDER STANDS ON, named (`own`, its key): the joinee reads from it that no shared Nexus stands, and resolves its own.
     return { edge: seat.payload, reach: { syncUrl: input.syncUrl, islandKind: "own", islandScope: input.kelIsland.toLowerCase() }, hearth: null };
   } finally { atomSeed.fill(0); }

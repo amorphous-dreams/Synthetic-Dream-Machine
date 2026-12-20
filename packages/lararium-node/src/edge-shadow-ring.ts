@@ -30,7 +30,7 @@ import { readLedgeredVouches, ledgerRealms, raisesSeenThrough } from "@lararium/
 import { canonicalIdentity } from "@lararium/mesh/vouch-dag";
 import { edgeStandingAsOf, type EdgeReading, type EdgeStanding } from "@lararium/mesh/edge-kapae";
 import { readFleetFrontier, fleetRaiseCids, FLEET_HAND } from "@lararium/mesh/fleet-frontier";
-import { readFrontierPins, writeFrontierPin } from "@lararium/mesh/edge-frontier-board";
+import { readFrontierPins, landFrontierPins, landFrontierPin } from "@lararium/mesh/edge-frontier-board";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { readRealmBoardFrontiers, holderHand } from "@lararium/mesh/realm-frontier";
 import { vouchEdgeId } from "@lararium/mesh/vouch-board";
@@ -260,7 +260,7 @@ export function makeEdgeShadowRing(deps: EdgeShadowRingDeps): EdgeShadowRing {
           pinned: readFrontierPins(read.ledger.doc(), fleetRoot)[FLEET_HAND] ?? null,
         }) : { status: "unknown", missing: [{ hand: FLEET_HAND, why: "no-frontier" }] };
         if (frontier.status === "known") {
-          read.ledger.change((draft) => { writeFrontierPin(draft, fleetRoot, FLEET_HAND, frontier.asOf[FLEET_HAND]!); });
+          await landFrontierPin(read.ledger, fleetRoot, FLEET_HAND, frontier.asOf[FLEET_HAND]!);
         }
         fleets.push({
           fleetRoot, frontier, readings: read.readings,
@@ -302,9 +302,7 @@ export function makeEdgeShadowRing(deps: EdgeShadowRingDeps): EdgeShadowRing {
         const frontier = hands.quorum;
         const pins = [...[["quorum", frontier] as const], ...[...hands.holders].map(([voucher, result]) => [holderHand(voucher), result] as const)]
           .filter(([, result]) => result.status === "known");
-        if (pins.length) read.ledger.change((draft) => {
-          for (const [hand, result] of pins) if (result.status === "known") writeFrontierPin(draft, realm, hand, result.asOf[hand]!);
-        });
+        if (pins.length) await landFrontierPins(read.ledger, realm, pins.flatMap(([hand, result]) => result.status === "known" ? [[hand, result.asOf[hand]!] as const] : []));
         follow(vouchUrl, vouches.handle);
         follow(edgeUrl, read.handle);
         const stands = (edgeId: string): boolean => read.readings.get(edgeId)?.stands === true;

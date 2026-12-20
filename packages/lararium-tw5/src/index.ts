@@ -111,7 +111,7 @@ export type {
 
 export { IslandAdaptor, HAND_ACT, PARALLEL_DRAFT_ACT, shoreRecordHash, shoreRecordHashRuns } from "./island-adaptor.js";
 export type { ShoreReceipt, ShoreVotum, ShoreCustody } from "./island-adaptor.js";
-export { layIslandComposition, mountIslandShore, wikiLandedCovers, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
+export { layIslandComposition, mountIslandShore, wikiLandedCovers, wikiSeatsFileReader, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
 export type { LayIslandCompositionInput, RecipeReadyBinding } from "./island-recipe.js";
 export { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool, faceEngines } from "./face-engine.js";
 export { composeWikiEngine, composeWikiEngineSource, wikiEngines } from "./wiki-engine.js";
@@ -139,7 +139,7 @@ export type { ActionHandlerOptions } from "./action-handler.js";
 export { exportMemeText, exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile } from "./meme-write.js";
 export { armRenderedTiddlers, hasRenderedTiddlers, marksRendered, renderedTitleOf, renderTypeOf, RENDER_TYPE_FIELD, RENDER_TITLE_FIELD, RENDERED_TITLE_SUFFIX, type RenderedTiddlerPorts } from "./rendered-tiddler.js";
 export {
-  familyRefsOf, familyViewOf, wikiFamilyView, removeMeme, surfaceOrphanAlert, tendOrphanAlert, tendOrphanAlerts, renameFamilyInWiki, retitleSlotsInWiki,
+  familyRefsOf, familyViewOf, wikiFamilyView, removeMeme, surfaceOrphanAlert, tendOrphanAlert, tendOrphanAlerts, retitleSlotsInWiki,
   type FamilyRenameWiki, type MemeAlertWiki,
 } from "./place-meme.js";
 export type { CarrierFile } from "./meme-write.js";

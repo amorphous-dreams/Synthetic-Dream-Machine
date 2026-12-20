@@ -9,10 +9,10 @@ import type { IntentEntryBody, SignedIntentEntry } from "@lararium/mesh/intent-e
 import type { IntentPaneModel } from "@lararium/mesh/intent-view";
 import type { IntentRelayResult } from "@lararium/mesh/intent-relay-door";
 import { buildIntent, buildOutcome, faceRosterForIntents } from "@lararium/mesh/intent-issue";
-import { readShoreVotum, vowShoreVotum } from "@lararium/mesh/shore-votum";
+import { readShoreVotum, vowShoreVotum, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { choreReceiptMark, choreReceiptMarkOf } from "@lararium/mesh/chore-ask";
-import { intentEntryCid, intentEntryRecordsOfGroup, intentId, writeIntentEntry } from "@lararium/mesh/intent-entry";
+import { intentEntryCid, intentEntryRecordsOfGroup, intentId, landIntent } from "@lararium/mesh/intent-entry";
 import { intentPaneModel } from "@lararium/mesh/intent-view";
 import { mayAct, readIntentPlane } from "@lararium/mesh/intent-read";
 import { readFace } from "@lararium/mesh/face-reading";
@@ -20,7 +20,7 @@ import {
   intentAdmissionRecordsOfGroup,
   readIntentAdmission,
   signIntentAdmission,
-  writeIntentAdmission,
+  landIntentAdmission,
   localIntentHeads,
   decideAdmission,
 } from "@lararium/mesh/intent-admission";
@@ -217,8 +217,11 @@ export async function admitAgentEntry(ports: FaceIntentAdmissionPorts, raw: unkn
         // Every async acquisition runs first: the async-sourced answers under their witnesses, then the ring's durable entry.
         await acquireAuthority(ports);
         if (ports.relayAdmits && (await ports.relayAdmits()) !== true) return { status: "refused", refusal: "face-off" };
-        // THE COMMIT TURN: from here to the append nothing awaits. Every authority input reads live (the chain, the roster, the
-        // records), or through a witness checked against the live documents (a moved witness re-acquires, never acts).
+        // THE COMMIT TURN: from here to the change itself nothing awaits. Every authority input reads live (the chain, the roster, the
+        // records), or through a witness checked against the live documents (a moved witness re-acquires, never acts). After the
+        // change, `admissionQueues` keeps one admission at a time per plane in this process, and the entry and its receipt sit under
+        // keys made from their own contents, so a second landing writes the same words; an authority that moves between the last
+        // read and the append opens the gap a merge from another device opens today, and the receipt carries the heads it judged by.
         if (ports.relayStands && !ports.relayStands()) return { status: "refused", refusal: "face-off" };
         if (!witnessHolds()) continue;
         const fresh = readIntentNow(ports);
@@ -228,10 +231,7 @@ export async function admitAgentEntry(ports: FaceIntentAdmissionPorts, raw: unkn
         if (fingerprint(readInput) !== fingerprint(fresh.readInput)) continue;
         const previous = priorReceipt(doc, current.cid);
         if (current.duplicate && previous) return { status: "duplicate", receipt: previous };
-        ports.plane.change(draft => {
-          if (!current.duplicate) writeIntentEntry(draft, current.entry);
-          writeIntentAdmission(draft, receipt);
-        });
+        await landIntentAdmission(ports.plane, receipt, current.duplicate ? undefined : current.entry);
         return { status: current.duplicate ? "duplicate" : "admitted", receipt };
       }
       return { status: "refused", refusal: "fault" };
@@ -287,7 +287,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     if (detached) throw new Error("the door detached; the receipt stays owed");
     const receipt = await buildOutcome({ group: ports.group, signer: ports.atom, cause: id, result: { status: "done", ...fields } });
     if (detached) throw new Error("the door detached; the receipt stays owed");
-    ports.plane.change((draft) => writeIntentEntry(draft, receipt));
+    await landIntent(ports.plane, receipt);
     const face = ports.acting?.() ?? null;
     const chore = face === null ? null : choreReceiptMarkOf(choreReceiptMark({ chore: verb, face, asker: { hand: "seat", session: null, generation: null } }, face));
     if (chore) answered.set(id, { outcome: intentEntryCid(receipt), chore });
@@ -408,12 +408,14 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     const view = await read();
     const state = view.intents.find((i) => i.id === id);
     if (state?.status === "answered") {
-      // A put that ran and moved nothing (its base stood stale, or its record already stood) answers refused: the vower reads what happened.
+      // A put that ran and moved nothing (its record already stood) answers refused: the vower reads what happened. A write lands at the heads it read, so no stale base refuses.
       const result = (state.outcomes[0] as { entry?: { body?: { result?: Record<string, unknown> } } } | undefined)?.entry?.body?.result;
-      // A delete that moved nothing says so in its own words: the page moved since the version it read, and nothing left.
-      if (result?.["decision"] === "conflict" && "tombstoned" in result) return { status: "refused", detail: `delete-conflict: the page moved since the version this delete read (it stands now at ${String(result["hash"] ?? "a newer version")}), so nothing left; read it again and delete again with its new base` };
       if (result?.["decision"] === "refused" && "tombstoned" in result) return { status: "refused", detail: String(result["why"] ?? "delete-refused: the delete refused; nothing left") };
-      if (result?.["decision"] === "conflict") return { status: "refused", detail: "put-conflict: the base the put carried reads stale, the record moved; read it again and leave again" };
+      // A rename moves the record or it does not: every other decision (refused, absent, a record that kept moving) reads refused by its name.
+      if (state.verb === "tiddler-rename" && result?.["decision"] !== "renamed") {
+        const named = String(result?.["refusal"] ?? `rename-${String(result?.["decision"] ?? "unanswered")}`);
+        return { status: "refused", detail: String(result?.["why"] ?? (result?.["decision"] === "absent" ? "rename-absent: no record stands at the old title; nothing moved" : `${named}: the rename refused; nothing moved`)) };
+      }
       if (result?.["decision"] === "exists") return { status: "refused", detail: "put-exists: a record already stands there; read it, then leave again with its base" };
       return { status: "landed", outcome: answered.get(id)?.outcome ?? null };
     }
@@ -452,13 +454,13 @@ export interface FaceVowSeat { readonly group: string; readonly plane: DocHandle
 /** A write the island shore hands the plane (`ShoreVotum` in @lararium/tw5): the holder, the vower, the door verb and its arguments. */
 export interface ShoreVowInput {
   readonly holder: string; readonly vower: string | null;
-  readonly verb: "tiddler-put" | "tiddler-delete"; readonly args: Readonly<Record<string, unknown>>; readonly act: string;
+  readonly verb: ShoreVotumVerb; readonly args: Readonly<Record<string, unknown>>; readonly act: string;
 }
 
 /**
  * CUSTODY FACE AGAINST FACE (comms-ux-enacts landing 13): the shore's vow, written as a votum on the HOLDER's own intent plane,
  * pinned to the holder's atom on this vessel, so the holder's own door drains it under mayAct and pays it through its declared
- * door verb (`tiddler-put` / `tiddler-delete`, idempotent: the base each carries makes a second answer converge). THE VOWER
+ * door verb (`tiddler-put` / `tiddler-delete` / `tiddler-rename`, idempotent: the base a write carries, or the votum's own mark in the change, makes a second answer converge). THE VOWER
  * SIGNS ITS OWN WORD: its atom signs the holder, the verb and the arguments (`vowShoreVotum`), and the drain checks that proof
  * and the vower's own grant on the bag before it pays (`readShoreVotum`), so the plane never reads a vow as the holder's own
  * assent. The act rides the arguments, so the outcome answers by which act. A holder or a vower no seat of this vessel reaches
@@ -474,7 +476,7 @@ export function faceShoreVow(input: { readonly seatOf: (holder: string) => FaceV
     const atom = seat.atom.key.toLowerCase();
     const entry = await buildIntent({ group: seat.group, signer: seat.atom, verb: votum.verb, args, nonce: "", audience: { mode: "pinned", atom }, verbs: input.verbs });
     const id = intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string });
-    seat.plane.change((draft) => writeIntentEntry(draft, entry));
+    await landIntent(seat.plane, entry);
     return id;
   };
 }
@@ -529,7 +531,7 @@ export async function admitShoreVotum(holder: string, verb: string, args: Readon
   const sibling = roster !== undefined ? await roster.siblingOf(read.vower.key, read.vower.face) : false;
   if (sibling === "waits") throw new VotumWaits(`the vower's face stands locked, so its atom reads again when it lights; the put waits for it`);
   if (sibling) {
-    if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the working layer (\`<face>:lar:///<path>\`), nothing paid.`);
+    if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the working layer of the face's own realm, under its pet name (\`<realm>:lar:///<path>\`), nothing paid.`);
     if (WORKING_LAYER.test(bag)) return read.args;
   }
   const proof = await grant(read.vower.key, bag);
@@ -546,6 +548,6 @@ export async function requestFaceJoin(input: { readonly group: string; readonly 
   const entry = await buildIntent({ group: input.group, signer: input.atom, verb: "face-join", args: { summons: input.summons },
     nonce: faceJoinNonce(input.atom.key, { mode: "pinned", atom: hearth }), audience: { mode: "pinned", atom: hearth.toLowerCase() }, verbs: input.verbs });
   const id = intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string });
-  input.plane.change((draft) => writeIntentEntry(draft, entry));
+  await landIntent(input.plane, entry);
   return id;
 }

@@ -169,15 +169,10 @@ describe("one wake line: the core writes it and the host launch tool takes it", 
     const book = S.islandBookOfRecords([{ title: S.islandLabelTitle("forge", "forge") }]);
     expect([S.spaceOfIsland("forge", "default", book), S.spaceOfIsland(null, "default", book), S.spaceOfIsland("elyncia", "default", book)]).toEqual(["forge", "default", null]);
     expect("recipeOfRealm" in S).toBe(false);
-    // THE CARRIAGE ACT absolutizes here to there; a reader strips only its own island.
+    // THE CARRIAGE ACT absolutizes here to there; a stream's address names its island.
     expect(S.carriedAddress(OWN, "forge")).toBe(FORGE_OWN);
     expect(S.carriedAddress(FORGE_OWN, "herm")).toBe(FORGE_OWN);
-    expect(S.islandOf(FORGE_OWN)).toBe("forge");
-    expect(S.islandOf(OWN)).toBeNull();
-    expect(S.hereAddressOf(FORGE_OWN, "forge")).toBe(OWN);
-    expect(S.hereAddressOf(OWN, "forge")).toBe(OWN);
-    expect(S.hereAddressOf(FORGE_OWN, null)).toBeNull();
-    expect(S.hereAddressOf(FORGE_OWN, "herm")).toBeNull();
+    expect([S.streamRefOf(FORGE_OWN)?.island, S.streamRefOf(OWN)?.island]).toEqual(["forge", null]);
     expect(S.wakeLineOfStream(OWN)).toBe(`lares spirit om cold-reader stream=${OWN}`);
     expect(S.wakeLineOfStream("lar:///ha.ka.ba/shrine/spirit/cold-reader#/intent")).toBe("lares spirit om cold-reader stream=lar:///ha.ka.ba/shrine/spirit/cold-reader#/intent");
     expect(S.wakeLineOfStream("lar:///ha.ka.ba/memory/wake/0123456789abcdef")).toBeNull();

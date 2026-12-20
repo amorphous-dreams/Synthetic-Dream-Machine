@@ -71,9 +71,9 @@ import { isDoorBand, type DoorBand } from "@lararium/mesh/door-band";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
-import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, sigilQuote, skinOmits, skinLine } from "../affordance-lines.js";
+import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
 import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
-import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
+import { argOnSurface, answersWhole, boundInside, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
 import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
@@ -658,6 +658,121 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
   return out;
 }
 
+/** The params each MCP seat tool names itself; every other param of its call rides inside `params`. */
+const SEAT_READ_ARGS: ReadonlySet<string> = new Set(["title", "filter", "mu", "aperture", "meme", "collapse", "bag", "slot", "after"]);
+const SEAT_WRITE_ARGS: Readonly<Record<string, ReadonlySet<string>>> = {
+  "lar:///engine.record.puts": new Set(["title", "text", "append", "fields", "base", "create", "mu", "bag"]),
+  "lar:///engine.record.removes": new Set(["title", "way", "family", "base", "mu", "bag"]),
+  "lar:///engine.record.renames": new Set(["title", "to", "base", "mu"]),
+};
+
+/** A param as the seat's caller writes it, its type kept: a string quoted even where it reads as a number, an object as JSON. */
+const seatValue = (v: unknown): string => (v === true ? "True" : v === false ? "False" : JSON.stringify(v));
+
+/**
+ * The refused call as a terminal runs it. Words past one shell word's reach (`SHELL_WORD_MAX`) never start a command, so they ride
+ * the file the caller read them from, where the terminal named one, else a pipe into `text=-` or `append=-`, which holds any length.
+ */
+function terminalLine(spells: string, params: ReadonlyArray<readonly [string, string]>, file: string): string {
+  const long = params.find(([k, v]) => (k === "text" || k === "append") && !(k === "text" && file !== "") && !wordRuns(k, v));
+  const words = params.map(([k, v]) => (k === "text" && file !== "" ? `file=${shellValue(file)}` : long?.[0] === k ? `${k}=-` : `${k}=${shellValue(v)}`));
+  const line = [spells, ...words].join(" ");
+  return long === undefined ? line : `printf %s ${shellValue(long[1])} | ${line}`;
+}
+
+/**
+ * The refused call as a sigil, or the console's own call where no literal holds one of its values whole: a caller's words come
+ * back entire or on another road, never cut at a quote.
+ */
+function wholeCall(word: string, said: Readonly<Record<string, unknown>>): string {
+  const held = Object.values(said).every((v) => { const text = String(sigilArg(v)); return unquoted(sigilQuote(text)) === text; });
+  return held ? cureCall(word, said) : `$tw.lares.call(${JSON.stringify(word)}, ${JSON.stringify(said)})`;
+}
+
+/** Where a card that works in one wiki works, and, where the caller named another, that the call never goes there. */
+const homeWords = (home: string, named: string): string =>
+  home === "default"
+    ? `it works in the caller's own wiki, and what it records lands there${named === home || named === "" ? "" : `, never in ${named}; nothing landed, and the same call without the word lands at home`}`
+    : `it reads the wiki ${home} alone${named === home || named === "" ? "" : `, never ${named}; nothing ran, and the same call without the word reads ${home}`}`;
+
+/** The door a word opens and the lines it takes; null where the stack routes none. */
+function takesOf(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>): { readonly address: string; readonly carrier: string; readonly takes: readonly HasLine[] } | null {
+  // A title beside a filter names the wiki alone, so the filter picks the door.
+  const { title: _title, ...untitled } = params;
+  try {
+    const door = resolveCall(reader, word, params["filter"] === undefined ? params : untitled);
+    return { ...door, takes: takesLines(reader.textOf, door.carrier) };
+  } catch { return null; }
+}
+
+/** Whether the card a word opens answers a wiki named whole with the words this call carries (`whole/` on its `title` line). */
+export function wholeAnswered(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>): boolean {
+  const door = takesOf(reader, word, params);
+  return door !== null && answersWhole(door.takes, params);
+}
+
+/**
+ * THE ADDRESS NAMES THE WIKI, AND A DOOR WHOSE CARD SAYS SO TAKES NO WORD BESIDE IT: where the carrier's `recipe` line reads
+ * `rides/inside`, the fold alone sets that param, so a caller who spoke it gets one line back, the same call with the wiki in its
+ * title, spelled as the caller's own surface runs it. Asked before the fold runs; null where the door still takes the word.
+ *
+ * AN ARG THAT TOOK A NEW WORD HEARS ITS OLD ONE THE SAME WAY: `was/uri` on an arg line names the word it left behind, and
+ * `was/seat-1 with/output` a first seat it left where `output` rides. `seated` holds a terminal line's positionals past the door's
+ * words, so the line handed back keeps the title a caller wrote bare.
+ */
+export function recipeUnspoken(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface, addressed: CallSpeech, sigil = false, file = "", seated: readonly string[] = []): CallRefusal | null {
+  const door = takesOf(reader, word, params);
+  if (door === null) return null;
+  const args = door.takes.filter((r) => r.entity === "arg");
+  const left = args.find((r) => {
+    const was = r.params["was"] ?? "", beside = r.params["with"];
+    if (was === "" || params[r.name] !== undefined || (beside !== undefined && params[beside] === undefined)) return false;
+    return was === "seat-1" ? seated[0] !== undefined : params[was] !== undefined && !args.some((o) => o.name === was);
+  });
+  const wiki = params["recipe"] === undefined ? undefined : args.find((r) => r.name === "recipe" && boundInside(r));
+  if (wiki === undefined && left === undefined) return null;
+  const said: Record<string, unknown> = { ...params };
+  let moved = "";
+  if (left !== undefined) {
+    const was = left.params["was"]!;
+    if (was !== "seat-1") { said[left.name] = said[was]; delete said[was]; }
+    moved = was === "seat-1" ? `reads ${left.name}= by its own word` : `takes no param "${was}"; the word reads ${left.name}=`;
+  }
+  const placed = new Set<string>();
+  for (const [at, value] of seated.entries()) {
+    const seat = at === 0 && left?.params["was"] === "seat-1" ? left : args.find((r) => r.params["seat"] === String(at + 1));
+    if (seat === undefined || said[seat.name] !== undefined) continue;
+    said[seat.name] = value;
+    if (seat.name !== "title" && seat !== left) placed.add(seat.name);
+  }
+  // A CARD THAT WORKS IN ONE WIKI takes no address for it: the word leaves the call, and one that named another wiki hears so.
+  const home = wiki?.params["rides"] === "home" ? wiki.params["default"] ?? "default" : null;
+  const { recipe, ...bareOfWiki } = said;
+  const titled = args.find((r) => r.name === "title");
+  // A title that names a host file keeps its path: the address the file declares picks its wiki.
+  const aFile = titled?.params["takes"] === "address-or-file" && typeof said["title"] === "string" && !said["title"].includes("lar:");
+  let call = wiki === undefined ? said : home !== null || aFile ? bareOfWiki : addressed(said);
+  if (wiki !== undefined && home === null && titled?.params["whole"] === "alone" && call["title"] === undefined) call = { title: "lar:///", ...call };
+  const own = skinLine(skinLines(reader.textOf, door.carrier), surface);
+  const spells = own?.params["spells"] ?? bare(door.address);
+  let line: string;
+  if (sigil || (surface !== "cli" && surface !== "mcp")) line = wholeCall(word, call);
+  else if (surface === "cli") line = terminalLine([spells, ...[...placed].map((n) => shellValue(String(call[n])))].join(" "), Object.entries(call).filter(([k]) => !placed.has(k)).map(([k, v]) => [spellArg("cli", k, own), String(sigilArg(v))] as const), file);
+  else if (spells.startsWith("act ")) line = `act(address=${JSON.stringify(door.address)}${Object.keys(call).length === 0 ? "" : `, args=${JSON.stringify(call)}`})`;
+  else {
+    const names = SEAT_WRITE_ARGS[door.address] ?? SEAT_READ_ARGS;
+    const named = Object.entries(call).filter(([k]) => names.has(k)).map(([k, v]) => `${spellArg("mcp", k, own)}=${seatValue(v)}`);
+    const more = Object.fromEntries(Object.entries(call).filter(([k]) => !names.has(k)));
+    line = `${spells}(${[...named, ...(Object.keys(more).length === 0 ? [] : [`params=${JSON.stringify(more)}`])].join(", ")})`;
+  }
+  if (wiki === undefined) return new CallRefusal("param-unknown", `${spells} ${moved}`, line);
+  const also = moved === "" ? "" : `, and it ${moved}`;
+  if (home !== null) return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; ${homeWords(home, String(recipe).trim())}${also}`, line);
+  if (aFile) return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; a file reads at the address it declares, and that address in title= names any other wiki${also}`, line);
+  const kept = file === "" ? "" : `; keep file=${file} as it stands and change only title=`;
+  return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; the address in title= names the wiki${also}${kept}`, line);
+}
+
 /**
  * BIND: the params against the live `#/takes` lines of the carrier, on one surface (an arg whose `skins/` leaves the surface out,
  * or that its skin line `omits/`, takes no value there). Defaults fill first (a `one-of` member's default only where no member
@@ -672,7 +787,7 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
   // `rides/fold` names an arg the address fold already took, so it binds nowhere; `rides/inside` binds and no refusal offers it.
   const lines = all.filter((r) => argOnSurface(r, surface, omitted) && r.params["rides"] !== "fold");
   const names = new Set(lines.map((r) => r.name));
-  const spoken = lines.filter((r) => r.params["rides"] !== "inside").map((r) => r.name);
+  const spoken = lines.filter((r) => !boundInside(r)).map((r) => r.name);
   for (const key of Object.keys(params)) {
     if (names.has(key)) continue;
     // THE CURE NAMES A PARAM THE CALLER NEVER WROTE: a name already riding the call stays out of the candidates, so the cure
@@ -692,6 +807,11 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
     const choice = groupOf(line, "one-of");
     if (choice !== null && choice.some((m) => present(m) || params[m] !== undefined)) continue;
     bound[line.name] = fallback;
+  }
+  // A TITLE'S ADDRESS NAMED ANOTHER WIKI than the one this card works in: the call refuses, never landing at home under that name.
+  for (const line of lines) {
+    if (line.params["rides"] !== "home" || bound[line.name] === (line.params["default"] ?? "default")) continue;
+    throw new CallRefusal("recipe-unspoken", `${bare(address)} reads title= in one wiki; ${homeWords(line.params["default"] ?? "default", String(bound[line.name]))}`);
   }
   // THE TIME OF THE ACT (the call host's clock seam): a `takes/time needs/always` arg the caller leaves unnamed reads the
   // host's `now` once, on any surface, as testimony of when the act happened; the core reads no clock and the time decides nothing.

@@ -6,6 +6,7 @@
  * therefore still raise (stale more, never less) until the recovery door closes that window.
  */
 import { tiddlerText, type LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { QUORUM_LEASE_DOMAIN } from "./domains.js";
 import { leaseEpochPrefix } from "./epoch-lease.js";
 import { currentRoster, rosterAt, type HandLineage } from "./hand-lineage.js";
@@ -83,3 +84,5 @@ export function landQuorumLease(draft: LarDoc, resource: string, act: QuorumLeas
   const title = quorumLeaseSlotUri(resource, cid);
   draft.tiddlers[title] = storedLarRecord(title, { text: JSON.stringify({ body: act.body, signatures: act.signatures }) }, cid);
 }
+
+export async function landLease(board: Landing<LarDoc>, resource: string, act: QuorumLease): Promise<void> { await landOn(board, (draft) => landQuorumLease(draft, resource, act)); }

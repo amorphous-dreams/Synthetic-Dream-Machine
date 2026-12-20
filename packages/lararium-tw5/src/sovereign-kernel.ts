@@ -52,6 +52,7 @@ import {
   type SlotUri,
   slotLayerFlags,
 } from "@lararium/mesh/wiki-recipe";
+import { floorMountSet } from "@lararium/mesh/surface-recipe-door";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
 import {
   mkBreath,
@@ -566,10 +567,14 @@ export function runSovereignKernel(
       // Each slot's store writes a worn face's change through the island Repo's seated actor door.
       ...(wearOf(_repo).wear ? { wear: wearOf(_repo).wear! } : {}),
     });
+    // The floor and blobs this boot read, held as they stood: a later move of the oracle never hands an engine composed here a plugin
+    // from another floor than the one its core and grammar came from.
+    const bootBlobs = laraiumHandle.doc()?.blobs;
+    const recipePlugins = async () => (await floorMountSet({ floorCid: typeof floorCidField === "string" ? floorCidField : null, islandBlobs: bootBlobs, readBytes: resolveByCid })).optional;
     // THE COMPOSED CONTEXT stands here, before the engine boots: every document and grant the composition laid, no engine. The
     // behavior starts on it what reads no engine (the daemon's keyhive and its face's seat), and the signals it answers over this
     // context alone, held since before the manifest, reach it now; every other one keeps waiting for the whole context.
-    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorFollow ? { floorFollow } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] } } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
+    _composed = { wikiUri: msg.wikiUri, composite: _composite!, ...(_answers ? { answers: _answers } : {}), ...(_vesselState ? { vesselState: _vesselState } : {}), ...(msg.grants.floorKey ? { floorKey: msg.grants.floorKey } : {}), ...(msg.grants.floorJudge ? { floorJudge: true as const } : {}), ...(floorCanon ? { floorCanon } : {}), ...(floorFollow ? { floorFollow } : {}), ...(floorSwapped ? { floorSwapped } : {}), handles: _handles, post: _post, repo: _repo!, kahuaUrl: msg.grants.kahuaUrl ?? null, hearthWorkingUrl: msg.grants.hearthWorkingUrl ?? null, kahuaFace, kahuaFaceWatch, catalogUrl, faceCatalogUrl, floorUrl: msg.grants.islandUrl, engine, recipe: msg.recipe, resolveByCid, ...(msg.coreHash ? { bootSet: { engineCid: msg.coreHash, pluginCids: [...(msg.pluginCids ?? [])] }, recipePlugins } : {}), diskMirrors: msg.diskMirrors ?? [], ...(resolved ? { resolvedMount: true } : {}), ...(view ? { viewCatalog: (name: string) => view.catalog(name) } : {}), ...secretHomeOf(msg) };
     const composedCtx = _composed;
     behavior.onComposed?.(composedCtx);
     if (behavior.onComposedSignal) {

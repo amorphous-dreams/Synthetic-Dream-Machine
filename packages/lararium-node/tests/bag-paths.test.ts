@@ -22,8 +22,9 @@ describe("carrierBaseRelPath — the extension-less carrier siting function", ()
     expect(carrierBaseRelPath("lar:///ha.ka.ba/lares/api/pono/meme#head")).toBeNull();
   });
 
-  test("unstable or rootless forms carry no siting", () => {
-    expect(carrierBaseRelPath("lar:///nope/x")).toBeNull();
+  test("a foreign scheme carries no siting; a loose root, a lone word included, sites", () => {
+    expect(carrierBaseRelPath("lar:///nope/x")).toBe("nope/x");   // a loose root sites at its own path
+    expect(carrierBaseRelPath("lar:///nope")).toBe("nope");
     expect(carrierBaseRelPath("$:/temp/x")).toBeNull();
   });
 
@@ -31,8 +32,8 @@ describe("carrierBaseRelPath — the extension-less carrier siting function", ()
     expect(carrierBaseRelPath("lar:///engine.record.reads")).toBe("engine.record.reads");
     expect(carrierBaseRelPath("lar:///face.bundle.backs-up")).toBe("face.bundle.backs-up");
     expect(carrierBaseRelPath("lar:///engine.record.reads#/takes")).toBeNull();
-    expect(carrierBaseRelPath("lar:///two.terms")).toBeNull();
-    expect(carrierBaseRelPath("lar:///four.terms.read.wrong")).toBeNull();
+    expect(carrierBaseRelPath("lar:///two.terms")).toBe("two.terms");   // a loose root sites too
+    expect(carrierBaseRelPath("lar:///four.terms.read.wrong")).toBe("four.terms.read.wrong");
   });
 
   test("unstable attitude roots DO site when projected (session-bag adoption path)", () => {

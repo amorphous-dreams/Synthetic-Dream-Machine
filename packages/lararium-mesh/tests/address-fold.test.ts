@@ -5,9 +5,10 @@
  * authority-bearing title lands as a literal title.
  */
 import { describe, expect, test } from "vitest";
-import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
-import { HANDLE_WORD, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
+import { addressedParams, addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
+import { HANDLE_WORD, qualifiedLarText, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
+import { namesWholeWiki } from "../src/realm-prefix.js";
 import { wikiTitle } from "../src/wiki-title.js";
 
 const STREAM = "ha.ka.ba/shrine/spirit/talos-sprite-awakens/talos.crest.hears-ci";
@@ -20,6 +21,19 @@ describe("an absolute title reads in the space its island word binds", () => {
     expect(foldAddressParams({ title: `lar://forge/${STREAM}` }, BOOK)).toEqual({ params: { title: HOSTLESS, recipe: "forge" } });
     expect(foldAddressParams({ title: `lar://default/${STREAM}`, append: "a line" }, BOOK)).toEqual({ params: { title: HOSTLESS, recipe: "default", append: "a line" } });
     expect(foldAddressParams({ title: `lar://forge/${STREAM}#/intent` }, BOOK)).toEqual({ params: { title: `${HOSTLESS}#/intent`, recipe: "forge" } });
+  });
+
+  test("a card that answers a whole wiki hears it alone: the bare address picks the wiki, `lar:///` picks here, and no other call moves", () => {
+    const whole = { whole: true };
+    expect(foldAddressParams({ title: "lar://forge/" }, BOOK, whole)).toEqual({ params: { recipe: "forge" } });
+    expect(foldAddressParams({ title: "lar:///" }, BOOK, whole)).toEqual({ params: { recipe: "default" } });
+    expect(foldAddressParams({ title: "lar://forge/", text: "{{T}}" }, BOOK, whole)).toEqual({ params: { text: "{{T}}", recipe: "forge" } });
+    expect(foldAddressParams({ title: "lar://elsewhere/" }, BOOK, whole).refusal?.reason).toBe("address-out-of-reach");
+    expect(foldAddressParams({ title: `lar://forge/${STREAM}` }, BOOK, whole)).toEqual({ params: { title: HOSTLESS, recipe: "forge" } });
+    const reach = { book: BOOK, faces: { mara: "default" } };
+    expect(spokenParams({ recipe: "forge", text: "x" }, { ...reach, whole: true })).toEqual({ title: "lar://forge/", text: "x" });
+    expect(["lar://notes/", "forge:lar:///", "lar:///"].every(namesWholeWiki)).toBe(true);
+    expect(["lar://notes/#Room", HOSTLESS, "lar://notes", "Room 4", undefined].some(namesWholeWiki)).toBe(false);
   });
 
   test("a recipe naming another space refuses as crossed; an unbound word refuses as out of reach", () => {
@@ -56,10 +70,11 @@ describe("an absolute title reads in the space its island word binds", () => {
     expect(refusal({ title: `kahu:lar:///${STREAM}` })).toBe("address-owner-unknown");
   });
 
-  test("no authority-bearing title lands as a literal title: a path off the bearing root, a malformed slug refuse", () => {
-    expect(refusal({ title: "lar://forge/not-a-root" })).toBe("address-malformed");
+  test("no authority-bearing title lands as a literal title: a root outside the grammar, a malformed slug refuse", () => {
+    expect(refusal({ title: "lar://forge/not_a_root" })).toBe("address-malformed");
     expect(refusal({ title: "lar://Forge/ha.ka.ba/x" })).toBe("address-malformed");
-    expect(refusal({ title: "lar://forge/ha.ka/x" })).toBe("address-malformed");
+    expect(refusal({ title: "Kahu:lar://notes/ha.ka.ba/x" }), "RED: a prefix outside the petname grammar").toBe("address-malformed");
+    expect(refusal({ title: "lar://forge/ha..ka/x" })).toBe("address-malformed");
   });
 
   test("CONTROL: hostless, plain, session-form and non-string titles pass untouched", () => {
@@ -71,12 +86,21 @@ describe("an absolute title reads in the space its island word binds", () => {
 });
 
 describe("a path-less authority names the wiki whole (the bearing root governs the first path segment, never the authority)", () => {
-  test("the reader accepts an empty path and reports the wiki itself; a path with segments still opens on a three-term root", () => {
+  test("the reader accepts an empty path and reports the wiki itself; a path opens on any root", () => {
     expect(readQualifiedLar("lar://forge/")).toMatchObject({ ok: true, lar: { slug: "forge", root: "", path: "" } });
     expect(readQualifiedLar("lar:///")).toMatchObject({ ok: true, lar: { slug: null, root: "", path: "" } });
     expect(readQualifiedLar("kahu:lar://notes/")).toMatchObject({ ok: true, lar: { owner: "kahu", slug: "notes", root: "" } });
-    expect(readQualifiedLar("lar://forge/x")).toEqual({ ok: false, refusal: "no-bearing-root" });
+    expect(readQualifiedLar("lar://forge/x")).toMatchObject({ ok: true, lar: { slug: "forge", root: "x", path: "x" } });
     expect(readQualifiedLar("lar://forge")).toEqual({ ok: false, refusal: "no-bearing-root" });
+  });
+
+  test("RED: a title on a looser root folds into its wiki and spells back; a letter outside the grammar still refuses", () => {
+    for (const path of ["notes/x", "ha.ka/x", "a.b.c.d#/slot"]) {
+      expect(foldAddressParams({ title: `lar:///${path}` }, BOOK).params, path).toEqual({ title: `lar:///${path}` });
+      expect(foldAddressParams({ title: `lar://forge/${path}` }, BOOK).params, path).toEqual({ title: `lar:///${path}`, recipe: "forge" });
+      expect(addressOf(`lar:///${path}`, "forge", { book: BOOK }), path).toBe(`lar://forge/${path}`);
+    }
+    expect(refusal({ title: "lar://forge/Notes/x" })).toBe("address-malformed");
   });
 
   test("RED: beside meme=true it picks the wiki whose memes the door lists, a terminal's word and a seat's switch alike", () => {
@@ -227,6 +251,19 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(foldAddressParams({ title: `kahu:lar:///${STREAM}` }, book).refusal).toMatchObject({ reason: "address-owner-unknown" });
   });
 
+  test("RED: a seat with a blank wiki names that face's own daemon wiki; the worn face's own folds away; a seat nobody holds refuses", () => {
+    const book = islandBookOf({ labels: {} }), ctx = { book, faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["steward"] } };
+    expect(readQualifiedLar(`lar://engineer@/${STREAM}`)).toMatchObject({ ok: true, lar: { who: "engineer", slug: null } });
+    expect(foldAddressParams({ title: `lar://engineer@/${STREAM}` }, book, ctx)).toEqual(foldAddressParams({ title: `engineer:lar:///${STREAM}` }, book, ctx));
+    expect(foldAddressParams({ title: `lar://mara@/${STREAM}` }, book, ctx).params).toEqual({ title: HOSTLESS });
+    expect(foldAddressParams({ title: `lar://steward@/${STREAM}` }, book, ctx).refusal?.reason).toBe("face-not-open");
+    expect(foldAddressParams({ title: `lar://stranger@/${STREAM}` }, book, ctx).refusal?.reason).toBe("address-who-unknown");
+    expect(refusal({ title: `lar://stranger@/${STREAM}` })).toBe("address-who-unknown");
+    for (const word of ["lar://engineer@/", `engineer:lar://engineer@/${STREAM}`]) { const r = readQualifiedLar(word); expect(r.ok && qualifiedLarText(r.lar), word).toBe(word); }
+    expect(readQualifiedLar(`lar://mara:operator@/${STREAM}`), "a session speaker names its host").toEqual({ ok: false, refusal: "slug-malformed" });
+    expect(readQualifiedLar(`lar://@/${STREAM}`)).toEqual({ ok: false, refusal: "who-malformed" });
+  });
+
   test("a who belongs in an ask: whatever seat a call names, the printed address names the realm, carries no who@, and reads the same record", () => {
     const house = { book, faces: { "mara-face": "default" }, visits: { self: 0, lit: { "ilo-face": 1 }, dark: [] } };
     for (const [asked, printed] of [[`lar://ilo-face@default/${STREAM}`, `ilo-face:${HOSTLESS}`], [`lar://mara-face@default/${STREAM}`, HOSTLESS], [`lar://mara-face@forge/${STREAM}`, `lar://forge/${STREAM}`]] as const) {
@@ -284,6 +321,13 @@ describe("a rename's to= reads the same address, and two wikis refuse by name", 
     expect(fold({ title: `lar://forge/${STREAM}`, to: `lar:///${OTHER}` }).params).toEqual({ title: HOSTLESS, recipe: "forge", to: `lar:///${OTHER}` });
     expect(fold({ title: HOSTLESS, to: `lar:///${OTHER}` }).params).toEqual({ title: HOSTLESS, to: `lar:///${OTHER}` });
     expect(fold({ title: "Room 4", to: "Room 5" }).params).toEqual({ title: "Room 4", to: "Room 5" });
+  });
+
+  test("a to= in another face's realm than the title refuses address-wikis-crossed, the face lit or locked; one realm at both ends folds", () => {
+    const reach = { book, faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["quiet"] }, leaving: true };
+    const move = (title: string, to: string) => foldRenameTarget({ title, to }, foldAddressParams({ title, to }, book, reach), book, reach);
+    for (const [title, to] of [[HOSTLESS, `quiet:lar:///${OTHER}`], [HOSTLESS, `engineer:lar:///${OTHER}`], [`engineer:${HOSTLESS}`, `quiet:lar:///${OTHER}`]] as const) expect(move(title, to).refusal?.reason, `${title} -> ${to}`).toBe("address-wikis-crossed");
+    for (const face of ["quiet", "engineer"]) for (const to of [`${face}:lar:///${OTHER}`, `lar:///${OTHER}`]) expect(move(`${face}:${HOSTLESS}`, to), to).toMatchObject({ visit: face, params: { title: HOSTLESS, to: `lar:///${OTHER}` } });
   });
 
   test("a to= in another wiki than the title refuses address-wikis-crossed, and a to= that cannot fold refuses by its own name", () => {
@@ -363,5 +407,29 @@ describe("wikiTitle spells what the fold reads", () => {
     expect(foldAddressParams({ title: wikiTitle("default"), meme: "true" }, book).params).not.toHaveProperty("title");
     expect(wikiTitle("default", "Room 4")).toBe("Room 4");
     expect(wikiTitle(null, "lar:///ha.ka.ba/x")).toBe("lar:///ha.ka.ba/x");
+  });
+});
+
+describe("a call that spoke recipe= says itself again as an address", () => {
+  const book = islandBookOf({ labels: { forge: "forge" } });
+  const reach = { book, visits: { self: 0, lit: { engineer: 1 }, dark: [] }, faces: { steward: "default" } };
+  test("every shape loses the word, and folds back to the wiki it named", () => {
+    for (const said of [
+      { title: "lar:///ha.ka.ba/x", recipe: "forge", aperture: "arc" }, { title: "Room 4", recipe: "forge" }, { filter: "[all[]]", recipe: "forge" },
+      { meme: "true", recipe: "forge" }, { title: "Room 4", recipe: "default" }, { filter: "[all[]]", recipe: "default" }, { title: "$:/x", recipe: "forge", bag: "forge" },
+    ]) {
+      const again = addressedParams(said, reach);
+      expect(again, JSON.stringify(said)).not.toHaveProperty("recipe");
+      const folded = foldAddressParams(again, book, reach);
+      expect(folded.refusal, JSON.stringify(again)).toBeUndefined();
+      const { recipe, ...rest } = said;
+      expect(folded.params, JSON.stringify(again)).toMatchObject(recipe === "default" ? rest : { ...rest, recipe });
+    }
+  });
+  test("a title that names a place wins; a word no label binds still rides as an address; a visit keeps its face", () => {
+    expect(addressedParams({ title: "lar://forge/ha.ka.ba/x", recipe: "herm" }, reach)).toEqual({ title: "lar://forge/ha.ka.ba/x" });
+    expect(addressedParams({ title: "Room 4", recipe: "nowhere" }, reach)).toEqual({ title: "lar://nowhere/#Room%204" });
+    expect(addressedParams({ title: "lar:///ha.ka.ba/x", recipe: "notes", target: "h1" }, reach)).toEqual({ title: "engineer:lar://notes/ha.ka.ba/x" });
+    expect(addressedParams({ filter: "[all[]]", recipe: "default", target: "h1" }, reach)).toEqual({ title: "engineer:lar:///", filter: "[all[]]" });
   });
 });

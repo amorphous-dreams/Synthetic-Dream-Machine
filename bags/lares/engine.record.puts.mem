@@ -37,7 +37,7 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 ```memetic-wikitext
 <<has entity=`example` name=`a-patch` params=`title/[[Room 4]] fields/{"todo":"done"} tag-add/reviewed base/<hash> ~ a field and tag patch; the text stays`>>
 <<has entity=`example` name=`a-new-record` params=`title/[[New Note]] create/true text/[[first words]] ~ lands only where no record stands`>>
-<<has entity=`example` name=`a-leave` params=`title/[[<face>:lar:///ha.ka.ba/memory/note]] create/true text/[[for you]] ~ another face's realm in the address: the record lands in that face's working layer at once, naming who left it (modifier); a locked face answers owed and gets it when it lights`>>
+<<has entity=`example` name=`a-leave` params=`title/[[<realm>:lar:///ha.ka.ba/memory/note]] create/true text/[[for you]] ~ a face's own realm, under its pet name, leads the address: the record lands in that face's working layer at once, naming who left it (modifier); a locked face answers owed and gets it when it lights`>>
 <<has entity=`example` name=`an-append` params=`title/Ledger append/note.txt ~ the words land at the end with no base; two appends at once both land`>>
 <<has entity=`example` name=`a-span` params=`title/[[Room 4]] replace/[[by the window]] with/[[by the door]] base/<hash> ~ one exact span changes; zero or two occurrences refuse`>>
 <<has entity=`example` name=`a-whole-carrier` params=`title/lar://lares/ha.ka.ba/lares/docs/x file/x.mem ~ a whole carrier lands the family; an omitted slot stays, named under kept`>>
@@ -49,9 +49,8 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · container · because · text · file · append · replace · with · fields · unset · tag-add · tag-remove · cut-slot · slot · base · create · mu
+!! takes ~ title · recipe · bag · because · text · file · append · replace · with · fields · unset · tag-add · tag-remove · cut-slot · slot · base · create · mu
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
 ```memetic-wikitext
@@ -62,6 +61,8 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 <<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: what the put would land, the bag and layer, the base it needs, landing nothing`>>
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record written, any right-intent string; a slot title <root>#/x names one slot`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
+<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the named wiki's own stack, beside because=; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
 <<has entity=`arg` name=`text` params=`takes/words ~ the new text: on a root the whole carrier, on a slot its body`>>
 <<has entity=`arg` name=`file` params=`takes/host-path skins/cli ~ the new text from a host file, or - for stdin; a pointer kind stages its bytes and lands as a pointer`>>
 <<has entity=`arg` name=`append` params=`takes/words ~ words that land at the end of the standing text, no base; a terminal's append=- reads them from stdin`>>
@@ -94,9 +95,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ wiki-unreached · conflict · exists · replace-absent · replace-ambiguous · base-from-card · base-from-partial · base-outside-span · cut-not-omitted · slot-malformed · slot-beside-fragment · family-carriage-derives · family-joins-by-text · family-gate-refused · stage-path-shape · tiddler-withheld · rendered-derives · seat-canon-reach · cross-face-write-refused
+!! refuses ~ recipe-unspoken · wiki-unreached · conflict · exists · replace-absent · replace-ambiguous · base-from-card · base-from-partial · base-outside-span · cut-not-omitted · slot-malformed · slot-beside-fragment · family-carriage-derives · family-joins-by-text · family-gate-refused · stage-path-shape · tiddler-withheld · rendered-derives · seat-canon-reach · cross-face-write-refused
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.puts title/lar://<wiki>/<root> text/<words>]] ~ the address in title names the wiki; nothing landed, and the refusal carries the whole call spelled so, its words kept`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.puts title/lar://<wiki>/<root> text/<words>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
 <<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<title>]] ~ the record moved past the base; read again, merge, put with the live base`>>
 <<has entity=`refusal` name=`exists` params=`cure/[[engine.record.puts title/<title> text/<words>]] ~ a record already stands there; drop create to patch it`>>
@@ -115,7 +117,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home: temp, a control or secret home, cap/**; live UI state (`$:/state/`, `$:/status/`) writes as any record`>>
 <<has entity=`refusal` name=`rendered-derives` params=`~ only the renderer writes a rendered tiddler; edit its source records`>>
 <<has entity=`refusal` name=`seat-canon-reach` params=`~ a seat wearing a household face edits an existing canon bag; publishing (the floor or CAS cut, CID signing, the DreamNet relay, an offer's promotion) and shaping (a new or removed bag) stay the Kahu face's, and a shared tier reaches canon through a recipe's copy-up and an offer (lar:///realm.offer.signs)`>>
-<<has entity=`refusal` name=`cross-face-write-refused` params=`~ a put through a target flag writes the face it wears; name another face's realm in the address (<face>:lar:///<path>) and the put leaves its record in that face's working layer`>>
+<<has entity=`refusal` name=`cross-face-write-refused` params=`~ a put through a target flag writes the face it wears; name another face's own realm, under its pet name, in the address (<realm>:lar:///<path>) and the put leaves its record in that face's working layer`>>
 ```
 
 <<~/ahu>>
@@ -182,6 +184,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jnzAr1PPJwSs2tbJvhJ6pcWyfocV_HzmKkxq42UWOBE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oCqEUg12XLSw-V7GCsD5FNtYHSLz5hCKYjA50DgLULI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

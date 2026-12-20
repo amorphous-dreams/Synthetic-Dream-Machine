@@ -24,7 +24,7 @@
  * Canon: lar:///ha.ka.ba/lares/api/pono/face-proof#/the-key-hierarchy
  */
 import type { Repo } from "@automerge/automerge-repo";
-import { admittedKeyOf, signNexusKeyHandOver, writeNexusKeyHandOver, nexusKeyHandOverId } from "@lararium/mesh/nexus-key-line";
+import { admittedKeyOf, signNexusKeyHandOver, landNexusKeyHandOver, nexusKeyHandOverId } from "@lararium/mesh/nexus-key-line";
 import { carriageDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { foundingRoster } from "@lararium/mesh/nexus-seal-seed";
@@ -94,7 +94,7 @@ export async function runNexusKeyReissue(opts: {
     }
     const record = await signNexusKeyHandOver({ nexus: aid, from, to }, ed25519SignerFromSeed(keys.from), ed25519SignerFromSeed(keys.to));
     keepKeyLine(opts.sealHome, aid, record);
-    board.change((d) => writeNexusKeyHandOver(d, record));
+    await landNexusKeyHandOver(board, record);
     await opts.repo.flush();
     await finishNexusKeyReissue(acting, aid, keys.to);
     // A CLASSIFICATION SOURCE MOVED: the successor's derivation now classes the Kahu canon (road `P26`).

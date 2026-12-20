@@ -90,9 +90,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ wiki-unreached · aperture-malformed · text-unread · read-page-mismatch · cross-face-private · face-not-open
+!! refuses ~ recipe-unspoken · wiki-unreached · aperture-malformed · text-unread · read-page-mismatch · cross-face-private · face-not-open
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.reads title/lar://<wiki>/<root>]] ~ the address in title names the wiki; the refusal carries the same call spelled so`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.reads title/lar://<wiki>/<root>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
 <<has entity=`refusal` name=`aperture-malformed` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ a range reads pulse, beat, measure, arc, theme, a level 0..20 or the pair 10/measure`>>
 <<has entity=`refusal` name=`text-unread` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ the answer carries no text, an unread pointer body or a card; the whole read carries it`>>
@@ -108,10 +109,10 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ record · meme · families · not-found
 
 ```memetic-wikitext
-<<has entity=`band` name=`record` params=`exit/0 fields/[[has recipe bag title lens tiddler aperture next]] ~ the record on its gradient; tiddler names fields, hash, textHash, bag and position`>>
+<<has entity=`band` name=`record` params=`exit/0 fields/[[has movedTo recipe bag title lens tiddler aperture next]] ~ the record on its gradient; tiddler names fields, hash, textHash, bag and position; movedTo leads where a rename left only a forwarder, and names the title, the address to ask next and the same in words`>>
 <<has entity=`band` name=`meme` params=`exit/0 fields/[[has title lens meme aperture next withheld]] ~ the carrier, whole within a page, its has-stack past it; canonicalHash rides as the base`>>
 <<has entity=`band` name=`families` params=`exit/0 fields/[[roots next]] ~ the family roots this view holds, a page at a time`>>
-<<has entity=`band` name=`not-found` params=`exit/3 ~ no record stands at the title in the reader's view`>>
+<<has entity=`band` name=`not-found` params=`exit/3 fields/[[title tiddler miss]] ~ no meme or tiddler stands at the title in this copy, as far as this reader may see; tiddler reads null, and miss names its kind (nothing-here, or beneath-only with the next path segments beneath, counted and named), what stands near, and the same in words`>>
 ```
 
 <<~/ahu>>
@@ -162,6 +163,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3SbviAmKiEl8uVHqV0__OleVFpuxtftVzPeGiGk_5TE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7Dq6WCvL5Gae7U5resf1S556qHHRhyJTPwVhx6-_8rA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

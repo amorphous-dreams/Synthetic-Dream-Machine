@@ -336,7 +336,7 @@ const standWith = (mempalace) => JSON.stringify({ ok: false, data: { node: { up:
 const OLD_IMAGE = { ok: false, standing: "incomplete", checks: [
   { name: "submodule", ok: true, detail: "/app/mempalace" },
   { name: "holder-deps", ok: true, detail: "importable" },
-  { name: "recall-plugin", ok: false, detail: "mempalace .claude-plugin absent" },
+  { name: "library-seat", ok: false, detail: "the library seat stands empty" },
 ] };
 
 test("wake-names-the-memory-library: a red library reading names itself apart from the house memory", async () => {
@@ -344,8 +344,7 @@ test("wake-names-the-memory-library: a red library reading names itself apart fr
   const line = context.split("\n").find((l) => l.startsWith("Lares memory library"));
   assert.ok(line, "the wake names the library on a line of its own");
   assert.match(line, /mempalace, the optional upstream library `lares mempalace install` keeps; the house memory reads from the daemon wiki below, never from it/);
-  assert.match(line, /reads incomplete: recall-plugin \(mempalace \.claude-plugin absent\)/);
-  assert.match(line, /recall-plugin names a check this checkout's CLI no longer makes \(57de8002a\): the vessel runs an older image, and the check clears when it runs a newer one/);
+  assert.match(line, /reads incomplete: library-seat \(the library seat stands empty\)/);
   assert.match(line, /the frame's ok:false follows this reading/);
   // The library line follows the frame and comes before the memory.
   const lines = context.split("\n");
@@ -583,7 +582,7 @@ test("wake-names-the-docs-library: the line names the library only where the ves
   const base = { observe: answered(UP), homes: answered("h"), index: answered(page([])) };
   const read = await wake({ run: runner({ ...base, docs: answered(status) }, calls) });
   assert.match(read, /^Library: tw5-docs \(TiddlyWiki docs, read-only\)/m);
-  assert.deepEqual(calls.docs, ["wiki", "status", "recipe=tw5-docs", "json=true"]);
+  assert.deepEqual(calls.docs, ["wiki", "status", "title=lar://tw5-docs/", "json=true"]);
   assert.deepEqual(calls.docs, core.docsArgv());
   const older = JSON.stringify({ ok: false, error: { code: "wiki-unreached", message: "wiki-unreached: wiki-status — no wiki \"tw5-docs\" this face reaches" } });
   const unreached = await wake({ run: runner({ ...base, docs: answered(older, 4) }) });

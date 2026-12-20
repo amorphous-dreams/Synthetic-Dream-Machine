@@ -52,9 +52,8 @@ Every write rides the put law: the root and the entry land through `engine.recor
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ stream · note · to · from · caused-by · about · slug · prev · carry · mode · mood · stance · aperture · ooda-ha · drift-ward · summoned · seat · model · title · container · mu
+!! takes ~ stream · note · to · from · caused-by · about · slug · prev · carry · mode · mood · stance · aperture · ooda-ha · drift-ward · summoned · seat · model · title · recipe · bag · mu
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 
 ```memetic-wikitext
 <<has entity=`arg` name=`mu` params=`takes/depth ~ the depth: ?0 the inbox, 00 a retract, _ a dry landing; none lands the entry`>>
@@ -81,6 +80,8 @@ Every write rides the put law: the root and the entry land through `engine.recor
 <<has entity=`arg` name=`summoned` params=`takes/word ~ the raw LARES_SUMMONED word (<pet>@<stream address>) a door hands on whole; the vessel fills stream and from off it`>>
 <<has entity=`arg` name=`seat` params=`takes/words ~ the stream root's seat: the harness the body runs in`>>
 <<has entity=`arg` name=`model` params=`takes/words ~ the stream root's model`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/home ~ the caller's own wiki, where its Spirit's stream stands; no caller speaks it, and to= names a place elsewhere`>>
+<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside your own wiki's stack; a bag that wiki does not stack refuses wiki-layer-unstacked and names the wikis that stack it`>>
 <<has entity=`arg` name=`title` params=`takes/title ~ beside mu=00, the entry withdrawn; absent, the stream's one head`>>
 ```
 
@@ -100,9 +101,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ stream-unnamed · stream-malformed · stream-forked · prev-unknown · note-needed · to-malformed · from-malformed · address-out-of-reach · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored
+!! refuses ~ recipe-unspoken · stream-unnamed · stream-malformed · stream-forked · prev-unknown · note-needed · to-malformed · from-malformed · address-out-of-reach · field-one-line · msg-absent · msg-not-yours · msg-answered · msg-followed · wiki-not-anchored
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`~ a msg lands in the caller's own wiki alone; nothing landed, and the refusal carries the same call without the word, saying so plainly where the word named another wiki`>>
 <<has entity=`refusal` name=`stream-unnamed` params=`cure/[[engine.msg.lands stream/<pet> note/<words>]] ~ a msg names the stream it writes as, or carries the summoned word that names it`>>
 <<has entity=`refusal` name=`stream-malformed` params=`cure/[[engine.msg.lands stream/<pet> note/<words>]] ~ a stream reads its Spirit's pet by the pet-name grammar: lowercase letters, digits and hyphens, never a # (a # carries the slot)`>>
 <<has entity=`refusal` name=`stream-forked` params=`~ the stream shows two heads or more; the answer names each as a call with prev set`>>
@@ -184,6 +186,6 @@ The intent door's `prev` keeps its own meaning, a chain head for a co-sign; this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;i9a9HDvexwbwEP_d7VKb3Bp4_MGVr6k88uvTbtunTbQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aM1SDNKDLXCO8BGguQa2lTk7c5fy_VIonDf-UIpew2Q`>>
 
 <<^ code=`&#x0004;` to=`?`>>

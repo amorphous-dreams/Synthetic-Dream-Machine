@@ -10,7 +10,7 @@
  */
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { buildKahuaProposal, kahuaBodyDigest } from "@lararium/mesh/kahua-stage";
-import { intentEntryCid, intentId, writeIntentEntry } from "@lararium/mesh/intent-entry";
+import { intentEntryCid, intentId, landIntent } from "@lararium/mesh/intent-entry";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import type { IntentSigner } from "@lararium/mesh/intent-issue";
@@ -49,7 +49,7 @@ export async function proposeDraftsToKahua(input: PageProposeInput): Promise<{ r
   try {
     entry = await buildKahuaProposal({ group: input.group, signer: input.atom, session: input.session, nonce: input.nonce, proposals, verbs: input.verbs });
   } catch (e) { throw new KahuaProposeRefused(e instanceof Error ? e.message : String(e)); }
-  input.plane.change((d) => writeIntentEntry(d, entry));
+  await landIntent(input.plane, entry);
   return { id: intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string }), cid: intentEntryCid(entry), proposals };
 }
 

@@ -5,7 +5,7 @@
  * entry carries the holder's signature (its own atom on this vessel admits it to its own plane); so the votum also carries the
  * VOWER's own proof: the vower's atom signs one domain-bound digest of the holder, the door verb and its arguments. The drain
  * reads that proof (`readShoreVotum`) and checks the VOWER's grant on the bag before it pays the write, never the holder's
- * reach alone, so the plane can tell a vow from the holder's own word. A plane verb `tiddler-put` / `tiddler-delete` with no
+ * reach alone, so the plane can tell a vow from the holder's own word. A plane verb among `SHORE_VOTUM_VERBS` with no
  * proof, a proof another key signed, or arguments moved after signing refuses by name, and an agent's relayed intent never
  * pays one (an agent acts as itself under a delegation; it carries no face's vow).
  *
@@ -18,8 +18,12 @@ import type { IntentSigner } from "./intent-issue.js";
 /** The domain a vower's proof binds: a signature over this digest serves no other act. */
 export const SHORE_VOTUM_DOMAIN = "lar:///ha.ka.ba/lares/api/pono/face-intent-plane#/shore-votum";
 
+/** A plane verb a shore votum carries: a put, a delete or a rename, through the holder's own door verb of that name. */
+export type ShoreVotumVerb = "tiddler-put" | "tiddler-delete" | "tiddler-rename";
 /** The plane verbs a shore votum carries: the holder's own door verbs. */
-export const SHORE_VOTUM_VERBS: ReadonlySet<string> = new Set(["tiddler-put", "tiddler-delete"]);
+export const SHORE_VOTUM_VERBS: ReadonlySet<string> = new Set<ShoreVotumVerb>(["tiddler-put", "tiddler-delete", "tiddler-rename"]);
+/** Whether `verb` names one a shore votum carries. */
+export const isShoreVotumVerb = (verb: unknown): verb is ShoreVotumVerb => typeof verb === "string" && SHORE_VOTUM_VERBS.has(verb);
 
 /** The vower's proof riding a votum's arguments (`vower`): its face, the atom key that signed, the signature. */
 export interface ShoreVowerProof { readonly face: string | null; readonly key: string; readonly sig: string }

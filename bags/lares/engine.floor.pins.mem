@@ -40,10 +40,10 @@ uri-path  = "engine.floor.pins"
 <<has entity=`arg` name=`step` params=`takes/word needs/required seat/1 as/<status|accept|seed> ~ status, accept or seed`>>
 <<has entity=`arg` name=`release` params=`takes/cid seat/2 as/<release> ~ accept: the release to walk to`>>
 <<has entity=`arg` name=`grain` params=`takes/word ~ status: canon, seed, shadow, lag or all`>>
-<<has entity=`arg` name=`title` params=`takes/title ~ status: the record the settle door holds for`>>
+<<has entity=`arg` name=`title` params=`takes/title ~ status: the record the settle door holds for; its address names the wiki whose floor mount the hold follows, the daemon's where it names none`>>
 <<has entity=`arg` name=`file` params=`takes/path ~ status: the carrier whose record bytes the floor must carry`>>
 <<has entity=`arg` name=`cid` params=`takes/cid ~ status: the record's envelope CID, in place of file`>>
-<<has entity=`arg` name=`recipe` params=`takes/slug ~ status: the recipe whose floor mount the settle door follows (daemon where unnamed)`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ status: the wiki as the address fold hands it to the settle door; a caller speaks the address`>>
 <<has entity=`arg` name=`genesis` params=`takes/dir ~ seed: the genesis dir`>>
 <<has entity=`arg` name=`image` params=`takes/digest ~ seed: print the pūlama frame for this image`>>
 <<has entity=`arg` name=`nexus` params=`takes/aid ~ the Nexus whose floor`>>
@@ -116,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Fxohvw-9EonrIvsOtyWzVAfMm2BIuN0lNaC8Pm154jQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ChfxLD4AM5aA6JJikkngHLRq1J9K2Ya3W03dkJi2NKo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

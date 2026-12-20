@@ -46,17 +46,22 @@ export function storeMemeSink(
       if (!rec || rec.meta?.deleted) return undefined;
       return rec.tiddler as unknown as TiddlerFields;
     },
-    ...(typeof store.headsWhere === "function" ? { headsWhere: (title: string, matches: (fields: Record<string, unknown>) => boolean) => store.headsWhere!(title, matches) } : {}),
-    land: async (fields, writtenOn) => {
+    ...(typeof store.headsNow === "function" ? { headsNow: () => store.headsNow!() } : {}),
+    ...(typeof store.holdsHeads === "function" ? { holdsHeads: (heads: readonly string[]) => store.holdsHeads!(heads) } : {}),
+    ...(typeof store.editedSince === "function" ? { editedSince: (title: string, base: readonly string[]) => store.editedSince!(title, base) } : {}),
+    ...(typeof store.getAt === "function" ? { readAt: (title: string, heads: readonly string[]) => { const at = store.getAt!(title, heads); return at && !at.meta?.deleted ? at.tiddler as Record<string, unknown> : null; } } : {}),
+    setAside: async (title) => (await store.get(title))?.meta?.deleted === true,
+    ...(typeof store.carriesMessage === "function" ? { carriesMessage: (message: string) => store.carriesMessage!(message) } : {}),
+    land: async (fields, writtenOn, message) => {
       const title = String(fields.title);
       const base = baseOf ? await baseOf(title) : null;
       const record: LarTiddlerRecord = {
         tiddler: { ...(fields as Record<string, unknown>), title },
         meta: base !== null ? { [OVERRIDE_BASE_META]: base } : {},
       };
-      return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}) });
+      return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}), ...(message !== undefined ? { message } : {}) });
     },
-    tombstone: (title) => store.tombstone(title, origin),
+    tombstone: (title, message, base) => store.tombstone(title, origin, message !== undefined || base !== undefined ? { ...(message !== undefined ? { message } : {}), ...(base !== undefined ? { base } : {}) } : undefined),
     // ONE CHANGE where the bag's document writes atomically; member by member where it cannot.
     tombstoneFamily: async (titles) => {
       if (typeof store.writeFamily === "function") { await store.writeFamily([], titles, origin, { bag }); return; }

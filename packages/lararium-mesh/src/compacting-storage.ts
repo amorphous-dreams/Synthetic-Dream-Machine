@@ -17,7 +17,7 @@
 
  */
 import * as A from "@automerge/automerge";
-import type { Chunk, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";
+import type { DocStorageChunk, DocStorage, DocStorageKey } from "./automerge-repo.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
 import { markEngineAct } from "./engine-raise-ledger.js";
@@ -39,17 +39,17 @@ export interface CompactingStorageOptions {
 }
 
 type Role = "snapshot" | "incremental";
-interface Counted { readonly key: StorageKey; readonly role: Role; readonly size: number }
+interface Counted { readonly key: DocStorageKey; readonly role: Role; readonly size: number }
 
-const roleOf = (key: StorageKey): Role | null => {
+const roleOf = (key: DocStorageKey): Role | null => {
   const role = key[1];
   return key.length === 3 && typeof key[0] === "string" && (role === "snapshot" || role === "incremental") ? role : null;
 };
-const nameOf = (key: StorageKey): string => key.join("\u0000");
-const under = (key: StorageKey, prefix: StorageKey): boolean => prefix.every((part, i) => key[i] === part);
+const nameOf = (key: DocStorageKey): string => key.join("\u0000");
+const under = (key: DocStorageKey, prefix: DocStorageKey): boolean => prefix.every((part, i) => key[i] === part);
 
 /** Wrap the Repo's storage so every document compacts by count and bytes (see the module head). */
-export function compactingStorage(inner: StorageAdapterInterface, opts: CompactingStorageOptions): StorageAdapterInterface & {
+export function compactingStorage(inner: DocStorage, opts: CompactingStorageOptions): DocStorage & {
   /** The incremental chunks this wrapper counts for `documentId` (a reading, for tests and the census). */
   incrementalsOf(documentId: string): number;
 } {
@@ -58,7 +58,7 @@ export function compactingStorage(inner: StorageAdapterInterface, opts: Compacti
   const counted = new Map<string, Map<string, Counted>>();
   const compacting = new Set<string>();
 
-  const count = (key: StorageKey, size: number): void => {
+  const count = (key: DocStorageKey, size: number): void => {
     const role = roleOf(key);
     if (role === null) return;
     const doc = key[0]!;
@@ -66,7 +66,7 @@ export function compactingStorage(inner: StorageAdapterInterface, opts: Compacti
     records.set(nameOf(key), { key: [...key], role, size });
     counted.set(doc, records);
   };
-  const uncount = (key: StorageKey): void => { counted.get(key[0] ?? "")?.delete(nameOf(key)); };
+  const uncount = (key: DocStorageKey): void => { counted.get(key[0] ?? "")?.delete(nameOf(key)); };
 
   const owed = (documentId: string): boolean => {
     let n = 0, bytes = 0;
@@ -80,7 +80,7 @@ export function compactingStorage(inner: StorageAdapterInterface, opts: Compacti
     const before = [...(counted.get(documentId)?.values() ?? [])];
     const binary = A.save(doc);
     const heads = [...A.getHeads(doc)].sort();
-    const key: StorageKey = [documentId, "snapshot", hex(sha256(utf8Bytes(heads.join(","))))];
+    const key: DocStorageKey = [documentId, "snapshot", hex(sha256(utf8Bytes(heads.join(","))))];
     await inner.save(key, binary);
     count(key, binary.length);
     let replaced = 0;
@@ -108,7 +108,7 @@ export function compactingStorage(inner: StorageAdapterInterface, opts: Compacti
       finally { compacting.delete(documentId); }
     },
     async remove(key) { await inner.remove(key); uncount(key); },
-    async loadRange(prefix): Promise<Chunk[]> {
+    async loadRange(prefix): Promise<DocStorageChunk[]> {
       const chunks = await inner.loadRange(prefix);
       for (const chunk of chunks) if (chunk.data !== undefined) count(chunk.key, chunk.data.length);
       return chunks;

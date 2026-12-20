@@ -14,7 +14,9 @@ import { wikiSkip, skipNote } from "./test-wiki.js";
 import {
   afterDispatch, canonBag, ManualBoundary, openDraft, remote, saveSequence, shoreRig, storeAbsent, storeDeleted, storeText, turns, typeInto, workingBag, type Rig,
 } from "./wiki-shore-rig.js";
-import { removeMeme, renameFamilyInWiki, wikiMemeSink } from "../src/place-meme.js";
+import { removeMeme, wikiMemeSink } from "../src/place-meme.js";
+import { makeTiddlerRenameReactor } from "../src/tiddler-verbs.js";
+import { seatShore } from "../src/island-recipe.js";
 
 const CARRIER = "text/memetic-wikitext+tiddlywiki";
 const hand = async (r: Rig, boundary: ManualBoundary): Promise<void> => {
@@ -116,13 +118,17 @@ describe.skipIf(wikiSkip)(`the family leaves as one change${skipNote}`, () => {
     const root = "lar:///t/family/rename-from";
     const to = "lar:///t/family/rename-to";
     await seeded(r, r.working, root);
-    const read = renameFamilyInWiki(r.wiki as never, root, to);
-    await hand(r, boundary);
-    expect(read.refusals).toEqual([]);
-    for (const title of titlesOf(root)) {
+    seatShore(r.engine, r.adaptor);
+    const ctx = { daemon: {} as never, invocation: { requestId: "r1" } as never, cap: async () => ({ ok: true }) };
+    const changesBefore = r.changes(workingBag);
+    expect(await makeTiddlerRenameReactor({ composite: r.composite, tw5: r.engine })({ recipe: "default", title: root, to }, ctx)).toMatchObject({ decision: "renamed" });
+    // THE NEXT READ SEES IT, and the family moved as one change.
+    expect(r.changes(workingBag) - changesBefore, "one change").toBe(1);
+    for (const title of titlesOf(root).filter((t) => t !== root)) {
       expect(r.wiki.getTiddler(title), `${title} left the wiki`).toBeUndefined();
       expect(storeAbsent(r, workingBag, title), `${title} left the store`).toBe(true);
     }
+    expect(r.wiki.getTiddler(root)?.fields["forward-to"]).toBe(to);
     expect(storeText(r, workingBag, `${to}#/a/deep`)).toBe("deep body");
     expect(storeText(r, workingBag, `${to}#/b`)).toBe("b body");
     expect(r.wiki.getTiddler(`${to}#/a`)?.fields["$fragment-parent"]).toBe(to);

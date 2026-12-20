@@ -20,13 +20,13 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 
-import { wikiTitle } from "@lararium/mesh/wiki-title";
+import { missSaid, wikiTitle } from "@lararium/mesh/wiki-title";
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor } from "../render.js";
-import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
-import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
+import { DoorUsage, guardDoor, runDoor, type DoorAnswer, type DoorPlan } from "./door-call.js";
+import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu, wordRuns } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { answerHouseDown } from "../house-down-get.js";
@@ -34,7 +34,7 @@ import { DaemonUnreachable } from "../verb-call.js";
 import { ArgsError, CALL_VERBS, parseArgs, splitCall, type CallLine, type ParsedArgs } from "../parse-args.js";
 import { VesselKeyAbsent } from "../env.js";
 import { cmdWatchLine } from "./watch-line.js";
-import { withdraw } from "../outbox.js";
+import { callPourAnswer, POURING_ENV, rest, settle, withdraw, type OutboxEntry } from "../outbox.js";
 import type { WorkPorts } from "../work-door.js";
 
 /** The heads that name the msg door: its verb word and its address. */
@@ -143,7 +143,11 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // THE ADDRESS RESOLVES IN THE VESSEL (shores-speak-the-address): an absolute `title=lar://<wiki>/…` rides as spoken, and the call
   // verb folds it through the island book the vessel's wiki holds (`foldAddressParams`), so the CLI and the MCP seat share one fold.
   const crossed = await crossHost(named as Record<string, string>, sources);
-  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } } };
+  // A LONG FILE'S PATH RIDES BESIDE ITS WORDS: a refusal that hands the call back names the file again, since words past one shell
+  // word's reach would print as a line no terminal can run.
+  const file = given["file"], words = crossed["text"];
+  const long = file !== undefined && file !== "-" && words !== undefined && !wordRuns("text", words) ? { file } : {};
+  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli", ...long } } };
 }
 
 /** The face a receipt names, as the answer prints it. */
@@ -211,18 +215,20 @@ export async function cmdCall(given: ParsedArgs, sources: CallSources = LIVE_SOU
   const withdrawn = withdrawCall(given);
   if (withdrawn !== null) return withdrawn;
   return guardDoor(given, "call", async () => {
+    // stdin reads once: a write rests in the outbox with the same bytes the call sends.
+    const once = stdinOnce(sources);
+    // A PUT OR MSG RESTS BEFORE IT IS SENT (outbox.ts): a call its caller ends while the house restarts leaves its word behind.
+    const rested = await restFirst(given, once);
     // THE KAIROS (outbox.ts): a call reaching the door pours what rests in the outbox first, oldest first.
     await pourOutbox();
     // A HOUSE THAT STANDS DOWN ANSWERS A `get` FROM ITS PROJECTION: no daemon holds the socket, so the bare file path (or the
     // await naming the command to run once the house stands) answers in the vessel's place (`house-down-get.ts`). The parser
     // lifts `json=true` off the line into a flag, so the line hands it back here: a caller that asked the envelope parses one.
     const down = (): number | null => answerHouseDown(["get", ...given.positional, ...(given.flags["json"] === true ? ["json=true"] : [])], houseRootNamed());
-    // stdin reads once: a write the door could not take rests in the outbox with the same bytes the call sent.
-    const once = stdinOnce(sources);
-    try { return await cmdCallLive(given, once); }
+    try { return rested === null ? await cmdCallLive(given, once) : await sendRested(given, once, rested); }
     catch (error) {
       if (given.command === "get" && houseStandsSilent(error)) { const said = down(); if (said !== null) return said; }
-      if (houseStandsSilent(error)) { const queued = await queueCall(given, once, error); if (queued !== null) return queued; }
+      if (houseStandsSilent(error)) { const queued = await queueCall(given, once, error, rested?.fresh); if (queued !== null) return queued; }
       throw error;
     }
   });
@@ -260,6 +266,66 @@ export function withdrawHeld(given: ParsedArgs, act: unknown, mu: unknown, head:
 /** The heads that name a write: the record writes and the msg door, by word or address. A write the door could not take queues. */
 const WRITE_HEADS: ReadonlySet<string> = new Set(["put", "delete", "rename", "msg", "lar:///engine.record.puts", "lar:///engine.record.removes", "lar:///engine.record.renames", "lar:///engine.msg.lands"]);
 
+/** The heads whose words rest in the outbox before they are sent. A delete or a rename rests only where no door answers: a
+ *  replay of a delete long after its caller left could take a page written since. */
+const REST_FIRST_HEADS: ReadonlySet<string> = new Set(["put", "msg", "lar:///engine.record.puts", "lar:///engine.msg.lands"]);
+
+interface Rested { readonly entry: OutboxEntry; readonly path: string; readonly fresh: boolean; readonly plan: DoorPlan }
+
+/** Rest a put's or msg's plan in the outbox, marked in flight; null where the line rests nothing (another head, a line that
+ *  plans no call, a replayed line, or a process that names no outbox). */
+async function restFirst(given: ParsedArgs, sources: CallSources): Promise<Rested | null> {
+  if (process.env[POURING_ENV] === "1" || msgWakeOf(given) !== null) return null;
+  let line: CallLine;
+  try { line = callLineOf(given); } catch { return null; }
+  if (!REST_FIRST_HEADS.has(line.words.join(" ").trim())) return null;
+  let plan: DoorPlan;
+  // A line that plans no call refuses by name where the call itself runs.
+  try { plan = (await callPlan(given, sources)).plan; } catch { return null; }
+  // A disk that takes no entry never stops a send: the call runs as it would with no outbox, and says so.
+  try {
+    const rested = rest({ kind: "call", verb: plan.verb, args: plan.args }, { hand: "cli" });
+    return rested === null ? null : { ...rested, plan };
+  } catch (error) {
+    console.error(`outbox: the write could not rest (${error instanceof Error ? error.message : String(error)}); sending it unrested`);
+    return null;
+  }
+}
+
+/**
+ * SEND A RESTED WRITE under its entry's request id, and settle the entry by what the house said: it burns where the write
+ * landed and sealed (or already stood), or where this caller heard it refused; `owed`, an unknown outcome, a silent door and an
+ * answer naming no decision keep it for the next pour.
+ */
+async function sendRested(given: ParsedArgs, sources: CallSources, rested: Rested): Promise<number> {
+  const { entry, path } = rested;
+  const head = String(rested.plan.args["verb"]);
+  const kept = (why: string): void => console.error(`outbox: kept ${entry.id} at ${path} (${why}); it pours at the next lares call`);
+  let keep: string | null = "the send ended with no answer";
+  let told = false;
+  let landed = false;
+  try {
+    return await cmdCallLive(given, sources, {
+      plan: rested.plan, requestId: entry.requestId,
+      heard: (answer) => {
+        told = true;
+        if (!answer.ok && answer.owed !== undefined) { keep = answer.message; return; }
+        // A refusal reaches this caller, who holds the words, save a not-yet; an answer is read by its own decision.
+        const read = callPourAnswer(answer.ok ? { ok: true, output: answer.output } : { ok: false, error: answer.message }, head);
+        keep = read.state === "owed" || read.state === "waiting" ? read.message : null;
+        landed = read.state === "landed" || read.state === "void";
+      },
+    });
+  } catch (error) {
+    // A silent house queues the call below, which says so itself; any other fault leaves the outcome unknown.
+    if (!told) { keep = error instanceof Error ? error.message : String(error); if (!houseStandsSilent(error)) kept(keep); }
+    throw error;
+  } finally {
+    settle(entry.id, keep !== null ? { keep } : landed ? "landed" : "burn");
+    if (told && keep !== null) kept(keep);
+  }
+}
+
 /** Sources whose stdin reads once and answers the same bytes after. */
 function stdinOnce(sources: CallSources): CallSources {
   let read: Promise<Buffer> | null = null;
@@ -279,7 +345,7 @@ export async function pourOutbox(): Promise<void> {
  * A WRITE THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX (iris.keeps.an-outbox): its plan, whole, as the door would have sent it,
  * and the call answers `queued` (exit 6, owed's kin) naming where it rests. Null where the line names no write.
  */
-export async function queueCall(given: ParsedArgs, sources: CallSources, error: unknown): Promise<number | null> {
+export async function queueCall(given: ParsedArgs, sources: CallSources, error: unknown, restedFresh?: boolean): Promise<number | null> {
   let planned: Awaited<ReturnType<typeof callPlan>>;
   try { planned = await callPlan(given, sources); } catch { return null; }
   const head = typeof planned.plan.args["verb"] === "string" ? planned.plan.args["verb"] : null;
@@ -293,7 +359,8 @@ export async function queueCall(given: ParsedArgs, sources: CallSources, error: 
     if (e instanceof OutboxUnseated) return null;
     throw e;
   }
-  const words = queuedWords(queued.path, queued.fresh);
+  // The entry this call rested before sending is new to the hand, though it already stands on disk.
+  const words = queuedWords(queued.path, restedFresh ?? queued.fresh);
   emit(given, {
     ok: false, requestId: queued.entry.requestId,
     data: { ...owedBand(queued.entry), queued: queued.entry.id, path: queued.path, requestId: queued.entry.requestId, why },
@@ -333,9 +400,9 @@ function houseRootNamed(): string | null {
   return null;
 }
 
-async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<number> {
+async function cmdCallLive(given: ParsedArgs, sources: CallSources, sent?: { readonly plan: DoorPlan; readonly requestId: string; readonly heard: (answer: DoorAnswer) => void }): Promise<number> {
   {
-    const { plan } = await callPlan(given, sources);
+    const plan = sent?.plan ?? (await callPlan(given, sources)).plan;
     const args: ParsedArgs = given;
     // THE LONG LINE (landing 16): a watch holds its calls in a loop, one has line per change (`commands/watch-line.ts`).
     if (plan.args["verb"] === "watch") return await cmdWatchLine(args, plan);
@@ -344,7 +411,7 @@ async function cmdCallLive(given: ParsedArgs, sources: CallSources): Promise<num
     // envelope verbatim, on a terminal or a pipe.
     const prose = swordAlone(params) ? { ...args, flags: { ...args.flags, json: true } }
       : args;
-    const ran = await runDoor(prose, typeof plan.args["verb"] === "string" ? plan.args["verb"] : "-", plan);
+    const ran = await runDoor(prose, typeof plan.args["verb"] === "string" ? plan.args["verb"] : "-", plan, sent === undefined ? {} : { requestId: sent.requestId, heard: sent.heard });
     if (!ran.ok) return ran.exit;
     // A DOOR THE TERMINAL RUNS (landing 9): the vessel bound the act by its address and answered `handler/host` with the bound
     // params; the terminal's own door runs them (a residency act reads host files and asks y/N; the draft pull), a `_` carry
@@ -395,13 +462,16 @@ function printAnswer(args: ParsedArgs, ran: Ran): number {
       const { has, human, ...rest } = ran.output;
       if (typeof human === "string" && human !== "") console.log(human);
       else if (typeof has === "string") console.log(has);
-      for (const [key, value] of Object.entries(rest)) console.log(`${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
+      for (const [key, value] of Object.entries(rest)) console.log(`${key}: ${typeof value === "string" ? value : wordsOf(value) ?? JSON.stringify(value)}`);
     },
   });
   return 0;
 }
 
-interface GotTiddler { fields: Record<string, string>; hash: string; textHash: string | null; bag: string | null; position: string; family?: string; omitted?: string[] }
+/** The words a part of an answer says of itself (`movedTo`, `mentions`), or null. */
+const wordsOf = (part: unknown): string | null => { const said = (part as { words?: unknown } | null | undefined)?.words; return typeof said === "string" ? said : null; };
+
+interface GotTiddler { fields: Record<string, string>; hash: string; base?: string; textHash: string | null; bag: string | null; position: string; family?: string; omitted?: string[] }
 interface GotMeme { uri: string; text?: string; slotText?: string; canonicalHash: string; bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }>; slot?: string; page?: { page: number; pages: number } }
 interface GotAperture { asked: string | null; applied: string; why: string }
 interface GotNext { aperture: string; after?: string }
@@ -445,7 +515,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   // The family listing (a get with meme and no title) answers its roots.
   if (!meme && !tiddler && Array.isArray(output["roots"])) return printAnswer(args, ran);
   if (!meme && !tiddler) {
-    const message = `no tiddler at ${title}`;
+    const message = missSaid(output, title);
     // A MISS READS AS A MISS: the data carries no `title`, `address` or `tiddler` field, which a check script would read as a hit.
     const { title: _missed, address: _at, tiddler: _none, ...rest } = output;
     emit(args, { ok: false, requestId: ran.requestId, data: rest, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
@@ -509,13 +579,15 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
       }
       const record = tiddler!;
       const { text, ...rest } = record.fields;
+      const moved = wordsOf(output["movedTo"]);
+      if (moved !== null) console.error(`lares get: ${moved}`);
       if (alone) stdout.write(meant!);
       else {
         for (const [name, value] of Object.entries(rest)) stdout.write(`${name}: ${value}\n`);
         if (typeof text === "string") stdout.write(`\n${text}${text.endsWith("\n") ? "" : "\n"}`);
       }
       if (has) console.error(has);
-      console.error(`base: ${record.hash}`);
+      console.error(`base: ${record.base ?? record.hash}`);
       if (record.bag) console.error(`bag: ${record.bag}`);
       if (record.position !== "plain") console.error(`position: ${record.position} of ${record.family ?? title}`);
       if (record.omitted?.length) console.error(`omitted: ${record.omitted.join(", ")}`);
@@ -648,7 +720,13 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
         ? `  in ${receipt["bag"]}${landedFace(receipt)} (your personal layer: this face holds no writer's seat in the wiki's working layer; \`lares meme offer\` carries a record from here)`
         : `  in ${receipt["bag"]}${landedFace(receipt)}`);
       // THE ANSWER NAMES ITS REST: `rested` once the vessel's store holds the put on disk; otherwise the vessel's reason.
-      if (decision === "put" && receipt["rested"] === true) console.log("  rested: on disk");
+      if (decision === "put" && receipt["rested"] === true) {
+        // "ON DISK" COMES FROM WHAT THE PROJECTOR DID: a file stands (`filed`), or the answer names the title that got none and why.
+        const noFile = Array.isArray(receipt["noFile"]) ? receipt["noFile"] as Array<{ title?: string; why?: string }> : [];
+        if (receipt["filed"] === true) console.log("  rested: on disk");
+        else if (noFile.length > 0) for (const gone of noFile) console.log(`  rested in the store; no file: ${gone.title ?? "a title"}: ${gone.why ?? "the projector named no reason"}`);
+        else console.log("  rested in the store (no disk projector answered for a file)");
+      }
       if (decision === "put" && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);
@@ -671,7 +749,7 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   // A refusal the family law answers rides the receipt with the consequence it read: the code leads the message.
   const refusal = decision === "refused" && typeof receipt["refusal"] === "string" ? receipt["refusal"] : null;
   const message = decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now`
-                : decision === "absent" ? `no tiddler at ${title}`
+                : decision === "absent" ? missSaid(receipt, title)
                 : refusal ? String(receipt["why"] ?? `${refusal}: ${title}`) : `${decision}: ${title}`;
   const read = receipt["consequence"] as { acts?: Array<{ title: string; address?: string; act: string; bag?: string | null; shadowed?: string[]; reveals?: string | null }>; leaves?: Array<{ title: string; address?: string; why: string }> } | undefined;
   /** One act as a line: the layer it writes and what the wiki reads afterward. */
@@ -695,6 +773,8 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
       const tombstoned = Array.isArray(receipt["tombstoned"]) ? (receipt["tombstoned"] as unknown[]).length : null;
       const retracted = Array.isArray(receipt["retracted"]) ? (receipt["retracted"] as unknown[]).length : null;
       if (tombstoned !== null || retracted !== null) console.log(`  tombstoned ${tombstoned ?? 0}${retracted ? ` · retracted ${retracted}` : ""}`);
+      const mentions = wordsOf(receipt["mentions"]);
+      if (mentions !== null) console.log(`  ${mentions}`);
       if (typeof receipt["bag"] === "string") console.log(`  in ${receipt["bag"]}${landedFace(receipt)}`);
       if (receipt["hash"]) console.log(`  base: ${receipt["hash"]}`);
       if (receipt["canonicalHash"]) console.log(`  base: ${receipt["canonicalHash"]} (carrier)`);
@@ -712,7 +792,7 @@ function printRename(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   const code = decision === "renamed" ? "ok" : decision === "conflict" ? "conflict" : decision === "absent" ? "not-found" : "verb-error";
   const refusal = decision === "refused" && typeof receipt["refusal"] === "string" ? receipt["refusal"] : null;
   const message = decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now`
-                : decision === "absent" ? `no tiddler at ${title}`
+                : decision === "absent" ? missSaid(receipt, title)
                 : refusal ? String(receipt["why"] ?? `${refusal}: ${title}`) : `${decision}: ${title}`;
   const relinked = (receipt["relinkedAddresses"] ?? receipt["relinked"] ?? []) as string[];
   emit(args, {

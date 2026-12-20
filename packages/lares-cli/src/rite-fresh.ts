@@ -40,7 +40,7 @@ export interface FreshDeps {
   digest(): Promise<string | null>;
   /** The build stamp a tree carries (`<tree>/node_modules/.lares-build/source-digest`); null where none stands. */
   stampOf(tree: string): string | null;
-  /** `pnpm run build:host` in the checkout, its words on stderr; the exit status. */
+  /** The host build in the checkout (`buildHost`: install to the lockfile, then `pnpm run build:host`), its words on stderr; the exit status. */
   build(): Promise<number>;
   /** The release `cli/current` names now (its real path); null where none stands. */
   release(): string | null;
@@ -51,6 +51,26 @@ export interface FreshDeps {
 }
 
 const short = (s: string): string => s.slice(0, 12);
+
+/**
+ * THE HOST BUILD'S TWO STEPS, in order: the checkout's packages come level with the lockfile, then the host CLI builds. The sync
+ * moves the lockfile and never `node_modules`, so a build straight after it runs the tools of the last install: another bundler writes other bytes
+ * into the tracked plugin files, the checkout reads dirty, and the next raise refuses there. A level tree passes the first step
+ * within seconds, so it runs every time. The first step that fails ends the build.
+ */
+export const hostBuildSteps = (checkout: string): readonly (readonly string[])[] => [
+  ["--dir", checkout, "install", "--frozen-lockfile", "--silent"],
+  ["--dir", checkout, "run", "--silent", "build:host"],
+];
+
+/** Runs the steps through `pnpm`, one after another; the first failing exit, else 0. */
+export async function buildHost(checkout: string, pnpm: (args: readonly string[]) => Promise<number>): Promise<number> {
+  for (const step of hostBuildSteps(checkout)) {
+    const code = await pnpm(step);
+    if (code !== 0) return code;
+  }
+  return 0;
+}
 
 /**
  * THE FRESH STEP, after the sync and before the stage. Answers null where this run already stands for the head (the fresh run

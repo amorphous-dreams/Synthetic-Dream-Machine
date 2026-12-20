@@ -7,7 +7,7 @@
  *   normalize <file.mem ...> [grammar=true]
  *   check <file.mem ...> [gradient=true | edges=true | sitting=true | grammar=true]
  *   project <file.mem> to=md [out=<path>]
- *   project <file.mem | lar:uri> to=<md|html|tid|json> (recipe=<slug> | bag=<slug>) [out=<path>]
+ *   project <file.mem | address> to=<md|html|tid|json> [bag=<slug>] [out=<path>]   — the address names the wiki (`lar://herm/…`)
  *   project <file.mem> to=md [dialect=CommonMark|GFM|kramdown-rfc2629]   — RFC 7764 variant; CommonMark default
  *   project <file.mem> to=md [tongue=<bcp47>]   — weave sigil head names through their tongue's primary mirror; canonical default
  *   project to=md check=<file.md | dir>   — prove currency by re-projection alone; writes nothing
@@ -26,13 +26,13 @@
  *
  * THE CONTAINER LAW (every store-backed seat):
  *   · no target        — `no-container` refusal before file reads, socket dials or daemon starts.
- *   · recipe=default — the daemon's own wiki (`recipes/default`), its cascade routing
+ *   · lar:///…       — the daemon's own wiki (`recipes/default`), its cascade routing
  *                        the records to the top bag as an in-wiki edit would.
- *   · recipe=<slug>  — an edit AS that wiki: its designated writable bag, write-then-sync.
- *   · bag=<slug>     — a residency placement into that layer of the wiki's stack (recipe=<slug>; none names the daemon wiki); a layer the wiki does not stack refuses `wiki-layer-unstacked`.
+ *   · lar://<wiki>/… — an edit AS that wiki: its designated writable bag, write-then-sync.
+ *   · bag=<slug>     — a residency placement into that layer of the addressed wiki's stack; a layer the wiki does not stack refuses `wiki-layer-unstacked`.
  *   · tree=true        — (the listing, `lares get meme=true`) nest each root's slot tree beneath it; roots + canonical hash alone otherwise.
  *
- * The listing names EVERY root its seat holds. `bag=` lists that one bag's records; `recipe=<slug>` lists the
+ * The listing names EVERY root its seat holds. `bag=` lists that one bag's records; `title=lar://<wiki>/` lists the
  * roots the wiki's whole stack resolves, as `lares get title=lar://<wiki>/…` reads them (a tombstone in the working layer
  * shadows canon, so a carrier the wiki removed lists nowhere), each entry naming the bag that answered.
  *
@@ -89,6 +89,7 @@ import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { projectSubmission, PROFILES, profileOf, recordedTargetOf, resolveWeaveTarget, type WeaveProfile } from "@lararium/tw5/weave";
 import { homedInTheKahuWorkingLayer, readCarrierShape, readCarrierEdges, readCarrierLifecycle, checkCarrierLifecycle, memeticVerdict } from "@lararium/tw5";
 import { verifyBcc, classifyPostEot, stampCarrier } from "@lararium/memetic-frame";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { newChangeId } from "@lararium/mesh/residency-actions";
 import { faceSigningSeat, runPromoteCheckBytes } from "@lararium/node";
 import { vesselDid, larSealHome } from "../env.js";
@@ -138,18 +139,21 @@ function usage(): void { for (const line of helpLines("meme")) console.error(lin
  * at that address, which a file still unsent may differ from.
  */
 export function projectPlan(args: ParsedArgs): ProjectPlan {
-  const source = args.positional[1];
-  if (!source) throw new UsageError("the verb needs a source: a file, or a lar: uri");
+  const source = args.positional[1] ?? (typeof args.options["title"] === "string" ? args.options["title"].trim() : "");
+  if (!source) throw new UsageError("the verb needs a source: a file, or a lar: address");
   const to = typeof args.options["to"] === "string" ? args.options["to"].trim() : "";
   if (!(PROJECT_TARGETS as readonly string[]).includes(to)) {
     throw new UsageError(`to= names the target, one of ${PROJECT_TARGETS.join(" · ")}${to ? ` (got "${to}")` : ""}`);
   }
   const target = to as ProjectTarget;
-  const needsStore = source.startsWith("lar:") || target !== "md";
-  // A local projection names no store, yet a bare `recipe=`/`bag=` flag still refuses before any output lands.
-  const named = containerArgs(args, "meme project");
+  // A realm's prefix stands before the scheme (`forge:lar:///…`), so the address reads by its form, never by its first letters.
+  const read = readQualifiedLar(source);
+  const addressed = source.startsWith("lar:") || read.ok || read.refusal !== "not-lar";
+  const needsStore = addressed || target !== "md";
+  // A local projection names no store, yet a bare `bag=` flag still refuses before any output lands.
+  const named = containerArgs(args, "meme project", "read", addressed ? source : undefined);
   const cont = needsStore ? named : {};
-  if (source.startsWith("lar:")) return { seat: "daemon", to: target, uri: source, container: cont };
+  if (addressed) return { seat: "daemon", to: target, uri: source, container: cont };
   if (target === "md") return { seat: "local", to: target, file: source, container: cont };
   return { seat: "daemon", to: target, file: source, container: cont };
 }
@@ -669,7 +673,7 @@ async function memeProject(args: ParsedArgs): Promise<number> {
       ...(out ? { out, ...(typeof meta === "string" ? { outMeta: `${out}.meta` } : {}) } : { text }),
       ...(typeof meta === "string" ? { meta } : {}),
     },
-    // The rendered text alone reaches stdout, so `lares meme project <uri> recipe=<slug> to=html > file` carries it.
+    // The rendered text alone reaches stdout, so `lares meme project <address> to=html > file` carries it.
     human: () => {
       if (out) console.log(`projected ${uri} -> ${out} (${plan.to})`); else stdout.write(text);
     },

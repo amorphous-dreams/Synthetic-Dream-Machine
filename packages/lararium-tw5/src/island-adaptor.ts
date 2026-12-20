@@ -258,7 +258,10 @@ export const HAND_ACT = "hand";
 export const PARALLEL_DRAFT_ACT = "parallel-draft";
 
 /** A put's rest (`IslandAdaptor.titlesRested`): `rested` true once every title sits on disk, else false with the reason. */
-export type TitlesRested = { readonly rested: true } | { readonly rested: false; readonly why: string };
+export type TitlesRested = { readonly rested: true; readonly noFile?: readonly { readonly title: string; readonly why: string }[]; readonly filed?: boolean } | { readonly rested: false; readonly why: string };
+
+/** The disk projector's reading of one title's file once it settles: the files that stand, or why none does. */
+export type FileReader = (title: string) => Promise<{ readonly files: readonly string[] } | { readonly why: string }>;
 
 /** What one write an act moved leaves for that act's answer: who moved which record, from what to what, by which act. */
 export interface ShoreReceipt {
@@ -734,8 +737,20 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       } finally { this._firing--; }
     }
     if (!this.caps.receipt) return { rested: false, why: "no receipt capability stands over this shore: the record stands in its layer's document, and no vessel store answered for its rest" };
-    return { rested: true };
+    const read = this._fileReader;
+    if (read === null) return { rested: true };
+    const noFile: { title: string; why: string }[] = [];
+    for (const title of new Set(titles)) {
+      if (neverPersists(title) || title.includes("#")) continue;   // a fragment owns no file: its root does
+      const answer = await read(title);
+      if ("why" in answer) noFile.push({ title, why: answer.why });
+    }
+    return { rested: true, filed: noFile.length === 0, ...(noFile.length > 0 ? { noFile } : {}) };
   }
+
+  /** The reader a vessel seats where a disk projector mounts: a put's answer says "on disk" from what it reads. */
+  seatFileReader(read: FileReader | null): void { this._fileReader = read; }
+  private _fileReader: FileReader | null = null;
 
   /** True when a wiki notification repeats the value the last wave left. */
   isFoam(title: string, value: unknown | null): boolean {
@@ -811,6 +826,32 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     return false;
   }
 
+  /** True while the wiki holds a value of `title` some hand wrote and no store has yet: a marked save, or a write the bridge has not heard. */
+  unsentHand(title: string): boolean {
+    const wiki = this.tw5.$tw.wiki;
+    const standing = wiki.getTiddler(title) ?? null;
+    // A marked title holds a hand even when its state has returned to the landed value: the flush decides
+    // from the state at flush, and a write still in flight for it must be superseded before this wave lands.
+    if (this.drain.owes(title) && !this.drain.parked(title)) return true;
+    // A SHADOW CARRIES NO HAND. TiddlyWiki answers a plugin's shadow where the wiki holds no record of its
+    // own; nobody wrote it and no wave landed it. A hand that reveals a shadow marks the title (the bridge
+    // saves what the wiki shows), so an unmarked shadow meets a wave as an empty title does and the wave
+    // lands over it.
+    if (standing !== null && typeof wiki.tiddlerExists === "function" && !wiki.tiddlerExists(title)) return false;
+    // A HAND THE BRIDGE HAS NOT HEARD YET: the wiki moved past this shore's own unlanded write (a save deleted its draft) and the
+    // change dispatch that tells it still waits on the wiki's tick. Where that write was the title's first, the wiki and the ledger
+    // both read empty, so only the sent value shows the move.
+    if (this.sent.has(title)) return !same(standing, this.sent.get(title) ?? null) || (!same(standing, this._knownOf(title)) && this.sent.get(title) !== standing);
+    return !same(standing, this._knownOf(title));
+  }
+
+  /** Let each waiting hand of `titles` leave for its store, and the waves behind it land. A refused save stays owed on the alert rail. */
+  async handsLeave(titles: readonly string[]): Promise<void> {
+    await this.awaitWikiDispatch();
+    for (const title of titles) if (this.drain.owes(title)) await this._drainTitle(title);
+    await this.landingIdle();
+  }
+
   /**
    * `landed` when the change landed (or had nothing to land); `hand` when a hand stands and must leave first; `stale` when an
    * own write moved `sent` since the prepare. Either of the last two writes nothing and takes `_landOne`.
@@ -833,26 +874,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // preloaded the seed through the same form and stood the books from it (`standFromSeed`), so no landing re-lands a preload.
     const incoming = live ? new this.tw5.$tw.Tiddler(naluFieldsOf({ title, record, ...(bag !== undefined ? { bag } : {}) })) : null;
     const standing = wiki.getTiddler(title) ?? null;
-    const known = this._knownOf(title);
     if (this.landing?.isStopped()) return "landed";
-    // A marked title holds a hand even when its state has returned to the landed value: the flush decides
-    // from the state at flush, and a write still in flight for it must be superseded before this wave lands.
-    const marked = this.drain.owes(title) && !this.drain.parked(title);
-    // A SHADOW CARRIES NO HAND. TiddlyWiki answers a plugin's shadow where the wiki holds no record of its
-    // own; nobody wrote it and no wave landed it. A hand that reveals a shadow marks the title (the bridge
-    // saves what the wiki shows), so an unmarked shadow meets a wave as an empty title does and the wave
-    // lands over it.
     // AN ACT'S REMOVAL OWNS THE WIKI'S VIEW of its title until it leaves: a queued wave of the title's earlier write never lands it back.
     const removal = this.actRemovals.get(title);
     if (!handSettled && removal && this._removalStands(title, removal)) return "landed";
-    const shadowOnly = standing !== null && typeof wiki.tiddlerExists === "function" && !wiki.tiddlerExists(title);
-    // A HAND THE BRIDGE HAS NOT HEARD YET: the wiki moved past this shore's own unlanded write (a save deleted its draft) and the
-    // change dispatch that tells it still waits on the wiki's tick. Where that write was the title's first, the wiki and the ledger
-    // both read empty, so only the sent value shows the move.
-    const unheard = !shadowOnly && this.sent.has(title) && !same(standing, this.sent.get(title) ?? null);
-    const isHand = !handSettled
-      && (marked || unheard || (!shadowOnly && !same(standing, known) && !(this.sent.has(title) && this.sent.get(title) === standing)));
-    if (isHand) return "hand";
+    if (!handSettled && this.unsentHand(title)) return "hand";
     // AN OWN WRITE MOVED SINCE THE PREPARE: the composition the prepare read misses it, so the wave never lands a stale answer over it.
     if (this.sent.has(title) !== prepared.sentHas || this.sent.get(title) !== prepared.sentValue) return "stale";
     // THE COMPOSITION MOVED SINCE THE PREPARE: its answer may stand older than the store now holds, so the change prepares afresh.
@@ -1862,15 +1888,17 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * leaves as a tombstone that keeps that record hidden (the browser's delete of a canon tiddler stays gone); any other
    * member retracts to absent from `bag`, so no tombstone rises over nothing. A layer beneath `bag` this composition could
    * not read (a recipe slot the composer skipped, a stand-in for an unread document: `unknownBeneath`) counts as holding
-   * every member, since another face's composition of the same recipe reads what it holds.
+   * every member, since another face's composition of the same recipe reads what it holds. A member that took an edit past the heads
+   * the hand read (`base`) leaves as a tombstone too: the key leaving would take those newer words in silence, and the kāpae keeps them beneath.
    */
-  private async _leavesAs(bag: string, members: readonly string[]): Promise<{ tombstones: string[]; retracts: string[] }> {
+  private async _leavesAs(bag: string, members: readonly string[], base?: readonly string[]): Promise<{ tombstones: string[]; retracts: string[] }> {
     if (this.store.unknownBeneath?.(bag)) return { tombstones: [...members], retracts: [] };
     const at = this.store.layerIndexOf(bag);
     const tombstones: string[] = [];
     const retracts: string[] = [];
     for (const member of members) {
-      const lower = (await this.store.resolveAll(member)).some((entry) => this.store.layerIndexOf(entry.bagId) < at);
+      const lower = (await this.store.resolveAll(member)).some((entry) => this.store.layerIndexOf(entry.bagId) < at)
+        || (base !== undefined && this._storeFor(bag)?.editedSince?.(member, base) != null);
       (lower ? tombstones : retracts).push(member);
     }
     return { tombstones, retracts };
@@ -2005,7 +2033,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // no component leaves as the single tombstone it always was.
       const leaving = this._leavingWith(title, bag);
       for (const rider of leaving.riders) this.sent.set(rider.uri, null);
-      const issued = this._leavesAs(bag, [title, ...leaving.riders.map((rider) => rider.uri)]).then((leaves) => leaving.riders.length > 0 || leaves.retracts.length > 0
+      const issued = this._leavesAs(bag, [title, ...leaving.riders.map((rider) => rider.uri)], base).then((leaves) => leaving.riders.length > 0 || leaves.retracts.length > 0
         ? this._issueGroup(bag, base, [], leaves.tombstones, origin, leaves.retracts)
         : this.store.tombstoneInBag(bag, title, origin, base ? { base } : undefined)
           .catch(async (error: unknown) => {
@@ -2078,6 +2106,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // THE ACT TAGS AS IT CROSSES: the receipt of the title's next write names it; a hand no act names reads `hand`.
     if (act === undefined) this.handActs.delete(title);
     else this.handActs.set(title, act);
+  }
+
+  /** NAME THE HEADS THE NEXT HAND OF `title` BUILDS ON: the write lands at them in `bag`, beside whatever landed since. */
+  landAt(title: string, bag: string, heads: readonly string[]): void {
+    this.handBase.set(title, { bag, heads });
   }
 
   /**

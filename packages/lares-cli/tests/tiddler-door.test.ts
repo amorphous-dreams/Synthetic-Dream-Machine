@@ -184,7 +184,24 @@ describe("a line the terminal prints hands straight back: another wiki's record 
     expect(moved).toContain(`renamed: ${AT} -> lar://herm/#Room%204\n`);
     expect(moved).toContain("relinked lar://herm/#A");
     h.reply = { recipe: "herm", title: TITLE, address: AT, tiddler: null, ...carrier("engine.record.reads") };
-    expect((await prose(said("get", `title=${AT}`))).err.join("\n")).toContain(`no tiddler at ${AT}`);
+    expect((await prose(said("get", `title=${AT}`))).err.join("\n")).toContain(`no meme/tiddler at ${AT}`);
+  });
+
+  test("RED: a get of a renamed title says first that it moved; a delete and its preview each print who still names the title in one line; CONTROL: an answer with neither prints neither", async () => {
+    const record = { recipe: "herm", title: TITLE, address: AT, tiddler: { fields: { title: TITLE, text: "x" }, hash: "h", textHash: null, bag: null, position: "plain" }, has: "<<~ has>>", ...carrier("engine.record.reads") };
+    const words = "this meme/tiddler moved to lar://herm/ha.ka.ba/y", said5 = "still named by 2 memes/tiddlers: lar://herm/#A · lar://herm/#B";
+    h.reply = { ...record, movedTo: { title: "lar:///ha.ka.ba/y", address: "lar://herm/ha.ka.ba/y", words } };
+    expect((await prose(said("get", `title=${AT}`))).err[0]).toBe(`lares get: ${words}`);
+    h.reply = record;
+    expect((await prose(said("get", `title=${AT}`))).err.join("\n")).not.toContain("moved");
+    const removed = { recipe: "herm", title: TITLE, address: AT, decision: "removed", ...carrier("engine.record.removes") };
+    const mentions = { count: 2, named: ["lar://herm/#A", "lar://herm/#B"], words: said5 };
+    h.reply = { ...removed, mentions };
+    expect((await prose(said("delete", `title=${AT}`))).out.split("\n").filter((line) => line.includes("still named"))).toEqual([`  ${said5}`]);
+    h.reply = { ...removed, dry: "summary", mentions };
+    expect((await prose(said("delete", `title=${AT}`, "mu=pentacle"))).out).toContain(`mentions: ${said5}\n`);
+    h.reply = removed;
+    expect((await prose(said("delete", `title=${AT}`))).out).not.toContain("still named");
   });
 });
 
@@ -381,6 +398,17 @@ describe("the wiki door keeps its engine verbs; a filter pages through `get filt
     h.calls.length = 0;
     expect((await run(argv("wiki", ["render", "[tag[export]]"], { recipe: "notes", output: "workspace", target: "h1" }))).exit).toBe(2);
     expect(h.calls).toEqual([]);
+  });
+  test("RED: a span and a survey name their wiki whole; a workspace filter rides its own word", async () => {
+    expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/", text: "{{T}}" })).args).toEqual({ title: "lar://notes/", text: "{{T}}" });
+    expect(wikiParsePlan(argv("wiki", [], { title: "lar:///", text: "{{T}}" })).args).toEqual({ title: "lar:///", text: "{{T}}" });
+    expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/#T" })).args).toEqual({ title: "lar://notes/#T" });
+    expect(() => wikiRenderPlan(argv("wiki", [], { title: "lar://notes/a.b.c/x", text: "{{T}}" }))).toThrow(/one source/);
+    expect(wikiRenderPlan(argv("wiki", [], { title: "lar://notes/", filter: "[tag[x]]", output: "workspace" })))
+      .toEqual({ verb: "wiki-render-out", args: { title: "lar://notes/", filter: "[tag[x]]", output: "workspace" } });
+    h.reply = { recipe: "notes", working: null, layers: [] };
+    await run(argv("wiki", ["status"], { title: "lar://notes/" }));
+    expect(h.calls).toEqual([{ verb: "wiki-status", args: { title: "lar://notes/" } }]);
   });
   test("a render names one source", () => {
     expect(() => wikiRenderPlan(argv("wiki", ["T"], { recipe: "default", text: "span" }))).toThrow(/one source/);
@@ -644,6 +672,16 @@ describe("a get by title answers on a gradient", () => {
     expect(data).not.toHaveProperty("tiddler");
   });
 
+  test("RED: a get, a delete and a rename that miss print the vessel's own words, and the data carries the miss a program reads", async () => {
+    const miss = { kind: "beneath-only", beneath: { count: 1, names: ["api"] }, words: "no meme/tiddler at T in this copy; 1 meme/tiddler beneath: api" };
+    h.reply = { recipe: "default", title: "T", tiddler: null, miss, ...by("engine.record.reads") };
+    expect(await run(line("get", "title=T"))).toMatchObject({ exit: 3, printed: { error: { code: "not-found", message: miss.words }, data: { miss } } });
+    h.reply = { recipe: "default", title: "T", decision: "absent", miss, ...by("engine.record.removes") };
+    expect(await run(line("delete", "title=T"))).toMatchObject({ exit: 3, printed: { error: { message: miss.words } } });
+    h.reply = { recipe: "default", title: "T", to: "U", decision: "absent", miss, ...by("engine.record.renames") };
+    expect(await run(line("rename", "title=T", "to=U"))).toMatchObject({ exit: 3, printed: { error: { message: miss.words } } });
+  });
+
   test("an absent record exits not-found, and the family listing (meme=true, no title) answers its roots", async () => {
     h.reply = { recipe: "default", title: "T", tiddler: null, ...by("engine.record.reads") };
     expect(await run(line("get", "title=T"))).toMatchObject({ exit: 3, printed: { ok: false, error: { code: "not-found" } } });
@@ -777,7 +815,7 @@ describe("a get aperture=arc answers the carrier through a pipe (the carrier-fir
     const r = await prose(piped("get", "title=lar:///t/x", "aperture=arc"), true);
     expect(r.exit).toBe(3);
     expect(r.out).toBe("");
-    expect(r.err.join(" ")).toMatch(/no tiddler at lar:\/\/\/t\/x/);
+    expect(r.err.join(" ")).toMatch(/no meme\/tiddler at lar:\/\/\/t\/x/);
   });
 });
 

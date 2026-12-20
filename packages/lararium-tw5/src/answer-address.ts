@@ -15,6 +15,7 @@
  * act, name the affordance there, and this pass leaves each as it stands.
  */
 import { addressOf, faceOfVisit, type AddressReach } from "@lararium/mesh/address-fold";
+import { mentionsOf, missWords, movedWords, type Mentions, type Miss, type MovedTo } from "@lararium/mesh/wiki-title";
 import { quoted } from "./has-line.js";
 import { readSigilAttrs } from "./sigil-attrs.js";
 import type { CallPlan } from "./modules/call.js";
@@ -59,7 +60,7 @@ function hasNamed(has: string, names: (name: string) => string | null): string {
  * The answer with every record it names spelled as an address. `reach` null: the reader stands inside the one wiki that answers, so
  * each title already reads as its address.
  */
-export function addressedAnswer(answer: Fields, plan: Pick<CallPlan, "address" | "params">, reach: AddressReach | null): Fields {
+export function addressedAnswer({ built, ...answer }: Fields, plan: Pick<CallPlan, "address" | "params">, reach: AddressReach | null): Fields {
   if (answer["handler"] !== undefined) return answer;
   // ONE ASK OF MANY WIKIS spells each record's address where it read it (`visited`), since its records rest in no one wiki.
   if (isFields(answer["visited"])) return answer;
@@ -67,17 +68,33 @@ export function addressedAnswer(answer: Fields, plan: Pick<CallPlan, "address" |
   // ANOTHER LIT FACE ANSWERED (`visit: true`, its ordinal in `face`): its realm stands in front, and a face no pet name reaches leaves the title bare.
   const visited = reach !== null && answer["visit"] === true ? faceOfVisit(answer["face"], reach) : undefined;
   const elsewhere = reach !== null && (visited !== undefined || space !== (reach.here ?? "default"));
-  const spell = (title: string): string | null => (reach === null ? title : visited === null ? null : addressOf(title, space, reach, visited));
+  // AN ADDRESS A FILTER BUILT (`built`) names no record of this wiki, so it already reads as it stands.
+  const spell = (title: string): string | null => (reach === null || (Array.isArray(built) && built.includes(title)) ? title : visited === null ? null : addressOf(title, space, reach, visited));
   const titled = (record: Fields): Fields => {
     const title = typeof record["title"] === "string" ? record["title"] : typeof record["uri"] === "string" ? record["uri"] : null;
     const address = title === null || title === "" ? null : spell(title);
     if (address === null) return record;
+    const has = typeof record["has"] === "string" ? hasNamed(record["has"], (name) => (name === title ? address : null)) : null;
+    // A FORWARDER SAYS FIRST WHERE ITS RECORD WENT, at the address this reader asks next.
+    const moved = isFields(record["movedTo"]) ? record["movedTo"] as unknown as MovedTo : null;
+    const to = moved === null ? null : spell(moved.title);
+    const words = to === null ? null : movedWords(to);
     return {
       ...record, ...(record["address"] === undefined ? { address } : {}),
-      ...(typeof record["has"] === "string" ? { has: hasNamed(record["has"], (name) => (name === title ? address : null)) } : {}),
+      ...(has !== null ? { has: words === null ? has : has.replace(moved!.words, () => words) } : {}),
+      ...(words !== null ? { movedTo: { title: moved!.title, address: to, words } } : {}),
     };
   };
   const out: Fields = titled(answer);
+  if (isFields(out["miss"])) {
+    const { near, ...miss } = out["miss"] as unknown as Miss;
+    const said = { ...miss, ...(near === undefined ? {} : { near: near.map((title) => spell(title) ?? title) }) };
+    out["miss"] = { ...said, words: missWords(String(out["address"] ?? out["title"]), said) };
+  }
+  if (isFields(out["mentions"])) {
+    const { count, named } = out["mentions"] as unknown as Mentions;
+    out["mentions"] = mentionsOf(count, named.map((title) => spell(title) ?? title));
+  }
   // A has line may name a record the answer carries under no `title` (a stream's root over its inbox); the door's own address stays.
   if (typeof out["has"] === "string" && elsewhere) {
     out["has"] = hasNamed(out["has"], (name) => (name !== plan.address && /^lar:\/\/\/[^/]+\/./.test(name) ? spell(name) : null));

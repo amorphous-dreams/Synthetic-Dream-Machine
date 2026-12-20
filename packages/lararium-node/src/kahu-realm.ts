@@ -38,7 +38,7 @@ import {
   writeRealmBagRegistration,
   realmBagKey,
   type RealmBagRegistration,
-  type StewardSigner,
+  type StewardSigner, landRealmBagRegistration,
 } from "@lararium/mesh/realm-bag";
 import { ed25519SignerFromSeed } from "@lararium/mesh/ed25519-door";
 import { admittedKeyOf, followNexusKeyLine } from "@lararium/mesh/nexus-key-line";
@@ -266,7 +266,7 @@ async function standKahuRegistrations(
     standing.set(bagUri, kept);
     const bytes = canonicalJson(kept);
     if (!onRegistry.some((rec) => canonicalJson(rec) === bytes)) {
-      realm.change((draft) => writeRealmBagRegistration(draft, kept!, line.head, true));
+      await landRealmBagRegistration(realm, kept!, line.head, true);
       restored.push(bagUri);
     }
   }
@@ -323,7 +323,7 @@ async function landUnstood(opts: {
       // KEPT BEFORE IT IS PUBLISHED: no registry entry of the steward's ever stands without the hearth's own copy.
       keepKahuRegistration(opts.sealHome, rec);
       const by = signer.signer;
-      opts.realm.change((draft) => writeRealmBagRegistration(draft, rec, by, true));
+      await landRealmBagRegistration(opts.realm, rec, by, true);
       registered.push(bagUri);
     }
   } finally { if (signer && "done" in signer) (signer as { done: () => void }).done(); }

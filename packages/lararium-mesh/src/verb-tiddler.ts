@@ -87,7 +87,7 @@ export function receiptUri(bagUri: string, taskContentId: string): string {
  *
  * The id rides ALGORITHM-TAGGED (`sha256:<hex>`), so a task identity carries its own
  * digest scheme and stays agile. The tag lives WITHIN the final URI path segment
- * (`…/receipt/sha256:<hex>`) — `larRoot` reads only the three-term root, so the deep
+ * (`…/receipt/sha256:<hex>`) — a reader takes its root from the first segment alone, so the deep
  * colon never touches the arity law; the same tuple still yields one deterministic id.
  */
 export async function taskContentId(

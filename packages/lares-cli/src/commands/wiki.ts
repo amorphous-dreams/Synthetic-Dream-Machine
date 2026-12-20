@@ -16,7 +16,7 @@
  *   prune-stale              — surface stale drafts for residency-action-or-prune
  *   render / status          — THE TIDDLER DOOR's engine verbs (wiki-surface-scout, lane 1): wikify a title or a span,
  *                              and read each layer's writeability for the session's face, each in the wiki's own engine
- *                              (`recipe=default` or any wiki the face reaches); `lares get · put · delete · rename` holds
+ *                              (the worn face's daemon wiki, or the wiki `title=lar://<wiki>/…` names); `lares get · put · delete · rename` holds
  *                              the record verbs and a filter's pages (`lares get filter=<filter>`)
  */
 
@@ -30,6 +30,7 @@ import { ensureWikiRealm, labelRealmOf, LIVE_REALM_DOORS, placeWikiInRealm, rele
 import { sealedAct } from "../sealed-act-door.js";
 import { RealmRefused, loadLaresConfig, tempConsentedSlugs } from "@lararium/node";
 import { wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
+import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { engineContainerArgs } from "../container-target.js";
 import { DoorUsage, countOf, guardDoor, runDoor, wordOf, type DoorPlan } from "./door-call.js";
 import { targetOf } from "../target-option.js";
@@ -693,10 +694,10 @@ export { wikiRenderPlan } from "./wiki-render.js";
 
 /** `lares wiki parse <title>` or `lares wiki parse text='<span>'`: the daemon verb `wiki-parse` (lar:///engine.wiki.parses), cut by `aperture=`. */
 export function wikiParsePlan(args: ParsedArgs): DoorPlan {
-  const title = args.positional[0];
+  const title = args.positional[0] ?? wordOf(args.options["title"]) ?? undefined;
   const span = typeof args.options["text"] === "string" ? args.options["text"] : "";
-  if (Boolean(title) === Boolean(span)) throw new DoorUsage("name one source: a title (`lares wiki parse \"My Note\" recipe=default`) or a span (`text=\"''bold'' {{My Note}}\"`)");
-  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki parse", "read", title), ...(title ? { title } : { text: span }), ...targetOf(args) };
+  if (title && span ? !namesWholeWiki(title) : !title && !span) throw new DoorUsage("name one source: a title (`lares wiki parse \"My Note\"`) or a span (`text=\"''bold'' {{My Note}}\"`, and `title=lar://<wiki>/` beside it names the wiki)");
+  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki parse", "read", title), ...(title ? { title } : {}), ...(span ? { text: span } : {}), ...targetOf(args) };
   const aperture = wordOf(args.options["aperture"]);
   if (aperture) out["aperture"] = aperture;
   const type = wordOf(args.options["type"]);
@@ -719,12 +720,13 @@ async function cmdWikiParse(args: ParsedArgs): Promise<number> {
 
 /** `lares wiki status`: the daemon verb `wiki-status` and its args. */
 function wikiStatusPlan(args: ParsedArgs): DoorPlan {
-  return { verb: "wiki-status", args: { ...engineContainerArgs(args, "wiki status"), ...targetOf(args) } };
+  const title = wordOf(args.options["title"]) ?? undefined;
+  return { verb: "wiki-status", args: { ...engineContainerArgs(args, "wiki status", "read", title), ...(title ? { title } : {}), ...targetOf(args) } };
 }
 
 async function cmdWikiStatus(args: ParsedArgs): Promise<number> {
-  if (args.options["recipe"] === undefined && args.flags["recipe"] === undefined && args.options["bag"] === undefined && args.flags["bag"] === undefined && args.options["realm"] === undefined && args.flags["realm"] === undefined) {
-    if (args.options["target"] !== undefined || args.flags["target"] !== undefined) return guardDoor(args, "wiki status", async () => { throw new DoorUsage("target= requires a recipe"); });
+  if (args.options["title"] === undefined && args.flags["title"] === undefined && args.options["recipe"] === undefined && args.flags["recipe"] === undefined && args.options["bag"] === undefined && args.flags["bag"] === undefined && args.options["realm"] === undefined && args.flags["realm"] === undefined) {
+    if (args.options["target"] !== undefined || args.flags["target"] !== undefined) return guardDoor(args, "wiki status", async () => { throw new DoorUsage("target= needs a wiki: title=lar:/// names the visited face's own"); });
     if (!wantsJson(args)) {
       for (const render of [cmdWikiList, cmdWikiActive, cmdResidency]) { const code = await render(args); if (code !== 0) return code; }
       return 0;

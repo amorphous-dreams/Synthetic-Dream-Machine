@@ -48,7 +48,7 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ pet · end · file · text · record · bearing · key · witness · transcripts · aperture · fold · line · expect · instance · heads
+!! takes ~ pet · end · file · text · record · bearing · stream · home · key · witness · transcripts · aperture · fold · line · expect · instance · heads
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name seat/1 as/<pet> ~ the spirit's pet name; a summoned stream may leave it to LARES_SUMMONED`>>
@@ -57,6 +57,8 @@ A bare `hum <pet>` does the whole rest, with no flag to pick a fold: it folds th
 <<has entity=`arg` name=`text` params=`takes/words ~ the return or the summary as words`>>
 <<has entity=`arg` name=`record` params=`takes/ref ~ a return already landed, as <lar uri>[@<hash>]`>>
 <<has entity=`arg` name=`bearing` params=`takes/bearing ~ the three-term root the returning stream took; it keys the return and picks the pet's wake edge among several`>>
+<<has entity=`arg` name=`stream` params=`takes/ref ~ the returning stream by its whole address`>>
+<<has entity=`arg` name=`home` params=`takes/word ~ the face whose wiki holds this shrine, as the waking card spells it; the worn face where the line names none`>>
 <<has entity=`arg` name=`key` params=`takes/key ~ the return's idempotency key, session:agent`>>
 <<has entity=`arg` name=`witness` params=`kind/switch ~ read the landed returns instead of landing one`>>
 <<has entity=`arg` name=`transcripts` params=`takes/host-path ~ beside witness, a transcript dir or file to read too`>>
@@ -141,6 +143,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lHkY70sjAkVz361-amA-Hw0m4f0ir3AZjnvGjlr8hSg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;NgxcJj1bgsnboOc0g2P_nJEqho3JyzZD-Kp6KUcBIds`>>
 
 <<^ code=`&#x0004;` to=`?`>>

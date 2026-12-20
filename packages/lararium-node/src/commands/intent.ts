@@ -26,7 +26,7 @@ import {
   intentId,
   readIntentEntry,
   signIntentEntry,
-  writeIntentEntry,
+  landIntent,
   type IntentAudience,
   type IntentBound,
   type SignedIntentEntry,
@@ -435,7 +435,7 @@ export async function runIntentCommand(opts: IntentCommandOptions): Promise<Reco
     if (err instanceof IntentRefused || err instanceof FaceNotNamed) throw err;
     throw new IntentRefused((err as Error).message);
   }
-  plane.change((draft) => writeIntentEntry(draft, entry));
+  await landIntent(plane, entry);
   await opts.repo.flush();
   return { cid: intentEntryCid(entry), ...(opts.action === "answer" && shown ? { shown } : {}), ...(opts.action === "issue" ? { id: intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string }) } : {}) };
 }

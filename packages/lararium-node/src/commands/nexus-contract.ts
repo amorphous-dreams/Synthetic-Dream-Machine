@@ -41,6 +41,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-operator-contract
  */
 
+import { landCarriage } from "@lararium/mesh/place-floor-pin-door";
 import type { Repo } from "@automerge/automerge-repo";
 import {
   judgeNexusActPartial,
@@ -54,11 +55,10 @@ import {
 import { type PartialVerdict } from "@lararium/mesh/edge-partial";
 import {
   carriageEntriesFromBoard,
-  writeCarriageEntry,
   presentationFromBoardDoc,
   rollAnchorsFromBoard,
   carriageAncestryFromBoard,
-  writeRollAnchor,
+  landRollAnchor,
 } from "@lararium/mesh/carriage-board";
 import {
   signCarriageQuorum,
@@ -97,12 +97,12 @@ import {
   edgeRollAnchorCounts,
   edgeRollAnchorCid,
   signEdgeRollAnchor,
-  writeEdgeRollAnchor,
+  landEdgeRollAnchor,
   mergeEdgeRollAnchors,
   type CountedEdgeBoard,
   type EdgeRollAnchor,
 } from "@lararium/mesh/edge-kapae";
-import { keptFromLedger, keepInLedger, ledgerRealms, ledgerScopes } from "@lararium/mesh/edge-ledger";
+import { keptFromLedger, landInLedger, ledgerRealms, ledgerScopes } from "@lararium/mesh/edge-ledger";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { prepareRealmFrontier, realmRaiseCids } from "@lararium/mesh/realm-frontier";
 import {
@@ -117,7 +117,6 @@ import { type KahuQuorumSeats, type QuorumSignature } from "@lararium/mesh/kapae
 import {
   signPlaceFloorPin,
   readPlaceFloorPin,
-  writePlaceFloorPin,
   foldClaimHead,
   type PlaceFloorPinStatement,
 } from "@lararium/mesh/place-floor-pin-door";
@@ -125,7 +124,7 @@ import { hexToBytes } from "@lararium/mesh/crypto";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { CARRIAGE_CARRIER_DOMAIN, PLACE_FLOOR_PIN_DOMAIN } from "@lararium/mesh/domains";
 import { verifyPlaceKel, decodePlaceKelEvent, type PlaceKelEvent } from "@lararium/mesh/vessel-kel";
-import { writePlaceKelEvent } from "@lararium/mesh/place-kel-board";
+import {} from "@lararium/mesh/place-kel-board";
 import { readNexusDoc } from "../nexus-doc.js";
 import { hearthSovereignPin } from "../hearth-sovereign-pin.js";
 
@@ -458,13 +457,7 @@ async function landEntry(core: ContractCore, repo: Repo, action: CarriageAction,
   const { handle, nym, roster } = core;
   // The last check reads the board as it stands at the write; the write follows it with no await between.
   if (beforeWrite) await beforeWrite();
-  handle.change((d) => {
-    writeCarriageEntry(d, entry);
-    if (core.floorPin) {
-      writePlaceFloorPin(d, core.floorPin);
-      for (const event of core.placeKel) writePlaceKelEvent(d, core.floorPin.aid, event);
-    }
-  });
+  await landCarriage(handle, { entries: [entry], ...(core.floorPin ? { pins: [core.floorPin], kel: core.placeKel.map((event) => ({ aid: core.floorPin!.aid, event })) } : {}) });
   await repo.flush();
 
   // ONE FOLD OF THE WRITTEN BOARD, TWO PROJECTIONS. THE TWO FOLDS STAY TWO: members and carriers read as
@@ -693,7 +686,7 @@ export async function runNexusRollAnchor(opts: {
     if (!(await rollAnchorCounts(anchor, opts.opened))) {
       throw new NexusContractError("refusing to write: the roll anchor does not count under the new roster (fail-closed).");
     }
-    handle.change((d) => writeRollAnchor(d, anchor));
+    await landRollAnchor(handle, anchor);
     await repo.flush();
     return { anchor, anchorCid: rollAnchorCid(anchor), parents, boardUrl };
   } finally {
@@ -882,7 +875,7 @@ export async function runNexusRollAnchorPartial(opts: { readonly partial: unknow
       judge: () => judgeNexusActPartial(partial, anchorReader(home, handle)),
       refuse: (message) => new NexusContractError(message),
     });
-    handle.change((d) => writeRollAnchor(d, anchor));
+    await landRollAnchor(handle, anchor);
     await repo.flush();
     return { partial, verdict: judged.verdict, signed: judged.signed, landed: { anchor, anchorCid: rollAnchorCid(anchor), parents: anchor.parents, boardUrl } };
   } finally {
@@ -1082,8 +1075,8 @@ export async function runEdgeRollAnchorPartial(opts: { readonly partial: unknown
       judge: async () => judgeNexusActPartial(partial, (await edgeAnchorReader(home, repo, vesselKey, partial)).reader),
       refuse: (message) => new NexusContractError(message),
     });
-    view.handle.change((d) => { writeEdgeRollAnchor(d, anchor); landFrontierCarry(d, finished); });
-    view.ledger.change((d) => { keepInLedger(d, realm, { acts: [], anchors: [anchor] }); });
+    await landEdgeRollAnchor(view.handle, anchor, (d) => landFrontierCarry(d, finished));
+    await landInLedger(view.ledger, realm, { acts: [], anchors: [anchor] });
     await repo.flush();
     return {
       realm, partial, verdict: judged.verdict, signed: judged.signed,

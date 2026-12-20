@@ -23,7 +23,7 @@ import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import type { PortIslandToVesselMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
-import { Repo }                              from "@automerge/automerge-repo";
+import { openRepo, type Repo }               from "@lararium/mesh/automerge-repo";
 import { StrictIndexedDBStorageAdapter, idbOpenBlocked } from "./strict-idb-adapter.js";
 import { browserDeviceFiling } from "./browser-device-filing.js";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
@@ -170,7 +170,7 @@ import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
 import { promotions } from "@lararium/mesh/promote-door";
 import {
   promoteBoardRecords,
-  writePromoteAct,
+  landPromoteAct,
   adoptPromotePlane,
   adoptedPromoteUrl,
   adoptPromoteBoard,
@@ -186,7 +186,7 @@ import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { joinFaceDocumentsOnArrival } from "@lararium/mesh/join-face-documents";
 import { proveFaceFromLog } from "@lararium/mesh/face-boot-proof";
 import { readFleetFrontier, fleetFrontierLinks, fleetRaiseCids, FLEET_HAND } from "@lararium/mesh/fleet-frontier";
-import { readFrontierPins, writeFrontierPin } from "@lararium/mesh/edge-frontier-board";
+import { readFrontierPins, landFrontierPin } from "@lararium/mesh/edge-frontier-board";
 import { faceRelationOf } from "@lararium/mesh/face-relation";
 import { standFaceDaemonCanon, type FaceDaemonCanon } from "@lararium/mesh/face-daemon-canon";
 import { type WideningRead } from "@lararium/mesh/edge-frontier";
@@ -874,7 +874,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         fleetRoot: scope, board: read.handle.doc(), lineage, seenRaises: fleetRaiseCids(read.counted.acts),
         pinned: readFrontierPins(read.ledger.doc(), scope)[FLEET_HAND] ?? null,
       }) : { status: "unknown", missing: [{ hand: FLEET_HAND, why: "no-frontier" }] };
-      if (frontier.status === "known") read.ledger.change((draft) => { writeFrontierPin(draft, scope, FLEET_HAND, frontier.asOf[FLEET_HAND]!); });
+      if (frontier.status === "known") await landFrontierPin(read.ledger, scope, FLEET_HAND, frontier.asOf[FLEET_HAND]!);
       const links = lineage ? fleetFrontierLinks({ fleetRoot: scope, board: read.handle.doc(), lineage }) : new Map<string, readonly string[]>();
       shadows = { root: f.rootDid, readings: read.readings, rolled: raisesSeenThrough(read.ledger.doc(), scope, f.vesselKey), frontier, links };
       f.landed?.(read.ledger, shadows);
@@ -1038,13 +1038,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // so no read reaches a store the teardown already closed, and the Repo it stood presented nothing.
   let wornFaceSettles!: (face: string | null) => void;
   const wire = wireIdentityOf({ store: sealedRest.store, face: new Promise<string | null>((settle) => { wornFaceSettles = settle; }) });
-  const repo = new Repo({
+  const repo = openRepo({
+    signer: null,
     storage: wire.storage,
     peerId: wire.peerId,
     // The verdict seats on announce AND access (the announce-only lie the node measured in
     // share-policy-is-access.test.ts); `browserShareConfig` composes it through mesh's one law.
     // The gate rides by READER: it arms at the spore crossing below, after this Repo stands.
-    shareConfig: browserShareConfig(relayPeers, () => fedGate, {
+    share: browserShareConfig(relayPeers, () => fedGate, {
       isSibling: (peerId) => Boolean(siblings?.provenKeyOf(peerId as PeerId)),
       gate: () => siblingGate,
       // THE DYAD'S SHADOW (kapae#/reach): a sibling whose device the fleet root set aside reaches nothing.
@@ -2134,7 +2135,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
               epoch: () => readFace(personaKelChain)?.lineage.at(-1)?.epoch ?? 0,
               // THE LOWER RIDES THE WARD: the face root signs in a per-act worker, fresh from the passphrase the person types for it.
               rootSigner: () => wardRootSignerOf("a kāpae-lower"),
-              board: { records: async () => promoteBoardRecords(handle.doc(), wornGroup), land: async act => { handle.change(doc => writePromoteAct(doc, act)); await repo.flush(); } },
+              board: { records: async () => promoteBoardRecords(handle.doc(), wornGroup), land: async act => { await landPromoteAct(handle, act); await repo.flush(); } },
               projection: () => proof.projection,
               // THE CO-SIGN GATE: where the face holds two devices, a lower waits on a second one's answer (seat-harness#/the-hand-store-slices).
               cosign: browserCosignPortOf,
@@ -2280,6 +2281,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         docStore: (port) => docStorePort.attach(port),
         // The daemon island's secret home asks this rest before each secret act (`restsAtVessel`).
         restsSealed: (documentId) => sealedRest.restsSealed(documentId),
+        // A VISIT asks the map before it opens a document: sealed, mapped, or named clear (`namesDocument`), as the node answers.
+        restsNamed: (documentId) => sealedRest.namesDocument(documentId),
       }));
       const islandVessel = larVesselOf(islandFloor);
       const islandCaps = islandVessel.record;

@@ -29,7 +29,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/seat-harness#/the-hand-store-slices
  */
 import { buildAsks, buildIntent, buildOutcome, type IntentSigner } from "./intent-issue.js";
-import { intentEntryCid, intentEntryRecordsOfGroup, intentId, writeIntentEntry, type SignedIntentEntry } from "./intent-entry.js";
+import { intentEntryCid, intentEntryRecordsOfGroup, intentId, landIntent, type SignedIntentEntry } from "./intent-entry.js";
 import { intentAdmissionRecordsOfGroup } from "./intent-admission.js";
 import { readIntentPlane, type IntentReadInput, type IntentView } from "./intent-read.js";
 import type { LarDoc } from "./base-doc.js";
@@ -91,7 +91,7 @@ export function intentPlaneCosignPort(input: {
     },
     write: async (entry) => {
       if (!plane) throw new WardRefused("ward-cosign-intents-unread", "the face's intents plane did not load, so no ask can land");
-      plane.change((draft) => writeIntentEntry(draft, entry)); await input.flush?.();
+      await landIntent(plane, entry); await input.flush?.();
     },
   };
 }

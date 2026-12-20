@@ -76,7 +76,8 @@ import {
 import { frameCarrier } from "@lararium/memetic-frame";
 import { libraryIndexTitle, parseShelfTable, type ShelfIndexLine } from "@lararium/mesh/library-tier";
 import { deserializeCarrier } from "./deserializer.js";
-import { besideIn, calledIn, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
+import { wikiTitle } from "@lararium/mesh/wiki-title";
+import { calledIn, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "./tiddler-verbs.js";
 import type { VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import { hasLine, param } from "./has-line.js";
 import type { CallSeat } from "./modules/call.js";
@@ -146,9 +147,9 @@ function handLine(args: Readonly<Record<string, unknown>>, asking: string, mode:
   return `lares oracle cast${containerFlag(args)}${words} ${hand}`;
 }
 
-/** The container a cast line repeats, with its leading space: the one the caller named, and nothing for the daemon wiki. */
+/** The container a cast line repeats, with its leading space: the one layer the caller named, or nothing: a cast lands in the caller's own wiki. */
 function containerFlag(args: Readonly<Record<string, unknown>>): string {
-  return typeof args["bag"] === "string" ? ` bag=${args["bag"]}` : besideIn(recipeOf(args));
+  return typeof args["bag"] === "string" ? ` bag=${args["bag"]}` : "";
 }
 const recipeOf = (args: Readonly<Record<string, unknown>>): string => (typeof args["recipe"] === "string" ? args["recipe"] : "default");
 
@@ -157,9 +158,9 @@ function titleIn(args: Readonly<Record<string, unknown>>, title: string): string
   return `${calledIn(recipeOf(args), title)}${typeof args["bag"] === "string" ? ` bag=${args["bag"]}` : ""}`;
 }
 
-/** The container param a call repeats (`bag=<slug>` or `recipe=<slug>`): the one the caller named. */
-function containerParam(args: Readonly<Record<string, unknown>>): string {
-  return typeof args["bag"] === "string" ? `bag=${args["bag"]}` : `recipe=${typeof args["recipe"] === "string" ? args["recipe"] : "default"}`;
+/** The container a refusal names in words: the one layer the caller named, or the wiki. */
+function containerWords(args: Readonly<Record<string, unknown>>): string {
+  return typeof args["bag"] === "string" ? `the bag ${args["bag"]}` : `the wiki ${recipeOf(args)}`;
 }
 
 /**
@@ -211,8 +212,7 @@ async function readRecord(get: VerbReactor, container: Record<string, unknown>, 
   if (floor) rungs.push({ text: floor.record.join("\n"), receipt: { carrier: `${floor.carrier ?? ORACLE_CARRIER}${RECORD_SLOT}`, bag: "pack", base: floor.hash ?? "" } });
   const read = recordOfRungs(rungs);
   if (read) return read;
-  const where = containerParam(container);
-  throw new VerbRefusal("oracle-record-unread", `oracle-record-unread: neither the stack of ${where.replace("=", " ")} nor the baked affordance pack answers loop entries for ${ORACLE_AFFORDANCE}${RECORD_SLOT}${called ? ` (its carrier calls ${called.uri}${called.slot ?? RECORD_SLOT})` : ""}, so no act record lands; read it with \`lares get ${titleIn(container, ORACLE_AFFORDANCE)} slot='${RECORD_SLOT}' aperture=arc\`, then seat a carrier whose #/record names act slots (or ingest the lares canon), or re-bake the pack (\`pnpm --filter @lararium/tw5 build\`)`);
+  throw new VerbRefusal("oracle-record-unread", `oracle-record-unread: neither ${containerWords(container)} nor the baked affordance pack answers loop entries for ${ORACLE_AFFORDANCE}${RECORD_SLOT}${called ? ` (its carrier calls ${called.uri}${called.slot ?? RECORD_SLOT})` : ""}, so no act record lands; read it with \`lares get ${titleIn(container, ORACLE_AFFORDANCE)} slot='${RECORD_SLOT}' aperture=arc\`, then seat a carrier whose #/record names act slots (or ingest the lares canon), or re-bake the pack (\`pnpm --filter @lararium/tw5 build\`)`);
 }
 
 /**
@@ -225,7 +225,7 @@ async function readShelf(kind: string, get: VerbReactor, ctx: VerbContext, packe
   const kinds = Object.keys(shelves).sort();
   const standing = kinds.length > 0
     ? `the shelves that stand: ${kinds.map((k) => `${k} (${shelves[k]!.method})`).join(" · ")}`
-    : `list the shelves with \`lares get filter='[prefix[lar:///ha.ka.ba/lares/library/oracles/]suffix[/index]]' ${containerParam(LIBRARY)}\``;
+    : `list the shelves with \`lares get title=${wikiTitle(ORACLE_LIBRARY_RECIPE)} filter='[prefix[lar:///ha.ka.ba/lares/library/oracles/]suffix[/index]]'\``;
   const cure = `consult a shelf that stands (\`lares oracle cast by=${DEFAULT_ORACLE_KIND}\`); ${standing}`;
   if (!KIND_RE.test(kind)) throw new VerbRefusal("oracle-shelf-unknown", `oracle-shelf-unknown: \`by\` names a shelf in lower-case words joined by hyphens; got "${kind}"; ${cure}`);
   const title = oracleShelfTitle(kind);

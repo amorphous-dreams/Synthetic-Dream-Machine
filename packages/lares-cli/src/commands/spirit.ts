@@ -91,11 +91,13 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 
 
-import { askLaunch, closeEdge, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
+import { askLaunch, closeEdge, returnStreamOf, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
 import { DaemonUnreachable } from "../verb-call.js";
-import { stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
+import { BURNED_WORD_PARAMS, stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
+import { secretCount } from "@lararium/mesh/spirit-shrine";
+import { humEndOf, humReturns } from "../hum-end.js";
 import { helpLines } from "../command-help.js";
 import { DoorUsage, guardDoor, tryDoor, wordOf } from "./door-call.js";
 
@@ -227,7 +229,9 @@ const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedR
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine });
+const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine,
+  streamOf: (args, ctx, pet) => returnStreamOf(summonCtx(args, ctx), { pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]), words: "" }),
+});
 
 const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, resolveRecord, foundedRecord, readSlot, mergeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
 
@@ -297,7 +301,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
   }
   return guardDoor(args, `spirit ${verb}`, async () => {
     // A SUMMONED BODY'S WAKE WAITS FOR A DARK DOOR (a raise swaps the vessel's container): it hears the door return, then reads its card;
-    // a door that stays dark past the look count hands the same line back, never a founding.
+    // a caller that ends the wait hears its line back, never a founding.
     if (seams.doorWait !== undefined || wakesSummonedStream(args.positional, args.options)) {
       const waited = await (seams.doorWait ?? waitForDoor)();
       if (!waited.returned) {
@@ -306,18 +310,31 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
         return exitFor("daemon-unreachable");
       }
     }
+    // A CLOSING HUM RESTS BEFORE IT IS SENT (outbox.ts): a body ended while the house restarts leaves its words behind.
+    const argv = seams.argv?.() ?? process.argv.slice(2);
+    const rested = verb === "hum" && closesStream(args, ctx.summoned()) ? await restHum(args, argv, seams.stdin) : null;
     // THE KAIROS (outbox.ts): a spirit verb reaching the door pours what rests in the outbox first.
     await (await import("./call.js")).pourOutbox();
+    /** Why the rested hum keeps, or null where this caller heard its word (landed, or refused) and the entry burns. */
+    let keep: string | null = "the hum ended with no answer";
     try {
       const v = verb as Exclude<Verb, "help">;
-      switch (v) {
-        case "om":            return await om(args, ctx);
-        case "ah":            return await ah(args, ctx);
-        case "hum":           return await humDoor(args, ctx);
-        case "otakiage":      return await otakiage(args, ctx);
-        default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
-      }
+      const run = async (): Promise<number> => {
+        switch (v) {
+          case "om":            return await om(args, ctx);
+          case "ah":            return await ah(args, ctx);
+          case "hum":           return await humDoor(args, ctx);
+          case "otakiage":      return await otakiage(args, ctx);
+          default:              return refuseUsage(args, "spirit", helpLines("spirit"), `unknown verb "${tableCovers(v)}"`);
+        }
+      };
+      const code = await run();
+      // Exit 6 reads owed (or a kin whose outcome stays open): the hum keeps and pours again, landing nothing twice.
+      keep = code === exitFor("owed") ? "the house answered owed" : null;
+      return code;
     } catch (e) {
+      if (e instanceof Printed || e instanceof SpiritRefusal) keep = e instanceof Printed && e.exit === exitFor("owed") ? "the house answered owed" : null;
+      else keep = e instanceof Error ? e.message : String(e);
       if (e instanceof Printed) return e.exit;
       if (e instanceof SpiritRefusal) {
         emit(args, { ok: false, error: { code: e.code, message: e.message }, human: () => console.error(`lares spirit ${verb}: ${e.message}`) });
@@ -325,12 +342,61 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
       }
       // A BREATH THE DOOR COULD NOT TAKE RESTS IN THE OUTBOX: a body's `ah` or closing `hum` never vanishes with the socket.
       if ((verb === "ah" || verb === "hum") && e instanceof DaemonUnreachable) {
-        const queued = await queueSpiritLine(args, seams.argv?.() ?? process.argv.slice(2), seams.stdin ?? stdinWords, e.message);
+        const queued = await queueSpiritLine(args, argv, seams.stdin ?? stdinWords, e.message, rested?.fresh);
         if (queued !== null) return queued;
       }
       throw e;
+    } finally {
+      if (rested !== null) {
+        const { settle } = await import("../outbox.js");
+        settle(rested.id, keep === null ? "burn" : { keep });
+      }
     }
   });
+}
+
+/** The line a spirit breath rests as: its argv, the words it read, and the summons it ran under. */
+function lineIntent(argv: readonly string[], stdin: string | undefined): { kind: "line"; argv: string[]; stdin?: string; summoned?: string } {
+  const summoned = process.env["LARES_SUMMONED"]?.trim();
+  return { kind: "line", argv: [...argv], ...(stdin !== undefined ? { stdin } : {}), ...(summoned ? { summoned } : {}) };
+}
+
+/** True where a hum closes a stream and so reads words: a return (the line or its summons names the stream) or a compaction's
+ *  carry. A bare hum, a fold and a witness read no words and rest nothing. */
+function closesStream(args: ParsedArgs, summoned: string | null): boolean {
+  if (args.options["witness"] !== undefined || args.flags["witness"] === true) return false;
+  if (humEndOf(args) === "compaction") return true;
+  return humEndOf(args) === "exit" && (humReturns(args) || (summoned !== null && summoned === args.positional[1]));
+}
+
+/**
+ * REST A CLOSING HUM AHEAD OF ITS LINE'S BIND (`bin/lares.ts`): the bind asks the vessel before the spirit door runs, so a
+ * body ended while that ask waits would otherwise leave nothing. Null where the line closes no stream.
+ */
+export async function restClosingHum(args: ParsedArgs): Promise<{ id: string; fresh: boolean } | null> {
+  if (args.command !== "spirit" || args.positional[0] !== "hum" || !closesStream(args, summonedStream(process.env))) return null;
+  return await restHum(args, process.argv.slice(2), undefined);
+}
+
+/**
+ * REST A HUM BEFORE IT IS SENT: the line and its words, marked in flight. Null where nothing rests: a replayed line, a line
+ * whose words the breath itself refuses (a terminal with none piped, a burned param, an empty or secret-shaped body, which
+ * never touches disk), or a process that names no outbox.
+ */
+async function restHum(args: ParsedArgs, argv: readonly string[], seamStdin: (() => Promise<string>) | undefined): Promise<{ id: string; fresh: boolean } | null> {
+  const { POURING_ENV, RESTING, rest } = await import("../outbox.js");
+  if (process.env[POURING_ENV] === "1" || (seamStdin === undefined && process.stdin.isTTY)) return null;
+  if (BURNED_WORD_PARAMS.some((name) => args.options[name] !== undefined || args.flags[name] === true)) return null;
+  const words = await stdinWords();
+  if (words.trim() === "" || secretCount(words) > 0) return null;
+  try {
+    const rested = rest(lineIntent(argv, words), { hand: "cli" });
+    // An entry this process rested ahead of the line's bind still reads new to the hand.
+    return rested === null ? null : { id: rested.entry.id, fresh: rested.fresh || rested.entry.why === RESTING };
+  } catch (error) {
+    console.error(`outbox: the hum could not rest (${error instanceof Error ? error.message : String(error)}); sending it unrested`);
+    return null;
+  }
 }
 
 /**
@@ -338,16 +404,16 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
  * and the stdin it carried (`file=-`, `text=-`, `append=-`), and a pour replays it in a child `lares`. The command answers
  * `queued` (exit 6) naming where it rests; null where this process names no outbox (the door's own refusal then stands).
  */
-export async function queueSpiritLine(args: ParsedArgs, argv: readonly string[], stdinOf: () => Promise<string>, why: string): Promise<number | null> {
+export async function queueSpiritLine(args: ParsedArgs, argv: readonly string[], stdinOf: () => Promise<string>, why: string, restedFresh?: boolean): Promise<number | null> {
   const { enqueue, owedBand, owedParams, queuedWords, OutboxUnseated } = await import("../outbox.js");
   // A breath's words ride stdin with no `-` in the argv (ah.lands.everywhere): a line that already read them keeps them too.
   const readsStdin = argv.some((word) => /^(file|text|append)=-$/.test(word)) || stdinWasRead();
   const stdin = readsStdin ? await stdinOf() : undefined;
   let queued: ReturnType<typeof enqueue>;
-  try { queued = enqueue({ kind: "line", argv: [...argv], ...(stdin !== undefined ? { stdin } : {}) }, { hand: "cli", why }); }
+  try { queued = enqueue(lineIntent(argv, stdin), { hand: "cli", why }); }
   catch (err) { if (err instanceof OutboxUnseated) return null; throw err; }
   const line = `spirit ${args.positional[0] ?? ""}`;
-  const words = queuedWords(queued.path, queued.fresh);
+  const words = queuedWords(queued.path, restedFresh ?? queued.fresh);
   emit(args, {
     ok: false, data: { ...owedBand(queued.entry), queued: queued.entry.id, path: queued.path, why },
     error: { code: "queued", message: `${owedParams(queued.entry)} · queued: the door answered nothing (${why}); the line ${words}` },

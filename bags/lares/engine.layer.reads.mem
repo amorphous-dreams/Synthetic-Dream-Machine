@@ -16,7 +16,7 @@ uri-path  = "engine.layer.reads"
 
 ! engine.layer.reads ~ survey wiki residency and layer access
 
-With no `recipe`, the read surveys the catalog, activation and vessel residency. With a `recipe`, it names each layer the wiki composes and whether this session's face reads and writes it, and `working` names the layer a put lands in. `target` visits another lit face's read view.
+With no `title`, the read surveys the catalog, activation and vessel residency. With a wiki named whole (`title=lar://<wiki>/`, or `title=lar:///` for this one), it names each layer the wiki composes and whether this session's face reads and writes it, and `working` names the layer a put lands in. An address that names another lit face (`title=lar://<face>@/`) visits that face's read view, as `target` does.
 
 The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.layer.reads", args={…})`).
 
@@ -24,10 +24,11 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ recipe · target · bag · realm
+!! takes ~ title · recipe · target · bag · realm
 
 ```memetic-wikitext
-<<has entity=`arg` name=`recipe` params=`takes/word ~ the wiki (default names the worn face's daemon wiki)`>>
+<<has entity=`arg` name=`title` params=`takes/address rides/fold whole/alone ~ a whole wiki answers here: lar://<wiki>/ names it and lar:/// this one; left out, the survey`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
 <<has entity=`arg` name=`target` params=`takes/word ~ another lit face to visit (h1, or a pet name)`>>
 <<has entity=`arg` name=`bag` params=`takes/slug skins/cli ~ one bag's layer alone`>>
 <<has entity=`arg` name=`realm` params=`takes/id skins/cli ~ beside bag, the realm whose registration resolves it`>>
@@ -82,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;6o_Mxoxgl_VFxBxklTvnHkuhk_KJtSASOeOMVutTR5I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GHZx6qPSxuDuck2hoK5zSNK5BvFFkBYRA2gVl9z1G4M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

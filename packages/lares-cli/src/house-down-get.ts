@@ -22,6 +22,9 @@
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { addressedParams } from "@lararium/mesh/address-fold";
+import { islandBookOf } from "@lararium/mesh/island";
+import { readQualifiedLar, titleOfLar } from "@lararium/mesh/realm-prefix";
 import { splitCall, type CallLine } from "./parse-args.js";
 /** The owner sub-roots the mirrors project into (`bag-paths.ts` `FACES_PROJECTION_DIR`, `REALMS_PROJECTION_DIR`), named here so this door
  *  loads no engine module. */
@@ -51,8 +54,8 @@ function readsWhole(raw: string | undefined): boolean {
   return head === "arc" || head === "theme";
 }
 
-/** The params a plain file can answer: a title, an optional recipe/bag/form/json word, a whole-range aperture. */
-const FILE_PARAMS: ReadonlySet<string> = new Set(["title", "recipe", "bag", "form", "json", "aperture"]);
+/** The params a plain file can answer: a title, an optional bag/form/json word, a whole-range aperture. */
+const FILE_PARAMS: ReadonlySet<string> = new Set(["title", "bag", "form", "json", "aperture"]);
 
 /** One word as a shell quotes it where the word holds a space or a quote. */
 const shellWord = (word: string): string => (/[\s'"`$\\]/.test(word) ? `'${word.replace(/'/g, "'\\''")}'` : word);
@@ -131,11 +134,15 @@ export function houseDownGet(argv: readonly string[], house: string | null, cano
   if (house === null || house.trim() === "") {
     return { kind: "await", read: asked, command, why: "no house root is named (the host names it as LARES_HOUSE, the vessel as LAR_ROOT), so no projection reads, and the house stands down; cure: name the house root, or run the command once the house stands" };
   }
-  const held = projectionFileFor(house, title, canonBags);
+  // An address rests on disk under its record's own title: the folder names the wiki, and every holding answers labeled.
+  const read = readQualifiedLar(title);
+  const resting = read.ok && read.lar.path !== "" && read.lar.who === null && read.lar.fragment === null ? titleOfLar({ ...read.lar, pin: null }) : title;
+  const held = projectionFileFor(house, resting, canonBags);
   if (held.length === 0) {
     return { kind: "await", read: asked, command, why: `no projection under ${join(house, FACES_PROJECTION_DIR)} or ${join(house, REALMS_PROJECTION_DIR)} holds ${title}, and the house stands down` };
   }
-  if (held.length === 1) return { kind: "path", title, path: held[0]!.path };
+  // A title that names a wiki answers labeled even from one holding, since the folder it rests in may belong to another wiki.
+  if (held.length === 1 && resting === title) return { kind: "path", title, path: held[0]!.path };
   return { kind: "paths", title, holdings: held };
 }
 
@@ -154,15 +161,30 @@ export function houseDownData(answer: HouseDownAnswer): Record<string, unknown> 
     : { "house-down": true, await: { read: answer.read, command: answer.command, why: answer.why } };
 }
 
+/** The refusal a `get` line naming `recipe=` draws with no vessel to ask: the one the vessel speaks, over no island book, so the word rides as the wiki's own. */
+function recipeUnspokenDown(argv: readonly string[]): string | null {
+  let line: CallLine;
+  try { line = splitCall(argv); } catch { return null; }
+  const word = line.params["recipe"];
+  if (line.words.length !== 1 || word === undefined) return null;
+  const said = addressedParams(line.params, { book: islandBookOf({ labels: word === "" || word === "default" ? {} : { [word]: word } }) });
+  return `recipe-unspoken: lares get takes no recipe; the address in title= names the wiki; cure: lares get ${Object.entries(said).map(([k, v]) => shellWord(`${k}=${String(v)}`)).join(" ")}`;
+}
+
 /**
- * Print the answer a stood-down house gives a `get` line and return its exit (0: a path and an await both answer), or null
+ * Print the answer a stood-down house gives a `get` line and return its exit (0: a path and an await both answer; 2: the line named `recipe=`), or null
  * where the line holds no `get` this door answers. `json=true` on the line asks the envelope; any other asks the bare line.
  */
 export function answerHouseDown(argv: readonly string[], house: string | null, canonBags: string | null = process.env["LAR_BAGS"] ?? null,
   write: (text: string) => void = (text) => { process.stdout.write(text); }): number | null {
+  const json = argv.includes("json=true");
+  const unspoken = argv[0] === "get" ? recipeUnspokenDown(argv) : null;
+  if (unspoken !== null) {
+    write(json ? `${JSON.stringify({ ok: false, error: { code: "recipe-unspoken", message: unspoken } })}\n` : `lares get: ${unspoken}\n`);
+    return 2;
+  }
   const answer = houseDownGet(argv, house, canonBags);
   if (answer === null) return null;
-  const json = argv.includes("json=true");
   write(json ? `${JSON.stringify({ ok: true, data: houseDownData(answer) })}\n` : `${houseDownLine(answer)}\n`);
   return 0;
 }

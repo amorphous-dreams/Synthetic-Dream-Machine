@@ -24,12 +24,20 @@ uri-path  = "ha.ka.ba/lares/api/filters"
 [tag[stage/road]] :filter[tags[]removeprefix[road/state/]match<state>]
 \end
 
-\function lares.course.citers(pattern,t)
-[all[tiddlers]prefix[lar:///ha.ka.ba/memory/]!match<t>search:text:literal,casesensitive<t>regexp:text<pattern>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]]
+\function lares.mentions.whole(t)
+[<t>escaperegexp[]addsuffix[(?:\.(?!\w|-)|#/|(?!(?:-|\.|/|#))\W|$)]]
+\end
+
+\function lares.mentions.by(pattern,t)
+[all[tiddlers]!match<t>search:text:literal,casesensitive<t>regexp:text<pattern>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]]
+\end
+
+\function lares.mentions(t)
+[lares.mentions.whole<t>] :map:flat[lares.mentions.by<currentTiddler>,<t>] :filter[!is[blank]]
 \end
 
 \function lares.course.text-uncited(t)
-[<t>escaperegexp[]addsuffix[(?:\.(?!\w|-)|#/|(?!(?:-|\.|/|#))\W|$)]] :map[lares.course.citers<currentTiddler>,<t>count[]] +[match[0]]
+[lares.mentions<t>prefix[lar:///ha.ka.ba/memory/]] +[count[]match[0]]
 \end
 
 \function lares.course.uncited(t)
@@ -71,7 +79,7 @@ These reference titles name the engineer face's instance of the attractor-store 
 The compass reads each lar: title's bearing and its three terms from the title alone, so no record stores a ha, ka or ba field. Each reads its input titles, one at a time under `:filter` or `:map`.
 
 \function lar.bearing()
-[removeprefix[lar:///]split[/]first[]split[#]first[]] :filter[split[.]count[]match[3]]
+[removeprefix[lar:///]split[/]first[]split[#]first[]split[@]first[]] :filter[split[.]count[]match[3]] :filter[split[.]!is[blank]count[]match[3]]
 \end
 
 \function lar.ha()
@@ -86,11 +94,44 @@ The compass reads each lar: title's bearing and its three terms from the title a
 [lar.bearing[]split[.]nth[3]]
 \end
 
+The address prints and reads itself. `lar` fills the blanks; `lar.form` names the form a word takes; `lar.address` speaks a title from another wiki. The last two run TiddlyWiki's own `:cascade` over their rules, and the first rule that answers wins.
+
+\function lar(realm who wiki root path fragment)
+[<realm>!is[blank]addsuffix[:]] =lar:// =[<who>!is[blank]addsuffix[@]] =[<wiki>] =/ =[<root>] =[<path>!is[blank]addprefix[/]] =[<fragment>!is[blank]addprefix[#]] +[join[]]
+\end
+
+\function lar.form.rules()
+"[!regexp[^((\w|-)+:)?lar://]then[Plain]]"
+"[!prefix[lar:]then[Realm]]"
+"[split[/]nth[3]search:title:literal[:]then[Session]]"
+"[split[/]nth[4]prefix[#]then[Title]]"
+"[prefix[lar:///]then[Local]]"
+"[then[Wiki]]"
+\end
+
+\function lar.form()
+[all[]] :cascade[lar.form.rules[]]
+\end
+
+\function lar.root.shape()
+"^lar:///[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*([/#@]|$)"
+\end
+
+\function lar.address.rules()
+"[all[]] :filter[<wiki>is[blank]]"
+"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
+"[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[/#]addprefix<wiki>addprefix[lar://]]"
+\end
+
+\function lar.address(wiki)
+[all[]] :cascade[lar.address.rules[]]
+\end
+
 <<~ ahu slot=`#/head`>>
 
 ! The house's named filters
 
-The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.law[]]` (the law index: the pins first, then every canon root meme under a bag's `api/` tree, each entry answered from a canon layer), `[lares.law.pins[]]` (the pins that stand as canon law), `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.law[]]'`, the wake and the MCP seat's `act(address="lar:///engine.law.indexes")` all run these same functions.
+The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.law[]]` (the law index: the pins first, then every canon root meme under a bag's `api/` tree, each entry answered from a canon layer), `[lares.law.pins[]]` (the pins that stand as canon law), `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). `[lares.mentions<title>]` answers every page whose words name a title whole, its own slots aside, so a burn can say who still names what it burned; no page needs a link for it. Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.law[]]'`, the wake and the MCP seat's `act(address="lar:///engine.law.indexes")` all run these same functions.
 
 <<~/ahu>>
 
@@ -106,7 +147,21 @@ TiddlyWiki resolves a user function as a filter operator only where its name hol
 
 !! The compass reads from the title
 
-Operator, 2026-12-04 (TRUED): no stored ha/ka/ba fields, //"maintenance crude even if automated"//. `[lar.bearing[]]` answers a lar: title's root, its three terms (`lar:///engine.record.reads` gives `engine.record.reads`, `lar:///ha.ka.ba/lares/api/pono/weave` the home bearing `ha.ka.ba`, a slot its root's); a title outside lar:, or a root of two or four terms, answers nothing. `[lar.ha[]]`, `[lar.ka[]]` and `[lar.ba[]]` answer the heading, the angle and the dynamic. The API surface facets its acts with them: `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.ha[]match[engine]]`. This carrier wears `$:/tags/Global`, so a page the engine renders reaches the same functions the door's filters reach.
+Operator, 2026-12-04 (TRUED): no stored ha/ka/ba fields, //"maintenance crude even if automated"//. `[lar.bearing[]]` answers a lar: title's root, its three terms (`lar:///engine.record.reads` gives `engine.record.reads`, `lar:///ha.ka.ba/lares/api/pono/weave` the home bearing `ha.ka.ba`, a slot its root's); a title outside lar:, a root of two or four terms, or a blank term, answers nothing. `[lar.ha[]]`, `[lar.ka[]]` and `[lar.ba[]]` answer the heading, the angle and the dynamic. The API surface facets its acts with them: `[tag[lar:///ha.ka.ba/lares/api]] :filter[lar.ha[]match[engine]]`. This carrier wears `$:/tags/Global`, so a page the engine renders reaches the same functions the door's filters reach.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/address`>>
+
+!! The address prints and reads itself
+
+Operator, 2026-12-20: a native TiddlyWiki spelling of the address, and a live cascade beside it.
+
+``<<lar wiki=`forge` root=`ha.ka.ba` path=`kina/x`>>`` prints `lar://forge/ha.ka.ba/kina/x`. A blank part leaves with its own mark, as `<realm:?>lar://<who@?><wiki?>/t1.t2.t3</path...?><#fragment?>` draws it. A path handed in with no root prints a word the parser refuses.
+
+`[<word>lar.form[]]` answers one form per word: `Plain` (a title outside the scheme, `Room 4`), `Realm`, `Session`, `Title`, `Local` or `Wiki`. `[<title>lar.address[forge]]` speaks a title of the forge wiki: a title on a root the parser reads (lowercase words, dots between its terms, three of them best) rides the path, every other title rides the fragment, even one that looks like an address. A blank wiki answers the title as it stands.
+
+''A cascade shows; the parser decides.'' These forms serve display, links and facets. What an address means, and which word refuses, reads from the one parser (`readQualifiedLar`, `@lararium/mesh`) at every door, the terminal's included, where no wiki stands. A wiki may re-seat a rule to show its titles its own way, and no door reads differently for it.
 
 <<~/ahu>>
 
@@ -128,6 +183,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jYoz6wjpi4EGHXKdr7Qv-d0NIbfcMO7CQjv_n0vC_S8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xGKzQ6jHYh9PGTN5-h5Mea0IwKURhIh3bplrKQQNc94`>>
 
 <<^ code=`&#x0004;` to=`?`>>

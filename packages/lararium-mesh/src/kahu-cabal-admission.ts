@@ -29,6 +29,7 @@ import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import type { KahuQuorumSeats, QuorumSignature } from "./kapae-antigen.js";
 import { charteredClassTable, classThreshold, countSeatedSignatures } from "./chartered-classes.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { verifyEd25519 } from "./ed25519-door.js";
 import { storedLarRecord } from "./stored-record.js";
 
@@ -250,3 +251,5 @@ export function kahuCabalActsFromBoard(doc: LarDoc | undefined | null): KahuCaba
   }
   return out;
 }
+
+export async function landKahuCabalAct(board: Landing<LarDoc>, act: KahuCabalAct): Promise<void> { await landOn(board, (draft) => writeKahuCabalAct(draft, act)); }

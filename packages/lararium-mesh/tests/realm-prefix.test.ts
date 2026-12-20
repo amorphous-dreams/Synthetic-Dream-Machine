@@ -4,14 +4,16 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  carriedRef, ownerPetnameRefusal, qualifiedLarOf, qualifiedLarText, readQualifiedLar, readerRefOf, realmOfRecord,
+  carriedRef, ownerPetnameRefusal, qualifiedLarOf, qualifiedLarText, placelessTitle, readQualifiedLar, realmOfRecord,
 } from "../src/realm-prefix.js";
 import * as mesh from "../src/index.js";
+
+import { wikiTitle } from "../src/wiki-title.js";
 
 describe("readQualifiedLar", () => {
   test("an owner prefix wraps the untouched inner URI", () => {
     const lar = qualifiedLarOf("kahu:lar://notes/ha.ka.ba/memory/state#/now");
-    expect(lar).toEqual({ owner: "kahu", shore: false, who: null, grant: null, pin: null, slug: "notes", root: "ha.ka.ba", path: "ha.ka.ba/memory/state",
+    expect(lar).toEqual({ owner: "kahu", shore: false, who: null, grant: null, pin: null, slug: "notes", root: "ha.ka.ba", rung: "bearing", path: "ha.ka.ba/memory/state",
       fragment: "/now", inner: "lar://notes/ha.ka.ba/memory/state#/now" });
   });
   test("an unprefixed URI reads in the reader's realm; hostless reads here", () => {
@@ -32,8 +34,11 @@ describe("readQualifiedLar", () => {
     ["kahu:lar://notes.kahu/ha.ka.ba/x", "dotted-slug"],
     ["Kahu:lar://notes/ha.ka.ba/x", "owner-malformed"],
     ["k:lar://notes/ha.ka.ba/x", "owner-malformed"],
-    ["lar://notes/ha.ka/x", "no-bearing-root"],
-    ["lar://notes/ha.ka.ba.x/y", "no-bearing-root"],
+    ["lar://notes/ha..ba/x", "no-bearing-root"],
+    ["lar:///.ka.ba/x", "no-bearing-root"],
+    ["lar:///Notes/x", "no-bearing-root"],
+    ["lar:///a_b/x", "no-bearing-root"],
+    ["lar:///a--b/x", "no-bearing-root"],
     ["lar://@notes/ha.ka.ba/x", "who-malformed"],
     ["lar://No+tes/ha.ka.ba/x", "slug-malformed"],
     ["https://example.org/x", "not-lar"],
@@ -41,6 +46,24 @@ describe("readQualifiedLar", () => {
   ])("%s refuses %s", (word, refusal) => {
     expect(readQualifiedLar(word)).toEqual({ ok: false, refusal });
   });
+  test.each([
+    ["lar://notes/ha.ka.ba/x", "bearing"], ["lar:///breach.watch.fires", "bearing"],
+    ["lar://notes/ha.ka/x", "partial"], ["kahu:lar://mara@notes/ha.ka.ba.x/y#/z", "partial"],
+    ["lar:///notes/x", "word"], ["lar://kahu/elyncia/ha.ka.ba/x", "word"],
+    ["lar://notes/", null], ["lar:///#Room%204", null],
+  ])("RED: any root reads and says how: %s reads %s", (word, rung) => {
+    const lar = qualifiedLarOf(word)!;
+    expect(lar.rung).toBe(rung);
+    expect(qualifiedLarText(lar)).toBe(word);
+  });
+
+  test("RED: the address spelling rides a title on its path exactly where the parser reads that title's root", () => {
+    for (const root of ["ha.ka.ba", "a-b.c.d", "ha.ka", "a.b.c.d", "notes", "4", "a..b", ".a.b", "a.b.", "Notes", "a_b", "a--b", "-a", "a b", "é", "@lares", "a%20b", "$"]) {
+      const onPath = wikiTitle("forge", `lar:///${root}/x`) === `lar://forge/${root}/x`;
+      expect(onPath, root).toBe(qualifiedLarOf(`lar://forge/${root}/x`) !== null);
+    }
+  });
+
   test("text round-trips", () => {
     for (const w of ["kahu:lar://mara@notes/ha.ka.ba/x#/y", "lar:///ha.ka.ba/x", "lar://forge/a.b.c"]) {
       expect(qualifiedLarText(qualifiedLarOf(w)!)).toBe(w);
@@ -64,10 +87,19 @@ describe("owner petnames", () => {
   });
 });
 
+describe("a shrine drops the island", () => {
+  test("RED: a seat ahead of the wiki drops with it; CONTROL: another realm, another face's own wiki, a session form and a plain word stay as written", () => {
+    const at = "lar:///ha.ka.ba/shrine/spirit/iris/a.b.c#/intent";
+    for (const word of ["lar://iris@forge", "lar://forge", "lar://my_wiki", "lar://"]) expect(placelessTitle(`${word}/ha.ka.ba/shrine/spirit/iris/a.b.c#/intent`)).toBe(at);
+    for (const word of ["mara:lar:///ha.ka.ba/x", "forge:lar://forge/ha.ka.ba/x", "lar://mara@/ha.ka.ba/x", "lar://mara@default/ha.ka.ba/x", "lar://a:b@host/ha.ka.ba/x", "iris"]) expect(placelessTitle(word)).toBe(word);
+  });
+});
+
 describe("the carriage", () => {
   const forge = { realm: "forge", wiki: "forge" };
   test("crossing a realm prefixes the untouched URI, absolutizing a hostless one first", () => {
     expect(carriedRef("lar:///ha.ka.ba/x", forge, { realm: "kahu", wiki: "notes" })).toBe("forge:lar://forge/ha.ka.ba/x");
+    expect(carriedRef("lar://mara@/ha.ka.ba/x", forge, { realm: "kahu", wiki: "notes" }), "a seat's blank wiki names its own").toBe("lar://mara@/ha.ka.ba/x");
     expect(carriedRef("lar://herm/ha.ka.ba/x", forge, { realm: "kahu", wiki: "notes" })).toBe("forge:lar://herm/ha.ka.ba/x");
   });
   test("crossing a wiki within one realm absolutizes and prefixes nothing", () => {
@@ -77,19 +109,6 @@ describe("the carriage", () => {
     expect(carriedRef("kahu:lar://notes/ha.ka.ba/x", forge, { realm: "vulcan", wiki: "v" })).toBe("kahu:lar://notes/ha.ka.ba/x");
     expect(carriedRef("lar:///ha.ka.ba/x", forge, forge)).toBe("lar:///ha.ka.ba/x");
     expect(carriedRef("https://example.org", forge, { realm: "kahu", wiki: null })).toBe("https://example.org");
-  });
-  test("a reader strips only its own realm and its own wiki", () => {
-    const reader = { realm: "kahu", wiki: "notes" };
-    expect(readerRefOf("kahu:lar://notes/ha.ka.ba/x", reader)).toBe("lar:///ha.ka.ba/x");
-    expect(readerRefOf("kahu:lar://other/ha.ka.ba/x", reader)).toBe("lar://other/ha.ka.ba/x");
-    expect(readerRefOf("forge:lar://notes/ha.ka.ba/x", reader)).toBe("forge:lar://notes/ha.ka.ba/x");
-    expect(readerRefOf("kahu:lar://mara@notes/ha.ka.ba/x", reader)).toBe("lar://mara@notes/ha.ka.ba/x");
-  });
-  test("carriage then the far reader's strip lands the reference back where it named", () => {
-    const far = { realm: "kahu", wiki: "notes" };
-    const carried = carriedRef("lar:///ha.ka.ba/x", forge, far);
-    expect(readerRefOf(carried, forge)).toBe("lar:///ha.ka.ba/x");
-    expect(readerRefOf(carried, far)).toBe(carried);
   });
 });
 

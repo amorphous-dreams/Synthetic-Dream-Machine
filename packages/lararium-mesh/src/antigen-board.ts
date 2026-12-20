@@ -19,6 +19,7 @@
  */
 
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import {
   KAPAE_ANTIGEN_DOMAIN,
@@ -113,3 +114,5 @@ export function antigenEntriesFromBoard(doc: LarDoc | undefined | null): KapaeAn
   }
   return entries;
 }
+
+export async function landAntigen(board: Landing<LarDoc>, entry: KapaeAntigenEntry): Promise<void> { await landOn(board, (draft) => writeAntigenEntry(draft, entry)); }

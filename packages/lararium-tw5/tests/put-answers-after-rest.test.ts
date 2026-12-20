@@ -19,7 +19,7 @@ import { emptyLarDoc, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { wireIdentityOf } from "@lararium/mesh/wire-identity-door";
 import { receiptInStore } from "@lararium/mesh/receipt-with-heads";
-import { type Repo as RepoType, type StorageAdapterInterface } from "@lararium/mesh/automerge";
+import { type Repo as RepoType, type DocStorage } from "@lararium/mesh/automerge-repo";
 import { seedDrained } from "../src/island-recipe.js";
 import { bridgeWikiToAdaptor } from "../src/outbound-bridge.js";
 import { makeReceiptCapability } from "../src/receipt.js";
@@ -29,11 +29,11 @@ import { skipNote, wikiSkip } from "./test-wiki.js";
 import { standIslandOverSeed } from "./island-over-seed.js";
 
 const meshRequire = createRequire(import.meta.resolve("@lararium/mesh"));
-const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { storage?: StorageAdapterInterface; peerId?: string; network: unknown[] }) => RepoType;
+const Repo = meshRequire("@automerge/automerge-repo").Repo as new (options: { storage?: DocStorage; peerId?: string; network: unknown[] }) => RepoType;
 type StorageKey = string[];
 type Chunk = { key: StorageKey; data: Uint8Array | undefined };
 
-class DiskStore implements StorageAdapterInterface {
+class DiskStore implements DocStorage {
   readonly entries = new Map<string, { key: StorageKey; data: Uint8Array }>();
   async load(key: StorageKey) { return this.entries.get(key.join("\u0000"))?.data; }
   async save(key: StorageKey, data: Uint8Array) { this.entries.set(key.join("\u0000"), { key: [...key], data: Uint8Array.from(data) }); }
@@ -101,7 +101,7 @@ async function rig(vessel: "store" | "none" | { readonly refuse: string }) {
       return record === undefined ? undefined : tiddlerText(record) ?? undefined;
     } finally { await again.shutdown(); }
   };
-  return { engine, disk, put, reopened };
+  return { engine, adaptor, disk, put, reopened };
 }
 
 describe.skipIf(wikiSkip)(`lares put answers only after durable${skipNote}`, () => {
@@ -126,6 +126,16 @@ describe.skipIf(wikiSkip)(`lares put answers only after durable${skipNote}`, () 
     const answer = await r.put("lar:///t/put/held", "held in memory");
     expect(answer).toMatchObject({ decision: "put", rested: false });
     expect(String(answer["restWhy"])).toMatch(/save-rests-in-memory: doc-x .*save-unbooked/);
+  }, 60_000);
+
+  test("PR4 — the answer says a file stands only where the projector's reading says so, and names the title that got none", async () => {
+    const r = await rig("store");
+    r.adaptor.seatFileReader(async (title) => (title.includes("/filed") ? { files: ["/bags/x/filed.mem"] } : { why: `the siting law owns no file for ${title}` }));
+    const filed = await r.put("lar:///t/put/filed", "has a file");
+    expect(filed).toMatchObject({ decision: "put", rested: true, filed: true });
+    expect(filed["noFile"]).toBeUndefined();
+    const bare = await r.put("lar:///t/put/bare", "has none");
+    expect(bare).toMatchObject({ decision: "put", rested: true, filed: false, noFile: [{ title: "lar:///t/put/bare", why: expect.stringContaining("owns no file") }] });
   }, 60_000);
 
   test("PR3 — a shore with no receipt capability answers rested:false by name", async () => {

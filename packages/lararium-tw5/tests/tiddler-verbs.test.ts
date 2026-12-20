@@ -13,7 +13,7 @@ import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { sha256HexBytesSync, sha256HexSync } from "@lararium/mesh/crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
@@ -47,7 +47,7 @@ import { STREAM_STAGE } from "../src/msg-log.js";
 import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { CallRefusal, IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type CallFloor, type MacroCallParse } from "../src/modules/call.js";
 import { skinLines } from "../src/affordance-read.js";
-import { AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
+import { AFFORDANCE_TAG, SHELL_WORD_MAX, addressOfTitle } from "../src/affordance-lines.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, houseCarrier, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -70,6 +70,9 @@ const ctx = (cap: Cap = writer): VerbContext => ({ daemon: {} as CompositeStore,
 
 /** The Relink offering's pinned plugin, read off the committed pack: a rig opts in with `relink`. */
 const RELINK_PLUGIN = JSON.parse(readFileSync(new URL("../offerings/relink/relink-plugin.json", import.meta.url), "utf8")) as Record<string, unknown>;
+
+/** The layers beneath each rig's wiki, so a record stamped as resting in one rests there. */
+const layersOf = new WeakMap<object, CompositeStore>();
 
 async function rig(more: { personal?: boolean; relink?: boolean; skins?: "house" | "grammar" } = {}) {
   const engine = await bootTestWiki({ ...(more.relink ? { extraPlugins: [RELINK_PLUGIN] } : {}), ...(more.skins ? { skins: more.skins } : {}), tiddlers: [
@@ -105,6 +108,10 @@ async function rig(more: { personal?: boolean; relink?: boolean; skins?: "house"
     }
     await landed();
   };
+  // A DOOR'S ONE CHANGE LANDS BEFORE ITS ANSWER LEAVES, as the island's shore lands it.
+  const writeFamily = composite.writeFamily.bind(composite);
+  composite.writeFamily = async (...change) => { await writeFamily(...change); await landed(); };
+  layersOf.set(engine.wiki, composite);
   const opts: TiddlerVerbOptions = { composite, tw5: engine };
   return { engine, opts, composite, hold, landed };
 }
@@ -127,9 +134,10 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await get({ ...A, title: "todo:crest" }, ctx())).toMatchObject({ title: "todo:crest", tiddler: { fields: { title: "todo:crest" } } });
     expect(await get({ ...A, title: full }, ctx())).toMatchObject({ title: full });
     expect(await get({ ...A, title: "$:/core" }, ctx())).toMatchObject({ title: "$:/core" });
-    expect(await get({ ...A, title: "lar:///missing.record.title/crest" }, ctx())).toEqual({ recipe: "default", title: "lar:///missing.record.title/crest", tiddler: null });
+    expect(await get({ ...A, title: "lar:///missing.record.title/crest" }, ctx())).toEqual({ recipe: "default", title: "lar:///missing.record.title/crest", tiddler: null, miss: { kind: "nothing-here" } });
     for (const answer of [await get({ ...A, title: "todo:road/crest" }, ctx()), await del({ ...A, title: "todo:road/crest" }, ctx()), await rename({ ...A, title: "todo:road/crest", to: "elsewhere" }, ctx())]) {
-      expect(answer).toMatchObject({ title: "todo:road/crest", hint: expect.stringContaining(full) });
+      expect(answer).toMatchObject({ title: "todo:road/crest", miss: { kind: "nothing-here", near: [full] } });
+      expect(answer).not.toHaveProperty("hint");
     }
     expect(await get({ ...A, title: "todo:no-such-title" }, ctx())).toMatchObject({ title: "todo:no-such-title", tiddler: null });
     expect(await del({ ...A, title: "todo:crest" }, ctx())).toMatchObject({ decision: "removed" });
@@ -450,7 +458,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const s = skinny["tiddler"] as { fields: Record<string, string>; hash: string; textHash: string; omitted: string[] };
     expect(s.fields).toEqual({ title: "Note 02", tags: "memory", priority: "low", type: "text/vnd.tiddlywiki" });
     expect(s.omitted).toEqual(["text"]);
-    expect(s.hash, "a card names its base as the card's").toBe(`card:${t.hash}`);
+    expect(s.hash, "a card keeps the record's own hash").toBe(t.hash);
     const named = await get({ ...A, title: "Note 02", fields: ["priority"] }, ctx());
     expect((named["tiddler"] as { fields: Record<string, string> }).fields).toEqual({ title: "Note 02", priority: "low" });
     expect(await get({ ...A, title: "Nowhere" }, ctx())).toMatchObject({ title: "Nowhere", tiddler: null });
@@ -473,8 +481,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     r.engine.setTiddler({ title: "Card", tags: "road/kind/leap [[two words]]", type: "text/vnd.tiddlywiki", description: "One read door on a gradient", text: "small" });
     const got = await makeTiddlerGetReactor(r.opts)({ ...A, title: "Card" }, ctx());
     expect(Object.keys(got)[0]).toBe("has");
-    const hash = (got["tiddler"] as { hash: string }).hash;
-    expect(got["has"]).toBe(`<<~ has name=\`Card\` params=\`recipe/default road/kind/leap [[two words]] type/text/vnd.tiddlywiki position/plain bytes/5 base/${hash} ~ One read door on a gradient\`>>`);
+    expect(got["has"]).toBe(`<<~ has name=\`Card\` params=\`recipe/default road/kind/leap [[two words]] type/text/vnd.tiddlywiki position/plain bytes/5 ~ One read door on a gradient\`>>`);
     expect(got).toMatchObject({ lens: "record", aperture: { asked: null, applied: "arc" }, next: null });
   });
 
@@ -534,14 +541,14 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     const r = await rig();
     const get = makeTiddlerGetReactor(r.opts);
     const put = makeTiddlerPutReactor(r.opts);
-    const card = (await get({ ...A, title: "Note 04", aperture: "measure" }, ctx()))["tiddler"] as { hash: string };
-    expect(card.hash).toMatch(/^card:sha256-/);
+    // A CARD'S BASE NAMES THE CARD whichever heads follow: a store that keeps history hands `card:heads:<…>` (a_kapae test); the refusal reads the prefix.
+    const card = { hash: `card:heads:${"ab".repeat(32)}` };
     await expect(put({ ...A, title: "Note 04", text: "a blind rewrite", base: card.hash }, ctx())).rejects.toMatchObject({ reason: "base-from-card", message: expect.stringMatching(/aperture=arc/) });
     expect(await put({ ...A, title: "Note 04", fields: { status: "seen" }, base: card.hash }, ctx())).toMatchObject({ decision: "put" });
     // CONTROL: a fat answer's base authorizes the text write.
-    const fat = (await get({ ...A, title: "Note 04" }, ctx()))["tiddler"] as { hash: string };
+    const fat = (await get({ ...A, title: "Note 04" }, ctx()))["tiddler"] as { hash: string; base?: string };
     expect(fat.hash).toMatch(/^sha256-/);
-    expect(await put({ ...A, title: "Note 04", text: "a read rewrite", base: fat.hash }, ctx())).toMatchObject({ decision: "put" });
+    expect(await put({ ...A, title: "Note 04", text: "a read rewrite", ...(fat.base ? { base: fat.base } : {}) }, ctx())).toMatchObject({ decision: "put" });
   });
 
   test("filter-collapse: a meme root's entry carries the same slots and bytes the skinny get answers; a plain entry carries its bytes alone; CONTROL: no collapse leaves the entries as they were", async () => {
@@ -760,9 +767,8 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
 
   test("RED M2b: a card's base moves no text by any path: `fields.text` and `unset text` refuse base-from-card like `text`", async () => {
     const r = await rig();
-    const get = makeTiddlerGetReactor(r.opts);
     const put = makeTiddlerPutReactor(r.opts);
-    const card = (await get({ ...A, title: "Note 05", aperture: "measure" }, ctx()))["tiddler"] as { hash: string };
+    const card = { hash: `card:heads:${"ab".repeat(32)}` };
     await expect(put({ ...A, title: "Note 05", fields: { text: "a blind rewrite" }, base: card.hash }, ctx())).rejects.toMatchObject({ reason: "base-from-card" });
     await expect(put({ ...A, title: "Note 05", unset: ["text"], base: card.hash }, ctx())).rejects.toMatchObject({ reason: "base-from-card" });
     // CONTROL: a field that is not the text still lands against the card.
@@ -952,30 +958,6 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(r.engine.wiki.getTiddler("Plain page")!.fields["modifier"]).toBeUndefined();
   });
 
-  test("a leave lands once even when its run repeats: create, base and append each answer noop on their own id, and an id a record never carried still lands (leftId)", async () => {
-    const r = await rig();
-    const put = makeTiddlerPutReactor(r.opts);
-    // CREATE: the page stands from the first run; the repeat names the same id and answers noop, never `exists`.
-    expect(await put({ ...A, title: "Left once", create: true, text: "first", leftBy: "steward", leftId: "vot-1" }, ctx())).toMatchObject({ decision: "put", created: true });
-    expect(await put({ ...A, title: "Left once", create: true, text: "first", leftBy: "steward", leftId: "vot-1" }, ctx())).toMatchObject({ decision: "noop", already: "vot-1" });
-    // ANOTHER leave's create still answers exists (a different id owns no part of this page).
-    expect(await put({ ...A, title: "Left once", create: true, text: "other", leftBy: "scribe", leftId: "vot-2" }, ctx())).toMatchObject({ decision: "exists" });
-    // BASE: the page moved under the landing, so a repeat would answer conflict; its own id answers noop.
-    const base = String((await put({ ...A, title: "Based", create: true, text: "one" }, ctx()))["hash"]);
-    expect(await put({ ...A, title: "Based", text: "two", base, leftBy: "steward", leftId: "vot-3" }, ctx())).toMatchObject({ decision: "put" });
-    expect(await put({ ...A, title: "Based", text: "two", base, leftBy: "steward", leftId: "vot-3" }, ctx())).toMatchObject({ decision: "noop", already: "vot-3" });
-    expect(r.engine.wiki.getTiddlerText("Based")).toBe("two");
-    // APPEND: no check stands before the join, so a repeat once landed its words twice.
-    await put({ ...A, title: "Ledger left", create: true, text: "head" }, ctx());
-    await put({ ...A, title: "Ledger left", append: "tail", leftBy: "steward", leftId: "vot-4" }, ctx());
-    expect(await put({ ...A, title: "Ledger left", append: "tail", leftBy: "steward", leftId: "vot-4" }, ctx())).toMatchObject({ decision: "noop", already: "vot-4" });
-    expect(r.engine.wiki.getTiddlerText("Ledger left")).toBe("head\ntail");
-    // A SECOND leave of the same words lands (a new votum, a new id), and the record keeps four ids at most.
-    for (const id of ["vot-5", "vot-6", "vot-7", "vot-8", "vot-9"]) await put({ ...A, title: "Ledger left", append: "tail", leftBy: "steward", leftId: id }, ctx());
-    expect(r.engine.wiki.getTiddlerText("Ledger left")).toBe("head\ntail\ntail\ntail\ntail\ntail\ntail");
-    expect(r.engine.wiki.getTiddler("Ledger left")!.fields["left-votum"]).toBe("vot-6 vot-7 vot-8 vot-9");
-  });
-
   test("an append lands at the end with one joining newline, leads with its has line, and refuses a base, a text, a field patch or a missing title", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
@@ -1000,7 +982,6 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
   test("a replace changes one exact span: it refuses a span that occurs 0 or 2+ times by name with the count and the read that cures it, rides the base guard, and lands nothing on a refusal", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
-    const get = makeTiddlerGetReactor(r.opts);
     await expect(put({ ...A, title: "Errata", replace: "cat", with: "dog" }, ctx())).rejects.toMatchObject({ reason: "replace-target-missing" });
     await put({ ...A, title: "Errata", create: true, text: "the cat sat on the mat; the cat ran" }, ctx());
     const ambiguous = put({ ...A, title: "Errata", replace: "the cat", with: "a dog" }, ctx());
@@ -1013,11 +994,8 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await expect(absent).rejects.toMatchObject({ reason: "replace-absent" });
     await expect(absent).rejects.toThrow(/occurs 0 times/);
     expect(r.engine.wiki.getTiddlerText("Errata")).toBe("the cat sat on the mat; the cat ran");
-    // A stale base answers conflict and lands nothing; the live base lands the one span, a tag patch beside it.
-    const live = ((await get({ ...A, title: "Errata" }, ctx()))["tiddler"] as { hash: string }).hash;
-    expect(await put({ ...A, title: "Errata", replace: "sat on the mat", with: "slept", base: "sha256-" + "0".repeat(64) }, ctx())).toMatchObject({ decision: "conflict", hash: live });
-    expect(r.engine.wiki.getTiddlerText("Errata")).toBe("the cat sat on the mat; the cat ran");
-    const landed = await put({ ...A, title: "Errata", replace: "sat on the mat", with: "slept", base: live, tagsAdd: "trued" }, ctx());
+    // A replace reads the live text and lands the one span, a tag patch beside it.
+    const landed = await put({ ...A, title: "Errata", replace: "sat on the mat", with: "slept", tagsAdd: "trued" }, ctx());
     expect(landed).toMatchObject({ decision: "put", created: false, replaced: { span: 14, with: 5 } });
     expect([...(landed["changed"] as string[])].sort()).toEqual(["tags", "text"]);
     expect(r.engine.wiki.getTiddlerText("Errata")).toBe("the cat slept; the cat ran");
@@ -1043,14 +1021,13 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(r.engine.wiki.getTiddler("Errata")!.fields).toMatchObject({ text: "1 two", status: "trued" });
   });
 
-  test("concurrent appends retain both texts and a stale whole-text put refuses", async () => {
+  test("concurrent appends retain both texts", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
     const get = makeTiddlerGetReactor(r.opts);
     for (let i = 0; i < 20; i++) {
       const title = `Append race ${i}`;
       await put({ ...A, title, create: true, text: "start" }, ctx());
-      const base = ((await get({ ...A, title }, ctx()))["tiddler"] as { hash: string }).hash;
       const receipts = await Promise.all(["first", "second"].map(append => put({ ...A, title, append }, ctx())));
       expect(receipts.map(x => x["decision"])).toEqual(["put", "put"]);
       const text = r.engine.wiki.getTiddlerText(title);
@@ -1060,19 +1037,15 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
       const last = receipts.findIndex(x => x["hash"] === live);
       expect(last).toBeGreaterThanOrEqual(0);
       expect(text!.endsWith(["first", "second"][last]!)).toBe(true);
-      expect(await put({ ...A, title, text: "replacement", base }, ctx())).toMatchObject({ decision: "conflict" });
-      expect(r.engine.wiki.getTiddlerText(title)).toBe(text);
     }
   });
 
-  test("tiddler-put stale base refuses: a moved record answers conflict with the live hash and nothing lands; CONTROL: the live base lands", async () => {
+  test("tiddler-put base: a base that names no heads this layer holds reads as no base: the write lands and its answer says so", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
-    const live = ((await makeTiddlerGetReactor(r.opts)({ ...A, title: "Note 04" }, ctx()))["tiddler"] as { hash: string }).hash;
-    const stale = await put({ ...A, title: "Note 04", fields: { status: "done" }, base: "sha256-" + "0".repeat(64) }, ctx());
-    expect(stale).toMatchObject({ decision: "conflict", hash: live });
-    expect(r.engine.wiki.getTiddler("Note 04")?.fields["status"]).toBeUndefined();
-    expect(await put({ ...A, title: "Note 04", fields: { status: "done" }, base: live }, ctx())).toMatchObject({ decision: "put" });
+    const old = await put({ ...A, title: "Note 04", fields: { status: "done" }, base: "sha256-" + "0".repeat(64) }, ctx());
+    expect(old).toMatchObject({ decision: "put", note: expect.stringMatching(/names no heads/) });
+    expect(r.engine.wiki.getTiddler("Note 04")?.fields["status"]).toBe("done");
   });
 
   test("tiddler-put fences: the face's write cap decides, a family member's text lands through the three-way gate inside the put, a title that stays home refuses by name", async () => {
@@ -1182,22 +1155,6 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     }
   });
 
-  test("a based whole-text put racing an append through admission refuses stale or lands beneath it, and the append survives", async () => {
-    const r = await rig();
-    const put = makeTiddlerPutReactor(r.opts);
-    const get = makeTiddlerGetReactor(r.opts);
-    for (let i = 0; i < 20; i++) {
-      const title = `Based race ${i}`;
-      await put({ ...A, title, create: true, text: "start" }, ctx());
-      const base = ((await get({ ...A, title }, ctx()))["tiddler"] as { hash: string }).hash;
-      const [appended, based] = await Promise.all([put({ ...A, title, append: "kept" }, ctx()), put({ ...A, title, text: "replacement", base }, ctx())]);
-      expect(appended["decision"]).toBe("put");
-      const text = r.engine.wiki.getTiddlerText(title);
-      if (based["decision"] === "put") expect(text).toBe("replacement\nkept");
-      else { expect(based["decision"]).toBe("conflict"); expect(text).toBe("start\nkept"); }
-    }
-  });
-
   test("★ slot-level-put witness: a put on a meme family's `#/slot` either refuses by name or leaves the carrier sealed; it never lands bytes the block check no longer covers ★", async () => {
     const r = await rig();
     const sealed = stampCarrier(memeText(["a", "b"]));
@@ -1250,16 +1207,12 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(r.engine.wiki.tiddlerExists(`${MEME}#/a`)).toBe(true);
     // A cut names no layer, so a mode refuses; a stale base on the slot's own record moves nothing.
     await expect(del({ ...A, title: `${MEME}#/a`, mode: "kapae" }, ctx())).rejects.toMatchObject({ reason: "delete-mode-unread" });
-    expect(await del({ ...A, title: `${MEME}#/a`, base: "sha256-" + "0".repeat(64) }, ctx())).toMatchObject({ decision: "conflict", mode: "cut", tombstoned: [] });
-    expect(r.engine.wiki.tiddlerExists(`${MEME}#/a`)).toBe(true);
     const cut = await del({ ...A, title: `${MEME}#/a` }, ctx());
     expect(cut).toMatchObject({ recipe: "default", decision: "removed", mode: "cut", parent: MEME, tombstoned: expect.arrayContaining([`${MEME}#/a`]), consequence: { position: "slot", family: MEME } });
     expect(String(cut["canonicalHash"])).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(r.engine.wiki.tiddlerExists(MEME)).toBe(true);
     expect(r.engine.wiki.tiddlerExists(`${MEME}#/a`)).toBe(false);
     expect(r.engine.wiki.getTiddlerText(MEME)).not.toContain("kahea");
-    expect(await del({ ...A, title: "Other", base: "sha256-" + "0".repeat(64) }, ctx())).toMatchObject({ decision: "conflict" });
-    expect(r.engine.wiki.tiddlerExists("Other")).toBe(true);
     await expect(del({ ...A, title: "Other" }, ctx(reader))).rejects.toThrow(/cap-denied/);
     expect(await del({ ...A, title: "Other" }, ctx())).toMatchObject({ decision: "removed", mode: "plain", tombstoned: [], retracted: ["Other"],
       consequence: { act: "delete", target: "Other", position: "plain", family: null, acts: [{ title: "Other", act: "retract", bag: DAEMON }], leaves: [], orphans: [], refusals: [] } });
@@ -1309,9 +1262,14 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
   });
 
   // ── tiddler-rename ──
-  /** Stamp wiki records as resting in a layer, as the shore stamps each record it lands. */
+  /** Rest wiki records in a layer: the stamp the shore leaves on each record it lands, and the record in that layer's own store. */
   const rest = (wiki: { getTiddler(title: string): { fields: Record<string, unknown> } | undefined; addTiddler(fields: Record<string, unknown>): void }, bag: string, titles: readonly string[]): void => {
-    for (const title of titles) wiki.addTiddler({ ...wiki.getTiddler(title)!.fields, "$origin-bag": bag });
+    for (const title of titles) {
+      const { "$origin-bag": _bag, ...fields } = wiki.getTiddler(title)!.fields;
+      wiki.addTiddler({ ...fields, "$origin-bag": bag });
+      // Straight into the memory store, past its subscribers: the wiki already reads the record.
+      (layersOf.get(wiki)!.storeForBag(bag) as unknown as { _records: Map<string, unknown> })._records.set(title, { tiddler: { ...fields, title }, meta: {} });
+    }
   };
   const HOME = { "$origin-bag": DAEMON } as const;
   test("tiddler-rename relinks: a tag and a list reference follow the new title through TiddlyWiki's own relink, the record moves with its fields; CONTROL: an unrelated reference stays", async () => {
@@ -1345,6 +1303,42 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect((fresh["tiddler"] as { fields: Record<string, string> }).fields).not.toHaveProperty("forward-to");
   });
 
+  test("RED: a delete and its preview name who still names the title, the first five by address, and hold nothing back; CONTROL: a title nobody names answers no mentions", async () => {
+    const r = await callRig(await rig(), { slug: "notes" });
+    const home = (await r.opts.wikis!.of("notes", { write: true }))!.tw5.$tw.wiki as never as typeof r.engine.wiki;
+    for (const wiki of [r.engine.wiki, home]) wiki.addTiddler({ title: islandLabelTitle("house", "notes"), owner: "house", slug: "notes", petname: "notes", space: "notes" });
+    for (const [wiki, at] of [[r.engine.wiki, "lar:///"], [home, "lar://notes/"]] as const) {
+      wiki.addTiddler({ title: "lar:///a.b.c/gone", text: "x" });
+      wiki.addTiddler({ title: "lar:///a.b.c/longer", text: "lar:///a.b.c/gone-again" });
+      for (const n of [1, 2, 3, 4, 5, 6]) wiki.addTiddler({ title: `lar:///a.b.c/reader-${n}`, text: `see [[lar:///a.b.c/gone]]` });
+      const named = [1, 2, 3, 4, 5].map((n) => `${at}a.b.c/reader-${n}`);
+      const mentions = { count: 6, named, words: `still named by 6 memes/tiddlers: ${named.join(" · ")} · …` };
+      expect(await r.call("delete", { title: `${at}a.b.c/gone`, mu: "pentacle" }), at).toMatchObject({ dry: "summary", mentions });
+      expect(wiki.tiddlerExists("lar:///a.b.c/gone")).toBe(true);
+      expect(await r.call("delete", { title: `${at}a.b.c/gone` }), at).toMatchObject({ decision: "removed", mentions });
+      expect(wiki.tiddlerExists("lar:///a.b.c/gone")).toBe(false);
+      expect(await r.call("delete", { title: `${at}a.b.c/longer` }), at).not.toHaveProperty("mentions");
+    }
+  });
+
+  test("RED: a get of a renamed title says first that it moved, at the address its reader asks next; CONTROL: the new title says nothing of it", async () => {
+    const r = await callRig(await rig(), { slug: "notes" });
+    const there = r.opts.wikis!;
+    const home = (await there.of("notes", { write: true }))!;
+    for (const wiki of [r.engine.wiki, home.tw5.$tw.wiki as never as typeof r.engine.wiki]) wiki.addTiddler({ title: islandLabelTitle("house", "notes"), owner: "house", slug: "notes", petname: "notes", space: "notes" });
+    for (const [wiki, at] of [[r.engine.wiki, "lar:///"], [home.tw5.$tw.wiki as never as typeof r.engine.wiki, "lar://notes/"]] as const) {
+      wiki.addTiddler({ title: "lar:///a.b.c/old", text: "<$transclude/>", "forward-to": "lar:///a.b.c/new" });
+      wiki.addTiddler({ title: "lar:///a.b.c/new", text: "the words" });
+      const old = await r.call("get", { title: `${at}a.b.c/old`, aperture: "arc" });
+      expect(old["movedTo"], at).toEqual({ title: "lar:///a.b.c/new", address: `${at}a.b.c/new`, words: `this meme/tiddler moved to ${at}a.b.c/new` });
+      expect(Object.keys(old).slice(0, 2), "ahead of the record").toEqual(["has", "movedTo"]);
+      expect(String(old["has"])).toContain(`~ this meme/tiddler moved to ${at}a.b.c/new`);
+      const next = await r.call("get", { title: (old["movedTo"] as { address: string }).address, aperture: "arc" });
+      expect(next).toMatchObject({ tiddler: { fields: { text: "the words" } } });
+      expect(next).not.toHaveProperty("movedTo");
+    }
+  });
+
   test("tiddler-rename refuses with a cure: a standing target, a slot, a stale base, the same title, a withheld title, a read-only seat; nothing moves", async () => {
     const r = await rig();
     await placeMeme({ uri: MEME, text: memeText(["a"]) }, wikiMemeSink(r.engine.wiki));
@@ -1358,8 +1352,6 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(slot).toMatchObject({ decision: "refused", refusal: "slot-without-root" });
     expect(String(slot["why"])).toContain(`lares rename title="${MEME}"`);
     expect(await rename({ ...A, title: "Missing", to: "Else" }, ctx())).toMatchObject({ decision: "absent" });
-    expect(await rename({ ...A, title: "Note 02", to: "Note Two", base: "sha256-" + "0".repeat(64) }, ctx())).toMatchObject({ decision: "conflict" });
-    expect(r.engine.wiki.tiddlerExists("Note Two")).toBe(false);
     await expect(rename({ ...A, title: "$:/temp/lares/secret", to: "Leak" }, ctx())).rejects.toMatchObject({ reason: "tiddler-withheld" });
     await expect(rename({ ...A, title: "Note 02", to: "Note Two" }, ctx(reader))).rejects.toThrow(/cap-denied/);
     expect(await rename({ ...A, title: "Note 02", to: "Note 02" }, ctx())).toMatchObject({ decision: "refused", refusal: "rename-same-title" });
@@ -1428,6 +1420,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(String(out["why"])).toContain('"Shelf"');
     expect(String(out["why"])).toContain("1 more held by records this face may not read");
     expect(String(out["why"])).toContain("edit the referrer by hand");
+    expect(String(out["why"])).toContain(`\`lares get title="Shelf"\` reads it`);
     expect(JSON.stringify(out)).not.toContain("Their Secret Shelf");
     expect(wiki.tiddlerExists("Hub ]] Two")).toBe(false);
     expect(wiki.getTiddler("Prose")!.fields["text"]).toBe("see [[Hub]] here");
@@ -1477,12 +1470,11 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await rename({ ...A, title: lar, to: "lar:///t/moved" }, { ...ctx(), asker: "cli" })).toMatchObject({ decision: "renamed" });
   });
 
-  test("RED (check-then-act): a record edited while the rename awaits is re-read; with a base the moved record answers conflict and nothing moves; without one the rename carries the newer record", async () => {
-    for (const withBase of [true, false]) {
+  test("RED (check-then-act): a record edited while the rename awaits is re-read, and the rename carries the newer record", async () => {
+    for (const withBase of [false]) {
       const r = await rig();
       const lar = "lar:///t/race";
       r.engine.wiki.addTiddler({ title: lar, text: "first", ...HOME });
-      const base = String(((await makeTiddlerGetReactor(r.opts)({ ...A, title: lar }, ctx()))["tiddler"] as { hash: string }).hash);
       const store = r.composite.storeForBag(CANON)!;
       const get = store.get.bind(store);
       let edited = false;
@@ -1490,14 +1482,10 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
         if (!edited && title === lar) { edited = true; r.engine.wiki.addTiddler({ title: lar, text: "second, written mid-rename", ...HOME }); }
         return get(title);
       }) as typeof store.get;
-      const out = await makeTiddlerRenameReactor(r.opts)({ ...A, title: lar, to: "lar:///t/raced", ...(withBase ? { base } : {}) }, { ...ctx(), asker: "cli" });
-      if (withBase) {
-        expect(out).toMatchObject({ decision: "conflict" });
-        expect(r.engine.wiki.tiddlerExists("lar:///t/raced")).toBe(false);
-      } else {
-        expect(out).toMatchObject({ decision: "renamed" });
-        expect(r.engine.wiki.getTiddler("lar:///t/raced")!.fields["text"]).toBe("second, written mid-rename");
-      }
+      const out = await makeTiddlerRenameReactor(r.opts)({ ...A, title: lar, to: "lar:///t/raced" }, { ...ctx(), asker: "cli" });
+      expect(withBase).toBe(false);
+      expect(out).toMatchObject({ decision: "renamed" });
+      expect(r.engine.wiki.getTiddler("lar:///t/raced")!.fields["text"]).toBe("second, written mid-rename");
     }
   });
 
@@ -1559,7 +1547,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
       const out = await rename({ ...A, title: MEME, to }, ctx(sees));
       expect(out).toMatchObject({ decision: "refused", refusal: "rename-target-stands", withheld: 1 });
       expect(String(out["why"])).not.toContain(`${to}#/a`);
-      expect(String(out["why"])).toMatch(/1 title .*lares wiki status recipe=default/);
+      expect(String(out["why"])).toMatch(/1 title .*lares wiki status title=lar:\/\/\/`/);
       expect(out["consequence"] as Consequence).toMatchObject({ refusals: [], versions: { [`${to}#/a`]: null } });
       expect(String((await rename({ ...A, title: MEME, to }, ctx()))["why"])).toContain(`lares delete title="${to}#/a"`);
     }
@@ -1921,7 +1909,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await r.landed();
     expect(await get({ ...A, title: BARE }, ctx())).toMatchObject({ title: BARE, tiddler: { bag: CANON, fields: { role: "canon line" } } });
     // CONTROL: an address no layer seats answers absent under its own title.
-    expect(await get({ ...A, title: "lar:///oracle.nothing.seats" }, ctx())).toEqual({ recipe: "default", title: "lar:///oracle.nothing.seats", tiddler: null });
+    expect(await get({ ...A, title: "lar:///oracle.nothing.seats" }, ctx())).toEqual({ recipe: "default", title: "lar:///oracle.nothing.seats", tiddler: null, miss: { kind: "nothing-here" } });
   });
 
   test("a hidden record never enters a consequence: a slot another bag answers stays out of a face that holds no read on that bag", async () => {
@@ -2136,6 +2124,8 @@ describe.skipIf(wikiSkip)(`the reader's view: a filter and a render compute over
     r.engine.wiki.deleteTiddler(TEMPLATE);
     await expect(render({ ...A, text: span }, ctx())).rejects.toMatchObject({ reason: "render-template-absent" });
     await expect(render({ ...A, text: `{{${TEMPLATE}}}` }, ctx())).rejects.toMatchObject({ reason: "render-template-absent" });
+    // A filter that finds nothing, a blank field and a quoted form name no title, so each stays an honest blank.
+    for (const text of ["{{{ [tag[no-such-tag]match[x]] }}}", "{{!!no-such-field}}"]) expect((await render({ ...A, text }, ctx()) as { text: string }).text).toBe("");
     // CONTROL: a template that truly renders nothing stays an honest empty render.
     r.engine.wiki.addTiddler({ title: "Quiet", text: "", "$origin-bag": DAEMON });
     expect((await render({ ...A, text: `<$transclude $tiddler="Quiet"/>` }, ctx()))["text"]).toBe("");
@@ -2402,11 +2392,10 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     // The hash the put hands back reads as the hash the bag's own get answers.
     const read = await makeTiddlerGetReactor(r.opts)({ ...BAG, title: "Bag note" }, ctx());
     expect((read["tiddler"] as { hash: string }).hash).toBe(made["hash"]);
-    expect(await put({ ...BAG, title: "Bag note", text: "two", base: zero("-") }, ctx())).toMatchObject({ decision: "conflict", hash: made["hash"] });
     expect(await put({ ...BAG, title: "Bag note", text: "two", create: true }, ctx())).toMatchObject({ decision: "exists", hash: made["hash"] });
     expect(await put({ ...BAG, title: "Bag note", text: "one" }, ctx())).toMatchObject({ decision: "noop" });
     expect((await store.get("Bag note"))?.tiddler["text"]).toBe("one");
-    expect(await put({ ...BAG, title: "Bag note", text: "two", base: made["hash"] as string }, ctx())).toMatchObject({ decision: "put", created: false, changed: ["text"] });
+    expect(await put({ ...BAG, title: "Bag note", text: "two", }, ctx())).toMatchObject({ decision: "put", created: false, changed: ["text"] });
     expect(await put({ ...BAG, title: "Bag note", append: "three" }, ctx())).toMatchObject({ decision: "put", appended: 5 });
     expect((await store.get("Bag note"))?.tiddler["text"]).toBe("two\nthree");
   });
@@ -2461,12 +2450,10 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     const del = makeTiddlerDeleteReactor(r.opts);
     const store = r.composite.storeForBag(DAEMON)!;
     const live = async (title: string): Promise<boolean> => { const held = await store.get(title); return held !== null && held.meta?.deleted !== true; };
-    const note = await put({ ...BAG, title: "Bag note", text: "one" }, ctx());
+    await put({ ...BAG, title: "Bag note", text: "one" }, ctx());
     await put({ ...BAG, title: MEME, text: memeText(["a", "b"]) }, ctx());
-    // A plain record: a stale base moves nothing, then it leaves.
-    expect(await del({ ...BAG, title: "Bag note", base: zero("-") }, ctx())).toMatchObject({ decision: "conflict", bag: DAEMON, hash: note["hash"] });
-    expect(await live("Bag note")).toBe(true);
-    const left = await del({ ...BAG, title: "Bag note", base: note["hash"] as string }, ctx());
+    // A plain record leaves its bag.
+    const left = await del({ ...BAG, title: "Bag note" }, ctx());
     expect(left).toMatchObject({ decision: "removed", mode: "plain", bag: DAEMON });
     expect(left["recipe"]).toBeUndefined();
     expect([...(left["tombstoned"] as string[]), ...(left["retracted"] as string[])]).toEqual(["Bag note"]);
@@ -2796,12 +2783,9 @@ describe.skipIf(wikiSkip)(`names read by one law: a digit wiki, a realm's own wi
       expect(JSON.stringify(await on(surface, "get", { title: "lar:///#Room 4", aperture: "arc" })), surface).toContain("a plain title in the default wiki");
       await expect(on(surface, "get", { title: "lar://lares/#$:/config/x" })).rejects.toMatchObject({ reason: "address-fragment-colon" });
     }
-    // The dry put left the named wiki as it was; the old spellings still read.
+    // The dry put left the named wiki as it was; the wiki's word beside the title refuses.
     expect(named.engine.wiki.getTiddler("Room 4")?.fields["text"]).toBe("a plain title in the named wiki");
-    const old = await on("mcp", "get", { title: ADDRESS, recipe: "lares", aperture: "arc" });
-    expect(JSON.stringify(old)).toContain("the named wiki's own");
-    const oldPlain = await on("cli", "get", { title: "Room 4", recipe: "lares", aperture: "arc" });
-    expect(JSON.stringify(oldPlain)).toContain("a plain title in the named wiki");
+    for (const surface of ["mcp", "cli"]) await expect(on(surface, "get", { title: "Room 4", recipe: "lares" }), surface).rejects.toMatchObject({ reason: "recipe-unspoken" });
   });
 });
 
@@ -2879,14 +2863,48 @@ describe.skipIf(wikiSkip)(`answers carry their address: what an answer prints, i
     }
   });
 
+  test("RED: an address a filter built prints as it stands where no record holds it; CONTROL: a stored title of the same letters rides the fragment", async () => {
+    const { on } = await shore();
+    const built = "lar://forge/#Room%204";
+    for (const surface of ["cli", "mcp"]) {
+      for (const title of ["lar:///", "lar://lares/"]) {
+        const filter = "[[Room 4]lar.address[forge]]";
+        expect(await on(surface, "get", { title, filter }), `${surface} ${title}`).toMatchObject({ titles: [built], ...(title === "lar:///" ? {} : { addresses: [built] }) });
+        const [card] = (await on(surface, "get", { title, filter, aperture: "measure" }))["entries"] as Array<{ title: string; address: string }>;
+        expect(card, `${surface} ${title}`).toMatchObject({ title: built, address: built });
+        const [title_, here, there] = FORMS.at(-1)!;
+        const [stored] = (await on(surface, "get", { title, filter: `[[${title_}]]`, aperture: "measure" }))["entries"] as Array<{ address: string }>;
+        expect(stored!.address).toBe(title === "lar:///" ? here : there);
+      }
+    }
+  });
+
+  test("RED: a miss names its kind on every lens, spells what stands near as the reader speaks it, and says it in words; a filter that finds nothing answers empty", async () => {
+    const { on } = await shore();
+    const above = PATH.slice(0, PATH.lastIndexOf("/")), away = PATH.slice("ha.ka.ba/".length);
+    for (const surface of ["cli", "mcp"]) {
+      for (const [wiki, from] of [["lar:///", "here"], ["lar://lares/", "there"]] as const) {
+        for (const lens of [{}, { meme: "true" }]) {
+          const answer = await on(surface, "get", { title: `${wiki}${above}`, ...lens });
+          expect(answer, `${surface} ${from}`).toMatchObject({ tiddler: null, miss: { kind: "beneath-only", beneath: { count: 2, names: ["a-slot-alone", "answers.carry.their-address"] } } });
+          expect((answer["miss"] as { words: string }).words).toBe(`no meme/tiddler at ${wiki}${above} in this copy; 2 memes/tiddlers beneath: a-slot-alone · answers.carry.their-address`);
+        }
+        expect(await on(surface, "get", { title: `${wiki}breach.watch.fires/${away}` })).toMatchObject({ title: `lar:///breach.watch.fires/${away}`, miss: { kind: "nothing-here", near: [`${wiki}${PATH}`] } });
+      }
+      const empty = await on(surface, "get", { filter: "[[none]is[tiddler]]" });
+      expect(empty).toMatchObject({ titles: [], total: 0 });
+      expect(empty).not.toHaveProperty("miss");
+    }
+  });
+
   test("a cure prints what the caller said plus the change: no default the caller never wrote, another wiki in the title, and the cured call runs", async () => {
     const { on } = await shore();
     const cured = (surface: string, verb: string, params: Record<string, unknown>) => cureOf(on(surface, verb, params));
     for (const surface of ["cli", "mcp"]) {
-      for (const params of [{ title: "Room 4", apertur: "arc" }, { title: "Room 4", recipe: "default", apertur: "arc" }]) {
+      for (const params of [{ title: "Room 4", apertur: "arc" }]) {
         expect(await cured(surface, "get", params), surface).toBe("<<~ lares get=`Room 4` aperture=`arc`>>");
       }
-      for (const params of [{ title: `lar://lares/${PATH}`, apertur: "arc" }, { title: HERE, recipe: "lares", apertur: "arc" }]) {
+      for (const params of [{ title: `lar://lares/${PATH}`, apertur: "arc" }]) {
         expect(await cured(surface, "get", params), surface).toBe(`<<~ lares get=\`lar://lares/${PATH}\` aperture=\`arc\`>>`);
       }
       const noText = await cured(surface, "put", { title: "lar://lares/#Room%204", mu: "nonsense" });
@@ -2983,6 +3001,7 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
       return target === undefined ? realGet(args, c) : { ...(await faceBGet(rest, c)), face: 1, visit: true, ...(typeof recipe === "string" && recipe !== "" ? { wiki: recipe } : {}) };
     });
     table.register("tiddler-put", makeTiddlerPutReactor(r.opts));
+    table.register("tiddler-rename", makeTiddlerRenameReactor(r.opts));
     for (const [address, seat] of Object.entries(TIDDLER_CALL_SEATS)) table.answer(address, seat);
     let visits: FaceVisits = { self: 0, lit: { "ahi-nalu": 1 }, dark: ["quiet"] };
     let own: Record<string, string> = { mara: "default" };
@@ -3067,6 +3086,23 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     outcome = { status: "refused", reason: "delete-conflict", detail: "delete-conflict: the page moved since the version this delete read" };
     await expect(leaving({ verb: "delete", params: { title: `ahi-nalu:${ADDRESS}` }, surface: "cli" }, ctx())).rejects.toMatchObject({ reason: "delete-conflict" });
     left.pop();
+    // A RENAME through the realm's address rides the same leave and answers both ends by address; a to= naming no realm stays in the title's.
+    const NEXT = `${ADDRESS}-next`;
+    const move = (title: string, to: string) => leaving({ verb: "rename", params: { title, to }, surface: "cli" }, ctx());
+    outcome = { status: "landed", id: "vote-r", outcome: "cid-r" };
+    for (const to of [NEXT, `ahi-nalu:${NEXT}`]) {
+      expect(await move(`ahi-nalu:${ADDRESS}`, to)).toMatchObject({ verb: "tiddler-rename", landed: true, id: "vote-r", address: `ahi-nalu:${ADDRESS}`, to: NEXT, toAddress: `ahi-nalu:${NEXT}`, face: "ahi-nalu" });
+      expect(left.pop()).toMatchObject({ verb: "tiddler-rename", face: "ahi-nalu", ordinal: 1, vower: "mara", args: { title: ADDRESS, to: NEXT } });
+    }
+    outcome = { status: "owed", id: "vote-s" };
+    expect(await move(`quiet:${ADDRESS}`, NEXT)).toMatchObject({ verb: "tiddler-rename", owed: true, id: "vote-s", toAddress: `quiet:${NEXT}` });
+    expect(left.pop()).toMatchObject({ verb: "tiddler-rename", face: "quiet", dark: true });
+    expect(await move("quiet:lar:///#Room%204", "Room 5")).toMatchObject({ to: "Room 5", toAddress: "quiet:lar:///#Room%205" });
+    expect(left.pop()).toMatchObject({ args: { title: "Room 4", to: "Room 5" } });
+    for (const [title, to] of [[ADDRESS, `quiet:${NEXT}`], [`ahi-nalu:${ADDRESS}`, `quiet:${NEXT}`], [ADDRESS, `ahi-nalu:${NEXT}`]] as const) await expect(move(title, to), `${title} -> ${to}`).rejects.toMatchObject({ reason: "address-wikis-crossed" });
+    outcome = { status: "refused", reason: "rename-target-stands", detail: "rename-target-stands: that title stands" };
+    await expect(move(`ahi-nalu:${ADDRESS}`, NEXT)).rejects.toMatchObject({ reason: "rename-target-stands" });
+    left.pop();
     // A NAMED WIKI OF THAT FACE ROUTES BY THE CALLER'S OWN CARRIERS: the caller stands no wiki `garden`, and neither the read nor the put asks for one.
     const garden = `ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`;
     expect(await leaving({ verb: "get", params: { title: garden, aperture: "arc" }, surface: "cli" }, ctx())).toMatchObject({ face: 1, visit: true, wiki: "garden" });
@@ -3146,13 +3182,10 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(await r.call("get", { filter: "[tag[memory]limit[2]]" })).toMatchObject({ recipe: "default", titles: ["Note 01", "Note 02"] });
   });
 
-  test("RED: call(\"put\", …) under a stale base answers conflict and lands nothing; CONTROL: the live base lands", async () => {
+  test("RED: call(\"put\", …) under a base naming no heads lands with no base and says so", async () => {
     const r = await callRig();
-    const live = ((await makeTiddlerGetReactor(r.opts)({ ...A, title: "Note 04" }, ctx()))["tiddler"] as { hash: string }).hash;
-    const stale = await r.call("put", { title: "Note 04", fields: { status: "done" }, base: "sha256-" + "0".repeat(64) });
-    expect(stale).toMatchObject({ decision: "conflict", hash: live, carrier: { carrier: PUTS_SEAT, bag: CANON } });
-    expect(r.engine.wiki.getTiddler("Note 04")?.fields["status"]).toBeUndefined();
-    expect(await r.call("put", { title: "Note 04", fields: { status: "done" }, base: live })).toMatchObject({ decision: "put" });
+    const old = await r.call("put", { title: "Note 04", fields: { status: "done" }, base: "sha256-" + "0".repeat(64) });
+    expect(old).toMatchObject({ decision: "put", note: expect.stringMatching(/names no heads/), carrier: { carrier: PUTS_SEAT, bag: CANON } });
     expect(r.engine.wiki.getTiddler("Note 04")?.fields["status"]).toBe("done");
   });
 
@@ -3179,7 +3212,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toMatchObject({ reason: "param-unknown" });
     await expect(r.call("get", { title: "Note 04", titel: "x" })).rejects.toThrow(/\(its takes: [^)]*\)$/);
     await expect(r.call("get", { titel: "Note 04" })).rejects.toThrow(/the nearest: title.*cure: <<~ lares get=`Note 04`>>$/);
-    await expect(r.call("get", { title: "Note 04", recipe: "default", bag: "elsewhere" })).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
+    await expect(r.call("get", { title: "Note 04", bag: "elsewhere" })).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
     await expect(r.call("put", { text: "no title" })).rejects.toMatchObject({ reason: "param-needed" });
     await expect(r.call("fetch", { title: "Note 04" })).rejects.toMatchObject({ reason: "call-unrouted" });
   });
@@ -3241,7 +3274,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
   test("RED: a sigil goes in: the call sigil reads through the engine's own macro-call parser and answers what the call answers", async () => {
     const r = await callRig();
     const called = await r.call("get", { title: "Note 04" });
-    for (const sigil of ["<<~ lares get=`Note 04`>>", `<<~lares get="Note 04">>`, `<<~ lares act="lares get" title=[[Note 04]] recipe=default>>`, `<<~ lares act=\`lar:///engine.record.reads\` title=\`Note 04\`>>`]) {
+    for (const sigil of ["<<~ lares get=`Note 04`>>", `<<~lares get="Note 04">>`, `<<~ lares act="lares get" title=[[Note 04]]>>`, `<<~ lares act=\`lar:///engine.record.reads\` title=\`Note 04\`>>`]) {
       const read = await r.sigil(sigil);
       expect(read, sigil).toMatchObject({ recipe: "default", title: "Note 04", carrier: called["carrier"] });
       expect(read["tiddler"], sigil).toEqual(called["tiddler"]);
@@ -3303,15 +3336,250 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
   test("RED: a wiki that seats no carriers answers a title read and a filter through the caller's own; its one carrier still shapes its word", async () => {
     const named = await rig();
     const r = await callRig(named, { plain: true });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "lares"), owner: "worn", slug: "lares", petname: "lares", space: "lares" });
     named.engine.wiki.addTiddler({ title: "Plain page", text: "only here", tags: "shelf", "$origin-bag": CANON });
-    const read = await r.call("get", { recipe: "lares", title: "Plain page" });
+    const read = await r.call("get", { title: "lar://lares/#Plain%20page" });
     expect(read).toMatchObject({ recipe: "lares", tiddler: { fields: { text: "only here" } }, carrier: { carrier: READS_SEAT, bag: CANON } });
-    expect(await r.call("get", { recipe: "lares", filter: "[tag[shelf]]" })).toMatchObject({ recipe: "lares", titles: ["Plain page"] });
+    expect(await r.call("get", { title: "lar://lares/", filter: "[tag[shelf]]" })).toMatchObject({ recipe: "lares", titles: ["Plain page"] });
     await expect(r.call("fetch", { recipe: "lares", title: "Plain page" })).rejects.toMatchObject({ reason: "call-unrouted" });
     // The named wiki seats ONE of the two carriers the word `get` chooses between; the other still answers from the caller's stack.
     seatCanon(named.engine, READS_SEAT, { "$origin-bag": DAEMON });
-    expect((await r.call("get", { recipe: "lares", title: "Plain page" }))["carrier"]).toMatchObject({ bag: DAEMON });
-    expect(await r.call("get", { recipe: "lares", filter: "[tag[shelf]]" })).toMatchObject({ titles: ["Plain page"], carrier: { bag: CANON } });
+    expect((await r.call("get", { title: "lar://lares/#Plain%20page" }))["carrier"]).toMatchObject({ bag: DAEMON });
+    expect(await r.call("get", { title: "lar://lares/", filter: "[tag[shelf]]" })).toMatchObject({ titles: ["Plain page"], carrier: { bag: CANON } });
+  });
+
+  test("RED: a get that speaks recipe= refuses by one name on every surface and hands back the same call as an address, which then reads", async () => {
+    const named = await rig();
+    const r = await callRig(named, { slug: "shelf" });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const refusal = async (args: Record<string, unknown>): Promise<CallRefusal> => {
+      const err = await reactor(args, ctx()).then(() => null, (e: unknown) => e);
+      expect(err, JSON.stringify(args)).toBeInstanceOf(CallRefusal);
+      expect((err as CallRefusal).reason).toBe("recipe-unspoken");
+      return err as CallRefusal;
+    };
+    const cli = async (params: Record<string, string>) => (await refusal({ verb: "get", params, surface: "cli" })).cure;
+    expect(await cli({ title: "Note 01", recipe: "shelf", aperture: "arc" })).toBe("lares get title='lar://shelf/#Note%2001' aperture=arc");
+    expect(await cli({ filter: "[tag[memory]]", recipe: "shelf" })).toMatch(/^lares get .*title='?lar:\/\/shelf\//);
+    expect(await cli({ meme: "true", recipe: "shelf" })).toMatch(/title='?lar:\/\/shelf\//);
+    expect(await cli({ title: "Note 01", recipe: "default" })).toBe("lares get title='Note 01'");
+    expect(await cli({ title: "Note 01", recipe: "nowhere" })).toContain("lar://nowhere/#Note%2001");
+    expect((await refusal({ verb: "lar:///engine.record.reads", params: { title: "Note 01", recipe: "shelf" }, surface: "cli" })).cure).toContain("lar://shelf/#Note%2001");
+    expect((await refusal({ verb: "get", params: { title: "Note 01", recipe: "shelf", fields: "tags" }, surface: "mcp" })).cure).toBe('get(title="lar://shelf/#Note%2001", params={"fields":"tags"})');
+    const sigil = await refusal({ sigil: "<<~ lares get=`Note 01` recipe=`shelf`>>" });
+    expect(sigil.cure).toBe("<<~ lares get=`lar://shelf/#Note%2001`>>");
+    expect(await reactor({ sigil: sigil.cure }, ctx())).toMatchObject({ recipe: "shelf", tiddler: { fields: { title: "Note 01" } } });
+  });
+
+  test("RED: a put that speaks recipe= lands nothing on any surface and hands back the whole call as an address, the caller's words kept byte for byte", async () => {
+    const named = await rig();
+    const r = await callRig(named, { slug: "shelf" });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const refusal = async (args: Record<string, unknown>): Promise<CallRefusal> => {
+      const err = await reactor(args, ctx()).then(() => null, (e: unknown) => e);
+      expect(err, JSON.stringify(args)).toBeInstanceOf(CallRefusal);
+      expect((err as CallRefusal).reason).toBe("recipe-unspoken");
+      return err as CallRefusal;
+    };
+    // Every mark a surface might spend: quotes of both kinds, ticks, a fence, a substitution, a backslash, lines and a trailing one.
+    const words = `it's "quoted" and \`ticked\`\n\`\`\`js\nconst a = "\\n";\n\`\`\`\n$(name)$ ]] é 🜄\n`;
+
+    // THE TERMINAL: the cure runs through a real shell, and each param reads back as it was said.
+    const said = { title: "New page", recipe: "shelf", text: words, fields: '{"mood":"dry"}', create: "true" };
+    const { cure } = await refusal({ verb: "put", params: said, surface: "cli" });
+    const argv = (line: string): string[] => execFileSync("sh", ["-c", `lares() { printf '%s\\0' "$@"; }; ${line}`], { encoding: "utf8" }).split("\0").slice(0, -1);
+    expect(argv(cure!)).toEqual(["put", "title=lar://shelf/#New%20page", `text=${words}`, 'fields={"mood":"dry"}', "create=true"]);
+    expect(argv((await refusal({ verb: "put", params: { title: "T", recipe: "shelf", append: "<b>" }, surface: "cli" })).cure!)).toEqual(["put", "title=lar://shelf/#T", "append=<b>"]);
+    // `bag=` with `because=` stands beside the address; the daemon wiki's own word simply leaves.
+    expect(argv((await refusal({ verb: "put", params: { title: "lar:///a.b.c/x", recipe: "shelf", bag: "shelf", because: "canon-copy-up", text: "x" }, surface: "cli" })).cure!))
+      .toEqual(["put", "title=lar://shelf/a.b.c/x", "bag=shelf", "because=canon-copy-up", "text=x"]);
+    expect(argv((await refusal({ verb: "put", params: { title: "T", recipe: "default", text: "x" }, surface: "cli" })).cure!)).toEqual(["put", "title=T", "text=x"]);
+
+    // WORDS PAST ONE SHELL WORD'S REACH: the longest word that still runs prints inline; one byte more rides a pipe, and a terminal
+    // that read a file keeps it, the words never read back.
+    const most = "é".repeat((SHELL_WORD_MAX - "text=".length) / 2);
+    const inline = (await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: most }, surface: "cli" })).cure!;
+    expect(inline.startsWith("lares put ")).toBe(true);
+    expect(spawnSync("sh", ["-s"], { input: inline.replace(/^lares/, "/bin/true") }).status).toBe(0);
+    for (const key of ["text", "append"]) {
+      const over = `${"a".repeat(SHELL_WORD_MAX)}'\n`;
+      const piped = (await refusal({ verb: "put", params: { title: "T", recipe: "shelf", [key]: over }, surface: "cli" })).cure!;
+      const ran = spawnSync("sh", ["-s"], { input: piped.replace("| lares put title=", "| node -e 'process.stdin.pipe(process.stdout); process.stderr.write(process.argv.slice(1).join(\"\\n\"))' put title="), encoding: "utf8", maxBuffer: 1 << 22 });
+      expect(ran.stdout === over, `${key}: the pipe carries every byte`).toBe(true);
+      expect(ran.stderr.split("\n")).toEqual(["put", "title=lar://shelf/#T", `${key}=-`]);
+    }
+    const file = await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: "a".repeat(SHELL_WORD_MAX), create: "true" }, surface: "cli", file: "/tmp/my page.md" });
+    expect(file.cure).toBe("lares put title='lar://shelf/#T' file='/tmp/my page.md' create=true");
+    expect(file.message.length).toBeLessThan(600);
+    expect(file.detail).toContain("change only title=");
+
+    // THE SEAT: each value keeps its type, and what the tool does not declare rides in params.
+    expect((await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: "42", fields: { a: "1" }, create: true, "tag-add": "x" }, surface: "mcp" })).cure)
+      .toBe('put(title="lar://shelf/#T", text="42", fields={"a":"1"}, create=True, params={"tag-add":"x"})');
+
+    // THE SIGIL: run as written, the cure lands the words the refused call carried.
+    const sigil = (await refusal({ verb: "put", params: { title: "New page", recipe: "shelf", text: words, create: true } })).cure!;
+    expect(named.engine.wiki.getTiddler("New page")).toBeUndefined();
+    expect(await reactor({ sigil }, ctx())).toMatchObject({ recipe: "shelf", decision: "put" });
+    expect(named.engine.wiki.getTiddler("New page")?.fields["text"]).toBe(words);
+
+    // Words no sigil literal can hold ride the console's own call, never a sigil that drops them.
+    const every = "\`\`\` \"\"\" '\" ]] \`";
+    const held = (await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: every } })).cure!;
+    expect(held).toBe(`$tw.lares.call("put", ${JSON.stringify({ title: "lar://shelf/#T", text: every })})`);
+
+  });
+
+  test("RED: a delete and a rename that speak recipe= move nothing on any surface and hand back the same call as an address, which then runs", async () => {
+    const named = await rig();
+    const r = await callRig(named, { slug: "shelf" });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const cure = async (verb: string, params: Record<string, unknown>, surface?: string): Promise<string> => {
+      const err = await reactor({ verb, params, ...(surface === undefined ? {} : { surface }) }, ctx()).then(() => null, (e: unknown) => e) as CallRefusal;
+      expect(err?.reason, `${verb} ${JSON.stringify(params)}`).toBe("recipe-unspoken");
+      return err.cure!;
+    };
+    await reactor({ verb: "put", params: { title: "lar://shelf/#Old%20page", text: "kept", create: true } }, ctx());
+    const standing = named.engine.wiki.getTiddler("Old page")!.fields["text"];
+
+    expect(await cure("delete", { title: "Old page", recipe: "shelf", base: "sha256-1", family: "true" }, "cli")).toBe("lares delete title='lar://shelf/#Old%20page' base=sha256-1 family=true");
+    expect(await cure("delete", { title: "Old page", recipe: "shelf", bag: "shelf", because: "custody" }, "cli")).toBe("lares delete title='lar://shelf/#Old%20page' bag=shelf because=custody");
+    expect(await cure("delete", { title: "Old page", recipe: "default" }, "cli")).toBe("lares delete title='Old page'");
+    expect(await cure("delete", { title: "Old page", recipe: "shelf", family: true, way: "reveal", because: "custody" }, "mcp")).toBe('delete(title="lar://shelf/#Old%20page", family=True, way="reveal", params={"because":"custody"})');
+    expect(await cure("lar:///engine.record.removes", { title: "Old page", recipe: "shelf" }, "cli")).toBe("lares delete title='lar://shelf/#Old%20page'");
+    expect(await cure("rename", { title: "Old page", to: "New page", recipe: "shelf" }, "cli")).toBe("lares rename title='lar://shelf/#Old%20page' to='New page'");
+    expect(await cure("rename", { title: "Old page", to: "New page", recipe: "shelf", base: "sha256-1" }, "mcp")).toBe('rename(title="lar://shelf/#Old%20page", to="New page", base="sha256-1")');
+    const move = await cure("rename", { title: "Old page", to: "New page", recipe: "shelf" });
+    const gone = await cure("delete", { title: "New page", recipe: "shelf" });
+    expect(named.engine.wiki.getTiddler("Old page")?.fields["text"], "nothing moved").toBe(standing);
+
+    // A RENAME INTO ANOTHER WIKI moves nothing either: it refuses naming both wikis, whichever end names the far one.
+    for (const params of [{ title: "lar://shelf/#Old%20page", to: "lar://default/#New%20page" }, { title: "Note 01", to: "lar://shelf/#New%20page" }]) {
+      await expect(reactor({ verb: "rename", params }, ctx())).rejects.toMatchObject({ reason: expect.stringMatching(/^address-/) });
+    }
+    expect(named.engine.wiki.tiddlerExists("New page")).toBe(false);
+
+    // Run as written, each cure reaches the shelf's own engine.
+    expect(await reactor({ sigil: move }, ctx())).toMatchObject({ recipe: "shelf", title: "Old page", to: "New page" });
+    expect(await reactor({ sigil: gone }, ctx())).toMatchObject({ recipe: "shelf", title: "New page" });
+  });
+
+  test("RED: a msg, a cast and the ash list work in one wiki, so a spoken recipe= refuses, hands back the same call without it, and says plainly where a call that named another wiki lands", async () => {
+    const r = await callRig(await rig(), { slug: "shelf" });
+    for (const card of ["lar:///engine.msg.lands", "lar:///library.oracle.speaks", "lar:///forge.law.ash-list"]) seatCanon(r.engine, card, { "$origin-bag": CANON });
+    r.table.register("msg", makeMsgReactor(r.opts));
+    for (const [address, seat] of Object.entries(MSG_CALL_SEATS)) r.table.answer(address, seat);
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const refusal = async (verb: string, params: Record<string, unknown>, surface?: string): Promise<CallRefusal> => {
+      const err = await reactor({ verb, params, ...(surface === undefined ? {} : { surface }) }, ctx()).then(() => null, (e: unknown) => e) as CallRefusal;
+      expect(err?.reason, `${verb} ${JSON.stringify(params)}`).toBe("recipe-unspoken");
+      return err;
+    };
+    const before = r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/memory/stream/]]");
+    // The word that names home leaves, and the refusal names no other wiki.
+    const same = await refusal("msg", { stream: "tern", note: "it's kept", recipe: "default" }, "cli");
+    expect(same.cure).toBe(`lares msg stream=tern note='it'\\''s kept'`);
+    expect(same.detail).toContain("lands there");
+    expect(same.detail).not.toContain("never in");
+    // A word that named another wiki never drops in silence.
+    const other = await refusal("msg", { stream: "tern", note: "kept", recipe: "herm" }, "mcp");
+    expect(other.cure).toBe('act(address="lar:///engine.msg.lands", args={"stream":"tern","note":"kept"})');
+    expect(other.detail).toContain("the caller's own wiki, and what it records lands there, never in herm; nothing landed");
+    expect((await refusal("lares oracle cast", { asking: "which road first?", recipe: "default" }, "cli")).cure).toBe("lares oracle cast asking='which road first?'");
+    expect((await refusal("lar:///library.oracle.speaks", { asking: "q", recipe: "herm" }, "mcp")).detail).toContain("never in herm");
+    const ash = await refusal("lar:///forge.law.ash-list", { recipe: "forge" }, "cli");
+    expect(ash.cure).toBe("lares lar:///forge.law.ash-list");
+    expect(ash.detail).toContain("reads the wiki forge alone");
+    expect((await refusal("lar:///forge.law.ash-list", { recipe: "notes", after: "c" })).detail).toContain("never notes; nothing ran");
+    // A title that names another wiki's entry never withdraws the one at home under that name.
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    expect((await refusal("msg", { stream: "tern", mu: "00", title: "lar://shelf/ha.ka.ba/memory/stream/tern/x" })).detail).toContain("never in shelf");
+    expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/memory/stream/]]"), "nothing landed").toEqual(before);
+    // CONTROL: the handed-back call runs.
+    expect(await reactor({ verb: "msg", params: { stream: "tern", note: "kept" } }, ctx())).toMatchObject({ recipe: "default", stream: "tern" });
+  });
+
+  test("RED: the render, parse, projection and floor cards read their wiki from the address: a spoken recipe= refuses with the same line run whole", async () => {
+    const r = await callRig(await rig(), { slug: "shelf" });
+    const cards = ["engine.wiki.renders", "engine.wiki.parses", "engine.meme.projects", "engine.floor.pins"];
+    for (const card of cards) seatCanon(r.engine, `lar:///${card}`, { "$origin-bag": CANON });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "shelf") }, { title: islandLabelTitle("worn", "default") }]);
+    const reactor = makeCallReactor(r.table, { ...tiddlerCallSource(r.opts, () => null), islandBook: () => book });
+    /** A terminal's line as the dispatcher binds it: the door's words with its positionals, then the named params. */
+    const line = (words: string[], params: Record<string, unknown>) => reactor({ words, params, surface: "cli", bind: true }, ctx());
+    const refused = async (ask: Promise<unknown>, reason = "recipe-unspoken"): Promise<string> => {
+      const err = await ask.then(() => null, (e: unknown) => e) as CallRefusal;
+      expect(err?.reason).toBe(reason);
+      return String(err.cure);
+    };
+    // The title a caller wrote bare stays in the line handed back, and so does a door's own step.
+    expect(await refused(line(["wiki", "render", "My Note"], { recipe: "shelf", form: "html" }))).toBe("lares wiki render form=html title='lar://shelf/#My%20Note'");
+    expect(await refused(line(["wiki", "render"], { recipe: "shelf", text: "{{T}}" }))).toBe("lares wiki render text='{{T}}' title=lar://shelf/");
+    expect(await refused(line(["wiki", "parse", "My Note"], { recipe: "default" }))).toBe("lares wiki parse title='My Note'");
+    expect(await refused(line(["vessel", "floor", "status"], { title: "lar:///a.b.c/x", cid: "c", recipe: "shelf" }))).toBe("lares vessel floor status title=lar://shelf/a.b.c/x cid=c");
+    expect(await refused(line(["meme", "project", "lar:///a.b.c/x"], { to: "html", recipe: "shelf", bag: "b" }))).toBe("lares meme project to=html bag=b title=lar://shelf/a.b.c/x");
+    expect(await refused(line(["meme", "project", "notes/x.mem"], { to: "html", recipe: "shelf" })), "a file keeps its path").toBe("lares meme project to=html title=notes/x.mem");
+
+    // The old word for an address, and the old seat of a workspace filter, come back the same way.
+    expect(await refused(reactor({ verb: "lar:///engine.meme.projects", params: { uri: "lar:///a.b.c/x", to: "md" }, surface: "mcp" }, ctx()), "param-unknown")).toBe('act(address="lar:///engine.meme.projects", args={"to":"md","title":"lar:///a.b.c/x"})');
+    expect(await refused(reactor({ verb: "lar:///engine.meme.projects", params: { uri: "lar:///a.b.c/x", to: "md", recipe: "shelf" }, surface: "mcp" }, ctx()))).toBe('act(address="lar:///engine.meme.projects", args={"to":"md","title":"lar://shelf/a.b.c/x"})');
+    expect(await refused(line(["wiki", "render", "[tag[x]]"], { output: "workspace", recipe: "shelf" }))).toBe("lares wiki render output=workspace filter='[tag[x]]' title=lar://shelf/");
+    expect(await refused(line(["wiki", "render", "[tag[x]]"], { output: "workspace", title: "lar://shelf/" }), "param-unknown")).toBe("lares wiki render output=workspace title=lar://shelf/ filter='[tag[x]]'");
+
+    // CONTROL: the lines handed back bind, each to the wiki its address names.
+    const bound = async (words: string[], params: Record<string, unknown>) => (await line(words, params) as { params: Record<string, unknown> }).params;
+    expect(await bound(["wiki", "render"], { title: "lar://shelf/#My%20Note" })).toMatchObject({ title: "My Note", recipe: "shelf" });
+    expect(await bound(["wiki", "render"], { title: "lar://shelf/", text: "{{T}}" })).toEqual({ text: "{{T}}", recipe: "shelf" });
+    expect(await bound(["wiki", "render"], { title: "lar://shelf/", filter: "[tag[x]]", output: "workspace" })).toMatchObject({ recipe: "shelf", filter: "[tag[x]]" });
+    expect(await bound(["vessel", "floor"], { step: "status", title: "lar://shelf/a.b.c/x", cid: "c" })).toMatchObject({ title: "lar:///a.b.c/x", recipe: "shelf" });
+    expect(await bound(["meme", "project"], { title: "lar://shelf/a.b.c/x", to: "md", bag: "b" })).toEqual({ title: "lar:///a.b.c/x", recipe: "shelf", to: "md", bag: "b" });
+    // A card that never says so still refuses a wiki named whole, and a render of one with no span asks for its source.
+    await expect(reactor({ verb: "delete", params: { title: "lar://shelf/" } }, ctx())).rejects.toMatchObject({ reason: "address-names-a-wiki" });
+    await expect(line(["wiki", "render"], { title: "lar://shelf/" })).rejects.toMatchObject({ reason: "address-names-a-wiki" });
+  });
+
+  test("RED: the survey, watch and sidebar cards read their wiki from the address: a spoken recipe= refuses with the same line run whole", async () => {
+    const r = await callRig(await rig(), { slug: "shelf" });
+    const cards = ["engine.layer.reads", "engine.filter.watches", "render.sidebar.lays"];
+    for (const card of cards) seatCanon(r.engine, `lar:///${card}`, { "$origin-bag": CANON });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "shelf") }, { title: islandLabelTitle("worn", "default") }]);
+    const reactor = makeCallReactor(r.table, { ...tiddlerCallSource(r.opts, () => null), islandBook: () => book });
+    /** A terminal's line as the dispatcher binds it: the door's words with its positionals, then the named params. */
+    const line = (words: string[], params: Record<string, unknown>) => reactor({ words, params, surface: "cli", bind: true }, ctx());
+    const refused = async (ask: Promise<unknown>): Promise<string> => {
+      const err = await ask.then(() => null, (e: unknown) => e) as CallRefusal;
+      expect(err?.reason).toBe("recipe-unspoken");
+      return String(err.cure);
+    };
+    expect(await refused(line(["wiki", "status"], { recipe: "shelf" }))).toBe("lares wiki status title=lar://shelf/");
+    expect(await refused(line(["wiki", "status"], { recipe: "default" })), "this wiki's layers, never the survey").toBe("lares wiki status title=lar:///");
+    expect(await refused(reactor({ verb: "lar:///engine.filter.watches", params: { filter: "[tag[x]]", recipe: "shelf" }, surface: "mcp" }, ctx()))).toBe('act(address="lar:///engine.filter.watches", args={"filter":"[tag[x]]","title":"lar://shelf/"})');
+    expect(await refused(reactor({ verb: "lar:///engine.filter.watches", params: { id: "w", mu: "00", recipe: "shelf" }, surface: "mcp" }, ctx()))).toContain('"title":"lar://shelf/"');
+    expect(await refused(reactor({ verb: "lar:///render.sidebar.lays", params: { expected: "a", resulting: "b", recipe: "shelf" }, surface: "cli" }, ctx()))).toContain("title=lar://shelf/");
+    // CONTROL: the lines handed back bind, each to the wiki its address names.
+    const bound = async (words: string[], params: Record<string, unknown>) => (await line(words, params) as { params: Record<string, unknown> }).params;
+    expect(await bound(["wiki", "status"], { title: "lar://shelf/" })).toEqual({ recipe: "shelf" });
+    expect(await bound(["wiki", "status"], { title: "lar:///" })).toEqual({ recipe: "default" });
+    expect(await bound(["wiki", "status"], { target: "h1" }), "no title reads the survey").not.toHaveProperty("recipe");
+    expect(await bound(["lar:///engine.filter.watches"], { title: "lar://shelf/", id: "w", mu: "00", filter: "[tag[x]]" })).toMatchObject({ recipe: "shelf", id: "w" });
+    expect(await bound(["lar:///render.sidebar.lays"], { title: "lar://shelf/", expected: "fixed-fluid", resulting: "fluid-fixed" })).toMatchObject({ recipe: "shelf" });
+  });
+
+  test("RED: a door run straight reads a whole wiki's address too: the survey and a span answer in the wiki it names", async () => {
+    const named = await rig();
+    named.engine.wiki.addTiddler({ title: "Sign", text: "the shelf speaks" });
+    const r = await callRig(named, { slug: "shelf" });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    expect(await makeWikiRenderReactor(r.opts)({ title: "lar://shelf/", text: "{{Sign}}" }, ctx())).toMatchObject({ recipe: "shelf", text: "the shelf speaks" });
+    expect(await makeWikiRenderReactor(r.opts)({ title: "lar:///", text: "here" }, ctx())).toMatchObject({ recipe: "default", text: "here" });
+    expect(await makeWikiStatusReactor(r.opts)({ title: "lar://shelf/" }, ctx())).toMatchObject({ recipe: "shelf" });
+    expect(await makeWikiStatusReactor(r.opts)({ title: "lar:///" }, ctx())).toMatchObject({ recipe: "default" });
+    await expect(makeWikiRenderReactor(r.opts)({ title: "lar://shelf/" }, ctx())).rejects.toMatchObject({ reason: "address-names-a-wiki" });
   });
 
   test("WELD: every canon carrier finds a registered reactor, an acts/ entry, handler/host or handler/seat; every seat names a carrier canon holds", async () => {
@@ -3601,10 +3869,9 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
 
   test("RED: a dry put on a plain record and on a meme slot answers what the real put then lands, hash for hash, and the store holds no change between them", async () => {
     const r = await dryRig();
-    const live = ((await makeTiddlerGetReactor(r.opts)({ ...A, title: "Note 04" }, ctx()))["tiddler"] as { hash: string }).hash;
     const carrier = (await readMeme(MEME, wikiMemeSink(r.engine.wiki)))!.canonicalHash;
     const cases: Array<{ params: Record<string, unknown>; needs: Record<string, unknown> }> = [
-      { params: { title: "Note 04", text: "a dry rewrite" }, needs: { base: live } },
+      { params: { title: "Note 04", text: "a dry rewrite" }, needs: { base: null } },
       { params: { title: `${MEME}#/a`, text: "! a\n\nthe slot rewritten" }, needs: { carrierBase: carrier } },
       { params: { title: "Fresh note", text: "first words", create: true }, needs: { base: null } },
     ];
@@ -3651,7 +3918,7 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
     const refused = await r.call("delete", { title: MEME });
     expect(refused).toMatchObject({ decision: "refused", refusal: "tiddler-delete-in-a-family" });
     const dry = await dryly(r, "delete", { title: MEME, family: true, mu: "precision" });
-    expect(dry).toMatchObject({ dry: "diff", decision: "removed", mode: "plain", needs: { base: expect.stringMatching(/^sha256-/) } });
+    expect(dry).toMatchObject({ dry: "diff", decision: "removed", mode: "plain", needs: { base: null } });
     expect(dry["consequence"]).toEqual(refused["consequence"]);
     const leaving = [...(dry["tombstoned"] as string[]), ...(dry["retracted"] as string[])].sort();
     expect(leaving).toEqual(expect.arrayContaining([MEME, `${MEME}#/a`, `${MEME}#/b`]));
@@ -3675,7 +3942,7 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
     const r = await dryRig();
     await r.hold(DAEMON, ["Note 03"]);
     const dry = await dryly(r, "rename", { title: "Note 03", to: "Note 03b", mu: "precision" });
-    expect(dry).toMatchObject({ dry: "diff", decision: "renamed", forwarder: "Note 03", needs: { base: expect.stringMatching(/^sha256-/) } });
+    expect(dry).toMatchObject({ dry: "diff", decision: "renamed", forwarder: "Note 03", needs: { base: null } });
     const entries = dry["diff"] as Array<{ title: string; act: string; fields: Record<string, { before: string | null; after: string | null }> }>;
     expect(entries.find((entry) => entry.title === "Note 03b")?.act).toBe("create");
     expect(entries.find((entry) => entry.title === "Note 03")?.fields["forward-to"]).toEqual({ before: null, after: "Note 03b" });

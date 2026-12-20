@@ -2,12 +2,10 @@
 import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import {
   prepareRealmFrontier,
-  registerRealmFrontierInto,
   readRealmFrontier,
   realmRaiseCids,
-  REALM_HAND,
-} from "@lararium/mesh/realm-frontier";
-import { readFrontierPins, writeFrontierPin } from "@lararium/mesh/edge-frontier-board";
+  REALM_HAND, landFrontierHead } from "@lararium/mesh/realm-frontier";
+import { readFrontierPins, landFrontierPin } from "@lararium/mesh/edge-frontier-board";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type EdgeKapae } from "@lararium/mesh/edge-kapae";
 import { type HandLineage } from "@lararium/mesh/hand-lineage";
@@ -38,11 +36,11 @@ export async function registerRealmFrontier(input: {
   const prepared = await prepareRealmFrontier({ realm: input.realm, board: input.handle.doc(), lineage: charter.lineage,
     counted: input.counted, signers: held.slice(0, charter.roster.threshold).map((s) => ({ key: s.verifyingKey, sign: s.sign })) });
   if (prepared.kind === "none") return { landed: false };
-  input.handle.change((draft) => { registerRealmFrontierInto(draft, prepared); });
+  await landFrontierHead(input.handle, prepared);
   return { landed: true };
 }
 
 /** Raise a known frontier pin in the ledger after the read. */
-export function pinRealmFrontier(ledger: DocHandle<LarDoc>, realm: string, read: WideningRead): void {
-  if (read.status === "known") ledger.change((draft) => { writeFrontierPin(draft, realm, REALM_HAND, read.asOf[REALM_HAND]!); });
+export async function pinRealmFrontier(ledger: DocHandle<LarDoc>, realm: string, read: WideningRead): Promise<void> {
+  if (read.status === "known") await landFrontierPin(ledger, realm, REALM_HAND, read.asOf[REALM_HAND]!);
 }

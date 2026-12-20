@@ -11,6 +11,8 @@ import { carrierFiles } from "../src/carrier-files.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { FLOOR_BAG } from "@lararium/mesh/wiki-recipe";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
 import { makeWikiFilterReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { HOUSE_FILTERS_TITLE, HOUSE_FILTERS_FLOOR, HOUSE_FUNCTION_NAMES, houseBlocksOf } from "../src/house-filters.js";
@@ -19,7 +21,7 @@ import { bootTestWiki } from "./test-wiki.js";
 
 const DAEMON = bagUri("daemon");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
-const COMPASS = ["lar.bearing", "lar.ha", "lar.ka", "lar.ba"];
+const COMPASS = ["lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.rules", "lar.address"];
 
 const repo = new URL("../../..", import.meta.url).pathname;
 const listed = carrierFiles(repo).find((f) => f.endsWith("api/filters.mem"))!;
@@ -68,5 +70,39 @@ describe("the compass functions read the bearing from the title", () => {
     expect(await filter("[prefix[lar:///]!prefix[lar:///ha.ka.ba/]sort[]] :filter[lar.ha[]match[engine]]")).toEqual(["lar:///engine.law.indexes", "lar:///engine.record.reads"]);
     expect(await filter("[prefix[lar:///]sort[]] :filter[lar.ba[]match[reads]]")).toEqual(["lar:///engine.record.reads", "lar:///face.draft.reads"]);
     expect(await filter("[prefix[lar:///]sort[]] :filter[lar.bearing[]match[face.draft.reads]]")).toEqual(["lar:///face.draft.reads"]);
+  });
+});
+
+describe("the address prints and reads itself", () => {
+  test("each word takes one form, and the parser agrees which words stand as addresses", async () => {
+    const filter = await rig();
+    for (const [word, form] of [
+      ["lar:///ha.ka.ba/notes", "Local"], ["lar:///", "Local"], ["lar://forge/ha.ka.ba/x", "Wiki"], ["lar://forge/", "Wiki"], ["lar://kahu@forge/ha.ka.ba/x", "Wiki"],
+      ["elyncia:lar:///ha.ka.ba/x", "Realm"], ["lar://forge/#Room%204", "Title"], ["lar://mara:operator@crossroads/operator.weighs.deps", "Session"],
+      ["Room 4", "Plain"], ["$:/config/x", "Plain"], ["see lar://forge/x", "Plain"],
+    ] as const) {
+      expect(await filter(`[[${word}]lar.form[]]`), word).toEqual([form]);
+      expect(readQualifiedLar(word).ok, word).toBe(form !== "Plain");
+    }
+  });
+
+  test("a title spoken from another wiki reads as the house spells it, whatever the title holds; a blank wiki leaves it as it stands", async () => {
+    const filter = await rig();
+    for (const title of ["lar:///ha.ka.ba/notes", "lar:///ha.ka.ba/notes#/slot", "lar:///ha.ka.ba", "lar:///config/two-term", "lar:///ha.ka/x", "lar:///a.b.c.d", "lar:///Notes/x", "lar:///a--b/x", "lar:///..a/x", "lar:///a..b/x", "lar:///a.b..c/x", "lar:///a.b.c@sha256:00",
+      "Room 4", "$:/config/x", "a/b?c", "50% `x` (it's) 🜂!*", "a#b", "lar://forge/ha.ka.ba/x", "elyncia:lar:///ha.ka.ba/x"]) {
+      expect(await filter(`"${title}" +[lar.address[notes]]`), title).toEqual([wikiTitle("notes", title)]);
+      expect(await filter(`"${title}" +[lar.address[]]`), title).toEqual([title]);
+    }
+  });
+
+  test("`lar` fills the blanks, each part leaving with its own mark, and the parser reads what it prints", async () => {
+    const filter = await rig();
+    for (const [call, word] of [
+      ["", "lar:///"], [",,[forge]", "lar://forge/"], [",,,[ha.ka.ba],[notes]", "lar:///ha.ka.ba/notes"], ["[elyncia],,,[ha.ka.ba],[notes]", "elyncia:lar:///ha.ka.ba/notes"],
+      ["[elyncia],[kahu],[forge],[breach.watch.fires],[a/b/c],[/slot]", "elyncia:lar://kahu@forge/breach.watch.fires/a/b/c#/slot"],
+    ] as const) {
+      expect(await filter(`[function[lar]${call === "" ? "" : `,${call.startsWith(",") ? `[]${call.replace(/,(?=,)/g, ",[]")}` : call.replace(/,(?=,)/g, ",[]")}`}]`), word).toEqual([word]);
+      expect(readQualifiedLar(word).ok, word).toBe(true);
+    }
   });
 });

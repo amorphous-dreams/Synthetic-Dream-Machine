@@ -7,7 +7,7 @@
 
 import type { Repo } from "@automerge/automerge-repo";
 import { headOpKey, type PersonaKelEvent } from "@lararium/mesh/persona-kel";
-import { personaKelChainForPrefix, personaKelEventsFromBoard, writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
+import { personaKelChainForPrefix, personaKelEventsFromBoard, landPersonaKelEvents } from "@lararium/mesh/persona-kel-board";
 import { personaKelBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { loadVesselVerifyingKey } from "./node-vessel-identity.js";
@@ -59,7 +59,7 @@ export async function readLocalPersonaKelEvents(repo: Repo, prefix: string): Pro
  */
 export async function seatLocalPersonaKelChain(repo: Repo, events: readonly PersonaKelEvent[]): Promise<void> {
   const board = await localPersonaKelBoard(repo);
-  board.change((draft) => { for (const event of events) writePersonaKelEvent(draft, event); });
+  await landPersonaKelEvents(board, events);
 }
 
 /**

@@ -26,28 +26,15 @@
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+import { REPO, importEngine, pinnedEntry, wasmInstanceCount, wasmMB } from "./engine-load.mjs";
 const RETENTION_BOUND_MB = 8;
 const RECORDS = 4000;
 const VALUE_BYTES = 2000;
 const OVERWRITES = 50;
 // sha256 over the stock engine's change bytes and save bytes for `fixedSequence` below (read off the published package).
 const STOCK_BYTES_SHA256 = "c0c82d4c43739ebd3fc90e0626292eda83c14486754342813032b4a0d4e6f469";
-
-// Every wasm instance the engine stands, caught as it stands, so its memory reads directly.
-const instances = [];
-const RealInstance = WebAssembly.Instance;
-WebAssembly.Instance = new Proxy(RealInstance, {
-  construct(target, args) { const inst = Reflect.construct(target, args); instances.push(inst); return inst; },
-});
-const wasmMB = () => instances.reduce((sum, inst) => {
-  const mem = Object.values(inst.exports).find((x) => x instanceof WebAssembly.Memory);
-  return sum + (mem ? mem.buffer.byteLength : 0);
-}, 0) / 1048576;
 
 const args = process.argv.slice(2);
 const engineAt = args.indexOf("--engine");
@@ -92,7 +79,7 @@ function readRetention(A) {
   for (let k = 1; k <= OVERWRITES; k++) doc = A.change(doc, (x) => { x.t[`k${k % RECORDS}`].text = scalar(A, body(k, k)); });
   const grew = wasmMB() - before;
   const line = `retention: ${RECORDS} records x ${VALUE_BYTES} B loaded, ${OVERWRITES} overwrites: wasm ${before.toFixed(1)} -> ${(before + grew).toFixed(1)} MB (+${grew.toFixed(1)}, bound ${RETENTION_BOUND_MB})`;
-  if (instances.length === 0) problems.push("retention: the engine stood no wasm instance this witness could read");
+  if (wasmInstanceCount() === 0) problems.push("retention: the engine stood no wasm instance this witness could read");
   else if (grew > RETENTION_BOUND_MB) problems.push(line);
   else say(`[engine-retention] ${line}`);
 }
@@ -149,11 +136,10 @@ function readBytes(A) {
   else say(`[engine-retention] bytes: the fixed sequence hashes ${got}, the stock engine's own`);
 }
 
-const entry = enginePath ?? createRequire(join(REPO, "packages/lararium-mesh/package.json")).resolve("@automerge/automerge");
+const entry = enginePath ?? pinnedEntry();
 if (enginePath === null) readPin(entry);
 say(`[engine-retention] engine: ${entry}`);
-const mod = await import(pathToFileURL(entry).href);
-const A = mod.default && typeof mod.default.change === "function" ? mod.default : mod;
+const A = await importEngine(entry);
 // A reading whose engine throws reads red by name; the next reading still runs.
 for (const [name, read] of [["bytes", readBytes], ["retention", readRetention]]) {
   try { read(A); } catch (err) { problems.push(`${name}: the engine threw ${err?.message ?? err}`); }

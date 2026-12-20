@@ -116,7 +116,7 @@ async function stand(h: Herm, w: World, readings: () => Promise<readonly Carried
     openBoard: async () => board.doc,
     ownFloorPin: async (nexus) => deriveGateBundle(floorGateRoot(door), new TextEncoder().encode(nexus), floorRoute(FLOW_SOCKET_ROUTE)).pin,
     ownPlaceChain: async () => foundPlace(6, h.seed).chain,
-    layStatement: async (_url, statement, kel) => { layStatementOn(board.handle, statement, kel); },
+    layStatement: async (_url, statement, kel) => { await layStatementOn(board.handle, statement, kel); },
     pins, audience: AUDIENCE,  dialSocket: dialer,
   });
   const meshpalace: CapModule = { id: CAP.meshpalace, build: () => ({ handle } as MeshPalaceComponent) };

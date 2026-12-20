@@ -88,13 +88,13 @@ test('two mirrors: generated-only dirt, a dead landed seat reap; a live seat, an
   assert.match(lines.join('\n'), /\/b\/unlanded · kept · head neither/);
 });
 
-test('an unreadable wake list never keeps a benched seat that its own logs show closed', async () => {
+test('an unreadable wake list keeps every bench, even one its own logs show closed', async () => {
   const removed = [];
-  const git = (args, where) => { if (args[1] === 'list') return lists['/m2']; if (args[1] === 'remove') removed.push(args[3]); return ''; };
+  const git = (args) => { if (args[1] === 'list') return lists['/m2']; if (args[1] === 'remove') removed.push(args[3]); return ''; };
   const lines = [];
   await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m2', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => { throw Error('offline'); }, out: x => lines.push(x) });
-  assert.equal(removed.length, 4);
-  assert.match(lines.at(-1), /wake records unread/);
+  assert.deepEqual(removed, []);
+  assert.match(lines.at(-1), /wake records unread \(offline\); every bench kept/);
 });
 
 test('an arm\'s bench branch lands into trunk; a pushed branch counts landed', async () => {
@@ -139,7 +139,7 @@ test('the forge sweeps one at a time and a refusal leaves a line, never a throw'
 });
 test('a sweep that finds nothing new says nothing: only lines the last sweep did not speak reach the log', async () => {
   const said = [];
-  const lines = ['/b/x · kept · uncommitted work', 'wake records unread (lares exit 4); body logs decided alone'];
+  const lines = ['/b/x · kept · uncommitted work', 'wake records unread (lares exit 4); every bench kept'];
   await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
   await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
   assert.deepEqual(said, lines);
@@ -199,7 +199,7 @@ test('a bench a launch takes up between the sweep\'s read and its remove stays',
     if (args[1] === 'remove') removed.push(args[3]);
     return '';
   };
-  const sweep = (held) => reap({ house: () => memoryWiki([]), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true, starts: 1 }), held, edges: () => [], out: x => lines.push(x) });
+  const sweep = (held) => reap({ house: () => memoryWiki([]), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true, starts: 1 }), held, edges: () => [], crest: () => [], out: x => lines.push(x) });
   await sweep(() => reads++ > 0);
   assert.deepEqual(removed, []);
   assert.match(lines.join('\n'), /\/b\/done · kept · a launch took the bench up/);
@@ -273,10 +273,10 @@ test('an arm whose head merged into develop crests: the lane-head names its head
   const records = [{ title: 'w1', dir: '/b/s', breath: 'hum', returned: 'r' }, { title: 'w2', dir: '/b/s', breath: 'cut', returned: 'r' }, { title: 'w3', dir: '/b/t', breath: 'hum', returned: 'r' }];
   assert.deepEqual(wakesCut(records, '/b/s'), ['w1']);
   const wrote = [];
-  const said = landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { read: () => undefined, write: (t, f, r) => wrote.push([t, f, r]) });
+  const said = await landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { read: () => undefined, write: (t, f, r) => wrote.push([t, f, r]) });
   assert.deepEqual(wrote.map(([t, f, r]) => [t, f.breath ?? f.about, r]), [[`${LANE_HEAD}ahi`, `bench/ahi/ahi.crosses.east@${sha}`, 'default'], ['w1', 'cut', 'forge']]);
   assert.match(said.join('\n'), /w1 cut/);
-  const refused = landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { read: () => { throw Error('offline'); }, write: () => { throw Error('door shut'); } });
+  const refused = await landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { read: () => { throw Error('offline'); }, write: () => { throw Error('door shut'); } });
   assert.match(refused.join('\n'), /unlanded \(door shut\)[\s\S]*w1 uncut \(door shut\)/);
 });
 
@@ -307,7 +307,7 @@ test('RED the hand decides on the reads it just took: no written proposal is wai
   };
   const wiki = memoryWiki([pointer]);
   wiki.put({ title: proposalTitle('/b/wip'), 'msg-to': '/b/wip', 'caused-by': 'stale', subscribable: 'reap', why: 'x', 'wake-open': 'no' });
-  await reap({ house: () => wiki, cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
+  await reap({ house: () => wiki, cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], crest: () => [], out: x => lines.push(x) });
   assert.deepEqual(removed, ['/b/done'], 'a landed bench leaves on the first sweep; unsaved work stays whatever a stale proposal says');
   assert.match(lines.join('\n'), /\/b\/wip · kept · uncommitted work/);
   assert.equal(wiki.get(benchFactTitle('/b/done')), undefined);
@@ -484,9 +484,87 @@ test('RED a mirror whose trunk will not read keeps every build-cache entry', asy
   assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: bench + '-sibling' })), { live: false, closed: true, starts: 0, logged: true });
 });
 
-test('RED a house call that never answers ends at its bound and reads as a refusal; a git call carries none', async () => {
-  const { call, HOUSE_CALL_BOUND_MS } = await import('./forge-reap.mjs');
-  assert.throws(() => call(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], process.cwd(), 300), /gave no answer inside 300 ms/);
-  assert.equal(call(process.execPath, ['-e', 'process.stdout.write("ok")'], process.cwd(), 10_000), 'ok');
+test('RED a house call that never answers ends at its bound and reads as unanswered, never as a missing record', async () => {
+  const { askHouse, HOUSE_CALL_BOUND_MS } = await import('./house-ask.mjs');
+  const run = (script, bound) => askHouse(['-e', script], process.cwd(), bound, process.execPath);
+  await assert.rejects(run('setInterval(() => {}, 1000)', 300), (e) => /gave no answer inside 300 ms/.test(e.message) && e.timedOut && e.unanswered);
+  assert.equal(await run('process.stdout.write("ok")', 10_000), 'ok');
+  await assert.rejects(run('process.exit(4)', 10_000), (e) => e.unanswered === true && !e.timedOut);
+  await assert.rejects(run('process.stdout.write(JSON.stringify({error:{code:"not-found"}}));process.exit(3)', 10_000), (e) => e.missing === true && !e.unanswered);
   assert.ok(HOUSE_CALL_BOUND_MS > 0);
+});
+
+// THE HOUSE NEVER ANSWERS (kīnā one-hung-read-froze-the-forge): a stand-in `lares` on PATH that only sleeps.
+const silentHouse = async (t) => {
+  const { mkdtempSync, writeFileSync, chmodSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join, delimiter } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'silent-house-'));
+  writeFileSync(join(dir, 'lares'), '#!/bin/sh\nexec sleep 600\n');
+  chmodSync(join(dir, 'lares'), 0o755);
+  const was = process.env.PATH;
+  process.env.PATH = `${dir}${delimiter}${was}`;
+  t.after(() => { process.env.PATH = was; rmSync(dir, { recursive: true, force: true }); });
+  return dir;
+};
+for (const [name, hands] of [['the stream list', {}], ["Vulcan's records", { edges: () => [] }]]) {
+  test(`RED while ${name} goes unanswered, another ask lands and no bench is reaped`, async (t) => {
+    const { shoreKeeper } = await import('./forge-launch.mjs');
+    const cwd = await silentHouse(t);
+    const removed = [], said = [], order = [];
+    const git = (args) => { if (args[1] === 'list') return 'worktree /b/done\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0'; if (args[1] === 'remove') removed.push(args[3]); return ''; };
+    const swept = sweepBenches((o) => reap({ ...o, ...hands, cwd, bound: 1500, sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }) }), (line) => said.push(line), async () => {}).then(() => order.push('sweep'));
+    let landed;
+    const answered = new Promise((done) => { landed = done; });
+    const keeper = shoreKeeper({
+      records: async () => [{ title: 'ask-1' }], select: (f) => ({ title: f.title, asked: 'now' }), supervised: async () => new Set(), sweep: async () => {}, say: () => {},
+      act: async (ask, land) => { await land(ask.title, { ok: 'yes' }); order.push('ask'); landed(); }, put: async () => {},
+    });
+    await keeper.reconcile();
+    await answered;
+    await swept;
+    assert.deepEqual(order, ['ask', 'sweep']);
+    assert.deepEqual(removed, []);
+    assert.match(said.join('\n'), /gave no answer inside 1500 ms.*every bench kept/);
+  });
+}
+
+test('a write the house never answers keeps every bench, and costs one bound', async (t) => {
+  const { houseVulcanWiki } = await import('./forge-reap.mjs');
+  let writes = 0;
+  const read = async (args) => { if (args[0].startsWith('filter=')) return { titles: [] }; throw Object.assign(Error('none'), { missing: true }); };
+  const run = async () => { writes++; throw Object.assign(Error('gave no answer'), { timedOut: true, unanswered: true }); };
+  const removed = [], lines = [];
+  const git = (args) => { if (args[1] === 'list') return 'worktree /b/a\0HEAD h\0\0worktree /b/c\0HEAD i\0\0'; if (args[1] === 'remove') removed.push(args[3]); return ''; };
+  await reap({ house: () => houseVulcanWiki('/e', { read, run }), edges: () => [], cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), out: (x) => lines.push(x) });
+  assert.equal(writes, 1);
+  assert.deepEqual(removed, []);
+  assert.match(lines.join('\n'), /house silent \(gave no answer\); every bench kept/);
+});
+
+test('RED a body that starts and ends while the sweep reads keeps its bench', async () => {
+  const removed = [], lines = [];
+  let starts = 1;
+  const git = (args) => { if (args[1] === 'list') return 'worktree /b/done\0HEAD h\0\0'; if (args[1] === 'remove') removed.push(args[3]); return ''; };
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true, starts }), edges: async () => { starts = 2; return []; }, out: (x) => lines.push(x) });
+  assert.deepEqual(removed, []);
+  assert.match(lines.join('\n'), /\/b\/done · kept · a body started/);
+});
+
+test("RED a bench a hand cut stays at its base and after a push, and leaves once develop holds its own commits", async () => {
+  const list = 'worktree /b/fresh\0HEAD base1\0branch refs/heads/bench/p/p.cuts.fresh\0\0worktree /b/pushed\0HEAD p1\0branch refs/heads/bench/p/p.pushes.on\0\0worktree /b/landed\0HEAD l1\0branch refs/heads/bench/p/p.lands.whole\0\0';
+  const removed = [], lines = [];
+  const git = (args) => {
+    if (args[1] === 'list') return list;
+    if (args[0] === 'rev-list') return 'tip\nbase1\nroot\n';
+    if (args[0] === 'rev-parse') throw Error('no cut named');
+    if (args[0] === 'merge-base') { if (args[2] === 'p1' && args[3] === 'origin/develop') throw Error('no'); return ''; }
+    if (args[0] === 'cherry') return '+ 5555\n';
+    if (args[1] === 'remove') removed.push(args[3]);
+    return '';
+  };
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: false }), edges: () => [], crest: () => [], out: x => lines.push(x) });
+  assert.deepEqual(removed, ['/b/landed']);
+  assert.match(lines.join('\n'), /\/b\/fresh · kept · head neither/);
+  assert.match(lines.join('\n'), /\/b\/pushed · kept · head neither/);
 });

@@ -436,3 +436,171 @@ describe("a call belongs to the child that took it", () => {
   });
 });
 
+
+describe("2026 discovery", () => {
+  const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "new-client", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {}, extra: "kept" };
+  test("holds discovery for the first child, replays it after a fall, and preserves request metadata", () => {
+    const s = iris();
+    s.step({ type: "start" });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } } }))).toEqual([]);
+    const discover = toChild(s.step({ type: "child-up" }))[0]!;
+    expect(discover).toMatchObject({ method: "server/discover", params: { _meta: meta } });
+    const answer = { resultType: "complete", supportedVersions: ["2026-07-28"], capabilities: { tools: { listChanged: true } }, ttlMs: 17, cacheScope: "private" };
+    const opened = s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: discover["id"], result: answer } });
+    expect(toClient(opened)[0]).toMatchObject({ id: 1, result: answer });
+    const listen = toChild(opened).find(x => x["method"] === "subscriptions/listen")!;
+    expect(listen).toMatchObject({ params: { notifications: { toolsListChanged: true } } });
+    expect(toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", method: "notifications/subscriptions/acknowledged", params: { _meta: { "io.modelcontextprotocol/subscriptionId": listen["id"] }, notifications: { toolsListChanged: true } } } }))).toEqual([]);
+    const list = toChild(opened).find(x => x["method"] === "tools/list")!;
+    expect(list).toMatchObject({ method: "tools/list", params: { _meta: meta } });
+    s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("a")] } } });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: meta } } }))[0]).toMatchObject({ result: { resultType: "complete", ttlMs: 0, cacheScope: "private", tools: [tool("a")] } });
+    const ack = toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 99, method: "subscriptions/listen", params: { notifications: { toolsListChanged: true } } } }));
+    expect(ack).toMatchObject([{ method: "notifications/subscriptions/acknowledged", params: { _meta: { "io.modelcontextprotocol/subscriptionId": 99 }, notifications: { toolsListChanged: true } } }]);
+    const call = toChild(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "a", _meta: meta } } }))[0]!;
+    expect(call).toMatchObject({ params: { _meta: meta } });
+    s.step({ type: "child-down" });
+    const replay = toChild(s.step({ type: "child-up" }))[0]!;
+    expect(replay).toMatchObject({ method: "server/discover", params: { _meta: meta } });
+    const replayEffects = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: replay["id"], result: answer } }));
+    expect(replayEffects.some(x => x["method"] === "subscriptions/listen")).toBe(true);
+    const replayList = replayEffects.find(x => x["method"] === "tools/list")!;
+    const changed = toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: replayList["id"], result: { tools: [tool("b")] } } }));
+    expect(changed).toContainEqual({ jsonrpc: "2.0", method: "notifications/tools/list_changed", params: { _meta: { "io.modelcontextprotocol/subscriptionId": 99 } } });
+  });
+  test("answers discovery after a failed first spawn and signals the first catalog without initialized", () => {
+    const s = iris(); s.step({ type: "start" }); s.step({ type: "child-down" });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } } }))[0]).toMatchObject({ result: { resultType: "complete", supportedVersions: ["2026-07-28"], capabilities: { tools: { listChanged: true } } } });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: meta } } }))[0]).toMatchObject({ error: { message: HEARTH_SLEEPS } });
+    s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 99, method: "subscriptions/listen", params: { notifications: { toolsListChanged: true } } } });
+    const discover = toChild(s.step({ type: "child-up" }))[0]!;
+    const list = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: discover["id"], result: { capabilities: {}, supportedVersions: ["2026-07-28"] } } })).find(x => x["method"] === "tools/list")!;
+    expect(toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("a")] } } }))).toContainEqual({ jsonrpc: "2.0", method: "notifications/tools/list_changed", params: { _meta: { "io.modelcontextprotocol/subscriptionId": 99 } } });
+  });
+});
+
+describe("discovery fallback and first request", () => {
+  const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "caller", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
+  test("a legacy child declines discovery, receives initialize, and receives it again after respawn", () => {
+    const s = iris(); s.step({ type: "start" });
+    s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } } });
+    const disc = toChild(s.step({ type: "child-up" }))[0]!;
+    const init = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: disc["id"], error: { code: -32601, message: "unknown" } } }))[0]!;
+    expect(init).toMatchObject({ method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: meta["io.modelcontextprotocol/clientInfo"] } });
+    const initialized = s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: init["id"], result: { capabilities: {} } } });
+    expect(toClient(initialized)[0]).toMatchObject({ id: 1, result: { resultType: "complete", supportedVersions: ["2026-07-28"] } });
+    expect(toChild(initialized).map(x => x["method"])).toEqual(["notifications/initialized", "tools/list"]);
+    s.step({ type: "child-down" });
+    expect(toChild(s.step({ type: "child-up" }))[0]).toMatchObject({ method: "server/discover" });
+  });
+  test("a modern tools/list without discovery establishes readiness and starts the child", () => {
+    const s = iris(); s.step({ type: "start" });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: meta } } }))).toEqual([]);
+    const discover = toChild(s.step({ type: "child-up" }))[0]!;
+    expect(discover).toMatchObject({ method: "server/discover", params: { _meta: meta } });
+    const list = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: discover["id"], result: { supportedVersions: ["2026-07-28"], capabilities: {} } } })).find(x => x["method"] === "tools/list")!;
+    expect(toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("one")] } } }))[0]).toMatchObject({ id: 1, result: { tools: [tool("one")], resultType: "complete", ttlMs: 0, cacheScope: "private" } });
+  });
+});
+
+
+test("discovery reaches a child already standing after legacy initialization", () => {
+  const f = fixture().open();
+  const ask = toChild(f.client({ jsonrpc: "2.0", id: 88, method: "server/discover", params: {} }))[0]!;
+  expect(ask).toMatchObject({ method: "server/discover", params: {} });
+  const own = { supportedVersions: ["2026-07-28"], capabilities: { tools: { listChanged: false } }, resultType: "complete", ttlMs: 123, cacheScope: "public" };
+  expect(toClient(f.child({ jsonrpc: "2.0", id: ask["id"], result: own }))).toEqual([{ jsonrpc: "2.0", id: 88, result: own }]);
+});
+
+test("discovery followed by initialize answers both waiting clients", () => {
+  const s = iris();
+  s.step({ type: "start" });
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: {} } });
+  const greeting = toChild(s.step({ type: "child-up" }))[0]!;
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 2, method: "initialize", params: INIT_PARAMS } });
+  const response = s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: greeting["id"], result: { capabilities: {}, supportedVersions: ["2026-07-28"] } } });
+  expect(toClient(response).map(x => x["id"]).sort()).toEqual([1, 2]);
+});
+
+test("initialize after answered discovery becomes legacy and both greetings answer after a fall", () => {
+  const s = iris(); s.step({ type: "start" });
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: {} } });
+  const discover = toChild(s.step({ type: "child-up" }))[0]!;
+  const opened = s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: discover["id"], result: { capabilities: {} } } });
+  expect(toClient(opened)).toMatchObject([{ id: 1 }]);
+  expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 2, method: "initialize", params: INIT_PARAMS } }))).toMatchObject([{ id: 2, result: { protocolVersion: INIT_PARAMS.protocolVersion } }]);
+  s.step({ type: "child-down" });
+  expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 3, method: "server/discover", params: {} } }))).toMatchObject([{ id: 3 }]);
+  expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 4, method: "initialize", params: INIT_PARAMS } }))).toMatchObject([{ id: 4 }]);
+  expect(toChild(s.step({ type: "child-up" }))[0]).toMatchObject({ method: "initialize", params: INIT_PARAMS });
+});
+
+test("subscriptions filter changes, survive child fall, and end on cancellation while asleep", () => {
+  const s = iris(); s.step({ type: "start" });
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: {} } });
+  const disc = toChild(s.step({ type: "child-up" }))[0]!;
+  const opened = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: disc["id"], result: { capabilities: {} } } }));
+  const list = opened.find(x => x["method"] === "tools/list")!;
+  s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("a")] } } });
+  for (const [id, enabled] of [[20, true], [21, true], [22, false]] as const) {
+    const ack = toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id, method: "subscriptions/listen", params: { notifications: { toolsListChanged: enabled, promptsListChanged: true } } } }));
+    expect(ack).toEqual([{ jsonrpc: "2.0", method: "notifications/subscriptions/acknowledged", params: { _meta: { "io.modelcontextprotocol/subscriptionId": id }, notifications: enabled ? { toolsListChanged: true } : {} } }]);
+  }
+  s.step({ type: "child-down" });
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", method: "notifications/cancelled", params: { requestId: 20 } } });
+  const disc2 = toChild(s.step({ type: "child-up" }))[0]!;
+  const frames = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: disc2["id"], result: { capabilities: {} } } }));
+  const list2 = frames.find(x => x["method"] === "tools/list")!;
+  const changed = toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list2["id"], result: { tools: [tool("b")] } } }));
+  expect(changed).toEqual([{ jsonrpc: "2.0", method: "notifications/tools/list_changed", params: { _meta: { "io.modelcontextprotocol/subscriptionId": 21 } } }]);
+});
+
+test("legacy greeting in flight answers later discovery and both waiters survive a first-child fall", () => {
+  const s = iris(); s.step({ type: "start" });
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "initialize", params: INIT_PARAMS } });
+  const greeting = toChild(s.step({ type: "child-up" }))[0]!;
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 2, method: "server/discover", params: {} } });
+  const answered = toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: greeting["id"], result: { protocolVersion: "2025-06-18", capabilities: {}, serverInfo: { name: "child", version: "1" } } } }));
+  expect(answered.map(x => x["id"]).sort()).toEqual([1, 2]);
+  s.step({ type: "child-down" });
+  expect(toChild(s.step({ type: "child-up" }))[0]).toMatchObject({ method: "initialize", params: INIT_PARAMS });
+  const t = iris(); t.step({ type: "start" });
+  t.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 3, method: "server/discover", params: {} } });
+  t.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 4, method: "initialize", params: INIT_PARAMS } });
+  expect(toClient(t.step({ type: "child-down" })).map(x => x["id"]).sort()).toEqual([3, 4]);
+});
+
+test("a modern child list change refreshes the catalog and reaches the subscribed client", () => {
+  const s = iris(); s.step({ type: "start" });
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: {} } });
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 7, method: "subscriptions/listen", params: { notifications: { toolsListChanged: true } } } });
+  const disc = toChild(s.step({ type: "child-up" }))[0]!;
+  const frames = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: disc["id"], result: { capabilities: {} } } }));
+  const sub = frames.find(x => x["method"] === "subscriptions/listen")!;
+  const list = frames.find(x => x["method"] === "tools/list")!;
+  s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("a")] } } });
+  const refresh = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", method: "notifications/tools/list_changed", params: { _meta: { "io.modelcontextprotocol/subscriptionId": sub["id"] } } } }))[0]!;
+  expect(refresh).toMatchObject({ method: "tools/list" });
+  expect(toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: refresh["id"], result: { tools: [tool("b")] } } }))).toEqual([{ jsonrpc: "2.0", method: "notifications/tools/list_changed", params: { _meta: { "io.modelcontextprotocol/subscriptionId": 7 } } }]);
+});
+
+test("modern clients receive no tool-change notice without a matching subscription", () => {
+  const s = iris(); s.step({ type: "start" });
+  s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: {} } });
+  const disc = toChild(s.step({ type: "child-up" }))[0]!;
+  const frames = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: disc["id"], result: { capabilities: {} } } }));
+  const list = frames.find(x => x["method"] === "tools/list")!;
+  s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("a")] } } });
+  const refresh = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", method: "notifications/tools/list_changed" } }))[0]!;
+  expect(toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: refresh["id"], result: { tools: [tool("b")] } } }))).toEqual([]);
+});
+
+// iris-lays-the-pour-beside-her-answer: the surface lays the pour as a second content block, and the seat carries it as written.
+describe("a second content block", () => {
+  test("crosses the seat untouched", () => {
+    const f = fixture().open();
+    const sent = toChild(f.client({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "status" } }))[0]!;
+    const content = [{ type: "text", text: "the answer" }, { type: "text", text: "Iris's ewer pours what moved" }];
+    expect(toClient(f.child({ jsonrpc: "2.0", id: sent["id"], result: { content } }))).toEqual([{ jsonrpc: "2.0", id: 9, result: { content } }]);
+  });
+});

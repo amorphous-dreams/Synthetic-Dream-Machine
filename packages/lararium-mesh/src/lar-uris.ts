@@ -41,42 +41,6 @@ export function neverSyncs(title: string): boolean {
   return isVolatileVmUri(title) || title.startsWith("$:/temp/");
 }
 
-// ── Petname l-space regions (the NAMING / addressing layer) ───────────────
-// Petnames and TW5 titles ride the lar: grammar as their own abstraction layer,
-// SEPARATE from both federation and persistence
-// (lar:///ha.ka.ba/lares/api/pono/lararium-identity#/capability-and-petnames).
-// This layer classifies an address by NAME-STABILITY only:
-//   STABLE   — root ha.ka.ba — a canonical, permanent, shared address.
-//   UNSTABLE — any other three-term attitude root — a session/per-relationship/
-//              per-place LOCAL name a vessel grows for the peers and places it meets.
-// Two axes stay ORTHOGONAL to this naming layer — neither is decided by the namespace:
-//   · FEDERATION  — what crosses to peers — is controlled by the RESIDENCY BAG
-//                   (which bag holds the content) + capability, never by the name.
-//   · PERSISTENCE — local-store writes — covers every meme; only the reserved
-//                   volatile VM root (lararium.local.vm) is pure scratch (see below).
-
-/** The authority-less root token of a local-form `lar:///<root>/…` URI; undefined for session-form or non-lar. */
-export function larRoot(uri: string): string | undefined {
-  const m = /^lar:\/\/\/([^/]+)(?:\/|$)/.exec(uri);
-  return m ? m[1] : undefined;
-}
-
-/** Stable l-space (ha.ka.ba) — a canonical, permanent, shared address (NAMING only; says nothing about federation or persistence). */
-export function isStableLarUri(uri: string): boolean {
-  return larRoot(uri) === STABLE_L_SPACE;
-}
-
-/** An unstable petname — a session/per-relationship/per-place LOCAL name (any three-term root but the reserved volatile VM). NAMING only. */
-export function isUnstablePetnameUri(uri: string): boolean {
-  const root = larRoot(uri);
-  return root !== undefined && root !== STABLE_L_SPACE && root !== VOLATILE_VM_L_SPACE;
-}
-
-/** A lar: URI persists to the local store unless it is pure volatile-VM scratch — every meme persists, stable and unstable alike. */
-export function isPersistableLarUri(uri: string): boolean {
-  return uri.startsWith("lar:") && !isVolatileVmUri(uri);
-}
-
 export function stableLarUri(path: string): string {
   return `${LAR_PREFIX}${path.replace(/^\/+/, "")}`;
 }
@@ -280,10 +244,8 @@ export const LARES_LARARIUM_PLUGIN_URI = `${HOUSE_PLUGINS_PREFIX}lares/lararium`
 // Shared tag/state law — consumed by vessel projections, not owned by any one runtime.
 export const GRAMMAR_TAG = stableTagUri("SharktoothSigil");
 export const PARSE_WARNING_TAG = stableTagUri("lararium-parse-warnings");
-export const LARARIUM_BAG_MIRROR_TAG = stableTagUri("lararium-bag-mirror");
 export const LARES_VERB_TAG = stableTagUri("lares-verb");
 export const LARES_VERB_EVENT_TAG = stableTagUri("lares-verb-event");
-export const LARES_PIN_TAG = stableTagUri("lares-pin");
 /** Keyhive capability events persisted in the daemon doc. Sub-tags: .../prekey, .../cgka, .../delegation, .../revocation */
 export const CAP_EVENT_TAG = stableTagUri("cap-event");
 export const CAP_EVENT_PREKEY_TAG     = stableTagUri("cap-event/prekey");
@@ -567,11 +529,6 @@ export const MESH_CABAL_SENTINEL_URI   = stableLarUri("sentinel/kahu-cabal");
  */
 export const PERSONA_MEMBERSHIP_PREFIX = `${PERSONA_NAMESPACE}/membership`;
 
-/** The membership entry naming one PersonaGroup this vessel stands in. */
-export function personaMembershipUri(planeTag: string): string {
-  return `${PERSONA_MEMBERSHIP_PREFIX}/${planeTag}`;
-}
-
 /** The prefix every OWN-PERSONA self tiddler sits under — the human's labels for their own faces, one per
  *  handle-index. The persona plane rides the PRIVATE tier: the self-slot FLEET-syncs it same-operator, and the
  *  DeterministicFederationGate never volunteers it to a cross-operator, so these labels reach the human's own
@@ -630,7 +587,7 @@ export const BAG_IDS = {
 
 // THE TITLE LAW rides this module's door: a session-form URI never stands as a storage key
 // (`title-law.ts`). A pure reader (`@lararium/mesh/lar-uris`) and the barrel both reach it here.
-export { SESSION_FORM_TITLE_CODE, SessionFormTitleRefusal, assertStorableTitle, larUserinfoOf, storableTitleFault } from "./title-law.js";
+export { SESSION_FORM_TITLE_CODE, SessionFormTitleRefusal, assertStorableTitle, storableTitleFault } from "./title-law.js";
 
 /** Decode the island-built event envelope; the arguments cannot claim its origin. */
 export function islandEventAsk(listenable: string, payload: Record<string, unknown>) {

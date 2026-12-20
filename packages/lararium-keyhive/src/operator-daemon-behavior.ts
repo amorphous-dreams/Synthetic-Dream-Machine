@@ -239,20 +239,20 @@ import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
 import { slotAnnouncer } from "./slot-announcer.js";
 import { makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
-import { bootFromSet, composeCrossFaceViewSource, composeSiblingEngineSource, crossFacePrivateDocs } from "./face-engine-source.js";
+import { bootForRecipe, bootFromSet, composeCrossFaceViewSource, composeSiblingEngineSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { type FaceJoinSummons } from "./face-join.js";
 import { answerFleetSeatDuties, type FleetSeatFacts } from "./fleet-seat-duties.js";
 import { announceSeatRoll } from "./seat-duty-executor.js";
 import { verifyFaceGrantRecord } from "./face-grant-record.js";
 import { makeFaceSeat, makeGroupDocListener, watchFaceSeatFleet, type GroupDocHandle } from "./face-seat.js";
 import { runFaceJoinOperation } from "./face-join-operation.js";
-import { crossLeave, faceLeaveEffect, leaveAct, restLeave, type CrossAnswer } from "./face-leave.js";
+import { crossLeave, doorArgsOfVotum, faceLeaveEffect, leaveAct, restLeave, type CrossAnswer } from "./face-leave.js";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, type FaceVowSeat, type FaceIntentDoorPorts, type VotumOutcome } from "./face-intent-door.js";
 import { kairosActEffect } from "./kairos-act.js";
-import { SHORE_VOTUM_VERBS } from "@lararium/mesh/shore-votum";
+import { SHORE_VOTUM_VERBS, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { faceDoors } from "./face-doors.js";
 import { readSiblingFacePlanes, recheckSiblingPlanes } from "@lararium/mesh/sibling-plane-mount";
-import { intentPlaneSelf, writeIntentEntry } from "@lararium/mesh/intent-entry";
+import { intentPlaneSelf, landIntent } from "@lararium/mesh/intent-entry";
 import { buildIntent } from "@lararium/mesh/intent-issue";
 import { mkDaemonFaceSettled } from "@lararium/mesh/island-protocol";
 import { type FaceAnchor } from "@lararium/mesh/face-anchor";
@@ -660,7 +660,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * waits for the drain (`outcomeOf`: landed, refused with the drain's words, or owed where a whole pass left it open); where the face
    * stands locked the put rests signed on the sender's own plane (`face-leave`, `restLeave`) and answers owed with its id, and the sender's own door crosses it once both stand lit. No clock decides either.
    */
-  const vowLeave = async (entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: "tiddler-put" | "tiddler-delete" }, holderGroup: string): Promise<LeaveAnswer> => {
+  const vowLeave = async (entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: ShoreVotumVerb }, holderGroup: string): Promise<LeaveAnswer> => {
     const vow = faceShoreVow({ seatOf: (holder) => vowSeats.get(holder) ?? null, vowerOf: (vower) => (vower === null ? null : vowSeats.get(vower)?.atom ?? null), verbs: faceIntentVerbs() });
     let crossed: CrossAnswer;
     try { crossed = await crossLeave({ vow, outcomeOf: async (holder, id) => leaveDoors.get(holder)?.outcomeOf(id) ?? { status: "owed" } }, holderGroup, entry); }
@@ -703,7 +703,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (vowerGroup === undefined || vowerGroup === null || !vowSeats.has(vowerGroup)) {
       return { status: "refused", reason: "votum-vower-unseated", detail: "votum-vower-unseated: this call wears no face of this house that holds an atom to sign the leave, so nothing left; `lares wear` names the face to leave it as" };
     }
-    // The page names who left it: the house's writer field, `modifier`, carries the vower's pet name (`leftBy`, which an append carries too).
+    // A RENAME RUNS IN THE RECEIVING FACE'S OWN ENGINE, which composes its daemon wiki alone: any other wiki refuses by name, before anything leaves.
+    if (input.verb === "tiddler-rename" && input.wiki !== null && input.wiki !== DAEMON_WIKI_SLUG) {
+      return { status: "refused", reason: "cross-face-write-refused", detail: `cross-face-write-refused: ${input.address} stands in the wiki ${input.wiki} of the face ${input.face}; a rename left for another face runs in that face's own daemon wiki, so nothing left. \`lares wear\` that face, then rename it there` };
+    }
+    // The record names who left it: the house's writer field, `modifier`, carries the vower's pet name (`leftBy`, which an append carries too).
     const base: Record<string, unknown> = { ...input.args, because: "sibling-lane", ...(input.vower !== null ? { leftBy: input.vower } : {}) };
     const bag = wikiSlotUri(input.wiki ?? DAEMON_WIKI_SLUG, "working");
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
@@ -784,10 +788,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               return seenGroups.has(vowerFace) ? "waits" : false;
             } })
           : args as Record<string, unknown>;
-        // THE DOOR NAMES THE VOTUM A LEAVE RUNS: a leave (a put that names its sender) carries this votum's id, set here and nowhere else; an id
-        // a caller's args bring in drops, so no one fences another's page by naming its id. A run that meets its own id on the record lands nothing twice.
-        const { leftId: _callerLeftId, ...paidArgs } = paid;
-        const leftArgs = typeof paidArgs["leftBy"] === "string" && paidArgs["leftBy"] !== "" ? { ...paidArgs, leftId: at.intentId } : paidArgs;
+        const leftArgs = doorArgsOfVotum(verb, paid, at.intentId);
         const invocation: Verb = {
           requestId: at.intentId, title: `lar:///lararium.local.vm/verbs/intent-${at.intentId}`,
           action: verb, args: leftArgs, targets: [], batchMode: "atomic", status: "pending",
@@ -960,6 +961,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         catalog: async () => (ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl).homeStoreOf?.(CATALOG_DOC_URI)) ?? null : null),
         held: (slot) => ctx.handles.get(slot) ?? null,
         boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
+        bootFor: (recipe) => bootForRecipe(ctx, recipe),
         ...(wear ? { wear } : {}),
         // A NAMED WIKI'S PUT RESTS (talos.crest.rests-then-burns): its documents ride this island's Repo, so the island's own
         // receipt asker answers for them, naming the heads this Repo holds; a run fact then outlives a vessel restart.
@@ -1042,6 +1044,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         ...(ctx.floorSwapped ? { floorSwapped: ctx.floorSwapped } : {}),
         held: (slot) => ctx.handles.get(slot) ?? null,
         boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
+        bootFor: (recipe) => bootForRecipe(ctx, recipe),
         ...(wear ? { wear } : {}),
       }, slug, { mint: false });
       if (source === null) return null;
@@ -1824,8 +1827,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       // The view's own options: its engine and composition, and the floor's public snapshots; no reach beyond the view.
       const visitOpts = (view: Pick<FaceEngine, "tw5" | "composite">) => ({ tw5: view.tw5, composite: view.composite, ...(memeOpts.floorCanon ? { floorCanon: memeOpts.floorCanon } : {}) });
-      const visited = (verb: string, routed: VerbReactor, make: (opts: ReturnType<typeof visitOpts>) => VerbReactor): VerbReactor =>
-        crossFaceReactor(verb, routed, (view) => make(visitOpts(view)), crossPorts);
+      const visited = (verb: string, routed: VerbReactor, make: (opts: ReturnType<typeof visitOpts>) => VerbReactor, fold?: CrossFacePorts["fold"]): VerbReactor =>
+        crossFaceReactor(verb, routed, (view) => make(visitOpts(view)), fold === undefined ? crossPorts : { ...crossPorts, fold });
       const lane = (verb: string, make: (opts: MemeVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceLaneReactor(verb, make(memeOpts), (faceLane) => make({ ...memeOpts, faceLane }), lanePorts), make);
       // ONE DOOR READS AND WRITES: `meme-get` stands internal (no surface declares it, no lane carries it, no chore-free seat), the
@@ -1833,7 +1836,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // `meme: true`, and a family lands, patches and leaves through `tiddler-put` and `tiddler-delete`.
       registry.register("meme-get", makeMemeGetReactor(memeOpts));
       registry.register("meme-list", lane("meme-list", makeMemeListReactor), { summary: "List every meme root a seat holds with its canonical hash; `tree` nests the slot tree.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
-      registry.register("meme-project", visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor), { summary: "Project a meme root to a target — md · html · tid · json — as { uri, to, text, contentType, meta? }; the anchor renders every target in-VM, a recipe or bag target projects md. The carrier itself reads through tiddler-get (meme: true, aperture: arc).", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
 
       // THE TIDDLER DOOR (wiki-surface-scout #/a-lean, lane 1): every TiddlyWiki act over one record or the wiki's engine,
       // answered by this island's own `$tw` on the anchor (`recipe: "default"`, the worn face's daemon wiki). The same
@@ -1910,7 +1912,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const engineOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: leaveOver(ctx), ...(realmLabels === undefined ? {} : { realmLabels }), directory, wikis: namedWikiEnginesOf(ctx, memeOpts) };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
-          (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make);
+          (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
+      // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
+      const projects = visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor);
+      registry.register("meme-project", async (args, vctx) => {
+        const { uri, bag, ...rest } = args;
+        if (typeof uri !== "string") return projects(args, vctx);
+        const { title, ...folded } = await foldedDoorArgs(engineOpts, "meme-project", { ...rest, title: uri }, vctx);
+        return projects({ ...folded, uri: title, ...(bag === undefined ? {} : { bag }) }, vctx);
+      }, { summary: "Project a meme root to a target — md · html · tid · json — as { uri, to, text, contentType, meta? }; the anchor renders every target in-VM, a recipe or bag target projects md. The carrier itself reads through tiddler-get (meme: true, aperture: arc).", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("wiki-filter", engineVerb("wiki-filter", makeWikiFilterReactor), { summary: "Run a TiddlyWiki filter in the wiki's own engine (`recipe: default` the daemon wiki, `recipe: <slug>` any wiki this face reaches); answers a bounded page of titles (or entries with named fields), `total`, and a `next` cursor to hand back as `after`. `[all[wikis]] :visit[search[boat]]` asks every wiki the lit faces reach and answers each record under its own address, with `visited` naming how many answered, which failed and which faces stand locked. A malformed filter refuses `filter-malformed`.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("filter-watch", engineVerb("filter-watch", makeFilterWatchReactor), { summary: "Watch a TiddlyWiki filter over the caller's reader view (`lar:///engine.filter.watches`): the watch stands as a tiddler (`$:/state/lares/watch/<id>`, listed by `[prefix[$:/state/lares/watch/]]`) the wiki's own change event moves, its digest the answering titles plus each record's hash. One call holds: it answers `changed` when the digest moves (at once where `asOf` reads stale), `ended` where `until` answers, `removed` where the watch left, `unchanged` when `hold` (ms) runs out; hand the answer's `id` and `asOf` back to continue. `unask` drops the watch `id` names; a dropped line or a cancel drops it too (`watch-withdrawn`).", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("tiddler-get", engineVerb("tiddler-get", makeTiddlerGetReactor), { summary: "Read one tiddler or one meme on a gradient: every answer leads with a `<<~ has …>>` line and echoes its `aperture` and `next`. The record lens (default) answers the fields, `hash` (a writer's base) and `textHash`, whole within one page and its card past it; `meme: true` recomposes the root and its slots into one sealed carrier, whole within a page, its has-stack past it, `aperture: arc` paged on slot boundaries (`after` the cursor). `aperture` names pulse · beat · measure (the card) · arc · theme (the whole), or 0..20 (any other word refuses); `fields` names a subset; `slot` reads one slot.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
@@ -2820,7 +2830,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const key = context.presenter === undefined ? bareKey(daemonAuth.atom.key) : bareKey(context.presenter);
             const wears = key === bareKey(daemonAuth.atom.key) ? daemonAuth.handleIndex : litSiblings.get(key)?.handleIndex;
             if (face !== wears) {
-              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${face}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's realm in its address (\`<face>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, and any other write there needs that face worn (\`lares wear <n>\`).`);
+              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${face}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
               const lit = (typeof daemonAuth.handleIndex === "number" && face === daemonAuth.handleIndex) || [...litSiblings.values()].some((f) => f.handleIndex === face);
               if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${face} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
             }
@@ -3020,7 +3030,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const stopKairos = startKairosBridge(ctx.tw5.$tw.wiki as Parameters<typeof startKairosBridge>[0], atom.key, async (args, digest) => {
               const entry = await buildIntent({ group, signer: atom, verb: "kairos-act", args, nonce: digest,
                 audience: { mode: "pinned", atom: atom.key.toLowerCase() }, verbs: faceIntentVerbs() });
-              plane.change((draft) => writeIntentEntry(draft, entry));
+              await landIntent(plane, entry);
             }, (message) => console.log(`[daemon] ${message}`));
             summon();
             doorStop = () => { stopKairos(); void intentDoors.drop(turnKey); personaPlane.off("change", wake); plane.off("change", summon); };

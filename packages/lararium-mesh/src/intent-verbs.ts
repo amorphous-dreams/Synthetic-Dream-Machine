@@ -57,6 +57,8 @@ export function faceIntentVerbs(): IntentVerbRegistry {
   // own door crosses it to the receiving face once both stand lit, and the outcome settles it, so a replay lands once.
   registry.declareIntentVerb("face-leave", "single-effect");
   registry.declareIntentVerb("tiddler-delete", "idempotent");
+  // A RENAME LEFT FOR ANOTHER FACE lands as one change that carries the votum's id, so a second run meets its own mark and moves nothing.
+  registry.declareIntentVerb("tiddler-rename", "idempotent");
   return registry;
 }
 /** Test fixtures receive their own registry and never change production declarations. */

@@ -7,8 +7,8 @@
  * `spawn`, `kill` and `exit` intents. It names no host, opens no stream and reads no clock, so one core serves every vessel.
  *
  *   it never exits on a child's death      only the client's close ends it
- *   it answers from its cache              the child's `initialize` answer and its whole tool list, while no child stands
- *   it replays the handshake itself        each new child reads the client's own `initialize` params, then `initialized`
+ *   it answers from its cache              the child's handshake answer and its whole tool list, while no child stands
+ *   it replays the handshake itself        each child reads discovery, or initialize followed by initialized
  *   a call with no child standing          answers the tool error `hearth-sleeps` at once; nothing waits in the seat
  *   a call in flight at the death          answers the tool error `outcome-unknown: re-read before re-trying`; never sent again
  *   a new tool list                        draws one `notifications/tools/list_changed`; a mere respawn draws none
@@ -26,9 +26,10 @@
  *
  * WITH NO CHILD AND NO CACHE the seat still answers: `initialize` reads a plain answer naming the seat itself, and the tool
  * list answers an error. The first real list then draws one `list_changed`. One wait stands: an
- * `initialize` or a `tools/list` that arrives while the FIRST spawn has neither stood nor fallen waits for that child, so a
+ * `initialize`, `server/discover`, or `tools/list` that arrives while the FIRST spawn has neither stood nor fallen waits for that child, so a
  * client that writes at once reads the child's own answers; the child's fall ends the wait with the plain ones.
  */
+import { MODERN_VERSION, VERSION_KEY, SUBSCRIPTION_KEY, subscriptionTable, modernMeta, cacheResult, completeResult, discoveryResult, legacyAnswer, legacyParams } from "./iris-frames.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 
 /** One JSON-RPC message, already parsed: the binding owns the framing. */
@@ -80,12 +81,15 @@ type Id = string | number;
 type Owner =
   | { readonly kind: "client"; readonly id: Id; readonly method: string }
   | { readonly kind: "init" }
+  | { readonly kind: "discover" }
+  | { readonly kind: "subscription" }
   | { readonly kind: "list"; readonly acc: unknown[] };
 
 const object = (x: unknown): x is IrisFrame => typeof x === "object" && x !== null && !Array.isArray(x);
 const isId = (x: unknown): x is Id => typeof x === "string" || (typeof x === "number" && Number.isFinite(x));
+const frameObjectModern = (params: unknown): boolean => object(params) && object(params["_meta"]) && params["_meta"][VERSION_KEY] === MODERN_VERSION;
 const key = (id: Id): string => `${typeof id}:${String(id)}`;
-const toolError = (id: Id, text: string): IrisFrame => ({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], isError: true } });
+const toolError = (id: Id, text: string, modern = false): IrisFrame => ({ jsonrpc: "2.0", id, result: { ...(modern ? { resultType: "complete" } : {}), content: [{ type: "text", text }], isError: true } });
 /** Whether a child's answer to a call reads as the locked vessel's tool error. */
 const lockedAnswer = (frame: IrisFrame): boolean => {
   const result = frame["result"];
@@ -110,6 +114,11 @@ export function iris(): Iris {
   /** The client's own `initialize` params, replayed to every child. */
   let clientInit: unknown | undefined;
   let clientHasInit = false, clientReady = false;
+  let modern = false, childModern = false, legacyClient = false;
+  let childSubscription: number | undefined;
+  const subscriptions = subscriptionTable();
+  let discoveryParams: unknown;
+  let discoverResult: IrisFrame | null = null;
   let initResult: IrisFrame | null = null;
   let listErrorSeen = false;
   let tools: { readonly list: readonly unknown[]; readonly hash: string } | null = null;
@@ -118,7 +127,7 @@ export function iris(): Iris {
   const clientIds = new Map<string, number>();
   /** The seat's id toward the client -> the child's own id for a request it sent, and the reverse. */
   const childAsks = new Map<string, Id>(), askIds = new Map<string, string>();
-  const initWaiters: Id[] = [], listWaiters: Id[] = [];
+  const initWaiters: Id[] = [], discoverWaiters: Id[] = [], listWaiters: Id[] = [];
 
   let out: IrisEffect[] = [];
   const pending = (): number => [...owners.values()].filter((o) => o.kind === "client").length;
@@ -139,21 +148,15 @@ export function iris(): Iris {
   };
 
   /** The answer the client reads for `initialize`: the child's own, with the seat's vow to send `list_changed` added. */
-  const initAnswer = (): IrisFrame => {
-    const base: IrisFrame = initResult ?? {
-      protocolVersion: object(clientInit) && typeof clientInit["protocolVersion"] === "string" ? clientInit["protocolVersion"] : "2025-06-18",
-      capabilities: {}, serverInfo: { name: "iris", version: "0" },
-    };
-    const caps = object(base["capabilities"]) ? base["capabilities"] : {};
-    return { ...base, capabilities: { ...caps, tools: { ...(object(caps["tools"]) ? caps["tools"] : {}), listChanged: true } } };
-  };
+  const initAnswer = (): IrisFrame => legacyAnswer(initResult, clientInit);
   const answerList = (id: Id): void => {
     tools ??= { list: [], hash: toolListHash([]) };
-    client({ jsonrpc: "2.0", id, result: { tools: tools.list } });
+    client({ jsonrpc: "2.0", id, result: modern ? cacheResult({ tools: tools.list }) : { tools: tools.list } });
   };
   const handshake = (): void => {
     handshaking = true;
-    ask({ kind: "init" }, "initialize", clientInit);
+    if (modern) ask({ kind: "discover" }, "server/discover", discoveryParams);
+    else ask({ kind: "init" }, "initialize", clientInit);
   };
   const listed = (list: readonly unknown[]): void => {
     const prior = tools, hash = toolListHash(list);
@@ -163,7 +166,10 @@ export function iris(): Iris {
     if ((prior !== null && prior.hash !== hash) || (prior === null && listErrorSeen)) {
       listErrorSeen = false;
       log("tools-changed");
-      if (clientReady) client({ jsonrpc: "2.0", method: LIST_CHANGED });
+      if (clientReady) {
+        if (!modern) client({ jsonrpc: "2.0", method: LIST_CHANGED });
+        else for (const sub of subscriptions.values()) if (sub.tools) client({ jsonrpc: "2.0", method: LIST_CHANGED, params: { _meta: { [SUBSCRIPTION_KEY]: sub.id } } });
+      }
     }
   };
 
@@ -182,6 +188,7 @@ export function iris(): Iris {
     if (!isId(id)) {
       if (id !== undefined) { log("frame-refused"); return; }
       if (method === "notifications/initialized") { clientReady = true; return; }
+      if (method === "notifications/cancelled" && object(frame["params"]) && isId(frame["params"]["requestId"]) && subscriptions.delete(key(frame["params"]["requestId"]))) return;
       if (child !== "standing") return;
       if (method === "notifications/cancelled" && object(frame["params"]) && isId(frame["params"]["requestId"])) {
         const rides = clientIds.get(key(frame["params"]["requestId"]));
@@ -191,12 +198,32 @@ export function iris(): Iris {
       send(frame);
       return;
     }
-    if (method === "ping") { client({ jsonrpc: "2.0", id, result: {} }); return; }
+    if (modern && frame["jsonrpc"] === "2.0") clientReady = true;
+    if (method === "server/discover") {
+      modern = !legacyClient; clientReady = true; clientHasInit = true; discoveryParams = frame["params"];
+      if (child === "standing") {
+        const rides = nextId++; owners.set(rides, { kind: "client", id, method }); clientIds.set(key(id), rides); send({ ...frame, id: rides }); return;
+      }
+      if (discoverResult !== null || (child === "none" && fell)) { client({ jsonrpc: "2.0", id, result: discoverResult ?? discoveryResult() }); return; }
+      discoverWaiters.push(id);
+      if (child !== "none" && !handshaking) handshake();
+      return;
+    }
+    if (!clientHasInit && frameObjectModern(frame["params"])) { modern = true; clientReady = true; clientHasInit = true; discoveryParams = frame["params"]; if (child !== "none" && !handshaking) handshake(); }
+    if (method === "ping") { client({ jsonrpc: "2.0", id, result: modern ? completeResult({}) : {} }); return; }
     if (method === "initialize") {
+      modern = false; legacyClient = true; clientReady = false;
       clientInit = frame["params"]; clientHasInit = true;
-      if (initResult !== null || (child === "none" && fell)) { client({ jsonrpc: "2.0", id, result: initAnswer() }); return; }
+      if (initResult !== null || discoverResult !== null || (child === "none" && fell)) { client({ jsonrpc: "2.0", id, result: initAnswer() }); return; }
       initWaiters.push(id);
       if (child !== "none" && !handshaking) handshake();
+      return;
+    }
+    if (method === "subscriptions/listen" && modern) {
+      const requested = object(frame["params"]) && object(frame["params"]["notifications"]) ? frame["params"]["notifications"] : {};
+      const sub = { id, tools: requested["toolsListChanged"] === true };
+      subscriptions.set(key(id), sub);
+      client({ jsonrpc: "2.0", method: "notifications/subscriptions/acknowledged", params: { _meta: { [SUBSCRIPTION_KEY]: id }, notifications: sub.tools ? { toolsListChanged: true } : {} } });
       return;
     }
     if (method === "tools/list") {
@@ -210,7 +237,7 @@ export function iris(): Iris {
     }
     if (child !== "standing") {
       log("call-while-asleep");
-      client(method === "tools/call" ? toolError(id, HEARTH_SLEEPS) : rpcError(id, HEARTH_SLEEPS));
+      client(method === "tools/call" ? toolError(id, HEARTH_SLEEPS, modern) : rpcError(id, HEARTH_SLEEPS));
       return;
     }
     const rides = nextId++;
@@ -231,7 +258,8 @@ export function iris(): Iris {
         client({ ...frame, id: outward });
         return;
       }
-      if (method === LIST_CHANGED) { if (child === "standing") ask({ kind: "list", acc: [] }, "tools/list"); return; }
+      if (childSubscription !== undefined && method === "notifications/subscriptions/acknowledged" && object(frame["params"]) && object(frame["params"]["_meta"]) && frame["params"]["_meta"][SUBSCRIPTION_KEY] === childSubscription) return;
+      if (method === LIST_CHANGED) { if (child === "standing") ask({ kind: "list", acc: [] }, "tools/list", childModern ? { _meta: modernMeta(discoveryParams) } : undefined); return; }
       if (method === "notifications/cancelled" && object(frame["params"]) && isId(frame["params"]["requestId"])) {
         const outward = askIds.get(key(frame["params"]["requestId"]));
         if (outward !== undefined) client({ ...frame, params: { ...frame["params"], requestId: outward } });
@@ -249,12 +277,33 @@ export function iris(): Iris {
         if (lockedAnswer(frame)) move("locked");
         else if (state === "locked") { move("standing"); log("vessel-opened"); }
       }
-      client({ ...frame, id: owner.id });
+      if (modern && object(frame["result"])) {
+        if (owner.method === "server/discover") discoverResult = frame["result"];
+        const result = owner.method === "server/discover" ? frame["result"] : ["resources/list", "resources/templates/list", "prompts/list"].includes(owner.method) && (frame["result"]["resultType"] === undefined || frame["result"]["resultType"] === "complete") ? cacheResult(frame["result"]) : completeResult(frame["result"]);
+        client({ ...frame, id: owner.id, result });
+      } else client({ ...frame, id: owner.id });
       return;
+    }
+    if (owner.kind === "subscription") { childSubscription = undefined; return; }
+    if (owner.kind === "discover") {
+      if (!object(frame["result"])) {
+        childModern = false;
+        if (!legacyClient) clientInit = legacyParams(discoveryParams);
+        ask({ kind: "init" }, "initialize", clientInit); return;
+      }
+      childModern = true; discoverResult = frame["result"];
+      for (const waiter of discoverWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: discoverResult });
+      for (const waiter of initWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: initAnswer() });
+      childSubscription = ask({ kind: "subscription" }, "subscriptions/listen", { _meta: modernMeta(discoveryParams), notifications: { toolsListChanged: true } });
+      ask({ kind: "list", acc: [] }, "tools/list", { _meta: modernMeta(discoveryParams) }); return;
     }
     if (owner.kind === "init") {
       if (!object(frame["result"])) { log("handshake-refused"); out.push({ type: "kill" }); return; }
       initResult = frame["result"];
+      if (modern || discoverWaiters.length > 0) {
+        discoverResult = discoveryResult({ capabilities: initResult["capabilities"] });
+        for (const waiter of discoverWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: discoverResult });
+      }
       for (const waiter of initWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: initAnswer() });
       send({ jsonrpc: "2.0", method: "notifications/initialized" });
       ask({ kind: "list", acc: [] }, "tools/list");
@@ -268,20 +317,21 @@ export function iris(): Iris {
     }
     const result = object(frame["result"]) ? frame["result"] : {};
     if (Array.isArray(result["tools"])) owner.acc.push(...result["tools"]);
-    if (typeof result["nextCursor"] === "string" && result["nextCursor"].length > 0) { ask(owner, "tools/list", { cursor: result["nextCursor"] }); return; }
+    if (typeof result["nextCursor"] === "string" && result["nextCursor"].length > 0) { ask(owner, "tools/list", { cursor: result["nextCursor"], ...(childModern ? { _meta: modernMeta(discoveryParams) } : {}) }); return; }
     listed(owner.acc);
   }
 
   function childDown(): void {
     for (const owner of owners.values()) {
       if (owner.kind !== "client") continue;
-      client(owner.method === "tools/call" ? toolError(owner.id, OUTCOME_UNKNOWN) : rpcError(owner.id, OUTCOME_UNKNOWN));
+      client(owner.method === "tools/call" ? toolError(owner.id, OUTCOME_UNKNOWN, modern) : rpcError(owner.id, OUTCOME_UNKNOWN));
       log("call-outcome-unknown");
     }
     owners.clear(); clientIds.clear(); childAsks.clear(); askIds.clear();
-    child = "none"; handshaking = false; fell = true;
+    child = "none"; childModern = false; childSubscription = undefined; handshaking = false; fell = true;
     move("sleeps");
     for (const waiter of initWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: initAnswer() });
+    for (const waiter of discoverWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: discoverResult ?? discoveryResult() });
     for (const waiter of listWaiters.splice(0)) {
       if (tools === null) { listErrorSeen = true; client(rpcError(waiter, HEARTH_SLEEPS)); }
       else answerList(waiter);

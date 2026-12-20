@@ -104,13 +104,27 @@ export function argOnSurface(line: HasLine, surface: AffordSurface, omitted: Rea
   return only === undefined || only.split(",").map((s) => s.trim()).includes(surface);
 }
 
+/** Whether the call binds an arg its caller never speaks: the wiki an address folds to (`rides/inside`), or the card's one wiki (`rides/home`). */
+export const boundInside = (line: HasLine): boolean => line.params["rides"] === "inside" || line.params["rides"] === "home";
+
 /**
  * Whether a card speaks an arg on one surface. `rides/inside` marks a param the address fold sets (a read's `recipe`): the call
  * binds it and no card, usage line or refusal offers it. `rides/fold` marks the other half (a filter's `title`): a caller speaks
- * it, the fold takes it, and the bind never meets it.
+ * it, the fold takes it, and the bind never meets it. `rides/home` marks the wiki of a card that works in one wiki alone (its
+ * `default/`): the call binds that wiki, and no caller speaks it.
  */
 export function argSpokenOn(line: HasLine, surface: AffordSurface, omitted: ReadonlySet<string> = new Set()): boolean {
-  return line.params["rides"] !== "inside" && argOnSurface(line, surface, omitted);
+  return !boundInside(line) && argOnSurface(line, surface, omitted);
+}
+
+/**
+ * Whether a card answers a wiki named whole (`title=lar://<wiki>/`) with the words a call carries. Its `title` line says so:
+ * `whole/alone` with nothing beside it, `whole/text` beside the args it lists.
+ */
+export function answersWhole(takes: readonly HasLine[], said: Readonly<Record<string, unknown>>): boolean {
+  const beside = takes.find((r) => r.entity === "arg" && r.name === "title")?.params["whole"];
+  if (beside === undefined) return false;
+  return beside === "alone" || beside.split(",").some((n) => said[n.trim()] !== undefined && said[n.trim()] !== "");
 }
 
 /** One slot's lines on one surface, each a plain object carrying what that surface spells. */

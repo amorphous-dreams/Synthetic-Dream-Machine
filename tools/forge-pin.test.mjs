@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves, supervisedAsks } from "./forge-pin.mjs";
-import { actOn, ownerRecord, shoreKeeper } from "./forge-launch.mjs";
+import { actOn, actsOn, ownerRecord, shoreKeeper } from "./forge-launch.mjs";
 import { reap, seedStreams } from "./forge-reap.mjs";
 import { SHORE as TALOS_SHORE, memSealDriverOf } from "./talos-land.mjs";
 import { memoryWiki } from "../packages/lararium-tw5/src/vulcan-pass.ts";
@@ -75,6 +75,9 @@ test("a trunk move re-pins only where it touches code the forge runs; a refused 
     assert.equal(await pinMoves(b, c, { mirror }), true);
     const pins = join(root, "pins");
     await assert.rejects(cutPin(c, { mirror, root: pins, git, provision: async () => { throw new Error("install red"); } }), /install red/);
+    assert.ok(!existsSync(join(pins, c)));
+    // A provision that answers and leaves no build refuses too, so the forge runs on and never re-execs onto an empty pin.
+    await assert.rejects(cutPin(c, { mirror, root: pins, git, provision: async () => {} }), /left no build in the pin/);
     assert.ok(!existsSync(join(pins, c)));
     assert.equal(pinHeadOf(join(root, "elsewhere"), pins), null);
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -323,4 +326,24 @@ test("a whole-tier sweep's paced CI wait holds no pin: the re-exec lands inside 
   reading();
   await walking;
   assert.equal(keeper.holds, 0, "the answer releases the last hold");
+});
+
+test("a body that began before a pin stood ready never holds the re-exec: every launch on a pin starts supervised, and a landing still holds its tree", async () => {
+  const took = [], moved = [];
+  let ended; const body = new Promise((resolve) => { ended = resolve; });
+  const keeper = pinKeeper({ running: "a".repeat(40), hear: async () => "b".repeat(40), moves: async () => true, cut: async (head) => `/pins/${head}`, exec: (tree) => moved.push(tree), say: () => {} });
+  const acts = actsOn({
+    hold: keeper.hold, pinned: () => true,
+    supervise: async (open, _land, { hold }) => { const release = hold(); took.push(`supervised ${open.title}`); release(); void body; },
+    act: async (open, _land, { hold }) => { const release = hold(); took.push(`held ${open.title}`); await body; release(); },
+  });
+  await acts({ kind: "launch", title: "builds-long" });
+  await keeper.attend();
+  assert.deepEqual(took, ["supervised builds-long"]);
+  assert.equal(moved.length, 1, "the body still runs and the forge moved on");
+  ended();
+  const unpinned = actsOn({ hold: () => () => {}, pinned: () => false, supervise: () => took.push("supervised bare"), act: () => took.push("held bare") });
+  unpinned({ kind: "launch", title: "bare" });
+  actsOn({ hold: () => () => {}, pinned: () => true, supervise: () => took.push("supervised land"), act: () => took.push("held land") })({ kind: "land", title: "crest" });
+  assert.deepEqual(took.slice(1), ["held bare", "held land"]);
 });

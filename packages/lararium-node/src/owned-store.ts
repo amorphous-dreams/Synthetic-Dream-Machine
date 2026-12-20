@@ -34,7 +34,7 @@
  */
 
 import { createConnection, type Socket } from "node:net";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo, shareWithEveryPeer, type Repo } from "@lararium/mesh/automerge-repo";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
 import { SealedDocumentStore } from "@lararium/mesh/sealed-doc-store";
 import { bindSecretHomeRest, vesselHeldHomes } from "@lararium/mesh/secret-home";
@@ -394,7 +394,7 @@ export async function ownedStore<T>(storageDir: string, act: (repo: Repo) => Pro
     // mints it where none rests); the Repo then reads it and writes nothing of its own accord.
     const wire = wireIdentityOf({ store: storage, face: null });
     await wire.storeId();
-    const repo = new Repo({ storage: wire.storage, peerId: wire.peerId });
+    const repo = openRepo({ storage: wire.storage, peerId: wire.peerId, share: shareWithEveryPeer, signer: null });
     // The vessel's key stands on demand: an act that reaches the control document opens the secret home's custody record first.
     // A REFUSED OPEN NAMES ITS REASON (a locked custody, a place that names no home): the act refuses by it, and no
     // stand-in stands in its place. The map moving (a home opened) wakes every load waiting on it and reseals what waits.

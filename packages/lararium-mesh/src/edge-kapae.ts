@@ -36,6 +36,7 @@
 
 import { EDGE_KAPAE_DOMAIN, EDGE_ROLL_ANCHOR_DOMAIN } from "./domains.js";
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { storedLarRecord } from "./stored-record.js";
@@ -748,4 +749,12 @@ export function edgeStandingOf(reading: EdgeReading | undefined, rolled?: Readon
 export function edgeStandingAsOf(reading: EdgeReading | undefined, rolled: ReadonlySet<string> | undefined, frontierKnown: boolean): EdgeStanding {
   if (reading?.stands) return "aside";                       // a shadow narrows at once, frontier or none
   return frontierKnown ? edgeStandingOf(reading, rolled) : "unknown";
+}
+
+/** An edge roll anchor lands with what rides beside it (a frontier carry), in one change. */
+export async function landEdgeRollAnchor(board: Landing<LarDoc>, anchor: EdgeRollAnchor, alongside: (draft: LarDoc) => void): Promise<void> { await landOn(board, (draft) => { writeEdgeRollAnchor(draft, anchor); alongside(draft); }); }
+
+/** Edge kapae acts land in one change, with what rides beside them (a frontier head or carry). */
+export async function landEdgeKapae(board: Landing<LarDoc>, acts: readonly EdgeKapae[], ...alongside: ((draft: LarDoc) => void)[]): Promise<void> {
+  await landOn(board, (draft) => { for (const act of acts) writeEdgeKapae(draft, act); for (const also of alongside) also(draft); });
 }

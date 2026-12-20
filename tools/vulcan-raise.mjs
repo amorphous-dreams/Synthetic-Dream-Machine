@@ -7,14 +7,18 @@
  * host seat (`node tools/vulcan-raise.mjs`). No clock decides: a shore event wakes a reconcile, and a reconcile reads the trunk and
  * the house, lays them as Vulcan's facts where they moved (so kilo's pass hears the trunk moving), then answers the raise.
  *
- * THE GATES, in order (each a hand's reading; an unknown never licenses a raise that could end a body):
+ * THE GATES, in order (each a hand's reading):
  *   a rite runs for a raise this hand began, or over a house already on the head -> the hand waits for that rite's end, then reads again
  *   the house already stands on the head    -> `raised <rev>`, no rite runs (a hand raised it first), once no half rests begun there
  *   a rite already runs                     -> `held <why>`, the proposal keeps breathing `ask`; the next wake reads again
  *   a rite this hand began (`raising`) ended short of the head -> `refused <why>`, never a second rite for the head
- *   the forge image moves (or reads unknown) while a body breathes there (or the bodies read unknown) -> `held <why>`
  *   otherwise `lares rite kukulu` runs ONCE for the head -> `raised <rev>` (the revision the house then stands on) or
  *       `refused <why>`; either answer breathes `answered`, and the hand never runs the rite for that head again.
+ *
+ * THE RAISE WAITS FOR NO BODY: the shim's own plan (tools/raise-plan.mjs) holds the forge container while a body breathes there, or
+ * while its bodies read unknown, and stands the rest of the raise without it. So the hand asks nothing of the forge before a rite.
+ * THE FORGE FINISHES ALONE: where the house stands on the trunk and the forge still runs an older image, the hand runs
+ * `lares up forge` on the first wake that reads no body there, once per head; the shim reads the bodies again before it moves.
  *
  * THE RAISE ANSWERS ITS HEAD (vulcan.raise.answers-its-head): `raised <rev>` lands only where `<rev>` names the head asked; a
  * rite that leaves the house on another revision answers `refused`, naming both. Each answer carries the `caused-by` it answers,
@@ -66,10 +70,9 @@
  *
  *   LAR_ROOT=<house> node tools/vulcan-raise.mjs [checkout=<dir>]   one reconcile, its lines on stdout
  */
-import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { execFile, spawn } from 'node:child_process';
-import { createWriteStream, mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { createWriteStream, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtemp, readdir, readFile, readlink, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -78,6 +81,7 @@ import { OWED_LIGHT_FIELDS, OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, trunkFactTit
 import { markPathOf, readMarkAt, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeClosure, forgeInputs } from './raise-plan.mjs';
 import { forgeRecord, readForgeTrunk, seatOf } from './forge-config.mjs';
+import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { containsOver, foldHands, forgeRuns, hearTrunk, trunkFolds } from './talos-land.mjs';
 
 /** The env word a rite this hand runs carries: the hand's own pid, so the raise's tail never ends the keeper that runs it. */
@@ -90,19 +94,14 @@ const short = (rev) => String(rev ?? '').slice(0, 10);
 
 /**
  * The gates' verdict on one open raise, before any rite runs. Answers `{act:'answer', fields}` (the hand lands it and runs
- * nothing), `{act:'hold', why}` or `{act:'raise'}`. `bodies`: the benches a live body works in (null: unread); `forgeMoves`:
- * true, false or null (unread). Pure.
+ * nothing), `{act:'hold', why}` or `{act:'raise'}`. Pure.
  */
-export function raiseGate({ head, house, rite, forgeMoves, bodies, pending = false }) {
+export function raiseGate({ head, house, rite, pending = false }) {
   if (sameRevision(head, house)) return { act: 'answer', fields: { breath: 'answered', answer: `raised ${short(house)}`, why: pending ? `the rite this hand began stood the house on ${short(head)}` : 'the house already stands on the head; no rite ran' } };
   if (rite) return { act: 'hold', why: `a rite already runs (${rite})` };
   // ONCE PER HEAD, ACROSS KEEPERS: a raise marked `raising` whose rite runs nowhere and whose house stands short of the head
   // ended unanswered (the keeper itself stood again mid-raise); it answers refused, never a second rite.
   if (pending) return { act: 'answer', fields: { breath: 'answered', answer: `refused the rite begun for ${short(head)} ended unanswered`, why: `the house reads ${short(house) || 'unread'}` } };
-  if (forgeMoves !== false) {
-    if (bodies === null) return { act: 'hold', why: `the forge image ${forgeMoves === null ? 'reads unknown' : 'moves'} and its bodies read unknown` };
-    if (bodies.length > 0) return { act: 'hold', why: `the forge image ${forgeMoves === null ? 'reads unknown' : 'moves'} while bodies breathe there (${bodies.join(', ')})` };
-  }
   return { act: 'raise' };
 }
 
@@ -273,7 +272,7 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
 /**
  * The keeper: `reconcile()` reads once and answers, serialized (a wake during a reconcile runs one more after it). Ports:
  * `read(title)` -> fields|null, `put(title, fields)`, `trunk()` -> sha|null, `trunkName()` -> the trunk the forge wiki's entry names for the house's repo, `seat()` -> the (forge, repo) the house checkout clones, `house()` -> rev|null, `rite()` -> a running rite's
- * word|null, `forgeMoves(head)` -> bool|null, `bodies()` -> string[]|null, `kukulu()` -> {ok, why}, `say(line)`; `abandon(o)` and
+ * word|null, `forgeMoves(head)` -> bool|null, `bodies()` -> string[]|null, `forgeUp()` -> raises the forge alone, `kukulu()` -> {ok, why}, `say(line)`; `abandon(o)` and
  * `ranImage()` (the digest the vessel runs) seat the clearing, which runs only where `abandon` stands. `halves()` ->
  * {standing, pending}|null reads the lei's debt, `mark(m)` writes the permanent mark, and `riteEnds()` resolves once no rite runs.
  * `put(title, fields, unset)` patches a record: `unset` names the fields that leave (an owed light's, once it lands or a proposal replaces it).
@@ -282,8 +281,18 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
  * successor, on the new release, reads the trunk as it starts. So no hand raises a second head on the code it loaded before the first.
  */
 export function raiseKeeper(ports) {
-  const { read, put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, forgeUp = null, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
+  // A REFUSED READ SAYS SO: the hand goes on as over an unread record, and the log names the door's own words, once while they stay the same.
+  const refusals = new Map();
+  const read = async (title) => {
+    try { const fields = await ports.read(title); refusals.delete(title); return fields; }
+    catch (error) {
+      const why = lastLine(error);
+      if (refusals.get(title) !== why) { refusals.set(title, why); say(`a read answered nothing: ${why}`); }
+      return null;
+    }
+  };
   /** Every half landed at par: the permanent mark names the head and the image they bound, as the rite's own landing writes it. */
   const markLanded = async (head, landedHalves) => {
     const image = landedHalves[0]?.image;
@@ -345,7 +354,7 @@ export function raiseKeeper(ports) {
       await riteEnds();
       return once();
     }
-    const gate = raiseGate({ head: open.head, house: rev, rite: running, forgeMoves: await forgeMoves(open.head).catch(() => null), bodies: await bodies().catch(() => null), pending });
+    const gate = raiseGate({ head: open.head, house: rev, rite: running, pending });
     if (gate.act === 'answer') {
       const settled = sameRevision(open.head, rev) ? await settle(open.head) : null;
       const answer = settled === null ? gate.fields
@@ -420,10 +429,24 @@ export function raiseKeeper(ports) {
     else if (now && !sameRevision(now, open.head)) { say(`${short(open.head)}: the trunk moved to ${short(now)} while the rite ran; the hand reads it`); return once(); }
     return { outcome: answer.answer.startsWith('raised') ? 'raised' : 'refused', ...answer };
   };
+  /** The forge a raise left standing for its bodies takes its new image here, once per head, with no rite. */
+  const finished = new Set();
+  const finishForge = async () => {
+    if (forgeUp === null) return;
+    const [head, rev] = [await trunk().catch(() => null), await house().catch(() => null)];
+    if (!head || !sameRevision(head, rev) || finished.has(head)) return;
+    if (await rite().catch(() => 'unread') !== null || await forgeMoves(head).catch(() => null) !== true) return;
+    const working = await bodies().catch(() => null);
+    if (working === null || working.length > 0) return;
+    finished.add(head);
+    say(`${short(head)}: the forge rests and runs an older image; lares up forge runs`);
+    const r = await forgeUp().catch((error) => ({ ok: false, why: lastLine(error) }));
+    say(`${short(head)}: ${r.ok ? 'the forge stands on its new image' : `lares up forge stopped: ${r.why}`}`);
+  };
   let running = null, again = false;
   const reconcile = async () => {
     if (running) { again = true; return running; }
-    running = (async () => { let last; do { again = false; last = await once(); } while (again && !yields()); return last; })();
+    running = (async () => { let last; do { again = false; last = await once(); } while (again && !yields()); if (!yields()) await finishForge(); return last; })();
     try { return await running; } finally { running = null; }
   };
   return { reconcile };
@@ -438,10 +461,14 @@ const run = (cmd, args, opts = {}) => new Promise((ok, no) => execFile(cmd, args
 const containerOf = async (service) => (await run('docker', ['ps', '-q', '--filter', `label=com.docker.compose.service=${service}`, '--filter', 'status=running'])).trim().split('\n')[0] || null;
 const labelOf = async (ref, label, kind = 'inspect') => (await run('docker', [kind === 'image' ? 'image' : 'inspect', ...(kind === 'image' ? ['inspect'] : []), '--format', `{{ index .Config.Labels "${label}" }}`, ref])).trim();
 
-/** A running rite on this host, by the kernel's word on every cmdline: `lares rite kukulu`, or the shim raising. */
-export function riteOf(cmdlines, self = process.pid) {
-  for (const [pid, line] of cmdlines) {
-    if (pid === self) continue;
+/**
+ * A running rite on this host, by the kernel's word on every cmdline: `lares rite kukulu`, or the shim raising. The host's process list also
+ * shows what runs inside its containers, and a forge test runs the shim there; each process carries its pid namespace, and one that reads
+ * apart from the host's own (`home`) holds no rite of this house. A namespace that reads nowhere proves nothing, so that process still holds.
+ */
+export function riteOf(cmdlines, self = process.pid, home = null) {
+  for (const [pid, line, space = null] of cmdlines) {
+    if (pid === self || (home !== null && space !== null && space !== home)) continue;
     const words = line.split('\0').filter(Boolean);
     const text = words.join(' ');
     if (/(^|\s)rite\s+(kukulu|kūkulu)(\s|$)/.test(text) && !/vulcan-raise/.test(text)) return `pid ${pid}: ${text.slice(0, 80)}`;
@@ -449,11 +476,13 @@ export function riteOf(cmdlines, self = process.pid) {
   }
   return null;
 }
+/** The pid namespace a process stands in, or null where the kernel answers nothing (another user's process, or one that ended). */
+const pidSpaceOf = (pid) => readlink(`/proc/${pid}/ns/pid`).catch(() => null);
 async function procCmdlines() {
   const out = [];
   for (const name of await readdir('/proc')) {
     if (!/^\d+$/.test(name)) continue;
-    try { out.push([Number(name), await readFile(`/proc/${name}/cmdline`, 'utf8')]); } catch { /* it ended between the list and the read */ }
+    try { out.push([Number(name), await readFile(`/proc/${name}/cmdline`, 'utf8'), await pidSpaceOf(name)]); } catch { /* it ended between the list and the read */ }
   }
   return out;
 }
@@ -471,16 +500,14 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
   return {
     trunkName,
     seat,
-    read: async (title) => {
-      try { return JSON.parse(await lares(['get', `title=${wikiTitle('forge', title)}`, 'json=true']))?.data?.tiddler?.fields ?? null; } catch { return null; }
-    },
+    read: (title) => forgeRecord(title, laresCmd),
     put: (title, fields, unset = []) => lares(['put', `title=${wikiTitle('forge', title)}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
     house: standingRevision,
-    rite: async () => riteOf(await procCmdlines()),
+    rite: async () => riteOf(await procCmdlines(), process.pid, await pidSpaceOf('self')),
     riteEnds: async () => {
       // clockless: E — the rite's own end, by the kernel's word on every cmdline, wakes the hand; the pace only re-reads it, and no deadline gives up.
-      while (riteOf(await procCmdlines()) !== null) await new Promise((r) => setTimeout(r, 1000));
+      while (riteOf(await procCmdlines(), process.pid, await pidSpaceOf('self')) !== null) await new Promise((r) => setTimeout(r, 1000));
     },
     // THE LEI'S DEBT on the trunk's line, read and never moved: null where the vessel answers no whole reading.
     halves: async () => {
@@ -514,6 +541,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
       const out = await new Promise((ok, no) => { const c = execFile('docker', ['exec', '-i', id, 'node', '--input-type=module', '-'], { encoding: 'utf8' }, (e, so, se) => (e ? no(Object.assign(e, { stderr: se })) : ok(so))); c.stdin.end(reader); });
       return out.trim().split(',').filter(Boolean);
     },
+    forgeUp: () => keptRun(laresCmd(['up', 'forge']), { env: { ...env, [PORCH_RAISING]: String(process.pid) } }),
     // THE RITE'S OWN ANSWER rides its last stdout line (`{ok, data}`): the owed landing reads off it.
     // THE RITE'S WHOLE OUTPUT rests in one file under the run dir (stdout and stderr in the order they came), and the answer carries
     // its stopping lines: a refusal never loses its cause to a two-line tail.
@@ -557,16 +585,24 @@ export const keptHeads = ({ asked = null, standing = null, mark = null } = {}) =
 /** A raise log's name (`kukulu-<head10>-<stamp>.log`, or `kukulu-head-…` where no head was asked): its key, else null. */
 const raiseLogKey = (file) => /^kukulu-([0-9a-f]+|head)-\d{4}-.+\.log$/.exec(file)?.[1] ?? null;
 
+/** A raise log that ended green: its last line reads `[exit 0]`. */
+const endedGreen = (path) => { try { return /\[exit 0\]\s*$/.test(readFileSync(path, 'utf8').slice(-64)); } catch { return false; } };
+/** Burn each raise log no kept head keys, where `burns(path)` answers yes. */
+function burnRaiseLogs(runDir, keep, burns) {
+  try { for (const f of readdirSync(runDir)) { const k = raiseLogKey(f); if (k !== null && !keep.includes(k) && burns(join(runDir, f))) rmSync(join(runDir, f), { force: true }); } } catch { /* no run dir yet: nothing to burn */ }
+}
+
 /**
  * ONE RUN KEPT WHOLE: spawn `[cmd, args]`, write stdout and stderr in arrival order to `<runDir>/<name>-<stamp>.log` (no file where
  * no run dir names one, or it cannot open), and answer {ok, why, data, log, stops}: `why` the stopping lines' last, `data` the
- * JSON answer on stdout's last line. No clock cuts it. Where `keep` names heads, every earlier raise log no kept head keys burns
- * first (content decides, never age); the run dir's other files stay.
+ * JSON answer on stdout's last line. No clock cuts it. Where `keep` names heads, every earlier raise log no kept head keys and
+ * that ended green burns first; a refused raise's log keeps its cause until a later raise ends green, which burns every log no kept head
+ * keys (content decides, never age). The run dir's other files stay.
  */
 export function keptRun([cmd, args], { runDir = null, name = 'run', dataOf = () => null, start = spawn, env = undefined, keep = null } = {}) {
   let log = null, file = null;
   if (runDir && Array.isArray(keep)) {
-    try { for (const f of readdirSync(runDir)) { const k = raiseLogKey(f); if (k !== null && !keep.includes(k)) rmSync(join(runDir, f), { force: true }); } } catch { /* no run dir yet: nothing to burn */ }
+    burnRaiseLogs(runDir, keep, endedGreen);
   }
   if (runDir) {
     try { mkdirSync(runDir, { recursive: true }); log = join(runDir, `${name}-${new Date().toISOString().replace(/[:.]/g, '-')}.log`); file = createWriteStream(log); file.on('error', () => { file = null; }); } catch { log = null; file = null; }
@@ -579,7 +615,8 @@ export function keptRun([cmd, args], { runDir = null, name = 'run', dataOf = () 
     const done = (code, error = null) => {
       const stops = stoppingLines(all);
       const end = () => ok(code === 0 ? { ok: true, data: dataOf(out), log, stops } : { ok: false, why: stops.at(-1) ?? lastLine(error ?? `exit ${code}`), data: dataOf(out), log, stops });
-      if (file) { file.write(`\n[exit ${code}]\n`); file.end(end); } else end();
+      const after = () => { if (code === 0 && runDir && Array.isArray(keep)) burnRaiseLogs(runDir, keep, () => true); end(); };
+      if (file) { file.write(`\n[exit ${code}]\n`); file.end(after); } else after();
     };
     child.once('error', (error) => done(127, error));
     child.once('close', (code, signal) => done(code ?? (signal ? 128 : 1)));

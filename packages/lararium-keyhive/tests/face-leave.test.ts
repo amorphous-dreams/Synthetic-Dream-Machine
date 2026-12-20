@@ -13,6 +13,7 @@
  *   FL3 a face from elsewhere still refuses, a forged proof refuses, a personal layer refuses
  *   FL10 a delete takes the road a put takes: lit, it lands; locked, it rests as a delete and lands once when both stand lit; a base that moved refuses
  *       by name and removes nothing; a face from elsewhere, a forged proof and a personal layer refuse for a delete too
+ *   FL11 a rename takes the same road: lit, it lands; locked, it rests as a rename and lands once; a refused rename and an absent record both read refused
  */
 import { describe, expect, test, vi } from "vitest";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -25,10 +26,12 @@ import { actCid } from "@lararium/mesh/signed-act";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, VotumWaits, type FaceVowSeat } from "../src/face-intent-door.js";
-import { crossLeave, faceLeaveEffect, leaveAct, restLeave } from "../src/face-leave.js";
+import { crossLeave, doorArgsOfVotum, faceLeaveEffect, leaveAct, restLeave } from "../src/face-leave.js";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
+/** The marks a fake store's changes carry (a change's own message), kept beside the `landed` map it stands for. */
+const marksOf = new WeakMap<object, Set<string>>();
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 const plane = (from?: LarDoc) => {
   const doc = (from === undefined ? { tiddlers: {} } : JSON.parse(JSON.stringify(from))) as LarDoc;
@@ -85,28 +88,41 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
       standing: () => "stands", effects, log: (line) => refusals.push(line),
       runDeclaredEffect: async (verb, args, at) => {
         const paid = await admitShoreVotum(face.group, verb, args as Record<string, unknown>, at.agent, async () => ({ ok: false, reason: "no-grant" }), (bag) => (hooks.holds !== undefined ? hooks.holds(bag) : Promise.resolve(bag === BAG || bag.endsWith("/personal"))), roster);
-        // The put law the door verb keeps, as the daemon wires it: the door names the votum (`leftId`, any caller's dropped) and the landed record
-        // carries it in the same write; a run that meets its own id answers noop. Create-only answers `exists`, a base that moved answers
-        // `conflict`, an append joins the standing text, else the record lands.
-        const { leftId: _dropped, ...rest } = paid;
-        const leave = typeof rest["leftBy"] === "string" ? { ...rest, leftId: at.intentId } : rest;
+        // The put law the door verb keeps, as the daemon wires it: the door names the votum (`leftId`, any caller's dropped) and the landed change
+        // carries it as its own message; a run that meets its own id answers noop. Create-only answers `exists`, a base that moved answers
+        // an append joins the standing text, else the record lands.
+        const leave = doorArgsOfVotum(verb, paid, at.intentId);
         const title = String(leave["title"]);
         const have = landed.get(title);
-        // The delete law the door verb keeps: an absent page answers absent, a base that moved answers conflict naming the page's hash, else the page leaves.
+        const marks = marksOf.get(landed) ?? marksOf.set(landed, new Set()).get(landed)!;
+        const mark = typeof leave["leftId"] === "string" ? `votum:${leave["leftId"]}` : null;
+        // The rename law the door verb keeps: its own mark answers renamed and moves nothing, an absent record answers absent, a standing
+        // target refuses by name, else the record moves and a forwarder stands at the old title.
+        if (verb === "tiddler-rename") {
+          const to = String(leave["to"]);
+          if (mark !== null && marks.has(mark)) return { decision: "renamed", already: mark };
+          if (have === undefined) return { decision: "absent" };
+          if (landed.has(to)) return { decision: "refused", refusal: "rename-target-stands", why: `rename-target-stands: "${to}" already stands. Nothing moved.` };
+          landed.set(to, { ...have, title: to });
+          landed.set(title, { title, "forward-to": to, wiki: leave["recipe"], modifier: leave["leftBy"] });
+          if (mark !== null) marks.add(mark);
+          counts.set(`rename ${title}`, (counts.get(`rename ${title}`) ?? 0) + 1);
+          return { decision: "renamed", forwarder: title };
+        }
+        // The delete law the door verb keeps: an absent page answers absent, a left delete whose base moved lands at the heads it read (the kāpae rises over the newer words), else the page leaves.
         if (verb === "tiddler-delete") {
           if (have === undefined) return { decision: "absent", tombstoned: [] };
-          if (typeof leave["base"] === "string" && leave["base"] !== have["text"]) return { decision: "conflict", tombstoned: [], hash: String(have["text"]) };
+          if (mark !== null && marks.has(mark)) return { decision: "absent", tombstoned: [] };
           landed.delete(title);
+          if (mark !== null) marks.add(mark);
           counts.set(`delete ${title}`, (counts.get(`delete ${title}`) ?? 0) + 1);
           return { decision: "removed", tombstoned: [title] };
         }
-        const ids = ((have?.["left-votum"] as string | undefined) ?? "").split(" ").filter((id) => id !== "");
-        if (typeof leave["leftId"] === "string" && ids.includes(leave["leftId"])) return { decision: "noop" };
+        if (mark !== null && marks.has(mark)) return { decision: "noop" };
         if (leave["create"] === true && have !== undefined) return { decision: "exists" };
-        if (typeof leave["base"] === "string" && have !== undefined && leave["base"] !== have["text"]) return { decision: "conflict" };
         const text = typeof leave["append"] === "string" ? [have?.["text"], leave["append"]].filter((w) => typeof w === "string").join("\n") : (leave["fields"] as Record<string, unknown> | undefined)?.["text"];
-        landed.set(title, { ...(have ?? {}), ...(leave["fields"] as Record<string, unknown>), ...(text !== undefined ? { text } : {}), ...(typeof leave["leftBy"] === "string" ? { modifier: leave["leftBy"] } : {}),
-          ...(typeof leave["leftId"] === "string" ? { "left-votum": [...ids, leave["leftId"]].slice(-4).join(" ") } : {}) });
+        landed.set(title, { ...(have ?? {}), ...(leave["fields"] as Record<string, unknown>), ...(text !== undefined ? { text } : {}), ...(typeof leave["leftBy"] === "string" ? { modifier: leave["leftBy"] } : {}), });
+        if (mark !== null) marks.add(mark);
         counts.set(title, (counts.get(title) ?? 0) + 1);
         hooks.afterLand?.();
         return { decision: "put" };
@@ -225,7 +241,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     expect(await restLeave(seat, word("friday"), faceIntentVerbs())).not.toBe(a);
   });
 
-  test("FL6 RED: a base no single change names refuses (the store answers a read it holds at heads, so a leave whose base moved lands beside the page: see the whole-house walk) in both roads and moves nothing: the lit crossing answers refused, and the owed word settles as left refused", async () => {
+  test("FL6 RED: a leave whose base names a version the page moved past lands by the store's own merge, in the lit road and the owed road alike", async () => {
     const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
     const landed = new Map<string, Record<string, unknown>>([["Left note", { title: "Left note", text: "v1" }]]);
     let planes = { s: plane(), r: plane() };
@@ -233,14 +249,10 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     const lit = island({ s, r }, planes, landed, new Set());
     lit.light(s, planes.s); lit.light(r, planes.r);
     const stale = { vowerGroup: "face-s", bag: BAG, args: { title: "Left note", fields: { title: "Left note", text: "left by the steward" }, base: "v0", leftBy: "steward" }, act: "leave#engineer#stale-lit" };
-    const refused = await crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r", stale);
-    expect(refused).toMatchObject({ status: "refused", detail: expect.stringMatching(/put-conflict/) });
-    expect(landed.get("Left note")).toMatchObject({ text: "v1" });
-    // CONTROL: the base the receiver reads lands.
-    const fresh = await crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r", { ...stale, args: { ...stale.args, base: "v1" }, act: "leave#engineer#fresh-lit" });
-    expect(fresh).toMatchObject({ status: "landed" });
+    const crossed = await crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r", stale);
+    expect(crossed).toMatchObject({ status: "landed" });
     expect(landed.get("Left note")).toMatchObject({ text: "left by the steward" });
-    // THE OWED ROAD: the receiver stands locked, the stale word rests, and when it lights the word settles as refused.
+    // THE OWED ROAD: the receiver stands locked, the word rests, and when it lights the word lands.
     landed.set("Left note", { title: "Left note", text: "v2" });
     const owedOne = island({ s, r }, planes, landed, new Set());
     owedOne.light(s, planes.s);
@@ -251,8 +263,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     await settles([planes.s, planes.r], () => answered(owedTwo.doors.get("face-s")!, id));
     const state = (await owedTwo.doors.get("face-s")!.describe()).view.intents.find((i) => i.id === id)!;
     expect(state.status).toBe("answered");
-    expect((state.outcomes[0] as unknown as { entry: { body: { result: Record<string, unknown> } } }).entry.body.result).toMatchObject({ left: "refused", detail: expect.stringMatching(/put-conflict/) });
-    expect(landed.get("Left note"), "nothing moved").toMatchObject({ text: "v2" });
+    expect(landed.get("Left note")).toMatchObject({ text: "left by the steward" });
   });
 
   test("FL7 RED: no wake goes missing: a receiver that settled before the sender asked to hear of it wakes the sender at once, and a wake that arrives while the sender's pass runs earns another pass", async () => {
@@ -343,8 +354,9 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     const id = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, bag: BAG }, act: "leave#engineer#req-1" }).catch(() => "");
     expect(id, "the vow needs the receiver's seat").toBe("");
     isl.light(r, planes.r);
+    // The sender locks as the vow reaches the receiver's plane: the landing awaits, so the receiver's own wake would drain it first.
+    let locked = false; planes.r.handle.on("change", () => { if (!locked) { locked = true; isl.lock(s); } });
     const vowed = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, bag: BAG }, act: "leave#engineer#req-1" });
-    isl.lock(s);
     await isl.doors.get("face-r")!.heed();
     expect(landed.size, "the sender stands locked: the vow waits").toBe(0);
     expect(isl.refusals.filter((l) => /votum-vower-ungranted|forged/.test(l)), "waiting never refuses").toEqual([]);
@@ -387,13 +399,15 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     const counts = new Map<string, number>();
     let planes = { s: plane(), r: plane() };
     const gone = { title: "Left note", leftBy: "steward" };
-    // THE LIT ROAD: a base the page still carries removes it; a base it moved past refuses by name and removes nothing.
+    // THE LIT ROAD: a base the page still carries removes it; a base it moved past lands as well, the newer words resting beneath the kāpae.
     const lit = island({ s, r }, planes, landed, new Set(), counts);
     lit.light(s, planes.s); lit.light(r, planes.r);
     const cross = (args: Record<string, unknown>, act: string) => crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r",
       { vowerGroup: "face-s", bag: BAG, args, act, verb: "tiddler-delete" });
-    expect(await cross({ ...gone, base: "v0" }, "leave#engineer#stale")).toMatchObject({ status: "refused", detail: expect.stringMatching(/delete-conflict.*v1/) });
-    expect(landed.has("Left note"), "a moved base removes nothing").toBe(true);
+    expect(await cross({ ...gone, base: "v0" }, "leave#engineer#stale")).toMatchObject({ status: "landed" });
+    expect(landed.has("Left note"), "a moved base lands: the kāpae rises over the newer words").toBe(false);
+    landed.set("Left note", { title: "Left note", text: "v1" });
+    counts.clear();
     expect(await cross({ ...gone, base: "v1" }, "leave#engineer#fresh")).toMatchObject({ status: "landed" });
     expect(landed.has("Left note")).toBe(false);
     // A REPEAT of the same votum lands nothing again, even where the page stands once more.
@@ -435,5 +449,45 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     // A layer that is no working layer still asks the grant for a delete.
     await expect(admitShoreVotum("face-r", "tiddler-delete", await carried({ group: "face-s", atom: s.atom }, "lar:///ha.ka.ba/wikis/daemon/canon"), null, grant, held, two.roster)).rejects.toMatchObject({ reason: "votum-vower-ungranted" });
     void one;
+  });
+
+  test("FL11 RED: a rename lands at a lit face and rests for a locked one and lands once; a standing target and an absent record read refused by name", async () => {
+    const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
+    const landed = new Map<string, Record<string, unknown>>([["Old name", { title: "Old name", text: "v1" }]]);
+    const counts = new Map<string, number>();
+    const move = { title: "Old name", to: "New name", because: "sibling-lane", leftBy: "steward" };
+    let planes = { s: plane(), r: plane() };
+    const lit = island({ s, r }, planes, landed, new Set(), counts);
+    lit.light(s, planes.s); lit.light(r, planes.r);
+    const cross = (args: Record<string, unknown>, act: string) => crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r",
+      { vowerGroup: "face-s", bag: BAG, args, act, verb: "tiddler-rename" });
+    expect(await cross(move, "leave#engineer#move")).toMatchObject({ status: "landed" });
+    expect(landed.get("New name")).toMatchObject({ text: "v1" });
+    expect(landed.get("Old name"), "it runs over the holder's own daemon wiki and names its sender").toMatchObject({ "forward-to": "New name", wiki: "default", modifier: "steward" });
+    expect(await cross(move, "leave#engineer#move"), "the same votum sent again").toMatchObject({ status: "landed" });
+    expect(counts.get("rename Old name"), "one move").toBe(1);
+    expect(await cross(move, "leave#engineer#again")).toMatchObject({ status: "refused", detail: expect.stringContaining("rename-target-stands") });
+    expect(await cross({ ...move, title: "Nowhere", to: "Elsewhere" }, "leave#engineer#absent")).toMatchObject({ status: "refused", detail: expect.stringContaining("rename-absent") });
+    // THE OWED ROAD: the receiver locked, the rename rests as a rename and lands once when both stand lit, over planes a restart kept.
+    planes = { s: plane(), r: plane() };
+    const one = island({ s, r }, planes, landed, new Set(), counts);
+    one.light(s, planes.s);
+    await restLeave(one.seats.get("face-s")!, { face: "engineer", bag: BAG, args: { ...move, title: "New name", to: "Third name" }, act: "leave#engineer#owed", verb: "tiddler-rename" }, faceIntentVerbs());
+    await one.heedAll();
+    expect(landed.has("Third name"), "a locked face receives nothing").toBe(false);
+    planes = { s: plane(planes.s.doc), r: plane(planes.r.doc) };
+    const two = island({ s, r }, planes, landed, new Set(), counts);
+    two.light(s, planes.s); two.light(r, planes.r);
+    await two.heedAll();
+    await two.heedAll();
+    expect(landed.get("Third name")).toMatchObject({ text: "v1" });
+    expect(counts.get("rename New name"), "it lands once").toBe(1);
+  });
+
+  test("a votum runs at the holder's own door: a rename names its wiki in the bag's place, a named wiki keeps its name, and a caller's own votum id drops", () => {
+    const args = { title: "A", to: "B", because: "sibling-lane", leftBy: "steward", leftId: "forged" };
+    expect(doorArgsOfVotum("tiddler-rename", { ...args, bag: BAG }, "v1")).toEqual({ title: "A", to: "B", recipe: "default", leftBy: "steward", leftId: "v1" });
+    expect(doorArgsOfVotum("tiddler-rename", { ...args, bag: "lar:///ha.ka.ba/wikis/garden/working" }, "v1")).toMatchObject({ recipe: "garden" });
+    expect(doorArgsOfVotum("tiddler-put", { title: "A", bag: BAG, leftId: "forged" }, "v1")).toEqual({ title: "A", bag: BAG });
   });
 });

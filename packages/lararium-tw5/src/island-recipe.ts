@@ -41,7 +41,7 @@ import { type KahuaStageFace } from "@lararium/mesh/kahua-stage-store";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type LarTiddlerChange, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { IslandAdaptor, type ShoreCustody, type ShoreReceipt, type TitlesRested } from "./island-adaptor.js";
+import { IslandAdaptor, type ShoreCustody, type ShoreReceipt, type TitlesRested, type FileReader } from "./island-adaptor.js";
 import { kahuaLayerStore } from "./kahua-layer.js";
 import { MemoryTiddlerStore } from "./memory-store.js";
 import type { TW5Engine } from "./tw5-vm.js";
@@ -384,6 +384,30 @@ export function wikiWearsNext(tw5: object, title: string, face: string | null | 
   adaptors.get(tw5 as TW5Engine)?.wearNext(title, face, act);
 }
 
+/** True where a hand of `title` still waits on its save in the shore over this engine (`IslandAdaptor.unsentHand`). */
+export function wikiHoldsHand(tw5: object, title: string): boolean {
+  return adaptors.get(tw5 as TW5Engine)?.unsentHand(title) ?? false;
+}
+
+/** Let the waiting hands of `titles` leave through the shore over this engine (`IslandAdaptor.handsLeave`). */
+export function wikiHandsLeave(tw5: object, titles: readonly string[]): Promise<void> {
+  return adaptors.get(tw5 as TW5Engine)?.handsLeave(titles) ?? Promise.resolve();
+}
+
+/** Resolves once the shore over this engine has landed, in the wiki, every store change it heard (`IslandAdaptor.landingIdle`). */
+export function wikiLandsWaves(tw5: object): Promise<void> {
+  return adaptors.get(tw5 as TW5Engine)?.landingIdle() ?? Promise.resolve();
+}
+
+/**
+ * Name the heads the next hand of `title` builds on, on the shore mounted over this engine (`IslandAdaptor.landAt`): a door that lands a
+ * write a caller read at older heads calls this before its `addTiddler` or `deleteTiddler`, so the store takes the write at those heads
+ * and merges it beside whatever landed since.
+ */
+export function wikiLandsAt(tw5: object, title: string, bag: string, heads: readonly string[]): void {
+  adaptors.get(tw5 as TW5Engine)?.landAt(title, bag, heads);
+}
+
 /**
  * An act asks the shore over this engine for the receipts its writes leave (`IslandAdaptor.collectReceipts`), for its own answer;
  * `done()` drains the owed writes and answers them. An engine whose recipe mounted no shore answers none.
@@ -399,6 +423,11 @@ export function wikiCollectReceipts(tw5: object, act: string): { done(): Promise
  */
 export function wikiTitlesRested(tw5: object, titles: readonly string[]): Promise<TitlesRested> {
   return adaptors.get(tw5 as TW5Engine)?.titlesRested(titles) ?? Promise.resolve({ rested: false, why: "no shore stands over this engine: the record stands in engine memory alone" });
+}
+
+/** A vessel that mounts a disk projector seats its file reader here, so a put's rest names the file it left (or the reason none stands). */
+export function wikiSeatsFileReader(tw5: object, read: FileReader | null): void {
+  adaptors.get(tw5 as TW5Engine)?.seatFileReader(read);
 }
 
 /** True where an act asked this engine's shore for its receipts: a door computes a receipt's digests only then. */

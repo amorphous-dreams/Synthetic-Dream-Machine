@@ -1,11 +1,13 @@
 #!/usr/bin/env node
+import { waitForHouse } from "../packages/lararium-mesh/src/house-wait.ts";
+import { restOnDoor } from "./house-door-rest.mjs";
+import { houseExec as exec } from "./house-ask.mjs";
 // The forge's hands: read the asks on its one shore, cut benches from the forge realm's mirror, start the caps, reap, and answer by records.
 import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
-import { execFile, fork } from "node:child_process";
+import { fork } from "node:child_process";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { access, appendFile, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync, readdirSync, realpathSync, watch } from "node:fs";
@@ -22,7 +24,6 @@ import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, rea
 import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves, supervisedAsks } from "./forge-pin.mjs";
 
-const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
 // Hash the whole branch: slashes never become paths and similarly named branches stay distinct.
@@ -443,7 +444,7 @@ async function socketAnswers() {
 }
 // A read the vessel took and has not yet answered proves the mounts reach it: a loaded vessel runs slow, never a pinned ground,
 // so a busy door never reads as a broken one.
-export const waitExpired = (error) => /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
+export const waitExpired = (error) => error?.timedOut === true || /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
 const checks = {
   // The forge binds no hearth (it wears only its own room): the ground reads the forge realm's shore and the door's answer.
   ground: async ({ signal } = {}) => {
@@ -484,31 +485,20 @@ async function probeOnce(probes, signal) {
   return bodies ? { ok: true, bodies } : { ok: true };
 }
 
-// THE DOOR RIDES THROUGH THE VESSEL'S RESTART (forge.outlives.the-raise): a raise that recreates the vessel leaves its socket gone
-// for the span of its boot, and a wake read in that span once refused `forge-relation-broken` ("no lares daemon at …sock") while
-// the vessel came up. A wake whose door reads broken now dials the socket again, paced, for a counted number of dials, and
-// names the wait on its receipt: returned, it reads the house again and starts; never returned, it refuses, the dials named.
-// The count ends the wait; the pace only spaces the dials, so no clock reading decides.
-/** How many paced dials a wake spends on the vessel's socket before it refuses (a vessel boot answers well inside them). */
-export const DOOR_RETURN_DIALS = 90;
-/** The pause between two dials. */
-export const DOOR_RETURN_PACE_MS = 2_000;
-const pause = (ms, signal) => new Promise((resolve) => {
-  // clockless: P — the pause spaces two dials of the socket; the counted dials, never the clock, end the wait.
-  const t = setTimeout(resolve, ms);
-  signal?.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });
-});
-/** Dial the door's socket until it answers or the dials run out: `{ returned, dials, waitedMs }`, where `waitedMs` names the paced
- * span (pauses taken × pace), never a clock reading. The asker's leaving (`signal`) ends the wait unreturned. */
-export async function waitDoorReturn({ alive = socketAnswers, dials = DOOR_RETURN_DIALS, pace = DOOR_RETURN_PACE_MS, sleep = pause, signal = undefined } = {}) {
-  let pauses = 0;
-  const answer = (returned, dialed) => ({ returned, dials: dialed, waitedMs: pauses * pace });
-  for (let dialed = 1; ; dialed++) {
-    if (signal?.aborted) return answer(false, dialed - 1);
-    if (await alive().catch(() => false)) return answer(true, dialed);
-    if (dialed >= dials) return answer(false, dialed);
-    await sleep(pace, signal); pauses++;
-  }
+// clockless: P — this pause paces non-door forge work; its caller decides when to continue.
+const pause = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+/** A socket event wakes the dial; a caller's signal can end the wait. */
+export async function waitDoorReturn({ alive = socketAnswers, pace = 1000, sleep, signal, now = () => performance.now() } = {}) {
+  let dials = 0;
+  // The clock annotates the receipt; it never decides the wait.
+  const started = now();
+  const returned = await waitForHouse({
+    signal,
+    probe: async () => { dials++; return await alive().catch(() => false) ? { ready: true, value: true } : { ready: false }; },
+    // clockless: P — this fallback paces the socket probe; the socket or caller decides.
+    rest: async () => { await (sleep ? sleep(pace, signal) : restOnDoor(pace)); },
+  });
+  return { returned: returned === true, dials, waitedMs: Math.max(0, now() - started) };
 }
 /**
  * A probe that rides the door through a restart: where `probe` reads the door broken, it waits for the socket's return
@@ -522,8 +512,8 @@ export function rideDoor(probe = readiness, { wait = waitDoorReturn, say = (line
     const waited = await wait({ signal });
     const doorWait = { ...waited, seconds: Math.round(waited.waitedMs / 1000) };
     if (!waited.returned) {
-      say(`the door never returned in ${doorWait.seconds}s; the wake refuses`);
-      return { ...ready, doorWait, message: `${ready.message} The wake waited ${doorWait.seconds}s for the vessel's socket to return, and it never did.` };
+      say(`the caller stopped waiting for the door`);
+      return { ...ready, doorWait, message: `${ready.message} The caller stopped waiting for the vessel's socket to return.` };
     }
     say(`the door returned after ${doorWait.seconds}s; the wake reads the house again`);
     const again = await probe(probes, signal);
@@ -711,10 +701,14 @@ export const silentFields = (code, signal, words = "", log = null) => ({
 /**
  * A REFUSAL'S RESIDUE BURNS AT THE NEXT ANSWER (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a refused answer lays
  * `refused` and `why` on the stream; the asker's re-arm reads them as its `prior` and leaves them. KAIROS: the next breath
- * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. Pure.
+ * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. The launcher's om
+ * lays the stream's `wires` before the body starts, so every answer that leaves no body there (`refused`, `hum`) takes them up. Pure.
  */
 export const BREATH_RESIDUE = ["refused", "why"];
-export const residueUnset = (fields) => (fields?.breath === "om" || fields?.breath === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : []);
+export const residueUnset = (fields) => [
+  ...(fields?.breath === "om" || fields?.breath === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : []),
+  ...(fields?.breath === "refused" || fields?.breath === "hum" ? ["wires"] : []),
+];
 /** The `lares put` args one breath answer takes: its fields, and the residue it burns. Pure. */
 export const answerPutArgs = (title, recipe, fields) => {
   const unset = residueUnset(fields);
@@ -935,7 +929,14 @@ export function forgeSweep({ reap, hear, readyPushed, attend, say = (line) => co
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInForge, aside: benchInForge });
 
-/** A late bench wake's independent process takes the pin hold. */
+/**
+ * EVERY BODY OUTLIVES A RE-EXEC. A launch starts under its own supervisor, whatever the trunk holds at that moment: a body this
+ * forge parented itself held the tree to its end, so landings waited out a whole build (kina/a-long-body-holds-every-landing). `pinned()` reads whether a pin stands to hold the
+ * supervisor's lease; a forge on the bare checkout holds none, and parents its body itself.
+ */
+export const actsOn = ({ hold, pinned, supervise = superviseWake, act = actOn }) => (open, land) => (open.kind === "launch" && pinned() ? supervise : act)(open, land, { hold });
+
+/** A launch's independent process takes the pin hold, and frees it once it answers ready. */
 export function superviseWake(open, put, { hold, start = fork, script = join(HERE, "forge-wake-supervisor.mjs") } = {}) {
   const release = hold();
   return new Promise((resolveDone) => {
@@ -973,7 +974,7 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
       catch (error) { verdict = { outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` }; await put(open.title, landFields(verdict)); }
       say(walkLine(open, verdict));
     } finally { release(); }
-    return;
+    return verdict;
   }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums.
@@ -1034,7 +1035,7 @@ export const putCause = (error) => {
  * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
 export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
-  const taken = new Map(), owed = new Map(), flying = new Set();
+  const taken = new Map(), owed = new Map(), flying = new Set(), retrying = new Set();
   const flush = async (title) => {
     if (flying.has(title) || !owed.has(title)) return;
     flying.add(title);
@@ -1065,7 +1066,15 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = as
       if (!admits(ask)) continue;
       taken.set(ask.title, ask.asked);
       say(`${ask.title}: taken (asked ${ask.asked || "unmarked"})`); // a take names itself, so a stranded ask reads unheard or hung, never both
-      try { void Promise.resolve(act(ask, land)).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`)); }
+      try { void Promise.resolve(act(ask, land)).then((result) => {
+        if (result?.outcome !== "ask" || taken.get(ask.title) !== ask.asked) return;
+        taken.delete(ask.title);
+        if (retrying.has(ask.title)) return;
+        retrying.add(ask.title);
+        // clockless: P — this pause only wakes another pass; the read, never elapsed time, decides the sweep.
+        const timer = setTimeout(() => { retrying.delete(ask.title); void reconcile(); }, result.retryAfterMs ?? 4 * 60 * 1000);
+        timer.unref?.();
+      }).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`)); }
       catch (error) { say(`${ask.title}: the act refused (${putCause(error)})`); }
     }
     void sweep();
@@ -1198,7 +1207,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
     const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => void pin.attend() });
-    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: (ask, land) => pin.ready && ask.kind === "launch" ? superviseWake(ask, land, { hold }) : actOn(ask, land, { hold }) });
+    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;
     function armShore() {

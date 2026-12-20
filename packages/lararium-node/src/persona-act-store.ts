@@ -1,17 +1,17 @@
 /** Carry persona acts in LarDocs; proof decides which records count. */
-import type { DocHandle, Repo, AutomergeUrl, StorageAdapterInterface } from "@automerge/automerge-repo";
+import type { DocHandle, Repo, AutomergeUrl, DocStorage } from "@lararium/mesh/automerge-repo";
 import {
   heldDocOf,
   readRestingDoc,
   personaActRecordsOfGroup,
-  writePersonaAct,
+  landPersonaActs,
   type RestingAbsence,
 } from "@lararium/mesh/persona-act-board";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type SignedAct } from "@lararium/mesh/signed-act";
 
-export function appendPersonaActs(handle: DocHandle<LarDoc>, acts: readonly SignedAct[]): void {
-  handle.change((draft) => { for (const act of acts) writePersonaAct(draft, act); });
+export async function appendPersonaActs(handle: DocHandle<LarDoc>, acts: readonly SignedAct[]): Promise<void> {
+  await landPersonaActs(handle, acts);
 }
 
 export async function readFacePersonaRecords(repo: Repo, input: {
@@ -85,7 +85,7 @@ export const SIBLING_PLANE_USE: Readonly<Record<SiblingPlaneReading, "plane" | "
  * fold. `plane` names what became of the plane, so a caller tells each case apart.
  */
 export async function proveSiblingFromRest<T>(input: {
-  readonly storage: Pick<StorageAdapterInterface, "loadRange">;
+  readonly storage: Pick<DocStorage, "loadRange">;
   readonly personaUrl: string;
   readonly group: string;
   readonly face: SiblingFaceGate;

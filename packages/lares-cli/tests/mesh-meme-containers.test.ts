@@ -10,7 +10,7 @@ test("B projects and places into the same stacked book her successful meme read 
   expect(commands).toHaveLength(4);
   for (const [command] of commands) {
     // Expand the driver's actual shell arguments without Docker. The CLI's container reader then
-    // receives those tokens: realm= never substitutes for the recipe that stacks the selected bag.
+    // receives those tokens: realm= never substitutes for the wiki that stacks the selected bag.
     const tokens = execFileSync("bash", ["-c", `
       COMPOSE=compose LARES=lares URI=lar:///t.witness.npc/inventory
       BOOK=meme-witness-book SHORE=meme-shore AID_A=charter HASH_B=base HASH_C=cut
@@ -20,11 +20,10 @@ test("B projects and places into the same stacked book her successful meme read 
     // Parse the container params under a door command, so put's carrier params reach the same
     // container reader as project without invoking a vessel or a write.
     const parsed = parseArgs(["meme", ...tokens]);
-    // `put` names its wiki in the title's own address; `meme project` still names it beside the title.
-    if (tokens[0] === "put") {
-      expect(tokens).toContain("title=lar://meme-shore/t.witness.npc/inventory");
-      expect(containerArgs(parsed, "put")).toMatchObject({ bag: "meme-witness-book" });
-      expect(tokens.some((token) => token.startsWith("recipe="))).toBe(false);
-    } else expect(containerArgs(parsed, tokens[0]!)).toEqual({ recipe: "meme-shore", bag: "meme-witness-book" });
+    // Each line names its wiki in the record's own address, and the bag beside it picks one layer there.
+    const address = "lar://meme-shore/t.witness.npc/inventory";
+    expect(tokens).toContain(tokens[0] === "put" ? `title=${address}` : address);
+    expect(containerArgs(parsed, tokens[0]!, "read", address)).toEqual({ bag: "meme-witness-book" });
+    expect(tokens.some((token) => token.startsWith("recipe="))).toBe(false);
   }
 });

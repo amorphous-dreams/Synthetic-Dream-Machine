@@ -1,0 +1,58 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/familiar-arms`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "how the arms of one familiar share one course: holds, waits, questions, and who hears first"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
+title     = "lar:///ha.ka.ba/lares/api/pono/familiar-arms"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/pono/familiar-arms"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! The Familiar's Arms
+
+One familiar often works through two or more bodies at once. This meme says how they share the work without asking each other at every step. It grew inside <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/here-and-home`>> and moved out whole, every ruling kept (operator, 2026-12-20).
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/shared`>>
+
+!! One Course, Many Hands
+
+''Ruled (operator, 2026-12-20).'' A familiar works through arms, and each arm breathes as a stream with an address of its own. One Here serves them all. A waking arm reads Here, then its own card.
+
+# ''One course.'' The familiar keeps one ranked list. An arm keeps no second board; what it learns goes on the item it learned it from.
+# ''An arm writes what it holds on its own card,'' and the course gathers holders by filter. One hand writes one card, so two arms never collide over a claim; where both hold an item, both names show, and they settle it by word. An arm that hands work to another stream still holds it, and its card says through whom, so the course finds every holder in this wiki.
+# ''A card says when it last spoke.'' A wake and a rest set its breath; a wake that failed gets taken at the next call; a stream that stops hard sets neither. So a reader sees //last heard//, never //alive//.
+# ''An item names the tiddler it waits on.'' When that tiddler moves, the holder hears.
+# ''One tiddler for each question to the operator,'' at `lar:///ha.ka.ba/memory/ask/<slug>`, with one asker. Either arm may write the answer, in the operator's own words.
+# ''Hearing comes before any tiddler.'' Today a pour reaches a summoned stream and never the familiar itself, and every line above rests on it.
+# ''The maker hears first.'' A refused landing, a red trunk and a burned tiddler reach the arm whose work they touch, and where that arm rests, whoever signed its orders hears.
+# ''A burn lands and answers who still names the tiddler.'' The search reads the text as well as the links. Nothing gets stored for it. A miss asks the face's git and says whether an older copy stands, so a burned address reads apart from one nobody wrote; a tiddler written and burned between two commits leaves no copy to find.
+
+''Proposed, from the research (2026-12-20):''
+
+* ''A hold shows its age beside the name.'' A stream that stops hard would hold its items for good. The other arm or the operator may release a hold, and the release says who did it. No clock releases one.
+* ''Four things count as the tiddler moving:'' an answer, a landing, a burn, a rename. A spelling fix does not. The wait clears when one comes, or its holder states it again.
+* ''A rename answers who still names the old address,'' as a burn does.
+* ''Links and text matches stand in two lists,'' and a text match takes a whole address, so `lar:///notes` never claims `lar:///notes/x`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/here-and-home`>> ~ the tiddler every arm reads first
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/here-and-home`>> ~ the research behind both
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jDEMCwoblinOa6AWXYTm94rY1irieyfPn0KQf88aW1k`>>
+
+<<^ code=`&#x0004;` to=`?`>>

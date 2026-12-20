@@ -17,6 +17,12 @@
 //                Each site names its pattern (H E D C P S T of design/clockless) in a `clockless: <letter> — <reason>` comment
 //                on its own line or the line before; a marked site counts under `clock-timer-marked` and an unmarked one
 //                reads under the ceiling, which only falls toward zero;
+//   clock-age  — an age that chooses: a file's time or `performance.now()` compared by size, or a sort by a file's time or a
+//                `created` stamp (the newest wins). Whoever sets a clock or touches a file then picks the answer.
+//   clock-count — a deadline dressed as a count: a loop bounded by a number that sleeps between its looks, so looks times
+//                pause ends the wait. The `clockless:` mark vouches for its timer, never for the giving up.
+//   clock-bound — a `timeout:` handed to a child or a call, or an awaited `delay(`/`sleep(`/`pause(` of a literal span. Some
+//                only end a hung call; each counts until a hand turns it or names it an exception.
 //   narration  — a comment that narrates history (used to, previously, legacy, the old, back-compat, …) or names the
 //                lane, wave or slice that built its line (`Wave C`, `slice 2`, `this lane`); the `#` comments of the
 //                workflows, the Dockerfile and the root compose files join this corpus.
@@ -65,12 +71,14 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"];
+export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "clock-age", "clock-count", "clock-bound", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
 export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 5, "clock-count": 1, "clock-bound": 25, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
 export const EXCEPTIONS = [
+  { rule: "clock-decides", file: "packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs", match: "Math.max(until - Date.now()", reason: "The harness kills a hook at its own bound; the wake reads what remains of it, so its card prints before the kill." },
+  { rule: "clock-decides", file: "tools/talos-land.mjs", match: "Date.parse(reset) - Date.now()", reason: "GitHub names the moment its allowance returns; the wait spaces the next ask and never decides a result." },
   { rule: "version", file: "packages/lararium-browser/src/browser-vessel-identity.ts", match: "const IDB_VERSION", reason: "IndexedDB's open call takes a numeric version argument; the browser API names it." },
   { rule: "version", file: "tools/domain-registry-witness.test.mjs", match: "const names = ['lar-planted-versioned/v1'", reason: "The domain witness's self-test plants versioned domain literals in a scratch fixture to prove the witness refuses each by name." },
   { rule: "retired-test", file: "packages/lararium-memetic-frame/tests/verdict.test.ts", match: "const retired: Record<string, string> = {", reason: "The frame verdict suite feeds malformed heads that a reader meets as foreign bytes; the record names input bytes." },
@@ -139,6 +147,36 @@ function clockSink(statement, keyed = statement) {
 // A timer call: the names a source calls, never a type, a property read or a string.
 const TIMER_CALL = /\b(?:setTimeout|setInterval)\s*\(|\bAbortSignal\.timeout\s*\(|\bscheduler\.wait\s*\(|\.timeout\s*\(/;
 const TIMER_MARK = /\bclockless:\s*[HEDCPST]\b/;
+// An age that chooses. `=>` never reads as a comparison, and an equality asks for the same bytes, never for an age.
+const FILE_TIME = /\b(?:mtime|ctime|birthtime)(?:Ms)?\b/;
+const SIZE_COMPARE = /(?<![=<>-])(?:<|>)=?(?![<>=])/;
+const STAMP_SORT = /\.(?:sort|toSorted)\s*\(.*\b(?:mtime|ctime|birthtime|created|createdAt|modified|updatedAt)(?:Ms)?\b/;
+function ageChooses(code) {
+  if (STAMP_SORT.test(code)) return true;
+  return (FILE_TIME.test(code) || /\bperformance\.now\s*\(/.test(code)) && SIZE_COMPARE.test(code.replace(/=>/g, "  "));
+}
+const COUNTED_LOOP = /\bfor\s*\([^;]*;[^;]*(?:<|>)=?[^;]*;/;
+const PAUSE = /\b(?:sleep|pause|delay|nap|setTimeout|scheduler\.wait|Atomics\.wait)\s*\(/;
+/** The lines that open a counted loop whose own braces hold a pause. Reads blanked code, so a brace in a string counts nothing. */
+function countedWaits(codes) {
+  const hits = [];
+  codes.forEach((code, at) => {
+    const opened = COUNTED_LOOP.exec(code);
+    if (opened === null) return;
+    let depth = 0, body = "";
+    for (let i = at; i < codes.length; i++) {
+      const part = i === at ? code.slice(opened.index) : codes[i];
+      body += `${part}\n`;
+      depth += (part.match(/\{/g) ?? []).length - (part.match(/\}/g) ?? []).length;
+      if (depth <= 0) break;
+    }
+    if (PAUSE.test(body)) hits.push(at);
+  });
+  return hits;
+}
+// `timeout: 0` lifts a bound: the event alone ends that wait, so it counts nothing.
+const BOUND = /\btimeout\s*:\s*(?:[1-9]|[A-Za-z_$])|\bawait\s+(?:sleep|pause|delay)\s*\(\s*\d/;
+
 /** Whether a file reads for timers: package source and tool scripts, never a test or a generated bundle. */
 function timerCorpus(rel) {
   return /\.(?:ts|mts|cts|js|mjs|cjs)$/.test(rel) && !/\.(?:test|generated)\.[a-z]+$/.test(rel);
@@ -154,6 +192,7 @@ export function scanText(rel, text) {
   // `const id =` over a clock on the line below still names its sink.
   let carry = { clock: "", keyed: "" };
   let priorComments = "";
+  const codes = lines.map(() => "");
   for (let index = 0; index < lines.length; index++) {
     const raw = lines[index];
     let code = "", comments = "", quote = "", escaped = false;
@@ -178,6 +217,11 @@ export function scanText(rel, text) {
     const before = priorComments; priorComments = comments;
     const blanked = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, "\"\"");
     if (timerCorpus(rel) && TIMER_CALL.test(blanked)) add(finding(TIMER_MARK.test(comments) || TIMER_MARK.test(before) ? "clock-timer-marked" : "clock-timer"));
+    if (timerCorpus(rel)) {
+      codes[index] = blanked;
+      if (ageChooses(blanked)) add(finding("clock-age"));
+      if (BOUND.test(blanked) && !/\btimeout\s*:\s*(?:number|string|undefined|null)\b/.test(blanked)) add(finding("clock-bound"));
+    }
     const literals = code.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g) ?? [];
     const names = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, "\"\"");
     if (OLD_SHAPE_NAME.test(names) || literals.some(literal => OLD_SHAPE_LITERAL.test(literal) || OLDER_PEER.test(literal) || EARLIER_SHAPE.test(literal) || CARRIED_FORWARD.test(literal)) || OLD_SHAPE_COMMENT.test(comments) || OLDER_PEER.test(comments) || EARLIER_SHAPE.test(comments) || CARRIED_FORWARD.test(comments)) add(finding("old-shape"));
@@ -187,6 +231,7 @@ export function scanText(rel, text) {
     if (kind) add(finding(kind));
     carry = /(?:[=:(]|\?\?|\|\|)\s*$/.test(code) ? { clock: clockCode, keyed: code } : { clock: "", keyed: "" };
   }
+  if (timerCorpus(rel)) for (const at of countedWaits(codes)) add({ rule: "clock-count", file: rel, line: at + 1, text: lines[at].trim() });
   return findings.sort((a, b) => a.line - b.line || RULES.indexOf(a.rule) - RULES.indexOf(b.rule));
 }
 
@@ -306,8 +351,10 @@ export function classify(findings, exceptions) {
   return { open, excepted, stale };
 }
 const BUILT = /(?:^|\/)(?:dist|node_modules)\//;
+/** A trial measures against the clock by its nature, and no house code runs it: `tools/third-way/` holds the trials. */
+const TRIALS = "tools/third-way/";
 function eligible(rel) {
-  return SOURCE.test(rel) && !BUILT.test(rel) && !WITNESS_FILES.has(rel) && (/^packages\/[^/]+\/src\//.test(rel) || /^tools\//.test(rel));
+  return !rel.startsWith(TRIALS) && SOURCE.test(rel) && !BUILT.test(rel) && !WITNESS_FILES.has(rel) && (/^packages\/[^/]+\/(?:src|\.claude-plugin)\//.test(rel) || /^tools\//.test(rel));
 }
 /** Workflow, Dockerfile and compose files: their `#` comments join the narration corpus, never the version or clock reads. */
 export function isConfigFile(rel) {
