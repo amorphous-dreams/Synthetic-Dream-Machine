@@ -496,20 +496,20 @@ export class GitNalu {
     return count;
   }
 
-  /** The crest: the whole sweep over the target as it stands now; every verdict owes a raise where the repo raises the house. */
+  /**
+   * The crest: the whole sweep over the target as it stands now, and the raise its landing owes where the repo raises the house. A
+   * SWEEP NEVER HOLDS THE LINE (lar:///ha.ka.ba/kina/an-empty-crest-holds-the-line; land early, CI delivers): it asks for its run and
+   * moves on, so neither the raise nor the next landing's sweep waits on CI; its verdict arrives as an event on its own record.
+   */
   private async sweep(): Promise<void> {
     const landings = this.landings;
     try {
-      const answer = await this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, tier: "whole", heads: [], ...(this.lastSha ? { at: this.lastSha } : {}) });
-      try {
-        if (answer.green) {
-          this.doors.verdict({ kind: "crest-green", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads green" });
-        } else {
-          this.doors.verdict({ kind: "crest-red", repo: this.repo, branch: this.branch, note: answer.note ?? "the crest reads red: fix forward" });
-        }
-      } finally {
-        if (this.raises_()) this.raiseOwed = true;
-      }
+      const at = { repo: this.repo, branch: this.branch };
+      void this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, tier: "whole", heads: [], ...(this.lastSha ? { at: this.lastSha } : {}) }).then(
+        (answer) => this.doors.verdict(answer.green ? { kind: "crest-green", ...at, note: answer.note ?? "the crest reads green" } : { kind: "crest-red", ...at, note: answer.note ?? "the crest reads red: fix forward" }),
+        (error: unknown) => console.error("[talos-gates] the sweep's ask refused", error),
+      );
+      if (this.raises_()) this.raiseOwed = true;
     } finally {
       // a landing during this flight leaves the crest owed: one more runs over it
       if (this.landings === landings) this.crestOwed = false;

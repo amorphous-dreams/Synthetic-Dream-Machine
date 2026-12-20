@@ -313,13 +313,46 @@ test("a sweep spends one look on green and reads details only after red", async 
     assert.equal(red.state, "red"); assert.equal(details.length, 1); assert.equal(paths.length, 2);
     const limited = await ciSweepRead("develop", sha, { tree: root, get: () => { throw Object.assign(new Error("HTTP 429; resets later"), { stderr: "HTTP 429; resets later" }); }, detail });
     assert.equal(limited.state, "rate-limited"); assert.equal(details.length, 1);
-    g(root, "commit", "--allow-empty", "-m", "old"); const old = g(root, "rev-parse", "HEAD");
-    g(root, "commit", "--allow-empty", "-m", "new"); const newest = g(root, "rev-parse", "HEAD");
-    g(root, "update-ref", "refs/remotes/origin/develop", newest);
-    const cancelledJobs = [job("Scope", 1, "cancelled"), job("Quick gates", 2, "skipped")];
-    const cancelled = await ciSweepRead("develop", old, { tree: root, get: () => ({ total_count: cancelledJobs.length, check_runs: cancelledJobs }), detail });
-    assert.equal(cancelled.coveredBy, newest); assert.equal(cancelled.state, "unread"); assert.equal(details.length, 1);
   } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("RED a sweep whose waiting run gave way reads the run list and follows the head that took its place, never the trunk's tip", async () => {
+  const root = await mkdtemp(join(tmpdir(), "talos-covered-"));
+  try {
+    g(root, "init"); g(root, "remote", "add", "origin", "https://github.com/o/r.git");
+    const [old, took, tip] = ["a", "b", "c"].map((x) => x.repeat(40));
+    g(root, "commit", "--allow-empty", "-m", "tip"); g(root, "update-ref", "refs/remotes/origin/develop", g(root, "rev-parse", "HEAD"));
+    const job = (name, id, conclusion = "success") => ({ id, name, conclusion, status: "completed", details_url: "https://github.com/o/r/actions/runs/7/job/1" });
+    const asked = [];
+    const detail = async (_branch, sha) => { asked.push(sha); return { state: "unread", coveredBy: took, why: `covered by the newer head ${took.slice(0, 10)} (run 9): run 8 was cancelled before any job began` }; };
+    const read = (jobs) => ciSweepRead("develop", old, { tree: root, get: () => ({ total_count: jobs.length, check_runs: jobs }), detail });
+    // the waiting dispatch gave way before any job began, so its head's check-runs show the push run's small checks alone
+    const small = await read([job("Scope", 1), job("Quick gates", 2), job("Test cell a", 3, "skipped"), job("Test", 4, "skipped"), job("Witnesses", 5, "skipped"), job("Ask for the full run", 6)]);
+    assert.deepEqual([small.state, small.coveredBy, asked], ["unread", took, [old]]);
+    const cancelled = await read([job("Scope", 1, "cancelled"), job("Quick gates", 2, "skipped")]);
+    assert.deepEqual([cancelled.coveredBy, asked], [took, [old, old]], "the run list names the covering head; the trunk's tip never stands in for it");
+    assert.notEqual(cancelled.coveredBy, tip);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("RED a sweep never holds: an unread end, a ring of covered heads, a network red and an unreadable look all ask again; the covering head's verdict answers", async () => {
+  const w = await world();
+  try {
+    w.fetch();
+    const trunk = g(w.origin, "rev-parse", "develop"), took = "b".repeat(40);
+    const sweep = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-c0be", asked: "s", kind: "land", ask: { heads: [{ branch: "develop", sha: trunk }], target: "develop", forge: NODE_FORGE, repo: "r", sweep: true } };
+    const chain = (tail) => async (_branch, sha) => (sha === trunk ? { state: "unread", coveredBy: took, why: "covered" } : tail(sha));
+    for (const [name, tail] of [["unread end", () => ({ state: "unread", why: "run 9 still reads queued" })], ["ring", () => ({ state: "unread", coveredBy: trunk, why: "covered" })], ["network", () => ({ state: "network", why: "red: network" })], ["unreadable", () => ({ state: "unreadable", why: "gh refused" })]]) {
+      const h = hands(w, { ci: chain(tail) });
+      const v = await land(sweep, h);
+      assert.equal(v.outcome, "ask", name);
+      assert.deepEqual(h.puts, [], `${name}: no held record, no seat act`);
+    }
+    const green = hands(w, { ci: chain(() => ({ state: "green", why: "run 9 completed success" })) });
+    const v = await land(sweep, green);
+    assert.equal(v.outcome, "landed");
+    assert.match(green.puts[0].fields.why, /lost its run to the newer head bbbbbbbbbb/);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
 test("a newer verdict clears held sweeps only where its read followed coverage", async () => {

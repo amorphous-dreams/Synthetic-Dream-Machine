@@ -426,26 +426,20 @@ export async function ciRead(branch, sha, { tree, rerun = (id) => exec("gh", ["r
   return weighNetwork({ state: v.state === "unreadable" && /HTTP 429/.test(v.why ?? "") ? "rate-limited" : String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, url: v.url ?? null, failing: v.failing ?? [], attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
 }
 
-/** The sweep reads jobs in one check-runs look; only a red pays for the detailed reader. */
+/**
+ * The sweep reads jobs in one check-runs look; a red pays for the detailed reader, and so does a head whose own full run the look
+ * cannot show (landings ride five waters): a waiting dispatch that gave way before any job began leaves its head the push run's
+ * small checks alone, or a cancelled column, and only the run list names the head that took its place (`coveredBy`), never the tip.
+ */
 export async function ciSweepRead(branch, sha, { tree, get, detail = ciRead } = {}) {
   try {
     const origin = (await exec("git", ["remote", "get-url", "origin"], { cwd: tree })).stdout.trim();
     const repo = repoOf(origin);
     if (!repo) return { state: "unreadable", why: "origin names no GitHub repository" };
     const reading = checkVerdict(checkRunsForHead(repo, sha, get ? { get } : {}), sha);
-    if (reading.state === "red") {
-      const full = await detail(branch, sha, { tree });
-      return { ...full, url: full.url ?? reading.url, run: full.run ?? reading.run };
-    }
-    if (reading.state === "cancelled") {
-      const latest = (await exec("git", ["rev-parse", `refs/remotes/origin/${branch}^{commit}`], { cwd: tree })).stdout.trim();
-      if (latest !== sha) {
-        await exec("git", ["merge-base", "--is-ancestor", sha, latest], { cwd: tree });
-        return { ...reading, state: "unread", coveredBy: latest, why: `${reading.why}; newer head ${latest} covers it` };
-      }
-      return { ...reading, state: "unread" };
-    }
-    return reading;
+    if (reading.state !== "red" && reading.state !== "cancelled" && !reading.smallOnly) return reading;
+    const full = await detail(branch, sha, { tree });
+    return { ...full, url: full.url ?? reading.url, run: full.run ?? reading.run };
   } catch (error) {
     const why = lastLine(error);
     return { state: /HTTP 429/.test(why) ? "rate-limited" : "unreadable", why };
@@ -739,19 +733,19 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
     await rm(tree, { recursive: true, force: true }).catch(() => {});
     release(tree);
   }
-  // A run still going asks again: the crest stays `ask`, and the next image reads once more, SWEEP_PAUSE_MS on, holding no pin between.
-  if (reading.state === "unread" && !reading.coveredBy) return { outcome: "ask", why: reading.why, retryAfterMs: SWEEP_PAUSE_MS };
-  if (reading.state === "rate-limited") {
+  // A SWEEP NEVER HOLDS (lar:///ha.ka.ba/kina/an-empty-crest-holds-the-line): only a verdict answers, green or red. A run still
+  // going, a chain that ends unread, a network red its rerun owes and a look that went unread each ask again: the crest stays `ask`,
+  // and the next image reads once more, SWEEP_PAUSE_MS on (or past a rate limit's allowance), holding no pin between.
+  if (reading.state !== "green" && reading.state !== "red") {
     const reset = /allowance resets at (\S+)/.exec(reading.why)?.[1];
     const retry = /retry after (\d+)/i.exec(reading.why)?.[1];
-    const until = reset ? Date.parse(reset) - Date.now() : retry ? Number(retry) * 1000 : SWEEP_PAUSE_MS;
+    const until = reading.state !== "rate-limited" ? SWEEP_PAUSE_MS : reset ? Date.parse(reset) - Date.now() : retry ? Number(retry) * 1000 : SWEEP_PAUSE_MS;
     // clockless: P — the allowance's time spaces a new pass; it never counts a look or decides the result.
     const retryAfterMs = Number.isFinite(until) ? Math.min(2147483647, Math.max(SWEEP_PAUSE_MS, until)) : SWEEP_PAUSE_MS;
     return { outcome: "ask", why: reading.why, retryAfterMs };
   }
   const stop = ciGateOf([{ ...head, sha, ...reading }]);
   if (stop) {
-    if (stop.outcome !== "refused") return answer(stop);
     let failures = (reading.failing ?? []).map((f) => `${f.job}: ${f.steps?.length ? f.steps.join(", ") : "no failing step named"}`).join("; ");
     let signature = failureSignature(reading.failing), at = reading.at ?? sha, url = reading.url;
     if (crests && notify) {

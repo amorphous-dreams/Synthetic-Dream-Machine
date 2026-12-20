@@ -122,7 +122,7 @@ export function checkVerdict(checks, head) {
   if (reds.length) return { ...base, state: "red", why: `run ${run} has failing jobs: ${reds.map((j) => j.name).join(", ")}` };
   if (jobs.some((j) => j.status !== "completed")) return { ...base, state: "unread", why: `run ${run} still has jobs in progress` };
   const view = { jobs: jobs.map((j) => ({ name: j.name, conclusion: j.conclusion })) };
-  if (smallChecksOnly(view)) return { ...base, state: "unread", why: `run ${run} asked for the full run` };
+  if (smallChecksOnly(view)) return { ...base, state: "unread", smallOnly: true, why: `run ${run} asked for the full run` };
   if (jobs.some((j) => j.conclusion === "cancelled")) return { ...base, state: "cancelled", why: `run ${run} was cancelled` };
   if (scopedOut(view)) return { ...base, state: "unread", why: `run ${run} skipped its test cells and witnesses no whole verdict` };
   if (!jobs.some((j) => CELL_JOB.test(j.name ?? "") && j.conclusion === "success")) return { ...base, state: "unread", why: `run ${run} has not run a test or witness cell` };
