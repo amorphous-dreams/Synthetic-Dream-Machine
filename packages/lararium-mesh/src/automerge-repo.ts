@@ -14,7 +14,8 @@ import type { ShareConfigOf } from "./federation-gate.js";
 export interface RepoOpening extends Pick<RepoConfig, "storage" | "peerId" | "network"> {
   /** Who hears of each document, and who may hold it. No default stands: an opener that shares with every peer says so. */
   readonly share: ShareConfigOf;
-  /** Held ready for automerge-repo 3, whose backend takes one signer each; the pinned engine signs nothing, so only `null` fits. */
+  /** Held ready for automerge-repo 3, whose backend takes one signer each; the pinned engine signs nothing, so only `null` fits.
+   *  One signer holds one live link there: a second Repo under the same key leaves the first deaf. */
   readonly signer: null;
 }
 

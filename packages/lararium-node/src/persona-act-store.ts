@@ -1,6 +1,5 @@
 /** Carry persona acts in LarDocs; proof decides which records count. */
-import type { DocHandle, Repo, AutomergeUrl } from "@automerge/automerge-repo";
-import type { DocStorage } from "@lararium/mesh/automerge-repo";
+import type { DocHandle, Repo, AutomergeUrl, DocStorage } from "@lararium/mesh/automerge-repo";
 import {
   heldDocOf,
   readRestingDoc,

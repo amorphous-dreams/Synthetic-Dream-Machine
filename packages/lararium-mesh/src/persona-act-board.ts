@@ -10,8 +10,7 @@
  */
 
 import * as A from "@automerge/automerge";
-import { parseAutomergeUrl, type AutomergeUrl, type Repo } from "@automerge/automerge-repo";
-import type { DocStorageChunk, DocStorage } from "./automerge-repo.js";
+import { parseAutomergeUrl, type AutomergeUrl, type Repo, type DocStorageChunk, type DocStorage } from "./automerge-repo.js";
 import type { LarDoc } from "./base-doc.js";
 import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";

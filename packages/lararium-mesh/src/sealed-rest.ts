@@ -23,8 +23,7 @@
  */
 import * as A from "@automerge/automerge";
 import { withLoaded } from "./automerge-loaded.js";
-import { type DocumentId, type Repo } from "@automerge/automerge-repo";
-import type { DocStorage } from "./automerge-repo.js";
+import { type DocumentId, type Repo, type DocStorage } from "./automerge-repo.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { PEER_WRITER_BOUND, type DocumentValue, type HolderRefusal, type OpenedValue } from "./content-key-holder.js";
 import { hex, utf8Bytes } from "./crypto.js";
