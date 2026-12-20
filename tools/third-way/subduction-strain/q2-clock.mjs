@@ -31,8 +31,8 @@ const { serve, client, say, SubductionBackend, N, seed } = await import("./lib.m
 const s = await serve()
 const h = await s.repo.create({ hello: "true clock" })
 const offs = [0, 50, 70, 300, -300, 595, -595, 605, -605, 3600, -3600]
-const rows = await Promise.all(offs.map(o => new Promise(r => fork(import.meta.filename, ["child", s.url, String(o), h.url]).once("message", r))))
-rows.forEach(r => say(r))
+const reads = await Promise.all(offs.map(o => new Promise(r => fork(import.meta.filename, ["child", s.url, String(o), h.url]).once("message", r))))
+reads.forEach(r => say(r))
 const jump = await new Promise(r => fork(import.meta.filename, ["jump", s.url, "0", h.url]).once("message", r))
 say("-- clock jumps +1 h while connected:", jump)
 say("-- unknown options on the engine and backend")
