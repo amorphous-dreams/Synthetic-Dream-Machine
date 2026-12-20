@@ -41,7 +41,8 @@
 
 import { getChangesMetaSince, getConflicts, view } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { ownEntry, plainValue } from "./stored-value.js";
+import type { LarDoc } from "./base-doc.js";
+import { ownEntry, plainRecord, plainValue } from "./stored-value.js";
 import { STAMP_FIELDS, formOf, isContainer } from "./field-form.js";
 import { foldsByIntent } from "./automerge-doc-store/fold.js";
 
@@ -246,9 +247,9 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
     try {
       for (const meta of getChangesMetaSince(doc as never, [])) if (meta.actor === d.actor && meta.startOp <= counter && meta.startOp > startOp) { hash = meta.hash; startOp = meta.startOp; }
       if (hash === undefined) return undefined;
-      const seen = view(doc as never, [hash]) as { tiddlers?: Record<string, { tiddler?: Record<string, unknown> }> };
-      const own = ownEntry(ownEntry(seen.tiddlers, title) as Record<string, unknown> | undefined, "tiddler") as Record<string, unknown> | undefined;
-      const modifier = plain(ownEntry(own, "modifier"));
+      const seen: LarDoc = view(doc as unknown as LarDoc, [hash]);
+      const standing = ownEntry(seen.tiddlers, title);
+      const modifier = standing === undefined ? undefined : ownEntry(plainRecord(standing).tiddler as Record<string, unknown>, "modifier");
       const named = typeof modifier === "string" && modifier !== "" ? modifier : undefined;
       if (MODIFIER_SEEN.size >= 512) MODIFIER_SEEN.delete(MODIFIER_SEEN.keys().next().value as string);
       MODIFIER_SEEN.set(key, named ?? null);
