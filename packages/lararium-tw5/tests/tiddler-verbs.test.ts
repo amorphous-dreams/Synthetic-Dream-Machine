@@ -845,6 +845,20 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(pages.slice(1).every((p) => p.startsWith("<<~ ahu slot="))).toBe(true);
   });
 
+  test("RED the-title-answers-itself: under a parent that holds no meme, `#/slot` answers the tiddler that bears that title, and a title nothing bears answers none", async () => {
+    const r = await rig();
+    const PLAIN = "lar:///t.u.v/stream";
+    r.engine.setTiddler({ title: PLAIN, text: "the parent" });
+    r.engine.setTiddler({ title: `${PLAIN}#/bench/node`, text: "the bench", state: "ready" });
+    const get = makeTiddlerGetReactor(r.opts);
+    for (const asked of [{ title: `${PLAIN}#/bench/node` }, { title: PLAIN, slot: "#/bench/node" }]) {
+      const read = await get({ ...A, ...asked, meme: true, aperture: "arc" }, ctx());
+      expect(read).toMatchObject({ title: `${PLAIN}#/bench/node`, tiddler: { fields: { text: "the bench", state: "ready" } } });
+    }
+    expect(await get({ ...A, title: `${PLAIN}#/nowhere`, meme: true }, ctx())).toMatchObject({ title: `${PLAIN}#/nowhere`, tiddler: null });
+    expect(await get({ ...A, title: PLAIN, meme: true }, ctx())).toMatchObject({ title: PLAIN, tiddler: { fields: { text: "the parent" } } });
+  });
+
   test("RED one-door-meme-edges: a slot child recomposes from its root and points at the slot; a record that holds no meme answers itself and says so", async () => {
     const r = await rig();
     expect((await placeMeme({ uri: MEME, text: memeText(["a", "b"]) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
