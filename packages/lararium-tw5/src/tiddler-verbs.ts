@@ -1380,7 +1380,7 @@ function recordAnswer(from: Provenance & { readonly answered: Record<string, unk
   // A CARD'S BASE NAMES THE CARD: an answer that left the text home hands a marked base, which no text write takes.
   const base = headsBase(from.heads, typeof read.fields["text"] === "string" && typeof read.shown["text"] !== "string");
   const hash = hashOf(read.fields);
-  // A FORWARDER SAYS FIRST WHERE ITS RECORD WENT: a rename leaves one under the old title, its text a bare transclusion.
+  // A FORWARDER SAYS FIRST WHERE ITS RECORD WENT: a rename leaves one at the title it leaves, its text a bare transclusion.
   const to = read.fields["forward-to"];
   const movedTo: MovedTo | null = to ? { title: to, words: movedWords(to) } : null;
   return {
