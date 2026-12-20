@@ -21,7 +21,8 @@
  * (the write stands in memory and rests nowhere yet), `rested: false` and an answer naming no decision the pour knows all KEEP
  * the entry, and the next pour sends it again under the same request id.
  *
- * A NOT-YET IS NO FINAL NO. `wiki-unreached` answers a house still seating its wikis: the entry waits, never held, under a fresh
+ * A NOT-YET IS NO FINAL NO. `wiki-unreached` answers a house still seating its wikis, `vessel-composing` a vessel between two compositions, `vessel-stops` a vessel letting go of its
+ * store with the act unrun: the entry waits, never held, under a fresh
  * request id (the vessel keeps the old id's refusal and would hand it back).
  *
  * OLD STATE NEVER LANDS OVER NEW FROM THE SAME OUTBOX. Where a whole-page put lands, an older whole-page put of that title still
@@ -199,8 +200,8 @@ export function rest(intent: OutboxIntent, opts: { readonly hand: string; readon
 
 const freshRequestId = (): string => `outbox-${randomUUID()}`;
 
-/** The refusals that read "not yet": the house refused before it seated what the write names. */
-export const notYet = (message: string): boolean => /(^|\W)wiki-unreached:/.test(message);
+/** The refusals that read "not yet": the house seats its wikis or its composition still, or this vessel lets go of the store before the act ran. */
+export const notYet = (message: string): boolean => /(^|\W)(wiki-unreached|vessel-composing|vessel-stops):/.test(message);
 
 /** The title a whole-page put replaces, or null where the intent is no such write (an append, a create, another verb, a line). */
 function wholePutTitle(intent: OutboxIntent): string | null {
