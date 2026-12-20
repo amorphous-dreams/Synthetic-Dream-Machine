@@ -26,7 +26,7 @@ A vendor declaration: this carrier names an outside artifact and its provenance 
 ''Pin'': demo wiki, retrieved 2026-12-20
 ''TW5 plugin id'': `$:/plugins/S_Wilson/Volantis_Mark_3`
 
-Volantis provides floating, draggable and resizable tiddler windows.
+Volantis provides floating, draggable and resizable tiddler windows. In a founded scratch workshop, a direct put of `$:/config/S_Wilson/Volantis_Mark_3/windows/probe` landed in `lar:///ha.ka.ba/wikis/workshop/working`. This probe did not exercise a browser drag.
 
 !! A packed offering
 
@@ -40,6 +40,6 @@ The packed plugin tiddler rests at `library:plugins/s-wilson-volantis-mark-3-0.1
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VBiiHhSaxpF2vza78FE--Lbm-mblZDMMAYtw2Ywr_qQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4MjL4eLaLtQ7gpWBfZW9YeDnnlUAdFP-NYczf53eFsc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
