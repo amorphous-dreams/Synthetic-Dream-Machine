@@ -31,7 +31,7 @@ const [bin, reason, root] = process.argv.slice(1);
 const keep = spawnSync(process.execPath, [bin, "rite", "keep", "if-due=true", "json=false"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 if (root) {
   const words = "keep hook: session end" + (reason ? " (" + reason + ")" : "") + "; lares rite keep if-due=true\\n" + (keep.stdout || "") + (keep.stderr || "") + (keep.error ? "keep hook: the keep could not start: " + keep.error.message + "\\n" : "");
-  spawnSync(process.execPath, [bin, "put", "title=$:/status/lares/keep-last", "file=-", "recipe=default"], { input: words, stdio: ["pipe", "ignore", "ignore"], env: { ...process.env, LARES_HOUSE: root } });
+  spawnSync(process.execPath, [bin, "put", "title=$:/status/lares/keep-last", "file=-"], { input: words, stdio: ["pipe", "ignore", "ignore"], env: { ...process.env, LARES_HOUSE: root } });
 }
 `;
 

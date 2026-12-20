@@ -16,6 +16,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { stageTitleOf } from "../stage-root.mjs";
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.ts";
 
 export const RUNBOOK = "bags/lararium/ha.ka.ba/lararium/mesh/founding-runbook.mem";
 export const RITE_SLOT = "#/the-three-face-rite";
@@ -346,8 +347,8 @@ export const STEPS = Object.freeze([
     run: async (ctx) => {
       const text = memeText(MEMORY, MEMORY_LINE);
       const seat = await ctx.seat([
-        { name: "put", arguments: { title: MEMORY, text, recipe: "default" } },
-        { name: "get", arguments: { title: MEMORY, recipe: "default", mu: "assert" } },
+        { name: "put", arguments: { title: MEMORY, text } },
+        { name: "get", arguments: { title: MEMORY, mu: "assert" } },
       ]);
       if (seat.unreached) return seat;
       // The one door answers its whole envelope; the read-back reads the carrier's own field (`meme.text`), never the has line or a slot entry.
@@ -381,7 +382,7 @@ export const STEPS = Object.freeze([
         const worn = await ctx.wear(face);
         if (worn?.wears !== face) return { ok: false, answer: `face ${face} never stood worn: ${JSON.stringify(worn)}` };
         const file = ctx.file(`note-${name}.mem`, memeText(NOTE(name), `the ${name} wrote this page`));
-        const put = await ctx.cli(["put", `title=${NOTE(name)}`, "recipe=notes", `file=${file}`, "json=true"]);
+        const put = await ctx.cli(["put", `title=${wikiTitle("notes", NOTE(name))}`, `file=${file}`, "json=true"]);
         said.push(`${name}: ${put.code === 0 ? landing(put) : refusalOf(put)}`);
         if (put.code !== 0 || !landing(put).startsWith(layer)) return { ok: false, answer: said.join(" · ") };
       }
@@ -395,7 +396,7 @@ export const STEPS = Object.freeze([
       const worn = await ctx.wear(1);
       if (worn?.wears !== 1) return { ok: false, answer: `the engineer never stood worn: ${JSON.stringify(worn)}` };
       const file = ctx.file("offered.mem", memeText(OFFERED, "the engineer offers this record to house canon"));
-      const put = await ctx.cli(["put", `title=${OFFERED}`, "recipe=lares", `file=${file}`, "json=true"]);
+      const put = await ctx.cli(["put", `title=${wikiTitle("lares", OFFERED)}`, `file=${file}`, "json=true"]);
       if (put.code !== 0 || !landing(put).startsWith("layer: working")) return { ok: false, answer: `put: ${put.code === 0 ? landing(put) : refusalOf(put)}` };
       const offer = await ctx.cli(["meme", "offer", OFFERED, "bag=lares", "json=false"]);
       return { ok: offer.code === 0, answer: `${landing(put)} · ${offer.code === 0 ? lineOf(`${offer.stdout}\n${offer.stderr}`, "offer") : refusalOf(offer)}` };

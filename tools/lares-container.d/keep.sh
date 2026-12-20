@@ -18,7 +18,7 @@ host_cli_set() {
 # pours it. $1 the title, $2 the file holding the words, $3 what they name. A put that fails never blocks the down.
 rest_through_outbox() {
   if ! host_cli_set; then printf 'lares-container: no host node answers, so %s rests nowhere\n' "$3" >&2; return 0; fi
-  ro_rc=0; LARES_HOUSE="$HOUSE" "$HC_CMD" ${HC_BIN:+"$HC_BIN"} put "title=$1" file=- recipe=default < "$2" >/dev/null 2>&1 || ro_rc=$?
+  ro_rc=0; LARES_HOUSE="$HOUSE" "$HC_CMD" ${HC_BIN:+"$HC_BIN"} put "title=$1" file=- < "$2" >/dev/null 2>&1 || ro_rc=$?
   case "$ro_rc" in
     0) printf 'lares-container: %s landed at %s\n' "$3" "$1" >&2 ;;
     6) printf "lares-container: %s rests in the house's outbox as %s; it pours at the next lares call\n" "$3" "$1" >&2 ;;

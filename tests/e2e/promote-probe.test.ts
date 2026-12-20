@@ -61,7 +61,7 @@ const answer = (r: CliResult): Record<string, any> => JSON.parse(r.stdout.trim()
  * door reads the herm's candidates.
  */
 const putInto = (recipe: string, title: string, body: string, fields: string): Promise<CliResult> =>
-  hearth!.cli(["put", `title=${title}`, `recipe=${recipe}`, `bag=${recipe}`, "because=canon-copy-up", `text=${body}`, `fields=${fields}`, "json=true"]);
+  hearth!.cli(["put", `title=${wikiTitle(recipe, title)}`, `bag=${recipe}`, "because=canon-copy-up", `text=${body}`, `fields=${fields}`, "json=true"]);
 // Execution reads from each module's OWN marker line (`[probe] ran <id>`), never from a refusal: a routed save logs no `unrouted-save`,
 // and a faster boot would turn the refusal text into a silent success this count reads as zero.
 const ranFiles = (): string[] => [...new Set([...hearth!.bootLog().matchAll(/\[probe\] ran (\d+)|unrouted-save: "probe\/ran\/(\d+)"/g)].map((m) => m[1] ?? m[2]!))];
@@ -127,7 +127,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     const relation = String(answer(await hearth!.cli(["kahua", "get"]))["relation"] ?? "");
     expect(relation, "the face names its relation").toMatch(/^[0-9a-f-]{36}$/);
     for (const [title, body, fields] of [["rites/probe-daemon-observer", DAEMON_OBSERVER, STARTUP_MODULE], ["rites/probe-daemon-module", DAEMON_MODULE, STARTUP_MODULE], ["rites/probe-daemon-action", DAEMON_ACTION, STARTUP_ACTION]] as const) {
-      const put = await hearth!.cli(["put", `title=${title}`, "recipe=default", `bag=daemon-${relation}`, "because=canon-copy-up", `text=${body}`, `fields=${fields}`, "json=true"]);
+      const put = await hearth!.cli(["put", `title=${title}`, `bag=daemon-${relation}`, "because=canon-copy-up", `text=${body}`, `fields=${fields}`, "json=true"]);
       expect(put.code, said(put)).toBe(0);
     }
     await restart();
