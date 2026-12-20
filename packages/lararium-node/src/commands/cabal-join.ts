@@ -33,7 +33,7 @@ import { DEFAULT_JOIN_POLICY, type CabalInvite, type CabalJoinPolicy } from "@la
 import { alphaFromHalfLife } from "@lararium/mesh/conviction-dial";
 import { readRealmAdmitBundle, type RealmAdmitBundle } from "@lararium/mesh/realm-admit-bundle";
 import { readRealmBoardFrontiers, holderHand } from "@lararium/mesh/realm-frontier";
-import { readFrontierPins, writeFrontierPin } from "@lararium/mesh/edge-frontier-board";
+import { readFrontierPins, landFrontierPin } from "@lararium/mesh/edge-frontier-board";
 import { type AdmissionDials } from "@lararium/mesh/admission-price";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -241,10 +241,10 @@ export async function runCabalJoin(
     const frontier = hands.quorum;
     // A refusal narrows and needs no frontier; only an ADMISSION widens, so it waits on one (below).
     if (frontier.status === "unknown") frontierMissing = frontier.missing;
-    else { edges.ledger.change((d) => writeFrontierPin(d, realm, "quorum", frontier.asOf["quorum"]!)); frontierAsOf = { asOf: frontier.asOf }; }
+    else { await landFrontierPin(edges.ledger, realm, "quorum", frontier.asOf["quorum"]!); frontierAsOf = { asOf: frontier.asOf }; }
     for (const invite of candidates) {
       const holder = hands.holders.get(invite.voucherDid);
-      if (holder?.status === "known") edges.ledger.change((d) => writeFrontierPin(d, realm, holderHand(invite.voucherDid), holder.asOf[holderHand(invite.voucherDid)]!));
+      if (holder?.status === "known") await landFrontierPin(edges.ledger, realm, holderHand(invite.voucherDid), holder.asOf[holderHand(invite.voucherDid)]!);
       else if (invite.joinerIdentityHex === applicant && holder?.status === "unknown") waitingApplicant = [...waitingApplicant ?? [], ...holder.missing];
     }
     // ONLY A CAUSAL LOWER LIFTS: a contested or unreadable edge stays aside.

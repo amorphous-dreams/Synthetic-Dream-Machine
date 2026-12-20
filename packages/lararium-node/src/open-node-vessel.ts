@@ -153,7 +153,7 @@ import { promotePanelApi, isQuietSnapshot } from "@lararium/mesh/promote-panel-a
 import { promoteMainVerbs } from "@lararium/mesh/promote-main-verbs";
 import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
 import { promotions } from "@lararium/mesh/promote-door";
-import { promoteBoardRecords, writePromoteAct } from "@lararium/mesh/promote-board";
+import { promoteBoardRecords, landPromoteAct } from "@lararium/mesh/promote-board";
 import { resolveNodeIslandPluginCids, nodeOfferingLookup, logFloorFallback } from "./node-plugin-resolution.js";
 import { registerStoreDoorReactors } from "./store-door-registry.js";
 import { makeDurableMailbox, type DurableMailbox } from "./vessel-mailbox.js";
@@ -3943,7 +3943,7 @@ async function prepareNodeBootOn(
               if (!held) throw new WardNeedsFreshUnlock("the panel's kāpae-lower (the panel carries no ward route: run `lares kapae lower <digest>` at a terminal)");
               return wardRootSigner(wornMount?.handleIndex ?? 0, held, "a kāpae-lower");
             },
-            board: { records: async () => promoteBoardRecords(handle.doc(), personaGroupId), land: async act => { handle.change(doc => writePromoteAct(doc, act)); await repo.flush(); } },
+            board: { records: async () => promoteBoardRecords(handle.doc(), personaGroupId), land: async act => { await landPromoteAct(handle, act); await repo.flush(); } },
             projection: () => proof.projection,
             // THE CO-SIGN GATE: a summoned lower reads the daemon mount's signed admission fold and its intent plane at the act and, where
             // the face holds two devices, waits on a second one's answer; a one-device face lowers even where its intents plane cannot

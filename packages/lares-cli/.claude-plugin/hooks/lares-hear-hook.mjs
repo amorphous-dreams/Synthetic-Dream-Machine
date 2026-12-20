@@ -51,14 +51,31 @@ export const liveDoors = {
 };
 
 /** The ewer's pour, where this checkout carries it (a hook beside a bare `lares` install carries no ewer). */
-async function ewerPour(session, env = process.env) {
+async function ewerPour(_session, env = process.env) {
   const at = new URL("../../../../tools/ewer-pour.mjs", import.meta.url);
   if (!existsSync(fileURLToPath(at))) return null;
   try {
     const ewer = await import(at.href);
-    const text = await ewer.pour({ env, session: session ?? "" });
+    const text = await ewer.pour({ env });
     return text === null ? null : ewer.ewerText(text);
   } catch { return null; }
+}
+
+/**
+ * The pour this very call's answer already carried: the MCP seat lays it as one text block of its own, leading with the ewer's
+ * head, and both seats share the pour's cursor. So the hearing hands none of its pins again. Blank where the answer carried none.
+ */
+export function carriedPour(input) {
+  const found = [];
+  const walk = (v, depth) => {
+    if (depth > 6 || v === null || v === undefined) return;
+    if (typeof v === "string") {
+      if (v.startsWith("Iris's ewer pours ")) found.push(v);
+      else if (/^\s*[{[]/.test(v)) { try { walk(JSON.parse(v), depth + 1); } catch { /* words alone */ } }
+    } else if (typeof v === "object") for (const x of Object.values(v)) walk(x, depth + 1);
+  };
+  walk(input?.tool_response ?? input?.tool_result ?? input?.toolResult ?? null, 0);
+  return found.join("\n");
 }
 
 /** An arm's brief off its own transcript: the first user message, inside the transcript's head. */
@@ -83,7 +100,9 @@ export async function hear(input, env, argv, deps = { doors: liveDoors, ewer: ew
   const poured = event === "PostToolUse" ? await deps.ewer(sessionOf(input), env) : null;
   // THE CALL'S OWN WORDS: a line this very call landed in the stream reads as this body's own ah, never heard back.
   const said = event === "PostToolUse" ? saidOf(input) : "";
-  const { block } = hearOnce(at, deps.doors, { said, skip: (title) => poured !== null && poured.includes(title) });
+  const carried = event === "PostToolUse" ? carriedPour(input) : "";
+  const skip = (title) => (poured !== null && poured.includes(title)) || carried.includes(`name=\`${title}\``);
+  const { block } = hearOnce(at, deps.doors, { said, skip });
   const parts = [poured, block].filter((p) => p !== null);
   return parts.length === 0 ? null : contextAnswer(host, event, parts.join("\n\n"));
 }

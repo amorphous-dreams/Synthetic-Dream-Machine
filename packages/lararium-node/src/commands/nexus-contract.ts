@@ -58,7 +58,7 @@ import {
   presentationFromBoardDoc,
   rollAnchorsFromBoard,
   carriageAncestryFromBoard,
-  writeRollAnchor,
+  landRollAnchor,
 } from "@lararium/mesh/carriage-board";
 import {
   signCarriageQuorum,
@@ -97,12 +97,12 @@ import {
   edgeRollAnchorCounts,
   edgeRollAnchorCid,
   signEdgeRollAnchor,
-  writeEdgeRollAnchor,
+  landEdgeRollAnchor,
   mergeEdgeRollAnchors,
   type CountedEdgeBoard,
   type EdgeRollAnchor,
 } from "@lararium/mesh/edge-kapae";
-import { keptFromLedger, keepInLedger, ledgerRealms, ledgerScopes } from "@lararium/mesh/edge-ledger";
+import { keptFromLedger, landInLedger, ledgerRealms, ledgerScopes } from "@lararium/mesh/edge-ledger";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { prepareRealmFrontier, realmRaiseCids } from "@lararium/mesh/realm-frontier";
 import {
@@ -693,7 +693,7 @@ export async function runNexusRollAnchor(opts: {
     if (!(await rollAnchorCounts(anchor, opts.opened))) {
       throw new NexusContractError("refusing to write: the roll anchor does not count under the new roster (fail-closed).");
     }
-    handle.change((d) => writeRollAnchor(d, anchor));
+    await landRollAnchor(handle, anchor);
     await repo.flush();
     return { anchor, anchorCid: rollAnchorCid(anchor), parents, boardUrl };
   } finally {
@@ -882,7 +882,7 @@ export async function runNexusRollAnchorPartial(opts: { readonly partial: unknow
       judge: () => judgeNexusActPartial(partial, anchorReader(home, handle)),
       refuse: (message) => new NexusContractError(message),
     });
-    handle.change((d) => writeRollAnchor(d, anchor));
+    await landRollAnchor(handle, anchor);
     await repo.flush();
     return { partial, verdict: judged.verdict, signed: judged.signed, landed: { anchor, anchorCid: rollAnchorCid(anchor), parents: anchor.parents, boardUrl } };
   } finally {
@@ -1082,8 +1082,8 @@ export async function runEdgeRollAnchorPartial(opts: { readonly partial: unknown
       judge: async () => judgeNexusActPartial(partial, (await edgeAnchorReader(home, repo, vesselKey, partial)).reader),
       refuse: (message) => new NexusContractError(message),
     });
-    view.handle.change((d) => { writeEdgeRollAnchor(d, anchor); landFrontierCarry(d, finished); });
-    view.ledger.change((d) => { keepInLedger(d, realm, { acts: [], anchors: [anchor] }); });
+    await landEdgeRollAnchor(view.handle, anchor, (d) => landFrontierCarry(d, finished));
+    await landInLedger(view.ledger, realm, { acts: [], anchors: [anchor] });
     await repo.flush();
     return {
       realm, partial, verdict: judged.verdict, signed: judged.signed,

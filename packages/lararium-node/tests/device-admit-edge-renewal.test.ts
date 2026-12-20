@@ -193,7 +193,7 @@ describe("a seated joinee's retry across a lease roll renews its edge", () => {
     personaUrl = plane.url;
     const founderEdge = await buildDeviceDelegation({ personaRootSeed: seam.rootSeed, atomSeed: seam.issuerAtom, hearthTrueName: "hearth-aid", boundEpoch: 0 });
     const issuerAtomKey = founderEdge.deviceVerifyingKey;
-    appendPersonaActs(plane, await signFoundingLog({ group, personaKelPrefix: inception.prefix, rootCommitment: faceRootCommitment(rootDid), epoch: 0,
+    await appendPersonaActs(plane, await signFoundingLog({ group, personaKelPrefix: inception.prefix, rootCommitment: faceRootCommitment(rootDid), epoch: 0,
       planes: { persona: personaUrl }, deviceKey: issuerAtomKey, edgeDigest: edgeBodyDigest(founderEdge),
       vesselTag: await testVesselTag(1, group, issuerAtomKey) }, { key: rootKey, sign: ed25519SignerFromSeed(seam.rootSeed) }));
     seam.anchor = mintFaceAnchor({ personaGroup: group, personaKelPrefix: inception.prefix, personaRootDid: rootDid, edge: founderEdge, leaseEpoch: 0 });

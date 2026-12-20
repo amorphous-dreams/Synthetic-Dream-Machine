@@ -16,15 +16,11 @@ const TRUNK_FACT = trunkFactTitle(SEAT);
 const short10 = (r) => String(r ?? '').slice(0, 10);
 const HEAD = '1a2b3c4d5e6f708192a3b4c5d6e7f80912345678', OLD = '9f8e7d6c5b4a39281706f5e4d3c2b1a098765432';
 
-test('the gates read in order: the house on the head answers, a rite holds, a moving forge holds while bodies breathe', () => {
-  assert.equal(raiseGate({ head: HEAD, house: HEAD.slice(0, 10), rite: 'pid 7', forgeMoves: true, bodies: ['/b'] }).act, 'answer');
-  assert.match(raiseGate({ head: HEAD, house: OLD, rite: 'pid 7: lares rite kukulu', forgeMoves: false, bodies: [] }).why, /a rite already runs/);
-  assert.match(raiseGate({ head: HEAD, house: OLD, rite: null, forgeMoves: true, bodies: ['/forge/benches/a'] }).why, /forge image moves while bodies breathe there \(\/forge\/benches\/a\)/);
-  assert.match(raiseGate({ head: HEAD, house: OLD, rite: null, forgeMoves: null, bodies: ['/b'] }).why, /reads unknown/, 'an unread forge never licenses ending a body');
-  assert.match(raiseGate({ head: HEAD, house: OLD, rite: null, forgeMoves: true, bodies: null }).why, /bodies read unknown/);
-  assert.equal(raiseGate({ head: HEAD, house: OLD, rite: null, forgeMoves: false, bodies: ['/b'] }).act, 'raise', 'the forge stands through a raise whose forge image holds still');
-  assert.equal(raiseGate({ head: HEAD, house: OLD, rite: null, forgeMoves: true, bodies: [] }).act, 'raise');
-  assert.match(raiseGate({ head: HEAD, house: OLD, rite: null, forgeMoves: false, bodies: [], pending: true }).fields.answer, /^refused the rite begun/, 'a begun rite never runs twice for one head');
+test('the gates read in order: the house on the head answers, a rite holds, and no body in the forge holds a raise', () => {
+  assert.equal(raiseGate({ head: HEAD, house: HEAD.slice(0, 10), rite: 'pid 7' }).act, 'answer');
+  assert.match(raiseGate({ head: HEAD, house: OLD, rite: 'pid 7: lares rite kukulu' }).why, /a rite already runs/);
+  assert.equal(raiseGate({ head: HEAD, house: OLD, rite: null }).act, 'raise');
+  assert.match(raiseGate({ head: HEAD, house: OLD, rite: null, pending: true }).fields.answer, /^refused the rite begun/, 'a begun rite never runs twice for one head');
 });
 
 test('the answer names raised <rev> or refused <why>', () => {
@@ -70,12 +66,12 @@ test("the porch keeper wakes the raise on Vulcan's shrine and on the streams", (
 /** The forge wiki as the hand sees it: a Map whose puts merge, with kilo's vulcan pass hearing each put (the pointer names it). */
 function house({ trunk = HEAD, stands = OLD, rite = null, forgeMoves = false, bodies = [], kukulu = { ok: true }, trunkName = 'develop' } = {}) {
   const wiki = memoryWiki();
-  const state = { stands, rites: 0, lines: [] };
+  const state = { stands, rites: 0, forgeUps: 0, bodies, lines: [] };
   const ports = {
     read: async (t) => wiki.get(t) ?? null,
     put: async (t, f) => { wiki.put({ ...(wiki.get(t) ?? {}), ...f, title: t }); vulcanPass(wiki); },
     trunk: async () => trunk, trunkName: async () => trunkName, seat: async () => SEAT, house: async () => state.stands, rite: async () => rite,
-    forgeMoves: async () => forgeMoves, bodies: async () => bodies,
+    forgeMoves: async () => forgeMoves, bodies: async () => state.bodies, forgeUp: async () => { state.forgeUps++; return { ok: true }; },
     kukulu: async () => { state.rites++; if (kukulu.ok) state.stands = trunk; return kukulu; },
     say: (line) => state.lines.push(line),
   };
@@ -163,15 +159,26 @@ test('a refused rite answers refused and never runs again for that head', async 
   assert.equal(h.state.rites, 1);
 });
 
-test('a held raise keeps breathing ask and raises on the wake after the bodies end', async () => {
+test('RED THE RAISE WAITS FOR NO BODY: a moving forge with a breathing body raises the house, and the forge finishes alone once it rests', async () => {
   const h = house({ forgeMoves: true, bodies: ['/forge/benches/b'] });
-  assert.equal((await h.keeper.reconcile()).outcome, 'held');
-  assert.equal(h.wiki.get(RAISE).breath, 'ask');
-  assert.match(h.wiki.get(RAISE).answer, /^held the forge image moves while bodies breathe/);
-  assert.equal(h.state.rites, 0);
-  const again = house({ forgeMoves: true, bodies: [] });
-  again.wiki.put(h.wiki.get(TRUNK_FACT)); again.wiki.put(h.wiki.get(HOUSE_FACT)); again.wiki.put(h.wiki.get(RAISE));
-  assert.equal((await again.keeper.reconcile()).outcome, 'raised');
+  assert.equal((await h.keeper.reconcile()).outcome, 'raised');
+  assert.equal(h.state.rites, 1);
+  assert.equal(h.state.forgeUps, 0, 'a breathing body keeps its forge');
+  h.state.bodies = null;
+  await h.keeper.reconcile();
+  assert.equal(h.state.forgeUps, 0, 'unread bodies keep their forge too');
+  h.state.bodies = [];
+  await h.keeper.reconcile(); await h.keeper.reconcile();
+  assert.equal(h.state.forgeUps, 1, 'once per head');
+  assert.equal(h.state.rites, 1, 'no rite again');
+});
+
+test('CONTROL: a forge whose image holds still, or reads unknown, takes no raise of its own', async () => {
+  for (const forgeMoves of [false, null]) {
+    const h = house({ forgeMoves });
+    await h.keeper.reconcile(); await h.keeper.reconcile();
+    assert.equal(h.state.forgeUps, 0);
+  }
 });
 
 // live 2026-12-18: the hand ran kūkulu for d1995fa75a; c8b80a1b4b landed mid-rite and the pass re-asked; the hand's answer for

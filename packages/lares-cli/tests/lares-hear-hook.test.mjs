@@ -270,3 +270,20 @@ test("A MSG POURS WHOLE (msg-carries-whole-words): a wire msg's cause holds the 
   assert.doesNotMatch(block, /long tail long tail/, "a sibling's ah hands its first line alone");
   assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "delivered once");
 });
+
+// iris-lays-the-pour-beside-her-answer: the MCP seat lays the pour as a block of its own answer and moves the ewer's cursor, so
+// the hook's ewer stays dry on that same call. The hearing reads the block off the call's response and hands those pins no twice.
+test("a pin this call's MCP answer already poured is heard once, from the answer, and its cursor moves", async () => {
+  const sib = `${SHRINE}/herm.road.tended`;
+  const i = island();
+  i.records.forge[sib] = { text: "sib-1" };
+  const deps = { doors: i.doors, ...nobody };
+  const post = (tool_response) => hear({ ...POST, tool_name: "mcp__lares__get", tool_response }, ENV, ["node", "hook"], deps);
+  await post([]);
+  i.records.forge[sib].text = "sib-1\nthe sibling's new word";
+  const block = `Iris's ewer pours what moved on your wired pins since your last tool call:\n\n<<~ has name=\`${sib}\` params=\`moved/1\`>>`;
+  assert.equal(await post([{ type: "text", text: "the answer" }, { type: "text", text: block }]), null);
+  assert.equal(await post([]), null, "the cursor moved with it");
+  i.records.forge[sib].text += "\na later word";
+  assert.match((await post([{ type: "text", text: "the answer" }])) ?? "", /a later word/);
+});
