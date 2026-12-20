@@ -2137,6 +2137,8 @@ describe.skipIf(wikiSkip)(`the reader's view: a filter and a render compute over
     r.engine.wiki.deleteTiddler(TEMPLATE);
     await expect(render({ ...A, text: span }, ctx())).rejects.toMatchObject({ reason: "render-template-absent" });
     await expect(render({ ...A, text: `{{${TEMPLATE}}}` }, ctx())).rejects.toMatchObject({ reason: "render-template-absent" });
+    // A filter that finds nothing, a blank field and a quoted form name no title, so each stays an honest blank.
+    for (const text of ["{{{ [tag[no-such-tag]match[x]] }}}", "{{!!no-such-field}}"]) expect((await render({ ...A, text }, ctx()) as { text: string }).text).toBe("");
     // CONTROL: a template that truly renders nothing stays an honest empty render.
     r.engine.wiki.addTiddler({ title: "Quiet", text: "", "$origin-bag": DAEMON });
     expect((await render({ ...A, text: `<$transclude $tiddler="Quiet"/>` }, ctx()))["text"]).toBe("");
