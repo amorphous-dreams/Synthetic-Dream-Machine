@@ -74,6 +74,39 @@ export function bootFromSet(bootSet: SiblingEngineDeps["bootSet"], resolveByCid:
   };
 }
 
+/**
+ * THE BOOT FOR ONE WIKI'S RECIPE: the island's boot set and each floor plugin that recipe names (`floorPlugins`), off what this
+ * island's own floor offers (`recipePlugins`). The daemon island's set holds the skins every wiki takes and never the forge's
+ * passes, so an engine booted on it alone stands the forge wiki with no talos and no vulcan. A plugin the
+ * floor offers nowhere, or whose bytes the CAS holds not, is named aloud and the wiki boots without it.
+ */
+export function bootForRecipe(
+  from: {
+    readonly bootSet?: SiblingEngineDeps["bootSet"];
+    readonly resolveByCid?: SiblingEngineDeps["resolveByCid"];
+    /** What the island's floor offers for a recipe to name (`IslandContext.recipePlugins`). */
+    readonly recipePlugins?: () => Promise<readonly { readonly id: string; readonly sha256: string }[]>;
+  },
+  recipe: Pick<WikiRecipe, "wikiSlug" | "floorPlugins" | "floorPluginsFault">,
+  say: (line: string) => void = (line) => { console.warn(line); },
+): FaceBoot {
+  const { bootSet, resolveByCid } = from;
+  return async (seedFor) => {
+    if (recipe.floorPluginsFault) say(`[wiki-engine] ${recipe.wikiSlug}: its recipe's floor-plugins field does not read (${recipe.floorPluginsFault}); its engine boots without them`);
+    const wanted = recipe.floorPlugins ?? [];
+    if (wanted.length === 0 || !bootSet || !resolveByCid) return bootFromSet(bootSet, resolveByCid)(seedFor);
+    const offered = (await from.recipePlugins?.()) ?? [];
+    const cids = [...bootSet.pluginCids];
+    for (const id of wanted) {
+      const blob = offered.find((b) => b.id === id);
+      const held = blob !== undefined && (cids.includes(blob.sha256) || (await resolveByCid(blob.sha256)) !== null);
+      if (!held) { say(`[wiki-engine] ${recipe.wikiSlug}: its engine boots without ${id}: ${blob ? `the CAS answers no blob ${blob.sha256.slice(0, 12)}…` : "this island's floor offers no such plugin"}; whatever that plugin runs stands silent here`); continue; }
+      if (!cids.includes(blob.sha256)) cids.push(blob.sha256);
+    }
+    return bootFromSet({ engineCid: bootSet.engineCid, pluginCids: cids }, resolveByCid)(seedFor);
+  };
+}
+
 /** The sibling's engine source: its recipe, its own documents and the shared ones, and the boot. */
 export async function composeSiblingEngineSource(deps: SiblingEngineDeps): Promise<FaceEngineSource> {
   const { face } = deps;

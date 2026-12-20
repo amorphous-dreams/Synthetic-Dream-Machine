@@ -105,6 +105,12 @@ export interface IslandContext {
    * opens with `boot` receives these same bytes (`port:boot`), so a projection's engine boots from what this one booted from.
    */
   bootSet?: { readonly engineCid: string; readonly pluginCids: readonly string[] };
+  /**
+   * THE PLUGINS ONE RECIPE ALONE TAKES, as the floor this island booted from offers them (`floorMountSet`'s optional set: a blob whose
+   * kind reads `recipe-plugin`). `bootSet` holds only what THIS island's recipe took, so an engine composed here for another wiki
+   * (`wiki-engine`) reads that wiki's `floorPlugins` off this offer. Absent where the island booted no CID set.
+   */
+  recipePlugins?: () => Promise<readonly { readonly id: string; readonly sha256: string }[]>;
   /** The island's half of the vessel's receipt capability: a save act's result and the coherence fold wait on it. Absent where no vessel issues one. */
   receipt?: ReceiptCapability;
   /**

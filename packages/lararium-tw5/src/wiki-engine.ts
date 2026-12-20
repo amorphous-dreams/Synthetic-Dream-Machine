@@ -18,7 +18,8 @@
  *
  * A wiki no recipe names, or one none of whose layers stands for the face, composes nothing: the door refuses
  * `wiki-unreached` by name. A WRITE mints the face's write layer where none stood (the meme door's own mint) and recomposes,
- * so a read never mints. The engine boots from the bytes the island's own engine booted from (`boot`), so it reads through the
+ * so a read never mints. The engine boots from the bytes the island's own engine booted from (`boot`), and the floor plugins its
+ * recipe alone names (`bootFor`: the forge's passes, which the daemon island's set never holds), so it reads through the
  * same grammar and module gate, and the daemon wiki's code wards stand unchanged (its seed pass stays gated; a named wiki's
  * landed StartupActions ride inert, `island-recipe`).
  *
@@ -38,6 +39,7 @@ import {
   recipeFromRecord,
   wikiCanonOf,
   wikiSlotKindOf,
+  type WikiRecipe,
   type WikiSlotKind,
 } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
@@ -73,6 +75,9 @@ export interface WikiEngineDeps {
   readonly catalog?: () => Promise<LarTiddlerStore | null>;
   /** A fresh engine, booted from the island's own boot set over wave zero. */
   readonly boot: FaceBoot;
+  /** The boot for one wiki's recipe: the island's boot set and the floor plugins that recipe names (the forge's passes). Absent,
+   *  every wiki boots on `boot` alone. */
+  readonly bootFor?: (recipe: WikiRecipe) => FaceBoot;
   /** The island Repo's actor door. */
   readonly wear?: FaceActorDoor;
   /** The island's receipt asker: the engine's puts rest once the vessel's store answers for their documents (`face-engine`). */
@@ -179,7 +184,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     });
   } : undefined;
   return {
-    boot: deps.boot, recipe, ready, gate: wikiCanonOf(recipe),
+    boot: deps.bootFor?.(recipe) ?? deps.boot, recipe, ready, gate: wikiCanonOf(recipe),
     ...(floorBags.length > 0 ? { floorBags: hold } : {}),
     ...(floorFollow ? { floorFollow } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),

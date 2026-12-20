@@ -1,0 +1,155 @@
+/**
+ * forge-runs-its-passes — THE ENGINE THE DOORS ANSWER FROM RUNS THE FORGE'S PASSES, on a real founded vessel
+ * (lar:///ha.ka.ba/shrine/spirit/pueo/silent.pass.finds-its-voice): the hands lay each host fact through the tiddler door, so the
+ * forge wiki's OWN engine (`wiki-engine`) is the one place a fact and the vulcan pass can meet. On the daemon island's plugin set
+ * alone, which holds no `lararium-forge`, the pointer names vulcan, the facts stand, and nothing proposes.
+ *
+ *   F1  RED: the forge's engine holds the plugin its recipe names, and a trunk fact past the house's revision lands the raise page,
+ *       a bench fact its proposal, and no pass reads unrun
+ */
+import { afterEach, describe, expect, test } from "vitest";
+import { EventEmitter } from "node:events";
+import { createConnection } from "node:net";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
+import { direct } from "../direct-store.js";
+import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
+import {
+  runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceRoute, seatWardGatherer,
+  FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome, loadVesselVerifyingKey,
+} from "../../dist/src/index.js";
+import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
+import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
+import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
+import { HOUSE_FACT, KILO_POINTER, RAISE, benchFactTitle, proposalTitle } from "../../../lararium-tw5/src/vulcan-pass.js";
+import { trunkFactTitle } from "@lararium/mesh/config-defaults";
+
+seatFaceRoute(async () => [TEST_SLOT]);
+seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
+
+const SEAT = { forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" };
+const HEAD = "df45987471aa", HOUSE = "354ebcfb2590";
+
+async function unlockTestCustody(): Promise<void> {
+  const homes = { identity: larIdentityDir(), storage: larDataDir(), seal: larSealHome() };
+  const holder = makeCustodyHolder({ io: new FsCustodyIo(homes), homes });
+  seatCustody(holder);
+  const opened = await holder.unlock([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+  if (opened.reading !== "opens") throw new Error(`the test route did not open this root's custody: ${opened.reading}`);
+  await holder.unlockFaces([{ kind: "passphrase", passphrase: TEST_PASSPHRASE }]);
+}
+
+const leaving: Array<() => Promise<void>> = [];
+// A lit vessel's teardown stands its islands down (~4s alone); four e2e workers beside it stretch that past vitest's
+// 10s hook default, as the companion set on shard 3 read. The hook takes the bound the vessel suites give theirs.
+afterEach(async () => { while (leaving.length) await leaving.pop()!(); }, 120_000);
+
+interface Staged { readonly root: string; readonly storageDir: string; readonly genesisDir: string }
+
+async function stageFounded(): Promise<Staged> {
+  const root = mkdtempSync(join(tmpdir(), "forge-runs-passes-"));
+  const genesisDir = join(root, "genesis");
+  const storageDir = join(root, "hearth", "vessel");
+  cpSync(join(import.meta.dirname, "..", "..", "..", "..", "genesis"), genesisDir, { recursive: true });
+  leaving.push(async () => { rmSync(root, { recursive: true, force: true }); });
+  await withLarRoot(root, () => direct(runInit)({ storageDir, genesisDir, custody: TEST_CUSTODY, placeFoundingCard: { readBack: async () => {} } }));
+  await withLarRoot(root, () => foundSeedCharter({ name: "forge passes founder", readBack: async () => {} }));
+  await withLarRoot(root, () => direct(runFoundTheFace)({ storageDir, genesisDir }));
+  return { root, storageDir, genesisDir };
+}
+
+/** One unlocked composition asking for `wikiId`; the root holds for the vessel's whole life (each island Worker copies the env). */
+async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVesselResult; down: () => Promise<void> }> {
+  await withLarRoot(at.root, () => unlockTestCustody());
+  const previous = process.env["LAR_ROOT"];
+  process.env["LAR_ROOT"] = at.root;
+  const release = (): void => { if (previous === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = previous; };
+  let vessel: NodeVesselResult;
+  try {
+    vessel = await openNodeVessel({ hostId: "forge-runs-passes", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never });
+  } catch (err) { release(); throw err; }
+  let gone = false;
+  const down = async () => { if (!gone) { gone = true; try { await vessel.teardown(); } finally { release(); } } };
+  leaving.push(down);
+  return { vessel, down };
+}
+
+function askOverChannel(socketPath: string, inv: Record<string, unknown>): Promise<Record<string, unknown>> {
+  return new Promise((resolve, reject) => {
+    const sock = createConnection(socketPath);
+    let buf = "";
+    sock.setEncoding("utf8");
+    sock.on("connect", () => sock.write(JSON.stringify(inv) + "\n"));
+    sock.on("data", (chunk: string) => {
+      buf += chunk;
+      const nl = buf.indexOf("\n");
+      if (nl !== -1) { sock.end(); resolve(JSON.parse(buf.slice(0, nl)) as Record<string, unknown>); }
+    });
+    sock.on("error", reject);
+  });
+}
+
+let asks = 0;
+async function askVerb(at: Staged, vessel: NodeVesselResult, verb: string, args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const requestedBy = await withLarRoot(at.root, async () => `0x${await loadVesselVerifyingKey()}`);
+  const front = serveUdsFront({ claim: vessel.storeClaim });
+  front.attach(makeUdsSeat({
+    standing: vessel.daemon.standing, answers: vessel.daemon.answers,
+    placeVerb: (o) => vessel.daemon.placeVerb(o), claim: vessel.storeClaim, repo: vessel.repo,
+    floorVerbs: floorVerbsFor(vessel.floorKey === "stands"),
+  }));
+  try { return await askOverChannel(vessel.storeClaim.socketPath, { verb, args, requestedBy, requestId: `${verb}-forge-${++asks}` }); }
+  finally { await front.close(); }
+}
+
+/** A verb's output, wherever the outcome line carries it. */
+const outputOf = (answer: Record<string, unknown>): Record<string, unknown> =>
+  ((answer["results"] as { summary?: { output?: Record<string, unknown> } } | undefined)?.summary?.output
+    ?? (answer["output"] as Record<string, unknown> | undefined) ?? {});
+
+/** The record's fields in `recipe`, or null where none stands. */
+async function fieldsIn(at: Staged, vessel: NodeVesselResult, recipe: string, title: string): Promise<Record<string, unknown> | null> {
+  const got = outputOf(await askVerb(at, vessel, "tiddler-get", { recipe, title }));
+  const tiddler = got["tiddler"] as { fields?: Record<string, unknown> } | null | undefined;
+  return tiddler?.fields ?? null;
+}
+
+async function put(at: Staged, vessel: NodeVesselResult, recipe: string, title: string, args: Record<string, unknown>): Promise<void> {
+  const answer = await askVerb(at, vessel, "tiddler-put", { recipe, title, ...args });
+  expect(answer["status"], `the put of ${title} into ${recipe} lands: ${JSON.stringify(answer).slice(0, 600)}`).toBe("done");
+}
+
+/** Read until `pred` holds, or answer the last read at the deadline. */
+async function until<T>(read: () => Promise<T>, pred: (v: T) => boolean, ms: number): Promise<T> {
+  const deadline = Date.now() + ms;
+  let last = await read();
+  while (!pred(last) && Date.now() < deadline) { await new Promise((r) => setTimeout(r, 500)); last = await read(); }
+  return last;
+}
+
+describe("the forge wiki's own engine runs the passes its pointer names, on a real vessel", () => {
+  test("F1 RED: the house, trunk and bench facts laid through the door land the raise page and the bench's proposal", async () => {
+    const at = await stageFounded();
+    const first = await composeLit(at, "lares");
+    const minted = await askVerb(at, first.vessel, "init-wiki", { slug: "forge" });
+    expect(minted["status"], `the face mints forge: ${JSON.stringify(minted).slice(0, 400)}`).toBe("done");
+    await first.down();
+
+    const { vessel } = await composeLit(at, "forge");
+    await vessel.homeWikiSettled();
+    const bench = "/forge/benches/bench-probe";
+    await put(at, vessel, "forge", KILO_POINTER, { text: "", fields: { passes: "placement talos vulcan" } });
+    await put(at, vessel, "forge", HOUSE_FACT, { text: "", fields: { ...SEAT, revision: HOUSE } });
+    await put(at, vessel, "forge", benchFactTitle(bench), { text: "", fields: { bench, readable: "yes", dirty: "yes", body: "none" } });
+    await put(at, vessel, "forge", trunkFactTitle(SEAT), { text: "", fields: { ...SEAT, head: HEAD, branch: "develop" } });
+
+    const raise = await until(() => fieldsIn(at, vessel, "forge", RAISE), (f) => f !== null, 15_000);
+    const forgePlugin = outputOf(await askVerb(at, vessel, "wiki-filter", { recipe: "forge", filter: "[[lar:///ha.ka.ba/lararium/tw5/modules/forge-passes]is[shadow]]" }));
+    expect(forgePlugin["titles"], "the engine holds the plugin the forge's recipe names").toHaveLength(1);
+    expect(raise, "the trunk's landing asks one raise").toMatchObject({ breath: "ask", "caused-by": HEAD, revision: HOUSE });
+    expect(await fieldsIn(at, vessel, "forge", proposalTitle(bench)), "the bench fact earns its proposal").toMatchObject({ subscribable: "keep", why: "uncommitted work" });
+    expect(await fieldsIn(at, vessel, "forge", "$:/state/lares/kilo/unrun"), "every pass the pointer names runs").toBeNull();
+  }, 300_000);
+});

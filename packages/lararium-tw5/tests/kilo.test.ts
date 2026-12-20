@@ -4,10 +4,10 @@ import { forgePasses } from "../src/modules/forge-passes.js";
  * proposal lands on the story river and no pass acts. Move 1: a free circle proposes the next Spirit from the held-out map.
  * Driven over a Map for the law and over a booted wiki for the module's hearer and the river.
  */
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { bootTestWiki, wikiSkip, skipNote } from "./test-wiki.js";
 import { proposePass, PROPOSAL, SEAT, LANE_HEAD, HELD_OUT_MAP, type KiloWiki } from "../src/kilo.js";
-import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
+import { standKilo, KILO_FAULT, KILO_UNRUN, type KiloPass, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { benchTitleOf } from "@lararium/mesh/config-defaults";
 import { heardTitleOf } from "../src/talos-pass.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
@@ -251,7 +251,7 @@ test("kilo carries no forge pass of its own: with the registry empty, a pointer 
     const records = new Map<string, { fields: Record<string, unknown> }>([[KILO_POINTER, { fields: { title: KILO_POINTER, passes: "talos vulcan" } }]]);
     const hear = standKilo({
       getTiddler: (title) => records.get(title),
-      addTiddler: (fields) => { asked++; records.set(String(fields.title), { fields }); },
+      addTiddler: (fields) => { if (fields.title !== KILO_UNRUN) asked++; records.set(String(fields.title), { fields }); },
       deleteTiddler: (title) => { asked++; records.delete(title); },
       filterTiddlers: () => { asked++; return []; }, addEventListener: () => {},
     }, { passes: () => passes });
@@ -259,4 +259,66 @@ test("kilo carries no forge pass of its own: with the registry empty, a pointer 
     hear({ [bench]: {} });
     expect(asked > 0).toBe(walks);
   }
+});
+
+/** A Map-backed wiki holding the pointer alone, and what the log heard. */
+function spokenWiki(passes: string) {
+  const records = new Map<string, { fields: Record<string, unknown> }>([[KILO_POINTER, { fields: { title: KILO_POINTER, passes } }]]);
+  const wiki: KiloTw5Wiki = {
+    getTiddler: (title) => records.get(title),
+    addTiddler: (fields) => { records.set(String(fields.title), { fields }); },
+    deleteTiddler: (title) => { records.delete(title); },
+    filterTiddlers: () => [], addEventListener: () => {},
+  };
+  const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+  return { records, wiki, log, said: () => log.mock.calls.map((c) => String(c[0])) };
+}
+
+test("RED a pass the pointer names and nobody runs says so, once, and the word leaves once it registers (silent.pass.finds-its-voice)", () => {
+  const { records, wiki, log, said } = spokenWiki("placement talos vulcan");
+  try {
+    const registry: KiloPass[] = [];
+    const hear = standKilo(wiki, { passes: () => registry });
+    hear({ anything: {} });
+    expect(records.get(KILO_UNRUN)?.fields).toMatchObject({ passes: "talos vulcan" });
+    hear({ again: {} });
+    expect(said().filter((line) => line.includes("talos vulcan")), "one word per move, never one per change").toHaveLength(1);
+    registry.push(...forgePasses);
+    hear({ later: {} });
+    expect(records.has(KILO_UNRUN)).toBe(false);
+    records.set(KILO_POINTER, { fields: { title: KILO_POINTER, passes: "placement proposals aftermath floor grade pulama offering compact" } });
+    hear({ later: {} });
+    expect(records.has(KILO_UNRUN), "kilo's own passes need no registration").toBe(false);
+  } finally { log.mockRestore(); }
+});
+
+test("RED a pass that throws is named, and the passes after it still run; a clean run lifts the word", () => {
+  const { records, wiki, log, said } = spokenWiki("first second");
+  try {
+    let broken = true, ran = 0;
+    const hear = standKilo(wiki, { passes: () => [
+      { name: "first", hears: () => true, run: () => { if (broken) throw new Error("a torn record"); } },
+      { name: "second", hears: () => true, run: () => { ran++; } },
+    ] });
+    hear({ moved: {} });
+    expect(ran, "the pass after the fault runs").toBe(1);
+    expect(records.get(`${KILO_FAULT}first`)?.fields).toMatchObject({ pass: "first", why: "Error: a torn record" });
+    expect(said().some((line) => line.includes("the first pass threw"))).toBe(true);
+    broken = false;
+    hear({ moved: {} });
+    expect(records.has(`${KILO_FAULT}first`)).toBe(false);
+  } finally { log.mockRestore(); }
+});
+
+test("RED kilo's own word wakes no hearer: two hearers of unlike registries never answer each other", () => {
+  const { records, wiki, log } = spokenWiki("talos");
+  try {
+    const bare = standKilo(wiki), full = standKilo(wiki, { passes: () => forgePasses });
+    bare({ moved: {} });
+    expect(records.has(KILO_UNRUN)).toBe(true);
+    full({ [KILO_UNRUN]: {} });
+    expect(records.has(KILO_UNRUN), "the word's own change moves nothing").toBe(true);
+    full({ moved: {} });
+    expect(records.has(KILO_UNRUN)).toBe(false);
+  } finally { log.mockRestore(); }
 });
