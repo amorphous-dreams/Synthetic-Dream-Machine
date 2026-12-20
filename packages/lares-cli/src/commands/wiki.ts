@@ -724,7 +724,24 @@ function wikiStatusPlan(args: ParsedArgs): DoorPlan {
   return { verb: "wiki-status", args: { ...engineContainerArgs(args, "wiki status", "read", title), ...(title ? { title } : {}), ...targetOf(args) } };
 }
 
-async function cmdWikiStatus(args: ParsedArgs): Promise<number> {
+/**
+ * THE BARE ADDRESS READS AS `title=` (`lares wiki status lar://<face>@/`), as a render's does (the carrier seats it first), so a
+ * status line never drops the wiki it names and answers the survey; two names for one wiki refuse by name.
+ */
+export function wikiStatusArgs(given: ParsedArgs): ParsedArgs {
+  const [said, ...more] = given.positional;
+  if (said === undefined) return given;
+  const titled = given.options["title"];
+  if (more.length > 0 || titled !== undefined) {
+    throw new DoorUsage(`wiki status reads one wiki, and the line names ${[...given.positional, ...(titled !== undefined ? [`title=${titled}`] : [])].join(" and ")}; name it once, bare or as title=`);
+  }
+  return { ...given, positional: [], options: { ...given.options, title: said } };
+}
+
+async function cmdWikiStatus(given: ParsedArgs): Promise<number> {
+  let args: ParsedArgs;
+  try { args = wikiStatusArgs(given); }
+  catch (fault) { return guardDoor(given, "wiki status", async () => { throw fault; }); }
   if (args.options["title"] === undefined && args.flags["title"] === undefined && args.options["recipe"] === undefined && args.flags["recipe"] === undefined && args.options["bag"] === undefined && args.flags["bag"] === undefined && args.options["realm"] === undefined && args.flags["realm"] === undefined) {
     if (args.options["target"] !== undefined || args.flags["target"] !== undefined) return guardDoor(args, "wiki status", async () => { throw new DoorUsage("target= needs a wiki: title=lar:/// names the visited face's own"); });
     if (!wantsJson(args)) {
