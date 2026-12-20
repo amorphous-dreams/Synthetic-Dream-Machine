@@ -11,7 +11,7 @@ import { STAGE_ROOT, FORGE_BRANCH, stageTitleOf } from "./stage-root.mjs";
 import { readBench } from "./forge-bodies.mjs";
 import { BENCH_CUT_REF } from "./talos-land.mjs";
 import { surfaceValue } from "./host-house.mjs";
-import { decide, vulcanPass, vulcanWakes, memoryWiki, proposalOf, wakesOf, benchFactTitle, proposalTitle, BENCH_FACT, DISK, KILO_POINTER, PROPOSAL, STREAMS } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { decide, vulcanPass, vulcanWakes, memoryWiki, proposalOf, wakesOf, benchFactTitle, BENCH_FACT, DISK, KILO_POINTER, PROPOSAL, STREAMS } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 // The body reader stands builtins-only in forge-bodies, so the raise pipes it into a standing forge; forge-reap re-exports it.
 export { bodyEvidence, readBench, liveBodies } from "./forge-bodies.mjs";
 
@@ -169,8 +169,9 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
   let records = [], edgeError = null;
   try { records = edges(); } catch (e) { edgeError = e.message; }
   // THE HAND READS, THE PASS DECIDES, THE HAND ACTS: each bench's host facts land as one record in the forge wiki beside the wake
-  // streams, Vulcan's pass (kilo's where the pointer names `vulcan`, else this hand's own run) proposes reap or keep for each, and
-  // this hand reaps only where a standing proposal answers the very reads it laid (`caused-by`); a proposal not yet answered keeps.
+  // streams, and Vulcan's one rule (`proposalOf`, pure over the fact and the wakes) says reap or keep. The hand runs that rule on the
+  // reads it just took; the pass writes the same answer into the wiki for people to read. Waiting for that copy kept every bench: it
+  // rests in the island's passing state, so most sweeps met none.
   // Every edge reads as a stream title, so the hand's digest and the pass's read the same holds.
   const streams = records.map((edge, i) => ({ ...edge, title: String(edge.title ?? '').startsWith(STREAMS) ? edge.title : `${STREAMS}${edge.title || `unnamed-${i}`}` }));
   let wiki;
@@ -227,12 +228,10 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
   // Where no kilo pointer names the pass, this hand runs it over the same view; a pass that fails keeps every bench.
   if (!vulcanWakes(wiki)) { try { vulcanPass(wiki); } catch (e) { out(`vulcan pass refused (${e.message.replace(/\s+/g, ' ')}); every bench kept`); } }
   for (const { tree, repo, fact, intoTrunk, onTrunkChain } of seen) {
-    const proposal = wiki.get(proposalTitle(tree.worktree));
-    // The proposal answers these reads only where its cause matches the hand's own: a pass not yet caught up keeps the bench.
-    const answers = proposal !== undefined && proposal['caused-by'] === proposalOf(fact, wakes)['caused-by'];
-    const result = !answers ? ['kept', proposal ? 'proposal answers older reads' : 'no proposal stands yet'] : [proposal.subscribable === 'reap' ? 'reap' : 'kept', proposal.why ?? ''];
+    const proposal = proposalOf(fact, wakes);
+    const result = [proposal.subscribable === 'reap' ? 'reap' : 'kept', proposal.why];
     try {
-      const arm = answers && intoTrunk && proposal['wake-open'] === 'no' ? armOf(tree.branch) : null;
+      const arm = intoTrunk && proposal['wake-open'] === 'no' ? armOf(tree.branch) : null;
       if (arm && !onTrunkChain(tree.HEAD)) for (const line of crest({ ...arm, sha: tree.HEAD, wakes: wakesCut(records, tree.worktree) }) ?? []) out(`${tree.worktree} · ${line}`);
       if (result[0] === 'reap') {
         // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.

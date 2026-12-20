@@ -447,6 +447,24 @@ describe("kukulu-fast-forwards-the-checkout", () => {
       expect(await syncCheckout(det.clone)).toMatchObject({ ok: false, line: expect.stringMatching(/detached head/) });
     });
 
+    it("RED: a change the upstream already carries stops nothing; beside one byte of its own, everything stays as it stood", async () => {
+      const same = behind();
+      writeFileSync(join(same.clone, "a.txt"), "2\n");
+      const out = await syncCheckout(same.clone);
+      expect(out).toMatchObject({ ok: true, line: expect.stringMatching(/a\.txt already read as origin\/main carries it; main fast-forwarded 1/) });
+      expect(head(same.clone)).toBe(head(same.up));
+      expect(git(same.clone, "status", "--porcelain").stdout).toBe("");
+      const own = behind();
+      writeFileSync(join(own.up, "b.txt"), "up\n"); git(own.up, "add", "."); git(own.up, "commit", "-qm", "three");
+      const mixed = behind();
+      writeFileSync(join(mixed.clone, "a.txt"), "2\n"); git(mixed.clone, "add", "a.txt");
+      expect((await syncCheckout(mixed.clone)).ok).toBe(false);
+      expect(git(mixed.clone, "diff", "--cached", "--name-only").stdout.trim()).toBe("a.txt");
+      writeFileSync(join(own.clone, "a.txt"), "2, and mine\n");
+      expect((await syncCheckout(own.clone)).ok).toBe(false);
+      expect(readFileSync(join(own.clone, "a.txt"), "utf8")).toBe("2, and mine\n");
+    });
+
     const fileAllowed = { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "protocol.file.allow", GIT_CONFIG_VALUE_0: "always" };
     const withFileAllowed = async (run: () => Promise<void>): Promise<void> => {
       Object.assign(process.env, fileAllowed);

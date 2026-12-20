@@ -12,7 +12,7 @@
  *                            plugins/known_marketplaces.json, plugins/data/; claude.json (`~/.claude.json`, SANITIZED)
  *   state/                   history.jsonl, stats-cache.json; tasks/ feedback/ state/ (mirrored); each job's state.json alone, at any depth
  *   projects/<project>/      memory/ (mirrored, plain files); sessions/<rel>.jsonl.zst, each transcript zstd-compressed from a byte
- *                            snapshot, and again whenever the snapshot's hash differs from the kept copy's
+ *                            snapshot, and again whenever its length or its hash differs from the kept copy's (`byLength` asks the length alone)
  *
  *   codex/                   the Codex home's chatter beside the Claude projects: history.jsonl (copied), and sessions/<rel>.jsonl.zst
  *                            (each rollout compressed on the same snapshot-and-hash rule as a Claude transcript)
@@ -40,7 +40,7 @@ import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { zstdChunks } from "./secret-scan-stream.js";
 import {
-  chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync,
+  chmodSync, closeSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, readlinkSync, renameSync, rmSync, statSync,
   symlinkSync, utimesSync, writeFileSync, type Stats,
 } from "node:fs";
 import { hostname, release, type as osType } from "node:os";
@@ -414,8 +414,25 @@ export interface SessionsMirrored {
   readonly unpacked: readonly string[];
 }
 
+/**
+ * The bytes a kept `.zst` unpacks to, as its own frame header states them (RFC 8878 §3.1.1.1), or null where it states none. It
+ * reads 18 bytes and unpacks nothing.
+ */
+export function zstdContentLength(path: string): number | null {
+  const head = Buffer.alloc(18), fd = openSync(path, "r");
+  let n: number;
+  try { n = readSync(fd, head, 0, head.length, 0); } finally { closeSync(fd); }
+  if (n < 6 || head.readUInt32LE(0) !== 0xfd2fb528) return null;
+  const mark = head[4]!, size = mark >> 6, single = ((mark >> 5) & 1) === 1;
+  const at = 5 + (single ? 0 : 1) + [0, 1, 2, 4][mark & 3]!;
+  if (size === 0 && !single) return null;
+  if (n < at + [1, 2, 4, 8][size]!) return null;
+  if (size === 0) return head[at]!;
+  return size === 1 ? head.readUInt16LE(at) + 256 : size === 2 ? head.readUInt32LE(at) : Number(head.readBigUInt64LE(at));
+}
+
 /** Mirror this device's sessions into `<workspace>/devices/<name>-<id8>/`, or refuse a dir another device owns. */
-export function mirrorSessions(src: SessionSources, workspace: string, device: KeepDevice): SessionsMirrored {
+export function mirrorSessions(src: SessionSources, workspace: string, device: KeepDevice, opts: { readonly byLength?: boolean } = {}): SessionsMirrored {
   const rel = `${DEVICES_DIR}/${device.dir}`, dest = join(workspace, DEVICES_DIR, device.dir);
   // Refuse to write into a directory another device owns.
   const owner = join(dest, "DEVICE.json");
@@ -451,6 +468,11 @@ export function mirrorSessions(src: SessionSources, workspace: string, device: K
    * compare with the hash of the bytes the kept copy holds. Equal hashes leave the kept copy untouched; any other answer
    * compresses the snapshot in a private directory and renames the finished output into place. A transcript mid-write mirrors as the bytes the snapshot caught, and its later
    * bytes follow on the next keep. No clock and no file time enters the choice.
+   *
+   * THE KEPT COPY NAMES ITS OWN LENGTH (`zstdContentLength`): a source of another length moved, so it compresses with no unpack. Under
+   * `byLength` a source of the same length reads as standing and nothing copies, hashes or unpacks: a transcript only grows, and
+   * reading 15 GB to find 30 grown files once spent three minutes of every raise. An edit that keeps the length waits for a
+   * whole reading (a keep by hand) or the transcript's next growth.
    */
   const scratchParent = isDir(join(workspace, ".git")) ? join(workspace, ".git") : dirname(workspace);
   const scratchDir = mkdtempSync(join(scratchParent, ".lares-sessions-"));
@@ -459,11 +481,14 @@ export function mirrorSessions(src: SessionSources, workspace: string, device: K
     for (const r of transcriptsUnder(from)) {
       const f = join(from, ...r.split("/"));
       if (lstat(f) === null) continue;
-      const target = join(to, ...`${r}.zst`.split("/")), snap = join(scratchDir, `${r.split("/").pop()}.zst.snap`), tmp = join(scratchDir, "compressed.tmp");
+      const target = join(to, ...`${r}.zst`.split("/"));
+      const kept = stat(target)?.isFile() === true ? zstdContentLength(target) : null;
+      if (opts.byLength === true && kept !== null && kept === stat(f)?.size) continue;
+      const snap = join(scratchDir, `${r.split("/").pop()}.zst.snap`), tmp = join(scratchDir, "compressed.tmp");
       mkdirSync(dirname(target), { recursive: true });
       try {
         copyFileSync(f, snap);
-        if (stat(target)?.isFile() === true) {
+        if (stat(target)?.isFile() === true && (kept === null || kept === statSync(snap).size)) {
           let held: string | null = null;
           try { held = digest(src.unzstd(target)); } catch { held = null; }
           if (held === digest(readFileSync(snap))) continue;

@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
-import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, codexTurnOf, LONG_WATCH, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, codexTurnOf, GOAL_WORDS, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
 import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
@@ -49,15 +49,15 @@ test("RED codex-cli: the seed's tail names the one wake line as the command the 
   }
 });
 
-test("RED codex-cli: the wake tail names exec's one turn, so a first final answer never ends the work early (forge-hand.the-body.leaves-its.words)", () => {
+test("RED codex-cli: the wake tail names how exec ends a body and what keeps it open, so a first final answer never ends the work early (forge-hand.the-body.leaves-its.words)", () => {
   // RED before: pueo's Luna body (2026-12-19 11:11, rollout 01a28dff) ran its om, read six files, then closed its one exec turn on
   // "I haven't made that change yet … I can't report this wake as complete without doing that work", exit 0, no ah: the seed's
   // turn frame closes each turn on a yield, and under `codex exec` the first close ends the body for good.
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   const dev = JSON.parse(launchPlan({ cap: "codex-cli", prompt: LINE }).argv.find((v) => v.startsWith("developer_instructions=")).slice("developer_instructions=".length));
   const tail = dev.slice(seed.length);
-  assert.match(tail, /ONE turn/);
-  assert.match(tail, /final answer ends the body/);
+  assert.match(tail, /ends the body at a final answer unless a goal you set still stands open/);
+  assert.match(tail, /an open goal opens your next turn by itself/);
   assert.match(tail, /never a status or a plan/);
 });
 
@@ -103,8 +103,8 @@ test("codex itself reads the seed, the wake and the bench's trusted config off t
   assert.equal(input.at(-1).content[0].text, LINE);
 });
 
-// THE LAW'S EDGE (watch.leads-the.wake): a body's orders come from its card alone, and no prompt carries an `aim`. The long watch a
-// forge Codex body hears first names no work and opens no turn, so it rides ahead of the line; nothing else may.
+// THE LAW'S EDGE (watch.leads-the.wake): a body's orders come from its card alone, and no prompt carries an `aim`. The goal words a
+// forge Codex body hears first name no work and open no turn, so they ride ahead of the line; nothing else may.
 test("ONE CARD: every launch's prompt ends on the one wake line, its om rendering the card; no code-composed card piece rides it", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
@@ -112,7 +112,7 @@ test("ONE CARD: every launch's prompt ends on the one wake line, its om renderin
     assert.equal(prompt, cap === "codex-cli" ? codexTurnOf(LINE) : LINE, "the prompt holds the line, byte for byte");
     // RED before: an `aim` sigil invited the body to open (and suspend) a turn, and two environment records rode two cards.
     assert.doesNotMatch(prompt, /lares=`aim`|operator-environment|Then read your stream/);
-    assert.doesNotMatch(LONG_WATCH, /lar:|cold-reader|stream=/, "the watch names no work");
+    assert.doesNotMatch(GOAL_WORDS, /lar:|cold-reader|stream=/, "the goal words name no work");
   }
   const lanai = launchPlan({ cap: "copilot-cli", prompt: LINE, doorsOnly: true }).argv;
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -606,11 +606,12 @@ test("a forge Codex launch over a stale wake hook refuses before anything starts
   assert.equal(spawned, 1, "a lanai room's own home seats its hook: the forge home's is never read for it");
 });
 
-test("RED codex-cli: a forge launch opens the user turn on the long watch and ends it on the one wake line; no other launch hears it (watch.leads-the.wake)", () => {
+test("RED codex-cli: a forge launch opens the user turn on the goal words and ends it on the one wake line; no other launch hears them (goal.carries-the.turn)", () => {
   const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
   const turn = argv.at(-1);
   assert.equal(turn, codexTurnOf(LINE));
-  assert.ok(turn.startsWith(LONG_WATCH) && turn.split("\n").at(-1) === LINE, "the watch leads, the line closes whole");
-  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(LONG_WATCH)), "a lanai room hears the line alone");
-  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE }).argv.some((a) => a.includes(LONG_WATCH)), "a Claude body hears the line alone");
+  assert.ok(turn.startsWith(GOAL_WORDS) && turn.split("\n").at(-1) === LINE, "the goal words lead, the line closes whole");
+  assert.match(turn, /create_goal/, "a goal set inside the run opens the next turn by itself");
+  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(GOAL_WORDS)), "a lanai room hears the line alone");
+  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE }).argv.some((a) => a.includes(GOAL_WORDS)), "a Claude body hears the line alone");
 });

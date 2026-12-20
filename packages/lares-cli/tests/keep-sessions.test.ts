@@ -24,8 +24,7 @@ import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync,
 import { hostname, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
-  SessionsRefused, mirrorSessions, readOrMintDevice, sanitizeClaudeJson, sessionSources, uuid5Url, type SessionSources,
-} from "../src/keep-sessions.js";
+  SessionsRefused, mirrorSessions, readOrMintDevice, sanitizeClaudeJson, sessionSources, uuid5Url, type SessionSources, zstdContentLength } from "../src/keep-sessions.js";
 
 let scratch: string;
 beforeEach(() => { scratch = mkdtempSync(join(tmpdir(), "lar-keep-sessions-")); });
@@ -383,6 +382,37 @@ describe("the keep's transcript choice", () => {
     expect(src.unzstd(kept).toString("utf8")).toBe('{"type":"user","text":"rewritten"}\n');
     // No snapshot outlives the mirror.
     expect(Object.keys(tree(sessions)).filter((k) => k.endsWith(".snap") || k.endsWith(".tmp"))).toEqual([]);
+  });
+
+  test("KS10 RED: by length, a standing transcript reads nothing, a grown one follows, and a whole reading still finds an edit of the same length", () => {
+    const { env, claude } = fakeHome();
+    const src = sources(env), dev = readOrMintDevice(src), ws = join(scratch, "ws");
+    mirrorSessions(src, ws, dev);
+    const sessions = join(ws, "devices", dev.dir, "projects/-home-me-proj/sessions");
+    const source = "projects/-home-me-proj/aaaa.jsonl", kept = join(sessions, "aaaa.jsonl.zst");
+    const first = readFileSync(join(claude, source), "utf8");
+    expect(zstdContentLength(kept)).toBe(Buffer.byteLength(first));
+    const packed: string[] = [], unpacked: string[] = [];
+    const counting: SessionSources = { ...src, zstd: (from, to) => { packed.push(from.split("/").pop()!); return src.zstd(from, to); }, unzstd: (p) => { unpacked.push(p); return src.unzstd(p); } };
+    mirrorSessions(counting, ws, dev, { byLength: true });
+    expect([packed, unpacked]).toEqual([[], []]);
+    const grown = `${first}${'{"type":"user","text":"more"}\n'.repeat(4000)}`;
+    put(claude, source, grown, { ageSec: 9 * HOUR });
+    mirrorSessions(counting, ws, dev, { byLength: true });
+    expect([packed, unpacked]).toEqual([["aaaa.jsonl.zst.snap"], []]);
+    expect(src.unzstd(kept).toString("utf8")).toBe(grown);
+    expect(zstdContentLength(kept)).toBe(Buffer.byteLength(grown));
+    const edited = grown.replace("more", "less");
+    put(claude, source, edited);
+    mirrorSessions(counting, ws, dev, { byLength: true });
+    expect(src.unzstd(kept).toString("utf8")).toBe(grown);
+    mirrorSessions(counting, ws, dev);
+    expect(src.unzstd(kept).toString("utf8")).toBe(edited);
+  });
+
+  test("a kept copy that states no length, or is no zstd at all, reads null", () => {
+    const p = join(scratch, "odd.zst");
+    for (const bytes of [[], [1, 2, 3, 4, 5, 6, 7], [0x28, 0xb5, 0x2f, 0xfd, 0x00, 0x58, 0x01]]) { writeFileSync(p, Buffer.from(bytes)); expect(zstdContentLength(p)).toBeNull(); }
   });
 });
 

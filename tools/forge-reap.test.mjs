@@ -253,27 +253,20 @@ test('the reap crests a bench merged into develop, never one at its cut base, on
   assert.match(lines.join('\n'), /\/b\/pushed · reaped/);
 });
 
-test('kilo answers the proposals: the hand lays its facts and reaps only where a standing proposal answers the very reads it laid', async () => {
+test('RED the hand decides on the reads it just took: no written proposal is waited for, and a stale one sways nothing', async () => {
   const pointer = { title: KILO_POINTER, passes: 'placement talos vulcan' };
-  const list = 'worktree /b/done\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0';
+  const list = 'worktree /b/done\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0worktree /b/wip\0HEAD w\0branch refs/heads/bench/p/p.crosses.west\0\0';
   const removed = [], lines = [];
-  const git = (args, where) => { if (args[1] === 'list') return list; if (args[1] === 'remove') removed.push(args[3]); return ''; };
+  const git = (args, where) => {
+    if (args[1] === 'list') return list;
+    if (args[1] === 'remove') { removed.push(args[3]); return ''; }
+    return args[0] === 'status' && where === '/b/wip' ? '?? packages/a/src/new.ts\0' : '';
+  };
   const wiki = memoryWiki([pointer]);
-  const sweep = () => reap({ house: () => wiki, cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
-  // first sweep: the fact lands, no proposal stands yet (kilo has not answered): the bench keeps
-  await sweep();
-  assert.equal(wiki.get(benchFactTitle('/b/done')).landed, 'yes');
-  assert.deepEqual(removed, []);
-  assert.match(lines.join('\n'), /\/b\/done · kept · no proposal stands yet/);
-  // a proposal over older reads keeps it too
-  wiki.put({ title: proposalTitle('/b/done'), 'msg-to': '/b/done', 'caused-by': 'stale', subscribable: 'reap', why: 'x', 'wake-open': 'no' });
-  await sweep();
-  assert.deepEqual(removed, []);
-  assert.match(lines.at(-1), /proposal answers older reads/);
-  // kilo answers (its pass over the same view): the next sweep reaps, and the fact and its proposal clear
-  vulcanPass(wiki);
-  await sweep();
-  assert.deepEqual(removed, ['/b/done']);
+  wiki.put({ title: proposalTitle('/b/wip'), 'msg-to': '/b/wip', 'caused-by': 'stale', subscribable: 'reap', why: 'x', 'wake-open': 'no' });
+  await reap({ house: () => wiki, cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], out: x => lines.push(x) });
+  assert.deepEqual(removed, ['/b/done'], 'a landed bench leaves on the first sweep; unsaved work stays whatever a stale proposal says');
+  assert.match(lines.join('\n'), /\/b\/wip · kept · uncommitted work/);
   assert.equal(wiki.get(benchFactTitle('/b/done')), undefined);
 });
 

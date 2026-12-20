@@ -16,7 +16,6 @@
 //         (the answer prints as JSON on stdout)
 //   rc 2  the root carries no marker · bad usage
 //   rc 3  no daemon answers at the root's rendezvous name
-import { createConnection } from "node:net";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -48,18 +47,11 @@ export async function sendCustodyFrame(root, frame) {
   } finally {
     if (prior === undefined) delete process.env.LAR_ROOT; else process.env.LAR_ROOT = prior;
   }
-  return await new Promise((settle) => {
-    const sock = createConnection(socketPath);
-    let buf = "";
-    sock.setEncoding("utf8");
-    sock.once("connect", () => sock.write(JSON.stringify(frame) + "\n"));
-    sock.on("data", (chunk) => { buf += chunk; });
-    sock.once("error", () => settle(null));
-    sock.once("close", () => {
-      const line = buf.split("\n")[0] ?? "";
-      try { settle(line ? JSON.parse(line) : null); } catch { settle(null); }
-    });
-  });
+  // One hand asks every one-line question of the vessel: the built asker, as the node package is reached (a refused dial, a close or a bad line reads null).
+  const { askLine } = await import(pathToFileURL(resolve(here, "../packages/lares-cli/dist/src/vessel-ask.js")).href);
+  const asked = await askLine(socketPath, frame);
+  const line = asked.kind === "line" ? asked.line : asked.kind === "closed" ? asked.partial : "";
+  try { return line ? JSON.parse(line) : null; } catch { return null; }
 }
 
 /** The door's whole act, exported so a harness drives it in-process: refuses an unmarked root before any socket opens. */

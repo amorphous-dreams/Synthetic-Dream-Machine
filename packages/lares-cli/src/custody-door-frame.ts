@@ -4,7 +4,7 @@
  */
 import type { Credential, SlotSpec } from "@lararium/mesh/keyslot-door";
 import { udsSocketPath } from "./local-connector.js";
-import { dialRendezvous } from "./vessel-dial.js";
+import { askLine } from "./vessel-ask.js";
 
 export type CustodyFrame =
   | { readonly op: "unlock"; readonly credentials: readonly Credential[]; readonly face?: number; readonly all?: boolean }
@@ -44,22 +44,11 @@ export type CustodyDoorAnswer = Record<string, unknown> & { readonly op?: string
  * answers (no socket, a refused connect, a closed line with no answer). An unlock waits as long as the vessel
  * takes to compose again: nothing here times it out. The frame rides the one dial every call takes (vessel-dial.ts).
  */
-export function sendCustodyFrame(frame: CustodyFrame, dataDir?: string | null, signal?: AbortSignal): Promise<CustodyDoorAnswer | null> {
-  const path = udsSocketPath(dataDir);
-  return new Promise((settle) => {
-    const sock = dialRendezvous(path);
-    // A caller that stops waiting hangs up: its socket never rests open beside a vessel that cannot answer.
-    signal?.addEventListener("abort", () => { sock.destroy(); settle(null); }, { once: true });
-    let buf = "";
-    sock.setEncoding("utf8");
-    sock.once("connect", () => { sock.write(JSON.stringify(frame) + "\n"); });
-    sock.on("data", (chunk: string) => { buf += chunk; });
-    sock.once("error", () => settle(null));
-    sock.once("close", () => {
-      const line = buf.split("\n")[0] ?? "";
-      if (!line) { settle(null); return; }
-      try { settle(JSON.parse(line) as CustodyDoorAnswer); } catch { settle(null); }
-    });
-  });
+export async function sendCustodyFrame(frame: CustodyFrame, dataDir?: string | null, signal?: AbortSignal): Promise<CustodyDoorAnswer | null> {
+  const asked = await askLine(udsSocketPath(dataDir), frame, signal);
+  // A caller that stops waiting hangs up (the asker destroys its socket); a line lost, refused or bad reads as no answer.
+  // A hang-up mid-line still gives the bytes that came: the first line of what arrived.
+  const line = asked.kind === "line" ? asked.line : asked.kind === "closed" ? asked.partial : "";
+  if (!line) return null;
+  try { return JSON.parse(line) as CustodyDoorAnswer; } catch { return null; }
 }
-

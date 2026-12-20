@@ -266,6 +266,37 @@ export function ensureRealmLabel(projections: string, slug: string, id: string |
   return { label, minted: true, line };
 }
 
+/** What one pass over the labels did: each pet name whose own-named wiki it minted, and the one line each malformed name drew. */
+export interface OwnWikiHeal { readonly minted: readonly string[]; readonly lines: readonly string[] }
+
+/**
+ * A REALM ALWAYS HOLDS A WIKI OF ITS OWN NAME (operator ruling): each label this house holds whose own-named wiki stands missing
+ * (`standing` names the wikis that stand) mints it through `mint` (the one `init-wiki` act, which completes a partial shell and
+ * changes nothing the second time), and the new wiki joins that same label. A pet name that reads no wiki word (a capital, a
+ * space, a dot) mints none and draws one line; a name no label holds is never reached; the private slugs and a slug another realm
+ * holds join no regrouping. A mint that refuses leaves its line and the label as it stood.
+ */
+export async function healOwnWikis(
+  projections: string, standing: ReadonlySet<string>, mint: (slug: string) => Promise<{ readonly id: string | null }>,
+): Promise<OwnWikiHeal> {
+  const minted: string[] = [];
+  const lines: string[] = [];
+  const labels = readRealmLabels(projections);
+  for (const label of labels) {
+    const pet = label.petName;
+    if (standing.has(pet) || isPrivateProjectionSlug(pet)) continue;
+    if (!WIKI_WORD.test(pet)) { lines.push(`${pet}: the pet name reads no wiki word (a-z, 0-9, '_', '-'), so the realm mints no wiki of its own name`); continue; }
+    if (labels.some((o) => o !== label && (o.realms.some((r) => r.slug === pet) || o.bags.includes(pet)))) continue;
+    try {
+      const made = await mint(pet);
+      placeInRealm(projections, pet, { slug: pet, id: made.id });
+      minted.push(pet);
+      lines.push(`${pet}: the realm holds no wiki of its own name, and the mint stood "${pet}" in it`);
+    } catch (err) { lines.push(`${pet}: the mint of its own-named wiki refused (${err instanceof Error ? err.message : String(err)})`); }
+  }
+  return { minted, lines };
+}
+
 /**
  * A RETIRE RELEASES THE SLUG'S REALM ID (`lares wiki retire`): the canon realm id a label recorded for `slug` reads null again,
  * since the working layer it named left the vessel's ledger; the next mint's door records the realm that stands then

@@ -14,6 +14,7 @@
  */
 
 import { dialRendezvous, rendezvousRelayed } from "./vessel-dial.js";
+import { askLine } from "./vessel-ask.js";
 import { existsSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { rendezvousPath } from "@lararium/mesh/rendezvous-path";
@@ -207,41 +208,21 @@ export interface WhoHoldsAnswer {
 
 export function whoHolds(dataDir?: string | null, requestId?: string): Promise<WhoHoldsAnswer | null> {
   const path = udsSocketPath(dataDir);
-  return new Promise((resolve) => {
-    let settled = false;
-    const done = (v: WhoHoldsAnswer | null): void => {
-      if (settled) return;
-      settled = true;
-      try { sock.destroy(); } catch { /* already gone */ }
-      resolve(v);
-    };
-    const sock = dialRendezvous(path);
-    sock.setEncoding("utf8");
-    let buf = "";
-    sock.once("connect", () => { sock.write(JSON.stringify({ holder: "?", ...(requestId !== undefined ? { requestId } : {}) }) + "\n"); });
-    sock.on("data", (c: string) => {
-      buf += c;
-      const nl = buf.indexOf("\n");
-      if (nl === -1) return;
-      try {
-        const line = JSON.parse(buf.slice(0, nl)) as { holder?: unknown; errorMessage?: unknown; serving?: unknown; inFlight?: unknown; oldest?: unknown; held?: unknown; step?: unknown };
-        const holder = typeof line.holder === "string" ? line.holder : null;
-        const message = typeof line.errorMessage === "string" ? line.errorMessage : "";
-        // THE LIVE SEAT ANSWERS `serving` (the front answers the probe itself): a vessel that serves verbs, its act in
-        // flight behind whatever the island runs. Only a holder that says it serves reads so; a park still reads parked.
-        if (line.serving === true) {
-          const o = line.oldest as { requestId?: unknown; verb?: unknown } | null | undefined;
-          const oldest = o && typeof o === "object" ? { verb: typeof o.verb === "string" ? o.verb : "?", ...(typeof o.requestId === "string" ? { requestId: o.requestId } : {}) } : null;
-          const st = line.step as { step?: unknown; n?: unknown } | null | undefined;
-          const step = st && typeof st === "object" && typeof st.step === "string" && typeof st.n === "number" ? { step: st.step, n: st.n } : null;
-          done({ phase: "serving", holder, message, oldest, ...(typeof line.inFlight === "number" ? { inFlight: line.inFlight } : {}), ...(typeof line.held === "boolean" ? { held: line.held } : {}), ...(step !== null ? { step } : {}) });
-          return;
-        }
-        done({ phase: "parked", holder, message });
-      } catch { done(null); }
-    });
-    sock.once("error",   () => done(null));
-    sock.once("close", () => done(null));
+  return askLine(path, { holder: "?", ...(requestId !== undefined ? { requestId } : {}) }).then((asked): WhoHoldsAnswer | null => {
+    if (asked.kind !== "line") return null;
+    try {
+      const line = JSON.parse(asked.line) as { holder?: unknown; errorMessage?: unknown; serving?: unknown; inFlight?: unknown; oldest?: unknown; held?: unknown; step?: unknown };
+      const holder = typeof line.holder === "string" ? line.holder : null;
+      const message = typeof line.errorMessage === "string" ? line.errorMessage : "";
+      // THE LIVE SEAT ANSWERS `serving` (the front answers the probe itself): a vessel that serves verbs, its act in
+      // flight behind whatever the island runs. Only a holder that says it serves reads so; a park still reads parked.
+      if (line.serving !== true) return { phase: "parked", holder, message };
+      const o = line.oldest as { requestId?: unknown; verb?: unknown } | null | undefined;
+      const oldest = o && typeof o === "object" ? { verb: typeof o.verb === "string" ? o.verb : "?", ...(typeof o.requestId === "string" ? { requestId: o.requestId } : {}) } : null;
+      const st = line.step as { step?: unknown; n?: unknown } | null | undefined;
+      const step = st && typeof st === "object" && typeof st.step === "string" && typeof st.n === "number" ? { step: st.step, n: st.n } : null;
+      return { phase: "serving", holder, message, oldest, ...(typeof line.inFlight === "number" ? { inFlight: line.inFlight } : {}), ...(typeof line.held === "boolean" ? { held: line.held } : {}), ...(step !== null ? { step } : {}) };
+    } catch { return null; }
   });
 }
 
@@ -318,37 +299,16 @@ type ReadOnlyOp = "receipt" | "cancel";
  * with no line resolves `{state:"unanswered"}`.
  */
 function readOnlyQuery(op: ReadOnlyOp, requestId: string, opts: { dataDir?: string | null }): Promise<ReceiptAnswer> {
-  const socketPath = udsSocketPath(opts.dataDir);
-  return new Promise<ReceiptAnswer>((resolve, reject) => {
-    let settled = false;
-    const sock = dialRendezvous(socketPath);
-    let buf = "";
-    const settle = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      fn();
-    };
-    sock.setEncoding("utf8");
-    sock.on("connect", () => { sock.write(JSON.stringify({ op, requestId }) + "\n"); });
-    sock.on("data", (chunk: string) => {
-      buf += chunk;
-      const nl = buf.indexOf("\n");
-      if (nl === -1) return;
-      const line = buf.slice(0, nl);
-      try {
-        const r = JSON.parse(line) as ReceiptAnswer;
-        settle(() => { sock.end(); resolve(r); });
-      } catch {
-        settle(() => { sock.destroy(); reject(new Error(`bad ${op}-receipt json from local channel`)); });
-      }
-    });
-    sock.on("error", (e: NodeJS.ErrnoException) => {
-      settle(() => {
-        if (e.code === "ENOENT" || e.code === "ECONNREFUSED") reject(new UdsUnreachable(e.message));
-        else reject(e);
-      });
-    });
-    sock.on("close", () => { settle(() => { resolve({ requestId, state: "unanswered" }); }); });
+  return askLine(udsSocketPath(opts.dataDir), { op, requestId }).then((asked): ReceiptAnswer => {
+    if (asked.kind === "line") {
+      try { return JSON.parse(asked.line) as ReceiptAnswer; }
+      catch { throw new Error(`bad ${op}-receipt json from local channel`); }
+    }
+    if (asked.kind === "failed") {
+      if (asked.error.code === "ENOENT" || asked.error.code === "ECONNREFUSED") throw new UdsUnreachable(asked.error.message);
+      throw asked.error;
+    }
+    return { requestId, state: "unanswered" };
   });
 }
 
@@ -402,42 +362,19 @@ export async function invokeLocal(
   // the vessel's durable outcome back (`queryReceipt`). The call holds until the vessel's line, a transport close, or the
   // caller's own signal; no clock and no budget crosses the wire or ends the wait here.
   const requestId = opts.requestId ?? newRequestId();
-  return await new Promise<SubmitResult>((resolve, reject) => {
-    const sock = dialRendezvous(socketPath);
-    let buf = "";
-    let settled = false;
-    let sent = false;
-    const settle = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      opts.signal?.removeEventListener("abort", onAbort);
-      try { sock.destroy(); } catch { /* already gone */ }
-      fn();
-    };
-    const onAbort = (): void => settle(() => reject(new LocalInvocationAborted(`local verb "${verb}" aborted by its own caller`)));
-    opts.signal?.addEventListener("abort", onAbort, { once: true });
-    const lost = (): OutcomeUnknown => new OutcomeUnknown(verb, requestId);
-    sock.setEncoding("utf8");
-    sock.on("connect", () => {
-      sent = true;
-      sock.write(JSON.stringify({ verb, args, requestedBy, requestId, ...(opts.effectKey !== undefined && { effectKey: opts.effectKey }), ...(seat && { seat: "ai" }) }) + "\n");
-    });
-    sock.on("data", (chunk: string) => {
-      buf += chunk;
-      const nl = buf.indexOf("\n");
-      if (nl === -1) return;
-      const line = buf.slice(0, nl);
-      try { const r = JSON.parse(line) as SubmitResult; settle(() => resolve(r)); }
-      catch { settle(() => reject(lost())); }
-    });
-    // A HANG-UP WITH NO ANSWER LINE ends this wait, never the act: the request id reads the outcome back.
-    sock.on("end", () => settle(() => reject(lost())));
-    sock.on("close", () => settle(() => reject(sent ? lost() : new UdsUnreachable("local socket closed before the line left"))));
-    sock.on("error", (e: NodeJS.ErrnoException) => {
+  const asked = await askLine(socketPath, { verb, args, requestedBy, requestId, ...(opts.effectKey !== undefined && { effectKey: opts.effectKey }), ...(seat && { seat: "ai" }) }, opts.signal);
+  // A HANG-UP WITH NO ANSWER LINE ends this wait, never the act: the request id reads the outcome back.
+  const lost = (): OutcomeUnknown => new OutcomeUnknown(verb, requestId);
+  switch (asked.kind) {
+    case "aborted": throw new LocalInvocationAborted(`local verb "${verb}" aborted by its own caller`);
+    case "line":
+      try { return JSON.parse(asked.line) as SubmitResult; } catch { throw lost(); }
+    case "closed": throw asked.sent ? lost() : new UdsUnreachable("local socket closed before the line left");
+    case "failed": {
       // ONCE THE LINE LEFT, no fault names a verdict. Before it: ENOENT (no socket file) / ECONNREFUSED (stale) → no daemon holds the sock.
-      if (sent) settle(() => reject(lost()));
-      else if (e.code === "ENOENT" || e.code === "ECONNREFUSED") settle(() => reject(new UdsUnreachable(e.message)));
-      else settle(() => reject(e));
-    });
-  });
+      if (asked.sent) throw lost();
+      if (asked.error.code === "ENOENT" || asked.error.code === "ECONNREFUSED") throw new UdsUnreachable(asked.error.message);
+      throw asked.error;
+    }
+  }
 }
