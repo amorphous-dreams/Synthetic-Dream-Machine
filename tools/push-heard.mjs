@@ -15,6 +15,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { NODE_FORGE, isBenchBranch, pushedTitleOf, repoNameOf } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 
 const exec = promisify(execFile);
 const ZERO = /^0+$/;
@@ -80,7 +81,7 @@ export const originHeads = (remote) => async (branches) => {
 /** The door's put, through the `lares` on PATH (or `LARES_BIN`), into the forge wiki. */
 export const putInForge = (env = process.env) => (title, fields) => {
   const bin = (env.LARES_BIN ?? "").trim();
-  const args = ["put", `title=${title}`, "recipe=forge", `fields=${JSON.stringify(fields)}`];
+  const args = ["put", `title=${wikiTitle("forge", title)}`, `fields=${JSON.stringify(fields)}`];
   return bin ? exec(process.execPath, [bin, ...args]) : exec("lares", args);
 };
 

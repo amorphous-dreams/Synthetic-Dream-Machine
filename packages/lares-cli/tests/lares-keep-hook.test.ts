@@ -60,7 +60,7 @@ describe("the keep hook at a session's end", () => {
     expect(out.status).toBe(0);
     expect(out.ms).toBeLessThan(1400);
     expect(out.keep!.argv).toEqual(["rite", "keep", "if-due=true", "json=false"]);
-    expect(out.put!.argv).toEqual(["put", "title=$:/status/lares/keep-last", "file=-", "recipe=default"]);
+    expect(out.put!.argv).toEqual(["put", "title=$:/status/lares/keep-last", "file=-"]);
     expect(out.put!.house).toBe(out.house);
     expect(out.put!.stdin).toMatch(/^keep hook: session end \(exit\); lares rite keep if-due=true\n/);
     expect(out.put!.stdin).toContain("keep: no keep lei holds a return");

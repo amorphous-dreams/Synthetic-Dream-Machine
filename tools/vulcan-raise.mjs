@@ -77,6 +77,7 @@ import { OWED_LIGHT_FIELDS, OWES_OPERATOR_LIGHT, RAISE_OWED_BREATH, trunkFactTit
 import { markPathOf, readMarkAt, writeMarkAt } from '../packages/lares-cli/src/rite-kukulu-mark.ts';
 import { forgeClosure, forgeInputs } from './raise-plan.mjs';
 import { forgeRecord, readForgeTrunk, seatOf } from './forge-config.mjs';
+import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { containsOver, foldHands, forgeRuns, hearTrunk, trunkFolds } from './talos-land.mjs';
 
 /** The env word a rite this hand runs carries: the hand's own pid, so the raise's tail never ends the keeper that runs it. */
@@ -487,7 +488,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     trunkName,
     seat,
     read: (title) => forgeRecord(title, laresCmd),
-    put: (title, fields, unset = []) => lares(['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
+    put: (title, fields, unset = []) => lares(['put', `title=${wikiTitle('forge', title)}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
     house: standingRevision,
     rite: async () => riteOf(await procCmdlines(), process.pid, await pidSpaceOf('self')),

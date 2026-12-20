@@ -3246,7 +3246,8 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     const moved = takes["text"]!.replace("name=`tag-add` params=`takes/list ~", "name=`tag-add` params=`takes/list default/stamped ~");
     expect(moved).not.toBe(takes["text"]);
     named.engine.wiki.addTiddler({ ...takes, text: moved, "$origin-bag": DAEMON });
-    expect(await r.call("put", { recipe: "lares", title: "In lares", text: "x", create: true })).toMatchObject({ recipe: "lares", decision: "put" });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "lares"), owner: "worn", slug: "lares", petname: "lares", space: "lares" });
+    expect(await r.call("put", { title: "lar://lares/#In%20lares", text: "x", create: true })).toMatchObject({ recipe: "lares", decision: "put" });
     await named.landed();
     expect(named.engine.wiki.getTiddler("In lares")?.fields["tags"]).toEqual(["stamped"]);
     expect(await r.call("put", { title: "In default", text: "x", create: true })).toMatchObject({ recipe: "default", decision: "put" });

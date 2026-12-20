@@ -448,7 +448,7 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
       writeFileSync(join(b.dir, "compose.yml"), "name: lares-surface\nservices: {}\n");
       const box = join(b.dir, "house", "run", "outbox");
       const run = (argv: string[], input = ""): { status: number | null; stderr: string } => spawnSync(process.execPath, [BIN, ...argv], { env: { ...b.env, TERM: "dumb" }, encoding: "utf8", input });
-      const r = run(["put", "title=Room 4", "file=-", "recipe=default"], "the down's closing words");
+      const r = run(["put", "title=Room 4", "file=-"], "the down's closing words");
       expect(r.status, r.stderr).toBe(6);
       expect(r.stderr).toMatch(/no-vessel/);
       const [name] = readdirSync(box);
