@@ -15,6 +15,7 @@ import {
   type OfferingVerdict,
 } from "./plugin-offering.js";
 import { type LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { plainField, type StoredLarRecord } from "./stored-value.js";
 import { storedLarRecord } from "./stored-record.js";
 
@@ -127,3 +128,5 @@ export async function verifiedPluginOfferingsFromDoc(doc: LarDoc | undefined | n
   }
   return out;
 }
+
+export async function landOfferingAnnounce(board: Landing<LarDoc>, offering: PluginOffering): Promise<void> { await landOn(board, (draft) => writeOfferingAnnounce(draft, offering)); }

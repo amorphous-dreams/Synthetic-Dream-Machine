@@ -44,6 +44,7 @@
 
 import { VOUCH_EDGE_DOMAIN } from "./domains.js";
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { CABAL_INVITE_DOMAIN, cabalInviteBytes, type CabalInvite } from "./cabal-invite.js";
 import { sha256HexSync, canonicalJson } from "./crypto.js";
@@ -159,3 +160,5 @@ export async function verifiedVouchesFromRecords(
   // discounting a crossing forever.
   return candidates.filter((c, i) => verdicts[i] === true && !shadowed.has(vouchEdgeId(c)));
 }
+
+export async function landVouch(board: Landing<LarDoc>, invite: CabalInvite): Promise<void> { await landOn(board, (draft) => writeVouch(draft, invite)); }

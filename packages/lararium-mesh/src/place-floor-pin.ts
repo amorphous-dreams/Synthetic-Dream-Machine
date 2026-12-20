@@ -41,6 +41,9 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/place-floor-pin
  */
 import type { LarDoc } from "./base-doc.js";
+import { writePlaceKelEvent } from "./place-kel-board.js";
+import { writeCarriageEntry, writeRollAnchor } from "./carriage-board.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { CARRIAGE_ENTRY_PREFIX } from "./carriage-board.js";
 import { carriageEntryActCid, foldCarriageDetails, isCarriageDescendant, resolveAnchoredChain, rollAnchorCid, type CarriageAncestry, type CarriageEntry, type RollAnchor } from "./carriage-registry.js";
@@ -359,4 +362,14 @@ export async function placeArmFor(entries: readonly CarriageEntry[], roster: Kah
   }
   if (lineage.length + anchors.length > PLACE_LINEAGE_BOUND) return null;
   return { kind: "place", contract, lineage: [...lineage, ...anchors], sealLineage: seals };
+}
+
+/** What lands on a carriage board together: roll anchors, entries, floor pins and the place-kel events beside them. */
+export async function landCarriage(board: Landing<LarDoc>, put: { readonly anchors?: readonly RollAnchor[]; readonly entries?: readonly CarriageEntry[]; readonly pins?: readonly PlaceFloorPinStatement[]; readonly kel?: readonly { readonly aid: string; readonly event: PlaceKelEvent }[] }): Promise<void> {
+  await landOn(board, (draft) => {
+    for (const anchor of put.anchors ?? []) writeRollAnchor(draft, anchor);
+    for (const entry of put.entries ?? []) writeCarriageEntry(draft, entry);
+    for (const pin of put.pins ?? []) writePlaceFloorPin(draft, pin);
+    for (const { aid, event } of put.kel ?? []) writePlaceKelEvent(draft, aid, event);
+  });
 }

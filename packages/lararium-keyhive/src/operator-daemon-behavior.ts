@@ -1824,8 +1824,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       // The view's own options: its engine and composition, and the floor's public snapshots; no reach beyond the view.
       const visitOpts = (view: Pick<FaceEngine, "tw5" | "composite">) => ({ tw5: view.tw5, composite: view.composite, ...(memeOpts.floorCanon ? { floorCanon: memeOpts.floorCanon } : {}) });
-      const visited = (verb: string, routed: VerbReactor, make: (opts: ReturnType<typeof visitOpts>) => VerbReactor): VerbReactor =>
-        crossFaceReactor(verb, routed, (view) => make(visitOpts(view)), crossPorts);
+      const visited = (verb: string, routed: VerbReactor, make: (opts: ReturnType<typeof visitOpts>) => VerbReactor, fold?: CrossFacePorts["fold"]): VerbReactor =>
+        crossFaceReactor(verb, routed, (view) => make(visitOpts(view)), fold === undefined ? crossPorts : { ...crossPorts, fold });
       const lane = (verb: string, make: (opts: MemeVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceLaneReactor(verb, make(memeOpts), (faceLane) => make({ ...memeOpts, faceLane }), lanePorts), make);
       // ONE DOOR READS AND WRITES: `meme-get` stands internal (no surface declares it, no lane carries it, no chore-free seat), the
@@ -1908,8 +1908,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       const engineOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: leaveOver(ctx), ...(realmLabels === undefined ? {} : { realmLabels }), directory, wikis: namedWikiEnginesOf(ctx, memeOpts) };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
-        visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), { ...enginePorts, fold: (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx) },
-          (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make);
+        visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
+          (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
       const projects = visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor);
       registry.register("meme-project", async (args, vctx) => {

@@ -35,7 +35,7 @@
  */
 
 import type { Repo } from "@automerge/automerge-repo";
-import { antigenEntriesFromBoard, writeAntigenEntry } from "@lararium/mesh/antigen-board";
+import { antigenEntriesFromBoard, landAntigen } from "@lararium/mesh/antigen-board";
 import {
   antigenActCid,
   signAntigenEntry,
@@ -191,7 +191,7 @@ async function landAntigenEntry(repo: Repo, handle: Awaited<ReturnType<typeof ma
     throw new NexusKapaeError("refusing to write: the signed entry does not verify against the seated roster (fail-closed).");
   }
   if (beforeWrite) await beforeWrite();
-  handle.change((d) => writeAntigenEntry(d, entry));
+  await landAntigen(handle, entry);
   await repo.flush();
   const folded = await foldAntigenSet(antigenEntriesFromBoard(handle.doc()), roster, verifier);
   return {

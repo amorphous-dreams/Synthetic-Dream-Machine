@@ -35,7 +35,7 @@ import type { WardCredential } from "../ward-credential.js";
 import type { Repo } from "@automerge/automerge-repo";
 import {
   signEdgeKapae,
-  writeEdgeKapae,
+  landEdgeKapae,
   edgeLineHeads,
   type EdgeAuthority,
   type EdgeHand,
@@ -309,9 +309,11 @@ export async function runEdgeKapae(opts: EdgeKapaeOptions): Promise<EdgeKapaeRes
       ? await prepareHolderFrontier({ realm, board: before.handle.doc(), voucher: signers[0]!.signer,
         counted: [...holderRaiseCids(before.counted.acts, voucherEdges), ...(opts.raised ? [act.actCid] : [])],
         signer: { key: signers[0]!.signer, sign: signers[0]!.sign } }) : null;
-    before.handle.change((d) => { writeEdgeKapae(d, act); if (registered) landFleetFrontier(d, registered);
+    await landEdgeKapae(before.handle, [act], (d) => {
+      if (registered) landFleetFrontier(d, registered);
       if (realmHead) registerRealmFrontierInto(d, realmHead);
-      if (holderHead) registerHandFrontierInto(d, holderHead); });
+      if (holderHead) registerHandFrontierInto(d, holderHead);
+    });
     // AN ACT STANDS THE REALM UNDER ITS NEXUS, once it landed: the ledger keeps the first act's word
     // (kapae#/edge-hands), and an act refused before its write pins nothing.
     if (realm !== undefined) await noteVesselRealm(repo, vesselKey, realm, realmNexus!);

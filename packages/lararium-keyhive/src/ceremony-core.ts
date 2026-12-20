@@ -44,7 +44,6 @@
 
 import type { Repo } from "@lararium/mesh/automerge";
 import {
-  IDENTITIES_NAMESPACE,
   SECRET_HOME_ID,
   MESH_CABAL_SENTINEL_URI,
   CAP_EVENT_TAG,
@@ -93,7 +92,7 @@ import { ownEntry } from "@lararium/mesh/stored-value";
 import { type VesselFaceTagDoor } from "@lararium/mesh/vessel-face-tag";
 
 import { bytesToBase64, base64ToBytes } from "./bytes-base64.js";
-import { buildCeremonyTiddlers } from "@lararium/mesh/cold-boot-ceremony";
+import { buildCeremonyTiddlers, landCeremonyTiddlers } from "@lararium/mesh/cold-boot-ceremony";
 import { webDigest, hex as hexEncode } from "@lararium/mesh/crypto";
 import { plainEntries, type StoredTiddlers } from "@lararium/mesh/stored-value";
 import { storedRecord } from "@lararium/mesh/stored-record";
@@ -513,14 +512,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
 
   // The operator's own identity + circle tiddlers land on the planes that now carry this face's tag.
   const ceremonyTiddlers = buildCeremonyTiddlers(atom.key, vesselDisplayName);
-  for (const t of ceremonyTiddlers) {
-    const handle = t.bag === IDENTITIES_NAMESPACE ? identitiesHandle : circlesHandle;
-    handle.change((doc) => {
-      if (!ownEntry(doc.tiddlers, t.title)) {
-        doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } });
-      }
-    });
-  }
+  await landCeremonyTiddlers(identitiesHandle, circlesHandle, ceremonyTiddlers);
 
   // The cabal stands WITH the face, seated on the PersonaGroup that can actually hold a seat in it.
   // THE SENTINEL SEEDS FROM THE HEARTH. A constant seed named one cabal on every vessel; the hearth's AID names
@@ -1023,22 +1015,8 @@ export async function runApplyAdmitPayload(
   const personaUrl = payload.personaUrl;
 
   const ceremonyTiddlers = buildCeremonyTiddlers(atom.key, vesselDisplayName);
-  for (const t of ceremonyTiddlers) {
-    // A shared document is not held yet on a fresh device; the founder seeded it, and this device's own entry joins it on a boot that holds it.
-    if (t.bag === IDENTITIES_NAMESPACE) {
-      identitiesHandle?.change((doc) => {
-        if (!ownEntry(doc.tiddlers, t.title)) {
-          doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } });
-        }
-      });
-    } else {
-      circlesHandle?.change((doc) => {
-        if (!ownEntry(doc.tiddlers, t.title)) {
-          doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } });
-        }
-      });
-    }
-  }
+  // A shared document is not held yet on a fresh device; the founder seeded it, and this device's own entry joins it on a boot that holds it.
+  await landCeremonyTiddlers(identitiesHandle, circlesHandle, ceremonyTiddlers);
 
   // The joinee's DYAD: its veil derives off its OWN veil root, scoped by the group it joins. No group
   // root stands on this vessel, so the slot lands binding:null — presented, not yet gathered — and

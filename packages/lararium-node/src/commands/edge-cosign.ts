@@ -20,7 +20,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/edge-hands
  */
 import type { Repo } from "@automerge/automerge-repo";
-import { signEdgeKapae, writeEdgeKapae, edgeLineHeads, type EdgeKapaeVerdict, type EdgeSigner } from "@lararium/mesh/edge-kapae";
+import { signEdgeKapae, landEdgeKapae, edgeLineHeads, type EdgeKapaeVerdict, type EdgeSigner } from "@lararium/mesh/edge-kapae";
 import { realmEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { realmEdgeAuthority } from "@lararium/mesh/realm-edges";
 import { readLedgeredVouches } from "@lararium/mesh/edge-ledger";
@@ -233,9 +233,7 @@ export async function runEdgeCosign(opts: { readonly partial: unknown; readonly 
   const head = standing.frontier ? own : await prepareRealmFrontier({ realm: partial.scope, board: before.handle.doc(), lineage: leaseCharter.lineage,
     counted, signers: held.slice(0, leaseCharter.roster.threshold).map((s) => ({ key: s.verifyingKey, sign: s.sign })) });
   await note();
-  before.handle.change((d) => { writeEdgeKapae(d, standing.act);
-    if (standing.frontier) landFrontierCarry(d, standing.frontier);
-    else registerRealmFrontierInto(d, head); });
+  await landEdgeKapae(before.handle, [standing.act], (d) => { if (standing.frontier) landFrontierCarry(d, standing.frontier); else registerRealmFrontierInto(d, head); });
   await opts.repo.flush();
   // Read the act BACK through the counting fold: the door reports standing, never the gesture.
   const after = await read();

@@ -14,14 +14,14 @@ const SECS = +(process.env.SECS ?? 40), run = async (how, n) => {
   const stat = () => new Promise(r => { sv.once("message", r); sv.send({ stat: 1 }) })
   const cs = [0, 1, 2].map(i => client(`${url}/?c=${i}`, {}, { retry: { initialMs: 2, maxMs: 10, stableMs: 1 } })); await Promise.all(cs.map(c => c.adapter.connected()))
   await Promise.all(cs.flatMap(c => urls.map(u => c.repo.find(u)))); await sleep(500)
-  const rows = [await stat()]; const end = performance.now() + SECS * 1000
+  const reads = [await stat()]; const end = performance.now() + SECS * 1000
   for (let part = 1; part <= 4; part++) {
     await Promise.all(cs.map(async (c, i) => { while (performance.now() < end - SECS * 1000 * (1 - part / 4)) { if (how === "steady") { await sleep(50); continue } how === "cut" ? sv.send({ cut: `/?c=${i}` }) : sockets.get(`${url}/?c=${i}`).close(); await until(() => c.adapter.status !== "connected", 1000, 2); await until(() => c.adapter.status === "connected", 8000, 2) } }))
-    rows.push(await stat())
+    reads.push(await stat())
   }
-  await Promise.all(cs.map(c => c.repo.shutdown())); await sleep(500); rows.push(await stat()); sv.kill()
-  const a = rows[0], z = rows.at(-1), d = z.conns - a.conns
-  say(`${how}, ${n} open document(s): reconnects`, d, "| heap MB", rows.map(r => +r.heap.toFixed(1)), "| rss MB", rows.map(r => Math.round(r.rss)), "| engine MB", a.wasm, "->", z.wasm, d ? `| heap left per reconnect ${((z.heap - a.heap) * 1024 / d).toFixed(1)} KB` : "")
+  await Promise.all(cs.map(c => c.repo.shutdown())); await sleep(500); reads.push(await stat()); sv.kill()
+  const a = reads[0], z = reads.at(-1), d = z.conns - a.conns
+  say(`${how}, ${n} open document(s): reconnects`, d, "| heap MB", reads.map(r => +r.heap.toFixed(1)), "| rss MB", reads.map(r => Math.round(r.rss)), "| engine MB", a.wasm, "->", z.wasm, d ? `| heap left per reconnect ${((z.heap - a.heap) * 1024 / d).toFixed(1)} KB` : "")
 }
 await Promise.all([run("cut", "1"), run("close", "1"), run("cut", "10"), run("steady", "1")])
 process.exit(0)

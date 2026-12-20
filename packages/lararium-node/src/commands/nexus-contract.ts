@@ -41,6 +41,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/membership-doctrine#/the-operator-contract
  */
 
+import { landCarriage } from "@lararium/mesh/place-floor-pin-door";
 import type { Repo } from "@automerge/automerge-repo";
 import {
   judgeNexusActPartial,
@@ -54,7 +55,6 @@ import {
 import { type PartialVerdict } from "@lararium/mesh/edge-partial";
 import {
   carriageEntriesFromBoard,
-  writeCarriageEntry,
   presentationFromBoardDoc,
   rollAnchorsFromBoard,
   carriageAncestryFromBoard,
@@ -117,7 +117,6 @@ import { type KahuQuorumSeats, type QuorumSignature } from "@lararium/mesh/kapae
 import {
   signPlaceFloorPin,
   readPlaceFloorPin,
-  writePlaceFloorPin,
   foldClaimHead,
   type PlaceFloorPinStatement,
 } from "@lararium/mesh/place-floor-pin-door";
@@ -125,7 +124,7 @@ import { hexToBytes } from "@lararium/mesh/crypto";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { CARRIAGE_CARRIER_DOMAIN, PLACE_FLOOR_PIN_DOMAIN } from "@lararium/mesh/domains";
 import { verifyPlaceKel, decodePlaceKelEvent, type PlaceKelEvent } from "@lararium/mesh/vessel-kel";
-import { writePlaceKelEvent } from "@lararium/mesh/place-kel-board";
+import {} from "@lararium/mesh/place-kel-board";
 import { readNexusDoc } from "../nexus-doc.js";
 import { hearthSovereignPin } from "../hearth-sovereign-pin.js";
 
@@ -458,13 +457,7 @@ async function landEntry(core: ContractCore, repo: Repo, action: CarriageAction,
   const { handle, nym, roster } = core;
   // The last check reads the board as it stands at the write; the write follows it with no await between.
   if (beforeWrite) await beforeWrite();
-  handle.change((d) => {
-    writeCarriageEntry(d, entry);
-    if (core.floorPin) {
-      writePlaceFloorPin(d, core.floorPin);
-      for (const event of core.placeKel) writePlaceKelEvent(d, core.floorPin.aid, event);
-    }
-  });
+  await landCarriage(handle, { entries: [entry], ...(core.floorPin ? { pins: [core.floorPin], kel: core.placeKel.map((event) => ({ aid: core.floorPin!.aid, event })) } : {}) });
   await repo.flush();
 
   // ONE FOLD OF THE WRITTEN BOARD, TWO PROJECTIONS. THE TWO FOLDS STAY TWO: members and carriers read as

@@ -21,9 +21,9 @@
  * (the write stands in memory and rests nowhere yet), `rested: false` and an answer naming no decision the pour knows all KEEP
  * the entry, and the next pour sends it again under the same request id.
  *
- * A NOT-YET IS NO FINAL NO. `wiki-unreached` answers a house still seating its wikis, `vessel-composing` a vessel between two compositions, `vessel-stops` a vessel letting go of its
- * store with the act unrun: the entry waits, never held, under a fresh
- * request id (the vessel keeps the old id's refusal and would hand it back).
+ * A NOT-YET IS NO FINAL NO. `wiki-unreached` answers a house still seating its wikis, `vessel-composing` a vessel between two
+ * compositions, `vessel-stops` a vessel letting go of its store with the act unrun: the entry waits, never held, under a fresh
+ * request id (the vessel keeps the first id's refusal and would hand it back).
  *
  * OLD STATE NEVER LANDS OVER NEW FROM THE SAME OUTBOX. Where a whole-page put lands, an older whole-page put of that title still
  * resting is HELD for a hand, its words kept. A newer value another body wrote stays outside this outbox's sight.
@@ -185,7 +185,7 @@ export const RESTING = "resting before it is sent";
 /**
  * REST ONE WRITE BEFORE IT GETS SENT, marked in flight by this process. The same intent already resting keeps its request id (a
  * caller that lost its answer and sends again lands nothing twice); a HELD one takes a fresh id, since its hand sends again
- * on purpose and the house would otherwise hand back the old refusal. Null where this process names no outbox.
+ * on purpose and the house would otherwise hand back the refusal it keeps. Null where this process names no outbox.
  */
 export function rest(intent: OutboxIntent, opts: { readonly hand: string; readonly dir?: string | null }): { entry: OutboxEntry; path: string; fresh: boolean } | null {
   const dir = opts.dir === undefined ? outboxDir() : opts.dir;

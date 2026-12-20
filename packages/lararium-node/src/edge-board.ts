@@ -18,12 +18,10 @@
 import type { Repo } from "@automerge/automerge-repo";
 import {
   readLedgeredEdgeBoard,
-  noteRealm,
   ledgerRealms,
   ledgerRealmNexus,
   ledgerRealmNexuses,
-  type LedgeredEdgeBoardRead,
-} from "@lararium/mesh/edge-ledger";
+  type LedgeredEdgeBoardRead, landRealmNoted } from "@lararium/mesh/edge-ledger";
 import { edgeLedgerDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { foundingRoster } from "@lararium/mesh/nexus-seal-seed";
 import { NEXUS_AID_PATTERN } from "@lararium/mesh/wax-stamp";
@@ -123,7 +121,7 @@ export async function noteVesselRealm(repo: Repo, vesselKey: string, realm: stri
   const ledger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(vesselKey), "ledger:edge");
   const known = ledgerRealms(ledger.doc()).includes(realm.trim().toLowerCase());
   const placed = nexusAid === undefined || ledgerRealmNexuses(ledger.doc(), realm).length > 0;
-  if (!known || !placed) ledger.change((d) => { noteRealm(d, realm, nexusAid); });
+  if (!known || !placed) await landRealmNoted(ledger, realm, nexusAid);
 }
 
 /**
