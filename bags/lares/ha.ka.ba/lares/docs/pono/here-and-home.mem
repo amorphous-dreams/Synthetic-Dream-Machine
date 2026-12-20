@@ -61,15 +61,18 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 <<~ ahu slot=`#/tensions`>>
 
-!! Open Tensions
+!! Settled, and Still Open
 
-# ''Who speaks at Here.'' One page greets its keeper, a visiting face and a waking mind. A cascade by reader could answer each apart, yet a page that changes by reader grows hard to trust and hard to quote.
-# ''What a lost address earns.'' A miss could land on Here with near matches, or answer a plain miss with a hint. A landing feels kind to a person and misleads a program that reads any page as success.
-# ''Where minting keeps three terms.'' Acts, capabilities and stream bearings lean on heading, angle and dynamic. A person's page may not need them.
-# ''The slip the old rule caught.'' `lar://kahu/elyncia/ha.ka.ba/x` puts a wiki where the root opens. The strict rule refused it; on the gradient it reads as a word root, so the hint must spot a three-term root standing further in and offer `lar://kahu@elyncia/ha.ka.ba/x`.
-# ''A title's other spelling.'' `lar:///config/two-term` rides the fragment from another wiki today. On the gradient it would ride the path, and addresses already written the old way would want reading too.
-# ''No file name follows from an empty path.'' A mirror on disk needs a name for Here, and a collision with a real page named the same way waits behind any easy choice.
-# ''Home customized.'' A shadow lets any wiki cover it. The law asks Home to take no side, and nothing yet holds a wiki to that.
+''Settled by the operator, 2026-12-20:'' one Here page for every reader, customizable · a plain miss with near matches · three terms kept for new acts, capabilities and stream bearings · the hint for a wiki standing in the root's place · a looser root rides the path, and the fragment still names any title · Home customizable, the shipped one only listing. The pick for a pronaos visitor turned on a later reading of the code: no porch assigns a place (#/found).
+
+''Found in the second round, and open:''
+
+# ''A loose root owns no canon file.'' `carrierBaseRelPath` in `packages/lararium-node/src/bag-paths.ts` sites a three-term root and answers null for any other, and `titleRelPath` declines every `lar:` title. Read in code; whether a fallback catches such a page stays unchecked. The gradient needs its siting rule first, or a page could stand in the wiki and miss the disk.
+# ''Two titles want one file.'' `lar:///notes/x` and `notes/x` stand as two pages, and the plain siting rule already gives `notes/x` to the second.
+# ''No file name follows from an empty path.'' `.tid` alone reads as a file with no extension. A lone `%` never stands in a lawful path, so `%.tid` collides with nothing. Proposed, untried.
+# ''Where a customized Here may rest.'' On a bare engine, a greeting in a lower layer showed through in the wiki above it. The rule proposed keeps it in the wiki's own layer; a cabal's shared wiki wants its greeting shared, and which of its layers carries that stays open.
+# ''Addresses already written.'' A looser root rode the fragment until now, encoded (`#lar:///config/two-term`). The fragment names any title, so these still read; the printer alone changes.
+# ''Where the seed turns.'' "Exactly three terms, MUST" softens for pages and holds for minted names; "0--4 segments" becomes any number; the misfire list keeps its three-term rule for an aim, since an aim mints a bearing.
 
 <<~/ahu>>
 
@@ -86,6 +89,6 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-OSBp8RCHCbhzeGL04pL3kbx6FhgtvJfGOGDJD13cJg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tJg_x_RC7XKhMeOiiHssW1MdUsdvAjRX4nOBjY4T3YQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
