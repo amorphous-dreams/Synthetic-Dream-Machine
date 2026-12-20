@@ -191,7 +191,7 @@ describe("the call door plans one call: {verb, params, surface: cli}", () => {
   test("★ each verb word sends its params as written, past every flag table ★", async () => {
     const plans: Array<[string[], ReturnType<typeof call>]> = [
       [["get", "title=lar:///t/x", "aperture=measure"], call("get", { title: "lar:///t/x", aperture: "measure" })],
-      [["get", "title=Room 4", "recipe=kahu", "form=text"], call("get", { title: "Room 4", recipe: "kahu", form: "text" })],
+      [["get", "title=lar://kahu/#Room%204", "form=text"], call("get", { title: "lar://kahu/#Room%204", form: "text" })],
       [["put", "title=T", "text=new words"], call("put", { title: "T", text: "new words" })],
       [["put", "title=T", "replace= the cat ", "with="], call("put", { title: "T", replace: " the cat ", with: "" })],
       [["put", "title=T", "tag-add=a", "tag-add=[[b c]]"], call("put", { title: "T", "tag-add": "a [[b c]]" })],
@@ -835,10 +835,10 @@ describe("a get form=text answers the text alone", () => {
   test("RED: a carrier that answered its has-stack under form=text refuses text-unread, naming the whole read as a runnable call", async () => {
     h.reply = { has: "<<~ has name=`lar:///t/x` params=`slots/2`>>", recipe: "default", title: "lar:///t/x", lens: "meme",
       meme: { uri: "lar:///t/x", canonicalHash: "sha256:9", bytes: 10, slots: [] }, aperture: { asked: null, applied: "measure", why: "runs past one page" }, next: { aperture: "arc" }, ...by("engine.record.reads") };
-    const r = await prose(piped("get", "title=lar:///t/x", "recipe=kahu", "form=text"), true);
+    const r = await prose(piped("get", "title=lar://kahu/t/x", "form=text"), true);
     expect(r.exit).toBe(2);
     expect(r.out).toBe("");
-    expect(r.err.join(" ")).toContain("`lares get title=lar:///t/x recipe=kahu aperture=arc form=text` reads the whole carrier");
+    expect(r.err.join(" ")).toContain("`lares get title=lar://kahu/t/x aperture=arc form=text` reads the whole carrier");
   });
 
   test("CONTROL: `json=true` beside form=text keeps the envelope, the daemon's answer verbatim", async () => {

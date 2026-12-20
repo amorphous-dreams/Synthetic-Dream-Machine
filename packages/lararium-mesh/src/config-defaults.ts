@@ -187,7 +187,7 @@ export const sameSeat = (a: ForgeRepo | null | undefined, b: ForgeRepo | null | 
  * `repo`, `branch`, `head`, `state` (`ready` · `kapae`), `why`, `by`, and the run's `tree`, `staged`, `build`, `tests`,
  * `touches` and `tier`. The slot rests in the forge wiki's working layer (`BENCH_RECIPE`), where the forge writes it and kilo's
  * talos pass hears it; a raise clears only the temp plane, so it stands through raises. Any other wiki reads it across the realm
- * (`lares get title=<slot> recipe=forge`): the waking card shows it at its aperture bands (spirit-unfold.ts `benchCardOf`).
+ * (`lares get title=lar://forge/<slot>`): the waking card shows it at its aperture bands (spirit-unfold.ts `benchCardOf`).
  */
 /** Every spirit's shrine root: a bench branch's stream child rests beneath it. */
 export const SPIRIT_ROOT = "lar:///ha.ka.ba/shrine/spirit/";

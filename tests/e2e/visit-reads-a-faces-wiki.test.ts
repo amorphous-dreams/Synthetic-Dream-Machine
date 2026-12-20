@@ -16,6 +16,7 @@
  *
  * Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
  */
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
@@ -95,7 +96,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     const put = await lar.cli(["put", `title=lar:///${PAGE}`, `recipe=${SLUG}`, "create=true", `text=${WORDS}`, "json=false"]);
     say("h1 put into notes", put);
     expect(put.code, said(put)).toBe(0);
-    const own = await lar.cli(["get", `title=lar:///${PAGE}`, `recipe=${SLUG}`, "json=false"]);
+    const own = await lar.cli(["get", `title=${wikiTitle(SLUG, `lar:///${PAGE}`)}`, "json=false"]);
     say("h1 get its own page", own);
     expect(said(own)).toContain(WORDS);
     await wear(0);
@@ -157,7 +158,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     lar = await openStaged({ tag: "visit-wiki-2", root, port, found: async () => {} });
     if (!(await awaitRendezvous(lar))) throw new Error(`the restarted daemon bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
     await wear(1);
-    const own = await lar.cli(["get", `title=lar:///${PAGE}`, `recipe=${SLUG}`, "json=false"]);
+    const own = await lar.cli(["get", `title=${wikiTitle(SLUG, `lar:///${PAGE}`)}`, "json=false"]);
     say("h1 get after the restart", own);
     expect(own.code, said(own)).toBe(0);
     expect(said(own)).toContain(WORDS);

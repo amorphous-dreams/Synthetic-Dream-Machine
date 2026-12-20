@@ -180,7 +180,7 @@ export interface PinLayers {
  * that stands wedged costs one call's wait, never two).
  */
 export async function readPins(readers: HouseReaders, face: string | null): Promise<PinLayers> {
-  const where: Record<string, string> = face === null ? { recipe: "default" } : { recipe: "default", face };
+  const where: Record<string, string> = face === null ? {} : { face };
   const page = await readers.call("get", { filter: `[[${HOUSE_PINS}#/pins]] [[${FACE_PINS}#/pins]]`, ...where, aperture: "arc" });
   const entries = (page?.["entries"] as Array<{ title?: unknown; fields?: Record<string, unknown> }> | undefined) ?? [];
   const entryText = (title: string): string | undefined => {
@@ -216,8 +216,8 @@ export const viewDoors = (carry: string): string[] => (VIEWS[carry] ?? []).filte
 export async function verdict(readers: HouseReaders, status: StatusFields, face: string | null, pinsAnswered: boolean | null = null): Promise<{ readonly lines: string[]; readonly exit: number }> {
   if (status.dark) return { lines: ["verdict: dark · hearth dark · daemon wiki dark · your face dark (the house stands dark: wait on its next event, fire no calls)"], exit: 1 };
   // The worn wiki answered the pins read already (no face named): that answer stands as its verdict, and no second call goes out.
-  const wiki = face === null && pinsAnswered !== null ? pinsAnswered : (await readers.call("get", { title: HOUSE_PINS, recipe: "default", aperture: "pulse" })) !== null;
-  const asker = face === null ? wiki : pinsAnswered !== null ? pinsAnswered : (await readers.call("get", { title: HOUSE_PINS, recipe: "default", face, aperture: "pulse" })) !== null;
+  const wiki = face === null && pinsAnswered !== null ? pinsAnswered : (await readers.call("get", { title: HOUSE_PINS, aperture: "pulse" })) !== null;
+  const asker = face === null ? wiki : pinsAnswered !== null ? pinsAnswered : (await readers.call("get", { title: HOUSE_PINS, face, aperture: "pulse" })) !== null;
   const who = face === null ? "your face" : `face ${face}`;
   const parts = ["hearth lit", wiki ? "daemon wiki lit" : "daemon wiki dark", asker ? `${who} lit` : `${who} dark`];
   const ok = wiki && asker;

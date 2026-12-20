@@ -788,9 +788,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               return seenGroups.has(vowerFace) ? "waits" : false;
             } })
           : args as Record<string, unknown>;
+        // THE DOOR NAMES THE VOTUM A LEAVE RUNS: a leave (a put that names its sender) carries this votum's id, set here and nowhere else; an id
+        // a caller's args bring in drops, so no one fences another's page by naming its id. A run that meets its own id on the record lands nothing twice.
+        const { leftId: _callerLeftId, ...paidArgs } = paid;
+        const leftArgs = typeof paidArgs["leftBy"] === "string" && paidArgs["leftBy"] !== "" ? { ...paidArgs, leftId: at.intentId } : paidArgs;
         const invocation: Verb = {
           requestId: at.intentId, title: `lar:///lararium.local.vm/verbs/intent-${at.intentId}`,
-          action: verb, args: paid, targets: [], batchMode: "atomic", status: "pending",
+          action: verb, args: leftArgs, targets: [], batchMode: "atomic", status: "pending",
           requestedBy: face.atom.key, requestedAt: "",
           // A SIBLING'S PAID VOTUM RUNS ON ITS OWN LANE: the verb names the face it runs as, so the content fence passes it to the face lane
           // (the mount needs no name; a lane verb with no face named meets the fence as a stranger and refuses).

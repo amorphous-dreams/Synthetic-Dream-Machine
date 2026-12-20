@@ -113,7 +113,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const r = await runTwo({ command: raw.length > 1 ? raw.slice(1) : null, bin, dir });
   // THE LEDGER after: neither key may leave an ask standing.
   const keys = [r.a.key, r.b.key].filter(Boolean);
-  const got = spawnSync(process.execPath, [bin, "get", "filter=[prefix[lar:///ha.ka.ba/herm/floor/ask/]]", "recipe=herm", "json=true"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const got = spawnSync(process.execPath, [bin, "get", "title=lar://herm/", "filter=[prefix[lar:///ha.ka.ba/herm/floor/ask/]]", "json=true"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
   let titles = null;
   try { titles = JSON.parse(got.stdout.trim().split("\n").pop()).data.titles; } catch { /* the ledger reads dark */ }
   const stray = (titles ?? []).filter((t) => keys.some((k) => t.endsWith(`/ask/${k}`)));

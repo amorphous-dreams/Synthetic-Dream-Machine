@@ -182,7 +182,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
 
 /**
  * Compose a named wiki's engine from its source. The herm's engine also lands the roads' waves, so the door reads the
- * wave board (`lares get filter=[prefix[$:/state/lares/wave/]] recipe=herm`): the herm island's own records stay in its VM.
+ * wave board (`lares get title=lar://herm/ filter=[prefix[$:/state/lares/wave/]]`): the herm island's own records stay in its VM.
  * The herm's engine sends its benches' run facts; every other engine hears them while its kilo pointer names the talos pass
  * (the forge's, `wave-shore.ts`).
  */

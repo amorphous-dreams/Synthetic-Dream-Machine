@@ -32,7 +32,7 @@ const cli = (argv) => (process.env.LARES_BIN ? [process.execPath, [process.env.L
 export function summonedHumDeps(label) {
   return {
     fields: (title, recipe) => {
-      const [bin, argv] = cli(["get", `title=${title}`, "json=true", ...(recipe ? [`recipe=${recipe}`] : [])]);
+      const [bin, argv] = cli(["get", `title=${recipe ? title.replace(/^lar:\/\/\//, `lar://${recipe}/`) : title}`, "json=true"]);
       const out = spawnSync(bin, argv, { encoding: "utf8", timeout: 4_000 });
       if (out.status !== 0) return null;
       try { const a = JSON.parse(out.stdout); return a?.ok === true ? (a.data?.tiddler?.fields ?? a.data?.fields ?? null) : null; } catch { return null; }

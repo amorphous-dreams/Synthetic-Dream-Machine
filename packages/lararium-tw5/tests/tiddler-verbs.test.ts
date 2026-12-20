@@ -845,6 +845,20 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(pages.slice(1).every((p) => p.startsWith("<<~ ahu slot="))).toBe(true);
   });
 
+  test("RED the-title-answers-itself: under a parent that holds no meme, `#/slot` answers the tiddler that bears that title, and a title nothing bears answers none", async () => {
+    const r = await rig();
+    const PLAIN = "lar:///t.u.v/stream";
+    r.engine.setTiddler({ title: PLAIN, text: "the parent" });
+    r.engine.setTiddler({ title: `${PLAIN}#/bench/node`, text: "the bench", state: "ready" });
+    const get = makeTiddlerGetReactor(r.opts);
+    for (const asked of [{ title: `${PLAIN}#/bench/node` }, { title: PLAIN, slot: "#/bench/node" }]) {
+      const read = await get({ ...A, ...asked, meme: true, aperture: "arc" }, ctx());
+      expect(read).toMatchObject({ title: `${PLAIN}#/bench/node`, tiddler: { fields: { text: "the bench", state: "ready" } } });
+    }
+    expect(await get({ ...A, title: `${PLAIN}#/nowhere`, meme: true }, ctx())).toMatchObject({ title: `${PLAIN}#/nowhere`, tiddler: null });
+    expect(await get({ ...A, title: PLAIN, meme: true }, ctx())).toMatchObject({ title: PLAIN, tiddler: { fields: { text: "the parent" } } });
+  });
+
   test("RED one-door-meme-edges: a slot child recomposes from its root and points at the slot; a record that holds no meme answers itself and says so", async () => {
     const r = await rig();
     expect((await placeMeme({ uri: MEME, text: memeText(["a", "b"]) }, wikiMemeSink(r.engine.wiki))).decision).toBe("ingest");
@@ -936,6 +950,30 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(r.engine.wiki.getTiddler("Left page")!.fields["modifier"]).toBe("scribe");
     await put({ ...A, title: "Plain page", create: true, text: "no sender" }, ctx());
     expect(r.engine.wiki.getTiddler("Plain page")!.fields["modifier"]).toBeUndefined();
+  });
+
+  test("a leave lands once even when its run repeats: create, base and append each answer noop on their own id, and an id a record never carried still lands (leftId)", async () => {
+    const r = await rig();
+    const put = makeTiddlerPutReactor(r.opts);
+    // CREATE: the page stands from the first run; the repeat names the same id and answers noop, never `exists`.
+    expect(await put({ ...A, title: "Left once", create: true, text: "first", leftBy: "steward", leftId: "vot-1" }, ctx())).toMatchObject({ decision: "put", created: true });
+    expect(await put({ ...A, title: "Left once", create: true, text: "first", leftBy: "steward", leftId: "vot-1" }, ctx())).toMatchObject({ decision: "noop", already: "vot-1" });
+    // ANOTHER leave's create still answers exists (a different id owns no part of this page).
+    expect(await put({ ...A, title: "Left once", create: true, text: "other", leftBy: "scribe", leftId: "vot-2" }, ctx())).toMatchObject({ decision: "exists" });
+    // BASE: the page moved under the landing, so a repeat would answer conflict; its own id answers noop.
+    const base = String((await put({ ...A, title: "Based", create: true, text: "one" }, ctx()))["hash"]);
+    expect(await put({ ...A, title: "Based", text: "two", base, leftBy: "steward", leftId: "vot-3" }, ctx())).toMatchObject({ decision: "put" });
+    expect(await put({ ...A, title: "Based", text: "two", base, leftBy: "steward", leftId: "vot-3" }, ctx())).toMatchObject({ decision: "noop", already: "vot-3" });
+    expect(r.engine.wiki.getTiddlerText("Based")).toBe("two");
+    // APPEND: no check stands before the join, so a repeat once landed its words twice.
+    await put({ ...A, title: "Ledger left", create: true, text: "head" }, ctx());
+    await put({ ...A, title: "Ledger left", append: "tail", leftBy: "steward", leftId: "vot-4" }, ctx());
+    expect(await put({ ...A, title: "Ledger left", append: "tail", leftBy: "steward", leftId: "vot-4" }, ctx())).toMatchObject({ decision: "noop", already: "vot-4" });
+    expect(r.engine.wiki.getTiddlerText("Ledger left")).toBe("head\ntail");
+    // A SECOND leave of the same words lands (a new votum, a new id), and the record keeps four ids at most.
+    for (const id of ["vot-5", "vot-6", "vot-7", "vot-8", "vot-9"]) await put({ ...A, title: "Ledger left", append: "tail", leftBy: "steward", leftId: id }, ctx());
+    expect(r.engine.wiki.getTiddlerText("Ledger left")).toBe("head\ntail\ntail\ntail\ntail\ntail\ntail");
+    expect(r.engine.wiki.getTiddler("Ledger left")!.fields["left-votum"]).toBe("vot-6 vot-7 vot-8 vot-9");
   });
 
   test("an append lands at the end with one joining newline, leads with its has line, and refuses a base, a text, a field patch or a missing title", async () => {
@@ -2165,7 +2203,7 @@ describe.skipIf(wikiSkip)(`a bag read through the tiddler door${skipNote}`, () =
 
   test("the engine verbs name the right door where a bag stands: a refusal that points at `lares get bag=`, `lares put bag=`, `lares delete bag=` and `lares get meme=true bag=`; a put and a delete reach the bag's own store", async () => {
     const r = await rig();
-    await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored", message: expect.stringMatching(/runs in a wiki's own engine.*lares get title=<title> bag=<slug>.*lares get meme=true bag=<slug>.*recipe=<slug>/s) });
+    await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored", message: expect.stringMatching(/runs in a wiki's own engine.*lares get title=<title> bag=<slug>.*lares get meme=true bag=<slug>.*title=lar:\/\/<wiki>\/` beside the filter/s) });
     await expect(makeWikiRenderReactor(r.opts)({ bag: "lares", title: "x" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored" });
     await expect(makeWikiStatusReactor(r.opts)({ bag: "lares" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored" });
     await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ message: expect.stringMatching(/lares put title=<title> bag=<slug>.*lares delete title=<title> bag=<slug> because=<reason>.*lares delete title=<root> bag=<slug> because=<reason> family=true/s) });
@@ -2889,6 +2927,9 @@ describe.skipIf(wikiSkip)(`every cure that names a wiki speaks its address, and 
     // The address leads; recipe=<slug> appears only as the cure for a call that carries no title.
     expect(unanchored?.message).toContain("name the wiki in the address, `lar://<wiki>/<path>`");
     expect(unanchored?.message).toMatch(/where the call carries no title, with `recipe=<slug>`/);
+    const bagged = await makeWikiFilterReactor(r.opts)({ filter: "[all[]]", bag: "lares" }, ctx()).then(() => null, (e: unknown) => e as Error);
+    expect(bagged?.message).toContain("`title=lar://<wiki>/` beside the filter names the wiki whole");
+    expect(bagged?.message).not.toContain("recipe=");
   });
 });
 
@@ -2990,6 +3031,12 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     await expect(leaving({ verb: "delete", params: { title: `ahi-nalu:${ADDRESS}` }, surface: "cli" }, ctx())).rejects.toMatchObject({ reason: "cross-face-write-refused" });
     expect((await leaving({ verb: "get", params: { title: `ahi-nalu:${ADDRESS}`, aperture: "arc" }, surface: "cli" }, ctx()))).toMatchObject({ face: 1, visit: true });
     expect(left.length, "a read and a delete leave nothing").toBe(reads);
+    // A NAMED WIKI OF THAT FACE ROUTES BY THE CALLER'S OWN CARRIERS: the caller stands no wiki `garden`, and neither the read nor the put asks for one.
+    const garden = `ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`;
+    expect(await leaving({ verb: "get", params: { title: garden, aperture: "arc" }, surface: "cli" }, ctx())).toMatchObject({ face: 1, visit: true, wiki: "garden" });
+    outcome = { status: "landed", id: "vote-3", outcome: "cid-3" };
+    expect(await leave(garden)).toMatchObject({ landed: true, address: garden });
+    expect(left.pop()).toMatchObject({ face: "ahi-nalu", wiki: "garden" });
     // A WIKI'S CARD STANDS IN THE READER'S OWN WIKI, whatever realm its title opens on, so a put there refuses as a card and leaves no page.
     for (const card of ["ahi-nalu:lar:///ha.ka.ba/wikis/notes", "quiet:lar:///ha.ka.ba/wikis/notes", "lar:///ha.ka.ba/wikis/notes"]) await expect(leave(card), card).rejects.toMatchObject({ reason: "wiki-card-derived" });
     expect(left.length, "no card leaves for another face").toBe(reads);

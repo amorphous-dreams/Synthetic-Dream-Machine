@@ -12,6 +12,7 @@
 // lone head's verdict, and a landed crest's, also lands as words in each asking arm's OWN stream (its bench branch
 // `bench/<pet>/<stream>` names `shrine/spirit/<pet>/<stream>`; lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine), never a
 // `<shrine>/talos` side stream, so the arm's next breath reads it. One landing walks at a time; no clock decides.
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -81,9 +82,9 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
  * The fields that answer a crest on its record; `red` names the culprit heads' branches where the walk read them, and a held
  * crest names the `gate` the forge cannot run and the `seat` it awaits. Pure.
  */
-export function landFields({ outcome, landed, why, red, gate, seat, contained, walked }) {
+export function landFields({ outcome, landed, why, red, gate, seat, contained, walked, base }) {
   return {
-    breath: outcome, ...(landed ? { landed } : {}), ...(walked ? { walked } : {}), ...(contained ? { contained: "yes" } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}), ...(red?.length ? { red: red.join(" ") } : {}),
+    breath: outcome, ...(base ? { base } : {}), ...(landed ? { landed } : {}), ...(walked ? { walked } : {}), ...(contained ? { contained: "yes" } : {}), ...(why ? { why: String(why).replace(/\s+/g, " ") } : {}), ...(red?.length ? { red: red.join(" ") } : {}),
     ...(outcome === "held" ? { gate: gate ?? "", seat: seat ?? HOST_SEAT } : {}),
   };
 }
@@ -253,7 +254,7 @@ export function titlesAnswered(stdout, filter) {
 /** Every ready bench slot the forge wiki holds, with its title: the trunk hearing's `runs` port. */
 export async function forgeRuns() {
   const filter = benchFilterOf(`field:state[${BENCH_READY}]`);
-  const { stdout } = await exec("lares", ["get", `filter=${filter}`, `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const { stdout } = await exec("lares", ["get", `title=${wikiTitle(RUN_RECIPE)}`, `filter=${filter}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
   const out = [];
   for (const title of titlesAnswered(stdout, filter)) { const live = await doorRead(title, RUN_RECIPE); if (live) out.push({ title, ...live.fields }); }
   return out;
@@ -422,9 +423,11 @@ async function walkCrest(open, hands) {
   const trunk = open.ask?.target || (await trunkHand(at));
   // A crest that walked another head than it asked names the heads it walked (`walked`), so its answer reads true of them.
   let walked = null;
+  let baseAt = null;
+  const control = open.ask?.control === true;
   const answerBoth = async (given) => {
     const verdict = walked ? { ...given, walked } : given;
-    await put(open.title, landFields(verdict));
+    await put(open.title, landFields({ ...verdict, ...(baseAt && verdict.outcome === "refused" ? { base: baseAt } : {}) }));
     // A held crest names the seat's hand act, so the operator's attention it costs stays visible (one record per relation).
     if (verdict.outcome === "held") await put(SEAT_ACT, seatActOf({ crest: open.title, gate: verdict.gate, why: verdict.why })).catch(() => {});
     // A lone head's verdict is its own; a landed crest lands every head and a held crest holds every head. A red crest of many
@@ -433,7 +436,7 @@ async function walkCrest(open, hands) {
     // raise (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise), and the verdict line's own shore event wakes a trunk hearing that
     // finds the fact standing: the hearing folds each arm's stream with its verdict line in it (`hearTrunk`). A contained crest
     // moved nothing.
-    if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at)).catch(() => {});
+    if (!control && verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at)).catch(() => {});
     if (heads.length === 1 || verdict.outcome !== "refused") {
       for (const h of heads) {
         const stream = streamOf(h.branch);
@@ -442,7 +445,7 @@ async function walkCrest(open, hands) {
     }
     return verdict;
   };
-  if (heads.length === 0) return answerBoth({ outcome: "refused", why: `crest-malformed: caused-by names no <branch>@<sha>` });
+  if (heads.length === 0 && !control) return answerBoth({ outcome: "refused", why: `crest-malformed: caused-by names no <branch>@<sha>` });
   // The branches a landed crest walked shed against the trunk head it holds; the shed never throws, so the answer still lands.
   const shedOf = async (walkedHeads, head) => (await shedLanded({ git, mirror, trunk, head, branches: walkedHeads.map((h) => h.branch) }).catch(() => [])).filter((r) => r.shed).map((r) => r.branch);
 
@@ -453,6 +456,7 @@ async function walkCrest(open, hands) {
   for (const h of asked) { await refresh(h.branch); heads.push({ ...h, sha: (await originHeadOf(git, mirror, h.branch)) ?? h.sha }); }
   if (heads.some((h, i) => h.sha !== asked[i].sha)) walked = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
+  if (control) await refresh(trunk);
   const bench = await mkdtemp(join(benches, "talos-"));
   await rm(bench, { recursive: true, force: true });
   claim(bench);
@@ -460,6 +464,8 @@ async function walkCrest(open, hands) {
   try {
     await git(["-C", mirror, "worktree", "add", "--detach", bench, `refs/remotes/origin/${trunk}`]);
     const base = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
+    baseAt = base;
+    if (control && open.ask.at && !base.startsWith(open.ask.at)) return await answerBoth({ outcome: "refused", why: `${trunk} moved from ${open.ask.at} to ${base} under the gate` });
     // Each head MERGES in the crest's order (`--no-ff`, as the familiar's hand landed every bench), so a resolution an arm made
     // when it merged the trunk in rides with its work; a pick of its non-merge commits replayed each and re-conflicted there.
     // A head the trunk already holds brings nothing.
@@ -489,7 +495,7 @@ async function walkCrest(open, hands) {
       brought++;
     }
     // CONTAINED: a crest whose every commit already stands on the trunk landed before it asked; it answers landed, never refused.
-    if (brought === 0) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${trunk}@${base.slice(0, 10)}`, shed: await shedOf(heads, base) });
+    if (brought === 0 && !control) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${trunk}@${base.slice(0, 10)}`, shed: await shedOf(heads, base) });
     const paths = (await git(["-C", bench, "diff", "--name-only", `${base}..HEAD`])).split("\n").filter(Boolean);
     gates = gatesOf(paths);
     try { await provision(bench); }
@@ -526,6 +532,7 @@ async function walkCrest(open, hands) {
       catch (error) { return await answerBoth({ outcome: "refused", why: `the witness fleet reads red: ${lastLine(error)}`, gates }); }
       if (gates.host.length) return await answerBoth({ outcome: "held", gate: gates.host.join(" "), seat: HOST_SEAT, why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
     }
+    if (control) return await answerBoth({ outcome: "landed", landed: base, why: `trunk control green at ${base}` });
     try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${trunk}`]); }
     catch (error) {
       // The gates retry a moved target on the head's own ref, so the line names the move in their words.
@@ -655,7 +662,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
 export async function doorRead(title, recipe) {
   try {
-    const { stdout } = await exec("lares", ["get", `title=${title}`, `recipe=${recipe}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+    const { stdout } = await exec("lares", ["get", `title=${wikiTitle(recipe, title)}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
     const tiddler = JSON.parse(stdout)?.data?.tiddler;
     return tiddler?.hash ? { fields: tiddler.fields ?? {}, hash: tiddler.hash } : null;
   } catch { return null; }
@@ -692,7 +699,7 @@ export function foldHands() {
     home: async (title) => {
       const live = await doorRead(title, HOME_RECIPE);
       if (!live?.hash) return null;
-      const { stdout } = await exec("lares", ["get", `filter=[prefix[${title}/]field:breath[hum]]`, `recipe=${HOME_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+      const { stdout } = await exec("lares", ["get", `title=${wikiTitle(HOME_RECIPE)}`, `filter=[prefix[${title}/]field:breath[hum]]`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
       return { fields: live.fields, hummed: (JSON.parse(stdout)?.data?.titles ?? []).length > 0 };
     },
     // THE HUM DOOR ITSELF: the spirit's own return line, its words on stdin; a refusal answers its words, and the lane stays.
@@ -885,7 +892,7 @@ export const readyInForge = (record) => exec("lares", readyArgsOf(record));
 /** Every bench slot of one seat the forge wiki holds, through the door: its fields with `title` and `hash` each. */
 export async function benchesInForge(at) {
   const filter = benchFilterOf(`field:seat[${seatWordOf(at)}]`);
-  const { stdout } = await exec("lares", ["get", `filter=${filter}`, `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const { stdout } = await exec("lares", ["get", `title=${wikiTitle(RUN_RECIPE)}`, `filter=${filter}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
   const out = [];
   for (const title of titlesAnswered(stdout, filter)) {
     const live = await doorRead(title, RUN_RECIPE);
@@ -960,7 +967,7 @@ export async function seatHands({ checkout = process.cwd() } = {}) {
 
 async function seatMain() {
   const hands = await seatHands();
-  const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=${SEAT_FILTER}`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
+  const listed = async () => { const { stdout } = await exec("lares", ["get", "title=lar://forge/", `filter=${SEAT_FILTER}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
   const at = await seatOf(process.cwd(), hands.git);
   const walked = await seatLands({ titles: listed, read: async (title) => (await doorRead(title, "forge"))?.fields ?? null, walk: (open) => land(open, hands), put: hands.put, at });
   for (const v of walked) console.log(`talos-seat: ${v.title}: ${v.outcome}${v.why ? ` (${v.why})` : ""}`);

@@ -18,6 +18,7 @@
  * nothing — so the dial needed a pin of its own.
  */
 
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -84,7 +85,7 @@ describe.skipIf(gaps.length > 0)("★ the later grant, to a joinee that dialed b
     const deadline = Date.now() + 60_000;
     let taken = false;
     while (Date.now() < deadline) {
-      await B!.cli(["get", "title=lar:///t.witness.probe/present", "recipe=lares", "mu=!0", "json=true"]);
+      await B!.cli(["get", `title=${wikiTitle("lares", "lar:///t.witness.probe/present")}`, "mu=!0", "json=true"]);
       if (/grant record taken .* SEATED/.test(B!.bootLog())) { taken = true; break; }
       await new Promise((res) => setTimeout(res, 3000));
     }

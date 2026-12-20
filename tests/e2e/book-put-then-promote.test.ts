@@ -8,6 +8,7 @@
  *   B1 RED      the put's own answer names the layer it rested in, and a MOVE from THAT layer carries the family.
  *   B2 CONTROL  the canon read answers the put's bytes (the hash the put answered).
  */
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -49,7 +50,7 @@ describe.skipIf(!stagedTarget)("a minted book takes a put and promotes it", () =
     expect(Number((moved.json?.["data"] as { moved?: unknown } | undefined)?.moved ?? 0)).toBeGreaterThan(0);
 
     // A CONTAINER NAMES A RECIPE, AND A BAG RIDES AS ONE LAYER OF IT (7e3bb452b): the canon read names the book's recipe beside its bag.
-    const got = await lar.cli(["get", `title=${URI}`, `recipe=${BOOK}`, `bag=${BOOK}`, "meme=true", "mu=!0", "json=true"]);
+    const got = await lar.cli(["get", `title=${wikiTitle(BOOK, URI)}`, `bag=${BOOK}`, "meme=true", "mu=!0", "json=true"]);
     expect(got.json?.["ok"], `canon read refused: ${JSON.stringify(got.json)}`).toBe(true);
     expect((got.json?.["data"] as { meme?: { canonicalHash?: string } } | undefined)?.meme?.canonicalHash).toBe(putData?.canonicalHash);
   }, 300_000);

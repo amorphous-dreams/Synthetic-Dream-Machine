@@ -138,6 +138,7 @@ import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./par
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -423,7 +424,7 @@ function wikiOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>
     // A bag's own doors: one record reads, lands and leaves there with no engine running.
     const door = "A bag takes one record through its own store: `lares get title=<title> bag=<slug>` · `lares put title=<title> bag=<slug> because=<reason>` (a put below the engine names why; the wiki's own address, `lar://<wiki>/<path>`, rides the engine) · `lares delete title=<title> bag=<slug> because=<reason>` (a family: `lares delete title=<root> bag=<slug> because=<reason> family=true`); `lares get meme=true bag=<slug>` lists its roots.";
     const named = target.bag ? `bag "${target.bag}" names one layer of a wiki's stack, and the engine runs the whole stack` : `wiki "${target.recipe}" names another engine than this one`;
-    throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a wiki's own engine; ${named}. ${door} To use ${verb}, name the wiki in the address, \`lar://<wiki>/<path>\` (a hostless \`lar:///<path>\` names the daemon wiki), or where the call carries no title, with \`recipe=<slug>\`.`);
+    throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a wiki's own engine; ${named}. ${door} To use ${verb}, name the wiki in the address, \`lar://<wiki>/<path>\` (a hostless \`lar:///<path>\` names the daemon wiki)${verb === "wiki-filter" ? "; `title=lar://<wiki>/` beside the filter names the wiki whole" : ", or where the call carries no title, with `recipe=<slug>`"}.`);
   }
   return { recipe, slug: opts.wiki?.slug ?? DAEMON_WIKI_SLUG };
 }
@@ -1223,6 +1224,8 @@ export const calledIn = (recipe: string, title: string): string => {
   return address === null ? `title="${title}"${besideIn(recipe)}` : `title="${address}"`;
 };
 export const besideIn = (recipe: string): string => (recipe === "default" ? "" : ` recipe=${recipe}`);
+/** The wiki whole, as a listing's call names it: nothing for the daemon wiki. */
+const wholeIn = (recipe: string): string => (recipe === "default" ? "" : ` title=${wikiTitle(recipe)}`);
 
 /** The ports a read reaches beyond the engine: the corpus CAS, by CID alone (a web2 address names its body and never fetches). */
 type CasPort = TiddlerVerbOptions["resolveByCid"];
@@ -1409,9 +1412,11 @@ async function memeAnswer(
     return fields;
   };
   if (!rootHeld || !isMemeRoot(root, rootHeld)) {
-    const record = rootHeld ?? (await sink.read(named));
-    if (!record) return { ...from.answered, title: named, lens: "meme", tiddler: null };
-    const title = rootHeld ? root : named;
+    // THE TITLE ANSWERS ITSELF: a parent that holds no meme owns no slot, so `<parent>#/<slot>` names the tiddler bearing that very
+    // title, never the parent.
+    const title = slot === null ? named : `${root}${slot}`;
+    const record = title === root ? rootHeld : await sink.read(title);
+    if (!record) return { ...from.answered, title, lens: "meme", tiddler: null };
     const fields = fieldsOf(record as Record<string, unknown>);
     const read = await recordRead(engine, fields, title, args, asked, cas);
     return recordAnswer(from, title, read, from.layer ?? from.bag ?? null, placeOfTitle(title, fields), `${title} holds no meme: the record answers`);
@@ -1791,8 +1796,10 @@ interface PutSeat {
   readonly landing: { readonly bag: string; readonly layer?: string };
   /** A title as a cure's call spells it in this container: its address, and the layer beside it where the call named one. */
   readonly calls: (title: string) => string;
-  /** The container beside a call that carries no title of its own yet (a placeholder, a listing): blank for the daemon wiki, else with a leading space. */
+  /** The container beside a call whose title still stands as a placeholder: blank for the daemon wiki, else with a leading space. */
   readonly beside: string;
+  /** The container beside a listing: the wiki whole by its address, and the layer where the call named one, each with a leading space. */
+  readonly lists: string;
   /** The container's `has` param. */
   readonly provenance: string;
   /** The wiki a seat's executable record names to its exec lei. */
@@ -1866,6 +1873,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     landing: { bag: anchor.bag, ...(layer ? { layer } : {}) },
     calls: (title) => calledIn(anchor.recipe, title),
     beside: besideIn(anchor.recipe),
+    lists: wholeIn(anchor.recipe),
     provenance: param("recipe", anchor.recipe),
     wiki: anchor.recipe,
     sink,
@@ -1923,6 +1931,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     landing: { bag, ...(layer ? { layer } : {}) },
     calls: (title) => `${calledIn(container.recipe ?? "default", title)} bag=${container.bag!}`,
     beside: `${besideIn(container.recipe ?? "default")} bag=${container.bag!}`,
+    lists: `${wholeIn(container.recipe ?? "default")} bag=${container.bag!}`,
     provenance: param("bag", bag),
     wiki: container.bag!,
     sink,
@@ -1956,6 +1965,11 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb
   const refusal = `bag-${verb}-unreasoned`;
   throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine by its address (\`lar://<wiki>/<path>\`) or \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
+
+/** How many leave ids a record keeps (`left-votum`): see the stamp in the put. */
+const LEFT_IDS_KEPT = 4;
+/** The votum ids a record carries as left. */
+const leftIdsOf = (record: Readonly<Record<string, string>>): string[] => (record["left-votum"] ?? "").split(" ").filter((id) => id !== "");
 
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
 async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<PutSeat> {
@@ -2044,6 +2058,11 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       ({ ...seat.answered, title, decision, ...seat.landing, ...more, ...placeFields(place) });
     const unmoved = { created: false, changed: [], hash: liveHash, textHash: before ? textHashOf(before) : null };
     if (round >= PUT_SETTLE_ROUNDS) return answer("conflict", { ...unmoved, unsettled: round });
+    // A LEAVE THIS RECORD ALREADY CARRIES ANSWERS AS LANDED, AND MOVES NOTHING: the receiving door names the votum it runs (`leftId`), and the
+    // record that landing wrote carries that id in the same write (\`left-votum\`). A run that meets its own id again (the house stopped after the
+    // page landed and before its receipt rested) must neither answer `exists` or `conflict` for a page it left, nor append its words twice.
+    const leftId = typeof args["leftId"] === "string" && args["leftId"] !== "" ? args["leftId"] : null;
+    if (leftId !== null && before !== null && leftIdsOf(before).includes(leftId)) return answer("noop", { ...unmoved, already: leftId });
 
     // CREATE-ONLY ON REQUEST, and the base where one rides: either answers before any field moves. An append to a missing
     // title refuses unless `create` names it; with `create`, an append lands a new record or joins the standing one.
@@ -2075,6 +2094,10 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (typeof args["text"] === "string") next["text"] = args["text"];
     // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`, an append included.
     if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
+    // The votum's id joins the record in the same write. THE LIST KEEPS FOUR: the door lands each receipt before it runs the next votum, so a
+    // re-run after a crash meets the one votum whose receipt never rested, the last to land; an id that left this list names a votum whose
+    // outcome stands on the plane long since (four later leaves landed after it), and the plane's outcome fences that id.
+    if (leftId !== null) next["left-votum"] = [...leftIdsOf(before ?? {}), leftId].slice(-LEFT_IDS_KEPT).join(" ");
     // THE SPAN TURNS OVER THE TEXT THIS ROUND READ: a record that moved before the swap sends the round back, and the count
     // reads again over the newer text.
     if (replace !== null) next["text"] = replacedText(before?.["text"] ?? "", replace, replaceWith, title, seat.calls(title));
@@ -2178,7 +2201,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
           return answer("conflict", { ...unmoved, ...family });
         }
         if (receipt.decision === "noop" && cut.length > 0) {
-          throw new VerbRefusal(CUT_NOT_OMITTED_CODE, `${CUT_NOT_OMITTED_CODE}: "${title}" calls none of ${cut.map((slot) => `\`${slot}\``).join(", ")}, so the cut moved nothing. Name the slot's parent as the put's title (\`lares get meme=true tree=true${seat.beside}\` shows which record calls it). Nothing moved.`);
+          throw new VerbRefusal(CUT_NOT_OMITTED_CODE, `${CUT_NOT_OMITTED_CODE}: "${title}" calls none of ${cut.map((slot) => `\`${slot}\``).join(", ")}, so the cut moved nothing. Name the slot's parent as the put's title (\`lares get${seat.lists} meme=true tree=true\` shows which record calls it). Nothing moved.`);
         }
         if (receipt.decision === "noop") return answer("noop", { ...unmoved, ...family });
         const hash = landed ? hashOf(landed) : null;

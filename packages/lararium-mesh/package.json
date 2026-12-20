@@ -1416,6 +1416,10 @@
       "import": "./dist/text-stream-adapter.js",
       "types": "./dist/text-stream-adapter.d.ts"
     },
+    "./wiki-title": {
+      "import": "./dist/wiki-title.js",
+      "types": "./dist/wiki-title.d.ts"
+    },
     "./tw5-docs-name": {
       "import": "./dist/tw5-docs-name.js",
       "types": "./dist/tw5-docs-name.d.ts"

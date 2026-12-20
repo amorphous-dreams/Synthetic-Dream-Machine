@@ -509,6 +509,7 @@ export * from "./promotion-approval.js";
 export * from "./kahu-cabal-admission.js";
 export * from "./kahu-canon-reach.js";
 export * from "./tw5-docs-name.js";
+export * from "./wiki-title.js";
 export * from "./rendered-derives.js";
 export * from "./house-canon-doc.js";
 export * from "./floor-release.js";

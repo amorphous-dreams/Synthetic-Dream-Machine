@@ -457,7 +457,7 @@ export const STEPS = Object.freeze([
       for (const [face, name] of [[1, "engineer"], [2, "referee"]]) {
         const worn = await ctx.wear(face);
         if (worn?.wears !== face) return { ok: false, answer: `face ${face} never stood worn: ${JSON.stringify(worn)}` };
-        const got = await ctx.cli(["get", `title=${NOTE(name)}`, "recipe=notes", "meme=true", "aperture=arc", "json=false"]);
+        const got = await ctx.cli(["get", `title=${NOTE(name).replace("lar:///", "lar://notes/")}`, "meme=true", "aperture=arc", "json=false"]);
         const ok = got.code === 0 && got.stdout.includes(`the ${name} wrote this page`);
         said.push(`${name}: ${ok ? "its page reads back" : refusalOf(got)}`);
         if (!ok) return { ok: false, answer: said.join(" · ") };

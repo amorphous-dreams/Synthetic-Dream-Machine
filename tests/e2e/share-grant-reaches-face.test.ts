@@ -18,6 +18,7 @@
  * house canon as the live house did. Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or
  * vessel stands absent. Staged only.
  */
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { cpSync, existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
@@ -106,7 +107,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     expect(again.code, said(again)).toBe(0);
     expect(said(again)).toMatch(/stands worn already/);
     expect(said(again), "a replay over a landed share names no move").not.toMatch(/shares: /);
-    const get = await lar.cli(["get", "title=Referee smoke", `recipe=${SLUG}`, "json=false"]);
+    const get = await lar.cli(["get", `title=${wikiTitle(SLUG, "Referee smoke")}`, "json=false"]);
     say("h2 get", get);
     expect(get.code, said(get)).toBe(0);
     expect(said(get)).toMatch(/the referee writes here/);
@@ -124,7 +125,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     say("h1 wiki status (a reader)", status);
     expect(status.code, said(status)).toBe(0);
     expect(said(status)).toMatch(new RegExp(`read-only\\s+lar:///ha\\.ka\\.ba/wikis/${SLUG}/working`));
-    const get = await lar.cli(["get", "title=Referee smoke", `recipe=${SLUG}`, "json=false"]);
+    const get = await lar.cli(["get", `title=${wikiTitle(SLUG, "Referee smoke")}`, "json=false"]);
     say("h1 get (a reader)", get);
     expect(get.code, said(get)).toBe(0);
     expect(said(get)).toMatch(/the referee writes here/);
@@ -135,7 +136,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     expect(said(put)).toMatch(new RegExp(`in lar:///ha\\.ka\\.ba/wikis/${SLUG}/personal`));
     // The writer reads the shared working layer and finds no record of the reader's there.
     await wear(2);
-    const theirs = await lar.cli(["get", "title=Engineer smoke", `recipe=${SLUG}`, "json=false"]);
+    const theirs = await lar.cli(["get", `title=${wikiTitle(SLUG, "Engineer smoke")}`, "json=false"]);
     say("h2 get of the reader's title", theirs);
     expect(said(theirs)).not.toMatch(new RegExp(`bag: lar:///ha\\.ka\\.ba/wikis/${SLUG}/working`));
   }, 240_000);

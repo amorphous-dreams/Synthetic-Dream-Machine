@@ -86,14 +86,14 @@ def test_a_meme_reads_whole_through_the_one_get(daemon):
     daemon.output = answer
     assert _tools()["get"](title=_URI, bag="lararium", aperture="arc") == answer
     assert daemon.wire() == call_line("get", {"title": _URI, "bag": "lararium", "aperture": "arc"})
-    _tools()["get"](title=_URI, recipe="default", aperture="arc", after="1.0123456789abcdef")
-    assert daemon.wire() == call_line("get", {"title": _URI, "recipe": "default", "aperture": "arc", "after": "1.0123456789abcdef"})
+    _tools()["get"](title=_URI, aperture="arc", after="1.0123456789abcdef")
+    assert daemon.wire() == call_line("get", {"title": _URI, "aperture": "arc", "after": "1.0123456789abcdef"})
 
 
 def test_a_family_listing_rides_the_one_get_and_answers_as_the_vessel_spoke(daemon):
     daemon.output = _LIST_OUTPUT
-    assert _tools()["get"](recipe="default", params={"meme": True, "tree": True}) == _LIST_OUTPUT
-    assert daemon.wire() == call_line("get", {"recipe": "default", "meme": True, "tree": True})
+    assert _tools()["get"](params={"meme": True, "tree": True}) == _LIST_OUTPUT
+    assert daemon.wire() == call_line("get", {"meme": True, "tree": True})
 
 
 def test_meme_project_wire_uri_to_and_container(daemon):
@@ -173,7 +173,7 @@ def test_every_refusal_family_reaches_the_caller_by_name(daemon, monkeypatch):
     # routes, and an absent daemon: each answers isError AND carries its own words.
     daemon.error = {"errorMessage": "vessel-locked: the vessel's key stays shut",
                     "refusal": {"reason": "vessel-locked"}}
-    locked = _seat_call("get", {"title": _URI, "recipe": "default", "aperture": "arc"})
+    locked = _seat_call("get", {"title": _URI, "aperture": "arc"})
     assert locked.is_error and "vessel-locked" in _said(locked) and "lares wear" in _said(locked)
     daemon.error = None
     daemon.answers = [seated(PROJECTS, {"uri": _URI, "to": "html"})]

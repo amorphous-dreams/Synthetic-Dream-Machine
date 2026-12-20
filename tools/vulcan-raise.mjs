@@ -66,6 +66,7 @@
  *
  *   LAR_ROOT=<house> node tools/vulcan-raise.mjs [checkout=<dir>]   one reconcile, its lines on stdout
  */
+import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { execFile, spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
@@ -468,7 +469,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     trunkName,
     seat,
     read: async (title) => {
-      try { return JSON.parse(await lares(['get', `title=${title}`, 'recipe=forge', 'json=true']))?.data?.tiddler?.fields ?? null; } catch { return null; }
+      try { return JSON.parse(await lares(['get', `title=${wikiTitle('forge', title)}`, 'json=true']))?.data?.tiddler?.fields ?? null; } catch { return null; }
     },
     put: (title, fields, unset = []) => lares(['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
