@@ -8,17 +8,18 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { emptyLarDoc, ENGINE_CORE_ID, type LarBlobEntry, type LarDoc } from "@lararium/mesh/base-doc";
 import { sha256HexBytesSync, utf8Bytes } from "@lararium/mesh/crypto";
 import { FLOOR_MANIFEST_FORMAT, GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorManifest, type FloorManifest } from "@lararium/mesh/floor-manifest";
 import { signFloorOffering } from "@lararium/mesh/floor-offering";
 import { floorCidToMount, floorPinOf, followSeedFloor, type FloorPinPorts } from "@lararium/mesh/floor-pin";
 import { GENESIS_CID_ENGINE_TIDDLER, computeEngineCid } from "@lararium/mesh/genesis-doc";
-import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
+import { LARES_LARARIUM_FORGE_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { floorMountSet } from "@lararium/mesh/surface-recipe-door";
 import { restFloor } from "../../lararium-mesh/tests/floor-cut-fixture.js";
 import { readVerifiedCasBlobFromFs, writeCasEntriesFs } from "../src/node-cas.js";
+import { resolveNodeIslandPluginCids } from "../src/node-plugin-resolution.js";
 import { nodeEngineServing, seedFloorOf } from "../src/seed-follow.js";
 
 const scratch: string[] = [];
@@ -29,9 +30,13 @@ const provenance = { source: "https://example.test", commit: "0".repeat(40), pat
 const blob = (label: string) => { const bytes = utf8Bytes(JSON.stringify({ label })); return { bytes, sha256: sha256HexBytesSync(bytes) }; };
 const OLD_CORE = blob("tiddlywikicore-founding-record");
 const NEW_CORE = blob("tiddlywikicore-image-seed");
-const G1 = blob("grammar-1"), G2 = blob("grammar-2");
-const offerOf = (b: { sha256: string }) => signFloorOffering({ seed: new Uint8Array(32).fill(5), blobs: [{ id: LARES_MEMETIC_WIKITEXT_PLUGIN_URI, version: "1", sha256: b.sha256, provenance }] });
-const OFFER1 = await offerOf(G1), OFFER2 = await offerOf(G2);
+const G1 = blob("grammar-1"), G2 = blob("grammar-2"), FORGE = blob("forge-passes");
+const offerOf = (b: { sha256: string }, forge?: { sha256: string }) => signFloorOffering({ seed: new Uint8Array(32).fill(5), blobs: [
+  { id: LARES_MEMETIC_WIKITEXT_PLUGIN_URI, version: "1", sha256: b.sha256, provenance },
+  ...(forge ? [{ id: LARES_LARARIUM_FORGE_PLUGIN_URI, version: "1", sha256: forge.sha256, provenance, kind: "recipe-plugin" as const }] : []),
+] });
+// The founding record predates the forge's plugin; the seed the house follows carries it, marked for a recipe to name.
+const OFFER1 = await offerOf(G1), OFFER2 = await offerOf(G2, FORGE);
 const manifestOf = (m: FloorManifest) => { const bytes = floorManifestBytes(m); return { m, bytes, cid: sha256HexBytesSync(bytes) }; };
 
 /** One household on disk: the runtime CAS, the image's genesis dir (seed.json naming the new core), the founding record's blobs. */
@@ -46,7 +51,7 @@ function household(opts: { readonly coreInCas?: boolean } = {}) {
   } }).manifest);
   const seedFloor = manifestOf({ format: FLOOR_MANIFEST_FORMAT, engine: computeEngineCid(NEW_CORE.sha256), plugins: OFFER2.cid, records: { lares: "c".repeat(64), lararium: "d".repeat(64) } });
   for (const [cid, bytes] of [[base.cid, base.bytes], [seedFloor.cid, seedFloor.bytes], [OFFER1.cid, OFFER1.bytes], [OFFER2.cid, OFFER2.bytes],
-    [G1.sha256, G1.bytes], [G2.sha256, G2.bytes], [OLD_CORE.sha256, OLD_CORE.bytes], ...(opts.coreInCas === false ? [] : [[NEW_CORE.sha256, NEW_CORE.bytes]]), ...mem] as Array<[string, Uint8Array]>) {
+    [G1.sha256, G1.bytes], [G2.sha256, G2.bytes], [FORGE.sha256, FORGE.bytes], [OLD_CORE.sha256, OLD_CORE.bytes], ...(opts.coreInCas === false ? [] : [[NEW_CORE.sha256, NEW_CORE.bytes]]), ...mem] as Array<[string, Uint8Array]>) {
     writeCasEntriesFs([{ cid, bytes }], casDir);
   }
   const coreEntry = (sha256: string, version: string): LarBlobEntry => ({ id: ENGINE_CORE_ID, version, sha256, mimeType: "application/javascript" } as LarBlobEntry);
@@ -117,6 +122,20 @@ describe("the first boot onto the followed core (engine.follows.the-holder)", ()
     const b = await boot(h);
     const unserved = await floorMountSet({ floorCid: b.floorCid, islandBlobs: h.recordBlobs, readBytes: (cid) => readVerifiedCasBlobFromFs(cid, h.casDir) });
     expect(unserved.reading).toMatchObject({ source: "island", why: expect.stringContaining("engine-moved") });
+  });
+
+  test("RED: a house founded on an older engine with no forge plugin resolves the forge's recipe off the floor it follows", async () => {
+    const h = household();
+    const seed = seedFloorOf(h.genesisDir);
+    if ("why" in seed) throw new Error(seed.why);
+    await followSeedFloor(h.ports(null), seed);
+    const b = await boot(h);
+    const forge = (islandBlobs: typeof b.blobs) => resolveNodeIslandPluginCids({ floorCid: b.floorCid, islandBlobs,
+      recipe: { wikiSlug: "forge", floorPlugins: [LARES_LARARIUM_FORGE_PLUGIN_URI] }, lookup: () => undefined, readBytes: (cid) => readVerifiedCasBlobFromFs(cid, h.casDir) });
+    expect(await forge(b.blobs)).toMatchObject({ ok: true, pluginCids: [G2.sha256, FORGE.sha256], floor: { source: "floor" } });
+    // CONTROL: the founding record's own blobs fall back to the founding set, which holds no such plugin.
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try { expect(await forge(h.recordBlobs)).toMatchObject({ ok: true, pluginCids: [G1.sha256] }); } finally { warned.mockRestore(); }
   });
 
   test("RED: the core hash pin: a seed core whose bytes the CAS lacks follows nothing, and the boot serves the founding record's core", async () => {

@@ -5,6 +5,8 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/island-protocol-cas-wire
  */
+import type { RecipePluginsVerdict } from "../capability-record.js";
+import type { WikiRecipe } from "../wiki-recipe.js";
 
 /**
  * Island → vessel: THE FETCH DOOR's ask. A worker's `resolveByCid` missed every local dir; it asks the vessel
@@ -51,6 +53,20 @@ export interface IslandMsg_RestAsk {
   documentId: string;
   /** `named`: ask whether the vessel's map names the document, sealed or clear (a visit's ask); absent: whether its rest holds it sealed. */
   reads?: "named";
+}
+
+/** Island → vessel: which plugins does this wiki's recipe load? The daemon island asks before it composes a wiki's engine. */
+export interface IslandMsg_PluginsAsk {
+  type: "plugins:ask";
+  requestId: string;
+  recipe: WikiRecipe;
+}
+
+/** Vessel → island: the set its own mount of that recipe loads, or the resolver's refusal. */
+export interface IslandMsg_PluginsRead {
+  type: "plugins:read";
+  requestId: string;
+  verdict: RecipePluginsVerdict;
 }
 
 /** The refusals a rest answer names in place of a reading: the vessel's rest faulted (`rest-fault`), the ask named no

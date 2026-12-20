@@ -30,7 +30,7 @@ const G = 1024 ** 3;
 let n = 0;
 const url = (): string => deterministicDocUrl(`floor-judge-${n++}`);
 const binding = { resolveBinding: async () => ({ personalUrl: url(), draftUrl: url(), workingUrl: url() }) };
-const inputs = (slug: string) => ({ activeWikiId: slug, wikiSlug: slug, coreHash: null, islandUrl: url(), wikiUrl: url(), catalogUrl: url() });
+const inputs = (slug: string) => ({ activeWikiId: slug, recipe: { wikiSlug: slug }, coreHash: null, islandUrl: url(), wikiUrl: url(), catalogUrl: url() });
 
 describe("G1 the mount spec carries the judge grant only where the vessel asks it", () => {
   test("asked, the grant rides the island's grants; unasked, it stays absent", async () => {

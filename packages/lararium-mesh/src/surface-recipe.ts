@@ -242,7 +242,10 @@ export async function resolveRecipePluginCids(
   if (voided.length > 0) inputs.onPromotedVoided?.(recipe.wikiSlug, voided);
   const wanted = recipe.floorPlugins ?? [];
   const chosen = mounted.optional.filter((b) => wanted.includes(b.id));
-  return { ok: true, pluginCids: [...new Set([...floorCids, ...chosen.map((b) => b.sha256), ...selectedCids, ...sound])], floor: mounted.reading, missingFloorPlugins: wanted.filter((id) => !chosen.some((b) => b.id === id)) };
+  const missingFloorPlugins = wanted.filter((id) => !chosen.some((b) => b.id === id));
+  // A floor plugin the recipe names and no floor offers leaves whatever it runs silent, so every engine of the wiki names it.
+  if (missingFloorPlugins.length > 0) console.warn(`[plugins] ${recipe.wikiSlug}: loads without ${missingFloorPlugins.join(", ")}: the floor offers no such plugin`);
+  return { ok: true, pluginCids: [...new Set([...floorCids, ...chosen.map((b) => b.sha256), ...selectedCids, ...sound])], floor: mounted.reading, missingFloorPlugins };
 }
 
 /** Resolve a session's effective recipe for one surface mount. */

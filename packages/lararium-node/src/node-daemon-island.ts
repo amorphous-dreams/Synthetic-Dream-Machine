@@ -10,6 +10,7 @@ import { seatNodeCallScope } from "./node-call-scope.js";
 // A verb's changes tag its call across every await (`call-touches`): the seat owes that call's writes alone.
 seatNodeCallScope();
 import { vesselRestAsker } from "@lararium/mesh/sealed-rest";
+import { islandPluginsAsker } from "@lararium/mesh/capability-record";
 import { runSovereignWorker, vesselReceiptAsker, vesselDyadAsker, vesselSessionDoor } from "./sovereign-island-model.js";
 import { makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
 import { litFaceProjector, litFaceProjectorFaces, mountDiskProjection, mountLitFaceProjection, mountedDiskProjector } from "./island-behaviors.js";
@@ -64,6 +65,7 @@ const sessionsOnVessel = parentPort ? vesselSessionDoor(parentPort) : null;
 const vesselPort = parentPort
   ? { post: (msg: unknown) => parentPort!.postMessage(msg), listen: (cb: (msg: unknown) => void) => { parentPort!.on("message", cb); return () => { parentPort!.off("message", cb); }; } }
   : null;
+const pluginsOnVessel = vesselPort ? islandPluginsAsker(vesselPort, { idPrefix: `plugins-${process.pid}` }) : null;
 const liveOnVessel = vesselPort ? islandLiveDocDoor(vesselPort, { idPrefix: `docstore-live-${process.pid}` }) : null;
 
 const JOURNAL_KINDS: ReadonlySet<JournalKind> = new Set(["bag-projected"]);
@@ -109,6 +111,7 @@ runSovereignWorker((manifest) => {
     faceRealms:     houseFaceRealms,
     realmLabels:    houseRealmLabels,
     ...(receiptFromVessel ? { askReceipt: receiptFromVessel } : {}),
+    ...(pluginsOnVessel ? { recipePlugins: pluginsOnVessel } : {}),
     ...(mapAtVessel ? { restsAtVessel: mapAtVessel } : {}),
     ...(dyadOnVessel ? { dyadReading: dyadOnVessel } : {}),
     // THE KAHU PREDICATE'S BOARD: this vessel's charter and the admission acts its carriage board carries, read at

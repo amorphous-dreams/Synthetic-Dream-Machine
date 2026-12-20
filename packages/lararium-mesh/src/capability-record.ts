@@ -21,9 +21,10 @@
  */
 import type { EdgeStanding } from "./edge-kapae.js";
 import type {
-  IslandMsg_CasBlock, IslandMsg_DyadAsk, IslandMsg_DyadRead,
+  IslandMsg_CasBlock, IslandMsg_DyadAsk, IslandMsg_DyadRead, IslandMsg_PluginsAsk, IslandMsg_PluginsRead,
   IslandMsg_ReceiptIssued, IslandMsg_ReceiptRequest, IslandMsg_RestAnswer, IslandMsg_RestAsk, IslandMsg_SessionSign, IslandMsg_SessionSigned, SessionOwnChain,
 } from "./island-protocol.js";
+import type { WikiRecipe } from "./wiki-recipe.js";
 
 /** The vessel's answer to an island's receipt ask — resolves once every named document rests in the vessel's store. */
 export type ReceiptIssuer = (documentIds: readonly string[], heads?: Readonly<Record<string, readonly string[]>>) => Promise<void>;
@@ -37,6 +38,11 @@ export type SessionSignDoor = (ask: Pick<IslandMsg_SessionSign, "op" | "ask" | "
   { readonly certificate: unknown; readonly subject: string; readonly chain: SessionOwnChain; readonly foldRead: boolean; readonly counted: readonly string[]; readonly unanswered: readonly string[]; readonly face?: string }
   | { readonly own: true; readonly chain: SessionOwnChain; readonly foldRead: boolean; readonly counted: readonly string[]; readonly unanswered: readonly string[] }
   | { readonly signature: string } | { readonly refusal: string }>;
+
+/** The plugin CIDs one recipe loads, or the resolver's refusal. */
+export type RecipePluginsVerdict = { readonly ok: true; readonly pluginCids: readonly string[] } | { readonly ok: false; readonly error: string };
+/** The vessel's one plugin resolver for a recipe: its mounts and its daemon island's engines read the same answer. */
+export type RecipePlugins = (recipe: WikiRecipe) => Promise<RecipePluginsVerdict>;
 
 export interface CapabilityRecord {
   receipt?: ReceiptIssuer | undefined;
@@ -59,6 +65,8 @@ export interface CapabilityRecord {
   /** Hear each document whose save rested with nothing left waiting in memory (the vessel's save book): an island's pending
    *  pins of it ask `restsAt` again. The answer stops the hearing. Absent → no word, and pins ask at each settle alone. */
   rested?: ((listener: (documentId: string) => void) => () => void) | undefined;
+  /** The vessel's plugin resolver, the one its mounts read. The daemon island asks it before it composes a wiki's engine. */
+  plugins?: RecipePlugins | undefined;
 }
 
 // ── THE ANSWERS, vessel side ────────────────────────────────────────────────────────────────────────
@@ -118,6 +126,13 @@ export async function answerRestAsk(caps: CapabilityRecord, ask: Partial<IslandM
   try { return { ...base, sealed: (await restsSealed(ask.documentId)) === true }; } catch { return { ...base, refused: "rest-fault" }; }
 }
 
+/** Answer one `plugins:ask` through the record's `plugins`; a record without it, or a fault, answers a refusal. */
+export async function answerPluginsAsk(caps: CapabilityRecord, ask: Pick<IslandMsg_PluginsAsk, "requestId" | "recipe">): Promise<IslandMsg_PluginsRead> {
+  const verdict = await (caps.plugins?.(ask.recipe) ?? Promise.reject(new Error("this vessel resolves no recipe's plugins")))
+    .catch((e: unknown): RecipePluginsVerdict => ({ ok: false, error: e instanceof Error ? e.message : String(e) }));
+  return { type: "plugins:read", requestId: ask.requestId, verdict: verdict.ok ? { ok: true, pluginCids: verdict.pluginCids } : { ok: false, error: verdict.error } };
+}
+
 /**
  * THE VESSEL'S HALF OF THE SETTLEMENT ROUND (L29, 2026-11-07). The vessel answers every receipt ask whenever asked, during the
  * island's submit too. Once the island says `receipt:asks-done` and every answer still being made has posted, `close` runs ONCE
@@ -170,6 +185,27 @@ export function islandDyadAsker(
     pending.set(requestId, resolve);
     try { port.post({ type: "dyad:ask", requestId, fleetRoot, deviceKey } satisfies IslandMsg_DyadAsk); }
     catch { pending.delete(requestId); resolve("aside"); }
+  });
+}
+
+/** THE PLUGINS ASK, island side: the vessel's resolver over the island's port. */
+export function islandPluginsAsker(
+  port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): unknown },
+  opts: { readonly idPrefix: string },
+): RecipePlugins {
+  const pending = new Map<string, (verdict: RecipePluginsVerdict) => void>();
+  port.listen((raw) => {
+    const m = raw as Partial<IslandMsg_PluginsRead> | null;
+    if (m?.type !== "plugins:read" || typeof m.requestId !== "string" || !m.verdict) return;
+    pending.get(m.requestId)?.(m.verdict);
+    pending.delete(m.requestId);
+  });
+  let seq = 0;
+  return (recipe) => new Promise((resolve) => {
+    const requestId = `${opts.idPrefix}-${++seq}`;
+    pending.set(requestId, resolve);
+    try { port.post({ type: "plugins:ask", requestId, recipe } satisfies IslandMsg_PluginsAsk); }
+    catch (e) { pending.delete(requestId); resolve({ ok: false, error: e instanceof Error ? e.message : String(e) }); }
   });
 }
 
@@ -268,6 +304,9 @@ export function answerIslandAsks(port: { post(msg: unknown): void; listen(cb: (m
         return;
       case "rest:ask":
         void answerRestAsk(caps, m as Partial<IslandMsg_RestAsk> & { requestId: string }).then(reply);
+        return;
+      case "plugins:ask":
+        void answerPluginsAsk(caps, { requestId, recipe: m["recipe"] as WikiRecipe }).then(reply);
         return;
       default:
         return;

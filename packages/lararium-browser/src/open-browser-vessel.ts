@@ -237,6 +237,7 @@ import {
   openBrowserDaemonVm,
 }                                            from "./open-browser-daemon-vm.js";
 import type { WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import type { RecipePlugins } from "@lararium/mesh/capability-record";
 
 import { seatSealedRest, waitHandle } from "@lararium/mesh/wait-handle-door";
 import { holdVesselLock, ambientLocks, type LockHost } from "./vessel-lock.js";
@@ -1680,6 +1681,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     if (wiki === "daemon") {
       await daemonHolder.restart(KAPAE_EMERGENCY_REASON);
     } else {
+      // The daemon's own engine of the wiki closes beside the mount; a restarting island holds none.
+      try { daemon.placeVerb({ verb: "wiki-engine-drop", args: { wiki }, requestedBy: "promote", origin: "channel" }); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; }
       await vmManager.unmountWiki(wiki);
       const refused = activationRefusal(await wikiActivation.ensureActive(wiki));
       if (refused !== null) throw new Error(`reload ${wiki}: the wiki did not come back: ${refused}`);
@@ -1699,6 +1702,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // plugin-offering resolution (the daemon VM's own recipe, and the pool's resolver). Mirrors
   // node's `publicationHandle`.
   let publicationHandle: DocHandle<LarDoc> | undefined;
+  /** ONE WIKI, ONE PLUGIN SET: the daemon island's open, every pool mount and every engine the daemon composes for a wiki ask
+   *  this resolver with that wiki's own recipe. Set in openDaemon, ahead of every asker. */
+  let recipePlugins!: RecipePlugins;
 
   // Push the live switcher state INTO the daemon widget (main → local, reactive — never
   // a poll): the switcher-state worker verb writes $:/temp/lares/switcher (volatile, local)
@@ -2224,25 +2230,24 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(wornEdge ? { deviceEdge: wornEdge } : {}),
       };
       wornAtomSeed?.fill(0);   // the manifest carries the seed's hex; the byte copy leaves this closure
-      // R4 — the daemon VM resolves its plugins through the SAME selector + OPFS CAS path every
-      // wiki island does (`resolveBrowserIslandPluginCids`), never a vessel-wide hand-
-      // off. The daemon's own one-recipe-model record names no offerings today, so this call is
-      // the floor alone in practice — but it is the floor PROVEN through the selector, not
-      // assumed past it.
-      publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
-      const resolveDaemonPlugins = async () => {
-        const daemonPluginResolution = await resolveBrowserIslandPluginCids({
-          // The floor first: the engine this boot serves settles under it before the blob map reads (`engine-serving`).
-          floorCid: await vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc()))
-            .then(async (cid) => { await serving.settle(assembly.coreHash, cid); return cid; }),
+      const board = publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
+      recipePlugins = async (recipe) => {
+        const floorCid = await vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()));
+        // The daemon's mount settles the engine this boot serves before the blob map reads (`engine-serving`).
+        if (recipe.wikiSlug === "daemon") await serving.settle(assembly.coreHash, floorCid);
+        return resolveBrowserIslandPluginCids({
+          floorCid,
           islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
-          recipe: { wikiSlug: "daemon" },
-          lookup: browserOfferingLookup(publicationHandle!.doc()),
+          recipe,
+          lookup: browserOfferingLookup(board.doc()),
           promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
           onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
         });
-        if (!daemonPluginResolution.ok) throw new Error(`[openBrowserVessel] the daemon island's plugin resolution refused: ${daemonPluginResolution.error}`);
-        return daemonPluginResolution.pluginCids;
+      };
+      const resolveDaemonPlugins = async () => {
+        const verdict = await recipePlugins({ wikiSlug: "daemon" });
+        if (!verdict.ok) throw new Error(`[openBrowserVessel] the daemon island's plugin resolution refused: ${verdict.error}`);
+        return verdict.pluginCids;
       };
       // The leaf reads its fleet board for sibling sync; the island reads its own copy for binding.
       const fleetRootOfFace = daemonAuth.deviceEdge?.personaRootDid;
@@ -2281,6 +2286,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         docStore: (port) => docStorePort.attach(port),
         // The daemon island's secret home asks this rest before each secret act (`restsAtVessel`).
         restsSealed: (documentId) => sealedRest.restsSealed(documentId),
+        plugins: (recipe) => recipePlugins(recipe),
         // A VISIT asks the map before it opens a document: sealed, mapped, or named clear (`namesDocument`), as the node answers.
         restsNamed: (documentId) => sealedRest.namesDocument(documentId),
       }));
@@ -2848,17 +2854,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // The vessel writes the record before the island reads it, so the island follows that record from its first change on.
         floorCid: async (recipe) => recordFloorMount(assembly.islandHandle, recipe.wikiSlug, await vesselFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
         foundingRecord: () => assembly.islandHandle.doc(), // the floor shadow read: each mount reads its floor beside the founding record, serving unchanged
-        resolvePluginCids: async (recipe) => {
-          publicationHandle ??= await materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication");
-          return resolveBrowserIslandPluginCids({
-            islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
-            floorCid: await vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())),
-            recipe,
-            lookup: browserOfferingLookup(publicationHandle.doc()),
-            promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
-            onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
-          });
-        },
+        resolvePluginCids: (recipe) => recipePlugins(recipe),
         onWorkerEvent: (_id, msg) => {
           // The camera's traffic reaches here the way an `event` does. A frame paints ONLY from the ACTIVE surface:
           // the gate keys on the transport id (never a payload claim), so a summon that flips activeSurfaceId

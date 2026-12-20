@@ -192,23 +192,13 @@ export function makeVesselResidency(
         try { refused = config.wikiDocRefused(wikiUrl); } catch (err) { refused = `unreadable: ${String(err)}`; }
         if (refused !== null) return { ok: false, cause: "no-read-grant", detail: `${wikiBagUri(slug)} names a ${refused} document` };
       }
-      const grainRecipe = derived.recipe;
-      const libraryBags = grainRecipe?.libraryBags;
-      const pluginOfferings = grainRecipe?.pluginOfferings;
-      // M2 — threaded alongside, never thrown: a torn plugin-offerings field on THIS grain's
-      // record refuses only its own plugin resolution; the grain swap itself (library bags, the
-      // slots) proceeds exactly as it would with no fault.
-      const pluginOfferingsFault = grainRecipe?.pluginOfferingsFault;
       const { spec } = await buildWikiMountSpec(daemon, {
         activeWikiId: wikiId,
-        wikiSlug:     slug,
+        recipe:       derived.recipe,
         coreHash,
         islandUrl,
         wikiUrl,
         catalogUrl:   catalogHandle.url,
-        ...(libraryBags ? { libraryBags } : {}),
-        ...(pluginOfferings ? { pluginOfferings } : {}),
-        ...(pluginOfferingsFault !== undefined ? { pluginOfferingsFault } : {}),
         ...(config.floorJudgeSlugs?.includes(slug) ? { floorJudge: true as const } : {}),
       });
       return { ok: true, spec };

@@ -21,7 +21,6 @@ import {
   computeRecipeFingerprint,
   wikiBagUri,
   wikiSlotUri,
-  type SlotUri,
   type WikiRecipe,
   type WikiMountSpec,
 } from "@lararium/mesh/wiki-recipe";
@@ -112,7 +111,10 @@ export interface BindingResolver {
 
 export interface PrimaryMountInputs {
   activeWikiId: string;
-  wikiSlug:     string;
+  /** The recipe the wiki's RECORD names (`recipeFromRecord`), whole: its libraries lay at boot exactly where recipe-watch keeps
+   *  them live, and the pool resolves its plugin fields. A torn plugin field rides as its own fault and refuses this wiki's
+   *  plugin resolution alone. */
+  recipe:       WikiRecipe;
   coreHash:     string | null;
   /** lararium island doc url. */
   islandUrl:    string;
@@ -123,18 +125,6 @@ export interface PrimaryMountInputs {
   /** catalog registry doc url — the island's ACCESS grant (recipe-watch + library
    *  resolution live island-side; without this the island cannot watch its recipe). */
   catalogUrl:   string;
-  /** The library bags the wiki's recipe RECORD names (`recipeFromRecord`), top-first — laid at boot
-   *  exactly where recipe-watch keeps them live, so the boot path and the live path name one stack. */
-  libraryBags?: readonly SlotUri[];
-  /** The ordered signed plugin-offering CIDs this wiki's recipe RECORD names (`recipeFromRecord`,
-   *  R3 — "plugins load by recipe"). Threaded straight into the mount spec's `WikiRecipe`; the pool
-   *  resolves it through the selector + CAS before any manifest ever carries a CID. */
-  pluginOfferings?: readonly string[];
-  /** M2 — this wiki's recipe RECORD named a `plugin-offerings` field `recipeFromRecord` could not
-   *  honestly parse. Threaded straight into the mount spec's `WikiRecipe` alongside `pluginOfferings`
-   *  (never derived here): the resolver refuses ONLY this wiki's plugin resolution by name, while
-   *  everything else this mount carries — library bags, the grain swap, `lares get title=… meme=true` — stays unaffected. */
-  pluginOfferingsFault?: string;
   /** THE WORK FLOOR'S JUDGE: the vessel asks this island to judge the floor ledger (`IslandGrants.floorJudge`). Absent: no grant. */
   floorJudge?: true;
 }
@@ -183,7 +173,8 @@ export async function buildWikiMountSpec(
   binding: BindingResolver,
   inputs:  PrimaryMountInputs,
 ): Promise<{ spec: WikiMountSpec; personalUrl: string; draftUrl: string; workingUrl: string | null }> {
-  const { personalUrl, draftUrl, workingUrl, writeSlot } = await resolveSlotDocs(binding, inputs);
+  const { wikiSlug } = inputs.recipe;
+  const { personalUrl, draftUrl, workingUrl, writeSlot } = await resolveSlotDocs(binding, { wikiSlug, wikiUrl: inputs.wikiUrl });
 
   // Typed structural grants — no slot dictionary. Library bags never ride the
   // mount: the island resolves them from the catalog registry itself (boot = first reconcile),
@@ -209,15 +200,12 @@ export async function buildWikiMountSpec(
   // sits in PRIMARY via a literal grant, so resolveDiskMirrors skips the dup.
   // The temp slot rides the designation too; its grant yields only for a slug the operator's consent entry names.
   const recipe: WikiRecipe = {
-    wikiSlug: inputs.wikiSlug,
-    ...(inputs.libraryBags?.length ? { libraryBags: inputs.libraryBags } : {}),
-    ...(inputs.pluginOfferings?.length ? { pluginOfferings: inputs.pluginOfferings } : {}),
-    ...(inputs.pluginOfferingsFault !== undefined ? { pluginOfferingsFault: inputs.pluginOfferingsFault } : {}),
+    ...inputs.recipe,
     // The personal slot rides the designation too: it holds the face's own overlay over the working layer, and its grant roots
     // per face (`faceFolder`); plaintext survives for it as for every other layer that holds content.
     // ONE FOLDER ANSWERS A WORKING LAYER, and a seated writer's wear writes it: a face that holds no writer's seat (seated `read`,
     // or seated nowhere) designates no working mirror, so its mount writes nothing into the workspace's folder.
-    mirrorBags: [...PRIMARY_MIRROR_BAGS, wikiSlotUri(inputs.wikiSlug, "temp"), wikiSlotUri(inputs.wikiSlug, "draft"), ...(writeSlot === "personal" ? [] : [wikiSlotUri(inputs.wikiSlug, "working")]), wikiSlotUri(inputs.wikiSlug, "personal"), wikiBagUri(inputs.wikiSlug)],
+    mirrorBags: [...PRIMARY_MIRROR_BAGS, wikiSlotUri(wikiSlug, "temp"), wikiSlotUri(wikiSlug, "draft"), ...(writeSlot === "personal" ? [] : [wikiSlotUri(wikiSlug, "working")]), wikiSlotUri(wikiSlug, "personal"), wikiBagUri(wikiSlug)],
   };
 
   return { spec: { coreHash: inputs.coreHash, recipe, grants }, personalUrl, draftUrl, workingUrl };
