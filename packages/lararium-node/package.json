@@ -12,6 +12,10 @@
       "import": "./dist/src/testing.js",
       "types": "./dist/src/testing.d.ts"
     },
+    "./hand-act-gate": {
+      "import": "./dist/src/hand-act-gate.js",
+      "types": "./dist/src/hand-act-gate.d.ts"
+    },
     "./door": {
       "import": "./dist/src/door.js",
       "types": "./dist/src/door.d.ts"

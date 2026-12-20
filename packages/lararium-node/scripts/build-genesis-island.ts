@@ -37,7 +37,7 @@ import { join, basename, resolve }                                          from
 
 import { repoRoot } from "@lararium/mesh/node";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI, LARES_LARARIUM_PLUGIN_URI } from "@lararium/mesh/lar-uris";
+import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI, LARES_LARARIUM_FORGE_PLUGIN_URI, LARES_LARARIUM_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import {
   isStockTw5PluginTitle,
   buildGenesisDoc,
@@ -152,6 +152,7 @@ async function collectPlugins(attestations: Map<string, PluginBuildAttestation>)
     if (id === LARES_MEMETIC_WIKITEXT_PLUGIN_URI) kind = "grammar";
     // The house skin declares itself by its own URI as the grammar does: required, and its own ratchet.
     if (id === LARES_LARARIUM_PLUGIN_URI) kind = "lararium";
+    if (id === LARES_LARARIUM_FORGE_PLUGIN_URI) kind = "recipe-plugin";
     // A stock TW5 plugin (the vanilla and snowwhite themes, packed from the core's own revision) declares itself by its title's
     // TW5-reserved namespace: it ships in the boot set and folds into no epoch region.
     if (kind === "plugin" && isStockTw5PluginTitle(id)) kind = "stock";
@@ -248,7 +249,7 @@ async function main(): Promise<void> {
   const attestations     = readPluginAttestations();
   const plugins          = await collectPlugins(attestations);
 
-  for (const required of [LARES_MEMETIC_WIKITEXT_PLUGIN_URI, LARES_LARARIUM_PLUGIN_URI]) {
+  for (const required of [LARES_MEMETIC_WIKITEXT_PLUGIN_URI, LARES_LARARIUM_FORGE_PLUGIN_URI, LARES_LARARIUM_PLUGIN_URI]) {
     if (!plugins.some(p => p.id === required)) {
       throw new Error(
         `[genesis] packed Lares TW5 skin ${required} missing from ${tw5PluginsRoot}\n` +

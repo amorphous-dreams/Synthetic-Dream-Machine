@@ -1,0 +1,10 @@
+{
+  "title": "lar:///ha.ka.ba/lararium/plugins/lares/lararium-forge",
+  "name": "lararium-forge",
+  "description": "Forge passes and bench board, loaded over the Lararium house",
+  "author": "lares",
+  "core-version": ">=5.4.0",
+  "plugin-type": "plugin",
+  "dependents": "lar:///ha.ka.ba/lararium/plugins/lares/lararium",
+  "plugin-priority": 30
+}

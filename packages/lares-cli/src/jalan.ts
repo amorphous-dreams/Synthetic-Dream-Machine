@@ -13,7 +13,7 @@ import { stdout } from "node:process";
 import { reportStanding } from "./standing-report.js";
 import { bridge, crashReading, houseRootUnnamed, HOUSE_ABSENT_EXIT, SHIM_VERBS } from "./host-bridge.js";
 import { cmdCall } from "./commands/call.js";
-import { CALL_VERBS, bearingArgv, isCallWord, parseArgs, ArgsError } from "./parse-args.js";
+import { CALL_VERBS, GLOBAL_PARAMS, bearingArgv, isCallWord, parseArgs, ArgsError } from "./parse-args.js";
 import { exitAfterStreams, guardClosedStreams } from "./closed-stream.js";
 import { releaseRelays } from "./vessel-dial.js";
 
@@ -31,10 +31,22 @@ export function renderLine(argv: readonly string[]): boolean {
   return argv[0] === "wiki" && argv[1] === "render" && argv.length > 2 && !argv.slice(2).some((t) => HELP_ASK(t) || t.startsWith("output="));
 }
 
-async function run(argvIn: readonly string[], render: boolean): Promise<number> {
+async function run(argvIn: readonly string[], render: boolean, spirit: boolean): Promise<number> {
   // A RENDER LINE WALKS ITS OWN ROAD (`commands/wiki-render.ts`): the vessel renders in one ask, so the line loads the render's
   // handler alone and never the dispatcher's table.
   if (render) return await (await import("./commands/wiki-render.js")).runRenderLine(argvIn);
+  if (spirit) {
+    const forwarded = await bridge([...argvIn], ["spirit"]);
+    if (typeof forwarded === "number") return forwarded;
+    let args;
+    try { args = parseArgs(forwarded === null ? argvIn : [...forwarded.dispatch]); }
+    catch (err) { if (err instanceof ArgsError) { console.error(`lares: ${err.message}`); return 2; } throw err; }
+    const params: Record<string, unknown> = { ...args.flags, ...args.options };
+    for (const name of [...GLOBAL_PARAMS, "face"]) delete params[name];
+    const refused = await (await import("./line-bind.js")).bindLine(["spirit", ...args.positional], params);
+    if (refused !== null) { console.error(`lares: ${refused.message}`); return 2; }
+    return await (await import("./commands/spirit.js")).cmdSpirit(args);
+  }
   const forwarded = await bridge([...argvIn], CALL_VERBS);
   if (typeof forwarded === "number") return forwarded;
   const argv = forwarded === null ? argvIn : [...forwarded.dispatch];
@@ -50,7 +62,8 @@ async function seam(): Promise<void> {
 export async function main(): Promise<void> {
   const argv = bearingArgv(process.argv.slice(2));
   const render = renderLine(argv);
-  if (!render && jalanOf(argv) === "hand") return seam();
+  const spirit = argv[0] === "spirit" && ["om", "ah", "hum"].includes(argv[1] ?? "") && !argv.slice(2).some(HELP_ASK);
+  if (!render && !spirit && jalanOf(argv) === "hand") return seam();
   // A help no carrier spells: the dispatcher names the cure (a shim verb's entry, an unknown door).
   if (argv[0] === "help") {
     if (await (await import("./command-help.js")).renderCommandHelp(argv.slice(1))) return;
@@ -58,7 +71,7 @@ export async function main(): Promise<void> {
   }
   const pipes = guardClosedStreams([{ name: "stdout", stream: process.stdout }, { name: "stderr", stream: process.stderr }]);
   let code: number;
-  try { code = await run(argv, render); }
+  try { code = await run(argv, render, spirit); }
   catch (err) {
     releaseRelays();
     if (houseRootUnnamed(err)) { console.error(crashReading(err)); process.exitCode = HOUSE_ABSENT_EXIT; return; }

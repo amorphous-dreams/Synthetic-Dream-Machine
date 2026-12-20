@@ -44,6 +44,7 @@ import type { DocumentFacet, FacetLayer, SessionDocumentFacets } from "./session
 import {
   FLOOR_BAG, expandRecipe, recipeFromRecord, wikiBagUri, wikiCanonOf, wikiSlotKindOf,
   type SlotUri, type WikiRecipe, type WikiSlotKind,
+  unnamedFloorPlugins,
 } from "./wiki-recipe.js";
 
 /** The live slots that hold a document. `temp` holds none: it stays in the island's memory. */
@@ -187,7 +188,10 @@ export type WikiRecipeDerivation =
 /** Derive one standing record or the floor; every wiki names a resolving canon bag. */
 export function deriveWikiRecipe(input: { slug: string; record: LarTiddlerRecord | null | undefined; canonUrl: string | null }): WikiRecipeDerivation {
   if (!input.canonUrl) return { ok: false, cause: "no-such-bag", detail: wikiBagUri(input.slug) };
-  if (!input.record || input.record.meta?.deleted === true) return { ok: true, recipe: { wikiSlug: input.slug }, source: "floor" };
+  if (!input.record || input.record.meta?.deleted === true) {
+    const floorPlugins = unnamedFloorPlugins(input.slug);
+    return { ok: true, recipe: { wikiSlug: input.slug, ...(floorPlugins.length ? { floorPlugins } : {}) }, source: "floor" };
+  }
   if (typeof input.record.tiddler["bag-stack"] !== "string") {
     return { ok: false, cause: "record-unparsable", detail: `torn bag-stack: ${input.slug}` };
   }

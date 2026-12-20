@@ -45,6 +45,8 @@
  * Schema: lar:///ha.ka.ba/lares/api/lararium/wiki-recipe
  */
 
+import { BENCH_RECIPE } from "./config-defaults.js";
+import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "./lar-uris.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { FLOOR_DOC_URI, LARARIUM_DOC_URI, LARES_DOC_URI, CROSSROADS_DOC_URI, KAHUA_DOC_URI, LIBRARY_DOC_URI, bagUri, wikiUri } from "./lar-uris.js";
 import { bagStackFromRec } from "./bag-stack-from-rec.js";
@@ -534,6 +536,7 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
   let floorPlugins: string[] = [];
   let floorPluginsFault: string | undefined;
   try { floorPlugins = parseFloorPlugins(rec.tiddler["floor-plugins"]); } catch (err) { floorPluginsFault = String(err); }
+  if (rec.tiddler["floor-plugins"] === undefined) floorPlugins = [...unnamedFloorPlugins(slug)];
   return {
     wikiSlug: slug,
     ...(floorPlugins.length ? { floorPlugins } : {}),
@@ -558,6 +561,9 @@ export function recipeFromRecord(rec: LarTiddlerRecord, slug: string): WikiRecip
  * "an absent offering never reads as an empty or successful recipe" extends here to the FIELD
  * itself — a malformed field must never read as an empty one either.
  */
+/** The floor plugins a wiki takes where no record names any: the forge wiki its own plugin, every other wiki none. */
+export const unnamedFloorPlugins = (slug: string): readonly string[] => slug === BENCH_RECIPE ? [LARES_LARARIUM_FORGE_PLUGIN_URI] : [];
+
 function parseFloorPlugins(raw: unknown): string[] {
   if (typeof raw !== "string") return parsePluginOfferings(raw);
   return Array.from(raw.matchAll(/\[\[([^\]]*)\]\]|([^\s]+)/g), (match) => match[1] ?? match[2]!);
