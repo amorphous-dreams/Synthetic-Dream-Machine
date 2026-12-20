@@ -209,7 +209,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     };
     expect(refusal(0)).toContain("recipe-unspoken");
     expect(refusal(0)).toContain(`put(title="${address}", text=${JSON.stringify(words)}, fields={"mood":"dry"})`);
-    refusal(1);
+    expect(payload(said.results[1])["tiddler"], "the refused put landed nothing").toBeNull();
     expect(payload(said.results[2])["decision"]).toBe("put");
     expect(refusal(3)).toContain(`get(title="${address}")`);
     expect(JSON.stringify(payload(said.results[4]))).toContain(JSON.stringify(words).slice(1, -1));
