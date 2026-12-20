@@ -58,8 +58,6 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
     // The real bake runs pnpm and the parity witness in the bench; a test landing records it.
     bake: async (bench) => { baked.push(bench); },
     rewake: async (stream, sha, why) => { rewoke.push({ stream, sha, why }); },
-    // A sweep paces its CI reads four minutes apart; a test reads its planted states with no pause.
-    pause: async () => {},
     put: async (title, fields) => { puts.push({ title, fields }); },
     append: async (title, text) => { appends.push({ title, text }); },
     run: async (cmd, args, opts) => { ran.push([cmd, ...args].join(" ")); if (red && [cmd, ...args].join(" ").includes(red)) throw Object.assign(new Error("red"), { stderr: "1 failed" }); },
@@ -259,12 +257,12 @@ test("a sweep reads again while CI's run still runs, paced apart, then answers; 
   try {
     const trunk = g(w.origin, "rev-parse", "develop");
     const sweep = { title: "lar:///ha.ka.ba/shrine/sprite/talos/crest-feedfacefeedface", asked: "x", kind: "land", ask: { heads: [{ branch: "develop", sha: trunk }], target: "develop", forge: NODE_FORGE, repo: "r", sweep: true } };
-    const states = ["unread", "unread", "green"], paused = [];
-    const h = { ...hands(w, { ci: async () => ({ state: states.shift(), why: "run 3" }) }), pause: async (ms) => { paused.push(ms); } };
+    const h = hands(w, { ci: async () => ({ state: "green", why: "run 3" }) });
     assert.equal((await land(sweep, h)).outcome, "landed");
-    assert.deepEqual(paused, [240000, 240000], "reads stand four minutes apart (the house poll law)");
-    const still = { ...hands(w, { ci: async () => ({ state: "unread", why: "run 3 in_progress" }) }), pause: async () => {} };
-    assert.equal((await land(sweep, still)).outcome, "held", "a run that outlasts the bound holds for the seat by name");
+    const still = hands(w, { ci: async () => ({ state: "unread", why: "run 3 in_progress" }) });
+    const asked = await land(sweep, still);
+    assert.equal(asked.outcome, "ask", "a run still going asks again, its pass one read");
+    assert.equal(asked.retryAfterMs, 240000, "the next read stands four minutes on (the house poll law)");
     const limited = hands(w, { ci: async () => ({ state: "rate-limited", why: "HTTP 429; allowance resets at 2026-12-20T16:00:00Z" }) });
     assert.equal((await land(sweep, limited)).outcome, "ask");
     assert.equal(limited.puts.length, 0, "a refused read leaves the ask untouched for a later pass");
@@ -830,8 +828,8 @@ test("the whole-tier sweep reads CI's verdict on the landed trunk head and answe
     const red = hands(w, { ci: async () => ({ state: "red", why: "run 9 completed failure" }) });
     assert.match((await land(sweep(trunk), red)).why, /red: run 9 completed failure: fix forward/);
     const wait = hands(w, { ci: async () => ({ state: "unread", why: "run 9 still reads in_progress" }) });
-    assert.equal((await land(sweep(trunk), wait)).outcome, "held");
-    assert.deepEqual(wait.puts.map((p) => p.title), ["lar:///ha.ka.ba/shrine/sprite/talos/crest-5eed", SEAT_ACT]);
+    assert.equal((await land(sweep(trunk), wait)).outcome, "ask");
+    assert.deepEqual(wait.puts, [], "a run still going asks again and writes nothing");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -951,6 +949,7 @@ test("RED a sweep claims its pinned tree through every read and re-cuts it at th
       claim: (bench) => { claimed.add(bench); return bench; },
       release: (bench) => { claimed.delete(bench); },
     };
+    assert.equal((await land(sweep, h)).outcome, "ask", "a run still going asks again");
     const v = await land(sweep, h);
     assert.equal(v.outcome, "landed", v.why);
     assert.deepEqual(heads, [trunk, trunk], "each read finds its tree standing at the landed sha");
@@ -1387,25 +1386,6 @@ test("RED a shed landing's ready slot lifts only once the trunk hearing folded a
     await pushedReadies(seatNow, ports(async () => sha));
     assert.deepEqual(lifted, ["slot"], "once folded, the slot lifts");
   } finally { await rm(w.root, { recursive: true, force: true }); }
-});
-
-// THE RAISE WAKES THE FORGE (forge-hand.the-raise.wakes-the-forge): the sweep's four-minute pause between two CI reads rests
-// outside the act's hold (`rest`), so a ready pin re-execs there; the reads themselves run held.
-test("the whole-tier sweep rests each pause outside its hold; its reads run held", async () => {
-  const { sweepLand } = await import("./talos-land.mjs");
-  const benches = await mkdtemp(join(tmpdir(), "talos-sweep-rest-"));
-  const log = [];
-  let reads = 0;
-  const verdict = await sweepLand({ title: "crest", ask: { heads: [{ branch: "develop", sha: "a".repeat(40) }], sweep: true } }, {
-    put: async () => {}, refresh: async () => {}, mirror: "/m", benches,
-    git: async (args) => { if (args[3] === "rev-parse") return "a".repeat(40); if (args[3] === "worktree" && args[4] === "add") { await mkdir(args.at(-2), { recursive: true }); await writeFile(join(args.at(-2), ".git"), "gitdir: x"); } return ""; },
-    ci: async () => { log.push("read"); return ++reads < 3 ? { state: "unread", why: "running" } : { state: "green", why: "ok" }; },
-    pause: async () => { log.push("pause"); },
-    rest: async (work) => { log.push("rest"); try { return await work(); } finally { log.push("held"); } },
-  });
-  await rm(benches, { recursive: true, force: true });
-  assert.equal(verdict.outcome, "landed");
-  assert.deepEqual(log, ["read", "rest", "pause", "held", "read", "rest", "pause", "held", "read"]);
 });
 
 test("trunk control runs the build and bake at the named trunk without pushing", async () => {

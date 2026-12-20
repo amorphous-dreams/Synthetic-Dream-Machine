@@ -147,15 +147,14 @@ export function siblingOf(at, title) {
 
 /**
  * A STREAM'S WORDS, ITS ENTRIES COMPOSED IN (ah.lands.as-its-own-entry; the one law `streamWordsOf` holds in @lararium/mesh
- * spirit-stack): the head's brief, then each entry `<stream>/ah/<h8>` (one holding its `bearing`) in the order it breathed, so a
+ * spirit-stack): the head's brief, then each entry `<stream>/ah/<h8>` (one holding its `bearing`) in the order the reads answered (arrival, never a stamp), so a
  * new breath reads as an appended tail. `records` maps titles to fields.
  */
 export function composedText(title, head, records) {
   const prefix = `${title}/ah/`;
   const ahs = Object.entries(records)
     .filter(([t, v]) => t.startsWith(prefix) && field(recordOf(v), "bearing") !== "")
-    .map(([t, v]) => ({ t, created: field(recordOf(v), "created"), text: String(recordOf(v).text ?? "").replace(/\s+$/, "") }))
-    .sort((a, b) => (a.created === b.created ? (a.t < b.t ? -1 : 1) : a.created < b.created ? -1 : 1));
+    .map(([t, v]) => ({ text: String(recordOf(v).text ?? "").replace(/\s+$/, "") }));
   return [String(head ?? "").replace(/\s+$/, ""), ...ahs.map((a) => a.text)].filter((t) => t !== "").join("\n");
 }
 

@@ -14,7 +14,7 @@
  * Every part here reads text in, text out, so a test drives it with no vessel; every hook exits 0 on any fault, and none
  * ever blocks a compaction.
  */
-import { linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,8 +46,6 @@ export const LANDING_BUDGET_MS = 22_000;
 export const RESIDUE_BUDGET_MS = 12_000;
 /** How many stops pass between two true-up nudges. */
 export const TRUE_UP_EVERY = 25;
-/** A session's counter older than this many days leaves at the next write. */
-export const COUNTER_DAYS = 14;
 
 /** The seated familiar a hook's argv carries (`node <hook> <pet>`), a default only, or null. */
 export function petOf(argv) {
@@ -442,24 +440,19 @@ function withLock(path, act) {
 }
 
 /** Read-modify-write one counter under its lock, so two hooks of one session never clobber each other's keys. Answers the state written. */
-export function updateState(path, change, now = Date.now()) {
+export function updateState(path, change) {
   if (path === null) return null;
-  return withLock(path, () => { const next = change(readState(path)); writeState(path, next, now); return next; });
+  return withLock(path, () => { const next = change(readState(path)); writeState(path, next); return next; });
 }
 
-/** Write a counter whole (temp, then rename), and let every counter past `COUNTER_DAYS` leave. */
-export function writeState(path, state, now = Date.now()) {
+/** Write a counter whole (temp, then rename); the session's end burns it (`endSession`). */
+export function writeState(path, state) {
   try {
     const dir = dirname(path);
     mkdirSync(dir, { recursive: true });
     const temp = `${path}.${process.pid}.tmp`;
     writeFileSync(temp, `${JSON.stringify(state)}\n`);
     renameSync(temp, path);
-    for (const name of readdirSync(dir)) {
-      if (!/^(?:stop|arm)-.*\.json$/.test(name)) continue;
-      const at = join(dir, name);
-      try { if (now - statSync(at).mtimeMs > COUNTER_DAYS * 86_400_000) rmSync(at, { force: true }); } catch { /* a counter another hook moved */ }
-    }
   } catch { /* a counter that cannot land nudges nothing */ }
 }
 

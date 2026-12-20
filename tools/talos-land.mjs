@@ -660,10 +660,8 @@ async function walkCrest(open, hands) {
 /**
  * THE SWEEP WAITS ON A RUN STILL RUNNING (talos.carries.the-whole-landing): a landing pushes before CI reads it, so the sweep's first
  * read mostly finds the run still going (`unread`). It reads again under the house poll law (CI reads at least three minutes apart;
- * ci-verdict.mjs), a bounded count that GitHub's anonymous allowance (60 an hour, some six calls a read) carries, then holds for the
- * host seat by name. The pause paces the reads; the verdict alone decides.
+ * ci-verdict.mjs), one read a pass, the crest asking again, so no count gives up and no pin rests held between reads. The verdict alone decides.
  */
-export const SWEEP_READS = 8;
 export const SWEEP_PAUSE_MS = 4 * 60 * 1000;
 /**
  * A COVERED HEAD TAKES THE COVERING HEAD'S VERDICT (landings ride five waters, step 2): on a gated trunk one full run flies and the newest head
@@ -698,11 +696,8 @@ export async function clearCoveredSweeps({ records, reading, head, seat, branch,
     }
   }
 }
-// THE PAUSE HOLDS NO PIN (forge-hand.the-raise.wakes-the-forge): `rest(work)` runs the pause outside the act's hold on the forge's
-// running tree, so a ready pin re-execs between two reads; the sweep moves nothing and its crest stays `ask`, so the next image
-// takes it and reads again. Seen live 2026-12-19: one sweep's eight paced reads held a built pin 25 minutes, until a hand restarted.
-// clockless: P — the pause spaces two CI reads; the counted reads (SWEEP_READS) and the verdict, never the clock, end the wait.
-export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, sweepCi = ci, crests = null, notify = null, claim = () => {}, release = () => {}, pause = (ms) => new Promise((r) => setTimeout(r, ms)), rest = (work) => work() }) {
+// THE SWEEP HOLDS NO PIN BETWEEN READS (forge-hand.the-raise.wakes-the-forge): one read a pass; a run still going answers `ask` and the next image reads again.
+export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, sweepCi = ci, crests = null, notify = null, claim = () => {}, release = () => {} }) {
   const head = open.ask?.heads?.[0];
   let reading;
   const answer = async (verdict, fields = {}) => {
@@ -742,13 +737,14 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
       return readCovered(sweepCi, head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
     };
     reading = await read();
-    for (let n = 1; reading.state === "unread" && n < SWEEP_READS; n++) { await rest(() => pause(SWEEP_PAUSE_MS)); reading = await read(); }
     if (reading.unpinned) return unpinned(reading.unpinned);
   } finally {
     await git(["-C", mirror, "worktree", "remove", "--force", tree]).catch(() => {});
     await rm(tree, { recursive: true, force: true }).catch(() => {});
     release(tree);
   }
+  // A run still going asks again: the crest stays `ask`, and the next image reads once more, SWEEP_PAUSE_MS on, holding no pin between.
+  if (reading.state === "unread" && !reading.coveredBy) return { outcome: "ask", why: reading.why, retryAfterMs: SWEEP_PAUSE_MS };
   if (reading.state === "rate-limited") {
     const reset = /allowance resets at (\S+)/.exec(reading.why)?.[1];
     const retry = /retry after (\d+)/i.exec(reading.why)?.[1];

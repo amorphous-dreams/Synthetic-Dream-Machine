@@ -109,12 +109,12 @@ function instanceDirs(): string[] {
     .filter((p) => { try { return statSync(p).isDirectory(); } catch { return false; } });
 }
 
-/** The live sensorium instances (valid lifecycle record), newest first. */
+/** The live sensorium instances (valid lifecycle record), in id order: a name no clock sets. */
 export function listSensoria(): SensoriumLifecycle[] {
   return instanceDirs()
     .map(readSensoriumRecord)
     .filter((m): m is SensoriumLifecycle => m !== null)
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
 // ── the ingest shore (THIN for S0; the deep bands/structure/form caps land S1–S3) ──────────────────
