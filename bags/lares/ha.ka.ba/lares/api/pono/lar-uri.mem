@@ -11,7 +11,7 @@ date       = "2026-10-03"
 docname    = "draft-fontany-lar-uri-scheme-00"
 ipr        = "trust200902"
 namespace  = "&#x2299;"
-role       = "submission-grade specification for the lar: URI scheme — the one address <realm>:lar://<who>@<wiki>/<t1.t2.t3>/<path>#<fragment>, what a blank part names, ABNF, standpoints, five-planes reading (Provisional), resolution model, conformance, scheme registration, security; sibling submission to memetic-wikitext"
+role       = "submission-grade specification for the lar: URI scheme — the one address <realm?>:lar://<who@?><wiki?>/<t1.t2.t3>/<path>#<fragment>, what a blank part names, ABNF, standpoints, five-planes reading (Provisional), resolution model, conformance, scheme registration, security; sibling submission to memetic-wikitext"
 status-why = "submission-draft"
 tags       = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/api/pono/lar-uri"
@@ -30,10 +30,10 @@ uri-path   = "ha.ka.ba/lares/api/pono/lar-uri"
 The `lar:` URI scheme names an address in a content-addressed meme graph: one parseable address per named unit. Like `tag:` (RFC 4151), a `lar:` URI ''names; it does not fetch'', and resolution runs against a local world graph alone. One word says where and what:
 
 ```
-<realm>:lar://<who>@<wiki>/<t1.t2.t3>/<path>#<fragment>
+<realm?>:lar://<who@?><wiki?>/<t1.t2.t3>/<path>#<fragment>
 ```
 
-Every part stands optional by its own rule, and a blank part reads as ''here''. These two lines run as written at a terminal, the first with every part blank that may stay blank, the second with its wiki named:
+The prefix names a ''realm'', `who@` names a ''seat'', and the word after it names a ''wiki''. A `?` marks a part that may stay blank: it leaves with its own mark (the realm's `:`, the seat's `@`) and reads as ''here''. These two lines run as written at a terminal, the first with every part blank that may stay blank, the second with its wiki named:
 
 ```
 lares get title=lar:///ha.ka.ba/lares/api/pono/lar-uri aperture=measure
@@ -131,7 +131,7 @@ A blank wiki reads as here, and ''here binds at the reader'':
 * ''Inside a wiki,'' here names that wiki.
 * ''At a shore,'' where no wiki stands (a terminal, the MCP seat, a waking card, a hook, a summons), here names the worn face's daemon wiki, its memory stage.
 
-A blank realm reads in the reader's own realm. ''A realm named with a blank wiki falls to that realm's default wiki:'' every realm holds a wiki of its own pet name, so `forge:lar:///x` and `forge:lar://forge/x` reach one record. A face's realm keeps `daemon` as its default, so `<face>:lar:///x` reads in that face's daemon wiki and never in a wiki of the face's name. A realm the reader's house holds no label for refuses by name; a typing slip mints no realm.
+A blank realm reads in the reader's own realm. ''A realm named with a blank wiki falls to that realm's default wiki:'' every realm holds a wiki of its own pet name, so `forge:lar:///x` and `forge:lar://forge/x` reach one record. A face's realm keeps `daemon` as its default, so `<realm>:lar:///x`, the face's pet name standing as the realm, reads in that face's daemon wiki and never in a wiki of the face's name. A realm the reader's house holds no label for refuses by name; a typing slip mints no realm.
 
 ''An empty path names the wiki whole:'' `lar://forge/` the forge wiki, `lar:///` this one. The three-term root governs the first path segment, never the authority, so a word with no path carries no segment for the root law to fail. At a door, the whole wiki beside a filter picks where the filter runs, and beside `meme=true` whose memes list; alone it names no record and refuses `address-names-a-wiki`:
 
@@ -421,7 +421,7 @@ as `<who>@<wiki>`, the label naming that handle petname. A word the book binds n
 (`address-out-of-reach`, `island-out-of-reach`, or a crossing's `unreached`).
 ''The prefix names the realm, who@ names the seat.'' A daemon face reads as a realm inside the house, so its pet name MAY stand in the prefix; the prefix never names an asker. A `who` names the face whose seat and names the ask uses, and a blank who means the worn face; naming a seat never grants it, since the house checks that seat at its door. The worn face's own who folds away; another lit face's seat with its `default` wiki folds to a visit; a dark face refuses `face-not-open`. A named wiki of another lit face (`lar://B@notes/x`) visits too: the wiki composes read-only under B's own catalog half and B's own seat, B's personal and draft layers refuse `cross-face-private`, a B that holds no seat in that wiki refuses `cross-face-wiki-unseated` (a fact about B), and a wiki this house cannot compose refuses `cross-face-wiki-unreached` (a gap in the house).
 
-<<has entity=`lar` name=`<realm>:lar://<who>@<wiki>/t1.t2.t3/path` params=`reads/the-seat ~ the prefix says which realm, who@ whose seat and names, a blank who the worn face; a who this house holds no face for refuses address-who-unknown`>>
+<<has entity=`lar` name=`<realm?>:lar://<who@?><wiki?>/t1.t2.t3/path` params=`reads/the-seat ~ the prefix says which realm, who@ whose seat and names, a blank who the worn face; a who this house holds no face for refuses address-who-unknown`>>
 <<has entity=`refusal` name=`cross-face-wiki-unseated · cross-face-wiki-unreached` params=`reads/a-fact-and-a-gap ~ a face that holds no seat in a wiki gets no record there (a fact about the face); a wiki this house cannot compose or open for the visit stands unreached (a gap in the house, saying nothing of any seat)`>>
 
 Witnesses: `packages/lares-cli/tests/address-rides-whole.test.ts`, `packages/lararium-mesh/tests/address-fold.test.ts`,
@@ -875,6 +875,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ap4mWbK9ROkrxvSQgUigJTblxMgNunu75eYZq19ZWtI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WM5oQGhTmM74j6FewW68vwv69D__uAsIEJEdj4ndhEM`>>
 
 <<^ code=`&#x0004;` to=`?`>>
