@@ -280,6 +280,20 @@ const stageShim = (shim: string, target: StageTarget): Promise<{ code: number; r
  * and behind its upstream (`syncPlan`). It never switches a branch, never stashes, and never merges anything but a
  * fast-forward. A fetch that fails goes on at the last fetch and says so.
  */
+/**
+ * CHANGES THE UPSTREAM ALREADY CARRIES stop no raise: the tracked paths that differ from HEAD, where the index holds none of them and
+ * every one reads byte-equal to the upstream's own. A raise's host build re-stamped one canon file whose stamp the landing had left
+ * behind; develop landed that same stamp, and the file then stopped every raise after it (live, 2026-12-20, 94117d3a3d and
+ * f24df1481d). Empty where any path holds bytes of its own: those wait for a hand.
+ */
+async function carriedChanges(dir: string): Promise<string[]> {
+  const listed = await gitIn(dir, ["diff", "--name-only", "-z", "--ignore-submodules=all"]);
+  const paths = listed.code === 0 ? listed.stdout.split("\0").filter((p) => p !== "") : [];
+  if (paths.length === 0) return [];
+  if ((await gitIn(dir, ["diff", "--cached", "--quiet", "--ignore-submodules=all"])).code !== 0) return [];
+  return (await gitIn(dir, ["--literal-pathspecs", "diff", "--quiet", "--ignore-submodules=all", "@{upstream}", "--", ...paths])).code === 0 ? paths : [];
+}
+
 export async function syncCheckout(dir: string): Promise<SyncAnswer> {
   const out = async (argv: readonly string[]): Promise<string | null> => { const r = await gitIn(dir, argv); return r.code === 0 ? r.stdout.trim() : null; };
   const branch = (await out(["rev-parse", "--abbrev-ref", "HEAD"])) ?? "HEAD";
@@ -291,7 +305,15 @@ export async function syncCheckout(dir: string): Promise<SyncAnswer> {
   }
   const counts = upstream === null ? null : await out(["rev-list", "--left-right", "--count", "HEAD...@{upstream}"]);
   const [ahead = 0, behind = 0] = (counts ?? "0 0").split(/\s+/).map(Number);
-  const dirty = ((await out(["status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all"])) ?? "") !== "";
+  let dirty = ((await out(["status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all"])) ?? "") !== "";
+  if (dirty && upstream !== null && ahead === 0 && behind > 0) {
+    const carried = await carriedChanges(dir);
+    // The fast-forward lays these very bytes again, so setting them back to HEAD first loses none.
+    if (carried.length > 0 && (await gitIn(dir, ["--literal-pathspecs", "checkout", "--quiet", "--", ...carried])).code === 0) {
+      dirty = false;
+      fetched += `${carried.join(", ")} already read as ${upstream} carries ${carried.length === 1 ? "it" : "them"}; `;
+    }
+  }
   const plan = syncPlan({ branch, upstream, ahead, behind, dirty });
   if (plan.act !== "fast-forward") {
     if (plan.act !== "stand") return { ok: false, line: fetched + plan.line };

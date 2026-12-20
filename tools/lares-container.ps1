@@ -1202,6 +1202,11 @@ function BuildHost([string]$top, [string]$rev) {
     [Console]::Error.WriteLine("lares-container: the checkout stands at $headShort and the image carries $short, so the host CLI keeps its own build; build from the checkout's commit to bring both into step")
     return
   }
+  # THE RITE BUILT IT ALREADY: a kūkulu that built the host CLI from this very head names it in LARES_RITE_FRESH (rite-fresh.ts).
+  if ($env:LARES_RITE_FRESH -eq $rev) {
+    [Console]::Error.WriteLine("lares-container: the host CLI stands built from $short already (this rite built it)")
+    return
+  }
   [Console]::Error.WriteLine("lares-container: the host CLI builds from $short, the revision the image carries")
   & pnpm --dir $top run --silent build:host 2>&1 | ForEach-Object { [Console]::Error.WriteLine($_) }
   if ($LASTEXITCODE -ne 0) { Die "the host CLI build failed (above); the image stands built from $short, and the host keeps its prior build" }

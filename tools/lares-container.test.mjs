@@ -1673,6 +1673,23 @@ for (const [name, shim] of shims) {
     assert.doesNotMatch(bad.calls, / build /);
   });
 
+  test(`${name}: RED a rite that built the host CLI from this head already builds it once; one that built another head builds again`, async (t) => {
+    // One fixed date gives every scratch checkout of this test the same commit.
+    const dates = ["GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"], was = dates.map((k) => process.env[k]);
+    for (const k of dates) process.env[k] = "2026-12-20T00:00:00Z";
+    t.after(() => dates.forEach((k, i) => { if (was[i] === undefined) delete process.env[k]; else process.env[k] = was[i]; }));
+    const first = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
+    assert.equal(first.status, 0, first.stderr);
+    const rev = /^GIT_REV=([0-9a-f]{40})$/m.exec(first.calls)[1];
+    const again = await run(shim, ["build"], { env: { ...MOUNTS, LARES_RITE_FRESH: rev }, checkout: "clean" });
+    assert.equal(again.status, 0, again.stderr);
+    assert.equal(/^GIT_REV=([0-9a-f]{40})$/m.exec(again.calls)[1], rev, "the two runs read one commit");
+    assert.doesNotMatch(again.calls, /PNPM /);
+    assert.match(again.stderr, /the host CLI stands built from \w{12} already/);
+    const other = await run(shim, ["build"], { env: { ...MOUNTS, LARES_RITE_FRESH: "0".repeat(40) }, checkout: "clean" });
+    assert.match(other.calls, /PNPM --dir \S+ run --silent build:host/);
+  });
+
   test(`${name}: build-builds-the-host: the checkout's own commit builds the host CLI after the image; another commit keeps the host's build and names both; a failed host build refuses by name`, async () => {
     const same = await run(shim, ["build"], { env: MOUNTS, checkout: "submodule" });
     assert.equal(same.status, 0, same.stderr);
