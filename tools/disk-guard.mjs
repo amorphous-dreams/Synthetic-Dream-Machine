@@ -96,14 +96,13 @@ export function checkDisk(readers = {}) {
   const built = lanePaths.filter(path => !ash.includes(path));
   const notHouse = standing.filter(path => !lanePaths.includes(path));
   const codex = codexDirs(home).filter(dir => !dir.empty);
-  const oldest = codex.map(dir => dir.mtimeMs).filter(ms => ms > 0).sort((a, b) => a - b)[0];
   const reasons = [], skipped = [];
   if (cFree === null) skipped.push(SKIP_C);
   else if (cFree < limits.minC) reasons.push(`C: has ${cFree.toFixed(1)}G available, under the ${limits.minC}G floor`);
   if (rootFree === null) skipped.push('/ check skipped: statfs unreadable');
   else if (rootFree < limits.minRoot) reasons.push(`/ has ${rootFree.toFixed(1)}G available, under the ${limits.minRoot}G floor`);
   if (built.length > limits.maxSpirits) reasons.push(`${built.length} active spirit lanes stand, over the ${limits.maxSpirits} cap: ${built.join(', ')}. Cure: land a lane (merge its PR into develop), or burn landed ash with \`git worktree remove --force <path> && git branch -D <branch>\` (then \`git worktree prune\`)`);
-  if (codex.length > limits.maxCodex) reasons.push(`${codex.length} Codex worktrees stand${oldest ? `, oldest ${new Date(oldest).toISOString().slice(0, 10)}` : ''}, over the ${limits.maxCodex} cap`);
+  if (codex.length > limits.maxCodex) reasons.push(`${codex.length} Codex worktrees stand, over the ${limits.maxCodex} cap`);
   return { ok: reasons.length === 0, reasons, skipped, cFree, rootFree, built, landed: ash, notHouse, codex, prunable: listed.prunable, limits };
 }
 

@@ -63,10 +63,10 @@ test('seven trees elsewhere plus one house tree pass, and list the elsewhere one
   assert.match(render(r), /not the house's: \/srv\/elsewhere\/e0/);
 });
 
-test('thirteen non-empty Codex dirs refuse with count and oldest date; twelve pass', () => {
+test('thirteen non-empty Codex dirs refuse with the count; twelve pass', () => {
   const r = checkDisk(reading({ codex: 13 }));
   assert.equal(r.ok, false);
-  assert.match(r.reasons.join('\n'), /13 Codex worktrees stand, oldest 2026-10-10, over the 12 cap/);
+  assert.match(r.reasons.join('\n'), /13 Codex worktrees stand, over the 12 cap/);
   assert.equal(checkDisk(reading({ codex: 12 })).ok, true);
 });
 

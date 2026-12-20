@@ -426,26 +426,20 @@ export async function ciRead(branch, sha, { tree, rerun = (id) => exec("gh", ["r
   return weighNetwork({ state: v.state === "unreadable" && /HTTP 429/.test(v.why ?? "") ? "rate-limited" : String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, url: v.url ?? null, failing: v.failing ?? [], attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
 }
 
-/** The sweep reads jobs in one check-runs look; only a red pays for the detailed reader. */
+/**
+ * The sweep reads jobs in one check-runs look; a red pays for the detailed reader, and so does a head whose own full run the look
+ * cannot show (landings ride five waters): a waiting dispatch that gave way before any job began leaves its head the push run's
+ * small checks alone, or a cancelled column, and only the run list names the head that took its place (`coveredBy`), never the tip.
+ */
 export async function ciSweepRead(branch, sha, { tree, get, detail = ciRead } = {}) {
   try {
     const origin = (await exec("git", ["remote", "get-url", "origin"], { cwd: tree })).stdout.trim();
     const repo = repoOf(origin);
     if (!repo) return { state: "unreadable", why: "origin names no GitHub repository" };
     const reading = checkVerdict(checkRunsForHead(repo, sha, get ? { get } : {}), sha);
-    if (reading.state === "red") {
-      const full = await detail(branch, sha, { tree });
-      return { ...full, url: full.url ?? reading.url, run: full.run ?? reading.run };
-    }
-    if (reading.state === "cancelled") {
-      const latest = (await exec("git", ["rev-parse", `refs/remotes/origin/${branch}^{commit}`], { cwd: tree })).stdout.trim();
-      if (latest !== sha) {
-        await exec("git", ["merge-base", "--is-ancestor", sha, latest], { cwd: tree });
-        return { ...reading, state: "unread", coveredBy: latest, why: `${reading.why}; newer head ${latest} covers it` };
-      }
-      return { ...reading, state: "unread" };
-    }
-    return reading;
+    if (reading.state !== "red" && reading.state !== "cancelled" && !reading.smallOnly) return reading;
+    const full = await detail(branch, sha, { tree });
+    return { ...full, url: full.url ?? reading.url, run: full.run ?? reading.run };
   } catch (error) {
     const why = lastLine(error);
     return { state: /HTTP 429/.test(why) ? "rate-limited" : "unreadable", why };
@@ -521,7 +515,6 @@ async function walkCrest(open, hands) {
   // A crest that walked another head than it asked names the heads it walked (`walked`), so its answer reads true of them.
   let walked = null;
   let baseAt = null;
-  const control = open.ask?.control === true;
   const answerBoth = async (answered) => {
     const given = waitsForRoom(answered);
     const verdict = walked ? { ...given, walked } : given;
@@ -534,7 +527,7 @@ async function walkCrest(open, hands) {
     // raise (lar:///ha.ka.ba/shrine/sprite/vulcan #/raise), and the verdict line's own shore event wakes a trunk hearing that
     // finds the fact standing: the hearing folds each arm's stream with its verdict line in it (`hearTrunk`). A contained crest
     // moved nothing.
-    if (!control && verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at)).catch(() => {});
+    if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at)).catch(() => {});
     if (heads.length === 1 || verdict.outcome !== "refused") {
       for (const h of heads) {
         const stream = streamOf(h.branch);
@@ -543,7 +536,7 @@ async function walkCrest(open, hands) {
     }
     return verdict;
   };
-  if (heads.length === 0 && !control) return answerBoth({ outcome: "refused", why: `crest-malformed: caused-by names no <branch>@<sha>` });
+  if (heads.length === 0) return answerBoth({ outcome: "refused", why: `crest-malformed: caused-by names no <branch>@<sha>` });
   // The branches a landed crest walked shed against the trunk head it holds; the shed never throws, so the answer still lands.
   const shedOf = async (walkedHeads, head) => (await shedLanded({ git, mirror, trunk, head, branches: walkedHeads.map((h) => h.branch) }).catch(() => [])).filter((r) => r.shed).map((r) => r.branch);
 
@@ -554,7 +547,6 @@ async function walkCrest(open, hands) {
   for (const h of asked) { await refresh(h.branch); heads.push({ ...h, sha: (await originHeadOf(git, mirror, h.branch)) ?? h.sha }); }
   if (heads.some((h, i) => h.sha !== asked[i].sha)) walked = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
   const about = heads.map((h) => `${h.branch}@${h.sha}`).join(" ");
-  if (control) await refresh(trunk);
   const bench = await mkdtemp(join(benches, "talos-"));
   await rm(bench, { recursive: true, force: true });
   claim(bench);
@@ -563,7 +555,6 @@ async function walkCrest(open, hands) {
     await git(["-C", mirror, "worktree", "add", "--detach", bench, `refs/remotes/origin/${trunk}`]);
     const base = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
     baseAt = base;
-    if (control && open.ask.at && !base.startsWith(open.ask.at)) return await answerBoth({ outcome: "refused", why: `${trunk} moved from ${open.ask.at} to ${base} under the gate` });
     // Each head MERGES in the crest's order (`--no-ff`, as the familiar's hand landed every bench), so a resolution an arm made
     // when it merged the trunk in rides with its work; a pick of its non-merge commits replayed each and re-conflicted there.
     // A head the trunk already holds brings nothing.
@@ -594,7 +585,7 @@ async function walkCrest(open, hands) {
       brought++;
     }
     // CONTAINED: a crest whose every commit already stands on the trunk landed before it asked; it answers landed, never refused.
-    if (brought === 0 && !control) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${trunk}@${base.slice(0, 10)}`, shed: await shedOf(heads, base) });
+    if (brought === 0) return await answerBoth({ outcome: "landed", contained: true, landed: base.slice(0, 10), why: `contained: every commit of ${about} already stands on ${trunk}@${base.slice(0, 10)}`, shed: await shedOf(heads, base) });
     const paths = (await git(["-C", bench, "diff", "--name-only", `${base}..HEAD`])).split("\n").filter(Boolean);
     gates = gatesOf(paths);
     try { await provision(bench); }
@@ -631,7 +622,6 @@ async function walkCrest(open, hands) {
       catch (error) { return await answerBoth({ outcome: "refused", why: `the witness fleet reads red: ${lastLine(error)}`, gates }); }
       if (gates.host.length) return await answerBoth({ outcome: "held", gate: gates.host.join(" "), seat: HOST_SEAT, why: `the change touches tools/, and ${gates.host.join(", ")} runs only at a host seat`, gates });
     }
-    if (control) return await answerBoth({ outcome: "landed", landed: base, why: `trunk control green at ${base}` });
     try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${trunk}`]); }
     catch (error) {
       throwIfNoRoom(error);
@@ -660,10 +650,8 @@ async function walkCrest(open, hands) {
 /**
  * THE SWEEP WAITS ON A RUN STILL RUNNING (talos.carries.the-whole-landing): a landing pushes before CI reads it, so the sweep's first
  * read mostly finds the run still going (`unread`). It reads again under the house poll law (CI reads at least three minutes apart;
- * ci-verdict.mjs), a bounded count that GitHub's anonymous allowance (60 an hour, some six calls a read) carries, then holds for the
- * host seat by name. The pause paces the reads; the verdict alone decides.
+ * ci-verdict.mjs), one read a pass, the crest asking again, so no count gives up and no pin rests held between reads. The verdict alone decides.
  */
-export const SWEEP_READS = 8;
 export const SWEEP_PAUSE_MS = 4 * 60 * 1000;
 /**
  * A COVERED HEAD TAKES THE COVERING HEAD'S VERDICT (landings ride five waters, step 2): on a gated trunk one full run flies and the newest head
@@ -698,11 +686,8 @@ export async function clearCoveredSweeps({ records, reading, head, seat, branch,
     }
   }
 }
-// THE PAUSE HOLDS NO PIN (forge-hand.the-raise.wakes-the-forge): `rest(work)` runs the pause outside the act's hold on the forge's
-// running tree, so a ready pin re-execs between two reads; the sweep moves nothing and its crest stays `ask`, so the next image
-// takes it and reads again. Seen live 2026-12-19: one sweep's eight paced reads held a built pin 25 minutes, until a hand restarted.
-// clockless: P — the pause spaces two CI reads; the counted reads (SWEEP_READS) and the verdict, never the clock, end the wait.
-export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, sweepCi = ci, crests = null, notify = null, claim = () => {}, release = () => {}, pause = (ms) => new Promise((r) => setTimeout(r, ms)), rest = (work) => work() }) {
+// THE SWEEP HOLDS NO PIN BETWEEN READS (forge-hand.the-raise.wakes-the-forge): one read a pass; a run still going answers `ask` and the next image reads again.
+export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, sweepCi = ci, crests = null, notify = null, claim = () => {}, release = () => {} }) {
   const head = open.ask?.heads?.[0];
   let reading;
   const answer = async (verdict, fields = {}) => {
@@ -742,24 +727,25 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
       return readCovered(sweepCi, head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
     };
     reading = await read();
-    for (let n = 1; reading.state === "unread" && n < SWEEP_READS; n++) { await rest(() => pause(SWEEP_PAUSE_MS)); reading = await read(); }
     if (reading.unpinned) return unpinned(reading.unpinned);
   } finally {
     await git(["-C", mirror, "worktree", "remove", "--force", tree]).catch(() => {});
     await rm(tree, { recursive: true, force: true }).catch(() => {});
     release(tree);
   }
-  if (reading.state === "rate-limited") {
+  // A SWEEP NEVER HOLDS (lar:///ha.ka.ba/kina/an-empty-crest-holds-the-line): only a verdict answers, green or red. A run still
+  // going, a chain that ends unread, a network red its rerun owes and a look that went unread each ask again: the crest stays `ask`,
+  // and the next image reads once more, SWEEP_PAUSE_MS on (or past a rate limit's allowance), holding no pin between.
+  if (reading.state !== "green" && reading.state !== "red") {
     const reset = /allowance resets at (\S+)/.exec(reading.why)?.[1];
     const retry = /retry after (\d+)/i.exec(reading.why)?.[1];
-    const until = reset ? Date.parse(reset) - Date.now() : retry ? Number(retry) * 1000 : SWEEP_PAUSE_MS;
+    const until = reading.state !== "rate-limited" ? SWEEP_PAUSE_MS : reset ? Date.parse(reset) - Date.now() : retry ? Number(retry) * 1000 : SWEEP_PAUSE_MS;
     // clockless: P — the allowance's time spaces a new pass; it never counts a look or decides the result.
     const retryAfterMs = Number.isFinite(until) ? Math.min(2147483647, Math.max(SWEEP_PAUSE_MS, until)) : SWEEP_PAUSE_MS;
     return { outcome: "ask", why: reading.why, retryAfterMs };
   }
   const stop = ciGateOf([{ ...head, sha, ...reading }]);
   if (stop) {
-    if (stop.outcome !== "refused") return answer(stop);
     let failures = (reading.failing ?? []).map((f) => `${f.job}: ${f.steps?.length ? f.steps.join(", ") : "no failing step named"}`).join("; ");
     let signature = failureSignature(reading.failing), at = reading.at ?? sha, url = reading.url;
     if (crests && notify) {

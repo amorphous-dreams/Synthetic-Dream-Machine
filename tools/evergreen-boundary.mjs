@@ -75,7 +75,7 @@ export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer"
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
 export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 5, "clock-count": 1, "clock-bound": 25, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 0, "clock-count": 0, "clock-bound": 25, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
 export const EXCEPTIONS = [
   { rule: "clock-decides", file: "packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs", match: "Math.max(until - Date.now()", reason: "The harness kills a hook at its own bound; the wake reads what remains of it, so its card prints before the kill." },
   { rule: "clock-decides", file: "tools/talos-land.mjs", match: "Date.parse(reset) - Date.now()", reason: "GitHub names the moment its allowance returns; the wait spaces the next ask and never decides a result." },

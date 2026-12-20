@@ -255,12 +255,12 @@ const seatKeyOf = (votum: Pick<BenchVotum, "forge" | "repo">): string => `${votu
 /** The one msg a small-tier crest writes. One per (msg-from, seat, caused-by, msg-to): the title hashes all four. Pure. */
 export function crestMsgOf(votum: BenchVotum): Record<string, string> {
   const cause = crestCause(votum);
-  const key = sha256HexSync(`${TALOS_FROM}\n${seatKeyOf(votum)}\n${cause}${votum.control ? `\ncontrol ${votum.at}` : votum.at ? `\nat ${votum.at}` : ""}\n${LAND_HAND}`).slice(0, 16);
+  const key = sha256HexSync(`${TALOS_FROM}\n${seatKeyOf(votum)}\n${cause}${votum.at ? `\nat ${votum.at}` : ""}\n${LAND_HAND}`).slice(0, 16);
   const n = votum.heads.length;
   return {
     title: `${CREST}${key}`, tags: CREST_TAG, breath: "ask", asked: key,
     "msg-to": LAND_HAND, "msg-from": TALOS_FROM, "caused-by": cause, listenable: "crest-ready", subscribable: "land", place: LAND_PLACE,
-    forge: votum.forge, repo: votum.repo, target: votum.branch, ...(votum.control ? { control: "yes", at: votum.at ?? "" } : {}), owners: votum.heads.map((h) => h.owner).join(" "),
+    forge: votum.forge, repo: votum.repo, target: votum.branch, owners: votum.heads.map((h) => h.owner).join(" "),
     text: `Talos asks the land hand to land ${n} head${n === 1 ? "" : "s"} on ${votum.branch}, in this order: ${cause}`,
   };
 }
@@ -316,7 +316,7 @@ export function crestDoors(wiki: TalosWiki): CrestDoors {
   return {
     offer(votum) {
       // The whole-tier sweep rides its own msg, keyed on the trunk sha the last landing named; with none named, nothing landed to sweep.
-      const msg = votum.tier === "whole" ? sweepMsgOf(votum) : votum.heads.length === 0 && !votum.control ? null : crestMsgOf(votum);
+      const msg = votum.tier === "whole" ? sweepMsgOf(votum) : votum.heads.length === 0 ? null : crestMsgOf(votum);
       if (msg === null) return Promise.reject(new Error(`talos: no ${votum.tier === "whole" ? "landed trunk sha names the whole-tier sweep" : "head rides the crest"}`));
       // A head the house set aside forms no crest: the offer refuses naming no culprit, so the gates bisect it out.
       const aside = crestAsideWhy(wiki, votum, votum.heads);
@@ -420,10 +420,7 @@ export function gateDoors(wiki: TalosWiki, now: () => Date = () => new Date()): 
   return {
     contained: (sha) => containedIn(wiki, sha),
     touches: (sha, branch) => touchesOf(wiki, sha, branch),
-    verdict: (v) => {
-      if (v.kind === "trunk-red") wiki.put({ title: `$:/state/lares/talos/trunk-fault/${v.repo}`, text: v.note });
-      else writeVerdict(wiki, v, now().toISOString().slice(11, 16));
-    },
+    verdict: (v) => { writeVerdict(wiki, v, now().toISOString().slice(11, 16)); },
     raise: async (repo) => {
       wiki.put({ title: RAISE_ACT, kind: "hand-act", asker: "talos-sprite", relation: "raise", repo, seat: HOST_SEAT, cure: "the familiar raises the house from the landed trunk", state: "asked" });
       throw new RaiseAwaitsHand(`${RAISE_ACT} asks the familiar's hand`);

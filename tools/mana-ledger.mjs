@@ -11,7 +11,7 @@
  * script calibrates percent per weighted token and projects to the reset as
  * testimony. It annotates and paces; it never refuses a launch.
  */
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -292,7 +292,6 @@ export function main(argv = process.argv.slice(2)) {
   const from = Math.min(o.since, o.readings[0]?.t ?? o.since, ...o.spans.map(([a]) => a.t));
   const records = [];
   for (const p of walk(o.dir)) {
-    if (statSync(p).mtimeMs < from) continue;
     for (const r of usageRecords(fileLines(p))) records.push(r);
   }
   const agg = aggregate(records, { since: o.since, until: o.until ?? Infinity });
