@@ -138,6 +138,10 @@ const EXCLUDED_BY_DESIGN: Record<string, string> = {
     "excluded from `main`, absent from `heavy` — a full `openNodeVessel` boot over a founded, lit root with the `forge` and `default` " +
     "islands: a papalohe wire in `forge` lands its msg in `default` and the answer home lays `crossed` (Path M on a real vessel). Runs in " +
     "CI's `node` e2e shard (`vitest.e2e.config.ts`, `tests/e2e/**/*.test.ts`).",
+  "tests/e2e/forge-runs-its-passes.test.ts":
+    "excluded from `main`, absent from `heavy` — two full `openNodeVessel` boots over a founded, lit root with a minted `forge` wiki: " +
+    "facts laid through the door land the raise page and a bench proposal in the forge's own engine. Runs in CI's `node` e2e shard " +
+    "(`vitest.e2e.config.ts`, `tests/e2e/**/*.test.ts`).",
 };
 
 describe("the serial heavy roster detects its own staleness", () => {
