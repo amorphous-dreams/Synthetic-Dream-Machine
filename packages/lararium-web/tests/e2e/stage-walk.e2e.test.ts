@@ -2,7 +2,7 @@
  * e2e/stage-walk — the stage walk's two halves as they stand (road `L4`, measured 2026-11-01): a staged hearth (a scratch
  * `LAR_ROOT`, founded and unlocked through the test door) and a real Chromium joined to its face through the fleet-join door.
  *
- *   S1 — the node half: a CLI `put recipe=default` lands in the daemon wiki's working layer, its carrier projects
+ *   S1 — the node half: a hostless CLI `put` lands in the daemon wiki's working layer, its carrier projects
  *        under `<root>/faces/<pet name>/wiki/` (the face-bound daemon wiki the operator works in), and `get title=lar:///… aperture=arc` reads the same bytes; the repo's tree takes no write.
  *        It doubles as the KNOWN POSITIVE for S3's disk instrument: a write under the root reads as a write.
  *   S2 — a fresh browser joins the hearth's face (offer → request → answer → land), crosses connected, and SUMMONS its own

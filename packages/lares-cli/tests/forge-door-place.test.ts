@@ -70,7 +70,7 @@ describe("a root with no hearth presents the place its door names", () => {
     await expect(vesselDid()).rejects.toThrow(/no vessel key/);
   });
 
-  test("a bare `lares get` answers through the door, and a `lares put recipe=forge` lands, both presenting the place", async () => {
+  test("a bare `lares get` answers through the door, and a `lares put` at a forge address lands, both presenting the place", async () => {
     const { lines } = await forgeShaped(PLACE);
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     vi.spyOn(console, "log").mockImplementation(() => undefined);
@@ -80,6 +80,6 @@ describe("a root with no hearth presents the place its door names", () => {
     expect(err.mock.calls.map((c) => String(c[0])).filter((l) => /vessel key|house-down/.test(l))).toEqual([]);
     expect(lines.map((l) => [l["verb"], l["requestedBy"]])).toEqual([["call", PLACE], ["call", PLACE]]);
     const put = (lines[1]!["args"] as { params: Record<string, unknown> }).params;
-    expect(put["recipe"]).toBe("forge");
+    expect(put["title"]).toBe("lar://forge/ha.ka.ba/forge/launch/x");
   });
 });

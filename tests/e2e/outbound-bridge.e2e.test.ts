@@ -3,7 +3,7 @@
  * e2e/outbound-bridge — the two seams between the daemon's live wiki and its disk, typed through the
  * daemon's own door.
  *
- *   B1  the OUTBOUND BRIDGE: `lares put title=<uri> recipe=default` lands in the daemon's `$tw.wiki`
+ *   B1  the OUTBOUND BRIDGE: `lares put title=lar:///…` lands in the daemon's `$tw.wiki`
  *       (the anchor). Nothing carries that wiki change to `IslandAdaptor.saveTiddler`, so the daemon's
  *       working store never receives it — `get bag=wikis/daemon/working mu=!0` answers not-found.
  *   B2  the DAEMON MIRROR: a record put DIRECTLY into `wikis/daemon/working` (`bag=`, the composite

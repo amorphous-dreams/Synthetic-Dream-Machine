@@ -474,7 +474,7 @@ test("the land walk folds nothing: a landed crest leaves its arms' streams to th
 
 test("the forge's real hands land the verdict in the forge wiki, where the arm's stream rests (never on its home twin)", () => {
   const src = readFileSync(new URL("./talos-land.mjs", import.meta.url), "utf8");
-  assert.match(src, /const append = \(title, text\) => exec\("lares", \["put", `title=\$\{title\}`, "recipe=forge", `append=\$\{text\}`\]\)/);
+  assert.match(src, /const append = \(title, text\) => exec\("lares", \["put", `title=\$\{wikiTitle\("forge", title\)\}`, `append=\$\{text\}`\]\)/);
 });
 
 test("the home twin burns only where it reads twin-only, under the base it read", async () => {
@@ -771,7 +771,7 @@ test("RED a body's end writes the seat's bench slot into the stream child its br
   const { readyArgsOf, RUN_RECIPE, benchFilterOf } = await import("./talos-land.mjs");
   assert.equal(RUN_RECIPE, "forge");
   const record = { ...seatNow, branch: "bench/ahi/a.b.c", head: "r" };
-  assert.deepEqual(readyArgsOf(record), ["put", `title=lar:///ha.ka.ba/shrine/spirit/ahi/a.b.c#/bench/${seatWordOf(seatNow)}`, "recipe=forge", `fields=${JSON.stringify(record)}`]);
+  assert.deepEqual(readyArgsOf(record), ["put", `title=lar://forge/ha.ka.ba/shrine/spirit/ahi/a.b.c#/bench/${seatWordOf(seatNow)}`, `fields=${JSON.stringify(record)}`]);
   assert.throws(() => readyArgsOf({ ...record, repo: "" }), /names no bench slot/);
   assert.equal(benchFilterOf("field:state[ready]"), "[prefix[lar:///ha.ka.ba/shrine/spirit/]regexp[#/bench/]field:state[ready]]", "every bench slot under every shrine, one step narrowing it");
 });

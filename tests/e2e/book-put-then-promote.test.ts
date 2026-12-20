@@ -3,7 +3,7 @@
  *
  * The walk `tools/mesh-scenarios.sh meme` rides on its first hearth, on one staged vessel:
  *
- *   wiki init <book>  →  put title=<uri> recipe=<book>  →  act MOVE <uri> --from <book working> --to <book canon>
+ *   wiki init <book>  →  put title=lar://<book>/…  →  act MOVE <uri> --from <book working> --to <book canon>
  *
  *   B1 RED      the put's own answer names the layer it rested in, and a MOVE from THAT layer carries the family.
  *   B2 CONTROL  the canon read answers the put's bytes (the hash the put answered).

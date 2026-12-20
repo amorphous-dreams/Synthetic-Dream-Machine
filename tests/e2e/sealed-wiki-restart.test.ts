@@ -11,7 +11,7 @@
  *
  *   R1 — POSITIVE FIRST: a marker placed into the daemon document by name (`bag=daemon`, the floor half that rests
  *        clear) reads back off B's store, so the scan reads what rests
- *   R2 — B puts a marker into its face's working bag through the meme door (`recipe=lares` lands `layer: working`), and B
+ *   R2 — B puts a marker into its face's working bag through the meme door (`lar://lares/…` lands `layer: working`), and B
  *        stands down at once
  *   R3 — at rest, every file of B's root outside the disk projection (`bags/`, `wikis/`, the operator's cleartext) that holds
  *        the marker rests in ONE document's shard under `hearth/vessel/replica/`: none in `hearth/vessel/custody/`, none in

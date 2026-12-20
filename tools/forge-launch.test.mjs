@@ -809,8 +809,8 @@ test("a refusal's residue burns at the next answer: om and hum unset refused and
   deepStrictEqual(residueUnset({ ...humFields(1, null), why: "spawn ENOENT" }), ["refused"]);
   deepStrictEqual(residueUnset(answerFields(open, { ok: false, code: "x", message: "y" })), []);
   deepStrictEqual(residueUnset({ breath: "ask" }), []);
-  deepStrictEqual(answerPutArgs("t", "forge", om), ["put", "title=t", "recipe=forge", `fields=${JSON.stringify(om)}`, "unset=refused,why"]);
-  deepStrictEqual(answerPutArgs("t", "forge", { breath: "refused", refused: "x", why: "y" }), ["put", "title=t", "recipe=forge", `fields=${JSON.stringify({ breath: "refused", refused: "x", why: "y" })}`]);
+  deepStrictEqual(answerPutArgs("t", "forge", om), ["put", "title=lar://forge/#t", `fields=${JSON.stringify(om)}`, "unset=refused,why"]);
+  deepStrictEqual(answerPutArgs("t", "forge", { breath: "refused", refused: "x", why: "y" }), ["put", "title=lar://forge/#t", `fields=${JSON.stringify({ breath: "refused", refused: "x", why: "y" })}`]);
 });
 
 test("the keeper reads every record breathing ask off the shore, acts once per ask moment, and frees a title the shore stops showing", async (t) => {
@@ -1391,7 +1391,7 @@ test("RED THE BURST RIDES WHOLE: a walk that throws still rests its seat's ready
   });
   await walkOnce();
   deepStrictEqual(seen, ["walking", "rested", "r: the pushed benches readied nothing (the mirror broke)"]);
-  deepStrictEqual(readyingArgsOf(AT, "walking"), ["put", "title=$:/state/lares/talos/readying/node/r", "recipe=forge", `fields=${JSON.stringify({ state: "walking", forge: "node", repo: "r" })}`]);
+  deepStrictEqual(readyingArgsOf(AT, "walking"), ["put", "title=lar://forge/#$%3A/state/lares/talos/readying/node/r", `fields=${JSON.stringify({ state: "walking", forge: "node", repo: "r" })}`]);
 });
 
 // THE HEARD PUSH SURVIVES THE STAND-DOWN (forge-hand.heard.survives-the-stand-down): live, 2026-12-19, two pushes push-heard laid

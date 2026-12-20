@@ -3,7 +3,7 @@
  * canonical bytes and the same `canonicalHash`.
  *
  *   server:  PUT /recipes/default/memes/… · GET /recipes/default/memes/…   (a live fork `--listen`)
- *   island:  lares put recipe=lares · lares get title=lar://lares/… mu=!0 (a staged vessel)
+ *   island:  lares put title=lar://lares/… · lares get title=lar://lares/… mu=!0 (a staged vessel)
  *
  * On the server the wiki IS the stack; on the island the recipe is a stack of bags and the verb
  * pair writes its designated bag and reads it back (routes/get-meme.ts states the law). The bytes a
@@ -80,7 +80,7 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
     expect(serverHash).toMatch(/^sha256:/);
   });
 
-  test("the island: put recipe= then get by address meme=true mu=!0 hands back the canonical carrier under its hash", async () => {
+  test("the island: put then get by address meme=true mu=!0 hands back the canonical carrier under its hash", async () => {
     const put = await lar.cli(["put", `title=${wikiTitle("lares", URI)}`, `file=${join(scratch, "ab.mem")}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     const get = await lar.cli(["get", `title=${wikiTitle("lares", URI)}`, "meme=true", "mu=!0", "json=true"]);
