@@ -250,7 +250,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
   const stagedOf = async (title: string): Promise<KahuaStagedMeme & { readonly relation: string }> => {
     const { relation, handle } = await canon("kahua-lift-unstaged");
     const tiddler = readKahuaStagedMeme(handle.doc(), title, familyText);
-    if (!tiddler) throw new KahuaRefused(`kahua-lift-unstaged: bags/daemon-${relation} holds no tiddler "${title}"; stage it there first through put (\`lares put title="${title}" recipe=default bag=daemon-${relation} because=canon-copy-up text=…\`)`);
+    if (!tiddler) throw new KahuaRefused(`kahua-lift-unstaged: bags/daemon-${relation} holds no tiddler "${title}"; stage it there first through put (\`lares put title="${title}" bag=daemon-${relation} because=canon-copy-up text=…\`)`);
     return { ...tiddler, relation };
   };
   /** The staged tiddler a lift names, checked against the digest the person read. */

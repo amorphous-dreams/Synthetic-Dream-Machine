@@ -38,7 +38,7 @@ export function wikiRenderPlan(args: ParsedArgs): DoorPlan {
     return { verb: "wiki-render-out", args: out };
   }
   if (Boolean(title) === Boolean(span)) throw new DoorUsage("name one source: a title (`lares wiki render \"My Note\" recipe=default`) or a span (`text=\"''bold'' {{My Note}}\"`)");
-  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki render"), ...(title ? { title } : { text: span }), ...targetOf(args) };
+  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki render", "read", title), ...(title ? { title } : { text: span }), ...targetOf(args) };
   const form = wordOf(args.options["form"]);
   if (form) {
     if (form !== "text" && form !== "html") throw new DoorUsage(`form= reads text or html (got "${form}")`);

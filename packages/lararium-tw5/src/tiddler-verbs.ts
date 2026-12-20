@@ -137,7 +137,7 @@ import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
 import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
-import { addressOf } from "@lararium/mesh/address-fold";
+import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
@@ -284,7 +284,7 @@ interface Anchor {
 }
 
 const refuseUnreached = (verb: string, why: string): VerbRefusal =>
-  new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb} — ${why}; \`lares wiki status\` names the wikis this face reaches, and \`recipe=default\` names its daemon wiki.`);
+  new VerbRefusal("wiki-unreached", `wiki-unreached: ${verb} — ${why}; \`lares wiki status\` names the wikis this face reaches, and a hostless \`lar:///<path>\` names its daemon wiki (\`lar://<wiki>/<path>\` another).`);
 
 /**
  * THE NAMED WIKI'S OPTIONS: where the call names a registered wiki, the options its own engine answers under, or null where
@@ -307,10 +307,30 @@ async function namedWikiOptions(opts: TiddlerVerbOptions, args: Readonly<Record<
 }
 
 /** A reactor that answers the anchor itself, and a named wiki in that wiki's own engine. */
+/**
+ * THE DOOR READS THE ADDRESS TOO: a door verb run straight (a terminal's `wiki render`, `wiki parse`, a rename) folds `title=lar://<wiki>/…`
+ * (and a rename's `to=`) through the one fold the call verb stands on (`foldAddressParams`), so the wiki word the address carries picks the
+ * engine and no second reader stands. A hostless title passes as given; a refusal names itself; a visit leaves the call as the caller spelled it.
+ */
+async function foldedDoorArgs(opts: TiddlerVerbOptions, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
+  if ((ctx as { addressFolded?: unknown }).addressFolded === true) return args;
+  const title = args["title"];
+  if (typeof args["recipe"] === "string" || typeof args["bag"] === "string") return args;
+  if (typeof title !== "string" || !/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]/.test(title.trim())) return args;
+  const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
+  const book = islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}));
+  const reach = { faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx) };
+  const read = foldAddressParams(args, book, reach);
+  const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, book, reach) : read;
+  if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
+  return folded.visit === undefined ? folded.params : args;
+}
+
 function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions) => VerbReactor): (opts: TiddlerVerbOptions) => VerbReactor {
   return (opts) => {
     const anchor = make(opts);
-    return async (args, ctx) => {
+    return async (rawArgs, ctx) => {
+      const args = await foldedDoorArgs(opts, verb, rawArgs, ctx);
       const named = await namedWikiOptions(opts, args, verb, write);
       await refuseUnstackedLayer(named ?? opts, readContainer(args, verb), verb);
       const active = named ?? opts;
@@ -334,9 +354,9 @@ function wikiOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>
   const recipe = opts.wiki?.slug ?? "default";
   if (target.recipe !== recipe || target.bag) {
     // A bag's own doors: one record reads, lands and leaves there with no engine running.
-    const door = "A bag takes one record through its own store: `lares get title=<title> bag=<slug>` · `lares put title=<title> bag=<slug> because=<reason>` (a put below the engine names why; `recipe=<slug>` rides the engine) · `lares delete title=<title> bag=<slug> because=<reason>` (a family: `lares delete title=<root> bag=<slug> because=<reason> family=true`); `lares get meme=true bag=<slug>` lists its roots.";
+    const door = "A bag takes one record through its own store: `lares get title=<title> bag=<slug>` · `lares put title=<title> bag=<slug> because=<reason>` (a put below the engine names why; the wiki's own address, `lar://<wiki>/<path>`, rides the engine) · `lares delete title=<title> bag=<slug> because=<reason>` (a family: `lares delete title=<root> bag=<slug> because=<reason> family=true`); `lares get meme=true bag=<slug>` lists its roots.";
     const named = target.bag ? `bag "${target.bag}" names one layer of a wiki's stack, and the engine runs the whole stack` : `wiki "${target.recipe}" names another engine than this one`;
-    throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a wiki's own engine; ${named}. ${door} To use ${verb}, name the wiki: \`recipe=<slug>\` (\`recipe: "default"\` for the daemon wiki).`);
+    throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a wiki's own engine; ${named}. ${door} To use ${verb}, name the wiki in the address, \`lar://<wiki>/<path>\` (a hostless \`lar:///<path>\` names the daemon wiki), or where the call carries no title, with \`recipe=<slug>\`.`);
   }
   return { recipe, slug: opts.wiki?.slug ?? DAEMON_WIKI_SLUG };
 }
@@ -1703,7 +1723,7 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb
   if (typeof named === "string" && BAG_PUT_REASONS.includes(named.trim())) return named.trim();
   const said = typeof named === "string" && named.trim() !== "" ? `because="${named.trim()}" names none of them` : "the call names no reason";
   const refusal = `bag-${verb}-unreasoned`;
-  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine with \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
+  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine by its address (\`lar://<wiki>/<path>\`) or \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
 
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
@@ -2154,7 +2174,7 @@ function tiddlerPut(opts: TiddlerVerbOptions): VerbReactor {
     // title law here so that answer never calls a session-form title landed.
     assertStorableTitle(title);
     refuseWithheld(title, "tiddler-put");
-    if (container.bag !== null && staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; put it with recipe=default instead of a bag.`);
+    if (container.bag !== null && staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; put it with no bag, and the daemon wiki takes it.`);
     refuseEffectLedgerWrite(title, "tiddler-put");
     const seat = await putSeatOf(opts, args, ctx);
     const dry = dryOf(args);
@@ -2557,7 +2577,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
           // The booked asker reads as the hand gate's verdict (`askerRefusal`), never a bare compare.
           const code = held && !held.meta?.deleted ? askerRefusal(ctx.asker) : null;
           if (code !== null) {
-            throw new VerbRefusal(code, `${code}: "${named}" also stands in ${other}, a layer a rename would shadow, so a person alone renames it; a seat proposes. Ask the operator to run \`lares rename title="${title}" to="${to}" recipe=${anchor.recipe}\` on their own terminal.`);
+            throw new VerbRefusal(code, `${code}: "${named}" also stands in ${other}, a layer a rename would shadow, so a person alone renames it; a seat proposes. Ask the operator to run \`lares rename ${calledIn(anchor.recipe, title)} to="${to}"\` on their own terminal.`);
           }
         }
       }
@@ -2778,7 +2798,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const title = stringArg(args, "title");
   if (!title) throw new Error("tiddler-delete: args.title is required");
   refuseWithheld(title, "tiddler-delete");
-  if (staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; delete it with recipe=default instead of a bag.`);
+  if (staysHome(title)) throw new VerbRefusal("tiddler-withheld", `tiddler-withheld: "${title}" stays in the live engine; delete it with no bag, and the daemon wiki takes it.`);
   refuseEffectLedgerWrite(title, "tiddler-delete");
   const mode = optionalStringArg(args, "mode");
   const because = bagPutReason(args, container.bag!, "delete");
@@ -2796,7 +2816,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const dry = dryOf(args);
   if (cutsAsSlot(reading, before)) return cutOrDry(opts, seat, from, title, reading.parent!, hash, base, mode, ctx, dry);
   if (mode !== null) {
-    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: a mode chooses between the layers of a wiki's stack (\`kapae\`, \`reveal\`), and a bag holds one layer; drop the mode (\`lares delete ${seat.calls(title)} because=<reason>\`), or name the wiki (\`recipe=<slug>\`). Nothing moved.`);
+    throw new VerbRefusal("delete-mode-unread", `delete-mode-unread: a mode chooses between the layers of a wiki's stack (\`kapae\`, \`reveal\`), and a bag holds one layer; drop the mode (\`lares delete ${seat.calls(title)} because=<reason>\`), or name the wiki in the address (\`lar://<wiki>/<path>\`). Nothing moved.`);
   }
   if (reading.position !== "plain" && !flagOn(args["family"])) {
     return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${reading.position} of ${reading.root}, and this delete would move the family's records. Name the family act (\`family: true\`; \`lares delete ${seat.calls(reading.root ?? title)} because=<reason> family=true\`) to remove the root and its slots as one change. Nothing moved.`);

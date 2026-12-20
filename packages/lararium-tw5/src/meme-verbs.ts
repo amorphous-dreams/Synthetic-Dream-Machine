@@ -339,7 +339,7 @@ export async function refuseUnstackedLayer(opts: Pick<MemeVerbOptions, "composit
   const rec = await opts.recipeOf?.(slug);
   if (rec && expandRecipe(recipeFromRecord(rec, slug)).includes(bag)) return;
   const others = ((await opts.recipesStacking?.(bag)) ?? []).filter((s) => s !== slug);
-  const named = others.length > 0 ? `the wikis whose recipes stack it: ${others.map((s) => `recipe=${s}`).join(" · ")}` : "no wiki's recipe stacks it that this face reads";
+  const named = others.length > 0 ? `the wikis whose recipes stack it: ${others.map((s) => `lar://${s}/`).join(" · ")}` : "no wiki's recipe stacks it that this face reads";
   throw new VerbRefusal("wiki-layer-unstacked", `wiki-layer-unstacked: ${verb} wiki "${target.recipe}" holds no layer "${bag}" in its stack; ${named}. Nothing moved.`);
 }
 
@@ -460,7 +460,7 @@ const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
 export function anchorBagOf(opts: Pick<MemeVerbOptions, "tw5">): string {
   const wiki = opts.tw5.$tw.wiki as { getTiddlerText?: (t: string, d?: string) => string };
   const configured = wiki.getTiddlerText?.(CURRENT_WIKI_BAG, "") ?? "";
-  if (!configured) throw new NoWorkingLayerRefusal("The write into the daemon's own wiki", "Wait until the daemon working layer attaches, or name another container (recipe=<slug> or bag=<slug>).");
+  if (!configured) throw new NoWorkingLayerRefusal("The write into the daemon's own wiki", "Wait until the daemon working layer attaches, or name another container (a `lar://<wiki>/<path>` address or bag=<slug>).");
   return configured;
 }
 

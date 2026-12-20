@@ -45,7 +45,7 @@ import { NOI_LISTENABLES } from "@lararium/mesh/lar-uris";
 import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
-import { foldAddressParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
+import { foldAddressParams, foldRenameTarget, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
 import { addressedAnswer } from "./answer-address.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
@@ -369,7 +369,10 @@ export const callDoorOf = (table: VerbTable, ctx: VerbContext) => (plan: CallPla
  * through Iris-Sprite's templates over the same reader view (`source.voice`).
  */
 export function makeCallReactor(table: VerbTable, source: CallSource): VerbReactor {
-  return async (args, ctx) => {
+  return async (args, callerCtx) => {
+    // THE FOLD STANDS ONCE: a call folds its address here, and the door verb it reaches reads the ctx's mark, so no title folds twice
+    // (a record whose own bytes spell `lar://<wiki>/…` stays that literal title once the call has folded it).
+    const ctx = { ...callerCtx, addressFolded: true } as VerbContext;
     const raw = args["params"];
     let params = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
     let verb = typeof args["verb"] === "string" ? args["verb"].trim() : "";
@@ -383,7 +386,10 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
     // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
     const reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx) };
-    const folded = foldAddressParams(params, reach.book, reach);
+    // A RENAME'S `to=` rides the same fold: the title's wiki and the new title's wiki read as one, or the call refuses by name.
+    const renames = verb === "rename" || /\/engine\.record\.renames$/.test(verb);
+    const read = foldAddressParams(params, reach.book, reach);
+    const folded = renames ? foldRenameTarget(params, read, reach.book, reach) : read;
     if (folded.refusal !== undefined) {
       const { reason, detail, cure } = folded.refusal;
       // The cure keeps every word the caller said and moves the address alone; a crossed `recipe=` or `target=` leaves, since the title names the wiki.
@@ -427,8 +433,9 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       catch (fault) {
         // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
         if (folded.visit !== undefined && fault instanceof CallRefusal && fault.reason === "param-unknown" && fault.detail.includes('param "target"')) {
-          throw new CallRefusal("cross-face-write-refused", `${verb} names the realm of the face ${folded.visit}; a read visits another lit face, and a write asks that face (a votum its own door drains), so nothing moved`,
-            `lares intent issue tiddler-put args=<json of the put's params> to=<${folded.visit}'s atom>`);
+          const at = typeof folded.params["target"] === "string" ? /^h(\d+)$/.exec(folded.params["target"])?.[1] : undefined;
+          throw new CallRefusal("cross-face-write-refused", `${verb} names the realm of the face ${folded.visit}; a read visits another lit face, and a write there needs that face: wear it, or ask its person. A votum from one face to another stands as a gap in this house, so nothing moved`,
+            at === undefined ? `lares wear <${folded.visit}'s number>` : `lares wear ${at}`);
         }
         throw fault;
       }

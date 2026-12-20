@@ -24,7 +24,9 @@
  */
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { FLOOR_BAG, KAHUA_BAG, recipeFloorStack, wikiSlotKindOf, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { MemoryTiddlerStore } from "./memory-store.js";
 import { isWardBoundWiki } from "@lararium/mesh/promote";
 import { crossFacePrivateRefusal, crossFaceViewSlots, CROSS_FACE_PRIVATE } from "@lararium/mesh/cross-face-reach";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
@@ -119,7 +121,10 @@ export async function composeFaceEngine(source: FaceEngineSource): Promise<FaceE
 }
 
 /** What a cross-face view composes from: the face engine's source, with no actor door, no write slot and no write. */
-export type CrossFaceViewSource = Pick<FaceEngineSource, "boot" | "recipe" | "ready">;
+export type CrossFaceViewSource = Pick<FaceEngineSource, "boot" | "recipe" | "ready"> & {
+  /** The house canon bags' floor snapshots the view lays beneath its layers (public canon every face reads), as a named wiki's engine lays them. */
+  readonly floorBags?: readonly FloorBag[];
+};
 
 /**
  * The target face's cross-face view source for `recipe`: each layer `crossFaceViewSlots` names, as `bind` resolves it for that
@@ -130,13 +135,27 @@ export async function crossFaceViewSource(deps: {
   readonly boot: FaceBoot;
   readonly recipe: WikiRecipe;
   readonly bind: (slot: string) => Promise<RecipeReadyBinding | null>;
+  /** A house canon bag's floor snapshot (`IslandContext.floorCanon`): the public canon every face reads, laid beneath the view. */
+  readonly floor?: (slot: string) => FloorBag | null;
 }): Promise<CrossFaceViewSource> {
   const ready: RecipeReadyBinding[] = [];
   for (const slot of crossFaceViewSlots(deps.recipe)) {
     const bound = await deps.bind(slot);
     if (bound !== null) ready.push(bound);
   }
-  return { boot: deps.boot, recipe: deps.recipe, ready };
+  // THE FLOOR UNDER THE VISIT: the house canon every face reads (the boot seed, the Mu family) stands in the floor's snapshots, never in
+  // a face's own document, so a view of ready bindings alone answers "no tiddler" for it. The floor lays beneath the same stack a wiki's
+  // engine reads (`recipeFloorStack`), skipping the layers a visit never opens (temp, kahua, the vessel's daemon document, a private layer).
+  const floorBags: FloorBag[] = [];
+  if (deps.floor !== undefined) {
+    const slug = deps.recipe.wikiSlug;
+    for (const slot of recipeFloorStack(deps.recipe)) {
+      if (wikiSlotKindOf(slug, slot) !== null || slot === KAHUA_BAG || slot === DAEMON_BAG_ID || slot === FLOOR_BAG) continue;
+      const floor = deps.floor(slot);
+      if (floor !== null) { await floor.openAll(); floorBags.push(floor); }
+    }
+  }
+  return { boot: deps.boot, recipe: deps.recipe, ready, ...(floorBags.length > 0 ? { floorBags } : {}) };
 }
 
 /** What a view checks each binding's DOCUMENT against: every document a lit face's private slot names. */
@@ -185,7 +204,10 @@ export async function composeCrossFaceView(source: CrossFaceViewSource, guard: C
   for (const { slot } of source.ready) {
     if (!viewed.has(slot)) throw new VerbRefusal("cross-face-view-holds-its-layers", `cross-face-view-holds-its-layers: ${slot} lies outside a cross-face view (working, canon, libraries and the floor), and nothing composed`);
   }
-  return composeFaceEngine({ boot: source.boot, recipe: source.recipe, ready: source.ready, readOnly: true });
+  // The floor's snapshots lay through the oracle's read face; a view holding no oracle document stands it on an empty store, added past the guard.
+  const floored = source.floorBags !== undefined && source.floorBags.length > 0;
+  const ready = floored && !source.ready.some((r) => r.slot === FLOOR_BAG) ? [...source.ready, { slot: FLOOR_BAG, store: new MemoryTiddlerStore() } as RecipeReadyBinding] : source.ready;
+  return composeFaceEngine({ boot: source.boot, recipe: source.recipe, ready, readOnly: true, ...(floored ? { floorBags: source.floorBags! } : {}) });
 }
 
 /** Engines by key, each composed on its first ask. */

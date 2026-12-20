@@ -29,6 +29,8 @@ import { createRequire } from "node:module";
 import { daemonFaceCanonBag, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
+import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
+import { LARES_BAG } from "@lararium/mesh/wiki-recipe";
 import { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, faceEngines, type FaceEngineSource } from "../src/face-engine.js";
 import { NoWorkingLayerRefusal } from "@lararium/mesh/composite-store";
 import { makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiFilterReactor, makeWikiRenderReactor } from "../src/tiddler-verbs.js";
@@ -267,6 +269,30 @@ describe.skipIf(wikiSkip)(`a lit face receives visits: its cross-face view${skip
     const deadline = Date.now() + 2_000;
     while (!holds(h1.working, "Visitor note") && Date.now() < deadline) await turns(8);
     expect(holds(h1.working, "Visitor note"), "a visit writes nothing into the face's working document").toBe(false);
+  }, 60_000);
+
+  test("E8 RED: the floor lies under a visit, so shared canon every face reads answers where the face's own documents hold none; a private record still reads absent", async () => {
+    const repo = new Repo({ network: [] }); downs.push(() => repo.shutdown());
+    const { docs, personal } = visited(repo);
+    const SEED = "lar:///ha.ka.ba/lares/api/probe-noosphere-boot";
+    const floor = floorBagOfTiddlers("lares", { [SEED]: { tiddler: { title: SEED, text: "the house canon, off the floor" } } });
+    const recipe = { wikiSlug: "daemon", canonBag: daemonFaceCanonBag(R1) };
+    const view = await composeCrossFaceView(await crossFaceViewSource({
+      boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }), recipe,
+      bind: async (slot) => { const handle = docs.get(slot); return handle ? { slot, handle } : null; },
+      floor: (slot) => (slot === LARES_BAG ? floor : null),
+    }), { privateDocs: new Set([personal.documentId]) });
+    downs.push(() => view.close());
+    const get = makeTiddlerGetReactor(view as never);
+    expect(JSON.stringify(await get({ recipe: "default", title: SEED }, ctx())), "shared canon reads in a visit").toContain("the house canon, off the floor");
+    expect((await get({ recipe: "default", title: "Private of h1" }, ctx()))["tiddler"], "a private record still reads absent").toBeNull();
+    // CONTROL: with no floor the same title reads absent, so the floor alone answered.
+    const bare = await composeCrossFaceView(await crossFaceViewSource({
+      boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }), recipe,
+      bind: async (slot) => { const handle = docs.get(slot); return handle ? { slot, handle } : null; },
+    }), { privateDocs: new Set([personal.documentId]) });
+    downs.push(() => bare.close());
+    expect((await makeTiddlerGetReactor(bare as never)({ recipe: "default", title: SEED }, ctx()))["tiddler"]).toBeNull();
   }, 60_000);
 
   test("E7 RED: a private document under a visitable label refuses, as does another wiki's draft laid as a library", async () => {
