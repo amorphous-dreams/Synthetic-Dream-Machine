@@ -76,6 +76,12 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 * `lar:///ha.ka.ba/memory/finding/research-sync-digests` ~ how two islands find what differs
 * `lar:///ha.ka.ba/memory/finding/research-near-miss-addresses` ~ a near match gets offered and never taken; burned reads apart from never written
 * `lar:///ha.ka.ba/memory/finding/research-tiddlywiki-at-scale` ~ the engine forgets its answers on any write, so "drawn once" wants building
+* `lar:///ha.ka.ba/memory/finding/research-addresses-and-misses` ~ near misses, gone pages, listings, words the reader fills in
+* `lar:///ha.ka.ba/memory/finding/research-live-pages` ~ the engine's own source: no cache keys by prefix, and an indexer gives the one place to hang such a gate
+* `lar:///ha.ka.ba/memory/finding/research-status-and-shared-work` ~ lines that go unseen, missing data against zero, claims that outlive their holder
+* `lar:///ha.ka.ba/memory/forge/research/known-habits-2026-12-20` ~ unread, presence, mentions, inboxes and boards in four products
+
+''What these leave unproven.'' Nobody found a study of a status line repeated every turn, of several agents asking one person the same question, or of harm from leaving a verdict out. The Home digest holds between a person's own devices; a hostile peer could forge a match under a plain sum or XOR.
 
 <<~/ahu>>
 
@@ -87,7 +93,7 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 ''Found in the second round, and open:''
 
-# ''A loose root owns no canon file.'' `carrierBaseRelPath` in `packages/lararium-node/src/bag-paths.ts` sites a three-term root and answers null for any other, and `titleRelPath` declines every `lar:` title. Read in code; whether a fallback catches such a page stays unchecked. The gradient needs its siting rule first, or a page could stand in the wiki and miss the disk.
+# ''A loose root owns no canon file.'' `carrierBaseRelPath` in `packages/lararium-node/src/bag-paths.ts` sites a three-term root and answers null for any other, and `titleRelPath` declines every `lar:` title. Proven live, 2026-12-20, on b10cdf8459: `lar:///notes/…` saved, the answer said "rested: on disk", and no file stood anywhere in the house, while a three-term control got its file. The siting rule goes first.
 # ''Two titles want one file.'' `lar:///notes/x` and `notes/x` stand as two pages, and the plain siting rule already gives `notes/x` to the second.
 # ''No file name follows from an empty path.'' `.tid` alone reads as a file with no extension. A lone `%` never stands in a lawful path, so `%.tid` collides with nothing. Proposed, untried.
 # ''Where a customized Here may rest'' (answered in the third round: covers stay home, shared greetings travel as pieces). On a bare engine, a greeting in a lower layer showed through in the wiki above it. The rule proposed keeps it in the wiki's own layer; a cabal's shared wiki wants its greeting shared, and which of its layers carries that stays open.
@@ -112,6 +118,6 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;LNatucZCGzvM91_Rg0RF1rWXC_LCkoVoBNL_2nXDxvg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;iyT8wJLtZuK_mvWrV09CL2eiIHtd9z21FwiMoH1p9IQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

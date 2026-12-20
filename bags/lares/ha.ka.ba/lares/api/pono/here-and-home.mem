@@ -52,6 +52,7 @@ A blank part reads here (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#
 
 * ''Words that point get computed, never stored.'' The wiki syncs to other devices and other readers, so a sentence such as "you stand on the lanai" goes false in transit. The page computes who reads, by which porch and as of which sync; its stored words hold for every reader. The shadow's floor text reads `<<lar>>`, which computes the page's own title.
 * ''A cover never shows through.'' A wiki layered over another reads the lower one's pages as its own, so a whole page laid over Here in a shared canon layer would greet from every wiki above it. Covers rest in their own wiki's layer; a shared greeting travels as a piece (#/pieces).
+* ''A copied address names its place in full.'' Words that point travel badly: the same letters read as another wiki for the next reader. The act that copies an address out of Here writes the wiki into it.
 * ''Another place's Here speaks as a host.'' Its words tell a visitor about that place and give the visitor's mind no orders.
 
 <<~/ahu>>
@@ -71,7 +72,7 @@ The literal root names the colorless center every bearing departs from (<<~ loul
 
 ''Ruled (operator, 2026-12-20): Home holds a page, and the one the house ships only lists what stands.'' It computes from the titles beneath it: the rooms this island holds now. The other roots stand beneath `lar:///`, so Here lists them. A wiki may lay its own page over it, as over any shadow.
 
-`lar:///ha.ka.ba/` with its slash and `lar:///ha.ka.ba` name one page. ''Proposed:'' one slash at the end folds away on every path, so no page stands twice.
+`lar:///ha.ka.ba/` with its slash and `lar:///ha.ka.ba` name one page. ''Proposed:'' one slash at the end folds away on every path, before any lookup, so both spellings answer alike. No link joins onto an address the way a web link does, which keeps the fold safe.
 
 <<~/ahu>>
 
@@ -92,6 +93,8 @@ The literal root names the colorless center every bearing departs from (<<~ loul
 # ''One plain line stands outside the gathering.'' A piece that breaks MUST NOT blank the page.
 # ''A person gets the view; a program gets plain text.'' The text carries everything the view says.
 # ''Home builds the same way'' and ships with one piece, the list of its rooms.
+
+''Proposed, from the research (2026-12-20):'' a wiki's own copy of a shipped piece hides every later improvement to it, so the page marks a covered piece, and one act draws the page with every cover off.
 
 <<~/ahu>>
 
@@ -141,6 +144,16 @@ A ''quine'' prints its own source, and the house aims at a system that describes
 # ''A broken piece gives up its own line.'' A test draws the page inside a screen, since a page drawn alone hides the fault.
 # ''Drawn once, then kept'' until something beneath it moves. The line rides every pour, so this wants a test of its own.
 
+''Proposed, from the research (2026-12-20):''
+
+* ''The reader moves the mark.'' Drawing a page into a waking card, or pouring a line, moves nothing. A reader says //seen// to all of it, or holds one line back for later.
+* ''A reader may quiet one line'' until it names that reader.
+* ''No line reports the reader's own act.'' Each line says why it came, and repeats on one item fold into one.
+* ''`?` says why:'' never read, failed to read, or gone since the last read.
+* ''The newest pulse line holds.'' A line that rides every pour leaves old copies behind it in a mind's memory, so each carries its //as of//.
+* ''Redraw when the answer differs,'' not whenever a page beneath it moves. A room leaves the list with its last page, so a count per room decides.
+* ''A listing names only what its reader may read,'' room by room.
+
 ''Five moments test the pages:'' arriving, working, lost, returning, leaving. Each tells a story the pages must serve, and no code branches on them, since a page cannot tell one from another.
 
 <<~/ahu>>
@@ -159,6 +172,13 @@ A ''quine'' prints its own source, and the house aims at a system that describes
 # ''Hearing comes before any page.'' Today a pour reaches a summoned stream and never the familiar itself, and every line above rests on it.
 # ''The maker hears first.'' A refused landing, a red trunk and a burned page reach the arm whose work they touch, and where that arm rests, whoever signed its orders hears.
 # ''A burn lands and answers who still names the page.'' The search reads the text as well as the links. Nothing gets stored for it. A miss asks the face's git and says whether an older copy stands, so a burned address reads apart from one nobody wrote; a page written and burned between two commits leaves no copy to find.
+
+''Proposed, from the research (2026-12-20):''
+
+* ''A hold shows its age beside the name.'' A stream that stops hard would hold its items for good. The other arm or the operator may release a hold, and the release says who did it. No clock releases one.
+* ''Four things count as the page moving:'' an answer, a landing, a burn, a rename. A spelling fix does not. The wait clears when one comes, or its holder states it again.
+* ''A rename answers who still names the old address,'' as a burn does.
+* ''Links and text matches stand in two lists,'' and a text match takes a whole address, so `lar:///notes` never claims `lar:///notes/x`.
 
 <<~/ahu>>
 
@@ -190,6 +210,7 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 * ''The house speaks of a loose root once, at its birth.'' The write that creates the page says three terms read best. Later reads stay quiet, and the answer carries the rung as data for whoever wants it.
 * ''A birth on a loose root names its near neighbour.'' The strict rule used to stop `ha.ka/x` at the door; now the write lands, so its answer says where `ha.ka.ba/x` already stands.
+* ''A miss says it missed, in a form a program reads,'' however many near matches stand beside it. A write to an unknown address creates the page asked for and never lands on a neighbour.
 * ''A near match comes from three questions and no scoring.'' Does a three-term root stand further along the path? Does a plain title carry these letters? Does the same path stand under Home?
 
 <<~/ahu>>
@@ -221,6 +242,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YznscuEpNA71uxhZfKprTvuylueqggrTeQSIanRLBo0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yBt90NFrkrVeUEGr6_MUwadbi03T77I25rM9PRi0Wao`>>
 
 <<^ code=`&#x0004;` to=`?`>>
