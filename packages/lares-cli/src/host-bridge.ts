@@ -1,3 +1,5 @@
+import { waitForHouse } from "@lararium/mesh/house-wait";
+import { restOnDoor } from "./door-wait.js";
 /**
  * host-bridge — the host `lares` hands a vessel verb to the container house when no house root stands here.
  *
@@ -38,7 +40,7 @@ import { basename, dirname, join, posix, resolve } from "node:path";
 import { parseArgs, ArgsError, isCallWord, type ParsedArgs } from "./parse-args.js";
 import { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath } from "./surface-env.js";
 import { ownPeerKind } from "@lararium/node/door";
-import { seatHouseDoor } from "./house-door.js";
+import { openDoor, seatHouseDoor } from "./house-door.js";
 type PeerKind = ReturnType<typeof ownPeerKind>;
 
 export { envValue, VESSEL_IMAGE_ENV, surfaceEnvPath };
@@ -450,6 +452,16 @@ export async function bridge(argvIn: readonly string[], commands: readonly strin
   return forwardCall(argv, shim);
 }
 
+/** The host waits before invoking the shim, which cannot enter a missing container. */
+export async function waitForSummonedSeat<T extends { readonly seated: true } | { readonly refused: string; readonly dark?: true }>(seat: () => Promise<T>, rest: () => Promise<void> = () => restOnDoor(1000)): Promise<T> {
+  return (await waitForHouse({
+    probe: async () => { const answer = await seat(); return "refused" in answer && answer.dark ? { ready: false } : { ready: true, value: answer }; },
+    onWait: () => console.error("lares spirit om: the house stands down; this wake waits for its door"),
+    // clockless: P — a fallback paces the seat where the container socket cannot be watched.
+    rest,
+  }))!;
+}
+
 /** The bridge's forward: the path translation, then the vessel's door or the shim (a record call's summons stamp rides `callPlan`). */
 async function forwardCall(argv: readonly string[], shim: string | null): Promise<number | DoorDispatch> {
   const envFile = surfaceEnvPath(process.env);
@@ -486,6 +498,18 @@ async function forwardCall(argv: readonly string[], shim: string | null): Promis
       console.error(door.refused); return DOOR_REFUSED_EXIT;
     }
     return { dispatch: translated.argv };
+  }
+  // A summoned om crosses the shim before cmdSpirit can run; wait at that boundary while the vessel raises.
+  if (env["LARES_SUMMONED"] && translated.argv[0] === "spirit" && translated.argv[1] === "om" && translated.argv.some((word) => word.startsWith("stream=") && word.length > 7)) {
+    const house = envValue("LARES_HOUSE", process.env, envFileText);
+    const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
+    const result = await waitForSummonedSeat(async () => {
+      const opened = await openDoor({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env });
+      if ("refused" in opened) return opened;
+      opened.door.probe.destroy();
+      return { seated: true as const };
+    });
+    if ("refused" in result) { console.error(result.refused); return DOOR_REFUSED_EXIT; }
   }
   return await forwardToShim(shim as string, translated.argv, env);
 }

@@ -297,7 +297,7 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
   }
   return guardDoor(args, `spirit ${verb}`, async () => {
     // A SUMMONED BODY'S WAKE WAITS FOR A DARK DOOR (a raise swaps the vessel's container): it hears the door return, then reads its card;
-    // a door that stays dark past the look count hands the same line back, never a founding.
+    // a caller that ends the wait hears its line back, never a founding.
     if (seams.doorWait !== undefined || wakesSummonedStream(args.positional, args.options)) {
       const waited = await (seams.doorWait ?? waitForDoor)();
       if (!waited.returned) {
