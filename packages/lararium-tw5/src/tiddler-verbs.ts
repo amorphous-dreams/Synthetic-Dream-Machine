@@ -141,7 +141,6 @@ import { changeCountOf } from "./wiki-change-count.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
-import { namesWholeWiki } from "@lararium/mesh/wiki-title";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
@@ -150,7 +149,7 @@ import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
-import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
+import { namesWholeWiki, readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { missOf } from "./miss.js";
 import type { Miss } from "@lararium/mesh/wiki-title";
 

@@ -78,32 +78,6 @@
     "host-bound": false
   },
   {
-    "id": "context-007-current-6",
-    "filter": "[<currentTiddler>lar-uri:parent[]]",
-    "tags": [
-      "core",
-      "reviewed"
-    ],
-    "since": "5.5.0-prerelease",
-    "context": {
-      "currentTiddler": "Alpha"
-    },
-    "host-bound": false
-  },
-  {
-    "id": "context-008-current-7",
-    "filter": "[<currentTiddler>lar-uri:depth[]]",
-    "tags": [
-      "core",
-      "reviewed"
-    ],
-    "since": "5.5.0-prerelease",
-    "context": {
-      "currentTiddler": "Alpha"
-    },
-    "host-bound": false
-  },
-  {
     "id": "context-009-current-8",
     "filter": "[<currentTiddler>addprefix[pre-]]",
     "tags": [

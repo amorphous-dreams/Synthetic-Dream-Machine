@@ -44,20 +44,16 @@ export const SESSION_FORM_TITLE_CODE = "session-form-title";
  */
 export const PROTOTYPE_KEY_TITLE_CODE = "prototype-key-title";
 
-/** The authority of a `lar:` URI: the span from `lar://` to the first `/`, `?` or `#`. Null for any other string. */
+/**
+ * The authority of a `lar:` URI: the span from `lar://` to the first `/`, `?` or `#`. Null for any other string. It stands apart from
+ * the one reader because it must also catch the words that reader refuses (`lar://a:b@c:d@host/x`, `LAR://…`): a refused word still
+ * lands as a key.
+ */
 function larAuthorityOf(uri: string): string | null {
   if (uri.slice(0, 6).toLowerCase() !== "lar://") return null;
   const rest = uri.slice(6);
   const end = rest.search(/[/?#]/);
   return end === -1 ? rest : rest.slice(0, end);
-}
-
-/** The userinfo a `lar:` URI's authority carries ahead of its first literal `@`, or null where it carries none. */
-export function larUserinfoOf(uri: string): string | null {
-  const authority = larAuthorityOf(uri);
-  if (authority === null) return null;
-  const at = authority.indexOf("@");
-  return at === -1 ? null : authority.slice(0, at);
 }
 
 /**

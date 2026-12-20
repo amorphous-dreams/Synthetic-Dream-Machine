@@ -11,7 +11,7 @@ import { Repo } from "@automerge/automerge-repo";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
 import type { ChangeOrigin } from "../src/tiddler-store.js";
-import { SESSION_FORM_TITLE_CODE, SessionFormTitleRefusal, assertStorableTitle, larUserinfoOf, storableTitleFault } from "../src/title-law.js";
+import { SESSION_FORM_TITLE_CODE, SessionFormTitleRefusal, assertStorableTitle, storableTitleFault } from "../src/title-law.js";
 import { isVerbRefusal } from "../src/verb-refusal.js";
 import * as larUris from "../src/lar-uris.js";
 import { storedRecord, storedLarRecord } from "../src/stored-record.js";
@@ -55,13 +55,6 @@ function stand() {
 }
 
 describe("the parse reads the authority's userinfo slot and nothing else", () => {
-  test("the userinfo reads as the span ahead of the authority's first literal @", () => {
-    expect(larUserinfoOf("lar://mara:operator@crossroads/t.x.y/z")).toBe("mara:operator");
-    expect(larUserinfoOf("lar://@crossroads/t.x.y/z")).toBe("");
-    expect(larUserinfoOf("lar://a:b@c:d@host/x")).toBe("a:b");
-    for (const title of STORABLE) expect(larUserinfoOf(title), title).toBeNull();
-  });
-
   test("every session-form title names a fault, by its code and with the title", () => {
     for (const title of SESSION_FORM) {
       const fault = storableTitleFault(title);

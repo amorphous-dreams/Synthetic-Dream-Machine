@@ -8,7 +8,8 @@ import { describe, expect, test } from "vitest";
 import { addressedParams, addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
 import { HANDLE_WORD, qualifiedLarText, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
-import { namesWholeWiki, wikiTitle } from "../src/wiki-title.js";
+import { namesWholeWiki } from "../src/realm-prefix.js";
+import { wikiTitle } from "../src/wiki-title.js";
 
 const STREAM = "ha.ka.ba/shrine/spirit/talos-sprite-awakens/talos.crest.hears-ci";
 const HOSTLESS = `lar:///${STREAM}`;
@@ -72,6 +73,7 @@ describe("an absolute title reads in the space its island word binds", () => {
   test("no authority-bearing title lands as a literal title: a root outside the grammar, a malformed slug refuse", () => {
     expect(refusal({ title: "lar://forge/not_a_root" })).toBe("address-malformed");
     expect(refusal({ title: "lar://Forge/ha.ka.ba/x" })).toBe("address-malformed");
+    expect(refusal({ title: "Kahu:lar://notes/ha.ka.ba/x" }), "RED: a prefix outside the petname grammar").toBe("address-malformed");
     expect(refusal({ title: "lar://forge/ha..ka/x" })).toBe("address-malformed");
   });
 

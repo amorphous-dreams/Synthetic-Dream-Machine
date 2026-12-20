@@ -20,10 +20,12 @@
  * A SEALED HOLD NAMES ITSELF AND NOTHING MORE: a field named in `sealed` never rides the stack, its slot body or its line, and
  * a stack write leaves the value home.
  *
- * Platform-blind and pure: no door, no clock, no env.
+ * DAM: no door, no clock, no env; imports the one address reader alone.
  *
  * Ruling: lar:///ha.ka.ba/memory/rulings/2026-11-25-one-spirit-record
  */
+
+import { placelessTitle } from "./realm-prefix.js";
 
 /** Where every spirit's one record stands. */
 export const SPIRIT_PREFIX = "lar:///ha.ka.ba/shrine/spirit/";
@@ -139,15 +141,13 @@ export const ahBirthLine = (birth: { readonly stream: string; readonly breath: E
 export type ShrineKind = "ah" | "msg" | "stream" | "other";
 /** The fields the kinds read, beside the title and words a view reads. */
 export const SHRINE_KIND_FIELDS = ["title", "text", "created", "breath", "bearing", "msg-to"] as const;
-/** An address with its island's host dropped: `lar://forge/x` and `lar:///x` read as one title. */
-const hostless = (address: string): string => address.replace(/^lar:\/\/[a-z0-9-]*\//, "lar:///");
 const fieldWord = (fields: Readonly<Record<string, unknown>>, key: string): string => (typeof fields[key] === "string" ? (fields[key] as string).trim() : "");
 /** One shrine child's kind, read off its fields. */
 export function shrineKindOf(title: string, fields: Readonly<Record<string, unknown>>): ShrineKind {
   if (fieldWord(fields, "bearing") !== "") return "ah";
   const to = fieldWord(fields, "msg-to");
   if (fieldWord(fields, "breath") !== "") return "stream";
-  if (to !== "") return hostless(to) === title ? "stream" : "msg";
+  if (to !== "") return placelessTitle(to) === title ? "stream" : "msg";
   return "other";
 }
 

@@ -14,6 +14,7 @@ import { ECHO_HEAD, breathWords, headOf, landedEcho, namesAFile, sourceText, wor
 import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, redactedText, tiddlersOf, shq, cardField, cardSlotHeld, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
 import { AH_SEGMENT, STACK_SLOT, STREAMS_SLOT, capLine, spiritOf } from "@lararium/mesh/spirit-stack";
+import { placelessTitle } from "@lararium/mesh/realm-prefix";
 
 import { STREAM_STAGE } from "@lararium/tw5/msg-log";
 import { type FoldWrite } from "@lararium/tw5/memory-close-fold";
@@ -151,8 +152,6 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
 
 /** The most sibling ahs a wake or an ah lists; the count names the rest. */
 const WEAVE_SHOWN = 5;
-/** An address with its island's host dropped: `lar://forge/x` and `lar:///x` read as one title. */
-const hostless = (address: string): string => address.replace(/^lar:\/\/[a-z0-9-]*\//, "lar:///");
 const tailOf = (title: string): string => title.slice(title.lastIndexOf("/") + 1);
 /**
  * THE WEAVE SHOWS THE SIBLING AHS: one read of the shrine's ahs (every tiddler under `<shrine>/` holding `/ah/` and a `breath`:
@@ -163,7 +162,7 @@ const tailOf = (title: string): string => title.slice(title.lastIndexOf("/") + 1
 async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Promise<Hearing | null> {
   try {
     const shrine = spiritOf(pet);
-    const mine = own === null ? null : hostless(own);
+    const mine = own === null ? null : placelessTitle(own);
     const home = args.options["home"];
     const inboxRead = home
       ? tryDoor(args, { verb: "wiki-filter", args: homeArgs(args, "wiki-filter", { recipe: RECIPE, filter: `[lares.inbox[${pet}]]`, fields: ["title", "stream", "note"] }) }).catch(() => null)

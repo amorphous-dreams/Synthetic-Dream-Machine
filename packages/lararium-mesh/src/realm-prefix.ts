@@ -2,7 +2,7 @@
  * realm-prefix — a realm prefixes the crossing (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing). One isomorphic read
  * of `[<owner>:]lar://[<who>@][<slug>]/<root>[/<path>][#<fragment>]`, the carriage that prefixes a reference leaving its
  * realm, and the reader's strip of its own realm and wiki. The wiki VM (kilo's crossing) and every Node seat read through here.
- * Pure: no IO, no clock. Anchor: lar:///ha.ka.ba/lararium/mesh/lar-uris#/owner-prefix
+ * DAM: no clock, no state; imports nothing. Anchor: lar:///ha.ka.ba/lararium/mesh/lar-uris#/owner-prefix
  *
  *   qualified-lar = [ owner-petname ":" ] lar-uri
  *   owner-petname = %x61-7A *( %x61-7A / DIGIT / "-" )   ; 2..32 lowercase, one petname table for realms and faces
@@ -26,8 +26,6 @@ export const HANDLE_WORD = new RegExp(`^${HANDLE_SOURCE}$`);
 
 /** An owner petname: a realm's or a face's, one table for both; 2..32 lowercase, opening on a letter. */
 export const OWNER_PETNAME = /^[a-z][a-z0-9-]{1,31}$/;
-/** A wiki slug: the wiki word under its older name. */
-export const WIKI_SLUG = WIKI_WORD;
 /** A path root: dot-separated terms, each a word or a hyphen-joined compound. */
 const PATH_ROOT = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
 /**
@@ -157,6 +155,31 @@ export const qualifiedLarOf = (word: string | null | undefined): QualifiedLar | 
   return read.ok ? read.lar : null;
 };
 
+/** The word an address speaks its wiki by: `<wiki>`, or `<who>@<wiki>` where a seat speaks; null where the wiki stands blank. */
+export const islandWordOf = (lar: Pick<QualifiedLar, "who" | "slug">): string | null =>
+  lar.slug === null ? null : lar.who === null ? lar.slug : `${lar.who}@${lar.slug}`;
+
+/** The title an address names inside its wiki: its path, pin and fragment with no place named (`lar:///…`). */
+export const titleOfLar = (lar: Pick<QualifiedLar, "path" | "pin" | "fragment">): string =>
+  qualifiedLarText({ owner: null, who: null, slug: null, path: lar.path, pin: lar.pin, fragment: lar.fragment });
+
+/**
+ * THE ISLAND DROPPED ON PURPOSE, for a shrine alone: a stream breathes on one wiki of this realm and rests on another, so
+ * `lar://forge/x`, `lar://iris@forge/x` and `lar:///x` read as one title. Another realm and another face's own wiki hold their own
+ * shrines, so those answer as written, as a session form and a plain word do. Two places read as two records everywhere else.
+ */
+export function placelessTitle(word: string): string {
+  const lar = qualifiedLarOf(word);
+  if (lar === null || lar.owner !== null || lar.grant !== null) return word;
+  return lar.who !== null && (lar.slug === null || lar.slug === "default") ? word : titleOfLar(lar);
+}
+
+/** Whether a word names a wiki whole: an address with an empty path and no fragment (`lar://notes/`, `forge:lar:///`, `lar:///`). */
+export function namesWholeWiki(word: unknown): boolean {
+  const lar = typeof word === "string" ? qualifiedLarOf(word) : null;
+  return lar !== null && lar.root === "" && lar.fragment === null;
+}
+
 /** Write a qualified URI back from its parts: the prefix where an owner stands, then the inner URI. */
 export function qualifiedLarText(parts: Pick<QualifiedLar, "owner" | "who" | "slug" | "path" | "fragment"> & Partial<Pick<QualifiedLar, "grant" | "pin">>): string {
   const userinfo = parts.who === null ? "" : `${parts.who}${parts.grant == null ? "" : `:${parts.grant}`}@`;
@@ -201,17 +224,4 @@ export function carriedRef(ref: string, from: Standpoint, to: Standpoint): strin
   if (!leavesWiki) return ref;
   if (lar.slug === null && (from.wiki === null || lar.who !== null)) return ref; // no wiki to name, or a seat's own: the reference rides as written
   return qualifiedLarText({ ...lar, slug: lar.slug ?? from.wiki, owner: leavesRealm ? from.realm : null });
-}
-
-/**
- * A READER STRIPS ONLY ITS OWN: a prefix naming the reader's realm drops; then an authority naming the reader's wiki (no speaker)
- * drops to `lar:///…`. Every other owner and wiki stays as written, for the carrier that crosses. A word reading as no lar URI
- * stays as written.
- */
-export function readerRefOf(ref: string, reader: Standpoint): string {
-  const lar = qualifiedLarOf(ref);
-  if (lar === null) return ref;
-  if (lar.owner !== null && lar.owner !== reader.realm) return ref;
-  const slug = lar.slug !== null && lar.who === null && lar.slug === reader.wiki ? null : lar.slug;
-  return qualifiedLarText({ ...lar, owner: null, slug });
 }
