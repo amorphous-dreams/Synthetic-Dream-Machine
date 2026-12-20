@@ -16,6 +16,8 @@
  * carrying every body offered there) joins its tree's cut line where it stands, and the tree stands pushed only once its origin's
  * last-heard fold (`refs/remotes/origin/offerings`, laid by the host half after the push) names it. So a fold moves the cut, the
  * keep spends a return for it, and the host half carries it; a tree with no fold keeps the cut line it always read.
+ * Held pins likewise join the cut and use local last-pushed markers; staging pins never leave the device. The markers do not
+ * establish exclusive remote ownership, so the keep does not delete remote pins on release.
  */
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -39,6 +41,8 @@ export interface KeepTree {
   readonly offerings: string | null;
   /** The fold the origin last heard, `refs/remotes/origin/offerings`; null where it heard none. */
   readonly offeringsHeard: string | null;
+  /** Held pins and the last values this device carried to origin. */
+  readonly held: readonly { ref: string; oid: string; heard: string | null }[];
 }
 
 const OID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
@@ -67,6 +71,23 @@ export function refOid(gitDir: string, ref: string): string | null {
   return null;
 }
 
+/** Enumerate loose and packed refs, with loose refs taking precedence. */
+function refsUnder(gitDir: string, prefix: string): string[] {
+  const found = new Set<string>();
+  for (const line of (read(join(gitDir, "packed-refs")) ?? "").split("\n")) {
+    const name = line.split(" ")[1];
+    if (name?.startsWith(prefix)) found.add(name);
+  }
+  function walk(dir: string, ref: string): void {
+    for (const name of names(dir)) {
+      const path = join(dir, name), child = `${ref}/${name}`;
+      if (isDir(path)) walk(path, child); else found.add(child);
+    }
+  }
+  walk(join(gitDir, ...prefix.replace(/\/$/, "").split("/")), prefix.replace(/\/$/, ""));
+  return [...found].sort();
+}
+
 /** The url `[remote "<name>"]` holds in a git config, or null. */
 export function remoteUrl(gitDir: string, name = "origin"): string | null {
   let inside = false;
@@ -91,7 +112,11 @@ export function keepTreeAt(dir: string, rel: string): KeepTree | null {
   const pushed = origin === null || branch === null ? null : refOid(gitDir, `refs/remotes/origin/${branch}`);
   const offerings = refOid(gitDir, "refs/offerings");
   const offeringsHeard = origin === null ? null : refOid(gitDir, "refs/remotes/origin/offerings");
-  return { rel, dir, branch, head, origin, pushed, offerings, offeringsHeard };
+  const held = refsUnder(gitDir, "refs/held/").filter((ref) => !ref.startsWith("refs/held/staging/")).flatMap((ref) => {
+    const oid = refOid(gitDir, ref);
+    return oid === null ? [] : [{ ref, oid, heard: origin === null ? null : refOid(gitDir, `refs/lares/keep-held/${ref.slice("refs/held/".length)}`) }];
+  });
+  return { rel, dir, branch, head, origin, pushed, offerings, offeringsHeard, held };
 }
 
 /**
@@ -118,12 +143,12 @@ export const unbackedTrees = (trees: readonly KeepTree[]): KeepTree[] => trees.f
 /** THE KEEP'S CUT: the sha-256 (64 hex) over each backed tree's `<rel> <commit>` line (`<rel> <commit> <fold>` where an offerings
  *  fold stands), sorted by rel. */
 export function keepCutOf(trees: readonly KeepTree[]): string {
-  const lines = backedTrees(trees).map((t) => `${t.rel} ${t.head ?? "-"}${t.offerings !== null ? ` ${t.offerings}` : ""}\n`).sort();
+  const lines = backedTrees(trees).map((t) => `${t.rel} ${t.head ?? "-"}${t.offerings !== null ? ` ${t.offerings}` : ""}${(t.held ?? []).map((h) => ` ${h.ref} ${h.oid}`).join("")}\n`).sort();
   return createHash("sha256").update(lines.join("")).digest("hex");
 }
 
-/** Whether a backed tree owes its origin a push: a commit its tracking ref lacks, or an offerings fold its origin never heard. */
-export const treeOwesPush = (t: KeepTree): boolean => (t.head !== null && t.pushed !== t.head) || (t.offerings !== null && t.offeringsHeard !== t.offerings);
+/** Whether a backed tree owes its origin a branch, offerings fold, or held pin. */
+export const treeOwesPush = (t: KeepTree): boolean => (t.head !== null && t.pushed !== t.head) || (t.offerings !== null && t.offeringsHeard !== t.offerings) || (t.held ?? []).some((h) => h.oid !== h.heard);
 
 /** Whether every backed tree's tracking ref already holds its commit and its fold: the keep then owes no push. */
 export function treesStandPushed(trees: readonly KeepTree[]): boolean {
