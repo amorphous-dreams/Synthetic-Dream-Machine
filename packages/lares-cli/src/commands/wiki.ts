@@ -768,7 +768,7 @@ function tempSlugOf(bag: string): string | null {
  */
 export function wikiStatusLines(out: Record<string, unknown>, consented: readonly string[]): string[] {
   const layers = Array.isArray(out["layers"]) ? (out["layers"] as Array<{ bag: string; mounted: string; read: boolean; write: boolean; working?: boolean; why?: string }>) : [];
-  const lines = [`wiki: ${String(out["recipe"])}  working layer: ${typeof out["working"] === "string" ? out["working"] : "(none attached; no layer takes a write)"}`];
+  const lines = [`wiki: ${String(out["address"] ?? out["recipe"])}  working layer: ${typeof out["working"] === "string" ? out["working"] : "(none attached; no layer takes a write)"}`];
   for (const layer of layers) {
     const reach = layer.write ? "read + write" : layer.read ? "read-only" : "no reach";
     const tempSlug = tempSlugOf(layer.bag);

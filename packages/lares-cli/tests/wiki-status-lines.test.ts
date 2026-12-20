@@ -25,6 +25,7 @@ test("RED an unconsented temp layer reads `temp (opt-in, off)` with no fault lin
 });
 
 test("RED a consented temp layer reads `temp (opt-in, on)` and keeps its reach and its reason", () => {
+  expect(wikiStatusLines({ ...OUT, address: "ahi-nalu:lar:///" }, [])[0], "the heading says whose wiki answered").toContain("wiki: ahi-nalu:lar:///  ");
   const temp = wikiStatusLines(OUT, ["elyncia-referee"]).find((l) => l.includes("/temp"))!;
   expect(temp).toMatch(/temp \(opt-in, on\) read-only/);
   expect(temp).toMatch(/cap-denied/);

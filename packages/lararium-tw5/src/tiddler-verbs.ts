@@ -140,12 +140,14 @@ import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
-import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
+import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddressOf, type AddressReach } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
 import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
 import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "./draft-book.js";
+import { kindIndex, kindOf } from "./memory-kinds.js";
+import { FACE_PROFILE, stageRead } from "./memory-profile.js";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
@@ -352,21 +354,44 @@ async function namedWikiOptions(opts: TiddlerVerbOptions, args: Readonly<Record<
  * (and a rename's `to=`) through the one fold the call verb stands on (`foldAddressParams`), so the wiki word the address carries picks the
  * engine and no second reader stands. A hostless title passes as given; a refusal names itself; another lit face's wiki folds to its `target`, which the cross-face door reads.
  */
-export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits" | "realmLabels">, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
+export async function foldedDoorArgs(opts: DoorReachOptions, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
   if ((ctx as { addressFolded?: unknown }).addressFolded === true) return args;
   const title = args["title"];
   if (typeof args["recipe"] === "string" || typeof args["bag"] === "string") return args;
   // A wiki named whole answers a survey of its layers, and a span that renders or parses in it.
   const whole = namesWholeWiki(title) && (verb === "wiki-status" || ((verb === "wiki-render" || verb === "wiki-parse") && typeof args["text"] === "string" && args["text"] !== ""));
   if (typeof title !== "string" || !(whole || /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\//.test(title.trim()))) return args;
+  const reach = { ...doorReach(opts, ctx), whole };
+  const read = foldAddressParams(args, reach.book, reach);
+  const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, reach.book, reach) : read;
+  if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
+  return folded.params;
+}
+
+type DoorReachOptions = Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits" | "realmLabels">;
+
+/** The book, the faces and the realms a door folds an address over, read live at each call. */
+function doorReach(opts: DoorReachOptions, ctx: VerbContext): AddressReach {
   const wiki = (opts.tw5?.$tw as unknown as { wiki?: { filterTiddlers(f: string): string[]; getTiddler(t: string): { fields: Record<string, unknown> } | undefined } } | undefined)?.wiki;
   const realms = opts.realmLabels?.() ?? [];
   const book = islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}), { realms });
-  const reach = { faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx), realms, whole };
-  const read = foldAddressParams(args, book, reach);
-  const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, book, reach) : read;
-  if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
-  return folded.params;
+  return { book, faces: opts.faceRealms?.(ctx), visits: opts.visits?.(ctx), realms };
+}
+
+/**
+ * A WIKI'S STATUS SAYS WHOSE WIKI ANSWERED (`address`), in front of every road that reaches it: the caller's own wiki under its face's
+ * realm, a named one under its word, and another lit face's under that face's realm. A wiki no word reaches answers without one.
+ */
+export function statusByAddress(opts: DoorReachOptions, run: VerbReactor): VerbReactor {
+  return async (args, ctx) => {
+    const answer = await run(args, ctx) as Record<string, unknown>;
+    if (typeof answer["recipe"] !== "string") return answer;
+    const reach = doorReach(opts, ctx);
+    const visited = answer["visit"] === true ? faceOfVisit(answer["face"], reach) : undefined;
+    const wiki = answer["visit"] === true && typeof answer["wiki"] === "string" ? answer["wiki"] : answer["recipe"];
+    const address = visited === null ? null : wikiAddressOf(wiki, reach, visited);
+    return address === null ? answer : { address, ...answer };
+  };
 }
 
 // ── THE WIKIS' CARDS ──────────────────────────────────────────────────────────────────────────────────
@@ -3194,11 +3219,24 @@ async function cutOrDry(
 
 /** How many titles that still name a deleted one its answer spells. */
 const MENTIONS_SAID = 5;
-/** WHO STILL NAMES A TITLE THAT LEAVES, over the reader's own view (the house's `lares.mentions`); it holds no delete back. */
+/**
+ * The titles of `named` that read as the past (the memory stage's kind `log`: streams, compaction carries, oracle casts), by the
+ * profile this wiki binds or the one the house ships (`memory-kinds`); a record's own `memory-kind` wins in either.
+ */
+function pastAmong(view: EngineWiki, named: readonly string[]): ReadonlySet<string> {
+  const fieldsOf = (title: string): Record<string, unknown> | undefined => view.getTiddler(title)?.fields;
+  const kinds = ["", FACE_PROFILE].map((profile) => stageRead(fieldsOf, profile)).map(({ schema, profile }) => ({ schema, index: kindIndex(profile, (filter) => view.filterTiddlers(filter)) }));
+  return new Set(named.filter((title) => kinds.some(({ schema, index }) => kindOf(title, fieldsOf(title), schema, index).kind === "log")));
+}
+
+/** WHO STILL NAMES A TITLE THAT LEAVES, over the reader's own view (the house's `lares.mentions`), the records that still live first; it holds no delete back. */
 function stillNamed(view: EngineWiki, title: string): { mentions: Mentions } | null {
   // `:map` answers one blank title where its run finds nothing.
   const named = view.filterTiddlers("[all[]] :map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]", undefined, view.makeTiddlerIterator([title]));
-  return named.length === 0 ? null : { mentions: mentionsOf(named.length, named.slice(0, MENTIONS_SAID)) };
+  if (named.length === 0) return null;
+  const past = named.length > 1 ? pastAmong(view, named) : new Set<string>();
+  const said = [...named.filter((name) => !past.has(name)), ...named.filter((name) => past.has(name))];
+  return { mentions: mentionsOf(named.length, said.slice(0, MENTIONS_SAID)) };
 }
 
 /**

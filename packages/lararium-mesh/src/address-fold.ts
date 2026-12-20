@@ -324,6 +324,21 @@ export function addressOf(title: string, space: string, reach: AddressReach, vis
 }
 
 /**
+ * THE ADDRESS OF A WIKI NAMED WHOLE, for an answer about the wiki itself: its realm leads wherever one reaches it, the reader's own
+ * face included (`<realm>:lar:///`), so the answer says whose wiki it read. Null where no word of this book reaches the wiki.
+ */
+export function wikiAddressOf(space: string, reach: AddressReach, visited?: string): string | null {
+  const words: readonly WikiWord[] = visited !== undefined ? [{ owner: visited, slug: space === DOOR_SPACE ? null : space }] : wordsFor(space, reach);
+  for (const word of words) {
+    const address = `${word.owner === null ? "" : `${word.owner}:`}lar://${word.slug ?? ""}/`;
+    const folded = foldAddressParams({ title: address }, reach.book, { ...reach, whole: true });
+    const recipe = folded.params?.["recipe"];
+    if (folded.refusal === undefined && folded.visit === visited && (blank(recipe) ? DOOR_SPACE : recipe) === space) return address;
+  }
+  return space === DOOR_SPACE && visited === undefined ? "lar:///" : null;
+}
+
+/**
  * A CALL AS ITS CALLER WOULD SPEAK IT, for a cure: the wiki rides in the title, so `recipe=` leaves wherever an address says it, and
  * a wiki read by filter or listed by `meme=true` leads with its bare address. A layer (`bag=`) reads beneath the daemon wiki
  * where no wiki leads it, so a spelled default leaves there too.
