@@ -420,6 +420,7 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     const pushedTrees: { tree: string; pushed: boolean; refusal?: string }[] = [];
     const refusalOf = (r: GitAnswer): string => (r.stderr.trim() || r.stdout.trim()).split("\n")[0] ?? `git push answered ${r.code}`;
     const pushedFolds: { tree: string; pushed: boolean; refusal?: string }[] = [];
+    const pushedHeld: { tree: string; ref: string; pushed: boolean; refusal?: string }[] = [];
     for (const t of owing) {
       if (t.head !== null && t.pushed !== t.head) {
         if (t.branch === null) pushedTrees.push({ tree: t.rel, pushed: false, refusal: "the tree stands on no branch" });
@@ -427,6 +428,12 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
           const r = await ports.git(t.dir, ["push", "-q", "origin", `HEAD:refs/heads/${t.branch}`]);
           pushedTrees.push(r.code === 0 ? { tree: t.rel, pushed: true } : { tree: t.rel, pushed: false, refusal: refusalOf(r) });
         }
+      }
+      for (const held of t.held ?? []) {
+        if (held.oid === held.heard) continue;
+        const r = await ports.git(t.dir, ["push", "-q", "origin", `+${held.oid}:${held.ref}`]);
+        const heard = r.code === 0 ? await ports.git(t.dir, ["update-ref", `refs/lares/keep-held/${held.ref.slice("refs/held/".length)}`, held.oid]) : r;
+        pushedHeld.push(heard.code === 0 ? { tree: t.rel, ref: held.ref, pushed: true } : { tree: t.rel, ref: held.ref, pushed: false, refusal: refusalOf(heard) });
       }
       // THE OFFERINGS FOLD rides beside the branch: each fold re-cuts parentless, so the push forces the one ref, and the realm then
       // lays the fold its origin heard, which its sync window reads as that peer's last-heard wave.
@@ -437,6 +444,9 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
       }
     }
     base["trees"] = pushedTrees;
+    if (pushedHeld.length > 0) base["held"] = pushedHeld;
+    for (const p of pushedHeld) ports.say(p.pushed ? `keep: ${p.tree} carried ${p.ref} to its origin` : `keep: ${p.tree} did not carry ${p.ref} (${p.refusal!}); the other trees went on`);
+    pushedTrees.push(...pushedHeld.filter((p) => !p.pushed));
     if (pushedFolds.length > 0) base["offerings"] = pushedFolds;
     for (const p of pushedFolds) ports.say(p.pushed ? `keep: ${p.tree} carried its offerings fold to its origin` : `keep: ${p.tree} did not carry its offerings fold (${p.refusal!}); the other trees went on`);
     pushedTrees.push(...pushedFolds.filter((p) => !p.pushed));
@@ -454,8 +464,8 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
       landed.push({ tessera: t, par: l.output["par"] === true });
     }
     const par = landed.every((l) => l.par);
-    ports.say(!staged && !ahead && pushedTrees.length === 0 && landed.length === 0 ? `keep: every backed tree already stands pushed at cut ${cut.slice(0, 16)}; nothing committed, pushed or landed`
-      : `keep: ${staged ? "sessions committed, " : ""}${ahead ? `pushed to ${remote}/${branch}, ` : ""}${pushedTrees.length} tree(s) pushed, ${landed.length} tessera${landed.length === 1 ? "" : "e"} landed${par ? "; conferre reads par" : "; conferre reads red"}`);
+    ports.say(!staged && !ahead && pushedTrees.length === 0 && pushedHeld.length === 0 && landed.length === 0 ? `keep: every backed tree already stands pushed at cut ${cut.slice(0, 16)}; nothing committed, pushed or landed`
+      : `keep: ${staged ? "sessions committed, " : ""}${ahead ? `pushed to ${remote}/${branch}, ` : ""}${pushedTrees.length} tree(s) pushed, ${pushedHeld.filter((p) => p.pushed).length} held ref(s) pushed, ${landed.length} tessera${landed.length === 1 ? "" : "e"} landed${par ? "; conferre reads par" : "; conferre reads red"}`);
     return { code: par ? 0 : 1, data: { ...base, landed, par } };
   } catch (err) {
     if (!(err instanceof HostRefused) && !(err instanceof KeepRefused) && !(err instanceof SessionsRefused)) throw err;
