@@ -14,7 +14,7 @@
  *
  * Records:
  *   `lar:///ha.ka.ba/shrine/spirit/<pet>/<bearing>` breathing `owed`: the source kilo reads (`[prefix[<shrine>/]breath[owed]]`).
- *       A hand lays one through the put door: `lares put title=<shrine>/<bearing> recipe=forge fields='{"breath":"owed","need-shell":"yes"}' text=<the work>`.
+ *       A hand lays one through the put door: `lares put title=lar://forge/<shrine path>/<bearing> fields='{"breath":"owed","need-shell":"yes"}' text=<the work>`.
  *   `lar:///ha.ka.ba/lararium/place/<slug>` a place's declared affordances (the porch's and the forge's own records), shipped as
  *       the lararium plugin's shadows (`tiddlers-lararium/place-*.tid`), so every wiki that loads the plugin holds them; the pass
  *       reads shadows and tiddlers both, and a tiddler laid at the same title overrides the shipped one.

@@ -4,7 +4,7 @@
  *
  * A harness spawns the seat from the entry `lares home tend` writes, with nothing of its own in the
  * environment. So the walk spawns exactly what `resolveLaresMcp` hands back, under a process env that names
- * NO root, and speaks MCP to it over stdio as a harness does: `put` with `recipe="default"` lands a
+ * NO root, and speaks MCP to it over stdio as a harness does: a hostless `put` lands a
  * meme, and the CLI's `lares get title=lar:///… meme=true mu=!0` reads the same bytes back from the staged hearth.
  *
  * CONTROLS: before the put the CLI answers `not-found`; and the same seat spawned WITHOUT the entry's
@@ -151,7 +151,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     const projection = join(daemonWikiDir(lar.root), `${PATH}.mem`);
     expect(existsSync(projection), "control: the fresh daemon wiki has no seat tiddler yet").toBe(false);
     const said = await speak(entry, harnessEnv(entry.env), [
-      { name: "put", arguments: { title: URI, text: MEME, recipe: "default" } },
+      { name: "put", arguments: { title: URI, text: MEME } },
       { name: "get", arguments: { title: URI, meme: true } },
     ]);
     expect(said.results.length, `the seat answered ${said.results.length} of 2 calls; stderr:\n${said.stderr.slice(-1500)}`).toBe(2);

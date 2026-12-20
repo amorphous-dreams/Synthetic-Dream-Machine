@@ -11,6 +11,7 @@
  *   H4  a lay the door refuses prints the put that lays it by hand
  */
 import { describe, expect, test } from "vitest";
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { compactProposalTitle } from "@lararium/tw5/compact-pass";
 import { compactAnswerOf, layCompactAnswer, type CompactAnswerDoor } from "../src/commands/bag.js";
@@ -50,6 +51,6 @@ describe("the hand answers the proposal it granted", () => {
 
   test("H4 — a refused lay prints the put that lays it by hand", async () => {
     const line = await layCompactAnswer(door([compactProposalTitle(SLOT)], true), SLOT, { newDocUrl: "automerge:cutDoc" });
-    expect(line).toContain(`lares put title=${compactProposalTitle(SLOT)} recipe=herm fields='{"answer":"compacted automerge:cutDoc"}'`);
+    expect(line).toContain(`lares put title=${wikiTitle("herm", compactProposalTitle(SLOT))} fields='{"answer":"compacted automerge:cutDoc"}'`);
   });
 });

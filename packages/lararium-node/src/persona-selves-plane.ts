@@ -34,6 +34,7 @@ import { selvesRecordOf } from "@lararium/mesh/persona-planes";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { readPersonaSelves, writePersonaSelfName } from "@lararium/tw5";
 import type { PersonaSelfLine, PersonaSelvesPlane, PlaneRest } from "./sealed-acts.js";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
 /** One face this vessel carries a selves record for: its handle-index, the store over its own record, and its rest now. */
 export interface FaceSelves {
@@ -121,7 +122,7 @@ export function repoFaceSelves(
     const out: FaceSelves[] = [];
     for (const face of await faceGroups()) {
       if (!planes.some((p) => p.personaGroupId === face.personaGroupId)) continue;
-      const documentId = selvesRecordOf(face.personaGroupId).url.slice("automerge:".length);
+      const documentId = documentIdOfUrl(selvesRecordOf(face.personaGroupId).url)!;
       out.push({ handleIndex: face.handleIndex, store: () => storeOf(face.personaGroupId), rest: () => ports.restOf(documentId) });
     }
     return out;
@@ -136,6 +137,6 @@ export function repoPersonaSelvesPlane(
   ports: Parameters<typeof repoFaceSelves>[3] & { readonly stamp?: () => string },
 ): PersonaSelvesPlane {
   // The rest answers live off the planes the face proof vouched for, before any face list resolves.
-  const rests = (): PlaneRest[] => planes.map((p) => ports.restOf(selvesRecordOf(p.personaGroupId).url.slice("automerge:".length)));
+  const rests = (): PlaneRest[] => planes.map((p) => ports.restOf(documentIdOfUrl(selvesRecordOf(p.personaGroupId).url)!));
   return personaSelvesPlaneOver(repoFaceSelves(repo, planes, faceGroups, ports), { rests, ...(ports.stamp ? { stamp: ports.stamp } : {}) });
 }

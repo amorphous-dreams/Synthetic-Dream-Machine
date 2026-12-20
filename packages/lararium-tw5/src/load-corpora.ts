@@ -18,10 +18,9 @@ import { addReadOnlyLayer } from "./vessel-steps.js";
 import { CATALOG_CORPUS_PREFIX, parseMeshScale, corpusLarUri, catalogCorpusEntryUri, type MeshScale } from "@lararium/mesh/lar-uris";
 import { resolveBootDoc, isStillJoining } from "@lararium/mesh/boot-resolver";
 import { corpusBagId, type CompositeStore } from "@lararium/mesh/composite-store";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type Repo, type DocHandle, type AutomergeUrl } from "@lararium/mesh/automerge";
-import { ownEntry } from "@lararium/mesh/stored-value";
 import { sealedUnopened } from "@lararium/mesh/automerge-doc-store";
 import { plainField } from "@lararium/mesh/stored-value";
 
@@ -55,17 +54,13 @@ export async function loadCatalogCorpora(deps: CorpusLoaderDeps, composite: Comp
 
       const cu = corpusLarUri(entry.id);
       const stamp = (): void => {
-        if (tiddlerText(ownEntry(h.doc()?.tiddlers, cu)) !== h.url) {
-          h.change((doc) => { doc.tiddlers[cu] = storedLarRecord(cu, { text: h.url }, source); });
-        }
+        nameInCatalog(h, cu, h.url, {}, source);
     };
     // A SEALED CORPUS HELD READ-ONLY over its own id (`waitHandle`) takes its stamp once its keyed load opens it, never before.
     if (sealedUnopened(h) === undefined) stamp();
     else void h.whenReady().then(stamp, () => { /* the load never opened: no stamp, nothing written */ });
     const ru = catalogCorpusEntryUri(entry.id);
-    if (tiddlerText(ownEntry(catalogHandle.doc()?.tiddlers, ru)) !== entry.docUrl) {
-      catalogHandle.change((doc) => { doc.tiddlers[ru] = storedLarRecord(ru, { text: entry.docUrl }, source); });
-    }
+    nameInCatalog(catalogHandle, ru, entry.docUrl, {}, source);
     };
     let h: DocHandle<LarDoc>;
     if (entry.scale) {

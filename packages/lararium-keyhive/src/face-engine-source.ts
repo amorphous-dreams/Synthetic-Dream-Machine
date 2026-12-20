@@ -21,7 +21,7 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { KAHUA_BAG, daemonFaceCanonBag, expandRecipe, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { PRIVATE_SLOT_KINDS } from "@lararium/mesh/cross-face-reach";
-import { documentIdOfUrl } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DocHandle } from "@lararium/mesh/automerge";

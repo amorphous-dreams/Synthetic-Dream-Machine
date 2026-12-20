@@ -20,6 +20,11 @@ test("B projects and places into the same stacked book her successful meme read 
     // Parse the container params under a door command, so put's carrier params reach the same
     // container reader as project without invoking a vessel or a write.
     const parsed = parseArgs(["meme", ...tokens]);
-    expect(containerArgs(parsed, tokens[0]!)).toEqual({ recipe: "meme-shore", bag: "meme-witness-book" });
+    // `put` names its wiki in the title's own address; `meme project` still names it beside the title.
+    if (tokens[0] === "put") {
+      expect(tokens).toContain("title=lar://meme-shore/t.witness.npc/inventory");
+      expect(containerArgs(parsed, "put")).toMatchObject({ bag: "meme-witness-book" });
+      expect(tokens.some((token) => token.startsWith("recipe="))).toBe(false);
+    } else expect(containerArgs(parsed, tokens[0]!)).toEqual({ recipe: "meme-shore", bag: "meme-witness-book" });
   }
 });

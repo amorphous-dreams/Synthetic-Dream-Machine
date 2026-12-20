@@ -424,6 +424,14 @@
       "import": "./dist/cas-caps.js",
       "types": "./dist/cas-caps.d.ts"
     },
+    "./document-id": {
+      "import": "./dist/document-id.js",
+      "types": "./dist/document-id.d.ts"
+    },
+    "./catalog-entry": {
+      "import": "./dist/catalog-entry.js",
+      "types": "./dist/catalog-entry.d.ts"
+    },
     "./catalog-view": {
       "import": "./dist/catalog-view.js",
       "types": "./dist/catalog-view.d.ts"

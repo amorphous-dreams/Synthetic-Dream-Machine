@@ -686,7 +686,7 @@ test("the body's env carries the handed-card mark beside LARES_SUMMONED only whe
   assert.equal(bare.LARES_CARD_HANDED, "", "no card rode, no mark");
 });
 
-test("the card read previews on the same line with mu=pentacle, and the looks are counted: dark and blank each cost one, the first whole card answers", async () => {
+test("RED the launcher says om itself, the one line with no preview word, so the wires and key land before the body; the looks are counted: dark and blank each cost one, the first whole card answers", async () => {
   const argvs = [];
   const answers = [{ error: new Error("no daemon"), stdout: "" }, { error: null, stdout: answerOf({ card: { uri: "x" }, text: "  " }) }, { error: null, stdout: answerOf({ text: "a fold with no waking card" }) }, { error: null, stdout: WHOLE }];
   let slept = 0;
@@ -694,7 +694,7 @@ test("the card read previews on the same line with mu=pentacle, and the looks ar
   assert.equal(card, CARD);
   assert.equal(argvs.length, 4, "four looks, the fourth whole");
   assert.equal(slept, 3, "a pause only between looks");
-  for (const argv of argvs) assert.deepEqual(argv, [...LINE.split(" ").slice(1), "mu=pentacle", "json=true"], "the line's own words, previewed");
+  for (const argv of argvs) assert.deepEqual(argv, [...LINE.split(" ").slice(1), "json=true"], "the line's own words, a real om: a mu=pentacle here would lay no wires, and a carded body never says om");
 });
 
 test("a card that never renders falls back after the counted looks: null, the body starts on the one line", async () => {

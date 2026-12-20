@@ -74,7 +74,7 @@ describe.skipIf(!stagedTarget)("minted-canon projection — a user wiki's @{slug
     const minted = await lar.cli(["wiki", "init", SLUG, "json=true"]);
     expect(minted.json?.["ok"], `mint failed: ${JSON.stringify(minted.json)}`).toBe(true);
     // THE FACE NAMES ITS HOME in its own daemon wiki: a filter whose first title names the slug, read at the face's light.
-    const homed = await lar.cli(["put", "title=$:/config/lares/home/wiki", "recipe=default", `text=[[${SLUG}]]`, "because=e2e-home-preference", "json=true"]);
+    const homed = await lar.cli(["put", "title=$:/config/lares/home/wiki", `text=[[${SLUG}]]`, "because=e2e-home-preference", "json=true"]);
     expect(homed.json?.["ok"], `home preference refused: ${homed.stdout.slice(-400)}${homed.stderr.slice(-400)}`).toBe(true);
 
     // 3) REBOOT — the home preference reads at the face's light (a standing vessel remounts nothing)

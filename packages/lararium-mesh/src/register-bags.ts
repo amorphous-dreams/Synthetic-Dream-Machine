@@ -46,6 +46,7 @@ import { isFaceScopedBag, personaScopedBagIds, personaSelvesBagIdFor } from "./p
 import { ownEntry, plainMeta } from "./stored-value.js";
 import { houseCanonBagsSeated, isHouseCanonBag } from "./kahu-canon-reach.js";
 import { DAEMON_WIKI_SLUG, daemonFaceCanonBag, wikiSlotUri } from "./wiki-recipe.js";
+import { documentIdOfUrl } from "./document-id.js";
 
 /**
  * The bag URIs the `catalog` registry NAMES — the PersonaGroup's own work, read from the projection.
@@ -69,7 +70,7 @@ import { DAEMON_WIKI_SLUG, daemonFaceCanonBag, wikiSlotUri } from "./wiki-recipe
 export function catalogNamedBags(doc: LarDoc | undefined | null): string[] {
   const tiddlers = doc?.tiddlers ?? {};
   return Object.keys(tiddlers).filter(
-    (title) => isBagId(title) && (tiddlerText(ownEntry(tiddlers, title)) ?? "").startsWith("automerge:"),
+    (title) => isBagId(title) && documentIdOfUrl(tiddlerText(ownEntry(tiddlers, title))) !== null,
   );
 }
 

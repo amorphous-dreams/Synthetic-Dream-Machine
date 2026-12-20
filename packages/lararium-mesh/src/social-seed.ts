@@ -20,6 +20,7 @@ import {
 } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 
 export function seedIdentitiesDoc(repo: Repo, bagId: string): DocHandle<LarDoc> {
   const handle = repo.create<LarDoc>(emptyIdentitiesDoc());
@@ -83,9 +84,7 @@ export function seedIntentsDoc(repo: Repo, bagId: string): DocHandle<LarDoc> {
 
 export function seedDaemonDoc(repo: Repo): DocHandle<LarDoc> {
   const handle = repo.create<LarDoc>(emptyLarDoc());
-  handle.change((doc) => {
-    doc.tiddlers[DAEMON_BAG_ID] = storedLarRecord(DAEMON_BAG_ID, { text: handle.url, kind: "registry" }, "lararium-seed");
-  });
+  nameInCatalog(handle, DAEMON_BAG_ID, handle.url, { kind: "registry" }, "lararium-seed");
   console.log(`[social-seed] DaemonDoc seeded  url=${handle.url}`);
   return handle;
 }
@@ -100,9 +99,7 @@ export function seedDaemonDoc(repo: Repo): DocHandle<LarDoc> {
  */
 export function seedPersonaDoc(repo: Repo, personaBagId: string): DocHandle<LarDoc> {
   const handle = repo.create<LarDoc>(emptyLarDoc());
-  handle.change((doc) => {
-    doc.tiddlers[personaBagId] = storedLarRecord(personaBagId, { text: handle.url, kind: "registry" }, "lararium-seed");
-  });
+  nameInCatalog(handle, personaBagId, handle.url, { kind: "registry" }, "lararium-seed");
   console.log(`[social-seed] PersonaDoc seeded url=${handle.url}`);
   return handle;
 }
