@@ -78,11 +78,17 @@ describe("a path-less authority names the wiki whole (the bearing root governs t
     expect(readQualifiedLar("lar://forge")).toEqual({ ok: false, refusal: "no-bearing-root" });
   });
 
+  test("RED: beside meme=true it picks the wiki whose memes the door lists, a terminal's word and a seat's switch alike", () => {
+    expect(foldAddressParams({ title: "lar://forge/", meme: true, tree: true }, BOOK)).toEqual({ params: { meme: true, tree: true, recipe: "forge" } });
+    expect(foldAddressParams({ title: "lar://forge/", meme: "true" }, BOOK)).toEqual({ params: { meme: "true", recipe: "forge" } });
+  });
+
   test("beside filter= it picks the wiki and the title leaves the call; alone it refuses by name", () => {
     expect(foldAddressParams({ title: "lar://forge/", filter: "[tag[x]]" }, BOOK)).toEqual({ params: { filter: "[tag[x]]", recipe: "forge" } });
     expect(foldAddressParams({ title: "lar:///", filter: "[tag[x]]" }, BOOK)).toEqual({ params: { filter: "[tag[x]]" } });
     expect(refusal({ title: "lar://forge/" })).toBe("address-names-a-wiki");
     expect(refusal({ title: "lar:///" })).toBe("address-names-a-wiki");
+    expect(refusal({ title: "lar://forge/", meme: false })).toBe("address-names-a-wiki");
     expect(refusal({ title: "lar://forge/", filter: "[x]", recipe: "default" })).toBe("island-recipe-crossed");
     expect(refusal({ title: "lar://nowhere/", filter: "[x]" })).toBe("address-out-of-reach");
   });
@@ -259,8 +265,10 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(spokenParams({ title: "Room 4", recipe: "default" }, reach)).toEqual({ title: "Room 4" });
     expect(spokenParams({ filter: "[all[]]", recipe: "forge" }, reach)).toEqual({ title: "lar://forge/", filter: "[all[]]" });
     expect(spokenParams({ filter: "[all[]]", recipe: "default" }, reach)).toEqual({ filter: "[all[]]" });
-    expect(spokenParams({ title: "<title>", recipe: "forge" }, reach)).toEqual({ title: "<title>", recipe: "forge" });
-    expect(spokenParams({ title: HOSTLESS, recipe: "default", bag: "daemon-kahua" }, reach)).toEqual({ title: HOSTLESS, recipe: "default", bag: "daemon-kahua" });
+    expect(spokenParams({ meme: true, tree: true, recipe: "forge" }, reach)).toEqual({ title: "lar://forge/", meme: true, tree: true });
+    expect(spokenParams({ title: "<title>", recipe: "forge" }, reach)).toEqual({ title: "lar://forge/#<title>" });
+    expect(spokenParams({ title: "<title>", recipe: "default" }, reach)).toEqual({ title: "<title>" });
+    expect(spokenParams({ title: HOSTLESS, recipe: "default", bag: "daemon-kahua" }, reach), "a layer alone reads beneath the daemon wiki").toEqual({ title: HOSTLESS, bag: "daemon-kahua" });
     expect(spokenParams({ title: HOSTLESS, recipe: "unlabelled" }, reach)).toEqual({ title: HOSTLESS, recipe: "unlabelled" });
   });
 });

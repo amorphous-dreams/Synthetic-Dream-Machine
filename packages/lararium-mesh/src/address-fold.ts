@@ -243,12 +243,15 @@ function wholeOrFragment(params: Readonly<Record<string, unknown>>, said: string
 
 /** A title naming a wiki whole: beside a filter it picks the wiki and leaves the call; alone it refuses by name. */
 function wholeWiki(params: Readonly<Record<string, unknown>>, said: string, space: unknown): AddressFold {
-  if (blank(params["filter"])) {
-    return { refusal: { reason: "address-names-a-wiki", detail: `title=${said} names a wiki whole and carries no path, so no one record answers; pair it with filter= to read the wiki's records`, cure: { title: said, filter: "[all[tiddlers]limit[20]]" } } };
+  if (!listsWiki(params)) {
+    return { refusal: { reason: "address-names-a-wiki", detail: `title=${said} names a wiki whole and carries no path, so no one record answers; pair it with filter= to read the wiki's records, or with meme=true to list its memes`, cure: { title: said, filter: "[all[tiddlers]limit[20]]" } } };
   }
   const { title: _title, ...rest } = params;
   return { params: blank(space) ? { ...rest } : { ...rest, recipe: space } };
 }
+
+/** The words that read a wiki with no one title: `filter=` pages its records, `meme=true` lists its memes. */
+const listsWiki = (params: Readonly<Record<string, unknown>>): boolean => !blank(params["filter"]) || params["meme"] === true || params["meme"] === "true";
 
 /** The space a vessel's door reads where a call names none: the worn face's daemon wiki. */
 const DOOR_SPACE = "default";
@@ -320,8 +323,10 @@ export function addressOf(title: string, space: string, reach: AddressReach, vis
 
 /**
  * A CALL AS ITS CALLER WOULD SPEAK IT, for a cure: the wiki rides in the title, so `recipe=` leaves wherever an address says it, and
- * a wiki read by filter alone leads with its bare address. A call that names a layer (`bag=`) keeps the default it spelled.
- * A wiki no word reaches keeps its `recipe=`. A placeholder title (`<title>`) holds no record yet and rides as given.
+ * a wiki read by filter or listed by `meme=true` leads with its bare address. A layer (`bag=`) reads beneath the daemon wiki
+ * where no wiki leads it, so a spelled default leaves there too.
+ * A wiki no word reaches keeps its `recipe=`. A placeholder title (`<title>`) rides the named
+ * wiki's fragment, where a caller's plain title lands.
  * A visit's `target=h<N>` leaves the same way: the visited face's realm stands in front of the title.
  */
 export function spokenParams(params: Readonly<Record<string, unknown>>, reach: AddressReach): Record<string, unknown> {
@@ -329,7 +334,7 @@ export function spokenParams(params: Readonly<Record<string, unknown>>, reach: A
   if (visited === null) return { ...params };
   if (visited !== undefined) {
     const { target: _target, title, ...more } = params;
-    if (blank(title) && !blank(more["filter"])) return { title: `${visited}:lar:///`, ...more };
+    if (blank(title) && listsWiki(more)) return { title: `${visited}:lar:///`, ...more };
     const address = typeof title === "string" && blank(more["recipe"]) ? addressOf(title, DOOR_SPACE, reach, visited) : null;
     return address === null ? { ...params } : { ...more, title: address };
   }
@@ -337,17 +342,17 @@ export function spokenParams(params: Readonly<Record<string, unknown>>, reach: A
   const here = reach.here ?? DOOR_SPACE;
   const space = typeof recipe === "string" && recipe.trim() !== "" ? recipe.trim() : here;
   const title = rest["title"];
-  if (typeof title === "string" && title !== "" && !/^<[^<>]*>$/.test(title)) {
+  const placeholder = typeof title === "string" && /^<[^<>]*>$/.test(title);
+  if (typeof title === "string" && title !== "" && !placeholder) {
     const address = addressOf(title, space, reach);
-    if (address === null || (space === here && !blank(rest["bag"]))) return { ...params };
-    return { ...rest, title: address };
+    return address === null ? { ...params } : { ...rest, title: address };
   }
   if (blank(recipe)) return { ...params };
-  if (space === here) return blank(rest["bag"]) ? rest : { ...params };
-  if (title === undefined && !blank(rest["filter"])) {
+  if (space === here) return rest;
+  if (placeholder || (title === undefined && listsWiki(rest))) {
     for (const word of wordsFor(space, reach)) {
-      const spoken = { title: qualifiedLarText({ ...word, who: null, path: "", fragment: null }), ...rest };
-      if (foldAddressParams(spoken, reach.book, reach).params?.["recipe"] === space) return spoken;
+      const wiki = qualifiedLarText({ ...word, who: null, path: "", fragment: null });
+      if (foldAddressParams({ title: wiki, filter: "[[x]]" }, reach.book, reach).params?.["recipe"] === space) return { ...rest, title: placeholder ? `${wiki}#${title}` : wiki };
     }
   }
   return { ...params };
