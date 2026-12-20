@@ -111,6 +111,17 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
     expect(argv).toEqual(["put", "title=lar://lares/#Kept%20page", `text=${words}`]);
     const landed = await lar.cli([...argv, "json=true"]);
     expect(landed.json?.["ok"], said(landed)).toBe(true);
+
+    // A file past one shell word's reach: the refusal names the file and changes the title alone, and its line lands every byte.
+    const long = join(scratch, "long page.txt");
+    writeFileSync(long, "a long line of words\n".repeat(9000));
+    const kept = await lar.cli(["put", "title=Long page", "recipe=lares", `file=${long}`]);
+    expect(kept.stderr).toContain("change only title=");
+    expect(kept.stderr.length).toBeLessThan(2000);
+    const again = execFileSync("sh", ["-s"], { input: `lares() { printf '%s\\0' "$@"; }\n${kept.stderr.slice(kept.stderr.lastIndexOf("lares put title="))}`, encoding: "utf8" }).split("\0").slice(0, -1);
+    expect(again).toEqual(["put", "title=lar://lares/#Long%20page", `file=${long}`]);
+    const whole = await lar.cli([...again, "json=true"]);
+    expect(whole.json?.["ok"], said(whole)).toBe(true);
   }, 120_000);
 
   test("★ the two doors answer IDENTICAL bytes and the SAME canonicalHash ★", () => {

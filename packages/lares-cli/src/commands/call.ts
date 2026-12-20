@@ -26,7 +26,7 @@ import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor } from "../render.js";
 import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
-import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
+import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu, wordRuns } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { answerHouseDown } from "../house-down-get.js";
@@ -143,7 +143,11 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // THE ADDRESS RESOLVES IN THE VESSEL (shores-speak-the-address): an absolute `title=lar://<wiki>/…` rides as spoken, and the call
   // verb folds it through the island book the vessel's wiki holds (`foldAddressParams`), so the CLI and the MCP seat share one fold.
   const crossed = await crossHost(named as Record<string, string>, sources);
-  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } } };
+  // A LONG FILE'S PATH RIDES BESIDE ITS WORDS: a refusal that hands the call back names the file again, since words past one shell
+  // word's reach would print as a line no terminal can run.
+  const file = given["file"], words = crossed["text"];
+  const long = file !== undefined && file !== "-" && words !== undefined && !wordRuns("text", words) ? { file } : {};
+  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli", ...long } } };
 }
 
 /** The face a receipt names, as the answer prints it. */

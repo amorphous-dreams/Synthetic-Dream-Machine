@@ -21,6 +21,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
+import { byteLength } from "./has-line.js";
 
 /** The tag every affordance carrier wears (`lar-uris`): the floor's mount reads it too, so the mesh holds it. */
 export { AFFORDANCE_TAG } from "@lararium/mesh/lar-uris";
@@ -234,6 +235,10 @@ const shellWord = (v: string): string =>
   /^<[^\s<>]+>$/.test(v) || /^[A-Za-z0-9_./:,=@+-]+$/.test(v) ? v : `'${v.replace(/'/g, "'\\''")}'`;
 /** A caller's own value as a shell word: bare only where every mark reads as itself, so `<b>` never turns into a redirect. */
 export const shellValue = (v: string): string => (v.startsWith("<") ? `'${v.replace(/'/g, "'\\''")}'` : shellWord(v));
+/** The bytes one shell word may carry into a command on Linux (`MAX_ARG_STRLEN`, its closing NUL left out); a longer word never starts. */
+export const SHELL_WORD_MAX = 131071;
+/** True where `name=value` runs as one word of a command line. */
+export const wordRuns = (name: string, value: string): boolean => byteLength(name) + 1 + byteLength(value) <= SHELL_WORD_MAX;
 /** A `name=value` word quotes its value alone (`asking='which road first?'`), so the name stays readable as the key. */
 const shellQuote = (v: string): string => {
   const m = /^([a-z][a-z0-9-]*)=([\s\S]*)$/.exec(v);

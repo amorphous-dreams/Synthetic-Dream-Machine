@@ -47,7 +47,7 @@ import { STREAM_STAGE } from "../src/msg-log.js";
 import { islandLabelTitle } from "@lararium/mesh/spirit-summons";
 import { CallRefusal, IRIS_SHRINE, callFaceOf, callReaderOf, hostHandled, type CallFloor, type MacroCallParse } from "../src/modules/call.js";
 import { skinLines } from "../src/affordance-read.js";
-import { AFFORDANCE_TAG, addressOfTitle } from "../src/affordance-lines.js";
+import { AFFORDANCE_TAG, SHELL_WORD_MAX, addressOfTitle } from "../src/affordance-lines.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, houseCarrier, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -3324,6 +3324,24 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(argv((await refusal({ verb: "put", params: { title: "lar:///a.b.c/x", recipe: "shelf", bag: "shelf", because: "canon-copy-up", text: "x" }, surface: "cli" })).cure!))
       .toEqual(["put", "title=lar://shelf/a.b.c/x", "bag=shelf", "because=canon-copy-up", "text=x"]);
     expect(argv((await refusal({ verb: "put", params: { title: "T", recipe: "default", text: "x" }, surface: "cli" })).cure!)).toEqual(["put", "title=T", "text=x"]);
+
+    // WORDS PAST ONE SHELL WORD'S REACH: the longest word that still runs prints inline; one byte more rides a pipe, and a terminal
+    // that read a file keeps it, the words never read back.
+    const most = "é".repeat((SHELL_WORD_MAX - "text=".length) / 2);
+    const inline = (await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: most }, surface: "cli" })).cure!;
+    expect(inline.startsWith("lares put ")).toBe(true);
+    expect(spawnSync("sh", ["-s"], { input: inline.replace(/^lares/, "/bin/true") }).status).toBe(0);
+    for (const key of ["text", "append"]) {
+      const over = `${"a".repeat(SHELL_WORD_MAX)}'\n`;
+      const piped = (await refusal({ verb: "put", params: { title: "T", recipe: "shelf", [key]: over }, surface: "cli" })).cure!;
+      const ran = spawnSync("sh", ["-s"], { input: piped.replace("| lares put title=", "| node -e 'process.stdin.pipe(process.stdout); process.stderr.write(process.argv.slice(1).join(\"\\n\"))' put title="), encoding: "utf8", maxBuffer: 1 << 22 });
+      expect(ran.stdout === over, `${key}: the pipe carries every byte`).toBe(true);
+      expect(ran.stderr.split("\n")).toEqual(["put", "title=lar://shelf/#T", `${key}=-`]);
+    }
+    const file = await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: "a".repeat(SHELL_WORD_MAX), create: "true" }, surface: "cli", file: "/tmp/my page.md" });
+    expect(file.cure).toBe("lares put title='lar://shelf/#T' file='/tmp/my page.md' create=true");
+    expect(file.message.length).toBeLessThan(600);
+    expect(file.detail).toContain("change only title=");
 
     // THE SEAT: each value keeps its type, and what the tool does not declare rides in params.
     expect((await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: "42", fields: { a: "1" }, create: true, "tag-add": "x" }, surface: "mcp" })).cure)
