@@ -37,7 +37,7 @@ async function raise(answer: Record<string, unknown> | null, asked: (args: unkno
     sessions: { anchorNow: async () => ({ kind: "place" as const, aid: "place-fixture", head: "place-head" }), open: async () => refuse !== undefined
       ? { ok: false as const, refusal: refuse }
       : { ok: true as const, supply: { face, ordinal: 0, profile: "seat", presenter: "verified-a", anchor: { kind: "place" as const, aid: "place-fixture", head: "place-head" },
-          mint: async () => ({ ok: true as const, signer: { dropped: false, drop() {} } }) } } },
+          mint: (async () => ({ ok: true as const, signer: { dropped: false, drop() {} } })) as never } } },
     placeVerb: (o) => {
       asked(o.args);
       if (answer === null) return;
