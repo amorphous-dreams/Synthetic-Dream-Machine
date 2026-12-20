@@ -138,7 +138,7 @@ import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./par
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
-import { wikiTitle } from "@lararium/mesh/wiki-title";
+import { movedWords, wikiTitle, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
 import { namesWholeWiki } from "@lararium/mesh/wiki-title";
@@ -350,7 +350,7 @@ async function namedWikiOptions(opts: TiddlerVerbOptions, args: Readonly<Record<
 /**
  * THE DOOR READS THE ADDRESS TOO: a door verb run straight (a terminal's `wiki render`, `wiki parse`, a rename) folds `title=lar://<wiki>/…`
  * (and a rename's `to=`) through the one fold the call verb stands on (`foldAddressParams`), so the wiki word the address carries picks the
- * engine and no second reader stands. A hostless title passes as given; a refusal names itself; a visit leaves the call as the caller spelled it.
+ * engine and no second reader stands. A hostless title passes as given; a refusal names itself; another lit face's wiki folds to its `target`, which the cross-face door reads.
  */
 export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits" | "realmLabels">, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
   if ((ctx as { addressFolded?: unknown }).addressFolded === true) return args;
@@ -366,9 +366,7 @@ export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "fac
   const read = foldAddressParams(args, book, reach);
   const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, book, reach) : read;
   if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
-  // A visit rides the standing reactor by its `target`, read before this door runs, so a wiki named whole would answer from the caller's own.
-  if (folded.visit !== undefined && whole) throw new VerbRefusal("address-target-crossed", `address-target-crossed: title=${title.trim()} names the wiki of the face ${folded.visit}; name that face with target=${String(folded.params["target"])} and drop the title`);
-  return folded.visit === undefined ? folded.params : args;
+  return folded.params;
 }
 
 // ── THE WIKIS' CARDS ──────────────────────────────────────────────────────────────────────────────────
@@ -428,6 +426,8 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
     const anchor = make(opts);
     return async (rawArgs, ctx) => {
       let args = await foldedDoorArgs(opts, verb, rawArgs, ctx);
+      // The cross-face door answers a visit before this one, so a `target` the fold names here reached an island with no such door.
+      if (args["target"] !== rawArgs["target"]) throw refuseUnreached(verb, `title=${String(rawArgs["title"])} names another face's wiki, and this island holds no door to it`);
       const named = await namedWikiOptions(opts, args, verb, write);
       await refuseUnstackedLayer(named ?? opts, readContainer(args, verb), verb);
       const active = named ?? opts;
@@ -1380,8 +1380,12 @@ function recordAnswer(from: Provenance & { readonly answered: Record<string, unk
   // A CARD'S BASE NAMES THE CARD: an answer that left the text home hands a marked base, which no text write takes.
   const base = headsBase(from.heads, typeof read.fields["text"] === "string" && typeof read.shown["text"] !== "string");
   const hash = hashOf(read.fields);
+  // A FORWARDER SAYS FIRST WHERE ITS RECORD WENT: a rename leaves one under the old title, its text a bare transclusion.
+  const to = read.fields["forward-to"];
+  const movedTo: MovedTo | null = to ? { title: to, words: movedWords(to) } : null;
   return {
-    has: recordHas(title, read.fields, from, place, base),
+    has: recordHas(title, movedTo === null ? read.fields : { ...read.fields, description: movedTo.words }, from, place, base),
+    ...(movedTo !== null ? { movedTo } : {}),
     ...from.answered, title, lens: "record",
     tiddler: {
       fields: read.shown, hash, ...(base !== null ? { base } : {}), textHash: textHashOf(read.fields), bag, position: place.position,

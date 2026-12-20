@@ -70,8 +70,6 @@ export interface FaceLanePorts {
 export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit">, Partial<Pick<FaceLanePorts, "target">> {
   /** The lit face's own engine over its own daemon documents, or null where none composes. */
   engine(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
-  /** The door's one address fold for `verb`, so the wiki a title names reads as the call's container; absent, the args ride as given. */
-  fold?(args: Readonly<Record<string, unknown>>, ctx: VerbContext, verb: string): Promise<Readonly<Record<string, unknown>>>;
 }
 
 const bare = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
@@ -123,10 +121,9 @@ export function faceEngineReactor(
   /** The verb over a sibling's own lane (`FACE_LANE_BAG_VERBS` naming `bag`); absent, a bag refuses as any other container. */
   laneOf?: (lane: { readonly bag: string; readonly store: LarTiddlerStore }) => VerbReactor,
 ): VerbReactor {
-  return async (spoken, ctx) => {
+  return async (args, ctx) => {
     const sibling = presenterFace(verb, ctx, ports);
-    if (sibling === "mounted") return withFace(await mounted(spoken, ctx), ports.mountedOrdinal());
-    const args = ports.fold === undefined ? spoken : await ports.fold(spoken, ctx, verb);
+    if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
     const holds = (why: string): VerbRefusal =>
       new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face h${sibling.handleIndex} reaches its own daemon wiki alone (\`title=lar:///<path>\`, in its own engine) or its own lane by its bag; ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;
@@ -162,6 +159,8 @@ export interface CrossFacePorts extends Pick<FaceLanePorts, "mountedKey" | "moun
   wikiView?(face: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">>;
   /** The target's standing read: the cap a visit's door asks, which answers a read alone. */
   readAs(face: number): VerbContext["cap"];
+  /** The door's one address fold: the wiki a title names reads as the call's container, and another lit face's as its `target`. Absent, the args ride as given. */
+  fold?(args: Readonly<Record<string, unknown>>, ctx: VerbContext, verb: string): Promise<Readonly<Record<string, unknown>>>;
 }
 
 /** The face a call's `target` names as the vessel's door resolved it (a whole handle index, or `h<N>`), or null. */
@@ -182,7 +181,9 @@ export function crossFaceReactor(
   viewOf: (view: Pick<FaceEngine, "tw5" | "composite">) => VerbReactor,
   ports: CrossFacePorts,
 ): VerbReactor {
-  return async (args, ctx) => {
+  return async (spoken, ctx) => {
+    // THE ADDRESS FOLDS FIRST, for the mount, a lit sibling and a visit alike.
+    const args = ports.fold === undefined ? spoken : await ports.fold(spoken, ctx, verb);
     if (args["target"] === undefined) return routed(args, ctx);
     const { target: raw, ...rest } = args;
     // PRIVATE FIRST: a bag naming a private layer refuses before anything else reads the call.

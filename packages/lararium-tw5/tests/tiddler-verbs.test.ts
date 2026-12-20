@@ -1291,6 +1291,24 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect((fresh["tiddler"] as { fields: Record<string, string> }).fields).not.toHaveProperty("forward-to");
   });
 
+  test("RED: a get of a renamed title says first that it moved, at the address its reader asks next; CONTROL: the new title says nothing of it", async () => {
+    const r = await callRig(await rig(), { slug: "notes" });
+    const there = r.opts.wikis!;
+    const home = (await there.of("notes", { write: true }))!;
+    for (const wiki of [r.engine.wiki, home.tw5.$tw.wiki as never as typeof r.engine.wiki]) wiki.addTiddler({ title: islandLabelTitle("house", "notes"), owner: "house", slug: "notes", petname: "notes", space: "notes" });
+    for (const [wiki, at] of [[r.engine.wiki, "lar:///"], [home.tw5.$tw.wiki as never as typeof r.engine.wiki, "lar://notes/"]] as const) {
+      wiki.addTiddler({ title: "lar:///a.b.c/old", text: "<$transclude/>", "forward-to": "lar:///a.b.c/new" });
+      wiki.addTiddler({ title: "lar:///a.b.c/new", text: "the words" });
+      const old = await r.call("get", { title: `${at}a.b.c/old`, aperture: "arc" });
+      expect(old["movedTo"], at).toEqual({ title: "lar:///a.b.c/new", address: `${at}a.b.c/new`, words: `this meme/tiddler moved to ${at}a.b.c/new` });
+      expect(Object.keys(old).slice(0, 2), "ahead of the record").toEqual(["has", "movedTo"]);
+      expect(String(old["has"])).toContain(`~ this meme/tiddler moved to ${at}a.b.c/new`);
+      const next = await r.call("get", { title: (old["movedTo"] as { address: string }).address, aperture: "arc" });
+      expect(next).toMatchObject({ tiddler: { fields: { text: "the words" } } });
+      expect(next).not.toHaveProperty("movedTo");
+    }
+  });
+
   test("tiddler-rename refuses with a cure: a standing target, a slot, a stale base, the same title, a withheld title, a read-only seat; nothing moves", async () => {
     const r = await rig();
     await placeMeme({ uri: MEME, text: memeText(["a"]) }, wikiMemeSink(r.engine.wiki));

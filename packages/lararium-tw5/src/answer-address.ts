@@ -15,7 +15,7 @@
  * act, name the affordance there, and this pass leaves each as it stands.
  */
 import { addressOf, faceOfVisit, type AddressReach } from "@lararium/mesh/address-fold";
-import { missWords, type Miss } from "@lararium/mesh/wiki-title";
+import { missWords, movedWords, type Miss, type MovedTo } from "@lararium/mesh/wiki-title";
 import { quoted } from "./has-line.js";
 import { readSigilAttrs } from "./sigil-attrs.js";
 import type { CallPlan } from "./modules/call.js";
@@ -74,9 +74,15 @@ export function addressedAnswer({ built, ...answer }: Fields, plan: Pick<CallPla
     const title = typeof record["title"] === "string" ? record["title"] : typeof record["uri"] === "string" ? record["uri"] : null;
     const address = title === null || title === "" ? null : spell(title);
     if (address === null) return record;
+    const has = typeof record["has"] === "string" ? hasNamed(record["has"], (name) => (name === title ? address : null)) : null;
+    // A FORWARDER SAYS FIRST WHERE ITS RECORD WENT, at the address this reader asks next.
+    const moved = isFields(record["movedTo"]) ? record["movedTo"] as unknown as MovedTo : null;
+    const to = moved === null ? null : spell(moved.title);
+    const words = to === null ? null : movedWords(to);
     return {
       ...record, ...(record["address"] === undefined ? { address } : {}),
-      ...(typeof record["has"] === "string" ? { has: hasNamed(record["has"], (name) => (name === title ? address : null)) } : {}),
+      ...(has !== null ? { has: words === null ? has : has.replace(moved!.words, () => words) } : {}),
+      ...(words !== null ? { movedTo: { title: moved!.title, address: to, words } } : {}),
     };
   };
   const out: Fields = titled(answer);

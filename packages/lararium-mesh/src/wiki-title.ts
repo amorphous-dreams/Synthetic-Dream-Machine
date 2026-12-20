@@ -48,3 +48,9 @@ export function missWords(address: string, miss: Omit<Miss, "kind"> = {}): strin
 
 /** The miss an answer carries, as the vessel says it, or the bare words where it carries none. */
 export const missSaid = (answer: Readonly<Record<string, unknown>>, address: string): string => (answer["miss"] as Miss | undefined)?.words ?? missWords(address);
+
+/** Where a renamed meme or tiddler went: its new title, the address this reader asks it by, and the same in words. */
+export interface MovedTo { readonly title: string; readonly address?: string; readonly words: string }
+
+/** A rename's forwarder in words, at the address its reader asks next. */
+export const movedWords = (address: string): string => `this meme/tiddler moved to ${address}`;
