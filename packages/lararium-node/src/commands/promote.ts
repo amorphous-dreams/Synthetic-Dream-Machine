@@ -4,7 +4,7 @@ import type { WardCredential } from "../ward-credential.js";
 import type { Repo } from "@automerge/automerge-repo";
 import { faceRecordsOf } from "@lararium/mesh/face-reading";
 import { kahuaActRecords, kahuaPlaneUrl, readKahuaStage } from "@lararium/mesh/kahua-stage";
-import { promoteBoardRecords, promotePlaneUrl, readPromoteBoard, writePromoteAct } from "@lararium/mesh/promote-board";
+import { promoteBoardRecords, promotePlaneUrl, readPromoteBoard, writePromoteAct, landPromoteAct } from "@lararium/mesh/promote-board";
 import { promoteBoardDoor } from "@lararium/mesh/promote-board-door";
 import { promoteCommand, type PromoteCommandRequest } from "@lararium/mesh/promote-command";
 import { promotions } from "@lararium/mesh/promote-door";
@@ -39,7 +39,7 @@ export async function runPromoteVerb(opts: {
   const boardFace = { group, grant: (key: string) => face.currentSigner(key), device: (key: string) => projection.devices.includes(key) };
   const foldFace = { group, grant: (key: string) => face.currentSigner(key), signedAt: (epoch: number, key: string) => face.signsAt(epoch, key) };
   const board = { records: async () => promoteBoardRecords(handle.doc(), group), land: async (act: Parameters<typeof writePromoteAct>[1]) => {
-    handle.change(d => writePromoteAct(d, act)); await opts.repo.flush();
+    await landPromoteAct(handle, act); await opts.repo.flush();
   } };
   const boardDoor = promoteBoardDoor({ group, face: boardFace, atom: signer, epoch: () => face.lineage[face.lineage.length - 1]!.epoch,
     rootSigner: () => wardRootSigner(index, opts.ward, "a kāpae-lower"),

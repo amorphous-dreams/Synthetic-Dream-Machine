@@ -10,6 +10,7 @@
  */
 
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { actCid } from "./signed-act.js";
 import { frontierSnapshotCid, type EdgeFrontier } from "./edge-frontier.js";
@@ -99,3 +100,6 @@ export function writeFrontierPin(draft: LarDoc, board: string, hand: string, hea
   draft.tiddlers[key] = storedLarRecord(key, { text: JSON.stringify(head) }, head.cid);
   return true;
 }
+
+/** The door a frontier pin lands through (answers whether the pin moved forward). */
+export async function landFrontierPin(ledger: Landing<LarDoc>, board: string, hand: string, head: { seq: number; cid: string }): Promise<void> { await landOn(ledger, (draft) => { writeFrontierPin(draft, board, hand, head); }); }
