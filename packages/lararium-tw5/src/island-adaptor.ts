@@ -1877,15 +1877,17 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * leaves as a tombstone that keeps that record hidden (the browser's delete of a canon tiddler stays gone); any other
    * member retracts to absent from `bag`, so no tombstone rises over nothing. A layer beneath `bag` this composition could
    * not read (a recipe slot the composer skipped, a stand-in for an unread document: `unknownBeneath`) counts as holding
-   * every member, since another face's composition of the same recipe reads what it holds.
+   * every member, since another face's composition of the same recipe reads what it holds. A member that took an edit past the heads
+   * the hand read (`base`) leaves as a tombstone too: the key leaving would take those newer words in silence, and the kāpae keeps them beneath.
    */
-  private async _leavesAs(bag: string, members: readonly string[]): Promise<{ tombstones: string[]; retracts: string[] }> {
+  private async _leavesAs(bag: string, members: readonly string[], base?: readonly string[]): Promise<{ tombstones: string[]; retracts: string[] }> {
     if (this.store.unknownBeneath?.(bag)) return { tombstones: [...members], retracts: [] };
     const at = this.store.layerIndexOf(bag);
     const tombstones: string[] = [];
     const retracts: string[] = [];
     for (const member of members) {
-      const lower = (await this.store.resolveAll(member)).some((entry) => this.store.layerIndexOf(entry.bagId) < at);
+      const lower = (await this.store.resolveAll(member)).some((entry) => this.store.layerIndexOf(entry.bagId) < at)
+        || (base !== undefined && this._storeFor(bag)?.editedSince?.(member, base) != null);
       (lower ? tombstones : retracts).push(member);
     }
     return { tombstones, retracts };
@@ -2020,7 +2022,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // no component leaves as the single tombstone it always was.
       const leaving = this._leavingWith(title, bag);
       for (const rider of leaving.riders) this.sent.set(rider.uri, null);
-      const issued = this._leavesAs(bag, [title, ...leaving.riders.map((rider) => rider.uri)]).then((leaves) => leaving.riders.length > 0 || leaves.retracts.length > 0
+      const issued = this._leavesAs(bag, [title, ...leaving.riders.map((rider) => rider.uri)], base).then((leaves) => leaving.riders.length > 0 || leaves.retracts.length > 0
         ? this._issueGroup(bag, base, [], leaves.tombstones, origin, leaves.retracts)
         : this.store.tombstoneInBag(bag, title, origin, base ? { base } : undefined)
           .catch(async (error: unknown) => {

@@ -3205,15 +3205,22 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const given = base !== null && carrierBase === null ? headsOfBase(base) : null;
   const leftAt = given !== null && seat.sink.holdsHeads?.(given) === true && !sameHeads(given, seat.sink.headsNow?.()) ? given : undefined;
   const sink = seat.sink;
+  // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the page took an edit past the heads this delete read, the kāpae rises over it instead,
+  // the newer words rest beneath the mark, and the answer names whose edit it covered.
+  const hidesOf = async (): Promise<{ hides: boolean; covered: { title: string; by: string }[] }> => {
+    const lower = sink.beneath && sink.leaveFamily ? await sink.beneath(title) : true;
+    const by = !lower && leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
+    return { hides: lower || by !== null, covered: by !== null ? [{ title, by }] : [] };
+  };
   if (dry !== null) {
-    const hides = sink.beneath && sink.leaveFamily ? await sink.beneath(title) : true;
-    const answer = { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash };
+    const { hides, covered } = await hidesOf();
+    const answer = { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...(covered.length > 0 ? { covered } : {}) };
     return dryAnswer(answer, dry, { base: headsBase(sink.headsNow?.()) }, dry === "diff" ? changesOf([changeOf(title, before, null)]) : null);
   }
   if (sink.beneath && sink.leaveFamily) {
-    const hides = await sink.beneath(title);
+    const { hides, covered } = await hidesOf();
     await sink.leaveFamily(hides ? [title] : [], hides ? [] : [title]);
-    return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash };
+    return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...(covered.length > 0 ? { covered, why: `set aside over ${covered[0]!.by}'s newer edit, which rests beneath the mark; a new write to this page lifts it` } : {}) };
   }
   await sink.tombstone(title, mark, leftAt);
   return { ...from, title, decision: "removed", mode: "plain", tombstoned: [title], retracted: [], hash };

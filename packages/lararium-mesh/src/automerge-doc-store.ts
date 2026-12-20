@@ -446,6 +446,16 @@ export class AutomergeDocStore implements LarTiddlerStore {
     return false;
   }
 
+  /**
+   * WHETHER A PAGE TOOK AN EDIT SINCE `base`, AND WHOSE: the standing record's modifier (else "another hand") where an op landed under
+   * the title after that version, null where it held still. A delete that read an older version asks here before it lets the key leave.
+   */
+  editedSince(title: string, base: readonly string[]): string | null {
+    if (!this._titlesMovedSince(base as string[], [title])) return null;
+    const modifier = (ownEntry(this.handle.doc()?.tiddlers, title) as { tiddler?: Record<string, unknown> } | null | undefined)?.tiddler?.["modifier"];
+    return typeof modifier === "string" && modifier !== "" ? modifier : "another hand";
+  }
+
   /** True where a change of this document carries `message`: the change metadata names every message with no op decoded. */
   async carriesMessage(message: string): Promise<boolean> {
     const standing = this.handle.doc();
