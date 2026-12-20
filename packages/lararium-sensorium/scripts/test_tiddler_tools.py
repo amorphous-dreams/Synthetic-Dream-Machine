@@ -318,6 +318,10 @@ def test_the_record_tools_reach_one_bag_and_the_engine_acts_name_a_wiki_alone(da
     daemon.output = {"bag": "lar:///ha.ka.ba/bags/lares", "title": "T", "tiddler": None}
     assert t["get"](title="T", bag="lares") == daemon.output
     assert daemon.wire() == call_line("get", {"title": "T", "bag": "lares"})
+    # A MISS crosses whole: its kind for a program, its words as the vessel says them, on a whole read too.
+    daemon.output = {"recipe": "default", "title": "T", "tiddler": None, "miss": {"kind": "nothing-here", "words": "no meme/tiddler at T in this copy"}}
+    for aperture in (None, "arc"):
+        assert t["get"](title="T", aperture=aperture) == daemon.output
     for name in ("get", "put", "delete"):
         assert "bag" in inspect.signature(t[name]).parameters, name
     acts = _mcp().seat_acts

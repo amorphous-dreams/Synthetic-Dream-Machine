@@ -24,3 +24,27 @@ export function wikiTitle(word: string | null | undefined, title = ""): string {
 
 /** Whether a title names a wiki whole: an address with an empty path and no fragment (`lar://notes/`, `forge:lar:///`, `lar:///`). */
 export const namesWholeWiki = (title: unknown): boolean => typeof title === "string" && /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/#]*\/$/.test(title.trim());
+
+/** What a read answers where no meme or tiddler stands: its kind, the next path segments beneath (counted, the first ones named) and what stands near. */
+export interface Miss {
+  readonly kind: "nothing-here" | "beneath-only";
+  readonly beneath?: { readonly count: number; readonly names: readonly string[] };
+  readonly near?: readonly string[];
+  /** The miss said to a person, spelled once for every surface. */
+  readonly words?: string;
+}
+
+/** How many segments beneath the words name before a mark says the list runs on. */
+const SAID = 8;
+
+/** A miss in words, at the address its reader spoke. */
+export function missWords(address: string, miss: Omit<Miss, "kind"> = {}): string {
+  const { beneath, near } = miss;
+  const names = beneath === undefined ? [] : [...beneath.names.slice(0, SAID), ...(beneath.count > SAID ? ["…"] : [])];
+  return [`no meme/tiddler at ${address} in this copy`,
+    ...(beneath === undefined ? [] : [`${beneath.count} ${beneath.count === 1 ? "meme/tiddler" : "memes/tiddlers"} beneath: ${names.join(" · ")}`]),
+    ...(near === undefined ? [] : [`near it: ${near.join(" · ")}`])].join("; ");
+}
+
+/** The miss an answer carries, as the vessel says it, or the bare words where it carries none. */
+export const missSaid = (answer: Readonly<Record<string, unknown>>, address: string): string => (answer["miss"] as Miss | undefined)?.words ?? missWords(address);

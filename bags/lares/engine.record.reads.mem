@@ -112,7 +112,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`band` name=`record` params=`exit/0 fields/[[has recipe bag title lens tiddler aperture next]] ~ the record on its gradient; tiddler names fields, hash, textHash, bag and position`>>
 <<has entity=`band` name=`meme` params=`exit/0 fields/[[has title lens meme aperture next withheld]] ~ the carrier, whole within a page, its has-stack past it; canonicalHash rides as the base`>>
 <<has entity=`band` name=`families` params=`exit/0 fields/[[roots next]] ~ the family roots this view holds, a page at a time`>>
-<<has entity=`band` name=`not-found` params=`exit/3 ~ no record stands at the title in the reader's view`>>
+<<has entity=`band` name=`not-found` params=`exit/3 fields/[[title tiddler miss]] ~ no meme or tiddler stands at the title in this copy, as far as this reader may see; tiddler reads null, and miss names its kind (nothing-here, or beneath-only with the next path segments beneath, counted and named), what stands near, and the same in words`>>
 ```
 
 <<~/ahu>>
@@ -163,6 +163,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Epwz5pgRlfxHrJbleGlO0h2ZuJ38vFJhLHhkuDARCNU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CE8SOx30vtYcjwdRV4kWnJapz2ZJw9PhC6-EOLzo6Rc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
