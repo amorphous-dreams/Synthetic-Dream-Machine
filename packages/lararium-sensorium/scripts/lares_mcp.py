@@ -23,7 +23,7 @@ import re
 # of every import below, and refuses by name: before the stack loads (chroma takes seconds to stand for nothing)
 # and before `import mempalace` strips PYTHONPATH from sys.path, so the version read answers for the same path
 # the launch was handed.
-MCP_PIN = "2.3.0"
+MCP_PIN = "2.4.0"
 
 
 _VERSION = re.compile(r"^v?(\d+(?:\.\d+)*)(.*)$", re.IGNORECASE)
