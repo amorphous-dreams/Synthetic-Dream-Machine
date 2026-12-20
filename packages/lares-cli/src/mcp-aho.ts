@@ -46,7 +46,7 @@ export interface AhoHostOptions {
   readonly env?: NodeJS.ProcessEnv;
   readonly pacing?: AhoPacing;
   /** What the seat lays beside a tool call's answer (the ear's pour, `mcp-ear.ts`): the words, or null for none. */
-  readonly pour?: (call: unknown) => string | null;
+  readonly pour?: (call: unknown) => string | null | Promise<string | null>;
 }
 
 type Answer = { id?: unknown; result?: { content?: unknown[]; isError?: boolean } };
@@ -146,7 +146,10 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
           const id = (effect.frame as Answer).id;
           const call = opts.pour !== undefined && calls.has(id) ? calls.get(id) : undefined;
           calls.delete(id);
-          write(opts.stdout, call === undefined ? effect.frame : poured(effect.frame, opts.pour!(call)));
+          if (call === undefined) { write(opts.stdout, effect.frame); break; }
+          // The pour asks the house: its answer rides beside the frame once it comes, and a pour that fails lays nothing.
+          const frame = effect.frame;
+          void Promise.resolve().then(() => opts.pour!(call)).catch(() => null).then((words) => write(opts.stdout, poured(frame, words)));
           break;
         }
         case "to-child": write(child?.stdin, effect.frame); break;

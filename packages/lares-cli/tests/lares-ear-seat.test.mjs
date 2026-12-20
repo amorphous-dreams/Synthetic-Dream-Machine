@@ -1,112 +1,114 @@
 /**
- * lares-ear-seat — THE EAR ON THE SEAT: the body's seat stands an ear for each stream an ask names; one standing watch gathers what
- * moved, the ear keeps the one cursor, and an asker over the local socket hears each move once, at once. No seat standing, the
- * asker hears null. The door rides injected, so no house runs.
+ * lares-ear-seat — THE EAR ON THE SEAT FORWARDS (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): the seat keeps no cursor; each
+ * ask forwards one `ear-hear` per wiki the stream's pins rest in, and the marks rest in the wiki. The door rides injected: a fake
+ * wiki whose marks outlive any seat, as `$:/state/lares/ear/…` does (the act itself runs in `lararium-tw5/tests/ear-hear.test.ts`).
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
-import { ancestorsOf, askAbove, askSeat, seatPath, standEar, standSeat, watchesOf } from "../.claude-plugin/hooks/lares-ear-seat.mjs";
+import { hearingsOf, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
+import { ancestorsOf, askAbove, askSeat, hearOf, seatPath, standSeat } from "../.claude-plugin/hooks/lares-ear-seat.mjs";
 
 const PET = "lamplighter";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/ear.asks-the.seat`;
 const STREAM = `lar:///ha.ka.ba/shrine/spirit/${PET}/ear.asks-the.seat`;
 const SHRINE = `lar:///ha.ka.ba/shrine/spirit/${PET}`;
-const AHI = "lar:///ha.ka.ba/shrine/spirit/ahi-nalu";
 const at = summonedOf({ LARES_SUMMONED: `${PET}@${ADDRESS}` });
 
-/** A house of records and a watch the test moves: each held watch answers when `move()` lands a word; `refuse` home reads fail. */
+/** A house of two wikis whose marks rest in the wiki: the door lays them at a key's first hearing, then hands each change once. */
 function house() {
-  const records = { forge: { [STREAM]: { text: "orders" } }, default: { [SHRINE]: { text: "the shrine" }, [`${SHRINE}/msg/hear/0`]: { text: "an old word", "msg-to": SHRINE, "msg-from": AHI } } };
-  const held = [];
-  const matches = (filter, t, r) => filter.includes(`[[${t}]]`) || filter.includes(`[field:msg-to[${r["msg-to"]}]]`);
-  const door = {
-    refuse: 0,
-    watch: () => new Promise((resolve) => held.push(resolve)),
-    read: async (filter, recipe) => {
-      if (recipe === null && door.refuse > 0) { door.refuse -= 1; return null; }
-      return Object.fromEntries(Object.entries(records[recipe ?? "default"]).filter(([t, r]) => matches(filter, t, r)));
-    },
+  const records = { forge: { [STREAM]: "orders" }, home: { [`${SHRINE}/msg/hear/0`]: "an old word" } };
+  const marks = new Map();
+  const asked = [];
+  const door = async ({ recipe, key, params, count }) => {
+    asked.push({ recipe, key, params, count });
+    const now = records[recipe ?? "home"];
+    const was = marks.get(key);
+    if (was === undefined) { if (!count) marks.set(key, { ...now }); return { heard: null, pending: 0 }; }
+    const moved = Object.entries(now).filter(([t, text]) => was[t] !== text);
+    if (!count && moved.length > 0) marks.set(key, { ...was, ...now });
+    return { heard: count || moved.length === 0 ? null : moved.map(([t, text]) => `· inbox · ${t} · ${text.split("\n").at(-1)}`).join("\n"), pending: moved.length };
   };
-  const move = (mutate) => { mutate(records); for (const resolve of held.splice(0)) resolve({ band: "changed", id: "w1", asOf: "d2" }); };
-  return { door, move };
+  return { records, door, asked };
 }
 
-const turns = async () => { for (let turn = 0; turn < 4; turn++) await new Promise((resolve) => setImmediate(resolve)); };
-const settle = async (seat) => { await turns(); await seat.ear(at).gathered(); };
 const ask = (path, asked) => askSeat(path, { stream: `${PET}@${ADDRESS}`, ...asked });
 
-/** A scratch seat over a test house: `run(seat, path, h)` inside, the seat closed and its root cleared after. */
-async function withSeat(run, pid = 42) {
+test("one hearing forwards one door call per wiki the pins rest in, each with its own marks", () => {
+  const [realm, home] = hearingsOf(at);
+  assert.deepEqual([realm.recipe, realm.key, home.recipe, home.key], ["forge", `${PET}/ear.asks-the.seat/forge`, null, `${PET}/ear.asks-the.seat/home`]);
+  assert.match(realm.params["ear-pins"], /\[\[lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/lamplighter\/ear\.asks-the\.seat\]\] \[prefix\[lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/lamplighter\/\]\]/);
+  assert.match(home.params["ear-pins"], /#\/intent\]\] .*#\/kulana\]\] .*\[field:msg-to\[lamplighter\]\]/);
+  assert.match(realm.params["ear-self"], /\[\[lar:\/\/forge\/ha\.ka\.ba\/shrine\/spirit\/lamplighter\/ear\.asks-the\.seat\]\]/);
+  assert.deepEqual(hearingsOf({ ...at, recipe: null }).map((h) => h.recipe), [null]);
+});
+
+test("the seat forwards: a move hands once across both wikis, a second ask hears nothing, Stop only counts", async () => {
   const root = mkdtempSync(join(tmpdir(), "ear-"));
-  const path = seatPath(root, "host", pid);
+  const path = seatPath(root, "host", 42);
   const h = house();
-  let stood = 0;
-  const seat = standSeat(path, (a, ended) => { stood += 1; return standEar(a, h.door, { ended }); });
+  const seat = standSeat(path, (a, asked) => hearOf(a, h.door, asked));
   try {
     await seat.ready;
-    await run({ seat, path, h, root, stood: () => stood });
+    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 }, "the first hearing lays the marks");
+    h.records.forge[STREAM] = "orders\na hand's new word";
+    h.records.home[`${SHRINE}/msg/hear/1`] = "a sibling asks";
+    assert.deepEqual(await ask(path, { event: "Stop" }), { block: null, pending: 2 }, "a Stop counts and moves nothing");
+    const { block, pending } = await ask(path, { event: "PostToolUse", said: "ls" });
+    assert.equal(pending, 2);
+    assert.match(block, /^Iris hears 2 moved on .*ear\.asks-the\.seat since your last call/);
+    assert.match(block, /a hand's new word/);
+    assert.match(block, /msg\/hear\/1 · a sibling asks/);
+    assert.equal(h.asked.at(-1).params["ear-said"], "ls", "the call's own words ride to the act");
+    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 });
+    assert.deepEqual(await askSeat(path, { stream: "no stream", event: "PostToolUse" }), { block: null, pending: 0 }, "an ask naming no stream hears nothing");
   } finally {
     seat.close();
     rmSync(root, { recursive: true, force: true });
   }
-  return path;
-}
-
-test("the seat stands one watch per wiki its hearing reads: the stream's realm, and the shrine's home where it differs", () => {
-  assert.deepEqual(watchesOf(at).map((w) => w.recipe), ["forge", null]);
-  assert.deepEqual(watchesOf({ ...at, recipe: null }).map((w) => w.recipe), [null]);
-});
-
-test("the seat stands an ear for the stream an ask names: a move hands once, a second ask hears nothing, Stop only counts", async () => {
-  const path = await withSeat(async ({ seat, path, h }) => {
-    seat.ear(at);
-    await settle(seat);
-    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 }, "the wake already read the stream whole");
-    h.move((r) => { r.forge[STREAM].text = "orders\na hand's new word"; r.default[`${SHRINE}/msg/hear/1`] = { text: "a sibling asks", "msg-to": SHRINE, "msg-from": AHI }; });
-    await settle(seat);
-    assert.deepEqual(await ask(path, { event: "Stop" }), { block: null, pending: 2 }, "a Stop counts and moves nothing");
-    const { block, pending } = await ask(path, { event: "PostToolUse", said: "ls" });
-    assert.equal(pending, 2);
-    assert.match(block, /· your stream · .* · a hand's new word/);
-    assert.match(block, /· lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/ahi-nalu · .*msg\/hear\/1 · a sibling asks/);
-    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 }, "the one cursor moved: a second call hears nothing new");
-    assert.deepEqual(await ask(path, { event: "UserPromptSubmit" }), { block: null, pending: 0 });
-    assert.deepEqual(await askSeat(path, { stream: "no stream", event: "PostToolUse" }), { block: null, pending: 0 }, "an ask naming no stream hears nothing");
-  });
   assert.equal(await ask(path, { event: "PostToolUse" }), null, "no seat standing: the asker hears null");
 });
 
-test("a home read the house refuses hears nothing and moves nothing: the next whole read replays no old msg", async () => {
-  await withSeat(async ({ seat, path, h }) => {
-    seat.ear(at);
-    await settle(seat);
-    h.door.refuse = 2; // both watches move, so both gathers read the home once
-    h.move((r) => { r.forge[STREAM].text = "orders\nmore"; });
-    await settle(seat);
-    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 }, "a refused read hands nothing");
-    h.move(() => {});
-    await settle(seat);
-    const { block } = await ask(path, { event: "PostToolUse" });
-    assert.match(block, /· your stream · .* · more/);
-    assert.doesNotMatch(block, /an old word/, "the old msg, heard at the wake, never replays");
+test("a seat restart between a msg landing and the next ask still hands that msg once, and the ask after hands nothing", async () => {
+  const root = mkdtempSync(join(tmpdir(), "ear-"));
+  const path = seatPath(root, "host", 7);
+  const h = house();
+  const stand = () => standSeat(path, (a, asked) => hearOf(a, h.door, asked));
+  try {
+    let seat = stand();
+    await seat.ready;
     assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 });
-  });
+    seat.close();
+    h.records.home[`${SHRINE}/msg/hear/2`] = "landed while no seat stood";
+    seat = stand();
+    await seat.ready;
+    const { block } = (await ask(path, { event: "PostToolUse" })) ?? {};
+    assert.match(String(block), /landed while no seat stood/, "the restarted seat hands the msg that landed while none stood");
+    assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 }, "and the ask after hands nothing");
+    seat.close();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
-test("a watch that ends drops its ear, the next ask stands it afresh; a hook finds the seat of the body above it", async () => {
-  await withSeat(async ({ path, h, root, stood }) => {
+test("a wiki the house refuses hears nothing there and moves nothing; a hook finds the seat of the body above it", async () => {
+  const h = house();
+  await hearOf(at, h.door, { event: "PostToolUse" });
+  h.records.forge[STREAM] = "orders\nmore";
+  const refusing = (hearing) => (hearing.recipe === null ? Promise.reject(new Error("refused")) : h.door(hearing));
+  const { block } = await hearOf(at, refusing, { event: "PostToolUse" });
+  assert.match(block, /· more$/, "the realm still hears");
+  const root = mkdtempSync(join(tmpdir(), "ear-"));
+  const seat = standSeat(seatPath(root, "host", process.pid), (a, asked) => hearOf(a, h.door, asked));
+  try {
+    await seat.ready;
     assert.ok(ancestorsOf(process.pid).includes(process.pid));
     assert.deepEqual(await askAbove(root, "host", process.pid, { stream: `${PET}@${ADDRESS}`, event: "Stop" }), { block: null, pending: 0 });
-    assert.equal(stood(), 1);
-    h.door.watch = async () => ({ band: "removed" });
-    h.move(() => {});
-    await turns();
-    await ask(path, { event: "Stop" });
-    assert.equal(stood(), 2, "the ended ear stood afresh");
     assert.equal(await askAbove(root, "elsewhere", process.pid, { event: "Stop" }), null, "no seat above: null");
-  }, process.pid);
+  } finally {
+    seat.close();
+    rmSync(root, { recursive: true, force: true });
+  }
 });
