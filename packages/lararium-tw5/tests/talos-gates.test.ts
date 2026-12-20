@@ -433,3 +433,101 @@ describe("RED a head whose ref moves while its crest flies rides again at once",
     expect(h.nalu.stats().live).toBe(0);
   });
 });
+
+describe("trunk control", () => {
+  test("holds a broken trunk's heads together and retries them with a curing arrival", async () => {
+    const offered: string[] = [];
+    const verdicts: GitVerdict[] = [];
+    const nalu = new GitNalu({ forge: "node", repo: "r", branch: "develop", yieldPort: async () => {}, doors: {
+      trunkHead: () => "t1",
+      offer: async (v) => {
+        offered.push(v.control ? `control:${v.at}` : v.tier === "whole" ? "sweep" : v.heads.map(h => h.branch).join(","));
+        if (v.control) return { green: false, note: "build broken" };
+        if (v.tier === "whole" || v.heads.some(h => h.branch === "cure")) return { green: true, sha: "t2" };
+        return { green: false, note: "build broken" };
+      }, verdict: v => verdicts.push(v), raise: async () => {},
+    } });
+    nalu.ingest([{title:"a",owner:"a",about:"a@a1"},{title:"b",owner:"b",about:"b@b1"}]);
+    await nalu.waves();
+    expect(offered).toEqual(["a,b", "control:t1"]);
+    expect(nalu.stats()).toMatchObject({ held: 2, live: 2, landed: 0 });
+    expect(verdicts.some(v => v.kind === "bounced")).toBe(false);
+    nalu.ingest([{title:"c",owner:"c",about:"cure@c1"}]);
+    await nalu.waves();
+    expect(offered).toContain("a,b,cure");
+    expect(nalu.stats().landed).toBe(3);
+    nalu.dispose();
+  });
+
+  test("a green control permits isolation of a real culprit", async () => {
+    const offered: string[] = [];
+    const verdicts: GitVerdict[] = [];
+    const nalu = new GitNalu({ forge: "node", repo: "r", branch: "develop", yieldPort: async () => {}, doors: {
+      trunkHead: () => "t1",
+      offer: async v => { if (v.control) { offered.push("control"); return {green:true}; } if (v.tier === "whole") return {green:true}; offered.push(v.heads.map(h => h.branch).join(",")); return {green: !v.heads.some(h => h.branch === "bad"), note:"failure"}; },
+      verdict: v => verdicts.push(v), raise: async () => {},
+    } });
+    nalu.ingest(["good", "bad", "other"].map(x => ({title:x,owner:x,about:`${x}@${x}1`})));
+    await nalu.waves();
+    expect(offered.filter(x => x === "control")).toHaveLength(1);
+    expect(verdicts.filter(v => v.kind === "bounced").map(v => v.head?.branch)).toEqual(["bad"]);
+    expect(nalu.stats().landed).toBe(2);
+    nalu.dispose();
+  });
+});
+
+test("a changed trunk wakes the waiting crest without another branch push", async () => {
+  let trunk = "old";
+  const offers: string[] = [];
+  const nalu = new GitNalu({ forge: "f", repo: "r", branch: "develop", yieldPort: async () => {}, doors: {
+    trunkHead: () => trunk,
+    offer: async v => { if (v.control) { offers.push(`control:${v.at}`); return {green:false,note:"broken"}; } if (v.tier === "whole") return {green:true}; offers.push(`${trunk}:${v.heads.length}`); return {green:trunk === "new"}; },
+    verdict: () => {}, raise: async () => {},
+  } });
+  nalu.ingest(["a", "b"].map(x => ({title:x,owner:x,about:`${x}@${x}1`})));
+  await nalu.waves();
+  expect(nalu.stats().held).toBe(2);
+  trunk = "new";
+  nalu.trunkMoved();
+  await nalu.waves();
+  expect(offers).toEqual(["old:2", "control:old", "new:2"]);
+  expect(nalu.stats().landed).toBe(2);
+  nalu.dispose();
+});
+
+test("an arrival while the control flies joins the held heads on the next crest", async () => {
+  let release!: (a: BenchAnswer) => void;
+  let started!: () => void;
+  const entered = new Promise<void>(r => { started = r; });
+  const offers: string[] = [];
+  const nalu = new GitNalu({ forge: "f", repo: "r", branch: "develop", yieldPort: async () => {}, doors: {
+    trunkHead: () => "old",
+    offer: async v => { if (v.control) { started(); return new Promise<BenchAnswer>(r => { release = r; }); } if (v.tier === "whole") return {green:true}; const names = v.heads.map(h => h.branch).join(","); offers.push(names); return {green:names.includes("cure")}; },
+    verdict: () => {}, raise: async () => {},
+  } });
+  nalu.ingest(["a", "b"].map(x => ({title:x,owner:x,about:`${x}@${x}1`})));
+  await entered;
+  nalu.ingest([{title:"c",owner:"c",about:"cure@c1"}]);
+  release({green:false,note:"broken"});
+  await nalu.waves();
+  expect(offers).toEqual(["a,b", "cure,a,b"]);
+  expect(nalu.stats().landed).toBe(3);
+  nalu.dispose();
+});
+
+test("one head at a broken trunk waits for a later curing branch", async () => {
+  const offers: string[] = [];
+  const nalu = new GitNalu({ forge: "f", repo: "r", branch: "develop", yieldPort: async () => {}, doors: {
+    trunkHead: () => "old",
+    offer: async v => { if (v.control) return {green:false,note:"broken"}; if (v.tier === "whole") return {green:true}; const names = v.heads.map(h => h.branch).join(","); offers.push(names); return {green:names.includes("cure")}; },
+    verdict: () => {}, raise: async () => {},
+  } });
+  nalu.ingest([{title:"a",owner:"a",about:"a@a1"}]);
+  await nalu.waves();
+  expect(nalu.stats().held).toBe(1);
+  nalu.ingest([{title:"c",owner:"c",about:"cure@c1"}]);
+  await nalu.waves();
+  expect(offers).toEqual(["a", "a,cure"]);
+  expect(nalu.stats().landed).toBe(2);
+  nalu.dispose();
+});
