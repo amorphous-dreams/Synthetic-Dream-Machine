@@ -47,7 +47,7 @@ import { emitAnswer, exitFor, refuseUsage } from "../render.js";
 import { INTERRUPTED, priorImageRef, riteKukulu, type PermanentMark, syncPlan, type PriorImage, type RefillPort, type RefillReq, type RitePorts, type RiteVerbAnswer, type StandingAnswer, type StageTarget, type StandReading, type SyncAnswer } from "../rite-kukulu.js";
 import { markPathOf, readMarkAt, writeMarkAt } from "../rite-kukulu-mark.js";
 import { liveBoardReaders, readBoard } from "../rite-board.js";
-import { FRESH_ENV, freshRite, type FreshDeps } from "../rite-fresh.js";
+import { buildHost, FRESH_ENV, freshRite, type FreshDeps } from "../rite-fresh.js";
 import { foundingRecordFromStatus, hostSeedOfferPort } from "../seed-offered.js";
 import { storeFailure, storeVerb } from "../store-door.js";
 import { breathOf } from "../vessel-readiness-wait.js";
@@ -572,11 +572,12 @@ function hostFreshDeps(say: (line: string) => void): FreshDeps {
       return sourceDigest(join(CHECKOUT, "packages"));
     },
     stampOf,
-    build: () => new Promise((resolve) => {
-      const child = spawn("pnpm", ["--dir", CHECKOUT, "run", "--silent", "build:host"], { stdio: ["ignore", 2, 2] });
+    // `CI` keeps the install from stopping at a prompt no hand answers.
+    build: () => buildHost(CHECKOUT, (args) => new Promise((resolve) => {
+      const child = spawn("pnpm", [...args], { stdio: ["ignore", 2, 2], env: { ...process.env, CI: "true" } });
       child.once("error", () => resolve(127));
       child.once("close", (code) => resolve(code ?? 1));
-    }),
+    })),
     release: () => {
       const house = hostHouseRoot();
       if (!house.startsWith("/")) return null;
