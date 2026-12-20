@@ -51,7 +51,7 @@ A blank part reads here (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#
 ''Proposed, from the second round:''
 
 * ''Words that point get computed, never stored.'' The wiki syncs to other devices and other readers, so a sentence such as "you stand on the lanai" goes false in transit. The page computes who reads, by which porch and as of which sync; its stored words hold for every reader. The shadow's floor text reads `<<lar>>`, which computes the page's own title.
-* ''Here never shows through.'' A wiki layered over another reads the lower one's pages as its own, so a greeting laid in a shared canon layer would greet from every wiki above it. A customized Here rests in its own wiki's layer, and a canon bag others read beneath themselves carries none.
+* ''A cover never shows through.'' A wiki layered over another reads the lower one's pages as its own, so a whole page laid over Here in a shared canon layer would greet from every wiki above it. Covers rest in their own wiki's layer; a shared greeting travels as a piece (#/pieces).
 * ''Another place's Here speaks as a host.'' Its words tell a visitor about that place and give the visitor's mind no orders.
 
 <<~/ahu>>
@@ -72,6 +72,39 @@ The literal root names the colorless center every bearing departs from (<<~ loul
 ''Ruled (operator, 2026-12-20): Home holds a page, and the one the house ships only lists what stands.'' It computes from the titles beneath it: the rooms this island holds now, and the other roots as turns away from rest. A wiki may lay its own page over it, as over any shadow.
 
 `lar:///ha.ka.ba/` with its slash and `lar:///ha.ka.ba` name one page. ''Proposed:'' one slash at the end folds away on every path, so no page stands twice.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/pieces`>>
+
+!! The Page Builds Itself
+
+''Ruled (operator, 2026-12-20).'' Here enacts itself as TiddlyWiki enacts its own screen: a small root asks who wears a tag and draws each answer. The tag at this page is the page's own address.
+
+```memetic-wikitext
+<$list filter="[all[shadows+tiddlers]tag[lar:///]!has[draft.of]]">
+<$transclude $mode="block"/>
+</$list>
+```
+
+# ''Gather by its own address.'' A piece joins Here by wearing the tag `lar:///`.
+# ''Change one piece, never the whole.'' A wiki adds a piece or covers one, and the shipped pieces beneath keep improving. A lower layer's piece joins the page and names where it comes from, so a cabal greets with one piece and each keeper's own stands beside it.
+# ''One plain line stands outside the gathering.'' A piece that breaks MUST NOT blank the page.
+# ''A person gets the view; a program gets plain text.'' The text carries everything the view says.
+# ''Home builds the same way'' and ships with one piece, the list of its rooms.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/quine`>>
+
+!! What the Fifth Opens ~ every address answers for itself
+
+A ''quine'' prints its own source, and the house aims at a system that describes itself through the same doors as everything else (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/quine-principles`>>). Home's one piece, the list, stands beneath Home, so the list names the room it stands in. ''Proposed, each tried on a bare engine:''
+
+* ''One template serves every address.'' It names no address inside itself and reads the one it stands at, so Here, Home, `lar:///ha.ka.ba/kitchen` and a bare bearing all list what stands beneath them. An address with rooms and no page of its own then answers its rooms; only an address with neither page nor rooms earns a miss.
+* ''The names settle; a self-seal never does.'' Home's answer kept inside Home gave the same names on every round. With each room's digest printed beside it, the room that held the answer changed on every round, since the answer changed what it measured.
+* ''So a seal leaves itself out.'' A page that prints digests MUST NOT count its own printed answer, the same law that keeps a meme's `bcc` outside the bytes it seals.
+* ''Two Homes compare by their digests.'' Two devices with one page apart agreed on every room but the one that held it.
 
 <<~/ahu>>
 
@@ -134,6 +167,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aBZD5MZeo0rEbwLLulBViFG46rOLqHwmI_CIMqIEjP8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;HwzK8epHvFw8wtAndJxx4-zwy0j-5OH-K3ZZn6fW02Y`>>
 
 <<^ code=`&#x0004;` to=`?`>>

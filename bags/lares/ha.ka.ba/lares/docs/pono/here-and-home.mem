@@ -52,6 +52,12 @@ The first telling called the two pages the porch and the hearth. Both words alre
 | where the parser holds the three-term rule | one line, `readQualifiedLar` in `packages/lararium-mesh/src/realm-prefix.ts` |
 
 | a reader who wears no face, read in code | the visitor's own browser stands on its floor wiki, `lares` (`FLOOR_WIKI` in `packages/lararium-mesh/src/catalog-view.ts`) |
+| how the engine builds its own screen | `$:/core/ui/RootTemplate` picks a layout; the page, each tiddler's view and its body gather by tag; `$:/core/save/all` renders the whole file that holds it |
+| Here built from pieces tagged `lar:///`, a bare engine | a new room showed at once; one piece added, one covered, both deleted, and the shipped page stood again |
+| a piece that shows `{{lar:///}}` | the engine stopped the loop in 598 ms, and the error replaced the whole page |
+| one room-listing template at six addresses, a bare engine | each listed its own rooms, with or without a page standing there; `lar:///ha.ka.ba/nothing` listed none |
+| Home's answer written inside Home, five rounds | the names held; the digest of the room holding the answer changed every round |
+| Home on two devices, one page apart | one room's digest differed, the room that held the page |
 
 ''A porch serves bytes; a place answers here.'' The house has more than one porch, the pronaos and the lanai among them (the operator, 2026-12-20). A porch tells how a reader arrives. The pronaos hands a visitor declared bytes and opens no wiki of its own to them: their browser becomes an island and stands in its own copy. So no porch assigns a Here, and a visitor's Here travels with the visitor.
 
@@ -70,7 +76,7 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 # ''A loose root owns no canon file.'' `carrierBaseRelPath` in `packages/lararium-node/src/bag-paths.ts` sites a three-term root and answers null for any other, and `titleRelPath` declines every `lar:` title. Read in code; whether a fallback catches such a page stays unchecked. The gradient needs its siting rule first, or a page could stand in the wiki and miss the disk.
 # ''Two titles want one file.'' `lar:///notes/x` and `notes/x` stand as two pages, and the plain siting rule already gives `notes/x` to the second.
 # ''No file name follows from an empty path.'' `.tid` alone reads as a file with no extension. A lone `%` never stands in a lawful path, so `%.tid` collides with nothing. Proposed, untried.
-# ''Where a customized Here may rest.'' On a bare engine, a greeting in a lower layer showed through in the wiki above it. The rule proposed keeps it in the wiki's own layer; a cabal's shared wiki wants its greeting shared, and which of its layers carries that stays open.
+# ''Where a customized Here may rest'' (answered in the third round: covers stay home, shared greetings travel as pieces). On a bare engine, a greeting in a lower layer showed through in the wiki above it. The rule proposed keeps it in the wiki's own layer; a cabal's shared wiki wants its greeting shared, and which of its layers carries that stays open.
 # ''Addresses already written.'' A looser root rode the fragment until now, encoded (`#lar:///config/two-term`). The fragment names any title, so these still read; the printer alone changes.
 # ''Where the seed turns.'' "Exactly three terms, MUST" softens for pages and holds for minted names; "0--4 segments" becomes any number; the misfire list keeps its three-term rule for an aim, since an aim mints a bearing.
 
@@ -80,6 +86,9 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 !! Ideas Held Loosely
 
+* Here drawn through a view answers the page; drawn through the save template it answers the whole wiki. The address's two meanings stand as one page under two templates.
+* Here as a layout, the whole glass grown from one address.
+* Home's digests as the sync check between two devices: compare the rooms, open only those that differ, and go down a level.
 * Here as the first page a mind reads on waking.
 * Here as an honest clock: //as of my last sync//, and what this island cannot see.
 * Home as a compass rose: each root in the wiki drawn as a turn away from rest.
@@ -89,6 +98,6 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tJg_x_RC7XKhMeOiiHssW1MdUsdvAjRX4nOBjY4T3YQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;M-sFmJOeZKP1hcDaqwsoJzcGpfH9bKx1_Nigw1ku8d0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
