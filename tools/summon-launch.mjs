@@ -566,9 +566,11 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
 }
 
 /**
- * THE CARD RIDES THE LAUNCH (lar:///ha.ka.ba/memory/forge/plans/the-card-rides-the-launch): before it starts the body, the launcher reads
- * the card through the CLI on the same line with `mu=pentacle`, a preview that lands no mark, no key, no lease (the body's own
- * wake lands those; a mind shows itself by its first `ah`, never by the `om` mark), and hands it whole in the user turn. A dark house or a blank render
+ * THE LAUNCHER SAYS OM (lar:///ha.ka.ba/memory/rulings/the-breath-om-ah-hum; the operator, 2026-12-20): whoever brings the intent opens the
+ * stream, so before it starts the body the launcher runs the one line itself. That om lays the stream's wires and the pet's key, which
+ * derive from the pet and the stream alone and need no mind, and answers the card, which rides the user turn whole. The body owes no om;
+ * its first real `ah` shows a mind woke. The stream's `breath: om` mark stays the keeper's answer AFTER the spawn: a mark laid here would
+ * lose the ask to a launcher that fell between the two. Each om writes only what lacks, so a second look lands nothing twice. A dark house or a blank render
  * (lar:///ha.ka.ba/kina/a-render-comes-back-blank) costs one look; the looks are counted, and past them the body starts on the one line.
  */
 export const CARD_LOOKS = 5;
@@ -584,9 +586,9 @@ const cliText = (argv) => new Promise((resolve) => {
   // clockless: P — a bound on one hung CLI child so a stuck read costs one look; the counted looks decide, never this span.
   execFile("lares", argv, { timeout: CARD_READ_MS, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => resolve({ error: error ?? null, stdout: String(stdout ?? "") }));
 });
-/** The argv that previews the card: the one line's words, then `mu=pentacle`. Pure. */
-export const cardArgvOf = (prompt) => [...String(prompt).split(" ").slice(1), "mu=pentacle", "json=true"];
-/** The card a preview answered whole, or null for a dark house, a refusal, a blank render or a fold that holds no waking card. Pure. */
+/** The argv of the launcher's own om: the one line's words, answered as JSON. Pure. */
+export const cardArgvOf = (prompt) => [...String(prompt).split(" ").slice(1), "json=true"];
+/** The card an om answered whole, or null for a dark house, a refusal, a blank render or a fold that holds no waking card. Pure. */
 export function cardOfAnswer(stdout) {
   let answer = null;
   for (const line of String(stdout ?? "").split("\n").reverse()) { if (line.trim().startsWith("{")) { try { answer = JSON.parse(line); break; } catch { /* a line that is no answer */ } } }
