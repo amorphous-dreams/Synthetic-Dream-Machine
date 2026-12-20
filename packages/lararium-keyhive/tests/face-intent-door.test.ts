@@ -15,6 +15,7 @@ import { faceDoors } from "../src/face-doors.js";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, requestFaceJoin, witnessedStandings } from "../src/face-intent-door.js";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 import { kairosActEffect } from "../src/kairos-act.js";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 const plane = () => {
@@ -853,3 +854,70 @@ describe("a write into another face's layer rides as a votum (comms-ux-enacts la
   });
 });
 
+
+describe("a face leaves a thing for a sibling face at once (a-face-leaves-things-for-another-at-once)", () => {
+  const WORKING = "lar:///ha.ka.ba/wikis/daemon/working";
+  const putOf = (bag: string, title = "Left note") => ({ holder: "face-a", vower: "face-b", verb: "tiddler-put" as const, act: "acts/leave#r1",
+    args: { bag, title, fields: { title, text: "left by b", modifier: "face-b" }, create: true } });
+  /** The house's roster as the drain reads it: face-b's atom serves the group face-b. */
+  const rosterOf = (atomKey: string) => ({ siblingOf: (key: string, face: string | null) => key.toLowerCase() === atomKey.toLowerCase() && face === "face-b" });
+  const carriedOf = async (bag: string, verb: "tiddler-put" | "tiddler-delete" = "tiddler-put") => {
+    const vowerAtom = await signer(44), shared = plane();
+    await faceShoreVow({ seatOf: () => ({ group: "face-a", plane: shared.handle, atom: vowerAtom }), vowerOf: () => vowerAtom, verbs: faceIntentVerbs() })({ ...putOf(bag), verb });
+    return { vowerAtom, carried: (intentEntryRecordsOfGroup(shared.doc, "face-a")[0] as { body: { args: Record<string, unknown> } }).body.args };
+  };
+  const ungranted = async () => ({ ok: false, reason: "no-grant" });
+  const held = (bag: string): boolean => bag === WORKING || bag.endsWith("/personal") || bag.endsWith("/draft");
+
+  test("PROOF FIRST: a sibling face's vowed put, through the standing drain with no roster, refuses votum-vower-ungranted and nothing else", async () => {
+    const { carried } = await carriedOf(WORKING);
+    await expect(admitShoreVotum("face-a", "tiddler-put", carried, null, ungranted, held)).rejects.toMatchObject({ reason: "votum-vower-ungranted" });
+  });
+
+  test("RED: the house roster names the vower a sibling, so a put into the working layer pays with no grant asked; CONTROL: a face from elsewhere, a key moved off the roster and a face name moved after signing refuse", async () => {
+    const { vowerAtom, carried } = await carriedOf(WORKING);
+    const asked: string[] = [];
+    const grant = async (key: string) => { asked.push(key); return { ok: false, reason: "no-grant" }; };
+    expect(await admitShoreVotum("face-a", "tiddler-put", carried, null, grant, held, rosterOf(vowerAtom.key))).toMatchObject({ title: "Left note", bag: WORKING });
+    expect(asked, "no standing grant is asked").toEqual([]);
+    await expect(admitShoreVotum("face-a", "tiddler-put", carried, null, grant, held, rosterOf("ab".repeat(32)))).rejects.toMatchObject({ reason: "votum-vower-ungranted" });
+    await expect(admitShoreVotum("face-a", "tiddler-put", carried, null, grant, held, { siblingOf: () => false })).rejects.toMatchObject({ reason: "votum-vower-ungranted" });
+    await expect(admitShoreVotum("face-a", "tiddler-put", { ...carried, title: "Moved" }, null, grant, held, rosterOf(vowerAtom.key))).rejects.toMatchObject({ reason: "votum-vower-forged" });
+    const proof = carried["vower"] as Record<string, unknown>;
+    await expect(admitShoreVotum("face-a", "tiddler-put", { ...carried, vower: { ...proof, face: "face-c" } }, null, grant, held, rosterOf(vowerAtom.key))).rejects.toMatchObject({ reason: "votum-vower-forged" });
+    await expect(admitShoreVotum("face-a", "tiddler-put", carried, { key: "agent", delegation: "d" }, grant, held, rosterOf(vowerAtom.key))).rejects.toMatchObject({ reason: "votum-agent-relayed" });
+  });
+
+  test("RED: a sibling's put into a personal or draft layer refuses by name; a delete from a sibling asks the grant as before", async () => {
+    for (const layer of ["personal", "draft"]) {
+      const bag = `lar:///ha.ka.ba/wikis/daemon/${layer}`;
+      const { vowerAtom, carried } = await carriedOf(bag);
+      await expect(admitShoreVotum("face-a", "tiddler-put", carried, null, async () => ({ ok: true }), held, rosterOf(vowerAtom.key)), layer).rejects.toMatchObject({ reason: "votum-layer-private" });
+    }
+    const { vowerAtom, carried } = await carriedOf(WORKING, "tiddler-delete");
+    await expect(admitShoreVotum("face-a", "tiddler-delete", carried, null, ungranted, held, rosterOf(vowerAtom.key))).rejects.toMatchObject({ reason: "votum-vower-ungranted" });
+  });
+
+  test("RED: the vower waits on the drain, never a clock: landed once and a replay keeps one id and one effect; refused with the drain's words; owed while the face stands dark, landing when it lights", async () => {
+    const f = await faceOf(), holder = plane(), vowerAtom = await signer(44);
+    const paid = vi.fn(async (args: Record<string, unknown>) => { if (args["title"] === "Stale note") throw new VerbRefusal("base-stale", "base-stale: the base moved"); return { decision: "put" }; });
+    let lit = false;
+    const door = makeFaceIntentDoor({ group: f.group, plane: holder.handle, personaRecords: () => f.log, kelChain: () => [f.inception], verbs: faceIntentVerbs(), log: () => {},
+      atom: f.h1, standing: () => "stands", admitTurn: () => (lit ? { done: () => {} } : null),
+      runDeclaredEffect: async (verb, args, at) => paid(await admitShoreVotum(f.group, verb, args as Record<string, unknown>, at.agent, ungranted, (bag) => bag === WORKING, rosterOf(vowerAtom.key))) });
+    const vow = faceShoreVow({ seatOf: (group) => (group === f.group ? { group: f.group, plane: holder.handle, atom: f.h1 } : null), vowerOf: () => vowerAtom, verbs: faceIntentVerbs() });
+    // The roster names group face-b; the votum names it too.
+    const left = (title: string) => ({ ...putOf(WORKING, title), holder: f.group });
+    const idOwed = await vow(left("Left note"));
+    expect(await door.outcomeOf(idOwed), "the face stands dark: owed, never landed by a timer").toEqual({ status: "owed" });
+    expect(paid).not.toHaveBeenCalled();
+    lit = true;
+    expect(await door.outcomeOf(idOwed)).toMatchObject({ status: "landed" });
+    expect(await vow(left("Left note"))).toBe(idOwed);
+    expect(await door.outcomeOf(idOwed)).toMatchObject({ status: "landed" });
+    expect(paid, "a replay lands once").toHaveBeenCalledTimes(1);
+    expect(paid.mock.calls[0]![0]).toMatchObject({ title: "Left note", fields: { modifier: "face-b" } });
+    const idStale = await vow(left("Stale note"));
+    expect(await door.outcomeOf(idStale)).toMatchObject({ status: "refused", detail: expect.stringMatching(/base-stale/) });
+  });
+});

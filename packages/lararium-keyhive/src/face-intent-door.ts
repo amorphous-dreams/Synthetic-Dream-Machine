@@ -277,6 +277,8 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
    * session crosses the plane.
    */
   const answered = new Map<string, AnsweredVotum>();
+  /** The refusal a drain met for a votum, by id (house-local, like the chore mark): a drain that refuses pays nothing and lands no outcome, so the vower's wait reads it here. */
+  const refused = new Map<string, string>();
   /** Sign and land one outcome; a detached door lands none, before its signing or after it, and the receipt stays owed. */
   const publish = async (id: string, verb: string, fields: Record<string, unknown>): Promise<void> => {
     if (detached) throw new Error("the door detached; the receipt stays owed");
@@ -349,7 +351,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
         const fields = receiptFields(result);
         try { await publish(state.id, state.verb, fields); }
         catch (error) { owed.set(state.id, { verb: state.verb, fields }); ports.log(`face intent ${state.id} ran; its receipt is owed: ${String(error)}`); }
-      } catch (error) { ports.log(`face intent ${state.id} faulted: ${String(error)}`); }
+      } catch (error) { refused.set(state.id, error instanceof Error ? error.message : String(error)); ports.log(`face intent ${state.id} faulted: ${String(error)}`); }
       finally {
         answering.done();
         if (fenced) {
@@ -389,8 +391,27 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     const view = await read();
     return { view, pane: intentPaneModel(view), answered: new Map(answered) };
   };
-  return { heed, attach, describe };
+  /**
+   * THE OUTCOME OF ONE VOTUM, read off the drain and never off a clock: the door drains the plane once, then answers by what its
+   * pass left. `landed` where the plane holds the outcome the receiving face's own hand signed; `refused` with the refusal's words
+   * where the drain met one (nothing paid); `owed` where a whole pass left the votum open with no refusal (the face stands dark to
+   * its own gate, or its authority has not read yet), so it lands at the face's next lit pass.
+   */
+  const outcomeOf = async (id: string): Promise<VotumOutcome> => {
+    await heed();
+    const view = await read();
+    if (view.intents.find((i) => i.id === id)?.status === "answered") return { status: "landed", outcome: answered.get(id)?.outcome ?? null };
+    const why = refused.get(id);
+    return why !== undefined ? { status: "refused", detail: why } : { status: "owed" };
+  };
+  return { heed, attach, describe, outcomeOf };
 }
+
+/** What a drain left of one votum (`outcomeOf`). */
+export type VotumOutcome =
+  | { readonly status: "landed"; readonly outcome: string | null }
+  | { readonly status: "refused"; readonly detail: string }
+  | { readonly status: "owed" };
 
 /**
  * THE FACE-JOIN NONCE names the joinee's atom AND the hearth it pins: the intent id excludes the audience, so one nonce
@@ -435,6 +456,18 @@ export function faceShoreVow(input: { readonly seatOf: (holder: string) => FaceV
   };
 }
 
+/** A wiki's working layer, the one layer a sibling face leaves things in. */
+const WORKING_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/working$/;
+/** A face's own layer of a wiki, where no other face leaves anything. */
+const PRIVATE_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/[^/]+\/(?:personal|draft)$/;
+
+/**
+ * THIS HOUSE'S ROSTER OF FACES, as the drain reads it: `siblingOf(key, face)` answers true where `key` stands as the atom of a face
+ * this vessel holds (the roster the vessel keeps, never a claim the votum carries) and `face`, the group the proof names, matches the group
+ * that atom serves. Another person's face, a key no roster holds and a face name moved after signing all answer false.
+ */
+export interface HouseRoster { siblingOf(key: string, face: string | null): boolean | Promise<boolean> }
+
 /** The vower's grant on a bag, as the house's capability verifier answers for the vower's own key. */
 export type VowerGrant = (vowerKey: string, bag: string) => Promise<{ readonly ok: boolean; readonly reason?: string | undefined }>;
 
@@ -444,7 +477,8 @@ export type VowerGrant = (vowerKey: string, bag: string) => Promise<{ readonly o
  * must hold the write on the bag the votum names. Answers the arguments the door verb takes (the proof left out), or throws
  * the refusal by name; nothing pays.
  */
-export async function admitShoreVotum(holder: string, verb: string, args: Readonly<Record<string, unknown>>, agent: unknown, grant: VowerGrant, holds: (bag: string) => boolean | Promise<boolean>): Promise<Record<string, unknown>> {
+export async function admitShoreVotum(holder: string, verb: string, args: Readonly<Record<string, unknown>>, agent: unknown, grant: VowerGrant, holds: (bag: string) => boolean | Promise<boolean>,
+  roster?: HouseRoster): Promise<Record<string, unknown>> {
   const read = readShoreVotum(holder, verb, args, agent);
   if (!read.ok) {
     const why = read.refusal === "votum-agent-relayed" ? "an agent's relayed intent carries no face's vow; the agent acts as itself under its own delegation"
@@ -457,6 +491,13 @@ export async function admitShoreVotum(holder: string, verb: string, args: Readon
   // THE HOLDER'S ACTOR DECIDES ITS OWN LAYER ALONE: a plane pays a door write only into a bag its own face holds. A write naming a
   // bag another face holds rides the shore's votum route to THAT face's plane, never through this one.
   if (!(await holds(bag))) throw new VerbRefusal("votum-bag-unheld", `votum-bag-unheld: ${verb} names ${bag}, a bag face ${holder.slice(0, 12)}… does not hold, so its plane pays nothing; a write into another face's layer rides the island shore's votum route to the face that holds it (write it through the wiki, \`lares put title=<title> recipe=<slug>\`).`);
+  // A FACE LEAVES A THING FOR ANOTHER FACE OF THE SAME HOUSE (lar:///ha.ka.ba/memory/rulings/a-face-leaves-things-for-another-at-once): the
+  // vower's own key, read off this house's roster at the drain (never a claim the votum carries), names a sibling face, and a sibling's put
+  // lands in the holder's working layer with no standing grant. A personal or draft layer refuses; a delete asks the grant as before.
+  if (roster !== undefined && verb === "tiddler-put" && await roster.siblingOf(read.vower.key, read.vower.face)) {
+    if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the working layer (\`<face>:lar:///<path>\`), nothing paid.`);
+    if (WORKING_LAYER.test(bag)) return read.args;
+  }
   const proof = await grant(read.vower.key, bag);
   if (!proof.ok) throw new VerbRefusal("votum-vower-ungranted", `votum-vower-ungranted: the vower ${read.vower.key.slice(0, 12)}… holds no write on ${bag} (${proof.reason ?? "no grant"}), so the holder pays nothing it asked; \`lares trust list\` names the grants.`);
   return read.args;

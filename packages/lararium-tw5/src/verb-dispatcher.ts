@@ -342,7 +342,29 @@ export interface CallSource {
   /** The realms the house's labels name (`config/realm-labels`), read at each call so a label added or renamed reads true at once: each
    *  (owner, slug) a label names reaches a wiki whose slug the book binds. A label names a wiki and seats no one. */
   readonly realms?: (() => ReadonlyArray<{ readonly owner: string; readonly slug: string }>) | undefined;
+  /** A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (lar:///ha.ka.ba/memory/rulings/a-face-leaves-things-for-another-at-once): the
+   *  island that holds the faces issues the vowed votum and answers by the drain. Absent, a write to another face refuses as it did. */
+  readonly leave?: ((input: LeaveInput) => Promise<LeaveAnswer>) | undefined;
 }
+
+/** What a put to another face's realm hands the island: the face (its pet name and, where lit, its ordinal), the put's own arguments, and the address the caller spelled. */
+export interface LeaveInput {
+  readonly ctx: VerbContext;
+  readonly face: string;
+  readonly ordinal: number | null;
+  readonly dark: boolean;
+  /** The pet name of the face the caller wears, who left it: null where the island cannot tell. */
+  readonly vower: string | null;
+  /** The named wiki (null: the face's daemon wiki). */
+  readonly wiki: string | null;
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly address: string;
+}
+
+/** The island's answer to a leave: landed, owed (the face stands locked; it lands when the face lights) with the votum's id, or the drain's refusal. */
+export type LeaveAnswer =
+  | { readonly status: "landed" | "owed"; readonly id: string; readonly outcome?: string | null }
+  | { readonly status: "refused"; readonly reason: string; readonly detail: string };
 
 /** THE CALL HOST'S CLOCK SEAM: the one wall-clock read a call takes, the time an act happened, handed to CallSource.now. */
 export const callHostNow = (): string => new Date().toISOString();
@@ -388,7 +410,8 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     const surface = surfaceOf(typeof args["surface"] === "string" ? args["surface"] : "console");
     // THE ADDRESS RESOLVES ONCE, HERE (shores-speak-the-address): `title=lar://<wiki>/…` folds into the hostless title and the
     // wiki's recipe before any reader picks a wiki, for the CLI, the MCP seat and a sigil alike.
-    const reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.() };
+    const reach: AddressReach = { book: source.islandBook !== undefined ? await source.islandBook() : islandBookOfRecords([]), faces: source.faces?.(ctx), visits: source.visits?.(ctx), realms: source.realms?.(), leaving: source.leave !== undefined };
+    const spokenTitle = typeof params["title"] === "string" ? params["title"].trim() : "";
     // A RENAME'S `to=` rides the same fold: the title's wiki and the new title's wiki read as one, or the call refuses by name.
     const renames = verb === "rename" || /\/engine\.record\.renames$/.test(verb);
     const read = foldAddressParams(params, reach.book, reach);
@@ -425,6 +448,28 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       }
     }
     if (verb === "") throw new Error("call: name args.verb (a verb word, a skin spelling or an affordance address) or args.sigil (a whole call sigil)");
+    // A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (a-face-leaves-things-for-another-at-once): a visit reads, and a put routes to the
+    // island's leave, which vows it to that face's own hand and answers by the drain. A dark face answers a put alone; every other verb
+    // naming it refuses as a shut face, and a lit face's other writes refuse below as before.
+    if (folded.visit !== undefined && source.leave !== undefined) {
+      const { target: visited, ...bare } = params;
+      const leaveReader = await source.readerOf(ctx, bare);
+      let leavePlan: ReturnType<typeof planCall> | undefined;
+      try { leavePlan = planCall(leaveReader, verb, bare, surface, source.now, speak); } catch { leavePlan = undefined; }
+      const leaveSeat = leavePlan === undefined ? undefined : table.seatOf(leavePlan.address);
+      const leaveArgs = leavePlan === undefined || leaveSeat === undefined ? undefined : reactorArgs(leavePlan.params, leaveSeat);
+      if (leavePlan !== undefined && leaveSeat !== undefined && leaveArgs !== undefined && !isDryPlan(leavePlan) && seatVerbOf(leaveSeat, leaveArgs) === "tiddler-put") {
+        const at = typeof visited === "string" ? /^h(\d+)$/.exec(visited)?.[1] : undefined;
+        const { recipe, bag: _bag, mu: _mu, ...putArgs } = leaveArgs;
+        const answered = await source.leave({ ctx, face: folded.visit, ordinal: at === undefined ? null : Number(at), dark: folded.dark === true,
+          vower: Object.keys(reach.faces ?? {})[0] ?? null, wiki: typeof recipe === "string" && recipe !== "" && recipe !== "default" ? recipe : null, args: putArgs, address: spokenTitle });
+        if (answered.status === "refused") throw new CallRefusal(answered.reason, answered.detail);
+        return { verb: "tiddler-put", title: spokenTitle, address: spokenTitle, face: folded.visit, status: answered.status, id: answered.id,
+          ...(answered.outcome ? { outcome: answered.outcome } : {}),
+          ...(answered.status === "landed" ? { landed: true } : { owed: true }) };
+      }
+      if (folded.dark === true) throw new CallRefusal("face-not-open", `${verb} names the realm of the face ${folded.visit}, which stands locked on this house; a locked face receives a put alone (it lands when the face lights), and a read waits until it lights. Nothing ran.`);
+    }
     const reader = await source.readerOf(ctx, params);
     // A REFUSAL NAMES THE ADDRESS ASKED: the routed address once the plan stands, else the word the caller spelled; a door's own
     // refusal cures by reading the carrier that refused.
@@ -437,7 +482,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
         // A VISIT READS; A WRITE ASKS: the visit's `target` rides the read carriers alone, so a write carrier that takes none refuses here by name.
         if (folded.visit !== undefined && fault instanceof CallRefusal && fault.reason === "param-unknown" && fault.detail.includes('param "target"')) {
           const at = typeof folded.params["target"] === "string" ? /^h(\d+)$/.exec(folded.params["target"])?.[1] : undefined;
-          throw new CallRefusal("cross-face-write-refused", `${verb} names the realm of the face ${folded.visit}; a read visits another lit face, and a write there needs that face: wear it, or ask its person. A votum from one face to another stands as a gap in this house, so nothing moved`,
+          throw new CallRefusal("cross-face-write-refused", `${verb} names the realm of the face ${folded.visit}; a read visits another lit face, a put there leaves its record in that face's working layer at once, and a delete or any other write there needs that face worn (\`lares wear <n>\`). Nothing moved`,
             at === undefined ? `lares wear <${folded.visit}'s number>` : `lares wear ${at}`);
         }
         throw fault;
