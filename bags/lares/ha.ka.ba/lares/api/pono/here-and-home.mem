@@ -152,12 +152,13 @@ A ''quine'' prints its own source, and the house aims at a system that describes
 ''Proposed (two streams of one familiar, 2026-12-20).'' A familiar works through arms, and each arm breathes as a stream with an address of its own. One Here serves them all. A waking arm reads Here, then its own card.
 
 # ''One course.'' The familiar keeps one ranked list. An arm keeps no second board; what it learns goes on the item it learned it from.
-# ''An arm writes what it holds on its own card,'' and the course gathers holders by filter. One hand writes one card, so two arms never collide over a claim; where both hold an item, both names show, and they settle it by word.
-# ''A card says when it last spoke.'' A wake and a rest set its breath, and a stream that stops hard sets neither. So a reader sees //last heard//, never //alive//.
+# ''An arm writes what it holds on its own card,'' and the course gathers holders by filter. One hand writes one card, so two arms never collide over a claim; where both hold an item, both names show, and they settle it by word. An arm that hands work to another stream still holds it, and its card says through whom, so the course finds every holder in this wiki.
+# ''A card says when it last spoke.'' A wake and a rest set its breath; a wake that failed gets taken at the next call; a stream that stops hard sets neither. So a reader sees //last heard//, never //alive//.
 # ''An item names the page it waits on.'' When that page moves, the holder hears.
-# ''One page for each question to the operator,'' with one asker. Either arm may write the answer, in the operator's own words.
-# ''The maker hears first.'' A refused landing, a red trunk and a burned page reach the arm whose work they touch.
-# ''A burn lands and answers who still names the page.'' The search reads the text as well as the links. The burned address then says that it burned, which differs from an address nobody ever wrote.
+# ''One page for each question to the operator,'' at `lar:///ha.ka.ba/memory/ask/<slug>`, with one asker. Either arm may write the answer, in the operator's own words.
+# ''Hearing comes before any page.'' Today a pour reaches a summoned stream and never the familiar itself, and every line above rests on it.
+# ''The maker hears first.'' A refused landing, a red trunk and a burned page reach the arm whose work they touch, and where that arm rests, whoever signed its orders hears.
+# ''A burn lands and answers who still names the page.'' The search reads the text as well as the links. Nothing gets stored for it. A miss asks the face's git and says whether an older copy stands, so a burned address reads apart from one nobody wrote; a page written and burned between two commits leaves no copy to find.
 
 <<~/ahu>>
 
@@ -220,6 +221,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BdOic22SU4PVXQvmVPSa_qg3cCVY0cfxjznH0cmXInc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CGKqILC4RRHw7gfKGZ8nZW5eHj-NPkGUeWYG5uNG54M`>>
 
 <<^ code=`&#x0004;` to=`?`>>
