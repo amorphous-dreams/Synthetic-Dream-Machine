@@ -720,6 +720,13 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     return this.#restsSealed(documentId);
   }
 
+  /** Does the vessel's map name this document, sealed or clear: a bag maps it, it holds a sealed class, or the clear-name roster names
+   *  it (an announced slot of a clear bag joins that roster at its naming)? A visit asks this before it opens another face's working
+   *  layer, which rests clear: `holdsSealed` answers sealed rests alone, so it reads a named clear document as not held. */
+  async namesDocument(documentId: string): Promise<boolean> {
+    return this.bagOf(documentId) !== null || this.#classedSealed.has(documentId) || (await this.#namedClear(documentId));
+  }
+
   /** V3: seal the clear chunks a mapped document's rest still holds (it rested before its bag mapped), under the session
    *  that books it now; they leave rest. Answers whether any sealed. */
   async sealClearRest(documentId: string): Promise<boolean> {

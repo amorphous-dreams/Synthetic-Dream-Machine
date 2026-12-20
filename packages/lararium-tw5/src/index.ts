@@ -229,7 +229,7 @@ export type { MemeVerbOptions } from "./meme-verbs.js";
 export {
   makeWikiFilterReactor, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, CARRIER_ACT_VERB, WRITING_MESSAGES, HAND_MESSAGES, RENDERING_MESSAGES,
   makeFilterWatchReactor,
-  TIDDLER_CALL_SEATS, tiddlerCallSource,
+  TIDDLER_CALL_SEATS, tiddlerCallSource, foldedDoorArgs,
 } from "./tiddler-verbs.js";
 export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 export { WatchBook, watchBookOf, WATCH_PREFIX } from "./modules/watch.js";

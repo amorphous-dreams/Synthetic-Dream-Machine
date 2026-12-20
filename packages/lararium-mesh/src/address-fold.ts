@@ -23,7 +23,7 @@
  * An unescaped colon divides a title from a filter in TiddlyWiki, so it refuses by name and names the `%3A` cure.
  *
  * Refusals by name, never a literal title: address-out-of-reach, island-recipe-crossed, address-never-stands, address-malformed,
- * address-owner-unknown, address-who-unknown, face-not-open, cross-face-wiki-unreached, address-target-crossed, address-names-a-wiki, address-fragment-colon, address-wikis-crossed. A speaker's session form (`lar://alias:grant@host/…`)
+ * address-owner-unknown, address-who-unknown, face-not-open, address-target-crossed, address-names-a-wiki, address-fragment-colon, address-wikis-crossed. A speaker's session form (`lar://alias:grant@host/…`)
  * rides untouched. Pure: no IO, no clock.
  *
  * THE FOLD READS BACKWARDS TOO (Build G): `addressOf` spells a record's local title as the reader would speak it, and

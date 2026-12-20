@@ -481,6 +481,8 @@ export interface SealedRest<S extends SaveSession = SaveSession> {
   /** V2: does this rest hold `documentId` sealed (mapped now, mapped this process, or a sealed value at rest)? The daemon
    *  island's secret home asks it before each secret act (`vesselRestAsker`). */
   restsSealed(documentId: string): Promise<boolean>;
+  /** Does the vessel's map name the document, sealed or clear (`SealedDocumentStore.namesDocument`)? A visit asks it. */
+  namesDocument(documentId: string): Promise<boolean>;
   /** V3: a document's bag mapped sealed after its rest took clear chunks (a slot the map learned late): book it under
    *  `session` and seal those chunks now, so they leave rest; a save of it that waited `save-unmapped` on this naming
    *  seals too. Answers whether any clear chunk sealed. */
@@ -700,6 +702,7 @@ export function composeSealedRest<S extends SaveSession>(input: {
       return held;
     },
     restsSealed: (documentId) => store.holdsSealed(documentId),
+    namesDocument: (documentId) => store.namesDocument(documentId),
     async sealMapped(documentId, session) {
       const bag = store.bagOf(documentId);
       if (bag === null || !wears(bag.face, session.subject, bag.bagId)) return false;
@@ -949,23 +952,24 @@ export class RestAskRefusal extends Error {
  *  same request id. The ask waits on the answer, and no clock reads silence as unsealed: the vessel answers every ask
  *  (`answerRestAsk`), and an island outlives no vessel. A refused or shapeless answer, or a failed post, rejects by name
  *  ({@link RestAskRefusal}); nothing but the vessel's own unsealed reading reads unsealed. */
-export function vesselRestAsker(port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void }, opts: { readonly idPrefix: string }): (documentId: string) => Promise<boolean> {
+export function vesselRestAsker(port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void }, opts: { readonly idPrefix: string; readonly reads?: "named" }): (documentId: string) => Promise<boolean> {
   const pending = new Map<string, { readonly documentId: string; resolve(sealed: boolean): void; reject(refusal: RestAskRefusal): void }>();
   port.listen((raw) => {
-    const m = raw as { type?: unknown; requestId?: unknown; sealed?: unknown; refused?: unknown } | null;
+    const m = raw as { type?: unknown; requestId?: unknown; sealed?: unknown; named?: unknown; refused?: unknown } | null;
     if (!m || m.type !== "rest:answer" || typeof m.requestId !== "string") return;
     const ask = pending.get(m.requestId);
     if (!ask) return;
     pending.delete(m.requestId);
     if (typeof m.refused === "string") ask.reject(new RestAskRefusal(m.refused, ask.documentId));
-    else if (typeof m.sealed === "boolean") ask.resolve(m.sealed);
+    else if (opts.reads === "named" && typeof m.named === "boolean") ask.resolve(m.named);
+    else if (opts.reads !== "named" && typeof m.sealed === "boolean") ask.resolve(m.sealed);
     else ask.reject(new RestAskRefusal("answer-malformed", ask.documentId));
   });
   let seq = 0;
   return (documentId) => new Promise<boolean>((resolve, reject) => {
     const requestId = `${opts.idPrefix}-rest-${++seq}`;
     pending.set(requestId, { documentId, resolve, reject });
-    try { port.post({ type: "rest:ask", requestId, documentId }); } catch { pending.delete(requestId); reject(new RestAskRefusal("vessel-unreached", documentId)); }
+    try { port.post({ type: "rest:ask", requestId, documentId, ...(opts.reads === "named" ? { reads: "named" } : {}) }); } catch { pending.delete(requestId); reject(new RestAskRefusal("vessel-unreached", documentId)); }
   });
 }
 

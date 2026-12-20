@@ -37,7 +37,8 @@ import { VerbTable, callDoorOf, makeCallReactor, type VerbContext } from "../src
 import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
 import { islandBookOfRecords } from "@lararium/mesh/spirit-summons";
-import { TIDDLER_CALL_SEATS, calledIn, tiddlerCallSource } from "../src/tiddler-verbs.js";
+import { TIDDLER_CALL_SEATS, calledIn, tiddlerCallSource, foldedDoorArgs } from "../src/tiddler-verbs.js";
+import { makeWhereReactor } from "../src/worker-data-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
 import { MSG_CALL_SEATS, birthHashOf, makeMsgReactor } from "../src/msg-verbs.js";
@@ -2600,6 +2601,30 @@ describe.skipIf(wikiSkip)(`the dials reach every seat: one call shape on the mcp
       expect(await on(surface, "get", { title: "Note 04", aperture: "arc", mu: "cup" })).toMatchObject({ aperture: { applied: "arc" }, mu: { carry: "?0" } });
       expect(await on(surface, "get", { filter: "[[Note 04]]", mu: "relation" })).toMatchObject({ mu: { carry: "*?" } });
     }
+  });
+});
+
+describe.skipIf(wikiSkip)(`wiki which reads the address: where folds title=lar://<wiki>/… to the title the registry holds${skipNote}`, () => {
+  const ADDRESS = "lar:///ha.ka.ba/probe/which.reads-the.address";
+  test("RED: where answers the same layers for the address and the hostless title, refuses a crossed address by name; CONTROL: recipe-free plain titles pass", async () => {
+    const r = await callRig();
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("house", "lares") });
+    const composite = new CompositeStore();
+    const store = new MemoryTiddlerStore();
+    store._seed({ tiddler: { title: ADDRESS, text: "held" } });
+    composite.addLayer({ bagId: "lar:///ha.ka.ba/bags/probe", store, writable: false });
+    const where = makeWhereReactor(composite, undefined, async (args, vctx) => {
+      const title = args["tiddler"] as string;
+      const folded = await foldedDoorArgs({ tw5: r.opts.tw5 }, "where", { title }, vctx);
+      return { ...args, tiddler: String(folded["title"] ?? title) };
+    });
+    const named = await where({ tiddler: `lar://lares${ADDRESS.slice("lar://".length)}` }, ctx());
+    const plain = await where({ tiddler: ADDRESS }, ctx());
+    expect(named["tiddler"]).toBe(ADDRESS);
+    expect(named["bags"]).toEqual(["lar:///ha.ka.ba/bags/probe"]);
+    expect(named["bags"]).toEqual(plain["bags"]);
+    await expect(where({ tiddler: `lar://nowhere${ADDRESS.slice("lar://".length)}` }, ctx())).rejects.toMatchObject({ reason: "address-out-of-reach" });
+    expect((await where({ tiddler: "Plain Title" }, ctx()))["tiddler"]).toBe("Plain Title");
   });
 });
 

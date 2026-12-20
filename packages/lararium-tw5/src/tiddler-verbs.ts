@@ -312,7 +312,7 @@ async function namedWikiOptions(opts: TiddlerVerbOptions, args: Readonly<Record<
  * (and a rename's `to=`) through the one fold the call verb stands on (`foldAddressParams`), so the wiki word the address carries picks the
  * engine and no second reader stands. A hostless title passes as given; a refusal names itself; a visit leaves the call as the caller spelled it.
  */
-async function foldedDoorArgs(opts: TiddlerVerbOptions, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
+export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits">, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
   if ((ctx as { addressFolded?: unknown }).addressFolded === true) return args;
   const title = args["title"];
   if (typeof args["recipe"] === "string" || typeof args["bag"] === "string") return args;
