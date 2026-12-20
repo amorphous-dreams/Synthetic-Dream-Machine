@@ -67,10 +67,12 @@ down_vessel() { # $@ = compose-down options
     printf '%s\n' 'lares-container: down refuses: docker compose ps failed, so whether a vessel stands reads unknown' >&2
     refuse_unread_stop
   elif [ -n "$down_id" ]; then
-    # UNDER THE RITE an owed keep waits for its landing: the down keeps nothing while the mark stands.
-    if [ -n "$R_KEEP_LATER" ] && [ -e "$(keep_owed_mark)" ]; then
+    # UNDER THE RITE EVERY KEEP WAITS FOR ITS LANDING: a raise ends no disk, so the house stands first and the keep pushes after. The
+    # down marks it owed (the mark outlives a raise that stops halfway), and the census below still names what a stop would drop.
+    if [ -n "$R_KEEP_LATER" ] && { [ -e "$(keep_owed_mark)" ] || keep_named; }; then
+      mkdir -p -- "$HOUSE/run" && : > "$(keep_owed_mark)"
       KEEP_SAID="owed; it runs after the rite lands its halves"
-      printf '%s\n' "lares-container: the keep a down left owed waits for the rite's landing; this down keeps nothing" >&2
+      printf '%s\n' "lares-container: the keep waits for the rite's landing; this down keeps nothing" >&2
     else keep_before_down; fi
     census_before_stop
     save_vessel_log "$down_id"

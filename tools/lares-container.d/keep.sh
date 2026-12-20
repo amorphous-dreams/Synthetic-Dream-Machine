@@ -43,9 +43,11 @@ keep_run() {
   [ -z "$kr_dir" ] || rm -rf -- "$kr_dir"
   "$@" rite keep if-due=true json=true
 }
+# Whether the house names a workspace a keep could carry.
+keep_named() { [ -n "$(value_of LARES_KEEP_WORKSPACE)$(value_of LARES_WORKSPACES)" ]; }
 keep_before_down() {
   KEEP_SAID="no keep workspace named"
-  [ -n "$(value_of LARES_KEEP_WORKSPACE)$(value_of LARES_WORKSPACES)" ] || return 0
+  keep_named || return 0
   if host_cli_set; then set -- "$HC_CMD" ${HC_BIN:+"$HC_BIN"}
   else KEEP_SAID="no host node answered, so nothing kept"; printf '%s\n' 'lares-container: no host node answers, so down keeps nothing; `lares rite keep` keeps by hand' >&2; return 0; fi
   # A LOCKED VESSEL KEEPS NOTHING, AND SAYS SO: the keep flushes the house and strings its lei through the vessel's key, so over a shut key it would
