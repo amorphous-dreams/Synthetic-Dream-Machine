@@ -246,7 +246,8 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     const withheld: string[] = [];
     if (sources !== null && device !== null && devRel !== null) {
       if (sessionsOn) {
-        const mirrored = mirrorSessions(sources, dir, device);
+        // The keep a moment asks (`if-due=true`: a stop, a session's end) finds the grown transcripts by length; a keep by hand reads every byte.
+        const mirrored = mirrorSessions(sources, dir, device, { byLength: opts.ifDue === true });
         for (const f of mirrored.unpacked) ports.say(`keep: the transcript ${f} did not compress; it waits for the next keep`);
       }
       // A compressed transcript reads by the bytes it unpacks to; a file that left, or a nested repo's own dir, reads as none.
