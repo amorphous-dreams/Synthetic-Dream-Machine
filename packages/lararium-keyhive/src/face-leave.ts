@@ -29,26 +29,58 @@ export async function restLeave(seat: FaceVowSeat, word: LeaveWord, verbs: Inten
   return id;
 }
 
+/** The act one call's leave carries: the receiving face and the call's own request id, so one call keeps one leave through replay and restart and two calls name two. */
+export function leaveAct(face: string, ctx: { readonly invocation?: { readonly requestId?: string } }): string {
+  return `leave#${face}#${ctx.invocation?.requestId ?? ""}`;
+}
+
+/** What one crossing answers: landed, owed (the receiving door has not settled it yet), or refused with the drain's words. */
+export type CrossAnswer = { readonly status: "landed"; readonly id: string; readonly outcome: string | null } | { readonly status: "owed"; readonly id: string } | { readonly status: "refused"; readonly detail: string };
+
 /**
- * The sender's door effect for `face-leave`: waits while the receiving face stands locked, crosses the put when it stands lit, and
- * answers by the receiving door's outcome (`left: "landed"`, or `left: "refused"` with the drain's words, which settles it too).
+ * One crossing for a CALL (outside every door's pass): vow the put onto the lit receiving face's plane and wait for its own door's
+ * outcome. A stale base answers refused, as does any drain refusal.
+ */
+export async function crossLeave(ports: { readonly vow: (votum: ShoreVowInput) => Promise<string>; readonly outcomeOf: (holder: string, id: string) => Promise<VotumOutcome> },
+  holder: string, entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string }): Promise<CrossAnswer> {
+  const id = await ports.vow({ holder, vower: entry.vowerGroup, verb: "tiddler-put", args: { ...entry.args, bag: entry.bag }, act: entry.act });
+  const outcome = await ports.outcomeOf(holder, id);
+  if (outcome.status === "refused") return { status: "refused", detail: outcome.detail };
+  return outcome.status === "landed" ? { status: "landed", id, outcome: outcome.outcome } : { status: "owed", id };
+}
+
+/**
+ * The sender's door effect for `face-leave`. It runs INSIDE the sender's pass, so it never awaits another door's pass (two faces
+ * leaving for each other would hold each other's passes forever): it crosses the vow once, reads whether the receiving door's outcome
+ * already stands, and where it does not it waits (`VotumWaits`) and asks the receiving door to wake this one when it settles. A
+ * stale base or any drain refusal settles it as `left: "refused"` with the drain's words.
  */
 export function faceLeaveEffect(ports: {
   readonly vowerGroup: string;
   readonly holderOf: (pet: string) => string | null;
   readonly vow: (votum: ShoreVowInput) => Promise<string>;
-  readonly outcomeOf: (holder: string, id: string) => Promise<VotumOutcome>;
+  readonly outcomeNow: (holder: string, id: string) => Promise<VotumOutcome>;
+  readonly onSettled: (holder: string, id: string, wake: () => void) => void;
+  /** Heed the sender's own door again (never awaited by the effect). */
+  readonly wake: () => void;
 }) {
-  return async (raw: unknown): Promise<Record<string, unknown>> => {
+  const crossed = new Map<string, string>();
+  return async (raw: unknown, at?: { readonly intentId: string }): Promise<Record<string, unknown>> => {
     const word = raw as Partial<LeaveWord> | null;
     if (!word || typeof word.face !== "string" || typeof word.bag !== "string" || typeof word.act !== "string" || !word.args || typeof word.args !== "object") {
       throw new Error("face-leave: expected the receiving face, the bag, the put's arguments and the act");
     }
     const holder = ports.holderOf(word.face);
     if (holder === null) throw new VotumWaits(`face ${word.face} stands locked; the put waits until it lights`);
-    const id = await ports.vow({ holder, vower: ports.vowerGroup, verb: "tiddler-put", args: { ...word.args, bag: word.bag }, act: word.act });
-    const outcome = await ports.outcomeOf(holder, id);
-    if (outcome.status === "owed") throw new VotumWaits(`face ${word.face} has not answered the put yet`);
+    const key = `${at?.intentId ?? word.act}@${holder}`;
+    let id = crossed.get(key);
+    if (id === undefined) {
+      id = await ports.vow({ holder, vower: ports.vowerGroup, verb: "tiddler-put", args: { ...word.args, bag: word.bag }, act: word.act });
+      crossed.set(key, id);
+    }
+    const outcome = await ports.outcomeNow(holder, id);
+    if (outcome.status === "owed") { ports.onSettled(holder, id, ports.wake); throw new VotumWaits(`face ${word.face} has not settled the put yet`); }
+    crossed.delete(key);
     return outcome.status === "landed" ? { left: "landed", votum: id } : { left: "refused", detail: outcome.detail.slice(0, 480) };
   };
 }

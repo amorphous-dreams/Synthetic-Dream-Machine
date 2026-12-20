@@ -244,7 +244,7 @@ import { announceSeatRoll } from "./seat-duty-executor.js";
 import { verifyFaceGrantRecord } from "./face-grant-record.js";
 import { makeFaceSeat, makeGroupDocListener, watchFaceSeatFleet, type GroupDocHandle } from "./face-seat.js";
 import { runFaceJoinOperation } from "./face-join-operation.js";
-import { faceLeaveEffect, restLeave } from "./face-leave.js";
+import { crossLeave, faceLeaveEffect, leaveAct, restLeave, type CrossAnswer } from "./face-leave.js";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, type FaceVowSeat, type FaceIntentDoorPorts, type VotumOutcome } from "./face-intent-door.js";
 import { kairosActEffect } from "./kairos-act.js";
 import { SHORE_VOTUM_VERBS } from "@lararium/mesh/shore-votum";
@@ -629,7 +629,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    */
   const vowSeats = new Map<string, FaceVowSeat>();
   /** Each lit face's own door by PersonaGroup, kept while that door stands: a vower reads the outcome of a votum it left off the receiving face's own drain. */
-  const leaveDoors = new Map<string, { readonly outcomeOf: (id: string) => Promise<VotumOutcome>; readonly heed: () => Promise<void> }>();
+  const leaveDoors = new Map<string, { readonly outcomeOf: (id: string) => Promise<VotumOutcome>; readonly outcomeNow: (id: string) => Promise<VotumOutcome>; readonly onSettled: (id: string, wake: () => void) => void; readonly heed: () => Promise<void> }>();
   /** The groups of faces this island has seated: a vower whose face stands among them yet locked now WAITS at the drain, never refuses (its atom reads again when it lights). */
   const seenGroups = new Set<string>();
   const seatShoreCustody = (ctx: IslandContext, worn: string): void => {
@@ -660,15 +660,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    */
   const vowLeave = async (entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string }, holderGroup: string): Promise<LeaveAnswer> => {
     const vow = faceShoreVow({ seatOf: (holder) => vowSeats.get(holder) ?? null, vowerOf: (vower) => (vower === null ? null : vowSeats.get(vower)?.atom ?? null), verbs: faceIntentVerbs() });
-    let id: string;
-    try { id = await vow({ holder: holderGroup, vower: entry.vowerGroup, verb: "tiddler-put", args: { ...entry.args, bag: entry.bag }, act: entry.act }); }
+    let crossed: CrossAnswer;
+    try { crossed = await crossLeave({ vow, outcomeOf: async (holder, id) => leaveDoors.get(holder)?.outcomeOf(id) ?? { status: "owed" } }, holderGroup, entry); }
     catch (cause) {
       const detail = cause instanceof Error ? cause.message : String(cause);
       return { status: "refused", reason: /^([a-z][a-z0-9-]*):/.exec(detail)?.[1] ?? "votum-refused", detail };
     }
-    const outcome = await (leaveDoors.get(holderGroup)?.outcomeOf(id) ?? Promise.resolve<VotumOutcome>({ status: "owed" }));
-    if (outcome.status === "refused") return { status: "refused", reason: /^([a-z][a-z0-9-]*):/.exec(outcome.detail)?.[1] ?? "votum-refused", detail: outcome.detail };
-    return outcome.status === "landed" ? { status: "landed", id, outcome: outcome.outcome } : { status: "owed", id };
+    if (crossed.status === "refused") return { status: "refused", reason: /^([a-z][a-z0-9-]*):/.exec(crossed.detail)?.[1] ?? "votum-refused", detail: crossed.detail };
+    return crossed.status === "landed" ? { status: "landed", id: crossed.id, outcome: crossed.outcome } : { status: "owed", id: crossed.id };
   };
   const petOfLit = (face: FaceOrdinal): string | null => {
     const own = faceRealms?.({ caller: face, others: [] }).own ?? {};
@@ -699,7 +698,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // The page names who left it: the house's writer field, `modifier`, carries the vower's pet name (`leftBy`, which an append carries too).
     const base: Record<string, unknown> = { ...input.args, ...(input.vower !== null ? { leftBy: input.vower } : {}) };
     const bag = wikiSlotUri(input.wiki ?? DAEMON_WIKI_SLUG, "working");
-    const act = `leave#${input.face}`;
+    // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
+    const act = leaveAct(input.face, input.ctx);
     const entry = { vowerGroup, bag, args: base, act };
     const holderGroup = input.dark || input.ordinal === null ? null : groupOfLit(input.ordinal);
     if (holderGroup === null || !vowSeats.has(holderGroup)) {
@@ -740,7 +740,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     effects.set("kairos-act", kairosActEffect(runAsFace));
     effects.set("face-leave", faceLeaveEffect({ vowerGroup: face.group, holderOf: holderOfPet,
       vow: faceShoreVow({ seatOf: (holder) => vowSeats.get(holder) ?? null, vowerOf: (vower) => (vower === null ? null : vowSeats.get(vower)?.atom ?? null), verbs: faceIntentVerbs() }),
-      outcomeOf: (holder, id) => leaveDoors.get(holder)?.outcomeOf(id) ?? Promise.resolve<VotumOutcome>({ status: "owed" }) }));
+      outcomeNow: (holder, id) => leaveDoors.get(holder)?.outcomeNow(id) ?? Promise.resolve<VotumOutcome>({ status: "owed" }),
+      onSettled: (holder, id, wake) => { leaveDoors.get(holder)?.onSettled(id, wake); },
+      wake: () => { void leaveDoors.get(face.group)?.heed(); } }));
     return makeFaceIntentDoor({
       group: face.group, atom: face.atom, plane: face.plane, personaRecords: () => faceRecordsOf([face.personaPlane.doc()], face.group),
       kelChain: () => chainNow(), anchor: face.anchor,

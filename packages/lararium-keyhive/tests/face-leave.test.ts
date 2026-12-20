@@ -22,7 +22,7 @@ import { actCid } from "@lararium/mesh/signed-act";
 import type { DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, VotumWaits, type FaceVowSeat } from "../src/face-intent-door.js";
-import { faceLeaveEffect, restLeave } from "../src/face-leave.js";
+import { crossLeave, faceLeaveEffect, leaveAct, restLeave } from "../src/face-leave.js";
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
@@ -47,7 +47,7 @@ const faceOf = async (group: string, n: number) => {
 type Face = Awaited<ReturnType<typeof faceOf>>;
 
 /** One island: the seats of the faces lit now, each door over its plane, the effect and the roster the daemon wires. */
-function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: ReturnType<typeof plane>; r: ReturnType<typeof plane> }, landed: Map<string, Record<string, unknown>>, seen: Set<string>) {
+function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: ReturnType<typeof plane>; r: ReturnType<typeof plane> }, landed: Map<string, Record<string, unknown>>, seen: Set<string>, counts: Map<string, number> = new Map()) {
   const verbs = faceIntentVerbs();
   const seats = new Map<string, FaceVowSeat>();
   const doors = new Map<string, ReturnType<typeof makeFaceIntentDoor>>();
@@ -66,15 +66,23 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
     const effects = new Map<string, (args: unknown, at: { intentId: string }) => Promise<unknown>>();
     effects.set("face-leave", faceLeaveEffect({ vowerGroup: face.group,
       holderOf: (pet) => { const g = Object.entries(pets).find(([, p]) => p === pet)?.[0] ?? null; return g !== null && seats.has(g) && doors.has(g) ? g : null; },
-      vow, outcomeOf: (holder, id) => doors.get(holder)!.outcomeOf(id) }));
-    doors.set(face.group, makeFaceIntentDoor({ group: face.group, plane: own.handle, personaRecords: () => face.log, kelChain: () => [face.inception], verbs, atom: face.atom,
+      vow, outcomeNow: (holder, id) => doors.get(holder)!.outcomeNow(id), onSettled: (holder, id, wake) => { doors.get(holder)!.onSettled(id, wake); },
+      wake: () => { void doors.get(face.group)?.heed(); } }));
+    const door = makeFaceIntentDoor({ group: face.group, plane: own.handle, personaRecords: () => face.log, kelChain: () => [face.inception], verbs, atom: face.atom,
       standing: () => "stands", effects, log: (line) => refusals.push(line),
       runDeclaredEffect: async (verb, args, at) => {
         const paid = await admitShoreVotum(face.group, verb, args as Record<string, unknown>, at.agent, async () => ({ ok: false, reason: "no-grant" }), (bag) => bag === BAG || bag.endsWith("/personal"), roster);
+        // The put law the door verb keeps: create-only answers `exists`, a base that moved answers `conflict`, else the record lands.
         const title = String(paid["title"]);
-        if (!landed.has(title)) landed.set(title, { ...(paid["fields"] as Record<string, unknown>), ...(typeof paid["leftBy"] === "string" ? { modifier: paid["leftBy"] } : {}) });
+        const have = landed.get(title);
+        if (paid["create"] === true && have !== undefined) return { decision: "exists" };
+        if (typeof paid["base"] === "string" && have !== undefined && paid["base"] !== have["text"]) return { decision: "conflict" };
+        landed.set(title, { ...(paid["fields"] as Record<string, unknown>), ...(typeof paid["leftBy"] === "string" ? { modifier: paid["leftBy"] } : {}) });
+        counts.set(title, (counts.get(title) ?? 0) + 1);
         return { decision: "put" };
-      } }));
+      } });
+    doors.set(face.group, door);
+    door.attach();
   };
   const lock = (face: Face): void => { seats.delete(face.group); doors.delete(face.group); };
   return { light, lock, doors, seats, refusals, vow, roster, planes, faces,
@@ -91,7 +99,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     // ISLAND ONE: the sender lit, the receiver locked. The put rests on the sender's plane; nothing crosses.
     let one = island({ s, r }, planes, landed, new Set());
     one.light(s, planes.s);
-    const id = await restLeave(one.seats.get("face-s")!, { face: "engineer", bag: BAG, args: PUT, act: "leave#engineer" }, faceIntentVerbs());
+    const id = await restLeave(one.seats.get("face-s")!, { face: "engineer", bag: BAG, args: PUT, act: "leave#engineer#req-1" }, faceIntentVerbs());
     await one.heedAll();
     expect(landed.size, "a locked face receives nothing").toBe(0);
     expect((await one.doors.get("face-s")!.describe()).view.intents.find((i) => i.id === id)?.status, "the vow waits open").toBe("open");
@@ -110,7 +118,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     expect(landed.get("Left note"), "the page names who left it").toMatchObject({ text: "left by the steward", modifier: "steward" });
     expect((await two.doors.get("face-s")!.describe()).view.intents.find((i) => i.id === id)?.status, "the outcome settles the votum").toBe("answered");
     // A REPLAY keeps one id; ONE MORE RESTART with both lit lands nothing twice.
-    expect(await restLeave(two.seats.get("face-s")!, { face: "engineer", bag: BAG, args: PUT, act: "leave#engineer" }, faceIntentVerbs())).toBe(id);
+    expect(await restLeave(two.seats.get("face-s")!, { face: "engineer", bag: BAG, args: PUT, act: "leave#engineer#req-1" }, faceIntentVerbs())).toBe(id);
     await two.heedAll();
     planes = { s: plane(planes.s.doc), r: plane(planes.r.doc) };
     const three = island({ s, r }, planes, landed, new Set());
@@ -119,6 +127,106 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     expect(landed.size).toBe(1);
     expect(intentEntryRecordsOfGroup(planes.r.doc, "face-r").filter((e) => (e as { body: { verb: string } }).body.verb === "tiddler-put"), "one votum on the receiver's plane").toHaveLength(1);
     void one; void two;
+  });
+
+  test("FL4 RED: two faces each holding an owed leave for the other, lit at once, settle both; neither door waits on the other's pass", async () => {
+    const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
+    const landed = new Map<string, Record<string, unknown>>();
+    let planes = { s: plane(), r: plane() };
+    const sToR = { face: "engineer", bag: BAG, args: { ...PUT, title: "For the engineer" }, act: "leave#engineer#req-a" };
+    const rToS = { face: "steward", bag: BAG, args: { ...PUT, title: "For the steward", leftBy: "engineer" }, act: "leave#steward#req-b" };
+    const one = island({ s, r }, planes, landed, new Set());
+    one.light(s, planes.s);
+    const ida = await restLeave(one.seats.get("face-s")!, sToR, faceIntentVerbs());
+    planes = { s: plane(planes.s.doc), r: plane(planes.r.doc) };
+    const two = island({ s, r }, planes, landed, new Set());
+    two.light(r, planes.r);
+    const idb = await restLeave(two.seats.get("face-r")!, rToS, faceIntentVerbs());
+    planes = { s: plane(planes.s.doc), r: plane(planes.r.doc) };
+    // BOTH LIGHT AT ONCE: the two doors drain together. A pass that waited on the other door's pass would leave both hanging.
+    const three = island({ s, r }, planes, landed, new Set());
+    three.light(s, planes.s); three.light(r, planes.r);
+    const both = Promise.all([...three.doors.values()].map((door) => door.heed())).then(() => "done");
+    let state = "hung";
+    void both.then((v) => { state = v; });
+    for (let turn = 0; turn < 200 && state === "hung"; turn++) await new Promise<void>((resume) => setImmediate(resume));
+    expect(state, "neither door waits on the other's pass").toBe("done");
+    // THE SETTLING WAKES THE SENDER: no further heed names either door, and both votes still answer.
+    for (let turn = 0; turn < 100; turn++) await new Promise<void>((resume) => setImmediate(resume));
+    expect([...landed.keys()].sort()).toEqual(["For the engineer", "For the steward"]);
+    expect((await three.doors.get("face-s")!.describe()).view.intents.find((i) => i.id === ida)?.status).toBe("answered");
+    expect((await three.doors.get("face-r")!.describe()).view.intents.find((i) => i.id === idb)?.status).toBe("answered");
+    void one; void two;
+  });
+
+  test("FL5 RED: one call names one leave: a replay of one call lands once, the same words left by a second call land again after the receiver changed the page", async () => {
+    const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
+    const landed = new Map<string, Record<string, unknown>>(), counts = new Map<string, number>();
+    const planes = { s: plane(), r: plane() };
+    const isl = island({ s, r }, planes, landed, new Set(), counts);
+    isl.light(s, planes.s); isl.light(r, planes.r);
+    const cross = (request: string) => crossLeave({ vow: isl.vow, outcomeOf: (holder, id) => isl.doors.get(holder)!.outcomeOf(id) }, "face-r",
+      { vowerGroup: "face-s", bag: BAG, args: { title: "Go", fields: { title: "Go", text: "go" }, create: true, leftBy: "steward" }, act: `leave#engineer#${request}` });
+    const monday = await cross("monday");
+    expect(monday).toMatchObject({ status: "landed" });
+    expect(counts.get("Go")).toBe(1);
+    // THE RECEIVER TAKES THE PAGE AWAY. A replay of Monday's call (the same request) moves nothing; Friday's call (the same words) lands again.
+    landed.delete("Go");
+    const replay = await cross("monday");
+    expect(replay, "a replay keeps one id").toMatchObject({ status: "landed", id: (monday as { id: string }).id });
+    expect(landed.has("Go"), "a replay of one votum lands once").toBe(false);
+    const friday = await cross("friday");
+    expect(friday).toMatchObject({ status: "landed" });
+    expect((friday as { id: string }).id, "a second call is another votum").not.toBe((monday as { id: string }).id);
+    expect(landed.get("Go")).toMatchObject({ text: "go", modifier: "steward" });
+    expect(counts.get("Go")).toBe(2);
+    // THE OLD SHAPE, named: with no request id in the act, two calls of the same words read as one votum and the second moves nothing.
+    landed.delete("Go");
+    const first = await cross("same"), second = await cross("same");
+    expect((second as { id: string }).id).toBe((first as { id: string }).id);
+    landed.delete("Go");
+    await cross("same");
+    expect(landed.has("Go"), "the same act moves nothing the second time").toBe(false);
+    // THE CALL'S OWN ACT: one request, one act; two requests, two acts.
+    const call = (requestId: string) => ({ invocation: { requestId } });
+    expect(leaveAct("engineer", call("r1"))).toBe(leaveAct("engineer", call("r1")));
+    expect(leaveAct("engineer", call("r1"))).not.toBe(leaveAct("engineer", call("r2")));
+    // THE OWED ROAD: the same request keeps one id, another request another.
+    const seat = isl.seats.get("face-s")!;
+    const word = (request: string) => ({ face: "engineer", bag: BAG, args: PUT, act: `leave#engineer#${request}` });
+    const a = await restLeave(seat, word("monday"), faceIntentVerbs());
+    expect(await restLeave(seat, word("monday"), faceIntentVerbs())).toBe(a);
+    expect(await restLeave(seat, word("friday"), faceIntentVerbs())).not.toBe(a);
+  });
+
+  test("FL6 RED: a base that moved refuses in both roads and moves nothing: the lit crossing answers refused, and the owed word settles as left refused", async () => {
+    const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
+    const landed = new Map<string, Record<string, unknown>>([["Left note", { title: "Left note", text: "v1" }]]);
+    let planes = { s: plane(), r: plane() };
+    // THE LIT ROAD
+    const lit = island({ s, r }, planes, landed, new Set());
+    lit.light(s, planes.s); lit.light(r, planes.r);
+    const stale = { vowerGroup: "face-s", bag: BAG, args: { title: "Left note", fields: { title: "Left note", text: "left by the steward" }, base: "v0", leftBy: "steward" }, act: "leave#engineer#stale-lit" };
+    const refused = await crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r", stale);
+    expect(refused).toMatchObject({ status: "refused", detail: expect.stringMatching(/put-conflict/) });
+    expect(landed.get("Left note")).toMatchObject({ text: "v1" });
+    // CONTROL: the base the receiver reads lands.
+    const fresh = await crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r", { ...stale, args: { ...stale.args, base: "v1" }, act: "leave#engineer#fresh-lit" });
+    expect(fresh).toMatchObject({ status: "landed" });
+    expect(landed.get("Left note")).toMatchObject({ text: "left by the steward" });
+    // THE OWED ROAD: the receiver stands locked, the stale word rests, and when it lights the word settles as refused.
+    landed.set("Left note", { title: "Left note", text: "v2" });
+    const owedOne = island({ s, r }, planes, landed, new Set());
+    owedOne.light(s, planes.s);
+    const id = await restLeave(owedOne.seats.get("face-s")!, { face: "engineer", bag: BAG, args: { ...stale.args, base: "v0" }, act: "leave#engineer#stale-owed" }, faceIntentVerbs());
+    planes = { s: plane(planes.s.doc), r: plane(planes.r.doc) };
+    const owedTwo = island({ s, r }, planes, landed, new Set());
+    owedTwo.light(s, planes.s); owedTwo.light(r, planes.r);
+    for (let turn = 0; turn < 100; turn++) await new Promise<void>((resume) => setImmediate(resume));
+    const state = (await owedTwo.doors.get("face-s")!.describe()).view.intents.find((i) => i.id === id)!;
+    expect(state.status).toBe("answered");
+    expect((state.outcomes[0] as { entry: { body: { result: Record<string, unknown> } } }).entry.body.result).toMatchObject({ left: "refused", detail: expect.stringMatching(/put-conflict/) });
+    expect(landed.get("Left note"), "nothing moved").toMatchObject({ text: "v2" });
   });
 
   test("FL2 RED: a sender that locks before the receiver drains still lands: the vow waits for it with no refusal and pays when it lights", async () => {
@@ -132,10 +240,10 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     isl.light(r, planes.r);
     const rdoor = isl.doors.get("face-r")!;
     isl.lock(r);
-    const id = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, bag: BAG }, act: "leave#engineer" }).catch(() => "");
+    const id = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, bag: BAG }, act: "leave#engineer#req-1" }).catch(() => "");
     expect(id, "the vow needs the receiver's seat").toBe("");
     isl.light(r, planes.r);
-    const vowed = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, bag: BAG }, act: "leave#engineer" });
+    const vowed = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, bag: BAG }, act: "leave#engineer#req-1" });
     isl.lock(s);
     await isl.doors.get("face-r")!.heed();
     expect(landed.size, "the sender stands locked: the vow waits").toBe(0);
@@ -155,7 +263,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     isl.light(s, planes.s); isl.light(r, planes.r);
     const carried = async (vower: { group: string; atom: Awaited<ReturnType<typeof signer>> }, bag = BAG) => {
       const holder = plane();
-      await faceShoreVow({ seatOf: () => ({ group: "face-r", plane: holder.handle, atom: vower.atom }), vowerOf: () => vower.atom, verbs: faceIntentVerbs() })({ holder: "face-r", vower: vower.group, verb: "tiddler-put", args: { ...PUT, bag }, act: "leave#engineer" });
+      await faceShoreVow({ seatOf: () => ({ group: "face-r", plane: holder.handle, atom: vower.atom }), vowerOf: () => vower.atom, verbs: faceIntentVerbs() })({ holder: "face-r", vower: vower.group, verb: "tiddler-put", args: { ...PUT, bag }, act: "leave#engineer#req-1" });
       return (intentEntryRecordsOfGroup(holder.doc, "face-r")[0] as { body: { args: Record<string, unknown> } }).body.args;
     };
     const grant = async () => ({ ok: false, reason: "no-grant" });

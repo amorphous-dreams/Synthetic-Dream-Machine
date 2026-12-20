@@ -279,6 +279,9 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
   const answered = new Map<string, AnsweredVotum>();
   /** The refusal a drain met for a votum, by id (house-local, like the chore mark): a drain that refuses pays nothing and lands no outcome, so the vower's wait reads it here. */
   const refused = new Map<string, string>();
+  /** Doors of other faces that wait on one votum's settling: each wakes when this door lands an outcome for it or meets its refusal. */
+  const settling = new Map<string, Set<() => void>>();
+  const notifySettled = (id: string): void => { const waiting = settling.get(id); if (waiting === undefined) return; settling.delete(id); for (const wake of waiting) queueMicrotask(wake); };
   /** Sign and land one outcome; a detached door lands none, before its signing or after it, and the receipt stays owed. */
   const publish = async (id: string, verb: string, fields: Record<string, unknown>): Promise<void> => {
     if (detached) throw new Error("the door detached; the receipt stays owed");
@@ -288,6 +291,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     const face = ports.acting?.() ?? null;
     const chore = face === null ? null : choreReceiptMarkOf(choreReceiptMark({ chore: verb, face, asker: { hand: "seat", session: null, generation: null } }, face));
     if (chore) answered.set(id, { outcome: intentEntryCid(receipt), chore });
+    notifySettled(id);
   };
   /** The face gate's ticket for one answer's pass: null while the face stands dark (no actor named: every answer passes). */
   const turn = (): { done(): void } | null => (ports.admitTurn ? ports.admitTurn() : { done: () => {} });
@@ -353,7 +357,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
         catch (error) { owed.set(state.id, { verb: state.verb, fields }); ports.log(`face intent ${state.id} ran; its receipt is owed: ${String(error)}`); }
       } catch (error) {
         // A votum that waits on another face (a face not yet lit) stays open and silent: it answers at the next pass that finds the face.
-        if ((error as { owed?: unknown } | null)?.owed !== true) { refused.set(state.id, error instanceof Error ? error.message : String(error)); ports.log(`face intent ${state.id} faulted: ${String(error)}`); }
+        if ((error as { owed?: unknown } | null)?.owed !== true) { refused.set(state.id, error instanceof Error ? error.message : String(error)); ports.log(`face intent ${state.id} faulted: ${String(error)}`); notifySettled(state.id); }
       }
       finally {
         answering.done();
@@ -400,14 +404,27 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
    * where the drain met one (nothing paid); `owed` where a whole pass left the votum open with no refusal (the face stands dark to
    * its own gate, or its authority has not read yet), so it lands at the face's next lit pass.
    */
-  const outcomeOf = async (id: string): Promise<VotumOutcome> => {
-    await heed();
+  const outcomeNow = async (id: string): Promise<VotumOutcome> => {
     const view = await read();
-    if (view.intents.find((i) => i.id === id)?.status === "answered") return { status: "landed", outcome: answered.get(id)?.outcome ?? null };
+    const state = view.intents.find((i) => i.id === id);
+    if (state?.status === "answered") {
+      // A put that ran and moved nothing (its base stood stale, or its record already stood) answers refused: the vower reads what happened.
+      const result = (state.outcomes[0] as { entry?: { body?: { result?: Record<string, unknown> } } } | undefined)?.entry?.body?.result;
+      if (result?.["decision"] === "conflict") return { status: "refused", detail: "put-conflict: the base the put carried reads stale, the record moved; read it again and leave again" };
+      if (result?.["decision"] === "exists") return { status: "refused", detail: "put-exists: a record already stands there; read it, then leave again with its base" };
+      return { status: "landed", outcome: answered.get(id)?.outcome ?? null };
+    }
     const why = refused.get(id);
     return why !== undefined ? { status: "refused", detail: why } : { status: "owed" };
   };
-  return { heed, attach, describe, outcomeOf };
+  /** `outcomeNow` after one pass of this door: a caller outside every door's pass may wait on it. A door's own effect never does (it reads `outcomeNow` and `onSettled`). */
+  const outcomeOf = async (id: string): Promise<VotumOutcome> => { await heed(); return outcomeNow(id); };
+  /** Wake `wake` once this door settles the votum `id` (an outcome landed, or a refusal met), at once where it stands settled already. */
+  const onSettled = (id: string, wake: () => void): void => {
+    const waiting = settling.get(id) ?? new Set<() => void>(); waiting.add(wake); settling.set(id, waiting);
+    void outcomeNow(id).then((now) => { if (now.status !== "owed") { settling.get(id)?.delete(wake); queueMicrotask(wake); } });
+  };
+  return { heed, attach, describe, outcomeOf, outcomeNow, onSettled };
 }
 
 /** What a drain left of one votum (`outcomeOf`). */
