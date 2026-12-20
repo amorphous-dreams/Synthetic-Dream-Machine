@@ -18,7 +18,7 @@ export const discoveryResult = (result: FrameObject = {}): FrameObject => {
   return cacheResult({ supportedVersions: [MODERN_VERSION], ...result, capabilities: { ...caps, tools: { ...(frameObject(caps["tools"]) ? caps["tools"] : {}), listChanged: true } }, _meta: result["_meta"] ?? { [SERVER_INFO_KEY]: { name: "iris", version: "0" } } });
 };
 
-/** The legacy child's handshake and Iris's legacy seat answer. */
+/** The handshake road: the params a child reads at `initialize`, and the answer Iris gives a seat that opens with one. */
 export const legacyParams = (params: unknown): FrameObject => {
   const meta = modernMeta(params);
   return { protocolVersion: "2025-06-18", clientInfo: meta[INFO_KEY], capabilities: meta[CAPS_KEY] };
