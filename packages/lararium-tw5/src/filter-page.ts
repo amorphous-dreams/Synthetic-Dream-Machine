@@ -236,7 +236,7 @@ export function visitFilterOf(wiki: unknown, filter: string): VisitFilter | null
       .flatMap((op) => (op.operands ?? []).filter((o) => !o.indirect && !o.variable && o.text).map((o) => o.text!));
     return { head, body, seats: [...new Set(seats)] };
   }
-  throw refuse("the run :visit carries could not be read apart");
+  throw refuse("the run :visit carries reads as no run of this filter");
 }
 
 /**

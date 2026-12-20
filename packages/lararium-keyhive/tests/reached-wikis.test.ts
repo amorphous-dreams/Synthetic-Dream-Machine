@@ -65,7 +65,7 @@ describe("the wikis the lit faces reach", () => {
     const { ports } = await house();
     const base = ports(0);
     const seen = await reachedWikis({ ...base, seated: async (face, slug) => { if (slug === "yard") throw new Error("two realms"); return base.seated(face, slug); } });
-    expect(seen.unread).toEqual([{ wiki: "lar://yard/", reason: "the seat of mara could not be read: two realms" }, { wiki: "lar://yard/", reason: "the seat of engineer could not be read: two realms" }]);
+    expect(seen.unread).toEqual([{ wiki: "lar://yard/", reason: "no read of the seat of mara landed: two realms" }, { wiki: "lar://yard/", reason: "no read of the seat of engineer landed: two realms" }]);
     expect(seen.wikis.map((w) => w.slug)).toEqual(["daemon", "daemon", "lares", "notes"]);
   });
 

@@ -67,7 +67,7 @@ export async function reachedWikis<E>(ports: ReachedWikisPorts<E>): Promise<Wiki
     if (bound.has(slug)) {
       for (const face of [caller, ...others]) {
         try { if (await ports.seated(face, slug)) seated.push(face); }
-        catch (fault) { unread.push({ wiki: `lar://${slug}/`, reason: `the seat of ${nameOf(face)} could not be read: ${fault instanceof Error ? fault.message : String(fault)}` }); }
+        catch (fault) { unread.push({ wiki: `lar://${slug}/`, reason: `no read of the seat of ${nameOf(face)} landed: ${fault instanceof Error ? fault.message : String(fault)}` }); }
       }
     }
     if (seated.length === 0 && recipes.has(slug)) seated.push(worn);

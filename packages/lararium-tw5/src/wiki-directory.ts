@@ -97,10 +97,10 @@ function inReach(directory: WikiDirectory<unknown>): string {
   return `realms in reach: ${said(wikis.map((w) => w.realm))}; wikis: ${said(wikis.map((w) => w.slug))}; faces: ${said(wikis.flatMap((w) => [...w.faces]))}${locked.length > 0 ? `; locked: ${said(locked)}` : ""}`;
 }
 
-/** NO WIKI ANSWERS TO THE LIST, so nothing was searched: a typing slip never reads as "nothing found". */
+/** NO WIKI ANSWERS TO THE LIST, so nothing got searched: a typing slip never reads as "nothing found". */
 export const noWikis = (head: string, directory: WikiDirectory<unknown>): VerbRefusal =>
-  new VerbRefusal("visit-no-wikis", `visit-no-wikis: ${head === "" ? "no list of wikis stands before :visit" : `${head} lists no wiki`}, so nothing was searched; ${inReach(directory)}`);
+  new VerbRefusal("visit-no-wikis", `visit-no-wikis: ${head === "" ? "no list of wikis stands before :visit" : `${head} lists no wiki`}, so nothing got searched; ${inReach(directory)}`);
 
 /** A title in the list that names no wiki in reach. */
 export const notAWiki = (title: string, directory: WikiDirectory<unknown>): VerbRefusal =>
-  new VerbRefusal("visit-names-no-wiki", `visit-names-no-wiki: ${JSON.stringify(title.slice(0, 200))} names no wiki in reach, and nothing was searched; ${inReach(directory)}`);
+  new VerbRefusal("visit-names-no-wiki", `visit-names-no-wiki: ${JSON.stringify(title.slice(0, 200))} names no wiki in reach, and nothing got searched; ${inReach(directory)}`);

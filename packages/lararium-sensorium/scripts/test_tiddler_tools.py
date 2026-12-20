@@ -292,6 +292,17 @@ def test_a_line_sweep_rides_match_and_context_on_the_one_get(daemon):
     assert is_error and "filter-context-alone" in said
 
 
+def test_one_ask_of_every_wiki_rides_the_one_get(daemon):
+    """One ask visits every wiki: the filter crosses as written, and `visited` comes back beside the full addresses."""
+    t = _tools()
+    ask = "[all[wikis]] :visit[search[boat]]"
+    daemon.output = {"titles": ["lar://notes/#Notes%20boat"], "total": 1, "next": None, "asOf": "0123456789abcdef",
+                     "visited": {"asked": 4, "failed": [{"wiki": "lar://yard/", "reason": "wiki-unreached"}], "locked": ["quiet"], "unsearched": ["personal", "draft", "temp"]}}
+    read = t["get"](filter=ask)
+    assert read["titles"] == ["lar://notes/#Notes%20boat"] and read["visited"] == daemon.output["visited"]
+    assert daemon.wire() == call_line("get", {"filter": ask})
+
+
 def test_the_text_alone_rides_a_named_key_and_takes_no_parameter(daemon):
     """S3 TEXT ALONE (course/ai-surface-gestures): the CLI's `lares get title=<title> form=text` writes the text's bytes alone;
     the MCP seat reads values, so its card names the key each lens carries the text at, and `get` takes no `text`
