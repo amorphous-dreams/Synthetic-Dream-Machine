@@ -1315,3 +1315,29 @@ test("the whole-tier sweep rests each pause outside its hold; its reads run held
   assert.equal(verdict.outcome, "landed");
   assert.deepEqual(log, ["read", "rest", "pause", "held", "read", "rest", "pause", "held", "read"]);
 });
+
+test("trunk control runs the build and bake at the named trunk without pushing", async () => {
+  const w = await world();
+  try {
+    const base = g(w.origin, "rev-parse", "develop");
+    const h = hands(w, { ci: async () => ({ state: "green" }) });
+    let provisioned = 0;
+    h.provision = async () => { provisioned++; };
+    const record = { title: "control", breath: "ask", asked: "one", tags: "crest", subscribable: "land", control: "yes", at: base, target: "develop", forge: seatNow.forge, repo: seatNow.repo };
+    const open = askOf(record);
+    assert.equal(open.ask.control, true);
+    const v = await land(open, h);
+    assert.equal(v.outcome, "landed");
+    assert.equal(provisioned, 1);
+    assert.equal(h.baked.length, 1);
+    assert.equal(g(w.origin, "rev-parse", "develop"), base);
+    assert.equal(h.appends.length, 0);
+    assert.equal(h.puts.some(p => p.title === TRUNK_FACT_NOW()), false);
+    h.provision = async () => { throw new Error("trunk build fault"); };
+    const bad = await land(open, h);
+    assert.equal(bad.outcome, "refused");
+    assert.match(bad.why, /trunk build fault/);
+    assert.equal(h.puts.at(-1).fields.base, base);
+    assert.equal(g(w.origin, "rev-parse", "develop"), base);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});

@@ -878,3 +878,12 @@ describe("forge-hand.landing.hums-its-lane: a landed crest's heard marks leave w
     expect(held.get(heardOf(branch))).toMatchObject({ ready: "no", why: "no run" });
   });
 });
+
+it("trunk controls carry their target head and keep their own stable crest identity", () => {
+  const v = { forge: "node", repo: "r", branch: "develop", tier: "small" as const, heads: [], control: true as const, at: "abc1234" };
+  const msg = crestMsgOf(v);
+  expect(msg).toMatchObject({ control: "yes", at: "abc1234", "caused-by": "", subscribable: "land" });
+  expect(crestMsgOf(v).title).toBe(msg.title);
+  expect(crestMsgOf({ ...v, at: "def5678" }).title).not.toBe(msg.title);
+  expect(crestAnswerOf({ breath: "refused", base: "abc1234", why: "build broken" })).toEqual({ green: false, base: "abc1234", note: "build broken" });
+});

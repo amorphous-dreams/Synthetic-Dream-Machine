@@ -11,7 +11,7 @@ import { standIslandPort, underRoad, waveBoard, type Wave, type WavePort } from 
 import { WAVE } from "./kilo.js";
 import type { IslandCap } from "./island-caps.js";
 import { KILO_POINTER } from "./kilo-place.js";
-import { forgeTrunk, isBenchSlot, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
+import { forgeTrunk, trunkFactTitle, isBenchSlot, sameSeat, seatOfFields, type ForgeRepo } from "@lararium/mesh/config-defaults";
 import { HOUSE_FACT, trunkOf } from "./vulcan-pass.js";
 import { CREST, READYING, crestDoors, gateDoors, talosFeed, talosPass, talosWakes, talosWikiOf, type CrestDoors, type TalosTw5Wiki, type TalosWiki } from "./talos-pass.js";
 import { GitNalu } from "./talos-gates.js";
@@ -101,7 +101,7 @@ const unhanded = (): Promise<never> => Promise.reject(new Error("talos: no hand 
  */
 export const talosGates = (at: ForgeRepo, crests?: Pick<CrestDoors, "offer">, wiki?: TalosWiki): GitNalu => new GitNalu({
   forge: at.forge, repo: at.repo, branch: wiki ? () => trunkOf(wiki, at) : () => forgeTrunk(undefined, at),
-  doors: { ...(wiki ? gateDoors(wiki) : { raise: unhanded, verdict: () => {} }), offer: crests ? (votum) => crests.offer(votum) : unhanded },
+  doors: { ...(wiki ? gateDoors(wiki) : { raise: unhanded, verdict: () => {} }), offer: crests ? (votum) => crests.offer(votum) : unhanded, ...(wiki ? { trunkHead: () => wiki.get(trunkFactTitle(at))?.["head"] } : {}) },
   yieldPort: yieldToHost,
   raises: () => wiki !== undefined && sameSeat(seatOfFields(wiki.get(HOUSE_FACT)), at),
 });
@@ -139,6 +139,9 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
       for (const t of moved) { if (wiki.getTiddler(t)) crestTitles.add(t); else crestTitles.delete(t); }
       crests?.hear(moved);
       crestLands(burnView, moved);
+    }
+    for (const [key, gate] of seats) {
+      if (titles.includes(`$:/state/lares/vulcan/trunk/${key}`)) gate.trunkMoved();
     }
     // a bench slot moving judges again (a head set aside withdraws from its gates), as a seat's readying record resting does
     if (titles.some((t) => isBenchSlot(t) || t.startsWith(READYING))) judge();
