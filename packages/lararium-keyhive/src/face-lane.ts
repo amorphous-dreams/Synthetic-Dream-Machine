@@ -70,6 +70,8 @@ export interface FaceLanePorts {
 export interface FaceEnginePorts extends Pick<FaceLanePorts, "mountedKey" | "mountedOrdinal" | "lit">, Partial<Pick<FaceLanePorts, "target">> {
   /** The lit face's own engine over its own daemon documents, or null where none composes. */
   engine(face: number): Promise<Pick<FaceEngine, "tw5" | "composite"> | null>;
+  /** The door's one address fold for `verb`, so the wiki a title names reads as the call's container; absent, the args ride as given. */
+  fold?(args: Readonly<Record<string, unknown>>, ctx: VerbContext, verb: string): Promise<Readonly<Record<string, unknown>>>;
 }
 
 const bare = (did: string): string => did.trim().toLowerCase().replace(/^0x/, "");
@@ -121,11 +123,12 @@ export function faceEngineReactor(
   /** The verb over a sibling's own lane (`FACE_LANE_BAG_VERBS` naming `bag`); absent, a bag refuses as any other container. */
   laneOf?: (lane: { readonly bag: string; readonly store: LarTiddlerStore }) => VerbReactor,
 ): VerbReactor {
-  return async (args, ctx) => {
+  return async (spoken, ctx) => {
     const sibling = presenterFace(verb, ctx, ports);
-    if (sibling === "mounted") return withFace(await mounted(args, ctx), ports.mountedOrdinal());
+    if (sibling === "mounted") return withFace(await mounted(spoken, ctx), ports.mountedOrdinal());
+    const args = ports.fold === undefined ? spoken : await ports.fold(spoken, ctx, verb);
     const holds = (why: string): VerbRefusal =>
-      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face h${sibling.handleIndex} reaches its own daemon wiki alone (\`--recipe default\`, in its own engine) or its own lane by its bag; ${why}, and nothing moved.`);
+      new VerbRefusal("face-lane-holds-its-own", `face-lane-holds-its-own: ${verb} — face h${sibling.handleIndex} reaches its own daemon wiki alone (\`title=lar:///<path>\`, in its own engine) or its own lane by its bag; ${why}, and nothing moved.`);
     const bag = typeof args["bag"] === "string" ? args["bag"] : null;
     // A BAG RIDES INSIDE ITS RECIPE (affordance#/takes/container: "one layer inside the recipe's own stack"): the one call fills
     // `recipe: default` beside the bag it names, so a bag inside the face's own daemon wiki reaches its lane as a bare bag does.

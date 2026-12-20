@@ -1908,7 +1908,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       const engineOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: leaveOver(ctx), ...(realmLabels === undefined ? {} : { realmLabels }), directory, wikis: namedWikiEnginesOf(ctx, memeOpts) };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
-        visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
+        visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), { ...enginePorts, fold: (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx) },
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make);
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
       const projects = visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor);

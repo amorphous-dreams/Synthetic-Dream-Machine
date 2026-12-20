@@ -98,6 +98,12 @@ describe("each hat reached by name: a lit sibling's own engine answers the tiddl
         mountedKey: () => MOUNT, mountedOrdinal: () => 0,
         lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null),
         engine: async (face: number) => (engines.get(face) as never) ?? null,
+        // The door's one fold, over an island that names every wiki by its own word.
+        fold: async (args) => {
+          const { title, ...rest } = args;
+          const wiki = typeof title === "string" ? /^lar:\/\/([^/]*)\/$/.exec(title)?.[1] : undefined;
+          return wiki === undefined ? args : { ...rest, recipe: wiki === "" ? "default" : wiki };
+        },
       });
     const ctx = (presenter?: string) => ({ ...(presenter !== undefined ? { presenter } : {}), local: true }) as never;
     return { reactor, ran, ctx };
@@ -137,10 +143,16 @@ describe("each hat reached by name: a lit sibling's own engine answers the tiddl
 
   it("ITS OWN WIKI ALONE: a sibling naming another wiki, a bag or a realm refuses face-lane-holds-its-own before any engine runs", async () => {
     const r = engineRig();
-    for (const args of [{ recipe: "garden" }, { bag: "lar:///ha.ka.ba/bags/daemon-rel-b" }, { recipe: "default", realm: "r" }, {}]) {
+    for (const args of [{ title: "lar://garden/" }, { recipe: "garden" }, { bag: "lar:///ha.ka.ba/bags/daemon-rel-b" }, { recipe: "default", realm: "r" }, {}]) {
       await expect(r.reactor({ title: "T", ...args }, r.ctx(`0x${SIB}`)), JSON.stringify(args)).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
     }
     expect(r.ran).toEqual([]);
+  });
+
+  it("RED: A SIBLING NAMES ITS OWN WIKI BY ADDRESS: `title=lar:///` folds before the lane reads the container, so its own engine answers", async () => {
+    const r = engineRig();
+    expect(await r.reactor({ title: "lar:///" }, r.ctx(`0x${SIB}`))).toMatchObject({ decision: "put", face: 1 });
+    expect(r.ran).toEqual(["engine:engine-h1:composite-h1"]);
   });
 });
 
