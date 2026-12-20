@@ -811,7 +811,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   const sweepCi = (branch, sha, tree) => ciSweepRead(branch, sha, { tree });
   const crests = forgeCrests;
   const notify = async (stream, cause, note) => {
-    const { stdout } = await exec("lares", ["msg", "recipe=forge", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", `to=${stream}`, `caused-by=${cause}`, `note=${note}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+    const { stdout } = await exec("lares", ["msg", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", `to=${stream}`, `caused-by=${cause}`, `note=${note}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
     const result = JSON.parse(stdout);
     if (result.ok !== true) throw new Error(`the maker's msg refused: ${stdout.slice(0, 300)}`);
   };
