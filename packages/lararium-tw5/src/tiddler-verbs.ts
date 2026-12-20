@@ -1617,12 +1617,18 @@ export const makeWikiRenderOutReactor = everyWiki("wiki-render-out-prepare", tru
   return { recipe: anchor.recipe, files, skipped };
 });
 
-/** The titles a wikitext source transcludes by name: `{{Title}}`, `{{Title||Template}}` and `$tiddler="Title"`; a computed name (`<<var>>`, `{{ref}}`) names none. */
-function transclusionTargetsOf(source: string): string[] {
+/** The titles a source transcludes by name, as the wiki's own parser reads it: a computed name, a filter and a code block name none. */
+function transclusionTargetsOf(wiki: EngineWiki, type: string, source: string): string[] {
   const found = new Set<string>();
-  for (const m of source.matchAll(/\{\{([^{}|]+)(?:\|\|([^{}]*))?\}\}/g)) { found.add(m[1]!.trim()); if (m[2]) found.add(m[2].trim()); }
-  for (const m of source.matchAll(/\$tiddler\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) found.add((m[1] ?? m[2] ?? "").trim());
-  return [...found].filter((t) => t !== "" && !t.includes("<<") && !t.includes("{{"));
+  const walk = (nodes: readonly ParseNode[] | undefined): void => {
+    for (const node of nodes ?? []) {
+      const target = node.type === "transclude" ? node.attributes?.["$tiddler"] : undefined;
+      if (target?.type === "string" && typeof target.value === "string" && target.value !== "") found.add(target.value);
+      walk(node.children);
+    }
+  };
+  walk(wiki.parseText(type, source).tree as readonly ParseNode[]);
+  return [...found];
 }
 
 export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: TiddlerVerbOptions): VerbReactor => {
@@ -1659,7 +1665,7 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
     // wiki does not hold, refuses by name. A template that truly renders nothing (every target stands and reads) stays blank.
     if (rendered === "") {
       const source = title !== null ? String(wiki.getTiddler(title)?.fields["text"] ?? "") : span!;
-      for (const target of transclusionTargetsOf(source)) {
+      for (const target of transclusionTargetsOf(wiki, WIKITEXT, source)) {
         const held = wiki.tiddlerExists(target) || wiki.isShadowTiddler(target);
         if (!held) throw new VerbRefusal("render-template-absent", `render-template-absent: the render transcludes "${target}", which stands in no layer of wiki "${anchor.recipe}" now; it answered blank where it would have rendered. Ask again once the record lands.`);
         if (!view.tiddlerExists(target)) throw new VerbRefusal("render-template-withheld", `render-template-withheld: the render transcludes "${target}", which this reader may not read (its bag answered no grant), so it would have answered blank.`);
