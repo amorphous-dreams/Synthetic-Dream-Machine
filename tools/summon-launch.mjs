@@ -178,7 +178,7 @@ export const LANAI_CODEX_RULES = [
  * IRIS'S EAR, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture;
  * lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity): a doors-only body reads no checkout's project settings
  * where it wakes, so the launch hands it the house's one hearing hook itself (`--settings`), the same script every hand runs
- * (`lares-hear-hook.mjs`): PostToolUse pours the ewer and hears, UserPromptSubmit hears, Stop names a pending count; SessionEnd and
+ * (`lares-hear-hook.mjs`): PostToolUse asks the seat and hears, UserPromptSubmit hears, Stop names a pending count; SessionEnd and
  * PostCompact hum the body's stream (`--summoned`). A forge body reads the bench's `.claude/settings.json`, whose repo items
  * (`claude.hear-*`, `claude.hum-*`) seat the same hooks.
  */

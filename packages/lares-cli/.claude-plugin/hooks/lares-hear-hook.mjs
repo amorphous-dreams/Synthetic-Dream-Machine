@@ -4,58 +4,36 @@
  * the house's one hearing hook for Claude, Codex and Copilot alike, the host read off its stdin's shape and answered in its
  * own (`lares-host-core.mjs`), the event off the input (Copilot hands none, so its seat names it as the first argument).
  *
- *   PostToolUse       the ewer pours (`tools/ewer-pour.mjs`, where the checkout carries it) and the body HEARS
- *                     (`lares-hear-core.mjs`): what moved on its stream, its sibling streams, its shrine's #/intent and
- *                     #/kulana and its inbox (the one msg shape), handed as ONE block beside the pour; nothing moved, nothing
- *                     handed; the call's own words keep its own ah from echoing back. Post, never Pre: Pre runs before a
- *                     call the model already chose and reads as a gate on every call; Post lands where the next choice forms.
+ *   PostToolUse       the body HEARS: it asks its seat (`lares-ear-seat.mjs`, the one standing connection `lares mcp aho` holds
+ *                     to the house) over the seat's local socket, and hands what moved on its stream, its sibling streams, its
+ *                     shrine's #/intent and #/kulana and its inbox as ONE block; nothing moved, nothing handed; the call's own
+ *                     words keep its own ah from echoing back. Post, never Pre: Pre reads as a gate on every call.
  *   UserPromptSubmit  the same hearing, for the gap between turns.
  *   Stop              a pending count alone (`systemMessage`), the cursor unmoved; it never blocks the stop.
  *
  * A familiar's own session (no summons, a title that names its stream) hears the same way once its bell rings
  * (`lares-hear-bell.mjs`). Any other body no summons names hears nothing; an arm (its input names `agent_id`) hears the stream its
- * start recorded (lar:///iris.arm.wakes), and nothing where none stands. Every read rides the projected files (`lares-hear-disk.mjs`), no child spawned; any fault leaves the hook silent and exits 0: hearing never stops a tool call.
+ * start recorded (lar:///iris.arm.wakes), and nothing where none stands. The hook spawns nothing and reads no house: no seat standing,
+ * it says so in one line and hands nothing, and no clock decides. Any fault leaves the hook silent and exits 0.
  */
 import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contextAnswer, eventOf, hostOf, noticeAnswer, sessionOf } from "./lares-host-core.mjs";
-import { diskDoors } from "./lares-hear-disk.mjs";
-import { hearOnce, pendingLine, saidOf, summonedOf } from "./lares-hear-core.mjs";
+import { askSeat, earSocketPath } from "./lares-ear-seat.mjs";
+import { pendingLine, saidOf, summonedOf } from "./lares-hear-core.mjs";
 import { armTranscriptOf, briefOf, lateArmWake } from "./lares-arm-core.mjs";
 import { familiarMark, keepBell, readBell, rings, shrineDigest } from "./lares-hear-bell.mjs";
 import { hookHouseRoot, surfaceText } from "./lares-house-root.mjs";
 import { armWakePath, hookInput, liveArmWake, readState, stateDirOf, statePathOf, summonedEnv, writeArmWake } from "./lares-spirit-core.mjs";
 
-/** The live deps: the house root's projected files, never a spawned child (`lares-hear-disk.mjs`); a silent ear where no root stands. */
-const liveDeps = () => ({ doors: diskDoors(hookHouseRoot(process.env, surfaceText(process.env))), ewer: ewerPour });
-
-/** The ewer's pour, where this checkout carries it (a hook beside a bare `lares` install carries no ewer). */
-async function ewerPour(_session, env = process.env) {
-  const at = new URL("../../../../tools/ewer-pour.mjs", import.meta.url);
-  if (!existsSync(fileURLToPath(at))) return null;
-  try {
-    const ewer = await import(at.href);
-    const text = await ewer.pour({ env });
-    return text === null ? null : ewer.ewerText(text);
-  } catch { return null; }
+/** The live ask: the seat standing for this stream under the house root, or null where none answers (or no root stands named). */
+function seatAsk(at, ask) {
+  const root = hookHouseRoot(process.env, surfaceText(process.env));
+  return root === null ? Promise.resolve(null) : askSeat(earSocketPath(root, at.address), ask);
 }
 
-/**
- * The pour this very call's answer already carried: the MCP seat lays it as one text block of its own, leading with the ewer's
- * head, and both seats share the pour's cursor. So the hearing hands none of its pins again. Blank where the answer carried none.
- */
-export function carriedPour(input) {
-  const found = [];
-  const walk = (v, depth) => {
-    if (depth > 6 || v === null || v === undefined) return;
-    if (typeof v === "string") {
-      if (v.startsWith("Iris's ewer pours ")) found.push(v);
-      else if (/^\s*[{[]/.test(v)) { try { walk(JSON.parse(v), depth + 1); } catch { /* words alone */ } }
-    } else if (typeof v === "object") for (const x of Object.values(v)) walk(x, depth + 1);
-  };
-  walk(input?.tool_response ?? input?.tool_result ?? input?.toolResult ?? null, 0);
-  return found.join("\n");
-}
+/** The one line a body hears where no seat stands for its stream. */
+export const unseatedLine = (at) => `Iris: no seat stands for ${at.title} (\`lares mcp aho\` holds the ear); nothing heard.`;
 
 /** An arm's brief off its own transcript: the first user message, inside the transcript's head. */
 function armBriefOf(input) {
@@ -65,25 +43,18 @@ function armBriefOf(input) {
   try { const head = Buffer.alloc(1024 * 1024); return briefOf(head.toString("utf8", 0, readSync(fd, head, 0, head.length, 0))); } finally { closeSync(fd); }
 }
 
-/** One run: the answer line to print, or null for silence. `deps` lets a test hand its own doors and ewer. */
-export async function hear(input, env, argv, deps = liveDeps()) {
+/** One run: the answer line to print, or null for silence. `ask` lets a test stand in for the seat. */
+export async function hear(input, env, argv, ask = seatAsk) {
   const at = summonedOf(env);
   if (at === null) return null;
   const host = hostOf(input, env);
   const event = eventOf(input, argv[2] ?? null);
-  if (event === "Stop") {
-    const { pending } = hearOnce(at, deps.doors, { move: false });
-    return pending > 0 ? noticeAnswer(host, pendingLine(at, pending)) : null;
-  }
-  if (event !== "PostToolUse" && event !== "UserPromptSubmit") return null;
-  const poured = event === "PostToolUse" ? await deps.ewer(sessionOf(input), env) : null;
+  if (event !== "Stop" && event !== "PostToolUse" && event !== "UserPromptSubmit") return null;
   // THE CALL'S OWN WORDS: a line this very call landed in the stream reads as this body's own ah, never heard back.
-  const said = event === "PostToolUse" ? saidOf(input) : "";
-  const carried = event === "PostToolUse" ? carriedPour(input) : "";
-  const skip = (title) => (poured !== null && poured.includes(title)) || carried.includes(`name=\`${title}\``);
-  const { block } = hearOnce(at, deps.doors, { said, skip });
-  const parts = [poured, block].filter((p) => p !== null);
-  return parts.length === 0 ? null : contextAnswer(host, event, parts.join("\n\n"));
+  const answer = await ask(at, { event, said: event === "PostToolUse" ? saidOf(input) : "" });
+  if (event === "Stop") return answer !== null && answer.pending > 0 ? noticeAnswer(host, pendingLine(at, answer.pending)) : null;
+  if (answer === null) return contextAnswer(host, event, unseatedLine(at));
+  return answer.block === null ? null : contextAnswer(host, event, answer.block);
 }
 
 /** The stream a main session's title names, as a summons spells it; null for an arm, a summoned body or any other session. */
@@ -93,7 +64,7 @@ export function familiarOf(input, env, dir) {
 }
 
 /** A familiar's hearing: its bell first, then the one road (`hear`) where it rings. */
-export async function hearFamiliar(input, env, argv, root, mark, deps = liveDeps()) {
+export async function hearFamiliar(input, env, argv, root, mark, ask = seatAsk) {
   const path = statePathOf(stateDirOf({ LAR_ROOT: root }, null), sessionOf(input))?.replace(/stop-([^/]*)$/, "bell-$1") ?? null;
   if (path === null) return null;
   const event = eventOf(input, argv[2] ?? null);
@@ -101,8 +72,7 @@ export async function hearFamiliar(input, env, argv, root, mark, deps = liveDeps
   const bell = readBell(path);
   if (!rings(bell, digest, event)) return null;
   let answered = true;
-  const read = (filter, recipe) => { const got = deps.doors.read(filter, recipe); if (got === null) answered = false; return got; };
-  const line = await hear(input, { ...env, LARES_SUMMONED: mark }, argv, { ...deps, doors: { ...deps.doors, read } });
+  const line = await hear(input, { ...env, LARES_SUMMONED: mark }, argv, async (at, a) => { const got = await ask(at, a); answered = got !== null; return got; });
   // A Stop counts and moves nothing, so its ring stays for the next call to hand.
   if (event !== "Stop") keepBell(path, bell, digest, answered);
   return line;

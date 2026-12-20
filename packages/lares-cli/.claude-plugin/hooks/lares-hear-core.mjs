@@ -230,11 +230,11 @@ export function hearBlock(at, moved) {
 
 /**
  * One hearing. `deps.read(filter, recipe)` answers `{title: fields}` (a bare string reads as the text; null where the door
- * refused); `deps.write(title, text)` lays the cursor. `move=false` (Stop) reads the count and moves nothing; `skip(title)`
- * names a pin another pour already handed this call; `said` carries the call's own words (`saidOf`). Answers `{ block, pending }`:
+ * refused); `deps.write(title, text)` lays the cursor. `move=false` (Stop) reads the count and moves nothing; `said` carries the
+ * call's own words (`saidOf`). Answers `{ block, pending }`:
  * the block to hand (null where nothing moved), the count moved.
  */
-export function hearOnce(at, deps, { move = true, skip = () => false, said = "" } = {}) {
+export function hearOnce(at, deps, { move = true, said = "" } = {}) {
   const ear = earTitle(at);
   const realm = deps.read(`[[${at.title}]] [prefix[${at.shrine}/]] ${inboxFilter(at)}`, at.recipe);
   if (realm === null) return { block: null, pending: 0 };
@@ -261,10 +261,9 @@ export function hearOnce(at, deps, { move = true, skip = () => false, said = "" 
   const all = movedOf(pins, was, said);
   if (!move) return { block: null, pending: all.length };
   if (!changed) return { block: null, pending: 0 };
-  // A pin the ewer already poured this call (`skip`), and this body's own ah, move the cursor with the rest and hand no line.
-  const moved = all.filter((m) => !skip(m.title));
+  // This body's own ah moves the cursor with the rest and hands no line.
   deps.write(ear, JSON.stringify({ stream: at.title, pins: now }));
-  return { block: moved.length === 0 ? null : hearBlock(at, moved), pending: moved.length };
+  return { block: all.length === 0 ? null : hearBlock(at, all), pending: all.length };
 }
 
 /** Stop's notice: a pending count alone, never the block and never a stop held. */

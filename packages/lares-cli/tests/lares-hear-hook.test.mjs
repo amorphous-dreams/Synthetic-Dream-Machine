@@ -2,13 +2,13 @@
  * lares-hear-hook — THE BODY HEARS BETWEEN CALLS, EVERY HAND (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity):
  * one hook for PostToolUse, UserPromptSubmit and Stop, every host (Claude, Codex, Copilot) read off its stdin and answered in its
  * own shape. A change hands one block once; no change hands nothing; a second call after delivery hands nothing; the cursor
- * rests in a record. The doors and the ewer ride injected, so no CLI runs.
+ * rests with the seat. The doors and the seat ride injected, so no CLI runs.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { contextAnswer, eventOf, hostOf, noticeAnswer } from "../.claude-plugin/hooks/lares-host-core.mjs";
 import { earTitle, hearOnce, inboxFilter, movedLine, markOf, saidOf, siblingOf, slotBody, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
-import { hear } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
+import { hear, unseatedLine } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
 
 const PET = "iris-sprite-awakens";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/hooks.serve.every-hand`;
@@ -45,7 +45,8 @@ function island({ stream = "orders", shrine = null, inbox = {} } = {}) {
 
 const at = summonedOf(ENV);
 const POST = { hook_event_name: "PostToolUse", session_id: "s1", permission_mode: "default" };
-const nobody = { ewer: async () => null };
+/** A seat standing over an island's doors, as the hook asks it. */
+const seatOver = (doors) => async (_at, { event, said }) => hearOnce(at, doors, { move: event !== "Stop", said });
 
 test("the summons names the stream, its shrine, its realm and a cursor record in the seat class", () => {
   assert.deepEqual(at, { pet: PET, title: STREAM, address: ADDRESS, shrine: SHRINE, bearing: "hooks.serve.every-hand", recipe: "forge" });
@@ -105,14 +106,6 @@ test("Stop reads a pending count and moves nothing; the next call still hands th
   assert.match(hearOnce(at, i.doors).block, /orders, retold/);
 });
 
-test("a pin the ewer already poured moves the cursor and hands no second line", () => {
-  const i = island();
-  hearOnce(at, i.doors);
-  i.records.forge[STREAM].text = "orders moved";
-  assert.deepEqual(hearOnce(at, i.doors, { skip: (t) => t === STREAM }), { block: null, pending: 0 });
-  assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "the cursor moved with it");
-});
-
 test("a pin's line reads its appended tail, else its whole text; a slot reads between its marks", () => {
   assert.equal(movedLine("a\nb\nc", markOf("a\n")), "b");
   assert.equal(movedLine("rewritten", markOf("other")), "rewritten");
@@ -143,27 +136,27 @@ test("the hook: every host hears the same change once, in its own shape; silence
     [{ hook_event_name: "UserPromptSubmit", permission_mode: "default" }, [], (o) => o.hookSpecificOutput.additionalContext],
   ]) {
     const i = island();
-    const deps = { doors: i.doors, ...nobody };
+    const deps = seatOver(i.doors);
     assert.equal(await hear(input, ENV, argv, deps), null, "the first hearing lays the cursor");
     i.records.forge[STREAM].text = "orders\nnew word";
     assert.match(shape(JSON.parse(await hear(input, ENV, argv, deps))), /· your stream · .* · new word$/);
     assert.equal(await hear(input, ENV, argv, deps), null);
   }
   const i = island();
-  assert.equal(await hear(POST, {}, [], { doors: i.doors, ...nobody }), null);
+  assert.equal(await hear(POST, {}, [], seatOver(i.doors)), null);
   assert.deepEqual(i.reads, [], "no summons reads nothing");
-  assert.equal(await hear({ hook_event_name: "PreToolUse" }, ENV, [], { doors: i.doors, ...nobody }), null, "Pre never hears: it would gate every call");
+  assert.equal(await hear({ hook_event_name: "PreToolUse" }, ENV, [], seatOver(i.doors)), null, "Pre never hears: it would gate every call");
 });
 
-test("the hook: the ewer's pour leads the block in one context; Stop only notices", async () => {
+test("the hook: no seat says so in one line and hands nothing; Stop only notices", async () => {
   const i = island();
-  await hear(POST, ENV, [], { doors: i.doors, ewer: async () => null });
+  const unseated = async () => null;
+  assert.deepEqual(JSON.parse(await hear(POST, ENV, [], unseated)), { hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: unseatedLine(at) } });
+  assert.equal(await hear({ hook_event_name: "Stop" }, ENV, [], unseated), null);
+  await hear(POST, ENV, [], seatOver(i.doors));
   i.records.forge[STREAM].text = "orders\nmoved";
-  const out = JSON.parse(await hear(POST, ENV, [], { doors: i.doors, ewer: async () => "Iris's ewer pours: a sibling breathed" }));
-  assert.match(out.hookSpecificOutput.additionalContext, /^Iris's ewer pours: a sibling breathed\n\nIris hears 1 moved/);
-  i.records.forge[STREAM].text = "orders\nmoved\nagain";
-  assert.deepEqual(JSON.parse(await hear({ hook_event_name: "Stop" }, ENV, [], { doors: i.doors, ...nobody })), { systemMessage: `Iris: 1 unheard on ${STREAM}; the next tool call or turn hands them.` });
-  assert.match(JSON.parse(await hear(POST, ENV, [], { doors: i.doors, ...nobody })).hookSpecificOutput.additionalContext, /again/);
+  assert.deepEqual(JSON.parse(await hear({ hook_event_name: "Stop" }, ENV, [], seatOver(i.doors))), { systemMessage: `Iris: 1 unheard on ${STREAM}; the next tool call or turn hands them.` });
+  assert.match(JSON.parse(await hear(POST, ENV, [], seatOver(i.doors))).hookSpecificOutput.additionalContext, /moved/);
 });
 
 const SIBLING = `${SHRINE}/wake.reads.one-card`;
@@ -244,7 +237,7 @@ test("EWER: the one msg shape reads by its fields: a text-less papalohe msg name
 
 test("EWER, the hook: a PostToolUse whose call landed the body's own ah stays silent", async () => {
   const i = island({ stream: "orders\n" });
-  const deps = { doors: i.doors, ...nobody };
+  const deps = seatOver(i.doors);
   assert.equal(await hear(POST, ENV, [], deps), null);
   i.records.forge[STREAM].text = "orders\nah · my own breath\n";
   assert.equal(await hear({ ...POST, tool_name: "Bash", tool_input: { command: "lares spirit ah iris-sprite-awakens add='ah · my own breath'" } }, ENV, [], deps), null);
@@ -269,21 +262,4 @@ test("A MSG POURS WHOLE (msg-carries-whole-words): a wire msg's cause holds the 
   assert.match(block, /msg\/hear\/2a2a2a2a2a2a2a · first line: carry the ewer's road whole\n    second /);
   assert.doesNotMatch(block, /long tail long tail/, "a sibling's ah hands its first line alone");
   assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "delivered once");
-});
-
-// iris-lays-the-pour-beside-her-answer: the MCP seat lays the pour as a block of its own answer and moves the ewer's cursor, so
-// the hook's ewer stays dry on that same call. The hearing reads the block off the call's response and hands those pins no twice.
-test("a pin this call's MCP answer already poured is heard once, from the answer, and its cursor moves", async () => {
-  const sib = `${SHRINE}/herm.road.tended`;
-  const i = island();
-  i.records.forge[sib] = { text: "sib-1" };
-  const deps = { doors: i.doors, ...nobody };
-  const post = (tool_response) => hear({ ...POST, tool_name: "mcp__lares__get", tool_response }, ENV, ["node", "hook"], deps);
-  await post([]);
-  i.records.forge[sib].text = "sib-1\nthe sibling's new word";
-  const block = `Iris's ewer pours what moved on your wired pins since your last tool call:\n\n<<~ has name=\`${sib}\` params=\`moved/1\`>>`;
-  assert.equal(await post([{ type: "text", text: "the answer" }, { type: "text", text: block }]), null);
-  assert.equal(await post([]), null, "the cursor moved with it");
-  i.records.forge[sib].text += "\na later word";
-  assert.match((await post([{ type: "text", text: "the answer" }])) ?? "", /a later word/);
 });
