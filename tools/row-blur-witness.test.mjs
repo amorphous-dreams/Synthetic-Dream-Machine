@@ -88,3 +88,8 @@ test("LIVE: the tree reads exactly at its floor", () => {
   const r = spawnSync(process.execPath, [join(ROOT, "tools/row-blur-witness.mjs")], { cwd: ROOT, encoding: "utf8" });
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
+
+test("a roster may list this witness by name; the bare word beside it still counts", () => {
+  assert.equal(readText("BARE=(row-blur-witness)").tokens, 0);
+  assert.equal(readText("row-blur-witness reads each row").tokens, 1);
+});

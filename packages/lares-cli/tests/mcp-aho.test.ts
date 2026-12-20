@@ -88,6 +88,17 @@ async function opened(pacing: { firstMs: number; capMs: number } = { firstMs: 5,
 }
 
 describe("the aho's Node binding, over a fake child", () => {
+  it("first rushed list waits for the spawned child's catalog", async () => {
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr });
+    const client = wire((line) => stdin.write(line), stdout);
+    client.send({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
+    client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    client.send({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    const list = await client.next((f) => f["id"] === 2);
+    expect(list).toMatchObject({ result: { tools: [{ name: "echo" }, { name: "hang" }, { name: "die" }] } });
+    expect(client.frames.findIndex((f) => f["id"] === 1)).toBeLessThan(client.frames.findIndex((f) => f["id"] === 2));
+  });
   it("seat-outlives-child: the child killed three times over leaves the seat open and the client's stream whole", async () => {
     const s = await opened();
     expect(s.init["result"]).toMatchObject({ serverInfo: { name: "fake-surface" }, capabilities: { tools: { listChanged: true } } });

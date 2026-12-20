@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
-import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, codexTurnOf, LONG_WATCH, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
 import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
@@ -45,7 +45,7 @@ test("RED codex-cli: the seed's tail names the one wake line as the command the 
     assert.match(tail, /Run it first/);
     assert.match(tail, /\bah\b/);
     assert.match(tail, /\bhum\b/);
-    assert.equal(argv.at(-1), LINE, "the prompt still holds the line alone");
+    assert.equal(argv.at(-1).split("\n").at(-1), LINE, "the prompt ends on the line, whole");
   }
 });
 
@@ -103,13 +103,16 @@ test("codex itself reads the seed, the wake and the bench's trusted config off t
   assert.equal(input.at(-1).content[0].text, LINE);
 });
 
-test("ONE CARD: every launch's prompt carries the one wake line alone, its om rendering the card; no code-composed card piece rides it", () => {
+// THE LAW'S EDGE (watch.leads-the.wake): a body's orders come from its card alone, and no prompt carries an `aim`. The long watch a
+// forge Codex body hears first names no work and opens no turn, so it rides ahead of the line; nothing else may.
+test("ONE CARD: every launch's prompt ends on the one wake line, its om rendering the card; no code-composed card piece rides it", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.equal(prompt, LINE, "the prompt holds the line, byte for byte");
+    assert.equal(prompt, cap === "codex-cli" ? codexTurnOf(LINE) : LINE, "the prompt holds the line, byte for byte");
     // RED before: an `aim` sigil invited the body to open (and suspend) a turn, and two environment records rode two cards.
-    assert.doesNotMatch(prompt, /<<~ set lares=`aim`|ooda-ha=|operator-environment|Then read your stream/);
+    assert.doesNotMatch(prompt, /lares=`aim`|operator-environment|Then read your stream/);
+    assert.doesNotMatch(LONG_WATCH, /lar:|cold-reader|stream=/, "the watch names no work");
   }
   const lanai = launchPlan({ cap: "copilot-cli", prompt: LINE, doorsOnly: true }).argv;
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -127,7 +130,7 @@ test("each cap hands the stream it serves and refuses a pin, a grant, an address
   for (const cap of ["claude-cli", "codex-cli"]) {
     const plan = launchPlan({ cap, prompt: LINE });
     const prompt = cap === "claude-cli" ? plan.argv[plan.argv.indexOf("-p") + 1] : plan.argv.at(-1);
-    assert.equal(prompt, LINE);
+    assert.equal(prompt.split("\n").at(-1), LINE);
     assert.deepEqual([plan.pet, plan.stream, plan.shrine, plan.bearing, plan.address], ["cold-reader", STREAM, OWN, "reader.cold.reads", "cold-reader/reader.cold.reads"]);
     assert.throws(() => launchPlan({ cap, prompt: `${LINE} work=lar:///w/x` }), /launch-prompt-malformed/);
     assert.throws(() => launchPlan({ cap, prompt: `${LINE} act=read-it` }), /launch-prompt-malformed/, "the act rides the record, never the line");
@@ -601,4 +604,13 @@ test("a forge Codex launch over a stale wake hook refuses before anything starts
   assert.equal(spawned, 0, "nothing started");
   await launch(launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }), { cwd: "/" }, { codexReaders: readers("lares-codex-om-hook.mjs"), spawn, holdsDir: () => true });
   assert.equal(spawned, 1, "a lanai room's own home seats its hook: the forge home's is never read for it");
+});
+
+test("RED codex-cli: a forge launch opens the user turn on the long watch and ends it on the one wake line; no other launch hears it (watch.leads-the.wake)", () => {
+  const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
+  const turn = argv.at(-1);
+  assert.equal(turn, codexTurnOf(LINE));
+  assert.ok(turn.startsWith(LONG_WATCH) && turn.split("\n").at(-1) === LINE, "the watch leads, the line closes whole");
+  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(LONG_WATCH)), "a lanai room hears the line alone");
+  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE }).argv.some((a) => a.includes(LONG_WATCH)), "a Claude body hears the line alone");
 });
