@@ -23,7 +23,7 @@ import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import type { PortIslandToVesselMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
-import { Repo }                              from "@automerge/automerge-repo";
+import { openRepo, type Repo }               from "@lararium/mesh/automerge-repo";
 import { StrictIndexedDBStorageAdapter, idbOpenBlocked } from "./strict-idb-adapter.js";
 import { browserDeviceFiling } from "./browser-device-filing.js";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
@@ -1038,13 +1038,14 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // so no read reaches a store the teardown already closed, and the Repo it stood presented nothing.
   let wornFaceSettles!: (face: string | null) => void;
   const wire = wireIdentityOf({ store: sealedRest.store, face: new Promise<string | null>((settle) => { wornFaceSettles = settle; }) });
-  const repo = new Repo({
+  const repo = openRepo({
+    signer: null,
     storage: wire.storage,
     peerId: wire.peerId,
     // The verdict seats on announce AND access (the announce-only lie the node measured in
     // share-policy-is-access.test.ts); `browserShareConfig` composes it through mesh's one law.
     // The gate rides by READER: it arms at the spore crossing below, after this Repo stands.
-    shareConfig: browserShareConfig(relayPeers, () => fedGate, {
+    share: browserShareConfig(relayPeers, () => fedGate, {
       isSibling: (peerId) => Boolean(siblings?.provenKeyOf(peerId as PeerId)),
       gate: () => siblingGate,
       // THE DYAD'S SHADOW (kapae#/reach): a sibling whose device the fleet root set aside reaches nothing.
