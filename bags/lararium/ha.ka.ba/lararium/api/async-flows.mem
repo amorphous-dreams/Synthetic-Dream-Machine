@@ -7,7 +7,7 @@
 cacheable = true
 hydrate   = true
 namespace = "&#x0950; &#x0901;"
-role      = "the async/long-running CLI flow contract for lares — submit→request-id→status/watch/wait/cancel over a 5-state terminal-once job machine; progress as ONE event stream the dual renderer splits (TTY bar/spinner on stderr · NDJSON progress off-TTY), result alone on stdout; heartbeat-not-hard-fail timeouts (exit 124), durable-id = idempotency = no-loss; mapped onto the infra we already hold (mempalace daemon-jobs + durable summons/outcome by requestId + render dual-surface)"
+role      = "the async/long-running CLI flow contract for lares — submit→request-id→status/watch/wait/cancel over a 5-state terminal-once job machine; progress as ONE event stream the dual renderer splits (TTY bar/spinner on stderr · NDJSON progress off-TTY), result alone on stdout; living-line-not-hard-fail timeouts (exit 124), durable-id = idempotency = no-loss; mapped onto the infra we already hold (mempalace daemon-jobs + durable summons/outcome by requestId + render dual-surface)"
 tags      = ["api/pono/meme", "api/lararium"]
 title     = "lar:///ha.ka.ba/lararium/api/async-flows"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -79,7 +79,7 @@ The load-bearing split (every source agrees): ''stdout = the machine-readable''
 ''result (the API contract); progress + diagnostics → stderr.'' Switch on `isatty`.
 One progress event stream; the existing renderer splits it:
 
-* ''TTY (human):'' a redrawing bar / spinner / elapsed-heartbeat on ''stderr''
+* ''TTY (human):'' a redrawing bar / spinner / elapsed count on ''stderr''
   (`\r` rewrite, animation only when isatty) — stdout stays clean.
 * ''off-TTY / `json=true` (agent):'' ''NDJSON progress lines'' (Terraform `apply_progress`
   + BuildKit `rawjson` shape), result alone on stdout:
@@ -102,7 +102,7 @@ payload on stdout off-TTY or under `json=true`); the progress stream reads UNBUI
 * ''Never silent:'' show something in <100ms; never a blank wait (clig.dev).
 * ''Determinate'' (count/total → % · bar · ETA) when the job knows its total — the swarm
   mine knows "9 spirits," a sweep knows its file count. ''Indeterminate'' (spinner /
-  elapsed-seconds heartbeat) when it knows none.
+  elapsed-seconds count) when it knows none.
 * ''ETA'' by an ''exponential moving average of per-item rate'' (tqdm) — recent items
   weighted, so ETA tracks rate changes without jitter.
 
@@ -112,7 +112,7 @@ payload on stdout off-TTY or under `json=true`); the progress stream reads UNBUI
 
 !! Timeouts · Cancellation · Resumability
 
-* ''Heartbeat, not hard-fail.'' The 2-minute silent overrun cure: the work lives in
+* ''A living line, not a hard fail.'' The 2-minute silent overrun cure: the work lives in
   the daemon-job (unbounded; its own log speaks its progress); the foreground `wait --timeout` returns
   a ''structured "still running, here's progress"'' (with the requestId + current
   `{phase,done,total,eta}`), never killing the work.
@@ -175,6 +175,6 @@ write toward; it describes no current emission.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;p_QE7og5hFLxKVs0_UTQjGdxT0w2p7FFaZQJSZ5oTr8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;o88MQceWiUt9rxXCguVzHCZGmH5h6Lj2eV7EpctivJ0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

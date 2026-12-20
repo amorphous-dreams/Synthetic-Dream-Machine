@@ -89,7 +89,7 @@ A realm's standing rides ''per-writer lease slots'' — one slot per face, the e
 over all of them. That shape lets a low roll cost nothing and a high one converge without a
 coordinator, and it decides what a roll must prove.
 
-''OPEN ~ which fold the realm's heartbeat rides.'' This section reads a realm's standing as a MAX over
+''OPEN ~ which fold the realm's breath rides.'' This section reads a realm's standing as a MAX over
 per-writer slots, the fold `packages/lararium-mesh/src/quorum-lease.ts` (`quorumLeaseEpoch`) gives
 the admission fence, and a max picks a winner. `cabal-realm#/verb-not-noun` holds that the model
 carries no lease anywhere, and `cabal-realm#/the-tie-break` holds that concurrent rolls of the realm's
@@ -126,6 +126,6 @@ The runbook stands ''Synthesis-Canon and complete for what it covers''. These si
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7ScIWwJ_GV2bWwq4uQba4CC3mWkt_QTxA0jP4Bp9LKs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;d-3LC4k-hBbXPxXI28jyjxw0Ki-bn1JNxZFKz_fxFbw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
