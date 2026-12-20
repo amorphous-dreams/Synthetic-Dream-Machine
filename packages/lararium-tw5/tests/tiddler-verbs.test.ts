@@ -2628,6 +2628,27 @@ describe.skipIf(wikiSkip)(`wiki which reads the address: where folds title=lar:/
   });
 });
 
+describe.skipIf(wikiSkip)(`a realm label names its wiki: the door folds <realm>:lar:///x and <realm>:lar://<realm>/x to one record, read at each call${skipNote}`, () => {
+  const ADDRESS = "lar:///ha.ka.ba/probe/realm-labels.open-the.book";
+  const REALMS = ["forge", "herm", "kahu", "library"];
+  test("RED: four realms in both spellings fold to the wiki of the same name; CONTROL: a name no label holds refuses, a label added reads at the next call", async () => {
+    const r = await callRig();
+    for (const slug of REALMS) r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", slug), owner: "worn", slug, petname: slug, space: slug });
+    let labels: Array<{ owner: string; slug: string }> = REALMS.map((slug) => ({ owner: slug, slug }));
+    const opts = { tw5: r.opts.tw5, realmLabels: () => labels };
+    for (const realm of REALMS) {
+      const blank = await foldedDoorArgs(opts, "get", { title: `${realm}:${ADDRESS}` }, ctx());
+      const named = await foldedDoorArgs(opts, "get", { title: `${realm}:lar://${realm}${ADDRESS.slice("lar://".length)}` }, ctx());
+      expect(blank, realm).toEqual({ title: ADDRESS, recipe: realm });
+      expect(named, realm).toEqual(blank);
+    }
+    await expect(foldedDoorArgs(opts, "get", { title: `ghost:lar://ghost${ADDRESS.slice("lar://".length)}` }, ctx())).rejects.toMatchObject({ reason: "address-out-of-reach" });
+    await expect(foldedDoorArgs(opts, "get", { title: `attic:${ADDRESS}` }, ctx())).rejects.toMatchObject({ reason: "address-owner-unknown" });
+    labels = [...labels, { owner: "attic", slug: "attic" }];
+    await expect(foldedDoorArgs(opts, "get", { title: `attic:${ADDRESS}` }, ctx())).rejects.toMatchObject({ reason: "address-out-of-reach" });
+  });
+});
+
 describe.skipIf(wikiSkip)(`the shore speaks the address: the call verb folds title=lar://<wiki>/… once, for the cli and the mcp seat${skipNote}`, () => {
   const ADDRESS = "lar:///ha.ka.ba/probe/shore.reads.the-address";
   test("RED: on both surfaces a read and a dry put of title=lar://lares/… land in the named wiki, no record answering null from the default wiki and no literal-title preview; CONTROL: a hostless title stays the default wiki", async () => {

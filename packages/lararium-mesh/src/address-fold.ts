@@ -48,6 +48,8 @@ export interface AddressFoldContext {
   readonly faces?: Readonly<Record<string, string>> | undefined;
   /** The other faces this house holds: a lit one's realm folds to a visit (`target=h<N>`), a dark one's refuses by name. */
   readonly visits?: FaceVisits | undefined;
+  /** The realms the house's labels name (`config/realm-labels`): a label names a wiki and seats no one, so a refusal for a labelled wiki says the vessel stands none. */
+  readonly realms?: ReadonlyArray<{ readonly owner: string; readonly slug: string }> | undefined;
 }
 /** A target word as the cross-face reactor reads it: an ordinal, or `h<N>`; any other word names no ordinal here. */
 const ordinalOf = (raw: unknown): number | null => {
@@ -184,6 +186,8 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
       word = `${owner}:${owner}`;
       space = book.spaceOf(word);
       if (space === null) {
+        const labelled = labelledRefusal(said, owner, owner, hostless, ctx);
+        if (labelled !== null) return labelled;
         return { refusal: { reason: "address-owner-unknown", detail: `title=${said} names the realm ${owner} and no wiki, and this vessel's island book binds no wiki of that pet name and no face wears it (a realm's default wiki bears its pet name; a typing slip mints no realm); read the hostless title=${hostless}, or name the wiki: ${owner}:lar://<wiki>/…`, cure: { title: hostless } } };
       }
     }
@@ -194,6 +198,8 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     space = book.spaceOf(word);
   }
   if (space === null) {
+    const labelled = owner !== null && slug !== null ? labelledRefusal(said, owner, slug, hostless, ctx) : null;
+    if (labelled !== null) return labelled;
     const islands = book.petnames();
     return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the island ${word}, and this vessel's island book binds no space to it (${islands.length > 0 ? `it binds ${islands.join(", ")}` : "it binds none"}; a realm never stands in an authority slot and rides beside it as <realm>:lar://<wiki>/…); read the hostless title=${hostless} with the recipe that holds it`, cure: { title: hostless } } };
   }
@@ -203,6 +209,12 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   }
   if (whole) return wholeOrFragment(params, said, space, fragment);
   return { params: { ...params, title: hostless, recipe: space } };
+}
+
+/** A wiki a realm label names whose space this vessel's book binds to none: out of reach, saying the label names it and no recipe stands it here. */
+function labelledRefusal(said: string, owner: string, slug: string, hostless: string, ctx: AddressFoldContext): AddressFold | null {
+  if (!(ctx.realms ?? []).some((r) => r.owner === owner && r.slug === slug)) return null;
+  return { refusal: { reason: "address-out-of-reach", detail: `title=${said} names the wiki ${slug} of the realm ${owner}: the house's realm label names it (a label names a wiki and seats no one), and this vessel stands no wiki of that name, so no space binds to it; read the hostless title=${hostless} once the wiki stands here`, cure: { title: hostless } } };
 }
 
 /** A wiki named whole: a fragment there reads as the plain local title (a colon refuses), a bare one as the whole wiki. */
