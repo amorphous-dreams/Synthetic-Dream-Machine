@@ -89,6 +89,7 @@ import { PROMOTE_PLANE, promoteBoardDocUrl, promotePlaneUrl } from "@lararium/me
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { ownEntry } from "@lararium/mesh/stored-value";
+import { landSecret } from "@lararium/mesh/secret-home";
 import { type VesselFaceTagDoor } from "@lararium/mesh/vessel-face-tag";
 
 import { bytesToBase64, base64ToBytes } from "./bytes-base64.js";
@@ -376,8 +377,13 @@ async function readFaceCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atom
 
 /** Retire the founding write-ahead record after the node commits this face's local carriers. */
 export async function retireFaceCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atomSeed: Uint8Array): Promise<void> {
-  const title = `${FACE_FOUNDING_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
-  if (ownEntry(handle.doc()?.tiddlers, title)) handle.change((doc) => { delete doc.tiddlers[title]; });
+  await retireCheckpoint(handle, FACE_FOUNDING_CHECKPOINT_PREFIX, atomSeed);
+}
+
+/** The twins' one door: the record leaves the secret home in one change, only where it stands. */
+async function retireCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, prefix: string, atomSeed: Uint8Array): Promise<void> {
+  const title = `${prefix}${await checkpointId(atomSeed)}`;
+  await landSecret(handle, (doc) => { if (ownEntry(doc.tiddlers, title)) delete doc.tiddlers[title]; });
 }
 
 async function landFaceCheckpoint(secretHandle: ReturnType<typeof seedDaemonDoc>, checkpoint: FaceCheckpoint): Promise<void> {
@@ -385,7 +391,7 @@ async function landFaceCheckpoint(secretHandle: ReturnType<typeof seedDaemonDoc>
   const events = new InMemoryEventStore();
   for (const e of checkpoint.events) await events.put({ hash: e.hash, variant: e.variant, bytes: base64ToBytes(e.bytes), ...(e.island ? { island: e.island } : {}) });
   await flushCapEvents(events, secretHandle, result.personaGroupId);
-  secretHandle.change((doc) => {
+  await landSecret(secretHandle, (doc) => {
     writeGroupSecretSeal(doc, result.personaGroupId, result.groupSecretSeal);
     writeDyad(doc, checkpoint.dyad);
   });
@@ -651,7 +657,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   const checkpointText = await sealCheckpoint(checkpoint, atomSeed);
   const foundingCheckpointTitle = `${FACE_FOUNDING_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
   await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
-  secretHandle.change((doc) => {
+  await landSecret(secretHandle, (doc) => {
     const title = foundingCheckpointTitle;
     doc.tiddlers[title] = storedRecord({ tiddler: { title, text: checkpointText, kind: "face-founding-checkpoint" }, meta: { authority: "lares-init" } });
   });
@@ -670,7 +676,7 @@ async function flushCapEvents(
   for (const evt of await store.list()) {
     const hash    = hexEncode(await webDigest("SHA-256", evt.bytes));
     const title   = capEventTitle(face, hash);
-    secretHandle.change((doc) => {
+    await landSecret(secretHandle, (doc) => {
       if (!ownEntry(doc.tiddlers, title)) {
         doc.tiddlers[title] = storedRecord({
           tiddler: {
@@ -929,8 +935,7 @@ async function readApplyCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, ato
 
 /** Retire the admission write-ahead record after the node commits this face's local carriers. */
 export async function retireApplyCheckpoint(handle: ReturnType<typeof seedDaemonDoc>, atomSeed: Uint8Array): Promise<void> {
-  const title = `${APPLY_ADMIT_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
-  if (ownEntry(handle.doc()?.tiddlers, title)) handle.change((doc) => { delete doc.tiddlers[title]; });
+  await retireCheckpoint(handle, APPLY_ADMIT_CHECKPOINT_PREFIX, atomSeed);
 }
 
 /**
@@ -1058,7 +1063,7 @@ export async function runApplyAdmitPayload(
     const checkpointText = await sealCheckpoint(stored, atomSeed);
     const applyCheckpointTitle = `${APPLY_ADMIT_CHECKPOINT_PREFIX}${await checkpointId(atomSeed)}`;
     await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
-    secretHandle.change((doc) => {
+    await landSecret(secretHandle, (doc) => {
       const title = applyCheckpointTitle;
       doc.tiddlers[title] = storedRecord({
         tiddler: { title, text: checkpointText, kind: "apply-admit-checkpoint" },
@@ -1071,7 +1076,7 @@ export async function runApplyAdmitPayload(
   // and the root→joinee edge (mirrors the founding write). The joinee boots through its Binding
   // Gate on these alone: verifyDeviceDelegation(edge, signerDid) — no cap events, no Beelay.
   await requireSecretHandle(secretHandle, daemonHandle, input.secretRest);
-  secretHandle.change((doc) => {
+  await landSecret(secretHandle, (doc) => {
     writeDyad(doc, joineeDyad);
     writeGroupSecretSeal(doc, payload.personaGroupId, seal, "lares-init-admit");
     // THE CARRIED PERSONA ACTS, kept in the vessel's secret home until the face's PersonaGroup plane syncs: a joined face
