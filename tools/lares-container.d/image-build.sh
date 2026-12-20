@@ -197,6 +197,12 @@ build_host() { # $1 = the checkout's top, $2 = the revision the image carries
     printf 'lares-container: the checkout stands at %s and the image carries %s, so the host CLI keeps its own build; build from the checkout'"'"'s commit to bring both into step\n' "$(printf '%s' "$h_head" | cut -c1-12)" "$h_short" >&2
     return 0
   fi
+  # THE RITE BUILT IT ALREADY: a kūkulu that found its own code behind built the host CLI from this very head and ran again from it,
+  # naming the head in LARES_RITE_FRESH (rite-fresh.ts). A second build of the same bytes only spends the raise's time.
+  if [ "${LARES_RITE_FRESH:-}" = "$2" ]; then
+    printf 'lares-container: the host CLI stands built from %s already (this rite built it)\n' "$h_short" >&2
+    return 0
+  fi
   printf 'lares-container: the host CLI builds from %s, the revision the image carries\n' "$h_short" >&2
   pnpm --dir "$1" run --silent build:host >&2 || die "the host CLI build failed (above); the image stands built from $h_short, and the host keeps its prior build"
 }
