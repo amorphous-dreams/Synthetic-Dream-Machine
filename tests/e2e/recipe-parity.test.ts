@@ -15,6 +15,7 @@
 
 import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { targetInstance, awaitRendezvous, stageDir, type LarInstance } from "../harness/instance.js";
@@ -90,6 +91,27 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
     islandHash = String(d["canonicalHash"]);
     expect(islandHash).toMatch(/^sha256:/);
   }, 90_000);
+
+  test("a put that speaks recipe= lands nothing and prints the whole call back; run as printed, it lands the words it carried", async () => {
+    // A founded house reads its cards off the floor its genesis cut, which trails the checkout; this seats the checkout's own card above it.
+    const card = await lar.cli(["put", "title=lar:///engine.record.puts", `file=${join(REPO_ROOT, "bags/lares/engine.record.puts.mem")}`, "json=true"]);
+    expect(card.json?.["ok"], said(card)).toBe(true);
+    const words = `it's "kept"\n\`\`\`\n$HOME\n\`\`\`\n${"a long line of words\n".repeat(1500)}`;
+    const file = join(scratch, "kept.txt");
+    writeFileSync(file, words);
+    const refused = await lar.cli(["put", "title=Kept page", "recipe=lares", `file=${file}`]);
+    expect(refused.code, said(refused)).not.toBe(0);
+    expect(refused.stderr).toContain("recipe-unspoken");
+    const gone = await lar.cli(["get", "title=lar://lares/#Kept%20page", "json=true"]);
+    expect(gone.json?.["ok"], said(gone)).not.toBe(true);
+    // The printed cure, read by a real shell from its own words to the end of the call.
+    const at = refused.stderr.lastIndexOf("lares put title=");
+    expect(at, refused.stderr.slice(0, 400)).toBeGreaterThan(-1);
+    const argv = execFileSync("sh", ["-s"], { input: `lares() { printf '%s\\0' "$@"; }\n${refused.stderr.slice(at)}`, encoding: "utf8" }).split("\0").slice(0, -1);
+    expect(argv).toEqual(["put", "title=lar://lares/#Kept%20page", `text=${words}`]);
+    const landed = await lar.cli([...argv, "json=true"]);
+    expect(landed.json?.["ok"], said(landed)).toBe(true);
+  }, 120_000);
 
   test("★ the two doors answer IDENTICAL bytes and the SAME canonicalHash ★", () => {
     expect(islandText).toBe(serverText);
