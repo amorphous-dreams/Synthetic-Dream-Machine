@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 // Body evidence from the held logs a bench keeps (`.lares/body-*.log`): a start line with no exit line and a living pid names a live body.
 // An exit line other than `code=0 signal=none` names a FAILED breath (`failed`, its own words): the reaper keeps that bench, since
-// its log holds the body's only testimony (memory/forge/owed/reaper-burns-failed-body-testimony).
+// its log holds the body's only testimony (lar:///ha.ka.ba/course/reaper-burns-failed-body-testimony).
 export function bodyEvidence(texts, alive) {
   // `starts` counts every body the logs name: a bench reused for a second body reads its first one's lines too.
   const evidence = { live: false, closed: false, starts: 0 };

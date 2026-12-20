@@ -8,7 +8,7 @@
  * hook between calls, and the MCP seat's pour beside its answers. An ask answers at once off what the seat gathered; the cursor
  * moves when an ask takes the block (a Stop only counts). No seat standing: the asker hears nothing, and no clock decides.
  *
- * kani.ka.pu (lar:///ha.ka.ba/memory/forge/owed/every-mind-hears-and-wakes, item 5) rides the same watch: `moved` fires on every
+ * kani.ka.pu (lar:///ha.ka.ba/course/every-mind-hears-and-wakes, item 5) rides the same watch: `moved` fires on every
  * gather, its one place to sound a wake. It sounds nothing yet.
  */
 import { createHash } from "node:crypto";

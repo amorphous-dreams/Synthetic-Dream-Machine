@@ -1,4 +1,4 @@
-/** A PUT AT OLDER HEADS NAMES ONLY WHAT THE HAND WROTE (lar:///ha.ka.ba/memory/forge/owed/no-write-refuses-a-moved-page): `changed` lists the field the hand sent, never the text another hand moved since. */
+/** A PUT AT OLDER HEADS NAMES ONLY WHAT THE HAND WROTE (lar:///ha.ka.ba/course/no-write-refuses-a-moved-page): `changed` lists the field the hand sent, never the text another hand moved since. */
 import { describe, test, expect } from "vitest";
 import { Repo } from "./wiki-shore-rig.js";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";

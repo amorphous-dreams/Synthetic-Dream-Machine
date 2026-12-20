@@ -57,6 +57,6 @@ Each family walks the five tools: 🜂 `*` what surfaces · 🜄 `?` who reads i
 | shore event log (`$:/lares/shore/log/event/*`) | 197 | `lares shore log` reads them; `shore-log.ts` bounds the ring at 512 per boot and folds into `…/ash/<YYYY-MM>`; the door refuses `$:/` | stays (the writer bounds itself) |
 | residency effect records (`wikis/*/working/ledger/residency/*`) | 52 | `effect-record.ts`: indelible by house law; `refuseEffectLedgerWrite` | stays (canon audit) |
 | oracle casts (`lares/oracle/casts/asked-*`) | 109 roots | each `#/question` holds the operator's own words | stays |
-| forge owed / course (`memory/forge/owed/*`) | 224 roots | the course backlog and its lifted opens | stays |
+| course (`lar:///ha.ka.ba/course/*`) | 224 roots | the course backlog and its lifted opens | stays |
 | floor card (`memory/state/floor-<vessel>-<nexus>`) | 1 | `floor-card.ts` reads and re-arms it; `floor-state armed` | stays (live) |
 | sprite live state (`shrine/sprite/*` cards, `talos/pushed/…`, `vulcan/raise`, `$:/state/lares/talos/{readying,would-burn}`, `$:/state/lares/vulcan/{house,trunk}`) | — | the sprites' passes read them each walk | stays (live) |

@@ -1,5 +1,5 @@
 /*
- * lares-hear-bell — THE BELL SAYS THAT SOMETHING MOVED, THE HOUSE SAYS WHAT (lar:///ha.ka.ba/memory/forge/owed/main-familiars-hear-the-house).
+ * lares-hear-bell — THE BELL SAYS THAT SOMETHING MOVED, THE HOUSE SAYS WHAT (lar:///ha.ka.ba/course/main-familiars-hear-the-house).
  * A main session no launcher started carries no `LARES_SUMMONED`; its title names its stream (`<pet>:familiar[@<host>]/<a.b.c>`).
  * Such a session hears by the one road every summoned body hears by, the house's doors. A door read costs seconds, and a session
  * makes over a thousand calls a day, so this bell first reads the shrine's projected files (about 2 ms): unmoved since the last
