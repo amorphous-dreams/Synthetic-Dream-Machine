@@ -60,7 +60,7 @@
  */
 import * as A from "@automerge/automerge";
 import { withLoaded } from "./automerge-loaded.js";
-import type { Chunk, StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo";
+import type { DocStorageChunk, DocStorage, DocStorageKey } from "./automerge-repo.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { hex, utf8Bytes } from "./crypto.js";
 import type { BagLocator } from "./sealed-records.js";
@@ -189,7 +189,7 @@ export function wornAtOf(
 
 export interface SealedDocumentPorts {
   /** The engine-facing rest this store wraps: an unsealed bag's values pass straight to it. */
-  readonly inner: StorageAdapterInterface;
+  readonly inner: DocStorage;
   /** The bag a document belongs to and that bag's face (`faceProofSubjectRef`); null: the bag rests unsealed. A public
    *  or crossroads bag names its published lookup (`published`): it rests sealed under the key that lookup derives, and
    *  opens for whoever holds it, with no session, no face and no holder (`published-bag-key`). The vessel's secret home
@@ -322,10 +322,10 @@ const isPublic = (bag: { readonly published?: PublishedLookup } | null): bag is 
 const isHeld = (bag: SealedBagRecord | null): bag is SealedBagRecord & HeldBag => bag?.held !== undefined;
 /** A bag that rests under a key its reader holds (public or held): it seals and opens with no session and no holder. */
 const isKeyed = (bag: SealedBagRecord | null): boolean => isPublic(bag) || isHeld(bag);
-const nameOf = (key: StorageKey): string => key.join("\u0000");
+const nameOf = (key: DocStorageKey): string => key.join("\u0000");
 
 /** The logical reference a storage key names inside its bag. */
-export function logicalRefOf(key: StorageKey): string {
+export function logicalRefOf(key: DocStorageKey): string {
   return hex(sha256(utf8Bytes(["lares-document-value", ...key].join("\u0000"))));
 }
 function readPointer(bytes: Uint8Array): SealedAddress | null {
@@ -342,13 +342,13 @@ export function checkpointFrontierOf(saved: Uint8Array): string[] {
 }
 const frontierOf = checkpointFrontierOf;
 
-export class SealedDocumentStore implements StorageAdapterInterface {
+export class SealedDocumentStore implements DocStorage {
   readonly #ports: SealedDocumentPorts;
   /** The sealed address of each value this store holds, by document and storage key: a change's parents, a checkpoint's cover. */
   readonly #held = new Map<string, Map<string, SealedAddress>>();
   /** The saves no session booked, by storage key, in arrival order: in memory alone, until a session books them. Each
    *  names the refusal that held it back. */
-  readonly #waiting = new Map<string, { readonly key: StorageKey; readonly data: Uint8Array; readonly refusal: HeldRefusal; readonly pending?: boolean }>();
+  readonly #waiting = new Map<string, { readonly key: DocStorageKey; readonly data: Uint8Array; readonly refusal: HeldRefusal; readonly pending?: boolean }>();
   /** Each document held unnamed, by the save count this store stood at when its first save waited. */
   readonly #unnamedSince = new Map<string, number>();
   /** How many saves this store took: the causal tick an unnamed record's age reads against. */
@@ -379,18 +379,18 @@ export class SealedDocumentStore implements StorageAdapterInterface {
    * bound to no face would open for any), the key names no sealed role, the vessel's key stands out of reach, or the inner
    * rest faulted. The save then waits in memory alone.
    */
-  async #restPending(key: StorageKey, data: Uint8Array, face: string | null): Promise<boolean> {
+  async #restPending(key: DocStorageKey, data: Uint8Array, face: string | null): Promise<boolean> {
     if (face === null || typeof key[0] !== "string") return false;
     return this.#restUnder(key, data, pendingRestBag(key[0], face));
   }
 
   /** REST ONE UNNAMED CONTENT SAVE IN THE INBOX (`inboxRestBag`): sealed under the vessel's key, at its own storage key. Answers
    *  whether it rested: false for a sync state (no sealed role), with the vessel's key out of reach, or on an inner fault. */
-  #restInbox(key: StorageKey, data: Uint8Array): Promise<boolean> {
+  #restInbox(key: DocStorageKey, data: Uint8Array): Promise<boolean> {
     return typeof key[0] === "string" ? this.#restUnder(key, data, inboxRestBag(key[0])) : Promise.resolve(false);
   }
 
-  async #restUnder(key: StorageKey, data: Uint8Array, context: string): Promise<boolean> {
+  async #restUnder(key: DocStorageKey, data: Uint8Array, context: string): Promise<boolean> {
     const role = ROLES[key[1] ?? ""];
     const held = this.#pendingKey();
     if (role === undefined || held === null) return false;
@@ -407,7 +407,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
    * sealed-pending where the vessel's key stands in reach (`rest`; a fallback's merge rests under its source's own id, so it
    * rests nothing here). Past the document's counted ceiling the save refuses by name (`held-bound`) and nothing more waits.
    */
-  async #hold(key: StorageKey, data: Uint8Array, refusal: Exclude<HeldRefusal, "save-unnamed">, bag: SealedBagRecord | null,
+  async #hold(key: DocStorageKey, data: Uint8Array, refusal: Exclude<HeldRefusal, "save-unnamed">, bag: SealedBagRecord | null,
     why: { readonly error?: string; readonly cause?: string } = {}, rest = true): Promise<void> {
     const documentId = key[0]!;
     const name = nameOf(key);
@@ -445,7 +445,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
    * pending context, so it joins this process's wait (`save-unbooked`: no session of this process booked it) and the next
    * session of its face seals it over the pending value. Told once per carried save.
    */
-  #carry(key: StorageKey, plaintext: Uint8Array, bag: { readonly bagId: string; readonly face?: string | null }): void {
+  #carry(key: DocStorageKey, plaintext: Uint8Array, bag: { readonly bagId: string; readonly face?: string | null }): void {
     const name = nameOf(key);
     if (this.#waiting.has(name)) return;
     this.#waiting.set(name, { key: [...key], data: Uint8Array.from(plaintext), refusal: "save-unbooked", pending: true });
@@ -459,7 +459,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
    * inbox context. Where the roster names the document now and no map seals it, it lands clear in place; else it joins this
    * process's wait as `save-unnamed`, kept at rest, and follows the naming law from there. Told once per carried save.
    */
-  async #carryUnnamed(key: StorageKey, plaintext: Uint8Array): Promise<Uint8Array> {
+  async #carryUnnamed(key: DocStorageKey, plaintext: Uint8Array): Promise<Uint8Array> {
     const documentId = key[0]!;
     const name = nameOf(key);
     if (this.#waiting.has(name)) return Uint8Array.from(this.#waiting.get(name)!.data);
@@ -477,7 +477,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
   }
 
   /** Open a byte run as an inbox value of its key's document, where the vessel's key stands in reach: its plaintext, or null. */
-  #openInbox(key: StorageKey, rested: Uint8Array | undefined): Uint8Array | null {
+  #openInbox(key: DocStorageKey, rested: Uint8Array | undefined): Uint8Array | null {
     const role = ROLES[key[1] ?? ""];
     if (role === undefined || rested === undefined || typeof key[0] !== "string" || !readsSealed(rested)) return null;
     const held = this.#pendingKey();
@@ -491,7 +491,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
   readonly #lastFace = new Map<string, string>();
 
   /** The removals a compaction asked while its snapshot waits unbooked, by document. */
-  readonly #deferred = new Map<string, StorageKey[]>();
+  readonly #deferred = new Map<string, DocStorageKey[]>();
   /** The documents whose rest this store already read for clear chunks, this process. */
   readonly #swept = new Set<string>();
   /** The documents whose rest holds a sealed value, read once each (`refuseClearOverSealed`). */
@@ -630,7 +630,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
 
   /** A save left its wait while its rested value landed: a seal's pointer stands again over it, a clear release writes again, a
    *  removal removes it. */
-  async #settleLeft(key: StorageKey, data: Uint8Array): Promise<void> {
+  async #settleLeft(key: DocStorageKey, data: Uint8Array): Promise<void> {
     const documentId = key[0]!;
     const name = nameOf(key);
     if (this.#waiting.has(name)) return;
@@ -732,7 +732,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
   async sealClearRest(documentId: string): Promise<boolean> {
     const bag = this.bagOf(documentId);
     if (bag === null || isKeyed(bag)) return false;
-    const clear = (await this.#ports.inner.loadRange([documentId])).filter((c): c is Chunk & { data: Uint8Array } => ROLES[c.key[1] ?? ""] !== undefined && c.data !== undefined && readsClear(c.data));
+    const clear = (await this.#ports.inner.loadRange([documentId])).filter((c): c is DocStorageChunk & { data: Uint8Array } => ROLES[c.key[1] ?? ""] !== undefined && c.data !== undefined && readsClear(c.data));
     if (clear.length === 0) return false;
     const session = this.#ports.sessionOf(documentId);
     if (session === null || !this.#wears(bag.face, session.subject, bag.bagId)) return false;
@@ -752,7 +752,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     const bag = this.bagOf(documentId);
     const held = this.#ports.vesselKey?.() ?? null;
     if (bag === null || isKeyed(bag) || held === null) return 0;
-    const under = (await this.#ports.inner.loadRange([documentId])).filter((c): c is Chunk & { data: Uint8Array } => ROLES[c.key[1] ?? ""] !== undefined && c.data !== undefined && readsSealed(c.data));
+    const under = (await this.#ports.inner.loadRange([documentId])).filter((c): c is DocStorageChunk & { data: Uint8Array } => ROLES[c.key[1] ?? ""] !== undefined && c.data !== undefined && readsSealed(c.data));
     if (under.length === 0) return 0;
     const session = this.#ports.sessionOf(documentId);
     if (session === null || !this.#wears(bag.face, session.subject, bag.bagId)) return 0;
@@ -864,7 +864,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     return face !== null && bagId !== undefined && (this.#ports.realm?.wears(bagId, subject) ?? false);
   }
 
-  #bagOf(key: StorageKey): SealedBagRecord | null {
+  #bagOf(key: DocStorageKey): SealedBagRecord | null {
     return key.length >= 1 && typeof key[0] === "string" ? this.bagOf(key[0]) : null;
   }
   #heldOf(documentId: string): Map<string, SealedAddress> {
@@ -884,7 +884,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     return bag.face;
   }
 
-  async save(key: StorageKey, data: Uint8Array): Promise<void> {
+  async save(key: DocStorageKey, data: Uint8Array): Promise<void> {
     try { return await this.#save(key, data); }
     catch (error) {
       if (error instanceof SealedDocumentRefusal && typeof key[0] === "string") {
@@ -894,7 +894,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     }
   }
 
-  async #save(key: StorageKey, data: Uint8Array): Promise<void> {
+  async #save(key: DocStorageKey, data: Uint8Array): Promise<void> {
     this.#saves++;
     const bag = this.#bagOf(key);
     if (bag?.face && typeof key[0] === "string" && !isKeyed(bag)) this.#lastFace.set(key[0], bag.face);
@@ -981,7 +981,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     if (this.#swept.has(documentId)) return;
     this.#swept.add(documentId);
     try {
-      const clear = (await this.#ports.inner.loadRange([documentId])).filter((c): c is Chunk & { data: Uint8Array } => ROLES[c.key[1] ?? ""] !== undefined && c.data !== undefined && readsClear(c.data));
+      const clear = (await this.#ports.inner.loadRange([documentId])).filter((c): c is DocStorageChunk & { data: Uint8Array } => ROLES[c.key[1] ?? ""] !== undefined && c.data !== undefined && readsClear(c.data));
       if (clear.length === 0) return;
       let whole = A.init<unknown>();
       let snapshot: Uint8Array;
@@ -994,7 +994,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     } catch (error) { this.#swept.delete(documentId); throw error; }
   }
 
-  async #seal(bag: { readonly bagId: string }, key: StorageKey, data: Uint8Array, session: SaveSession): Promise<void> {
+  async #seal(bag: { readonly bagId: string }, key: DocStorageKey, data: Uint8Array, session: SaveSession): Promise<void> {
     await this.#sweep(bag, key[0]!, data, session);
     const role = ROLES[key[1] ?? ""]!;
     const held = this.#heldOf(key[0]!);
@@ -1009,9 +1009,9 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     held.set(nameOf(key), address);
   }
 
-  load(key: StorageKey): Promise<Uint8Array | undefined> { return this.#hydrating(key[0], () => this.#load(key)); }
+  load(key: DocStorageKey): Promise<Uint8Array | undefined> { return this.#hydrating(key[0], () => this.#load(key)); }
 
-  async #load(key: StorageKey): Promise<Uint8Array | undefined> {
+  async #load(key: DocStorageKey): Promise<Uint8Array | undefined> {
     const bag = this.#bagOf(key);
     if (bag === null) {
       // AN UNNAMED SAVE READS BACK FROM MEMORY; a sealed-class save that waits unmapped never reads here as if it were clear.
@@ -1052,7 +1052,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
 
   /** A public bag's value opens with its published lookup alone; a clear chunk the engine wrote before it published
    *  reads as written. Any other byte run refuses by name. */
-  #openPublic(bag: PublicBag, key: StorageKey, rested: Uint8Array | undefined): Uint8Array | undefined {
+  #openPublic(bag: PublicBag, key: DocStorageKey, rested: Uint8Array | undefined): Uint8Array | undefined {
     const role = ROLES[key[1] ?? ""];
     if (role === undefined || rested === undefined) return undefined;
     if (readsClear(rested)) return rested;
@@ -1064,7 +1064,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
 
   /** A held bag's value opens with its vessel's held key alone. No clear byte of it ever rests: one found there refuses by
    *  name and never reaches the engine. */
-  #openHeld(bag: HeldBag, key: StorageKey, rested: Uint8Array | undefined): Uint8Array | undefined {
+  #openHeld(bag: HeldBag, key: DocStorageKey, rested: Uint8Array | undefined): Uint8Array | undefined {
     const role = ROLES[key[1] ?? ""];
     if (role === undefined || rested === undefined) return undefined;
     if (readsClear(rested)) throw new SealedDocumentRefusal("held-clear-at-rest");
@@ -1082,7 +1082,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     return bytes;
   }
 
-  async #open(bag: { readonly bagId: string }, key: StorageKey, face: string, pointer?: Uint8Array): Promise<Uint8Array | undefined> {
+  async #open(bag: { readonly bagId: string }, key: DocStorageKey, face: string, pointer?: Uint8Array): Promise<Uint8Array | undefined> {
     const role = ROLES[key[1] ?? ""];
     if (role === undefined) return undefined;
     const rested = pointer ?? (await this.#ports.inner.load(key));
@@ -1122,12 +1122,12 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     return opened.plaintext;
   }
 
-  loadRange(prefix: StorageKey): Promise<Chunk[]> { return this.#hydrating(prefix[0], () => this.#loadRange(prefix)); }
+  loadRange(prefix: DocStorageKey): Promise<DocStorageChunk[]> { return this.#hydrating(prefix[0], () => this.#loadRange(prefix)); }
 
-  async #loadRange(prefix: StorageKey): Promise<Chunk[]> {
+  async #loadRange(prefix: DocStorageKey): Promise<DocStorageChunk[]> {
     const whole = this.#bagOf(prefix);
     const face = whole === null || isKeyed(whole) ? null : this.#face(whole);
-    const out: Chunk[] = [];
+    const out: DocStorageChunk[] = [];
     // A save this walk carries back from its sealed-pending rest answers once, from the walk, never again from the wait.
     const walked = new Set<string>();
     for (const chunk of await this.#ports.inner.loadRange(prefix)) {
@@ -1160,7 +1160,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     return out;
   }
 
-  async remove(key: StorageKey): Promise<void> {
+  async remove(key: DocStorageKey): Promise<void> {
     // A COMPACTION NEVER OUTRUNS ITS SNAPSHOT. The engine removes a document's earlier chunks once its snapshot saved;
     // where that snapshot waits unbooked, the sealed chunks it replaces stay at rest until it seals (`reseal`).
     const documentId = key[0];
@@ -1185,7 +1185,7 @@ export class SealedDocumentStore implements StorageAdapterInterface {
     await this.#ports.inner.remove(key);
   }
 
-  async removeRange(prefix: StorageKey): Promise<void> {
+  async removeRange(prefix: DocStorageKey): Promise<void> {
     // A whole document's removal while its map stands dropped would take its sealed rest with it: it waits.
     if (prefix.length >= 1 && this.#bagOf(prefix) === null && this.#ports.waitOverSealed === true && await this.#keepsSealedClass(prefix[0]!)) {
       const deferred = this.#deferred.get(prefix[0]!) ?? [];

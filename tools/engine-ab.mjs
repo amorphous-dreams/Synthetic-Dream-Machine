@@ -41,7 +41,9 @@ const actorId = (n) => createHash("sha256").update(`engine-ab:${n}`).digest("hex
 export async function makeDirty(out, knobs = {}) {
   const { span, stale, records, bytes } = { ...DIRTY_DEFAULTS, ...knobs };
   const A = await importEngine(pinnedEntry());
-  let doc = A.change(A.init({ actor: actorId("seed") }), { time: 0 }, (x) => { x.span = ""; x.tail = {}; x.records = {}; });
+  let doc = A.change(A.init({ actor: actorId("seed") }), { time: 0 }, (x) => { x.span = ""; x.tail = {};
+    // One collaborative text under a title that holds slashes, as the house names its pages.
+    x.records = { "lar:///made.up.page/slashed": { text: "a text two hands may edit" } }; });
   const early = A.getHeads(doc);
   // One splice writes one op a character: the cheap way to a wide gap.
   doc = A.change(doc, { time: 0 }, (x) => { A.splice(x, ["span"], 0, 0, "s".repeat(span)); });
@@ -98,7 +100,7 @@ function smallEdits(A, doc, edits) {
     if (isImmutable(at[key])) {
       const size = String(at[key]).length;
       at[key] = new A.ImmutableString(text(n, 1, size));
-    } else A.splice(x, path, 0, Math.min(1, at[key].length), "~");
+    } else A.splice(at, [key], 0, Math.min(1, at[key].length), "~"); // the parent carries the place: the engine joins a path on "/", and our titles hold one
   });
   return doc;
 }

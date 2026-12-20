@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/fate-storage"
 role          = "code-meme: one storage adapter over three homes, each document resting where its fate names"
 source-file   = "packages/lararium-mesh/src/fate-storage.ts"
-source-sha256 = "sha256:a4095f93df04f71a431e66e211ebc9764f81b1f2f6ca622f518a11212513e6d4"
+source-sha256 = "sha256:c05ca9a6f2cc624e287007797299aa9be33a0ef00ad6924822b61ed126923339"
 title         = "lar:///ha.ka.ba/lararium/mesh/fate-storage"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/fate-storage"
@@ -63,6 +63,6 @@ A mirror that owes words reads ''replica owed''. The DAM checklist (<<~ loulou u
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BEVxtj6gF9n-Uzjxw5gXg8Q1RR_WUfv9cixtsRazU2s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Aoy1FxacLEAQaWwPWxoZRu6VTnf08dJEmeilvIIBErg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

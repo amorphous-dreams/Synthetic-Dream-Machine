@@ -47,7 +47,7 @@ import { join } from "node:path";
 import { isCondemned, type DocLoadProbe, type ProbeResult } from "@lararium/mesh/doc-load-probe-contract";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import { engineFatalCauseOf, type EngineFall, type EngineWatch } from "./engine-watch.js";
-import type { StorageAdapterInterface, StorageKey } from "@automerge/automerge-repo/slim";
+import type { DocStorage, DocStorageKey } from "@lararium/mesh/automerge-repo";
 import { shoreFlushLines, type ShoreFlushReading } from "./shore-verb.js";
 
 /** The exit a fallen engine's vessel takes: sysexits' EX_SOFTWARE (an internal fault), apart from 0, 1, 2, 75 and 76. */
@@ -358,11 +358,11 @@ export const HELD_BACK = "held: a resting engine fall names this document in fli
  * key reads through unchanged. The hand's clear of the count (a clean stop, or a stop of a fallen vessel) releases it at
  * the next boot. With no fall resting, the inner adapter stands unwrapped.
  */
-export function holdBackStorage<S extends StorageAdapterInterface>(inner: S, held: readonly string[], log: (line: string) => void): StorageAdapterInterface {
+export function holdBackStorage<S extends DocStorage>(inner: S, held: readonly string[], log: (line: string) => void): DocStorage {
   if (held.length === 0) return inner;
   const holds = new Set(held);
   const named = new Set<string>();
-  const isHeld = (key: StorageKey): boolean => {
+  const isHeld = (key: DocStorageKey): boolean => {
     const documentId = key[0];
     if (documentId === undefined || !holds.has(documentId)) return false;
     if (!named.has(documentId)) {

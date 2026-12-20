@@ -36,7 +36,7 @@
  */
 
 import { NodeFSStorageAdapter } from "@automerge/automerge-repo-storage-nodefs";
-import type { Chunk, StorageKey } from "@automerge/automerge-repo/slim";
+import type { DocStorageChunk, DocStorageKey } from "@lararium/mesh/automerge-repo";
 import { mkdir } from "node:fs/promises";
 import { dirname, join, sep } from "node:path";
 
@@ -52,7 +52,7 @@ export interface DurableStorageOptions {
 }
 
 /** One key's bytes while a save of it stays in flight: the latest bytes asked for, and how many saves still run. */
-interface PendingSave { readonly key: StorageKey; binary: Uint8Array; saves: number }
+interface PendingSave { readonly key: DocStorageKey; binary: Uint8Array; saves: number }
 
 export class DurableNodeFSStorageAdapter extends NodeFSStorageAdapter {
   readonly #root: string;
@@ -75,7 +75,7 @@ export class DurableNodeFSStorageAdapter extends NodeFSStorageAdapter {
   }
 
   /** The base's shard path (getFilePath is private): dir / id[:2] / id[2:] / …rest. */
-  #pathOf(keyArray: StorageKey): string {
+  #pathOf(keyArray: DocStorageKey): string {
     const [firstKey, ...rest] = keyArray;
     if (firstKey === undefined) throw new Error("DurableNodeFSStorageAdapter: empty storage key");
     return join(this.#root, firstKey.slice(0, 2), firstKey.slice(2), ...rest);
@@ -86,7 +86,7 @@ export class DurableNodeFSStorageAdapter extends NodeFSStorageAdapter {
    * passes over without naming: the base walk loads each listed key through `load`, and only the walk's own filter,
    * holding every save that joined it, may name a temp stranded.
    */
-  #passOver(keyArray: StorageKey, live?: ReadonlySet<string>, quiet = false): boolean {
+  #passOver(keyArray: DocStorageKey, live?: ReadonlySet<string>, quiet = false): boolean {
     const m = STAGED_TEMP.exec(keyArray[keyArray.length - 1] ?? "");
     if (!m) return false;
     if (quiet) return true;
@@ -99,12 +99,12 @@ export class DurableNodeFSStorageAdapter extends NodeFSStorageAdapter {
     return true;
   }
 
-  override async load(keyArray: StorageKey): Promise<Uint8Array | undefined> {
+  override async load(keyArray: DocStorageKey): Promise<Uint8Array | undefined> {
     if (this.#passOver(keyArray, undefined, this.#walks.size > 0)) return undefined;
     return this.#pending.get(this.#pathOf(keyArray))?.binary ?? await super.load(keyArray);
   }
 
-  override async loadRange(keyPrefix: StorageKey): Promise<Chunk[]> {
+  override async loadRange(keyPrefix: DocStorageKey): Promise<DocStorageChunk[]> {
     // The pending set is read BEFORE the disk walk: a save that settles during the walk has landed on disk by
     // then, so the walk lists it; one read after the walk could miss a key that was neither on disk when the
     // walk passed nor still pending afterwards.
@@ -113,7 +113,7 @@ export class DurableNodeFSStorageAdapter extends NodeFSStorageAdapter {
     // snapshot: a live writer that settles mid-walk never reads as a stranded temp.
     const live = new Set(this.#inFlight.keys());
     this.#walks.add(live);
-    let walked: Chunk[];
+    let walked: DocStorageChunk[];
     try { walked = await super.loadRange(keyPrefix); }
     finally { this.#walks.delete(live); }
     const chunks = walked.filter((chunk) => !this.#passOver(chunk.key, live));
@@ -142,7 +142,7 @@ export class DurableNodeFSStorageAdapter extends NodeFSStorageAdapter {
     }
   }
 
-  override async save(keyArray: StorageKey, binary: Uint8Array): Promise<void> {
+  override async save(keyArray: DocStorageKey, binary: Uint8Array): Promise<void> {
     if (this.#closed) { this.#late += 1; return; }
     const filePath = this.#pathOf(keyArray);
     let pending = this.#pending.get(filePath);

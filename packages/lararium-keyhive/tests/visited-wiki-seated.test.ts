@@ -14,7 +14,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
-import type { StorageAdapterInterface } from "@lararium/mesh/automerge";
+import type { DocStorage } from "@lararium/mesh/automerge-repo";
 import { KeyhiveProvider, InMemoryEventStore } from "../src/index.js";
 import { adoptWorkingLayer, faceWorkingLayerRealm, landWorkingLayer, standWorkingLayer, type LedgerDoc } from "../src/working-layer-realm.js";
 import { openVisitedWorkingLayer } from "../src/visited-wiki.js";
@@ -37,7 +37,7 @@ function memDoc(): LedgerDoc & { readonly d: LarDoc } {
   const d = { tiddlers: {} } as LarDoc;
   return { d, doc: () => d, change: (fn) => fn(d) };
 }
-const nothing: StorageAdapterInterface = { async load() { return undefined; }, async save() {}, async remove() {}, async loadRange() { return []; }, async removeRange() {} };
+const nothing: DocStorage = { async load() { return undefined; }, async save() {}, async remove() {}, async loadRange() { return []; }, async removeRange() {} };
 
 /** The vessel's own map and rest over the working bag: a document is mapped once the island's announcement names it. */
 function vesselMap() {

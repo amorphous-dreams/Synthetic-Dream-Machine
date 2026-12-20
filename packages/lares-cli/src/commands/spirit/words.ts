@@ -25,8 +25,9 @@ let stdinFrom: (() => Promise<string>) | null = null;
 let stdinTty = (): boolean => Boolean(stdin.isTTY);
 /** Seat the stdin a command reads: a suite's reader, or null for the process's own. The once-read cache starts fresh. */
 export function useStdin(read: (() => Promise<string>) | null): void {
+  // The process's own stdin reads once: words already read off it stand, since a second read finds it drained.
+  if (read !== null || stdinFrom !== null) stdinRead = null;
   stdinFrom = read;
-  stdinRead = null;
   stdinTty = read === null ? () => Boolean(stdin.isTTY) : () => false;
 }
 /** True where this command already read its stdin (a breath's words): an outbox line keeps them, since its argv names no `-`. */
