@@ -115,7 +115,7 @@ test("the pure parts", async (t) => {
       updateState(path, (cur) => ({ ...cur, turns: cur.turns + 1, title: "t" }));
       const held = readState(path);
       assert.deepEqual([held.offer, held.turns, held.title], ["lares-awakens", 1, "t"]);
-      assert.equal(existsSync(`${path}.lock`), false);
+      assert.equal(existsSync(`${path}.hold`), false);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
   await t.test("the true-up bears the instance and no epoch (an ordering stamp the door ignores)", () => {
@@ -668,4 +668,24 @@ test("the hooks, spawned whole", async (t) => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("RED: a counter's hold ends by its holder alone: a waiter outlasts any count of looks, and a hold whose process left comes off", async () => {
+  const { spawn } = await import("node:child_process"); const { once } = await import("node:events"); const fs = await import("node:fs"); const os = await import("node:os"); const { join: at } = await import("node:path");
+  const dir = fs.mkdtempSync(at(os.tmpdir(), "counter-hold-")); const path = at(dir, "stop-s.json"); const hold = `${path}.hold`;
+  try {
+    const gone = spawn(process.execPath, ["-e", ""]); await once(gone, "exit");
+    fs.writeFileSync(hold, String(gone.pid));
+    assert.equal(updateState(path, (cur) => ({ ...cur, turns: cur.turns + 1 })).turns, 1);
+    assert.deepEqual(fs.readdirSync(dir), ["stop-s.json"], "neither the hold nor the breaker's own stays");
+    // A live holder, its hold dated long ago: no age takes it, and the write waits until it lets go.
+    fs.writeFileSync(hold, String(process.pid)); fs.utimesSync(hold, 1, 1);
+    const core = new URL("../.claude-plugin/hooks/lares-spirit-core.mjs", import.meta.url).href;
+    const waiter = spawn(process.execPath, ["--input-type=module", "-e", `import { updateState } from ${JSON.stringify(core)}; console.log("waits"); updateState(${JSON.stringify(path)}, (cur) => ({ ...cur, turns: cur.turns + 1 }));`], { stdio: ["ignore", "pipe", "inherit"] });
+    const left = once(waiter, "exit"); await once(waiter.stdout, "data");
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(fs.readFileSync(hold, "utf8"), String(process.pid)); assert.equal(readState(path).turns, 1, "nothing wrote past the holder");
+    fs.rmSync(hold);
+    assert.equal((await left)[0], 0); assert.equal(readState(path).turns, 2);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
