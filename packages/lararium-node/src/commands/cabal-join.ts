@@ -23,7 +23,7 @@ import { readLedgeredVouches } from "@lararium/mesh/edge-ledger";
 import { materializeSharedLarDoc, realmEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { vouchEdgeId } from "@lararium/mesh/vouch-board";
 import { memberEdgeId, realmEdgeAuthority } from "@lararium/mesh/realm-edges";
-import { type EdgeKapaeVerdict, writeEdgeKapae } from "@lararium/mesh/edge-kapae";
+import { type EdgeKapaeVerdict, landEdgeKapae } from "@lararium/mesh/edge-kapae";
 import { quorumLeaseEpochOnBoard } from "@lararium/mesh/quorum-lease";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
@@ -220,7 +220,7 @@ export async function runCabalJoin(
     // judges each under the charter this vessel holds. A head that counts a raise waits until that raise counts here.
     if (bundle && bundle.acts.length > 0) {
       const seed = await materializeSharedLarDoc(repo, realmEdgeBoardDocUrl(realm), "board:edge-kapae");
-      seed.change((d) => { for (const act of bundle.acts) writeEdgeKapae(d, act); });
+      await landEdgeKapae(seed, bundle.acts);
     }
     const edges = await readVesselEdgeBoard({
       repo, scope: realm, kind: "realm", boardUrl: realmEdgeBoardDocUrl(realm), label: "board:edge-kapae", vesselKey,

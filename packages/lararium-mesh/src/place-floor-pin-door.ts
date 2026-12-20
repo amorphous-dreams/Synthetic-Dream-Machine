@@ -7,7 +7,7 @@
  */
 export {
   PLACE_FLOOR_PIN_KIND, PLACE_FLOOR_PIN_PREFIX, PLACE_FLOOR_PIN_REFUSALS, placeFloorPinImage, signPlaceFloorPin, readPlaceFloorPin,
-  placeFloorPinKey, writePlaceFloorPin, placeFloorPinsFromBoard, filePlaceFloorPins, placeArmFor, foldClaimHead,
+  placeFloorPinKey, writePlaceFloorPin, landCarriage, placeFloorPinsFromBoard, filePlaceFloorPins, placeArmFor, foldClaimHead,
   type PlaceFloorPinStatement, type PlaceFloorPinRefusal, type PlaceFloorPinReading, type ClaimReadAt, type ClaimStanding,
   type ClaimHeadReading, type ClaimFilingReport, type ClaimIndex,
 } from "./place-floor-pin.js";

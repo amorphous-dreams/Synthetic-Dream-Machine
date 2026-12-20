@@ -2714,7 +2714,7 @@ async function prepareNodeBootOn(
     ...(placeClass === "herm" ? {
       ownFloorPin: async (nexus: string) => flowFloorPinAt(nexus, await vesselFloorKeyDoor()),
       ownPlaceChain: () => loadPlaceKelChain(),
-      layStatement: async (url, statement, kel) => { layStatementOn(await materializeSharedLarDoc(repo, url, "board:carriage-contracts"), statement, kel); },
+      layStatement: async (url, statement, kel) => { await layStatementOn(await materializeSharedLarDoc(repo, url, "board:carriage-contracts"), statement, kel); },
     } : {
       facePresentation: async (pin) => {
         const composed = await composeDialPresentation({ sealHome, pin, personaGroup: mountGateFace()?.personaGroup ?? null, ...carriageSessions });

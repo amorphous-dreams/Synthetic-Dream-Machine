@@ -17,7 +17,7 @@ import type { Repo } from "@automerge/automerge-repo";
 import { fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { fleetEdgeAuthority, deviceEdgeId } from "@lararium/mesh/dyad";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
-import { raisesSeenThrough, raisesMarkedAnswered, markRaiseRolled } from "@lararium/mesh/edge-ledger";
+import { raisesSeenThrough, raisesMarkedAnswered, landRaisesRolled } from "@lararium/mesh/edge-ledger";
 import { verifiedSeatRoll, type SignedSeatRoll } from "@lararium/mesh/seat-duties";
 import { type EdgeKapae } from "@lararium/mesh/edge-kapae";
 import { listPersonaRoots, loadPersonaGroupRootVerifyingKey } from "../node-vessel-identity.js";
@@ -184,7 +184,7 @@ export async function runEdgeSeatMarks(opts: {
       marked.push(cid);
     }
   }
-  if (keep.length > 0) read.ledger.change((d) => { for (const k of keep) markRaiseRolled(d, fleetRoot, k.cid, k.roll, vesselKey); });
+  if (keep.length > 0) await landRaisesRolled(read.ledger, fleetRoot, keep, vesselKey);
   await opts.repo.flush();
   return { fleetRoot, marked: [...new Set(marked)].sort(), unknown: [...new Set(unknown)].sort() };
 }

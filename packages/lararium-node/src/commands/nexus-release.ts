@@ -26,7 +26,7 @@ import {
   foldFloorReleases,
   openFloorReleaseBody,
   verifyFloorRelease,
-  writeFloorRelease,
+  landFloorRelease,
   type FloorRelease,
   type FloorReleaseStanding,
   type FloorReleaseRefusal,
@@ -128,7 +128,7 @@ export async function runFloorRelease(opts: {
   }
   // The released manifest holds its floor's closure under `refs/held/staging/<manifest>`, read from this CAS, until the floor collect reads the board entry below (held-git.ts).
   holdStagedFloors([{ cid: manifest, bytes: manifestBytes }], vesselHeldHomes(opts.casDir));
-  board.change((draft) => writeFloorRelease(draft, release));
+  await landFloorRelease(board, release);
   return { nexus: core.nexus, release, counted: verdict.counted, threshold: verdict.threshold };
 }
 
