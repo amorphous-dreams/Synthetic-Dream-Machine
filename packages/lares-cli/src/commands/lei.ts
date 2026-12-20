@@ -6,7 +6,8 @@
  *
  *   show       `lei-show`          reads lei lines; `rite= branch= [head=]` selects one line (`data.lei`);
  *                                    naming no face with several faces open, it reads every open face's line (`data.faces`)
- *   kui        `lei-kui`       strings a lei: wide by default (`returns=<n>`), or `reach=head head=<h>` to pin one head;
+ *   kui        `lei-kui`       strings a lei: wide by default (`returns=<n>`), or `reach=head head=<h>` to pin one head, or
+ *                                    `reach=standing yes=true` for a keep that stands until a hand unstrings it;
  *                                    with no `after=` it follows the line's own tip (the first on an empty line);
  *                                    a named `after=` that is no tip refuses as forked, before any route or signature; more than
  *                                    twelve returns asks `yes=true`. `all=true` (push, kukulu) strings one lei for EVERY open face under

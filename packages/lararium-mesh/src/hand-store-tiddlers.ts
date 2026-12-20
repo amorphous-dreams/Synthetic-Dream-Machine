@@ -126,10 +126,11 @@ export const handStoreLeiUnstrungTitle = (leiCid: string): string => `${HAND_STO
 
 /**
  * A lei's reach, and what each reach binds. `wide` (the default): the lei names no head, and
- * `returns` holds the count of spends the hand wrote into it. `head`: the lei pins one head and spends once.
+ * `returns` holds the count of spends the hand wrote into it. `head`: the lei pins one head and spends once. `standing` (the `keep`
+ * rite alone): the lei names neither, counts nothing and stands until an unstring or a newer lei ends it; no return spends on it.
  */
-export type HandStoreLeiReach = "wide" | "head";
-export type HandStoreLeiTerms = { readonly reach: "wide"; readonly returns: number } | { readonly reach: "head"; readonly head: string };
+export type HandStoreLeiReach = "wide" | "head" | "standing";
+export type HandStoreLeiTerms = { readonly reach: "wide"; readonly returns: number } | { readonly reach: "head"; readonly head: string } | { readonly reach: "standing" };
 /** `rite` names the one power the lei carries. `after` names the lei this one follows at its rite's title for the branch (its
  *  cid), or null for the first there: one issue, one lei. */
 export type HandStoreLeiBody = { readonly act: "lei"; readonly group: string; readonly rite: HandStoreLeiRite; readonly branch: string; readonly after: string | null } & HandStoreLeiTerms;
@@ -174,9 +175,10 @@ const imageOrNone = (b: Record<string, unknown>): boolean => !("image" in b) || 
 function shape(b: Record<string, unknown>): boolean {
   if (!str(b["group"])) return false;
   switch (b["act"]) {
-    // A lei holds one reach whole: a wide lei carries its returns and no head, a head lei its head and no returns.
+    // A lei holds one reach whole: a wide lei carries its returns and no head, a head lei its head and no returns, a standing lei neither (the keep alone).
     case "lei": return isHandStoreLeiRite(b["rite"]) && str(b["branch"]) && (b["after"] === null || hex(b["after"], 64))
-      && (b["reach"] === "wide" ? positive(b["returns"]) && !("head" in b) : b["reach"] === "head" ? str(b["head"]) && !("returns" in b) : false)
+      && (b["reach"] === "wide" ? positive(b["returns"]) && !("head" in b) : b["reach"] === "head" ? str(b["head"]) && !("returns" in b)
+        : b["reach"] === "standing" ? b["rite"] === "keep" && !("returns" in b) && !("head" in b) : false)
       && !("scope" in b);
     case "lei-returned": return str(b["branch"]) && str(b["head"]) && str(b["tree"]) && hex(b["lei"], 64) && positive(b["n"]) && imageOrNone(b);
     case "lei-unstrung": return hex(b["lei"], 64) && isHandStoreLeiRite(b["rite"]) && str(b["branch"]);
@@ -243,7 +245,8 @@ export async function readHandStoreRecord(wiki: HandStoreWikiPort, title: string
 export const handStoreLeiHead = (lei: { readonly rite: HandStoreLeiRite; readonly branch: string; readonly after: string | null } & HandStoreLeiTerms): string =>
   sha256HexBytesSync(canonicalJsonBytes({ ...(lei.reach === "wide"
     ? { rite: lei.rite, branch: lei.branch, reach: lei.reach, returns: lei.returns, after: lei.after }
-    : { rite: lei.rite, branch: lei.branch, reach: lei.reach, head: lei.head, after: lei.after }) }));
+    : lei.reach === "head" ? { rite: lei.rite, branch: lei.branch, reach: lei.reach, head: lei.head, after: lei.after }
+    : { rite: lei.rite, branch: lei.branch, reach: lei.reach, after: lei.after }) }));
 
 /** Which lei a reader asks for: one rite's, at one branch. */
 export interface HandStoreLeiLine { readonly rite: HandStoreLeiRite; readonly branch: string }
@@ -289,7 +292,8 @@ export async function readLeiChain(wiki: HandStoreWikiPort, line: HandStoreLeiLi
 /**
  * The lei of one rite standing for one branch at one head: the one lei that ends that rite's longest co-signed `after` chain at the
  * branch (`readLeiChain`). A HEAD lei stands for the head it names alone (`head-mismatch`) and for one return (`returned`). A WIDE lei
- * stands for any head while returns stay (`returns-spent` once the tiddlers under its return prefix reach its count). A lei the hand
+ * stands for any head while returns stay (`returns-spent` once the tiddlers under its return prefix reach its count). A STANDING lei
+ * stands for any head and counts nothing (`returnsLeft` null). A lei the hand
  * unstrung stands for nothing (`unstrung`). A newer lei on the chain replaces the tip, so a fresh lei restrings a returned or spent
  * line. Two tips read as a fork (`forked`) and neither stands until a fresh lei names one.
  * On a face of two devices a lei the root signed outside the door stands on no chain (`ward-act-uncosigned` where nothing else rests).
@@ -297,7 +301,7 @@ export async function readLeiChain(wiki: HandStoreWikiPort, line: HandStoreLeiLi
 export async function readLei(wiki: HandStoreWikiPort, at: HandStoreLeiLine & { readonly head?: string }, trust: HandStoreTrust, group: string, ward: WardActWitness,
   /** `spent`: a lei whose returns all went still reads, with no return left, so a begin can find the orphan its last claim left. */
   opts: { readonly spent?: true } = {}):
-  Promise<{ ok: true; act: SignedHandStoreAct; cid: string; reach: HandStoreLeiReach; returnsLeft: number; head?: string } | { ok: false; refusal: HandStoreReadRefusal | "head-mismatch" | WardActRefusal | "unstrung" | "returned" | "returns-spent" | "forked" }> {
+  Promise<{ ok: true; act: SignedHandStoreAct; cid: string; reach: HandStoreLeiReach; returnsLeft: number | null; head?: string } | { ok: false; refusal: HandStoreReadRefusal | "head-mismatch" | WardActRefusal | "unstrung" | "returned" | "returns-spent" | "forked" }> {
   const chain = await readLeiChain(wiki, at, trust, group, ward);
   if (chain.tips.length > 1) return { ok: false, refusal: "forked" };
   const tip = chain.tips[0];
@@ -307,6 +311,8 @@ export async function readLei(wiki: HandStoreWikiPort, at: HandStoreLeiLine & { 
   if (body.reach === "head" && at.head !== undefined && body.head !== at.head) return { ok: false, refusal: "head-mismatch" };
   // Any tiddler at the unstrung title ends the lei, signed or not: a forged unstringing fails closed.
   if ((await wiki.read(handStoreLeiUnstrungTitle(tip.cid))) !== null) return { ok: false, refusal: "unstrung" };
+  // A standing grant counts nothing: the unstring above and a newer lei end it.
+  if (body.reach === "standing") return { ok: true, act: tip.act, cid: tip.cid, reach: body.reach, returnsLeft: null };
   // Every tiddler under the spend prefix counts, signed or not: a forged spend fails closed.
   const returns = body.reach === "wide" ? body.returns : 1;
   const taken = (await wiki.list(handStoreLeiReturnedPrefix(tip.cid))).length;
@@ -373,6 +379,7 @@ export async function checkReturn(wiki: HandStoreWikiPort, at: HandStoreLeiLine 
   opts: { readonly orphan?: true } = {}): Promise<HandStoreReturnable> {
   const lei = await readLei(wiki, at, trust, group, ward, { spent: true });
   if (!lei.ok) throw new HandStoreRefused(`lei-${lei.refusal}`, `the ${at.rite} lei for "${at.branch}" at ${at.head} does not stand (${lei.refusal})`);
+  if (lei.returnsLeft === null) throw new HandStoreRefused("lei-standing-spends-nothing", `the ${at.rite} lei for "${at.branch}" stands as a grant and holds no return to spend`);
   if (!trust.vessel(spender.key.toLowerCase())) throw new HandStoreRefused("hand-store-return-role", "the vessel alone spends a lei");
   const checked = { at, lei: { act: lei.act, cid: lei.cid, reach: lei.reach, returnsLeft: lei.returnsLeft }, group, spender };
   const orphan = opts.orphan === true ? await orphanReturn(wiki, checked) : null;

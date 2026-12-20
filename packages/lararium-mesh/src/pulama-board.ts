@@ -21,11 +21,11 @@ export type LeiGiver = "hand" | "pulama";
 export interface LeiShowLine {
   readonly rite: string;
   readonly branch: string;
-  readonly lei?: { readonly standing?: boolean; readonly reach?: string; readonly returnsLeft?: number; readonly after?: string | null } | undefined;
+  readonly lei?: { readonly standing?: boolean; readonly reach?: string; readonly returnsLeft?: number | null; readonly after?: string | null } | undefined;
 }
 
-/** A live lei in house terms: no cid, no head, no signature. */
-export interface LeiBoardLine { readonly key: string; readonly rite: string; readonly branch: string; readonly reach: string; readonly left: number }
+/** A live lei in house terms: no cid, no head, no signature. `left` reads null for a standing grant, which counts nothing. */
+export interface LeiBoardLine { readonly key: string; readonly rite: string; readonly branch: string; readonly reach: string; readonly left: number | null }
 
 /** The key a live lei rides under: its face, rite, branch and tip, hashed, so the tip's cid never crosses. Pure. */
 export const leiKey = (face: number, rite: string, branch: string, tip: string): string => sha256HexSync(`h${face}\n${rite}\n${branch}\n${tip}`).slice(0, 16);
@@ -36,24 +36,26 @@ export function leiBoardLines(face: number, leis: readonly LeiShowLine[]): LeiBo
   for (const line of leis) {
     const lei = line.lei;
     if (!lei?.standing || typeof lei.after !== "string" || lei.after === "") continue;
-    const left = typeof lei.returnsLeft === "number" ? lei.returnsLeft : 0;
-    if (left < 1) continue;
+    const standing = lei.reach === "standing";
+    const left = standing ? null : typeof lei.returnsLeft === "number" ? lei.returnsLeft : 0;
+    if (left !== null && left < 1) continue;
     // a branch with whitespace cannot ride a line; git names none
     if (/\s/.test(line.rite) || /\s/.test(line.branch)) continue;
-    out.push({ key: leiKey(face, line.rite, line.branch, lei.after), rite: line.rite, branch: line.branch, reach: lei.reach === "head" ? "head" : "wide", left });
+    out.push({ key: leiKey(face, line.rite, line.branch, lei.after), rite: line.rite, branch: line.branch, reach: standing ? "standing" : lei.reach === "head" ? "head" : "wide", left });
   }
   return out.sort((a, b) => a.key.localeCompare(b.key));
 }
 
-/** A board's text: one `<key> <rite> <branch> <reach> <left>` line per live lei. Pure. */
-export const boardText = (lines: readonly LeiBoardLine[]): string => lines.map((l) => `${l.key} ${l.rite} ${l.branch} ${l.reach} ${l.left}`).join("\n");
+/** A board's text: one `<key> <rite> <branch> <reach> <left>` line per live lei (`-` for a standing grant's left). Pure. */
+export const boardText = (lines: readonly LeiBoardLine[]): string => lines.map((l) => `${l.key} ${l.rite} ${l.branch} ${l.reach} ${l.left ?? "-"}`).join("\n");
 
 /** Read a board's text back into lines; a line that does not form reads as absent. Pure. */
 export function boardLinesOf(text: string | undefined): LeiBoardLine[] {
   const out: LeiBoardLine[] = [];
   for (const raw of (text ?? "").split("\n")) {
     const [key, rite, branch, reach, left, ...rest] = raw.trim().split(/\s+/);
-    if (rest.length > 0 || !key || !/^[0-9a-f]{16}$/.test(key) || !rite || !branch || (reach !== "wide" && reach !== "head")) continue;
+    if (rest.length > 0 || !key || !/^[0-9a-f]{16}$/.test(key) || !rite || !branch || (reach !== "wide" && reach !== "head" && reach !== "standing")) continue;
+    if (reach === "standing") { if (left === "-") out.push({ key, rite, branch, reach, left: null }); continue; }
     const n = Number(left);
     if (!Number.isSafeInteger(n) || n < 1) continue;
     out.push({ key, rite, branch, reach, left: n });

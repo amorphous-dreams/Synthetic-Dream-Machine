@@ -122,6 +122,16 @@ describe("the keep rite, vessel half", () => {
     expect((await riteKeep(rig().ports, { workspace: "backup" })).kept).toBe(true);
   });
 
+  test("K13 RED: under a standing lei a keep that moves begins nothing and reads no receipt; CONTROL: trees all pushed read standing", async () => {
+    const lei = { standing: true, reach: "standing", returnsLeft: null, after: LEI };
+    const r = rig({ lei });
+    const out = await riteKeep(r.ports, { workspace: "backup" });
+    expect(out).toMatchObject({ kept: false, standing: false, granted: true, trees: ["faces/steward", "realms/herm"], face: 0 });
+    expect(r.calls.map((c) => c.split(" ")[0])).toEqual(["lei-show"]);
+    for (const t of [steward, herm]) git(t.dir, "push", "-q", "origin", "HEAD:refs/heads/main");
+    expect(await riteKeep(rig({ lei }).ports, { workspace: "backup" })).toMatchObject({ kept: false, standing: true, granted: true });
+  });
+
   test("K6 RED: a malformed workspace name refuses before the line reads", async () => {
     const r = rig();
     expect(await refusal(riteKeep(r.ports, { workspace: "../backup" }))).toBe("keep-workspace-malformed");

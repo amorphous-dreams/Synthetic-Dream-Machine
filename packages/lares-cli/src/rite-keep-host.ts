@@ -298,7 +298,9 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     const tessera = kept ? String(cutRead.output["tessera"]) : null;
     Object.assign(base, { cut, kept, ...(tessera !== null ? { tessera } : {}) });
     const rides = typeof cutRead.output["owed"] === "string" ? cutRead.output["owed"] : null;
-    ports.say(kept ? `keep: the vessel spent a return at cut ${cut.slice(0, 16)} (tessera ${tessera})` : rides !== null ? `keep: tessera ${rides} already spent a return at cut ${cut.slice(0, 16)}; this keep pushes and lands it` : `keep: every backed tree already stands pushed at cut ${cut.slice(0, 16)}; the vessel spent nothing`);
+    const granted = cutRead.output["granted"] === true;
+    if (granted) base["granted"] = true;
+    ports.say(granted ? `keep: the standing keep lei carries cut ${cut.slice(0, 16)}; nothing spent` : kept ? `keep: the vessel spent a return at cut ${cut.slice(0, 16)} (tessera ${tessera})` : rides !== null ? `keep: tessera ${rides} already spent a return at cut ${cut.slice(0, 16)}; this keep pushes and lands it` : `keep: every backed tree already stands pushed at cut ${cut.slice(0, 16)}; the vessel spent nothing`);
 
     // THE TREES as the host's disk holds them: each that names an origin pushes; each that names none reads unbacked.
     const trees = ports.trees();
@@ -326,7 +328,8 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     }
 
     // ── 4. THE RETURN the sessions ride where the cut spent none ──────────────────────────────────────────────
-    if (!kept && sessionsMoved) {
+    if (granted && sessionsMoved) base["sessions"] = { device: devRel, moved: true, spent: false };
+    if (!kept && !granted && sessionsMoved) {
       stage = "sessions";
       const waits = await owedAt();
       if (waits.length > 0) {
@@ -462,7 +465,7 @@ export async function riteKeepHost(ports: KeepHostPorts, opts: KeepHostOptions):
     // terminal wearing another face lands it only by naming that face.
     const at = typeof base["face"] === "number" ? ` face=${base["face"]}` : "";
     const cure = stage === "push" || stage === "land"
-      ? ` ${t !== undefined ? `Tessera ${t} reads red (landed-absent)` : "Any tessera the keep owes reads red"}: mend the remote and run \`lares rite keep workspace=${name}\` again (it pushes what waits and lands it)${t !== undefined && cut !== undefined ? `, or by hand: git push, then \`lares rite land tessera=${t} head=${cut}${at}\`` : ""}.`
+      ? ` ${t !== undefined ? `Tessera ${t} reads red (landed-absent)` : base["granted"] === true ? "Nothing was spent" : "Any tessera the keep owes reads red"}: mend the remote and run \`lares rite keep workspace=${name}\` again (it pushes what waits${base["granted"] === true ? "" : " and lands it"})${t !== undefined && cut !== undefined ? `, or by hand: git push, then \`lares rite land tessera=${t} head=${cut}${at}\`` : ""}.`
       : stage === "commit" && (base["sessions"] as { tessera?: string } | undefined)?.tessera !== undefined ? ` The return the sessions spent stays spent, and tessera ${(base["sessions"] as { tessera: string }).tessera} reads red until a keep lands it.` : "";
     const message = `${err.message}${cure}`;
     ports.say(`keep: ${message}`);

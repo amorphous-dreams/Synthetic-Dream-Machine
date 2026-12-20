@@ -241,7 +241,13 @@ function leiPartsOf(act: LeiAct, group: string, f: Readonly<Record<string, unkno
     if (typeof head !== "string" || head === "") return malformed("a head lei names its head");
     return { parts: { act: "lei", group, rite, branch, after, reach, head }, ...(after !== null ? { after } : {}) };
   }
-  return malformed("a lei's reach reads wide or head");
+  if (reach === "standing") {
+    if (rite !== "keep") return malformed("a standing lei grants the keep alone");
+    if (f["returns"] !== undefined || f["head"] !== undefined) return malformed("a standing lei names no returns and no head");
+    if (f["confirm"] !== true) return { reading: "lei-standing-unconfirmed", detail: "a standing lei holds until a hand unstrings it; confirm it to string it (yes=true)" };
+    return { parts: { act: "lei", group, rite, branch, after, reach }, ...(after !== null ? { after } : {}) };
+  }
+  return malformed("a lei's reach reads wide, head or standing");
 }
 
 /** What a landed rekey tells the hand: the one tree that moved, and what stays. */

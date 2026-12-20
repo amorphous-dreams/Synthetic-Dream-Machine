@@ -49,11 +49,11 @@ export function leiViews(wiki: Pick<PulamaWiki, "get" | "titles">): Map<string, 
     for (const line of boardLinesOf(f?.["text"])) {
       const title = `${PULAMA_LEI}${line.key}`;
       want.set(title, {
-        title, state: "lent", face, rite: line.rite, branch: line.branch, reach: line.reach, "returns-left": String(line.left), giver,
+        title, state: "lent", face, rite: line.rite, branch: line.branch, reach: line.reach, "returns-left": line.left === null ? "standing" : String(line.left), giver,
         "msg-from": PULAMA_HAND, "msg-to": PULAMA_SHRINE, "caused-by": `h${face}/${line.rite}/${line.branch}@${line.key}`,
         listenable: "lei-strung", subscribable: "unstring", place: PULAMA_PLACE,
         kairos: LEI_KAIROS, yin: "the pulama pass burns this view when its lei leaves the board (unstrung, spent, or the board gone)",
-        text: `Pūlama lends h${face} a ${line.reach} ${line.rite} lei on ${line.branch}: ${line.left} return${line.left === 1 ? "" : "s"} left.`,
+        text: `Pūlama lends h${face} a ${line.reach} ${line.rite} lei on ${line.branch}: ${line.left === null ? "it stands until a hand unstrings it" : `${line.left} return${line.left === 1 ? "" : "s"} left`}.`,
       });
     }
   }

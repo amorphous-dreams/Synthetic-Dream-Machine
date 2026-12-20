@@ -172,10 +172,10 @@ async function runKeepCut(args: ParsedArgs): Promise<number> {
     emitAnswer(args, { ok: true, data: out, human: () => {
       if (out.faceBy === "keep" && out.face !== undefined) console.log(`keep: ${keepFaceLine(out.face)}`);
       for (const rel of out.unbacked) console.log(`keep: ${rel} names no origin, so it stays unbacked`);
-      if (!out.kept) { console.log(out.standing ? `keep: every backed tree stands pushed at cut ${out.cut.slice(0, 16)}; nothing spent` : `keep: tessera ${out.owed} already spent a return at cut ${out.cut.slice(0, 16)}; the host half pushes and lands it, and nothing new spends`); return; }
+      if (!out.kept) { console.log(out.standing ? `keep: every backed tree stands pushed at cut ${out.cut.slice(0, 16)}; nothing spent` : out.granted === true ? `keep: the standing keep lei carries cut ${out.cut.slice(0, 16)}; nothing spent, and the host half pushes what moved` : `keep: tessera ${out.owed} already spent a return at cut ${out.cut.slice(0, 16)}; the host half pushes and lands it, and nothing new spends`); return; }
       console.log(`keep: cut ${out.cut.slice(0, 16)} over ${out.trees.join(", ") || "(no backed tree)"}, return ${out.n} of the keep lei spent`);
       console.log(`keep: the host half pushes each backed tree, then lands the rite: ${landLine}`);
-    } }, out.kept ? `keep: cut ${out.cut.slice(0, 16)}, return ${out.n} of the keep lei spent; land it: ${landLine}` : out.standing ? `keep: every backed tree stands pushed at cut ${out.cut.slice(0, 16)}; nothing spent` : `keep: tessera ${out.owed} rides again at cut ${out.cut.slice(0, 16)}; nothing spent`);
+    } }, out.kept ? `keep: cut ${out.cut.slice(0, 16)}, return ${out.n} of the keep lei spent; land it: ${landLine}` : out.standing ? `keep: every backed tree stands pushed at cut ${out.cut.slice(0, 16)}; nothing spent` : out.granted === true ? `keep: the standing keep lei carries cut ${out.cut.slice(0, 16)}; nothing spent` : `keep: tessera ${out.owed} rides again at cut ${out.cut.slice(0, 16)}; nothing spent`);
     return 0;
   } catch (err) {
     if (!(err instanceof KeepRefused)) throw err;
