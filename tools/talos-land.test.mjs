@@ -1471,6 +1471,16 @@ test("RED a landing the machine refused a process to asks again; a true red stil
   assert.equal(puts[0][1].breath, "ask");
 });
 
+test("a long diagnostic still carries its resource refusal into the verdict", async () => {
+  const puts = [];
+  const verdict = await land({ title: "crest", ask: { heads: [], forge: "node", repo: "r" } }, {
+    trunk: async () => { throw Object.assign(new Error("git failed"), { stderr: `${'x'.repeat(600)} pthread_create failed` }); },
+    put: async (...args) => puts.push(args),
+  });
+  assert.equal(verdict.outcome, "ask");
+  assert.match(puts[0][1].why, /pthread_create/);
+});
+
 test("resource refusals at git guards and merge wait without waking the head", async () => {
   const w = await world();
   try {

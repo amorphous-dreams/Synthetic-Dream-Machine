@@ -472,7 +472,11 @@ const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
 const lastLine = (error) => {
   const lines = [error?.stderr, error?.stdout, error?.message, error?.code].filter(Boolean).join("\n").trim().split("\n").filter(Boolean);
   const room = lines.find((line) => roomError({ message: line }));
-  return (room ?? lines.slice(-3).join(" ") ?? String(error)).replace(/\s+/g, " ").slice(0, 400);
+  if (room) {
+    const at = room.search(/\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i);
+    return room.slice(Math.max(0, at - 100), at + 300).replace(/\s+/g, " ");
+  }
+  return (lines.slice(-3).join(" ") || String(error)).replace(/\s+/g, " ").slice(0, 400);
 };
 
 /**
