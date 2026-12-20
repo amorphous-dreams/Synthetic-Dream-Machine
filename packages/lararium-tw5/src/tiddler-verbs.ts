@@ -18,7 +18,7 @@
  *                                                                             appended?, appendedTo?, replaced?, canonicalHash?, landed?, kept?, tombstoned?, warnings? }
  *   tiddler-delete { recipe | bag [realm], title, base?, family?, mode?, dry? } → { recipe? | bag, title, decision: removed|absent|conflict|refused, mode: plain|kapae|reveal|cut, tombstoned, retracted, hash?,
  *                                                                             parent?, canonicalHash?, landed?, kept?, refusal?, why?, consequence? }
- *   tiddler-rename { recipe, title, to, base?, dry? }                    → { recipe, title, to, decision: renamed|absent|conflict|refused, forwarder?, relinked?, moved?, skipped?, unreachable?, withheld?, hash?, refusal?, why?, consequence? }
+ *   tiddler-rename { recipe, title, to, base?, dry? }                    → { recipe, title, to, decision: renamed|absent|conflict|refused, forwarder?, relinked?, moved?, skipped?, unreachable?, withheld?, hash?, already?, refusal?, why?, consequence? }
  *   wiki-status    { recipe }                                             → { recipe, working, layers: [{ bag, mounted: writable|read-only|promotion-only, read, write, working?, why? }] }
  *
  * A DRY WRITE LANDS NOTHING (comms-ux-enacts landing 7; `mu=_` on the call, `dry: "summary" | "diff"` here). Put, delete and
@@ -117,14 +117,14 @@ import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { type ChangeOrigin, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { toLarTiddlerRecord, type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { consequence, familyOf, isFragmentTitle, retractsOf, rootAddressOf, tombstonesOf, type Consequence, type DeleteMode, type FamilyPosition, type FamilyView } from "@lararium/mesh/family";
 import { anchorBagOf, readBagStore, readContainer, refuseUnstackedLayer, writeBagStore, type MemeVerbOptions } from "./meme-verbs.js";
-import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, removeMeme, renameFamilyInWiki, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
+import { composeMemberCarrier, CUT_NOT_OMITTED_CODE, dropKaheaCalls, familyReadingIn, framesCarrier, isMemeRoot, joinedParagraph, placeMeme, readMeme, removeMeme, retitledMember, slotAppendTarget, wikiFamilyView, wikiMemeSink, stageMemeTitle, STAGE_PATH_SHAPE_CODE, STAGE_MEME_PREFIX, type MemeSink } from "./place-meme.js";
 import { READ_PAGE_BYTES, byteLength, cardBase, memeBase, readBase, rankAsked, hasLine, memeGradient, pageOfSlot, param, partialSpanOf, slotHasLines, tagTokens, type CarrierSlot, type ApertureEcho } from "./read-gradient.js";
 import { floorCidOf, hydrateFloorFields, skinnyCid } from "./lazy-resolver.js";
 import { readCarrierShape } from "./carrier-shape.js";
@@ -144,7 +144,8 @@ import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/a
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
-import { wikiCollectReceipts, wikiCollectsAct, wikiLandsAt, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
+import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
+import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "./draft-book.js";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
@@ -2871,11 +2872,35 @@ function relinkImpossibles(wiki: EngineWiki, tw: unknown, from: string, to: stri
  * moves. WITH THE RELINK OFFERING LOADED, a referrer it marks impossible (a link the new title cannot fit, as a list or tag field
  * cannot quote a title holding `]]`) refuses `rename-relink-impossible`, naming the titles the face reads and counting the rest.
  * THE RELINK FOLLOWS THE MOVE: a family member the relinkers rewrite (a slot tagged to its root, a record that lists
- * itself) takes its relinked fields in place first, so it lands once, under its new title. From the re-read of the record
- * against the hash this call read to the forwarder's landing no await stands, so `base` and a concurrent edit both hold (a
- * moved record sends the round back to read again, bounded).
+ * itself) lands once, under its new title, with its relinked fields.
+ *
+ * THE RENAME LANDS AS ONE CHANGE. The door works the whole move out first (`RenamePlan`: each record that lands, each title that
+ * leaves) and writes none of it; a dry run answers that plan, and a live one hands it to the working layer's store as one change
+ * (`writeFamily`). A stop before the change leaves the wiki as it stood, a stop after it leaves the rename whole, and the shore lands the
+ * change in the wiki as one grain. The store's last check works the plan out again in the same synchronous stretch as the change: a
+ * record any hand moved meanwhile sends the round back to read again, bounded, and a title whose hand still waits on its
+ * save lets that hand leave first.
+ *
+ * THE SAME ASK SENT AGAIN LANDS NOTHING TWICE: an old title that already forwards to the new one answers `renamed` with `already`. A rename
+ * another face left carries its votum's id as the change's own message (`leaveMark`), so a replay meets that mark and answers the same.
  */
 const RENAME_SETTLE_ROUNDS = 16;
+/** One rename, worked out and not yet written: what lands and what leaves, and the words its answer says. */
+interface RenamePlan {
+  /** Every record that lands, under the title it lands at: the moved record or family, each relinked referrer, the forwarder. */
+  readonly puts: ReadonlyArray<{ readonly title: string; readonly fields: Record<string, string> }>;
+  /** The titles that leave: each slot's old one. */
+  readonly leaves: readonly string[];
+  readonly members: readonly string[];
+  /** The members the relinkers rewrote, and each referrer outside the family they rewrote. */
+  readonly relinkedMembers: readonly string[];
+  readonly relinks: readonly string[];
+  readonly root: boolean;
+  readonly skipped: number;
+  readonly answers: Record<string, unknown>;
+}
+/** A record moved between the plan and its landing: the round reads again. */
+class RenameMoved extends Error {}
 export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts: TiddlerVerbOptions): VerbReactor => {
   return async (args, ctx) => {
     const anchor = anchorOf(opts, args, "tiddler-rename", true);
@@ -2902,6 +2927,11 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
     const act = actOf(ctx);
     /** A standing record this face reads. */
     const seen = (name: string): boolean => { const held = wiki.getTiddler(name); return held !== undefined && visible(name, held); };
+    const store = opts.composite.storeForBag(anchor.bag);
+    const target = (member: string): string => (member === title ? to : to + member.slice(title.length));
+    // A RENAME THIS LAYER ALREADY CARRIES ANSWERS AS LANDED: the change one votum wrote names that votum (`leaveMark`).
+    const mark = leaveMark(args);
+    if (mark !== undefined && await store?.carriesMessage?.(mark)) return { recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, relinked: [], already: mark };
     const reaches = `\`lares wiki status title=${wikiTitle(anchor.recipe)}\` names the layers this face reaches`;
 
     for (let round = 0; ; round++) {
@@ -2910,19 +2940,23 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
       const { fields, bag } = readRecord(standing);
       if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
       const hash = hashOf(fields);
-      const refused = (refusal: string, why: string, more: Record<string, unknown> = {}): Record<string, unknown> =>
+      const refusedAs = (refusal: string, why: string, more: Record<string, unknown> = {}): Record<string, unknown> =>
         ({ recipe: anchor.recipe, title, to, decision: "refused", refusal, why: `${refusal}: ${why}`, hash, ...more,
           // A DRY RENAME THE DOOR WOULD REFUSE answers the refusal and says it ran dry.
           ...(dryOf(args) !== null ? { dry: dryOf(args), note: "a dry run: the door walked its law to the refusal and landed nothing" } : {}) });
       if (round >= RENAME_SETTLE_ROUNDS) return { recipe: anchor.recipe, title, to, decision: "conflict", hash, unsettled: round };
-      if (to === title) return refused("rename-same-title", `"${title}" already stands at that title; name a different new title.`);
+      if (fields["forward-to"] === to && fields["text"] === forwarderText(to) && wiki.tiddlerExists(to) && seen(to)) {
+        const stood = { recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, relinked: [], hash: hashOf(readRecord(wiki.getTiddler(to)!).fields), already: true };
+        return dryOf(args) === null ? stood : dryAnswer(stood, dryOf(args)!, { base: null }, null);
+      }
+      if (to === title) return refusedAs("rename-same-title", `"${title}" already stands at that title; name a different new title.`);
 
       // THE LAYERS: the record, and every member of its family, move out of the working layer alone, and only a stamp names a layer.
       if (bag === null) {
-        return refused("rename-source-layer", `"${title}" carries no layer's stamp (the engine's own record, or a write the shore still carries to its layer), so this door reads no layer it rests in and moves nothing on a guess. \`lares get ${calledIn(anchor.recipe, title)}\` names its bag once it lands; rename it then. Nothing moved.`);
+        return refusedAs("rename-source-layer", `"${title}" carries no layer's stamp (the engine's own record, or a write the shore still carries to its layer), so this door reads no layer it rests in and moves nothing on a guess. \`lares get ${calledIn(anchor.recipe, title)}\` names its bag once it lands; rename it then. Nothing moved.`);
       }
       if (bag !== anchor.bag) {
-        return refused("rename-source-layer", `"${title}" rests in ${bag}, not in the working layer ${anchor.bag}; a rename would copy its content into a layer with other readers. A hand that writes ${bag} renames it there. Nothing moved.`);
+        return refusedAs("rename-source-layer", `"${title}" rests in ${bag}, not in the working layer ${anchor.bag}; a rename would copy its content into a layer with other readers. A hand that writes ${bag} renames it there. Nothing moved.`);
       }
       // A `lar:` title another layer holds too (canon under the working copy) takes a hand alone: the rename would shadow canon.
       for (const named of [title, to]) {
@@ -2938,110 +2972,129 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         }
       }
       const rendered = renderedWriteFault(title, fields, null, "tiddler rename");
-      if (rendered !== null) return refused(RENDERED_DERIVES_REASON, rendered.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
-      // ── THE SYNCHRONOUS STEP: no await from here to the last write, so every read below holds until the forwarder lands. ──
-      const now = wiki.getTiddler(title);
-      if ((now ? hashOf(readRecord(now).fields) : null) !== hash) continue;
-      if (wiki.tiddlerExists(to)) {
-        return refused("rename-target-stands", seen(to)
-          ? `"${to}" already stands; run \`lares delete ${calledIn(anchor.recipe, to)}\` to clear it (or name another title), then rename again. Nothing moved.`
-          : `a record this face may not read holds the new title; name another title (${reaches}). Nothing moved.`);
-      }
-
-      // THE FAMILY LAW reads what a rename moves over the whole wiki (a member the face cannot see would strand): a slot
-      // refuses, a root takes its slots, every member rests in the working layer. The answer carries the reading over the
-      // face's own view, and a count of what the whole reading named beyond it.
-      const read: Consequence = consequence(wikiFamilyView(wiki as never), { kind: "rename", title, to });
-      const shown: Consequence = consequence(wikiFamilyView(view as never), { kind: "rename", title, to });
-      const named = new Set<string>([...read.acts.map((entry) => entry.title), ...read.leaves.map((entry) => entry.title), ...read.orphans, ...read.refusals.map((entry) => entry.title)]);
-      const withheld = [...named].filter((name) => wiki.getTiddler(name) !== undefined && !seen(name)).length;
-      const answers = { consequence: shown, ...(withheld > 0 ? { withheld } : {}) };
-      if (read.refusals.length > 0) {
-        const first = read.refusals[0]!;
-        let why = `a member of this family refuses the rename (${first.code}); nothing moved.`;
-        if (first.code === "slot-without-root") {
-          why = read.family !== null && seen(read.family)
-            ? `"${title}" stands as a slot of ${read.family}; rename the root (\`lares rename ${calledIn(anchor.recipe, read.family)} to=<new>\`) and its slots follow. Nothing moved.`
-            : `"${title}" stands as a slot, and no root this face reads stands over it; a family moves from its root, by a hand that reads it. \`lares get ${calledIn(anchor.recipe, title)}\` reads where this face sees it stand. Nothing moved.`;
-        } else if (first.code === "rename-target-stands") {
-          const taken = read.refusals.filter((entry) => entry.code === "rename-target-stands").map((entry) => entry.title);
-          const open = taken.find(seen);
-          const closed = taken.filter((name) => !seen(name)).length;
-          why = open !== undefined
-            ? `"${open}" already stands; run \`lares delete ${calledIn(anchor.recipe, open)}\` to clear it (or name another title), then rename again. Nothing moved.`
-            : `${closed} title${closed === 1 ? "" : "s"} this rename would take already stand${closed === 1 ? "s" : ""}, held by records this face may not read; name another title (${reaches}). Nothing moved.`;
+      if (rendered !== null) return refusedAs(RENDERED_DERIVES_REASON, rendered.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
+      /** THE PLAN, read in one synchronous stretch: the whole move, or the refusal that stops it, or null where the record moved past this round's read. */
+      const plan = (): RenamePlan | { readonly refusal: Record<string, unknown> } | null => {
+        const refused = (...said: Parameters<typeof refusedAs>): { readonly refusal: Record<string, unknown> } => ({ refusal: refusedAs(...said) });
+        const now = wiki.getTiddler(title);
+        if ((now ? hashOf(readRecord(now).fields) : null) !== hash) return null;
+        if (wiki.tiddlerExists(to)) {
+          return refused("rename-target-stands", seen(to)
+            ? `"${to}" already stands; run \`lares delete ${calledIn(anchor.recipe, to)}\` to clear it (or name another title), then rename again. Nothing moved.`
+            : `a record this face may not read holds the new title; name another title (${reaches}). Nothing moved.`);
         }
-        return refused(first.code, why, answers);
-      }
-      if (read.position !== "plain" && read.position !== "root") return refused("tiddler-rename-in-a-family", `"${title}" stands as a meme ${read.position}; nothing moved.`, answers);
-      const members = read.acts.filter((entry) => entry.act === "retitle").map((entry) => entry.title);
-      for (const member of members) {
-        const record = wiki.getTiddler(member);
-        if (!record || readRecord(record).bag !== anchor.bag) {
-          return refused("rename-source-layer", `a member of "${title}"'s family rests outside the working layer ${anchor.bag} (or carries no layer's stamp), so the family would split across layers. A hand that writes that layer renames it there (${reaches}). Nothing moved.`, answers);
-        }
-      }
 
-      // DRY RUN: the engine's relinkers run with every write captured, so each record they would rewrite is known before
-      // anything moves. The wiki takes its own `addTiddler` back exactly as it held it.
-      const captured = new Map<string, EngineTiddler>();
-      const own = Object.getOwnPropertyDescriptor(wiki, "addTiddler");
-      wiki.addTiddler = (record: unknown) => { const next = record as EngineTiddler; captured.set(String(next.fields["title"]), next); };
-      try { wiki.relinkTiddler(title, to); } finally {
-        if (own) Object.defineProperty(wiki, "addTiddler", own); else delete (wiki as { addTiddler?: unknown }).addTiddler;
-      }
-      // A REFERRER THAT STAYS HOME takes no write here (the door writes none of its plane): it keeps its fields and counts.
-      let skipped = 0;
-      for (const name of [...captured.keys()]) if (staysHome(name)) { captured.delete(name); skipped++; }
-      const unreachable = [...captured.keys()].filter((name) => {
-        const held = wiki.getTiddler(name);
-        return !held || readRecord(held).bag !== anchor.bag;
-      }).length;
-      if (unreachable > 0) {
-        return refused("rename-referrers-unreachable", `${unreachable} record${unreachable === 1 ? "" : "s"} naming "${title}" rest outside the working layer ${anchor.bag} (or carry no layer's stamp), which this face may not rewrite, so the rename would leave stale references. A hand that writes those layers renames it, or those records move to the working layer first (${reaches}). Nothing moved.`, { unreachable });
-      }
-      // RELINK'S IMPOSSIBLES: a reference the relinkers cannot rewrite (a new title that fits no delimiter the link stands in, a `lar:///`
-      // title renamed to a non-URI) is marked impossible and left stale, silently. The door asks Relink's report and refuses by name.
-      const impossible = relinkImpossibles(wiki, opts.tw5.$tw, title, to).filter((name) => !staysHome(name) && wiki.getTiddler(name)?.fields["plugin-type"] === undefined);
-      // A PLUGIN IS NEVER REWRITTEN: Relink marks any plugin quoting the title impossible, and no hand edits a plugin in place (it moves
-      // through a rebuild or an offering), so the cure would name nothing runnable. The plugin keeps its quote, as under the core's own relink.
-      if (impossible.length > 0) {
-        const open = impossible.filter(seen);
-        const closed = impossible.length - open.length;
-        const one = impossible.length === 1;
-        const who = open.length > 0 ? `: ${open.map((name) => `"${name}"`).join(", ")}${closed > 0 ? ` and ${closed} more held by records this face may not read` : ""}` : ` (${closed} held by records this face may not read)`;
-        return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first${open.length > 0 ? ` (\`lares get ${calledIn(anchor.recipe, open[0]!)}\` reads ${open.length === 1 ? "it" : "the first"})` : ""}. Nothing moved.`, { impossible: impossible.length });
-      }
-      const family = new Set(members);
-      const target = (member: string): string => (member === title ? to : to + member.slice(title.length));
-      // A DRY RENAME (landing 7) stops here, every fence passed: it answers the move, the forwarder and the relinks, landing none.
+        // THE FAMILY LAW reads what a rename moves over the whole wiki (a member the face cannot see would strand): a slot
+        // refuses, a root takes its slots, every member rests in the working layer. The answer carries the reading over the
+        // face's own view, and a count of what the whole reading named beyond it.
+        const read: Consequence = consequence(wikiFamilyView(wiki as never), { kind: "rename", title, to });
+        const shown: Consequence = consequence(wikiFamilyView(view as never), { kind: "rename", title, to });
+        const named = new Set<string>([...read.acts.map((entry) => entry.title), ...read.leaves.map((entry) => entry.title), ...read.orphans, ...read.refusals.map((entry) => entry.title)]);
+        const withheld = [...named].filter((name) => wiki.getTiddler(name) !== undefined && !seen(name)).length;
+        const answers = { consequence: shown, ...(withheld > 0 ? { withheld } : {}) };
+        if (read.refusals.length > 0) {
+          const first = read.refusals[0]!;
+          let why = `a member of this family refuses the rename (${first.code}); nothing moved.`;
+          if (first.code === "slot-without-root") {
+            why = read.family !== null && seen(read.family)
+              ? `"${title}" stands as a slot of ${read.family}; rename the root (\`lares rename ${calledIn(anchor.recipe, read.family)} to=<new>\`) and its slots follow. Nothing moved.`
+              : `"${title}" stands as a slot, and no root this face reads stands over it; a family moves from its root, by a hand that reads it. \`lares get ${calledIn(anchor.recipe, title)}\` reads where this face sees it stand. Nothing moved.`;
+          } else if (first.code === "rename-target-stands") {
+            const taken = read.refusals.filter((entry) => entry.code === "rename-target-stands").map((entry) => entry.title);
+            const open = taken.find(seen);
+            const closed = taken.filter((name) => !seen(name)).length;
+            why = open !== undefined
+              ? `"${open}" already stands; run \`lares delete ${calledIn(anchor.recipe, open)}\` to clear it (or name another title), then rename again. Nothing moved.`
+              : `${closed} title${closed === 1 ? "" : "s"} this rename would take already stand${closed === 1 ? "s" : ""}, held by records this face may not read; name another title (${reaches}). Nothing moved.`;
+          }
+          return refused(first.code, why, answers);
+        }
+        if (read.position !== "plain" && read.position !== "root") return refused("tiddler-rename-in-a-family", `"${title}" stands as a meme ${read.position}; nothing moved.`, answers);
+        const members = read.acts.filter((entry) => entry.act === "retitle").map((entry) => entry.title);
+        for (const member of members) {
+          const record = wiki.getTiddler(member);
+          if (!record || readRecord(record).bag !== anchor.bag) {
+            return refused("rename-source-layer", `a member of "${title}"'s family rests outside the working layer ${anchor.bag} (or carries no layer's stamp), so the family would split across layers. A hand that writes that layer renames it there (${reaches}). Nothing moved.`, answers);
+          }
+        }
+
+        // DRY RUN: the engine's relinkers run with every write captured, so each record they would rewrite is known before
+        // anything moves. The wiki takes its own `addTiddler` back exactly as it held it.
+        const captured = new Map<string, EngineTiddler>();
+        const own = Object.getOwnPropertyDescriptor(wiki, "addTiddler");
+        wiki.addTiddler = (record: unknown) => { const next = record as EngineTiddler; captured.set(String(next.fields["title"]), next); };
+        try { wiki.relinkTiddler(title, to); } finally {
+          if (own) Object.defineProperty(wiki, "addTiddler", own); else delete (wiki as { addTiddler?: unknown }).addTiddler;
+        }
+        // A REFERRER THAT STAYS HOME takes no write here (the door writes none of its plane): it keeps its fields and counts.
+        let skipped = 0;
+        for (const name of [...captured.keys()]) if (staysHome(name)) { captured.delete(name); skipped++; }
+        const unreachable = [...captured.keys()].filter((name) => {
+          const held = wiki.getTiddler(name);
+          return !held || readRecord(held).bag !== anchor.bag;
+        }).length;
+        if (unreachable > 0) {
+          return refused("rename-referrers-unreachable", `${unreachable} record${unreachable === 1 ? "" : "s"} naming "${title}" rest outside the working layer ${anchor.bag} (or carry no layer's stamp), which this face may not rewrite, so the rename would leave stale references. A hand that writes those layers renames it, or those records move to the working layer first (${reaches}). Nothing moved.`, { unreachable });
+        }
+        // RELINK'S IMPOSSIBLES: a reference the relinkers cannot rewrite (a new title that fits no delimiter the link stands in, a `lar:///`
+        // title renamed to a non-URI) is marked impossible and left stale, silently. The door asks Relink's report and refuses by name.
+        const impossible = relinkImpossibles(wiki, opts.tw5.$tw, title, to).filter((name) => !staysHome(name) && wiki.getTiddler(name)?.fields["plugin-type"] === undefined);
+        // A PLUGIN IS NEVER REWRITTEN: Relink marks any plugin quoting the title impossible, and no hand edits a plugin in place (it moves
+        // through a rebuild or an offering), so the cure would name nothing runnable. The plugin keeps its quote, as under the core's own relink.
+        if (impossible.length > 0) {
+          const open = impossible.filter(seen);
+          const closed = impossible.length - open.length;
+          const one = impossible.length === 1;
+          const who = open.length > 0 ? `: ${open.map((name) => `"${name}"`).join(", ")}${closed > 0 ? ` and ${closed} more held by records this face may not read` : ""}` : ` (${closed} held by records this face may not read)`;
+          return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first${open.length > 0 ? ` (\`lares get ${calledIn(anchor.recipe, open[0]!)}\` reads ${open.length === 1 ? "it" : "the first"})` : ""}. Nothing moved.`, { impossible: impossible.length });
+        }
+        const family = new Set(members);
+        // A DRAFT'S BASE RESTS IN ITS STORE RECORD ALONE (`withoutDraftBase`), so a draft the move touches carries it across.
+        const layer = opts.composite.storeForBag(anchor.bag) as { readNow?: (name: string) => { readonly record: LarTiddlerRecord | null } } | null;
+        const landing = (from: string, record: Record<string, unknown>): Record<string, string> => {
+          const next = readRecord(new Tiddler(record)).fields;
+          if (next["draft.of"] === undefined) return next;
+          const held = layer?.readNow?.(from).record?.tiddler as Record<string, unknown> | undefined;
+          for (const name of [DRAFT_BASE_BAG, DRAFT_BASE_HEADS]) if (typeof held?.[name] === "string") next[name] = held[name];
+          return next;
+        };
+        const standsAs = (name: string): Record<string, string> => readRecord(captured.get(name) ?? wiki.getTiddler(name)!).fields;
+        const relinks = [...captured.keys()].filter((name) => !family.has(name));
+        const leftBy = args["leftBy"];
+        return {
+          puts: [
+            ...members.map((member) => ({ title: target(member), fields: landing(member, retitledMember(standsAs(member), title, to, target(member))) })),
+            ...relinks.map((name) => ({ title: name, fields: landing(name, standsAs(name)) })),
+            // WHO LEFT IT: a rename another face left names its sender on the forwarder, in the house's writer field.
+            { title, fields: landing(title, { title, type: WIKITEXT, text: forwarderText(to), "forward-to": to, ...(typeof leftBy === "string" && leftBy !== "" ? { modifier: leftBy } : {}) }) },
+          ],
+          leaves: members.filter((member) => member !== title),
+          members, relinkedMembers: members.filter((member) => captured.has(member)), relinks, root: read.position === "root", skipped, answers,
+        };
+      };
+      const planned = plan();
+      if (planned === null) continue;
+      if ("refusal" in planned) return planned.refusal;
+      const { members, relinks, puts, leaves, answers } = planned;
+      const fieldsAt = new Map(puts.map((put) => [put.title, put.fields]));
+      const standingAt = (name: string): Record<string, string> | null => { const held = wiki.getTiddler(name); return held ? readRecord(held).fields : null; };
+      const moves = Object.fromEntries(members.map((member) => [member, target(member)]));
+      const renamed = {
+        recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, relinked: [...planned.relinkedMembers.map(target), ...relinks],
+        hash: hashOf(fieldsAt.get(to)!), ...(planned.skipped > 0 ? { skipped: planned.skipped } : {}),
+      };
+      // A DRY RENAME (landing 7) stops here, every fence passed: it answers the plan, landing none of it.
       const dry = dryOf(args);
       if (dry !== null) {
-        const own = family.has(title) ? captured.get(title) : undefined;
-        const source = own ? readRecord(own).fields : fields;
-        const forwarder = readRecord(new Tiddler({ title, type: WIKITEXT, text: forwarderText(to), "forward-to": to })).fields;
-        const entries: Array<DryChange | null> = [changeOf(title, fields, forwarder)];
-        let landsAs: string | null = null;
-        if (read.position === "root") {
-          for (const member of members) entries.push({ title: member, act: "move", to: target(member), fields: {} });
-        } else {
-          const moved: Record<string, string> = { ...source, title: to };
-          if (typeof source["uri-path"] === "string" && to.startsWith("lar:///")) moved["uri-path"] = to.slice("lar:///".length);
-          const settled = readRecord(new Tiddler(moved)).fields;
-          landsAs = hashOf(settled);
-          entries.push(changeOf(to, null, settled));
-        }
-        for (const [name, record] of captured) {
-          if (family.has(name)) continue;
-          const held = wiki.getTiddler(name);
-          entries.push(changeOf(name, held ? readRecord(held).fields : null, readRecord(record).fields));
-        }
+        const entries: Array<DryChange | null> = [changeOf(title, fields, fieldsAt.get(title)!),
+          ...(planned.root ? members.map((member): DryChange => ({ title: member, act: "move", to: target(member), fields: {} })) : [changeOf(to, null, fieldsAt.get(to)!)]),
+          ...relinks.map((name) => changeOf(name, standingAt(name), fieldsAt.get(name)!))];
         // THE PREVIEW NAMES WHAT THE MOVE WOULD LEAVE BEHIND: a record outside the family that the relinkers left untouched yet
         // quotes the moved title in its text (wikitext or prose, where no relink plugin mounts) keeps a stale quote. The titles this
         // face reads ride by name; the rest ride as a count.
         const stale: string[] = [];
         wiki.each((record, name) => {
-          if (family.has(name) || captured.has(name) || name === title) return;
+          if (moves[name] !== undefined || fieldsAt.has(name)) return;
           const text = readRecord(record).fields["text"];
           if (typeof text === "string" && text.includes(title)) stale.push(name);
         });
@@ -3050,49 +3103,47 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
           const open = titles.filter(seen).sort();
           return { count: titles.length, titles: open, ...(titles.length > open.length ? { withheld: titles.length - open.length } : {}) };
         };
-        const relinkNames = [...captured.keys()].filter((name) => !family.has(name));
         const heldMoves = members.filter(seen);
         const preview = {
           moves: { count: members.length, titles: Object.fromEntries(heldMoves.map((member) => [member, target(member)])), ...(members.length > heldMoves.length ? { withheld: members.length - heldMoves.length } : {}) },
-          relinks: named(relinkNames),
+          relinks: named(relinks),
           stays: named(stale),
           forwarder: title,
         };
-        return dryAnswer({
-          recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, preview, relinked: [...captured.keys()].map((name) => (family.has(name) ? target(name) : name)),
-          ...(landsAs !== null ? { hash: landsAs } : {}), ...(skipped > 0 ? { skipped } : {}),
-          ...(read.position === "root" ? { moves: Object.fromEntries(members.map((member) => [member, target(member)])) } : {}), ...answers,
-        }, dry, { base: headsBase(opts.composite.storeForBag(anchor.bag)?.headsNow?.()) }, dry === "diff" ? changesOf(entries) : null);
+        return dryAnswer({ ...renamed, preview, ...(planned.root ? { moves } : {}), ...answers },
+          dry, { base: headsBase(store?.headsNow?.()) }, dry === "diff" ? changesOf(entries) : null);
       }
-      // THE RELINK FOLLOWS THE MOVE: a member the relinkers rewrite takes its relinked fields in place, and the move carries them.
-      for (const [name, record] of captured) if (family.has(name)) { wikiWearsNext(opts.tw5, name, face, act); wiki.addTiddler(record); }
-      for (const member of members) { wikiWearsNext(opts.tw5, member, face, act); wikiWearsNext(opts.tw5, target(member), face, act); }
-      if (read.position === "root") {
-        const moved = renameFamilyInWiki(wiki as never, title, to);
-        if (moved.refusals.length > 0) throw new Error(`tiddler-rename-incomplete: the family law refused the move of "${title}" (${moved.refusals[0]!.code}) after this door read it clear. Read it again with \`lares get ${calledIn(anchor.recipe, title)}\` before another rename.`);
-      } else {
-        const source = readRecord(wiki.getTiddler(title)!).fields;
-        const moved: Record<string, string> = { ...source, title: to };
-        if (typeof source["uri-path"] === "string" && to.startsWith("lar:///")) moved["uri-path"] = to.slice("lar:///".length);
-        wiki.addTiddler(new Tiddler(moved));
+      // THE ONE CHANGE. A title whose hand still waits on its save lets that hand leave first, so no older save lands over the move.
+      const touched = [...puts.map((put) => put.title), ...leaves];
+      const waiting = touched.filter((name) => wikiHoldsHand(opts.tw5, name));
+      if (waiting.length > 0) { await wikiHandsLeave(opts.tw5, waiting); continue; }
+      const at = opts.composite.layerIndexOf(anchor.bag);
+      const tombstones: string[] = [];
+      for (const name of leaves) {
+        if (opts.composite.unknownBeneath(anchor.bag) || (await opts.composite.resolveAll(name)).some((held) => opts.composite.layerIndexOf(held.bagId) < at)) tombstones.push(name);
       }
-      for (const [name, record] of captured) if (!family.has(name)) { wikiWearsNext(opts.tw5, name, face, act); wiki.addTiddler(record); }
-      wikiWearsNext(opts.tw5, title, face, act);
-      wiki.addTiddler(new Tiddler({ title, type: WIKITEXT, text: forwarderText(to), "forward-to": to }));
-      // THE FAMILY HOLDS AFTER THE MOVE: every member stands under its new title with its parent edge, else the rename fails loudly.
-      const landedSlots: Record<string, string> = {};
-      for (const member of members) {
-        const record = wiki.getTiddler(target(member));
-        if (!record || (member !== title && !String(readRecord(record).fields["$fragment-parent"] ?? "").startsWith(to))) {
-          throw new Error(`tiddler-rename-incomplete: "${target(member)}" did not land under "${to}" with its parent edge; the family reads split. Read ${title} and ${to} before another rename.`);
-        }
-        landedSlots[target(member)] = hashOf(readRecord(record).fields);
-      }
-      const landed = readRecord(wiki.getTiddler(to)!).fields;
-      return {
-        recipe: anchor.recipe, title, to, decision: "renamed", forwarder: title, relinked: [...captured.keys()].map((name) => (family.has(name) ? target(name) : name)), hash: hashOf(landed),
-        ...(skipped > 0 ? { skipped } : {}), ...(read.position === "root" ? { moved: landedSlots } : {}), ...answers,
+      const retracts = leaves.filter((name) => !tombstones.includes(name));
+      const before = new Map(wikiCollectsAct(opts.tw5, act) ? touched.map((name) => { const held = standingAt(name); return [name, held === null ? null : hashOf(held)] as const; }) : []);
+      // The relinkers stamp `modified` with the moment they ran, so two readings of one standing wiki compare without it.
+      const digest = (read: RenamePlan): string => JSON.stringify([read.puts, read.leaves], (key, value: unknown) => (key === "modified" ? undefined : value));
+      const worked = digest(planned);
+      const guard = (): void => {
+        const again = plan();
+        if (again === null || "refusal" in again || digest(again) !== worked || touched.some((name) => wikiHoldsHand(opts.tw5, name))) throw new RenameMoved();
       };
+      const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
+      try {
+        if (store?.guardsFamily !== true) guard();
+        await opts.composite.writeFamily(puts.map((put) => toLarTiddlerRecord({ ...put.fields, title: put.title })), tombstones, origin,
+          { bag: anchor.bag, guard, ...(retracts.length > 0 ? { retracts } : {}), ...(mark !== undefined ? { message: mark } : {}) });
+      } catch (fault) { if (fault instanceof RenameMoved) continue; throw fault; }
+      for (const [name, hashBefore] of before) {
+        const landed = fieldsAt.get(name);
+        wikiStampsReceipt(opts.tw5, { kind: landed === undefined ? "delete" : "save", title: name, face, before: hashBefore, after: landed === undefined ? null : hashOf(landed), bag: anchor.bag, act });
+      }
+      // THE NEXT READ SEES IT: the answer leaves once the shore landed the change in the wiki.
+      await wikiLandsWaves(opts.tw5);
+      return { ...renamed, ...(planned.root ? { moved: Object.fromEntries(members.map((member) => [target(member), hashOf(fieldsAt.get(target(member))!)])) } : {}), ...answers };
     }
   };
 });

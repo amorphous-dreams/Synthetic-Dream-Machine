@@ -74,6 +74,10 @@ export function foldRenameTarget(params: Readonly<Record<string, unknown>>, fold
   const read = foldAddressParams({ title: to }, book, ctx);
   if (read.refusal !== undefined) return { refusal: { reason: read.refusal.reason, detail: read.refusal.detail.replace(/^title=/, "to=") } };
   const named = (v: unknown): string | null => (blank(v) ? null : String(v));
+  // A LOCKED FACE FOLDS TO NO TARGET, so the two ends compare by the face each one names: a `to=` in another face's realm crosses.
+  if (read.visit !== undefined && read.visit !== folded.visit) {
+    return { refusal: { reason: "address-wikis-crossed", detail: `title=${String(params["title"])} stands ${folded.visit === undefined ? "in this face's own realm" : `in the realm of the face ${folded.visit}`} and to=${to} names the realm of the face ${read.visit}; a rename moves a record inside one wiki, so name the wiki once (a hostless to= rides the title's wiki)` } };
+  }
   const toSpace = named(read.params["recipe"]), toTarget = named(read.params["target"]);
   if (toSpace !== null || toTarget !== null) {
     const here = named(folded.params["recipe"]) ?? DOOR_SPACE, there = toSpace ?? DOOR_SPACE;

@@ -392,6 +392,13 @@ function retitled(fields: Record<string, unknown>, to: string, extra: Record<str
   return next;
 }
 
+/** One member of a family that moves from `from` to `to`, under its new title `next`: the parent edge follows the root. */
+export function retitledMember(fields: Record<string, unknown>, from: string, to: string, next: string): Record<string, unknown> {
+  const parent = fields["$fragment-parent"];
+  const follows = typeof parent === "string" && (parent === from || parent.startsWith(`${from}#`));
+  return retitled(fields, next, follows ? { "$fragment-parent": to + parent.slice(from.length) } : {});
+}
+
 /**
  * THE SLOTS FOLLOW THEIR ROOT. Re-title every slot record standing beneath `from` (by its parent edges, at
  * every depth, whether or not `from` itself still stands) under `to`: the title, the parent edge and the
@@ -407,29 +414,11 @@ export function retitleSlotsInWiki(wiki: FamilyRenameWiki, from: string, to: str
     if (!fields || !old.startsWith(prefix)) continue;
     const next = to + old.slice(from.length);
     if (wiki.getTiddler(next) !== undefined) continue;
-    const parent = String(fields["$fragment-parent"] ?? "");
-    const parentNext = parent === from || parent.startsWith(prefix) ? to + parent.slice(from.length) : parent;
-    wiki.addTiddler(retitled(fields, next, { "$fragment-parent": parentNext }));
+    wiki.addTiddler(retitledMember(fields, from, to, next));
     wiki.deleteTiddler(old);
     moved.push(next);
   }
   return moved;
-}
-
-/**
- * RENAME, MEME-AWARE, over a live wiki: the consequence gets read first, and a refusal lands nothing. A root
- * re-titles and its slots follow it (the root first, so its writes lead its slots'); a plain tiddler
- * re-titles alone; a slot refuses (`slot-without-root`). Relinking the references other tiddlers hold stays
- * the engine's own act (`relinkTiddler`). Answers the consequence it read.
- */
-export function renameFamilyInWiki(wiki: FamilyRenameWiki, from: string, to: string): Consequence {
-  const read = consequence(wikiFamilyView(wiki as never), { kind: "rename", title: from, to });
-  if (read.refusals.length > 0) return read;
-  const fields = fieldsIn(wiki, from)!;
-  wiki.addTiddler(retitled(fields, to));
-  wiki.deleteTiddler(from);
-  if (read.position === "root") retitleSlotsInWiki(wiki, from, to);
-  return read;
 }
 
 /**

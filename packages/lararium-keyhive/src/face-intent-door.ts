@@ -9,7 +9,7 @@ import type { IntentEntryBody, SignedIntentEntry } from "@lararium/mesh/intent-e
 import type { IntentPaneModel } from "@lararium/mesh/intent-view";
 import type { IntentRelayResult } from "@lararium/mesh/intent-relay-door";
 import { buildIntent, buildOutcome, faceRosterForIntents } from "@lararium/mesh/intent-issue";
-import { readShoreVotum, vowShoreVotum } from "@lararium/mesh/shore-votum";
+import { readShoreVotum, vowShoreVotum, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { choreReceiptMark, choreReceiptMarkOf } from "@lararium/mesh/chore-ask";
 import { intentEntryCid, intentEntryRecordsOfGroup, intentId, landIntent } from "@lararium/mesh/intent-entry";
@@ -411,6 +411,11 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
       // A put that ran and moved nothing (its record already stood) answers refused: the vower reads what happened. A write lands at the heads it read, so no stale base refuses.
       const result = (state.outcomes[0] as { entry?: { body?: { result?: Record<string, unknown> } } } | undefined)?.entry?.body?.result;
       if (result?.["decision"] === "refused" && "tombstoned" in result) return { status: "refused", detail: String(result["why"] ?? "delete-refused: the delete refused; nothing left") };
+      // A rename moves the record or it does not: every other decision (refused, absent, a record that kept moving) reads refused by its name.
+      if (state.verb === "tiddler-rename" && result?.["decision"] !== "renamed") {
+        const named = String(result?.["refusal"] ?? `rename-${String(result?.["decision"] ?? "unanswered")}`);
+        return { status: "refused", detail: String(result?.["why"] ?? (result?.["decision"] === "absent" ? "rename-absent: no record stands at the old title; nothing moved" : `${named}: the rename refused; nothing moved`)) };
+      }
       if (result?.["decision"] === "exists") return { status: "refused", detail: "put-exists: a record already stands there; read it, then leave again with its base" };
       return { status: "landed", outcome: answered.get(id)?.outcome ?? null };
     }
@@ -449,13 +454,13 @@ export interface FaceVowSeat { readonly group: string; readonly plane: DocHandle
 /** A write the island shore hands the plane (`ShoreVotum` in @lararium/tw5): the holder, the vower, the door verb and its arguments. */
 export interface ShoreVowInput {
   readonly holder: string; readonly vower: string | null;
-  readonly verb: "tiddler-put" | "tiddler-delete"; readonly args: Readonly<Record<string, unknown>>; readonly act: string;
+  readonly verb: ShoreVotumVerb; readonly args: Readonly<Record<string, unknown>>; readonly act: string;
 }
 
 /**
  * CUSTODY FACE AGAINST FACE (comms-ux-enacts landing 13): the shore's vow, written as a votum on the HOLDER's own intent plane,
  * pinned to the holder's atom on this vessel, so the holder's own door drains it under mayAct and pays it through its declared
- * door verb (`tiddler-put` / `tiddler-delete`, idempotent: the base each carries makes a second answer converge). THE VOWER
+ * door verb (`tiddler-put` / `tiddler-delete` / `tiddler-rename`, idempotent: the base a write carries, or the votum's own mark in the change, makes a second answer converge). THE VOWER
  * SIGNS ITS OWN WORD: its atom signs the holder, the verb and the arguments (`vowShoreVotum`), and the drain checks that proof
  * and the vower's own grant on the bag before it pays (`readShoreVotum`), so the plane never reads a vow as the holder's own
  * assent. The act rides the arguments, so the outcome answers by which act. A holder or a vower no seat of this vessel reaches
