@@ -217,8 +217,8 @@ describe("L8 · the call door: each verb word reaches the one daemon verb `call`
   test("an address names its carrier as the verb, past every skin spelling", async () => {
     expect((await plan("lar:///engine.record.removes", "title=lar:///t/x", "bag=lares")).args).toEqual({ verb: "lar:///engine.record.removes", params: { title: "lar:///t/x", bag: "lares" }, surface: "cli" });
   });
-  test("the listing addresses the seat, never one meme: `get meme=true` names no title", async () => {
-    expect((await plan("get", "meme=true", "recipe=sdm", "tree=true")).args).toEqual({ verb: "get", params: { meme: "true", recipe: "sdm", tree: "true" }, surface: "cli" });
+  test("the listing addresses the wiki whole, never one meme", async () => {
+    expect((await plan("get", "title=lar://sdm/", "meme=true", "tree=true")).args).toEqual({ verb: "get", params: { title: "lar://sdm/", meme: "true", tree: "true" }, surface: "cli" });
   });
   test("seed: base= rides as written on a delete and a put (the VM trims and binds it)", async () => {
     expect(((await plan("delete", "title=lar:///t/x", "bag=b", "base= h ")).args["params"] as Record<string, string>)["base"]).toBe(" h ");

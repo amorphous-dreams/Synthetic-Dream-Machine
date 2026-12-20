@@ -148,7 +148,7 @@ One law, four skins. Every line calls the same function in `packages/lararium-tw
 |---|---|---|---|---|
 | `placeMeme` | `PUT …/memes/<scheme>/<path>` | `tiddler-put {(recipe \| bag), title, text, base?, cut?}` | `lares put title=<uri> (recipe=<slug> \| bag=<slug>) [base=<hash>] [file=<path>]` | `put(title, text, (recipe \| bag), base?, params={cut?})` |
 | `readMeme` (the one read door, on a gradient) | `GET …/memes/<scheme>/<path>` | `tiddler-get {(recipe \| bag), title, meme: true, grain?, after?}` | `lares get title=lar://<wiki>/<path> [bag=<slug>] aperture=arc` | `get(title="lar://<wiki>/<path>", bag?, aperture="arc", after?)` |
-| `listMemes` · `listMemePage` | `GET …/memes.json[?tree=1]` | `meme-list {(recipe \| bag), tree?, after?, limit?}` | `lares get meme=true (recipe=<slug> \| bag=<slug>) [tree=true]` | `get((recipe \| bag), after?, params={meme: true, tree?})` |
+| `listMemes` · `listMemePage` | `GET …/memes.json[?tree=1]` | `meme-list {(recipe \| bag), tree?, after?, limit?}` | `lares get [title=lar://<wiki>/ \| bag=<slug>] meme=true [tree=true]` | `get((title="lar://<wiki>/" \| bag), after?, params={meme: true, tree?})` |
 | `removeMeme` | `DELETE /bags/…/memes/<scheme>/<path>` | `tiddler-delete {(recipe \| bag), title, family: true, base?}` | `lares delete title=<uri> family=true (recipe=<slug> \| bag=<slug>) [base=<hash>]` | `delete(title, family=True, (recipe \| bag), base?)` |
 | the projection | `tiddlywiki --render` through the house templates | `meme-project {(recipe \| bag), uri, to}` | `lares meme project <uri\|file> to=<md\|html\|tid\|json> (recipe=<slug> \| bag=<slug>)` for a store-backed projection; `lares meme project <file> to=md` runs local | `meme_project(uri, to, (recipe \| bag))` |
 | `normalizeMemeSource` · the check | — (a file law) | — | `lares meme normalize` · `lares meme check [gradient=true\|edges=true]` | — (LOCAL seat, by law) |
@@ -223,6 +223,6 @@ The CLI walk names its container on each store verb: `lares put title=lar:///t/x
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;FKK5YvGci42j8N3JlTzIKAJORQpefr7ZODVLkKKhCtQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GaM2xQY7yiITHMZqbZj3HbzbzNzCvqf9qIsvaG0tPyQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>
