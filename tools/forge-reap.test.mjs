@@ -27,6 +27,14 @@ test('generated output and submodule pointers never read as work; a tracked sour
   assert.equal(dirtyOutsideGenerated(''), false);
 });
 
+test("the forge's own mark (.forge-owner) alone never reads as work; with another untracked file, or tracked and changed, it does", () => {
+  const z = (...entries) => entries.join('\0') + '\0';
+  assert.equal(dirtyOutsideGenerated(z('?? .forge-owner')), false);
+  assert.equal(dirtyOutsideGenerated(z('?? .forge-owner', '?? notes.txt')), true);
+  assert.equal(dirtyOutsideGenerated(z(' M .forge-owner')), true);
+  assert.equal(dirtyOutsideGenerated(z('A  .forge-owner')), true);
+});
+
 test('seat evidence reads a live pid as live and an exit or dead pid as closed', () => {
   const start = '== body start p:writer/p.crosses.east cap=claude-cli pid=41\n';
   assert.deepEqual(bodyEvidence([start], pid => pid === 41), { live: true, closed: false });
