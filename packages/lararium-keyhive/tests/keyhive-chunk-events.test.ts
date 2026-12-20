@@ -4,7 +4,7 @@
  * Canon: lar:///ha.ka.ba/lares/api/pono/servo
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { PONO_FLUSH_GATE } from "@lararium/mesh/nalu";
+import { REPLAY_CHUNK } from "../src/keyhive-provider.js";
 import { InMemoryEventStore, KeyhiveProvider } from "../src/index.js";
 
 async function chunksUnder(clock: () => number): Promise<{ sizes: number[]; hostTasksBetween: number[] }> {
@@ -32,14 +32,14 @@ async function chunksUnder(clock: () => number): Promise<{ sizes: number[]; host
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("hydrate chunks by count", () => {
-  test("a frozen clock and a jumping clock cut the same chunks, each the pono depth but the last", async () => {
+  test("a frozen clock and a jumping clock cut the same chunks, each REPLAY_CHUNK events but the last", async () => {
     let t = 0;
     const frozen = await chunksUnder(() => 0);
     const jumping = await chunksUnder(() => (t += 1e9));
-    const owed = Math.ceil(frozen.sizes.reduce((a, b) => a + b, 0) / PONO_FLUSH_GATE.depth);
+    const owed = Math.ceil(frozen.sizes.reduce((a, b) => a + b, 0) / REPLAY_CHUNK);
     expect(jumping.sizes).toEqual(frozen.sizes);
     expect(frozen.sizes).toHaveLength(owed);
-    expect(frozen.sizes.slice(0, -1).every((n) => n === PONO_FLUSH_GATE.depth)).toBe(true);
+    expect(frozen.sizes.slice(0, -1).every((n) => n === REPLAY_CHUNK)).toBe(true);
   });
 
   test("a host task runs between two chunks", async () => {
