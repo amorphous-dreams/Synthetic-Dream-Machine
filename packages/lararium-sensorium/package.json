@@ -20,8 +20,8 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "tsx": "4.23.15",
-    "vitest": "5.0.5"
+    "tsx": "4.23.16",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "@lararium/mempalace": "workspace:*",

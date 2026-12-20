@@ -53,16 +53,16 @@
     "@automerge/automerge-repo": "2.6.0-alpha.5",
     "@automerge/automerge-repo-network-messagechannel": "2.6.0-alpha.5",
     "@automerge/automerge-repo-storage-indexeddb": "2.6.0-alpha.5",
-    "@noble/ed25519": "3.2.0",
+    "@noble/ed25519": "3.3.0",
     "@lararium/keyhive": "workspace:*",
     "@lararium/mesh": "workspace:*",
     "@lararium/tw5": "workspace:*"
   },
   "devDependencies": {
-    "@vitest/browser": "5.0.5",
-    "@vitest/browser-playwright": "5.0.5",
-    "tsx": "4.23.15",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "tsx": "4.23.16",
     "vite-plugin-wasm": "3.6.0",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   }
 }
