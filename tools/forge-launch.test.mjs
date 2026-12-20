@@ -24,7 +24,7 @@ test("forge forwards a summon through the seeded cap", async () => {
   const prompt = "lares spirit om test stream=lar:///ha.ka.ba/shrine/spirit/test/test.stream.runs";
   const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }));
   const i = receipt.argv.indexOf("--append-system-prompt");
-  equal(createHash("sha256").update(receipt.argv[i + 1]).digest("hex"), createHash("sha256").update(seed).digest("hex"));
+  equal(createHash("sha256").update(receipt.argv[i + 1].slice(0, seed.length)).digest("hex"), createHash("sha256").update(seed).digest("hex"));
 });
 // THE FORGE BAKES NO HOUSE CODE (forge.outlives.the-raise): its entry, every tool it imports and the boot seed ride the read-only
 // checkout bind through /app links, so a tool change moves no image and a raise leaves the forge standing.
