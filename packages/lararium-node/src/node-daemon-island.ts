@@ -49,9 +49,9 @@ A.free(stepProbe);
 // vessel for a durability receipt over the new document and records its binding only on the vessel's acknowledgment.
 const receiptFromVessel = parentPort ? vesselReceiptAsker(parentPort) : null;
 // The vessel keeps the live fleet reading on its main thread and answers the daemon through its dyad capability.
-// THE VESSEL'S MAP, ASKED BEFORE A VISIT OPENS A DOCUMENT: does the vessel's own rest map name it (`SealedDocumentStore.holdsSealed`)?
+// THE VESSEL'S MAP, ASKED BEFORE A VISIT OPENS A DOCUMENT: does the vessel's own map name it, sealed or clear (`SealedDocumentStore.namesDocument`)?
 const mapAtVessel = parentPort
-  ? vesselRestAsker({ post: (msg) => parentPort!.postMessage(msg), listen: (cb) => { parentPort!.on("message", cb); return () => { parentPort!.off("message", cb); }; } }, { idPrefix: `visit-map-${process.pid}` })
+  ? vesselRestAsker({ post: (msg) => parentPort!.postMessage(msg), listen: (cb) => { parentPort!.on("message", cb); return () => { parentPort!.off("message", cb); }; } }, { idPrefix: `visit-map-${process.pid}`, reads: "named" })
   : null;
 const dyadOnVessel = parentPort ? vesselDyadAsker(parentPort) : null;
 // THE SESSION SIGN DOOR: this island holds no session key. It names the invocation a session placed, and the vessel's

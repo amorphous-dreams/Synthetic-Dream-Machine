@@ -49,6 +49,8 @@ export interface IslandMsg_RestAsk {
   type: "rest:ask";
   requestId: string;
   documentId: string;
+  /** `named`: ask whether the vessel's map names the document, sealed or clear (a visit's ask); absent: whether its rest holds it sealed. */
+  reads?: "named";
 }
 
 /** The refusals a rest answer names in place of a reading: the vessel's rest faulted (`rest-fault`), the ask named no
@@ -61,6 +63,7 @@ export type RestAskRefusalName = (typeof REST_ASK_REFUSALS)[number];
  *  `refused` to read it, by name. */
 export type IslandMsg_RestAnswer =
   | { type: "rest:answer"; requestId: string; sealed: boolean }
+  | { type: "rest:answer"; requestId: string; named: boolean }
   | { type: "rest:answer"; requestId: string; refused: RestAskRefusalName };
 
 /** Vessel → island: the receipt — every named document rests in the vessel's store (`issued`), or `why` it does not. */
