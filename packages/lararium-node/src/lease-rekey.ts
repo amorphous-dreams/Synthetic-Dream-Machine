@@ -15,7 +15,7 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { leaseEpochPrefix, leaseEpochSlotUri, rolledLeaseEpoch } from "@lararium/mesh/epoch-lease";
 import { signedLeaseEpoch, signLeaseAdvance } from "@lararium/mesh/lease-advance";
-import { quorumLeaseEpochOnBoard, signQuorumLease, landQuorumLease, quorumLeaseSlotUri } from "@lararium/mesh/quorum-lease";
+import { quorumLeaseEpochOnBoard, signQuorumLease, landLease, quorumLeaseSlotUri } from "@lararium/mesh/quorum-lease";
 import { actCid } from "@lararium/mesh/signed-act";
 import { type HandLineage } from "@lararium/mesh/hand-lineage";
 
@@ -50,7 +50,7 @@ export async function rollQuorumLeaseOnBoard(
   const rolled = rolledLeaseEpoch(effective);
   const act = await signQuorumLease({ resource, epoch: rolled, lineage: input.lineage }, input.signers);
   const slot = quorumLeaseSlotUri(resource, actCid(act.body));
-  handle.change((draft) => { landQuorumLease(draft, resource, act); });
+  await landLease(handle, resource, act);
   return { resource, signers: input.signers.map((s) => s.key), effective, rolled, slot };
 }
 

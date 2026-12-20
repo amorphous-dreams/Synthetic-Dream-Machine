@@ -64,6 +64,7 @@ import { ristretto255_oprf } from "@noble/curves/ed25519.js";
 import * as ed25519 from "@noble/ed25519";
 import { base64UrlDecode, base64UrlEncode, canonicalJsonBytes, hex, hexToBytes, sha256HexBytesSync, webGetRandomValues } from "./crypto.js";
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import {
   HOSTING_ACT_DOMAIN, HOSTING_CARRY_DOMAIN, HOSTING_GRANT_DOMAIN, HOSTING_KEY_DOMAIN, HOSTING_SPEND_DOMAIN, HOSTING_TOKEN_DOMAIN,
@@ -536,3 +537,5 @@ export function foldRhythm(typicalGap: number, gap: number): number {
 
 /** How far past its own rhythm a guest must lapse before its carriage is reclaimable under pressure. */
 export const RECLAIM_RATIO = 2;
+
+export async function landHosting(board: Landing<LarDoc>, acts: readonly HostingAct[]): Promise<void> { await landOn(board, (draft) => { for (const act of acts) writeHostingAct(draft, act); }); }

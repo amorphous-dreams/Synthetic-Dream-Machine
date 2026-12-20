@@ -4,14 +4,14 @@ import {
   heldDocOf,
   readRestingDoc,
   personaActRecordsOfGroup,
-  writePersonaAct,
+  landPersonaActs,
   type RestingAbsence,
 } from "@lararium/mesh/persona-act-board";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type SignedAct } from "@lararium/mesh/signed-act";
 
-export function appendPersonaActs(handle: DocHandle<LarDoc>, acts: readonly SignedAct[]): void {
-  handle.change((draft) => { for (const act of acts) writePersonaAct(draft, act); });
+export async function appendPersonaActs(handle: DocHandle<LarDoc>, acts: readonly SignedAct[]): Promise<void> {
+  await landPersonaActs(handle, acts);
 }
 
 export async function readFacePersonaRecords(repo: Repo, input: {

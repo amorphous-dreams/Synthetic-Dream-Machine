@@ -48,6 +48,7 @@ import { canonicalJsonBytes } from "./crypto.js";
 import { deterministicDocUrl } from "./deterministic-doc.js";
 import { bagUri } from "./lar-uris.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import {
   coerceStewardSeal, sealAsSteward, verifyStewardSeal,
   type StewardSeal, type StewardSealReading, type StewardSigner,
@@ -751,3 +752,8 @@ export class RealmBoardGate implements FederationGate {
     return this.base.mayFederate(documentId, peerId);
   }
 }
+
+export async function landRealmBagRegistration(realm: Landing<LarDoc>, rec: RealmBagRegistration, by?: string, counts?: boolean): Promise<void> { await landOn(realm, (draft) => writeRealmBagRegistration(draft, rec, by, counts)); }
+export async function landRealmBagAnnounce(board: Landing<LarDoc>, rec: RealmBagRegistration): Promise<void> { await landOn(board, (draft) => writeRealmBagAnnounce(draft, rec)); }
+
+export async function landRealmStanding(registry: Landing<LarDoc>, realmId: string, standing: ReadonlyMap<string, RealmBagRegistration>): Promise<void> { await landOn(registry, (draft) => { writeRealmStanding(draft, realmId, standing); }); }

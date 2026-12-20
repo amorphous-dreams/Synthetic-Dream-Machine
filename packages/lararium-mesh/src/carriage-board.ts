@@ -25,6 +25,7 @@
  */
 
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import {
   CARRIAGE_ENTRY_DOMAIN,
@@ -343,3 +344,4 @@ function presentationAt(byCid: ReadonlyMap<string, CarriageEntry>, carried: read
   return { admit, lineage: [...lineage.values(), ...carried] };
 }
 
+export async function landRollAnchor(board: Landing<LarDoc>, anchor: RollAnchor): Promise<void> { await landOn(board, (draft) => writeRollAnchor(draft, anchor)); }
