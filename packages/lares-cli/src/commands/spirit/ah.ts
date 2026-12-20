@@ -9,7 +9,7 @@ import { ahHomeOf, landAh, slots } from "./slots.js";
 import { door, homeArgs } from "./door.js";
 import { summons } from "./summon.js";
 
-import { ECHO_HEAD, breathWords, headOf, landedEcho, sourceText, wordsEcho } from "./words.js";
+import { ECHO_HEAD, breathWords, headOf, landedEcho, namesAFile, sourceText, wordsEcho } from "./words.js";
 
 import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, redactedText, tiddlersOf, shq, cardField, cardSlotHeld, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
@@ -108,6 +108,11 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const add = typeof args.options["add"] === "string" ? args.options["add"] : null;
   if (Number(file !== null) + Number(text !== null) + Number(add !== null) !== 1) {
     throw new DoorUsage("name exactly one source: file=<path|-> or text=<words> (the slot's whole body), or add=<line> (one line at its end)");
+  }
+  // A PATH NEVER STANDS IN FOR ITS WORDS (kina/landing-carries-a-path): text= and add= land their value as it reads.
+  const worded = text ?? add;
+  if (worded !== null && namesAFile(worded)) {
+    throw new DoorUsage(`${text !== null ? "text" : "add"}= takes words, and ${worded.trim()} names a file here, so nothing landed: file=${worded.trim()} lands its words as the slot's whole body; a line naming the path carries words beside it`);
   }
   if (slot === STACK_SLOT) {
     // THE STACK TAKES ONE CAP PER add=, or a whole write under the stack digest its writer read (base=), so no write ever drops a
