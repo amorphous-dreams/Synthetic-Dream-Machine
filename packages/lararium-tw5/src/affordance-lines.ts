@@ -57,6 +57,15 @@ const HAS_LINE = /<<~?\s*has\s+entity=`([^`]*)`\s+name=`([^`]*)`(?:\s+params=`([
 const KAHEA_REF = /<<~\s*kahea\s+ahu\s+slot=`([^`]+)`\s+to=`([^`]+)`\s*>>/g;
 const KAHEA_URI = /<<~\s*kahea\s+uri=`([^`]+)`\s*>>/g;
 
+/** Where the `[[` at `at` closes: the `]]` that balances it, so a filter with spaces rides whole; else the first `]]`, or -1. */
+function closeOf(text: string, at: number): number {
+  for (let i = at + 2, depth = 0; i < text.length; i++) {
+    if (text[i] === "[") depth++;
+    else if (text[i] === "]" && depth-- === 0) { if (text[i + 1] === "]") return i; break; }
+  }
+  return text.indexOf("]]", at + 2);
+}
+
 /** Split a params string into tokens, honouring `[[…]]` around a value with spaces (`asking/[[which road first]]`). */
 export function tokenize(text: string): string[] {
   const out: string[] = [];
@@ -67,7 +76,7 @@ export function tokenize(text: string): string[] {
     let token = "";
     while (i < text.length && !/\s/.test(text[i]!)) {
       if (text.startsWith("[[", i)) {
-        const end = text.indexOf("]]", i + 2);
+        const end = closeOf(text, i);
         if (end === -1) { token += text.slice(i); i = text.length; break; }
         token += text.slice(i + 2, end);
         i = end + 2;
