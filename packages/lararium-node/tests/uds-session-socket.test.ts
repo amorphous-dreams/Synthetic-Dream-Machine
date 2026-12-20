@@ -59,6 +59,33 @@ class Peer {
 }
 
 describe("UDS session socket", () => {
+  test("worn opens the current face and refuses when none stands worn", async () => {
+    const repo = new Repo({ sharePolicy: async () => true });
+    const daemonHandle = repo.create<LarDoc>(emptyLarDoc());
+    const dir = mkdtempSync(join(tmpdir(), "uds-worn-"));
+    const claim = await claimStore(dir, { holder: "vessel" });
+    let worn: number | null = 1;
+    const door: UdsSessionDoor = { anchorNow: async () => ({ kind: "place" as const, aid: "place-fixture", head: "place-head" }), open: async ({ faceRef }) => ({ ok: true, supply: {
+      face: face(faceRef), ordinal: Number(faceRef.slice(1)), profile: "seat", presenter: faceRef, anchor: { kind: "place" as const, aid: "place-fixture", head: "place-head" }, caps: [], mint: fixtureMint,
+    } }) };
+    const channel = startUdsChannel({ standing: null, answers: answersFor(daemonHandle), claim, repo, sessions: door, mountOrdinal: () => worn, placeVerb: () => {} });
+    const peers: Peer[] = [];
+    try {
+      for (const ordinal of [1, 2]) {
+        worn = ordinal;
+        const peer = await Peer.connect(claim.socketPath); peers.push(peer);
+        expect(await peer.ask({ op: "session:open", requestId: `open-${ordinal}`, faceRef: "worn", hand: "cli" }))
+          .toMatchObject({ kind: "session:opened", faceRef: `proof-h${ordinal}` });
+      }
+      worn = null;
+      const peer = await Peer.connect(claim.socketPath); peers.push(peer);
+      expect(await peer.ask({ op: "session:open", requestId: "missing", faceRef: "worn", hand: "cli" }))
+        .toMatchObject({ kind: "session:refused", refusal: "face-not-worn", message: expect.stringContaining("lares wear") });
+    } finally {
+      for (const peer of peers) peer.end();
+      channel.close(); await claim.release(); rmSync(dir, { recursive: true, force: true });
+    }
+  });
   test("binding and face refusals leave both sessions acting; the worker sees the supplier's presenter", async () => {
     const repo = new Repo({ sharePolicy: async () => true });
     const daemonHandle = repo.create<LarDoc>(emptyLarDoc());

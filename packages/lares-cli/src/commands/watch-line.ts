@@ -17,7 +17,6 @@
 
 import { openLocalSession } from "../session-connector.js";
 import { readVerbOutcome, type SubmitResult } from "../verb-result.js";
-import { wornFace } from "../face-option.js";
 import { emit, exitFor } from "../render.js";
 import type { DoorPlan } from "./door-call.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -57,8 +56,7 @@ function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
  * the face its session door verified as the one that bound it, so a line never rides a one-shot call (the vessel refuses one `watch-faceless`).
  */
 export async function watchAsker(): Promise<{ readonly ask: WatchAsk; readonly close: () => Promise<void> }> {
-  const face = await wornFace();
-  const session = await openLocalSession({ faceRef: `h${face}`, hand: "cli" });
+  const session = await openLocalSession({ faceRef: "worn", hand: "cli" });
   return {
     ask: async (callArgs) => {
       const { kind: _kind, ...rest } = await session.call("call", callArgs);
