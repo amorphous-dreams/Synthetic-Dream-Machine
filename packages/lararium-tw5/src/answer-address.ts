@@ -59,7 +59,7 @@ function hasNamed(has: string, names: (name: string) => string | null): string {
  * The answer with every record it names spelled as an address. `reach` null: the reader stands inside the one wiki that answers, so
  * each title already reads as its address.
  */
-export function addressedAnswer(answer: Fields, plan: Pick<CallPlan, "address" | "params">, reach: AddressReach | null): Fields {
+export function addressedAnswer({ built, ...answer }: Fields, plan: Pick<CallPlan, "address" | "params">, reach: AddressReach | null): Fields {
   if (answer["handler"] !== undefined) return answer;
   // ONE ASK OF MANY WIKIS spells each record's address where it read it (`visited`), since its records rest in no one wiki.
   if (isFields(answer["visited"])) return answer;
@@ -67,7 +67,8 @@ export function addressedAnswer(answer: Fields, plan: Pick<CallPlan, "address" |
   // ANOTHER LIT FACE ANSWERED (`visit: true`, its ordinal in `face`): its realm stands in front, and a face no pet name reaches leaves the title bare.
   const visited = reach !== null && answer["visit"] === true ? faceOfVisit(answer["face"], reach) : undefined;
   const elsewhere = reach !== null && (visited !== undefined || space !== (reach.here ?? "default"));
-  const spell = (title: string): string | null => (reach === null ? title : visited === null ? null : addressOf(title, space, reach, visited));
+  // AN ADDRESS A FILTER BUILT (`built`) names no record of this wiki, so it already reads as it stands.
+  const spell = (title: string): string | null => (reach === null || (Array.isArray(built) && built.includes(title)) ? title : visited === null ? null : addressOf(title, space, reach, visited));
   const titled = (record: Fields): Fields => {
     const title = typeof record["title"] === "string" ? record["title"] : typeof record["uri"] === "string" ? record["uri"] : null;
     const address = title === null || title === "" ? null : spell(title);

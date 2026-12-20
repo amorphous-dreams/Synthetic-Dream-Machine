@@ -150,6 +150,7 @@ import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 
 export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "libraryWritable" | "slotStore" | "realmReadable" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
   readonly composite: CompositeStore;
@@ -969,7 +970,7 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
       const { view, visible } = await viewFor(road.opts, anchor, road.cap);
       const { titles, withheld } = answeredBy(view, visible, anchor, visit.body);
       const hits = new Map<string, Hit>();
-      for (const title of titles) hits.set(addressOf(title, road.space, road.visited === undefined ? nowhere : abroad, road.visited) ?? `${wiki.place}#${encodeURIComponent(title)}`, { anchor, view, title });
+      for (const title of titles) hits.set(builtAddress(view, title) ? title : addressOf(title, road.space, road.visited === undefined ? nowhere : abroad, road.visited) ?? `${wiki.place}#${encodeURIComponent(title)}`, { anchor, view, title });
       answered.push({ wiki, face, hits, withheld });
     } catch (fault) {
       failed.push({ wiki: wiki.place, reason: fault instanceof Error ? fault.message : String(fault) });
@@ -1007,9 +1008,11 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
   // PAGES RUN WIKI BY WIKI, so a full first page hides the wikis behind it: `found` counts each one's own answers beside every page.
   const at = new Map<string, Hit>();
   const found: { wiki: string; total: number }[] = [];
+  // A record answers before an address some filter only spelled.
+  const stands = (hit: Hit | undefined): boolean => hit !== undefined && hit.view.getTiddler(hit.title) !== undefined;
   for (const { wiki, hits } of speaking) {
     const before = at.size;
-    for (const [address, hit] of hits) if (!echoes.has(address) && !at.has(address)) at.set(address, hit);
+    for (const [address, hit] of hits) if (!echoes.has(address) && !stands(at.get(address))) at.set(address, hit);
     if (at.size > before) found.push({ wiki: wiki.place, total: at.size - before });
   }
   const page = await pageOver(opts, [...at.keys()], (address) => at.get(address)!, args);
@@ -1020,6 +1023,13 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
     ...(withheld > 0 ? { withheld } : {}),
     visited: { asked: asks.size, found, failed, locked: [...directory.locked], unsearched: ["personal", "draft", "temp"] },
   };
+}
+
+/** Whether a filter's answer already reads as an address to another wiki, with no record this reader sees at those letters. */
+function builtAddress(view: EngineWiki, title: string): boolean {
+  if (view.getTiddler(title) !== undefined) return false;
+  const read = readQualifiedLar(title);
+  return read.ok && [read.lar.owner, read.lar.who, read.lar.slug].some((word) => word !== null);
 }
 
 export const makeWikiFilterReactor = everyWiki("wiki-filter", false, (opts: TiddlerVerbOptions): VerbReactor => {
@@ -1033,9 +1043,11 @@ export const makeWikiFilterReactor = everyWiki("wiki-filter", false, (opts: Tidd
     checkFilter(view, filter);
     const { titles, withheld } = answeredBy(view, visible, anchor, filter);
     const page = await pageOver(opts, titles, (title) => ({ anchor, view, title }), args);
+    const built = (page.entries?.map((entry) => entry.title) ?? page.titles ?? []).filter((title) => builtAddress(view, title));
     return {
       recipe: anchor.recipe, filter,
       ...(page.entries ? { entries: page.entries } : { titles: page.titles }),
+      ...(built.length > 0 ? { built } : {}),
       total: page.total, next: page.next, asOf: page.asOf,
       ...(withheld > 0 ? { withheld } : {}),
     };
