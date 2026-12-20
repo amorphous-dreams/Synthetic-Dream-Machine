@@ -277,7 +277,7 @@ stage_keeper() {
   dc exec -T pulama node "$PULAMA_MAIN" image "$report" </dev/null || die "the pūlama refused the image report for $digest"
   id=$(dc ps -q --status running pulama) || die "the pūlama's container reads no id"
   closure=$(docker inspect --format "$PULAMA_CLOSURE_FORMAT" "$id" 2>/dev/null | tr -d '\r') || closure=""
-  if printf '%s' "$closure" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+  if grep -Eq '^sha256:[0-9a-f]{64}$' <<<"$closure"; then
     dc exec -T pulama node "$PULAMA_MAIN" closure "$closure" </dev/null >/dev/null || die "the pūlama refused its closure report"
   fi
   printf 'scratch-house: keeper staged dark over %s (image %s)\n' "$s_house" "$digest"
@@ -347,19 +347,19 @@ witness_scene() {
   (cd "$ROOT" && bash tools/lares-container.sh vessel census </dev/null >/dev/null) || die "witness: census exits nonzero"
   wit "census" ok
   vid=$(dc ps -q --status running lares | head -n 1)
-  if docker logs "$vid" 2>&1 | grep -qF '[vessel-identity] no key file'; then die "witness: the vessel's log names a missing identity key file"; fi
+  if docker logs "$vid" 2>&1 | grep -F '[vessel-identity] no key file' >/dev/null; then die "witness: the vessel's log names a missing identity key file"; fi
   wit "vessel log names no missing key" ok
   # THE WIKI: a put by the staged face reads back by get (the recipe a bare put lands in stands unread here; a red names it).
   wtitle="lar:///rehearsal.surface.stands/$(env_value COMPOSE_PROJECT_NAME "$env_file")"
   wtext="rehearsal-$(env_value COMPOSE_PROJECT_NAME "$env_file")"
   dc exec -T lares node "$CLI" put title="$wtitle" text="$wtext" json=true </dev/null >/dev/null || die "witness: put refused"
-  dc exec -T lares node "$CLI" get title="$wtitle" json=true </dev/null | grep -qF "$wtext" || die "witness: get read back no $wtext"
+  dc exec -T lares node "$CLI" get title="$wtitle" json=true </dev/null | grep -F "$wtext" >/dev/null || die "witness: get read back no $wtext"
   wit "wiki put then get" ok
   # THE SEEDS POURED: each record the stage laid reads back through the vessel's get door on its wiki's recipe, by its title; a
   # leaf the founding's pour never minted or never poured reads red here by its own name.
   while read -r s_slug s_dir s_title s_name; do
     s_text=$(seed_text "$s_title")
-    dc exec -T lares node "$CLI" get title="$s_title" recipe="$s_slug" json=true </dev/null | grep -qF "$s_text" || die "witness: $s_name fails: get title=$s_title recipe=$s_slug reads no \"$s_text\" (leaf $s_dir)"
+    dc exec -T lares node "$CLI" get title="$s_title" recipe="$s_slug" json=true </dev/null | grep -F "$s_text" >/dev/null || die "witness: $s_name fails: get title=$s_title recipe=$s_slug reads no \"$s_text\" (leaf $s_dir)"
     wit "$s_name" ok
   done < <(seed_leaves)
   # THE BREATH: a stream wakes (om) and ends (hum) for the rehearsal pet, each exit 0.

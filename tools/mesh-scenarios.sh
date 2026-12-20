@@ -74,7 +74,7 @@ if [ "${1:-}" = "--list" ]; then printf '%s' "$SCENARIOS" | awk 'NF { print $1, 
 # Reject a typo before any image resolves and before the EXIT trap arms: an invalid request must neither
 # start a build nor tear down a mesh another operator owns merely because this runner parsed its argument.
 WANT="${1:-all}"
-if [ "$WANT" != "all" ] && ! scenario_names | grep -qxF -- "$WANT"; then
+if [ "$WANT" != "all" ] && ! scenario_names | grep -xF -- "$WANT" >/dev/null; then
   echo "mesh-scenarios: unknown scenario \"$WANT\" ($(scenario_names | paste -sd'|' - | sed 's/|/ | /g') | all)" >&2
   exit 2
 fi
@@ -132,7 +132,7 @@ clear_all() {
   rm -f .mesh-pins.env
   held_on docker events --filter type=network --filter event=destroy -- mesh_network_released || true
 }
-mesh_network_released() { ! docker network ls --format '{{.Name}}' | grep -q "^${MESH_PROJECT}_mesh\$"; }
+mesh_network_released() { ! docker network ls --format '{{.Name}}' | grep "^${MESH_PROJECT}_mesh\$" >/dev/null; }
 
 # ── HELD WAITS: AN EVENT WAKES EVERY READING, AND NO CLOCK ENDS ONE ──────────────────────────────────────────────
 # Each wait below once slept and counted seconds toward a deadline, so a slow runner read as a broken mesh and a fast
@@ -385,7 +385,7 @@ contract_ab() {
     bad "B minted no contract-in"; printf '%s\n' "$ACC" | tail -2 | sed 's/^/      /'; return 1
   fi
   CONTRACT=$($COMPOSE exec -T lararium-a $LARES nexus contract "$NYM" sig="$SIG" ${SYNC_URL:+sync-url="$SYNC_URL"} json=true 2>/dev/null)
-  if [ -z "$CONTRACT" ] || ! printf '%s' "$CONTRACT" | grep -q '"ok":true'; then
+  if [ -z "$CONTRACT" ] || ! grep -q '"ok":true' <<<"$CONTRACT"; then
     bad "A's quorum refused the admit"; printf '%s\n' "$CONTRACT" | tail -2 | sed 's/^/      /'; return 1
   fi
   ok
@@ -401,7 +401,7 @@ contract_ab() {
     bad "the admit bundle never reached B"; return 1
   fi
   TAKE=$($COMPOSE exec -T lararium-b $LARES nexus admit-take /tmp/a-admit-bundle.json json=true 2>/dev/null)
-  if printf '%s' "$TAKE" | grep -q '"ok":true'; then ok
+  if grep -q '"ok":true' <<<"$TAKE"; then ok
   else bad "B refused the admit bundle"; printf '%s\n' "$TAKE" | tail -2 | sed 's/^/      /'; return 1
   fi
 }
@@ -438,17 +438,17 @@ carry_place() {
   CF=$($COMPOSE exec -T "$svc" $LARES nexus carry-for json=true 2>/dev/null)
   PNYM=$(printf '%s' "$CF" | grep -oE '"nym":"[a-f0-9]{64}"' | head -1 | cut -d'"' -f4)
   PSIG=$(printf '%s' "$CF" | grep -oE '"carrierSig":"[a-f0-9]+"' | head -1 | cut -d'"' -f4)
-  if [ -z "$PNYM" ] || [ -z "$PSIG" ] || ! printf '%s' "$CF" | grep -q '"floorPin":{'; then
+  if [ -z "$PNYM" ] || [ -z "$PSIG" ] || ! grep -q '"floorPin":{' <<<"$CF"; then
     bad "$svc signed no carrier seal and floor pin"; printf '%s\n' "$CF" | tail -2 | sed 's/^/      /'; return 1
   fi
   printf '%s' "$CF" | $COMPOSE exec -T lararium-a sh -c "cat > /tmp/carry-for-$svc.json"
   CARRY=$($COMPOSE exec -T lararium-a $LARES nexus carry "$PNYM" carrier="$PSIG" floor-pin="/tmp/carry-for-$svc.json" json=true 2>/dev/null)
-  if ! printf '%s' "$CARRY" | grep -q '"ok":true' || ! printf '%s' "$CARRY" | grep -q '"carryBundle":{'; then
+  if ! grep -q '"ok":true' <<<"$CARRY" || ! grep -q '"carryBundle":{' <<<"$CARRY"; then
     bad "A's quorum refused the carry"; printf '%s\n' "$CARRY" | tail -2 | sed 's/^/      /'; return 1
   fi
   printf '%s' "$CARRY" | $COMPOSE exec -T "$svc" sh -c 'cat > /tmp/carry-bundle.json'
   TAKE=$($COMPOSE exec -T "$svc" $LARES nexus carry-take /tmp/carry-bundle.json json=true 2>/dev/null)
-  if ! printf '%s' "$TAKE" | grep -q '"ok":true'; then
+  if ! grep -q '"ok":true' <<<"$TAKE"; then
     bad "$svc refused its carry bundle"; printf '%s\n' "$TAKE" | tail -2 | sed 's/^/      /'; return 1
   fi
   ok
@@ -471,14 +471,14 @@ admit_self_a() {
     bad "A minted no contract-in for its own face"; printf '%s\n' "$ACC" | tail -2 | sed 's/^/      /'; return 1
   fi
   CONTRACT=$($COMPOSE exec -T lararium-a $LARES nexus contract "$NYM" sig="$SIG" json=true 2>/dev/null)
-  if [ -z "$CONTRACT" ] || ! printf '%s' "$CONTRACT" | grep -q '"ok":true'; then
+  if [ -z "$CONTRACT" ] || ! grep -q '"ok":true' <<<"$CONTRACT"; then
     bad "A's quorum refused its own founder's admit"; printf '%s\n' "$CONTRACT" | tail -2 | sed 's/^/      /'; return 1
   fi
   if ! printf '%s' "$CONTRACT" | $COMPOSE exec -T lararium-a sh -c 'cat > /tmp/a-self-admit-bundle.json'; then
     bad "the admit bundle never landed on A"; return 1
   fi
   TAKE=$($COMPOSE exec -T lararium-a $LARES nexus admit-take /tmp/a-self-admit-bundle.json json=true 2>/dev/null)
-  if printf '%s' "$TAKE" | grep -q '"ok":true'; then ok
+  if grep -q '"ok":true' <<<"$TAKE"; then ok
   else bad "A refused its own admit bundle"; printf '%s\n' "$TAKE" | tail -2 | sed 's/^/      /'; return 1
   fi
 }
@@ -542,9 +542,9 @@ run_quorum() {
   # AND THE QUORUM MUST SURVIVE A LOSS. Three chairs over a threshold of two tolerate one seat going
   # dark; two over two tolerate none, and lock the Nexus the day one is lost — including for the
   # rotation that would repair it. A civic roster that cannot lose a kahu is not seated, it is armed.
-  if printf '%s' "$SHOW" | grep -q '"seatedKeys":3' \
-     && printf '%s' "$SHOW" | grep -q '"threshold":2' \
-     && printf '%s' "$SHOW" | grep -q '"fragile":false'; then ok; else
+  if grep -q '"seatedKeys":3' <<<"$SHOW" \
+     && grep -q '"threshold":2' <<<"$SHOW" \
+     && grep -q '"fragile":false' <<<"$SHOW"; then ok; else
     bad "no quorum seated"
     printf '%s\n' "$SHOW" | tail -3 | sed 's/^/      /'
   fi
@@ -613,9 +613,9 @@ run_leaf() {
   step "A offers her face's fleet — the offer names its root key and a fresh nonce"
   local OFFER OFFER2
   OFFER=$($COMPOSE exec -T lararium-a $LARES fleet join offer 2>&1 | sed -n '/^{/,/^}/p')
-  if printf '%s' "$OFFER" | grep -q '"kind": "fleet-join-offer"' \
-     && printf '%s' "$OFFER" | grep -qE '"rootKey": "[0-9a-f]{64}"' \
-     && printf '%s' "$OFFER" | grep -qE '"nonce": "[0-9a-f]{64}"'; then ok; else
+  if grep -q '"kind": "fleet-join-offer"' <<<"$OFFER" \
+     && grep -qE '"rootKey": "[0-9a-f]{64}"' <<<"$OFFER" \
+     && grep -qE '"nonce": "[0-9a-f]{64}"' <<<"$OFFER"; then ok; else
     bad "the hearth offered no fleet join"; printf '%s\n' "$OFFER" | head -3 | sed 's/^/      /'; fi
 
   # EACH OFFER MINTS ITS OWN NONCE: a request answers one offer, never every offer the hearth makes.
@@ -637,14 +637,14 @@ run_leaf() {
   if printf '%s' "$FORGED" | $COMPOSE exec -T lararium-a sh -c 'cat > /tmp/leaf-forged-request.json'; then
     if ANSWER=$($COMPOSE exec -T lararium-a $LARES fleet join answer /tmp/leaf-forged-request.json 2>&1); then
       bad "the hearth answered a request no vessel signed"; printf '%s\n' "$ANSWER" | head -3 | sed 's/^/      /'
-    elif printf '%s' "$ANSWER" | grep -q 'request-unsigned' && ! printf '%s' "$ANSWER" | grep -q 'fleet-join-answer'; then ok
+    elif grep -q 'request-unsigned' <<<"$ANSWER" && ! grep -q 'fleet-join-answer' <<<"$ANSWER"; then ok
     else bad "the forged request failed without refusing as request-unsigned"; printf '%s\n' "$ANSWER" | tail -3 | sed 's/^/      /'; fi
   else bad "the forged request never reached A"; fi
 
   # REACH, NEVER DEPTH. A fleet binds one principal's instruments, so offering a device a join must not move
   # the Nexus phase — a browser is not a second operator however many of them an operator runs.
   step "the phase is UNMOVED — a fleet buys reach, never depth"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "a fleet join moved the Nexus phase"; fi
   clear_all
 }
@@ -673,27 +673,27 @@ run_open_relation() {
 
   if ! contract_ab; then clear_all; return; fi
   step "a contract admits a carrier and moves no phase"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "the relation never stood"; clear_all; return; fi
 
   step "A opens the posture, and it survives a bounce"
   $COMPOSE exec -T lararium-a $LARES nexus posture open >/dev/null 2>&1
   $COMPOSE restart lararium-a >/dev/null 2>&1
   if up_and_answering lararium-a \
-     && $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep -q '"posture":"open"'; then ok
+     && $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep '"posture":"open"' >/dev/null; then ok
   else bad "the posture did not survive the bounce"; fi
 
   # THE ASSERTION THIS SCENARIO EXISTS FOR. A flip is not an admission and not a revocation: B stands
   # exactly where she stood, and the phase reads the relation rather than the posture.
   # A's board refolds B as her carriage re-syncs after the bounce; each line either vessel prints asks the board again.
   step "B remains on the members board, and the phase stays SEED"
-  b_on_board() { $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM"; }
+  b_on_board() { $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -i "$NYM" >/dev/null; }
   if held_until lararium-a lararium-b -- b_on_board \
-     && $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+     && $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "opening the posture moved the membership or the phase"; fi
 
   step "and B's own posture is UNTOUCHED — a flip is one operator's act"
-  if $COMPOSE exec -T lararium-b $LARES nexus posture json=true 2>&1 | grep -q '"posture":"private"'; then ok
+  if $COMPOSE exec -T lararium-b $LARES nexus posture json=true 2>&1 | grep '"posture":"private"' >/dev/null; then ok
   else bad "A's flip reached B's posture"; fi
 
   # THE POSTURE ⊥ THE DWELLING. Posture governs what the public shelf CARRIES; a realm's standing
@@ -703,18 +703,18 @@ run_open_relation() {
   step "under an OPEN posture a realm still reads UNFED, then VISIT, then MANY-FACES"
   local REALM; REALM=$(printf 'f%.0s' $(seq 1 64))
   local okc=1
-  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"unfed"' || okc=0
+  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"unfed"' >/dev/null || okc=0
   feed_as lararium-a 0 "$REALM"
-  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"visit"' || okc=0
+  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"visit"' >/dev/null || okc=0
   feed_as lararium-a 1 "$REALM"
-  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"many-faces"' || okc=0
+  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"many-faces"' >/dev/null || okc=0
   if [ "$okc" -eq 1 ]; then ok; else
     bad "the OPEN posture moved what the realm reads"
     $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | tail -1 | sed 's/^/      /'
   fi
 
   step "and the posture is UNMOVED by the feeding — orthogonal both ways"
-  if $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep -q '"posture":"open"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep '"posture":"open"' >/dev/null; then ok
   else bad "feeding a realm moved the posture"; fi
   clear_all
 }
@@ -744,20 +744,20 @@ run_crossing() {
 
   step "A feeds a realm — VISIT, while the phase stays SEED"
   feed_as lararium-a 0 "$REALM"
-  if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"visit"' \
-     && $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"visit"' >/dev/null \
+     && $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "feeding a realm moved the phase, or did not register"; fi
 
   if ! contract_ab; then clear_all; return; fi
   step "the contract moves no phase, and the realm does NOT"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"' \
-     && $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"visit"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null \
+     && $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"visit"' >/dev/null; then ok
   else bad "the contract moved the realm, or the phase never moved"; fi
 
   # THE ORTHOGONALITY, STATED AS A REFUSAL TO COUPLE. B carries for A and dwells in no realm — canon's
   # own example — so B's view of that realm stays UNFED however deep the carriage relation runs.
   step "B carries and dwells nowhere — her realm reads UNFED"
-  if $COMPOSE exec -T lararium-b $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"unfed"'; then ok
+  if $COMPOSE exec -T lararium-b $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"unfed"' >/dev/null; then ok
   else bad "B's realm read as fed without B ever feeding"; fi
   clear_all
 }
@@ -790,22 +790,22 @@ run_open() {
   # FAIL-CLOSED IS THE DEFAULT, and it earns an assertion: a Nexus develops in isolation until the
   # operator opens it, so a harness that only ever saw `open` could not tell a default from a flip.
   step "posture reads PRIVATE by default"
-  if $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep -q '"posture":"private"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep '"posture":"private"' >/dev/null; then ok
   else bad "the default was not private"; fi
 
   step "the flip lands in the charter"
-  if $COMPOSE exec -T lararium-a $LARES nexus posture open json=true 2>&1 | grep -q '"posture":"open"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus posture open json=true 2>&1 | grep '"posture":"open"' >/dev/null; then ok
   else bad "the flip did not land"; fi
 
   # THE CLAIM THE DOOR MAKES — "a node bounce applies it" — and nothing had tested it.
   step "OPEN survives a node bounce"
   $COMPOSE restart lararium-a >/dev/null 2>&1
   if up_and_answering lararium-a \
-     && $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep -q '"posture":"open"'; then ok
+     && $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep '"posture":"open"' >/dev/null; then ok
   else bad "the posture did not survive the bounce"; fi
 
   step "and the phase is UNMOVED — posture carries, it never admits"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "opening the posture moved the phase"; fi
 
   # THE POSTURE ⊥ THE DWELLING. Posture governs what the public shelf CARRIES; a realm's standing
@@ -815,18 +815,18 @@ run_open() {
   step "under an OPEN posture a realm still reads UNFED, then VISIT, then MANY-FACES"
   local REALM; REALM=$(printf 'e%.0s' $(seq 1 64))
   local okc=1
-  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"unfed"' || okc=0
+  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"unfed"' >/dev/null || okc=0
   feed_as lararium-a 0 "$REALM"
-  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"visit"' || okc=0
+  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"visit"' >/dev/null || okc=0
   feed_as lararium-a 1 "$REALM"
-  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"many-faces"' || okc=0
+  $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"many-faces"' >/dev/null || okc=0
   if [ "$okc" -eq 1 ]; then ok; else
     bad "the OPEN posture moved what the realm reads"
     $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | tail -1 | sed 's/^/      /'
   fi
 
   step "and the posture is UNMOVED by the feeding — orthogonal both ways"
-  if $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep -q '"posture":"open"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus posture json=true 2>&1 | grep '"posture":"open"' >/dev/null; then ok
   else bad "feeding a realm moved the posture"; fi
   clear_all
 }
@@ -849,7 +849,7 @@ run_realm() {
 
   step "an unfed realm reads UNFED"
   if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
-     | grep -q '"standing":"unfed"'; then ok; else
+     | grep '"standing":"unfed"' >/dev/null; then ok; else
     bad "an unfed realm did not read unfed"
     $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | tail -2 | sed 's/^/      /'
   fi
@@ -858,7 +858,7 @@ run_realm() {
   feed_as lararium-a 0 "$REALM"
   feed_as lararium-a 0 "$REALM"
   if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
-     | grep -q '"standing":"visit"'; then ok; else bad "one face twice did not read as a visit"; fi
+     | grep '"standing":"visit"' >/dev/null; then ok; else bad "one face twice did not read as a visit"; fi
 
   # THE READING THAT MUST NOT OVER-CLAIM. A second FACE of the same operator is a second writer id
   # and not a second hand; naming it belonging would manufacture the reciprocity the model requires
@@ -867,8 +867,8 @@ run_realm() {
   feed_as lararium-a 1 "$REALM"
   local CLK
   CLK=$($COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1)
-  if printf '%s' "$CLK" | grep -q '"standing":"many-faces"' \
-     && ! printf '%s' "$CLK" | grep -q '"standing":"belonging"'; then ok; else
+  if grep -q '"standing":"many-faces"' <<<"$CLK" \
+     && ! grep -q '"standing":"belonging"' <<<"$CLK"; then ok; else
     bad "the second face did not read as many-faces"
     printf '%s\n' "$CLK" | tail -2 | sed 's/^/      /'
   fi
@@ -899,19 +899,19 @@ run_relation() {
   # A hearth with its own seats reads SEED; a contract admits a carrier and moves no phase.
   step "A stands a SEED before any relation"
   local LARES="node packages/lares-cli/dist/src/bin/lares.js"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "A did not read as a seed"; fi
 
   if ! contract_ab; then clear_all; return; fi
 
   # A contract admits a carrier and moves no phase; the members board folds the partner in.
   step "a contract admits a carrier and leaves A at SEED"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "the contract moved the phase"; fi
 
   # The admit lands on A's board as B's carriage syncs; each line either vessel prints asks the board again.
   step "A's members board folds B IN"
-  b_on_board() { $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -qi "$NYM"; }
+  b_on_board() { $COMPOSE exec -T lararium-a $LARES nexus members list=true 2>&1 | grep -i "$NYM" >/dev/null; }
   if held_until lararium-a lararium-b -- b_on_board; then ok
   else bad "B never landed on the board"; fi
   clear_all
@@ -1013,14 +1013,14 @@ run_realm_crossing() {
   fi
 
   step "the realm reads UNFED on BOTH sides"
-  if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"unfed"' \
-     && $COMPOSE exec -T lararium-b $LARES cabal clock realm="$REALM" json=true 2>&1 | grep -q '"standing":"unfed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"unfed"' >/dev/null \
+     && $COMPOSE exec -T lararium-b $LARES cabal clock realm="$REALM" json=true 2>&1 | grep '"standing":"unfed"' >/dev/null; then ok
   else bad "an unfed realm did not read unfed on both sides"; fi
 
   if ! contract_ab; then clear_all; return; fi
 
   step "a contract admits a carrier and leaves the founder at SEED"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "the phase never moved off seed"; fi
 
   # A contract admits a carrier and moves no phase; the members board remains local admission evidence.
@@ -1043,10 +1043,10 @@ run_realm_crossing() {
   BPHASE=$($COMPOSE exec -T lararium-b $LARES nexus seal show json=true 2>&1)
   BCARRIED=$($COMPOSE exec -T lararium-b $LARES nexus members list=true nexus="$AID_A" json=true 2>&1)
   # `seal show` lists the carried set beside the primary: A's AID stands there as primary:false, never true.
-  if printf '%s' "$BPHASE" | grep -q '"phase":{"phase":"seed"' \
-     && printf '%s' "$BPHASE" | grep -q "\"aid\":\"$AID_A\",\"primary\":false" \
-     && ! printf '%s' "$BPHASE" | grep -q "\"aid\":\"$AID_A\",\"primary\":true" \
-     && printf '%s' "$BCARRIED" | grep -q "\"aid\":\"$AID_A\""; then ok
+  if grep -q '"phase":{"phase":"seed"' <<<"$BPHASE" \
+     && grep -q "\"aid\":\"$AID_A\",\"primary\":false" <<<"$BPHASE" \
+     && ! grep -q "\"aid\":\"$AID_A\",\"primary\":true" <<<"$BPHASE" \
+     && grep -q "\"aid\":\"$AID_A\"" <<<"$BCARRIED"; then ok
   else
     bad "B did not stand on her own seed with A's charter carried beside it"
     printf '      B reads: %s\n' "$(printf '%s' "$BPHASE" | grep -oE '"phase":\{"phase":"[a-z]+"' | head -1)"
@@ -1056,13 +1056,13 @@ run_realm_crossing() {
   # AND SHE NEVER CLAIMS THE ROSTER. A joiner sees her own relation; how many others joined is not
   # readable from her side, and a reading that counted them would fabricate what no vessel can see.
   step "and B's members board stays her OWN and EMPTY — no roster was imported"
-  if $COMPOSE exec -T lararium-b $LARES nexus members list=true json=true 2>&1 | grep -q '"members":\[\]'; then ok
+  if $COMPOSE exec -T lararium-b $LARES nexus members list=true json=true 2>&1 | grep '"members":\[\]' >/dev/null; then ok
   else bad "B's immune surface folded somebody else's admits"; fi
 
   step "A feeds her own face — a VISIT on A's side"
   feed_as lararium-a 0 "$REALM"
   if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
-     | grep -q '"standing":"visit"'; then ok; else bad "A's own offering did not read as a visit"; fi
+     | grep '"standing":"visit"' >/dev/null; then ok; else bad "A's own offering did not read as a visit"; fi
 
   # THE CELL THIS SCENARIO CLAIMS, and it claims it HONESTLY: many-faces under a standing relation,
   # reached the only way this system can reach it — two faces of ONE operator. The cross-operator
@@ -1070,7 +1070,7 @@ run_realm_crossing() {
   step "A's SECOND face feeds — MANY-FACES under a standing relation"
   feed_as lararium-a 1 "$REALM"
   if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$REALM" json=true 2>&1 \
-     | grep -q '"standing":"many-faces"'; then ok; else bad "two faces did not read as many-faces"; fi
+     | grep '"standing":"many-faces"' >/dev/null; then ok; else bad "two faces did not read as many-faces"; fi
 
   step "B feeds HER face, on her own contracted vessel"
   if feed_as lararium-b 0 "$REALM"; then ok
@@ -1135,7 +1135,7 @@ run_quorum_realm() {
   done
 
   step "A stands a SEED before any relation"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "A did not read as a seed"; fi
 
   # Each partner takes A's charter, signs its own contract-in, and A's quorum admits it. Both crossings
@@ -1160,7 +1160,7 @@ run_quorum_realm() {
   done
 
   step "★ three seated chairs plus a contracted partner still read SEED ★"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else
     bad "the carriage contract moved the phase"
     $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 \
@@ -1175,7 +1175,7 @@ run_quorum_realm() {
     local letter="$1" label="$2" realm
     realm=$(printf "${letter}%.0s" $(seq 1 64))
     step "under $label the realm reads UNFED"
-    if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$realm" json=true 2>&1 | grep -q '"standing":"unfed"'; then ok
+    if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$realm" json=true 2>&1 | grep '"standing":"unfed"' >/dev/null; then ok
     else
       bad "an unfed realm did not read unfed under $label"
       printf '      realm %s reads: %s\n' "${letter}…" "$($COMPOSE exec -T lararium-a $LARES cabal clock realm="$realm" json=true 2>&1 \
@@ -1184,20 +1184,20 @@ run_quorum_realm() {
 
     step "under $label one face feeds — a VISIT"
     feed_as lararium-a 0 "$realm"
-    if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$realm" json=true 2>&1 | grep -q '"standing":"visit"'; then ok
+    if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$realm" json=true 2>&1 | grep '"standing":"visit"' >/dev/null; then ok
     else bad "one face did not read as a visit under $label"; fi
 
     step "under $label a second face feeds — MANY-FACES"
     feed_as lararium-a 1 "$realm"
-    if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$realm" json=true 2>&1 | grep -q '"standing":"many-faces"'; then ok
+    if $COMPOSE exec -T lararium-a $LARES cabal clock realm="$realm" json=true 2>&1 | grep '"standing":"many-faces"' >/dev/null; then ok
     else bad "two faces did not read as many-faces under $label"; fi
   }
 
   _realm_ladder b "a PRIVATE posture"
 
   step "the posture flips OPEN, and the quorum stands unmoved"
-  if $COMPOSE exec -T lararium-a $LARES nexus posture open json=true 2>&1 | grep -q '"posture":"open"' \
-     && $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus posture open json=true 2>&1 | grep '"posture":"open"' >/dev/null \
+     && $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "opening the posture moved the phase"; fi
 
   _realm_ladder 9 "an OPEN posture"
@@ -1254,7 +1254,7 @@ run_meme() {
   # The wait ends 1 only when the vessels' logs end with the marker still absent.
   meme_carries() {
     MEME_OUT=$(meme_read "$1")
-    printf '%s' "$MEME_OUT" | grep -q '"ok":true' && json_text "$MEME_OUT" | grep -qF "$2"
+    grep -q '"ok":true' <<<"$MEME_OUT" && json_text "$MEME_OUT" | grep -F "$2" >/dev/null
   }
   await_meme() {
     local svc="$1" marker="$2" MEME_OUT="" rc=0
@@ -1289,13 +1289,13 @@ run_meme() {
 
   if ! contract_ab "ws://lararium-a:8080/ws"; then clear_all; return; fi
   step "a contract admits a carrier and leaves the founder at SEED"
-  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep -q '"phase":{"phase":"seed"'; then ok
+  if $COMPOSE exec -T lararium-a $LARES nexus seal show json=true 2>&1 | grep '"phase":{"phase":"seed"' >/dev/null; then ok
   else bad "the relation never stood"; clear_all; return; fi
 
   step "A mints the witness book — a user wiki and its canon bag"
   local INIT
   INIT=$($COMPOSE exec -T lararium-a $LARES wiki init "$BOOK" json=true 2>&1)
-  if printf '%s' "$INIT" | grep -q '"ok":true'; then ok
+  if grep -q '"ok":true' <<<"$INIT"; then ok
   else bad "A minted no book"; printf '%s\n' "$INIT" | tail -3 | sed 's/^/      /'; clear_all; return; fi
 
   step "A puts the witness meme into the book's working layer — the author's bag rides its meta"
@@ -1303,13 +1303,13 @@ run_meme() {
   meme_text a | $COMPOSE exec -T lararium-a sh -c 'cat > /tmp/npc.mem'
   PUT=$($COMPOSE exec -T lararium-a $LARES put "title=$URI" "recipe=$BOOK" file=/tmp/npc.mem json=true 2>&1)
   HASH_A=$(json_hash "$PUT")
-  if printf '%s' "$PUT" | grep -q '"ok":true' && [ -n "$HASH_A" ]; then ok
+  if grep -q '"ok":true' <<<"$PUT" && [ -n "$HASH_A" ]; then ok
   else bad "A's put refused"; printf '%s\n' "$PUT" | tail -3 | sed 's/^/      /'; clear_all; return; fi
 
   step "A promotes the meme from the book's working layer into its canon: act MOVE"
   local LD MV
   MV=$($COMPOSE exec -T lararium-a $LARES lar:///carriage.bag.moves title="$URI" from="$BOOK_WORKING" to="$BOOK_BAG" yes=true json=true 2>&1)
-  if printf '%s' "$MV" | grep -q '"ok":true' && printf '%s' "$MV" | grep -qE '"moved":[1-9]'; then ok
+  if grep -q '"ok":true' <<<"$MV" && grep -qE '"moved":[1-9]' <<<"$MV"; then ok
   else bad "the promotion MOVE refused"; printf '%s\n' "$MV" | tail -3 | sed 's/^/      /'; clear_all; return; fi
 
   # THE REALM BAG (realm-bag-brief). A's running node folds the admit its CLI wrote beside it before she registers her book
@@ -1326,7 +1326,7 @@ run_meme() {
   local FACES_A FACES_B
   FACES_A=$($COMPOSE exec -T lararium-a $LARES persona list json=true 2>&1)
   FACES_B=$($COMPOSE exec -T lararium-b $LARES persona list json=true 2>&1)
-  if printf '%s' "$FACES_A" | grep -q '"handleIndex":0' && printf '%s' "$FACES_B" | grep -q '"handleIndex":0'; then ok
+  if grep -q '"handleIndex":0' <<<"$FACES_A" && grep -q '"handleIndex":0' <<<"$FACES_B"; then ok
   else
     bad "a hearth does not hold face zero open"
     printf '      A holds: %s\n      B holds: %s\n' "$(printf '%s' "$FACES_A" | tail -1 | cut -c1-200)" "$(printf '%s' "$FACES_B" | tail -1 | cut -c1-200)"
@@ -1336,7 +1336,7 @@ run_meme() {
   local REG DOC_A
   REG=$($COMPOSE exec -T lararium-a $LARES nexus realm-bag "$BOOK" json=true 2>&1)
   DOC_A=$(printf '%s' "$REG" | grep -oE '"doc":"[^"]+"' | head -1 | cut -d'"' -f4)
-  if printf '%s' "$REG" | grep -q '"readTier":"contract"' && [ -n "$DOC_A" ]; then ok
+  if grep -q '"readTier":"contract"' <<<"$REG" && [ -n "$DOC_A" ]; then ok
   else bad "the registration refused"; printf '%s\n' "$REG" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
 
   # A CONTROL ON A'S OWN SIDE: the bag read carries the author's line, and its hash is the put's. A
@@ -1344,8 +1344,8 @@ run_meme() {
   step "A's own bag read carries the line byte-whole, hash = the put's"
   local GA
   GA=$(await_meme lararium-a "<<~ ahu slot=\`#/a\`>>")
-  if json_text "$GA" | grep -qE "$BAG_RE" && [ "$(json_hash "$GA")" = "$HASH_A" ] \
-     && ! json_text "$GA" | grep -q '\$origin-bag'; then ok
+  if json_text "$GA" | grep -E "$BAG_RE" >/dev/null && [ "$(json_hash "$GA")" = "$HASH_A" ] \
+     && ! json_text "$GA" | grep '\$origin-bag' >/dev/null; then ok
   else bad "A's bag read disagrees with A's put"; printf '%s\n' "$GA" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
 
   # A'S BOOK STANDS BEFORE B DIALS. A mints, fills, promotes and registers her book while B holds the admit but no dial,
@@ -1358,8 +1358,8 @@ run_meme() {
   step "B stacks A's book on her own shore wiki"
   local SH
   SH=$($COMPOSE exec -T lararium-b $LARES wiki init "$SHORE" json=true 2>&1)
-  printf '%s' "$SH" | grep -q '"ok":true' && SH=$($COMPOSE exec -T lararium-b $LARES wiki add-bag "$SHORE" "$BOOK_BAG" json=true 2>&1)
-  if printf '%s' "$SH" | grep -q '"ok":true'; then ok
+  grep -q '"ok":true' <<<"$SH" && SH=$($COMPOSE exec -T lararium-b $LARES wiki add-bag "$SHORE" "$BOOK_BAG" json=true 2>&1)
+  if grep -q '"ok":true' <<<"$SH"; then ok
   else bad "B's shore wiki never stacked A's book"; printf '%s\n' "$SH" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
   step "B re-folds the relation she carries; the realm stands under ONE doc id"
   RB=$($COMPOSE exec -T lararium-b $LARES nexus realm-bags realm="$AID_A" json=true 2>&1 | grep -oE '"realmDoc":"[^"]*"' | head -1)
@@ -1374,10 +1374,10 @@ run_meme() {
   local SEEN=""
   registration_folded() {
     SEEN=$($COMPOSE exec -T lararium-b $LARES nexus realm-bags realm="$AID_A" json=true 2>&1)
-    [ -n "$DOC_A" ] && printf '%s' "$SEEN" | grep -qF "\"doc\":\"$DOC_A\""
+    [ -n "$DOC_A" ] && grep -qF "\"doc\":\"$DOC_A\"" <<<"$SEEN"
   }
   [ -z "$DOC_A" ] || held_until herm-source lararium-a lararium-b -- registration_folded || true
-  if [ -n "$DOC_A" ] && printf '%s' "$SEEN" | grep -qF "\"doc\":\"$DOC_A\""; then ok
+  if [ -n "$DOC_A" ] && grep -qF "\"doc\":\"$DOC_A\"" <<<"$SEEN"; then ok
   else
     bad "B never folded A's registration of her book document"
     printf '      A registered: %s\n' "${DOC_A:-(no doc named)}"
@@ -1394,8 +1394,8 @@ run_meme() {
   # wakes itself and ends only at the cell's cancel; the cure that lets B reach brings its own line to hold on.
   local GB crossed=0
   if GB=$(glance_meme lararium-b "<<~ ahu slot=\`#/a\`>>") \
-     && json_text "$GB" | grep -qE "$BAG_RE" && [ "$(json_hash "$GB")" = "$HASH_A" ] \
-     && ! json_text "$GB" | grep -q '\$origin-bag'; then ok; crossed=1
+     && json_text "$GB" | grep -E "$BAG_RE" >/dev/null && [ "$(json_hash "$GB")" = "$HASH_A" ] \
+     && ! json_text "$GB" | grep '\$origin-bag' >/dev/null; then ok; crossed=1
   else
     bad "B reads no meme"
     printf '      B reads:      %s\n' "$(printf '%s' "$GB" | tail -1 | cut -c1-200)"
@@ -1419,14 +1419,14 @@ run_meme() {
   local PNG_CID BULB_CODE
   $COMPOSE exec -T lararium-a sh -c 'mkdir -p /tmp/blob/bags/meme-witness-book/t.witness.blob && printf "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" | base64 -d > /tmp/blob/bags/meme-witness-book/t.witness.blob/photo.png && printf "type: image/png\n" > /tmp/blob/bags/meme-witness-book/t.witness.blob/photo.png.meta' 2>/dev/null
   LD=$($COMPOSE exec -T lararium-a $LARES lar:///carriage.bag.loads source-uri=/tmp/blob/bags/meme-witness-book/t.witness.blob to="$BOOK_WORKING" yes=true json=true 2>&1)
-  if printf '%s' "$LD" | grep -q '"ok":true'; then
+  if grep -q '"ok":true' <<<"$LD"; then
     MV=$($COMPOSE exec -T lararium-a $LARES lar:///carriage.bag.moves title="lar:///t.witness.blob/photo" from="$BOOK_WORKING" to="$BOOK_BAG" yes=true json=true 2>&1)
-    printf '%s' "$MV" | grep -q '"ok":true' || LD="$MV"
+    grep -q '"ok":true' <<<"$MV" || LD="$MV"
   fi
   PNG_CID=$($COMPOSE exec -T lararium-a sh -c 'sha256sum /tmp/blob/bags/meme-witness-book/t.witness.blob/photo.png' 2>/dev/null | cut -c1-64)
   BULB_CODE=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${MESH_PORT_SOURCE:-18092}/bulb/${PNG_CID}.bin" 2>/dev/null || printf 000)
-  if printf '%s' "$LD" | grep -q '"ok":true' && [ "$BULB_CODE" = "200" ]; then ok
-  elif printf '%s' "$LD" | grep -q '"ok":true'; then
+  if grep -q '"ok":true' <<<"$LD" && [ "$BULB_CODE" = "200" ]; then ok
+  elif grep -q '"ok":true' <<<"$LD"; then
     gap "the bulb serves the boot CAS alone — A's blob draws ${BULB_CODE}; no public-floor cid door stands"
     printf '      A staged: %s\n' "$($COMPOSE exec -T lararium-a $LARES bag cas json=false 2>&1 | sed -n 2p | sed 's/^ *//')"
     printf '      herm-source GET /bulb/%s.bin → %s\n' "${PNG_CID:0:16}…" "$BULB_CODE"
@@ -1447,7 +1447,7 @@ run_meme() {
   # container-target.ts:20-27: recipe names the wiki; bag selects one layer of its stack. B's default
   # wiki never stacked A's book. Project and every put below follow the same shore as B's successful read.
   PJ=$($COMPOSE exec -T lararium-b $LARES meme project "$URI" to=md recipe="$SHORE" bag="$BOOK" json=true 2>&1)
-  if printf '%s' "$PJ" | grep -q '"ok":true' && printf '%s' "$PJ" | grep -q '"meta"'; then ok
+  if grep -q '"ok":true' <<<"$PJ" && grep -q '"meta"' <<<"$PJ"; then ok
   else bad "B's projection refused"; printf '%s\n' "$PJ" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
 
   # THE STEWARD WRITE PATH. The read cap is CONTRACT (every contracted member); the write cap is the NAMED
@@ -1460,7 +1460,7 @@ run_meme() {
   HASH_B=$(json_hash "$GB")
   meme_text a b | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-b.mem'
   # CONTROL: before she asks, B's put refuses — a member at the read tier writes nothing.
-  if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep -q '"ok":true'; then
+  if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep '"ok":true' >/dev/null; then
     bad "B's put --bag <book> LANDED BEFORE she asked — the read tier must refuse a placement"; clear_all; return; fi
   ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$BOOK" join=true realm="$AID_A" json=true 2>&1)
   # THE RECORD CROSSES BEFORE EACH NEXT HAND CAN ACT ON IT. B's ask rides the realm doc to A, and A's consent
@@ -1468,21 +1468,21 @@ run_meme() {
   # line the mesh prints, and the verb's own answer ends the hold.
   a_cosigns() {
     COSIGN=$($COMPOSE exec -T lararium-a $LARES nexus realm-bag "$BOOK" cosign=true json=true 2>&1)
-    printf '%s' "$COSIGN" | grep -q '"ok":true'
+    grep -q '"ok":true' <<<"$COSIGN"
   }
   b_puts() {
     PUT=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
-    printf '%s' "$PUT" | grep -q '"ok":true'
+    grep -q '"ok":true' <<<"$PUT"
   }
   held_until herm-source lararium-a lararium-b -- a_cosigns || true
   held_until herm-source lararium-a lararium-b -- b_puts || true
-  if ! printf '%s' "$PUT" | grep -q '"ok":true'; then
+  if ! grep -q '"ok":true' <<<"$PUT"; then
     bad "B's put --bag <book> refused AFTER A's co-sign — the steward write path never resolved"
     printf '      B asks:     %s\n' "$(printf '%s' "$ASK" | tail -1 | cut -c1-220)"
     printf '      A co-signs: %s\n' "$(printf '%s' "$COSIGN" | tail -1 | cut -c1-220)"
     printf '      B puts:     %s\n' "$(printf '%s' "$PUT" | tail -1 | cut -c1-220)"
     clear_all; return; fi
-  if GA2=$(glance_meme lararium-a "<<~ ahu slot=\`#/b\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
+  if GA2=$(glance_meme lararium-a "<<~ ahu slot=\`#/b\`>>") && json_text "$GA2" | grep -E "$BAG_RE" >/dev/null; then ok
   else
     # MEASURED: B's gate opens a realm-carried doc to a peer her OWN membership names a MEMBER, and B
     # contracted INTO A's nexus rather than admitting him — her member set is empty, so she announces nothing
@@ -1502,13 +1502,13 @@ run_meme() {
   local HASH_C; HASH_C=$(json_hash "$(meme_read lararium-b)")
   meme_text a b c | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-c.mem'
   LD=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_C" file=/tmp/npc-c.mem json=true 2>&1)
-  local cut_ok=1; printf '%s' "$LD" | grep -q '"ok":true' || cut_ok=0
+  local cut_ok=1; grep -q '"ok":true' <<<"$LD" || cut_ok=0
   # A MUST NOT see it while B is cut — a slot that crosses a partition names a channel that is not the mesh.
-  local leaked=0; GA2=$(meme_read lararium-a); json_text "$GA2" | grep -qF "<<~ ahu slot=\`#/c\`>>" && leaked=1
+  local leaked=0; GA2=$(meme_read lararium-a); json_text "$GA2" | grep -F "<<~ ahu slot=\`#/c\`>>" >/dev/null && leaked=1
   docker network connect "$NET" "$CB" >/dev/null 2>&1 || { bad "could not return B to the mesh"; clear_all; return; }
   if [ "$cut_ok" -eq 0 ]; then bad "B's put refused while cut — a sovereign vessel writes offline"; printf '%s\n' "$LD" | tail -2 | cut -c1-300 | sed 's/^/      /'
   elif [ "$leaked" -eq 1 ]; then bad "A read B's edit WHILE B was cut — the partition did not partition"
-  elif GA2=$(glance_meme lararium-a "<<~ ahu slot=\`#/c\`>>") && json_text "$GA2" | grep -qE "$BAG_RE"; then ok
+  elif GA2=$(glance_meme lararium-a "<<~ ahu slot=\`#/c\`>>") && json_text "$GA2" | grep -E "$BAG_RE" >/dev/null; then ok
   else
     gap "B's offline edit never reached A after the return — the seam is the RECONNECT, not the write"
     printf '      A reads: %s\n' "$(printf '%s' "$GA2" | tail -1 | cut -c1-200)"
@@ -1602,7 +1602,7 @@ run_climb() {
   step "the face STANDS and is USED — a carrier lands under it"
   $COMPOSE exec -T lararium-a sh -c "printf '<<^ code=\`&#x0001;\` from=\`?\` to=\`$URI\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = \"t.climb.witness/one\"\n\`\`\`\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n' > /tmp/climb.mem" 2>/dev/null
   if $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/climb.mem json=true 2>&1 \
-     | grep -q '"ok":true'; then ok; else bad "the face wrote nothing — the roll has no inception to strand"; fi
+     | grep '"ok":true' >/dev/null; then ok; else bad "the face wrote nothing — the roll has no inception to strand"; fi
 
   # THE ROLL. Two more chairs stand on faces of their own, the seed card reveals, and `seal rotate` rolls the charter
   # to three chairs under a majority rule. The head moves; the AID stays.
@@ -1743,7 +1743,7 @@ run_seal() {
   step "★ \`vault status\` reads no record at fault and no private file outside the carrier table ★"
   local ST
   ST=$($COMPOSE exec -T lararium-a $LARES vault status json=true 2>&1)
-  if printf '%s' "$ST" | grep -qF '"outside":[]' && printf '%s' "$ST" | grep -qF '"reading":"sealed"' && ! printf '%s' "$ST" | grep -qF '"fault":true'; then ok
+  if grep -qF '"outside":[]' <<<"$ST" && grep -qF '"reading":"sealed"' <<<"$ST" && ! grep -qF '"fault":true' <<<"$ST"; then ok
   else
     bad "the custody census names a fault or a file outside the table"
     printf '      %s\n' "$(printf '%s' "$ST" | tail -1 | cut -c1-320)"
@@ -1752,7 +1752,7 @@ run_seal() {
   step "a word outside the vault door's seven verbs answers as no door"
   local EX
   EX=$($COMPOSE exec -T lararium-a $LARES vault seal json=true 2>&1)
-  if printf '%s' "$EX" | grep -qF 'unknown sub-verb'; then ok
+  if grep -qF 'unknown sub-verb' <<<"$EX"; then ok
   else
     bad "\`vault seal\` answered as a door"
     printf '      %s\n' "$(printf '%s' "$EX" | tail -1 | cut -c1-220)"
@@ -1797,7 +1797,7 @@ run_title() {
   local PUT
   $COMPOSE exec -T lararium-a sh -c "printf 'a body\n' > /tmp/banned.mem" 2>/dev/null
   PUT=$($COMPOSE exec -T lararium-a $LARES put "title=$BAD_URI" recipe=lares file=/tmp/banned.mem json=true 2>&1)
-  if printf '%s' "$PUT" | grep -q '"ok":false'; then ok
+  if grep -q '"ok":false' <<<"$PUT"; then ok
   else
     bad "a userinfo-bearing title was ACCEPTED — the ban is unenforced on the verb path"
     printf '      %s\n' "$(printf '%s' "$PUT" | tail -1 | cut -c1-240)"
@@ -1812,11 +1812,11 @@ run_title() {
   step "A — and the record SURVIVES where its author can see it"
   local BACK
   BACK=$($COMPOSE exec -T lararium-a $LARES get "title=$BAD_URI" recipe=lares aperture=arc json=true 2>&1)
-  if printf '%s' "$PUT" | grep -q '"ok":false' && ! printf '%s' "$BACK" | grep -q '"ok":true'; then
+  if grep -q '"ok":false' <<<"$PUT" && ! grep -q '"ok":true' <<<"$BACK"; then
     gap "the write was refused and nothing was stored — the author's copy stands only on their screen"
     printf '      the spec asks a refusal to PRESERVE the record; a bare refusal preserves nothing\n'
-  elif printf '%s' "$BACK" | grep -q '"ok":true' && printf '%s' "$BACK" | grep -qF '"text":"a body\n"'; then ok
-  elif printf '%s' "$BACK" | grep -q '"ok":true'; then
+  elif grep -q '"ok":true' <<<"$BACK" && grep -qF '"text":"a body\n"' <<<"$BACK"; then ok
+  elif grep -q '"ok":true' <<<"$BACK"; then
     bad "the record reads back with another text than its author wrote — the put answered landed"
     printf '      %s\n' "$(printf '%s' "$BACK" | tail -1 | cut -c1-240)"
   else bad "the record neither landed nor was refused legibly — it fell away unremarked"; fi
@@ -1834,7 +1834,7 @@ run_title() {
   $COMPOSE exec -T lararium-a sh -c "printf '<<^ code=\`&#x0001;\` from=\`?\` to=\`$BODY_URI\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = \"t.title.context/capture\"\n\`\`\`\n\n<<~ set lares=\`aim\` from=\`lar://mara:operator@crossroads/operator.asks.the-cost\` to=\`lar://compita:agent@crossroads/clerk.reads.the-record\`>>\n\nA quoted link: lar://alias:grant@host/some.path.here\n\n\`\`\`\n<<~ set lares=\`yield\` from=\`lar://compita:agent@crossroads/clerk.named.the-source\` to=\`?\`>>\n\`\`\`\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n' > /tmp/capture.mem" 2>/dev/null
   local CPUT CGET
   CPUT=$($COMPOSE exec -T lararium-a $LARES put "title=$BODY_URI" recipe=lares file=/tmp/capture.mem json=true 2>&1)
-  if ! printf '%s' "$CPUT" | grep -q '"ok":true'; then
+  if ! grep -q '"ok":true' <<<"$CPUT"; then
     bad "a capture carrying userinfo in its BODY was refused — the check read the text, not the title slot"
     printf '      %s\n' "$(printf '%s' "$CPUT" | tail -1 | cut -c1-240)"
   else
@@ -1861,7 +1861,7 @@ run_title() {
   local OPUT
   $COMPOSE exec -T lararium-a sh -c "printf 'a permitted body\n' > /tmp/allowed.mem" 2>/dev/null
   OPUT=$($COMPOSE exec -T lararium-a $LARES put "title=$OK_URI" recipe=lares file=/tmp/allowed.mem json=true 2>&1)
-  if printf '%s' "$OPUT" | grep -q '"ok":true'; then ok
+  if grep -q '"ok":true' <<<"$OPUT"; then ok
   else
     bad "the PERMITTED hostful form was refused — the ruling's allowed shape does not stand"
     printf '      %s\n' "$(printf '%s' "$OPUT" | tail -1 | cut -c1-240)"
@@ -1930,8 +1930,8 @@ run_wikis() {
   local TITLE="lar:///t.wikis.witness/one" REF
   $COMPOSE exec -T lararium-a sh -c "printf 'a wiki-borne carrier\n' > /tmp/wiki-one.mem" 2>/dev/null
   REF=$($COMPOSE exec -T lararium-a $LARES put "title=$TITLE" "bag=$SLUG" because=genesis file=/tmp/wiki-one.mem json=true 2>&1)
-  if printf '%s' "$REF" | grep -qF "holds no writable layer in this island"; then ok
-  elif printf '%s' "$REF" | grep -q '"ok":true'; then
+  if grep -qF "holds no writable layer in this island" <<<"$REF"; then ok
+  elif grep -q '"ok":true' <<<"$REF"; then
     bad "the CANON bag took the placement — it must not hold the default writable office"
   else
     gap "the canon bag refused for another reason — the double-write question stays unanswered"
@@ -2010,7 +2010,7 @@ run_conflict() {
   step "a carrier is placed, and projects once"
   $COMPOSE exec -T lararium-a sh -c "printf 'the base text\n' > /tmp/conf.mem" 2>/dev/null
   if $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/conf.mem json=true 2>&1 \
-     | grep -q '"ok":true'; then ok
+     | grep '"ok":true' >/dev/null; then ok
   else bad "the base carrier never landed"; clear_all; return; fi
 
   # NEGATIVE ⑤b — A BYTE-IDENTICAL NOOP WRITES NOTHING AND CHURNS NO MTIME. The echo gate stands at
@@ -2057,7 +2057,7 @@ run_conflict() {
     step "NEG c — the disk hand's words stand in the house as a draft, and the records keep the record hand's"
     local DRAFT_OUTPUT
     DRAFT_OUTPUT=$($COMPOSE exec -T lararium-a $LARES get "title=$URI" recipe=lares json=true 2>&1 || true)
-    if logs_have "Draft of '$URI' by disk" lararium-a && printf '%s' "$DRAFT_OUTPUT" | grep -qF 'the RECORD hand moved this'; then ok
+    if logs_have "Draft of '$URI' by disk" lararium-a && grep -qF 'the RECORD hand moved this' <<<"$DRAFT_OUTPUT"; then ok
     else bad "the disk hand's words reached no draft, or the records lost the record hand's words"; fi
   fi
 
@@ -2067,7 +2067,7 @@ run_conflict() {
   local CLEAN="lar:///t.conflict.clean/one"
   $COMPOSE exec -T lararium-a sh -c "printf 'clean text\n' > /tmp/clean.mem" 2>/dev/null
   if $COMPOSE exec -T lararium-a $LARES put "title=$CLEAN" recipe=lares file=/tmp/clean.mem json=true 2>&1 \
-     | grep -q '"ok":true'; then ok
+     | grep '"ok":true' >/dev/null; then ok
   else bad "a clean carrier no longer projects — the gate refuses everything"; fi
   clear_all
 }

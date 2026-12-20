@@ -29,7 +29,7 @@ echo "pre-commit-hook-witness — the hook's own absent-gate branch, no tools/ p
 step "① RED: a staged .mem, NO tools/ dir at all → the hook refuses"
 git -C "$WORK" add bags/t/stale.mem
 if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then bad "passed a staged .mem with the gate script absent"
-elif printf '%s' "$OUT" | grep -q 'meme-check-staged.sh is absent'; then ok
+elif grep -q 'meme-check-staged.sh is absent' <<<"$OUT"; then ok
 else bad "refused without naming the absent gate"; printf '%s\n' "$OUT" | tail -5 | sed 's/^/      /'; fi
 
 step "② CONTROL: no staged .mem, NO tools/ dir → the hook passes"
@@ -48,7 +48,7 @@ git -C "$WORK" rm -q --cached tools/meme-check-staged.sh
 echo "! an edit" >> "$WORK/bags/t/stale.mem"
 git -C "$WORK" add bags/t/stale.mem
 if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then bad "passed a staged removal of the gate (read the working tree, not the index)"
-elif printf '%s' "$OUT" | grep -q 'meme-check-staged.sh is absent'; then ok
+elif grep -q 'meme-check-staged.sh is absent' <<<"$OUT"; then ok
 else bad "refused for another reason"; printf '%s\n' "$OUT" | tail -5 | sed 's/^/      /'; fi
 
 step "④ RED (L7): a staged submission source, NO submission-currency-staged.sh at all → the hook refuses"
@@ -61,7 +61,7 @@ echo '<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/
   > "$WORK/bags/lares/ha.ka.ba/lares/scratch/witness-source.mem"
 git -C "$WORK" add "$SHELF/witness.md" "$SHELF/witness.md.meta" "$WORK/bags/lares/ha.ka.ba/lares/scratch/witness-source.mem"
 if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then bad "passed a staged submission source/pair with the gate script absent"
-elif printf '%s' "$OUT" | grep -q 'submission-currency-staged.sh is absent'; then ok
+elif grep -q 'submission-currency-staged.sh is absent' <<<"$OUT"; then ok
 else bad "refused without naming the absent gate"; printf '%s\n' "$OUT" | tail -5 | sed 's/^/      /'; fi
 
 step "⑤ CONTROL (L7): no staged submission source/pair → the hook passes the submission gate"

@@ -69,7 +69,7 @@ step "① RED: a source edit staged, no re-projection → refuses, naming prism"
 printf '\n<!-- an edit the shelf pair never saw -->\n' >> "$WORK/$SRC_DIR/prism.mem"
 git -C "$WORK" add "$SRC_DIR/prism.mem"
 if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then bad "passed a stale pair"
-elif printf '%s' "$OUT" | grep -q 'prism'; then ok
+elif grep -q 'prism' <<<"$OUT"; then ok
 else bad "refused without naming the pair"; printf '%s\n' "$OUT" | tail -6 | sed 's/^/      /'; fi
 
 git -C "$WORK" reset -q -- "$SRC_DIR/prism.mem"
@@ -93,14 +93,14 @@ step "④ HAND-EDIT: a hand edit staged straight to the .md pair → refuses as 
 printf '\nan uncalled-for hand edit\n' >> "$WORK/$SHELF/prism.md"
 git -C "$WORK" add "$SHELF/prism.md"
 if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then bad "passed a hand-edited pair"
-elif printf '%s' "$OUT" | grep -q 'prism' && printf '%s' "$OUT" | grep -qi 'DRIFTED'; then ok
+elif grep -q 'prism' <<<"$OUT" && grep -qi 'DRIFTED' <<<"$OUT"; then ok
 else bad "refused without naming DRIFTED"; printf '%s\n' "$OUT" | tail -6 | sed 's/^/      /'; fi
 
 step "⑤ FAIL-CLOSED: an involved pair staged, no binary → refuses, naming the CLI that could not start"
 # The hook copied into the scratch repo leaves no checkout CLI beside it or in its common dir, so no candidate can start.
 mkdir -p "$WORK/tools" && cp "$HOOK" "$REPO_ROOT/tools/staged-lares.sh" "$WORK/tools/"
 if OUT=$(cd "$WORK" && LARES_BIN=/nonexistent "$WORK/tools/$(basename "$HOOK")" 2>&1); then bad "passed with no instrument"
-elif printf '%s' "$OUT" | grep -q 'no CLI could start'; then ok
+elif grep -q 'no CLI could start' <<<"$OUT"; then ok
 else bad "refused without naming the main checkout CLI"; fi
 git -C "$WORK" reset -q -- "$SHELF/prism.md"
 
