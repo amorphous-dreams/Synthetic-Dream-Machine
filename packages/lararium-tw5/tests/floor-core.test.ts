@@ -87,7 +87,10 @@ describe("the headroom rule (moved from bench-run.mjs)", () => {
 describe("the config record", () => {
   test("fields read as numbers over the defaults; a malformed field throws naming itself", () => {
     expect(floorConfigOf({})).toEqual(FLOOR_DEFAULTS);
-    expect(FLOOR_DEFAULTS).toEqual({ diskMinCGb: 35, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1, memMinGb: 3, memPressureMax: 10 });
+    expect(FLOOR_DEFAULTS).toEqual({ diskMinCGb: 35, stillLooks: 150, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1, memMinGb: 3, memPressureMax: 10 });
+    expect(floorConfigOf({ "still-looks": "7" }).stillLooks).toBe(7);
+    expect(() => floorConfigOf({ "still-looks": "0" })).toThrow(/positive integer/);
+    expect(() => floorConfigOf({ "still-looks": "2.5" })).toThrow(/positive integer/);
     expect(floorConfigOf({ "disk-min-c-gb": "20", "load-per-core": "1.5" })).toMatchObject({ diskMinCGb: 20, loadPerCore: 1.5 });
     expect(() => floorConfigOf({ "budget-gb": "many" })).toThrow(/budget-gb/);
   });
