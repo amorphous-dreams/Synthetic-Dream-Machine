@@ -178,7 +178,7 @@ describe.runIf(staged)("a face's wiki write survives a stand-down at once and a 
     // The positive control plants below the engine into the floor's clear ground, a write the door names `genesis`.
     const clear = await B.cli(["put", `title=${CLEAR_URI}`, "bag=daemon", "because=genesis", `file=${memeFile(CLEAR_URI, CLEAR_MARK)}`, "json=true"]);
     expect(clear.code, clear.stderr + clear.stdout).toBe(0);
-    const put = await B.cli(["put", `title=${SEALED_URI}`, "recipe=lares", `file=${memeFile(SEALED_URI, SEALED_MARK)}`, "json=true"]);
+    const put = await B.cli(["put", `title=${wikiTitle("lares", SEALED_URI)}`, `file=${memeFile(SEALED_URI, SEALED_MARK)}`, "json=true"]);
     expect(put.code, put.stderr + put.stdout).toBe(0);
     expect(put.stdout, "the put lands in the face's working layer").toContain(`"layer":"working"`);
     // THE STAND-DOWN AT ONCE: no wait past the put's own answer.

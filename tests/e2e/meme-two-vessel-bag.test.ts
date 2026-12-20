@@ -155,7 +155,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     const anchorUri = "lar:///t.witness.npc/anchor";
     const f = join(A!.root, "anchor.mem");
     writeFileSync(f, meme(["a"]).replaceAll(URI, anchorUri).replace(`uri-path = "${PATH}"`, `uri-path = "t.witness.npc/anchor"`));
-    const put = await A!.cli(["put", `title=${anchorUri}`, "recipe=default", `file=${f}`, "json=true"]);
+    const put = await A!.cli(["put", `title=${anchorUri}`, `file=${f}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     await new Promise((r) => setTimeout(r, 1500));
     const which = await A!.cli(["wiki", "which", anchorUri, "json=false"]);

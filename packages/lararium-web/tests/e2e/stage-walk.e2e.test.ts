@@ -274,7 +274,7 @@ const textOf = (stdout: string): string | undefined => {
  * terminal. The digest comes off that preview, as the person names it back.
  */
 async function stageForLift(title: string, body: string, proposal: string): Promise<string> {
-  const staged = await hearth!.cli(["put", `title=${title}`, "recipe=default", "bag=daemon-0", "because=canon-copy-up", `text=${body}`, "json=true"]);
+  const staged = await hearth!.cli(["put", `title=${title}`, "bag=daemon-0", "because=canon-copy-up", `text=${body}`, "json=true"]);
   expect(staged.code, `${staged.stdout}\n${staged.stderr}`).toBe(0);
   const preview = await hearth!.cli(["kahua", "lift", title, `proposal=${proposal}`, "taint=none"]);
   expect(preview.stderr, preview.stderr).toMatch(/kahua-lift-unconfirmed/);
@@ -289,7 +289,7 @@ describe("the stage walk: the node half, the join, and the page's save route", (
     const file = join(scratch, "cli.txt");
     writeFileSync(file, "hello from the CLI\n");
     const repoBefore = filesUnder(join(REPO, "wikis")).length;
-    const put = await hearth!.cli(["put", `title=${uri}`, "recipe=default", `file=${file}`, "json=true"]);
+    const put = await hearth!.cli(["put", `title=${uri}`, `file=${file}`, "json=true"]);
     expect(put.code, `${put.stdout.slice(-400)}\n${put.stderr.slice(-400)}`).toBe(0);
     // A utf8 file rides as words with no type the line never named (5c98deac9), so the carrier projects as a `.tid`.
     const carrier = draftPath("t.stage.walk/cli-put", ".tid");

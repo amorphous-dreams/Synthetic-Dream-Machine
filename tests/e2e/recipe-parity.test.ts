@@ -81,7 +81,7 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
   });
 
   test("the island: put recipe= then get by address meme=true mu=!0 hands back the canonical carrier under its hash", async () => {
-    const put = await lar.cli(["put", `title=${URI}`, "recipe=lares", `file=${join(scratch, "ab.mem")}`, "json=true"]);
+    const put = await lar.cli(["put", `title=${wikiTitle("lares", URI)}`, `file=${join(scratch, "ab.mem")}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     const get = await lar.cli(["get", `title=${wikiTitle("lares", URI)}`, "meme=true", "mu=!0", "json=true"]);
     expect(get.json?.["ok"], said(get)).toBe(true);

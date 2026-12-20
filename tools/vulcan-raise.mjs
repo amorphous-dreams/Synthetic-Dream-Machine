@@ -471,7 +471,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     read: async (title) => {
       try { return JSON.parse(await lares(['get', `title=${wikiTitle('forge', title)}`, 'json=true']))?.data?.tiddler?.fields ?? null; } catch { return null; }
     },
-    put: (title, fields, unset = []) => lares(['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
+    put: (title, fields, unset = []) => lares(['put', `title=${wikiTitle('forge', title)}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
     house: standingRevision,
     rite: async () => riteOf(await procCmdlines()),

@@ -173,7 +173,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     for (let n = 1; n <= NOTES; n++) {
       const file = join(scratch, `note-${n}.mem`);
       writeFileSync(file, memory(n));
-      const put = await lar.cli(["put", `title=${uriOf(n)}`, "recipe=default", `file=${file}`, "json=true"]);
+      const put = await lar.cli(["put", `title=${uriOf(n)}`, `file=${file}`, "json=true"]);
       expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
       if (n === 1) say("seed CLI put (note 01)", dataOf(put));
     }
@@ -423,7 +423,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const extra = NOTES + 1;
     const file = join(scratch, `note-${extra}.mem`);
     writeFileSync(file, memory(extra));
-    expect((await lar.cli(["put", `title=${uriOf(extra)}`, "recipe=default", `file=${file}`, "json=true"])).code).toBe(0);
+    expect((await lar.cli(["put", `title=${uriOf(extra)}`, `file=${file}`, "json=true"])).code).toBe(0);
     const family = [uriOf(extra), `${uriOf(extra)}#/rule`, `${uriOf(extra)}#/why`];
     // WITHOUT THE FLAG: nothing moves, and the answer names every record the delete would move.
     const refused = await lar.cli(["delete", `title=${uriOf(extra)}`, ...D]);
@@ -437,7 +437,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const cutOf = extra + 1;
     const cutFile = join(scratch, `note-${cutOf}.mem`);
     writeFileSync(cutFile, memory(cutOf));
-    expect((await lar.cli(["put", `title=${uriOf(cutOf)}`, "recipe=default", `file=${cutFile}`, "json=true"])).code).toBe(0);
+    expect((await lar.cli(["put", `title=${uriOf(cutOf)}`, `file=${cutFile}`, "json=true"])).code).toBe(0);
     const slotCut = await lar.cli(["delete", `title=${uriOf(cutOf)}#/why`, "family=true", ...D]);
     say("CLI delete of a called slot, family=true", slotCut.json);
     expect(dataOf(slotCut)).toMatchObject({ decision: "removed", mode: "cut", tombstoned: [`${uriOf(cutOf)}#/why`], parent: uriOf(cutOf), landed: [uriOf(cutOf), `${uriOf(cutOf)}#/rule`] });

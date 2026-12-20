@@ -106,7 +106,7 @@ export function houseVulcanWiki(cwd = process.cwd(), { read = (args) => house(ar
       const was = wiki.get(fields.title) ?? {};
       const unset = Object.keys(was).filter((k) => !HOUSE_KEEPS.has(k) && !(k in fields));
       const own = Object.fromEntries(Object.entries(fields).filter(([k]) => k !== 'title'));
-      run(['put', `title=${fields.title}`, 'recipe=forge', `fields=${JSON.stringify(own)}`, ...(unset.length ? [`unset=${unset.join(' ')}`] : [])]);
+      run(['put', `title=${wikiTitle('forge', fields.title)}`, `fields=${JSON.stringify(own)}`, ...(unset.length ? [`unset=${unset.join(' ')}`] : [])]);
       wiki.put(fields);
     },
     remove(title) { run(['delete', `title=${title}`, 'recipe=forge']); wiki.remove(title); },
@@ -163,7 +163,7 @@ export function wakesCut(records, worktree) {
 }
 /** The recipe the lane-head fact rests in: hum, o-takiage and the stage readers read the memory stage through it. */
 export const LANE_HEAD_RECIPE = "default";
-function put(title, fields, recipe, cwd) { call("lares", ["put", `title=${title}`, `recipe=${recipe}`, `fields=${JSON.stringify(fields)}`], cwd); }
+function put(title, fields, recipe, cwd) { call("lares", ["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`], cwd); }
 /** Land one crest: the lane-head (merged over the arms already landed) and `cut` on each stream it served. Best effort per write; each refusal names itself. */
 export function landCrest(crest, cwd = process.cwd(), { read = (title) => house([`title=${title}`, "aperture=arc"], cwd, LANE_HEAD_RECIPE).tiddler?.fields, write = (title, fields, recipe) => put(title, fields, recipe, cwd) } = {}) {
   const said = [];

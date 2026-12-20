@@ -1953,7 +1953,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
 /**
  * THE REASONS A PUT STANDS BELOW THE ENGINE. A `bag=` put writes the bag's store past every wiki, so the engine's hooks never
  * see it; the door lets it stand only where the call names why (`because=`), and the receipt
- * echoes the reason. Any other write rides `recipe=<slug>`, through the wiki's engine.
+ * echoes the reason. Any other write names its wiki in the title (`lar://<wiki>/<path>`) and rides that wiki's engine.
  */
 const BAG_PUT_REASONS: readonly string[] = ["genesis", "custody", "canon-copy-up", "realm-book", "sibling-lane"];
 
@@ -1963,7 +1963,7 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb
   if (typeof named === "string" && BAG_PUT_REASONS.includes(named.trim())) return named.trim();
   const said = typeof named === "string" && named.trim() !== "" ? `because="${named.trim()}" names none of them` : "the call names no reason";
   const refusal = `bag-${verb}-unreasoned`;
-  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine by its address (\`lar://<wiki>/<path>\`) or \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
+  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine by its address (\`lar://<wiki>/<path>\`, or \`lar:///<path>\` for the daemon wiki) instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
 
 /** How many leave ids a record keeps (`left-votum`): see the stamp in the put. */

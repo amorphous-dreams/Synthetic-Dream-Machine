@@ -73,7 +73,7 @@ describe.skipIf(gaps.length > 0)("★ the outbound bridge and the daemon mirror,
   });
 
   test("CONTROL: explicit `recipe=default` lands in the daemon wiki and reads it back", async () => {
-    const put = await lar.cli(["put", `title=${uriOf(PATH_A)}`, "recipe=default", `file=${join(scratch, "anchor.mem")}`, "json=true"]);
+    const put = await lar.cli(["put", `title=${uriOf(PATH_A)}`, `file=${join(scratch, "anchor.mem")}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     const got = await lar.cli(["get", `title=${uriOf(PATH_A)}`, "mu=!0", "json=true"]);
     expect(got.json?.["ok"], said(got)).toBe(true);

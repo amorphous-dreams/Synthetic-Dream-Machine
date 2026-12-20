@@ -30,6 +30,7 @@
  *   repo <list|add|drop>          — the repo registry; bags name IDs, never paths
  */
 
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { vesselDid } from "../env.js";
 import {
   cmdRegisterCold,
@@ -81,7 +82,7 @@ export async function layCompactAnswer(door: CompactAnswerDoor, bagUrl: string, 
     await door.lay(title, answer);
     return `  answered: ${title} — ${answer}`;
   } catch (e) {
-    return `  unanswered: ${title} — lay it by hand: lares put title=${title} recipe=herm fields='${JSON.stringify({ answer })}' (${e instanceof Error ? e.message : String(e)})`;
+    return `  unanswered: ${title} — lay it by hand: lares put title=${wikiTitle("herm", title)} fields='${JSON.stringify({ answer })}' (${e instanceof Error ? e.message : String(e)})`;
   }
 }
 
