@@ -53,7 +53,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     const path = pathFor(uri);
     const source = join(originalRoot, "memory.mem");
     writeFileSync(source, carrier(uri));
-    const put = await original!.cli(["put", `title=${uri}`, "recipe=default", `file=${source}`, "json=true"]);
+    const put = await original!.cli(["put", `title=${uri}`, `file=${source}`, "json=true"]);
     expect(put.json?.["ok"], `${put.stdout}\n${put.stderr}`).toBe(true);
     await expectEntry(original!, {
       kind: "bag-projected",
@@ -80,7 +80,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     expect(field(priorWiki, "uri-path")).toBe(path);
     const sourceAgain = join(freshRoot, "re-pour.mem");
     writeFileSync(sourceAgain, priorWiki);
-    const poured = await restored!.cli(["put", `title=${uri}`, "recipe=default", `file=${sourceAgain}`, "json=true"]);
+    const poured = await restored!.cli(["put", `title=${uri}`, `file=${sourceAgain}`, "json=true"]);
     expect(poured.json?.["ok"], `${poured.stdout}\n${poured.stderr}`).toBe(true);
     const fetched = await restored!.cli(["get", `title=${uri}`, "meme=true", "mu=!0", "json=true"]);
     expect(fetched.json?.["ok"], `${fetched.stdout}\n${fetched.stderr}`).toBe(true);
@@ -106,7 +106,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     expect(changedUri).not.toBe(titleFor(TIDDLER.stagePath));
     const source = join(freshRoot, "changed-entry.mem");
     writeFileSync(source, carrier(changedUri));
-    const put = await restored!.cli(["put", `title=${changedUri}`, "recipe=default", `file=${source}`, "json=true"]);
+    const put = await restored!.cli(["put", `title=${changedUri}`, `file=${source}`, "json=true"]);
     expect(put.json?.["ok"], `${put.stdout}\n${put.stderr}`).toBe(true);
     const fetched = await restored!.cli(["get", `title=${changedUri}`, "meme=true", "mu=!0", "json=true"]);
     expect(fetched.json?.["ok"], `${fetched.stdout}\n${fetched.stderr}`).toBe(true);
@@ -117,7 +117,7 @@ describe("catfood memory survives a content-keyed re-stand", () => {
     const malformedUri = titleFor("Catfood-Memory");
     const malformed = join(freshRoot, "malformed-entry.mem");
     writeFileSync(malformed, carrier(malformedUri));
-    const refused = await restored!.cli(["put", `title=${malformedUri}`, "recipe=default", `file=${malformed}`, "json=true"]);
+    const refused = await restored!.cli(["put", `title=${malformedUri}`, `file=${malformed}`, "json=true"]);
     expect(refused.json?.["ok"], `${refused.stdout}\n${refused.stderr}`).toBe(false);
     expect(JSON.stringify(refused.json?.["error"])).toContain("stage-path-shape");
     const kept = await restored!.cli(["get", `title=${titleFor(TIDDLER.stagePath)}`, "meme=true", "mu=!0", "json=true"]);

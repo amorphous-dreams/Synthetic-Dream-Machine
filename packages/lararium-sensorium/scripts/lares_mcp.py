@@ -1115,6 +1115,10 @@ def build_mcp(coordinator: LaresCoordinator):
             schema = getattr(held, "parameters", None) or {}
             if held is not None and arguments and schema.get("additionalProperties") is not True:
                 declared = set(schema.get("properties") or {})
+                # A READ THAT SPEAKS `recipe` CROSSES, so the vessel refuses it with the same call spelled as an address.
+                if name == "get" and "recipe" in arguments and isinstance(arguments.get("params") or {}, dict):
+                    arguments = {**{k: v for k, v in arguments.items() if k != "recipe"},
+                                 "params": {**(arguments.get("params") or {}), "recipe": arguments["recipe"]}}
                 stray = sorted(k for k in arguments if k not in declared)
                 if stray:
                     raise ToolError(
@@ -1431,7 +1435,7 @@ def build_mcp(coordinator: LaresCoordinator):
         """Survey wiki residency and layer access.
         Without a recipe, survey the catalog, activation and vessel residency. With a recipe, NAME EACH LAYER THE WIKI COMPOSES AND WHETHER THIS SESSION'S FACE READS AND WRITES IT — mirrors `lares wiki
         status`. Returns {recipe, working, layers: [{bag, mounted, read, write, working?, why?}]}: `working` names the
-        layer every `put` with `recipe` lands in (null where none stands attached); each layer reads `mounted`
+        layer every `put` at its address lands in (null where none stands attached); each layer reads `mounted`
         "writable", "read-only" or "promotion-only" (a canon layer: a write reaches it by action verb alone, never by a put),
         the face's own `read` and `write`, and `why` where a mounted-writable layer still refuses this face. Read it before a write to learn where the write lands. CONTAINER: `recipe` names the wiki (a bag names no wiki and takes no engine verb): `recipe="default"` names the worn face's daemon wiki, `recipe=<slug>` any wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write."""
         if recipe is None:
@@ -1987,12 +1991,12 @@ def build_mcp(coordinator: LaresCoordinator):
 
     @mcp.tool(annotations=reads)
     def get(title: "str | None" = None, filter: "str | None" = None, mu: "str | None" = None,  # noqa: A002 — TiddlyWiki's own word
-            aperture: "str | None" = None, meme: "bool | None" = None, collapse: "bool | None" = None, recipe: "str | None" = None,
+            aperture: "str | None" = None, meme: "bool | None" = None, collapse: "bool | None" = None,
             bag: "str | None" = None, slot: "str | None" = None, after: "str | None" = None, params: "dict | None" = None) -> dict:
         # THE DIALS AND THE LENSES RIDE NAMED (one call shape, every seat): `meme` the carrier lens on a title, `collapse` each
         # filter entry's bytes; a name the signature lacks never reaches the wire from a client's call.
         bound = _params({"title": title, "filter": filter, "mu": mu, "aperture": aperture, "meme": meme, "collapse": collapse,
-                         "recipe": recipe, "bag": bag, "slot": slot, "after": after}, params)
+                         "bag": bag, "slot": slot, "after": after}, params)
         address = record_address("get", bound)
         try:
             first = _door(address, bound, "get")

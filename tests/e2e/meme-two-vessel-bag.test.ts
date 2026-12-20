@@ -11,7 +11,7 @@
  *   ② B founds a place under its OWN root                 `found` on B's own marked scratch root
  *   ③ A offers its face's fleet; B requests over it       `fleet join offer` · `fleet join request`
  *   ④ A answers, naming A's dial; B lands the answer      `fleet join answer --sync-url …` · `fleet join land`
- *   ⑤ A stands; the meme lands on A's wiki                `put recipe=lares`
+ *   ⑤ A stands; the meme lands on A's wiki                `put title=lar://lares/…`
  *   ⑥ B stands dialing A                                  the pin `fleet join land` wrote (sync url · gate pin)
  *   ⑦ A promotes in its own lares book; B measures no live record from A (W24/W27 BOOK crossing)
  *   ⑧ B promotes in its own lares book (OWED: a sibling device's reach follows the face's counted admission, `test.fails` until then); A keeps A’s record
@@ -42,6 +42,7 @@ import { join } from "node:path";
 import { openStagedJoinee, wikiWorkspaceDir, type StagedJoinee, type LarInstance, type CliResult } from "../harness/instance.js";
 import { promoteLoadedTitles } from "../harness/promote.js";
 import { faceJoinOutcome, requestFaceJoin } from "../harness/face-join-intent.js";
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN   = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
@@ -51,13 +52,11 @@ const INVENTORY = "backpack: rope, lantern";
 /** A `w.w.w/` loci root — the disk projection sites only carriers whose URI carries one. */
 const PATH = "t.witness.npc/inventory";
 const URI  = `lar:///${PATH}`;
-const WIKI = ["recipe=lares"] as const;
 const LARES_BAG = "lar:///ha.ka.ba/bags/lares";
 const WORKING_LARES = "lar:///ha.ka.ba/wikis/lares/working";
 const BAG  = ["bag=lares"] as const;
 /** The live lares document read as a layer: a bag rides one layer of a named wiki's stack (affordance#/takes, crest-2), and only
  *  the lares wiki stacks it on a house that follows no checkout (`householdCanonOf`), so the read names `recipe=lares`. */
-const LAYER = ["recipe=lares", "bag=lares"] as const;
 // Each read names `meme=true`: a read answers the record lens by default and `mu` rides beside a lens, never opens one
 // (engine.record.reads, "the lens"), so the recomposed carrier rides at `data.meme.text` only under the meme lens.
 /** The author's line as the canonical carrier aligns it — the VALUE is what must read back byte-whole. */
@@ -98,7 +97,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     pair = await openStagedJoinee({ tag: "bag", beforeB: async (a) => {
       const f = join(a.root, "npc.mem");
       writeFileSync(f, meme(["a"]));
-      const put = await a.cli(["put", `title=${URI}`, ...WIKI, `file=${f}`, "json=true"]);
+      const put = await a.cli(["put", `title=${wikiTitle("lares", URI)}`, `file=${f}`, "json=true"]);
       if (put.json?.["ok"] !== true) throw new Error(`A: put refused\n${said(put)}`);
     } });
     A = pair.A; B = pair.B; rootB = pair.rootB; admitted = pair.admitted; joinGate = pair.joinGate ?? "";
@@ -115,7 +114,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
   });
 
   test("⑤ on A: `get` hands the author's `bag` line back byte-whole", async () => {
-    const r = await A!.cli(["get", `title=${URI}`, ...WIKI, "meme=true", "mu=!0", "json=true"]);
+    const r = await A!.cli(["get", `title=${wikiTitle("lares", URI)}`, "meme=true", "mu=!0", "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(true);
     const text = String(((r.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"]);
     expect(text).toMatch(BAG_LINE);
@@ -155,7 +154,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     const anchorUri = "lar:///t.witness.npc/anchor";
     const f = join(A!.root, "anchor.mem");
     writeFileSync(f, meme(["a"]).replaceAll(URI, anchorUri).replace(`uri-path = "${PATH}"`, `uri-path = "t.witness.npc/anchor"`));
-    const put = await A!.cli(["put", `title=${anchorUri}`, "recipe=default", `file=${f}`, "json=true"]);
+    const put = await A!.cli(["put", `title=${anchorUri}`, `file=${f}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     await new Promise((r) => setTimeout(r, 1500));
     const which = await A!.cli(["wiki", "which", anchorUri, "json=false"]);
@@ -198,15 +197,15 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     const which = await A!.cli(["wiki", "which", URI, "json=false"]);
     expect(which.stdout).toContain(`  ${LARES_BAG}`);
     // A's own working layer still shadows the recipe read; the bag read names the promoted copy.
-    const r = await A!.cli(["get", `title=${URI}`, ...LAYER, "meme=true", "mu=!0", "json=true"]);
+    const r = await A!.cli(["get", `title=${wikiTitle("lares", URI)}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
     expect(r.json?.["ok"], said(r)).toBe(true);
     expect(String(((r.json?.["data"] as Record<string, unknown>)["meme"] as Record<string, unknown>)["text"])).toMatch(BAG_LINE);
   });
 
   test("★ ⑦ MEASURE on B: A's live lares record stays in A's own book ★", async () => {
     // W24/W27 owns the same-face BOOK crossing. B's lares book does not carry A's live system record.
-    const bag = await B!.cli(["get", `title=${URI}`, ...LAYER, "meme=true", "mu=!0", "json=true"]);
-    const wiki = await B!.cli(["get", `title=${URI}`, ...WIKI, "meme=true", "mu=!0", "json=true"]);
+    const bag = await B!.cli(["get", `title=${wikiTitle("lares", URI)}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
+    const wiki = await B!.cli(["get", `title=${wikiTitle("lares", URI)}`, "meme=true", "mu=!0", "json=true"]);
     const which = await B!.cli(["wiki", "which", URI, "json=false"]);
     console.error(`meme-two-vessel-bag MEASURE B: bag → ${said(bag).trim().slice(0, 240)}; wiki → ${said(wiki).trim().slice(0, 240)}`);
     expect(String((((bag.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "")).not.toContain("<<~ ahu slot=`#/a`>>");
@@ -230,7 +229,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     // The door refuses by the canon word (engine.record.puts#/refuses `wiki-unreached`), never the engine's raw throw.
     expect((mv.json?.["error"] as Record<string, unknown> | undefined)?.["code"], said(mv)).toBe("wiki-unreached");
     expect(JSON.stringify(mv.json), "a missing live document refuses closed, by name").toContain(`destination bag \\"${LARES_BAG}\\" unreachable`);
-    const a = await A!.cli(["get", `title=${URI}`, ...LAYER, "meme=true", "mu=!0", "json=true"]);
+    const a = await A!.cli(["get", `title=${wikiTitle("lares", URI)}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
     const aText = String((((a.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     expect(aText).toContain("<<~ ahu slot=`#/a`>>");
     expect(aText).not.toContain("<<~ ahu slot=`#/b`>>");
@@ -247,12 +246,12 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     const ld = await B!.cli(["lar:///carriage.bag.loads", `source-uri=${f}`, `to=${WORKING_LARES}`, "yes=true", "json=true"]);
     expect(ld.json?.["ok"], said(ld)).toBe(true);
     await promoteLoadedTitles(B!, ((ld.json?.["data"] as { titles?: string[] } | undefined)?.titles ?? []), "lares");
-    const local = await B!.cli(["get", `title=${URI}`, ...LAYER, "meme=true", "mu=!0", "json=true"]);
+    const local = await B!.cli(["get", `title=${wikiTitle("lares", URI)}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
     const localText = String((((local.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     expect(localText).toContain("<<~ ahu slot=`#/b`>>");
     expect(localText).toMatch(BAG_LINE);
     expect(localText).not.toContain("$origin-bag");
-    const a = await A!.cli(["get", `title=${URI}`, ...LAYER, "meme=true", "mu=!0", "json=true"]);
+    const a = await A!.cli(["get", `title=${wikiTitle("lares", URI)}`, "bag=lares", "meme=true", "mu=!0", "json=true"]);
     const aText = String((((a.json?.["data"] as Record<string, unknown> | undefined)?.["meme"]) as Record<string, unknown> | undefined)?.["text"] ?? "");
     expect(aText).toContain("<<~ ahu slot=`#/a`>>");
     expect(aText).not.toContain("<<~ ahu slot=`#/b`>>");
@@ -260,7 +259,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
 
   // THE LATER GRANT (basket-one #/the-later-grant, ruled 2026-09-11). A's door answers B's `face-join` intent and seats B in the group
   // AND writes the grant as a SIGNED RECORD on the PersonaGroup plane (the doc both sync by membership).
-  // B's own kit, on its next present (a `put recipe=lares` resolves the binding → `faceSeated`),
+  // B's own kit, on its next present (a put at `lar://lares/…` resolves the binding → `faceSeated`),
   // reads the record, verifies it offline against the persona root it pinned at admit and A's root-signed
   // edge, ingests the cap events by its own act, and the face reads SEATED; `regrantOnSeat` then rewrites
   // B's `vessel-only` binding to `face`. Reading alone re-cuts nothing (the keyhive control witnesses a
@@ -290,8 +289,8 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     const deadline = Date.now() + 90_000;
     let taken = false;
     while (Date.now() < deadline) {
-      const put = await B!.cli(["put", `title=${URI}`, ...WIKI, `file=${f}`, "json=true"]);
-      console.error(`meme-two-vessel-bag MEASURE B: put recipe=lares (after the grant) → ${said(put).trim().slice(0, 200)}`);
+      const put = await B!.cli(["put", `title=${wikiTitle("lares", URI)}`, `file=${f}`, "json=true"]);
+      console.error(`meme-two-vessel-bag MEASURE B: put title=lar://lares/… (after the grant) → ${said(put).trim().slice(0, 200)}`);
       if (/grant record taken .* SEATED/.test(B!.bootLog())) { taken = true; break; }
       await new Promise((res) => setTimeout(res, 3000));
     }

@@ -44,7 +44,7 @@ A kilo hears an owed stream, matches its fields to a place that can run it, and 
 
 !! The sprite's duty
 
-# An owed act rests as its own stream tiddler, `<shrine>/<bearing>` (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/an-owed-act-is-a-stream-tiddler`>>): its title names the work, its text carries the work in words, and its fields carry what the kilo reads ~ `breath: owed` until a keeper answers, then `om` -> `ah` -> `hum`; `place`, `cap`, `model`; and each `need-<key>` (grant, act, cap, toolchain as space-joined word lists; shell, web, edit, lares-door, doors-only as yes/no; custody-class, realm as one word). A hand lays one through the put door: `lares put title=lar:///ha.ka.ba/shrine/spirit/<pet>/<heading.angle.dynamic> recipe=forge fields='{"breath":"owed","need-shell":"yes"}' text=<the work>`. `#/intent` stays words for people; no line of prose carries a machine field.
+# An owed act rests as its own stream tiddler, `<shrine>/<bearing>` (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/an-owed-act-is-a-stream-tiddler`>>): its title names the work, its text carries the work in words, and its fields carry what the kilo reads ~ `breath: owed` until a keeper answers, then `om` -> `ah` -> `hum`; `place`, `cap`, `model`; and each `need-<key>` (grant, act, cap, toolchain as space-joined word lists; shell, web, edit, lares-door, doors-only as yes/no; custody-class, realm as one word). A hand lays one through the put door: `lares put title=lar://forge/ha.ka.ba/shrine/spirit/<pet>/<heading.angle.dynamic> fields='{"breath":"owed","need-shell":"yes"}' text=<the work>`. `#/intent` stays words for people; no line of prose carries a machine field.
 # The kilo hears a stream change and reads the owed streams by filter (`[prefix[<shrine>/]breath[owed]]`) beside the place records the wiki holds (the plugin records `lar:///ha.ka.ba/lararium/place/herm-lanai` and `lar:///ha.ka.ba/lararium/place/forge-node`).
 # Placement runs in two steps: a hard filter on declared needs, then a soft preference for the nearest place.
 # A match writes `place` and the one msg shape onto the owed stream itself, only what lacks; a stream that names no place stands on the herm lanai, the default summon place, as the worn daemon face stands as the default recipe. `place=forge-<target>` names the craft forge that takes it, `forge-node` alone today.
@@ -166,6 +166,6 @@ No kilo pass carries a stream's yin, since each burn crosses wikis (the stream r
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HeISrG4t5wuyvTgxhAplkd76Lp68XLoyglA7EcrEnVI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GiNRurAy5J9gApUeTpxdpmbsCaBZsllMYWnFse8g39I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

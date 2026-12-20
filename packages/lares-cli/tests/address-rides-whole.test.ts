@@ -56,7 +56,7 @@ describe("the CLI sends an address as spoken; the vessel's call verb folds it (p
   });
 
   test("CONTROL: a hostless title and a plain title pass untouched", async () => {
-    expect(await sent(["get", `title=${HOSTLESS}`, "recipe=forge"])).toEqual({ title: HOSTLESS, recipe: "forge" });
+    expect(await sent(["get", `title=${HOSTLESS}`])).toEqual({ title: HOSTLESS });
     expect(await sent(["get", "title=Room 4"])).toEqual({ title: "Room 4" });
   });
 

@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { FORGE_WIKI, PROJECT, land, landingOf, manifestText, niOf, plan, readsOf, shardOf, walk, wordsOf } from "./forge-shards.mjs";
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const spec = { directories: [{ path: ".", filesRegExp: "\\.mjs$", searchSubdirectories: true, fields: { title: { source: "filepath", prefix: "p/", suffix: "!" }, tags: "forge" } }] };
@@ -87,12 +88,12 @@ test("land creates, patches without create, and deletes through lares, every cal
   const told = land("/r", planOf([shard("tools/new.mjs"), shard("tools/moved.mjs", { cid: "c2" })]), h.run, () => false);
   assert.deepEqual(told, { created: 1, refreshed: 1, removed: 1 });
   assert.equal(FORGE_WIKI, "forge");
-  assert.ok(h.calls.every((args) => args.includes(args[0] === "get" ? `title=lar://${FORGE_WIKI}/` : `recipe=${FORGE_WIKI}`) && !args.includes("recipe=default")));
+  assert.ok(h.calls.every((args) => (args[0] === "delete" ? args.includes(`recipe=${FORGE_WIKI}`) : args.some((a) => a.startsWith(`title=lar://${FORGE_WIKI}/`))) && !args.includes("recipe=default")));
   assert.equal(h.calls.filter((args) => args[0] === "get").length, 1);
   const [, created, patched, removed, manifest] = h.calls;
-  assert.ok(!manifest.includes("create=true") && manifest.includes(`title=${PROJECT}/manifest`));
-  assert.ok(created.includes("create=true") && created.includes(`title=${title("tools/new.mjs")}`));
-  assert.ok(!patched.includes("create=true") && patched.includes(`title=${title("tools/moved.mjs")}`));
+  assert.ok(!manifest.includes("create=true") && manifest.includes(`title=${wikiTitle(FORGE_WIKI, `${PROJECT}/manifest`)}`));
+  assert.ok(created.includes("create=true") && created.includes(`title=${wikiTitle(FORGE_WIKI, title("tools/new.mjs"))}`));
+  assert.ok(!patched.includes("create=true") && patched.includes(`title=${wikiTitle(FORGE_WIKI, title("tools/moved.mjs"))}`));
   assert.deepEqual(removed, ["delete", `title=${title("tools/gone.mjs")}`, "recipe=forge"]);
 });
 

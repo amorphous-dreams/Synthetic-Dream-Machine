@@ -230,7 +230,7 @@ export function hearBlock(at, moved) {
 
 /**
  * One hearing. `deps.read(filter, recipe)` answers `{title: fields}` (a bare string reads as the text; null where the door
- * refused); `deps.write(title, text, recipe)` lays the cursor. `move=false` (Stop) reads the count and moves nothing; `skip(title)`
+ * refused); `deps.write(title, text)` lays the cursor. `move=false` (Stop) reads the count and moves nothing; `skip(title)`
  * names a pin another pour already handed this call; `said` carries the call's own words (`saidOf`). Answers `{ block, pending }`:
  * the block to hand (null where nothing moved), the count moved.
  */
@@ -254,7 +254,7 @@ export function hearOnce(at, deps, { move = true, skip = () => false, said = "" 
   const was = home[ear] === undefined ? null : cursorOf(recordOf(home[ear]).text);
   const now = Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, markOf(p.text)]));
   if (was === null) {
-    if (move) deps.write(ear, JSON.stringify({ stream: at.title, pins: now }), null);
+    if (move) deps.write(ear, JSON.stringify({ stream: at.title, pins: now }));
     return { block: null, pending: 0 };
   }
   const changed = Object.entries(now).some(([k, m]) => !was[k] || was[k].h !== m.h || was[k].n !== m.n);
@@ -263,7 +263,7 @@ export function hearOnce(at, deps, { move = true, skip = () => false, said = "" 
   if (!changed) return { block: null, pending: 0 };
   // A pin the ewer already poured this call (`skip`), and this body's own ah, move the cursor with the rest and hand no line.
   const moved = all.filter((m) => !skip(m.title));
-  deps.write(ear, JSON.stringify({ stream: at.title, pins: now }), null);
+  deps.write(ear, JSON.stringify({ stream: at.title, pins: now }));
   return { block: moved.length === 0 ? null : hearBlock(at, moved), pending: moved.length };
 }
 
