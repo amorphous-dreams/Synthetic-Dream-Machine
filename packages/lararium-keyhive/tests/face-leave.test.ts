@@ -46,6 +46,16 @@ const faceOf = async (group: string, n: number) => {
 };
 type Face = Awaited<ReturnType<typeof faceOf>>;
 
+/** Resolve once `done` reads true, checked now and at every change of the planes named: the wait rides the planes' own events, no count and no clock, so a real hang meets vitest's own timeout. */
+const settles = (planes: ReadonlyArray<ReturnType<typeof plane>>, done: () => boolean | Promise<boolean>): Promise<void> => new Promise<void>((resolve) => {
+  let over = false;
+  const check = (): void => { void Promise.resolve(done()).then((ok) => { if (ok && !over) { over = true; for (const p of planes) p.handle.off("change", check); resolve(); } }); };
+  for (const p of planes) p.handle.on("change", check);
+  check();
+});
+const answered = async (door: { describe: () => Promise<{ view: { intents: ReadonlyArray<{ id: string; status: string }> } }> }, id: string): Promise<boolean> =>
+  (await door.describe()).view.intents.find((i) => i.id === id)?.status === "answered";
+
 /** One island: the seats of the faces lit now, each door over its plane, the effect and the roster the daemon wires. */
 function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: ReturnType<typeof plane>; r: ReturnType<typeof plane> }, landed: Map<string, Record<string, unknown>>, seen: Set<string>, counts: Map<string, number> = new Map()) {
   const verbs = faceIntentVerbs();
@@ -143,16 +153,12 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     two.light(r, planes.r);
     const idb = await restLeave(two.seats.get("face-r")!, rToS, faceIntentVerbs());
     planes = { s: plane(planes.s.doc), r: plane(planes.r.doc) };
-    // BOTH LIGHT AT ONCE: the two doors drain together. A pass that waited on the other door's pass would leave both hanging.
     const three = island({ s, r }, planes, landed, new Set());
     three.light(s, planes.s); three.light(r, planes.r);
-    const both = Promise.all([...three.doors.values()].map((door) => door.heed())).then(() => "done");
-    let state = "hung";
-    void both.then((v) => { state = v; });
-    for (let turn = 0; turn < 200 && state === "hung"; turn++) await new Promise<void>((resume) => setImmediate(resume));
-    expect(state, "neither door waits on the other's pass").toBe("done");
-    // THE SETTLING WAKES THE SENDER: no further heed names either door, and both votes still answer.
-    for (let turn = 0; turn < 100; turn++) await new Promise<void>((resume) => setImmediate(resume));
+    // BOTH LIGHT AT ONCE: the two doors drain together. A pass that waited on the other door's pass would leave both hanging, and the
+    // test would meet vitest's own timeout. The settling wakes each sender, so no further heed names either door.
+    await Promise.all([...three.doors.values()].map((door) => door.heed()));
+    await settles([planes.s, planes.r], async () => (await answered(three.doors.get("face-s")!, ida)) && (await answered(three.doors.get("face-r")!, idb)));
     expect([...landed.keys()].sort()).toEqual(["For the engineer", "For the steward"]);
     expect((await three.doors.get("face-s")!.describe()).view.intents.find((i) => i.id === ida)?.status).toBe("answered");
     expect((await three.doors.get("face-r")!.describe()).view.intents.find((i) => i.id === idb)?.status).toBe("answered");
@@ -222,11 +228,42 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     planes = { s: plane(planes.s.doc), r: plane(planes.r.doc) };
     const owedTwo = island({ s, r }, planes, landed, new Set());
     owedTwo.light(s, planes.s); owedTwo.light(r, planes.r);
-    for (let turn = 0; turn < 100; turn++) await new Promise<void>((resume) => setImmediate(resume));
+    await settles([planes.s, planes.r], () => answered(owedTwo.doors.get("face-s")!, id));
     const state = (await owedTwo.doors.get("face-s")!.describe()).view.intents.find((i) => i.id === id)!;
     expect(state.status).toBe("answered");
-    expect((state.outcomes[0] as { entry: { body: { result: Record<string, unknown> } } }).entry.body.result).toMatchObject({ left: "refused", detail: expect.stringMatching(/put-conflict/) });
+    expect((state.outcomes[0] as unknown as { entry: { body: { result: Record<string, unknown> } } }).entry.body.result).toMatchObject({ left: "refused", detail: expect.stringMatching(/put-conflict/) });
     expect(landed.get("Left note"), "nothing moved").toMatchObject({ text: "v2" });
+  });
+
+  test("FL7 RED: no wake goes missing: a receiver that settled before the sender asked to hear of it wakes the sender at once, and a wake that arrives while the sender's pass runs earns another pass", async () => {
+    const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
+    const landed = new Map<string, Record<string, unknown>>();
+    const planes = { s: plane(), r: plane() };
+    const isl = island({ s, r }, planes, landed, new Set());
+    isl.light(s, planes.s); isl.light(r, planes.r);
+    // THE RECEIVER SETTLES FIRST: onSettled for a votum already answered wakes at once (the sender read "owed" an instant before).
+    const vowed = await isl.vow({ holder: "face-r", vower: "face-s", verb: "tiddler-put", args: { ...PUT, bag: BAG }, act: "leave#engineer#req-7" });
+    expect(await isl.doors.get("face-r")!.outcomeOf(vowed)).toMatchObject({ status: "landed" });
+    await new Promise<void>((resume) => isl.doors.get("face-r")!.onSettled(vowed, resume));
+    // A WAKE DURING THE PASS: the sender's effect waits on a gate; the wake arrives mid-pass; the pass that follows runs the effect again.
+    const verbs = faceIntentVerbs();
+    const own = plane();
+    let calls = 0, enter!: () => void, open!: () => void;
+    const entered = new Promise<void>((resolve) => { enter = resolve; }), gate = new Promise<void>((resolve) => { open = resolve; });
+    const effects = new Map<string, (args: unknown) => Promise<unknown>>([["face-leave", async () => {
+      calls++;
+      if (calls === 1) { enter(); await gate; throw new VotumWaits("the receiver has not settled yet"); }
+      return { left: "landed" };
+    }]]);
+    const door = makeFaceIntentDoor({ group: "face-s", plane: own.handle, personaRecords: () => s.log, kelChain: () => [s.inception], verbs, atom: s.atom, standing: () => "stands", effects, log: () => {} });
+    const id = await restLeave({ group: "face-s", plane: own.handle, atom: s.atom }, { face: "engineer", bag: BAG, args: PUT, act: "leave#engineer#req-8" }, verbs);
+    const first = door.heed();
+    await entered;
+    const wake = door.heed();
+    open();
+    await Promise.all([first, wake]);
+    expect(calls, "the wake that arrived mid-pass earned another pass").toBe(2);
+    expect((await door.describe()).view.intents.find((i) => i.id === id)?.status).toBe("answered");
   });
 
   test("FL2 RED: a sender that locks before the receiver drains still lands: the vow waits for it with no refusal and pays when it lights", async () => {
