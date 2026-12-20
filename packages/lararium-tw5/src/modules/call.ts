@@ -1169,6 +1169,35 @@ export function floorReaderOf(stack: CallReader, floor: CallFloor | null | undef
 /** The routes over a stack with a floor beneath it, by floor, held while the stack's routes stand. */
 const FLOOR_ROUTES = new WeakMap<CallFloor, { under: AffordRoutes; routes: AffordRoutes }>();
 
+/**
+ * THE CALLER'S OWN CARRIERS BENEATH A NAMED WIKI'S: a reader over the wiki a call names, with the reader of the caller's own wiki
+ * under it. A carrier the named wiki seats still shapes the call there; a word it seats no carrier for routes through the caller's,
+ * so a wiki of plain pages answers a read and owes no carrier of its own.
+ */
+export function beneathReaderOf(named: CallReader, own: CallReader): CallReader {
+  const seated = (title: string): boolean => named.carriers.has(title);
+  const both: CallReader = {
+    textOf: (title) => named.textOf(title) ?? own.textOf(title),
+    titles: () => new Set([...named.titles(), ...own.titles()]),
+    ...(named.routes && own.routes ? { routes: (): AffordRoutes => {
+      const over = named.routes!();
+      const under = own.routes!();
+      const kept = BENEATH_ROUTES.get(over);
+      if (kept !== undefined && kept.under === under) return kept.routes;
+      const routes = routesOf(both.textOf, both.titles(), both.carriers);
+      BENEATH_ROUTES.set(over, { under, routes });
+      return routes;
+    } } : {}),
+    carriers: { has: (title) => seated(title) || own.carriers.has(title) },
+    receiptOf: (title) => (seated(title) ? named : own).receiptOf(title),
+    ...(named.listed && own.listed ? { listed: (address: string) => [...new Set([...named.listed!(address), ...own.listed!(address)])].sort() } : {}),
+  };
+  return both;
+}
+
+/** The joined routes, by the named wiki's own routes, held while both wikis' routes stand. */
+const BENEATH_ROUTES = new WeakMap<AffordRoutes, { under: AffordRoutes; routes: AffordRoutes }>();
+
 /** A leading word that opens a bracketed call: the call reads it as a sigil. */
 export const isCallSigil = (word: string): boolean => word.trimStart().startsWith("<<");
 

@@ -2509,12 +2509,12 @@ const CALL_CANON = ["lar:///ha.ka.ba/lares/api/pono/affordance", "lar:///engine.
 
 /**
  * The anchor rig with the core verbs' canon carriers (and the affordance law their container entry rides) standing in canon.
- * `canon: false` stands none of them (a house whose canon lags its checkout); `floor` seats the pack beneath the stack (absent,
+ * `plain: true` leaves the named wiki without any carrier, a library of plain pages. `canon: false` stands none of them (a house whose canon lags its checkout); `floor` seats the pack beneath the stack (absent,
  * none: the call reads the stack alone).
  */
-async function callRig(named?: Awaited<ReturnType<typeof rig>>, more: { canon?: boolean; floor?: CallFloor; slug?: string } = {}) {
+async function callRig(named?: Awaited<ReturnType<typeof rig>>, more: { canon?: boolean; floor?: CallFloor; slug?: string; plain?: boolean } = {}) {
   const r = await rig();
-  for (const e of more.canon === false ? [] : named ? [r.engine, named.engine] : [r.engine]) {
+  for (const e of more.canon === false ? [] : named && !more.plain ? [r.engine, named.engine] : [r.engine]) {
     for (const title of CALL_CANON) seatCanon(e, title, { "$origin-bag": CANON });
   }
   // A NAMED WIKI (`recipe: "lares"`) answers in its own engine, its own stack seating its own carriers.
@@ -3214,6 +3214,20 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(await r.call("trim", { wick: "long" })).toMatchObject({ handler: "host", address: spirit });
     const unsealed: Cap = async (access, bag) => (bag === sealed ? { ok: false, reason: "no-grant" } : writer(access, bag));
     await expect(r.call("trim", { wick: "long" }, ctx(unsealed))).rejects.toMatchObject({ reason: "call-unrouted" });
+  });
+
+  test("RED: a wiki that seats no carriers answers a title read and a filter through the caller's own; its one carrier still shapes its word", async () => {
+    const named = await rig();
+    const r = await callRig(named, { plain: true });
+    named.engine.wiki.addTiddler({ title: "Plain page", text: "only here", tags: "shelf", "$origin-bag": CANON });
+    const read = await r.call("get", { recipe: "lares", title: "Plain page" });
+    expect(read).toMatchObject({ recipe: "lares", tiddler: { fields: { text: "only here" } }, carrier: { carrier: READS_SEAT, bag: CANON } });
+    expect(await r.call("get", { recipe: "lares", filter: "[tag[shelf]]" })).toMatchObject({ recipe: "lares", titles: ["Plain page"] });
+    await expect(r.call("fetch", { recipe: "lares", title: "Plain page" })).rejects.toMatchObject({ reason: "call-unrouted" });
+    // The named wiki seats ONE of the two carriers the word `get` chooses between; the other still answers from the caller's stack.
+    seatCanon(named.engine, READS_SEAT, { "$origin-bag": DAEMON });
+    expect((await r.call("get", { recipe: "lares", title: "Plain page" }))["carrier"]).toMatchObject({ bag: DAEMON });
+    expect(await r.call("get", { recipe: "lares", filter: "[tag[shelf]]" })).toMatchObject({ titles: ["Plain page"], carrier: { bag: CANON } });
   });
 
   test("WELD: every canon carrier finds a registered reactor, an acts/ entry, handler/host or handler/seat; every seat names a carrier canon holds", async () => {

@@ -138,7 +138,7 @@ import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./par
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
-import { CallRefusal, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
+import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
@@ -3412,7 +3412,8 @@ function rankArg(raw: unknown): ApertureRank | null {
  * Where the daemon `call` reads (landing 5): THE NAMED RECIPE'S READER VIEW. Each call resolves and binds over the stack of the
  * wiki its params name (`recipe`, else `default`; a call naming a `bag` reads the daemon wiki's), through that wiki's own engine
  * and the face's reader view (`viewFor`), so a carrier that wiki's layers seat shapes the call and a record the face may not read
- * enters no route and no `#/takes`. A sigil reads through the same engine's own macro-call parser.
+ * enters no route and no `#/takes`. THE CALLER'S OWN CARRIERS STAND BENEATH (`beneathReaderOf`): where the named wiki seats none for a
+ * word, the caller's daemon wiki routes it, so a wiki of plain pages (the TW5 docs libraries) answers a read. A sigil reads through the same engine's own macro-call parser.
  *
  * THE STACK ALONE ANSWERS: a node vessel reads its carriers where a browser island reads them, off the stack its layers seat
  * (canon follows the checkout at each raise, and the bag floors carry the carriers by CID). `floor` seats a floor beneath the
@@ -3452,7 +3453,10 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       const container = { recipe: !visiting && typeof asked === "string" && asked.trim() !== "" ? asked.trim() : "default" };
       const wiki = (await namedWikiOptions(opts, container, "call", false)) ?? opts;
       const { view } = await viewFor(wiki, anchorOf(wiki, container, "call"), ctx.cap);
-      return floorReaderOf(callReaderOf(view as never), await floor());
+      const named = callReaderOf(view as never);
+      if (wiki === opts) return floorReaderOf(named, await floor());
+      const own = await viewFor(opts, anchorOf(opts, { recipe: "default" }, "call"), ctx.cap);
+      return floorReaderOf(beneathReaderOf(named, callReaderOf(own.view as never)), await floor());
     },
     // THE MACHINA'S VOICE (landing 21): Iris-Sprite's templates render in the anchor's own engine, read at the call; a rig that
     // boots no engine renders none and the plain words stand.
