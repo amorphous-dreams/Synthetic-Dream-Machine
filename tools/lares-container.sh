@@ -992,7 +992,7 @@ R_KEEP_LATER=""
 keep_after_raise() {
   [ -e "$(keep_owed_mark)" ] || return 0
   if run_census && printf '%s\n' "$census_out" | grep -q '^census: clean'; then
-    printf '%s\n' "lares-container: the keep before the down did not complete; the new vessel's census reads clean, so the keep runs now" >&2
+    printf '%s\n' "lares-container: a keep rests owed from before this raise; the new vessel's census reads clean, so the keep runs now" >&2
     keep_before_down
     if [ "$KEEP_SAID" = "kept (rite keep if-due=true)" ]; then KEEP_SAID="kept after the raise (rite keep if-due=true)"; fi
   else

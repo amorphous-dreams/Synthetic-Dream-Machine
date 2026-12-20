@@ -1500,7 +1500,7 @@ function KeepAfterRaise {
   if (-not (Test-Path -LiteralPath (KeepOwedMark))) { return }
   $c = RunCensus 'json=false'
   if ($c.Rc -eq 0 -and ($c.Out -split "`r?`n" | Where-Object { $_ -like 'census: clean*' })) {
-    [Console]::Error.WriteLine("lares-container: the keep before the down did not complete; the new vessel's census reads clean, so the keep runs now")
+    [Console]::Error.WriteLine("lares-container: a keep rests owed from before this raise; the new vessel's census reads clean, so the keep runs now")
     KeepBeforeDown
     if ($script:KeepSaid -eq 'kept (rite keep if-due=true)') { $script:KeepSaid = 'kept after the raise (rite keep if-due=true)' }
   } else {
