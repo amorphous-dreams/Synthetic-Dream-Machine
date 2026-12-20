@@ -2922,7 +2922,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         const closed = impossible.length - open.length;
         const one = impossible.length === 1;
         const who = open.length > 0 ? `: ${open.map((name) => `"${name}"`).join(", ")}${closed > 0 ? ` and ${closed} more held by records this face may not read` : ""}` : ` (${closed} held by records this face may not read)`;
-        return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first (\`lares get title=<title>${besideIn(anchor.recipe)}\` reads one this face sees). Nothing moved.`, { impossible: impossible.length });
+        return refused("rename-relink-impossible", `${impossible.length} reference${one ? "" : "s"} to "${title}" cannot follow it to "${to}" (the new title fits no link ${one ? "that record holds" : "those records hold"} it in), so the rename would leave ${one ? "it" : "them"} stale${who}. Rename to a title that fits the link, or edit ${open.length > 0 ? "the referrer" : "those referrers"} by hand first${open.length > 0 ? ` (\`lares get ${calledIn(anchor.recipe, open[0]!)}\` reads ${open.length === 1 ? "it" : "the first"})` : ""}. Nothing moved.`, { impossible: impossible.length });
       }
       const family = new Set(members);
       const target = (member: string): string => (member === title ? to : to + member.slice(title.length));

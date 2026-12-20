@@ -669,7 +669,7 @@ export async function doorRead(title, recipe) {
 }
 /** A base-checked delete through the door; answers whether the record left. */
 export async function doorBurn(title, recipe, base) {
-  const { stdout } = await exec("lares", ["delete", `title=${title}`, `recipe=${recipe}`, `base=${base}`, "json=true"]);
+  const { stdout } = await exec("lares", ["delete", `title=${wikiTitle(recipe, title)}`, `base=${base}`, "json=true"]);
   return JSON.parse(stdout)?.ok === true;
 }
 /** The home twin's hands: read and burn in the shrine's home wiki. */

@@ -1428,6 +1428,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(String(out["why"])).toContain('"Shelf"');
     expect(String(out["why"])).toContain("1 more held by records this face may not read");
     expect(String(out["why"])).toContain("edit the referrer by hand");
+    expect(String(out["why"])).toContain(`\`lares get title="Shelf"\` reads it`);
     expect(JSON.stringify(out)).not.toContain("Their Secret Shelf");
     expect(wiki.tiddlerExists("Hub ]] Two")).toBe(false);
     expect(wiki.getTiddler("Prose")!.fields["text"]).toBe("see [[Hub]] here");

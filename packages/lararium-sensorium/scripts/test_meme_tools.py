@@ -129,8 +129,8 @@ def test_meme_project_refuses_a_target_off_the_list(daemon):
 
 def test_a_family_delete_rides_the_family_flag_on_the_one_call(daemon):
     daemon.output = _DELETE_OUTPUT
-    out = _tools()["delete"](title=_URI, family=True, recipe="default")
-    assert daemon.wire() == call_line("delete", {"title": _URI, "family": True, "recipe": "default"})
+    out = _tools()["delete"](title=_URI, family=True)
+    assert daemon.wire() == call_line("delete", {"title": _URI, "family": True})
     assert out == _DELETE_OUTPUT
     _tools()["delete"](title=_URI, family=True, bag="lares", base="sha256-get")
     assert daemon.wire() == call_line("delete", {"title": _URI, "family": True, "bag": "lares", "base": "sha256-get"})

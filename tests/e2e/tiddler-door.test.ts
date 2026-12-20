@@ -385,9 +385,9 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
       { name: "put", arguments: { title: uriOf(5), fields: { status: "stale" }, base: before.hash } },
       { name: "put", arguments: { title: uriOf(6), fields: { status: "done" } } },
       { name: "get", arguments: { title: uriOf(6), params: { fields: "status" } } },
-      { name: "delete", arguments: { title: uriOf(6), recipe: "default" } },
+      { name: "delete", arguments: { title: uriOf(6) } },
       { name: "put", arguments: { title: "Walk scratch note", create: true, text: "a plain note", fields: { tags: "scratch" } } },
-      { name: "delete", arguments: { title: "Walk scratch note", recipe: "default" } },
+      { name: "delete", arguments: { title: "Walk scratch note" } },
     ]);
     const [seatStale, seatPut, seatGet, seatFamily, seatPlain, seatGone] = said.results.map(payload);
     say("MCP put with the stale base", seatStale);
@@ -426,7 +426,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect((await lar.cli(["put", `title=${uriOf(extra)}`, `file=${file}`, "json=true"])).code).toBe(0);
     const family = [uriOf(extra), `${uriOf(extra)}#/rule`, `${uriOf(extra)}#/why`];
     // WITHOUT THE FLAG: nothing moves, and the answer names every record the delete would move.
-    const refused = await lar.cli(["delete", `title=${uriOf(extra)}`, ...D]);
+    const refused = await lar.cli(["delete", `title=${uriOf(extra)}`, "json=true"]);
     say("CLI delete of a meme root, no family=true", refused.json);
     expect(refused.code).toBe(4);
     expect(dataOf(refused)).toMatchObject({ decision: "refused", refusal: "tiddler-delete-in-a-family", tombstoned: [], consequence: { position: "root", family: uriOf(extra), refusals: [] } });
@@ -438,13 +438,13 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const cutFile = join(scratch, `note-${cutOf}.mem`);
     writeFileSync(cutFile, memory(cutOf));
     expect((await lar.cli(["put", `title=${uriOf(cutOf)}`, `file=${cutFile}`, "json=true"])).code).toBe(0);
-    const slotCut = await lar.cli(["delete", `title=${uriOf(cutOf)}#/why`, "family=true", ...D]);
+    const slotCut = await lar.cli(["delete", `title=${uriOf(cutOf)}#/why`, "family=true", "json=true"]);
     say("CLI delete of a called slot, family=true", slotCut.json);
     expect(dataOf(slotCut)).toMatchObject({ decision: "removed", mode: "cut", tombstoned: [`${uriOf(cutOf)}#/why`], parent: uriOf(cutOf), landed: [uriOf(cutOf), `${uriOf(cutOf)}#/rule`] });
     const said = await speak(entry, [
-      { name: "delete", arguments: { title: uriOf(extra), recipe: "default" } },
+      { name: "delete", arguments: { title: uriOf(extra) } },
       { name: "get", arguments: { title: uriOf(extra), params: { fields: "status" } } },
-      { name: "delete", arguments: { title: uriOf(extra), recipe: "default", family: true } },
+      { name: "delete", arguments: { title: uriOf(extra), family: true } },
     ]);
     const [seatRefused, seatStill, seatRemoved] = said.results.map(payload);
     say("MCP delete of a meme root, no family", seatRefused);
@@ -536,8 +536,8 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(payload(trip.results[2])).toMatchObject({ ok: true, data: { ...back, tiddler: { fields: { text: "a note in the named wiki" } } } });
     const said = await lar.cli(["get", `title=lar://${WALK_WIKI}/`, `filter=${filter}`, "json=false"]);
     expect(said.stdout.trim()).toBe(address);
-    const removed = await lar.cli(["delete", "title=Walk wiki note", ...W]);
-    say(`CLI delete recipe=${WALK_WIKI}`, dataOf(removed));
+    const removed = await lar.cli(["delete", `title=${wikiTitle(WALK_WIKI, "Walk wiki note")}`, "json=true"]);
+    say(`CLI delete in ${WALK_WIKI}`, dataOf(removed));
     expect(dataOf(removed)).toMatchObject({ recipe: WALK_WIKI, decision: "removed" });
   }, 300_000);
 
@@ -555,7 +555,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(first.code, `${first.stdout}\n${first.stderr}`).toBe(0);
     expect(first.stdout).not.toContain("document-unavailable");
     expect(dataOf(first)).toMatchObject({ recipe: WALK_WIKI, titles: ["Cold boot note"] });
-    const removed = await lar.cli(["delete", "title=Cold boot note", ...W]);
+    const removed = await lar.cli(["delete", `title=${wikiTitle(WALK_WIKI, "Cold boot note")}`, "json=true"]);
     expect(dataOf(removed)).toMatchObject({ recipe: WALK_WIKI, decision: "removed" });
   }, 600_000);
 

@@ -45,12 +45,15 @@ export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" 
   });
 }
 
+/** The writes whose title alone names the wiki. */
+const ADDRESSED_WRITES: ReadonlySet<string> = new Set(["put", "lar:///engine.record.puts", "delete", "lar:///engine.record.removes", "rename", "lar:///engine.record.renames"]);
+
 /**
- * A PUT QUEUED IN THE OLDER WORDS STILL LANDS: `put` takes no `recipe`, so an entry that rested with one pours with the wiki in its
+ * A WRITE QUEUED IN THE OLDER WORDS STILL LANDS: `put`, `delete` and `rename` take no `recipe`, so an entry that rested with one pours with the wiki in its
  * title and every other param whole. A title that already names a place, or a visit, pours as queued, and the door answers it by name.
  */
 export function pouredIntent(intent: OutboxEntry["intent"]): OutboxEntry["intent"] {
-  if (intent.kind !== "call" || intent.verb !== "call" || (intent.args["verb"] !== "put" && intent.args["verb"] !== "lar:///engine.record.puts")) return intent;
+  if (intent.kind !== "call" || intent.verb !== "call" || !ADDRESSED_WRITES.has(String(intent.args["verb"]))) return intent;
   const params = intent.args["params"] as Record<string, unknown> | undefined;
   if (typeof params?.["recipe"] !== "string" || typeof params["title"] !== "string" || params["target"] !== undefined) return intent;
   const { recipe, title, ...rest } = params as { recipe: string; title: string };

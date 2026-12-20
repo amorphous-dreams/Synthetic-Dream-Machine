@@ -481,7 +481,7 @@ export function liveHouse(bin: readonly string[] = [process.execPath, process.ar
       return (j.data?.["titles"] as string[] | undefined) ?? [];
     },
     async delete(title) {
-      const r = await call(["delete", `title=${title}`, `recipe=${FLOOR_RECIPE}`]);
+      const r = await call(["delete", `title=${wikiTitle(FLOOR_RECIPE, title)}`]);
       return json(r.out)?.ok === true;
     },
   };

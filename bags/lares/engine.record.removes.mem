@@ -22,7 +22,7 @@ The family law decides what moves, read over the reader's view before anything l
 
 Only a lower layer makes a delete a choice. A wiki composes layers (canon under working under personal), and one title may stand in several. Where a lower layer holds the title too, or the record rests in a layer this face cannot remove it from, a delete naming no way refuses `delete-mode-needed` and names both meanings: `way=kapae` raises a tombstone in a writable layer that shadows every record beneath (the wiki reads the title gone, the lower layers keep theirs); `way=reveal` retracts the topmost record so the one beneath surfaces, refusing `reveal-top-unwritable` where the face cannot write that layer. Each act in `consequence.acts` names `bag` (the layer written), `holds` (every layer holding the title) and what the wiki reads afterward: `shadowed: [bags]` or `reveals: bag | null`.
 
-A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: only the renderer writes it, and it leaves when its source drops `projection: rendered`. A `$:/` title refuses too. `recipe` removes through that wiki's engine; `bag` removes from that one bag through its store, `family` taking the family there too. A delete writes the face it wears and never another (`cross-face-write-refused`).
+A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: only the renderer writes it, and it leaves when its source drops `projection: rendered`. A `$:/` title refuses too. The address in `title` names the wiki, and the delete runs through that wiki's engine; `bag` removes from that one bag through its store, `family` taking the family there too. A delete writes the face it wears and never another (`cross-face-write-refused`).
 
 <<~/ahu>>
 
@@ -56,7 +56,7 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 <<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: what the delete would land, the bag and layer, the base it needs, landing nothing`>>
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record removed; a slot title <root>#/x leaves as the cut on its parent`>>
-<<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this delete writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag delete naming none refuses bag-delete-unreasoned (cure: recipe=<slug>)`>>
+<<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this delete writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag delete naming none refuses bag-delete-unreasoned (cure: the wiki's own address in title=, with no bag)`>>
 <<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing moves`>>
 <<has entity=`arg` name=`family` params=`kind/switch ~ name the family act: a meme root leaves with its slots, one change`>>
 <<has entity=`arg` name=`way` params=`takes/kapae-or-reveal ~ the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete`>>
@@ -152,6 +152,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aXji8CD-3boD7bdODl690l6rMh4GOE8YBQ2LlVcF9qo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;wbHJCKNdXj-igcPJte0897lCR66-r4FX0UICUZEPaf8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

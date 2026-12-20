@@ -201,7 +201,7 @@ export async function directRoll({ roll, mode, groups, off = [], heads = [], cou
       const rec = await recordOf(a.title, g.recipe);
       if (rec === null) return { ...a, slots: a.slots ?? [], rec, dry: { ok: false, refusal: "absent" } };
       const fam = (a.slots ?? []).length > 0 || a.family === true;
-      return { ...a, slots: a.slots ?? [], rec, dry: await dryDelete([`title=${a.title}`, `recipe=${g.recipe}`, ...(fam ? ["family=true"] : []), `base=${rec.hash}`]) };
+      return { ...a, slots: a.slots ?? [], rec, dry: await dryDelete([`title=${wikiTitle(g.recipe, a.title)}`, ...(fam ? ["family=true"] : []), `base=${rec.hash}`]) };
     });
     g.refused = walked.filter((w) => !w.dry.ok || w.dry.moves.some((t) => !rolled.has(t)) || [w.title, ...w.slots].some((t) => !w.dry.moves.includes(t)));
     g.ready = walked.filter((w) => !g.refused.includes(w));
@@ -226,7 +226,7 @@ export async function directRoll({ roll, mode, groups, off = [], heads = [], cou
       const now = await recordOf(w.title, g.recipe);
       if (now === null) { gone += w.dry.moves.length; continue; }
       const fam = w.slots.length > 0 || w.family === true;
-      const got = await liveDelete([`title=${w.title}`, `recipe=${g.recipe}`, ...(fam ? ["family=true"] : []), `base=${now.hash}`]);
+      const got = await liveDelete([`title=${wikiTitle(g.recipe, w.title)}`, ...(fam ? ["family=true"] : []), `base=${now.hash}`]);
       if (got.ok) landed += got.moves.length; else failed.push(`${g.recipe}  ${w.title}  ${got.refusal}`);
     }
   }

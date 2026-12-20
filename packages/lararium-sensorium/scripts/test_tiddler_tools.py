@@ -205,7 +205,7 @@ def test_a_write_the_vessel_answers_owed_raises_owed_with_the_band_never_ok(daem
     assert '"band":"owed"' in str(put.value) and '"decision":"put"' in str(put.value)
     daemon.output = {"recipe": "lares", "title": "T", "decision": "removed", "tombstoned": ["T"]}
     with pytest.raises(uds.LaresVerbError, match=r"^owed: ") as deleted:
-        t["delete"](title="T", recipe="lares")
+        t["delete"](title="lar://lares/#T")
     assert deleted.value.refusal == "owed"
     daemon.rest = None
     daemon.output = {"recipe": "lares", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"]}
@@ -347,15 +347,15 @@ def test_every_write_shape_rides_as_named_params_on_the_one_put(daemon):
 
 def test_a_rename_rides_its_title_its_target_and_its_base(daemon):
     daemon.output = {"recipe": "default", "title": "Old", "to": "New", "decision": "renamed"}
-    assert _tools()["rename"](title="Old", to="New", base="sha256:1", recipe="default")["decision"] == "renamed"
-    assert daemon.wire() == call_line("rename", {"title": "Old", "to": "New", "base": "sha256:1", "recipe": "default"})
+    assert _tools()["rename"](title="Old", to="New", base="sha256:1")["decision"] == "renamed"
+    assert daemon.wire() == call_line("rename", {"title": "Old", "to": "New", "base": "sha256:1"})
 
 
 def test_put_and_delete_take_no_meme_argument():
     t = _tools()
     for call in ("put", "delete"):
         with pytest.raises(TypeError):
-            t[call](title="lar:///t/x", recipe="default", meme=True)
+            t[call](title="lar:///t/x", meme=True)
 
 
 def test_the_seat_instructions_a_waking_client_receives_name_the_call_shapes_and_the_law_first(daemon):
@@ -383,10 +383,10 @@ def test_a_record_write_the_vessel_answers_unlanded_raises_by_name(daemon):
          {"has": "<<~ has name=`T` params=`decision/conflict`>>", "title": "T", "decision": "conflict", "hash": "sha256-live"}),
         ("put", {"title": "T", "text": "x", "create": True},
          {"has": "<<~ has name=`T` params=`decision/exists`>>", "title": "T", "decision": "exists", "hash": "sha256-live"}),
-        ("delete", {"title": "lar:///t/x#/a", "recipe": "default"},
+        ("delete", {"title": "lar:///t/x#/a"},
          {"has": "<<~ has name=`lar:///t/x#/a` params=`decision/refused`>>", "decision": "refused", "refusal": "tiddler-delete-in-a-family",
           "consequence": {"family": "lar:///t/x", "members": 3}}),
-        ("rename", {"title": "Old", "to": "New", "recipe": "default", "base": "sha256-old"},
+        ("rename", {"title": "Old", "to": "New", "base": "sha256-old"},
          {"has": "<<~ has name=`Old` params=`decision/conflict`>>", "decision": "conflict", "hash": "sha256-live"}),
     ):
         daemon.output = receipt
