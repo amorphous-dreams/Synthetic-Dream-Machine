@@ -59,6 +59,16 @@ describe("the ewer's wires ride one breath", () => {
     expect(puts.filter((t) => t === STREAM)).toHaveLength(1);
     expect(records.get(SIB)!["wires"]).toBeUndefined();
   });
+  it("RED a mu=pentacle wake lays nothing: no wires, no om mark, though the stream asks and the env names its body (a mind reading its card again)", async () => {
+    const { ctx, records, puts } = island();
+    records.set(STREAM, { ...records.get(STREAM)!, breath: "ask", subscribable: "om" });
+    const preview = { ...args(STREAM), options: { stream: STREAM, mu: "pentacle" } } as unknown as ParsedArgs;
+    const woke = await shrineWake(preview, ctx, "iris-sprite-awakens", { LARES_SUMMONED: `iris-sprite-awakens@${STREAM}` });
+    expect(woke?.stream.at).toBe(STREAM);
+    expect(puts).toEqual([]);
+    expect(records.get(STREAM)!["breath"]).toBe("ask");
+    expect(records.get(STREAM)!["wires"]).toBeUndefined();
+  });
   it("the hum lays them blank", async () => {
     const { ctx, records } = island();
     await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", {});
@@ -88,6 +98,18 @@ describe("the body's own wake lands its om", () => {
     expect(records.get(STREAM)!["breath"]).toBe("ask");
     await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", { LARES_SUMMONED: `iris-sprite-awakens@${SIB}` });
     expect(records.get(STREAM)!["breath"]).toBe("ask");
+  });
+  it("the launcher's om lays the wires ahead of the body and leaves the ask standing, owed or asked; the keeper's mark then adds no second wire", async () => {
+    for (const breath of ["ask", "owed"]) {
+      const { ctx, records, puts } = island();
+      records.set(STREAM, { ...records.get(STREAM)!, breath, subscribable: "om" });
+      const woke = await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", {});
+      expect(woke?.tag.instance).not.toBe("");
+      expect(wiresOn(STREAM, records.get(STREAM)).map((w) => w.from)).toContain(SIB);
+      expect(records.get(STREAM)!["breath"]).toBe(breath);
+      await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", {});
+      expect(puts.filter((title) => title === STREAM)).toHaveLength(1);
+    }
   });
   it("a stream already breathing, or rested, keeps its breath", async () => {
     const { ctx, records } = island();

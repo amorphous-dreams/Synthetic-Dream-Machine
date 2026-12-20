@@ -1,0 +1,99 @@
+/**
+ * A delete left at another face's working layer takes the road a home delete takes: the plain delete raises a kapae tombstone that
+ * keeps the record's fields (the recovery a home delete leaves), a delete naming the version it read refuses by name where the
+ * page moved since (nothing removed), and a repeat lands once.
+ */
+import { describe, test, expect } from "vitest";
+import { Repo } from "./wiki-shore-rig.js";
+import { createRequire } from "node:module";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
+import { CompositeStore } from "@lararium/mesh/composite-store";
+import { bagUri } from "@lararium/mesh/lar-uris";
+import type { VerbContext } from "../src/verb-dispatcher.js";
+import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
+
+const { getChangesMetaSince } = createRequire(import.meta.url.replace(/packages\/lararium-tw5\/.*/, "packages/lararium-mesh/package.json"))("@automerge/automerge") as typeof import("@automerge/automerge");
+const BAG = bagUri("daemon");
+const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
+
+const rig = () => {
+  const repo = new Repo({ network: [] });
+  const handle = repo.create<LarDoc>(emptyLarDoc());
+  const store = new AutomergeDocStore(handle, BAG);
+  const composite = new CompositeStore();
+  composite.addLayer({ bagId: BAG, store, writable: true });
+  const opts: TiddlerVerbOptions = { composite, tw5: { $tw: { wiki: { getTiddlerText: () => "" } } } as unknown as TiddlerVerbOptions["tw5"], faceLane: { bag: BAG, store } } as TiddlerVerbOptions;
+  const put = (args: Record<string, unknown>) => makeTiddlerPutReactor(opts)({ bag: "daemon", because: "sibling-lane", ...args }, ctx());
+  const del = (args: Record<string, unknown>) => makeTiddlerDeleteReactor(opts)({ bag: "daemon", because: "sibling-lane", ...args }, ctx());
+  const changes = () => getChangesMetaSince(handle.doc()!, []).length;
+  return { repo, store, put, del, changes };
+};
+
+describe("a delete left at another face's working layer", () => {
+  test("a plain delete lands, and the record's words stay recoverable under the tombstone as at home", async () => {
+    const { repo, store, put, del } = rig();
+    const title = "lar:///t/del/plain";
+    const read = String((await put({ title, text: "the page", create: true }))["hash"]);
+    expect(await del({ title, base: read, leftBy: "steward" })).toMatchObject({ decision: "removed", tombstoned: [title] });
+    const held = await store.get(title);
+    expect(held?.meta?.deleted, "the page reads deleted").toBe(true);
+    expect(String((held?.tiddler as Record<string, unknown>)["text"]), "its words stand under the tombstone").toBe("the page");
+    await repo.shutdown();
+  });
+
+  test("a delete naming no base lands as the home door lands it", async () => {
+    const { repo, put, del } = rig();
+    const title = "lar:///t/del/nobase";
+    await put({ title, text: "x", create: true });
+    expect(await del({ title })).toMatchObject({ decision: "removed" });
+    await repo.shutdown();
+  });
+
+  test("a repeat after a crash lands once: the page reads absent and no change is written", async () => {
+    const { repo, put, del, changes } = rig();
+    const title = "lar:///t/del/once";
+    const read = String((await put({ title, text: "x", create: true }))["hash"]);
+    await del({ title, base: read, leftBy: "steward" });
+    const settled = changes();
+    expect(await del({ title, base: read, leftBy: "steward" })).toMatchObject({ decision: "absent" });
+    expect(changes(), "the repeat writes nothing").toBe(settled);
+    await repo.shutdown();
+  });
+
+  test("a delete carries the votum's mark in its change: the repeat after the page came back removes nothing, with no base to name", async () => {
+    const { repo, store, put, del, changes } = rig();
+    const title = "lar:///t/del/marked";
+    await put({ title, text: "first", create: true });
+    expect(await del({ title, leftBy: "steward", leftId: "d1" })).toMatchObject({ decision: "removed" });
+    await put({ title, text: "the page came back" });
+    const settled = changes();
+    expect(await del({ title, leftBy: "steward", leftId: "d1" }), "the same votum finds its mark").toMatchObject({ decision: "absent", already: "votum:d1" });
+    expect(changes(), "nothing wrote").toBe(settled);
+    expect((await store.get(title))?.meta?.deleted === true, "the returned page stands").toBe(false);
+    expect(await del({ title, leftBy: "steward", leftId: "d2" }), "another votum removes it").toMatchObject({ decision: "removed" });
+    await repo.shutdown();
+  });
+
+  test("a delete naming a version the page has moved past refuses by name and removes nothing", async () => {
+    const { repo, store, put, del, changes } = rig();
+    const title = "lar:///t/del/moved";
+    const read = String((await put({ title, text: "read", create: true }))["hash"]);
+    const moved = String((await put({ title, text: "the newer words" }))["hash"]);
+    const settled = changes();
+    expect(await del({ title, base: read, leftBy: "steward" })).toMatchObject({ decision: "conflict", hash: moved });
+    expect(changes(), "nothing wrote").toBe(settled);
+    const held = await store.get(title);
+    expect(held?.meta?.deleted === true, "the page stands").toBe(false);
+    expect(String((held?.tiddler as Record<string, unknown>)["text"])).toBe("the newer words");
+    await repo.shutdown();
+  });
+
+  test("a delete naming no reason for the bag refuses as before", async () => {
+    const { repo, put, del } = rig();
+    const title = "lar:///t/del/unreasoned";
+    await put({ title, text: "x", create: true });
+    await expect(del({ title, because: "" })).rejects.toThrow(/bag-delete-unreasoned/);
+    await repo.shutdown();
+  });
+});

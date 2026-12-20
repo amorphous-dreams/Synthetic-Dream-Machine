@@ -1341,3 +1341,23 @@ test("trunk control runs the build and bake at the named trunk without pushing",
     assert.equal(g(w.origin, "rev-parse", "develop"), base);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
+
+test("RED a head that lost its waiting run takes the newer head's verdict; small checks wait, an unknown answer never lands, and a ring ends unread", async () => {
+  const { readCovered, ciGateOf } = await import("./talos-land.mjs");
+  const [a, b, c] = ["a", "b", "c"].map((x) => x.repeat(40));
+  const asked = [];
+  const ciOf = (answers) => async (_branch, sha) => { asked.push(sha); return answers[sha]; };
+  const covered = (by) => ({ state: "unread", why: "covered", coveredBy: by });
+  const green = await readCovered(ciOf({ [a]: covered(b), [b]: covered(c), [c]: { state: "green", why: "run 3 completed success" } }), "develop", a, "/t");
+  assert.deepEqual([green.state, green.at, asked], ["green", c, [a, b, c]]);
+  assert.match(green.why, /^aaaaaaaaaa lost its run to the newer head cccccccccc, whose reading stands for it: run 3 completed success$/);
+  const red = await readCovered(ciOf({ [a]: covered(b), [b]: { state: "red", why: "a test failed" } }), "develop", a, "/t");
+  assert.equal(ciGateOf([{ branch: "develop", sha: a, ...red }]).outcome, "refused");
+  // A ring of covered heads ends, unread.
+  assert.equal((await readCovered(ciOf({ [a]: covered(b), [b]: covered(a) }), "develop", a, "/t")).state, "unread");
+  // CONTROL: small checks only stays unread and asks no other head; a word this hand never learned holds.
+  asked.length = 0;
+  assert.equal((await readCovered(ciOf({ [a]: { state: "unread", smallOnly: true, why: "small checks only" } }), "develop", a, "/t")).state, "unread");
+  assert.deepEqual(asked, [a]);
+  assert.equal(ciGateOf([{ branch: "develop", sha: a, state: "weathered", why: "?" }]).outcome, "held");
+});

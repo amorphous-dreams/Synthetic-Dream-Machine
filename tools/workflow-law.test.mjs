@@ -196,7 +196,7 @@ test("WL7 RED: the canon doorstep reads ci.yml's scope job in every job a canon-
     assert.match(job.keys.find((k) => k.startsWith("if:")) ?? "", /&& needs\.scope\.outputs\.aside != 'true' \}\}$/, `${id} stands up on a gated push: it reads no aside answer off the scope job`);
   }
   assert.ok(!jobs.get("quick").keys.some((k) => /aside/.test(k)), "the quick job stands aside on a gated push: it must run, or the ask has nothing to read");
-  assert.match(scope.keys.join("\n") + text.slice(text.indexOf("\n  scope:\n"), text.indexOf("\n  quick:\n")), /^ {6}aside: \$\{\{ github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/heads\/gate-proof\/'\) \}\}$/m, "the scope job's aside output reads something besides the event and the gated ref");
+  assert.match(scope.keys.join("\n") + text.slice(text.indexOf("\n  scope:\n"), text.indexOf("\n  quick:\n")), /^ {6}aside: \$\{\{ github\.event_name == 'push' && \(github\.ref == 'refs\/heads\/develop' \|\| startsWith\(github\.ref, 'refs\/heads\/gate-proof\/'\)\) \}\}$/m, "the scope job's aside output reads something besides the event and the gated ref");
   // The quick job stands beside the scope read, never behind it: the doorstep's one heavy job does not wait on a diff.
   assert.ok(!(jobs.get("quick").keys.find((k) => k.startsWith("needs:")) ?? "").includes("scope"), "the quick job waits on the scope read");
 });
@@ -403,7 +403,7 @@ test("G55 policy RED: workflow header and image law declare the Node exception",
 // THE GATED BRANCH LIVES IN FEW PLACES. `gate-proof/` names the branches that take the gate: the scope job's `aside` output, and
 // the concurrency block's two expressions (the group and the cancel flag), which GitHub reads before any job exists and so cannot
 // borrow from the scope job. Every other file reads the gate through those, so turning another branch over edits these three
-// lines and nothing else (the live proof turns develop over with one small edit).
+// lines and nothing else (develop joined so, after a live proof on `gate-proof/takes-turns`, 2026-12-20).
 const GATED_LITERAL = /gate-proof\//;
 const codeOf = (text) => text.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
 

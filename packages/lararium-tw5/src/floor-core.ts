@@ -107,6 +107,7 @@ export function verdictOf({ code, stopped }: { readonly code: number; readonly s
 /** The floor's config, in gigabytes and a per-core factor. */
 export interface FloorConfig {
   readonly diskMinCGb: number;
+  readonly stillLooks: number;
   readonly loadPerCore: number;
   readonly budgetGb: number;
   readonly benchGb: number;
@@ -118,10 +119,10 @@ export interface FloorConfig {
 }
 
 /** The defaults the plugin ships at lar:///ha.ka.ba/herm/floor/config; a face may shadow a field in its working layer. */
-export const FLOOR_DEFAULTS: FloorConfig = Object.freeze({ diskMinCGb: 35, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1, memMinGb: 3, memPressureMax: 10 });
+export const FLOOR_DEFAULTS: FloorConfig = Object.freeze({ diskMinCGb: 35, stillLooks: 150, loadPerCore: 1, budgetGb: 4, benchGb: 2, meterStepGb: 1, memMinGb: 3, memPressureMax: 10 });
 
 const CONFIG_FIELDS: Readonly<Record<keyof FloorConfig, string>> = {
-  diskMinCGb: "disk-min-c-gb", loadPerCore: "load-per-core", budgetGb: "budget-gb", benchGb: "bench-gb", meterStepGb: "meter-step-gb", memMinGb: "mem-min-gb", memPressureMax: "mem-pressure-max",
+  diskMinCGb: "disk-min-c-gb", stillLooks: "still-looks", loadPerCore: "load-per-core", budgetGb: "budget-gb", benchGb: "bench-gb", meterStepGb: "meter-step-gb", memMinGb: "mem-min-gb", memPressureMax: "mem-pressure-max",
 };
 
 /** The config record's fields read over the defaults; a field that reads no non-negative number throws, naming itself. */
@@ -132,6 +133,7 @@ export function floorConfigOf(fields: Readonly<Record<string, unknown>>): FloorC
     if (raw === undefined || raw === null || String(raw).trim() === "") continue;
     const n = Number(raw);
     if (!Number.isFinite(n) || n < 0) throw new Error(`floor config field ${field} must read a non-negative number; got "${String(raw)}"`);
+    if (key === "stillLooks" && (!Number.isInteger(n) || n < 1)) throw new Error(`floor config field ${field} must read a positive integer; got "${String(raw)}"`);
     out[key] = n;
   }
   return out as unknown as FloorConfig;

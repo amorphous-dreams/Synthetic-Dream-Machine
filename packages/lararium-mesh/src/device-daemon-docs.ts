@@ -24,7 +24,8 @@ import { DAEMON_BAG_ID, bagUri } from "./lar-uris.js";
 import { VESSEL_STATE_HOME } from "./vessel-state.js";
 import { daemonFaceCanonBag, wikiSlotUri } from "./wiki-recipe.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
-import { documentIdOfUrl, type SealedBag } from "./sealed-rest.js";
+import { type SealedBag } from "./sealed-rest.js";
+import { documentIdOfUrl } from "./document-id.js";
 import { ownEntry, type StoredTiddlers } from "./stored-value.js";
 
 /** Every tiddler of the floor's registry rests under this prefix of the place's daemon document. */

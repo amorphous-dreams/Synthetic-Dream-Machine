@@ -36,6 +36,15 @@ turns a bag-URI into a live doc handle:
   null) to the platform `resolve` strategy; writes the entry back
   only on first mint. Platform divergence rides the two arguments (`resolve`
   = repo strategy, `provenance` = authority stamp), never the protocol.
+* ''`nameInCatalog(catalog, title, url, fields, authority)`'' — the one hand that names a document in a
+  catalog. It sets each field the writer names, clears a field named `null`, and leaves an unnamed field
+  standing while the entry names the same document; an entry already true takes no write. An entry that
+  turns to another document starts bare. `catalogEntryFor` returns the same entry for a writer that lands
+  several in one change.
+* ''`lar://catalog/`'' — the catalog read at its own address (`packages/lararium-tw5/src/catalog-wiki.ts`), the
+  asking face's half over the floor's. `lares get title=lar://catalog/ filter='[field:kind[registry]]'` lists what
+  stands. The read face withholds every `automerge:` url and each `private-synced` entry, and a save refuses
+  `catalog-read-only`: an act writes an entry, never a layer laid beside it.
 
 <<~/ahu>>
 
@@ -51,6 +60,6 @@ island document is the floor's read-face (`wiki-layer-ontology#oracle-planes`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;q9_P-KlXQbWg11-IeEIlkxMfpuBHW_9K1FQ-UfJIgKk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gXaGHOhs3vCVMYcSbCQwvCDUtfclbZt78jniyv5MSXY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

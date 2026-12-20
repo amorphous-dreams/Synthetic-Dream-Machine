@@ -90,9 +90,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ wiki-unreached · aperture-malformed · text-unread · read-page-mismatch · cross-face-private · face-not-open
+!! refuses ~ recipe-unspoken · wiki-unreached · aperture-malformed · text-unread · read-page-mismatch · cross-face-private · face-not-open
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.reads title/lar://<wiki>/<root>]] ~ the address in title names the wiki; the refusal carries the same call spelled so`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.reads title/lar://<wiki>/<root>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
 <<has entity=`refusal` name=`aperture-malformed` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ a range reads pulse, beat, measure, arc, theme, a level 0..20 or the pair 10/measure`>>
 <<has entity=`refusal` name=`text-unread` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ the answer carries no text, an unread pointer body or a card; the whole read carries it`>>
@@ -162,6 +163,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3SbviAmKiEl8uVHqV0__OleVFpuxtftVzPeGiGk_5TE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Epwz5pgRlfxHrJbleGlO0h2ZuJ38vFJhLHhkuDARCNU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

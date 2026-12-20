@@ -1028,6 +1028,27 @@ describe("the record resolves once, and a stable id keys its residue", () => {
     expect(String((minted!.args["fields"] as Record<string, string>)["spirit-id"])).toMatch(/^[0-9a-f]{12}$/);
   });
 
+  test("RED mu=pentacle previews the wake: the card reads whole, the spirit-id is never minted, and no door write lands (the launcher's read)", async () => {
+    stage({ fields: { "spirit-id": "" } });
+    const r = await run(argv(["om", "lares-alpha"], { mu: "pentacle" }));
+    expect(r.exit).toBe(0);
+    expect(String(data(r)["text"])).toContain("lares spirit ah lares-alpha");
+    expect(h.calls.filter((c) => c.verb === "tiddler-put"), "a preview lands nothing").toEqual([]);
+    const live = await run(argv(["om", "lares-alpha"]));
+    expect(live.exit).toBe(0);
+    expect(puts(URI).some((c) => (c.args["fields"] as Record<string, string> | undefined)?.["spirit-id"]), "the same om without the preview mints, so the preview held it back").toBe(true);
+  });
+
+  test("a preview that would found a shrine or seed an intent refuses and lands nothing; a bearing names its stream's seed, so it never previews", async () => {
+    stage({ kind: "none" });
+    const founding = await run(argv(["om", "lares-alpha"], { mu: "pentacle", intent: "tends the cold reader" }));
+    expect(founding.exit).not.toBe(0);
+    expect(error(founding).code).toBe("spirit-preview-writes");
+    const bearing = await run(argv(["om", "lares-alpha"], { mu: "pentacle", bearing: "reader.cold.reads" }));
+    expect(bearing.exit).not.toBe(0);
+    expect(h.calls.filter((c) => c.verb === "tiddler-put")).toEqual([]);
+  });
+
   test("budgets and the cadence read from the record's own fields", async () => {
     stage({ fields: { "slot-budget": "2000", "true-up-every": "10" } });
     const grown = await run(argv(["ah", "lares-alpha"], { slot: "#/kulana", text: "z".repeat(1500) }));

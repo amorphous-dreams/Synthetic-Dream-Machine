@@ -11,7 +11,8 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
-import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, claudeTurnOf, codexTurnOf, CLAUDE_WORDS, GOAL_WORDS, WAKE_CLOSE, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { READER_WORDS, readerTurnOf, claudeTurnOf, codexTurnOf, CLAUDE_WORDS, GOAL_WORDS, WAKE_CLOSE, cardOf, cardOfAnswer, CARD_LOOKS } from "./body-wake.mjs";
+import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
 import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
@@ -128,11 +129,11 @@ test("ONE CARD: every launch's prompt ends on the one wake line, its om renderin
     assert.equal(prompt, cap === "codex-cli" ? codexTurnOf(LINE) : claudeTurnOf(LINE), "the prompt holds the line, byte for byte");
     // RED before: an `aim` sigil invited the body to open (and suspend) a turn, and two environment records rode two cards.
     assert.doesNotMatch(prompt, /lares=`aim`|operator-environment|Then read your stream/);
-    assert.doesNotMatch(GOAL_WORDS + CLAUDE_WORDS, /lar:|cold-reader|stream=/, "the words name no work");
+    assert.doesNotMatch(GOAL_WORDS + CLAUDE_WORDS + READER_WORDS, /lar:|cold-reader|stream=/, "the words name no work");
   }
   const lanai = launchPlan({ cap: "copilot-cli", prompt: LINE, doorsOnly: true }).argv;
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
-  assert.equal(lanai[lanai.indexOf("-p") + 1], `${seed}\n\n${LINE}`, "a Copilot lanai carries the seed, then the line alone");
+  assert.equal(lanai[lanai.indexOf("-p") + 1], `${seed}\n\n${readerTurnOf(LINE)}`, "a Copilot lanai carries the seed, then the reader's turn");
 });
 
 test("a Codex seat reads the whole project copy of the seed: the doc budget outgrows the boot seed", () => {
@@ -174,7 +175,9 @@ function fakeSpawn(fail = null) {
   };
   return { calls, spawn, holdsDir: () => true };
 }
-const answer = async (argv, deps) => { const out = []; const exit = await run(argv, { ...deps, out: (l) => out.push(JSON.parse(l)) }); return { exit, out: out[0] }; };
+// No suite reads a live house: the card read answers dark here, one look, so every launch below starts on the bare line.
+const DARK = { read: async () => ({ error: new Error("dark"), stdout: "" }), looks: 1, pace: 0, sleep: async () => {} };
+const answer = async (argv, deps) => { const out = []; const exit = await run(argv, { card: DARK, ...deps, out: (l) => out.push(JSON.parse(l)) }); return { exit, out: out[0] }; };
 
 test("claude-cli starts `claude -p <its words, then the one line> --model <slug>`, detached, and names its pid", async () => {
   const { calls, ...deps } = fakeSpawn();
@@ -408,12 +411,12 @@ test("doors-only codex keeps its shell, mounts the lares server and stays out of
   assert.ok(confs.includes('mcp_servers.lares.args=["mcp","aho"]'));
   assert.ok(confs.includes('mcp_servers.lares.default_tools_approval_mode="approve"'), "the door's writes run under approval never");
   const disabled = argv.flatMap((a, i) => (argv[i - 1] === "--disable" ? [a] : []));
-  assert.deepEqual(disabled, ["apps", "plugins", "mcp_lazy_stdio_startup"], "no connector or plugin rides a porch body, hooks stay on for the wake, and the lares server starts with the body");
-  assert.ok(!argv.includes("--dangerously-bypass-hook-trust"), "the wake hook runs on its own trust record, never a blanket bypass");
+  assert.deepEqual(disabled, ["apps", "plugins", "mcp_lazy_stdio_startup"], "no connector or plugin rides a porch body, and the lares server starts with the body");
+  assert.ok(!argv.includes("--dangerously-bypass-hook-trust"), "no hook takes a blanket trust");
   assert.ok(argv.includes("--ephemeral"), "no rollout file a shared home could read stale");
   assert.ok(!argv.includes("danger-full-access"));
   assert.equal(argv[argv.indexOf("-s") + 1], "read-only");
-  assert.equal(argv.at(-1), LINE);
+  assert.equal(argv.at(-1), readerTurnOf(LINE));
   // A lanai reader holds a window onto the sea: Codex takes `--search` only before `exec`, and refuses it after.
   assert.ok(argv.indexOf("--search") >= 0 && argv.indexOf("--search") < argv.indexOf("exec"), "live web search rides before exec");
   assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE }).argv.includes("--search"), "the forge launch shape stays as it stood");
@@ -628,8 +631,103 @@ test("RED codex-cli: a forge launch opens the user turn on the goal words and en
   assert.equal(turn, codexTurnOf(LINE));
   assert.ok(turn.startsWith(GOAL_WORDS) && turn.split("\n").at(-1) === LINE, "the goal words lead, the line closes whole");
   assert.match(turn, /create_goal/, "a goal set inside the run opens the next turn by itself");
-  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(GOAL_WORDS)), "a lanai room hears the line alone");
+  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(GOAL_WORDS)), "a porch body holds no bench, so it hears the reader's words");
   const heard = launchPlan({ cap: "claude-cli", prompt: LINE }).argv;
   assert.equal(heard[heard.indexOf("-p") + 1], claudeTurnOf(LINE), "a Claude body hears the same words, without the goal tool it lacks");
-  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(CLAUDE_WORDS)), "a lanai room hears the line alone");
+  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(CLAUDE_WORDS)), "a porch body holds no bench, so it hears the reader's words");
+  assert.doesNotMatch(READER_WORDS, /branch|push|goal/, "words for a body with no bench name no branch");
+});
+
+// ── THE CARD RIDES THE LAUNCH (lar:///ha.ka.ba/memory/forge/plans/the-card-rides-the-launch) ──────────────────────────────────
+const CARD = "! Waking card ~ cold-reader at measure\n\nYour stream: the reader reads cold.\nspan: measure";
+const answerOf = (data) => `${JSON.stringify({ ok: true, data })}\n`;
+const WHOLE = answerOf({ card: { uri: "lar:///ha.ka.ba/lares/templates/waking-card", aperture: "measure" }, text: CARD });
+const NO_PACE = { pace: 0, sleep: async () => {} };
+
+test("RED carded launch: the turn is the words, the card whole, then the one line as the way to read it fresh; no word sends the body to run the line first", () => {
+  for (const cap of ["codex-cli", "claude-cli"]) {
+    const plan = launchPlan({ cap, prompt: LINE, card: CARD });
+    const turn = cap === "codex-cli" ? plan.argv.at(-1) : plan.argv[plan.argv.indexOf("-p") + 1];
+    assert.equal(turn, (cap === "codex-cli" ? codexTurnOf : claudeTurnOf)(LINE, CARD));
+    assert.ok(turn.startsWith(cap === "codex-cli" ? GOAL_WORDS : CLAUDE_WORDS), "the opening words lead");
+    assert.ok(turn.includes(CARD), "the card rides whole");
+    assert.ok(turn.indexOf(CARD) < turn.lastIndexOf(LINE), "the line follows the card");
+    assert.equal(turn.split("\n").at(-1), LINE, "the ask stays one line, last");
+    assert.ok(wakeOfLine(turn.split("\n").at(-1)) !== null, "a reader reads the line back off the turn's last line");
+    assert.doesNotMatch(turn, /Begin with this command/);
+    const tail = cap === "codex-cli"
+      ? JSON.parse(plan.argv.find((v) => v.startsWith("developer_instructions=")).slice("developer_instructions=".length))
+      : plan.argv[plan.argv.indexOf("--append-system-prompt") + 1];
+    assert.doesNotMatch(tail, /Run it first/, "the words stop telling the body to run the line first");
+    assert.match(tail, /rode?\b|carries your waking card whole/);
+    assert.equal(plan.carded, true);
+  }
+});
+
+test("a launch holding no card or a blank one opens on the one line; RED a doors-only launch carries its card as every body does", () => {
+  for (const card of [null, "", "  \n"]) {
+    const plan = launchPlan({ cap: "claude-cli", prompt: LINE, card });
+    assert.equal(plan.carded, false);
+    assert.equal(plan.argv[plan.argv.indexOf("-p") + 1], claudeTurnOf(LINE));
+  }
+  const doors = launchPlan({ cap: "claude-cli", prompt: LINE, card: CARD, doorsOnly: true });
+  assert.equal(doors.carded, true);
+  assert.equal(doors.argv[doors.argv.indexOf("-p") + 1], readerTurnOf(LINE, CARD));
+});
+
+test("the body's env carries the handed-card mark beside LARES_SUMMONED only where a card rode", async () => {
+  const mark = async (card) => {
+    const seen = [];
+    const spawn = (bin, argv, opts) => { seen.push(opts.env); const c = new EventEmitter(); c.pid = 7; c.unref = () => {}; queueMicrotask(() => c.emit("spawn")); return c; };
+    await launch(launchPlan({ cap: "claude-cli", prompt: LINE, card }), { cwd: mkdtempSync(join(tmpdir(), "card-")) }, { spawn, holdsDir: () => true });
+    return seen[0];
+  };
+  const carded = await mark(CARD), bare = await mark(null);
+  assert.equal(carded.LARES_CARD_HANDED, "1");
+  assert.equal(carded.LARES_SUMMONED, "cold-reader");
+  assert.equal(bare.LARES_CARD_HANDED, "", "no card rode, no mark");
+});
+
+test("RED the launcher says om itself, the one line with no preview word, so the wires and key land before the body; the looks are counted: dark and blank each cost one, the first whole card answers", async () => {
+  const argvs = [];
+  const answers = [{ error: new Error("no daemon"), stdout: "" }, { error: null, stdout: answerOf({ card: { uri: "x" }, text: "  " }) }, { error: null, stdout: answerOf({ text: "a fold with no waking card" }) }, { error: null, stdout: WHOLE }];
+  let slept = 0;
+  const card = await cardOf(LINE, { read: async (argv) => { argvs.push(argv); return answers[argvs.length - 1]; }, looks: 5, sleep: async () => { slept++; } });
+  assert.equal(card, CARD);
+  assert.equal(argvs.length, 4, "four looks, the fourth whole");
+  assert.equal(slept, 3, "a pause only between looks");
+  for (const argv of argvs) assert.deepEqual(argv, [...LINE.split(" ").slice(1), "json=true"], "the line's own words, a real om: a mu=pentacle here would lay no wires, and a carded body never says om");
+});
+
+test("a card that never renders falls back after the counted looks: null, the body starts on the one line", async () => {
+  let looks = 0;
+  const card = await cardOf(LINE, { read: async () => { looks++; return { error: new Error("dark"), stdout: "" }; }, looks: CARD_LOOKS, ...NO_PACE });
+  assert.equal(card, null);
+  assert.equal(looks, CARD_LOOKS, "counts decide, never a clock");
+  assert.ok(CARD_LOOKS >= 2 && CARD_LOOKS <= 10, "a small counted number");
+  assert.equal(await cardOf(LINE, { read: async () => { throw new Error("spawn failed"); }, looks: 2, ...NO_PACE }), null, "a read that throws is a look spent");
+});
+
+test("run reads the card before it starts the body and hands it whole; a dark house starts the bare line; a dry run reads nothing, a doors-only launch reads its card", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "card-run-"));
+  const go = async (extra, card) => {
+    const lines = []; const spawns = []; let reads = 0;
+    const spawn = (bin, argv) => { spawns.push(argv); const c = new EventEmitter(); c.pid = 9; c.unref = () => {}; queueMicrotask(() => c.emit("spawn")); return c; };
+    const exit = await run(["cap=claude-cli", `prompt=${LINE}`, `cwd=${dir}`, ...extra], { out: (l) => lines.push(l), spawn, card: { read: async () => { reads++; return card; }, looks: 2, ...NO_PACE } });
+    return { exit, spawns, reads, out: JSON.parse(lines.at(-1)) };
+  };
+  const lit = await go([], { error: null, stdout: WHOLE });
+  assert.equal(lit.exit, 0);
+  assert.equal(lit.spawns[0][lit.spawns[0].indexOf("-p") + 1], claudeTurnOf(LINE, CARD));
+  const dark = await go([], { error: new Error("dark"), stdout: "" });
+  assert.equal(dark.spawns[0][dark.spawns[0].indexOf("-p") + 1], claudeTurnOf(LINE));
+  assert.equal(dark.reads, 2, "both looks spent before the body starts");
+  assert.equal((await go(["dry-run=true"], { error: null, stdout: WHOLE })).reads, 0);
+  assert.equal((await go(["doors-only=true"], { error: null, stdout: WHOLE })).reads, 1);
+});
+
+test("cardOfAnswer takes the last JSON line whole and nothing else", () => {
+  assert.equal(cardOfAnswer(`noise\n${WHOLE}`), CARD);
+  assert.equal(cardOfAnswer(""), null);
+  assert.equal(cardOfAnswer(JSON.stringify({ ok: false, error: { message: "x" } })), null);
 });

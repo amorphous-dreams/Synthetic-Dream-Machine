@@ -94,7 +94,7 @@ Lines ride the `has` grammar and its `key/value` params; `[[…]]` brackets a va
 ```
 
 * ''Each arg states its kind.'' `kind/switch` takes `true` or `false` alone; an arg naming no `kind/` takes a value, and its `takes/` names that value's shape (`takes/count`, `takes/json`, `takes/names` turn the word at the bind; every other shape rides as written). Every reader takes the kind from the line and infers none: a terminal door line refuses a switch given a word (cure `name=true`) and a value given `true` or `false` (cure `name=<shape>`), the call's bind refuses a switch given a word (`param-malformed`), the bake carries each carrier's switches into the pack, and the usage spine writes a switch `name=<true>`. `needs/` names a requirement, `default/` a default, `seat/N` a positional seat, `gate/hand` testimony that the arg rides a person's hand (the door enforces it).
-* ''The address fold marks its two args.'' `rides/inside` names a param the fold sets from the title's address (a read's `recipe`): the call binds it, and no card, usage line or refusal offers it. `rides/fold` names the arg a caller speaks and the fold takes (a filter's `title`), so it never reaches the bind.
+* ''The address fold marks its two args.'' `rides/inside` names a param the fold sets from the title's address (a read's `recipe`): the call binds it, no card or usage line offers it, and a caller who speaks it draws `recipe-unspoken` with the same call spelled as an address. `rides/fold` names the arg a caller speaks and the fold takes (a filter's `title`), so it never reaches the bind.
 * ''`needs/` groups args by the lines themselves.'' `needs/required` stands the arg bare in the usage spine; `needs/one-of:a,b` names a choice, exactly one member riding, and the spine reads `(a | b)`; `needs/all-of:a,b,c` names a group whose members ride together or not at all, and the spine reads one bracket, members in spine order (seat order on the cli): `usage: lares ddate [+FORMAT] [<day> <month> <year>]`, never `[<day>] [<month>] [<year>]`. Every member line carries the same `needs/` value, so each line reads its group alone.
 * ''Skins derive argument spellings by rule'': `cli` writes `kebab-case=value`, a switch `kebab-case=true`, a seated arg by its position (a cli line reading `grammar/call` speaks the call shape instead: every arg `name=value`, no position), `mcp` writes `snake_case`, `tw5` an attribute, `console` an object key. A skin line names only an exception (`maps/asking:query`).
 * ''An example and a cure ride as neutral calls'' (an address and bound args), so every skin renders its own runnable line from one has line. A call binding an arg a skin never takes (`skins/`, `omits/`) runs on no door of that skin, so that skin renders no line for it: the example drops there, and the refusal keeps its words without a cure. A lesson that lives in shell composition rides a literal fenced line inside `#/skins/cli`.
@@ -201,6 +201,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ydo_30sCcEX126BhzWh4rpDv1uStLOJIobFn3DMdZTY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;b-ILoOwSAf1gSqX-P0ZsOCy0KiaUD2vzMcMLEsM4k5E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

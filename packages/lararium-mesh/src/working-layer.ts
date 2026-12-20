@@ -34,7 +34,7 @@ import { ownEntry } from "./stored-value.js";
 import { EDGE_LEDGER_PREFIX } from "./edge-ledger.js";
 import { CABAL_REALM_RE } from "./realm-bag.js";
 import { realmWorkingLayerDocUrl } from "./deterministic-doc.js";
-import { documentIdOfUrl } from "./sealed-rest.js";
+import { documentIdOfUrl } from "./document-id.js";
 import { DAEMON_WIKI_SLUG } from "./wiki-recipe.js";
 import { PRIVATE_CABAL_REALM_DOMAIN } from "./domains.js";
 import { sha256HexBytesSync, utf8Bytes } from "./crypto.js";

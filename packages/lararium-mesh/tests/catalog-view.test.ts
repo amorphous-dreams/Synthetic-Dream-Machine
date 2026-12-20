@@ -15,6 +15,8 @@
  *   V6 — two lit faces, the worn one and a sibling lit beside it: each reads through its OWN view (F with its own D), so a
  *        entry registered under one never reads under the other, the worn face's catalog holds none of the sibling's entries
  *        and the floor holds neither's; the book's union names both, for the vessel's own bridge reading
+ *   V7 — two devices write one entry at once, each its own field: both fields stand
+ *   V8 — an entry whose class turns leaves its half whole; one parked for a face still opening speaks and keeps its last write
  *   CONTROL — a view with no face lit (the anon floor, a herm) reads and writes the floor as it always did
  *   NONSENSE — every face entry class routes D: an address nothing classes F never lands on the floor once a face stands
  */
@@ -23,7 +25,8 @@ import { Repo } from "@automerge/automerge-repo";
 import * as A from "@automerge/automerge";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "../src/base-doc.js";
 import { storedLarRecord } from "../src/stored-record.js";
-import { ownEntry } from "../src/stored-value.js";
+import { ownEntry, plainRecord } from "../src/stored-value.js";
+import { nameInCatalog } from "../src/catalog-entry.js";
 import { bagUri, CATALOG_DOC_URI, CROSSROADS_DOC_URI, FLOOR_DOC_URI, catalogCorpusEntryUri, recipeUri } from "../src/lar-uris.js";
 import { personaScopedBagIds } from "../src/persona-scope.js";
 import { wikiSlotUri, wikiDraftDocKey } from "../src/wiki-recipe.js";
@@ -49,6 +52,35 @@ function stand() {
 }
 
 describe("the catalog splits by face (U1)", () => {
+  test("V7 — two devices write one entry at once, each its own field, and both fields stand", async () => {
+    const { repo, floor, faceA } = stand();
+    const face = await faceA, bag = bagUri("garden");
+    const one = makeCatalogView(floor, face);
+    one.change((doc) => { doc.tiddlers[bag] = storedLarRecord(bag, { text: "automerge:x", kind: "registry" }, "test"); });
+    const far = repo.clone(face);
+    const two = makeCatalogView(floor, far);
+    nameInCatalog(one, bag, "automerge:x", { caption: "Garden" }, "here");
+    nameInCatalog(two, bag, "automerge:x", { color: "green" }, "there");
+    face.merge(far);
+    expect(plainRecord(face.doc()!.tiddlers[bag]!).tiddler).toEqual({ title: bag, text: "automerge:x", kind: "registry", caption: "Garden", color: "green" });
+  });
+
+  test("V8 — an entry whose class turns leaves its half whole, and one parked for a face still opening keeps its last write", async () => {
+    const { floor, faceA } = stand();
+    const bag = bagUri("garden");
+    const parked = makeCatalogView(floor);
+    parked.expectFace();
+    nameInCatalog(parked, bag, "automerge:x", { kind: "registry" }, "test");
+    let heard = 0; parked.on("change", () => { heard++; });
+    nameInCatalog(parked, bag, "automerge:x", { caption: "Garden" }, "test");
+    expect(heard, "a write to a parked entry speaks").toBeGreaterThan(0);
+    const face = await faceA; parked.bindFace(face);
+    expect(plainRecord(face.doc()!.tiddlers[bag]!).tiddler).toMatchObject({ caption: "Garden" });
+    nameInCatalog(parked, bag, "automerge:x", { "cap-tier": "public" }, "test");
+    expect(titlesOf(face.doc())).not.toContain(bag);
+    expect(plainRecord(floor.doc()!.tiddlers[bag]!).tiddler).toMatchObject({ caption: "Garden", "cap-tier": "public" });
+  });
+
   test("V1 — face B's view lists none of face A's bags, and the floor names none of them", async () => {
     const { floor, faceA, faceB } = stand();
     const viewA = makeCatalogView(floor, await faceA);
