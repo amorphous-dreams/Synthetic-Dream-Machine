@@ -438,7 +438,7 @@ describe("a watcher reads what it still owes at its stop, by address", () => {
     // The island answers `done` and omits the entries (no `carriers` field at all).
     const hollow = async (): Promise<SubmitResult> => ({ status: "done", requestId: "r", results: { [VERB_RESULT_KEY]: { ok: true, output: {} } } }) as SubmitResult;
     const s = await settleIngest(opts(candidates), tree, hollow, ONE_WAVE);
-    expect(s.unanswered.sort()).toEqual(candidates.map((c) => c.uri).sort());
+    expect([...s.unanswered].sort()).toEqual(candidates.map((c) => c.uri).sort());
     expect(s.recorded).toBe(0);
     const verdict = ingestVerdict(s);
     expect(verdict.failed).toBe(true);
