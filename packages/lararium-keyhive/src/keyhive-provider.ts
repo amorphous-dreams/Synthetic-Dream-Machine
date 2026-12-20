@@ -679,9 +679,30 @@ export class KeyhiveProvider implements CapabilityProvider {
     return [...(map as Map<unknown, unknown>).values()] as Uint8Array[];
   }
 
-  /** Ingest the public events a peer shipped (from their `eventsForPeer`) — establishes membership/CGKA state. */
+  /**
+   * Ingest the public events a peer shipped (from their `eventsForPeer`) — establishes membership/CGKA state — and KEEP what this
+   * hive took. Keyhive's handler fires for the events this hive makes and a few it derives, never for most it ingests, so a seat a
+   * peer delegated to this hive (the delegation chain, the document's own founding) stood in memory alone: the island that closed
+   * took it along, and the island that opened with this face lit as a sibling restored a hive that knew none of its seats. The
+   * events the handler did not write land untyped, as `absorbCapEvents` lands a crossing's (`variant: UNTYPED`, no island: such a
+   * record co-loads into every slice), after the handler's own typed entries, so a typed entry is never masked.
+   */
   async ingestPeerEvents(events: readonly Uint8Array[]): Promise<void> {
     await this.requireKh().ingestEventsBytes(events as Uint8Array[]);
+    await this.keepIngested(events);
+  }
+
+  private async keepIngested(events: readonly Uint8Array[]): Promise<void> {
+    const store = this.eventStore;
+    if (!store || events.length === 0) return;
+    await this.settleEvents();
+    const taken = new Set((await store.list()).map((r) => r.hash));
+    for (const bytes of events) {
+      const hash = sha256HexBytesSync(bytes);
+      if (taken.has(hash)) continue;
+      taken.add(hash);
+      await store.put({ hash, variant: "UNTYPED", bytes });
+    }
   }
 
   /**
