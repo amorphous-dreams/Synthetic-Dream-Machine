@@ -128,8 +128,10 @@ type KeepReading = { readonly workspace: string; readonly cut: string; readonly 
 
 export type KeepResult = KeepFace & KeepReading & (
   | { readonly kept: true; readonly tessera: string; readonly lei: string; readonly n: number }
-  | { readonly kept: false; readonly standing: true }
-  | { readonly kept: false; readonly standing: false; readonly owed: string });
+  | { readonly kept: false; readonly standing: true; readonly granted?: true }
+  /** A STANDING GRANT licensed this keep: nothing spends, nothing begins, and git's own refs witness what moved. */
+  | { readonly kept: false; readonly standing: false; readonly granted: true }
+  | { readonly kept: false; readonly standing: false; readonly granted?: undefined; readonly owed: string });
 
 /** The workspace a name spells, or a refusal by name: the lei's line and the sessions' home both read it. */
 export function keepLineName(name: string): string {
@@ -165,14 +167,15 @@ export async function riteKeep(ports: KeepPorts, opts: KeepOptions): Promise<Kee
     throw new KeepRefused("keep-lei-unseen", `no keep lei read standing for the workspace "${name}", and a keep lei may stand on ${where}: open that face and wear it, then run \`lares rite keep face=N\`; string a new lei only once every face reads none`);
   }
   if (!line.ok) throw keepEntryRefused(line, acting.face!);
-  const lei = line.output["lei"] as { standing?: boolean; refusal?: string } | undefined;
+  const lei = line.output["lei"] as { standing?: boolean; refusal?: string; reach?: string } | undefined;
   // A SPENT LINE NAMES ITS OWN REFILL: the same returns as the lei that ran out, the same face, and no cid (a kui follows the tip itself).
   if (lei?.standing !== true) throw keepLeiRefused(name, lei, acting.face!);
 
   // THE CUT across the backed trees, read off disk; a standing cut (every backed tree pushed) spends nothing.
   const trees = ports.trees();
   const reading: KeepReading = { workspace: name, cut: keepCutOf(trees), trees: backedTrees(trees).map((t) => t.rel), unbacked: unbackedTrees(trees).map((t) => t.rel) };
-  if (treesStandPushed(trees)) return { kept: false, standing: true, ...reading, ...acting };
+  if (treesStandPushed(trees)) return { kept: false, standing: true, ...reading, ...acting, ...(lei.reach === "standing" ? { granted: true } : {}) };
+  if (lei.reach === "standing") return { kept: false, standing: false, granted: true, ...reading, ...acting };
   // A RETURN ALREADY SPENT AT THIS CUT rides again: a keep whose push refused left its tessera red at this workspace and cut, so
   // the keep that follows pushes and lands that tessera, and spends nothing new.
   const receipts = await ports.entry("rite-receipts", { rite: RITE_KEEP, branch: name, face: acting.face! });

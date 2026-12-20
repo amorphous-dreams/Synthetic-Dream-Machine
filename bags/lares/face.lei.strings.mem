@@ -16,7 +16,7 @@ uri-path  = "face.lei.strings"
 
 ! face.lei.strings ~ kui ~ lei-kui
 
-`lares lei kui rite=<rite> branch=<name>` strings a lei: wide by default (`returns=<n>`), or `reach=head head=<h>` to pin one head. With no `after=` it follows the line's own tip (the first on an empty line); a named `after=` that is no tip refuses as forked, before any route or signature. More than twelve returns asks `yes=true`. `all=true` (push, kukulu) strings one lei for every open face under one route, each face's own record by its own hand at its own line's tip; a keep lei names one face and never rides `all=true`.
+`lares lei kui rite=<rite> branch=<name>` strings a lei: wide by default (`returns=<n>`), or `reach=head head=<h>` to pin one head. `rite=keep reach=standing yes=true` strings a grant that counts nothing and stands until a hand unstrings it. With no `after=` it follows the line's own tip (the first on an empty line); a named `after=` that is no tip refuses as forked, before any route or signature. More than twelve returns asks `yes=true`. `all=true` (push, kukulu) strings one lei for every open face under one route, each face's own record by its own hand at its own line's tip; a keep lei names one face and never rides `all=true`.
 
 <<~/ahu>>
 
@@ -39,7 +39,7 @@ uri-path  = "face.lei.strings"
 ```memetic-wikitext
 <<has entity=`arg` name=`rite` params=`takes/rite needs/required ~ the rite the lei grants: push, kukulu or keep`>>
 <<has entity=`arg` name=`branch` params=`takes/name needs/required ~ the lei's branch`>>
-<<has entity=`arg` name=`reach` params=`takes/reach ~ wide by default, or head to pin one head`>>
+<<has entity=`arg` name=`reach` params=`takes/reach ~ wide by default, head to pin one head, or standing for a keep that counts nothing`>>
 <<has entity=`arg` name=`returns` params=`takes/n ~ the returns the lei holds, from 1`>>
 <<has entity=`arg` name=`head` params=`takes/commit ~ the head a head-reach pins`>>
 <<has entity=`arg` name=`after` params=`takes/cid ~ the tip this lei follows; absent, the line's own tip`>>
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ia5BxIZb1HbGQlb-0FehY8rX9CPRgf6q7wabelG6HiU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-W4YY_wYW7486fDBA4uUkUY-RM1gCQyvlh67BTJnQWE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

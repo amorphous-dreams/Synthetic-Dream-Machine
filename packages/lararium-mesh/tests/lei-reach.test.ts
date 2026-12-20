@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "../src/ed25519-door.js";
 import { kuiLei, handStoreCommand, type HandStoreDoorDeps } from "../src/hand-store-door.js";
 import {
-  putHandStoreAct, readLei, readHandStoreRecord, signHandStoreAct, returnLei, handStoreActCid, handStoreLeiHead, handStoreLeiRecordTitle, handStoreLeiReturnedTitle,
+  putHandStoreAct, readLei, readHandStoreRecord, signHandStoreAct, returnLei, handStoreActCid, handStoreLeiHead, handStoreLeiRecordTitle, handStoreLeiReturnedTitle, handStoreLeiUnstrungTitle,
   type HandStoreBodyParts, type HandStoreWikiPort,
 } from "../src/hand-store-tiddlers.js";
 import { soloCosign } from "./ward-cosign-table.js";
@@ -159,6 +159,19 @@ describe("the door issues a lei under its reach", () => {
     expect(s.wiki.tiddlers.size).toBe(tiddlers);
   });
 
+  test("RED: the door strings a standing lei for the keep alone, with no count and only once confirmed, and show reads it with no count left", async () => {
+    const s = await stand();
+    const kui = (over: object) => handStoreCommand({ action: "lei-kui", rite: "keep", branch: BRANCH, after: null, reach: "standing", ...over } as never, s.deps);
+    await expect(kui({})).rejects.toMatchObject({ code: "lei-standing-unconfirmed" });
+    for (const bad of [{ rite: "push" }, { rite: "kukulu" }, { returns: 2 }, { head: HEAD }]) await expect(kui({ confirm: true, ...bad }), JSON.stringify(bad)).rejects.toMatchObject({ code: "lei-malformed" });
+    expect([...s.wiki.tiddlers.keys()]).toEqual([]);
+    const strung = await kui({ confirm: true });
+    expect(strung).toEqual({ rite: "keep", branch: BRANCH, reach: "standing", lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect(await handStoreCommand({ action: "show", rite: "keep", branch: BRANCH }, s.deps)).toMatchObject({ lei: { standing: true, reach: "standing", returnsLeft: null, after: strung["lei"] } });
+    expect(await handStoreCommand({ action: "lei-unstring", rite: "keep", branch: BRANCH, lei: String(strung["lei"]) }, s.deps)).toMatchObject({ unstrung: true });
+    expect(await handStoreCommand({ action: "show", rite: "keep", branch: BRANCH }, s.deps)).toMatchObject({ lei: { standing: false, refusal: "unstrung" } });
+  });
+
   test("CONTROL: `kuiLei` strings the same lei the door's `lei-kui` act strings, and a replay through either lands nothing more", async () => {
     const s = await stand();
     expect(await kuiLei({ rite: "push", branch: BRANCH, returns: 2, after: null }, s.deps)).toEqual({ rite: "push", branch: BRANCH, reach: "wide", returns: 2, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
@@ -172,5 +185,31 @@ describe("the door issues a lei under its reach", () => {
     expect(await handStoreCommand({ action: "lei-kui", rite: "push", branch: BRANCH, reach: "head", head: HEAD, after: null }, s.deps)).toEqual({ rite: "push", branch: BRANCH, reach: "head", head: HEAD, lei: expect.stringMatching(/^[0-9a-f]{64}$/) });
     expect(await handStoreCommand({ action: "show", rite: "push", branch: BRANCH, head: HEAD }, s.deps)).toMatchObject({ lei: { standing: true, reach: "head", returnsLeft: 1 } });
     expect(await handStoreCommand({ action: "show", rite: "push", branch: BRANCH, head: HEAD2 }, s.deps)).toMatchObject({ lei: { standing: false, refusal: "head-mismatch" } });
+  });
+});
+
+describe("lei-standing-counts-nothing", () => {
+  test("RED: a standing keep lei reads standing at any head with no count, and a spend named at it refuses and writes nothing; CONTROL: an unstring ends it", async () => {
+    const f = await fixture();
+    const cid = await f.rest({ rite: "keep", reach: "standing" });
+    const read = () => readLei(f.wiki, { rite: "keep", branch: BRANCH, head: HEAD }, f.trust, GROUP, ONE_DEVICE);
+    expect(await read()).toMatchObject({ ok: true, cid, reach: "standing", returnsLeft: null });
+    const before = f.wiki.tiddlers.size;
+    await expect(returnLei(f.wiki, { rite: "keep", branch: BRANCH, head: HEAD, tree: TREE }, f.trust, GROUP, f.vessel, ONE_DEVICE)).rejects.toMatchObject({ code: "lei-standing-spends-nothing" });
+    expect(f.wiki.tiddlers.size).toBe(before);
+    const act = await signHandStoreAct({ act: "lei-unstrung", group: GROUP, rite: "keep", branch: BRANCH, lei: cid }, f.hand);
+    await putHandStoreAct(f.wiki, handStoreLeiUnstrungTitle(cid), act);
+    expect(await read()).toMatchObject({ ok: false, refusal: "unstrung" });
+  });
+
+  test("RED: no push or kukulu lei, no count and no head forms a standing record; CONTROL: the bare keep signs, and its co-sign head differs from a wide lei's", async () => {
+    const f = await fixture();
+    const base = { act: "lei", group: GROUP, branch: BRANCH, after: null, reach: "standing" };
+    for (const bad of [{ ...base, rite: "push" }, { ...base, rite: "kukulu" }, { ...base, rite: "keep", returns: 2 }, { ...base, rite: "keep", head: HEAD }]) {
+      await expect(signHandStoreAct(bad as unknown as HandStoreBodyParts, f.hand), JSON.stringify(bad)).rejects.toMatchObject({ code: "hand-store-shape" });
+    }
+    await signHandStoreAct({ ...base, rite: "keep" } as unknown as HandStoreBodyParts, f.hand);
+    const line = { rite: "keep" as const, branch: BRANCH, after: null };
+    expect(handStoreLeiHead({ ...line, reach: "standing" })).not.toBe(handStoreLeiHead({ ...line, reach: "wide", returns: 1 }));
   });
 });
