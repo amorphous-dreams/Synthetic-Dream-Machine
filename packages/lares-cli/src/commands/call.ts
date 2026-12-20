@@ -405,7 +405,7 @@ function printAnswer(args: ParsedArgs, ran: Ran): number {
   return 0;
 }
 
-interface GotTiddler { fields: Record<string, string>; hash: string; textHash: string | null; bag: string | null; position: string; family?: string; omitted?: string[] }
+interface GotTiddler { fields: Record<string, string>; hash: string; base?: string; textHash: string | null; bag: string | null; position: string; family?: string; omitted?: string[] }
 interface GotMeme { uri: string; text?: string; slotText?: string; canonicalHash: string; bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }>; slot?: string; page?: { page: number; pages: number } }
 interface GotAperture { asked: string | null; applied: string; why: string }
 interface GotNext { aperture: string; after?: string }
@@ -519,7 +519,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
         if (typeof text === "string") stdout.write(`\n${text}${text.endsWith("\n") ? "" : "\n"}`);
       }
       if (has) console.error(has);
-      console.error(`base: ${record.hash}`);
+      console.error(`base: ${record.base ?? record.hash}`);
       if (record.bag) console.error(`bag: ${record.bag}`);
       if (record.position !== "plain") console.error(`position: ${record.position} of ${record.family ?? title}`);
       if (record.omitted?.length) console.error(`omitted: ${record.omitted.join(", ")}`);

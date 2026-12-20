@@ -2095,6 +2095,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     else this.handActs.set(title, act);
   }
 
+  /** NAME THE HEADS THE NEXT HAND OF `title` BUILDS ON: the write lands at them in `bag`, beside whatever landed since. */
+  landAt(title: string, bag: string, heads: readonly string[]): void {
+    this.handBase.set(title, { bag, heads });
+  }
+
   /**
    * AN ACT ASKS FOR ITS RECEIPTS, AND NOTHING ELSE KEEPS ONE: the act names itself (`<act>#<request>`) before it writes, and
    * `done()` drains every owed write and answers the receipts its writes left, for the act's own answer. No ring stands and

@@ -73,8 +73,10 @@ export interface MemeSink {
   carriesMessage?(message: string): Promise<boolean>;
   /** True where the holder keeps the title as a raised kāpae: the page reads absent while its words rest beneath the mark. */
   setAside?(title: string): Promise<boolean>;
-  /** Where the holder keeps history: the heads (and the fields) at which the title read as `matches` says, or null. */
-  headsWhere?(title: string, matches: (fields: Record<string, unknown>) => boolean): Promise<{ readonly heads: readonly string[]; readonly fields: Record<string, unknown> } | null>;
+  /** Where the holder keeps history: the document's heads now, whether it holds given heads in its past, and a record as it stood at them. */
+  headsNow?(): readonly string[] | null;
+  holdsHeads?(heads: readonly string[]): boolean;
+  readAt?(title: string, heads: readonly string[]): Record<string, unknown> | null;
   /** Remove one title. */
   tombstone(title: string, message?: string, base?: readonly string[]): MaybePromise<void>;
   /**

@@ -408,12 +408,9 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     const view = await read();
     const state = view.intents.find((i) => i.id === id);
     if (state?.status === "answered") {
-      // A put that ran and moved nothing (its base stood stale, or its record already stood) answers refused: the vower reads what happened.
+      // A put that ran and moved nothing (its record already stood) answers refused: the vower reads what happened. A write lands at the heads it read, so no stale base refuses.
       const result = (state.outcomes[0] as { entry?: { body?: { result?: Record<string, unknown> } } } | undefined)?.entry?.body?.result;
-      // A delete that moved nothing says so in its own words: the page moved since the version it read, and nothing left.
-      if (result?.["decision"] === "conflict" && "tombstoned" in result) return { status: "refused", detail: `delete-conflict: the page moved since the version this delete read (it stands now at ${String(result["hash"] ?? "a newer version")}), so nothing left; read it again and delete again with its new base` };
       if (result?.["decision"] === "refused" && "tombstoned" in result) return { status: "refused", detail: String(result["why"] ?? "delete-refused: the delete refused; nothing left") };
-      if (result?.["decision"] === "conflict") return { status: "refused", detail: "put-conflict: the base the put carried reads stale, the record moved; read it again and leave again" };
       if (result?.["decision"] === "exists") return { status: "refused", detail: "put-exists: a record already stands there; read it, then leave again with its base" };
       return { status: "landed", outcome: answered.get(id)?.outcome ?? null };
     }

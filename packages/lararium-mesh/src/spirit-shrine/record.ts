@@ -25,10 +25,11 @@ export interface SpiritRecord {
 export type FieldWrite = { patch?: Record<string, string>; unset?: readonly string[] } | null;
 /** A positive whole number a field names, else the default. */
 export const countField = (raw: string | undefined, fallback: number): number => (raw !== undefined && /^[1-9][0-9]{0,6}$/.test(raw.trim()) ? Number(raw.trim()) : fallback);
-/** A tiddler door's `tiddler-get` answer read as fields and the live hash a put names as its base (a card's hash names none). */
+/** A tiddler door's `tiddler-get` answer read as fields and the base word the answer hands out, which a put hands back as it came (a store that keeps no heads answers its hash, and the put lands with no base). */
 export function fieldsAndHashOf(out: Record<string, unknown>): { fields: Record<string, string>; hash: string | null } {
-  const t = out["tiddler"] as { fields?: Record<string, string>; hash?: string } | null | undefined;
-  return { fields: t?.fields ?? {}, hash: typeof t?.hash === "string" && !t.hash.startsWith("card:") ? t.hash : null };
+  const t = out["tiddler"] as { fields?: Record<string, string>; hash?: string; base?: string } | null | undefined;
+  const word = typeof t?.base === "string" ? t.base : t?.hash;
+  return { fields: t?.fields ?? {}, hash: typeof word === "string" && !word.startsWith("card:") ? word : null };
 }
 /** The record a pet name resolves to, shaped from what the doors answered: the meme's card and the shrine root's fields. */
 export function spiritRecordOf(hit: { pet: string; kind: string; uri: string; out: Record<string, unknown> }, fields: Record<string, string>): SpiritRecord {

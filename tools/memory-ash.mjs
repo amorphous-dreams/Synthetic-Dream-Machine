@@ -76,7 +76,7 @@ const live = {
     const current = get(title)?.tiddler;
     const sameAsh = current?.fields?.ash && current.fields.ash === fields.ash && current.fields["ash-record-hash"] === fields["ash-record-hash"];
     if (current && !sameAsh) throw new Error(`put refuses a standing record: ${title}`);
-    const data = answer(["put", `title=${title}`, `fields=${JSON.stringify(flat)}`, "file=-", ...(sameAsh ? [`base=${current.hash}`] : ["create=true"])], typeof text === "string" ? text : "");
+    const data = answer(["put", `title=${title}`, `fields=${JSON.stringify(flat)}`, "file=-", ...(sameAsh ? [`base=${current.base ?? current.hash}`] : ["create=true"])], typeof text === "string" ? text : "");
     if (!["put", "noop"].includes(data?.decision)) throw new Error(`put refused: ${JSON.stringify(data)}`);
   },
 };

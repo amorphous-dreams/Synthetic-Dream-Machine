@@ -46,7 +46,9 @@ export function storeMemeSink(
       if (!rec || rec.meta?.deleted) return undefined;
       return rec.tiddler as unknown as TiddlerFields;
     },
-    ...(typeof store.headsWhere === "function" ? { headsWhere: (title: string, matches: (fields: Record<string, unknown>) => boolean) => store.headsWhere!(title, matches) } : {}),
+    ...(typeof store.headsNow === "function" ? { headsNow: () => store.headsNow!() } : {}),
+    ...(typeof store.holdsHeads === "function" ? { holdsHeads: (heads: readonly string[]) => store.holdsHeads!(heads) } : {}),
+    ...(typeof store.getAt === "function" ? { readAt: (title: string, heads: readonly string[]) => { const at = store.getAt!(title, heads); return at && !at.meta?.deleted ? at.tiddler as Record<string, unknown> : null; } } : {}),
     setAside: async (title) => (await store.get(title))?.meta?.deleted === true,
     ...(typeof store.carriesMessage === "function" ? { carriesMessage: (message: string) => store.carriesMessage!(message) } : {}),
     land: async (fields, writtenOn, message) => {

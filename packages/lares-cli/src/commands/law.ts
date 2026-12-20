@@ -157,7 +157,7 @@ async function lawPin(args: ParsedArgs, mode: "pin" | "unpin"): Promise<number> 
   // READ FAT: the pin set is a read-modify-write, and only an answer that carried the text hands a base a text put takes.
   const got: Ran = await runDoor(args, label, { verb: "tiddler-get", args: { recipe: RECIPE, title: LAW_PINS_TITLE, aperture: "arc" } });
   if (!got.ok) return got.exit;
-  const held = got.output["tiddler"] as { hash?: string; fields?: Record<string, string> } | null | undefined;
+  const held = got.output["tiddler"] as { hash?: string; base?: string; fields?: Record<string, string> } | null | undefined;
   const text = String(held?.fields?.["text"] ?? "");
   // A read the engine refused emits its own refusal; the first one's exit ends the verb before any write.
   const faults: number[] = [];
@@ -178,7 +178,7 @@ async function lawPin(args: ParsedArgs, mode: "pin" | "unpin"): Promise<number> 
     return 0;
   }
   const put: Ran = await runDoor(args, label, {
-    verb: "tiddler-put", args: { recipe: RECIPE, title: LAW_PINS_TITLE, text: candidate, ...(held?.hash ? { base: held.hash } : {}) },
+    verb: "tiddler-put", args: { recipe: RECIPE, title: LAW_PINS_TITLE, text: candidate, ...(held?.base ?? held?.hash ? { base: held?.base ?? held?.hash } : {}) },
   });
   if (!put.ok) return put.exit;
   const decision = String(put.output["decision"] ?? "");

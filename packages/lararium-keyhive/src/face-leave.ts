@@ -41,7 +41,7 @@ export type CrossAnswer = { readonly status: "landed"; readonly id: string; read
 
 /**
  * One crossing for a CALL (outside every door's pass): vow the put onto the lit receiving face's plane and wait for its own door's
- * outcome. A stale base answers refused, as does any drain refusal.
+ * outcome. A stale base lands by merge; a drain refusal answers refused.
  */
 export async function crossLeave(ports: { readonly vow: (votum: ShoreVowInput) => Promise<string>; readonly outcomeOf: (holder: string, id: string) => Promise<VotumOutcome> },
   holder: string, entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: "tiddler-put" | "tiddler-delete" }): Promise<CrossAnswer> {
@@ -55,7 +55,7 @@ export async function crossLeave(ports: { readonly vow: (votum: ShoreVowInput) =
  * The sender's door effect for `face-leave`. It runs INSIDE the sender's pass, so it never awaits another door's pass (two faces
  * leaving for each other would hold each other's passes forever): it crosses the vow once, reads whether the receiving door's outcome
  * already stands, and where it does not it waits (`VotumWaits`) and asks the receiving door to wake this one when it settles. A
- * stale base or any drain refusal settles it as `left: "refused"` with the drain's words.
+ * drain refusal settles it as `left: "refused"` with the drain's words.
  */
 export function faceLeaveEffect(ports: {
   readonly vowerGroup: string;
