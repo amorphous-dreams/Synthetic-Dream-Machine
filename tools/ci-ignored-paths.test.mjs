@@ -213,3 +213,14 @@ test("RED: CI alone rebuilds the grammar wasm and fails when it differs from the
   assert.match(step, /pnpm run build:wasm/);
   assert.match(step, /git diff --exit-code -- tree-sitter-memetic_wikitext\.wasm wasm\.stamp/, "a drifted wasm or stamp fails the step");
 });
+
+test("RED: a push to a gated branch is no lane: the scope answers canon from the diff and the full battery for code, and the ask reads canon alone", () => {
+  const code = lanePush(["packages/lares-cli/src/x.ts"], "refs/heads/gate-proof/ask-one");
+  assert.deepEqual([code.canon, code.packages, code.witnesses], [false, "all", true], "a gated push narrowed to a lane's cells: the dispatched run owes the whole battery");
+  const canon = lanePush(["bags/lares/ha.ka.ba/x.mem", "README.md"], "refs/heads/gate-proof/ask-one");
+  assert.equal(canon.canon, true, "a canon-only gated push reads as code: it would ask for a full run");
+  // The aside answer rides the scope job's `outputs:` off the event and the ref alone, never off the diff.
+  const ci = workflow("ci.yml");
+  const block = ci.slice(ci.search(/^  scope:\n/m)).split(/^  quick:\n/m)[0];
+  assert.match(block, /^ {6}aside: \$\{\{ github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/heads\/gate-proof\/'\) \}\}$/m);
+});

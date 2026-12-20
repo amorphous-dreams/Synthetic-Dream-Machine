@@ -30,7 +30,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/stable-founding-road#/P26
  */
 import { statSync } from "node:fs";
-import { interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
+import { documentIdIn, type DocumentId, type PeerId } from "@lararium/mesh/automerge-repo";
 import { edgeLedgerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { type FederationGate } from "@lararium/mesh/federation-gate";
 import { bootDaemonUrl, bootFacePlanes } from "./boot-face-planes.js";
@@ -40,7 +40,7 @@ type BootTiddlers = Readonly<Record<string, { text?: string }>>;
 
 const idOfUrl = (url: string | null | undefined): string | null => {
   if (!url || !url.startsWith("automerge:")) return null;
-  try { return String(interpretAsDocumentId(url as AutomergeUrl)); } catch { return null; }
+  return documentIdIn(url);
 };
 
 /** The bootstrap file's entries, parsed once (`social-bootstrap`): a torn or absent file reads `null` (the boot reads it as none). */

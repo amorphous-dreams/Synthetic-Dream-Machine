@@ -86,7 +86,7 @@ export function hasCapture(opts: CaptureCapOptions): IslandCap {
             stat_failures: frame.stats.failures,
             stat_spilled: frame.stats.spilled,
             stat_deadLettered: frame.stats.deadLettered,
-            gate_depth: frame.gate.depth,
+            ...(frame.stats.reach === null ? {} : { stat_reach: frame.stats.reach }),
             gate_maxDepth: frame.gate.maxDepth,
           },
         });

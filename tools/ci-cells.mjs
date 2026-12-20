@@ -23,6 +23,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { annotateFailures, failingTests } from "./ci-annotations.mjs";
 
 const pkg = (name, dir, shard, extra = {}) => ({ name, dir, ...(shard ? { shard } : {}), ...extra });
 /** A dealt part: file `part` of `parts` by measured weight (see `nodeUnitFiles`), where vitest's own `--shard` would hash by path. */
@@ -332,6 +333,7 @@ async function runTestCell(id, out, select) {
   const cell = selectCells(select).find((c) => c.cell === id);
   if (!cell) { console.log(`── ${id}: the lane's selection names none of this cell's packages ──`); return 0; }
   let worst = 0;
+  const failures = [];
   for (const p of cell.packages) {
     const args = ["--filter", p.name, "test"];
     if (p.deal) {
@@ -345,8 +347,16 @@ async function runTestCell(id, out, select) {
     }
     console.log(`── ${id}: ${p.name}${p.shard ? ` ${p.shard}` : ""}${p.deal ? ` part ${p.part}/${p.parts}` : ""} ──`);
     worst = Math.max(worst, await runCommand("pnpm", args));
+    if (p.vitest !== false) failures.push(...failuresOfReport(resolve(out, testReportName(id, p))));
   }
+  // The cell names its failing tests as annotations, ten at most; the exit code above stays the gate's.
+  try { annotateFailures(failures); } catch (e) { console.error(`ci-cells: the failing-test annotations did not print: ${e.message}`); }
   return worst;
+}
+
+/** The failing tests a package's JSON report names; a report that never landed or never parsed names none (the gate refuses it by name). */
+export function failuresOfReport(file, root = REPO_ROOT) {
+  try { return failingTests(JSON.parse(readFileSync(file, "utf8")), root); } catch { return []; }
 }
 
 async function runWitnessCell(id, out) {

@@ -75,7 +75,7 @@ The survey named more than the engines yet carry. Held here, built when a sink n
 * ''flush-trigger'' — threshold/pressure (tide-mill head · seismic · overpressure) · periodic · ''nested-periodic'' (colotomy = the Aperture ladder pulse·beat·measure·arc·theme) · incremental/min-viable-chunk (speech) · event/signal (the bell) · deferred-low-load (sleep consolidation = off-peak compaction).
 * ''fill-adaptive batch'' — the batch grows with fill, up to a ceiling (Frank–Starling · magma overpressure) rather than a fixed threshold.
 * ''priced-deferral'' — buffering longer buys throughput and liquidity, sells finality, and loads risk onto the reserve-holder.
-* ''negotiated-schedule'' — under contention the gate becomes a local-first coordination protocol, not a central valve (subak; rhymes `causal-islands` no-global-now).
+* ''negotiated-schedule'' — under contention the gate becomes a local-first coordination protocol, not a central valve (subak; rhymes `causal-islands` no-global-now). Enacted: the accumulate seat's `pick`, where Talos sends every branch that shares no file with an earlier one, and the rest keep their turn (`tw5/talos-gates.ts` `crestOf`).
 
 <<~/ahu>>
 
@@ -97,7 +97,7 @@ Every collect-then-fire system tracks its load. The house's gates track it by ''
 
 <<~ scale name=`servo` ranks=`accumulate/drain-on-arrival -> coalesce/self-clock-on-completion -> display/stay-frame-pinned`>>
 
-* ''Accumulate'' (lossless — every item must flush): the first arrival owes one drain; a wave takes at most the gate's depth; what arrives during a flight rides the next wave after it lands. A burst batches itself, a lone item drains alone. Engine: `AccumulateSeat` (`mesh/nalu/accumulate.ts`).
+* ''Accumulate'' (lossless — every item must flush): the first arrival owes one drain; a wave takes whoever the owner's `pick` names, or everyone waiting up to the reach its landings and whole-wave refusals taught; what arrives during a flight rides the next wave after it lands. A burst batches itself, a lone item drains alone. Engine: `AccumulateSeat` (`mesh/nalu/accumulate.ts`).
 * ''Coalesce'' (lossy/newest-wins): tunes no window. The seat self-clocks, so a mark during a run owes one more run and a slow sink spaces its own flushes.
 * ''Display-bound coalesce'' (the DOM gate): stays ''FIXED'', frame-pinned — its optimal window equals the refresh interval the host owns, so nothing remains to tune; overrun cures by frame-skip, never a wider window. ''role = physics ≠ uniformity'' — all gates self-regulate, each the way its physics demands.
 
@@ -175,6 +175,6 @@ The DOM nalu (`tw5-projection.ts`) draws a paced `CoalesceSeat`; the Automerge-b
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;qOxW5cFXl_j5F-VK78CRcrIkxeETvS1p2UR-tBGK95g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;18OGtxKk8k4DhlLH_sbkaSHY7jle9RtCSdfnpL7O5QY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

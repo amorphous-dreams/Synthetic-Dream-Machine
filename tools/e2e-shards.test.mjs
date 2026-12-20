@@ -476,3 +476,49 @@ test("ci.yml takes its e2e verdict from the shard workflow, and runs no unsharde
   // CONTROL: the comment filter left the workflow's real commands in place.
   assert.match(code, /ci-cells\.mjs run-test/);
 });
+
+// ── the shard names its failing tests as annotations ──
+import { spawnSync } from "node:child_process";
+
+test("annotate: a shard's failing tests print as ::error lines under GITHUB_ACTIONS, ten at most, exit 0; silent elsewhere and on a missing report", () => {
+  const dir = mkdtempSync(join(tmpdir(), "e2e-ann-"));
+  try {
+    const file = join(dir, "report.json");
+    const testResults = [{ name: `${dir}/tests/e2e/alpha.test.ts`, status: "failed", assertionResults: Array.from({ length: 12 }, (_, i) => ({ status: "failed", fullName: `case ${i}` })) }];
+    writeFileSync(file, JSON.stringify({ numFailedTests: 12, testResults }));
+    const tool = fileURLToPath(new URL("./e2e-shards.mjs", import.meta.url));
+    const run = (env, report = file) => spawnSync(process.execPath, [tool, "annotate", "--report", report, "--repo-root", dir], { encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "", ...env } });
+    const on = run({ GITHUB_ACTIONS: "true" });
+    assert.equal(on.status, 0);
+    const lines = on.stdout.split("\n").filter(Boolean);
+    assert.equal(lines.length, 10);
+    assert.equal(lines[0], "::error file=tests/e2e/alpha.test.ts,title=case 0::tests/e2e/alpha.test.ts > case 0");
+    assert.match(lines[9], /^::error title=more failing tests::3 more failing tests beyond the 9 named \(12 failing in all\)$/);
+    assert.equal(run({}).stdout, "");
+    const missing = run({ GITHUB_ACTIONS: "true" }, join(dir, "none.json"));
+    assert.equal(missing.status, 0);
+    assert.equal(missing.stdout, "");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("annotate: the workflow prints names after the vitest steps and carries no other change", async () => {
+  const { readFileSync } = await import("node:fs");
+  const yml = readFileSync(fileURLToPath(new URL("../.github/workflows/e2e-shards.yml", import.meta.url)), "utf8");
+  assert.match(yml, /e2e-shards\.mjs" annotate --report "\.vitest\/blob\/report-shard-\$\{\{ matrix\.set \}\}-\$\{\{ matrix\.shard \}\}\.json"/);
+  assert.match(yml, /annotate --report "\.vitest\/blob\/report-shard-\$\{\{ matrix\.companion \}\}-1\.json"/);
+});
+
+// ── THE GATED BRANCH stands the e2e job aside; the shard workflow itself reads nothing of it ───────────────────────
+test("a gated push stands the e2e caller aside whole (shards and merge gate), a dispatch walks them, and e2e-shards.yml names no gated branch", () => {
+  const read = (name) => readFileSync(fileURLToPath(new URL(`../.github/workflows/${name}`, import.meta.url)), "utf8");
+  const ci = read("ci.yml");
+  const at = ci.search(/^  e2e:\n/m);
+  const rest = ci.slice(at + 1);
+  const block = rest.slice(0, rest.search(/^  [a-z][\w-]*:\n/m));
+  assert.match(block, /^ {4}if: .*&& needs\.scope\.outputs\.aside != 'true' \}\}$/m, "the e2e caller runs on a gated push: its shards would take the runners the gate stands aside");
+  const shards = read("e2e-shards.yml");
+  assert.doesNotMatch(shards.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n"), /gate-proof|aside/, "the shard workflow reads the gate: the branch list would stand in a third file");
+  // A dispatched run of ci.yml on a gated branch calls the shards once; their own group (cancel-in-progress) never meets a second call,
+  // because ci.yml's shared dispatch group lets one run fly.
+  assert.match(shards, /^concurrency:\n(?:\s*#.*\n)*  group: e2e-shards-\$\{\{ github\.ref \}\}/m);
+});

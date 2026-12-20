@@ -33,7 +33,8 @@ export function dirtyOutsideGenerated(porcelainZ) {
   for (let i = 0; i < parts.length; i++) {
     const code = parts[i].slice(0, 2), paths = [parts[i].slice(3)];
     if (/[RC]/.test(code)) paths.push(parts[++i] ?? '');
-    if (paths.some(path => !isGenerated(path))) return true;
+    // The mark reads as the forge's only while untracked: a staged, committed or edited one carries someone's hand.
+    if (paths.some(path => !isGenerated(path) || (path === '.forge-owner' && code !== '??'))) return true;
   }
   return false;
 }
@@ -247,6 +248,9 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
       if (result[0] === 'reap') {
         // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.
         await lock(repo, async () => {
+          // The fact read before this lock: a launch that took the bench up since then holds it now.
+          const now = bench(tree.worktree);
+          if (now.live || held(tree.worktree, now)) throw new Error('a launch took the bench up while the sweep read');
           git(['worktree', 'remove', '--force', tree.worktree], repo);
           try { git(['worktree', 'prune', '--expire=never'], repo); }
           catch (e) { result[1] += `; prune failed: ${e.message.replace(/\s+/g, ' ')}`; }

@@ -26,6 +26,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { annotateFailures, failingTests } from "./ci-annotations.mjs";
 
 // ── the merge gate's pure law ───────────────────────────────────────────────────────────────────
 
@@ -309,6 +310,16 @@ function cliShardFiles(args) {
   for (const f of shardFiles({ files, weights, shards: set.shards, shard })) console.log(f.startsWith(`${set.dir}/`) ? f.slice(set.dir.length + 1) : f);
 }
 
+/** `annotate --report <file> [--repo-root <dir>]`: one `::error` annotation per failing test of a shard's JSON report (GITHUB_ACTIONS only); the exit code stays 0. */
+function cliAnnotate(args) {
+  const file = readFlag(args, "--report");
+  if (!file) { console.error("usage: e2e-shards.mjs annotate --report <file> [--repo-root <dir>]"); process.exitCode = 1; return; }
+  const root = resolve(readFlag(args, "--repo-root") ?? ".");
+  let report;
+  try { report = JSON.parse(readFileSync(resolve(file), "utf8")); } catch { return; } // the merge gate names a missing or unparseable report
+  annotateFailures(failingTests(report, root));
+}
+
 function readFlag(args, name) {
   const i = args.indexOf(name);
   return i === -1 ? undefined : args[i + 1];
@@ -320,9 +331,11 @@ async function main() {
   const [sub, ...rest] = process.argv.slice(2);
   if (sub === "merge-verify") { cliMergeVerify(rest); return; }
   if (sub === "shard-files") { cliShardFiles(rest); return; }
+  if (sub === "annotate") { cliAnnotate(rest); return; }
   if (sub === "sets") { for (const set of E2E_SETS) console.log(`${set.name} ${set.dir} ${set.config}`); return; }
   console.error("usage: e2e-shards.mjs merge-verify --artifacts-dir <dir> [--repo-root <dir>]");
   console.error("       e2e-shards.mjs shard-files --set <name> --shard <k> [--repo-root <dir>]");
+  console.error("       e2e-shards.mjs annotate --report <file> [--repo-root <dir>]");
   console.error("       e2e-shards.mjs sets");
   process.exitCode = 1;
 }

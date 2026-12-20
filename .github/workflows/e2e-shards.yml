@@ -173,6 +173,17 @@ jobs:
             --reporter=default --reporter=blob --reporter=json \
             --outputFile.json=".vitest/blob/report-shard-${{ matrix.companion }}-1.json"
         timeout-minutes: 15
+      # THE RED SAYS ITS TESTS. The runner's check-run annotations name no failing test, only "Process completed with exit code 1.";
+      # these steps print one `::error` annotation per failing test off the report the shard already wrote, ten at most per step.
+      # They change no exit code and no gate: the merge gate reads the same reports.
+      - name: Name this shard's failing tests as annotations
+        if: ${{ always() }}
+        working-directory: ${{ matrix.dir }}
+        run: node "$GITHUB_WORKSPACE/tools/e2e-shards.mjs" annotate --report ".vitest/blob/report-shard-${{ matrix.set }}-${{ matrix.shard }}.json" --repo-root "$GITHUB_WORKSPACE"
+      - name: Name the companion set's failing tests as annotations
+        if: ${{ always() && matrix.companion != '' }}
+        working-directory: packages/lararium-node
+        run: node "$GITHUB_WORKSPACE/tools/e2e-shards.mjs" annotate --report ".vitest/blob/report-shard-${{ matrix.companion }}-1.json" --repo-root "$GITHUB_WORKSPACE"
       - name: Upload this shard's blob + JSON report (always, even on a red shard)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

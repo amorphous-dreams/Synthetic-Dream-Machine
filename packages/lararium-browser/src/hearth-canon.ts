@@ -19,7 +19,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/browser/hearth-canon
  */
-import { interpretAsDocumentId, isValidAutomergeUrl, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
+import { interpretAsDocumentId, isValidAutomergeUrl, type AutomergeUrl, type DocumentId, type PeerId } from "@lararium/mesh/automerge-repo";
 import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { storedLarRecord } from "@lararium/mesh/stored-record";

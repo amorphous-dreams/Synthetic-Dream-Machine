@@ -20,6 +20,17 @@
  * fetch) carries `network: true` and the run's `attempt`, so a caller re-runs it rather than refusing code. Beside it the reader prints the LAST WHOLE VERDICT the branch holds: the
  * newest run that ran to its own end, with the count of runs cancelled since, and every failing job and step.
  *
+ * ── THE GATED BRANCH ────────────────────────────────────────────────────────────────────────────
+ * A push to a gated branch (`gate-proof/**`; .github/workflows/ci.yml, THE GATED BRANCH) runs its small checks, stands the
+ * heavy jobs aside and asks for one full run by dispatch. The reader names no branch; it reads the run's own jobs:
+ *   small checks only  the push run's ask job answered success beside cells that stood aside: unread, never green, and no
+ *                      whole verdict (the `last` line passes it by). The dispatched run for the same head, always the newer
+ *                      run id, then stands as the head's own run and carries the verdict.
+ *   covered by the newer head <sha>  a run cancelled before any job began (the waiting dispatch a newer one replaced) reads
+ *                      unread and names the head that took its place: the newest run of the same event naming another head.
+ *                      A cancelled run whose jobs began, or whose view went unread, keeps the plain cancelled words.
+ * A red Quick asks for no full run, so its push run reads red on its own failing job.
+ *
  * ── THE THIRD READING: THE HELD-OUT DRIVERS ─────────────────────────────────────────────────────
  * The CI workflow and the e2e shards raise no container mesh and no browser weld; those drivers ride
  * `.github/workflows/held-out.yml`. A reader of the CI workflow alone would read "green" for a head those drivers
@@ -58,7 +69,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
-import { ghStands, restSh } from "./gh-rest.mjs";
+import { ghStands, restSh, annotationsArgs } from "./gh-rest.mjs";
+import { MORE_TITLE } from "./ci-annotations.mjs";
 
 /** A run that reached its own end: it measured something. A cancelled or skipped run measured nothing whole. */
 const WHOLE = new Set(["success", "failure", "timed_out", "startup_failure", "action_required"]);
@@ -107,6 +119,28 @@ export function scopedOut(view) {
   return cells.length > 0 && cells.every((j) => j.conclusion === "skipped");
 }
 
+/** The last job of a gated push (ci.yml, THE GATED BRANCH): it dispatches the one full run, and answers success beside heavy jobs that stood aside. */
+export const ASK_JOB = "Ask for the full run";
+/**
+ * SMALL CHECKS ONLY: a run view whose ask job succeeded and whose every cell job stood aside. A gated push reads so (its heavy
+ * jobs stand aside by design and the dispatched run for the head carries the verdict), never green and never a whole verdict;
+ * a run that skipped its cells by Scope's canon answer asked for nothing and reads by the scoped-green law (`scopedOut`). Pure.
+ */
+export function smallChecksOnly(view) {
+  return (view?.jobs ?? []).some((j) => j.name === ASK_JOB && j.conclusion === "success") && scopedOut(view);
+}
+
+/** No job of the run began: the view lists none, or every job carries no start time (a run cancelled while it waited). A view absent reads false. Pure. */
+export function noJobBegan(view) {
+  return Array.isArray(view?.jobs) && view.jobs.every((j) => stampMs(j.startedAt) === null);
+}
+
+/** The newer head that covers a run: the newest run, of the same event where both name one, that names another head. Null where none stands. Pure. */
+export function coveringRun(runs, own) {
+  return [...runs].sort(byRunId).find((r) => Number(r.databaseId) > Number(own.databaseId) && r.headSha !== own.headSha
+    && (own.event == null || r.event == null || r.event === own.event)) ?? null;
+}
+
 /**
  * THE NEAREST HEAD THAT RAN THE CELLS (talos.the-ci-read.weighs-what-ran): `scoped` names a green reading whose run skipped every
  * cell; `ancestry` lists `head`'s first-parent line, nearest first (`git rev-list --first-parent`), never ordered by a clock. A
@@ -138,7 +172,8 @@ export function witnessOf({ scoped, runs, ancestry, views = {} }) {
 export function readVerdict({ runs, head, views = {} }) {
   const newestFirst = [...runs].sort(byRunId);
   const own = newestFirst.find((r) => r.headSha === head) ?? null;
-  const lastWhole = newestFirst.find((r) => r.status === "completed" && WHOLE.has(r.conclusion)) ?? null;
+  // A run whose heavy jobs stood aside (a gated push, small checks only) is no whole verdict, whatever its conclusion says.
+  const lastWhole = newestFirst.find((r) => r.status === "completed" && WHOLE.has(r.conclusion) && !smallChecksOnly(views[r.databaseId])) ?? null;
   const cancelledSince = lastWhole === null ? 0
     : newestFirst.slice(0, newestFirst.indexOf(lastWhole)).filter((r) => r.status === "completed" && !WHOLE.has(r.conclusion)).length;
   const last = lastWhole === null ? null : {
@@ -146,7 +181,7 @@ export function readVerdict({ runs, head, views = {} }) {
     coversHead: lastWhole.headSha === head, cancelledSince, failing: failing(views[lastWhole.databaseId]),
   };
 
-  let state, why, reds = [];
+  let state, why, reds = [], extra = {};
   if (own === null) {
     state = "unread";
     why = `no ${runs.length === 0 ? "run stands on this branch" : "run names this head"}: nothing measured it`;
@@ -160,16 +195,24 @@ export function readVerdict({ runs, head, views = {} }) {
       if (networkRed(reds)) why = `red: network — every failed step reaches the network for the tree (checkout or fetch), attempt ${own.attempt ?? 1}; ${why}`;
     } else if (own.status !== "completed") {
       state = "unread"; why = `run ${own.databaseId} still reads ${own.status}: wait for it, and push nothing that cancels it`;
+    } else if (own.conclusion === "success" && smallChecksOnly(views[own.databaseId])) {
+      state = "unread"; extra = { smallOnly: true };
+      why = `small checks only: run ${own.databaseId} stood its heavy jobs aside and asked for one full run; the dispatched run for this head carries the verdict`;
     } else if (own.conclusion === "success") {
       state = "green"; why = `run ${own.databaseId} completed success`;
     } else if (WHOLE.has(own.conclusion)) {
       // A whole red run whose jobs this reader was handed no view of: red, with the steps unread.
       state = "red"; why = `run ${own.databaseId} completed ${own.conclusion}; its jobs went unread`;
+    } else if (own.conclusion === "cancelled" && noJobBegan(views[own.databaseId]) && coveringRun(runs, own) !== null) {
+      // Cancelled with no job begun: a newer run took its place, and the verdict stands on that head.
+      const by = coveringRun(runs, own);
+      state = "unread"; extra = { coveredBy: by.headSha };
+      why = `covered by the newer head ${String(by.headSha).slice(0, 10)} (run ${by.databaseId}): run ${own.databaseId} was cancelled before any job began`;
     } else {
       state = "unread"; why = `run ${own.databaseId} completed ${own.conclusion}: a newer push cancelled it before it measured this head`;
     }
   }
-  return { state, why, head, run: own?.databaseId ?? null, url: own?.url ?? null, attempt: own?.attempt ?? 1, network: networkRed(reds), failing: reds, last };
+  return { ...extra, state, why, head, run: own?.databaseId ?? null, url: own?.url ?? null, attempt: own?.attempt ?? 1, network: networkRed(reds), failing: reds, last };
 }
 
 /** The driver a held-out job belongs to, read off its name (`Held-out · <driver>` or `Held-out · <driver>-<scenario>`). */
@@ -294,6 +337,49 @@ export function render(v) {
   return lines;
 }
 
+// ── THE FAILING NAMES: which tests failed in a run, read off its jobs' check-run annotations ─────────────────────────
+// A run prints one annotation per failing test (tools/ci-annotations.mjs); the reader reads those names for the run and the
+// whole run before it, and says which are new, which still fail and which are gone. Order rides run ids, never a clock.
+
+/** The test names one job's annotations carry (each message reads `<file> > <test>`), plus how many the job's own cap left unnamed. Pure. */
+export function namesOfAnnotations(list) {
+  const names = []; let unnamed = 0;
+  for (const a of Array.isArray(list) ? list : []) {
+    const level = a?.annotation_level ?? a?.level;
+    if (level !== undefined && level !== null && level !== "failure") continue;
+    const title = String(a?.title ?? "").trim();
+    if (!title) continue; // the generic "Process completed with exit code 1." names no test
+    if (title === MORE_TITLE) { unnamed += Number(/^(\d+) more/.exec(String(a.message ?? ""))?.[1] ?? 1); continue; }
+    names.push(String(a.message ?? title).trim());
+  }
+  return { names, unnamed };
+}
+
+/**
+ * New, still failing and gone, from the failing names of this run (`now`) and of the previous whole run (`before`). Pure.
+ * `null` or an empty `now` reads UNREAD: a red run that named nothing says so and never reads as "nothing new". `before` null reads
+ * unread (no baseline: the names of this run stand alone); `before` = [] reads a previous whole run that failed no test.
+ * `partial` (a cell's cap left names unnamed) rides through, so a name missing from the list never reads as gone for certain.
+ */
+export function diffNames({ now, before, partial = false }) {
+  const set = (x) => (Array.isArray(x) ? [...new Set(x)].sort() : null);
+  const n = set(now), b = set(before);
+  if (n === null || n.length === 0) return { state: "unread", why: "its annotations name no test, so nothing can be said of new, still failing or gone", now: [], before: b, new: null, still: null, gone: null, partial };
+  if (b === null) return { state: "no-baseline", why: "the previous whole run's failing test names went unread, so this run's names stand alone", now: n, before: null, new: null, still: null, gone: null, partial };
+  const had = new Set(b), has = new Set(n);
+  return { state: "read", why: partial ? "a cell's cap of ten left some names unnamed, so a gone name may still fail" : "", now: n, before: b, new: n.filter((x) => !had.has(x)), still: n.filter((x) => had.has(x)), gone: b.filter((x) => !has.has(x)), partial };
+}
+
+/** The failing names as the lines a person reads. */
+export function renderNames(d) {
+  if (d == null) return [];
+  const head = `failing tests: run ${d.run}${d.previousRun != null ? ` against whole run ${d.previousRun}` : ""}`;
+  if (d.state === "unread") return [`  ${head} — names went unread: ${d.why}`];
+  const list = (label, xs) => [`    ${label} (${xs.length}):`, ...xs.map((x) => `      ${x}`)];
+  if (d.state === "no-baseline") return [`  ${head} — ${d.why}`, ...list("failing now", d.now)];
+  return [`  ${head}${d.why ? ` — ${d.why}` : ""}`, ...list("new", d.new), ...list("still failing", d.still), ...list("gone", d.gone)];
+}
+
 export const exitOf = (state) => ({ green: 0, red: 1, unread: 2, unreadable: 4 })[state];
 
 /** Whether a failed `gh`/`git` call says GitHub could not be reached ("unreadable": read again) or the question is wrong ("hard"). */
@@ -357,7 +443,27 @@ export function heldOutByConclusion({ runs, head }) {
 
 // SUBSTRATE BOUND: sixty seconds bounds one `gh` or `git` call against a network that may never answer; it reports that call unreadable and judges no CI.
 const defaultSh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60000, maxBuffer: 64 * 1024 * 1024 }).trim();
-const FIELDS = "databaseId,headSha,status,conclusion,url,attempt";
+const FIELDS = "databaseId,headSha,status,conclusion,url,attempt,event";
+/** Jobs worth an annotation read: red ones with a database id, setting aside a job whose only failed steps are gates (they name no test). Pure. */
+export function namingJobs(view, cap = 12) {
+  return (view?.jobs ?? []).filter((j) => RED.has(j.conclusion) && j.databaseId != null
+    && !((j.steps ?? []).filter((s) => RED.has(s.conclusion)).length > 0 && (j.steps ?? []).filter((s) => RED.has(s.conclusion)).every((s) => GATE_STEP.test(s.name)))).slice(0, cap);
+}
+
+/** The failing names of one whole run: null where unread; [] where the run itself succeeded. Reads only the run's failing jobs' annotations. */
+function namesOfRun({ sh, run, view }) {
+  if (run.conclusion === "success") return { names: [], unnamed: 0 };
+  if (!view) return null;
+  const names = []; let unnamed = 0;
+  for (const j of namingJobs(view)) {
+    try {
+      const got = namesOfAnnotations(JSON.parse(sh("gh", annotationsArgs(j.databaseId))));
+      names.push(...got.names); unnamed += got.unnamed;
+    } catch { /* a job whose annotations stayed unreadable adds no name; an empty answer reads unread below */ }
+  }
+  return names.length === 0 ? null : { names, unnamed };
+}
+
 const reasonOf = (e) => String(e?.stderr || e?.message || e).trim().split("\n")[0].slice(0, 200);
 
 /** One whole reading of `head`. A call that reads UNREADABLE marks its failure `dark` and hands it up; a hard failure throws as it stands. */
@@ -395,6 +501,13 @@ async function readOnce({ sh, branch, head, opt }) {
     if (view === null) { if (id === first.run) jobsDark = true; } else views[id] = view;
   }
   let v = readVerdict({ runs, head, views });
+  // A last whole verdict that read small checks only passes aside for the one before it: each such step reads one more view.
+  for (let i = 0; i < 6 && v.last && !(v.last.run in views); i++) {
+    const view = await viewOf(v.last.run);
+    if (view === null) break;
+    views[v.last.run] = view;
+    v = readVerdict({ runs, head, views });
+  }
   if (jobsDark && v.run !== null) v.why += " (run conclusion only; its jobs endpoint stayed unreadable)";
   // A GREEN THAT RAN NO CELL WITNESSES NOTHING: walk the first-parent line to the nearest head whose run ran them.
   if (v.state === "green" && scopedOut(views[v.run])) {
@@ -414,6 +527,21 @@ async function readOnce({ sh, branch, head, opt }) {
   }
   const jm = first.run !== null && views[first.run] ? jobMinutes(views[first.run]) : null;
 
+  // THE NAMES: only a red run's failing jobs, and only this run and the whole run before it (anonymous reads allow sixty an hour).
+  let names = null;
+  const subject = v.state === "red" && v.run !== null ? v.run : (v.last && v.last.failing.length > 0 ? v.last.run : null);
+  if (subject !== null) {
+    try {
+      const byId = (id) => runs.find((r) => r.databaseId === id);
+      const previous = [...runs].sort(byRunId).find((r) => Number(r.databaseId) < Number(subject) && r.status === "completed" && WHOLE.has(r.conclusion)) ?? null;
+      const now = namesOfRun({ sh, run: byId(subject), view: views[subject] });
+      // The previous run needs no read where this run named nothing: the diff would read unread whatever it held.
+      let before = null;
+      if (previous !== null && now !== null) before = namesOfRun({ sh, run: previous, view: previous.conclusion === "success" ? null : (views[previous.databaseId] ?? await viewOf(previous.databaseId)) });
+      names = { run: subject, previousRun: previous?.databaseId ?? null, ...diffNames({ now: now?.names ?? null, before: before?.names ?? null, partial: (now?.unnamed ?? 0) + (before?.unnamed ?? 0) > 0 }) };
+    } catch { names = null; }
+  }
+
   // The third reading says and never blocks: a failure to read IT leaves the CI reading where it stands.
   let heldOut;
   try {
@@ -432,7 +560,7 @@ async function readOnce({ sh, branch, head, opt }) {
   } catch (err) {
     heldOut = err.dark ? heldOutDark(head, reasonOf(err)) : Object.assign(heldOutUnreadable(head, reasonOf(err)), { hard: true });
   }
-  return { v, heldOut, jm, jobsDark };
+  return { v, heldOut, jm, jobsDark, names };
 }
 
 /**
@@ -479,9 +607,9 @@ export async function main(argv, { sh = doorSh(), log = console.log, err = conso
     err(`ci-verdict: could not read — ${reasonOf(e)}`);
     return 3;
   }
-  const { v, heldOut, jm } = r;
-  log(argv.includes("--json") ? JSON.stringify({ branch, ...v, heldOut, jobMinutes: jm }, null, 2)
-    : [`ci-verdict: branch ${branch}`, ...render(v), ...(v.state === "unreadable" || r.jobsDark ? [] : [renderJobMinutes(jm)]), ...(r.jobsDark ? [renderJobMinutes(null)] : []), ...renderHeldOut(heldOut)].join("\n"));
+  const { v, heldOut, jm, names } = r;
+  log(argv.includes("--json") ? JSON.stringify({ branch, ...v, heldOut, jobMinutes: jm, failingNames: names }, null, 2)
+    : [`ci-verdict: branch ${branch}`, ...render(v), ...renderNames(names), ...(v.state === "unreadable" || r.jobsDark ? [] : [renderJobMinutes(jm)]), ...(r.jobsDark ? [renderJobMinutes(null)] : []), ...renderHeldOut(heldOut)].join("\n"));
   // The third reading only says: the exit code follows the CI workflow's reading alone.
   return exitOf(v.state);
 }

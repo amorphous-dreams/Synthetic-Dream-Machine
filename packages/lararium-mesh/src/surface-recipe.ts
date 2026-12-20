@@ -26,7 +26,7 @@
  *
  * Canon: lar:///ha.ka.ba/lares/api/pono/session-contract#/the-effective-recipe
  */
-import { interpretAsDocumentId, type AutomergeUrl } from "@automerge/automerge-repo";
+import { documentIdIn } from "./automerge-repo.js";
 import { tiddlerText } from "./base-doc.js";
 import { plainRecordOrNull, type StoredLarRecord } from "./stored-value.js";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
@@ -209,10 +209,6 @@ export function wikiSlugOfBag(bagUri: string): string | null {
   return match?.[1] ?? match?.[2] ?? null;
 }
 
-function documentIdOf(document: string): string | null {
-  try { return interpretAsDocumentId(document as AutomergeUrl); } catch { return null; }
-}
-
 /**
  * The plugin CIDs one recipe selects: the fixed floor's own, then the recipe's verified offerings whose bytes
  * the local content store holds whole. The one selection both platforms run.
@@ -281,7 +277,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
   const layerOf = new Map<string, FacetLayer>();           // document id → the one layer it stands in
   const lay = (slot: SlotUri, layer: FacetLayer, document: string | null): SurfaceRecipeVerdict | null => {
     if (document === null) { slots.push({ slot, layer, document: null }); return null; }
-    const documentId = documentIdOf(document);
+    const documentId = documentIdIn(document);
     if (documentId === null) return refused("document-malformed", slot);
     const held = layerOf.get(documentId);
     if (held !== undefined && held !== layer) return refused("document-in-two-layers", slot);
@@ -297,7 +293,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
     if (kind !== null) {
       fault = lay(slot, kind, face.slotDocument(wikiId, kind));
     } else if (slot === FLOOR_BAG) {
-      if (documentIdOf(planes.floorDocument) === null) return refused("floor-unresolved", slot);
+      if (documentIdIn(planes.floorDocument) === null) return refused("floor-unresolved", slot);
       fault = lay(slot, "floor", planes.floorDocument);
     } else {
       // A bag: the wiki's own canon, or a library the recipe composes. The grant answers before anything resolves.
@@ -311,7 +307,7 @@ export async function resolveSurfaceRecipe(input: SurfaceRecipeInput): Promise<S
 
   const facePlanes: DocumentFacet[] = [];
   for (const plane of face.planes) {
-    const documentId = documentIdOf(plane.document);
+    const documentId = documentIdIn(plane.document);
     if (documentId === null || typeof plane.name !== "string" || plane.name.length === 0) return refused("document-malformed", String(plane.name));
     const held = layerOf.get(documentId);
     if (held !== undefined && held !== "plane") return refused("document-in-two-layers", plane.name);

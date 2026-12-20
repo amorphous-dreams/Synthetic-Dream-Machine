@@ -22,12 +22,15 @@ export function repoOf(url) {
 }
 
 /** A `gh run list` entry, read from a REST workflow run. Pure. */
-export const runReading = (r) => ({ databaseId: r.id, headSha: r.head_sha, status: r.status, conclusion: r.conclusion ?? "", url: r.html_url, attempt: r.run_attempt ?? 1 });
+export const runReading = (r) => ({ databaseId: r.id, headSha: r.head_sha, status: r.status, conclusion: r.conclusion ?? "", url: r.html_url, attempt: r.run_attempt ?? 1, ...(r.event ? { event: r.event } : {}) });
 /** A `gh run view --json jobs` job from a REST job. Pure. */
 export const jobReading = (j) => ({
-  name: j.name, status: j.status, conclusion: j.conclusion ?? "", startedAt: j.started_at, completedAt: j.completed_at,
+  databaseId: j.id, name: j.name, status: j.status, conclusion: j.conclusion ?? "", startedAt: j.started_at, completedAt: j.completed_at,
   steps: (j.steps ?? []).map((s) => ({ name: s.name, status: s.status, conclusion: s.conclusion ?? "", number: s.number })),
 });
+
+/** The `gh` argv that reads a job's annotations: a job's check-run id equals its job id. Both doors answer the raw REST array. */
+export const annotationsArgs = (jobId) => ["api", `repos/{owner}/{repo}/check-runs/${jobId}/annotations?per_page=100`];
 
 /** The value after `--<name>` in a gh argv, or null. Pure. */
 const flag = (args, name) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] ?? null : null; };

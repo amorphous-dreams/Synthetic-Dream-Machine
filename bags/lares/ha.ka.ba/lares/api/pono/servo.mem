@@ -7,7 +7,7 @@
 cacheable = true
 hydrate   = true
 namespace = "&#x2299;"
-role      = "THE governor pattern integrity — a bound tuned by COUNTS and BYTES a road kept of itself, never by a clock: an attacker owns every clock, so no latency set-point, no EWMA of observed milliseconds and no kill-timeout tunes a gate. Names the count law (a wave takes at most its depth; arrivals during a flight ride the next wave after it lands, so load batches itself), the POLARITY reading kept as design (what the bound protects decides its direction), the guards that stay (clamp · deadband · completions-only-teach), and the one-sided governor's bullwhip with its credit cure (unbuilt). Enacted: mesh/nalu/servo.ts (GateMeter + breathingGate over caller-counted units, bandHolds) and mesh/nalu/accumulate.ts (the arrival-driven drain)."
+role      = "THE governor pattern integrity — a bound tuned by COUNTS and BYTES a road kept of itself, never by a clock: an attacker owns every clock, so no latency set-point, no EWMA of observed milliseconds and no kill-timeout tunes a gate. Names the count law (everyone waiting rides, up to the reach landings and refusals taught; arrivals during a flight ride the next wave after it lands, so load batches itself), the POLARITY reading kept as design (what the bound protects decides its direction), the guards that stay (clamp · deadband · completions-only-teach), and the one-sided governor's bullwhip with its credit cure (unbuilt). Enacted: mesh/nalu/servo.ts (GateMeter + breathingGate over caller-counted units, bandHolds) and mesh/nalu/accumulate.ts (the arrival-driven drain)."
 tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
 title     = "lar:///ha.ka.ba/lares/api/pono/servo"
 type      = "text/memetic-wikitext+tiddlywiki"
@@ -30,8 +30,8 @@ milliseconds or a kill-timeout that grows under load would each hand a clock a d
 keeps the governor's shape without its clock.
 
 ''Why the bound still breathes:'' every collect-then-fire system tracks its load; the house's
-gates track it by arrival. A wave takes at most its depth; what arrives during the flight rides the
-next wave once this one lands. A burst batches itself, a lone item drains alone, and no tick holds
+gates track it by arrival. A wave takes everyone waiting, up to the reach its own landings and refusals
+taught; what arrives during the flight rides the next wave once this one lands. A burst batches itself, a lone item drains alone, and no tick holds
 either (#/law).
 
 <<~/ahu>>
@@ -40,12 +40,14 @@ either (#/law).
 
 !! The law ~ arrival drains, landing gates the next wave
 
-<<~ loops phases=`✶ an-arrival-owes-a-drain -> ⏿ one-host-yield-folds-the-task -> ◇ take-at-most-depth -> ▶ flush-and-land -> ↺ yield-then-take-the-rest`>>
+<<~ loops phases=`✶ an-arrival-owes-a-drain -> ⏿ one-host-yield-folds-the-task -> ◇ take-who-rides -> ▶ flush-and-land -> ↺ yield-then-take-the-rest`>>
 
 * ''arrival'' — the first item owes one drain; a drain already owed takes the rest in its loop.
 * ''one host yield'' — every arrival of that host task folds into the first wave.
-* ''take'' — at most the gate's depth (a count; an ingest wave also weighs bytes and estimated
-  objects), never splitting a family.
+* ''take'' — whoever the owner's `pick` names, or everyone waiting up to the seat's ''reach''. No
+  constant sets the reach: it starts unbounded, a wave refused whole halves it, and a wave landing at
+  the reach doubles it. A refusal naming its culprits says who broke, never how much fits, so it moves
+  no reach. An ingest wave weighs bytes and estimated objects too, and never splits a family.
 * ''flush and land'' — LAND fires only on durable success; a refusal rests its items HELD under a
   named cause, or until the person's retry where no cause reads. No host turn retries them.
 * ''yield, then the rest'' — arrivals during the flight ride the next wave.
@@ -109,12 +111,12 @@ derives one from measured milliseconds: each would read a clock to decide a boun
 
 !! Enaction ~ where the governor lives in code
 
-* ''`mesh/nalu/accumulate.ts`'' — the arrival-driven drain: one host yield, waves of at most `depth`,
+* ''`mesh/nalu/accumulate.ts`'' — the arrival-driven drain: one host yield, the owner's `pick` or the taught reach,
   refusals held on their cause or until `retry()`, conserved through spill, refill and dead-letter.
 * ''`mesh/nalu/servo.ts`'' — `GateMeter` + `breathingGate` over caller-counted units, and `bandHolds`
   (the deadband a threshold rides, read by the floor's load band).
 * ''`mesh/capture/capture-engine.ts`'' — the capture cell drains each arrival and holds a refused
-  wave in its WAL; ''`keyhive-provider.ts`'' replays in chunks of the pono depth with a host yield
+  wave in its WAL; ''`keyhive-provider.ts`'' replays in chunks of `REPLAY_CHUNK` events with a host yield
   between; the INGEST settle crests by count, bytes and estimated objects.
 
 The network ring would lift the credit cure to the wire (`projection-nalu#network-ring`); unbuilt.
@@ -142,6 +144,6 @@ The network ring would lift the credit cure to the wire (`projection-nalu#networ
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yRj59ORZqK-7bXtDYyOb40Nzp6TWwo7maMMaezq49lA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aB5NNOLCqTVGPoiqtS5t31H3Jr6bZf5PkWh5r9eqVAk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

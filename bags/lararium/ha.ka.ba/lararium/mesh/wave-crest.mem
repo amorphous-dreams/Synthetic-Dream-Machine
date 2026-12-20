@@ -35,7 +35,7 @@ The crest enacts whole-family slicing and host pacing under <<~ loulou uri=`lar:
 
 !! Callers
 
-`WaveLanding` in lararium-tw5 slices changes on count; the lararium-node ingest settle slices carriers, encoded bytes and estimated objects, and halves its depth only where the daemon refuses a wave over budget. `ingest-wave-budget.ts` consumes `fitsWave` and the weight types. Capture flush slicing and the autosync wait remain next candidates.
+`GitNalu` in lararium-tw5 (Talos's landing queue) picks each crest as `overlapRounds`' first round over every branch then waiting. `WaveLanding` in lararium-tw5 slices changes on count; the lararium-node ingest settle slices carriers, encoded bytes and estimated objects, and halves its depth only where the daemon refuses a wave over budget. `ingest-wave-budget.ts` consumes `fitsWave` and the weight types. Capture flush slicing and the autosync wait remain next candidates.
 
 <<~/ahu>>
 
@@ -63,6 +63,6 @@ The caller supplies count, byte and operation caps; an oversized first family tr
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jaWCHAmzmy6X3IoZWJFBYesZJKjijuhMfk0NTJdTiOk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;eE5SxoHMb8D1ZU4p9VhEG1CTcDLxdYvX7t9Ve7Oi1vU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

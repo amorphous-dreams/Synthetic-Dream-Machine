@@ -7,7 +7,7 @@
  * `ended` fires (the leg that would carry them went: the island restarted, the engine fell). The documents still short of
  * their heads at that event answer owed by name; an island still syncing keeps the door waiting.
  */
-import * as A from "@automerge/automerge";
+import { hasHeads, type AutomergeDoc } from "@lararium/mesh/automerge";
 import type { CallTouches } from "@lararium/mesh/call-touches";
 
 interface HeadsHandle { isReady(): boolean; doc(): unknown; on(event: "change", fn: () => void): unknown; off(event: "change", fn: () => void): unknown }
@@ -18,8 +18,8 @@ export type HeadsEnded = (fire: () => void) => () => void;
 const holds = (handle: HeadsHandle | undefined, heads: readonly string[]): boolean => {
   if (handle === undefined || !handle.isReady()) return false;
   try {
-    const doc = handle.doc() as A.Doc<unknown>;
-    return A.hasHeads(doc, [...heads]);
+    const doc = handle.doc() as AutomergeDoc<unknown>;
+    return hasHeads(doc, [...heads]);
   } catch { return false; }
 };
 

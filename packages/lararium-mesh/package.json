@@ -324,6 +324,10 @@
       "import": "./dist/automerge-doc-store.js",
       "types": "./dist/automerge-doc-store.d.ts"
     },
+    "./automerge-repo": {
+      "import": "./dist/automerge-repo.js",
+      "types": "./dist/automerge-repo.d.ts"
+    },
     "./bag-home": {
       "import": "./dist/bag-home.js",
       "types": "./dist/bag-home.d.ts"

@@ -191,8 +191,12 @@ test("WL7 RED: the canon doorstep reads ci.yml's scope job in every job a canon-
     const head = text.indexOf(`\n  ${id}:\n`) + 1;
     const block = text.slice(head).split(/\n(?=  [a-z][\w-]*:\n)/)[0];
     const reads = id === "e2e" ? /^ {6}doorstep: (.*)$/m.exec(block)?.[1] ?? "" : job.keys.find((k) => k.startsWith("if:")) ?? "";
-    assert.match(reads, /github\.event_name == 'push' && \(.*\bneeds\.scope\.outputs\.canon == 'true'.*\)\)/, `${id} reads no canon doorstep off the scope job, or reads it off another event than a push`);
+    assert.match(reads, /github\.event_name == 'push' && \(.*\bneeds\.scope\.outputs\.canon == 'true'.*\)\)/, `${id} reads no canon doorstep off the scope job, or reads it off another event than a push`);    // A gated push stands every heavy job aside: each reads the scope job's one `aside` answer in its own `if:` (the e2e caller's
+    // `if:`, as the cells' and gates'), never a branch name of its own.
+    assert.match(job.keys.find((k) => k.startsWith("if:")) ?? "", /&& needs\.scope\.outputs\.aside != 'true' \}\}$/, `${id} stands up on a gated push: it reads no aside answer off the scope job`);
   }
+  assert.ok(!jobs.get("quick").keys.some((k) => /aside/.test(k)), "the quick job stands aside on a gated push: it must run, or the ask has nothing to read");
+  assert.match(scope.keys.join("\n") + text.slice(text.indexOf("\n  scope:\n"), text.indexOf("\n  quick:\n")), /^ {6}aside: \$\{\{ github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/heads\/gate-proof\/'\) \}\}$/m, "the scope job's aside output reads something besides the event and the gated ref");
   // The quick job stands beside the scope read, never behind it: the doorstep's one heavy job does not wait on a diff.
   assert.ok(!(jobs.get("quick").keys.find((k) => k.startsWith("needs:")) ?? "").includes("scope"), "the quick job waits on the scope read");
 });
@@ -394,4 +398,35 @@ test("G55 policy RED: workflow header and image law declare the Node exception",
     assert.match(text, /Node\s*26[\s\S]{0,180}(?:pinned|Playwright)[\s\S]{0,180}Node\s*24|(?:pinned|Playwright)[\s\S]{0,180}Node\s*26[\s\S]{0,180}Node\s*24/i, `${where} must declare Node 26 in the pinned Playwright image and Node 24 for the other jobs`);
     assert.match(text, /(?:other|remaining|non.browser)[\s\S]{0,80}(?:jobs|cells)|(?:jobs|cells)[\s\S]{0,80}(?:other|remaining|non.browser)/i, `${where} must identify the other jobs`);
   }
+});
+
+// THE GATED BRANCH LIVES IN FEW PLACES. `gate-proof/` names the branches that take the gate: the scope job's `aside` output, and
+// the concurrency block's two expressions (the group and the cancel flag), which GitHub reads before any job exists and so cannot
+// borrow from the scope job. Every other file reads the gate through those, so turning another branch over edits these three
+// lines and nothing else (the live proof turns develop over with one small edit).
+const GATED_LITERAL = /gate-proof\//;
+const codeOf = (text) => text.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
+
+test("WL8 RED: the gated branch's name stands in exactly three expressions of ci.yml, and in no other workflow", () => {
+  const found = {};
+  for (const file of readdirSync(WORKFLOWS).filter((f) => /\.ya?ml$/.test(f)).sort()) {
+    const lines = codeOf(readFileSync(join(WORKFLOWS, file), "utf8")).split("\n").filter((l) => GATED_LITERAL.test(l));
+    if (lines.length) found[file] = lines.map((l) => l.trim().split(":")[0]);
+  }
+  assert.deepEqual(found, { "ci.yml": ["group", "cancel-in-progress", "aside"] });
+});
+
+test("WL8b CONTROL: the counter reads a planted workflow's expressions, and a comment never counts", () => {
+  const planted = ["# gate-proof/ in a comment", "concurrency:", "  group: a-${{ startsWith(github.ref, 'refs/heads/gate-proof/') }}", "    aside: ${{ startsWith(github.ref, 'refs/heads/gate-proof/') }}"].join("\n");
+  assert.equal(codeOf(planted).split("\n").filter((l) => /gate-proof\//.test(l)).length, 2);
+});
+
+test("WL9 RED: the ask job asks only where a gated push answered code, waits on every heavy job, and the verdict reader names no branch", () => {
+  const text = readFileSync(join(WORKFLOWS, "ci.yml"), "utf8");
+  const ask = jobsOf(text).find((j) => j.name === "ask-full-run");
+  assert.ok(ask, "ci.yml carries no ask job");
+  const cond = ask.keys.find((k) => k.startsWith("if:")) ?? "";
+  for (const want of ["needs.scope.outputs.aside == 'true'", "needs.scope.outputs.canon != 'true'", "needs.quick.result == 'success'", "needs.scope.result == 'success'", "!cancelled()"]) assert.ok(cond.includes(want), `the ask job's if: lacks ${want}`);
+  assert.match(ask.keys.find((k) => k.startsWith("needs:")) ?? "", /^needs: \[scope, quick, test, witnesses, e2e\]$/);
+  for (const tool of ["ci-verdict.mjs", "ci-graph.mjs", "talos-land.mjs"]) assert.doesNotMatch(readFileSync(join(WORKFLOWS, "..", "..", "tools", tool), "utf8"), /gate-proof/, `${tool} names the gated branch: the gate stands in ci.yml alone`);
 });

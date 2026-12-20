@@ -19,7 +19,7 @@ import { placePass } from "../packages/lararium-tw5/dist/kilo-place.js";
 import { answer, askOf, tidFields } from "./forge-launch.mjs";
 import { porchAskOf } from "./porch-keeper.mjs";
 import { launchPorch } from "./porch-launch.mjs";
-import { launchPlan, run } from "./summon-launch.mjs";
+import { claudeTurnOf, launchPlan, run } from "./summon-launch.mjs";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/ferry";
 const STREAM = `${SHRINE}/bridge.reads.far-bank`;
@@ -56,9 +56,10 @@ test("an owed stream kilo places at the forge reads a launch: the forge speaks t
   const receipt = await answer({ ...open.ask, breath: ADDRESS }, (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }), async (branch) => { cut = branch; return "/tmp"; }, quiet);
   assert.equal(receipt.ok, true, JSON.stringify(receipt));
   assert.equal(cut, "bench/ferry/bridge.reads.far-bank");
-  // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line alone rides the prompt, byte for byte; its om renders the card.
+  // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line rides the prompt byte for byte, under the words every summoned hand hears; its om renders the card.
   const prompt = receipt.argv[receipt.argv.indexOf("-p") + 1];
-  assert.equal(prompt, `lares spirit om ferry stream=${ADDRESS}`);
+  assert.equal(prompt, claudeTurnOf(`lares spirit om ferry stream=${ADDRESS}`));
+  assert.ok(prompt.endsWith(`\nlares spirit om ferry stream=${ADDRESS}`), prompt);
 });
 
 test("two owed streams take two benches, each named by its own title; a `# owed ·` line in #/intent owes nothing", () => {
