@@ -2813,6 +2813,22 @@ describe.skipIf(wikiSkip)(`answers carry their address: what an answer prints, i
     }
   });
 
+  test("RED: an address a filter built prints as it stands where no record holds it; CONTROL: a stored title of the same letters rides the fragment", async () => {
+    const { on } = await shore();
+    const built = "lar://forge/#Room%204";
+    for (const surface of ["cli", "mcp"]) {
+      for (const title of ["lar:///", "lar://lares/"]) {
+        const filter = "[[Room 4]lar.address[forge]]";
+        expect(await on(surface, "get", { title, filter }), `${surface} ${title}`).toMatchObject({ titles: [built], ...(title === "lar:///" ? {} : { addresses: [built] }) });
+        const [card] = (await on(surface, "get", { title, filter, aperture: "measure" }))["entries"] as Array<{ title: string; address: string }>;
+        expect(card, `${surface} ${title}`).toMatchObject({ title: built, address: built });
+        const [title_, here, there] = FORMS.at(-1)!;
+        const [stored] = (await on(surface, "get", { title, filter: `[[${title_}]]`, aperture: "measure" }))["entries"] as Array<{ address: string }>;
+        expect(stored!.address).toBe(title === "lar:///" ? here : there);
+      }
+    }
+  });
+
   test("a cure prints what the caller said plus the change: no default the caller never wrote, another wiki in the title, and the cured call runs", async () => {
     const { on } = await shore();
     const cured = (surface: string, verb: string, params: Record<string, unknown>) => cureOf(on(surface, verb, params));
