@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
-import { READER_WORDS, readerTurnOf, claudeTurnOf, codexTurnOf, CLAUDE_WORDS, GOAL_WORDS, WAKE_CLOSE, cardOf, cardOfAnswer, CARD_LOOKS } from "./body-wake.mjs";
+import { READER_WORDS, readerTurnOf, claudeTurnOf, codexTurnOf, CLAUDE_WORDS, GOAL_WORDS, WAKE_CLOSE, cardOf, cardOfAnswer } from "./body-wake.mjs";
 import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
@@ -175,8 +175,8 @@ function fakeSpawn(fail = null) {
   };
   return { calls, spawn, holdsDir: () => true };
 }
-// No suite reads a live house: the card read answers dark here, one look, so every launch below starts on the bare line.
-const DARK = { read: async () => ({ error: new Error("dark"), stdout: "" }), looks: 1, pace: 0, sleep: async () => {} };
+// No suite reads a live house: this fixture supplies a whole card.
+const DARK = { read: async () => ({ stdout: JSON.stringify({ ok: true, data: { card: {}, text: "test card" } }) }) };
 const answer = async (argv, deps) => { const out = []; const exit = await run(argv, { card: DARK, ...deps, out: (l) => out.push(JSON.parse(l)) }); return { exit, out: out[0] }; };
 
 test("claude-cli starts `claude -p <its words, then the one line> --model <slug>`, detached, and names its pid", async () => {
@@ -185,7 +185,7 @@ test("claude-cli starts `claude -p <its words, then the one line> --model <slug>
   assert.equal(exit, 0);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].bin, "claude");
-  assert.deepEqual(calls[0].argv, launchPlan({ cap: "claude-cli", prompt: LINE, model: "claude-fable-5-2" }).argv);
+  assert.deepEqual(calls[0].argv, launchPlan({ cap: "claude-cli", prompt: LINE, model: "claude-fable-5-2", card: "test card" }).argv);
   assert.equal(calls[0].opts.detached, true);
   assert.equal(calls[0].opts.cwd, "/tmp");
   assert.equal(calls[0].opts.env.LARES_SUMMONED, "cold-reader");
@@ -688,7 +688,7 @@ test("the body's env carries the handed-card mark beside LARES_SUMMONED only whe
   assert.equal(bare.LARES_CARD_HANDED, "", "no card rode, no mark");
 });
 
-test("RED the launcher says om itself, the one line with no preview word, so the wires and key land before the body; the looks are counted: dark and blank each cost one, the first whole card answers", async () => {
+test("RED the launcher says om itself, the one line with no preview word, so the wires and key land before the body; dark and blank wait, and the first whole card answers", async () => {
   const argvs = [];
   const answers = [{ error: new Error("no daemon"), stdout: "" }, { error: null, stdout: answerOf({ card: { uri: "x" }, text: "  " }) }, { error: null, stdout: answerOf({ text: "a fold with no waking card" }) }, { error: null, stdout: WHOLE }];
   let slept = 0;
@@ -699,16 +699,15 @@ test("RED the launcher says om itself, the one line with no preview word, so the
   for (const argv of argvs) assert.deepEqual(argv, [...LINE.split(" ").slice(1), "json=true"], "the line's own words, a real om: a mu=pentacle here would lay no wires, and a carded body never says om");
 });
 
-test("a card that never renders falls back after the counted looks: null, the body starts on the one line", async () => {
+test("a dark house waits past the old count; a refusal ends the wait", async () => {
   let looks = 0;
-  const card = await cardOf(LINE, { read: async () => { looks++; return { error: new Error("dark"), stdout: "" }; }, looks: CARD_LOOKS, ...NO_PACE });
-  assert.equal(card, null);
-  assert.equal(looks, CARD_LOOKS, "counts decide, never a clock");
-  assert.ok(CARD_LOOKS >= 2 && CARD_LOOKS <= 10, "a small counted number");
-  assert.equal(await cardOf(LINE, { read: async () => { throw new Error("spawn failed"); }, looks: 2, ...NO_PACE }), null, "a read that throws is a look spent");
+  const card = await cardOf(LINE, { read: async () => ++looks <= 12 ? { error: new Error("dark"), stdout: "" } : { stdout: WHOLE }, ...NO_PACE });
+  assert.equal(card, CARD); assert.equal(looks, 13);
+  await assert.rejects(cardOf(LINE, { read: async () => ({ stdout: JSON.stringify({ ok: false, error: { code: "denied", message: "refused" } }) }), ...NO_PACE }), /refused/);
+  await assert.rejects(cardOf(LINE, { read: async () => ({ stdout: "", stderr: "", error: Object.assign(new Error("bad wake"), { code: 4 }) }), ...NO_PACE }), /bad wake/);
 });
 
-test("run reads the card before it starts the body and hands it whole; a dark house starts the bare line; a dry run reads nothing, a doors-only launch reads its card", async () => {
+test("run reads the card before it starts the body and hands it whole; a dark house holds the launch; a dry run reads nothing, a doors-only launch reads its card", async () => {
   const dir = mkdtempSync(join(tmpdir(), "card-run-"));
   const go = async (extra, card) => {
     const lines = []; const spawns = []; let reads = 0;
@@ -719,11 +718,18 @@ test("run reads the card before it starts the body and hands it whole; a dark ho
   const lit = await go([], { error: null, stdout: WHOLE });
   assert.equal(lit.exit, 0);
   assert.equal(lit.spawns[0][lit.spawns[0].indexOf("-p") + 1], claudeTurnOf(LINE, CARD));
-  const dark = await go([], { error: new Error("dark"), stdout: "" });
-  assert.equal(dark.spawns[0][dark.spawns[0].indexOf("-p") + 1], claudeTurnOf(LINE));
-  assert.equal(dark.reads, 2, "both looks spent before the body starts");
   assert.equal((await go(["dry-run=true"], { error: null, stdout: WHOLE })).reads, 0);
   assert.equal((await go(["doors-only=true"], { error: null, stdout: WHOLE })).reads, 1);
+});
+
+test("a launch starts no body while its card waits for the house", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "card-held-"));
+  let wake; let reads = 0; let spawned = false;
+  const gate = new Promise(resolve => { wake = resolve; });
+  const spawn = () => { spawned = true; const child = new EventEmitter(); child.pid = 9; child.unref = () => {}; queueMicrotask(() => child.emit("spawn")); return child; };
+  const pending = run(["cap=claude-cli", `prompt=${LINE}`, `cwd=${dir}`], { out: () => {}, spawn, card: { read: async () => ++reads === 1 ? { stdout: "" } : { stdout: WHOLE }, sleep: () => gate } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(spawned, false); wake(); assert.equal(await pending, 0); assert.equal(spawned, true);
 });
 
 test("cardOfAnswer takes the last JSON line whole and nothing else", () => {
