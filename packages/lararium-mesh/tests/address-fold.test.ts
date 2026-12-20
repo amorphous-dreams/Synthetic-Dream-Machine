@@ -69,10 +69,10 @@ describe("an absolute title reads in the space its island word binds", () => {
     expect(refusal({ title: `kahu:lar:///${STREAM}` })).toBe("address-owner-unknown");
   });
 
-  test("no authority-bearing title lands as a literal title: a path off the bearing root, a malformed slug refuse", () => {
-    expect(refusal({ title: "lar://forge/not-a-root" })).toBe("address-malformed");
+  test("no authority-bearing title lands as a literal title: a root outside the grammar, a malformed slug refuse", () => {
+    expect(refusal({ title: "lar://forge/not_a_root" })).toBe("address-malformed");
     expect(refusal({ title: "lar://Forge/ha.ka.ba/x" })).toBe("address-malformed");
-    expect(refusal({ title: "lar://forge/ha.ka/x" })).toBe("address-malformed");
+    expect(refusal({ title: "lar://forge/ha..ka/x" })).toBe("address-malformed");
   });
 
   test("CONTROL: hostless, plain, session-form and non-string titles pass untouched", () => {
@@ -84,12 +84,21 @@ describe("an absolute title reads in the space its island word binds", () => {
 });
 
 describe("a path-less authority names the wiki whole (the bearing root governs the first path segment, never the authority)", () => {
-  test("the reader accepts an empty path and reports the wiki itself; a path with segments still opens on a three-term root", () => {
+  test("the reader accepts an empty path and reports the wiki itself; a path opens on any root", () => {
     expect(readQualifiedLar("lar://forge/")).toMatchObject({ ok: true, lar: { slug: "forge", root: "", path: "" } });
     expect(readQualifiedLar("lar:///")).toMatchObject({ ok: true, lar: { slug: null, root: "", path: "" } });
     expect(readQualifiedLar("kahu:lar://notes/")).toMatchObject({ ok: true, lar: { owner: "kahu", slug: "notes", root: "" } });
-    expect(readQualifiedLar("lar://forge/x")).toEqual({ ok: false, refusal: "no-bearing-root" });
+    expect(readQualifiedLar("lar://forge/x")).toMatchObject({ ok: true, lar: { slug: "forge", root: "x", path: "x" } });
     expect(readQualifiedLar("lar://forge")).toEqual({ ok: false, refusal: "no-bearing-root" });
+  });
+
+  test("RED: a title on a looser root folds into its wiki and spells back; a letter outside the grammar still refuses", () => {
+    for (const path of ["notes/x", "ha.ka/x", "a.b.c.d#/slot"]) {
+      expect(foldAddressParams({ title: `lar:///${path}` }, BOOK).params, path).toEqual({ title: `lar:///${path}` });
+      expect(foldAddressParams({ title: `lar://forge/${path}` }, BOOK).params, path).toEqual({ title: `lar:///${path}`, recipe: "forge" });
+      expect(addressOf(`lar:///${path}`, "forge", { book: BOOK }), path).toBe(`lar://forge/${path}`);
+    }
+    expect(refusal({ title: "lar://forge/Notes/x" })).toBe("address-malformed");
   });
 
   test("RED: beside meme=true it picks the wiki whose memes the door lists, a terminal's word and a seat's switch alike", () => {

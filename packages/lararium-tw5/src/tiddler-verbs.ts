@@ -2239,8 +2239,11 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     refuseRenderedWrite(title, before, next, "tiddler put");
     refuseMalformedStagePath(title);
 
-    const changed = Object.keys({ ...(before ?? {}), ...next }).filter(moved);
-    if (standing && changed.length === 0 && cut.length === 0 && joined === null) return answer("noop", { ...unmoved, ...(pointer ? { pointer } : {}) });
+    // WHAT THIS WRITE MOVES reads against the copy it starts from: the heads its base names, else the record as it stands.
+    const from = basis ?? before ?? {};
+    const movedHere = (): string[] => Object.keys({ ...from, ...next }).filter((name) => from[name] !== next[name]);
+    const changed = movedHere();
+    if (standing && (changed.length === 0 || !Object.keys({ ...before, ...next }).some(moved)) && cut.length === 0 && joined === null) return answer("noop", { ...unmoved, ...(pointer ? { pointer } : {}) });
 
     // THE THREE-WAY GATE, INSIDE THE PUT. A text write on a family member, or a first record that founds, lands as the
     // family: the member's record takes its place in a copy of the family, the one recompose frames the carrier
@@ -2316,7 +2319,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const hash = hashOf(landed);
     return {
       ...(append !== null ? { has: hasLine(title, [seat.provenance, param("decision", "put"), param("hash", hash)]) } : {}),
-      ...answer("put", { created: !standing, changed: Object.keys({ ...(before ?? {}), ...next }).filter(moved), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}) }),
+      ...answer("put", { created: !standing, changed: movedHere(), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}), ...(headsBase(seat.sink.headsNow?.()) !== null ? { base: headsBase(seat.sink.headsNow?.()) } : {}), ...(notes.length > 0 ? { note: notes.join("; ") } : {}) }),
     };
   }
 }
