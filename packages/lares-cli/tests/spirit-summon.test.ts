@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
   msgRefuse: null as string | null,
   /** What the waking card renders to (the template's own text in a live vessel); blank: no card renders. */
   card: "",
+  /** How the waking card's render fails, where a case asks: a thrown word, or an answer cut at its ceiling. */
+  cardFails: null as string | "truncated" | null,
 }));
 vi.mock("../src/verb-call.js", async () => {
   // THE PUT LAW, IN SMALL (the real door's proof stands in `@lararium/tw5` `tests/tiddler-verbs.test.ts`): a text carrying a
@@ -141,6 +143,10 @@ vi.mock("../src/verb-call.js", async () => {
       const titles = [...h.store].filter(([, r]) => r.fields["tags"] === m[1] && wants.every(([k, v]) => r.fields[k] === v) && (m[3] === undefined || r.fields["breath"] !== "refused") && (m[4] === undefined || !r.fields["superseded"]) && (m[5] === undefined || !r.fields["returned"])).map(([t]) => t);
       return { ...faced, titles };
     }
+    if (verb === "wiki-render" && h.cardFails !== null && String(args["text"] ?? "").includes("templates/waking-card")) {
+      if (h.cardFails === "truncated") return { ...faced, text: "half a card", truncated: true };
+      throw new Error(h.cardFails);
+    }
     if (verb === "wiki-render") return { ...faced, text: String(args["text"] ?? "").includes("templates/waking-card") ? h.card : "", truncated: false };
     return { ...faced };
   };
@@ -235,7 +241,7 @@ const fieldsOf = (title: string) => h.store.get(title)?.fields ?? null;
 
 
 beforeEach(() => {
-  h.store.clear(); h.carriers.clear(); h.face = null; h.msgs = 0; h.msgRefuse = null; h.card = "";
+  h.store.clear(); h.carriers.clear(); h.face = null; h.msgs = 0; h.msgRefuse = null; h.card = ""; h.cardFails = null;
   h.store.set("$:/config/lares/forge/node", { fields: { kind: "forge", capabilities: "node", "launch-caps": "claude-cli codex-cli", terms: "[prefix[lar:///ha.ka.ba/shrine/spirit/]]" }, rev: 1 });
 });
 afterEach(() => { h.calls.length = 0; });
@@ -273,7 +279,7 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
     // The card carries the stream's address as it rests, and no act: the title names the work; where no card renders, the wake still names the stream.
     expect(cardCall()).toContain(`at="""${addressOf("reader.cold.n2")}"""`);
     expect(cardCall()).not.toContain(`act=`);
-    expect(text).toContain(`your stream: ${addressOf("reader.cold.n2")} (no waking card rendered; read it whole: lares get title='${addressOf("reader.cold.n2")}')`);
+    expect(text).toContain(`your stream: ${addressOf("reader.cold.n2")} (no waking card rendered: the template rendered nothing in this wiki; read it whole: lares get title='${addressOf("reader.cold.n2")}')`);
     expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === STREAM && c.args["recipe"] === "forge")).toBe(true);
   });
   test("ONE CARD: a summoned wake leads with its rendered card, once, and names no fallback", async () => {
@@ -288,6 +294,17 @@ describe("the wake speaks the nouns (wake.speaks.the-nouns): om on a stream read
     expect(text.startsWith(`! Waking card ~ ${PET}`)).toBe(true);
     expect(text).not.toContain("starter");
     expect(text).not.toContain("no waking card rendered");
+  });
+  test.each([
+    ["a render that fails", "wiki-render: the island answered nothing", "the render call failed: wiki-render: the island answered nothing"],
+    ["a card cut at its ceiling", "truncated", "the card ran past the render's 262144-byte ceiling"],
+  ])("A MISSING CARD NAMES WHY: %s reaches the woken stream in words, and the wake still stands", async (_name, fails, why) => {
+    h.carriers.set(OWN, `${ORDERS}\n<<~ ahu slot=\`#/kulana\`>>\n<<~/ahu>>`);
+    h.store.set(STREAM, { fields: { "msg-to": addressOf("reader.cold.n2"), subscribable: "om", place: "forge-node", breath: "om", text: "carry it" }, rev: 1 });
+    h.card = "! Waking card"; h.cardFails = fails;
+    const om = await run(argv(["om", PET], { stream: addressOf("reader.cold.n2") }));
+    expect(om.exit).toBe(0);
+    expect(String(data(om)["text"])).toContain(`(no waking card rendered: ${why}; read it whole:`);
   });
   test("a stream of another pet's shrine refuses as usage, and a shrine no carrier answers refuses shrine-unknown", async () => {
     expect(error(await run(argv(["om", PET], { stream: `${SHRINE}/reader.cold.n2` }))).code).toBe("usage");

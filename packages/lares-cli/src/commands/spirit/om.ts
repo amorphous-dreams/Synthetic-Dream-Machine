@@ -37,7 +37,7 @@ type Carry = SpiritCarry;
 type Entry = SpiritTiddler;
 type Hearing = { readonly stream: string; readonly fresh: readonly unknown[]; readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>; readonly lines: readonly string[] };
 /** Where no canon card renders, a summoned wake still names its stream and the read that answers it. */
-const streamFallback = (stream: WakingStream): string => `your stream: ${stream.at} (no waking card rendered; read it whole: lares get title=${shq(stream.at)})`;
+const streamFallback = (stream: WakingStream, why: string): string => `your stream: ${stream.at} (no waking card rendered: ${why}; read it whole: lares get title=${shq(stream.at)})`;
 
 export function omOf<C extends { hand: () => HandReading; now: () => Date }>(deps: {
   fieldsOf: (args: ParsedArgs, label: string, title: string) => Promise<Record<string, string>>;
@@ -212,9 +212,10 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
     // No record and no gate: a title's offer prints the starter (it founds nothing), and a precompact hands back no shape.
     // THE SAME CARD A SEATED PET READS: the template renders for a pet with no record too, its empty states naming each next move;
     // only a wiki holding no template reads the weave alone.
-    const startCard = source === "precompact" ? null : await cardOfWake(args, pet, pet, cardRank, null, summoned?.stream ?? null, seat);
+    const startRead = source === "precompact" ? null : await cardOfWake(args, pet, pet, cardRank, null, summoned?.stream ?? null, seat);
+    const startCard = startRead === null || startRead.absent !== undefined ? null : startRead;
     const weave: Weave | null = startCard !== null ? { rank: startCard.weave, text: startCard.text, folded: true } : source === "precompact" ? null : await weaveOf(args, bound.rank);
-    const text = source === "precompact" ? "" : ([summoned !== null && startCard === null ? streamFallback(summoned.stream) : null, turn.line, weave!.text, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
+    const text = source === "precompact" ? "" : ([summoned !== null && startCard === null ? streamFallback(summoned.stream, startRead?.absent ?? "a precompact wake carries none") : null, turn.line, weave!.text, starterText(pet)].flatMap((l) => (l === null ? [] : [l])).join("\n\n"));
     emit(args, { ok: true, data: { pet, starter: true, ...(weave === null ? {} : weaveData(weave)), ...(startCard === null ? {} : { card: { uri: WAKING_CARD_URI, aperture: cardRank } }), ...(turn.starter !== null ? { offer: true } : {}), source, every: TRUE_UP_EVERY, chars: text.length, text }, human: () => console.log(text) });
     return 0;
   }
@@ -283,14 +284,15 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // The familiar's course: the grounds its #/intent names, each read whole in the card at arc.
   const course = seat === "familiar" ? attentionTitles(intent?.body ?? "") : null;
   const streams = streamsTextOf(args, pet);
-  const [card, clues] = await Promise.all([
+  const [cardRead, clues] = await Promise.all([
     cardOfWake(args, pet, stream, cardRank, holderEntries(stack), summoned?.stream ?? null, seat, course, streams),
     cluesRead,
   ]);
+  const card = cardRead.absent === undefined ? cardRead : null;
   if (clues !== null) testimony.push(clues);
   // EVERY CARD LEADS: an arm's carries the stream's orders, its words and the breath it owes; the familiar's carries its seat, its
   // shrine whole and its course. It rides first, inside every hook's cut, ahead of the folded carrier.
-  const leadText = [card?.text ?? (summoned === null ? null : streamFallback(summoned.stream)), lead].filter((l): l is string => l !== null).join("\n\n") || null;
+  const leadText = [card?.text ?? (summoned === null ? null : streamFallback(summoned.stream, cardRead.absent ?? "")), lead].filter((l): l is string => l !== null).join("\n\n") || null;
   // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
   if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
   // These fallback reads share no dependency; the card still decides whether they run.
