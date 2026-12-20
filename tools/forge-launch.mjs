@@ -246,10 +246,11 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
 // lines the last sweep did not: a bench kept for the same reason again says nothing.
 let sweeping = false;
 let lastSaid = new Set();
-// A bench this process cut stands claimed until its body's held log appears: the gap between a cut and its body holds no other record.
-const claimed = new Set();
-export const claimBench = (bench) => { claimed.add(bench); return bench; };
-export const claimHeld = (bench, evidence) => { if (evidence?.logged) claimed.delete(bench); return claimed.has(bench); };
+// A bench this process cut, or took up again for a second body, stands claimed until a body starts past the ones its logs held at
+// the claim: the gap between the claim and that body holds no other record, and an earlier body's log speaks for no new one.
+const claimed = new Map();
+export const claimBench = (bench) => { claimed.set(bench, readBench(bench).starts); return bench; };
+export const claimHeld = (bench, evidence) => { if ((evidence?.starts ?? 0) > (claimed.get(bench) ?? Infinity)) claimed.delete(bench); return claimed.has(bench); };
 /**
  * THE BUILD CACHE SHEDS AFTER EACH REAP (kīnā forge-build-cache-never-evicts): inside the forge, the benches and pins that still
  * stand after the reap, and each mirror's trunk head (the ref its forge-wiki trunk names, read off the commit), name the keys
@@ -345,7 +346,8 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
         if (await ownedByLiver(held)) throw taken("another process still provisions it. Cure: wait for it, or retry once it ends");
         if (!existsSync(join(held, MARKER)) && readBench(held).live) throw taken("a body still works there. Cure: wait for it to end, or name another branch");
         const built = await builtIntact(held);
-        if (built) return { bench: held, provision: false };
+        // Claimed under the mirror's lock, so no sweep takes it between this read and its body.
+        if (built) return { bench: claimBench(held), provision: false };
         // A bench this forge cut for the branch (its own prefix) that never finished provisioning, or whose install stands partial, is the retry's own half-made bench: adopt it and finish.
         if (dirname(held) === benches && basename(held).startsWith(basename(prefix))) { await markOwned(held); return { bench: held, provision: true, fresh: false }; }
         throw new Error(`bench-branch-held: ${branch} held by ${held}; it stands unbuilt outside this forge's benches. Cure: \`git -C ${mirror} worktree remove --force ${held}\` once nothing uses it`);
@@ -550,6 +552,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   const log = ask.log ?? (branch === null && ask.doorsOnly !== true ? null : benchLog(cwd, ask));
   const args = [`cap=${ask.cap}`, `prompt=${ask.prompt}`, `cwd=${cwd}`, ...(ask.model === null ? [] : [`model=${ask.model}`]), ...(log === null ? [] : [`log=${log}`]), ...(ask.doorsOnly === true ? ["doors-only=true"] : []), ...(ask.breath ? [`breath=${ask.breath}`] : [])];
   await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
+  if (receipt?.ok === false && branch !== null) claimed.delete(cwd); // no body follows a refused launch
   if (receipt?.ok === true && branch !== null) {
     if (typeof receipt.pid === "number") await markBody(cwd, ask, receipt.pid);
     receipt = { ...receipt, bench: cwd, branch };
