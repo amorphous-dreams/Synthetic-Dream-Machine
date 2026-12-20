@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;I9p9j37ahkkl7klEvN9mhruYW7LqyliDNNhGYHitW2w"
+source-check: "ni:///sha-256;dlfiy5ldX0kerXD4JjVUIjxOnC1TdVGeNjZHlAd32xA"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -123,7 +123,7 @@ A blank wiki reads as here, and **here binds at the reader**:
 
 A blank realm reads in the reader's own realm. **A realm named with a blank wiki falls to that realm's default wiki:** every realm holds a wiki of its own pet name, so `forge:lar:///x` and `forge:lar://forge/x` reach one record. A face's realm keeps `daemon` as its default, so `<face>:lar:///x` reads in that face's daemon wiki and never in a wiki of the face's name. A realm the reader's house holds no label for refuses by name; a typing slip mints no realm.
 
-**An empty path names the wiki whole:** `lar://forge/` the forge wiki, `lar:///` this one. The three-term root governs the first path segment, never the authority, so a word with no path carries no segment for the root law to fail. At a door, the whole wiki beside a filter picks where the filter runs; alone it names no record and refuses `address-names-a-wiki`:
+**An empty path names the wiki whole:** `lar://forge/` the forge wiki, `lar:///` this one. The three-term root governs the first path segment, never the authority, so a word with no path carries no segment for the root law to fail. At a door, the whole wiki beside a filter picks where the filter runs, and beside `meme=true` whose memes list; alone it names no record and refuses `address-names-a-wiki`:
 
 ```
 lares get title=lar://herm/ filter='[all[tiddlers]limit[5]]'
@@ -392,7 +392,8 @@ reads it through the reader's ISLAND BOOK alone, never through a realm's index. 
 (`lar:///ha.ka.ba/lararium/islands/<owner>/<slug>`, keyed by owner and slug; `@lararium/mesh` `islandBookOfRecords`): a wiki VM reads
 its own wiki's, a Node seat the worn face's daemon wiki's through the door. Each island derives a label for every recipe its planes
 stand (`worn/<slug>`) and lays it as a shadow beside the shipped ones, so every space the vessel runs reads reachable by its own
-word; a record added reads reachable at once. The ring record (`lar:///ha.ka.ba/lararium/islands/ring`, the worn face's
+word. No two wikis share a word and none stands without one: where another label already claims a wiki's slug, the derived label takes
+its owner's word in front (`worn:lar://<slug>/…`). The TiddlyWiki docs libraries ship theirs, `lar://tw5-docs/` and `lar://tw5-dev/`. A record added reads reachable at once. The ring record (`lar:///ha.ka.ba/lararium/islands/ring`, the worn face's
 PersonaGroup the vessel's identity ring holds) keys every label under the fleet, and a label naming its own group (a cabal's
 shared space) keys by that group. A prefixed word (`<owner>:lar://<wiki>/…`) reads as the book word `<owner>:<wiki>`, the label
 resting at that (owner, slug) key; a perspective word (`lar://<who>@<wiki>/…`) reads

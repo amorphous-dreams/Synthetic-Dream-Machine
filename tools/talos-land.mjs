@@ -12,6 +12,7 @@
 // lone head's verdict, and a landed crest's, also lands as words in each asking arm's OWN stream (its bench branch
 // `bench/<pet>/<stream>` names `shrine/spirit/<pet>/<stream>`; lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine), never a
 // `<shrine>/talos` side stream, so the arm's next breath reads it. One landing walks at a time; no clock decides.
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -253,7 +254,7 @@ export function titlesAnswered(stdout, filter) {
 /** Every ready bench slot the forge wiki holds, with its title: the trunk hearing's `runs` port. */
 export async function forgeRuns() {
   const filter = benchFilterOf(`field:state[${BENCH_READY}]`);
-  const { stdout } = await exec("lares", ["get", `filter=${filter}`, `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const { stdout } = await exec("lares", ["get", `title=${wikiTitle(RUN_RECIPE)}`, `filter=${filter}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
   const out = [];
   for (const title of titlesAnswered(stdout, filter)) { const live = await doorRead(title, RUN_RECIPE); if (live) out.push({ title, ...live.fields }); }
   return out;
@@ -661,7 +662,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
 export async function doorRead(title, recipe) {
   try {
-    const { stdout } = await exec("lares", ["get", `title=${title}`, `recipe=${recipe}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+    const { stdout } = await exec("lares", ["get", `title=${wikiTitle(recipe, title)}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
     const tiddler = JSON.parse(stdout)?.data?.tiddler;
     return tiddler?.hash ? { fields: tiddler.fields ?? {}, hash: tiddler.hash } : null;
   } catch { return null; }
@@ -698,7 +699,7 @@ export function foldHands() {
     home: async (title) => {
       const live = await doorRead(title, HOME_RECIPE);
       if (!live?.hash) return null;
-      const { stdout } = await exec("lares", ["get", `filter=[prefix[${title}/]field:breath[hum]]`, `recipe=${HOME_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+      const { stdout } = await exec("lares", ["get", `title=${wikiTitle(HOME_RECIPE)}`, `filter=[prefix[${title}/]field:breath[hum]]`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
       return { fields: live.fields, hummed: (JSON.parse(stdout)?.data?.titles ?? []).length > 0 };
     },
     // THE HUM DOOR ITSELF: the spirit's own return line, its words on stdin; a refusal answers its words, and the lane stays.
@@ -891,7 +892,7 @@ export const readyInForge = (record) => exec("lares", readyArgsOf(record));
 /** Every bench slot of one seat the forge wiki holds, through the door: its fields with `title` and `hash` each. */
 export async function benchesInForge(at) {
   const filter = benchFilterOf(`field:seat[${seatWordOf(at)}]`);
-  const { stdout } = await exec("lares", ["get", `filter=${filter}`, `recipe=${RUN_RECIPE}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const { stdout } = await exec("lares", ["get", `title=${wikiTitle(RUN_RECIPE)}`, `filter=${filter}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
   const out = [];
   for (const title of titlesAnswered(stdout, filter)) {
     const live = await doorRead(title, RUN_RECIPE);
@@ -966,7 +967,7 @@ export async function seatHands({ checkout = process.cwd() } = {}) {
 
 async function seatMain() {
   const hands = await seatHands();
-  const listed = async () => { const { stdout } = await exec("lares", ["get", `filter=${SEAT_FILTER}`, "recipe=forge", "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
+  const listed = async () => { const { stdout } = await exec("lares", ["get", "title=lar://forge/", `filter=${SEAT_FILTER}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 }); return JSON.parse(stdout)?.data?.titles ?? []; };
   const at = await seatOf(process.cwd(), hands.git);
   const walked = await seatLands({ titles: listed, read: async (title) => (await doorRead(title, "forge"))?.fields ?? null, walk: (open) => land(open, hands), put: hands.put, at });
   for (const v of walked) console.log(`talos-seat: ${v.title}: ${v.outcome}${v.why ? ` (${v.why})` : ""}`);

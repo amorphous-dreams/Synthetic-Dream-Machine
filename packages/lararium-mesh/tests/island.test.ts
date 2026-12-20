@@ -153,6 +153,31 @@ describe("the book wires what stands (island.book.wires-what-stands)", () => {
   });
 });
 
+describe("every wiki holds one word of its own, whatever a hand labels", () => {
+  const SLUGS = ["works", "notes", "worn-works", "herm"];
+  const derive = (hand: Readonly<Record<string, unknown>>[]) => islandBookOfRecords([...SHIPPED, ...hand, ...derivedIslandLabels(SLUGS, [...SHIPPED, ...hand])]);
+  it("RED: a label that takes another wiki's slug as its petname leaves that wiki a word under its owner", () => {
+    const book = derive([rec("kahu", "notes", { petname: "works" })]);
+    expect([book.spaceOf("works"), book.spaceOf("worn:works")]).toEqual(["notes", "works"]);
+    expect(book.wordOf("works")).toEqual({ owner: "worn", slug: "works" });
+  });
+  it.each([
+    ["no hand label", []],
+    ["a petname over a slug", [rec("kahu", "notes", { petname: "works" })]],
+    ["a petname over the displaced word too", [rec("kahu", "notes", { petname: "works" }), rec("kahu", "herm", { petname: "worn-works" })]],
+    ["two labels claiming one petname", [rec("kahu", "notes", { petname: "works" }), rec("mara", "herm", { petname: "works" })]],
+    ["a label at the derivation's own title naming another wiki", [rec("worn", "works", { space: "notes", petname: "notes" })]],
+    ["swapped words", [rec("kahu", "notes", { petname: "works" }), rec("kahu", "works", { petname: "notes" })]],
+  ] as [string, Readonly<Record<string, unknown>>[]][])("%s: no two wikis share a word, and none stands without one", (_name, hand) => {
+    const book = derive(hand);
+    const words = SLUGS.map((slug) => { const w = book.wordOf(slug); return w === null ? null : w.owner === null ? w.slug : `${w.owner}:${w.slug}`; });
+    expect(words).not.toContain(null);
+    expect(new Set(words).size).toBe(SLUGS.length);
+    expect(words.map((w) => book.spaceOf(w)), "each word reads back to its own wiki").toEqual(SLUGS);
+    expect(new Set(book.petnames()).size).toBe(book.petnames().length);
+  });
+});
+
 describe("one name law: the island word reads the wiki word", () => {
   it("a digit island word reads in an address and a wake line; a dotted one reads none; a dotted who reads, a dotted wiki refuses", () => {
     expect(Pin.islandOf("lar://4821/ha.ka.ba/x")).toBe("4821");

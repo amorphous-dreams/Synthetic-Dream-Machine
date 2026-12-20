@@ -18,6 +18,7 @@
  * DARK: where no door answers (a kūkulu, a dark house) the run still holds the floor's lock and runs metered, marked dark;
  * its `last/<holder>` entry rides the same put, which rests in the outbox and pours at the next lares call (iris#/outbox).
  */
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { recheckAfter } from "./recheck-cadence.js";
 import { spawn, spawnSync } from "node:child_process";
 import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync } from "node:fs";
@@ -450,7 +451,7 @@ export async function floorLedger(house: FloorHouse, lock: Pick<FloorLock, "hold
 /** The live house: the record and watch doors reached through this same CLI, one call per act, stdout kept clean. */
 export function liveHouse(bin: readonly string[] = [process.execPath, process.argv[1] ?? "lares"]): FloorHouse {
   const call = (argv: readonly string[]): Promise<{ code: number; out: string }> => new Promise((res) => {
-    const child = spawn(bin[0]!, [...bin.slice(1), ...argv, `recipe=${FLOOR_RECIPE}`, "json=true"], { stdio: ["ignore", "pipe", "ignore"] });
+    const child = spawn(bin[0]!, [...bin.slice(1), ...argv, "json=true"], { stdio: ["ignore", "pipe", "ignore"] });
     let out = "";
     child.stdout.on("data", (d: Buffer) => { out += d.toString(); });
     child.on("exit", (c) => res({ code: c ?? 1, out }));
@@ -461,12 +462,12 @@ export function liveHouse(bin: readonly string[] = [process.execPath, process.ar
   };
   return {
     async put(title, fields, opts) {
-      const r = await call(["put", `title=${title}`, `fields=${JSON.stringify(fields)}`, ...(opts?.create ? ["create=true"] : [])]);
+      const r = await call(["put", `title=${title}`, `recipe=${FLOOR_RECIPE}`, `fields=${JSON.stringify(fields)}`, ...(opts?.create ? ["create=true"] : [])]);
       const said = json(r.out);
       return said?.ok === true ? true : said?.error?.code === "queued" ? "queued" : false;
     },
     async get(title) {
-      const r = await call(["get", `title=${title}`]);
+      const r = await call(["get", `title=${wikiTitle(FLOOR_RECIPE, title)}`]);
       const j = json(r.out);
       if (!j) return undefined;
       const t = j.data?.["tiddler"] as { fields?: Record<string, unknown> } | null | undefined;
@@ -474,13 +475,13 @@ export function liveHouse(bin: readonly string[] = [process.execPath, process.ar
       return Object.fromEntries(Object.entries(t.fields).map(([k, v]) => [k, Array.isArray(v) ? v.join(" ") : String(v)]));
     },
     async titles(prefix) {
-      const r = await call(["get", `filter=[prefix[${prefix}]sort[title]]`]);
+      const r = await call(["get", `title=${wikiTitle(FLOOR_RECIPE)}`, `filter=[prefix[${prefix}]sort[title]]`]);
       const j = json(r.out);
       if (!j?.ok) return undefined;
       return (j.data?.["titles"] as string[] | undefined) ?? [];
     },
     async delete(title) {
-      const r = await call(["delete", `title=${title}`]);
+      const r = await call(["delete", `title=${title}`, `recipe=${FLOOR_RECIPE}`]);
       return json(r.out)?.ok === true;
     },
   };

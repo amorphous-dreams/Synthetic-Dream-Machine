@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Reap registered forge and scratch worktrees only after their recorded work closes.
+import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
@@ -69,7 +70,9 @@ export function call(cmd, args, cwd, bound = cmd === 'lares' ? HOUSE_CALL_BOUND_
 }
 // The summoned streams rest in the forge wiki (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the reaper reads them there.
 function house(args, cwd, recipe = 'forge') {
-  const answer = JSON.parse(call('lares', ['get', ...args, `recipe=${recipe}`, 'json=true'], cwd));
+  const [first, ...rest] = args;
+  const asked = first.startsWith('title=') ? [`title=${wikiTitle(recipe, first.slice('title='.length))}`] : [`title=${wikiTitle(recipe)}`, first];
+  const answer = JSON.parse(call('lares', ['get', ...asked, ...rest, 'json=true'], cwd));
   if (!answer.ok) throw new Error('house refused record');
   return answer.data;
 }

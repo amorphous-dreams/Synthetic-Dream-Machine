@@ -32,7 +32,7 @@ const DRY_LIST = "$:/state/lares/talos/would-burn";
 const ANSWERED = new Set(["landed", "refused", "held"]);
 
 const entriesOf = async (filter, fields) => {
-  const j = await sword(["get", `filter=${filter}`, "recipe=forge", `fields=${fields}`, "all=true"]);
+  const j = await sword(["get", "title=lar://forge/", `filter=${filter}`, `fields=${fields}`, "all=true"]);
   if (!j.ok) throw new Error(`${filter} refused: ${JSON.stringify(j.error)}`);
   return j.data.entries;
 };

@@ -104,6 +104,15 @@ export function argOnSurface(line: HasLine, surface: AffordSurface, omitted: Rea
   return only === undefined || only.split(",").map((s) => s.trim()).includes(surface);
 }
 
+/**
+ * Whether a card speaks an arg on one surface. `rides/inside` marks a param the address fold sets (a read's `recipe`): the call
+ * binds it and no card, usage line or refusal offers it. `rides/fold` marks the other half (a filter's `title`): a caller speaks
+ * it, the fold takes it, and the bind never meets it.
+ */
+export function argSpokenOn(line: HasLine, surface: AffordSurface, omitted: ReadonlySet<string> = new Set()): boolean {
+  return line.params["rides"] !== "inside" && argOnSurface(line, surface, omitted);
+}
+
 /** One slot's lines on one surface, each a plain object carrying what that surface spells. */
 export function linesOf(textOf: TextOf, address: string, slot: string, surface: AffordSurface): Array<Record<string, unknown>> {
   const skin = skinLine(skinLines(textOf, address), surface);
@@ -118,7 +127,7 @@ export function linesOf(textOf: TextOf, address: string, slot: string, surface: 
   // A DEPTH CELL (landing 6) rides where its surface takes `mu`: a skin that binds no `mu` renders no depth line.
   const takesMu = parseHasLines(slotText(textOf, address, "#/takes")).some((r) => r.entity === "arg" && r.name === "mu" && argOnSurface(r, surface, omitted));
   const lines = (slot === "#/skins" ? skinLines(textOf, address) : parseHasLines(slotText(textOf, address, slot)))
-    .filter((line) => !(line.entity === "arg" && !argOnSurface(line, surface, omitted)))
+    .filter((line) => !(line.entity === "arg" && !argSpokenOn(line, surface, omitted)))
     .filter((line) => !(line.entity === "cell" && !takesMu))
     .filter((line) => !(line.entity === "example" && !runsHere(exampleCall(line, own))));
   // A call naming another affordance (a cure that reads `tiddler.get.reads`) renders under that address, marked foreign: this
@@ -294,7 +303,7 @@ export function usageLine(textOf: TextOf, address: string, surface: AffordSurfac
   const skin = skinLine(skinLines(textOf, address), surface);
   const spells = spellsOf(textOf, address, surface) ?? bareAddressOf(addressOfTitle(address) ?? address) ?? address;
   const omitted = skinOmits(skin);
-  return usageOf(surface, spells, parseHasLines(slotText(textOf, address, "#/takes")).filter((r) => r.entity !== "arg" || argOnSurface(r, surface, omitted)), skin);
+  return usageOf(surface, spells, parseHasLines(slotText(textOf, address, "#/takes")).filter((r) => r.entity !== "arg" || argSpokenOn(r, surface, omitted)), skin);
 }
 
 /** The views the `afford` operator answers, by name. A view the operator does not name throws: an empty answer would read as an empty carrier. */

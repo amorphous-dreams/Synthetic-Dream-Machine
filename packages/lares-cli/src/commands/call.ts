@@ -20,6 +20,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
@@ -167,10 +168,12 @@ function answeredBy(output: Record<string, unknown>): string | null {
 const addressIn = (output: Record<string, unknown>, title: string, at = "address"): string =>
   typeof output[at] === "string" && output[at] !== "" ? output[at] : title;
 
-/** The call that reads one answered record, as a cure spells it: its address, the wiki beside it only where no address names one, and the layer the call named. */
+/** The call that reads one answered record, as a cure spells it: the address it answered under, else the address the caller spoke, else its title in the wiki the call named; and the layer the call named. */
 const recallOf = (output: Record<string, unknown>, params: Record<string, unknown>, title: string): string => {
-  const unspelled = typeof output["address"] !== "string" && typeof params["recipe"] === "string" && params["recipe"] !== "default";
-  return `${titleWord(addressIn(output, title))}${unspelled ? ` recipe=${String(params["recipe"])}` : ""}${typeof params["bag"] === "string" ? ` bag=${params["bag"]}` : ""}`;
+  const spoken = typeof params["title"] === "string" && /lar:\/\/[^/]/.test(params["title"]) ? params["title"] : null;
+  const named = typeof output["address"] === "string" && output["address"] !== "" ? output["address"]
+    : spoken ?? wikiTitle(typeof params["recipe"] === "string" ? params["recipe"] : null, title);
+  return `${titleWord(named)}${typeof params["bag"] === "string" ? ` bag=${params["bag"]}` : ""}`;
 };
 
 /** True where a call's `mu` reads the Sword alone (`!0`, `!`, `sword`): the terminal prints the machine answer. */

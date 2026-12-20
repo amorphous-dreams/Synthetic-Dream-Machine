@@ -61,7 +61,7 @@ const restart = async (tag: string): Promise<void> => {
 };
 const pageOf = (name: string) => `ha.ka.ba/probe/owed-${name}-${PID}`;
 const leave = (face: string, name: string, words: string) => bound(`put for ${face} (${name})`, lar.cli(["put", `title=${face}:lar:///${pageOf(name)}`, `text=${words}`, "create=true", "json=false"]), 90_000);
-const read = (name: string) => bound(`get ${name}`, lar.cli(["get", `title=lar:///${pageOf(name)}`, "recipe=default", "json=false"]), 90_000);
+const read = (name: string) => bound(`get ${name}`, lar.cli(["get", `title=lar:///${pageOf(name)}`, "json=false"]), 90_000);
 /** The face worn reads a page of its own daemon wiki until the words stand: the crossing rides the faces' own doors, so the read waits on the drain and no clock names it. */
 const readsWithin = async (name: string, words: string): Promise<CliResult> => {
   let last = await read(name);
@@ -123,7 +123,7 @@ describe.skipIf(gaps.length > 0)("★ a face leaves a page for another, lit or l
     say("h1 reads the page", back);
     expect(said(back)).toContain(words);
     expect(said(back), "the page names who left it").toContain("steward");
-    const shelf = await bound("list o2", lar.cli(["get", `filter=[prefix[lar:///${pageOf("o2")}]]`, "recipe=default", "fields=title", "all=true", "json=false"]), 90_000);
+    const shelf = await bound("list o2", lar.cli(["get", `filter=[prefix[lar:///${pageOf("o2")}]]`, "fields=title", "all=true", "json=false"]), 90_000);
     say("h1 lists the page's title", shelf);
     expect((said(shelf).match(new RegExp(pageOf("o2"), "g")) ?? []).length, "the page stands once").toBeLessThanOrEqual(2);
     await wear(0);

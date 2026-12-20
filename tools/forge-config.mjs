@@ -4,7 +4,7 @@
  * Each repo a forge hosts names its trunk in ONE entry, `$:/config/lares/forge/<forge>/repo/<repo>` (its `trunk` field;
  * @lararium/mesh config-defaults `FORGE_REPOS`). The entry rests in the forge wiki, its one home: the plugin ships each house
  * entry as a shadow there, an entry the operator writes answers above it, and kilo's passes read the same wiki. A host hand
- * reads it through the house's door (`lares get … recipe=forge`), so no file under the house root answers a second time. Where
+ * reads it through the house's door (`lares get title=lar://forge/…`), so no file under the house root answers a second time. Where
  * the wiki holds no record, the hand reads the shadow layer its own tree ships (@lararium/mesh `shippedForgeRecord`): the record
  * that wiki answers once a raise lays this tree's plugin, so a hand on new code never waits on its own raise. A record no layer
  * names refuses by title (`TrunkUnnamed`); a door that does not answer refuses with its own words.
@@ -12,6 +12,7 @@
  * Talos's era (`$:/config/lares/talos/era`) rides the same road: the hands read the forge wiki's record, the one kilo's talos pass
  * reads, and a wiki with no override answers the plugin's shadow.
  */
+import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRepoTitle, forgeTrunk, repoNameOf, shippedForgeRecord, talosEra } from '../packages/lararium-mesh/src/config-defaults.ts';
@@ -26,7 +27,7 @@ const exec = promisify(execFile);
  */
 export async function forgeRecord(title, cmd = (args) => ['lares', args]) {
   let stdout;
-  const [file, args] = cmd(['get', `title=${title}`, 'recipe=forge', 'aperture=arc', 'json=true']);
+  const [file, args] = cmd(['get', `title=${wikiTitle('forge', title)}`, 'aperture=arc', 'json=true']);
   try { ({ stdout } = await exec(file, args, { maxBuffer: 16 * 1024 * 1024 })); }
   catch (error) { stdout = error?.stdout ?? ''; if (!stdout) throw new Error(`the forge wiki did not answer ${title}: ${String(error?.message ?? error).split('\n')[0]}`); }
   let answer;

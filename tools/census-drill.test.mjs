@@ -149,7 +149,7 @@ test("P1 RED: the census reads the face entry the vessel answers `mounted`, and 
       "if (s.startsWith('persona list')) out({ ok: true, data: { personas: [{ petname: 'steward', handleIndex: 0 }] } });",
       "else if (s.startsWith('kahua get')) out({ mount: Number(process.env.FAKE_MOUNT ?? 0), [process.env.FAKE_FACE_WORD]: true, relation: 'rel-1', items: [] });",
       "else if (s.startsWith('wiki status')) out({ ok: true, data: { catalog: { wikis: [] } } });",
-      "else if (s.startsWith('get meme=true')) out({ ok: true, data: { roots: [{ uri: 'lar:///ha.ka.ba/memory/state/heron', canonicalHash: 'sha256:aa' }] } });",
+      "else if (s.startsWith('get title=lar:/// meme=true')) out({ ok: true, data: { roots: [{ uri: 'lar:///ha.ka.ba/memory/state/heron', canonicalHash: 'sha256:aa' }] } });",
       "else if (s.startsWith('get filter=')) out({ ok: true, data: { entries: [] } });",
       "else { console.error('unread door: ' + s); process.exit(9); }",
     ].join("\n"));

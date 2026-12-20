@@ -47,6 +47,7 @@
 // THE RITE'S ORDER: the kept house goes down before the new one stands (one image tag, one port), so take its census
 // with `census --out` while it stands and hand that file to `--old` afterwards.
 // Exit: 0 par · 1 red · 2 a usage error or a door that would not read.
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -346,13 +347,14 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
       // EVERY PAGE (`readPages`): the daemon wiki's listing reads its whole composite, canon among it (thousands of roots, 32 a
       // page), so a first page alone stops among the canon memes and never reaches the stage titles sorted after them.
       let listing;
-      try { listing = readPages(lares, ["get", "meme=true", `recipe=${recipe}`, "json=true"]); }
+      try { listing = readPages(lares, ["get", `title=${wikiTitle(recipe)}`, "meme=true", "json=true"]); }
       catch (e) {
         if (!(e instanceof DoorRefused) || recipe === "default") throw e;
         classes.unread[recipe] = /\[([a-z-]+)\]|\b([a-z]+(?:-[a-z]+)+):/.exec(e.message)?.slice(1).find(Boolean) ?? "refused";
         unreadDetail[recipe] = e.message;
         continue;
       }
+      if (listing.recipe !== undefined && listing.recipe !== recipe) throw new Error(`census: lar://${recipe}/ answered the wiki ${listing.recipe}: a label claims that word, so the listing names another wiki`);
       for (const root of listing.roots ?? []) classes.memes[`${recipe} ${root.uri}`] = root.canonicalHash;
       for (const bag of listing.unreached ?? []) classes.memes[`${recipe} !unreached ${bag}`] = "unreached";
     }
@@ -363,11 +365,11 @@ export async function census({ root, port, lares: laresCmd, label = "" }) {
       // The text rides the filter's own entries; an entry too large for one page sheds it (`omitted`), and that one record reads
       // whole through `get title=… aperture=arc` (the fat grain: past a page the door's default leaves the text home, and an empty text
       // would hash two differing records alike).
-      const plain = readFilter(lares, ["get", `filter=${PLAIN_FILTER}`, `recipe=${recipe}`, "all=true", "fields=text", "max-bytes=262144", "json=true"]);
+      const plain = readFilter(lares, ["get", `filter=${PLAIN_FILTER}`, "all=true", "fields=text", "max-bytes=262144", "json=true"]);
       for (const entry of plain.entries ?? []) {
         let hash = `sha256:${sha256(String(entry.fields?.text ?? ""))}`;
         if ((entry.omitted ?? []).includes("text")) {
-          const got = read(lares, ["get", `title=${entry.title}`, `recipe=${recipe}`, "aperture=arc", "json=true"]);
+          const got = read(lares, ["get", `title=${entry.title}`, "aperture=arc", "json=true"]);
           // A TRUE POINTER answers its handle at every tiddler grain: the census hashes the handle's identity (its CID, else its
           // canonical address), never "". Any other record that answers no text at the fat grain refuses.
           const fields = got.tiddler?.fields ?? {};

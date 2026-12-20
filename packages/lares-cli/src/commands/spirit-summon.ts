@@ -19,6 +19,7 @@
  * The pure core (the shrine's naming, launch envelope, refusals) stands in `@lararium/mesh/spirit-summons`; the host process gate
  * stands in `tools/summon-launch.mjs`. This door keeps the door calls and the launch seam.
  */
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 import type { WakingStream } from "@lararium/mesh/spirit-unfold";
 import { PET_NAME_LAW, SpiritRefusal, aspectLineOf, fieldsAndHashOf, intentAsk, intentHeadingOf, shq, slotBody, tiddlersOf, titlesOf } from "@lararium/mesh/spirit-shrine";
 import {
@@ -130,7 +131,7 @@ async function landAsk(door: Door, title: string, fields: (asked: string) => Rec
   const next = fields(new Date().toISOString());
   const receipt = await door("forge", "tiddler-put", { recipe: FORGE_RECIPE, title, ...(live.hash !== null ? { base: live.hash } : {}), fields: next });
   const decision = String(receipt["decision"] ?? "");
-  if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("forge-ask-unlanded", `forge-ask-unlanded: the forge wiki answered ${decision || "nothing"} for ${title}; nothing asked. Read it, then run the same line again: \`lares get title=${shq(title)} recipe=${FORGE_RECIPE}\``, 4);
+  if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("forge-ask-unlanded", `forge-ask-unlanded: the forge wiki answered ${decision || "nothing"} for ${title}; nothing asked. Read it, then run the same line again: \`lares get title=${shq(wikiTitle(FORGE_RECIPE, title))}\``, 4);
   return { live: { ...live.fields, ...next }, prior };
 }
 
@@ -442,7 +443,7 @@ export async function summonInstance(args: ParsedArgs, ctx: SummonCtx): Promise<
   const stands = await fieldsAt(ctx, "summon", stream, FORGE_RECIPE);
   const breath = breathOf(stands.fields);
   const prompt = wakeLine(launch);
-  const read = `lares get title=${shq(stream)} recipe=${FORGE_RECIPE}`;
+  const read = `lares get title=${shq(wikiTitle(FORGE_RECIPE, stream))}`;
   // A MSG TO A BREATHING STREAM LANDS AND IS HEARD: the body breathing there (or the one the ask wakes) hears it through the ewer at
   // its next tool call; no second body starts. The answer names the record (`heard-pending`).
   if ((breath === "om" || breath === "ask") && whole !== null) {

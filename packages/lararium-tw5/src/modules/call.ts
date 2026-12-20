@@ -669,17 +669,19 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
 export function bindCall(reader: CallReader, address: string, carrier: string, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface = "console", now?: () => string, speak: CallSpeech = asGiven): Record<string, unknown> {
   const omitted = skinOmits(skinLine(skinLines(reader.textOf, carrier), surface));
   const all = takesLines(reader.textOf, carrier);
-  const lines = all.filter((r) => argOnSurface(r, surface, omitted));
+  // `rides/fold` names an arg the address fold already took, so it binds nowhere; `rides/inside` binds and no refusal offers it.
+  const lines = all.filter((r) => argOnSurface(r, surface, omitted) && r.params["rides"] !== "fold");
   const names = new Set(lines.map((r) => r.name));
+  const spoken = lines.filter((r) => r.params["rides"] !== "inside").map((r) => r.name);
   for (const key of Object.keys(params)) {
     if (names.has(key)) continue;
     // THE CURE NAMES A PARAM THE CALLER NEVER WROTE: a name already riding the call stays out of the candidates, so the cure
     // never moves the unknown param's value over a param the caller set (`mu=pentacle` never rewrites `to=`).
     // A name further than a typo's reach (two edits) offers no cure: a far guess reads as a value swap.
-    const guess = nearestName(key, [...names].filter((n) => params[n] === undefined));
+    const guess = nearestName(key, spoken.filter((n) => params[n] === undefined));
     const near = guess !== null && distance(key, guess) <= 2 ? guess : null;
     const { [key]: _drop, ...rest } = params;
-    throw new CallRefusal("param-unknown", `${bare(address)} takes no param "${key}"${near ? `; the nearest: ${near}` : ""} (its takes: ${[...names].join(" · ")})`,
+    throw new CallRefusal("param-unknown", `${bare(address)} takes no param "${key}"${near ? `; the nearest: ${near}` : ""} (its takes: ${spoken.join(" · ")})`,
       near ? cureCall(word, speak({ ...rest, [near]: params[key] })) : undefined);
   }
   const bound: Record<string, unknown> = surface === "cli" ? cliValuesOf(address, word, params, lines, speak) : { ...params };
