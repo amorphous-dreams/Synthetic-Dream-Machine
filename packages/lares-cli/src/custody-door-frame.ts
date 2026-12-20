@@ -42,8 +42,7 @@ export type CustodyDoorAnswer = Record<string, unknown> & { readonly op?: string
 /**
  * Send one custody frame to the vessel standing on this store. Resolves its answer, or `null` when no vessel
  * answers (no socket, a refused connect, a closed line with no answer). An unlock waits as long as the vessel
- * takes to compose again: nothing here times it out. The frame rides the one dial every call takes (vessel-dial.ts), so a host
- * command with a relay seated reaches the vessel; the answer settles at the vessel's end, since a relay ends and holds its half open.
+ * takes to compose again: nothing here times it out. The frame rides the one dial every call takes (vessel-dial.ts).
  */
 export function sendCustodyFrame(frame: CustodyFrame, dataDir?: string | null, signal?: AbortSignal): Promise<CustodyDoorAnswer | null> {
   const path = udsSocketPath(dataDir);
@@ -56,13 +55,11 @@ export function sendCustodyFrame(frame: CustodyFrame, dataDir?: string | null, s
     sock.once("connect", () => { sock.write(JSON.stringify(frame) + "\n"); });
     sock.on("data", (chunk: string) => { buf += chunk; });
     sock.once("error", () => settle(null));
-    const answer = (): void => {
+    sock.once("close", () => {
       const line = buf.split("\n")[0] ?? "";
       if (!line) { settle(null); return; }
       try { settle(JSON.parse(line) as CustodyDoorAnswer); } catch { settle(null); }
-    };
-    sock.once("end", () => { answer(); sock.destroy(); });
-    sock.once("close", answer);
+    });
   });
 }
 

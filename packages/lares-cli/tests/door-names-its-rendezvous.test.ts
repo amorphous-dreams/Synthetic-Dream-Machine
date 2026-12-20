@@ -8,32 +8,24 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
 import { DOOR_RENDEZVOUS, invokeLocal, udsSocketPresent } from "../src/local-connector.js";
-import { Duplex } from "node:stream";
 import { sendCustodyFrame } from "../src/custody-door-frame.js";
-import { seatDial } from "../src/vessel-dial.js";
+import { relaySocket, seatDial } from "../src/vessel-dial.js";
 
 afterEach(() => { seatDial(null); });
 
 describe("the door names its own rendezvous", () => {
-  /** A seated relay: it says connect, answers one line, then ends and holds its half open, as the docker relay does. */
-  const relay = (answer: string | null, heard: string[]) => (): never => {
-    const sock = new Duplex({
-      read() { /* the answer pushes */ },
-      write(chunk: Buffer, _encoding, done) { heard.push(chunk.toString("utf8")); if (answer !== null) this.push(answer + "\n"); this.push(null); done(); },
-    });
-    queueMicrotask(() => sock.emit("connect"));
-    return sock as never;
-  };
+  /** The relay every host call rides, its far side one node process: the hello, then `answer` to the first line, then it hangs up. */
+  const relay = (answer: string) => (): never => relaySocket({ command: process.execPath, args: ["-e",
+    `process.stdout.write(Buffer.concat([Buffer.from([6]),Buffer.from("-".repeat(64))]));process.stdin.once("data",(d)=>{process.stdout.write(${JSON.stringify(answer)}.replace("HEARD",JSON.stringify(String(d))),()=>process.exit(0))})`] }) as never;
 
-  test("a custody frame rides the seated relay, and its answer settles at the relay's end", async () => {
-    const heard: string[] = [];
-    seatDial(relay('{"op":"act","act":"face.resolve","result":{"face":1}}', heard));
-    expect(await sendCustodyFrame({ op: "act", act: "face.resolve", args: { worn: true } })).toEqual({ op: "act", act: "face.resolve", result: { face: 1 } });
-    expect(heard).toEqual(['{"op":"act","act":"face.resolve","args":{"worn":true}}\n']);
+  test("a custody frame rides the seated relay, and its answer settles where the vessel hangs up", async () => {
+    seatDial(relay('{"op":"act","result":{"heard":HEARD}}\n'));
+    expect(await sendCustodyFrame({ op: "act", act: "face.resolve", args: { worn: true } }))
+      .toEqual({ op: "act", result: { heard: '{"op":"act","act":"face.resolve","args":{"worn":true}}\n' } });
   });
 
-  test("a relay that ends with no answer reads as no vessel", async () => {
-    seatDial(relay(null, []));
+  test("a relay that hangs up with no answer reads as no vessel", async () => {
+    seatDial(relay(""));
     expect(await sendCustodyFrame({ op: "custody" })).toBeNull();
   });
 
