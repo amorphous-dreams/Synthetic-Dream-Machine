@@ -31,6 +31,13 @@ test("check-runs reads one page per look, pages a long answer, and names a recor
   assert.equal(paged.length, 101);
   assert.equal(page, 2);
 });
+test("check-runs waits for the final gate and ignores an older failed attempt", () => {
+  const job = (name, id, conclusion = "success") => ({ name, id, status: "completed", conclusion, details_url: "https://github.com/o/r/actions/runs/42/job/1" });
+  const jobs = [job("Scope", 1), job("Quick gates", 2, "failure"), job("Quick gates", 3), job("Test", 4), job("Witnesses", 5), job("Test cell a", 6)];
+  assert.equal(checkVerdict(jobs, "a".repeat(40)).state, "unread");
+  jobs.push(job("Ask for the full run", 7, "skipped"));
+  assert.equal(checkVerdict(jobs, "a".repeat(40)).state, "green");
+});
 function HEAD_FOR_CHECK() { return shaOf(RED_RUN); }
 
 test("CONTROL: the recording holds what the cases lean on — a running run, cancelled runs, and whole red runs", () => {

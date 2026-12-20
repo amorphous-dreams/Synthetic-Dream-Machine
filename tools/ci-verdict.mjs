@@ -108,7 +108,14 @@ export function checkVerdict(checks, head) {
   const runs = [...groups].filter(([, jobs]) => jobs.some((j) => j.name === "Scope" || j.name === "Quick gates"))
     .sort(([a], [b]) => BigInt(a) > BigInt(b) ? -1 : BigInt(a) < BigInt(b) ? 1 : 0);
   if (!runs.length) return { state: "unread", why: "no CI check run names this head" };
-  const [run, jobs] = runs[0];
+  const [run, allJobs] = runs[0];
+  // An Actions rerun can retain prior check runs under the same run id. The newest check for each job names its current attempt.
+  const latest = new Map();
+  for (const job of allJobs) {
+    const prior = latest.get(job.name);
+    if (!prior || BigInt(job.id ?? 0) > BigInt(prior.id ?? 0)) latest.set(job.name, job);
+  }
+  const jobs = [...latest.values()];
   const reds = jobs.filter((j) => RED.has(j.conclusion));
   const url = jobs.find((j) => j.details_url)?.details_url?.replace(/\/job\/\d+.*$/, "") ?? null;
   const base = { run: Number(run), url, head };
@@ -116,9 +123,11 @@ export function checkVerdict(checks, head) {
   if (jobs.some((j) => j.status !== "completed")) return { ...base, state: "unread", why: `run ${run} still has jobs in progress` };
   const view = { jobs: jobs.map((j) => ({ name: j.name, conclusion: j.conclusion })) };
   if (smallChecksOnly(view)) return { ...base, state: "unread", why: `run ${run} asked for the full run` };
-  if (jobs.some((j) => j.conclusion === "cancelled")) return { ...base, state: jobs.every((j) => !j.started_at) ? "cancelled" : "unread", why: `run ${run} was cancelled` };
+  if (jobs.some((j) => j.conclusion === "cancelled")) return { ...base, state: "cancelled", why: `run ${run} was cancelled` };
   if (scopedOut(view)) return { ...base, state: "unread", why: `run ${run} skipped its test cells and witnesses no whole verdict` };
-  if (!["Quick gates", "Test", "Witnesses"].every((name) => jobs.some((j) => j.name === name && j.conclusion === "success"))) return { ...base, state: "unread", why: `run ${run} has not completed its CI gates` };
+  if (!jobs.some((j) => CELL_JOB.test(j.name ?? "") && j.conclusion === "success")) return { ...base, state: "unread", why: `run ${run} has not run a test or witness cell` };
+  if (!jobs.some((j) => j.name === "Quick gates" && j.conclusion === "success") ||
+      !["Test", "Witnesses", ASK_JOB].every((name) => jobs.some((j) => j.name === name && ["success", "skipped"].includes(j.conclusion)))) return { ...base, state: "unread", why: `run ${run} has not completed its CI gates` };
   if (jobs.some((j) => !["success", "skipped", "neutral"].includes(j.conclusion))) return { ...base, state: "unread", why: `run ${run} has an unmeasured conclusion` };
   return { ...base, state: "green", why: `run ${run} completed successfully` };
 }
