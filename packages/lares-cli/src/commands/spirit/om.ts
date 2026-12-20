@@ -302,7 +302,10 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const below = [work?.line, owed?.line].filter((l): l is string => typeof l === "string");
   const weave = below.length === 0 ? woven : { ...woven, text: [woven.text, ...below].join("\n\n") };
   const fixed = (leadText?.length ?? 0) + testimony.join("\n").length + weave.text.length + 600 + (faceAnswered() === null ? 0 : 240);
-  const fold = await foldSpirit(args, pet, bound, ask.named ? null : Math.max(0, OM_CAP_CHARS - fixed));
+  const room = ask.named ? null : Math.max(0, OM_CAP_CHARS - fixed);
+  // A nonempty carrier cannot fit zero room. The ordinary descent therefore reaches pulse regardless of its size;
+  // ask that final rank once, preserving the original requested rank in the result. An absent card keeps the normal path.
+  const fold = await foldSpirit(args, pet, bound, room, card !== null && room === 0 ? "pulse" : bound.rank);
   // The wake closes on the span it speaks at: the named span, else the aperture a hand names, else the rank the wake bound.
   // Unnamed, it echoes the grain the wake rendered: the narrowest of the shrine's fold and the weave's fold, never the rank only asked.
   // A familiar's card carries its shrine whole at its own rank, so the carrier's narrower fold never narrows the span it speaks at.
