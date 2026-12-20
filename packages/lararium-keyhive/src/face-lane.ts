@@ -196,7 +196,7 @@ export function crossFaceReactor(
     const worn = wearing === "mounted" ? ports.mountedOrdinal() : wearing.handleIndex;
     if (target === worn) return routed(rest, ctx);
     if (!CROSS_FACE_READ_VERBS.has(verb)) {
-      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${target} while the session wears ${worn === null ? "no face" : `h${worn}`}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write through a target flag stays with the face it wears, so nothing moved; a put names the face's realm in its address (\`<face>:lar:///<path>\`) and leaves the record in that face's working layer at once, and a delete or any other write there needs that face worn (\`lares wear <n>\`).`);
+      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${target} while the session wears ${worn === null ? "no face" : `h${worn}`}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write through a target flag stays with the face it wears, so nothing moved; a put names the face's realm in its address (\`<face>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, and any other write there needs that face worn (\`lares wear <n>\`).`);
     }
     if (!ports.stands(target)) {
       throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${target} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);

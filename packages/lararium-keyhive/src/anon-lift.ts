@@ -53,6 +53,7 @@ import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import type { CatalogAccessor } from "@lararium/tw5";
 import type { FaceBagDoor } from "./face-bag-door.js";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
 /** The repo surface the lift needs: mint, read, flush and delete a document. */
 export interface LiftRepo {
@@ -392,7 +393,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const named = title.startsWith(FLOOR_SLOT_ROOT) ? floorSlotOf(title) : null;
       const fields = fieldsOf(record);
       const url = tiddlerText(record);
-      if (!named || named.kind !== "canon" || !fields || !url || !url.startsWith("automerge:") || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
+      if (!named || named.kind !== "canon" || !fields || !url || documentIdOfUrl(url) === null || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
       const key = wikiBagUri(named.slug);
       const { docId } = await args.faceDoor.mint(key, "admin");
       const handle = await args.catalog?.handle();
@@ -406,7 +407,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
         });
       }
       await canon.floor.remove(title, `anon-lift-canon-${named.slug.slice(0, 12)}`);
-      canon.lifted(named.slug, url.slice("automerge:".length));
+      canon.lifted(named.slug, documentIdOfUrl(url)!);
       moved.push(title);
     }
   }

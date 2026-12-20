@@ -26,7 +26,8 @@ import { materializeSharedLarDoc } from "./deterministic-doc.js";
 import { CATALOG_CORPUS_PREFIX, CATALOG_DOC_URI, CROSSROADS_DOC_URI, DAEMON_BAG_ID, LARARIUM_DOC_URI, LARES_DOC_URI, FLOOR_DOC_URI, bagUri, isBagId, recipeUri, wikiUri } from "./lar-uris.js";
 import { storedRecord } from "./stored-record.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
-import { ownEntry, plainField, plainRecordOrNull, type StoredLarRecord } from "./stored-value.js";
+import { ownEntry, plainField, plainRecordOrNull, storedDeleted, type StoredLarRecord } from "./stored-value.js";
+import { mergeRecord, type MutableLarTiddlerRecord } from "./automerge-doc-store/merge.js";
 
 /** The half of the split catalog an entry rests on: `floor` (F, public) or `face` (D, the lit face's own). */
 export type CatalogHalf = "floor" | "face";
@@ -302,7 +303,11 @@ function routedDraft(fd: LarDoc, dd: LarDoc, onFace?: () => void): LarDoc {
       const into = halfOf(prop, value as StoredLarRecord);
       const other = into === dd ? fd : dd;
       if (into === dd) onFace?.();
-      into.tiddlers[prop] = storedRecord(value as StoredLarRecord);
+      // AN ENTRY THAT STAYS ON ITS HALF MERGES FIELD BY FIELD, so two devices writing it at once each keep the field they moved;
+      // one new to this half lands whole.
+      const held = ownEntry(into.tiddlers, prop), next = plainRecordOrNull(value as StoredLarRecord);
+      if (held && next && !storedDeleted(held)) mergeRecord(held as MutableLarTiddlerRecord, next, false);
+      else into.tiddlers[prop] = storedRecord(value as StoredLarRecord);
       if (Object.hasOwn(other.tiddlers, prop)) delete other.tiddlers[prop];
       return true;
     },

@@ -31,7 +31,9 @@ import { islandWaveShore, openWaveChannel } from "../src/wave-shore.js";
 import { type DocHandle, type Repo as RepoType } from "@lararium/mesh/automerge";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { floorBagOfTiddlers } from "@lararium/mesh/floor-bag";
-import { LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { CATALOG_DOC_URI, LARES_DOC_URI } from "@lararium/mesh/lar-uris";
+import { nameInCatalog } from "@lararium/mesh/catalog-entry";
+import { CATALOG_READ_ONLY, CATALOG_SLUG } from "../src/catalog-wiki.js";
 import { houseCanonIsHousehold, houseCanonSlugsSeated, seatHouseCanon } from "@lararium/mesh/kahu-canon-reach";
 import { composeWikiEngineSource, wikiEngines, type WikiEngineDeps } from "../src/wiki-engine.js";
 import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiActionReactor, makeWikiFilterReactor, makeWikiRenderOutReactor, makeWikiStatusReactor } from "../src/tiddler-verbs.js";
@@ -122,6 +124,29 @@ describe.skipIf(wikiSkip)(`every wiki its engine${skipNote}`, () => {
     const status = await makeWikiStatusReactor(opts)({ recipe: TW5_DOCS_SLUG }, denied);
     expect(status["layers"], "the library reads freely, and its status says so").toEqual(expect.arrayContaining([expect.objectContaining({ bag: TW5_DOCS_BAG, read: true, write: false })]));
     await expect(makeTiddlerPutReactor(opts)({ recipe: TW5_DOCS_SLUG, title: "No", text: "no" }, ctx())).rejects.toMatchObject({ reason: TW5_DOCS_READ_ONLY });
+  }, 60_000);
+
+  test("C1 RED: the catalog answers at its own address: it lists what stands, hears a wiki made after, withholds every document id, and refuses a save by name", async () => {
+    const w = sharedWiki({ recipe: false, standing: [], canon: false, writeSlot: null });
+    const catalog = w.repo.create<LarDoc>(emptyLarDoc());
+    const garden = wikiBagUri("garden"), hidden = wikiBagUri("hidden"), later = wikiBagUri("later");
+    nameInCatalog(catalog, garden, "automerge:garden", { kind: "registry", "cap-tier": "public", "keyhive-doc-id": "abc" }, "test");
+    nameInCatalog(catalog, hidden, "automerge:hidden", { kind: "private-synced" }, "test");
+    const deps: WikiEngineDeps = { ...w.deps, catalog: async () => new AutomergeDocStore(catalog, CATALOG_DOC_URI) };
+    const engines = wikiEngines((slug, need) => composeWikiEngineSource(deps, slug, need), { seatOf: async () => "working" }); downs.push(() => engines.dropAll());
+    const opts = { composite: null as never, tw5: null as never, wikis: engines };
+    const got = await makeTiddlerGetReactor(opts)({ recipe: CATALOG_SLUG, title: garden, aperture: "arc" }, ctx());
+    expect(got).toMatchObject({ recipe: CATALOG_SLUG, tiddler: { fields: { title: garden, "cap-tier": "public" }, bag: CATALOG_DOC_URI } });
+    expect(JSON.stringify(got)).not.toMatch(/automerge:|keyhive-doc-id/);
+    const list = async () => (await makeWikiFilterReactor(opts)({ recipe: CATALOG_SLUG, filter: "[field:kind[registry]]" }, ctx())).titles;
+    expect(await list()).toEqual([garden]);
+    expect((await makeWikiFilterReactor(opts)({ recipe: CATALOG_SLUG, filter: "[title[" + hidden + "]is[tiddler]]" }, ctx())).titles).toEqual([]);
+    nameInCatalog(catalog, later, "automerge:later", { kind: "registry" }, "test");
+    for (let i = 0; i < 400 && !((await list()) as string[]).includes(later); i++) await turns(4);
+    expect(await list()).toEqual(expect.arrayContaining([garden, later]));
+    for (const named of [{ recipe: CATALOG_SLUG }, { bag: CATALOG_DOC_URI }]) {
+      await expect(makeTiddlerPutReactor(opts)({ ...named, title: garden, text: "no" }, ctx())).rejects.toMatchObject({ reason: CATALOG_READ_ONLY });
+    }
   }, 60_000);
 
   test("W1 RED: a named wiki's engine reads its canon by reference and the shared working layer, and a put lands in the working document", async () => {

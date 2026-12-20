@@ -664,14 +664,11 @@ describe("the home radius", () => {
     expect([none.status, none.stdout]).toEqual([0, ""]);
   });
 
-  it("Codex's trust hash: the house computes the hash Codex 0.178's own hooks/list answered (2026-12-16), and the lanai's copy welds to it", async () => {
+  it("Codex's trust hash: the house computes the hash Codex 0.178's own hooks/list answered (2026-12-16)", () => {
     expect(codexHookHash("SessionStart", "/x/a.sh", 10)).toBe("sha256:81db81f211784850e92036b0758442835f1b49e960618176431fa6ae23d77784");
     expect(codexHookHash("SessionStart", "/x/a.sh", 11)).toBe("sha256:963235bc009b11fa9aad5b07a4c1074d9b52ea353b211a59dbc9d9a45cf229b0");
     expect(codexHookHash("Stop", "/x/a.sh", 10)).toBe("sha256:d8d082dfb3d2ccdebe66b9b5d21598a5cb15f0f5b3a199234126b448f14fd5c9");
     expect(codexHookHash("SessionStart", "/x/b.sh", 10)).toBe("sha256:c6e64e43cf400179bd938e7526f508321585d8e15da9f5e6f1ec1debc2e5a61c");
-    const lanai = await import(join(REPO, "tools/summon-launch.mjs")) as { codexHookHash: typeof codexHookHash; CODEX_OM_TIMEOUT: number };
-    expect(lanai.codexHookHash("SessionStart", "node \"/a b/h.mjs\"", 14)).toBe(codexHookHash("SessionStart", "node \"/a b/h.mjs\"", 14));
-    expect(lanai.CODEX_OM_TIMEOUT).toBe(declared(REPO).home.find((s) => s.id === "codex.om-hook")!["timeout"]);
   });
 
   it("Codex's trust re-hashes a changed command in place, and seats nothing where the house's block stands absent", () => {

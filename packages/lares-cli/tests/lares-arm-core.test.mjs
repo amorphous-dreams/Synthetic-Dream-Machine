@@ -62,7 +62,7 @@ test("the report: the last assistant message, else the arm's hand-back, else its
 
 test("an arm's stream rests at home under its pet's shrine on its bearing, and its address reads as a summoned wake the way a launch's does", () => {
   assert.equal(armStreamOf("iris", "iris.arm.wakes"), ADDRESS);
-  assert.deepEqual(summonedWake({ LARES_SUMMONED: `iris@${ADDRESS}` }), { pet: "iris", stream: ADDRESS });
+  assert.deepEqual(summonedWake({ LARES_SUMMONED: `iris@${ADDRESS}` }), { pet: "iris", stream: ADDRESS, handed: false });
   const at = summonedOf({ LARES_SUMMONED: `iris@${ADDRESS}` });
   assert.equal(at.bearing, "iris.arm.wakes");
   assert.equal(at.title, ADDRESS);

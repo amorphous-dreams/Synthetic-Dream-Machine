@@ -814,7 +814,7 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 * ''The CLI hand'' ~ `bin.lares` links `lares` onto the home's PATH; `claude.doors-allow` lets Claude run it (`Bash(lares:*)`).
 * ''The seat'' ~ `claude.mcp-seat`, `codex.mcp-seat`, `copilot.mcp-seat`, `vscode.mcp-seat`, each naming `lares mcp aho`; `codex.mcp-eager` starts Codex's seat with the session, since Codex 0.178 lists a lazily started server's tools only once the model asks for them by name.
-* ''Where the tunnel cannot reach'' ~ a lanai room stands a fresh harness home per stream (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`), so its launch argv carries both hands itself (`tools/summon-launch.mjs`). A Codex lanai room keeps one hook, the wake: its launch leaves hooks on (apps and plugins off), and the room writes its own `config.toml` holding `codex.om-hook`'s twin and Codex's trust record for it (`lanaiCodexConfig`), so no other hook stands in the room and no launch bypasses trust. A forge body's `~/.codex`, `~/.claude` and `~/.copilot` bind the host's own, so the host's `lares home tend` tends them. Its `~/.claude.json` stands unbound, so its Claude launch names the seat by `--mcp-config`.
+* ''Where the tunnel cannot reach'' ~ a lanai room stands a fresh harness home per stream (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`), so its launch argv carries both hands itself (`tools/summon-launch.mjs`). A lanai room keeps no hook of its own for the wake: its launcher says om as the forge's does, and the card rides the body's first turn (apps and plugins stay off). A forge body's `~/.codex`, `~/.claude` and `~/.copilot` bind the host's own, so the host's `lares home tend` tends them. Its `~/.claude.json` stands unbound, so its Claude launch names the seat by `--mcp-config`.
 * ''The witness'' ~ `tools/summon-launch.test.mjs` reads every launch shape, and `packages/lares-cli/tests/reality-tunnel.test.ts` reads this fence, for both hands: the seat named and started eager, and the CLI reachable.
 
 <<~/ahu>>
@@ -846,6 +846,6 @@ A fire that wakes into the house ends through `lares spirit hum <pet> bearing=<h
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;XCmiMSUp6jcZJavGap9TK0pnlfdhL1igZfI5zrIMU4M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;agV6k0j5wKqa7Lfyl0zEGwoFGMHK9drMrHdcaYBg6uk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

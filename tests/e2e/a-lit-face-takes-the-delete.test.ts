@@ -1,0 +1,140 @@
+/**
+ * LEAD RUNS: this suite stands a staged daemon with two faces.
+ * e2e/a-lit-face-takes-the-delete — A DELETE AT ANOTHER FACE'S DESK LANDS, OVER A REAL STAGED DAEMON
+ * (lar:///ha.ka.ba/memory/rulings/the-lock-is-the-gate, lar:///ha.ka.ba/memory/rulings/a-face-leaves-things-for-another-at-once).
+ *
+ * The steward (h0) deletes a page at the engineer's daemon wiki through `engineer:lar:///<page>`, on the road a leave takes (seat, writer, open).
+ * No person's hand sits in this walk.
+ *
+ *   D1  both lit: the delete lands at once; the engineer reads the page gone
+ *   D2  the engineer locked: the delete rests owed on the steward's plane and removes nothing while the engineer sleeps; the engineer lights and it acts
+ *   D3  the page moved since the version the delete read: the delete refuses by name (delete-conflict) and the engineer's newer words stand
+ *   D4  a wiki the engineer holds no seat in refuses by its name
+ *
+ * Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
+ */
+import { describe, test, expect, beforeAll, afterAll } from "vitest";
+import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
+import { join } from "node:path";
+import { openStaged, awaitRendezvous, foundStagedHearth, stageDir, type CliResult, type LarInstance } from "../harness/instance.js";
+
+const REPO_ROOT = new URL("../..", import.meta.url).pathname;
+const CLI_BIN = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
+const NODE_DIST = join(REPO_ROOT, "packages/lararium-node/dist/src/index.js");
+const TEST_DOOR = join(REPO_ROOT, "tools/unlock-test-custody.mjs");
+const PID = process.pid;
+
+const gaps = [CLI_BIN, NODE_DIST].filter((p) => !existsSync(p)).map((p) => `built ${p} (pnpm build)`);
+if (process.env["LAR_TARGET"] === "live") gaps.push("a STAGED target: this walk writes, and never writes to a live hearth");
+if (gaps.length > 0) console.error(`a-lit-face-takes-the-delete: SKIPPED, missing ${gaps.join("; ")}`);
+
+const T0 = Date.now();
+const mark = (what: string): void => console.log(`[walk +${Math.round((Date.now() - T0) / 1000)}s] ${what}`);
+/** A step that outlasts its bound names itself and fails the test: a hang reads as one named line within the bound, never a silent wait. */
+const bound = async <T,>(what: string, pending: Promise<T>, ms: number): Promise<T> => {
+  let timer: NodeJS.Timeout | undefined;
+  const hung = new Promise<never>((_, reject) => { timer = setTimeout(() => { mark(`HUNG at ${what} past ${ms / 1000}s`); reject(new Error(`HUNG at ${what} past ${ms / 1000}s`)); }, ms); });
+  try { const out = await Promise.race([pending, hung]); mark(`${what}: done`); return out; } finally { clearTimeout(timer); }
+};
+const said = (r: CliResult): string => `${r.stdout}\n${r.stderr}`.trim();
+const say = (what: string, r: CliResult): void => console.log(`[walk] ${what} (rc ${r.code}): ${said(r).split("\n").slice(0, 6).join(" | ")}`);
+
+let lar: LarInstance;
+let priorHome: string | undefined;
+let door: { unlockTestCustody: (root: string, act?: string, face?: number) => Promise<Record<string, unknown> | null> };
+const wear = async (face: number): Promise<void> => {
+  const a = await bound(`wear h${face}`, door.unlockTestCustody(lar.root, "unlock", face), 150_000);
+  console.log(`[walk] the test door wears h${face}: ${JSON.stringify({ wears: a?.["wears"], reading: a?.["reading"], held: a?.["held"] })}`);
+  expect(a?.["wears"]).toBe(face);
+};
+const lock = async (face: number): Promise<void> => {
+  const a = await bound(`lock h${face}`, door.unlockTestCustody(lar.root, "lock", face), 60_000);
+  console.log(`[walk] the test door locks h${face}: ${JSON.stringify(a)}`);
+};
+const pageOf = (name: string) => `ha.ka.ba/probe/owed-${name}-${PID}`;
+const read1 = (name: string) => bound(`get ${name}`, lar.cli(["get", `title=lar:///${pageOf(name)}`, "json=false"]), 90_000);
+
+const hashIn = (r: CliResult): string => { const m = /base: (sha256-[\w-]+)/.exec(said(r)); if (!m) throw new Error(`no base in: ${said(r)}`); return m[1]!; };
+const own = (name: string, words: string, create: boolean) => bound(`h1 puts ${name}`, lar.cli(["put", `title=lar:///${pageOf(name)}`, `text=${words}`, ...(create ? ["create=true"] : []), "json=false"]), 90_000);
+const del = (name: string, base?: string) => bound(`delete for engineer (${name})`, lar.cli(["delete", `title=engineer:lar:///${pageOf(name)}`, ...(base === undefined ? [] : [`base=${base}`]), "json=false"]), 90_000);
+
+describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
+  beforeAll(async () => {
+    const root = mkdtempSync(join(stageDir(), "lares-delete-"));
+    priorHome = process.env["HOME"];
+    process.env["HOME"] = join(root, "home");
+    mkdirSync(process.env["HOME"], { recursive: true });
+    lar = await openStaged({ root, tag: "delete-leave", found: async (cli, staged) => { await foundStagedHearth(cli, staged, "steward", ["engineer"]); } });
+    if (!(await awaitRendezvous(lar))) throw new Error(`the staged daemon reached live but bound no rendezvous:\n${lar.bootLog().slice(-800)}`);
+    const p = await lar.cli(["persona", "new", "1", "name=engineer", "json=true"]);
+    if (p.code !== 0) throw new Error(`persona 1 failed (${p.code})\n${p.stdout.slice(-400)}\n${p.stderr.slice(-800)}`);
+    door = await import(TEST_DOOR) as typeof door;
+  }, 300_000);
+
+  afterAll(async () => {
+    await lar?.stop();
+    if (priorHome === undefined) delete process.env["HOME"]; else process.env["HOME"] = priorHome;
+  });
+
+  test("D1: both lit: the delete naming the base it read lands, and the engineer reads the page gone", async () => {
+    await wear(0); await wear(1);
+    const words = `the engineer's page ${PID}`;
+    const first = await own("d1", words, true);
+    const read = hashIn(first);
+    await wear(0);
+    const gone = await del("d1", read);
+    say("h0 deletes through the visit", gone);
+    expect(gone.code, said(gone)).toBe(0);
+    expect(said(gone)).toMatch(/landed/);
+    await wear(1);
+    const back = await read1("d1");
+    say("h1 reads the page", back);
+    expect(said(back), "the page left").not.toContain(words);
+    await wear(0);
+  }, 900_000);
+
+  test("D2: the engineer locked: the delete rests owed and removes nothing while it sleeps; the engineer lights and the delete acts", async () => {
+    await wear(0); await wear(1);
+    const words = `the owed page ${PID}`;
+    const first = await own("d2", words, true);
+    const read = hashIn(first);
+    await wear(0);
+    await lock(1);
+    const gone = await del("d2", read);
+    say("h0 deletes for the locked engineer", gone);
+    expect(said(gone)).toMatch(/owed/);
+    await wear(1);
+    // The owed word crosses when both faces stand lit; the page reads gone at the engineer's light.
+    let back = await read1("d2");
+    for (let tries = 0; tries < 40 && said(back).includes(words); tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); back = await read1("d2"); }
+    say("h1 reads the page", back);
+    expect(said(back), "the owed delete acted at the light").not.toContain(words);
+    await wear(0);
+  }, 900_000);
+
+  test("D3: the page moved since the version the delete read: the delete refuses by name and the engineer's newer words stand", async () => {
+    await wear(0); await wear(1);
+    const first = await own("d3", `read by the steward ${PID}`, true);
+    const read = hashIn(first);
+    const moved = `the engineer moved the page ${PID}`;
+    await own("d3", moved, false);
+    await wear(0);
+    const gone = await del("d3", read);
+    say("h0 deletes at the stale base", gone);
+    expect(gone.code, said(gone)).not.toBe(0);
+    expect(said(gone)).toMatch(/delete-conflict/);
+    await wear(1);
+    const back = await read1("d3");
+    say("h1 reads the page", back);
+    expect(said(back), "the newer words stand").toContain(moved);
+    await wear(0);
+  }, 900_000);
+
+  test("D4: a wiki the engineer holds no seat in refuses by its name", async () => {
+    await wear(0);
+    const ghost = await bound("delete at a wiki with no seat", lar.cli(["delete", `title=engineer:lar://ghost/${pageOf("d4")}`, "json=false"]), 90_000);
+    say("h0 deletes in a wiki the engineer holds no seat in", ghost);
+    expect(ghost.code).not.toBe(0);
+    expect(said(ghost)).toMatch(/cross-face-wiki-(unseated|unreached)|votum-bag-unheld|no seat/);
+  }, 300_000);
+});

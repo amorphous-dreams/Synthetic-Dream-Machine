@@ -16,7 +16,7 @@ import { describe, expect, test } from "vitest";
 import { deriveRegisterBags } from "../src/register-bags.js";
 import { isFaceScopedBag, faceTagOfBag, personaBagIdFor, personaScopeTag, personaSelvesBagIdFor } from "../src/persona-scope.js";
 import { selvesRecordBagOf, selvesRecordOf, selvesRestOf } from "../src/persona-planes.js";
-import { documentIdOfUrl } from "../src/sealed-rest.js";
+import { documentIdOfUrl } from "../src/document-id.js";
 
 const WORK = "a0".repeat(16), PLAY = "b1".repeat(16), QUIET = "c2".repeat(16);
 const PETNAME = "the-quiet-face";

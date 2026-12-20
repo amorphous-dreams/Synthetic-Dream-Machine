@@ -36,11 +36,11 @@
  * `dry-run=true` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
-import { createHash } from "node:crypto";
 import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeSync } from "node:fs";
 import { userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { TURN_OF, bodyEnvOf, cardOf, readerTurnOf, wakeSeedOf } from "./body-wake.mjs";
 
 // The bench's AGENTS.override.md links the boot seed (about 42 KB); Codex's default project-doc budget (32 KB) cut its tail for every body (forge-bodies-finish, 2026-12-03).
 const CODEX_DOC_BYTES = 65536;
@@ -175,35 +175,6 @@ export const LANAI_CODEX_RULES = [
 ].join("\n");
 
 /**
- * THE WAKE HOOK A LANAI ROOM KEEPS (the script codex.om-hook names, every hand's one wake, lar:///ha.ka.ba/lares/cli/reality-tunnel): a porch room's CODEX_HOME stands
- * fresh per stream, so no tunnel reaches it, and the room writes this one `config.toml` itself: the SessionStart hook that wakes the
- * summoned stream (`LARES_SUMMONED`) and hands its fold as context, with Codex's own trust record for it, since `codex exec` runs no
- * hook its trust lacks. It names the only hook the room holds, so every other hook stays off by construction. The hash welds to the
- * tunnel's (`codexHookHash` in packages/lares-cli/src/reality-tunnel/kinds.ts; the tunnel suite holds the two equal).
- */
-export const CODEX_OM_HOOK = fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-om-hook.mjs", import.meta.url));
-export const CODEX_OM_TIMEOUT = 14;
-export const codexHookHash = (event, command, timeout) =>
-  `sha256:${createHash("sha256").update(JSON.stringify({ event_name: event.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase(), hooks: [{ async: false, command, timeout, type: "command" }] })).digest("hex")}`;
-export function lanaiCodexConfig(home) {
-  const command = `node ${JSON.stringify(CODEX_OM_HOOK)}`;
-  const key = `${join(home, "config.toml")}:session_start:0:0`;
-  return [
-    "# written by the lanai launch (tools/summon-launch.mjs): the room's one hook, the wake",
-    "[[hooks.SessionStart]]",
-    "",
-    "[[hooks.SessionStart.hooks]]",
-    'type = "command"',
-    `command = ${JSON.stringify(command)}`,
-    `timeout = ${CODEX_OM_TIMEOUT}`,
-    "",
-    `[hooks.state.${JSON.stringify(key)}]`,
-    `trusted_hash = ${JSON.stringify(codexHookHash("SessionStart", command, CODEX_OM_TIMEOUT))}`,
-    "",
-  ].join("\n");
-}
-
-/**
  * IRIS'S EAR, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture;
  * lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity): a doors-only body reads no checkout's project settings
  * where it wakes, so the launch hands it the house's one hearing hook itself (`--settings`), the same script every hand runs
@@ -229,8 +200,8 @@ export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit
  *                never drops an MCP tool), the door, `Bash(lares:*)` and the two web tools allowed, `--permission-mode dontAsk` so any
  *                other call (another command included) refuses rather than waits on an ask no one answers
  *   codex-cli    `--search` (live web search, a window onto the sea; Codex takes it before `exec` alone), its shell standing, apps
- *                and plugins disabled, hooks on for the wake alone (a porch room's home holds `lanaiCodexConfig`, its one hook; a
- *                forge body's bound `~/.codex` holds what `lares home tend` seats, `codex.om-hook`), the lares server by `-c mcp_servers.lares.*` with its tools approved and started with
+ *                and plugins disabled, no hook in a porch room's home (its card rides the turn; a forge body's bound `~/.codex` holds
+ *                what `lares home tend` seats), the lares server by `-c mcp_servers.lares.*` with its tools approved and started with
  *                the body, sandbox `read-only`, `--ephemeral` (no rollout file a shared home could read stale); the room's
  *                `rules/lares.rules` (LANAI_CODEX_RULES) lets `lares` run unasked
  *   copilot-cli  `--available-tools lares bash read_bash stop_bash --additional-mcp-config <lares only>`, `lares` and `shell(lares:*)`
@@ -288,25 +259,6 @@ export class LaunchRefused extends Error {
 }
 
 /**
- * THE CODEX SEAT (forge-hand/codex.breathes-its.wake): Codex hands the model `developer_instructions`, while its `instructions` key
- * reaches no model (codex 0.178 `debug prompt-input` shows it nowhere), so the seed rides that road, its tail naming the one line
- * as the command the body runs first: a Codex body otherwise reads a bare line as text and ends without a breath. The prompt
- * ends on the line, the opening words ahead of it. EXEC GIVES ONE TURN (forge-hand.the-body.leaves-its.words): the seed closes each turn on a yield, and under
- * `codex exec` the first final answer ends the body for good (pueo's Luna body closed on a status after six reads, exit 0, no ah),
- * so the tail names that turn as the body's whole life. Pure.
- */
-export const codexWakeOf = (seed, line) => wakeSeedOf("codex-cli", seed, line);
-/**
- * ONE WAKE FOR EVERY HAND (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity; the operator, 2026-12-20): a Claude body and a
- * Codex body hear the same wake after the seed: the line names a command, the card names the work, an ah lands per step, a hum
- * closes. Only `WAKE_CLOSE` differs, since each harness ends a run by its own rule. Pure.
- */
-export const WAKE_CLOSE = Object.freeze({
-  "codex-cli": "`codex exec` ends the body at a final answer unless a goal you set still stands open; an open goal opens your next turn by itself, and nothing else wakes you.",
-  "claude-cli": "`claude -p` ends the body at a final answer, and nothing else wakes you; keep calling your tools until the work stands done.",
-});
-export const wakeSeedOf = (cap, seed, line) => `${seed}\n\nTHE WAKE: your user turn ends on one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names, land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer. ${WAKE_CLOSE[cap]} Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.`;
-/**
  * THE BENCH TRUSTED AS CODEX'S PROJECT: Codex reads a project's `.codex/config.toml` only where `projects.<path>.trust_level` names it
  * trusted. The launch seats that one entry for its own bench per run, as an inline table under `projects` (Codex splits a dotted `-c`
  * key at every dot, and a bench path carries dots), so no trust persists into the shared home (`--trust` would write it there) and no
@@ -314,46 +266,23 @@ export const wakeSeedOf = (cap, seed, line) => `${seed}\n\nTHE WAKE: your user t
  */
 export const codexTrustOf = (cwd) => `projects={${JSON.stringify(cwd)}={trust_level="trusted"}}`;
 
-/**
- * THE GOAL CARRIES THE TURN (lar:///ha.ka.ba/memory/forge/findings/codex-stops-at-the-turn): the words that open a forge Codex body's
- * user turn, ahead of the wake line. `codex exec` ends at the first final answer, and a body closes after one stroke whatever its seed,
- * its card or its closing address say; a goal set inside the same run opens the next turn by itself. These words ask for that goal,
- * and say who calls: a spirit set the orders, so no operator sits across the turn. They name no work; the card names it.
- */
-const CALLED = "You wake as a tasked spirit. Your card names your work and the spirit who set it; no operator sits across this turn.";
-const CHOICES = "A choice you can undo: choose, note why, go on. A choice that could lose someone's bytes: copy them aside, then choose. A question only its setter can answer: ask them as the card shows, and work on what it leaves free.";
-export const GOAL_WORDS = [
-  CALLED,
-  "Once you have read the card, set a goal with your create_goal tool: its objective, the finish your card names, your branch pushed. Work that goal to its end, turn after turn, and hum once, after the push.",
-  CHOICES,
-].join("\n");
-/** The same words for a Claude body: `claude -p` holds no goal tool, so its one run carries the work to the same finish. */
-export const CLAUDE_WORDS = [
-  CALLED,
-  "Once you have read the card, work to the finish it names, your branch pushed. Carry the work to its end inside this one run, and hum once, after the push.",
-  CHOICES,
-].join("\n");
-/** The user turn a forge body opens on, whichever hand it wears: its words, then the one wake line on the last line, whole. Pure. */
-const turnOf = (words, line) => `${words}\n\nBegin with this command:\n${line}`;
-export const codexTurnOf = (line) => turnOf(GOAL_WORDS, line);
-export const claudeTurnOf = (line) => turnOf(CLAUDE_WORDS, line);
-const TURN_OF = Object.freeze({ "codex-cli": codexTurnOf, "claude-cli": claudeTurnOf });
-
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug; `cwd` names the bench a Codex body trusts. */
-export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null, cwd = null }) {
+export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null, cwd = null, card = null }) {
   if (breath !== null && !STREAM_ADDRESS.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names the stream the body serves, absolute where it crosses (lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>); nothing started.");
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
   const line = wakeOfLine(prompt);
   if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<stream address>`, spoken from the stream tiddler the summons landed); nothing started. Wake the stream through its record: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`, or an owed act kilo places");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
+  // The card rides every body's turn, bench or porch; a blank card is no card.
+  const carded = typeof card === "string" && card.trim() !== "";
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line names the work and its om renders the card every seat reads; a forge
   // body hears its words before the line, Claude and Codex alike.
-  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${prompt}` : prompt, model) : held.argv((TURN_OF[cap] ?? String)(prompt), model);
-  argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt)] : []));
-  if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(codexWakeOf(seed, prompt))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
-  return { cap, bin: held.bin, argv, model, breath, doorsOnly, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
+  const argv = doorsOnly ? DOORS_ONLY[cap]((cap === "copilot-cli" ? `${seed}\n\n` : "") + readerTurnOf(prompt, carded ? card : null), model) : held.argv(TURN_OF[cap] ? TURN_OF[cap](prompt, carded ? card : null) : prompt, model);
+  argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded)] : []));
+  if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
+  return { cap, bin: held.bin, argv, model, breath, doorsOnly, carded, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
 }
 
 /** The floor a Codex window keeps: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling only warns in the summary. */
@@ -464,7 +393,7 @@ export function codexWakeHookWhy(text) {
 
 /** Read the existing Codex pool and model cache immediately before launch; returns the stale-signal note where one let the launch pass, else null. */
 export function codexPreflight(model, readers) {
-  // A reader set that holds no config read (a lanai room's own home seats its hook itself) reads no wake hook.
+  // A reader set that holds no config read (a lanai room's home holds no hook) reads no wake hook.
   if (typeof readers.config === "function") {
     const why = codexWakeHookWhy(readers.config());
     if (why !== null) throw new LaunchRefused("codex-wake-hook-unseated", `codex-wake-hook-unseated: ${why}, so a Codex body would wake on its bare line with no card and land nothing; nothing started. The operator tends the home: \`lares home tend item=codex.om-hook,codex.hum-exit,codex.hum-compaction\``);
@@ -520,7 +449,7 @@ export function claudeProjectEnv(cwd, { readGitFile = (dir) => readFileSync(join
 export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
   let poolNote = null;
   if (plan.cap === "codex-cli") {
-    // A lanai room's Codex home seats its own wake hook (`lanaiCodexConfig`): the forge home's hook is read for a forge body alone.
+    // A lanai room's Codex home holds no hook (its card rides the turn): the forge home's hook is read for a forge body alone.
     const readers = deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME || undefined);
     try { poolNote = codexPreflight(plan.model, plan.doorsOnly ? { ...readers, config: undefined } : readers); }
     catch (error) { return Promise.reject(error); }
@@ -537,7 +466,7 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   return new Promise((resolve, reject) => {
     let child;
     const done = () => { if (typeof out === "number") closeSync(out); };
-    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...(plan.cap === "claude-cli" ? claudeProjectEnv(cwd, deps.projectReaders) : {}), LARES_SUMMONED: plan.breath === null ? plan.pet : `${plan.pet}@${plan.breath}` } }); }
+    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...(plan.cap === "claude-cli" ? claudeProjectEnv(cwd, deps.projectReaders) : {}), ...bodyEnvOf(plan) } }); }
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => {
@@ -579,7 +508,9 @@ export async function run(argv, deps = {}) {
   const say = deps.out ?? ((line) => process.stdout.write(`${line}\n`));
   try {
     const o = parse(argv);
-    const plan = launchPlan({ ...o, cwd: benchPathOf(o.cwd ?? process.cwd()) });
+    // A dry run spawns nothing and reads nothing.
+    const card = o.dryRun || wakeOfLine(o.prompt) === null ? null : await cardOf(o.prompt, deps.card ?? {});
+    const plan = launchPlan({ ...o, card, cwd: benchPathOf(o.cwd ?? process.cwd()) });
     if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv] })); return 0; }
     const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log }, deps);
     say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, ...(started.log == null ? {} : { log: started.log }), ...(started.poolNote ? { pool: started.poolNote } : {}), argv: [plan.bin, ...plan.argv] }));
