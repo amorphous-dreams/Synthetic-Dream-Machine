@@ -238,7 +238,7 @@ import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
 import { slotAnnouncer } from "./slot-announcer.js";
-import { makeLitFaceDocs, makeLitFaceTarget, type LitFace } from "./lit-face-target.js";
+import { makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
 import { bootFromSet, composeCrossFaceViewSource, composeSiblingEngineSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { type FaceJoinSummons } from "./face-join.js";
 import { answerFleetSeatDuties, type FleetSeatFacts } from "./fleet-seat-duties.js";
@@ -710,11 +710,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const act = leaveAct(input.face, input.ctx);
     const entry = { vowerGroup, bag, args: base, act };
     const holderGroup = input.dark || input.ordinal === null ? null : groupOfLit(input.ordinal);
-    // NOT BUILT YET (an owed road, never law): the island resolves an unmounted face's daemon slots and canon alone, so a lit face's named
-    // wiki reaches no working-layer store from here. The refusal says so and names the first cure, the face's daemon wiki.
-    if (input.wiki !== null && holderGroup !== null && holderGroup !== daemonAuth.personaGroupId) {
-      return { status: "refused", reason: "leave-named-wiki-unreached", detail: `leave-named-wiki-unreached: a leave at ${input.face}'s named wiki stands not built yet, and nothing left; the face's daemon wiki takes it today (\`${input.face}:lar:///<path>\`)` };
-    }
     if (holderGroup === null || !vowSeats.has(holderGroup)) {
       // THE RECEIVING FACE STANDS LOCKED: the put rests, signed, on the sender's own plane and crosses when both stand lit.
       const id = await restLeave(vowSeats.get(vowerGroup)!, { face: input.face, bag, args: base, act }, faceIntentVerbs());
@@ -777,7 +772,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             async (bag) => {
               if (face.group === daemonAuth.personaGroupId) return ctx.composite.writableStoreForBag(bag) !== null;
               if (face.acting === null) return false;
-              const lane = await litFaceTargetOf(ctx)(face.acting, bag).catch(() => null);
+              // A REFUSAL THE RESOLVER NAMES (a shut face, no seat, a reader's seat, an unreadable roster) passes whole; anything else reads as unheld.
+              const lane = await litFaceTargetOf(ctx)(face.acting, bag).catch((cause) => { if (cause instanceof VerbRefusal) throw cause; return null; });
               return lane !== null && lane.owner === face.acting;
             },
             // THIS HOUSE'S ROSTER NAMES THE SIBLINGS: a vower whose atom a face of this vessel holds (never a claim the votum carries).
@@ -788,9 +784,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               return seenGroups.has(vowerFace) ? "waits" : false;
             } })
           : args as Record<string, unknown>;
+        // THE DOOR NAMES THE VOTUM A LEAVE RUNS: a leave (a put that names its sender) carries this votum's id, set here and nowhere else; an id
+        // a caller's args bring in drops, so no one fences another's page by naming its id. A run that meets its own id on the record lands nothing twice.
+        const { leftId: _callerLeftId, ...paidArgs } = paid;
+        const leftArgs = typeof paidArgs["leftBy"] === "string" && paidArgs["leftBy"] !== "" ? { ...paidArgs, leftId: at.intentId } : paidArgs;
         const invocation: Verb = {
           requestId: at.intentId, title: `lar:///lararium.local.vm/verbs/intent-${at.intentId}`,
-          action: verb, args: paid, targets: [], batchMode: "atomic", status: "pending",
+          action: verb, args: leftArgs, targets: [], batchMode: "atomic", status: "pending",
           requestedBy: face.atom.key, requestedAt: "",
           // A SIBLING'S PAID VOTUM RUNS ON ITS OWN LANE: the verb names the face it runs as, so the content fence passes it to the face lane
           // (the mount needs no name; a lane verb with no face named meets the fence as a stranger and refuses).
@@ -981,7 +981,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       await (await held.engine.catch(() => null))?.close().catch(() => {});
     }
   };
-  const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
+  /**
+   * A LIT FACE'S SEAT IN A NAMED WIKI, read at each ask from the face's own standing (the one read the visit and the leave share): the face
+   * (its group, key, hive and catalog) and the realm whose own key Document seats its hive in that wiki's working layer. A shut face refuses
+   * `face-not-open`; a face that holds no seat refuses `cross-face-wiki-unseated`.
+   */
+  const visitedSeatOf = (ctx: IslandContext) => async (handleIndex: number, slug: string) => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
     const wornFace = typeof daemonAuth.handleIndex === "number" && daemonAuth.handleIndex === handleIndex;
     let lit: { readonly group: string; readonly key: string; readonly hive: KeyhiveProvider | null; readonly catalogUrl: string | null } | null = null;
@@ -1005,6 +1010,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (realmId === null) {
       throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: face h${handleIndex} holds no seat in the wiki ${slug}: no realm's key Document seats its hive in that wiki's working layer, so its words there reach no other face, and nothing ran.`);
     }
+    return { lit, hive, realmId: realmId!, unreached };
+  };
+  const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
+    const { lit, realmId, unreached } = await visitedSeatOf(ctx)(handleIndex, slug);
     const key = `${handleIndex}\u0000${slug}`;
     const standing = visitedWikis.get(key);
     if (standing) {
@@ -1063,6 +1072,15 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       state: () => ctx.vesselState ?? null,
       wornStore: (bag) => ctx.composite.hasBag(bag) ? ctx.composite.storeForBag(bag) : null,
       storeOf: async (url, bag) => new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (a lit face's own layer)`) as never, bag, wearOf(ctx.repo)),
+      // THE VISIT'S OWN LAYER: the engine the visit composes for that face and wiki carries the working layer its seat opens; no seat refuses there.
+      namedWorking: namedWorkingOver({
+        seat: (face, slug) => visitedSeatOf(ctx)(face, slug),
+        writes: (_face, slug, seated) => faceWrites(ctx, () => seated.hive)(slug),
+        open: async (face, slug, bag, realmId) => new AutomergeDocStore(await openVisitedWorkingLayer({
+          handleIndex: face, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
+          open: (url) => findOrThrow(ctx.repo, url, `${bag} (h${face}'s working layer of ${slug}, left in)`),
+        }) as never, bag, wearOf(ctx.repo)),
+      }),
     });
   };
   // THE WORKING LAYER LEDGER (cabal-realm#/the-working-layer): the vessel's own ledger under its place key, where each wiki's realm is

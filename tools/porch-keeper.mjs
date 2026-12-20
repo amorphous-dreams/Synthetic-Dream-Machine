@@ -23,7 +23,8 @@
  * THE RAISE NEVER ENDS THE KEEPER THAT RUNS IT (raise-leaves-halves-begun): where the rite runs under this keeper's own raise hand, that
  * tail stands inside the keeper's own child, and stopping the keeper there would end the hand before the rite lands its halves. The
  * rite carries the hand's pid (`PORCH_RAISING`); a stand that reads the standing keeper's own pid there stops nothing and leaves
- * `run/porch/stand.owed`, and the keeper runs the stand itself once its raise has answered.
+ * `run/porch/stand.owed`, and the keeper runs the stand itself once that ONE raise has answered (`yields`): a head that landed
+ * meanwhile waits for the keeper that follows, so steady landings never hold an old keeper on the code it first loaded.
  *
  * ONE KEEPER PER HOUSE, BY THE FORGE'S OWNER LAW (`ownerRecord`: pid, start tick, host): a keeper claims `<house>/run/porch/keeper.owner`
  * as it starts, and refuses where the record names another keeper the kernel still holds. Its yin rides the next raise: the stand
@@ -203,7 +204,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     let held = claim.ok;
     if (!held) { console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
     const keeper = porchKeeper({ shore, house, island });
-    const raise = raiseKeeper(hostHands({ checkout: keeperCheckout(), runDir: porchRun(house), house }));
+    const raise = raiseKeeper({ ...hostHands({ checkout: keeperCheckout(), runDir: porchRun(house), house }), yields: () => standOwed(house) });
     const raiseOnce = () => void raise.reconcile().catch(error => console.error(`vulcan-raise: the reconcile broke (${error.message}); the next wake reads again`)).finally(() => restandOwed(house));
     if (held) try { watch(shore, { recursive: true }, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
     catch (error) { held = false; console.error(`porch: the shore ${shore} took no watch (${error.message}); stand it once the forge wiki projects there`); process.exitCode = 2; }

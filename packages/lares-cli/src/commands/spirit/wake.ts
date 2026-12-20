@@ -111,7 +111,7 @@ const oneLine = (words: string): string => redactedText(words).replace(/\s+/g, "
  * line by line instead; the card never fails a wake, and never goes missing in silence. The seat names whose card renders: an arm's (a summoned stream)
  * or the familiar's (no summons), whose course reads the grounds its #/intent names.
  */
-export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null, streams?: Promise<string | null>): Promise<WakeCard> {
+export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, rank: UnfoldRank, holders: string | null = null, wake: WakingStream | null = null, seat: WakingSeat = "arm", course: readonly string[] | null = null, streams?: Promise<string | null>, home: string | null = null): Promise<WakeCard> {
   // The work slot's acts ride in whole: om reads them off the shrine (one shape reader) and hands the template their lines.
   const [work, bench, light] = await Promise.all([
     streams === undefined ? workActsOf(args, pet) : streams.then(actsFromText),
@@ -119,7 +119,7 @@ export async function cardOfWake(args: ParsedArgs, pet: string, stream: string, 
     lightOfWake(args),
   ]);
   const acts = openActLines(work, rank);
-  const read: WakingRead = { acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course, bench, light };
+  const read: WakingRead = { home, acts: acts?.lines ?? null, scan: acts?.scan ?? null, holders, stream: wake, seat, course, bench, light };
   const call = wakingCardCall(pet, rank, stream === pet ? null : stream, read);
   if (call === null) return { absent: "the pet or stream name reads malformed" };
   try {
@@ -262,8 +262,9 @@ export async function workOfWake(args: ParsedArgs, pet: string, rank: UnfoldRank
 }
 
 /** A wake around a folded carrier: the lead above the declaration, the carrier whole, the testimony, the weave and the doors past its release. */
-export function foldedWake(pet: string, fold: Fold & { carrier: string }, parts: { lead: string | null; testimony: readonly string[]; attention: string | null; weave: string }, cap: number | null): string {
-  const doors = `True a slot: lares spirit ah ${pet} slot='#/<name>' file=<path> (or add=<line>) · fold a line to ash: lares spirit hum ${pet} · widen or narrow this read: lares spirit om ${pet} aperture=<${UNFOLD_RANKS.join("|")}>`;
+export function foldedWake(pet: string, fold: Fold & { carrier: string }, parts: { lead: string | null; testimony: readonly string[]; attention: string | null; weave: string; home?: string | null }, cap: number | null): string {
+  const homeArg = parts.home ? ` home=${parts.home}` : "";
+  const doors = `True a slot: lares spirit ah ${pet}${homeArg} slot='#/<name>' file=<path> (or add=<line>) · fold a line to ash: lares spirit hum ${pet}${homeArg} · widen or narrow this read: lares spirit om ${pet} aperture=<${UNFOLD_RANKS.join("|")}>`;
   const narrowed = fold.rank === fold.asked ? [] : [`This wake folds to ${fold.rank} to ride whole under the wake cap; the wider read: lares spirit om ${pet} aperture=${fold.asked}`];
   const head = `${parts.lead === null ? "" : `${parts.lead}\n\n`}${fold.carrier}\n\n${[...narrowed, ...parts.testimony].join("\n")}`;
   const tail = `\n\n${parts.weave}\n\n${doors}`;

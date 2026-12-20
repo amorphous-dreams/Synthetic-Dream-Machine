@@ -6,7 +6,8 @@ import { findTopLevelAhuBlocks } from "@lararium/tw5/meme-ast";
 import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData, cardOfWake, holderEntries, spanRendered, owedOfWake, workOfWake, streamsTextOf, foldedWake, type FoldAsk, type Weave } from "./wake.js";
 import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { slots } from "./slots.js";
-import { door, faceAnswered, openOwed, closeOwed } from "./door.js";
+import { door, homeArgs, faceAnswered, openOwed, closeOwed } from "./door.js";
+import { faceNameOf } from "../../face-name.js";
 
 
 
@@ -24,7 +25,7 @@ import { shrineWake, type SummonCtx } from "../spirit-summon.js";
 import { emit } from "../../render.js";
 
 
-import { DoorUsage, wordOf } from "../door-call.js";
+import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
 
 import type { ParsedArgs } from "../../parse-args.js";
 
@@ -95,8 +96,14 @@ function bearingAsk(args: ParsedArgs, pet: string): string | null {
   return bearing;
 }
 /** Every carry under a spirit's keys with its lineage, newest first (one filter read); the carry named reads the instance's own last one where an instance asks, and its words where asked. */
-async function latestCarry(args: ParsedArgs, label: string, keys: readonly string[], words = false, instance: string | null = null): Promise<{ carry: Carry | null; entries: Entry[] }> {
-  const listed = await door(args, label, "wiki-filter", { recipe: RECIPE, filter: carryFilter(keys), fields: [...LINEAGE_FIELDS] });
+async function latestCarry(args: ParsedArgs, label: string, keys: readonly string[], words = false, instance: string | null = null): Promise<{ carry: Carry | null; entries: Entry[]; unread?: boolean }> {
+  const query = { recipe: RECIPE, filter: carryFilter(keys), fields: [...LINEAGE_FIELDS] };
+  let listed: Record<string, unknown>;
+  if (label === "hum" && args.options["home"]) {
+    const answer = await tryDoor(args, { verb: "wiki-filter", args: homeArgs(args, "wiki-filter", query) }).catch(() => null);
+    if (answer === null || !answer.ok) return { carry: null, entries: [], unread: true };
+    listed = answer.output;
+  } else listed = await door(args, label, "wiki-filter", query);
   const { top, tiddlers: entries } = carryTiddlers(keys, listed, instance);
   if (top === undefined) return { carry: null, entries };
   const text = words ? (await fieldsOf(args, label, top.title))["text"] ?? "" : "";
@@ -129,7 +136,7 @@ async function namesTitle(args: ParsedArgs, rec: Record_, title: string): Promis
  * title's record names it as its own, else reads as an offer or as this familiar's rename. A title extending the pet's own
  * name (`<pet>-…`) reads as that pet, and a slug past a pet name's length names no familiar.
  */
-async function readTitle(args: ParsedArgs, rec: Record_ | null, pet: string, title: string | null, instance: "held" | "fresh" | null, source: Source): Promise<{ to: Record_ | null; starter: string | null; line: string | null }> {
+async function readTitle(args: ParsedArgs, rec: Record_ | null, pet: string, title: string | null, instance: "held" | "fresh" | null, source: Source, home: string | null): Promise<{ to: Record_ | null; starter: string | null; line: string | null }> {
   const none = { to: null, starter: null, line: null };
   if (title === null || title.trim() === "") return none;
   const named = title.trim().slice(0, 80);
@@ -148,9 +155,9 @@ async function readTitle(args: ParsedArgs, rec: Record_ | null, pet: string, tit
     return { to: other, starter: null, line: `This session's title "${named}" names ${other.uri} as its own; this wake turns to ${slug}.` };
   }
   if (other !== null) {
-    return { to: null, starter: null, line: `This session's title "${named}" names ${other.uri}, whose record stands; a title only proposes, so this wake stays ${pet}. To wear ${slug} under this title, ${slug}'s own act records the alias: lares spirit ah ${slug} slot='#/intent' add=${shq(`''renames:'' -> ${named}`)}` };
+    return { to: null, starter: null, line: `This session's title "${named}" names ${other.uri}, whose record stands; a title only proposes, so this wake stays ${pet}. To wear ${slug} under this title, ${slug}'s own act records the alias: lares spirit ah ${slug}${home === null ? "" : ` home=${home}`} slot='#/intent' add=${shq(`''renames:'' -> ${named}`)}` };
   }
-  return { to: null, starter: null, line: rec === null ? null : `This session's title reads "${named}"; the seated familiar reads "${pet}". A rename renames, never retargets: this instance stays ${pet}. To keep the title as an alias, record it: lares spirit ah ${pet} slot='#/intent' add=${shq(`''renames:'' ${pet} -> ${named}`)}` };
+  return { to: null, starter: null, line: rec === null ? null : `This session's title reads "${named}"; the seated familiar reads "${pet}". A rename renames, never retargets: this instance stays ${pet}. To keep the title as an alias, record it: lares spirit ah ${pet}${home === null ? "" : ` home=${home}`} slot='#/intent' add=${shq(`''renames:'' ${pet} -> ${named}`)}` };
 }
 
 async function om(args: ParsedArgs, ctx: C): Promise<number> {
@@ -175,9 +182,11 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // each call lands in the wiki of whichever face the house wears when it runs; `lares wear` alone turns the reach.
   const bound: FoldAsk = ask;
   const faced = faceAnswered() === null ? {} : { face: faceAnswered() };
+  const home = faced.face == null ? null : await faceNameOf(faced.face);
+  if (faced.face != null && home === null) throw new SpiritRefusal("spirit-home-unresolved", `spirit-home-unresolved: face h${faced.face} answered the shrine, but its pet name did not read; the wake cannot name where its breath returns. Restore the face name and wake again.`, 4);
   // The session's own counter decides held (`held=true`); no record orders instances.
   const held = args.flags["held"] === true ? "held" : instance === null ? null : "fresh";
-  const turn = source === "precompact" ? { to: null, starter: null, line: null } : await readTitle(args, seated, given, title, held, source);
+  const turn = source === "precompact" ? { to: null, starter: null, line: null } : await readTitle(args, seated, given, title, held, source, home);
   let found = turn.starter !== null ? null : turn.to ?? seated;
   const pet = turn.starter ?? turn.to?.pet ?? given;
   // NO PET WAKES WITHOUT ITS INTENT: a wake naming a pet outright (never a title's offer, never a precompact's read) reads the
@@ -228,7 +237,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const owedTestimony = owedStamps.map((line) => `This wake's own stamp waits unsealed (the card below reads whole): ${line}`);
   // THE STACK: what this spirit holds, cap by cap, and the profiles those caps sign (a seat address signs its own).
   const stack = stackOf(rec.fields);
-  const data = { pet, uri: rec.uri, kind: rec.kind, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), base: rec.base, spiritId: key, every: rec.every, budgets: rec.budgets, source, ...faced, ...(turn.to !== null ? { turnedFrom: given } : {}), ...(owedStamps.length > 0 ? { owed: owedStamps } : {}) };
+  const data = { pet, uri: rec.uri, kind: rec.kind, profiles: profilesOf(stack), stack: stack.map((h) => ({ cap: h.cap, value: h.value, tagged: h.tagged })), base: rec.base, spiritId: key, every: rec.every, budgets: rec.budgets, source, ...faced, ...(home === null ? {} : { home }), ...(turn.to !== null ? { turnedFrom: given } : {}), ...(owedStamps.length > 0 ? { owed: owedStamps } : {}) };
   if (source === "resume") {
     const text = (`Lares spirit om · ${pet}: this instance resumes; the card reads ${digestOf(rec.base).slice(7, 19)} now, and an earlier wake may read stale: lares spirit om ${pet}`);
     emit(args, { ok: true, data: { ...data, chars: text.length, text }, human: () => console.log(text) });
@@ -285,7 +294,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const course = seat === "familiar" ? attentionTitles(intent?.body ?? "") : null;
   const streams = streamsTextOf(args, pet);
   const [cardRead, clues] = await Promise.all([
-    cardOfWake(args, pet, stream, cardRank, holderEntries(stack), summoned?.stream ?? null, seat, course, streams),
+    cardOfWake(args, pet, stream, cardRank, holderEntries(stack), summoned?.stream ?? null, seat, course, streams, home),
     cluesRead,
   ]);
   const card = cardRead.absent === undefined ? cardRead : null;
@@ -294,7 +303,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // shrine whole and its course. It rides first, inside every hook's cut, ahead of the folded carrier.
   const leadText = [card?.text ?? (summoned === null ? null : streamFallback(summoned.stream, cardRead.absent ?? "")), lead].filter((l): l is string => l !== null).join("\n\n") || null;
   // The card speaks the cap and stack holders itself (its holders procedure); a wake with no card carries the stack as the has line.
-  if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
+  if (card === null) testimony.splice(stackAt, 0, `The stack (${STACK_SLOT}: \`lares spirit hum ${pet}${home === null ? "" : ` home=${home}`} fold='${STACK_SLOT}'\` lists it cap by cap): ${stackLine(pet, rec.fields)}`);
   // These fallback reads share no dependency; the card still decides whether they run.
   const [woven, work, owed]: [Weave, Awaited<ReturnType<typeof workOfWake>>, Awaited<ReturnType<typeof owedOfWake>>] = card !== null
     ? [{ rank: card.weave, text: "", folded: true }, null, null]
@@ -312,8 +321,8 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   const seatedCard = seat === "familiar" && card !== null;
   const span = spanOf(args, seatedCard ? cardRank : spanRendered(bound.rank, fold.carrier !== null ? fold.rank : null, woven.rank))!;
   const wakeText = `${(fold.carrier !== null
-    ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention, weave: weave.text }, ask.named ? null : OM_CAP_CHARS)
-    : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText }))}`;
+    ? foldedWake(pet, { ...fold, carrier: fold.carrier }, { lead: leadText, testimony, attention, weave: weave.text, home }, ask.named ? null : OM_CAP_CHARS)
+    : omText(rec, { open: open?.text ?? null, testimony: [...testimony, unfoldedLine(fold, rec.uri), weave.text], attention, lead: leadText, home }))}`;
   // THE WEAVE SHOWS THE SIBLING AHS: the msgs pending and the newest ahs under the shrine (the waking stream's own left out) ride beside the wake.
   const hears = await weaveHears(args, pet, summoned === null ? null : summoned.stream.at);
   // The span line closes the wake, after the weave's hearing.

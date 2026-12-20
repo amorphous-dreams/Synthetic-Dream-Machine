@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 
 import { AccumulateSeat, CoalesceSeat, FlushRefusal, type FlushGate } from "../src/nalu/index.js";
 
-const GATE: FlushGate = { depth: 3, maxDepth: 5, maxRetries: 2 };
+const GATE: FlushGate = { maxDepth: 5, maxRetries: 2 };
 
 /** A host yield the test hands back by hand: each drain waits here before it takes the pool. */
 function handYield() {
@@ -19,7 +19,7 @@ function handYield() {
 
 const microYield = async (): Promise<void> => {};
 
-function seated(opts: { refuse?: (wave: readonly number[]) => boolean; yieldPort?: () => Promise<void> } = {}) {
+function seated(opts: { refuse?: (wave: readonly number[]) => boolean; pick?: (waiting: readonly number[]) => readonly number[]; gate?: FlushGate; yieldPort?: () => Promise<void> } = {}) {
   const drained: number[][] = [];
   const dead: number[] = [];
   const reserve: number[] = [];
@@ -35,7 +35,8 @@ function seated(opts: { refuse?: (wave: readonly number[]) => boolean; yieldPort
     onOverflow: (items) => reserve.push(...items),
     onDeadLetter: (items) => dead.push(...items),
     refill: (room) => reserve.splice(0, room),
-  }, GATE);
+    ...(opts.pick ? { pick: opts.pick } : {}),
+  }, opts.gate ?? GATE);
   const fill = (n: number, from = 0): void => { for (let i = from; i < from + n; i++) seat.enqueue(i); };
   return { seat, drained, dead, reserve, reports, fill };
 }
@@ -57,7 +58,7 @@ describe("the drain follows arrival", () => {
       flush: (wave) => { waves.push([...wave]); return new Promise<number>((resolve) => { open = () => resolve(wave.length); }); },
       yieldPort: host.yieldPort,
       report: () => {},
-    }, { depth: 10, maxDepth: 10, maxRetries: 0 });
+    }, { maxDepth: 10, maxRetries: 0 });
     seat.enqueue(1);
     seat.enqueue(2);
     expect(waves).toEqual([]);
@@ -76,13 +77,13 @@ describe("the drain follows arrival", () => {
     expect(seat.stats().drained).toBe(4);
   });
 
-  test("depth bounds each wave; past maxDepth items spill to the reserve and refill after a landing", async () => {
+  test("everyone waiting rides; past maxDepth items spill to the reserve and refill after a landing", async () => {
     const a = seated();
     a.fill(7);
     expect(a.seat.depth()).toBe(5);
     expect(a.reserve).toEqual([5, 6]);
     await a.seat.rested();
-    expect(a.drained).toEqual([[0, 1, 2], [3, 4, 5], [6]]);
+    expect(a.drained).toEqual([[0, 1, 2, 3, 4], [5, 6]]);
     expect(a.reserve).toEqual([]);
   });
 
@@ -95,6 +96,77 @@ describe("the drain follows arrival", () => {
     await a.seat.rested();
     expect(a.drained).toEqual([]);
     expect(a.seat.depth()).toBe(2);
+  });
+});
+
+const WIDE: FlushGate = { maxDepth: 100, maxRetries: 9 };
+
+describe("the reach tunes itself", () => {
+  test("a wave refused whole halves the next; a wave landing at the reach doubles it; order holds and no clock speaks", async () => {
+    const carries = 4;
+    const a = seated({ gate: WIDE, refuse: (wave) => wave.length > carries });
+    a.fill(8);
+    await a.seat.rested();
+    expect(a.seat.stats()).toMatchObject({ held: 8, reach: 4 });
+    a.seat.retry();
+    await a.seat.rested();
+    expect(a.drained).toEqual([[0, 1, 2, 3], [4, 5, 6, 7]]);
+    expect(a.seat.stats()).toMatchObject({ held: 0, reach: 8 });
+  });
+
+  test("a refusal naming its culprits teaches nothing about weight, and a lone refused item keeps the reach at one", async () => {
+    let named = true;
+    const seat = new AccumulateSeat<number>({
+      flush: async (wave) => { if (named) throw new FlushRefusal([wave[0]!]); throw new Error("down"); },
+      yieldPort: microYield, report: () => {},
+    }, WIDE);
+    seat.enqueue(1); seat.enqueue(2);
+    await seat.rested();
+    expect(seat.stats()).toMatchObject({ held: 1, reach: null });
+    named = false;
+    seat.enqueue(3);
+    await seat.rested();
+    expect(seat.stats()).toMatchObject({ held: 2, reach: 1 });
+  });
+});
+
+describe("the owner's pick", () => {
+  test("whoever it leaves out waits in place, and an arrival in flight stands before the very next pick", async () => {
+    const host = handYield();
+    const asked: number[][] = [];
+    const a = seated({ gate: WIDE, yieldPort: host.yieldPort, pick: (waiting) => { asked.push([...waiting]); return waiting.filter((n) => n % 2 === waiting[0]! % 2); } });
+    a.fill(5);
+    const landed = host.give();
+    await landed;
+    a.seat.enqueue(7);
+    await host.give();
+    await a.seat.rested();
+    expect(asked).toEqual([[0, 1, 2, 3, 4], [1, 3, 7]]);
+    expect(a.drained).toEqual([[0, 2, 4], [1, 3, 7]]);
+  });
+
+  test("an empty pick and a throwing pick each send the first item alone; the throw reaches the report port", async () => {
+    const empty = seated({ gate: WIDE, pick: () => [] });
+    empty.fill(2);
+    await empty.seat.rested();
+    expect(empty.drained).toEqual([[0], [1]]);
+    const broken = seated({ gate: WIDE, pick: () => { throw new Error("pick"); } });
+    broken.fill(2);
+    await broken.seat.rested();
+    expect(broken.drained).toEqual([[0], [1]]);
+    expect(broken.reports).toHaveLength(2);
+  });
+
+  test("restored items ride ahead of everyone waiting, with no refusal counted", async () => {
+    const waves: number[][] = [];
+    let once = true;
+    const seat: AccumulateSeat<number> = new AccumulateSeat<number>({
+      flush: async (wave) => { waves.push([...wave]); if (once) { once = false; seat.enqueue(9); seat.restore(wave); } return wave.length; },
+      yieldPort: microYield, report: () => {},
+    }, { maxDepth: 10, maxRetries: 0 });
+    seat.enqueue(1); seat.enqueue(2);
+    await seat.rested();
+    expect(waves).toEqual([[1, 2], [1, 2, 9]]);
   });
 });
 
@@ -116,7 +188,7 @@ describe("a refusal holds on its cause", () => {
       yieldPort: microYield,
       report: () => {},
       onDeadLetter: (items) => dead.push(...items),
-    }, { ...GATE, depth: 1, maxRetries });
+    }, { ...GATE, maxRetries });
     return { seat, causes, filed, dead, flushes: () => flushes };
   }
 
@@ -126,7 +198,7 @@ describe("a refusal holds on its cause", () => {
     h.seat.enqueue("a");
     h.seat.enqueue("b");
     await h.seat.rested();
-    expect(h.filed).toEqual([[], ["b"]]);
+    expect(h.filed).toEqual([["b"]]);
     expect(h.seat.stats()).toMatchObject({ held: 1, depth: 0, drained: 1 });
     const before = h.flushes();
     h.seat.wake();
@@ -163,7 +235,7 @@ describe("a refusal holds on its cause", () => {
     red = false;
     expect(a.seat.retry()).toBe(2);
     await a.seat.rested();
-    expect(a.drained).toEqual([[0, 1]]);
+    expect(a.drained, "a pair refused whole rides again by halves").toEqual([[0], [1]]);
     expect(a.seat.stats()).toMatchObject({ held: 0, drained: 2 });
   });
 });

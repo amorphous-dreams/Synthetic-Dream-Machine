@@ -7,7 +7,7 @@ import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine } from "./wake.js";
 import { slots } from "./slots.js";
 import { omOf } from "./om.js";
 import { ahOf } from "./ah.js";
-import { door } from "./door.js";
+import { door, homeArgs } from "./door.js";
 import { transcriptWitness } from "./transcript-witness.js";
 import { landedEcho, residueWords, wordsEcho } from "./words.js";
 
@@ -23,7 +23,7 @@ import { type StreamLanding } from "../spirit-summon.js";
 import { emit } from "../../render.js";
 
 import { LANE_FIELDS, finalHum } from "../spirit-otakiage.js";
-import { DoorUsage, wordOf } from "../door-call.js";
+import { DoorUsage, tryDoor, wordOf } from "../door-call.js";
 import { headsOfWord } from "../../landed-read.js";
 import { authorOf, owedFilter } from "../../wake-reads.js";
 
@@ -216,19 +216,19 @@ async function landCarry(args: ParsedArgs, ctx: C): Promise<number> {
   const rec = (await resolveRecord(args, "hum", pet))!;
   const { text, cut } = await residueWords(args, `hum ${pet} end=compaction`);
   const key = rec.id ?? pet;
-  const { entries: chain } = await latestCarry(args, "hum", [...new Set([key, pet])]);
+  const { entries: chain, unread } = await latestCarry(args, "hum", [...new Set([key, pet])]);
   // Each instance keeps its own chain; an instance with none yet takes the newest carry any instance landed.
   const parent = carryParent(chain, instance);
   const hash = spiritHash(text);
   const title = compactionTitle(key, hash);
   const stamp = ctx.now();
   const depth = carryDepth(parent);
-  const landed = await landResidue(args, "hum", title, text, carryFields({ pet, key, instance, base: rec.base, parent, now: stamp }));
+  const landed = await landResidue(args, "hum", title, text, { ...carryFields({ pet, key, instance, base: rec.base, parent, now: stamp }), ...(unread ? { "lineage-unread": "true" } : {}) });
   emit(args, {
-    ok: true, data: { pet, uri: rec.uri, spiritId: key, title, hash, depth, parent: parent?.title ?? null, landed, cut },
+    ok: true, data: { pet, uri: rec.uri, spiritId: key, title, hash, depth, parent: parent?.title ?? null, landed, cut, ...(unread ? { unread: "carry lineage list unread at home" } : {}) },
     human: () => {
       console.log(`${landed === "put" ? "landed" : "already stands"}: ${title} (depth ${depth})${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
-      console.log("  the card stays untouched; the carry's lineage holds the path");
+      console.log(unread ? "  carry lineage list unread at home; this carry marks its parent unknown" : "  the card stays untouched; the carry's lineage holds the path");
     },
   });
   return 0;
@@ -311,18 +311,19 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
   if (landedHead !== null && !LANDED_HEAD.test(landedHead)) throw new DoorUsage(`landed= names the head that reached develop as a git sha, 7 to 40 hex (got "${landedHead}")`);
   // The words read off stdin and pass the strict guard before the door hears anything; the stream's findings read next.
   const read = await residueWords(args, `hum ${who.pet}${who.bearing === null ? "" : ` bearing=${who.bearing}`}`);
-  await answersAll(args, who.pet, who.bearing === null ? who.pet : `${spiritOf(who.pet)}/${who.bearing}`);
+  const unread = await answersAll(args, who.pet, who.bearing === null ? who.pet : `${spiritOf(who.pet)}/${who.bearing}`);
   const words = read.text, cut = read.cut;
   const stream = wordOf(args.options["stream"]);
   const closed = await ctx.edge({ pet: who.pet, bearing: who.bearing, stream, words, ...(landedHead === null ? {} : { landed: landedHead }) });
   if (closed === null) throw new SpiritRefusal("return-streamless", `return-streamless: no stream answers ${who.tag}: no summons started this process under one, and the line names none; nothing landed. Name the stream the words belong in: \`lares spirit hum ${who.pet} bearing=<ha.ka.ba> <<'EOF' … EOF\` (or stream=<address>)`, 4);
   emit(args, {
     ok: true,
-    data: { pet: who.pet, bearing: who.bearing, stream: closed.edge, cut, edge: closed, words: wordsEcho(words.replace(/\s+$/, "")), ...(landedHead === null ? {} : { landed: closed.landed ?? null }) },
+    data: { pet: who.pet, bearing: who.bearing, stream: closed.edge, cut, edge: closed, words: wordsEcho(words.replace(/\s+$/, "")), ...(unread === null ? {} : { unread }), ...(landedHead === null ? {} : { landed: closed.landed ?? null }) },
     human: () => {
       console.log(`returned: ${who.tag} → ${closed.edge}${cut ? ` (cut at ${RESIDUE_CAP_CHARS} chars)` : ""}`);
       // WHAT LANDED, ECHOED: the body reads the head and length of its words, and can hum again where they read wrong.
       console.log(`  ${landedEcho(words.replace(/\s+$/, ""))}`);
+      if (unread !== null) console.log(`  ${unread}`);
       if (landedHead !== null) console.log(closed.landed ? `  landed: ${closed.edge} reads landed ${closed.landed}` : `  landed: not laid; the stream answered no landing`);
       const join = closed.join;
       if (join !== undefined) console.log(join.title === null ? `  no line joined the summoner's stream: ${join.why ?? "nothing landed"}` : `  msg: ${join.title} on ${join.stream}`);
@@ -337,9 +338,16 @@ async function humReturn(given: ParsedArgs, ctx: C): Promise<number> {
  * wrote answers in `caused-by` (`[lares.owed[<stream>],[findings]]`; the ewer's pour answers nothing), and refuses
  * `return-unanswered` naming each one and the msg that answers it, so no return lands over an unanswered finding.
  */
-async function answersAll(args: ParsedArgs, pet: string, reader: string): Promise<void> {
-  const open = tiddlersOf(await door(args, "hum", "wiki-filter", { recipe: RECIPE, filter: owedFilter(reader, true), fields: ["title", "note", "msg-from", "caused-by"] }));
-  if (open.length === 0) return;
+async function answersAll(args: ParsedArgs, pet: string, reader: string): Promise<string | null> {
+  const query = { recipe: RECIPE, filter: owedFilter(reader, true), fields: ["title", "note", "msg-from", "caused-by"] };
+  let result: Record<string, unknown>;
+  if (args.options["home"]) {
+    const read = await tryDoor(args, { verb: "wiki-filter", args: homeArgs(args, "wiki-filter", query) }).catch(() => null);
+    if (read === null || !read.ok) return "Partner findings unread at home.";
+    result = read.output;
+  } else result = await door(args, "hum", "wiki-filter", query);
+  const open = tiddlersOf(result);
+  if (open.length === 0) return null;
   const named = open.map((msg) => `${msg.title} (${authorOf(msg.fields)}: ${String(msg.fields["note"] ?? "").replace(/\s+/g, " ").trim()})`);
   throw new SpiritRefusal("return-unanswered", `return-unanswered: ${open.length} partner finding${open.length === 1 ? "" : "s"} for ${reader} stand${open.length === 1 ? "s" : ""} unanswered, so nothing landed: ${named.join("; ")}. Answer each with a msg from this stream, then return again: \`lares msg stream=${pet} caused-by=${open[0]!.title} note='<answer>'\``, 4);
 }

@@ -23,7 +23,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { standingPath, standingPlace } from "@lararium/mesh/rendezvous-path";
+import { rendezvousDir, standingPath, standingPlace } from "@lararium/mesh/rendezvous-path";
 import { repoRoot } from "@lararium/mesh/node";
 import { HouseRootUnnamed, larDataDir, larHouseRoot, loadLaresConfig, readVesselDid, resolveGenesis, runtimeCasOverride, vesselCasCacheDir } from "@lararium/node/door";
 import { relayedPlaceDid, rendezvousRelayed } from "./vessel-dial.js";
@@ -135,6 +135,28 @@ export class VesselKeyAbsent extends Error {
   constructor(message: string) { super(message); this.name = "VesselKeyAbsent"; }
 }
 
+/**
+ * A house that stands down behind a door this root shares: the root holds no hearth, and the door's own directory stands (a vessel
+ * stood there once), as the forge and a lanai room see it. The house comes back by itself; no hand founds anything from here.
+ * Still a `VesselKeyAbsent` to every caller that reads that class (the outbox, the stood-down `get`).
+ */
+export class HouseStandsDown extends VesselKeyAbsent {
+  constructor(message: string) { super(message); }
+}
+
+/** True where this root shares a door and holds no hearth of its own: the door's directory stands, and nothing here carries a vessel key. */
+export function doorSharedWithoutHearth(uid: number = process.getuid?.() ?? 0, exists: (path: string) => boolean = existsSync): boolean {
+  try { return exists(rendezvousDir(uid)); }
+  catch { return false; }
+}
+
+/** The refusal a root with no vessel key raises: the dark house's own words where the door stands shared, the founding advice where no door does. */
+export function noVesselKeyError(dir: string, shared: boolean): VesselKeyAbsent {
+  return shared
+    ? new HouseStandsDown("the house stands down: its door answers nothing now, and this root holds no vessel key of its own. It comes back by itself; run the same line again once it stands.")
+    : new VesselKeyAbsent(`no vessel key under ${dir} — run \`lares found\` (or point LAR_ROOT at an initialized instance)`);
+}
+
 /** The place the vessel's standing names beside its rendezvous, or null where it names none (or none reads). */
 function doorPlace(): string | null {
   try { return standingPlace(readFileSync(standingPath({ root: larDataDir(), uid: process.getuid?.() ?? 0 }), "utf8")); }
@@ -166,7 +188,7 @@ export async function vesselDid(): Promise<string> {
     const { loadVesselVerifyingKey } = await import("@lararium/node");
     return "0x" + (await loadVesselVerifyingKey());
   } catch {
-    throw new VesselKeyAbsent(`no vessel key under ${larDataDir()} — run \`lares found\` (or point LAR_ROOT at an initialized instance)`);
+    throw noVesselKeyError(larDataDir(), doorSharedWithoutHearth());
   }
 }
 

@@ -6,7 +6,7 @@ import { type HandReading } from "@lararium/node";
 import { spanOf } from "./wake.js";
 import { ahHomeOf, landAh, slots } from "./slots.js";
 
-import { door } from "./door.js";
+import { door, homeArgs } from "./door.js";
 import { summons } from "./summon.js";
 
 import { ECHO_HEAD, breathWords, headOf, landedEcho, sourceText, wordsEcho } from "./words.js";
@@ -74,12 +74,13 @@ async function ahLands(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   const instance = wordOf(args.options["instance"]);
   if (instance !== null && !INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
   const at = ahHomeOf(pet, process.env);
-  if (at.root) await foundedRecord(args, ctx, "ah", pet);
+  // A named home may be locked: its put can wait owed even though a read cannot reach it.
+  if (at.root && !args.options["home"]) await foundedRecord(args, ctx, "ah", pet);
   // The words as they land: an entry keeps no trailing whitespace (ahPutOf), so the echo reads what stands.
   const words = redactedText(raw).replace(/\s+$/, "");
   const receipt = await landAh(door, args, at, words, { breath: "ah", now: ctx.now() });
   const heard = await weaveHears(args, pet, at.root ? null : at.title);
-  const lines = [`${String(receipt["decision"])}: ${String(receipt["title"])} (in ${at.address})`, `  ${landedEcho(words)}`, ...(heard === null ? [] : heard.lines)];
+  const lines = [`${String(receipt["decision"])}: ${String(receipt["title"])} (in ${at.address})`, `  ${landedEcho(words)}`, ...(heard === null ? (args.options["home"] ? ["Sibling ahs and inbox unread at home."] : []) : heard.lines)];
   emit(args, {
     ok: true, data: { pet, stream: at.title, at: at.address, recipe: at.recipe, ...receipt, ...wordsEcho(words), fresh: heard?.fresh ?? [], inbox: heard?.inbox ?? [], text: lines.join("\n") },
     human: () => console.log(lines.join("\n")),
@@ -155,11 +156,14 @@ async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Pr
   try {
     const shrine = spiritOf(pet);
     const mine = own === null ? null : hostless(own);
-    const inboxRead = tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream: pet, read: "inbox" } }).catch(() => null);
+    const home = args.options["home"];
+    const inboxRead = home
+      ? tryDoor(args, { verb: "wiki-filter", args: homeArgs(args, "wiki-filter", { recipe: RECIPE, filter: `[lares.inbox[${pet}]]`, fields: ["title", "stream", "note"] }) }).catch(() => null)
+      : tryDoor(args, { verb: "msg", args: { recipe: RECIPE, stream: pet, read: "inbox" } }).catch(() => null);
     const all: HeardAh[] = [];
     let after: string | null = null;
     for (let page = 0; page < STREAM_PAGES; page++) {
-      const listed = await tryDoor(args, { verb: "wiki-filter", args: { recipe: RECIPE, filter: `[prefix[${shrine}/]search:title:literal[${AH_SEGMENT}]has[breath]sort[created]]`, fields: ["title", "breath", "created", "text"], ...(after === null ? {} : { after }) } });
+      const listed = await tryDoor(args, { verb: "wiki-filter", args: homeArgs(args, "wiki-filter", { recipe: RECIPE, filter: `[prefix[${shrine}/]search:title:literal[${AH_SEGMENT}]has[breath]sort[created]]`, fields: ["title", "breath", "created", "text"], ...(after === null ? {} : { after }) }) });
       if (!listed.ok) return null;
       for (const e of tiddlersOf(listed.output)) {
         const at = e.title.lastIndexOf(AH_SEGMENT);
@@ -174,12 +178,14 @@ async function weaveHears(args: ParsedArgs, pet: string, own: string | null): Pr
     const fresh = siblings.slice(-WEAVE_SHOWN);
     const waiting = siblings.length - fresh.length;
     const asked = await inboxRead;
-    const inbox = asked !== null && asked.ok && Array.isArray(asked.output["inbox"]) ? (asked.output["inbox"] as Array<Record<string, unknown>>).map((e) => ({ title: String(e["title"] ?? ""), from: String(e["from"] ?? ""), note: String(e["note"] ?? "") })) : [];
+    const inbox = asked !== null && asked.ok ? (home
+      ? tiddlersOf(asked.output).map((e) => ({ title: e.title, from: String(e.fields["stream"] ?? ""), note: String(e.fields["note"] ?? "") }))
+      : Array.isArray(asked.output["inbox"]) ? (asked.output["inbox"] as Array<Record<string, unknown>>).map((e) => ({ title: String(e["title"] ?? ""), from: String(e["from"] ?? ""), note: String(e["note"] ?? "") })) : []) : [];
     const whereOf = (e: HeardAh): string => (e.stream === shrine ? "the shrine" : tailOf(e.stream));
     const lines = [
       fresh.length === 0 ? `Weave ${pet}: no sibling ah stands.` : `Weave ${pet}: ${fresh.length + waiting} sibling ah${fresh.length + waiting === 1 ? "" : "s"}${waiting > 0 ? ` (the newest ${fresh.length} below; ${waiting} older stand under the shrine)` : ""}:`,
       ...fresh.map((e) => `  ${whereOf(e)}/ah/${tailOf(e.title)} · ${redactedText(e.note)}`),
-      inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${pet} caused-by=<title> note=<words>\`):`,
+      home && (asked === null || !asked.ok) ? "The inbox unread at home." : inbox.length === 0 ? "No msg pending." : `${inbox.length} msg pending (answer one with \`lares msg stream=${pet} caused-by=<title> note=<words>\`):`,
       ...inbox.map((e) => `  ${tailOf(e.title)} · from ${e.from} · ${redactedText(e.note).slice(0, ECHO_HEAD)}`),
     ];
     return { stream: pet, fresh, inbox, lines };

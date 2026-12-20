@@ -11,7 +11,9 @@ const h = vi.hoisted(() => ({
   answer: (_verb: string, _args: Record<string, unknown>): Record<string, unknown> | Promise<Record<string, unknown>> => ({}),
   /** The vessel's owed band for one call (`rest`), as the seat stamps it; null: the call's changes sealed. */
   restFor: (_verb: string, _args: Record<string, unknown>): Record<string, unknown> | null => null,
+  faces: [] as Array<{ handleIndex: number; petname: string; relation: string; mounted?: boolean }>,
 }));
+vi.mock("../src/vessel-faces.js", () => ({ liveFaces: async () => h.faces }));
 vi.mock("../src/verb-call.js", () => ({
   DaemonUnreachable: class extends Error {},
   verbFailure: (err: unknown) => ({ code: "error", message: err instanceof Error ? err.message : String(err) }),
@@ -46,7 +48,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
-import { bootTestWiki, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
+import { bootTestWiki, houseCanon, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall, weaveCall } from "@lararium/mesh/spirit-unfold";
@@ -237,6 +239,152 @@ const data = (r: { printed: Record<string, unknown> }) => r.printed["data"] as R
 const error = (r: { printed: Record<string, unknown> }) => r.printed["error"] as { code: string; message: string };
 
 afterEach(() => { h.calls.length = 0; });
+
+describe("a breath returns to its named home face", () => {
+  test("om refuses to hand out unbound breath commands when the answering face has no pet name", async () => {
+    stage();
+    const base = h.answer;
+    h.faces = [];
+    h.answer = async (verb, args) => ({ ...(await base(verb, args)), face: 7 });
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(error(r).code).toBe("spirit-home-unresolved");
+    expect(error(r).message).toContain("h7");
+  });
+  test("a home matching the worn face keeps the ordinary ah path", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    h.faces = [{ handleIndex: 1, petname: "home-face", relation: "relation", mounted: true }];
+    stage();
+    try {
+      const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "same home" });
+      expect(r.exit).toBe(0);
+      expect(h.calls.some((c) => c.verb === "tiddler-get" && c.args["title"] === URI)).toBe(true);
+      expect(h.calls.some((c) => c.verb === "msg" && c.args["read"] === "inbox")).toBe(true);
+      expect(h.calls.some((c) => String(c.args["title"]).startsWith("home-face:"))).toBe(false);
+    } finally { h.faces = []; vi.unstubAllEnvs(); }
+  });
+  test("a locked home reports the house's owed id instead of a lost write", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    stage();
+    const base = h.answer;
+    h.answer = (verb, args) => {
+      if (verb === "tiddler-put" && String(args["title"]).startsWith("home-face:lar:///")) return { status: "owed", owed: true, id: "votum-123" };
+      return base(verb, { ...args, ...(typeof args["title"] === "string" ? { title: args["title"].replace(/^home-face:/, "") } : {}) });
+    };
+    try {
+      const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "the report" });
+      expect(error(r).code).toBe("owed");
+      expect(error(r).message).toContain("votum-123");
+      expect(error(r).message).not.toContain("nothing landed");
+    } finally { vi.unstubAllEnvs(); }
+  });
+  test("a bare ah can queue at a locked home without reading that face first", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    stage();
+    const base = h.answer;
+    h.answer = (verb, args) => {
+      if (String(args["title"]).startsWith("home-face:lar:///")) return verb === "tiddler-put" ? { status: "owed", id: "votum-locked" } : { refuse: "face-not-open: home locked" };
+      return base(verb, args);
+    };
+    try {
+      const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "a report" });
+      expect(error(r).code).toBe("owed");
+      expect(error(r).message).toContain("votum-locked");
+    } finally { vi.unstubAllEnvs(); }
+  });
+  test("a hum queues at a locked home through the real return door", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    stage();
+    const base = h.answer;
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter") return { entries: [] };
+      if (verb === "tiddler-get" && args["recipe"] === "forge") return { tiddler: null };
+      if (String(args["title"]).startsWith("home-face:lar:///")) return verb === "tiddler-put" ? { status: "owed", id: "votum-hum" } : { refuse: "face-not-open: home locked" };
+      return base(verb, args);
+    };
+    try {
+      const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
+      expect(error(r).code).toBe("owed");
+      expect(error(r).message).toContain("votum-hum");
+    } finally { vi.unstubAllEnvs(); }
+  });
+  test("a hum to a locked home queues the words and the end mark, naming both ids", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    stage();
+    const base = h.answer;
+    let queued = 0;
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter") return { entries: [] };
+      if (verb === "tiddler-get" && args["recipe"] === "forge") return { tiddler: null };
+      if (String(args["title"]).startsWith("home-face:lar:///")) return verb === "tiddler-put" ? { status: "owed", id: `votum-${++queued}` } : { refuse: "face-not-open: home locked" };
+      return base(verb, args);
+    };
+    try {
+      const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
+      expect(error(r).code).toBe("owed");
+      expect(error(r).message).toContain("votum-1");
+      expect(error(r).message).toContain("votum-2");
+      expect(error(r).message).not.toMatch(/lost/);
+      const puts = h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith("home-face:lar:///"));
+      expect(puts).toHaveLength(2);
+      const mark = puts[1]!.args;
+      expect(mark["base"]).toBeUndefined();
+      expect((mark["fields"] as Record<string, string>)["breath"]).toBe("hum");
+      expect(typeof (mark["fields"] as Record<string, string>)["returned"]).toBe("string");
+    } finally { vi.unstubAllEnvs(); }
+  });
+  test("a compaction lands when the home carry list refuses and names the unread lineage", async () => {
+    stage();
+    const base = h.answer;
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter" && String(args["filter"]).includes("hooili/")) return { refuse: "wiki-unreached: carry list offline" };
+      return base(verb, { ...args, ...(typeof args["title"] === "string" ? { title: args["title"].replace(/^home-face:/, "") } : {}) });
+    };
+    const r = await run(argv(["hum", "lares-alpha"], { home: "home-face", end: "compaction" }), { stdin: async () => "a carry" });
+    expect(r.exit).toBe(0);
+    expect(String(data(r)["unread"])).toContain("carry");
+    expect(h.calls.some((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith("home-face:lar:///"))).toBe(true);
+    expect(h.calls.find((c) => c.verb === "tiddler-put" && String(c.args["title"]).includes("hooili/"))?.args["fields"]).toMatchObject({ "lineage-unread": "true" });
+  });
+  test("the waking card names the answering face in its breath commands", async () => {
+    stage({ wakingCard: "lares spirit ah lares-alpha home=home-face <<'EOF'\nlares spirit hum lares-alpha home=home-face bearing=breath.home.finds <<'EOF'\nrecord: lares spirit ah lares-alpha remains verbatim" });
+    const local = h.answer;
+    h.faces = [{ handleIndex: 7, petname: "home-face", relation: "face-relation" }];
+    h.answer = async (verb, args) => ({ ...(await local(verb, args)), face: 7 });
+    try {
+      const r = await run(argv(["om", "lares-alpha"]));
+      expect(r.exit).toBe(0);
+      expect(String(data(r)["text"])).toContain("lares spirit ah lares-alpha home=home-face");
+      expect(String(data(r)["text"])).toContain("lares spirit hum lares-alpha home=home-face");
+      expect(String(data(r)["text"])).toContain("record: lares spirit ah lares-alpha remains verbatim");
+      expect(h.calls.some((c) => c.verb === "wiki-render" && String(c.args["text"]).includes('home="""home-face"""'))).toBe(true);
+    } finally { h.faces = []; }
+  });
+  test("a wake's rename instruction also names its home", async () => {
+    stage();
+    const base = h.answer;
+    h.faces = [{ handleIndex: 7, petname: "home-face", relation: "face-relation" }];
+    h.answer = async (verb, args) => ({ ...(await base(verb, args)), face: 7 });
+    try {
+      const r = await run(argv(["om", "lares-alpha"], { title: "An unrelated name" }));
+      expect(String(data(r)["text"])).toContain("lares spirit ah lares-alpha home=home-face slot='#/intent'");
+    } finally { h.faces = []; }
+  });
+  test("a slot addition reads and writes the named face with a whole put", async () => {
+    stage();
+    const local = h.answer;
+    h.answer = (verb, args) => local(verb, {
+      ...args,
+      ...(typeof args["title"] === "string" ? { title: args["title"].replace(/^home-face:/, "") } : {}),
+    });
+    const r = await run(argv(["ah", "lares-alpha"], { home: "home-face", slot: "#/kulana", add: "the breath came home" }));
+    expect(r.exit).toBe(0);
+    const reads = h.calls.filter((c) => c.verb === "tiddler-get");
+    const writes = h.calls.filter((c) => c.verb === "tiddler-put");
+    expect(reads.some((c) => String(c.args["title"]).startsWith("home-face:lar:///"))).toBe(true);
+    expect(writes.some((c) => String(c.args["title"]).startsWith("home-face:lar:///"))).toBe(true);
+    expect(writes.every((c) => c.args["append"] === undefined)).toBe(true);
+  });
+});
 
 describe("the spirit door stands in the command table", () => {
   test("its entry names every verb and every option its handler reads", () => {
@@ -739,6 +887,19 @@ describe("hum: a stream's return, the one door every fire runs", () => {
     const r = await run(argv(["hum", "om-wright"], { bearing: "om.wright.second" }), { stdin: async () => "report", edge: seam.edge });
     expect(r.exit).toBe(0);
     expect(seam.asks).toHaveLength(1);
+  });
+
+  test("a return lands when its home findings list cannot be read, and says which list stayed unread", async () => {
+    stage();
+    const base = h.answer;
+    h.answer = (verb, args) => verb === "wiki-filter" && String(args["filter"]).includes("lares.owed")
+      ? { refuse: "wiki-unreached: home list offline" } : base(verb, args);
+    const seam = edgeSeam();
+    const r = await run(argv(["hum", "om-wright"], { bearing: "om.wright.second", home: "home-face" }), { stdin: async () => "report", edge: seam.edge });
+    expect(r.exit).toBe(0);
+    expect(seam.asks).toHaveLength(1);
+    expect(data(r)["unread"]).toContain("findings");
+    expect(h.calls.some((c) => c.verb === "wiki-filter" && c.args["title"] === "home-face:lar:///")).toBe(true);
   });
 
 
@@ -1602,6 +1763,20 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
     h.answer = (verb, args) => (verb === "wiki-render" ? (render(args, ctx) as Promise<Record<string, unknown>>) : mocked(verb, args));
   }
 
+  test("the real waking-card template carries home on both breath instructions", async () => {
+    const engine = await bootTestWiki({ tiddlers: [{ title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: bagUri("daemon") }] });
+    for (const record of houseCanon(WAKING_CARD_URI)) engine.setTiddler(record as never);
+    const composite = new CompositeStore();
+    const bag = bagUri("daemon");
+    composite.addLayer({ bagId: bag, store: new MemoryTiddlerStore(bag), writable: true });
+    const render = makeWikiRenderReactor({ composite, tw5: engine } as never);
+    const ctx = { daemon: composite, invocation: { requestId: "r1" }, cap: async () => ({ ok: true }) } as never;
+    const call = wakingCardCall("lares-alpha", "measure", null, { home: "home-face" })!;
+    const answer = await render({ recipe: "default", text: call, form: "text", maxBytes: 262144 }, ctx) as Record<string, unknown>;
+    expect(String(answer["text"])).toContain("lares spirit ah lares-alpha home=home-face");
+    expect(String(answer["text"])).toContain("lares spirit hum lares-alpha home=home-face");
+  });
+
   test("om's whole answer parses as a canonical carrier and lists one unfold command per folded slot", async () => {
     await realRender();
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
@@ -1765,15 +1940,17 @@ describe("the ʻĀlana Circle: a card answers the slot verbs", () => {
   const answering = { face: 1 };
   const facedStage = (o: StageOpts): void => {
     stage(o);
+    h.faces = [{ handleIndex: 1, petname: "worn-face", relation: "face-relation", mounted: true }];
     const base = h.answer;
     h.answer = async (verb, args) => {
       const out = await base(verb, args);
       return typeof out["refuse"] === "string" ? out : { ...out, face: answering.face };
     };
   };
+  afterEach(() => { h.faces = []; });
 
 
-  test("THE WORN FACE REACHES: om under a worn h1 reports the face as data and hands back commands naming none, the fold included", async () => {
+  test("om under h1 names its home on the commands it hands back", async () => {
     answering.face = 1;
     facedStage({ kind: "none", one: CARD_FIELDS() });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
@@ -1781,16 +1958,18 @@ describe("the ʻĀlana Circle: a card answers the slot verbs", () => {
     const text = String(data(r)["text"]);
     expect(text).not.toContain("face=");
     expect(text).not.toContain("worn: h1");
-    expect(data(r)).toMatchObject({ face: 1 });
+    expect(data(r)).toMatchObject({ face: 1, home: "worn-face" });
+    expect(text).toContain("lares spirit ah lares-alpha home=worn-face");
     expect(String(h.calls.find((c) => c.verb === "wiki-render" && String(c.args["text"]).includes("spirit-unfold"))?.args["text"] ?? "")).not.toContain("face");
   });
 
-  test("THE WORN FACE REACHES: a folded shrine's doors name no face either", async () => {
+  test("a folded shrine's doors name the answering home", async () => {
     answering.face = 1;
     facedStage({ carrier: "<<~ ahu slot=`#/intent`>>\n\nentry\n\n<<~/ahu>>" });
     const r = await run(argv(["om", "lares-alpha"], { instance: "s-1" }));
     expect(r.exit, JSON.stringify(r.printed)).toBe(0);
     expect(String(data(r)["text"])).not.toContain("face=");
+    expect(String(data(r)["text"])).toContain("lares spirit hum lares-alpha home=worn-face");
   });
 });
 
@@ -2207,6 +2386,32 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
     };
   }
   afterEach(() => { vi.unstubAllEnvs(); });
+
+  test("a home-face ah lists sibling breaths on that face after the write", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    weaveStage();
+    const base = h.answer;
+    h.answer = (verb, args) => base(verb, { ...args, ...(typeof args["title"] === "string" && args["title"].startsWith("home-face:lar:///") && verb !== "wiki-filter" ? { title: args["title"].slice("home-face:".length) } : {}) });
+    const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "homeward" });
+    expect(r.exit).toBe(0);
+    expect(h.calls.some((c) => c.verb === "wiki-filter" && c.args["filter"] === WEAVE && c.args["title"] === "home-face:lar:///" )).toBe(true);
+    expect(String(data(r)["text"])).toContain("Weave lares-alpha: 3 sibling ahs:");
+  });
+
+  test("a home-face ah reads its inbox from home and names a refused list", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    weaveStage();
+    const base = h.answer;
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter" && args["filter"] === "[lares.inbox[lares-alpha]]") return { refuse: "wiki-unreached: inbox offline" };
+      return base(verb, { ...args, ...(typeof args["title"] === "string" && args["title"].startsWith("home-face:lar:///") && verb !== "wiki-filter" ? { title: args["title"].slice("home-face:".length) } : {}) });
+    };
+    const r = await run(argv(["ah", "lares-alpha"], { home: "home-face" }), { stdin: async () => "homeward" });
+    expect(r.exit).toBe(0);
+    expect(h.calls.some((c) => c.verb === "wiki-filter" && c.args["filter"] === "[lares.inbox[lares-alpha]]" && c.args["title"] === "home-face:lar:///")).toBe(true);
+    expect(String(data(r)["text"])).toContain("inbox unread");
+    expect(String(data(r)["text"])).not.toContain("No msg pending.");
+  });
 
   test("RED: a bare ah with no summons lands once at the shrine root's own ah group (create-only, its words whole), rides no msg log, and answers the echo, the sibling ahs and the pending msgs", async () => {
     vi.stubEnv("LARES_SUMMONED", "");

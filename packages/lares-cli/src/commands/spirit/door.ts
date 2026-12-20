@@ -2,15 +2,43 @@
 import { runDoor } from "../door-call.js";
 import { owedLine } from "../../verb-result.js";
 import type { ParsedArgs } from "../../parse-args.js";
+import { DoorUsage } from "../door-call.js";
+import { SpiritRefusal } from "@lararium/mesh/spirit-shrine";
+
+/** An owed answer from a locked home face, carrying the id the house queued the write under. */
+export class OwedHome extends SpiritRefusal {
+  constructor(readonly id: string) { super("owed", `owed: the home face has the write queued under ${id}; it will cross when that face lights.`, 6); }
+}
+
+/** A face leave has its own receipt shape; preserve its id and never report an owed leave as lost. */
+export function homeReceipt(output: Record<string, unknown>): Record<string, unknown> {
+  if (output["status"] === "owed" && typeof output["id"] === "string") {
+    throw new OwedHome(output["id"]);
+  }
+  if (output["status"] === "landed" && typeof output["id"] === "string" && output["decision"] === undefined) return { ...output, decision: "put" };
+  return output;
+}
+
+/** Name the face only on default-wiki title calls; realm and forge addresses keep their own reach. */
+export function homeArgs(args: ParsedArgs, verb: string, value: Record<string, unknown>): Record<string, unknown> {
+  const home = args.options["home"];
+  if (home === undefined || home.trim() === "") return value;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(home)) throw new DoorUsage("home= names a face by its pet name");
+  if (value["recipe"] !== "default") return value;
+  const title = value["title"];
+  if (typeof title === "string" && title.startsWith("lar:///")) return { ...value, title: `${home}:${title}` };
+  if (verb === "wiki-filter" && title === undefined) return { ...value, title: `${home}:lar:///` };
+  return value;
+}
 
 /** One door call; a refusal the door already printed rides out as its exit. */
 export async function door(args: ParsedArgs, label: string, verb: string, verbArgs: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const ran = await runDoor(args, `spirit ${label}`, { verb, args: verbArgs }, { carryOwed: owedCarry !== null });
+  const ran = await runDoor(args, `spirit ${label}`, { verb, args: homeArgs(args, verb, verbArgs) }, { carryOwed: owedCarry !== null });
   if (!ran.ok) throw new Printed(ran.exit);
   if (typeof ran.output["face"] === "number") answeredFace = ran.output["face"];
   const owed = owedCarry !== null ? owedLine(ran.output) : null;
   if (owed !== null) owedCarry!.push(owed);
-  return ran.output;
+  return homeReceipt(ran.output);
 }
 /**
  * THE WAKE NEVER LOSES THE SHRINE TO ITS OWN BOOKKEEPING: while `om` stamps its key, lease and presence, an owed answer

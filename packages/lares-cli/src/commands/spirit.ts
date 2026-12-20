@@ -75,7 +75,7 @@ import { omOf } from "./spirit/om.js";
 import { ahOf, type Hearing } from "./spirit/ah.js";
 import { humOf } from "./spirit/hum.js";
 import { otakiageOf } from "./spirit/otakiage.js";
-import { door, Printed, faceAnswered, forgetFace } from "./spirit/door.js";
+import { door, homeArgs, homeReceipt, Printed, faceAnswered, forgetFace } from "./spirit/door.js";
 import { summons, shrineCarrier } from "./spirit/summon.js";
 export { shrineCarrier } from "./spirit/summon.js";
 
@@ -93,6 +93,7 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 import { askLaunch, closeEdge, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
+import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
 import { helpLines } from "../command-help.js";
@@ -197,12 +198,16 @@ const { writeFields, keyOf, readSlot, mergeSlot } = slots(door, recordOf);
 const { handHolds, newShrine } = summons<Ctx>({ door, recordOf, resolveRecord });
 
 /** The seams a suite names: the hand reading (the house gate over this command's own branch), the clock, the launch cap and the edge door. */
-export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The line as typed (an outbox entry replays it whole); a suite names its own. */ readonly argv?: () => readonly string[]; /** stdin, read once; a suite names its own. */ readonly stdin?: () => Promise<string> }
+export interface SpiritSeams { /** The stream a summons started this session under (`LARES_SUMMONED`); a suite names its own. */ readonly summoned?: () => string | null; readonly hand?: HandRead; readonly now?: () => Date; /** The host launch cap; a suite names a stub, so no test starts a model. */ readonly launch?: Launch; /** The door that lands a return in its stream (see `EdgeClose`); the summons door's `closeEdge` where a suite names none. */ readonly edge?: EdgeClose; /** The line as typed (an outbox entry replays it whole); a suite names its own. */ readonly argv?: () => readonly string[]; /** stdin, read once; a suite names its own. */ readonly stdin?: () => Promise<string>; /** The wait a summoned body's om takes for a dark door; a suite names its own. */ readonly doorWait?: () => Promise<DoorWaitResult> }
 interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null }
 /** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
+  home: args.options["home"] ?? null,
   door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: faceAnswered, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
-  soft: (verb, verbArgs) => tryDoor(args, { verb, args: verbArgs }), summoned: ctx.summoned,
+  soft: async (verb, verbArgs) => {
+    const result = await tryDoor(args, { verb, args: homeArgs(args, verb, verbArgs) });
+    return result.ok ? { ...result, output: homeReceipt(result.output) } : result;
+  }, summoned: ctx.summoned,
 });
 
 /** Which stream a hum's return lands in (who returns, and its words): the address the line names, the summoned one, or the pet's on the bearing. */
@@ -273,6 +278,14 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
   if (!verb || verb === "help" || !(SPIRIT_VERBS as readonly string[]).includes(verb)) {
     return refuseUsage(args, "spirit", helpLines("spirit"), verb === undefined || verb === "help" ? undefined : `unknown verb "${verb}"`);
   }
+  if ((verb === "ah" || verb === "hum") && args.options["home"]) {
+    const faces = await (await import("../vessel-faces.js")).liveFaces().catch(() => []);
+    const mounted = faces.filter((face) => face.mounted === true);
+    if (mounted.length === 1 && mounted[0]!.petname === args.options["home"]) {
+      const { home: _home, ...options } = args.options;
+      args = { ...args, options };
+    }
+  }
   const ctx = ctxOf(args, seams);
   forgetFace();
   // A BREATH'S WORDS RIDE STDIN: the suite's reader where it names one, else the process's own, read once per command.
@@ -283,6 +296,16 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
     if (withdrawn !== null) return withdrawn;
   }
   return guardDoor(args, `spirit ${verb}`, async () => {
+    // A SUMMONED BODY'S WAKE WAITS FOR A DARK DOOR (a raise swaps the vessel's container): it hears the door return, then reads its card;
+    // a door that stays dark past the look count hands the same line back, never a founding.
+    if (seams.doorWait !== undefined || wakesSummonedStream(args.positional, args.options)) {
+      const waited = await (seams.doorWait ?? waitForDoor)();
+      if (!waited.returned) {
+        const message = doorStillDark(`lares ${(seams.argv?.() ?? process.argv.slice(2)).join(" ")}`);
+        emit(args, { ok: false, error: { code: "house-down", message }, human: () => console.error(message) });
+        return exitFor("daemon-unreachable");
+      }
+    }
     // THE KAIROS (outbox.ts): a spirit verb reaching the door pours what rests in the outbox first.
     await (await import("./call.js")).pourOutbox();
     try {

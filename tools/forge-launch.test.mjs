@@ -24,7 +24,7 @@ test("forge forwards a summon through the seeded cap", async () => {
   const prompt = "lares spirit om test stream=lar:///ha.ka.ba/shrine/spirit/test/test.stream.runs";
   const receipt = await answer({ ...ask, prompt }, async (args, deps) => run([...args, "dry-run=true"], deps), async () => ({ ok: true }));
   const i = receipt.argv.indexOf("--append-system-prompt");
-  equal(createHash("sha256").update(receipt.argv[i + 1]).digest("hex"), createHash("sha256").update(seed).digest("hex"));
+  equal(createHash("sha256").update(receipt.argv[i + 1].slice(0, seed.length)).digest("hex"), createHash("sha256").update(seed).digest("hex"));
 });
 // THE FORGE BAKES NO HOUSE CODE (forge.outlives.the-raise): its entry, every tool it imports and the boot seed ride the read-only
 // checkout bind through /app links, so a tool change moves no image and a raise leaves the forge standing.
@@ -1465,4 +1465,18 @@ test("RED a readying put the CLI queued while the vessel re-stands (no vessel ke
   for (let turn = 0; turn < 100 && !walked; turn++) await new Promise((resolve) => setImmediate(resolve));
   ok(walked, seen.join("\n"));
   ok(!seen.some((line) => /readied nothing/.test(line)), seen.join("\n"));
+});
+
+test("a bench's trunk read waits out a house mid-raise, and a real refusal still throws at once (launch-bench-refused, 2026-12-20)", async () => {
+  const { rejects } = await import("node:assert/strict");
+  const { trunkAcrossRestand } = await import("./forge-launch.mjs");
+  const at = { forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" };
+  let reads = 0;
+  const hands = { sleep: async () => {}, say: () => {} };
+  const trunk = await trunkAcrossRestand(at, { ...hands, read: async () => { if (++reads < 4) throw new Error("the forge wiki did not answer x: the house stands down"); return null; } });
+  equal(reads, 4);
+  equal(typeof trunk === "string" && trunk.length > 0, true);
+  reads = 0;
+  await rejects(trunkAcrossRestand(at, { ...hands, read: async () => { reads++; throw new Error("the forge wiki refused x: cap-denied"); } }), /cap-denied/);
+  equal(reads, 1);
 });

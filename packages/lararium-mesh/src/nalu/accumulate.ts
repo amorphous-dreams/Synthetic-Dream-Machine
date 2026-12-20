@@ -1,8 +1,12 @@
 /**
  * The ACCUMULATE seat: every item conserved. `enqueue` is bounded and never blocks; the first arrival owes one drain, which
- * waits one host task (`yieldPort`) so every arrival of that task folds in, then takes at most `depth` items as one wave,
- * flushes it, and yields before it takes the next. Arrivals during a flight ride the wave after it lands. No clock and no
- * depth threshold decides: a lone item drains as surely as a full pool.
+ * waits one host task (`yieldPort`) so every arrival of that task folds in, then takes one wave, flushes it, and yields before
+ * it takes the next. Arrivals during a flight ride the wave after it lands. No clock and no depth threshold decides: a lone
+ * item drains as surely as a full pool.
+ *
+ * WHO RIDES: the owner's `pick` where one stands (which waiting items ride together); else everyone waiting, up to the seat's
+ * REACH. No number sets the reach: it starts unbounded, a wave the sink refused whole (a plain throw, nobody named) halves it,
+ * and a wave that landed at the reach doubles it. Whoever does not ride keeps their place ahead of every later arrival.
  *
  * A refusal rests the refused items HELD:
  *   - with a CAUSE (`retry.cause`), under the key each reads at refusal; an item rejoins, ahead of new arrivals, once that key
@@ -21,17 +25,14 @@ import type { NaluFamily, ReportPort, YieldPort } from "./ports.js";
 import type { WaveTap } from "./wave.js";
 
 export interface FlushGate {
-  /** the most items one wave takes */
-  readonly depth: number;
   /** ceiling of the hot pool; past it items spill to the reserve */
   readonly maxDepth: number;
   /** refusals a held item survives */
   readonly maxRetries: number;
 }
 
-/** Waves of up to 32, and 8x depth of surge headroom. */
+/** The pool one seat holds in memory before it spills, and the refusals an item survives. */
 export const PONO_FLUSH_GATE: FlushGate = {
-  depth: 32,
   maxDepth: 256,
   maxRetries: 5,
 };
@@ -52,6 +53,9 @@ export interface AccumulateSinks<T> {
   /** file a wave and answer the count filed; throw to refuse it.
    *  A short count files the whole wave; name a remainder through FlushRefusal. */
   readonly flush: (wave: readonly T[]) => Promise<number>;
+  /** the waiting items that ride together in the next wave, read off everyone waiting; whoever it leaves out waits in place.
+   *  An empty answer, or a throw (reported), sends the first item alone, so the queue always advances. */
+  readonly pick?: (waiting: readonly T[]) => readonly T[];
   /** the cause a refused item holds on; absent, a refusal holds until `retry()` */
   readonly retry?: RetryRoad<T>;
   /** hands the host its next slice before each wave */
@@ -85,6 +89,8 @@ export interface AccumulateStats {
   readonly held: number;
   /** items filed since the seat stood */
   readonly drained: number;
+  /** the most items the next unpicked wave takes, as landings and whole-wave refusals taught it; null while nothing bounds it */
+  readonly reach: number | null;
 }
 
 interface Entry<T> {
@@ -103,6 +109,7 @@ export class AccumulateSeat<T> {
   private closed = false;
   /** items the running flush holds: the wave still counts them as owed */
   private inFlight = 0;
+  private reach = Number.POSITIVE_INFINITY;
   private failures = 0;
   private spilled = 0;
   private deadLettered = 0;
@@ -118,7 +125,7 @@ export class AccumulateSeat<T> {
     private gate: FlushGate = PONO_FLUSH_GATE,
   ) {}
 
-  /** The owner's new bound; the next wave takes by it. */
+  /** The owner's new bounds on the pool and on retries. */
   setGate(gate: FlushGate): void {
     this.gate = gate;
   }
@@ -153,7 +160,7 @@ export class AccumulateSeat<T> {
 
   stats(): AccumulateStats {
     const { failures, spilled, deadLettered } = this;
-    return { depth: this.pool.length, failures, spilled, deadLettered, held: this.held.length, drained: this.drained_ };
+    return { depth: this.pool.length, failures, spilled, deadLettered, held: this.held.length, drained: this.drained_, reach: Number.isFinite(this.reach) ? this.reach : null };
   }
 
   /** Resolve once no drain stands owed or runs: the pool reads empty, or the seat closed. Held items do not hold this. */
@@ -212,6 +219,13 @@ export class AccumulateSeat<T> {
     return this.rejoin((entry) => pick(entry.item));
   }
 
+  /** Items a flight carried and nobody judged go back ahead of every waiting one; no refusal counts against them. */
+  restore(items: readonly T[]): void {
+    if (items.length === 0) return;
+    this.requeue(items.map((item) => ({ item, refusals: 0 })));
+    this.owe();
+  }
+
   /** Items the predicate picks leave the pool and the held set. Answers what left. */
   drop(pick: (item: T) => boolean): T[] {
     const gone = [...this.pool, ...this.held].filter((entry) => pick(entry.item)).map((entry) => entry.item);
@@ -229,7 +243,7 @@ export class AccumulateSeat<T> {
   }
 
   /**
-   * THE DRAIN: one host yield, then waves of at most `depth` until the pool reads empty. Each wave is taken before the await,
+   * THE DRAIN: one host yield, then one wave at a time until the pool reads empty. Each wave is taken before the await,
    * so arrivals during its flight ride the next. A refused wave seats its refused items held and the drain moves on.
    */
   private async drain(): Promise<void> {
@@ -240,7 +254,7 @@ export class AccumulateSeat<T> {
         const { retry } = this.sinks;
         if (retry) this.rejoin((entry) => retry.cause(entry.item) !== entry.cause);
         if (this.pool.length === 0) return;
-        await this.wave(this.pool.splice(0, Math.max(1, this.gate.depth)));
+        await this.wave(this.take());
         if (this.pool.length > 0) await this.sinks.yieldPort();
       }
     } finally {
@@ -252,13 +266,31 @@ export class AccumulateSeat<T> {
     }
   }
 
+  /** The next wave's riders leave the pool; the rest keep their order. */
+  private take(): Entry<T>[] {
+    const { pick } = this.sinks;
+    if (!pick) return this.pool.splice(0, this.reach);
+    let chosen: ReadonlySet<T> = new Set();
+    try {
+      chosen = new Set(pick(this.pool.map((entry) => entry.item)));
+    } catch (error) {
+      this.sinks.report(error, this.pool.slice(0, 1).map((entry) => entry.item));
+    }
+    const riders = this.pool.filter((entry) => chosen.has(entry.item));
+    if (riders.length === 0) return this.pool.splice(0, 1);
+    this.pool = this.pool.filter((entry) => !chosen.has(entry.item));
+    return riders;
+  }
+
   private async wave(wave: Entry<T>[]): Promise<void> {
     this.inFlight = wave.length;
     try {
       await this.sinks.flush(wave.map((entry) => entry.item));
+      if (wave.length >= this.reach) this.reach *= 2;
       this.settle(wave.length);
     } catch (error) {
       const named = error instanceof FlushRefusal ? new Set(error.items as readonly T[]) : null;
+      if (!named) this.reach = Math.max(1, Math.floor(wave.length / 2));
       const refused = named ? wave.filter((entry) => named.has(entry.item)) : wave;
       if (refused.length < wave.length) this.settle(wave.length - refused.length);
       this.failures++;

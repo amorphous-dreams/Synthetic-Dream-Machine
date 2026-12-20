@@ -1966,6 +1966,11 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb
   throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine by its address (\`lar://<wiki>/<path>\`) or \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
 
+/** How many leave ids a record keeps (`left-votum`): see the stamp in the put. */
+const LEFT_IDS_KEPT = 4;
+/** The votum ids a record carries as left. */
+const leftIdsOf = (record: Readonly<Record<string, string>>): string[] => (record["left-votum"] ?? "").split(" ").filter((id) => id !== "");
+
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
 async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<PutSeat> {
   const container = readContainer(args, "tiddler-put");
@@ -2053,6 +2058,11 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       ({ ...seat.answered, title, decision, ...seat.landing, ...more, ...placeFields(place) });
     const unmoved = { created: false, changed: [], hash: liveHash, textHash: before ? textHashOf(before) : null };
     if (round >= PUT_SETTLE_ROUNDS) return answer("conflict", { ...unmoved, unsettled: round });
+    // A LEAVE THIS RECORD ALREADY CARRIES ANSWERS AS LANDED, AND MOVES NOTHING: the receiving door names the votum it runs (`leftId`), and the
+    // record that landing wrote carries that id in the same write (\`left-votum\`). A run that meets its own id again (the house stopped after the
+    // page landed and before its receipt rested) must neither answer `exists` or `conflict` for a page it left, nor append its words twice.
+    const leftId = typeof args["leftId"] === "string" && args["leftId"] !== "" ? args["leftId"] : null;
+    if (leftId !== null && before !== null && leftIdsOf(before).includes(leftId)) return answer("noop", { ...unmoved, already: leftId });
 
     // CREATE-ONLY ON REQUEST, and the base where one rides: either answers before any field moves. An append to a missing
     // title refuses unless `create` names it; with `create`, an append lands a new record or joins the standing one.
@@ -2084,6 +2094,10 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (typeof args["text"] === "string") next["text"] = args["text"];
     // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`, an append included.
     if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
+    // The votum's id joins the record in the same write. THE LIST KEEPS FOUR: the door lands each receipt before it runs the next votum, so a
+    // re-run after a crash meets the one votum whose receipt never rested, the last to land; an id that left this list names a votum whose
+    // outcome stands on the plane long since (four later leaves landed after it), and the plane's outcome fences that id.
+    if (leftId !== null) next["left-votum"] = [...leftIdsOf(before ?? {}), leftId].slice(-LEFT_IDS_KEPT).join(" ");
     // THE SPAN TURNS OVER THE TEXT THIS ROUND READ: a record that moved before the swap sends the round back, and the count
     // reads again over the newer text.
     if (replace !== null) next["text"] = replacedText(before?.["text"] ?? "", replace, replaceWith, title, seat.calls(title));

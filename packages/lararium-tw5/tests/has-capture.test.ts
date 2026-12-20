@@ -18,8 +18,8 @@ function fakeEngine() {
     drained: async () => void calls.drained++,
     retry: () => 0,
     recover: async () => (calls.recover++, 0),
-    stats: () => ({ depth: 0, failures: 0, spilled: 0, deadLettered: 0, held: 0 }),
-    gate: () => ({ depth: 8, maxDepth: 64, maxRetries: 5 }),
+    stats: () => ({ depth: 0, failures: 0, spilled: 0, deadLettered: 0, held: 0, drained: 0, reach: null }),
+    gate: () => ({ maxDepth: 64, maxRetries: 5 }),
     compactIfDrained: async () => {},
     dispose: () => void calls.dispose++,
   };
@@ -50,12 +50,12 @@ describe("hasCapture — the capture cap inside a causal island", () => {
     expect(f.calls.drained).toBe(0);
 
     // the OUT post shore emits a coalesced telemetry:frame through ctx.post
-    f.firePost()!({ stats: { depth: 3, failures: 0, spilled: 0, deadLettered: 0, held: 0 }, gate: { depth: 8, maxDepth: 64, maxRetries: 5 }, rev: 1 });
+    f.firePost()!({ stats: { depth: 3, failures: 0, spilled: 0, deadLettered: 0, held: 0, drained: 0, reach: 8 }, gate: { maxDepth: 64, maxRetries: 5 }, rev: 1 });
     expect(posted).toHaveLength(1);
     const frame = posted[0] as { listenable: string; payload: Record<string, number> };
     expect(frame.listenable).toBe(TELEMETRY_FRAME);
     expect(frame.payload.stat_depth).toBe(3);
-    expect(frame.payload.gate_depth).toBe(8); // the gate's depth is visible in the frame
+    expect(frame.payload.stat_reach).toBe(8); // the reach the waves taught is visible in the frame
     expect(Object.keys(frame.payload).some((k) => /wait|backoff/i.test(k))).toBe(false);
 
     if (typeof teardown === "function") await teardown();
