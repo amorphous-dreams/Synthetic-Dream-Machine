@@ -111,7 +111,7 @@ export type {
 
 export { IslandAdaptor, HAND_ACT, PARALLEL_DRAFT_ACT, shoreRecordHash, shoreRecordHashRuns } from "./island-adaptor.js";
 export type { ShoreReceipt, ShoreVotum, ShoreCustody } from "./island-adaptor.js";
-export { layIslandComposition, mountIslandShore, wikiLandedCovers, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
+export { layIslandComposition, mountIslandShore, wikiLandedCovers, wikiSeatsFileReader, wikiCollectReceipts, wikiCollectsAct, wikiWearsFace, bindShoreCustody, wikiStampsReceipt, seatShore } from "./island-recipe.js";
 export type { LayIslandCompositionInput, RecipeReadyBinding } from "./island-recipe.js";
 export { composeCrossFaceView, composeFaceEngine, crossFaceViewSource, enginePool, faceEngines } from "./face-engine.js";
 export { composeWikiEngine, composeWikiEngineSource, wikiEngines } from "./wiki-engine.js";

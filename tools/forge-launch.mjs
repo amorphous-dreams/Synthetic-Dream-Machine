@@ -930,7 +930,14 @@ export function forgeSweep({ reap, hear, readyPushed, attend, say = (line) => co
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInForge, aside: benchInForge });
 
-/** A late bench wake's independent process takes the pin hold. */
+/**
+ * EVERY BODY OUTLIVES A RE-EXEC. A launch starts under its own supervisor, whatever the trunk holds at that moment: a body this
+ * forge parented itself held the tree to its end, so landings waited out a whole build (kina/a-long-body-holds-every-landing). `pinned()` reads whether a pin stands to hold the
+ * supervisor's lease; a forge on the bare checkout holds none, and parents its body itself.
+ */
+export const actsOn = ({ hold, pinned, supervise = superviseWake, act = actOn }) => (open, land) => (open.kind === "launch" && pinned() ? supervise : act)(open, land, { hold });
+
+/** A launch's independent process takes the pin hold, and frees it once it answers ready. */
 export function superviseWake(open, put, { hold, start = fork, script = join(HERE, "forge-wake-supervisor.mjs") } = {}) {
   const release = hold();
   return new Promise((resolveDone) => {
@@ -1193,7 +1200,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
     const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => void pin.attend() });
-    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: (ask, land) => pin.ready && ask.kind === "launch" ? superviseWake(ask, land, { hold }) : actOn(ask, land, { hold }) });
+    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;
     function armShore() {

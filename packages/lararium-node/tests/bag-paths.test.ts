@@ -22,8 +22,9 @@ describe("carrierBaseRelPath — the extension-less carrier siting function", ()
     expect(carrierBaseRelPath("lar:///ha.ka.ba/lares/api/pono/meme#head")).toBeNull();
   });
 
-  test("unstable or rootless forms carry no siting", () => {
-    expect(carrierBaseRelPath("lar:///nope/x")).toBeNull();
+  test("a lone word and a foreign scheme carry no siting; a loose root sites", () => {
+    expect(carrierBaseRelPath("lar:///nope/x")).toBe("nope/x");   // a loose root sites at its own path
+    expect(carrierBaseRelPath("lar:///nope")).toBeNull();
     expect(carrierBaseRelPath("$:/temp/x")).toBeNull();
   });
 
