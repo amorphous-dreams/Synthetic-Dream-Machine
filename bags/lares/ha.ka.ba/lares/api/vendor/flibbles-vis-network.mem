@@ -1,0 +1,45 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/vendor/flibbles-vis-network`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable          = true
+role               = "offering record: Vis-Network plugin by Cameron Fischer (Flibbles)"
+tags               = ["lar:///ha.ka.ba/lares/api/pono/meme"]
+title              = "lar:///ha.ka.ba/lares/api/vendor/flibbles-vis-network"
+tw5-plugin-id      = "$:/plugins/flibbles/vis-network"
+tw5-plugin-version = "10.6.3"
+type               = "text/memetic-wikitext+tiddlywiki"
+uri-path           = "ha.ka.ba/lares/api/vendor/flibbles-vis-network"
+```
+
+<<~ ahu slot=`#/about`>>
+
+! Vis-Network — by Cameron Fischer (Flibbles)
+
+A vendor declaration: this carrier names an outside artifact and its provenance and terms.
+
+''Author'': [[Cameron Fischer (Flibbles)|https://github.com/flibbles/tw5-vis-network]]
+''License'': BSD-2-Clause for the wrapper LICENSE; MIT for the bundled vis-network library. Upstream package.json instead declares BSD-3-Clause.
+''Upstream'': https://github.com/flibbles/tw5-vis-network
+''Pin'': 6270c1feb430eaeac5e1c30ce8ab0d04d05e16c2
+''TW5 plugin id'': `$:/plugins/flibbles/vis-network`
+
+The wrapper supplies the vis-network graph engine. Its plugin license carries the upstream library MIT notice.
+
+!! A packed offering
+
+The packed plugin tiddler rests at `library:plugins/flibbles-vis-network-10.6.3.json`. The library index carries its byte count, integrity anchor, origin and license. Git heads hold the bytes.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/vendor/flibbles-relink`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-rVrJ2GSGFjwOy_1_4ZwR8ei4HFby5m_PhdsjJElFuI`>>
+
+<<^ code=`&#x0004;` to=`?`>>
