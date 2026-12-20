@@ -1,5 +1,5 @@
 /**
- * A hand's delete at heads the page has moved past raises the kāpae over the newer edit, never the plain retract that takes its words
+ * A hand's delete at heads the meme/tiddler has moved past raises the kāpae over the newer edit, never the plain retract that takes its words
  * with the key (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page). Real TiddlyWiki, real Automerge layers.
  */
 import { describe, expect, test } from "vitest";
@@ -7,7 +7,7 @@ import { shoreRig, workingBag, remote, turns, storeText, storeDeleted, storeAbse
 import { wikiSkip, skipNote } from "./test-wiki.js";
 
 describe.skipIf(wikiSkip)(`wiki shore delete at moved heads${skipNote}`, () => {
-  test("a delete naming older heads sets the page aside and its newer words rest beneath; one at the heads it stands retracts plainly", async () => {
+  test("a delete naming older heads sets the meme/tiddler aside and its newer words rest beneath; one at the heads it stands retracts plainly", async () => {
     const r = await shoreRig();
     await r.adaptor.armSeedCheckpoint();
     const moved = "lar:///t/shore-del/moved";
@@ -25,7 +25,7 @@ describe.skipIf(wikiSkip)(`wiki shore delete at moved heads${skipNote}`, () => {
     await turns(2);
     expect(storeDeleted(r, workingBag, moved), "the mark rises over the newer edit").toBe(true);
     expect(String(r.doc(workingBag).tiddlers[moved]?.tiddler.text), "its words rest beneath the mark").toBe("newer words");
-    expect(storeAbsent(r, workingBag, still), "a page nothing moved leaves plainly").toBe(true);
+    expect(storeAbsent(r, workingBag, still), "a meme/tiddler nothing moved leaves plainly").toBe(true);
     await r.stop();
   }, 60_000);
 });

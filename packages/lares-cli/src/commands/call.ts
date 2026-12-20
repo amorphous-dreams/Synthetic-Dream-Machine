@@ -468,7 +468,7 @@ function printAnswer(args: ParsedArgs, ran: Ran): number {
   return 0;
 }
 
-/** The words a part of an answer says of itself (`movedTo`, `mentions`), or null. */
+/** The words a part of an answer says of itself (`movedTo`, `mentions`, `covered`), or null. */
 const wordsOf = (part: unknown): string | null => { const said = (part as { words?: unknown } | null | undefined)?.words; return typeof said === "string" ? said : null; };
 
 interface GotTiddler { fields: Record<string, string>; hash: string; base?: string; textHash: string | null; bag: string | null; position: string; family?: string; omitted?: string[] }
@@ -745,11 +745,10 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   const receipt = ran.output;
   const title = addressIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
   const decision = String(receipt["decision"] ?? "");
-  const code = decision === "removed" ? "ok" : decision === "conflict" ? "conflict" : decision === "absent" ? "not-found" : "verb-error";
+  const code = decision === "removed" ? "ok" : decision === "absent" ? "not-found" : "verb-error";
   // A refusal the family law answers rides the receipt with the consequence it read: the code leads the message.
   const refusal = decision === "refused" && typeof receipt["refusal"] === "string" ? receipt["refusal"] : null;
-  const message = decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now`
-                : decision === "absent" ? missSaid(receipt, title)
+  const message = decision === "absent" ? missSaid(receipt, title)
                 : refusal ? String(receipt["why"] ?? `${refusal}: ${title}`) : `${decision}: ${title}`;
   const read = receipt["consequence"] as { acts?: Array<{ title: string; address?: string; act: string; bag?: string | null; shadowed?: string[]; reveals?: string | null }>; leaves?: Array<{ title: string; address?: string; why: string }> } | undefined;
   /** One act as a line: the layer it writes and what the wiki reads afterward. */
@@ -773,6 +772,8 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
       const tombstoned = Array.isArray(receipt["tombstoned"]) ? (receipt["tombstoned"] as unknown[]).length : null;
       const retracted = Array.isArray(receipt["retracted"]) ? (receipt["retracted"] as unknown[]).length : null;
       if (tombstoned !== null || retracted !== null) console.log(`  tombstoned ${tombstoned ?? 0}${retracted ? ` · retracted ${retracted}` : ""}`);
+      const covered = wordsOf(receipt["covered"]);
+      if (covered !== null) console.log(`  ${covered}`);
       const mentions = wordsOf(receipt["mentions"]);
       if (mentions !== null) console.log(`  ${mentions}`);
       if (typeof receipt["bag"] === "string") console.log(`  in ${receipt["bag"]}${landedFace(receipt)}`);

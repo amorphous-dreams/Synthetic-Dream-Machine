@@ -18,7 +18,7 @@ uri-path  = "engine.record.puts"
 
 A put patches one record: it sets and unsets fields, adds and removes tags, and moves the text only where `text`, `file`, `append` or `replace` names it. Every field the patch leaves unnamed stays as it stood, so a field or tag patch never touches the text and a text put keeps the fields. The write lands in the wiki's working layer (`wiki status` names it), or this face's personal layer of a wiki where it holds no writer's seat, and the receipt's `layer` names that placement; `bag` lands in that one bag through its store, below every wiki: the engine's hooks and the lane's touch log never see it, so a bag put names why it stands there with `because=genesis|custody|canon-copy-up|realm-book|sibling-lane` (the receipt echoes it) and a bag put naming none refuses `bag-put-unreasoned`, its cure `title=lar://<wiki>/…`; it keeps the gates its own writes keep. A seat's write aimed at a house canon bag refuses `seat-canon-reach`: a seat reaches canon through a recipe's copy-up and `act(address="lar:///realm.offer.signs")`. The address stays a candidate until the operator reads the landing's list.
 
-`base` carries the hash last read (a record's `hash`, a root's carrier `canonicalHash`; a slot read's partial base `partial:#/x:…` patches within its span and refuses `base-outside-span` beyond it): a record that moved past it answers `conflict`, naming the live hash, and nothing lands. A base guards honest reuse, never a lock. `create` lands only where no record stands, a family's root included; one standing answers `exists`.
+`base` carries the hash last read (a record's `hash`, a root's carrier `canonicalHash`; a slot read's partial base `partial:#/x:…` patches within its span and refuses `base-outside-span` beyond it): a record's heads base lands the write there and merges it beside what landed since (a field two hands moved stands as a draft); a family's carrier hash that moved past it answers `conflict`, naming the live hash, and nothing lands. A base guards honest reuse, never a lock. `create` lands only where no record stands, a family's root included; one standing answers `exists`.
 
 `append` lands words at the end of the standing text with no base, read and written in one step on the live wiki, so two appends at once both land, in the order the record took them; a text that does not end on a newline takes one before the words. A terminal reads the words from a host path, or `-` for stdin; a seat names them. It names its words alone (`text`, `file`, `base`, `fields`, `unset` beside it refuse); `tag-add`, `tag-remove` and `create` ride beside it, and a missing title refuses unless `create` names it. Each call appends again.
 
@@ -75,7 +75,7 @@ The fences refuse by name: a family's `type` and carriage fields derive from its
 <<has entity=`arg` name=`cut-slot` params=`takes/slots ~ the slots that leave, each a rooted path #/name; absence never cuts`>>
 <<has entity=`arg` name=`slot` params=`takes/slot-path ~ folds into the title as <root>#/x`>>
 <<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this put writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag put naming none refuses bag-put-unreasoned (cure: title=lar://<wiki>/<root>)`>>
-<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing lands`>>
+<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale record base merges; a stale carrier hash answers conflict and nothing lands`>>
 <<has entity=`arg` name=`create` params=`kind/switch ~ land only where no record stands, a family's root included`>>
 ```
 
@@ -100,7 +100,7 @@ Testimony: the door checks; this slot grants nothing.
 ```memetic-wikitext
 <<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.puts title/lar://<wiki>/<root> text/<words>]] ~ the address in title names the wiki; nothing landed, and the refusal carries the whole call spelled so, its words kept`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.puts title/lar://<wiki>/<root> text/<words>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
-<<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<title>]] ~ the record moved past the base; read again, merge, put with the live base`>>
+<<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<title>]] ~ the family's carrier moved past the base; read again, merge, put with the live carrier hash`>>
 <<has entity=`refusal` name=`exists` params=`cure/[[engine.record.puts title/<title> text/<words>]] ~ a record already stands there; drop create to patch it`>>
 <<has entity=`refusal` name=`replace-absent` params=`cure/[[engine.record.reads title/<title> text]] ~ the span occurs nowhere in the standing text; read it and copy the span as written`>>
 <<has entity=`refusal` name=`replace-ambiguous` params=`cure/[[engine.record.reads title/<title> text]] ~ the span occurs more than once, the count named; widen it until it occurs once`>>
@@ -131,7 +131,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`field` name=`rested` params=`seat/wiki ~ the put answers only once each title it moved sits on disk (its drain settled on a durable receipt, no hold resting in memory): true; a vessel that refuses the rest, a title no layer routes, or a shore with no receipt capability answers false and restWhy names why; the wait rides the drain's settle event, never a timer`>>
 <<has entity=`band` name=`noop` params=`exit/0 ~ the record already says it; nothing moved`>>
 <<has entity=`band` name=`family` params=`exit/0 fields/[[canonicalHash landed kept tombstoned]] ~ a family text landed through the three-way gate and resealed`>>
-<<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash canonicalHash]] ~ the base read stale; the live hash rides the answer and nothing landed`>>
+<<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash canonicalHash]] ~ the carrier base read stale; the live hash rides the answer and nothing landed`>>
 <<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff hints]] ~ a dry put: the answer the real put would give, the base it needs and the carrier's seat hints; nothing landed`>>
 <<has entity=`band` name=`exists` params=`exit/4 ~ create met a standing record; nothing landed`>>
 ```
@@ -184,6 +184,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oCqEUg12XLSw-V7GCsD5FNtYHSLz5hCKYjA50DgLULI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;oG0mMW52rTwNdduOkTMQDRIiG-2hlg93YB-vo9_V1VE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

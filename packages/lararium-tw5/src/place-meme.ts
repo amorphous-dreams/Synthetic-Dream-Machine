@@ -76,7 +76,7 @@ export interface MemeSink {
   /** Where the holder keeps history: the document's heads now, whether it holds given heads in its past, and a record as it stood at them. */
   headsNow?(): readonly string[] | null;
   holdsHeads?(heads: readonly string[]): boolean;
-  /** Whose edit a page took since `base` (null where it held still): a delete that read older heads raises the kāpae over it. */
+  /** Whose edit a meme or tiddler took since `base` (null where it held still): a delete that read older heads raises the kāpae over it. */
   editedSince?(title: string, base: readonly string[]): string | null;
   readAt?(title: string, heads: readonly string[]): Record<string, unknown> | null;
   /** Remove one title. */
@@ -872,7 +872,7 @@ export async function readMeme(
  * the URI. The answer carries the `consequence` the removal read, so a caller sees what it left behind.
  */
 export function removeMeme(
-  input: { readonly uri: string; readonly baseHash?: string | null; readonly hash?: (text: string) => string },
+  input: { readonly uri: string; readonly baseHash?: string | null; readonly covers?: boolean; readonly hash?: (text: string) => string },
   sink: MemeSink,
 ): Promise<RemoveMemeReceipt> {
   return inFamilyTurn(input.uri, () => removeMemeNow(input, sink));
@@ -881,7 +881,7 @@ export function removeMeme(
 type RemoveMemeReceipt = { decision: "removed" | "absent" | "conflict"; tombstoned: readonly string[]; retracted?: readonly string[]; canonicalHash?: string; consequence?: Consequence };
 
 async function removeMemeNow(
-  input: { readonly uri: string; readonly baseHash?: string | null; readonly hash?: (text: string) => string },
+  input: { readonly uri: string; readonly baseHash?: string | null; readonly covers?: boolean; readonly hash?: (text: string) => string },
   sink: MemeSink,
 ): Promise<RemoveMemeReceipt> {
   const hash = input.hash ?? defaultHash;
@@ -895,7 +895,8 @@ async function removeMemeNow(
   if (sink.beneath && sink.leaveFamily) {
     const tombstoned: string[] = [];
     const retracted: string[] = [];
-    for (const title of leaving) ((await sink.beneath(title)) ? tombstoned : retracted).push(title);
+    // `covers`: the family moved past the base the caller read, so every member leaves as a kāpae and no newer word leaves with its key.
+    for (const title of leaving) ((input.covers === true || (await sink.beneath(title))) ? tombstoned : retracted).push(title);
     await sink.leaveFamily(tombstoned, retracted);
     return { decision: "removed", tombstoned, retracted, canonicalHash, consequence: read };
   }

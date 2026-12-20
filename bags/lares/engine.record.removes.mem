@@ -16,7 +16,7 @@ uri-path  = "engine.record.removes"
 
 ! engine.record.removes ~ a delete by the family law, plain unless a lower layer makes it a choice
 
-A delete deletes plainly: with no `way`, each record leaves its own layer to absent and no tombstone rises (the receipt reads `mode: "plain"` and names each title under `retracted`). `base` carries the hash last read: a record that moved past it moves nothing and answers `conflict`, naming the live hash. A title the wiki reads absent answers `absent`, and a plain delete there retracts a kāpae that hides nothing (its `.kapae` shadow leaves the disk). The address stays a candidate until the operator reads the landing's list.
+A delete deletes plainly: with no `way`, each record leaves its own layer to absent and no tombstone rises (the receipt reads `mode: "plain"` and names each title under `retracted`). `base` carries the version last read (a record's heads, or a family's carrier hash): a delete that read an older version lands over what moved. Where its key would take a newer edit with it, the kāpae rises over the newer words instead and the answer's `covered` names whose edit it set aside; a new write to the same bag and title lifts it. A title the wiki reads absent answers `absent`, and a plain delete there retracts a kāpae that hides nothing (its `.kapae` shadow leaves the disk). The address stays a candidate until the operator reads the landing's list.
 
 The family law decides what moves, read over the reader's view before anything lands. A plain tiddler leaves alone. A meme root answers the consequence the delete would land (every title it would move, what it would leave) and refuses `tiddler-delete-in-a-family` unless `family` names the family act, which lands the root and its slots as one change per layer (the answer adds `canonicalHash`). A slot's title (`<root>#/x`) leaves as the explicit cut on its parent, and the family reseals.
 
@@ -58,7 +58,7 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 <<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
 <<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the named wiki's own stack, beside because=: the record leaves that one bag through its store`>>
 <<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this delete writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag delete naming none refuses bag-delete-unreasoned (cure: the wiki's own address in title=, with no bag)`>>
-<<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing moves`>>
+<<has entity=`arg` name=`base` params=`takes/hash ~ the version last read; a delete over a newer edit raises the kāpae over it and the answer names it in covered`>>
 <<has entity=`arg` name=`family` params=`kind/switch ~ name the family act: a meme root leaves with its slots, one change`>>
 <<has entity=`arg` name=`way` params=`takes/kapae-or-reveal ~ the delete's own choice (the set panel's mode stays the shared key); over a lower layer's record: kapae hides it, reveal surfaces it; none, a plain delete`>>
 ```
@@ -79,12 +79,11 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ recipe-unspoken · wiki-unreached · conflict · tiddler-delete-in-a-family · delete-mode-needed · reveal-top-unwritable · rendered-derives · cross-face-write-refused
+!! refuses ~ recipe-unspoken · wiki-unreached · tiddler-delete-in-a-family · delete-mode-needed · reveal-top-unwritable · rendered-derives · cross-face-write-refused
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.removes title/lar://<wiki>/<root>]] ~ the address in title names the wiki; nothing moved, and the refusal carries the whole call spelled so`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.removes title/lar://<wiki>/<root>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
-<<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<title>]] ~ the record moved past the base; read again, then delete with the live base`>>
 <<has entity=`refusal` name=`tiddler-delete-in-a-family` params=`cure/[[engine.record.removes title/<title> family/true]] ~ the title stands in a meme family; the answer quotes the consequence, and family names the act`>>
 <<has entity=`refusal` name=`delete-mode-needed` params=`cure/[[engine.record.removes title/<title> way/reveal]] ~ a lower layer holds the title too; kapae hides it, reveal surfaces it`>>
 <<has entity=`refusal` name=`reveal-top-unwritable` params=`cure/[[engine.record.removes title/<title> way/kapae]] ~ the face cannot write the layer holding the top record, so a reveal retracts nothing`>>
@@ -96,13 +95,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/answers`>>
 
-!! answers ~ removed · absent · refused · conflict · dry
+!! answers ~ removed · absent · refused · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`removed` params=`exit/0 fields/[[title decision mode tombstoned retracted hash consequence mentions]] ~ the act landed; mode reads plain, kapae, reveal or cut; mentions stands where other memes or tiddlers still name the title, with its count, the first few by address and the same in words, and holds nothing back`>>
+<<has entity=`band` name=`removed` params=`exit/0 fields/[[title decision mode tombstoned retracted hash consequence covered mentions]] ~ the act landed; covered stands where the delete read past a newer edit and raised the kāpae over it (the edits named, in words too); mode reads plain, kapae, reveal or cut; mentions stands where other memes or tiddlers still name the title, with its count, the first few by address and the same in words, and holds nothing back`>>
 <<has entity=`band` name=`absent` params=`exit/3 ~ nothing stood to remove`>>
 <<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal why consequence]] ~ the family law or a lower layer refused; the consequence rides the answer and nothing moved`>>
-<<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the base read stale; nothing moved`>>
 <<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff hints]] ~ a dry delete: the answer the real delete would give (its mentions too), the base it needs and the carrier's seat hints; nothing landed`>>
 ```
 
@@ -154,6 +152,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;EIzSf8a7ZMhEBLecDDFCwq2cug-BcyJFjDuzCWc9DuM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;h0EEXgnq8asnGfoNHFFvNsuice36m0epRc040fTI94c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

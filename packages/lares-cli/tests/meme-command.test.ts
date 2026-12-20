@@ -211,10 +211,6 @@ describe("lares delete family=true — the removal, in a recipe or a bag", () =>
     expect((await said(() => cmdCall(callArgs("delete", "title=lar:///t/x#/a")))).code).toBe(0);
     expect(h.calls).toEqual([sent("delete", { title: "lar:///t/x#/a" })]);
   });
-  test("★ CONTROL: a stale base= answers conflict — exit class conflict, nothing moved ★", async () => {
-    h.reply = { recipe: "default", title: "lar:///t/x", decision: "conflict", tombstoned: [], hash: "sha256:2", ...by("engine.record.removes") };
-    expect((await said(() => cmdCall(callArgs("delete", "title=lar:///t/x", "base=sha256:1", "family=true")))).code).toBe(4);
-  });
   test("an absent root exits not-found", async () => {
     h.reply = { bag: "sdm", title: "lar:///t/x", decision: "absent", tombstoned: [], ...by("engine.record.removes") };
     expect((await said(() => cmdCall(callArgs("delete", "title=lar:///t/x", "bag=sdm", "family=true")))).code).toBe(3);
