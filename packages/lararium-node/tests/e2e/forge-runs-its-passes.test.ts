@@ -261,6 +261,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     const list = await promote("list") as { waiting: Array<{ title: string; digest: string }> };
     const digest = list.waiting.find((w) => w.title === MODULE)?.digest;
     expect(digest, `the module waits for promotion: ${JSON.stringify(list).slice(0, 400)}`).toBeDefined();
+    // barrier: the commit verb answered with the promoted digest, so the workshop reload has resolved
     expect(await promote("commit", { digest }), "the workshop reloads on the commit").not.toHaveProperty("restart");
     // A wiki runs the code its own records hold, so the record leaves: the promoted copy alone carries the operator now.
     canon.change((d) => { delete d.tiddlers[MODULE]; });
@@ -276,6 +277,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(mounted.promoted).toEqual(["probe-promoted"]);
     expect(await loaded(byDoor, "workshop")).toEqual(mounted);
     const other = await loaded(byMount, "notes");
+    // barrier: both wikis restarted through restartWiki and the notes wiki answered its own filter read, so its plugin set has loaded
     expect(other.plugins).not.toContain(OFFERED);
     expect(other.plugins).not.toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
     expect(other.promoted).not.toContain("probe-promoted");
