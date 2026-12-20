@@ -4,7 +4,8 @@
  * A fake asker stands in for the vessel; nothing here polls on a timer.
  */
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { watchLine, type WatchAsk } from "../src/commands/watch-line.js";
+import { watchLine, type WatchAsk, type WatchDoor } from "../src/commands/watch-line.js";
+import { OutcomeUnknown } from "../src/local-connector.js";
 import { isCallWord } from "../src/parse-args.js";
 import type { ParsedArgs } from "../src/parse-args.js";
 import type { SubmitResult } from "../src/verb-result.js";
@@ -83,5 +84,29 @@ describe("lares watch holds its calls in a loop", () => {
     expect(unask.calls).toHaveLength(1);
     const refused = scripted([{ status: "error", requestId: "r", errorMessage: "watch-withdrawn: the caller left" } as SubmitResult]);
     expect(await watchLine(args, plan({ filter: "[tag[memory]]" }), refused)).not.toBe(0);
+  });
+});
+
+describe("lares watch takes its ask up again", () => {
+  test("carries the last id and as-of across a lost socket; the house's word on the filter still ends it", async () => {
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const said: string[] = [];
+    vi.spyOn(console, "error").mockImplementation((line: unknown) => { said.push(String(line)); });
+    const inner = scripted([
+      answer({ band: "changed", id: "w1", asOf: "d1" }),
+      { status: "error", requestId: "r", errorMessage: "watch-filter-malformed: no", refusal: { reason: "watch-filter-malformed" } } as unknown as SubmitResult,
+    ]);
+    let asks = 0, retakes = 0;
+    const door: WatchDoor = {
+      ask: (callArgs) => {
+        if (++asks === 2) return Promise.reject(new OutcomeUnknown("call", "r2"));
+        return inner.ask(callArgs);
+      },
+      retake: async () => { retakes++; },
+    };
+    expect(await watchLine(args, plan({ filter: "[tag[memory]]" }), door)).not.toBe(0);
+    expect(retakes).toBe(1);
+    expect(inner.calls.map((c) => [c.params["id"], c.params["as-of"]])).toEqual([[undefined, undefined], ["w1", "d1"]]);
+    expect(said.filter((l) => l.includes("watch w1") && l.includes("taking the ask up again"))).toHaveLength(1);
   });
 });

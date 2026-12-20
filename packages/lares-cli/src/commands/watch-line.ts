@@ -12,10 +12,18 @@
  * it; the watch records that face as the one that bound it. Nothing here polls a filter on a timer: each call holds in the VM until its watch moves,
  * its `until` answers, the watch leaves, or the caller withdraws.
  *
+ * A HELD WATCH OUTLIVES A RESTART OF THE HOUSE: where the socket goes before the answer (or the house says it is closing), the
+ * line says so once on stderr, waits for the house to answer (`waitForHouse`, the house's one wait), and takes the ask up again
+ * under the same `id` and the last `as-of` it read, so a word that landed meanwhile answers at once. The house's own word on
+ * the ask (a bad filter, no grant) still ends the line, and no deadline decides anything.
+ *
  * Meme: lar:///engine.filter.watches
  */
 
-import { openLocalSession } from "../session-connector.js";
+import { waitForHouse } from "@lararium/mesh/house-wait";
+import { DOOR_LOOK_PACE_MS, restOnDoor } from "../door-wait.js";
+import { OutcomeUnknown, UdsUnreachable } from "../local-connector.js";
+import { openLocalSession, SessionRefused, type LocalSession } from "../session-connector.js";
 import { readVerbOutcome, type SubmitResult } from "../verb-result.js";
 import { emit, exitFor } from "../render.js";
 import type { DoorPlan } from "./door-call.js";
@@ -51,18 +59,61 @@ function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
   console.log(`<<~ ear band=${quote(band)}${typeof out["total"] === "number" ? ` total=${quote(out["total"])}` : ""}>>`);
 }
 
+/** The refusals that say the house is closing or moving under the ask, never a word on the ask itself. */
+const HOUSE_GOING: ReadonlySet<string> = new Set([
+  "recomposing", "vessel-closing", "face-closing", "anchor-moved", "anchor-unread", "session-closed", "engine-terminated", "watch-withdrawn",
+]);
+/** What a re-opening door may still answer while the house raises; a first opening ends on any of these, as it always did. */
+const HOUSE_RAISING: ReadonlySet<string> = new Set([
+  ...HOUSE_GOING, "no-session-door", "door-failed", "mint-failed", "session-fault", "face-locked", "face-not-open", "face-not-worn",
+]);
+
+/** True where the ask lost its house: the socket went before the answer, or the session ended on the house's own going. */
+function houseWent(error: unknown): boolean {
+  return error instanceof OutcomeUnknown || error instanceof UdsUnreachable
+    || (error instanceof SessionRefused && HOUSE_GOING.has(error.refusal));
+}
+
+/** True where a re-opening met a house that does not answer yet. */
+function stillRaising(error: unknown): boolean {
+  if (error instanceof UdsUnreachable) return true;
+  if (error instanceof SessionRefused) return HOUSE_RAISING.has(error.refusal);
+  return ["ECONNRESET", "EPIPE", "EAGAIN"].includes(String((error as NodeJS.ErrnoException | undefined)?.code));
+}
+
+/** The door a line asks at: `retake` waits for the house to answer and opens again (a door without it lets the loss stand). */
+export interface WatchDoor {
+  readonly ask: WatchAsk;
+  readonly retake?: () => Promise<void>;
+}
+
 /**
  * The asker a line rides: ONE session of the worn face (the default reach; `recipe` reaches another wiki). A watch names
  * the face its session door verified as the one that bound it, so a line never rides a one-shot call (the vessel refuses one `watch-faceless`).
  */
-export async function watchAsker(): Promise<{ readonly ask: WatchAsk; readonly close: () => Promise<void> }> {
-  const session = await openLocalSession({ faceRef: "worn", hand: "cli" });
+export async function watchAsker(): Promise<Required<WatchDoor> & { readonly close: () => Promise<void> }> {
+  const open = (): Promise<LocalSession> => openLocalSession({ faceRef: "worn", hand: "cli" });
+  let session = await open();
+  const close = (): Promise<void> => session.close().catch(() => { /* the socket already went */ });
   return {
     ask: async (callArgs) => {
       const { kind: _kind, ...rest } = await session.call("call", callArgs);
       return rest as unknown as SubmitResult;
     },
-    close: () => session.close().catch(() => { /* the socket already went */ }),
+    retake: async () => {
+      await close();
+      // `met`: the door just answered and lost us, so the wait rests once before it looks again.
+      const next = await waitForHouse<LocalSession>({
+        met: true,
+        rest: () => restOnDoor(DOOR_LOOK_PACE_MS),
+        probe: async () => {
+          try { return { ready: true, value: await open() }; }
+          catch (error) { if (stillRaising(error)) return { ready: false }; throw error; }
+        },
+      });
+      session = next!;   // no signal rides this wait: it ends on an answer, a refusal or the process's own interrupt
+    },
+    close,
   };
 }
 
@@ -73,13 +124,36 @@ type WatchBand = "changed" | "ended" | "removed" | "absent";
  * THE LOOP: one held call after another on the asker, each carrying the last `id` and `as-of`, printing one has line per change.
  * An unask answers once and ends. A refusal prints the vessel's words and its exit.
  */
-export async function watchLine(args: ParsedArgs, plan: DoorPlan, asker: { readonly ask: WatchAsk }): Promise<number> {
+export async function watchLine(args: ParsedArgs, plan: DoorPlan, asker: WatchDoor): Promise<number> {
   const params = { ...((plan.args["params"] as Record<string, unknown> | undefined) ?? {}) };
   const unask = typeof params["mu"] === "string" && /^(0+|unask)$/.test(params["mu"].trim());
   let announced = false;
+  /** The refusal last said, so a house that repeats one says it once until it answers. */
+  let said: string | null = null;
+  const takeUp = async (retake: () => Promise<void>, why: string | null): Promise<void> => {
+    if (why === null || why !== said) {
+      const watch = typeof params["id"] === "string" ? `watch ${params["id"]}` : "the watch";
+      console.error(`lares watch: the house closed under ${watch}${why === null ? "" : ` (${why})`}; taking the ask up again once the house answers`);
+    }
+    said = why;
+    await retake();
+  };
   for (;;) {
-    const result = await asker.ask({ ...plan.args, params });
+    let result: SubmitResult;
+    try { result = await asker.ask({ ...plan.args, params }); }
+    catch (error) {
+      // An unask changes the house, so its lost answer stands as the outcome-unknown it is.
+      if (!asker.retake || unask || !houseWent(error)) throw error;
+      await takeUp(asker.retake, error instanceof SessionRefused ? error.refusal : null);
+      continue;
+    }
     const outcome = readVerbOutcome(result);
+    const reason = result.refusal?.reason;
+    if (!outcome.ok && asker.retake && !unask && reason !== undefined && HOUSE_GOING.has(reason)) {
+      await takeUp(asker.retake, reason);
+      continue;
+    }
+    said = null;
     if (!outcome.ok) {
       const message = outcome.error ?? "the watch refused";
       emit(args, { ok: false, requestId: result.requestId, error: { code: "verb-error", message }, human: () => console.error(`lares watch: ${message}`) });
