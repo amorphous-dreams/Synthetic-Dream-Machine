@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { scanText, scanAll, scanTestText, scanUpgradeText, scanCanonText, scanCanonDatedText, scanCanonMetaText, scanCanonNarrationText, scanConfigText, isConfigFile, blindClasses, classify, RULES, EXCEPTIONS, CEILINGS } from "./evergreen-boundary.mjs";
+import { scanText, scanAll, scanTestText, scanUpgradeText, scanCanonText, scanCanonDatedText, scanCanonMetaText, scanCanonNarrationText, scanConfigText, isConfigFile, blindClasses, classify, RULES, COUNTED_ONLY, EXCEPTIONS, CEILINGS } from "./evergreen-boundary.mjs";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
 const cli = join(repo, "tools/evergreen-boundary.mjs");
@@ -188,7 +188,7 @@ test("E9 real corpus holds under its ceilings, each rule reads a known positive,
   // A SHRINK PASSES here as it does in the witness: another hand's cleanup never reddens this test. The planted reds
   // above prove each rule reads; here the whole tree must still read SOME debt while any ceiling stands above zero.
   let total = 0;
-  for (const rule of RULES.filter(rule => rule !== "clock-witness" && rule !== "clock-timer-marked")) {
+  for (const rule of RULES.filter(rule => !COUNTED_ONLY.has(rule))) {
     const [, open, cap] = r.stdout.match(new RegExp(`${rule} (\\d+)/(\\d+)`)) ?? [];
     assert.equal(Number(cap), CEILINGS[rule]);
     assert.ok(Number(open) <= CEILINGS[rule], `${rule} ${open} over ${CEILINGS[rule]}`);
@@ -196,7 +196,7 @@ test("E9 real corpus holds under its ceilings, each rule reads a known positive,
   }
   assert.match(r.stdout, /clock-witness \d+ /);
   assert.match(r.stdout, /clock-timer-marked [1-9]\d*/);
-  assert.ok(total > 0 || RULES.filter(rule => rule !== "clock-witness" && rule !== "clock-timer-marked").every(rule => CEILINGS[rule] === 0), "the tree read no debt under standing ceilings");
+  assert.ok(total > 0 || RULES.filter(rule => !COUNTED_ONLY.has(rule)).every(rule => CEILINGS[rule] === 0), "the tree read no debt under standing ceilings");
   // Each new class reads a known positive in the real tree too, while its ceiling stands above zero.
   for (const rule of ["retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"]) {
     const [, open] = r.stdout.match(new RegExp(`${rule} (\\d+)/`)) ?? [];
@@ -364,6 +364,7 @@ test("E13 the clocks a compare of Date.now never shows: an age that chooses, a d
   assert.deepEqual(rules("for (let i = 0; i < n; i++) {\n  act(i);\n}\nawait sleep(PACE);"), [], "a pause past the loop's own braces");
   assert.deepEqual(rules("for (;;) {\n  if (await up()) return true;\n  await sleep(PACE);\n}"), [], "a loop only its event ends");
   for (const bound of ["spawnSync('lares', argv, { timeout: 30000 });", "run(argv, { timeout: BOUND_MS });", "await delay(5000);"]) assert.deepEqual(rules(bound), ["clock-bound"], bound);
+  for (const owned of ["// clockless: H \u2014 the harness decides.\n{ type: 'command', timeout: 20 }", "click({ timeout: 10_000 }); // clockless: H \u2014 the driver decides."]) assert.deepEqual(rules(owned), ["clock-harness"], owned);
   for (const open of ["await page.waitForFunction(fn, null, { timeout: 0 });", "interface Opts { timeout: number }"]) assert.deepEqual(rules(open), [], open);
   const red = one(counted); assert.equal(red.status, 1); assert.match(red.stdout, /clock-count +packages\/example\/src\/a\.ts:1/);
 });

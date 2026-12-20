@@ -88,7 +88,7 @@ export const armWakePathOf = (dir, agentId) => (dir !== null && typeof agentId =
 /** The arm's record path under the house's state dir (`stateDirOf`). */
 export const armWakePath = (agentId, env = process.env) => armWakePathOf(stateDirOf(env, surfaceText(env)), agentId);
 /** Where an arm's record rests when the house's run dir cannot take it (a forge body's `/lar` stands root-owned, so `<root>/run`
- *  never forms): the body's own scratch, as the ewer's cursor rests. The record outlives one hook process and no longer. */
+ *  never forms): the body's own scratch, as the ewer's cursor rests. The record lives as long as one hook process. */
 const armScratchOf = (path, tmp = tmpdir()) => join(tmp, "lares-familiar", basename(path));
 /** The word an arm's record holds, or null: the house's run dir first, then the body's scratch. */
 export function readArmWake(path, tmp = tmpdir()) {

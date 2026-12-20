@@ -491,8 +491,7 @@ export function heldOutByConclusion({ runs, head }) {
   return { ...out, state: "unread", why: `run ${run.databaseId} completed ${run.conclusion}: it measured this head in no whole way (${note})` };
 }
 
-// SUBSTRATE BOUND: sixty seconds bounds one `gh` or `git` call against a network that may never answer; it reports that call unreadable and judges no CI.
-const defaultSh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60000, maxBuffer: 64 * 1024 * 1024 }).trim();
+const defaultSh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 }).trim();
 const FIELDS = "databaseId,headSha,status,conclusion,url,attempt,event";
 /** Jobs worth an annotation read: red ones with a database id, setting aside a job whose only failed steps are gates (they name no test). Pure. */
 export function namingJobs(view, cap = 12) {

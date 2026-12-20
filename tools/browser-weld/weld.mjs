@@ -119,7 +119,7 @@ const main = async () => {
   // Not a seam — a precondition. Separated so "the dev server is down" never reads as "the render leg
   // is broken", which is the misdiagnosis a combined vector would hand us.
   try {
-    await page.goto(WEB, { waitUntil: "domcontentloaded", timeout: 20_000 });
+    await page.goto(WEB, { waitUntil: "domcontentloaded" });
     ok("W0 web-answers", "the shell loaded");
   } catch (e) {
     bad("W0 web-answers", `no web surface at ${WEB} — ${String(e).slice(0, 90)}`);
@@ -431,12 +431,12 @@ async function readMirror(page) {
   // input events, never a synthetic dispatch on a hidden node.
   const title = `weld-mirror-${randomUUID().slice(0, 8)}`;
   try {
-    await page.locator('#mirror button[aria-label="new tiddler"]').first().click({ timeout: 10_000 });
+    await page.locator('#mirror button[aria-label="new tiddler"]').first().click();
     const titleField = page.locator("#mirror input.tc-titlebar").first();
-    await titleField.click({ timeout: 10_000 });
+    await titleField.click();
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type(title);
-    await page.locator('#mirror .tc-tiddler-edit-frame button[aria-label="Confirm changes to this tiddler"]').first().click({ timeout: 10_000 });
+    await page.locator('#mirror .tc-tiddler-edit-frame button[aria-label="Confirm changes to this tiddler"]').first().click();
   } catch (error) {
     bad("M5 mirror-edit", `the mirror's new-tiddler road refused real input: ${String(error).split("\n")[0].slice(0, 140)}`);
     return;

@@ -21,7 +21,7 @@ const keepWorkspace = keepWorkspaceOf(process.env, surface);
 
 // The bound workspaces, and whether each stands in a work tree (its own `.git`, or an enclosing repo): the VCS answers it.
 const workspaces = workspaceBindsOf(process.env, surface);
-const treeStands = (dir) => spawnSync("git", ["-C", dir, "rev-parse", "--is-inside-work-tree"], { stdio: "ignore", timeout: 2000 }).status === 0;
+const treeStands = (dir) => spawnSync("git", ["-C", dir, "rev-parse", "--is-inside-work-tree"], { stdio: "ignore" }).status === 0;
 
 const additionalContext = await wake({ run: shimRunner(import.meta.url), source, keepWorkspace, workspaces, treeStands });
 

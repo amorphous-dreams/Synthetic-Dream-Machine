@@ -21,8 +21,10 @@
 //                `created` stamp (the newest wins). Whoever sets a clock or touches a file then picks the answer.
 //   clock-count — a deadline dressed as a count: a loop bounded by a number that sleeps between its looks, so looks times
 //                pause ends the wait. The `clockless:` mark vouches for its timer, never for the giving up.
-//   clock-bound — a `timeout:` handed to a child or a call, or an awaited `delay(`/`sleep(`/`pause(` of a literal span. Some
-//                only end a hung call; each counts until a hand turns it or names it an exception.
+//   clock-bound — a `timeout:` handed to a child or a call, or an awaited `delay(`/`sleep(`/`pause(` of a literal span. A child
+//                ends when its own work ends; a caller that must not hang abandons it by a cause it owns. A `timeout` field a
+//                harness demands, on its own line or the line before a `clockless: H — <the harness decides>` comment, counts
+//                under `clock-harness` and never caps.
 //   narration  — a comment that narrates history (used to, previously, legacy, the old, back-compat, …) or names the
 //                lane, wave or slice that built its line (`Wave C`, `slice 2`, `this lane`); the `#` comments of the
 //                workflows, the Dockerfile and the root compose files join this corpus.
@@ -71,11 +73,11 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "clock-age", "clock-count", "clock-bound", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"];
+export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "clock-age", "clock-count", "clock-bound", "clock-harness", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
-export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 0, "clock-count": 0, "clock-bound": 25, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
+export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked", "clock-harness"]);
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 0, "clock-count": 0, "clock-bound": 0, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
 export const EXCEPTIONS = [
   { rule: "clock-decides", file: "packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs", match: "Math.max(until - Date.now()", reason: "The harness kills a hook at its own bound; the wake reads what remains of it, so its card prints before the kill." },
   { rule: "clock-decides", file: "tools/talos-land.mjs", match: "Date.parse(reset) - Date.now()", reason: "GitHub names the moment its allowance returns; the wait spaces the next ask and never decides a result." },
@@ -147,6 +149,8 @@ function clockSink(statement, keyed = statement) {
 // A timer call: the names a source calls, never a type, a property read or a string.
 const TIMER_CALL = /\b(?:setTimeout|setInterval)\s*\(|\bAbortSignal\.timeout\s*\(|\bscheduler\.wait\s*\(|\.timeout\s*\(/;
 const TIMER_MARK = /\bclockless:\s*[HEDCPST]\b/;
+// A `timeout` field a harness (a hook runner, a browser driver) demands of its caller: the harness decides, the site only names it.
+const HARNESS_MARK = /\bclockless:\s*H\b/;
 // An age that chooses. `=>` never reads as a comparison, and an equality asks for the same bytes, never for an age.
 const FILE_TIME = /\b(?:mtime|ctime|birthtime)(?:Ms)?\b/;
 const SIZE_COMPARE = /(?<![=<>-])(?:<|>)=?(?![<>=])/;
@@ -220,7 +224,7 @@ export function scanText(rel, text) {
     if (timerCorpus(rel)) {
       codes[index] = blanked;
       if (ageChooses(blanked)) add(finding("clock-age"));
-      if (BOUND.test(blanked) && !/\btimeout\s*:\s*(?:number|string|undefined|null)\b/.test(blanked)) add(finding("clock-bound"));
+      if (BOUND.test(blanked) && !/\btimeout\s*:\s*(?:number|string|undefined|null)\b/.test(blanked)) add(finding(HARNESS_MARK.test(comments) || HARNESS_MARK.test(before) ? "clock-harness" : "clock-bound"));
     }
     const literals = code.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g) ?? [];
     const names = code.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, "\"\"");
@@ -431,7 +435,7 @@ function main(args) {
   const { open, excepted, stale } = classify(findings, exceptions);
   const count = (items, rule) => items.filter(f => f.rule === rule).length;
   const files = new Set([...sourceFiles, ...Object.values(classFiles).flat()]);
-  const part = (rule) => rule === "clock-timer-marked" ? `${rule} ${count(open, rule) + count(excepted, rule)}` : COUNTED_ONLY.has(rule) ? `${rule} ${count(open, rule) + count(excepted, rule)}` : `${rule} ${count(open, rule)}/${cap(rule)} · ${rule}-excepted ${count(excepted, rule)}`;
+  const part = (rule) => COUNTED_ONLY.has(rule) ? `${rule} ${count(open, rule) + count(excepted, rule)}` : `${rule} ${count(open, rule)}/${cap(rule)} · ${rule}-excepted ${count(excepted, rule)}`;
   console.log(`[evergreen-boundary] ${files.size} file(s) read · ${RULES.map(part).join(" · ")}`);
   if (!files.size) { console.error("the corpus read nothing"); return 1; }
   // A zero from no reading proves nothing: in the real tree every class reads its own corpus.

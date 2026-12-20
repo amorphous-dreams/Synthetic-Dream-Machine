@@ -46,8 +46,7 @@
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
-import { repoRoot } from "@lararium/mesh/node";
+import { childEnds, repoRoot } from "@lararium/mesh/node";
 import { atomicWriteFileSync } from "./fs-atomic.js";
 import {
   larMempalaceDir, larStructurePalaceDir, larFormPalaceDir, larPersistencePalaceDir, larContentDir, memorySensoriumDir,
@@ -108,8 +107,7 @@ export function initGuestMempalace(): PalaceSetupStep[] {
 
   if (!existsSync(cfgPath)) {
     try {
-      // LIVENESS: the external palace initializer may hang without an exit event.
-      const r = spawnSync(mp, ["init", repoRoot, "--yes", "--no-llm"], { timeout: 180_000, encoding: "utf8" });
+      const r = childEnds(mp, ["init", repoRoot, "--yes", "--no-llm"]);
       const ok = r.status === 0 && existsSync(cfgPath);
       steps.push({
         step: "mempalace",

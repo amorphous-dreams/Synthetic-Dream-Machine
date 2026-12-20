@@ -6,5 +6,6 @@
 // browser's module graph — the import never runs there, but it RESOLVES, and the hull breaches at load
 // rather than at call. `tests/isomorphic-hull.test.ts` walks the barrel's graph and refuses that.
 export { repoRoot, builtRoot } from "./repo-root.js";
+export { childEnds } from "./child-ends.js";
 export { nativeKdf } from "./kdf-native.js";
 export { ownerRecordOf, ownerStanding, processLives, startOf, type OwnerRecord, type OwnerStanding } from "./owner-lives.js";
