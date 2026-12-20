@@ -44,9 +44,9 @@ export function summonedHumDeps(label) {
       try { const a = JSON.parse(out.stdout); return a?.ok === true ? (a.data?.tiddler?.fields ?? a.data?.fields ?? null) : null; } catch { return null; }
     },
     // The seat holds the one cursor (lares-ear-seat.mjs); a Stop ask counts what waits and moves nothing. A socket answers only
-    // async and this hum runs sync, so one short child asks it; no seat standing counts nothing.
+    // async and this hum runs sync, so one short child asks it; it ends when a seat answers or none stands.
     pending: (at) => {
-      const out = spawnSync(process.execPath, ["--input-type=module", "-e", SEAT_PENDING, JSON.stringify(at)], { encoding: "utf8", timeout: 2_000 });
+      const out = spawnSync(process.execPath, ["--input-type=module", "-e", SEAT_PENDING, JSON.stringify(at)], { encoding: "utf8" });
       const n = Number.parseInt(out.stdout, 10);
       return Number.isFinite(n) ? n : 0;
     },
