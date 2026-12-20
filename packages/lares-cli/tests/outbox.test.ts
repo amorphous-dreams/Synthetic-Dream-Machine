@@ -70,6 +70,15 @@ describe("a write rests whole, one file per write, idempotent by intent", () => 
 });
 
 describe("the pour: a landed entry burns, a refusal holds by name, a silent door keeps everything", () => {
+  it("an entry queued in the older words (`recipe` beside a hostless title) pours exactly as it queued", async () => {
+    const older = { kind: "call" as const, verb: "call", args: { verb: "put", params: { title: "Room 4", recipe: "forge", text: "kept" }, surface: "cli" } };
+    enqueue(older, { hand: "cli", why: "w" });
+    const sent: OutboxEntry["intent"][] = [];
+    await pour(async (entry): Promise<PourAnswer> => { sent.push(entry.intent); return { state: "landed" }; });
+    expect(sent).toEqual([older]);
+    expect(files()).toHaveLength(0);
+  });
+
   it("landed burns; refused holds with its words and pours no more; silent stops the pour", async () => {
     const a = enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry;
     const b = enqueue(putIntent("b"), { hand: "cli", why: "w" }).entry;

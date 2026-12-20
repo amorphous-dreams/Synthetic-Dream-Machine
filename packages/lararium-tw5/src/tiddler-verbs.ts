@@ -1221,8 +1221,10 @@ function recordHas(title: string, fields: Record<string, string>, from: Provenan
  */
 export const calledIn = (recipe: string, title: string): string => {
   const address = addressOf(title, recipe, { book: islandBookOf({ labels: recipe === "default" ? {} : { [recipe]: recipe } }) });
-  return address === null ? `title="${title}"${besideIn(recipe)}` : `title="${address}"`;
+  return `title="${address ?? wikiTitle(recipe, title)}"`;
 };
+/** A family's root as a cure's call spells it where the refusal names no one title. */
+const rootIn = (recipe: string): string => (recipe === "default" ? "title=<root>" : `title=lar://${recipe}/<root>`);
 export const besideIn = (recipe: string): string => (recipe === "default" ? "" : ` recipe=${recipe}`);
 /** The wiki whole, as a listing's call names it: nothing for the daemon wiki. */
 const wholeIn = (recipe: string): string => (recipe === "default" ? "" : ` title=${wikiTitle(recipe)}`);
@@ -1796,8 +1798,8 @@ interface PutSeat {
   readonly landing: { readonly bag: string; readonly layer?: string };
   /** A title as a cure's call spells it in this container: its address, and the layer beside it where the call named one. */
   readonly calls: (title: string) => string;
-  /** The container beside a call whose title still stands as a placeholder: blank for the daemon wiki, else with a leading space. */
-  readonly beside: string;
+  /** The same call for a title still standing as a placeholder: `title=<root>`, at its wiki address, with its layer beside it. */
+  readonly root: string;
   /** The container beside a listing: the wiki whole by its address, and the layer where the call named one, each with a leading space. */
   readonly lists: string;
   /** The container's `has` param. */
@@ -1872,7 +1874,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     answered: { recipe: anchor.recipe },
     landing: { bag: anchor.bag, ...(layer ? { layer } : {}) },
     calls: (title) => calledIn(anchor.recipe, title),
-    beside: besideIn(anchor.recipe),
+    root: rootIn(anchor.recipe),
     lists: wholeIn(anchor.recipe),
     provenance: param("recipe", anchor.recipe),
     wiki: anchor.recipe,
@@ -1930,7 +1932,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     answered: because === null ? {} : { because },
     landing: { bag, ...(layer ? { layer } : {}) },
     calls: (title) => `${calledIn(container.recipe ?? "default", title)} bag=${container.bag!}`,
-    beside: `${besideIn(container.recipe ?? "default")} bag=${container.bag!}`,
+    root: `${rootIn(container.recipe ?? "default")} bag=${container.bag!}`,
     lists: `${wholeIn(container.recipe ?? "default")} bag=${container.bag!}`,
     provenance: param("bag", bag),
     wiki: container.bag!,
@@ -2143,7 +2145,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     }
     const familyWrite = founds || (member && (structural.includes("text") || cut.length > 0 || joined !== null));
     if (cut.length > 0 && !(member && standing)) {
-      throw new VerbRefusal("cut-not-omitted", `cut-not-omitted: a cut names slots of a standing meme family, and "${title}" stands as ${standing ? "a plain tiddler" : "no record"}. Name the family's root or the slot's parent (\`lares put title=<root>${seat.beside} cut-slot='#/slot'\`). Nothing moved.`);
+      throw new VerbRefusal("cut-not-omitted", `cut-not-omitted: a cut names slots of a standing meme family, and "${title}" stands as ${standing ? "a plain tiddler" : "no record"}. Name the family's root or the slot's parent (\`lares put ${seat.root} cut-slot='#/slot'\`). Nothing moved.`);
     }
     if (carrierBase !== null && !familyWrite) return answer("conflict", unmoved);
     // ONLY THE RENDERER WRITES A RENDERED TIDDLER: a put over one, or one that would land carrying `rendered-from`, refuses.
