@@ -43,7 +43,6 @@ import { keepBrowserVeilLift } from "./browser-veil-lift.js";
 import { automergeSave, type AutomergeDoc } from "@lararium/mesh/automerge";
 import type { DocHandle, AutomergeUrl, PeerId } from "@automerge/automerge-repo";
 import { emptyLarDoc, ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { cosignPortWitness, WARD_WITNESS_CLOSED } from "@lararium/mesh/ward-cosign-gate";
 import { CATALOG_DOC_URI, DAEMON_BAG_ID, BAG_IDS, islandEventPlaced, noiAsk } from "@lararium/mesh/lar-uris";
@@ -1658,7 +1657,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // ── Catalog ────────────────────────────────────────────────────────────────
   const blankCatalog = (): DocHandle<LarDoc> => {
     const h = repo.create<LarDoc>(emptyLarDoc());
-    h.change((doc) => { doc.tiddlers[CATALOG_DOC_URI] = storedLarRecord(CATALOG_DOC_URI, { text: h.url }, "browser-boot"); });
+    nameInCatalog(h, CATALOG_DOC_URI, h.url, {}, "browser-boot");
     return h;
   };
   let catalogHandle: DocHandle<LarDoc>;

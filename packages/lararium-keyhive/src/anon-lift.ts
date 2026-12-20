@@ -39,6 +39,8 @@
  * The mark rests with the binding, in the daemon bag: `lifted-from` (a digest of the floor key) and, until the burn finishes,
  * `lifted-from-url`. The floor index keeps no mark and no link to the face: once the lift lands the floor record is gone. A pass
  * that finds a binding still holding `lifted-from-url` finishes the burn and moves nothing a second time.
+ *
+ * DAM: every document write here lands through mesh's `landRecords` door; the daemon bag and the floor registry take theirs through their own stores.
  */
 import { FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { floorDaemonSlotTitle, FLOOR_SLOT_ROOT, floorSlotOf } from "@lararium/mesh/device-daemon-docs";
@@ -48,7 +50,7 @@ import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@larari
 import { wikiBagUri, wikiDraftDocKey } from "@lararium/mesh/wiki-recipe";
 import { requireLarDid } from "@lararium/mesh/lar-did";
 import { plainEntries, ownEntry } from "@lararium/mesh/stored-value";
-import { storedRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { type ChangeOrigin } from "@lararium/mesh/tiddler-store";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import type { CatalogAccessor } from "@lararium/tw5";
@@ -133,15 +135,12 @@ const mintedHere = (args: LiftArgs, by: unknown): boolean => by === args.mintedB
 
 const digestOf = (text: string): string => sha256HexBytesSync(utf8Bytes(text));
 const originFor = (tag: string): ChangeOrigin => ({ kind: "lares-verb", requestId: `anon-lift-${tag}`.slice(0, 32) });
-/** Copy `from`'s tiddlers into `into` where `into` holds none of that title: read through the read door, written through the write door. */
-function carryTiddlers(from: LarDoc | undefined, into: { change(fn: (doc: LarDoc) => void): void }, skip?: Set<string>): void {
-  const source = plainEntries(from?.tiddlers);
-  if (source.length === 0) return;
-  into.change((doc) => {
-    for (const [title, record] of source) {
-      if (!skip?.has(title) && ownEntry(doc.tiddlers, title) === undefined) doc.tiddlers[title] = storedRecord(record);
-    }
-  });
+/** Carry `source`'s entries into `into` where `into` holds none of that title, through mesh's `landRecords`; answers how many moved. */
+async function carryTiddlers(source: ReturnType<typeof plainEntries>, into: { change(fn: (doc: LarDoc) => void): void; doc?(): LarDoc | undefined }): Promise<number> {
+  const standing = into.doc?.()?.tiddlers;
+  const carry = source.filter(([title]) => ownEntry(standing, title) === undefined);
+  if (carry.length > 0) await landRecords(into, Object.fromEntries(carry.map(([title, record]) => [title, storedRecord(record)])));
+  return carry.length;
 }
 
 /** A document the library answered unavailable, or whose flush refused: the lift names it and what it waited for, leaves the floor where it stands and moves on. */
@@ -177,7 +176,7 @@ async function rehome(args: LiftArgs, oldUrl: string): Promise<{ url: string; ke
   const fresh = args.repo.create<LarDoc>(emptyLarDoc());
   await fresh.whenReady?.();
   const { docId } = await args.faceDoor.mint(fresh.url, "admin");
-  carryTiddlers(old, fresh);
+  await carryTiddlers(plainEntries(old?.tiddlers), fresh);
   await libraryRead(args, fresh.url, "rest", () => args.repo.flush([fresh.documentId]));
   return { url: fresh.url, keyhiveDocId: docId };
 }
@@ -283,7 +282,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
         // The face already holds a draft for this wiki: the floor draft joins it, additively.
         try {
           const into = await libraryRead(args, standingUrl, "arrival", async () => { const h = await args.repo.find(standingUrl); await h.whenReady?.(); return h; });
-          carryTiddlers(await readDoc(args, oldUrl), into as unknown as { change(fn: (doc: LarDoc) => void): void });
+          await carryTiddlers(plainEntries((await readDoc(args, oldUrl))?.tiddlers), into);
         } catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, floorKey); continue; } throw error; }
         url = standingUrl; keyhiveDocId = String(fieldsOf(standing)?.["keyhive-doc-id"] ?? "");
       } else {
@@ -297,7 +296,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
         "lifted-from": digestOf(floorKey), "lifted-from-url": oldUrl,
       }, `floor-${slug.slice(0, 12)}`);
       await burn(args, oldUrl);
-      handle.change((doc) => { delete doc.tiddlers[floorKey]; });
+      await landRecords(handle, {}, [floorKey]);
       await putBinding(args, bindingKey, {
         text: url, kind: "draft-binding", fingerprint: trace.fingerprint, "recipe-trace": canonicalJson(trace.recipeTrace),
         "minted-by": args.mintedByHex, "face-reach": "face", "keyhive-doc-id": keyhiveDocId,
@@ -317,18 +316,12 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     const source = plainEntries(floor.doc()?.tiddlers);
     const bench = await libraryRead(args, intoUrl, "arrival", async () => { const h = await args.repo.find(intoUrl); await h.whenReady?.(); return h; });
     const same = (a: unknown, b: unknown): boolean => canonicalJson(textFieldsOf(a as Record<string, unknown>)) === canonicalJson(textFieldsOf(b as Record<string, unknown>));
-    const stays: string[] = [];
-    const lifts: string[] = [];
     const standing = bench.doc()?.tiddlers;
-    for (const [entryTitle, entry] of source) {
+    const stays = source.filter(([entryTitle, entry]) => {
       const there = ownEntry(standing, entryTitle);
-      if (there === undefined) lifts.push(entryTitle);
-      else if (!same((there as { tiddler?: unknown }).tiddler ?? {}, (entry as { tiddler?: unknown }).tiddler ?? {})) stays.push(entryTitle);
-    }
-    if (lifts.length > 0) {
-      const carry = new Set(lifts);
-      bench.change((doc) => { for (const [entryTitle, entry] of source) if (carry.has(entryTitle) && ownEntry(doc.tiddlers, entryTitle) === undefined) doc.tiddlers[entryTitle] = storedRecord(entry); });
-    }
+      return there !== undefined && !same((there as { tiddler?: unknown }).tiddler ?? {}, (entry as { tiddler?: unknown }).tiddler ?? {});
+    }).map(([entryTitle]) => entryTitle);
+    const lifted = await carryTiddlers(source, bench);
     await libraryRead(args, intoUrl, "rest", () => args.repo.flush([bench.documentId]));
     if (stays.length === 0) {
       // Every entry rests above: the floor document burns, then its floor entry leaves.
@@ -337,12 +330,12 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
     } else {
       // The entries held otherwise above stay, alone, so a replay reads the same floor and moves nothing.
       const stay = new Set(stays);
-      floor.change((doc) => { for (const entryTitle of Object.keys(doc.tiddlers)) if (!stay.has(entryTitle)) delete doc.tiddlers[entryTitle]; });
+      await landRecords(floor, {}, Object.keys(floor.doc()?.tiddlers ?? {}).filter((entryTitle) => !stay.has(entryTitle)));
       await libraryRead(args, floorUrl, "rest", () => args.repo.flush([floor.documentId]));
       kept.push({ slug, titles: stays.sort() });
       console.warn(`[anon-lift] ${slug}: ${stays.length} floor entries stay at the floor; the face holds each title otherwise (${stays.slice(0, 5).join(", ")}${stays.length > 5 ? ", …" : ""})`);
     }
-    if (lifts.length > 0 || stays.length === 0) moved.push(title);
+    if (lifted > 0 || stays.length === 0) moved.push(title);
   };
   // A floor whose rest key does not stand (a locked hearth, a place that derives none) holds no floor to lift: the legs skip.
   const floorEntries = async (registry: FloorRegistry) => { try { return await registry.entries(); } catch (error) { if (error instanceof FloorUnavailable) return []; throw error; } };
@@ -401,10 +394,8 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const entryFields = fieldsOf(entry as { tiddler?: unknown } | undefined);
       // Only the entry this canon stands under lifts: an entry naming another document stays as it reads.
       if (handle && entryFields && entryFields["text"] === url && entryFields["face-reach"] === "vessel-only") {
-        handle.change((doc) => {
-          const { ["minted-by"]: _by, ...rest } = entryFields;
-          doc.tiddlers[key] = storedRecord(mutableLarRecord(key, { ...carried(rest), "face-reach": "face", "keyhive-doc-id": docId, "lifted-from": digestOf(title) }, "anon-lift"));
-        });
+        const { ["minted-by"]: _by, ...rest } = entryFields;
+        await landRecords(handle, { [key]: storedRecord(mutableLarRecord(key, { ...carried(rest), "face-reach": "face", "keyhive-doc-id": docId, "lifted-from": digestOf(title) }, "anon-lift")) });
       }
       await canon.floor.remove(title, `anon-lift-canon-${named.slug.slice(0, 12)}`);
       canon.lifted(named.slug, documentIdOfUrl(url)!);
@@ -425,8 +416,7 @@ async function dropFloorRecord(args: LiftArgs, digest: string): Promise<void> {
   if (!args.catalog || !digest) return;
   const handle = await args.catalog.handle();
   const keys = Object.keys(handle.doc()?.tiddlers ?? {}).filter((k) => digestOf(k) === digest);
-  if (keys.length === 0) return;
-  handle.change((doc) => { for (const k of keys) delete doc.tiddlers[k]; });
+  if (keys.length > 0) await landRecords(handle, {}, keys);
 }
 
 export { wikiDraftDocKey };

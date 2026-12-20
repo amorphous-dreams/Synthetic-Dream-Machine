@@ -16,6 +16,7 @@
  *   · `forget` — the hive forgets each shell bag's Document and the face plane's bag ledger drops its record, so the face's next
  *                mint of that bag registers afresh. A canon bag never reaches it.
  *
+ * DAM: a layer takes its drops only through mesh's `landRecords` door, the ledger its own through `retireWorkingLayer`.
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import {
@@ -30,6 +31,7 @@ import {
 } from "@lararium/mesh/shell-leaving-record";
 import { isHouseEffectRecordOf } from "@lararium/mesh/effect-record";
 import { plainRecord, storedDeleted, type StoredLarRecord } from "@lararium/mesh/stored-value";
+import { landRecords } from "@lararium/mesh/stored-record";
 import { wikiBagUri, wikiSlotUri, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { workingLayerSeats } from "@lararium/mesh/working-layer";
 import { type ChangeOrigin, type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -219,12 +221,12 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
         const doomed = Object.entries(layer?.doc()?.tiddlers ?? {})
           .filter(([title, r]) => (isHouseEffectRecord(bags, title, r) ? carried.has(title) : what.authored))
           .map(([title]) => title);
-        if (layer && doomed.length > 0) layer.change((d) => { for (const title of doomed) delete d.tiddlers[title]; });
+        if (layer && doomed.length > 0) await landRecords(layer, {}, doomed);
       }
     },
     unbindSlots: args.unbindSlots,
     unbind: async (slug) => {
-      const r = retireWorkingLayer(await args.ledger(), slug, args.face);
+      const r = await retireWorkingLayer(await args.ledger(), slug, args.face);
       return { realmId: r.realmId, ledgerEntries: r.dropped };
     },
     forget: async (bags) => {

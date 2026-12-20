@@ -17,16 +17,15 @@
  *
  * The leaf mounts by its own catalog: `seatHearthCanon` writes the admitted pointers there.
  *
+ * DAM: no clock, no state; writes a document only through mesh's `nameInCatalog` door.
+ *
  * Meme: lar:///ha.ka.ba/lararium/browser/hearth-canon
  */
 import { interpretAsDocumentId, isValidAutomergeUrl, type AutomergeUrl, type DocumentId, type PeerId } from "@lararium/mesh/automerge-repo";
 import { DeterministicFederationGate, type FederationGate } from "@lararium/mesh/federation-gate";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
-import { catalogEntryFor } from "@lararium/mesh/catalog-entry";
-import { storedRecord } from "@lararium/mesh/stored-record";
+import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
-import { type LarDoc } from "@lararium/mesh/base-doc";
-import { ownEntry } from "@lararium/mesh/stored-value";
 
 /** The canon titles an admit may name: the bags a leaf's wiki reads from its hearth. */
 export const HEARTH_CANON_TITLES: readonly string[] = [LARES_DOC_URI, LARARIUM_DOC_URI];
@@ -197,25 +196,12 @@ export function provenHearthDaemon(projection: { readonly hearthDaemons?: Readon
   return typeof url === "string" && isValidAutomergeUrl(url) ? url : null;
 }
 
-/** The slice of a vessel catalog handle the seating reads and writes. */
-export interface CatalogRegistry {
-  doc(): LarDoc | null | undefined;
-  change(fn: (doc: LarDoc) => void): void;
-}
-
 /**
  * Seat the admitted canon on this vessel's own catalog: each named title points at the document the
- * admit named. The keel and every island resolve `lares` and `lararium` off that catalog, so the leaf's
- * wiki mounts the hearth's canon. One change carries every pointer that differs; a replica that already
- * names them takes no write.
+ * admit named, through mesh's `nameInCatalog` (the door the node vessel names its catalog through). The keel and
+ * every island resolve `lares` and `lararium` off that catalog, so the leaf's wiki mounts the hearth's canon.
+ * A replica that already names a pointer takes no write for it.
  */
-export function seatHearthCanon(registry: CatalogRegistry, named: HearthCanonDocs): void {
-  const owed = Object.entries(admittedCanonDocs(named)).flatMap(([title, url]) => {
-    const entry = catalogEntryFor(ownEntry(registry.doc()?.tiddlers, title), title, url, {}, "hearth-canon");
-    return entry === null ? [] : [[title, entry] as const];
-  });
-  if (owed.length === 0) return;
-  registry.change((doc) => {
-    for (const [title, entry] of owed) doc.tiddlers[title] = storedRecord(entry);
-  });
+export function seatHearthCanon(registry: Parameters<typeof nameInCatalog>[0], named: HearthCanonDocs): void {
+  for (const [title, url] of Object.entries(admittedCanonDocs(named))) nameInCatalog(registry, title, url, {}, "hearth-canon");
 }

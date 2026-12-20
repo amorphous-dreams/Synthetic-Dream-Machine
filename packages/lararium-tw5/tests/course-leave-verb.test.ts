@@ -34,9 +34,9 @@ describe('the course ground over a bag store cuts the item under the course\'s b
   it('refuses `moved` and leaves the course as another hand wrote it', async () => {
     const { repo, store } = await standing();
     const ground = storeGroundOf(store as unknown as CourseStore, WORKING_BAG, origin);
-    const raced = { ...ground, change: async (...a: Parameters<typeof ground.change>) => {
+    const raced = { ...ground, put: async (...a: Parameters<typeof ground.put>) => {
       await store.put({ tiddler: { title: COURSE, text: course + '# C.\n' } }, origin);
-      return ground.change(...a);
+      return ground.put(...a);
     } };
     await expect(leaveCourse(raced, { title: 'A.' })).rejects.toMatchObject({ reason: 'moved' });
     expect((await store.get(COURSE))!.tiddler['text']).toBe(course + '# C.\n');

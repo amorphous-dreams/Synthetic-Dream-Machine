@@ -32,24 +32,23 @@
  * a peer across operators (cabal-realm#/many-realms OWED: the root map nothing fills); `admitWorkingLayerFace` already takes any
  * Keyhive agent the provider knows, so that seam opens at the consult and nowhere here.
  *
+ * DAM: the ledger takes its writes only through mesh's doors (`landWorkingLayerSeat`, `landWorkingLayerLeft`, `landRecords`).
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { REALM_ADMISSION_ACT, REALM_STATE_ROLL_ACT } from "@lararium/mesh/content-key-holder";
 import {
-  dropWorkingLayer,
   ledgerWorkingLayerRealms,
   landWorkingLayerLeft,
-  noteWorkingLayer,
-  noteWorkingLayerKey,
   privateCabalRealmId,
   requireWorkingLayerShareable,
-  noteWorkingLayerSeat,
   landWorkingLayerSeat,
   workingLayerKeyDocs,
   workingLayerSeats,
+  workingLayerTitles,
   WorkingLayerRefusal,
 } from "@lararium/mesh/working-layer";
+import { landRecords } from "@lararium/mesh/stored-record";
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { type AutomergeUrl } from "@lararium/mesh/automerge";
@@ -185,12 +184,7 @@ export async function standWorkingLayer(provider: KeyhiveProvider, ledger: Ledge
   const realmId = privateCabalRealmId(face, slug);
   const noted = ledgerWorkingLayerRealms(ledger.doc(), slug).includes(realmId);
   const f = await foundWorkingLayer(provider, { slug, face });
-  const founder = await provider.whoami();
-  ledger.change((d) => {
-    noteWorkingLayer(d, realmId, slug);
-    noteWorkingLayerKey(d, realmId, slug, f.keyDoc);
-    noteWorkingLayerSeat(d, realmId, slug, face, founder);
-  });
+  await landWorkingLayerSeat(ledger, realmId, slug, face, await provider.whoami(), f.keyDoc);
   return { realmId, founded: !noted, keyDoc: f.keyDoc };
 }
 
@@ -213,14 +207,15 @@ export function workingLayerOwnership(ledger: LarDoc | undefined | null, slug: s
  * realm refuses `working-layer-slug-bound` and drops nothing: only the owner retires its working layer. The key Document's capability
  * events stay where they rest; nothing here revokes or deletes one.
  */
-export function retireWorkingLayer(ledger: LedgerDoc, slug: string, face: string): { readonly realmId: string | null; readonly dropped: readonly string[] } {
+export async function retireWorkingLayer(ledger: LedgerDoc, slug: string, face: string): Promise<{ readonly realmId: string | null; readonly dropped: readonly string[] }> {
   const { bound, own } = workingLayerOwnership(ledger.doc(), slug, face);
   if (bound.some((realmId) => realmId !== own)) {
     throw new WorkingLayerRefusal("working-layer-slug-bound", `the working layer of "${slug}" stands on this vessel under another face's realm; that face retires it`);
   }
-  let dropped: string[] = [];
-  if (bound.includes(own)) ledger.change((d) => { dropped = dropWorkingLayer(d, own, slug); });
-  return { realmId: bound.includes(own) ? own : null, dropped };
+  if (!bound.includes(own)) return { realmId: null, dropped: [] };
+  const dropped = workingLayerTitles(ledger.doc(), own, slug);
+  await landRecords(ledger, {}, dropped);
+  return { realmId: own, dropped };
 }
 
 /**

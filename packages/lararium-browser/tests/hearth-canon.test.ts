@@ -109,11 +109,10 @@ describe("seatHearthCanon — the leaf's own catalog names the admitted canon", 
     seatHearthCanon(catalog, { [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARARIUM_URL });
     expect(tiddlerText(doc.tiddlers[LARES_DOC_URI])).toBe(LARES_URL);
     expect(tiddlerText(doc.tiddlers[LARARIUM_DOC_URI])).toBe(LARARIUM_URL);
-    expect(changes).toBe(1);
+    expect(changes).toBe(2);
     seatHearthCanon(catalog, { [LARES_DOC_URI]: LARES_URL, [LARARIUM_DOC_URI]: LARARIUM_URL });
-    expect(changes).toBe(1);
     seatHearthCanon(catalog, {});
-    expect(changes).toBe(1);
+    expect(changes).toBe(2);
   });
 });
 

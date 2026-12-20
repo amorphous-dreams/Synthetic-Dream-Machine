@@ -11,11 +11,11 @@ function groundOf(seed: Record<string, Record<string, string>>) {
   const ground: CourseGround = {
     read: async (title) => record(title),
     readNow: record,
-    change: async (course, guard) => {
+    put: async (course, guard) => {
       before?.();
       guard();
       held.set(course.title, { ...course.fields });
-      log.push(`change:${course.title}`);
+      log.push(`put:${course.title}`);
     },
   };
   return { ground, held, log, beforeChange: (fn: () => void) => { before = fn; } };
@@ -29,7 +29,7 @@ describe('a course item leaves the course by its title as it becomes a spirit\'s
     const a = await leaveCourse(g.ground, { title: 'First lane.' });
     expect(a).toEqual({ decision: 'left', course: COURSE, title: 'First lane.', entry: "# ''First lane.'' Keep every word.\n## child stays\n" });
     expect(g.held.get(COURSE)!['text']).toBe("!! Rank\n\n# ''Second lane.'' Work.\n");
-    expect(g.log).toEqual([`change:${COURSE}`]);
+    expect(g.log).toEqual([`put:${COURSE}`]);
   });
   it('previews and lands nothing', async () => {
     const g = groundOf({ [COURSE]: { title: COURSE, text: course } });

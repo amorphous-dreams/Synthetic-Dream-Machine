@@ -33,6 +33,7 @@
  * digest to its own stamp). A grantee that edited its entry (a layer it added, `lares wiki add-bag`) keeps its edit, and the
  * landing names that entry (`kept`); an older carry never writes over a newer edit. An entry that still reads the same writes nothing.
  *
+ * DAM: a catalog half takes a handed entry only through mesh's `landRecords` door.
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-share-config
  */
 import { isHouseCanonBag } from "@lararium/mesh/kahu-canon-reach";
@@ -48,7 +49,7 @@ import {
 import { ownEntry, plainRecordOrNull, type StoredLarRecord } from "@lararium/mesh/stored-value";
 import { recipeUri } from "@lararium/mesh/lar-uris";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { storedRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 
@@ -210,7 +211,7 @@ export async function liftCarriedShares(input: {
     // AN ENTRY THE HALF HOLDS TAKES THE CARRIED ONE where they differ and the copy still reads as handed; a grantee's edit stands.
     const held = ownEntry(input.half.doc()?.tiddlers, waitingEntry.bag) as StoredLarRecord | undefined;
     if (!sameEntry(held, waitingEntry.entry)) {
-      if (copyStandsAsHanded(held)) input.half.change((d) => { d.tiddlers[waitingEntry.bag] = storedRecord(waitingEntry.entry as never) as never; });
+      if (copyStandsAsHanded(held)) await landRecords(input.half, { [waitingEntry.bag]: storedRecord(waitingEntry.entry as never) });
       else { input.kept?.(waitingEntry.bag); input.log?.(`[share-apply] ${input.handleIndex === undefined ? "the worn face" : `h${input.handleIndex}`} edited its copy of ${waitingEntry.bag}; its edit stands over the carried entry`); }
     }
     await input.carry.clear(input.group, waitingEntry.bag);
@@ -383,7 +384,7 @@ export async function applyShares(deps: ShareApplyDeps): Promise<ShareApplied> {
       const differs = owned.filter((t) => !sameEntry(entryIn(granteeHalf.doc(), t.title), storedRecord(t.entry!) as never));
       const owed = differs.filter((t) => copyStandsAsHanded(entryIn(granteeHalf.doc(), t.title)));
       for (const t of differs) if (!owed.includes(t)) kept.add(t.title);
-      if (owed.length > 0) { granteeHalf.change((d) => { for (const t of owed) d.tiddlers[t.title] = storedRecord(handedEntry(t.entry!)) as never; }); wrote = true; }
+      if (owed.length > 0) { await landRecords(granteeHalf, Object.fromEntries(owed.map((t) => [t.title, storedRecord(handedEntry(t.entry!))]))); wrote = true; }
     }
     try {
       const delegated = house ? { fresh: false } : await deps.grant({ ...g, ownerGroup: owner.group, granteeGroup: grantee.group });

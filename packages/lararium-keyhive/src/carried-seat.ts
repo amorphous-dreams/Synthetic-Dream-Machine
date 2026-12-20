@@ -17,6 +17,7 @@
  * records, and its standing seat reads it there, verifies it as it verifies a synced one, ingests it and runs the Lift.
  * These helpers shape and check the two files and move them between a file and a document. They sign nothing.
  *
+ * DAM: the secret home takes a kept grant only through mesh's `landSecret` door.
  * Meme: lar:///ha.ka.ba/lararium/keyhive/carried-seat
  */
 import { buildIntent, type IntentSigner } from "@lararium/mesh/intent-issue";
@@ -32,6 +33,7 @@ import {
 } from "@lararium/mesh/intent-entry";
 import { ownEntry } from "@lararium/mesh/stored-value";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { landSecret } from "@lararium/mesh/secret-home";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { type DeviceDelegationTiddler } from "@lararium/mesh/device-delegation";
 import { type DocHandle } from "@lararium/mesh/automerge";
@@ -139,8 +141,8 @@ export function readSeatGrant(value: unknown, self: { readonly group: string; re
 }
 
 /** Keep a carried grant in a document this vessel holds (its secret home), at the grant's own title. */
-export function keepCarriedSeatGrant(home: DocHandle<LarDoc>, grant: FleetSeatGrant): void {
-  home.change((draft) => {
+export async function keepCarriedSeatGrant(home: DocHandle<LarDoc>, grant: FleetSeatGrant): Promise<void> {
+  await landSecret(home, (draft) => {
     draft.tiddlers[grant.title] = storedLarRecord(grant.title, { text: JSON.stringify(grant.record) }, "carried-seat");
     if (grant.outcome) draft.tiddlers[`${grant.title}${ANSWER_SUFFIX}`] = storedLarRecord(`${grant.title}${ANSWER_SUFFIX}`, { text: JSON.stringify(grant.outcome) }, "carried-seat");
   });
@@ -162,8 +164,8 @@ export function keptSeatGrant(home: LarDoc | undefined | null, group: string, de
 }
 
 /** Drop a kept grant and its outcome: a grant that fails verification never stays where the seat reads it. */
-export function dropCarriedSeatGrant(home: DocHandle<LarDoc>, title: string): void {
-  home.change((draft) => { delete draft.tiddlers[title]; delete draft.tiddlers[`${title}${ANSWER_SUFFIX}`]; });
+export async function dropCarriedSeatGrant(home: DocHandle<LarDoc>, title: string): Promise<void> {
+  await landSecret(home, (draft) => { delete draft.tiddlers[title]; delete draft.tiddlers[`${title}${ANSWER_SUFFIX}`]; });
 }
 
 /**
