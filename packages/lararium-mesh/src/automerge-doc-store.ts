@@ -405,6 +405,12 @@ export class AutomergeDocStore implements LarTiddlerStore {
     return false;
   }
 
+  /** True where a change of this document carries `message`: the change metadata names every message with no op decoded. */
+  async carriesMessage(message: string): Promise<boolean> {
+    const standing = this.handle.doc();
+    return standing !== undefined && getChangesMetaSince(standing, []).some((meta) => meta.message === message);
+  }
+
   /**
    * THE VERSION A READER HELD, FOUND IN THE DOCUMENT'S OWN HISTORY: the heads at which the title's record read as `matches` says, with
    * the fields it held there, or null where no single change names it (a version the history never stood alone, a bounded store that let
@@ -526,7 +532,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
   /** A put is a family of one: same skip-when-standing, same single change, same single fire. */
-  async put(record: LarTiddlerRecord, origin: ChangeOrigin, options?: { bag?: string; base?: readonly string[] }): Promise<void> {
+  async put(record: LarTiddlerRecord, origin: ChangeOrigin, options?: { bag?: string; base?: readonly string[]; message?: string }): Promise<void> {
     return this.writeFamily([record], [], origin, options);
   }
 
@@ -541,7 +547,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     puts:       readonly LarTiddlerRecord[],
     tombstones: readonly string[],
     origin:     ChangeOrigin,
-    options?:   { bag?: string; base?: readonly string[]; retracts?: readonly string[]; bare?: boolean; guard?: () => void },
+    options?:   { bag?: string; base?: readonly string[]; retracts?: readonly string[]; bare?: boolean; guard?: () => void; message?: string },
   ): Promise<void> {
     // THE TITLE DOOR. Every durable title passes this write: a put, a family, a tombstone (a tombstone
     // against an absent title MINTS the key). A session-form URI never stands as one, so the whole family
@@ -646,16 +652,17 @@ export class AutomergeDocStore implements LarTiddlerStore {
       for (const title of movedRetracts) delete tiddlers[title];
     };
     let madeAt: readonly string[] | undefined;
+    const mark = options?.message !== undefined ? { message: options.message } : undefined;
     options?.guard?.();
     try {
       if (faceActor !== undefined) {
         // A WORN FACE'S WRITE lands under the face's actor, a stale base at its base (the isolation form of that actor).
-        const made = this._own(origin, () => changeUnderActor(this.handle, faceActor, change, atBaseRoad ? requestedBase : undefined));
+        const made = this._own(origin, () => changeUnderActor(this.handle, faceActor, change, atBaseRoad ? requestedBase : undefined, options?.message));
         if (atBaseRoad && made) madeAt = made;
       } else if (atBaseRoad) {
-        const made = this._own(origin, () => this.handle.changeAt(encodeHeads(requestedBase as string[]), change));
+        const made = this._own(origin, () => this.handle.changeAt(encodeHeads(requestedBase as string[]), change, mark));
         if (made) madeAt = Object.freeze([...decodeHeads(made)]);
-      } else this._own(origin, () => this.handle.change(change));
+      } else this._own(origin, () => this.handle.change(change, mark));
     } catch (error) {
       if (requestedBase !== undefined) {
         throw new Error("AutomergeDocStore.writeFamily: requested base could not be applied", { cause: error });

@@ -47,16 +47,17 @@ export function storeMemeSink(
       return rec.tiddler as unknown as TiddlerFields;
     },
     ...(typeof store.headsWhere === "function" ? { headsWhere: (title: string, matches: (fields: Record<string, unknown>) => boolean) => store.headsWhere!(title, matches) } : {}),
-    land: async (fields, writtenOn) => {
+    ...(typeof store.carriesMessage === "function" ? { carriesMessage: (message: string) => store.carriesMessage!(message) } : {}),
+    land: async (fields, writtenOn, message) => {
       const title = String(fields.title);
       const base = baseOf ? await baseOf(title) : null;
       const record: LarTiddlerRecord = {
         tiddler: { ...(fields as Record<string, unknown>), title },
         meta: base !== null ? { [OVERRIDE_BASE_META]: base } : {},
       };
-      return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}) });
+      return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}), ...(message !== undefined ? { message } : {}) });
     },
-    tombstone: (title) => store.tombstone(title, origin),
+    tombstone: (title, message) => store.tombstone(title, origin, message !== undefined ? { message } : undefined),
     // ONE CHANGE where the bag's document writes atomically; member by member where it cannot.
     tombstoneFamily: async (titles) => {
       if (typeof store.writeFamily === "function") { await store.writeFamily([], titles, origin, { bag }); return; }
