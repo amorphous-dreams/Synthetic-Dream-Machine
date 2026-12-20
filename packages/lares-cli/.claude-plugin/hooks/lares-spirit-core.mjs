@@ -120,8 +120,8 @@ export async function summonedFold(wake, input, run, budget) {
     const instance = key === null ? [] : [`instance=${key}`];
     const stream = wake.stream === null ? [] : [`stream=${wake.stream}`];
     const result = await settle(run(spiritArgv("om", wake.pet, ...stream, `source=${omSourceOf(input?.source)}`, ...instance)), budget);
-    // THE CARD RODE THE LAUNCH (LARES_CARD_HANDED, the launcher's mark beside LARES_SUMMONED): this om still runs, so the stream's mark
-    // comes from a living mind, but an answer it gave whole adds no second card; a fault still speaks, so the body reads why.
+    // THE CARD RODE THE LAUNCH (LARES_CARD_HANDED, the launcher's mark beside LARES_SUMMONED): this om still runs, for the stream's wires
+    // and key, but an answer it gave whole adds no second card; a fault still speaks, so the body reads why.
     if (wake.handed === true && parseAnswer(result?.stdout)?.ok === true) return `Lares spirit om · ${wake.pet}: your waking card rode your user turn whole, and this wake landed your stream's om mark; read it fresh by hand: ${by}`;
     return omContext(wake.pet, result, null).replace(`read it by hand: lares spirit om ${wake.pet}`, `read it by hand: ${by}`);
   } catch (err) {

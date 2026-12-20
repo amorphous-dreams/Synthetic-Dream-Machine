@@ -567,8 +567,8 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
 
 /**
  * THE CARD RIDES THE LAUNCH (lar:///ha.ka.ba/memory/forge/plans/the-card-rides-the-launch): before it starts the body, the launcher reads
- * the card through the CLI on the same line with `mu=pentacle`, a preview that lands no mark, no key, no lease (the stream's `om`
- * still comes from the living body, which proves a mind woke), and hands it whole in the user turn. A dark house or a blank render
+ * the card through the CLI on the same line with `mu=pentacle`, a preview that lands no mark, no key, no lease (the body's own
+ * wake lands those; a mind shows itself by its first `ah`, never by the `om` mark), and hands it whole in the user turn. A dark house or a blank render
  * (lar:///ha.ka.ba/kina/a-render-comes-back-blank) costs one look; the looks are counted, and past them the body starts on the one line.
  */
 export const CARD_LOOKS = 5;

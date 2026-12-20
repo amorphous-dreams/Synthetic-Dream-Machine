@@ -29,7 +29,14 @@ export async function forgeRecord(title, cmd = (args) => ['lares', args]) {
   let stdout;
   const [file, args] = cmd(['get', `title=${wikiTitle('forge', title)}`, 'aperture=arc', 'json=true']);
   try { ({ stdout } = await exec(file, args, { maxBuffer: 16 * 1024 * 1024 })); }
-  catch (error) { stdout = error?.stdout ?? ''; if (!stdout) throw new Error(`the forge wiki did not answer ${title}: ${String(error?.message ?? error).split('\n')[0]}`); }
+  catch (error) {
+    stdout = error?.stdout ?? '';
+    // A READ THAT DIED WITH NO ANSWER speaks for no wiki: it carries the door's own last words and `unanswered`, so a waiting reader asks again.
+    if (!stdout) {
+      const words = String(error?.stderr ?? '').trim().split('\n').filter(Boolean).at(-1) ?? String(error?.message ?? error).split('\n')[0];
+      throw Object.assign(new Error(`the forge wiki did not answer ${title}: ${words}`), { unanswered: true });
+    }
+  }
   let answer;
   try { answer = JSON.parse(stdout); } catch { throw new Error(`the forge wiki answered ${title} with no JSON`); }
   // A stood-down house answers its await, which speaks for no wiki: it refuses by name, so no shadow stands in for an entry the wiki may hold.
@@ -47,6 +54,8 @@ export async function forgeRecord(title, cmd = (args) => ['lares', args]) {
  * vessel mid-raise, never a refusal: the reader waits through it on the one wait below, and the outbox pours at its next call.
  */
 export const standsDown = (error) => /the house stands down|queued: the door answered nothing|no vessel key under/.test(String(error?.message ?? error));
+/** How many unanswered reads running a waiting reader takes before the last one's words throw: a raise loses one or two, a broken door every one. */
+export const UNANSWERED_READS = 6;
 /** The first pace a reader spends waiting for the house's wikis to load under an answering door; each wait doubles it. */
 export const STANDS_DOWN_PACE_MS = 2_000;
 /** The widest pace between two reads that wait for the wikis. */
@@ -58,14 +67,16 @@ const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
  * THE READERS WAIT THROUGH A RESTAND (lar:///vulcan.the-readers.wait-through-a-restand): the door answers before the house loads
  * its wikis, so a forge reader can meet "the house stands down" under an answering door. Every reader waits that window out on
  * this ONE wait: `read()` reads again, paced (2s doubling to a 60s cap), until it answers, and the reader resumes with that
- * answer. Any other refusal throws through unwaited. `met` names a reader that already met the stood-down house, so its wait
+ * answer. A read that died with no answer (`unanswered`: the door closed under it mid-raise) asks again too, up to
+ * `UNANSWERED_READS` of them running, since a read repeats with no loss. Any other refusal throws through unwaited. `met` names a reader that already met the stood-down house, so its wait
  * opens on a pace. One line names the wait, one its end.
  */
 export async function waitsThroughRestand(read, { where, who, met = false, sleep = pause, say = (line) => console.log(`forge: ${line}`) }) {
+  let lost = 0;
   for (let waits = 0; ; met = true) {
     if (met) {
       const ms = Math.min(STANDS_DOWN_PACE_MS * 2 ** waits, STANDS_DOWN_PACE_CAP_MS);
-      if (waits === 0) say(`${where}: the forge wiki answers that the house stands down (its islands still load); ${who} waits and reads again, paced from ${ms / 1000}s`);
+      if (waits === 0) say(`${where}: ${lost > 0 ? 'the forge wiki gave this read no answer' : 'the forge wiki answers that the house stands down (its islands still load)'}; ${who} waits and reads again, paced from ${ms / 1000}s`);
       waits++;
       await sleep(ms);
     }
@@ -73,7 +84,10 @@ export async function waitsThroughRestand(read, { where, who, met = false, sleep
       const answer = await read();
       if (waits > 0) say(`${where}: the forge wiki reads after ${waits} paced waits; ${who} resumes`);
       return answer;
-    } catch (error) { if (!standsDown(error)) throw error; }
+    } catch (error) {
+      if (standsDown(error)) { lost = 0; continue; }
+      if (error?.unanswered !== true || ++lost >= UNANSWERED_READS) throw error;
+    }
   }
 }
 /** A title reader (`read(title)`, as `forgeRecord`) whose every read waits through a restand, named by its title. */

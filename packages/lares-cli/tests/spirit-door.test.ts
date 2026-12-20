@@ -4,7 +4,6 @@
  * Wave: lar:///ha.ka.ba/memory/wave/spirit-om-ah-hum
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 const h = vi.hoisted(() => ({

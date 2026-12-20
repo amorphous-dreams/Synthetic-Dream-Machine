@@ -58,6 +58,16 @@ name: CI
 # `develop` costs the scope read, the Quick gates and the doorstep step, never the battery. A mixed push reads as code,
 # and `merge_group`, dispatch and a fork's pull request run whole whatever the scope reads. A scope that cannot read the
 # push answers code. tools/ci-graph.test.mjs (D4-D6) and tools/ci-ignored-paths.test.mjs hold it.
+# THE GATED BRANCH (`gate-proof/**`, landings ride five waters, step 2). A push to a gated branch runs `scope` and `quick` and
+# stands every heavy job aside (the test cells and their gate, the witness cells and their gate, e2e): no push waits on another,
+# and none holds a runner for the battery. Where the scope read answers code, the last job asks for ONE full run by dispatching
+# this workflow on the same ref; a canon-only push asks for nothing, so notes never take the waiting place. Every dispatched run
+# on a gated branch holds one shared concurrency group and never cancels the run in flight: GitHub lets one fly and one wait, and
+# the newest dispatch takes the waiting place, its elder reading `cancelled` before any job began (tools/ci-verdict.mjs reads that
+# as "covered by the newer head"). A dispatched run walks the whole battery. A gated push whose heavy jobs stood aside reads as
+# "small checks only", never as green; the dispatched run for that head carries the verdict. Every other branch, a pull request and
+# the merge queue run the law above unchanged. The branch list stands in two places here: the scope job's `aside` output and the
+# concurrency block below (tools/workflow-law.test.mjs WL8 counts them); tools/ci-graph.test.mjs (GP1-GP8) holds the shape.
 # Defense-in-depth, not a single flag: build-freshness (CI, authoritative) is
 # backed by the always-on plugin-artifact-parity unit test in `test` (local-first,
 # runs in every `pnpm test`). Dropping one gate does not open the hole.
@@ -103,9 +113,13 @@ on:
 # run when a newer one queues, whatever the flag says. So each develop/main run holds a group of its own (its run id) and
 # never waits on, or cancels, another (tools/ci-graph.test.mjs G1; runs 45643576902 and 45645396427 read `cancelled`
 # with zero jobs run, each pending behind a two-hour run when the next merge queued).
+# A gated branch (THE GATED BRANCH, above) splits by event. Its pushes hold a group each (the run id), so no push waits on
+# another. Its dispatched runs share ONE group per branch with `cancel-in-progress: false`, which is the one place that
+# law needs the flag false and the group shared: one run flies, the newest waits, and an older waiting run reads `cancelled`
+# with no job begun (tools/ci-graph.test.mjs G1 and GP7). A dispatch on any other ref keeps the group its lane holds.
 concurrency:
-  group: ci-${{ github.ref }}${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') && format('-{0}', github.run_id) || '' }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' }}
+  group: ci-${{ github.ref }}${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/gate-proof/') && github.event_name != 'workflow_dispatch')) && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/gate-proof/') }}
 
 jobs:
   # ─── scope (does this push change canon alone? ONE small runner, beside quick) ───────────────
@@ -123,6 +137,8 @@ jobs:
       cells: ${{ steps.read.outputs.cells }}
       witnesses: ${{ steps.read.outputs.witnesses }}
       playwright: ${{ steps.image.outputs.playwright }}
+      # A push to a gated branch (THE GATED BRANCH, above) stands the heavy jobs aside; every heavy job reads this one answer.
+      aside: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/gate-proof/') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -345,7 +361,7 @@ jobs:
     # LANE FAIL-FAST: on a lane ref a red Quick gate stops the heavy cells before they spend a runner (the Test gate below reads the
     # skipped cells as red); develop, main and merge_group still run every cell whatever Quick answered, so each merged head
     # keeps a full run. `!cancelled()` plus the scope's own success skips the heavy cells behind a failed scope.
-    if: ${{ !cancelled() && needs.scope.result == 'success' && (needs.quick.result == 'success' || !(!startsWith(github.ref, 'refs/heads/gh-readonly-queue/') && github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main')) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && !(github.event_name == 'push' && (needs.scope.outputs.canon == 'true')) }}
+    if: ${{ !cancelled() && needs.scope.result == 'success' && (needs.quick.result == 'success' || !(!startsWith(github.ref, 'refs/heads/gh-readonly-queue/') && github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main')) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && !(github.event_name == 'push' && (needs.scope.outputs.canon == 'true')) && needs.scope.outputs.aside != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     container: ${{ matrix.container }}
@@ -518,7 +534,7 @@ jobs:
     name: Test
     needs: [scope, test-cells]
     # Runs whatever the cells answered: a gate skipped by one red cell would read as nothing to report.
-    if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && !(github.event_name == 'push' && (needs.scope.outputs.canon == 'true')) }}
+    if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && !(github.event_name == 'push' && (needs.scope.outputs.canon == 'true')) && needs.scope.outputs.aside != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -576,7 +592,7 @@ jobs:
     name: Witness cell ${{ matrix.cell }}
     needs: [scope, quick]
     # LANE FAIL-FAST: see test-cells; the Witnesses gate reads these skipped cells as red.
-    if: ${{ !cancelled() && needs.scope.result == 'success' && (needs.quick.result == 'success' || !(!startsWith(github.ref, 'refs/heads/gh-readonly-queue/') && github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main')) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && !(github.event_name == 'push' && (needs.scope.outputs.canon == 'true' || needs.scope.outputs.witnesses == 'false')) }}
+    if: ${{ !cancelled() && needs.scope.result == 'success' && (needs.quick.result == 'success' || !(!startsWith(github.ref, 'refs/heads/gh-readonly-queue/') && github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main')) && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && !(github.event_name == 'push' && (needs.scope.outputs.canon == 'true' || needs.scope.outputs.witnesses == 'false')) && needs.scope.outputs.aside != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -649,7 +665,7 @@ jobs:
   witnesses:
     name: Witnesses
     needs: [scope, quick, witness-cells]
-    if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && !(github.event_name == 'push' && (needs.scope.outputs.canon == 'true' || needs.scope.outputs.witnesses == 'false')) }}
+    if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && !(github.event_name == 'push' && (needs.scope.outputs.canon == 'true' || needs.scope.outputs.witnesses == 'false')) && needs.scope.outputs.aside != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -710,10 +726,32 @@ jobs:
     # `!cancelled()` keeps the required `E2E / Merge shard reports` standing when the scope read itself fails: the doorstep
     # input then reads code, and the shards answer (a lane still answers on its doorstep).
     needs: [scope, quick]
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && needs.scope.outputs.aside != 'true' }}
     # A lane whose Quick gates read red walks the doorstep too: the shards spend no runner on a head already red (the Quick
     # check carries the red); develop, main and merge_group walk every shard whatever Quick answered.
     uses: ./.github/workflows/e2e-shards.yml
     with:
       doorstep: ${{ (github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/develop--') || startsWith(github.ref, 'refs/heads/lane/') || needs.scope.outputs.canon == 'true')) || !(needs.quick.result == 'success' || !(!startsWith(github.ref, 'refs/heads/gh-readonly-queue/') && github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main')) }}
 
+  # ─── ask (a gated push asks for ONE full run, by dispatch, and ends) ───────────────────────
+  # THE LAST SMALL JOB OF A GATED PUSH (THE GATED BRANCH, above). It waits on every heavy job (each stands aside there, and
+  # `!cancelled()` runs it behind them), so it widens no concurrent set, and it asks only where the scope read answered code: a
+  # canon-only push asks for nothing. A RED QUICK ASKS FOR NOTHING: the dispatched run would spend its runners on a head the
+  # Quick check already reads red, and it would take the one waiting place from a head that may read green; the red stands on
+  # the push run and reaches the verdict reader as it is. The job's own token holds `actions: write` here and nowhere else, and
+  # a dispatch by GITHUB_TOKEN raises its run (workflow_dispatch is the one event that token may raise).
+  ask-full-run:
+    name: Ask for the full run
+    needs: [scope, quick, test, witnesses, e2e]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) && needs.scope.result == 'success' && needs.quick.result == 'success' && needs.scope.outputs.aside == 'true' && needs.scope.outputs.canon != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch one full run of this workflow on this ref
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: gh workflow run ci.yml --ref "$BRANCH"

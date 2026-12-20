@@ -40,6 +40,7 @@ export function restOnDoor(pace: number, dir: string = dirname(udsSocketPath()))
       resolve();
     };
     try { if (existsSync(dir)) watcher = watch(dir, () => done()); } catch { watcher = null; }
+    // clockless: P — the pause spaces looks at the door; the daemon's answer or the look count ends the wait.
     timer = setTimeout(done, pace);
   });
 }

@@ -19,7 +19,7 @@ import { placePass } from "../packages/lararium-tw5/dist/kilo-place.js";
 import { answer, askOf, tidFields } from "./forge-launch.mjs";
 import { porchAskOf } from "./porch-keeper.mjs";
 import { launchPorch } from "./porch-launch.mjs";
-import { launchPlan, run, wakeOfLine } from "./summon-launch.mjs";
+import { claudeTurnOf, launchPlan, run, wakeOfLine } from "./summon-launch.mjs";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/ferry";
 const STREAM = `${SHRINE}/bridge.reads.far-bank`;
@@ -58,6 +58,7 @@ test("an owed stream kilo places at the forge reads a launch: the forge speaks t
   assert.equal(cut, "bench/ferry/bridge.reads.far-bank");
   // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the turn ends on the line, byte for byte, and a reader reads it back off that last line; its om renders the card.
   const prompt = receipt.argv[receipt.argv.indexOf("-p") + 1];
+  assert.equal(prompt, claudeTurnOf(`lares spirit om ferry stream=${ADDRESS}`));
   assert.equal(prompt.split("\n").at(-1), `lares spirit om ferry stream=${ADDRESS}`);
   assert.equal(wakeOfLine(prompt.split("\n").at(-1))?.pet, "ferry");
   // THE CARD RIDES THE LAUNCH: where the launcher read the card, the same ask carries it whole and the line still ends the turn.

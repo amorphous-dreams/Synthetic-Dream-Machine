@@ -16,6 +16,9 @@ const GATES = 3;
 // The scope job reads whether a push changes canon alone before the cells start; it stands beside the Quick gates, ahead of
 // every cell, so it widens no concurrent set and adds one to the total.
 const READS = 1;
+// A gated push's last small job asks for the one full run; it waits on every heavy job, so it widens no concurrent set.
+const ASK = 1;
+const ASK_JOB = "ask-full-run";
 
 const planted = `name: x
 on:
@@ -55,7 +58,7 @@ test("G0b CONTROL: a shape the reader does not know throws, never a quiet zero",
 test("G1 RED: a full CI run raises at most ten jobs that can run at once, and at most fifteen in all", () => {
   const n = graphNumbers("ci.yml", liveFiles(ROOT));
   assert.ok(n.concurrent <= CAP, `ci.yml raises ${n.concurrent} concurrent jobs (cap ${CAP}): ${n.jobs.join(", ")}`);
-  assert.ok(n.total <= CAP + GATES + READS + WITNESS_SPLIT, `ci.yml raises ${n.total} jobs in all (cap ${CAP + GATES + READS + WITNESS_SPLIT}: ${CAP} cells, ${GATES} gates, the scope read and the witness split)`);
+  assert.ok(n.total <= CAP + GATES + READS + WITNESS_SPLIT + ASK, `ci.yml raises ${n.total} jobs in all (cap ${CAP + GATES + READS + WITNESS_SPLIT + ASK}: ${CAP} cells, ${GATES} gates, the scope read, the witness split and the ask)`);
 });
 
 test("G2 RED: a lane push with an open pull request raises ONE CI run, and a fork's pull request still raises its own", () => {
@@ -202,7 +205,7 @@ test("D2 RED: merge_group, develop and main pushes, a feature span's push, a dis
   for (const [what, ctx] of FULL) {
     const plan = runPlan("ci.yml", files, ctx);
     assert.equal(plan.length, every, `${what}: a job went missing`);
-    assert.deepEqual(plan.filter((j) => j.state !== "run").map((j) => j.key), [], `${what} skips a job`);
+    assert.deepEqual(plan.filter((j) => j.state !== "run").map((j) => j.key), [ASK_JOB], `${what} skips a job besides the ask (a full run asks for no other)`);
     const merge = plan.find((j) => j.key === "e2e/merge");
     assert.ok(merge.steps.includes("Merge gate — fails closed on any missing, empty, red or mismatched shard"), `${what}: the e2e merge gate walks no gate`);
     assert.ok(!merge.steps.some((s) => /^Doorstep/.test(s ?? "")), `${what}: the doorstep step answers on a full run`);
@@ -253,7 +256,7 @@ test("D5 RED: a mixed or code push reads as code: develop and main run every job
     const plan = runPlan("ci.yml", files, scoped(ctx, false));
     const lane = LANES.includes(what);
     if (lane) assert.deepEqual(ran(plan), LANE_RUN_WITNESSED, `${what}: a code lane push ran ${ran(plan).join(", ")}`);
-    else assert.deepEqual(plan.filter((j) => j.state !== "run").map((j) => j.key), [], `${what}: a code push skips a job`);
+    else assert.deepEqual(plan.filter((j) => j.state !== "run").map((j) => j.key), [ASK_JOB], `${what}: a code push skips a job besides the ask`);
   }
 });
 
@@ -261,7 +264,7 @@ test("D6 RED: the doorstep reads the push alone: a canon answer on merge_group, 
   const files = liveFiles(ROOT);
   for (const [what, ctx] of FULL.filter(([w]) => !/push/.test(w))) {
     const plan = runPlan("ci.yml", files, scoped(ctx, true));
-    assert.deepEqual(plan.filter((j) => j.state !== "run").map((j) => j.key), [], `${what} skips a job on a canon answer`);
+    assert.deepEqual(plan.filter((j) => j.state !== "run").map((j) => j.key), [ASK_JOB], `${what} skips a job on a canon answer besides the ask`);
   }
 });
 
@@ -338,6 +341,10 @@ test("G1 RED: a develop or main push never cancels another run of the sum: each 
     // CONTROL: a lane's newer push still supersedes its older run (one group per lane ref, cancel in progress).
     assert.equal(interpolate(g, ctx("develop--lane", 101)), interpolate(g, ctx("develop--lane", 102)), `${file}: a lane's runs stopped superseding each other`);
     assert.equal(evalExpr(c, ctx("develop--lane", 101)), true);
+    // CONTROL: a dispatch on a lane keeps the lane's own group and still supersedes (the gate never reaches it).
+    const dispatch = (branch, run_id) => { const x = eventContext("workflow_dispatch", { branch }); x.github.run_id = run_id; return x; };
+    assert.equal(interpolate(g, dispatch("develop--lane", 101)), interpolate(g, dispatch("develop--lane", 102)), `${file}: a lane dispatch left its group`);
+    assert.equal(evalExpr(c, dispatch("develop--lane", 101)), true);
   }
   // The caller's group and the callee's never coincide inside one run (they would wait on each other).
   const ci = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8"), shards = readFileSync(join(ROOT, ".github/workflows/e2e-shards.yml"), "utf8");
@@ -351,4 +358,99 @@ test("G1 CONTROL: the value reader yields Actions' && / || operands and format()
   assert.equal(evalValue("github.ref == 'refs/heads/x' && format('-{0}', github.run_id) || ''", ctx), "");
   assert.equal(interpolate("ci-${{ github.ref }}", ctx), "ci-refs/heads/develop");
   assert.equal(evalExpr("github.ref == 'refs/heads/develop' && 'yes'", ctx), true);
+});
+
+// ── THE GATED BRANCH: a push asks for one full run, the dispatched run flies it ──────────────────────────────────────
+// Landings ride five waters (lar:///ha.ka.ba/memory/forge/plans/landings-ride-five-waters, step 2). On a gated branch
+// (`gate-proof/**` today) a push runs `scope` and `quick` alone and stands every heavy job aside; where scope answers code, its
+// last job dispatches ci.yml on the same ref for ONE full run, and every dispatched run on that branch holds one shared group
+// with `cancel-in-progress: false`: GitHub lets one fly and one wait, and the newest takes the waiting place. Every other
+// branch, a pull request and the merge queue run exactly the law above. The branch list stands in two expressions of ci.yml
+// (the scope job's `aside` output, the concurrency group and its cancel flag): WL8 counts them.
+
+const GATED = "gate-proof/ask-one";
+const gatedPush = (branch = GATED) => eventContext("push", { branch });
+const HEAVY = ["test-cells", "test", "witness-cells", "witnesses", "e2e/shard", "e2e/merge"];
+
+test("GP1 RED: a code push to a gated branch runs scope and quick, stands every heavy job aside and asks for one full run", () => {
+  const files = liveFiles(ROOT);
+  const plan = runPlan("ci.yml", files, scoped(gatedPush(), false, true));
+  assert.deepEqual(ran(plan), ["scope", "quick", ASK_JOB]);
+  for (const k of HEAVY) assert.ok(plan.filter((j) => j.key === k).every((j) => j.state === "skipped"), `${k} ran on a gated push`);
+  assert.ok(plan.some((j) => j.key === "e2e/merge" || j.key === "e2e"), "the e2e job vanished from the plan");
+});
+
+test("GP2 RED: a canon-only push to a gated branch asks for nothing: scope and quick alone", () => {
+  const plan = runPlan("ci.yml", liveFiles(ROOT), scoped(gatedPush(), true));
+  assert.deepEqual(ran(plan), ["scope", "quick"]);
+});
+
+test("GP3 RED: a red Quick on a gated push asks for no full run: the heavy run would spend runners on a head already red", () => {
+  const files = liveFiles(ROOT);
+  const plan = runPlan("ci.yml", files, redQuick(scoped(gatedPush(), false, true)));
+  assert.deepEqual(ran(plan), ["scope", "quick"]);
+  // The reason stands in the workflow's own words: the comment above the job says why.
+  assert.match(readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8"), /A RED QUICK ASKS FOR NOTHING/);
+});
+
+test("GP4 RED: a dispatch on a gated branch runs every job, and asks for nothing more", () => {
+  const files = liveFiles(ROOT);
+  const ctx = eventContext("workflow_dispatch", { branch: GATED });
+  for (const canon of [false, true]) {
+    const plan = runPlan("ci.yml", files, scoped(ctx, canon));
+    assert.deepEqual(plan.filter((j) => j.state !== "run").map((j) => j.key), [ASK_JOB], `a dispatch on a gated branch (canon ${canon}) skips a job besides the ask`);
+  }
+});
+
+test("GP5 RED: the gate reads gate-proof/** alone: a lane, develop, main, a feature span, a bench and a look-alike never stand aside", () => {
+  const files = liveFiles(ROOT);
+  for (const branch of ["develop", "main", "develop--ford-quick", "lane/x", "feature/gate-proof/x", "gate-proof", "gate-proofs/x", "spirit/gate-proof/x"]) {
+    const plan = runPlan("ci.yml", files, scoped(eventContext("push", { branch }), false, true));
+    assert.ok(!ran(plan).includes(ASK_JOB), `${branch} asks for a full run`);
+    assert.ok(ran(plan).includes("test-cells"), `${branch} stood its heavy jobs aside`);
+  }
+  for (const [what, ctx] of FULL.filter(([w]) => /merge_group|fork/.test(w))) assert.ok(!ran(runPlan("ci.yml", files, scoped(ctx, false))).includes(ASK_JOB), `${what} asks for a full run`);
+});
+
+test("GP6 RED: a gated push, though its scope answered nothing, stands aside too (the gate reads the event, never a step's output)", () => {
+  const plan = runPlan("ci.yml", liveFiles(ROOT), gatedPush());
+  assert.ok(!ran(plan).includes("test-cells"));
+});
+
+test("GP7 RED: no gated push waits on another, and every dispatched run on a gated branch holds ONE shared group and never cancels", () => {
+  const yml = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+  const group = /^concurrency:\n(?:\s*#.*\n)*  group: (.+)$/m.exec(yml)?.[1];
+  const cancel = /^concurrency:\n(?:\s*#.*\n)*  group: .+\n(?:\s*#.*\n)*  cancel-in-progress: (.+)$/m.exec(yml)?.[1];
+  const at = (event, branch, run_id) => { const x = eventContext(event, { branch }); x.github.run_id = run_id; return x; };
+  // the pushes: each its own group, so no push waits on another and none cancels
+  assert.notEqual(interpolate(group, at("push", GATED, 1)), interpolate(group, at("push", GATED, 2)));
+  assert.equal(evalExpr(cancel, at("push", GATED, 1)), false);
+  // the dispatches: one shared group per branch, a different one per branch, never cancelling
+  assert.equal(interpolate(group, at("workflow_dispatch", GATED, 1)), interpolate(group, at("workflow_dispatch", GATED, 2)));
+  assert.notEqual(interpolate(group, at("workflow_dispatch", GATED, 1)), interpolate(group, at("workflow_dispatch", "gate-proof/other", 1)));
+  assert.equal(evalExpr(cancel, at("workflow_dispatch", GATED, 1)), false, "a newer dispatch cancelled the one in flight");
+  // the dispatch group never meets a push's group, nor the group a lane holds
+  assert.notEqual(interpolate(group, at("workflow_dispatch", GATED, 1)), interpolate(group, at("push", GATED, 1)));
+  assert.notEqual(interpolate(group, at("workflow_dispatch", GATED, 1)), interpolate(group, at("workflow_dispatch", "develop--lane", 1)));
+  // today's law, untouched: a lane supersedes, develop and main hold a group per run
+  assert.equal(evalExpr(cancel, at("push", "develop--lane", 1)), true);
+  assert.equal(evalExpr(cancel, at("workflow_dispatch", "develop--lane", 1)), true);
+  for (const branch of ["develop", "main"]) for (const event of ["push", "workflow_dispatch"]) assert.notEqual(interpolate(group, at(event, branch, 1)), interpolate(group, at(event, branch, 2)), `${event} on ${branch} shares a group`);
+});
+
+test("GP8 RED: the ask job holds `actions: write` alone, on itself, and dispatches ci.yml on the same ref with the job's own token", () => {
+  const yml = readFileSync(join(ROOT, ".github/workflows/ci.yml"), "utf8");
+  const at = yml.search(new RegExp(`^  ${ASK_JOB}:\\n`, "m"));
+  assert.ok(at >= 0, "ci.yml carries no ask job");
+  const rest = yml.slice(at + 1);
+  const block = rest.slice(0, rest.search(/^  [a-z][\w-]*:\n/m) < 0 ? undefined : rest.search(/^  [a-z][\w-]*:\n/m));
+  assert.match(block, /^ {4}permissions:\n {6}actions: write\n(?! {6}\S)/m, "the ask job grants more than actions: write");
+  assert.match(block, /GH_TOKEN: \$\{\{ github\.token \}\}/, "the ask reads no token of its own job");
+  assert.match(block, /gh workflow run ci\.yml --ref "\$BRANCH"/, "the ask dispatches no ci.yml on its own ref");
+  assert.match(block, /BRANCH: \$\{\{ github\.ref_name \}\}/);
+  assert.doesNotMatch(block, /run:[^\n]*\$\{\{/, "an expression spliced into the shell line");
+  assert.equal((yml.match(/^permissions:/gm) ?? []).length, 0, "a workflow-level permissions block widens every other job");
+  assert.equal((yml.replace(/^\s*#.*$/gm, "").match(/actions: write/g) ?? []).length, 1, "`actions: write` stands on more than the ask job");
+  // it stands last: every heavy job in its needs, so it widens no concurrent set
+  assert.match(block, /^ {4}needs: \[scope, quick, test, witnesses, e2e\]$/m);
 });

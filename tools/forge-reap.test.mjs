@@ -37,10 +37,10 @@ test("the forge's own mark (.forge-owner) alone never reads as work; with anothe
 
 test('seat evidence reads a live pid as live and an exit or dead pid as closed', () => {
   const start = '== body start p:writer/p.crosses.east cap=claude-cli pid=41\n';
-  assert.deepEqual(bodyEvidence([start], pid => pid === 41), { live: true, closed: false });
-  assert.deepEqual(bodyEvidence([start], () => false), { live: false, closed: true });
-  assert.deepEqual(bodyEvidence([start + '== body exit p:writer/p.crosses.east code=0 signal=none\n'], () => true), { live: false, closed: true });
-  assert.deepEqual(bodyEvidence([], () => true), { live: false, closed: false });
+  assert.deepEqual(bodyEvidence([start], pid => pid === 41), { live: true, closed: false, starts: 1 });
+  assert.deepEqual(bodyEvidence([start], () => false), { live: false, closed: true, starts: 1 });
+  assert.deepEqual(bodyEvidence([start + '== body exit p:writer/p.crosses.east code=0 signal=none\n'], () => true), { live: false, closed: true, starts: 1 });
+  assert.deepEqual(bodyEvidence([], () => true), { live: false, closed: false, starts: 0 });
 });
 
 test('a body that exits other than code=0 keeps its bench, naming the code (reaper-burns-failed-body-testimony)', () => {
@@ -48,7 +48,7 @@ test('a body that exits other than code=0 keeps its bench, naming the code (reap
   // the bench and its log, the body's only testimony ("Not logged in", 2026-12-15).
   const start = '== body start p:writer/p.crosses.east cap=claude-cli pid=41\n';
   const failed = start + '== body exit p:writer/p.crosses.east code=1 signal=none\n';
-  assert.deepEqual(bodyEvidence([failed], () => false), { live: false, closed: true, failed: 'code=1 signal=none' });
+  assert.deepEqual(bodyEvidence([failed], () => false), { live: false, closed: true, starts: 1, failed: 'code=1 signal=none' });
   assert.deepEqual(decide({ dirty: false, live: false, closed: true, landed: true, failed: 'code=1 signal=none' }),
     ['kept', 'body failed (code=1 signal=none): its log keeps the testimony']);
   // CONTROL: a clean exit and an exit line from an older launcher (no code) still reap once landed.
@@ -164,12 +164,47 @@ test('parseWorktrees splits porcelain entries', () => {
   assert.equal(parseWorktrees(lists['/m1']).length, 4);
 });
 
-test('a bench cut by this forge stays claimed until its held body log appears', () => {
+test('a bench cut by this forge stays claimed until its body starts', () => {
   claimBench('/b/fresh');
-  assert.equal(claimHeld('/b/fresh', { logged: false }), true);
-  assert.equal(claimHeld('/b/fresh', { logged: true }), false);
-  assert.equal(claimHeld('/b/fresh', { logged: false }), false);
-  assert.equal(claimHeld('/b/never', { logged: false }), false);
+  assert.equal(claimHeld('/b/fresh', { starts: 0 }), true);
+  assert.equal(claimHeld('/b/fresh', { starts: 1 }), false);
+  assert.equal(claimHeld('/b/fresh', { starts: 0 }), false);
+  assert.equal(claimHeld('/b/never', { starts: 0 }), false);
+});
+
+test('a bench taken up for a second body stays claimed past the first body\'s log, until the second starts (the-reaper-takes-a-bench-a-relaunch-reuses)', async () => {
+  const { mkdtempSync, mkdirSync, appendFileSync, rmSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { readBench } = await import('./forge-bodies.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'claim-'));
+  try {
+    mkdirSync(join(dir, '.lares'));
+    const log = join(dir, '.lares', 'body-p.log');
+    appendFileSync(log, '== body start p/p.crosses.east cap=claude-cli pid=999999991\n== body exit p/p.crosses.east code=0 signal=none\n');
+    const read = () => readBench(dir, () => false, { list: () => [], cwd: () => '/' });
+    assert.equal(read().closed, true);
+    claimBench(dir);
+    assert.equal(claimHeld(dir, read()), true, 'the first body\'s log frees no second claim');
+    appendFileSync(log, '== body start p/p.crosses.east cap=claude-cli pid=999999992\n');
+    assert.equal(claimHeld(dir, read()), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a bench a launch takes up between the sweep\'s read and its remove stays', async () => {
+  const removed = [], lines = [];
+  let reads = 0;
+  const git = (args) => {
+    if (args[1] === 'list') return 'worktree /b/done\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0';
+    if (args[1] === 'remove') removed.push(args[3]);
+    return '';
+  };
+  const sweep = (held) => reap({ house: () => memoryWiki([]), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true, starts: 1 }), held, edges: () => [], out: x => lines.push(x) });
+  await sweep(() => reads++ > 0);
+  assert.deepEqual(removed, []);
+  assert.match(lines.join('\n'), /\/b\/done · kept · a launch took the bench up/);
+  await sweep(() => false);
+  assert.deepEqual(removed, ['/b/done'], 'CONTROL: unclaimed, it leaves');
 });
 
 test('a provisioning marker holds its bench while its pid answers and frees it when the pid ends', async () => {
@@ -445,8 +480,8 @@ test('RED a mirror whose trunk will not read keeps every build-cache entry', asy
   mkdirSync(join(bench, '.lares'));
   writeFileSync(join(bench, '.lares', 'body-x.log'), '== body exit x code=0 signal=none\n');
   const fake = paths => ({ list: () => Object.keys(paths), cwd: pid => { if (paths[pid] === null) throw Error('denied'); return paths[pid]; } });
-  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: join(bench, 'src') })), { live: true, closed: false, logged: true });
-  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: bench + '-sibling' })), { live: false, closed: true, logged: true });
+  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: join(bench, 'src') })), { live: true, closed: false, starts: 0, logged: true });
+  assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: bench + '-sibling' })), { live: false, closed: true, starts: 0, logged: true });
 });
 
 test('RED a house call that never answers ends at its bound and reads as a refusal; a git call carries none', async () => {
