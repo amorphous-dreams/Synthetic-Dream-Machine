@@ -21,6 +21,8 @@
 //                `created` stamp (the newest wins). Whoever sets a clock or touches a file then picks the answer.
 //   clock-count — a deadline dressed as a count: a loop bounded by a number that sleeps between its looks, so looks times
 //                pause ends the wait. The `clockless:` mark vouches for its timer, never for the giving up.
+//   clock-compare — a clock reading, followed through local bindings into a choosing comparison or subtraction.
+//   clock-gives-up — a timer ending read by a decision, or a timer callback that kills a process.
 //   clock-bound — a `timeout:` handed to a child or a call, or an awaited `delay(`/`sleep(`/`pause(` of a literal span. Some
 //                only end a hung call; each counts until a hand turns it or names it an exception.
 //   narration  — a comment that narrates history (used to, previously, legacy, the old, back-compat, …) or names the
@@ -33,7 +35,7 @@
 //                terms and never by the build or the shape that wrote the bytes. A comment or string literal that
 //                CARRIES A SHAPE FORWARD reads here too: `predates`, `prior shape`, `pre-face-root`, `founded before`
 //                and `from before` each name a thing by the cut it stood on the far side of.
-// It reads lines, not a syntax tree, so a sink split across lines escapes it; false green is the tolerable side.
+// Most reads scan lines; the clock-flow reads parse source and track bindings within lexical scopes.
 //
 // FOUR MORE CLASSES hold the places a past shape lingers after its code burns (each over its own corpus):
 //   retired-test    — in tracked tests, a title or an assertion's comment that names the house's own earlier shape
@@ -67,18 +69,18 @@
 //
 // Usage: node tools/evergreen-boundary.mjs [--list] [--root <dir> --ceilings version=N,clock-decides=N,narration=N,old-shape=N,retired-test=N,upgrade-delete=N,canon-history=N,canon-dated-history=N,canon-dated-meta=N,canon-narration=N,clock-timer=N --no-exceptions]
 import { execFileSync } from "node:child_process";
+import { parse } from "acorn";
+import { stripTypeScriptTypes } from "node:module";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "clock-age", "clock-count", "clock-bound", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"];
+export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer", "clock-timer-marked", "clock-age", "clock-count", "clock-bound", "clock-compare", "clock-gives-up", "narration", "old-shape", "retired-test", "upgrade-delete", "canon-history", "canon-dated-history", "canon-dated-meta", "canon-narration"];
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
 export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 5, "clock-count": 1, "clock-bound": 25, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 5, "clock-count": 1, "clock-bound": 22, "clock-compare": 10, "clock-gives-up": 13, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
 export const EXCEPTIONS = [
-  { rule: "clock-decides", file: "packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs", match: "Math.max(until - Date.now()", reason: "The harness kills a hook at its own bound; the wake reads what remains of it, so its card prints before the kill." },
-  { rule: "clock-decides", file: "tools/talos-land.mjs", match: "Date.parse(reset) - Date.now()", reason: "GitHub names the moment its allowance returns; the wait spaces the next ask and never decides a result." },
   { rule: "version", file: "packages/lararium-browser/src/browser-vessel-identity.ts", match: "const IDB_VERSION", reason: "IndexedDB's open call takes a numeric version argument; the browser API names it." },
   { rule: "version", file: "tools/domain-registry-witness.test.mjs", match: "const names = ['lar-planted-versioned/v1'", reason: "The domain witness's self-test plants versioned domain literals in a scratch fixture to prove the witness refuses each by name." },
   { rule: "retired-test", file: "packages/lararium-memetic-frame/tests/verdict.test.ts", match: "const retired: Record<string, string> = {", reason: "The frame verdict suite feeds malformed heads that a reader meets as foreign bytes; the record names input bytes." },
@@ -135,6 +137,7 @@ function clockSink(statement, keyed = statement) {
   if (/\b(?:now|clock)\s*=\s*Date\.now\b(?!\s*\()/.test(statement)) return "clock-decides"; // a Date.now default parameter hands the clock to a decision
   if (!CLOCK.test(statement)) return null;
   if (/\bnow\s*:\s*\(\s*\)\s*=>\s*Date\.now\s*\(/.test(statement)) return "clock-decides"; // a clock handed to a keyed reader
+  if (/(?:Date\.now\s*\(\s*\)\s*-|-\s*Date\.now\s*\(\s*\))/.test(statement) && !/[<>]/.test(statement.replace(/=>/g, "")) && !ID_NAME.test(statement) && !/\$\{\s*Date\.now/.test(keyed)) return "clock-witness";
   if (/\bDate\.now\s*\(\s*\)\s*(?:[<>]=?|[-])|(?<![=\w])(?:[<>]=?|[-])\s*\bDate\.now\s*\(\s*\)/.test(statement)) return "clock-decides";
   if (/\bnew\s+Date\s*\([^)]*\)\s*(?:[<>]=?|[-])/.test(statement)) return "clock-decides";
   if (/\bDate\.now\s*\(\s*\)\s*\.toString\s*\(\s*\d+\s*\)/.test(statement)) return "clock-decides";
@@ -173,6 +176,105 @@ function countedWaits(codes) {
     if (PAUSE.test(body)) hits.push(at);
   });
   return hits;
+}
+// Track bindings within their lexical function, including captured aliases and injected clock parameters.
+// Parse only files carrying a possible clock or timer outcome; the other reads stay line-oriented.
+function clockFlows(rel, text, codes) {
+  if (!/readers\.now|Date\.(?:now|parse)|new\s+Date\s*\(|(?<![\w$.])now\s*(?:\(|[<>=+*/,-]|\))|timedOut|AbortError|\.kill\s*\(/.test(codes.join("\n")) && !/AbortError/.test(text)) return [];
+  if (!/\bif\s*\(|\.(?:filter|sort|toSorted)\s*\(|\?(?!\.)|timedOut|AbortError|\.kill\s*\(/.test(codes.join("\n")) && !/AbortError/.test(text)) return [];
+  let tree;
+  try {
+    const source = text.replace(/\b(?:(?:public|private|protected|readonly)\s+)+(?=[A-Za-z_$][\w$]*\s*[?:=,)])/g, part => " ".repeat(part.length));
+    let code = source;
+    if (/\.[cm]?tsx?$/.test(rel)) {
+      try { code = stripTypeScriptTypes(source, { mode: "strip" }); }
+      catch (error) {
+        if (!error.message.includes("Return statement is not allowed here")) throw error;
+        code = stripTypeScriptTypes(`function fixture(){${source}\n}`, { mode: "strip" });
+      }
+    }
+    tree = parse(code, { ecmaVersion: "latest", sourceType: "module", locations: true, allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true });
+  } catch (error) { throw new Error(`clock read cannot parse ${rel}: ${error.message}`); }
+  const result = [], parent = new WeakMap(), scopes = new WeakMap(), clockBindings = new WeakMap(), decisionBindings = new WeakMap();
+  const children = node => Object.values(node).flatMap(value => Array.isArray(value) ? value : [value]).filter(value => value && typeof value === "object" && typeof value.type === "string");
+  function link(node, owner) { parent.set(node, owner); for (const child of children(node)) link(child, node); }
+  link(tree, null);
+  const isScope = n => n && (n.type === "Program" || n.type === "BlockStatement" || /Function/.test(n.type));
+  function scopeOf(node) { while (node && !isScope(node)) node = parent.get(node); return node; }
+  function declarations(scope) {
+    if (scopes.has(scope)) return scopes.get(scope);
+    const vars = new Map(); scopes.set(scope, vars);
+    for (const p of scope.params ?? []) if (p.type === "Identifier") vars.set(p.name, p);
+    function visit(n) {
+      if (n !== scope && isScope(n)) return;
+      if (n.type === "VariableDeclarator" && n.id.type === "Identifier") vars.set(n.id.name, n);
+      for (const child of children(n)) visit(child);
+    }
+    visit(scope); return vars;
+  }
+  function binding(node, name) {
+    for (let scope = scopeOf(node); scope; scope = scopeOf(parent.get(scope))) {
+      const found = declarations(scope).get(name); if (found) return found;
+    }
+  }
+  const member = n => n?.type === "MemberExpression" && !n.computed && n.object.type === "Identifier" ? `${n.object.name}.${n.property.name}` : "";
+  function clock(node, seen = new Set()) {
+    if (!node) return false;
+    if (/^(?:Date\.now|readers\.now)$/.test(member(node))) return true;
+    if (["ObjectExpression", "ArrayExpression", "FunctionExpression", "ArrowFunctionExpression", "FunctionDeclaration"].includes(node.type)) return false;
+    if (node.type === "MemberExpression") return false;
+    if (node.type === "CallExpression") {
+      if (/^(?:Date\.(?:now|parse)|readers\.now)$/.test(member(node.callee))) return true;
+      if (node.callee.type === "Identifier" && node.callee.name === "now") {
+        const b = binding(node, "now"); if (!b || b.type === "Identifier") return true;
+      }
+    }
+    if (node.type === "NewExpression" && node.callee.name === "Date" && !node.arguments.length) return true;
+    if (node.type === "Identifier" && !(parent.get(node)?.type === "MemberExpression" && parent.get(node).property === node && !parent.get(node).computed)) {
+      const b = binding(node, node.name);
+      if (b && !seen.has(b)) {
+        seen.add(b);
+        if (b.type === "Identifier" && node.name === "now") return true;
+        if (b.init) {
+          if (!clockBindings.has(b)) clockBindings.set(b, clock(b.init, seen));
+          if (clockBindings.get(b)) return true;
+        }
+      }
+    }
+    return children(node).some(child => clock(child, new Set(seen)));
+  }
+  const contains = (node, predicate) => predicate(node) || children(node).some(child => contains(child, predicate));
+  const comparison = node => node.type === "BinaryExpression" && /^(?:<|>|<=|>=|==|===|!=|!==|-)$/.test(node.operator) && ![node.left, node.right].some(n => n.type === "Literal" && n.value === null || n.type === "Identifier" && n.name === "undefined");
+  function decides(node, seen = new Set()) {
+    if (node.type === "BinaryExpression") return comparison(node) && clock(node);
+    if (node.type === "MemberExpression") return false;
+    if (node.type === "CallExpression") return node.arguments.some(arg => decides(arg, new Set(seen)));
+    if (["ObjectExpression", "ArrayExpression", "FunctionExpression", "FunctionDeclaration"].includes(node.type)) return false;
+    if (node.type === "Identifier") {
+      const b = binding(node, node.name);
+      if (b?.init && !seen.has(b)) {
+        seen.add(b);
+        if (!decisionBindings.has(b)) decisionBindings.set(b, decides(b.init, seen));
+        if (decisionBindings.get(b)) return true;
+      }
+    }
+    return children(node).some(child => decides(child, new Set(seen)));
+  }
+  function visit(node) {
+    let condition;
+    if (node.type === "IfStatement" || node.type === "ConditionalExpression") condition = node.test;
+    if (node.type === "CallExpression" && node.callee.type === "MemberExpression" && /^(?:filter|sort|toSorted)$/.test(node.callee.property.name)) condition = node.arguments[0];
+    if (condition && decides(condition)) result.push({ rule: "clock-compare", line: node.loc.start.line });
+    const timerRead = n => n.type === "Identifier" && n.name === "timedOut" || n.type === "Literal" && n.value === "AbortError";
+    if ((condition && contains(condition, timerRead)) || (comparison(node) && contains(node, timerRead))) result.push({ rule: "clock-gives-up", line: node.loc.start.line });
+    if (node.type === "CallExpression" && node.callee.type === "MemberExpression" && node.callee.property.name === "kill") {
+      let p = parent.get(node);
+      while (p && p.type !== "CallExpression" && p.type !== "Program") p = parent.get(p);
+      if (p?.callee?.name === "setTimeout") result.push({ rule: "clock-gives-up", line: node.loc.start.line });
+    }
+    for (const child of children(node)) visit(child);
+  }
+  visit(tree); return result;
 }
 // `timeout: 0` lifts a bound: the event alone ends that wait, so it counts nothing.
 const BOUND = /\btimeout\s*:\s*(?:[1-9]|[A-Za-z_$])|\bawait\s+(?:sleep|pause|delay)\s*\(\s*\d/;
@@ -232,6 +334,7 @@ export function scanText(rel, text) {
     carry = /(?:[=:(]|\?\?|\|\|)\s*$/.test(code) ? { clock: clockCode, keyed: code } : { clock: "", keyed: "" };
   }
   if (timerCorpus(rel)) for (const at of countedWaits(codes)) add({ rule: "clock-count", file: rel, line: at + 1, text: lines[at].trim() });
+  if (timerCorpus(rel)) for (const hit of clockFlows(rel, text, codes)) add({ ...hit, file: rel, text: lines[hit.line - 1].trim() });
   return findings.sort((a, b) => a.line - b.line || RULES.indexOf(a.rule) - RULES.indexOf(b.rule));
 }
 

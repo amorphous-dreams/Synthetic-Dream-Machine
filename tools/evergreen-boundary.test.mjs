@@ -134,7 +134,7 @@ test("E4 a historical comment is narration", () => {
 });
 test("E5 comparison and radix identity decide; a durable field testifies", () => {
   for (const body of ["if (Date.now() > expiresAt) return;", "const suffix = Date.now().toString(36);", "const ms = Date.now().toString(32);"]) {
-    assert.deepEqual(scanText("a.ts", body).map(f => f.rule), ["clock-decides"], body);
+    assert.deepEqual(scanText("a.ts", body).filter(f => f.rule === "clock-decides").map(f => f.rule), ["clock-decides"], body);
   }
   for (const body of ["retiredAt: new Date().toISOString()", '"requested-at": new Date().toISOString(),', "emit({ ts: Date.now() });", "const now = new Date().toISOString();"]) {
     assert.deepEqual(scanText("a.ts", body).map(f => f.rule), ["clock-witness"], body);
@@ -371,4 +371,35 @@ test("E13 the clocks a compare of Date.now never shows: an age that chooses, a d
 test("E14 the hooks that run beside every mind stand in the corpus", () => {
   const r = fixture({ "packages/example/.claude-plugin/hooks/a.mjs": "if (Date.now() - held > 5000) take();" });
   assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stdout, /clock-decides +packages\/example\/\.claude-plugin\/hooks\/a\.mjs:1/);
+});
+
+
+test("clock decisions follow readings while elapsed stamps remain witnesses", () => {
+  const hits = body => scanText("a.ts", body).filter(f => f.rule === "clock-compare");
+  for (const body of [
+    "const t = Date.now(); const copy = t; if (copy > deadline) act();",
+    "function choose(now) { return rows.filter(r => r.reset > now); }",
+    "const current = readers.now(); rows.sort((a, b) => current - a.time);",
+    "if (Date.parse(stamp) < Date.now()) act();",
+    "const now = (readers.now ?? Date.now)(); rows.filter(w => w.reset * 1000 > now);",
+    "if (new Date() > deadline) act();",
+    "const elapsed = Date.now() - start; if (elapsed) act();",
+    "const expired = Date.now() > end; if (expired) act();",
+  ]) assert.ok(hits(body).length, body);
+  assert.ok(!scanText("a.ts", "log(Date.now() - start);").some(f => f.rule === "clock-decides"));
+  for (const body of [
+    "const start = Date.now(); log(Date.now() - start);",
+    "function f() { const t = Date.now(); log(t); } function g() { const t = 'x'; if (t === 'x') act(); }",
+    "const now = { status: 'ok' }; if (now.status === 'ok') act();",
+  ]) assert.equal(hits(body).length, 0, body);
+});
+
+test("timer endings that choose count even beside a marked timer", () => {
+  const hits = body => scanText("a.ts", body).filter(f => f.rule === "clock-gives-up");
+  for (const body of [
+    "// clockless: S — the timer only.\nsetTimeout(() => child.kill(), 10);",
+    "if (result.timedOut) abandon();",
+    "if (err.name === 'AbortError') abandon();",
+  ]) assert.ok(hits(body).length, body);
+  for (const body of ["log(result.timedOut);", "const label = 'AbortError';", "// clockless: P — pace.\nsetTimeout(tick, 10);"]) assert.equal(hits(body).length, 0, body);
 });
