@@ -1466,3 +1466,17 @@ test("RED a readying put the CLI queued while the vessel re-stands (no vessel ke
   ok(walked, seen.join("\n"));
   ok(!seen.some((line) => /readied nothing/.test(line)), seen.join("\n"));
 });
+
+test("a bench's trunk read waits out a house mid-raise, and a real refusal still throws at once (launch-bench-refused, 2026-12-20)", async () => {
+  const { rejects } = await import("node:assert/strict");
+  const { trunkAcrossRestand } = await import("./forge-launch.mjs");
+  const at = { forge: "node", repo: "amorphous-dreams-Synthetic-Dream-Machine" };
+  let reads = 0;
+  const hands = { sleep: async () => {}, say: () => {} };
+  const trunk = await trunkAcrossRestand(at, { ...hands, read: async () => { if (++reads < 4) throw new Error("the forge wiki did not answer x: the house stands down"); return null; } });
+  equal(reads, 4);
+  equal(typeof trunk === "string" && trunk.length > 0, true);
+  reads = 0;
+  await rejects(trunkAcrossRestand(at, { ...hands, read: async () => { reads++; throw new Error("the forge wiki refused x: cap-denied"); } }), /cap-denied/);
+  equal(reads, 1);
+});

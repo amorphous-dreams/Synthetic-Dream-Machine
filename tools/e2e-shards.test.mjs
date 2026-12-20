@@ -507,3 +507,18 @@ test("annotate: the workflow prints names after the vitest steps and carries no 
   assert.match(yml, /e2e-shards\.mjs" annotate --report "\.vitest\/blob\/report-shard-\$\{\{ matrix\.set \}\}-\$\{\{ matrix\.shard \}\}\.json"/);
   assert.match(yml, /annotate --report "\.vitest\/blob\/report-shard-\$\{\{ matrix\.companion \}\}-1\.json"/);
 });
+
+// ── THE GATED BRANCH stands the e2e job aside; the shard workflow itself reads nothing of it ───────────────────────
+test("a gated push stands the e2e caller aside whole (shards and merge gate), a dispatch walks them, and e2e-shards.yml names no gated branch", () => {
+  const read = (name) => readFileSync(fileURLToPath(new URL(`../.github/workflows/${name}`, import.meta.url)), "utf8");
+  const ci = read("ci.yml");
+  const at = ci.search(/^  e2e:\n/m);
+  const rest = ci.slice(at + 1);
+  const block = rest.slice(0, rest.search(/^  [a-z][\w-]*:\n/m));
+  assert.match(block, /^ {4}if: .*&& needs\.scope\.outputs\.aside != 'true' \}\}$/m, "the e2e caller runs on a gated push: its shards would take the runners the gate stands aside");
+  const shards = read("e2e-shards.yml");
+  assert.doesNotMatch(shards.split("\n").filter((l) => !/^\s*#/.test(l)).join("\n"), /gate-proof|aside/, "the shard workflow reads the gate: the branch list would stand in a third file");
+  // A dispatched run of ci.yml on a gated branch calls the shards once; their own group (cancel-in-progress) never meets a second call,
+  // because ci.yml's shared dispatch group lets one run fly.
+  assert.match(shards, /^concurrency:\n(?:\s*#.*\n)*  group: e2e-shards-\$\{\{ github\.ref \}\}/m);
+});
