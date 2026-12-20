@@ -16,7 +16,8 @@ import { mkdir, readFile, realpath, rm, stat, symlink, writeFile } from 'node:fs
 import { homedir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LANAI_CODEX_RULES, lanaiCodexConfig, launchPlan } from './summon-launch.mjs';
+import { bodyEnvOf, cardOf } from './body-wake.mjs';
+import { LANAI_CODEX_RULES, launchPlan } from './summon-launch.mjs';
 import { answerFields, answerPutArgs, humFields } from './forge-launch.mjs';
 
 /** An island petname: the authority slot of `lar://<island>/…`. */
@@ -41,7 +42,7 @@ export async function logTail(log, { read = readFile } = {}) {
 export const ROOM_FS = { readFile, rm };
 
 /** Start exactly one body; return its receipt and an awaitable end. */
-export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {}, fs = ROOM_FS } = {}) {
+export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, put = async () => {}, fs = ROOM_FS, card = cardOf } = {}) {
   const refuse = (code, message) => ({ok:false,code,message});
   // No place names the herm lanai, the default summon place (as the worn daemon face stands as the default recipe).
   if ((ask?.place ?? 'herm-lanai') !== 'herm-lanai' || ask.doorsOnly !== true) return refuse('porch-place-refused','Name place=herm-lanai or no place, and doors-only=true.');
@@ -49,13 +50,16 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
   if (ask.island != null && !ISLAND_WORD.test(ask.island)) return refuse('porch-island-malformed','Name the island the porch answers on as one petname word (island=<a-z0-9_->), or none.');
   if (!['codex-cli','claude-cli'].includes(ask.cap)) return refuse('porch-cap-refused','The porch supports codex-cli and claude-cli.');
   let plan;
-  try { plan = launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true}); }
+  const planOf = held => launchPlan({cap:ask.cap,prompt:ask.prompt,model:ask.model ?? null,breath:ask.breath ?? null,doorsOnly:true,card:held});
+  try { plan = planOf(null); }
   catch (e) { return refuse(e.code ?? 'porch-plan-refused',e.message); }
   const root = resolve(house ?? join(homedir(),'.lares'));
   const authName = ask.cap === 'codex-cli' ? 'auth.json' : '.credentials.json';
   const source = resolve(authFile ?? join(homedir(), ask.cap === 'codex-cli' ? '.codex' : '.claude', authName));
   try { if (!(await stat(source)).isFile()) throw new Error('not a file'); }
   catch { return refuse('porch-auth-absent',`Host harness auth file unavailable: ${source}`); }
+  // The launcher says om here as the forge's does (summon-launch `cardOf`): the card rides the turn, and a dark house leaves the one line.
+  plan = planOf(await card(ask.prompt));
   let body, home, log;
   try {
     const parent = join(root,'realms','herm','lanai');
@@ -68,14 +72,13 @@ export async function launchPorch(ask, { house, authFile, spawn = spawnProcess, 
     await mkdir(home,{recursive:true}); await mkdir(log,{recursive:true});
     try { await symlink(source,join(home,authName)); } catch (e) { if (e.code !== 'EEXIST') throw e; }
     // Iris's CLI hand: a Codex room carries the one execpolicy rule that lets `lares` run unasked (the room's home stands fresh, so no tunnel reaches it).
-    // Its one hook, the wake (summon-launch's lanaiCodexConfig, trusted for this room's own config path): every other hook stays off.
-    if (ask.cap === 'codex-cli') { await mkdir(join(home,'rules'),{recursive:true}); await writeFile(join(home,'rules','lares.rules'),LANAI_CODEX_RULES); await writeFile(join(home,'config.toml'),lanaiCodexConfig(home)); }
+    if (ask.cap === 'codex-cli') { await mkdir(join(home,'rules'),{recursive:true}); await writeFile(join(home,'rules','lares.rules'),LANAI_CODEX_RULES); }
   } catch(e) { return refuse('porch-room-refused',e.message); }
   // spawn takes an open descriptor for a file, never a stream still opening: the body's two logs open here, whole.
   const stdout=openSync(join(log,'stdout.log'),'a'), stderr=openSync(join(log,'stderr.log'),'a');
   const closeLogs=()=>{ closeSync(stdout); closeSync(stderr); };
   let child;
-  try { child=spawn(plan.bin,plan.argv,{cwd:body,env:{...process.env,[ask.cap === 'codex-cli' ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR']:home},stdio:['ignore',stdout,stderr]}); }
+  try { child=spawn(plan.bin,plan.argv,{cwd:body,env:{...process.env,...bodyEnvOf(plan),[ask.cap === 'codex-cli' ? 'CODEX_HOME' : 'CLAUDE_CONFIG_DIR']:home},stdio:['ignore',stdout,stderr]}); }
   catch(e) { closeLogs(); return refuse('porch-spawn-refused',e.message); }
   const receipt={ok:true,pid:child.pid,log,home,body,child};
   // Attach immediately so even a fast child cannot outrun the exit observer.
