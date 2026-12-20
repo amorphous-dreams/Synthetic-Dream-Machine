@@ -7,7 +7,7 @@ import { foldAsk, spanOf, foldSpirit, foldData, unfoldedLine, weaveOf, weaveData
 import type { UnfoldRank } from "@lararium/mesh/spirit-unfold";
 import { slots } from "./slots.js";
 import { door, homeArgs, faceAnswered, openOwed, closeOwed } from "./door.js";
-import { liveFaces } from "../../vessel-faces.js";
+import { faceNameOf } from "../../face-name.js";
 
 
 
@@ -182,7 +182,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // each call lands in the wiki of whichever face the house wears when it runs; `lares wear` alone turns the reach.
   const bound: FoldAsk = ask;
   const faced = faceAnswered() === null ? {} : { face: faceAnswered() };
-  const home = faceAnswered() === null ? null : await liveFaces().then((faces) => faces.find((face) => face.handleIndex === faced.face)?.petname ?? null).catch(() => null);
+  const home = faced.face == null ? null : await faceNameOf(faced.face);
   if (faced.face != null && home === null) throw new SpiritRefusal("spirit-home-unresolved", `spirit-home-unresolved: face h${faced.face} answered the shrine, but its pet name did not read; the wake cannot name where its breath returns. Restore the face name and wake again.`, 4);
   // The session's own counter decides held (`held=true`); no record orders instances.
   const held = args.flags["held"] === true ? "held" : instance === null ? null : "fresh";
