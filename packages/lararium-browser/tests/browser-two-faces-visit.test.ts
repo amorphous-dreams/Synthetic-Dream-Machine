@@ -5,13 +5,15 @@
  * The walk founds face A, then face B beside it, in one browser store (real IndexedDB, real WebCrypto, the real founding
  * ceremony). It boots the whole vessel wearing B, its daemon island a real worker over the tree's own genesis, and B writes one
  * meme/tiddler into its own daemon wiki. It boots again wearing A, lights B through `faceProviders.lit`, and asks the daemon's
- * verb door, as A's session, for B's meme/tiddler by address; then B locks and A asks again.
+ * verb door, as A's session, for B's meme/tiddler by address; then B locks and A asks again. Each face wears a pet name, and its
+ * label on this origin's shelf names its seat in an address.
  *
  *   V1  the get answers B's meme/tiddler by address
  *   V2  the documents A's vessel holds keep the same heads across the visit, and A's own wiki still misses the title: nothing copied
  *   V3  once B locks, the same get refuses by the lock's own name (`face-not-open`), where before it answered
+ *   V4  the get answers B's meme/tiddler in a named wiki by address, through the vessel's map (owed: reads as failing today)
  *
- * The browser speaks no face's pet name, so the address names B's seat by the word `b`. Each case reads the one walk.
+ * Each case reads the one walk.
  *
  * Meme: lar:///ha.ka.ba/kina/the-house-speaks-part-of-the-address
  */
@@ -22,12 +24,16 @@ import { newRequestId } from "@lararium/mesh/verb-tiddler";
 import { openBrowserVessel, type BrowserVesselOptions, type BrowserVesselResult } from "../src/open-browser-vessel.js";
 import { browserFaceAtom } from "../src/browser-face-atom.js";
 import { lockFaceCustody } from "../src/browser-face-custody.js";
+import { makeBrowserPersonaPetnameStore } from "../src/browser-vessel-identity.js";
+import { readBrowserFaceLabels } from "../src/browser-face-labels.js";
 import { bindSyntheticBrowserCustodySlot, bindSyntheticFace, fixtureWardDialog, foundedGroupOf } from "./browser-custody-fixture.js";
 import { BootHalted } from "./wire-vessel-rig.js";
 
 const WALK = 540_000;
 const PATH = "lar:///two.faces.visit/b-alone";
-const ADDRESS = "lar://b@/two.faces.visit/b-alone";
+const ADDRESS = "lar://birch@/two.faces.visit/b-alone";
+const NAMED = "lar://lares/two.faces.visit/b-named";
+const NAMED_ADDRESS = "lar://birch@lares/two.faces.visit/b-named";
 const TEXT = `held by face B alone ${crypto.randomUUID()}`;
 
 /** The tree's own genesis, read off disk through the runner: its dev server would serve an extensionless CAS blob as a module. */
@@ -77,6 +83,9 @@ beforeAll(async () => {
   for (const group of [a, b]) await bindSyntheticFace(idbName, group);
   const A: Face = { key: (await browserFaceAtom(idbName, a)).key, ordinal: 0 };
   const B: Face = { key: (await browserFaceAtom(idbName, b)).key, ordinal: 1 };
+  const petnames = await makeBrowserPersonaPetnameStore(idbName);
+  await petnames.set(A.ordinal, "amber");
+  await petnames.set(B.ordinal, "birch");
   const genesisSeed = JSON.parse(new TextDecoder().decode(await fromDisk("seed.json")));
   const boot = (face: string) => openBrowserVessel({
     idbName, face, wikiId: "lares", genesisSeed, genesisCasBaseUrl: GENESIS_BASE, askWardRoute: fixtureWardDialog,
@@ -91,6 +100,7 @@ beforeAll(async () => {
     try {
       walk["bPut"] = await askAs(asB, B, "tiddler-put", { title: PATH, text: TEXT, recipe: "default" });
       walk["bReads"] = await askAs(asB, B, "tiddler-get", { title: PATH, recipe: "default" });
+      walk["bPutNamed"] = await askAs(asB, B, "tiddler-put", { title: NAMED, text: TEXT });
       for (const id of Object.keys(asB.repo.handles)) bDocs.add(id);
     } finally { await asB.close(); }
 
@@ -101,7 +111,7 @@ beforeAll(async () => {
       const read = (): Map<string, string> => new Map(Object.entries(v.repo.handles).map(([id, h]) => [id, JSON.stringify(h.heads() ?? null)]));
       const before = read();
       walk["v1"] = await askAs(v, A, "tiddler-get", { title: ADDRESS });
-      walk["v1ByOrdinal"] = await askAs(v, A, "tiddler-get", { title: PATH, target: `h${B.ordinal}` });
+      walk["v4"] = await askAs(v, A, "tiddler-get", { title: NAMED_ADDRESS });
       const after = read();
       const arrived = [...after.keys()].filter((id) => !before.has(id));
       heads = { held: before.size, moved: [...after].filter(([id, h]) => before.has(id) && before.get(id) !== h).map(([id]) => id), arrived, arrivedOfB: arrived.filter((id) => bDocs.has(id)) };
@@ -110,11 +120,12 @@ beforeAll(async () => {
       lockFaceCustody(idbName, b);
       await v.faceProviders.drop(b, "the face locked");
       walk["v3"] = await askAs(v, A, "tiddler-get", { title: ADDRESS });
-      walk["v3ByOrdinal"] = await askAs(v, A, "tiddler-get", { title: PATH, target: `h${B.ordinal}` });
+
     } finally { await v.close(); }
   } finally { unserve(); }
   for (const [what, r] of Object.entries(walk)) console.log(`[two-faces] ${what} → ${said(r)}`);
   console.log(`[two-faces] heads → ${JSON.stringify(heads)}`);
+  console.log(`[two-faces] labels → ${JSON.stringify(await readBrowserFaceLabels())}`);
 }, WALK);
 
 describe("two lit faces in one Chromium vessel: a visit by address", () => {
@@ -135,6 +146,13 @@ describe("two lit faces in one Chromium vessel: a visit by address", () => {
     // A document the visit opens arrives in the vessel's Repo: B's own, which B's wear held already, never a new one.
     expect(heads?.arrived, "every document that arrived is one B's own wear held").toEqual(heads?.arrivedOfB);
     expect(misses(walk["aOwnAfter"]), `nothing copied into A's own wiki: ${said(walk["aOwnAfter"])}`).toBe(true);
+  });
+
+  // OWED: B's put lands in the wiki's working layer, yet A's island reads no realm seat for B there, so the visit refuses
+  // `cross-face-wiki-unseated` before it asks the vessel's map. This case reads as failing until the seat crosses; then drop `.fails`.
+  test.fails("V4: the get answers B's meme/tiddler in a named wiki by address", () => {
+    expect(said(walk["bPutNamed"]), "B's put into its named wiki lands").not.toMatch(/^refused|^never/);
+    expect(carries(walk["v4"]), `the visit to B's named wiki answers: ${said(walk["v4"])}`).toBe(true);
   });
 
   test("V3: once B locks, the same get refuses by the lock's own name, where before it answered", () => {

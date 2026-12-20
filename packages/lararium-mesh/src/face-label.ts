@@ -123,3 +123,46 @@ export async function writeFaceLabelTo(shelf: FaceLabelShelf, face: FaceLabelInp
     return true;
   } catch { return false; }
 }
+
+/** The relation a label file's name carries (`<F>.json`), or null for a bases sidecar or any other name. */
+export function faceLabelRelationOfFile(name: string): string | null {
+  if (!name.endsWith(".json") || name.endsWith(".bases.json")) return null;
+  const relation = name.slice(0, -".json".length);
+  return isFaceLabelRelation(relation) ? relation : null;
+}
+
+/** A lit face as a daemon island knows it: its ordinal and relation. */
+export interface LitFaceOrdinal { readonly handleIndex: number; readonly relation: string | null }
+
+/** The space a face's daemon wiki answers to. */
+const DAEMON_SPACE = "default";
+
+/**
+ * EACH LIT FACE'S REALM, BOUND TO ITS DAEMON WIKI (lar:///ha.ka.ba/memory/rulings/a-realm-always-holds-its-own-wiki), off the label
+ * shelf every vessel keeps: the caller's own pet name bound to its daemon wiki (`own`) and its ordinal (`self`), each other lit face's
+ * pet name bound to its ordinal (`lit`, a realm and a who@ that fold to a visit), and the pet names the shelf holds for faces that
+ * stand shut (`dark`, which refuse `face-not-open`). A face's label answers by its relation, or by its ordinal where the island
+ * knows no relation, and only where the label carries that same ordinal. Where the island cannot tell which face calls (`caller`
+ * null), nothing maps. The node reads its shelf off disk, the browser off its origin-private file system; both decide here.
+ */
+export function faceRealmsOfLabels(shelf: readonly FaceLabel[], faces: { readonly caller: LitFaceOrdinal | null; readonly others: readonly LitFaceOrdinal[] }): { readonly own: Record<string, string>; readonly self: number | null; readonly lit: Record<string, number>; readonly dark: string[] } {
+  const own: Record<string, string> = {};
+  const lit: Record<string, number> = {};
+  const dark: string[] = [];
+  if (faces.caller === null) return { own, self: null, lit, dark };
+  const petnameOf = (face: LitFaceOrdinal): string | null => {
+    const label = face.relation !== null ? shelf.find((l) => l.relation === face.relation) : shelf.find((l) => l.handleIndex === face.handleIndex);
+    return label !== undefined && label.handleIndex === face.handleIndex ? label.petname : null;
+  };
+  const mine = petnameOf(faces.caller);
+  if (mine !== null) own[mine] = DAEMON_SPACE;
+  for (const face of faces.others) {
+    const name = petnameOf(face);
+    if (name !== null && name !== mine) lit[name] = face.handleIndex;
+  }
+  // A face the house holds that no lit face wears stands shut; a former instance of a lit face's pet name never counts.
+  for (const label of shelf) {
+    if (label.petname !== mine && !(label.petname in lit) && !dark.includes(label.petname)) dark.push(label.petname);
+  }
+  return { own, self: faces.caller.handleIndex, lit, dark };
+}
