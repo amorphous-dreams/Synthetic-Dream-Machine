@@ -4,7 +4,7 @@
  * (lar:///ha.ka.ba/memory/claude/project/fields-merge-drafts-stand-apart, lar:///ha.ka.ba/memory/forge/design/a-leave-breathes-as-a-change).
  *
  * The steward (h0) leaves a page at the engineer's daemon wiki naming the base it read (`base=`); the engineer moved the page since.
- * The leave lands at the heads the steward read (the store finds them from the base's hash), so it stands concurrent with the engineer's move:
+ * The leave lands at the heads the steward read (the base the engineer's put handed back), so it stands concurrent with the engineer's move:
  * Automerge keeps one value live and the house's own shard keeps the other as `Draft of '<page>' by <who>` (`draft.of`), which `[has[draft.of]]` finds.
  * No person's hand sits in this walk.
  *
@@ -54,7 +54,8 @@ const lock = async (face: number): Promise<void> => {
 const pageOf = (name: string) => `ha.ka.ba/probe/owed-${name}-${PID}`;
 const read1 = (name: string) => bound(`get ${name}`, lar.cli(["get", `title=lar:///${pageOf(name)}`, "json=false"]), 90_000);
 
-const hashIn = (r: CliResult): string => { const m = /base: (sha256-[\w-]+)/.exec(said(r)); if (!m) throw new Error(`no base in: ${said(r)}`); return m[1]!; };
+/** The base a put hands back: the heads the layer stood at once it landed (a write lands at the heads it read). */
+const headsIn = (r: CliResult): string => { const m = /base: (heads:[\w,]+)/.exec(said(r)); if (!m) throw new Error(`no base in: ${said(r)}`); return m[1]!; };
 const own = (name: string, words: string, create: boolean) => bound(`h1 puts ${name}`, lar.cli(["put", `title=lar:///${pageOf(name)}`, `text=${words}`, ...(create ? ["create=true"] : []), "json=false"]), 90_000);
 const waiting = () => bound("filter drafts for the engineer", lar.cli(["get", "filter=[has[draft.of]]", "fields=title,text,modifier,draft.of,lar-conflict-fields,lar-conflict-live,lar-conflict-actor", "all=true", "json=false"]), 90_000);
 const drafted = async (words: string): Promise<CliResult> => {
@@ -86,7 +87,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
     await wear(0); await wear(1);
     const first = await own("m1", `the page as the steward read it ${PID}`, true);
     say("h1 creates the page", first);
-    const read = hashIn(first);
+    const read = headsIn(first);
     const moved = `the engineer moved the page ${PID}`;
     say("h1 moves the page", await own("m1", moved, false));
     await wear(0);
@@ -114,7 +115,7 @@ describe.skipIf(gaps.length > 0)("â˜… a leave whose page moved lands beside it â
   test("M2: the engineer locked, the leave rests owed with its stale base; the engineer lights; the draft stands and the page keeps its words", async () => {
     await wear(0); await wear(1);
     const first = await own("m2", `read by the steward ${PID}`, true);
-    const read = hashIn(first);
+    const read = headsIn(first);
     const moved = `moved before the engineer locked ${PID}`;
     await own("m2", moved, false);
     await wear(0);
