@@ -161,3 +161,17 @@ export async function runSomeCliDoor() {
     assert.match(run.stdout, /ok\s+lararium-node\/src\/owned-store\.ts/);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+await test("RED: a file that takes the engine by value around mesh is named; a type-only import and mesh's own door read green", async () => {
+  await withFixture({
+    "clean.ts": `import type { Doc } from "@automerge/automerge";\nimport { type Repo } from "@automerge/automerge-repo";\nimport { getHeads } from "@lararium/mesh/automerge";\nexport const h = (d: Doc<unknown>, _r?: Repo) => getHeads(d);\n`,
+  }, (result) => {
+    assert.equal(result.status, 0, `CONTROL:\n${result.stdout}\n${result.stderr}`);
+  });
+  for (const line of [`import * as A from "@automerge/automerge";`, `import {\n  type Repo,\n  decodeHeads,\n} from "@automerge/automerge-repo";`, `const A = await import("@automerge/automerge");`]) {
+    await withFixture({ "commands/around.ts": `${line}\nexport {};\n` }, (result) => {
+      assert.equal(result.status, 1, `${line} must read red:\n${result.stdout}`);
+      assert.match(result.stdout, /AROUND\s+lararium-node\/src\/commands\/around\.ts/);
+    });
+  }
+});

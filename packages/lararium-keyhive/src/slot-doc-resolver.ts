@@ -55,7 +55,7 @@ import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { requireLarDid, didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { pointMint } from "@lararium/mesh/mint-census";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
-import * as A from "@automerge/automerge";
+import { automergeFrom, automergeSave } from "@lararium/mesh/automerge";
 import { catalogCanonAddress, type CatalogAccessor } from "@lararium/tw5";
 import type { CapabilityProvider } from "./capability-provider.js";
 import type { FaceBagDoor } from "./face-bag-door.js";
@@ -387,7 +387,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       const documentId = mintVesselDocumentId();
       args.announceDevice?.(kind, documentId);
       await names.put(`automerge:${documentId}`);
-      const handle = minter.import(A.save(A.from(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
+      const handle = minter.import(automergeSave(automergeFrom(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
       await handle.whenReady?.();
       await args.repo.flush([handle.documentId]);
       return { url: handle.url, reach: "vessel-only" };
@@ -448,7 +448,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       const documentId = mintVesselDocumentId();
       args.announceFloor?.(slug, kind, documentId);
       await name(`automerge:${documentId}`);
-      const handle = minter.import(A.save(A.from(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
+      const handle = minter.import(automergeSave(automergeFrom(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as never });
       await handle.whenReady?.();
       await args.repo.flush([handle.documentId]);
       return { url: handle.url, reach: "vessel-only" };

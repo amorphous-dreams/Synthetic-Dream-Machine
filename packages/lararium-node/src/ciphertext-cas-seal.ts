@@ -32,7 +32,7 @@
 import {
   interpretAsDocumentId, stringifyAutomergeUrl,
   type BinaryDocumentId, type DocumentId,
-} from "@automerge/automerge-repo";
+} from "@lararium/mesh/automerge-repo";
 import {
   SEALED_CHUNK_MARK,
   SEALED_HEADER_LEN,

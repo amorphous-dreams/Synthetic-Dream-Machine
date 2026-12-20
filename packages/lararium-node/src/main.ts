@@ -112,7 +112,7 @@ import { createEngineMeter, islandHeaps, readProcessWasm, ENGINE_METER_TICK_MS, 
 import { armFallKeeper, clearEngineFalls, heldInFlight, keepFallDown, readEngineFalls, HELD_HAND_ACT, type FallKeeper } from "./engine-fall.js";
 import { readVesselLife } from "./vessel-life.js";
 import { shoreHandCode, stampUnattendedIngest, type ShoreFlushReading } from "./shore-verb.js";
-import { setLoggerFactory } from "@automerge/automerge-repo";
+import { setLoggerFactory } from "@lararium/mesh/automerge-repo";
 import { mountHttpFaceDispatcher } from "./http-face-dispatcher.js";
 import { createLanAnnouncement, createLanAnnouncer, dgramLanSocket, type LanDatagramSocket } from "./lan-discovery.js";
 

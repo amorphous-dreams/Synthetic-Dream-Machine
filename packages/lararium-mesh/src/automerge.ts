@@ -8,7 +8,10 @@ export {
   save as automergeSave,
   init as automergeInit,
   change as automergeChange,
+  from as automergeFrom,
+  free as automergeFree,
   getHeads,
+  hasHeads,
 } from "@automerge/automerge";
 export type { Heads, Doc as AutomergeDoc } from "@automerge/automerge";
 export type { Repo, DocHandle, AutomergeUrl, StorageAdapterInterface } from "@automerge/automerge-repo";
