@@ -1,5 +1,5 @@
 /** DAM: no clock, no state; imports file and stdin reads, spirit word checks, and the CLI door grammar. */
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { stdin } from "node:process";
 import { residueCut, secretCount, SpiritRefusal } from "@lararium/mesh/spirit-shrine";
 import { DoorUsage } from "../door-call.js";
@@ -10,6 +10,12 @@ export async function sourceText(flag: "file", source: string): Promise<string> 
     try { return readFileSync(source, "utf8"); } catch { throw new DoorUsage(`cannot read --${flag} ${source}`); }
   }
   return stdinWords();
+}
+/** True where a value stands as one slashed token naming a file here: a path handed where its words belong. */
+export function namesAFile(value: string): boolean {
+  const token = value.trim();
+  if (/\s/.test(token) || !token.includes("/")) return false;
+  try { return statSync(token).isFile(); } catch { return false; }
 }
 /** stdin, read ONCE for the whole command: a line the door could not take rests in the outbox with the same words it read. */
 let stdinRead: Promise<string> | null = null;
