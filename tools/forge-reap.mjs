@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Reap registered forge and scratch worktrees only after their recorded work closes.
 import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
-import { execFile, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
+import { askHouse, unanswered, HOUSE_CALL_BOUND_MS } from './house-ask.mjs';
 import { homedir } from 'node:os';
 import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
@@ -61,38 +62,6 @@ export function call(cmd, args, cwd) {
   const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (r.status !== 0) throw new Error((r.stderr || r.error?.message || `${cmd} exit ${r.status}`).trim());
   return r.stdout;
-}
-/**
- * A HOUSE CALL NEVER HOLDS THE FORGE (seen live 2026-12-20, kīnā one-hung-read-froze-the-forge): the call waits off the forge's one
- * loop, so every other hand goes on while the house keeps silent. Past the bound the child ends and the call refuses. A refusal
- * carries what it means for the sweep: `missing` (the house answered that no record stands), else `unanswered`, and `timedOut`
- * where the bound ran out.
- */
-export const HOUSE_CALL_BOUND_MS = 30_000;
-const unanswered = (message, more = {}) => Object.assign(new Error(message), { unanswered: true, ...more });
-const saysMissing = (stdout) => { try { return JSON.parse(stdout)?.error?.code === 'not-found'; } catch { return false; } };
-export function askHouse(args, cwd, bound = HOUSE_CALL_BOUND_MS, cmd = 'lares') {
-  return new Promise((done, fail) => {
-    let over = false, timer = null;
-    const child = execFile(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 }, (error, stdout, stderr) => {
-      if (over) return;
-      over = true;
-      clearTimeout(timer);
-      if (!error) return done(stdout);
-      const words = (stderr || stdout || error.message || `${cmd} exit ${error.code}`).trim();
-      fail(saysMissing(stdout) ? Object.assign(new Error(words), { missing: true }) : unanswered(words));
-    });
-    // clockless: P — the bound ends one wait; the sweep's own rule over an unread answer decides, never the clock.
-    timer = setTimeout(() => {
-      over = true;
-      // The pipes close here too: a grandchild holding one open must not hold the answer.
-      child.kill('SIGKILL'); child.stdout?.destroy(); child.stderr?.destroy();
-      fail(unanswered(`${cmd} ${args[0] ?? ''} gave no answer inside ${bound} ms, and its process ended`, { timedOut: true }));
-    }, bound);
-    // No words go in: the child reads end-of-file at once.
-    child.stdin?.on('error', () => {});
-    child.stdin?.end();
-  });
 }
 // The summoned streams rest in the forge wiki (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the reaper reads them there.
 async function house(args, cwd, recipe = 'forge', bound) {

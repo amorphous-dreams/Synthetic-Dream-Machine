@@ -485,7 +485,7 @@ test('RED a mirror whose trunk will not read keeps every build-cache entry', asy
 });
 
 test('RED a house call that never answers ends at its bound and reads as unanswered, never as a missing record', async () => {
-  const { askHouse, HOUSE_CALL_BOUND_MS } = await import('./forge-reap.mjs');
+  const { askHouse, HOUSE_CALL_BOUND_MS } = await import('./house-ask.mjs');
   const run = (script, bound) => askHouse(['-e', script], process.cwd(), bound, process.execPath);
   await assert.rejects(run('setInterval(() => {}, 1000)', 300), (e) => /gave no answer inside 300 ms/.test(e.message) && e.timedOut && e.unanswered);
   assert.equal(await run('process.stdout.write("ok")', 10_000), 'ok');
