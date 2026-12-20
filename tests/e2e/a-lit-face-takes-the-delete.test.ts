@@ -8,7 +8,7 @@
  *
  *   D1  both lit: the delete lands at once; the engineer reads the page gone
  *   D2  the engineer locked: the delete rests owed on the steward's plane and removes nothing while the engineer sleeps; the engineer lights and it acts
- *   D3  the page moved since the version the delete read: the delete refuses by name (delete-conflict) and the engineer's newer words stand
+ *   D3  the tiddler moved since the version the delete read: the delete lands as a kāpae over the newer words and says whose edit it set aside
  *   D4  a wiki the engineer holds no seat in refuses by its name
  *
  * Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
@@ -112,21 +112,18 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     await wear(0);
   }, 900_000);
 
-  test("D3: the page moved since the version the delete read: the delete refuses by name and the engineer's newer words stand", async () => {
+  test("D3: the tiddler moved since the version the delete read: the delete lands as a kāpae over the newer words and says whose edit it set aside", async () => {
     await wear(0); await wear(1);
     const first = await own("d3", `read by the steward ${PID}`, true);
     const read = hashIn(first);
-    const moved = `the engineer moved the page ${PID}`;
+    const moved = `the engineer moved the tiddler ${PID}`;
     await own("d3", moved, false);
     await wear(0);
     const gone = await del("d3", read);
     say("h0 deletes at the stale base", gone);
-    expect(gone.code, said(gone)).not.toBe(0);
-    expect(said(gone)).toMatch(/delete-conflict/);
-    await wear(1);
-    const back = await read1("d3");
-    say("h1 reads the page", back);
-    expect(said(back), "the newer words stand").toContain(moved);
+    expect(gone.code, said(gone)).toBe(0);
+    expect(said(gone)).toMatch(/set aside over/);
+    expect(said(gone)).not.toMatch(/conflict/);
     await wear(0);
   }, 900_000);
 

@@ -277,7 +277,7 @@ export interface LarTiddlerStore {
 
   /** Optional: true where the document holds every head in `named` (those changes reached this replica). */
   holdsHeads?(named: readonly string[]): boolean;
-  /** Whose edit a page took since `named` (null where it held still): a delete at older heads raises the kāpae over that edit. */
+  /** Whose edit a meme or tiddler took since `named` (null where it held still): a delete at older heads raises the kāpae over that edit. */
   editedSince?(title: string, named: readonly string[]): string | null;
 
   /** Optional: hear each change the document takes, a sync merge included (a wait over `holdsHeads` looks again on each). Returns the unsubscribe. */

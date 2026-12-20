@@ -30,21 +30,21 @@ const rig = () => {
 };
 
 describe("a plain delete reads what moved", () => {
-  test("RED: a delete at heads the page has moved past raises the kāpae over the newer words, answers whose edit it covered, and refuses nothing", async () => {
+  test("RED: a delete at heads the meme/tiddler has moved past raises the kāpae over the newer words, answers whose edit it covered, and refuses nothing", async () => {
     const { repo, store, put, del } = rig();
     const title = "lar:///t/del/moved-retract";
     const read = String((await put({ title, text: "read", create: true }))["base"]);
     await put({ title, text: "newer words" });
     const answer = await del({ title, base: read });
     expect(answer).toMatchObject({ decision: "removed", tombstoned: [title], retracted: [] });
-    expect(answer["covered"], "the answer names whose edit the mark covered").toEqual([{ title, by: "another hand" }]);
+    expect(answer["covered"], "the answer names whose edit the mark covered").toMatchObject({ named: [{ title, by: "another hand" }], words: expect.stringContaining("set aside over another hand's newer edit") });
     const held = await store.get(title);
-    expect(held?.meta?.deleted, "the page reads deleted").toBe(true);
+    expect(held?.meta?.deleted, "the meme/tiddler reads deleted").toBe(true);
     expect(String((held?.tiddler as Record<string, unknown>)["text"]), "the newer words rest beneath the mark").toBe("newer words");
     await repo.shutdown();
   });
 
-  test("CONTROL: a delete at the heads the page stands at retracts plainly and covers nothing", async () => {
+  test("CONTROL: a delete at the heads the meme/tiddler stands at retracts plainly and covers nothing", async () => {
     const { repo, store, put, del } = rig();
     const title = "lar:///t/del/still";
     const read = String((await put({ title, text: "read", create: true }))["base"]);
@@ -55,7 +55,7 @@ describe("a plain delete reads what moved", () => {
     await repo.shutdown();
   });
 
-  test("a new write to the same bag and title lifts the kāpae, and the page reads live again", async () => {
+  test("a new write to the same bag and title lifts the kāpae, and the meme/tiddler reads live again", async () => {
     const { repo, store, put, del } = rig();
     const title = "lar:///t/del/lifted";
     const read = String((await put({ title, text: "read", create: true }))["base"]);
@@ -66,6 +66,17 @@ describe("a plain delete reads what moved", () => {
     const back = await store.get(title);
     expect(back?.meta?.deleted).not.toBe(true);
     expect(String((back?.tiddler as Record<string, unknown>)["text"])).toBe("back again");
+    await repo.shutdown();
+  });
+
+  test("a dry delete at moved heads answers the same covered and writes nothing", async () => {
+    const { repo, store, put, del } = rig();
+    const title = "lar:///t/del/dry";
+    const read = String((await put({ title, text: "read", create: true }))["base"]);
+    await put({ title, text: "newer" });
+    const dry = await del({ title, base: read, dry: "summary" });
+    expect(dry).toMatchObject({ decision: "removed", tombstoned: [title], covered: { named: [{ title, by: "another hand" }] } });
+    expect((await store.get(title))?.meta?.deleted, "a dry delete raises no mark").not.toBe(true);
     await repo.shutdown();
   });
 });

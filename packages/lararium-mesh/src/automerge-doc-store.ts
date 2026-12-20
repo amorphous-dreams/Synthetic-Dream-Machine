@@ -447,7 +447,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
   /**
-   * WHETHER A PAGE TOOK AN EDIT SINCE `base`, AND WHOSE: the standing record's modifier (else "another hand") where an op landed under
+   * WHETHER A MEME OR TIDDLER TOOK AN EDIT SINCE `base`, AND WHOSE: the standing record's modifier (else "another hand") where an op landed under
    * the title after that version, null where it held still. A delete that read an older version asks here before it lets the key leave.
    */
   editedSince(title: string, base: readonly string[]): string | null {

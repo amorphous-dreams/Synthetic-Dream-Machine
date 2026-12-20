@@ -289,7 +289,7 @@ const sha = (value: string): string => `sha256-${value}`;
 const hashOf = (fields: Record<string, string>): string => sha(digestOf(fields));
 /**
  * A BASE IS DOCUMENT HEADS (`heads:<h1>,<h2>`): the moment a reader saw, handed back as it came. A write lands at those heads and merges
- * from there, so a page that moved since keeps both hands' words (a field two hands moved reads as a draft, a delete raises the kāpae).
+ * from there, so a meme or tiddler that moved since keeps both hands' words (a field two hands moved reads as a draft, a delete raises the kāpae).
  */
 const HEADS_BASE = "heads:";
 const headsBase = (heads: readonly string[] | null | undefined, card = false): string | null =>
@@ -2161,7 +2161,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // (`sha256:…`, the meme lens) guards the family, and the three-way gate reads it below where the put moves a family's text.
     const carrierBase = base !== null && base.startsWith("sha256:") ? base : null;
     // A WRITE LANDS AT THE HEADS IT READ (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page): a base that names heads this layer holds
-    // lands there, and the store's own road merges the words beside whatever landed after (a field two hands moved stands as a draft, a page
+    // lands there, and the store's own road merges the words beside whatever landed after (a field two hands moved stands as a draft, a meme or tiddler
     // set aside keeps the words beneath the mark). A base that names no known heads reads as no base, and the answer says so.
     let basisHeads: readonly string[] | undefined;
     let basis: Record<string, string> | undefined;
@@ -3174,10 +3174,11 @@ async function cutSlot(
   const carrierBase = base !== null && base.startsWith("sha256:") ? base : null;
   const answer = (decision: string, more: Record<string, unknown>): Record<string, unknown> =>
     ({ ...from, title, decision, mode: "cut", tombstoned: [], retracted: [], hash, parent, ...more, ...(read ? { consequence: read } : {}) });
-  const put = await putThrough(opts, seat, parent, { cut: [slot], ...(carrierBase !== null ? { base: carrierBase } : {}) }, ctx);
+  // THE CUT READS THE LIVE TEXT: a carrier hash the family moved past covers the newer edit (the slot's words rest beneath its kāpae) and refuses nothing.
+  const stale = carrierBase !== null && (await readMeme(parent, seat.sink))?.canonicalHash !== carrierBase;
+  const put = await putThrough(opts, seat, parent, { cut: [slot] }, ctx);
   const family = { canonicalHash: put["canonicalHash"] ?? null, landed: put["landed"] ?? [], kept: put["kept"] ?? [] };
-  if (put["decision"] !== "put") return answer("conflict", family);
-  return answer("removed", { tombstoned: put["tombstoned"] ?? [], ...family });
+  return answer("removed", { tombstoned: put["tombstoned"] ?? [], ...family, ...coveredAnswer(stale ? [{ title, by: "another hand" }] : []) });
 }
 
 /** A slot's cut, dry or landing: a dry cut runs the put on the parent over a dry seat and answers what it would land. */
@@ -3201,13 +3202,20 @@ function stillNamed(view: EngineWiki, title: string): { mentions: Mentions } | n
   return named.length === 0 ? null : { mentions: mentionsOf(named.length, named.slice(0, MENTIONS_SAID)) };
 }
 
+/** WHAT A KĀPAE COVERED: the memes and tiddlers whose newer edit a delete read past, and whose edit each held; the answer's `covered` leads with its words. */
+function coveredAnswer(named: readonly { title: string; by: string }[]): { covered: { named: readonly { title: string; by: string }[]; words: string } } | null {
+  if (named.length === 0) return null;
+  const who = named.map((entry) => `${entry.by}'s newer edit of ${entry.title}`).join(", ");
+  return { covered: { named, words: `set aside over ${who}; the newer words rest beneath the mark, and a new write to the same bag and title lifts it` } };
+}
+
 /**
  * A BAG'S DELETE, IN THAT ONE BAG. The reach and the write gate are the bag put's own (`bagSeat`). A plain record leaves its
  * bag; a meme root answers `refused` (`tiddler-delete-in-a-family`) unless the call names the family act (`family: true`),
  * which removes the root and its slots through the store as ONE change (`removeMeme`); a slot leaves by the explicit cut
  * (`cutSlot`). A sink that knows its layers raises a kāpae only where a lower layer would surface and retracts plainly
  * elsewhere; any other bag's store takes a tombstone. `base` reads the record's hash, or on a family the carrier's
- * canonical hash; a stale one answers `conflict`. A bag holds one layer, so a `mode` refuses `delete-mode-unread`.
+ * canonical hash; a stale one raises the kāpae over the newer edit and the answer names it (`covered`). A bag holds one layer, so a `mode` refuses `delete-mode-unread`.
  */
 async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof readContainer>, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Record<string, unknown>> {
   const title = stringArg(args, "title");
@@ -3242,36 +3250,38 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   if (reading.position === "root") {
     // A DRY FAMILY REMOVAL runs the removal over a dry seat: the consequence and the split it reads, landing nothing.
     const shadow = dry !== null ? drySeatOf(seat) : null;
-    const receipt = await removeMeme({ uri: title, baseHash: carrierBase }, shadow?.sink ?? seat.sink);
+    // A carrier hash the family moved past covers the newer edit instead of refusing: every member leaves as a kāpae, its words beneath.
+    const stale = carrierBase !== null && (await readMeme(title, seat.sink))?.canonicalHash !== carrierBase;
+    const receipt = await removeMeme({ uri: title, covers: stale }, shadow?.sink ?? seat.sink);
     const answer = {
-      ...from, title, decision: receipt.decision, mode: "plain", tombstoned: receipt.tombstoned, retracted: receipt.retracted ?? [], hash,
+      ...from, title, decision: receipt.decision, mode: "plain", tombstoned: receipt.tombstoned, retracted: receipt.retracted ?? [], hash, ...coveredAnswer(stale && receipt.decision === "removed" ? [{ title, by: "another hand" }] : []),
       ...(receipt.canonicalHash !== undefined ? { canonicalHash: receipt.canonicalHash } : {}), ...(receipt.consequence ? { consequence: receipt.consequence } : {}),
     };
     if (dry === null || shadow === null) return answer;
     const needs = { base: headsBase(seat.sink.headsNow?.()), ...(receipt.canonicalHash !== undefined ? { carrierBase: receipt.canonicalHash } : {}) };
     return dryAnswer(answer, dry, needs, dry === "diff" ? await dryDiffOf(shadow, seat) : null);
   }
-  // A DELETE LANDS AT THE HEADS IT READ: a page that moved since keeps its newer words beneath the raised kāpae, and nothing refuses. A base that
+  // A DELETE LANDS AT THE HEADS IT READ: a meme or tiddler that moved since keeps its newer words beneath the raised kāpae, and nothing refuses. A base that
   // names no heads this layer holds reads as no base.
   const given = base !== null && carrierBase === null ? headsOfBase(base) : null;
   const leftAt = given !== null && seat.sink.holdsHeads?.(given) === true && !sameHeads(given, seat.sink.headsNow?.()) ? given : undefined;
   const sink = seat.sink;
-  // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the page took an edit past the heads this delete read, the kāpae rises over it instead,
+  // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the meme or tiddler took an edit past the heads this delete read, the kāpae rises over it instead,
   // the newer words rest beneath the mark, and the answer names whose edit it covered.
-  const hidesOf = async (): Promise<{ hides: boolean; covered: { title: string; by: string }[] }> => {
+  const hidesOf = async (): Promise<{ hides: boolean; said: ReturnType<typeof coveredAnswer> }> => {
     const lower = sink.beneath && sink.leaveFamily ? await sink.beneath(title) : true;
     const by = !lower && leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
-    return { hides: lower || by !== null, covered: by !== null ? [{ title, by }] : [] };
+    return { hides: lower || by !== null, said: coveredAnswer(by !== null ? [{ title, by }] : []) };
   };
   if (dry !== null) {
-    const { hides, covered } = await hidesOf();
-    const answer = { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...(covered.length > 0 ? { covered } : {}) };
+    const { hides, said } = await hidesOf();
+    const answer = { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...said };
     return dryAnswer(answer, dry, { base: headsBase(sink.headsNow?.()) }, dry === "diff" ? changesOf([changeOf(title, before, null)]) : null);
   }
   if (sink.beneath && sink.leaveFamily) {
-    const { hides, covered } = await hidesOf();
+    const { hides, said } = await hidesOf();
     await sink.leaveFamily(hides ? [title] : [], hides ? [] : [title]);
-    return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...(covered.length > 0 ? { covered, why: `set aside over ${covered[0]!.by}'s newer edit, which rests beneath the mark; a new write to this page lifts it` } : {}) };
+    return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...said };
   }
   await sink.tombstone(title, mark, leftAt);
   return { ...from, title, decision: "removed", mode: "plain", tombstoned: [title], retracted: [], hash };
@@ -3372,7 +3382,11 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const givenHeads = base !== null ? headsOfBase(base) : null;
     const lane = opts.composite.storeForBag(anchor.bag);
     const leftAt = givenHeads !== null && lane?.holdsHeads?.(givenHeads) === true && !sameHeads(givenHeads, lane.headsNow?.()) ? givenHeads : undefined;
-    const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read, ...stillNamed(view, title) };
+    // A MEMBER THAT TOOK AN EDIT PAST THE HEADS THIS DELETE READ leaves as a kāpae over it (the shore decides the same at its flush): the answer says so.
+    const over = leftAt && retracts.includes(title) ? lane?.editedSince?.(title, leftAt) ?? null : null;
+    const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName,
+      tombstoned: over === null ? tombstones : [...tombstones, title], retracted: over === null ? retracts : retracts.filter((member) => member !== title),
+      hash, consequence: read, ...coveredAnswer(over === null ? [] : [{ title, by: over }]), ...stillNamed(view, title) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
     if (dry !== null) {

@@ -625,7 +625,7 @@ describe("meme-list — a named recipe lists the roots its stack resolves", () =
 
 /**
  * A FAMILY LEAVES ITS BAG THROUGH THE TIDDLER DOOR — `tiddler-delete { bag, title, family: true, base? }` over
- * `removeMeme`: the root and its slots leave as one change; a stale carrier base answers `conflict` and moves nothing;
+ * `removeMeme`: the root and its slots leave as one change; a stale carrier base raises the kāpae over the newer words and answers `covered`;
  * an absent root answers `absent`; a slot's own title leaves by the cut of its parent's text. Gates admin.
  */
 describe("a family delete — a bag's family leaves through its own store", () => {
@@ -664,15 +664,21 @@ describe("a family delete — a bag's family leaves through its own store", () =
     expect((await r.composite.storeForBag(bagUri("sdm"))!.get(URI))?.meta?.deleted, "the lower layer keeps its record").not.toBe(true);
   });
 
-  test("★ CONTROL: a stale carrier base answers conflict and moves nothing; the answer names the live hash ★", async () => {
+  test("★ a stale carrier base raises the kāpae over the newer words: every member rests set aside, the answer names the covered edit, nothing refuses ★", async () => {
     const r = rig();
     const first = await seedBag(r, "sdm", meme(["a"]));
-    const moved = await seedBag(r, "sdm", meme(["a", "b"]));
+    await seedBag(r, "sdm", meme(["a", "b"]));
     const out = await del(r, { bag: "sdm", because: "custody", title: URI, family: true, base: first["canonicalHash"] });
-    expect(out).toMatchObject({ decision: "conflict", canonicalHash: moved["canonicalHash"], tombstoned: [] });
-    expect(await r.composite.storeForBag(bagUri("sdm"))!.listVisible()).toContain(`${URI}#/b`);
-    // The live base lets the removal through.
-    expect((await del(r, { bag: "sdm", because: "custody", title: URI, family: true, base: moved["canonicalHash"] }))["decision"]).toBe("removed");
+    expect(out).toMatchObject({ decision: "removed", retracted: [], covered: { named: [{ title: URI, by: "another hand" }] } });
+    expect([...(out["tombstoned"] as string[])].sort()).toEqual([URI, `${URI}#/a`, `${URI}#/b`]);
+    const sdm = r.composite.storeForBag(bagUri("sdm"))!;
+    expect((await sdm.get(`${URI}#/b`))?.meta?.deleted, "the newer slot rests beneath its mark").toBe(true);
+    expect(await sdm.get(`${URI}#/b`)).not.toBeNull();
+    // CONTROL: the live base retracts plainly and covers nothing.
+    const live = await seedBag(r, "sdm", meme(["a", "b", "c"]));
+    const plain = await del(r, { bag: "sdm", because: "custody", title: URI, family: true, base: live["canonicalHash"] });
+    expect(plain).toMatchObject({ decision: "removed", tombstoned: [] });
+    expect(plain).not.toHaveProperty("covered");
   });
 
   test("an absent root answers absent; a standing one removes from that bag's writable layer", async () => {
@@ -695,6 +701,20 @@ describe("a family delete — a bag's family leaves through its own store", () =
     const got = (await makeMemeGetReactor(r.opts)({ bag: "sdm", uri: URI }, ctx()))["meme"] as { text: string; canonicalHash: string };
     expect(got.text).not.toContain("<<~ ahu slot=`#/b`>>");
     expect(got.canonicalHash).toBe(out["canonicalHash"]);
+  });
+
+  test("a slot's cut at a carrier base the family moved past reads the live text: it lands, the slot rests beneath its mark, and the answer names the covered edit", async () => {
+    const r = rig();
+    const first = await seedBag(r, "sdm", meme(["a", "b"]));
+    await seedBag(r, "sdm", meme(["a", "b", "c"]));
+    const out = await del(r, { bag: "sdm", because: "custody", title: `${URI}#/b`, base: first["canonicalHash"] });
+    expect(out).toMatchObject({ decision: "removed", mode: "cut", tombstoned: [`${URI}#/b`], covered: { named: [{ title: `${URI}#/b`, by: "another hand" }] } });
+    const sdm = r.composite.storeForBag(bagUri("sdm"))!;
+    expect(await sdm.listVisible(), "the newer sibling stands").toContain(`${URI}#/c`);
+    expect(await sdm.listVisible()).not.toContain(`${URI}#/b`);
+    // CONTROL: a cut at the live base covers nothing.
+    const live = (await makeMemeGetReactor(r.opts)({ bag: "sdm", uri: URI }, ctx()))["meme"] as { canonicalHash: string };
+    expect(await del(r, { bag: "sdm", because: "custody", title: `${URI}#/c`, base: live.canonicalHash })).not.toHaveProperty("covered");
   });
 
   test("a denied admin cap stops the family delete before anything moves", async () => {

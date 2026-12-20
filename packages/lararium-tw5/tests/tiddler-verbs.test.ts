@@ -2471,11 +2471,10 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     expect(cut).toMatchObject({ decision: "removed", mode: "cut", bag: DAEMON, parent: MEME, tombstoned: expect.arrayContaining([`${MEME}#/b`]) });
     expect(await live(`${MEME}#/b`)).toBe(false);
     expect(await live(`${MEME}#/a`)).toBe(true);
-    // The family: a stale carrier base moves nothing, then the root and its slots leave as one change.
-    expect(await del({ ...BAG, title: MEME, family: true, base: zero(":") }, ctx())).toMatchObject({ decision: "conflict" });
-    const gone = await del({ ...BAG, title: MEME, family: true }, ctx());
-    expect(gone).toMatchObject({ decision: "removed", mode: "plain", bag: DAEMON });
-    expect([...(gone["tombstoned"] as string[]), ...(gone["retracted"] as string[])].sort()).toEqual([MEME, `${MEME}#/a`]);
+    // The family: a stale carrier base raises the kāpae over the newer words, and the root and its slots leave as one change.
+    const gone = await del({ ...BAG, title: MEME, family: true, base: zero(":") }, ctx());
+    expect(gone).toMatchObject({ decision: "removed", mode: "plain", bag: DAEMON, retracted: [], covered: { named: [{ title: MEME, by: "another hand" }] } });
+    expect([...(gone["tombstoned"] as string[])].sort()).toEqual([MEME, `${MEME}#/a`]);
     expect(await live(MEME)).toBe(false);
     expect(await del({ ...BAG, title: MEME, family: true }, ctx())).toMatchObject({ decision: "absent" });
   });
@@ -3083,9 +3082,6 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     outcome = { status: "owed", id: "vote-e" };
     expect(await leaving({ verb: "delete", params: { title: `quiet:${ADDRESS}` }, surface: "cli" }, ctx())).toMatchObject({ verb: "tiddler-delete", owed: true, id: "vote-e" });
     expect(left.pop()).toMatchObject({ verb: "tiddler-delete", face: "quiet", dark: true });
-    outcome = { status: "refused", reason: "delete-conflict", detail: "delete-conflict: the page moved since the version this delete read" };
-    await expect(leaving({ verb: "delete", params: { title: `ahi-nalu:${ADDRESS}` }, surface: "cli" }, ctx())).rejects.toMatchObject({ reason: "delete-conflict" });
-    left.pop();
     // A RENAME through the realm's address rides the same leave and answers both ends by address; a to= naming no realm stays in the title's.
     const NEXT = `${ADDRESS}-next`;
     const move = (title: string, to: string) => leaving({ verb: "rename", params: { title, to }, surface: "cli" }, ctx());

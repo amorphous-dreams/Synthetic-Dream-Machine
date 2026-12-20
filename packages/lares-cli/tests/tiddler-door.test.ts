@@ -202,6 +202,15 @@ describe("a line the terminal prints hands straight back: another wiki's record 
     expect((await prose(said("delete", `title=${AT}`, "mu=pentacle"))).out).toContain(`mentions: ${said5}\n`);
     h.reply = removed;
     expect((await prose(said("delete", `title=${AT}`))).out).not.toContain("still named");
+    // A KĀPAE RAISED OVER A NEWER EDIT says so in one line, in the prose and in the dry preview alike; an answer without it prints none.
+    const coveredWords = `set aside over ana's newer edit of ${TITLE}; the newer words rest beneath the mark, and a new write to the same bag and title lifts it`;
+    const covered = { named: [{ title: TITLE, by: "ana" }], words: coveredWords };
+    h.reply = { ...removed, covered };
+    expect((await prose(said("delete", `title=${AT}`))).out.split("\n").filter((line) => line.includes("set aside over"))).toEqual([`  ${coveredWords}`]);
+    h.reply = { ...removed, dry: "summary", covered };
+    expect((await prose(said("delete", `title=${AT}`, "mu=pentacle"))).out).toContain(`covered: ${coveredWords}\n`);
+    h.reply = removed;
+    expect((await prose(said("delete", `title=${AT}`))).out).not.toContain("set aside over");
   });
 });
 
@@ -509,8 +518,6 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
       consequence: { position: "root", family: "lar:///t/x", acts: [{ title: "lar:///t/x", act: "tombstone" }, { title: "lar:///t/x#/b", act: "tombstone" }], leaves: [], orphans: [], refusals: [] }, ...by("engine.record.removes") };
     expect(await run(line("delete", "title=lar:///t/x"))).toMatchObject({ exit: 4, printed: { ok: false, error: { code: "verb-error", hint: "refusal: tiddler-delete-in-a-family", message: expect.stringContaining("tiddler-delete-in-a-family:") },
       data: { decision: "refused", consequence: { position: "root", acts: [{ title: "lar:///t/x" }, { title: "lar:///t/x#/b" }] } } } });
-    h.reply = { decision: "conflict", hash: "sha256:2", tombstoned: [], ...by("engine.record.removes") };
-    expect((await run(line("delete", "title=lar:///t/x", "base=sha256:1", "family=true"))).exit).toBe(4);
   });
 
   test("a rename's receipt: renamed 0 with its relinks, absent 3, conflict 4, a refusal 4 with its name", async () => {
