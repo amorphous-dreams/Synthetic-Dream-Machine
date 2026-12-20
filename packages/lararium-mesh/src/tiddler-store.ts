@@ -250,6 +250,11 @@ export interface LarTiddlerStore {
    * Stores that omit this method behave as if it returned null.
    */
   getHeads?(): Promise<readonly string[] | null>;
+  /**
+   * The heads at which a title's record read as `matches` says, with the fields it held there, or null (no single change names that
+   * version, or the store keeps no history). Stores that omit it behave as if it returned null.
+   */
+  headsWhere?(title: string, matches: (fields: Record<string, unknown>) => boolean): Promise<{ readonly heads: readonly string[]; readonly fields: Record<string, unknown> } | null>;
   /** Synchronous causal snapshot for a final guarded write; remote notifications may lag it. */
   headsNow?(): readonly string[] | null;
 

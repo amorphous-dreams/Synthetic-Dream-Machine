@@ -215,7 +215,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     expect(await restLeave(seat, word("friday"), faceIntentVerbs())).not.toBe(a);
   });
 
-  test("FL6 RED: a base that moved refuses in both roads and moves nothing: the lit crossing answers refused, and the owed word settles as left refused", async () => {
+  test("FL6 RED: a base no single change names refuses (the store answers a read it holds at heads, so a leave whose base moved lands beside the page: see the whole-house walk) in both roads and moves nothing: the lit crossing answers refused, and the owed word settles as left refused", async () => {
     const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
     const landed = new Map<string, Record<string, unknown>>([["Left note", { title: "Left note", text: "v1" }]]);
     let planes = { s: plane(), r: plane() };
