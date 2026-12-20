@@ -38,11 +38,8 @@ import { genesisCasManifestFromSeed, materializeGenesisDoc } from "@lararium/mes
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { materializeGenesisIsland, validateGenesisBytes } from "@lararium/mesh/genesis-intake";
-import { buildCeremonyTiddlers, didKeyFromVerifyingKey } from "@lararium/mesh/cold-boot-ceremony";
+import { buildCeremonyTiddlers, landCeremonyTiddlers, didKeyFromVerifyingKey } from "@lararium/mesh/cold-boot-ceremony";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { IDENTITIES_NAMESPACE } from "@lararium/mesh/lar-uris";
-import { ownEntry } from "@lararium/mesh/stored-value";
-import { storedRecord } from "@lararium/mesh/stored-record";
 import { assembleBulb, bulbSeed, bulbSeedInventory, type BulbArtifact } from "./bulb.js";
 import { parseGenesisSeed } from "./genesis-artifact.js";
 import { generateOrLoadVesselIdentity } from "./node-vessel-identity.js";
@@ -202,14 +199,7 @@ export async function kindleFromBulb(args: {
   // 5. seed FRESH social docs (a SOVEREIGN plane — not the Herm's fleet) and write the ceremony tiddlers in.
   const identitiesHandle: DocHandle<LarDoc> = repo.create<LarDoc>(emptyLarDoc());
   const circlesHandle:    DocHandle<LarDoc> = repo.create<LarDoc>(emptyLarDoc());
-  for (const t of ceremony) {
-    const handle = t.bag === IDENTITIES_NAMESPACE ? identitiesHandle : circlesHandle;
-    handle.change((doc) => {
-      if (!ownEntry(doc.tiddlers, t.title)) {
-        doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } });
-      }
-    });
-  }
+  await landCeremonyTiddlers(identitiesHandle, circlesHandle, ceremony);
 
   return {
     did:                didKeyFromVerifyingKey(identity.verifyingKey),

@@ -53,7 +53,7 @@ import {
 import { verifyCasBytes } from "@lararium/mesh/cas";
 import { PLUGIN_OFFERING_DOMAIN } from "@lararium/mesh/domains";
 import { computePluginsCid } from "@lararium/mesh/genesis-doc";
-import { offeringAnnouncesFromDoc, writeOfferingAnnounce } from "@lararium/mesh/offering-announce";
+import { offeringAnnouncesFromDoc, landOfferingAnnounce } from "@lararium/mesh/offering-announce";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { readGenesisCasManifest } from "../genesis-artifact.js";
 import { FaceNotNamed, resolveFace } from "../face-selector.js";
@@ -294,7 +294,7 @@ export async function runNexusPublishPlugins(
     const board = await materializeSharedLarDoc(repo, boardUrl, "board:publication");
     // The key is the complete signed offering CID. Re-running therefore replaces only the same exact
     // projection; a changed collection or signing hand receives a distinct additive address.
-    board.change((draft) => writeOfferingAnnounce(draft, offering));
+    await landOfferingAnnounce(board, offering);
     await repo.flush();
     // RELEASE FOLLOWS THE PIN (held-git.ts): the board's announces pin each held offering, so every held offering ref the board
     // never announced (a publish that refused before its announce landed) leaves at the act that moved the board.

@@ -27,7 +27,7 @@ import {
   kahuCabalActCid,
   kahuCabalStanding,
   kahuCabalActsFromBoard,
-  writeKahuCabalAct,
+  landKahuCabalAct,
   readKahuCabalAct,
   type KahuCabalAct,
   type KahuCabalAction,
@@ -96,7 +96,7 @@ async function signAndMaybeLand(core: CabalCore, carried: KahuCabalAct): Promise
   if (count.reason !== "seat-quorum-counted" && count.reason !== "below-seat-quorum") {
     throw new NexusCabalError(`the act counts nothing here: ${count.reason}`);
   }
-  if (count.counted) core.handle.change((draft) => writeKahuCabalAct(draft, signed));
+  if (count.counted) await landKahuCabalAct(core.handle, signed);
   return {
     nexus: core.nexus, act: signed, actCid: kahuCabalActCid(signed), landed: count.counted,
     seated: count.seated ?? 0, threshold: count.threshold ?? 0,

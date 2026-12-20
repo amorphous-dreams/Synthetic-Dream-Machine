@@ -55,10 +55,14 @@ module-type: startup
  *       (`$:/state/lares/agathodaemon/load/…`, the vessel's boot meter landing it), a compaction proposal or the pointer moving runs
  *       `compactPass`; the herm wiki's pointer names it. Each bag past the compaction line stands ONE proposal aimed at the
  *       compaction hand (a sealed bag's stands refused by name), and the pass writes its own kulana from the bill it read.
+ *
+ * NO PASS FALLS SILENT (silent.pass.finds-its-voice): a pass the pointer names and nobody here runs (a plugin this wiki's engine
+ * booted without) stands in `$:/state/lares/kilo/unrun` and in the log; a pass that throws is named in
+ * `$:/state/lares/kilo/fault/<pass>` and in the log, and the passes after it still run. Each record leaves once its cause heals.
  */
 import { DIALS_ROOT } from "../flowstate-dials.js";
 import { proposePass, waveOutOfBand, HELD_OUT_MAP, LANE_HEAD, PROPOSAL, SEAT, STREAM, WAVE, type KiloWiki } from "../kilo.js";
-import { passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
+import { DEFAULT_PASSES, passesOf, placePass, sourceOf, KILO_POINTER, PLACE } from "../kilo-place.js";
 import { laneOfChange, triggerPass, AFTERMATH_PASS, TRIGGER_STATE } from "../memory-aftermath-pass.js";
 import { floorHear, floorHears, FLOOR_PASS } from "../floor-ledger.js";
 import { wirePass, type WireCross, type WireGraph } from "../wire-pass.js";
@@ -86,6 +90,14 @@ export interface KiloTw5Wiki {
 
 /** The counter a hand moves to ask one pass. */
 export const KILO_STATE = "$:/state/lares/kilo";
+/** The passes the pointer names that nobody in this wiki runs (`passes`), and why that reads as a fault; absent while every one runs. */
+export const KILO_UNRUN = `${KILO_STATE}/unrun`;
+/** One record per pass whose last run threw (`<root><pass>`, its `why` the error); its next clean run removes it. */
+export const KILO_FAULT = `${KILO_STATE}/fault/`;
+/** The passes kilo itself runs; every other word the pointer names waits on a registration (`$tw.lares.kiloPasses`). */
+const OWN_PASSES: ReadonlySet<string> = new Set([...DEFAULT_PASSES, PULAMA_PASS, COMPACT_PASS, OFFERING_PASS, AFTERMATH_PASS, FLOOR_PASS, GRADE_PASS]);
+/** The root of every record kilo speaks of itself. */
+const SPOKEN = `${KILO_STATE}/`;
 const STORY = "$:/StoryList";
 
 const asString = (v: unknown): string => (Array.isArray(v) ? v.map((x) => (/\s/.test(String(x)) ? `[[${x}]]` : String(x))).join(" ") : v instanceof Date ? v.toISOString() : String(v));
@@ -139,9 +151,35 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
   // The wire pass reads raw fields, so a source's head reads the same as every peer's (a tag list, a date, unflattened).
   const raw = { fields: (t: string) => wiki.getTiddler(t)?.fields, put: (f: Record<string, unknown>) => { wiki.addTiddler({ ...f }); } };
   let busy = false;
+  /** Lay a spoken record where it differs, and say it in the log as it moves. */
+  const speak = (title: string, fields: Record<string, string>, line: string): void => {
+    const was = view.get(title);
+    if (was !== undefined && Object.entries(fields).every(([k, v]) => was[k] === v)) return;
+    view.put({ title, ...fields });
+    console.warn(line);
+  };
+  const heal = (title: string): void => { if (view.get(title) !== undefined) wiki.deleteTiddler(title); };
+  /** Name each pass the pointer asks for and nobody here runs. */
+  const sayUnrun = (passes: ReadonlySet<string>, registered: ReadonlyMap<string, KiloPass>): void => {
+    const unrun = [...passes].filter((p) => !OWN_PASSES.has(p) && !registered.has(p)).sort().join(" ");
+    if (unrun === "") { heal(KILO_UNRUN); return; }
+    speak(KILO_UNRUN, { passes: unrun, why: "this wiki's kilo pointer names them and no module here registered them; the plugin that carries them did not load" },
+      `[kilo] the pointer names ${unrun}, and nobody here runs it: no module registered it, so its records stand unanswered (${KILO_UNRUN})`);
+  };
+  /** Run one pass; a throw names the pass and leaves the passes after it to run. */
+  const run = (pass: string, act: () => void): void => {
+    try { act(); } catch (cause) {
+      const why = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
+      speak(`${KILO_FAULT}${pass}`, { pass, why }, `[kilo] the ${pass} pass threw: ${cause instanceof Error ? cause.stack ?? why : why}`);
+      return;
+    }
+    heal(`${KILO_FAULT}${pass}`);
+  };
   const hear = (changes: Record<string, unknown>): void => {
     // The passes' own writes raise changes of their own; the next tick hears them and answers standing.
     if (busy) return;
+    // A WORD NEVER WAKES ITS SPEAKER: kilo's own spoken records move no pass, so two hearers over one wiki never answer each other.
+    if (Object.keys(changes).every((t) => t.startsWith(SPOKEN))) return;
     const passes = passesOf(view.get(KILO_POINTER));
     const triad = grants.triad?.() === true;
     if (passes.size === 0 && !triad) return;
@@ -154,6 +192,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
       || (t.startsWith(WAVE) && (waveOutOfBand(view.get(t)) || view.get(`${PROPOSAL}wave/${t.slice(WAVE.length)}`) !== undefined)));
     const registered = new Map<string, KiloPass>();
     for (const pass of grants.passes?.() ?? []) if (!registered.has(pass.name)) registered.set(pass.name, pass);
+    sayUnrun(passes, registered);
     const external = [...registered.values()].filter((pass) => passes.has(pass.name) && pass.hears(titles, view));
     const lending = passes.has(PULAMA_PASS) && (pointer || titles.some((t) => t.startsWith(PULAMA_BOARD) || t.startsWith(PULAMA_LEI)));
     const compacting = passes.has(COMPACT_PASS) && (pointer || titles.some((t) => t.startsWith(LOAD_BILL) || t.startsWith(COMPACT_PROPOSAL)));
@@ -172,16 +211,16 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     busy = true;
     try {
       // A place or the pointer moving re-reads every shrine source; a source moving reads itself alone.
-      if (placing || owed.length > 0) placePass(view, placing ? undefined : owed);
-      if (proposing) proposePass(view);
-      for (const pass of external) pass.run(view, titles);
-      if (lending) pulamaPass(view);
-      if (compacting) compactPass(view);
-      if (offering) offeringPass(view, grants.fold);
-      if (walking || lanes.length > 0) triggerPass(view, walking ? undefined : lanes);
-      if (judging) floorHear(view, titles);
-      if (graph && sources.length > 0) wirePass(raw, graph, sources, grants.cross);
-      if (slots.length > 0) gradePass(view, slots);
+      if (placing || owed.length > 0) run("placement", () => { placePass(view, placing ? undefined : owed); });
+      if (proposing) run("proposals", () => { proposePass(view); });
+      for (const pass of external) run(pass.name, () => { pass.run(view, titles); });
+      if (lending) run(PULAMA_PASS, () => { pulamaPass(view); });
+      if (compacting) run(COMPACT_PASS, () => { compactPass(view); });
+      if (offering) run(OFFERING_PASS, () => { offeringPass(view, grants.fold); });
+      if (walking || lanes.length > 0) run(AFTERMATH_PASS, () => { triggerPass(view, walking ? undefined : lanes); });
+      if (judging) run(FLOOR_PASS, () => { floorHear(view, titles); });
+      if (graph && sources.length > 0) run("wire", () => { wirePass(raw, graph, sources, grants.cross); });
+      if (slots.length > 0) run(GRADE_PASS, () => { gradePass(view, slots); });
     } finally { busy = false; }
   };
   wiki.addEventListener("change", hear);

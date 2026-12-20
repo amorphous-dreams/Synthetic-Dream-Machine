@@ -62,7 +62,13 @@ export function resolveNodeIslandPluginCids(
   opts: ResolveNodeIslandPluginCidsOpts,
 ): Promise<NodePluginResolutionVerdict> {
   return resolveRecipePluginCids(opts.recipe, { islandBlobs: opts.islandBlobs, lookup: opts.lookup, readBytes: opts.readBytes, ...(opts.promoted ? { promoted: opts.promoted } : {}), ...(opts.onPromotedVoided ? { onPromotedVoided: opts.onPromotedVoided } : {}), ...(opts.floorCid !== undefined ? { floorCid: opts.floorCid } : {}), ...(opts.onFloorFallback ? { onFloorFallback: opts.onFloorFallback } : {}) })
-    .then((r) => { if (r.ok) opts.onFloorReading?.(r.floor ?? null); return r; });
+    .then((r) => {
+      if (!r.ok) return r;
+      opts.onFloorReading?.(r.floor ?? null);
+      // A floor plugin the recipe names and no floor offers leaves whatever it runs silent, so the mount names it.
+      if (r.missingFloorPlugins.length > 0) console.warn(`[plugins] ${opts.recipe.wikiSlug}: mounts without ${r.missingFloorPlugins.join(", ")}: the floor offers no such plugin`);
+      return r;
+    });
 }
 
 /** @see the module docblock. */

@@ -245,7 +245,7 @@ describe("uds-channel — carriers bypass the daemon doc (co-located routing)", 
       channel.close();
       const answer = await sendInvocation(claim.socketPath, { verb: "act", args: {}, requestedBy: "did:key:test-operator" });
       expect(answer["status"]).toBe("error");
-      expect(String(answer["errorMessage"])).toMatch(/on this store stops/);
+      expect(String(answer["errorMessage"])).toMatch(/^vessel-stops: .*on this store stops/);
       await expect(claimStore(dir)).rejects.toBeInstanceOf(StoreHeld);
     } finally {
       await claim.release();

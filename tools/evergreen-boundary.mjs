@@ -75,7 +75,7 @@ export const RULES = ["version", "clock-decides", "clock-witness", "clock-timer"
 /** Today's measured open debt, per rule. RATCHET: each number may only ever come DOWN. */
 /** Rules the report counts and never caps: a stamp that testifies stays allowed. */
 export const COUNTED_ONLY = new Set(["clock-witness", "clock-timer-marked"]);
-export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 5, "clock-count": 2, "clock-bound": 26, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
+export const CEILINGS = { version: 0, "clock-decides": 0, "clock-timer": 0, "clock-age": 5, "clock-count": 1, "clock-bound": 25, narration: 0, "old-shape": 0, "retired-test": 0, "upgrade-delete": 0, "canon-history": 0, "canon-dated-history": 0, "canon-dated-meta": 0, "canon-narration": 0 };
 export const EXCEPTIONS = [
   { rule: "clock-decides", file: "packages/lares-cli/.claude-plugin/hooks/lares-arm-hook.mjs", match: "Math.max(until - Date.now()", reason: "The harness kills a hook at its own bound; the wake reads what remains of it, so its card prints before the kill." },
   { rule: "clock-decides", file: "tools/talos-land.mjs", match: "Date.parse(reset) - Date.now()", reason: "GitHub names the moment its allowance returns; the wait spaces the next ask and never decides a result." },
@@ -351,8 +351,10 @@ export function classify(findings, exceptions) {
   return { open, excepted, stale };
 }
 const BUILT = /(?:^|\/)(?:dist|node_modules)\//;
+/** A trial measures against the clock by its nature, and no house code runs it: `tools/third-way/` holds the trials. */
+const TRIALS = "tools/third-way/";
 function eligible(rel) {
-  return SOURCE.test(rel) && !BUILT.test(rel) && !WITNESS_FILES.has(rel) && (/^packages\/[^/]+\/(?:src|\.claude-plugin)\//.test(rel) || /^tools\//.test(rel));
+  return !rel.startsWith(TRIALS) && SOURCE.test(rel) && !BUILT.test(rel) && !WITNESS_FILES.has(rel) && (/^packages\/[^/]+\/(?:src|\.claude-plugin)\//.test(rel) || /^tools\//.test(rel));
 }
 /** Workflow, Dockerfile and compose files: their `#` comments join the narration corpus, never the version or clock reads. */
 export function isConfigFile(rel) {

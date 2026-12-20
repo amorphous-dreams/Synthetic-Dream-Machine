@@ -13,6 +13,10 @@
 import { identityTiddlerUri, circleTiddlerUri, IDENTITIES_NAMESPACE, CIRCLES_NAMESPACE } from "./lar-uris.js";
 import { MEMBER_ADD_PREFIX } from "./social-tiddlers.js";
 import { hexToBytes } from "./crypto.js";
+import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
+import { storedRecord } from "./stored-record.js";
+import { ownEntry } from "./stored-value.js";
 
 // ---------------------------------------------------------------------------
 // Base58btc — Bitcoin/IPFS alphabet, no external deps
@@ -75,7 +79,7 @@ export interface CeremonyTiddler {
  * Returns [IdentityTiddler, CircleTiddler] keyed for IdentitiesDoc and CirclesDoc.
  * Caller writes each into the appropriate Automerge doc handle.
  *
- * Idempotency: caller MUST check the tiddler title doesn't already exist before writing.
+ * Idempotency: `landCeremonyTiddlers` lands them, each only where its title stands absent.
  */
 export function buildCeremonyTiddlers(
   verifyingKeyHex: string,
@@ -120,4 +124,11 @@ export function buildCeremonyTiddlers(
   };
 
   return [identityTiddler, groupTiddler];
+}
+
+/** The ceremony tiddlers land on their planes, one change each, a title already held left as it stands; an absent plane (not synced yet) takes none. */
+export async function landCeremonyTiddlers(identities: Landing<LarDoc> | null | undefined, circles: Landing<LarDoc> | null | undefined, tiddlers: readonly CeremonyTiddler[]): Promise<void> {
+  for (const [plane, bag] of [[identities, IDENTITIES_NAMESPACE], [circles, CIRCLES_NAMESPACE]] as const) {
+    if (plane) await landOn(plane, (doc) => { for (const t of tiddlers) if (t.bag === bag && !ownEntry(doc.tiddlers, t.title)) doc.tiddlers[t.title] = storedRecord({ tiddler: { title: t.title, ...t.fields }, meta: { authority: t.authority } }); });
+  }
 }

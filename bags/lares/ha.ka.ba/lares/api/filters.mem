@@ -33,7 +33,7 @@ uri-path  = "ha.ka.ba/lares/api/filters"
 \end
 
 \function lares.mentions(t)
-[lares.mentions.whole<t>] :map:flat[lares.mentions.by<currentTiddler>,<t>]
+[lares.mentions.whole<t>] :map:flat[lares.mentions.by<currentTiddler>,<t>] :filter[!is[blank]]
 \end
 
 \function lares.course.text-uncited(t)
@@ -183,6 +183,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nqTT9rke51wZvJm6ldg5CNS66kv64PsMmLElOZXt_s8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xGKzQ6jHYh9PGTN5-h5Mea0IwKURhIh3bplrKQQNc94`>>
 
 <<^ code=`&#x0004;` to=`?`>>

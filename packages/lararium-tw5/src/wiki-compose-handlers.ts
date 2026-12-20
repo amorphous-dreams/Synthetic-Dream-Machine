@@ -1,5 +1,5 @@
 import type { LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
-import { storedRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedRecord } from "@lararium/mesh/stored-record";
 import { bagStackFromRec } from "@lararium/mesh/bag-stack-from-rec";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { recipeUri } from "@lararium/mesh/lar-uris";
@@ -90,7 +90,7 @@ export function makeAddBagReactor(opts: WikiComposeOptions): VerbReactor {
       },
     };
     const catalogHandle = await opts.catalog.handle();
-    catalogHandle.change((doc) => { doc.tiddlers[recipeTitle] = storedRecord(updated); });
+    await landRecords(catalogHandle, { [recipeTitle]: storedRecord(updated) });
 
     // Pono: no live-layer mount. The recipe change syncs; each island mounts the bag
     // when it reconciles its own stack; the bag's residency derives from the islands that reference it.
@@ -153,7 +153,7 @@ export function makeRemoveBagReactor(opts: WikiComposeOptions): VerbReactor {
       },
     };
     const catalogHandle = await opts.catalog.handle();
-    catalogHandle.change((doc) => { doc.tiddlers[recipeTitle] = storedRecord(updated); });
+    await landRecords(catalogHandle, { [recipeTitle]: storedRecord(updated) });
 
     // Pono: no live-layer unmount from daemon. The recipe change syncs; each island
     // drops the bag itself (recipe-watch).

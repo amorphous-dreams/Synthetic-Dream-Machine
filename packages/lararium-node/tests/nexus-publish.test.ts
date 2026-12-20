@@ -51,11 +51,16 @@ import { seedFaceAtom } from "./atom-fixture.js";
 
 let root: string;
 let priorRoot: string | undefined;
+let priorGenesisEnv: string | undefined;
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "lares-offering-"));
   priorRoot = process.env["LAR_ROOT"];
   process.env["LAR_ROOT"] = root;
+  // Each case sites its own seed under its root. A host's `LAR_GENESIS` (a forge body names one) outranks that seed,
+  // and the boot-set check would then read the host's ids.
+  priorGenesisEnv = process.env["LAR_GENESIS"];
+  delete process.env["LAR_GENESIS"];
 });
 
 afterEach(async () => {
@@ -63,6 +68,8 @@ afterEach(async () => {
   await restEvery();
   if (priorRoot === undefined) delete process.env["LAR_ROOT"];
   else process.env["LAR_ROOT"] = priorRoot;
+  if (priorGenesisEnv === undefined) delete process.env["LAR_GENESIS"];
+  else process.env["LAR_GENESIS"] = priorGenesisEnv;
   rmSync(root, { recursive: true, force: true });
 });
 

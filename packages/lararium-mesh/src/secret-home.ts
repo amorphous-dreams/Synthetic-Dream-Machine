@@ -25,6 +25,7 @@ import { mintHeldRestKey, readHeldRestKey, type HeldRestKey } from "./held-rest-
 import { AutomergeDocStore } from "./automerge-doc-store.js";
 import { SECRET_HOME_ID } from "./lar-uris.js";
 import type { LarTiddlerStore } from "./tiddler-store.js";
+import { landOn, type Landing } from "./land-on.js";
 
 /** The rest a store's one holder binds to its Repo: it maps the secret home sealed under its held key, and answers whether
  *  it holds a document sealed. */
@@ -289,4 +290,13 @@ export function islandSecretHome(repo: Repo, secretUrl: string, restsAtVessel: (
     },
     rest: { assertSealed: () => restsAtVessel(documentId) },
   };
+}
+
+/**
+ * The one door a write into the secret home lands through. It takes the draft function whole: the content, and the order of its
+ * writes inside the one change, stay the caller's. The change runs at the call, so a check the caller made just before it stands
+ * until the change itself; a throw inside the draft rejects the promise and leaves the home as it stood.
+ */
+export async function landSecret(secretHome: Landing<LarDoc>, write: (draft: LarDoc) => void): Promise<void> {
+  await landOn(secretHome, write);
 }

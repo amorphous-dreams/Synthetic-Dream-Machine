@@ -35,6 +35,7 @@ import { verifyEd25519 } from "./ed25519-door.js";
 import type { KahuQuorumSeats } from "./kapae-antigen.js";
 import { openPromotionApproval, readPromotionApproval, signPromotionApproval, verifyPromotionApproval, type PromotionApproval, type PromotionApprovalRefusal } from "./promotion-approval.js";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { storedLarRecord } from "./stored-record.js";
 import { epochCidOf, epochSeats, readSealLineage, type SealEpoch } from "./wax-stamp.js";
 
@@ -312,3 +313,5 @@ export async function foldFloorReleases(args: {
   if (heads.length === 1) return { standing: "released", head: counted.get(heads[0]!)!, counted: chain, refused };
   return { standing: "unsettled", head: null, heads, counted: chain, refused };
 }
+
+export async function landFloorRelease(board: Landing<LarDoc>, release: FloorRelease): Promise<void> { await landOn(board, (draft) => writeFloorRelease(draft, release)); }
