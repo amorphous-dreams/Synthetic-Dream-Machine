@@ -22,12 +22,12 @@ import { pairedDeletions } from "../../src/commands/watch.js";
 import { resolveRenames, scanSource, type ScanEntry } from "../../src/ingest-core.js";
 
 type Cand = { diskHash: string; status: string };
-const hashes = fc.constantFrom("h0", "h1", "h2", "h3");
+const hashes = fc.constantFrom<string>("h0", "h1", "h2", "h3");
 const statuses = fc.constantFrom("new", "changed");
 const vanishedSet = fc.array(hashes, { maxLength: 6 });
 const candidateSet = fc.array(fc.record({ diskHash: hashes, status: statuses }), { maxLength: 6 });
 
-const vmap = (hs: readonly string[]) => new Map(hs.map((syncedHash, i) => [`lar:///x/v${i}`, { syncedHash, file: `/disk/v${i}.mem` }] as const));
+const vmap = (hs: readonly string[]): Map<string, { syncedHash: string; file: string }> => new Map(hs.map((syncedHash, i) => [`lar:///x/v${i}`, { syncedHash, file: `/disk/v${i}.mem` }] as const));
 const count = <T>(xs: readonly T[], f: (x: T) => boolean) => xs.filter(f).length;
 
 /** The model: a vanished address rides iff its hash stands unique among vanished, unique among candidates, and that candidate arrived. */

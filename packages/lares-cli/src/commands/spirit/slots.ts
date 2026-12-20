@@ -74,9 +74,9 @@ export function slots(door: Door, recordOf: RecordRead) {
  * them (null writes nothing), and puts under that hash as its base; a record that moved meanwhile answers `conflict`, and the
  * round reads again, bounded. Answers the fields the write landed over.
  */
-async function casFields(args: ParsedArgs, label: string, uri: string, change: (fields: Record<string, string>) => FieldWrite): Promise<Record<string, string>> {
+async function casFields(args: ParsedArgs, label: string, uri: string, change: (fields: Record<string, string>) => FieldWrite, initial?: { fields: Record<string, string>; hash: string | null }): Promise<Record<string, string>> {
   for (let round = 0; round < CAS_ROUNDS; round++) {
-    const { fields, hash } = await recordOf(args, label, uri);
+    const { fields, hash } = round === 0 && initial !== undefined ? initial : await recordOf(args, label, uri);
     const wants = change(fields);
     if (wants === null) return fields;
     const receipt = await door(args, label, "tiddler-put", {
@@ -99,7 +99,10 @@ async function writeFields(args: ParsedArgs, label: string, rec: Record_, patch:
 async function keyOf(args: ParsedArgs, label: string, rec: Record_): Promise<string> {
   if (rec.id !== null) return rec.id;
   const id = spiritIdOf(rec.uri, rec.base);
-  if (rec.uri === spiritOf(rec.pet) || rec.kind === "card") await writeFields(args, label, rec, { "spirit-id": id });
+  if (rec.uri === spiritOf(rec.pet) || rec.kind === "card") {
+    const snapshot = (rec as Record_ & { rootSnapshot?: { fields: Record<string, string>; hash: string | null } }).rootSnapshot;
+    await casFields(args, label, rec.uri, () => ({ patch: { "spirit-id": id } }), snapshot);
+  }
   return id;
 }
 
