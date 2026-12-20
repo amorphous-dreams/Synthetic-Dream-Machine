@@ -99,11 +99,11 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ removed · absent · refused · conflict · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`removed` params=`exit/0 fields/[[title decision mode tombstoned retracted hash consequence]] ~ the act landed; mode reads plain, kapae, reveal or cut`>>
+<<has entity=`band` name=`removed` params=`exit/0 fields/[[title decision mode tombstoned retracted hash consequence mentions]] ~ the act landed; mode reads plain, kapae, reveal or cut; mentions stands where other memes or tiddlers still name the title, with its count, the first few by address and the same in words, and holds nothing back`>>
 <<has entity=`band` name=`absent` params=`exit/3 ~ nothing stood to remove`>>
 <<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal why consequence]] ~ the family law or a lower layer refused; the consequence rides the answer and nothing moved`>>
 <<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the base read stale; nothing moved`>>
-<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff hints]] ~ a dry delete: the answer the real delete would give, the base it needs and the carrier's seat hints; nothing landed`>>
+<<has entity=`band` name=`dry` params=`exit/0 fields/[[dry needs diff hints]] ~ a dry delete: the answer the real delete would give (its mentions too), the base it needs and the carrier's seat hints; nothing landed`>>
 ```
 
 <<~/ahu>>
@@ -154,6 +154,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;NBG-5_NGQlomfuo4zJgUVFXd_sshkat0cHjPMESFKQI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EIzSf8a7ZMhEBLecDDFCwq2cug-BcyJFjDuzCWc9DuM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

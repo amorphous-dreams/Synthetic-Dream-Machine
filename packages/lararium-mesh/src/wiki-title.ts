@@ -54,3 +54,9 @@ export interface MovedTo { readonly title: string; readonly address?: string; re
 
 /** A rename's forwarder in words, at the address its reader asks next. */
 export const movedWords = (address: string): string => `this meme/tiddler moved to ${address}`;
+
+/** The memes and tiddlers whose text still names a deleted title: how many, the first few, and the same in words. */
+export interface Mentions { readonly count: number; readonly named: readonly string[]; readonly words: string }
+
+export const mentionsOf = (count: number, named: readonly string[]): Mentions =>
+  ({ count, named, words: `still named by ${count} ${count === 1 ? "meme/tiddler" : "memes/tiddlers"}: ${[...named, ...(count > named.length ? ["…"] : [])].join(" · ")}` });

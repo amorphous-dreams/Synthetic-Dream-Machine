@@ -138,7 +138,7 @@ import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./par
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
-import { movedWords, wikiTitle, type MovedTo } from "@lararium/mesh/wiki-title";
+import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
 import { namesWholeWiki } from "@lararium/mesh/wiki-title";
@@ -3142,6 +3142,15 @@ async function cutOrDry(
   return dryAnswer(answer, dry, { base: headsBase(seat.sink.headsNow?.()), ...(carrier ? { carrierBase: carrier.canonicalHash } : {}) }, dry === "diff" ? await dryDiffOf(shadow, seat) : null);
 }
 
+/** How many titles that still name a deleted one its answer spells. */
+const MENTIONS_SAID = 5;
+/** WHO STILL NAMES A TITLE THAT LEAVES, over the reader's own view (the house's `lares.mentions`); it holds no delete back. */
+function stillNamed(view: EngineWiki, title: string): { mentions: Mentions } | null {
+  // `:map` answers one blank title where its run finds nothing.
+  const named = view.filterTiddlers("[all[]] :map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]", undefined, view.makeTiddlerIterator([title]));
+  return named.length === 0 ? null : { mentions: mentionsOf(named.length, named.slice(0, MENTIONS_SAID)) };
+}
+
 /**
  * A BAG'S DELETE, IN THAT ONE BAG. The reach and the write gate are the bag put's own (`bagSeat`). A plain record leaves its
  * bag; a meme root answers `refused` (`tiddler-delete-in-a-family`) unless the call names the family act (`family: true`),
@@ -3258,7 +3267,8 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       const fault = renderedWriteFault(title, fields, null, "tiddler delete");
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
       const slotBase = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
-      return cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, named, ctx, dryOf(args), read);
+      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, named, ctx, dryOf(args), read);
+      return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title) } : cut;
     }
     if (read.position !== "plain" && !flagOn(args["family"])) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
@@ -3305,11 +3315,11 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const givenHeads = base !== null ? headsOfBase(base) : null;
     const lane = opts.composite.storeForBag(anchor.bag);
     const leftAt = givenHeads !== null && lane?.holdsHeads?.(givenHeads) === true && !sameHeads(givenHeads, lane.headsNow?.()) ? givenHeads : undefined;
+    const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read, ...stillNamed(view, title) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
     if (dry !== null) {
-      const answer = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
-      return dryAnswer(answer, dry, { base: headsBase(lane?.headsNow?.()) }, dry === "diff" ? removalsOf(view, [...tombstones, ...retracts]) : null);
+      return dryAnswer(removed, dry, { base: headsBase(lane?.headsNow?.()) }, dry === "diff" ? removalsOf(view, [...tombstones, ...retracts]) : null);
     }
 
     // A PLAIN DELETE RIDES TW5: the wiki's own `deleteTiddler` removes the
@@ -3320,7 +3330,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       wikiWearsNext(opts.tw5, title, wornOrigin(ctx.worn).face, actOf(ctx));
       if (leftAt) wikiLandsAt(opts.tw5, title, anchor.bag, leftAt);
       wiki.deleteTiddler(title);
-      return { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
+      return removed;
     }
 
     // A NAMED MODE OR A FAMILY ACT chooses per layer: each layer takes its members as ONE change (tombstones and retracts
@@ -3345,7 +3355,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       if (before) for (const [member, hashBefore] of before) wikiStampsReceipt(opts.tw5, { kind: "delete", title: member, face: wornOrigin(ctx.worn).face, before: hashBefore, after: null, bag: landing, act: actOf(ctx) });
     }
     for (const member of byHand) { wikiWearsNext(opts.tw5, member, wornOrigin(ctx.worn).face, actOf(ctx)); wiki.deleteTiddler(member); }
-    return { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
+    return removed;
   };
 });
 
