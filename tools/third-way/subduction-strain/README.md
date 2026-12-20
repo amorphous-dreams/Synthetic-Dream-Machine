@@ -9,6 +9,7 @@ Trial scripts for `lar:///ha.ka.ba/memory/forge/research/subduction-under-strain
 | --- | --- |
 | `q1-reconnect.mjs main <drop\|overlap\|control> <cycles per client>` | a long-lived server, four clients, reconnects while edits flow |
 | `q1b-twice.mjs` | one key on two links; a half-open link |
+| `q1c-burst.mjs` | a burst of edits on one link nobody cuts |
 | `q2-clock.mjs` | a client's clock running wrong |
 | `q3-stranger.mjs` · `q3b-junk.mjs` | what a stranger gets; what junk bytes do |
 | `q4-turn.mjs` | a rule that turns while the peer stays connected |

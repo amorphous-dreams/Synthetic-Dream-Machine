@@ -25,15 +25,16 @@ await h.change(d => { d.n = 3 })
 say("yes again, with a new edit: arrives after", await until(() => r.doc().n === 3, 8000), "ms")
 
 // A race: edits in full flow, the rule turns mid-stream.
-const RACE = +(process.env.ROUNDS ?? 40); let late = 0, stuck = 0, tail = 0, tailRounds = 0; const backMs = []
+const RACE = +(process.env.ROUNDS ?? 40); let late = 0, stuck = 0, tail = 0, tailRounds = 0, rose = 0; const backMs = []
 for (let k = 0; k < RACE; k++) {
   const base = h.doc().n
   let last = base
   for (let i = 0; i < 10; i++) { void h.change(d => { d.n++ }); last++ ; if (i % 3 === 0) await sleep(1) }
-  rule.set(NO); const turned = performance.now()
+  rule.set(NO); const turned = performance.now(), held = r.doc().n
   await h.change(d => { d.after = k })           // made after the turn
   await sleep(150)
   if (r.doc().after === k) { late++ }
+  if (r.doc().n > held) rose++                    // edits made before the turn that the peer read only after it
   if (tap.last > turned) { tailRounds++; tail = Math.max(tail, tap.last - turned) }
   rule.set(syncAll)
   const ms = await until(() => r.doc().after === k, 5000)
@@ -42,7 +43,7 @@ for (let k = 0; k < RACE; k++) {
 }
 backMs.sort((a, b) => a - b)
 say(`race x${RACE}: an edit made after the turn crossed in`, late, "rounds; flow failed to come back within 5 s in", stuck, "rounds; back after ms p50/max", backMs[backMs.length >> 1] ?? null, backMs.at(-1) ?? null)
-say("frames still landing after the turn, in", tailRounds, "rounds; the last one", Math.round(tail * 10) / 10, "ms after it (edits made before the turn, or bare protocol)")
+say("frames still landing after the turn, in", tailRounds, "rounds; the last one", Math.round(tail * 10) / 10, "ms after it; the peer read further edits, all made before the turn, in", rose, "rounds")
 // One rule per peer: closing on one leaves the other flowing.
 {
   const { N, seed } = await import("./lib.mjs")
