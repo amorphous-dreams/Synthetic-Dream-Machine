@@ -32,7 +32,7 @@ import { helpLines } from "../command-help.js";
 import { createInterface } from "node:readline/promises";
 import { emit, refuseUsage, wantsJson } from "../render.js";
 import type { ParsedArgs } from "../parse-args.js";
-import { LIVE_SHARE_DOORS, landShares, unhandedLine } from "../share-doors.js";
+import { LIVE_SHARE_DOORS, demotedLine, landShares, unhandedLine } from "../share-doors.js";
 import { pourOutcomeOf, pourOwesSeats, pourVerdict, readOwnHand, type HandReading } from "@lararium/node";
 import { pourLitFaces, type LitFacesPour } from "../face-pours.js";
 
@@ -212,13 +212,14 @@ export async function wearOpenFace(args: ParsedArgs, face: number, verb: string)
   const tornWhy = !settle ? null : verdict === null ? ["the vessel answered the settled wear with no pour outcome, so nothing vouches that the pool poured"] : verdict.whole ? null : [...verdict.why];
   emit(args, {
     ...(tornWhy !== null ? { ok: false as const, error: { code: "pour-torn", message: `h${face} stands worn, and its pour did not land whole: ${tornWhy.join("; ")}` } } : { ok: true as const }),
-    data: { ...a, ...(verdict !== null ? { pourVerdict: verdict } : {}), ...(shares.landed ? { shares: shares.landed } : {}), ...(shares.waits ? { sharesWait: shares.waits } : {}), ...(shares.unhanded ? { sharesUnhanded: shares.unhanded } : {}) },
+    data: { ...a, ...(verdict !== null ? { pourVerdict: verdict } : {}), ...(shares.landed ? { shares: shares.landed } : {}), ...(shares.waits ? { sharesWait: shares.waits } : {}), ...(shares.unhanded ? { sharesUnhanded: shares.unhanded } : {}), ...(shares.demoted ? { sharesDemoted: shares.demoted } : {}) },
     human: () => {
       console.log(wearLine(a));
       if (verdict !== null && verdict.whole) console.log(`pour: ${verdict.leaves} leaf(s) poured through INGEST, ${verdict.landed} carrier(s) landed${verdict.outside > 0 ? `, ${verdict.outside} realm leaf(s) belong to other faces` : ""}`);
       if (tornWhy !== null) { console.error("pour: did not land whole:"); for (const why of tornWhy) console.error(`  ${why}`); }
       for (const line of shoreLines(a["shore"])) console.log(line);
       for (const line of sharesLines(shares.landed, face)) console.log(line);
+      if (shares.demoted) console.log(shares.demoted);
       if (shares.unhanded) console.error(shares.unhanded);
       if (shares.waits) console.error(`shares: the share config waits (${shares.waits}); \`lares wiki share list=true\` reads it`);
     },
@@ -262,12 +263,12 @@ function sharesLines(landed: { granted: number; lifted: number; pending: number 
   ];
 }
 
-async function replayShares(): Promise<{ landed: { granted: number; lifted: number; pending: number } | null; waits?: string; unhanded?: string }> {
+async function replayShares(): Promise<{ landed: { granted: number; lifted: number; pending: number } | null; waits?: string; unhanded?: string; demoted?: string }> {
   try {
     const faces = await LIVE_SHARE_DOORS.faces();
     const landed = await landShares(LIVE_SHARE_DOORS, faces);
-    const unhanded = unhandedLine(landed, faces);
-    return { landed: landed === null ? null : { granted: Number(landed["granted"] ?? 0), lifted: Number(landed["lifted"] ?? 0), pending: Number(landed["pending"] ?? 0) }, ...(unhanded !== null ? { unhanded } : {}) };
+    const unhanded = unhandedLine(landed, faces), demoted = demotedLine(landed, faces);
+    return { landed: landed === null ? null : { granted: Number(landed["granted"] ?? 0), lifted: Number(landed["lifted"] ?? 0), pending: Number(landed["pending"] ?? 0) }, ...(unhanded !== null ? { unhanded } : {}), ...(demoted !== null ? { demoted } : {}) };
   } catch (e) {
     return { landed: null, waits: e instanceof Error ? e.message : String(e) };
   }

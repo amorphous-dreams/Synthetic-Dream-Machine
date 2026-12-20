@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { parseShareFile, serializeShareFile, type ShareFace } from "@lararium/mesh/share-config";
 import { cmdShare, petnamesOf, shareListJson, shareListLines } from "../src/commands/share-cmd.js";
 import { cmdRealm } from "../src/commands/realm.js";
-import { readBackOnExpiry, unhandedLine, type ShareDoors } from "../src/share-doors.js";
+import { demotedLine, readBackOnExpiry, unhandedLine, type ShareDoors } from "../src/share-doors.js";
 import { OutcomeUnknown, type ReceiptAnswer } from "../src/local-connector.js";
 import { nameRealm, placeInRealm } from "@lararium/node";
 
@@ -231,6 +231,16 @@ describe("the share door", () => {
     expect(f.err).toContain(`lares wiki share: joshua-fontany-engineer (h1) holds a seat in the working layer of garden and took no lockbox: ${cause}`);
     const clean = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ slug: "garden", realmId: "realm-0123456789ab", members: 1, owner: 0 }] } });
     expect(await cmdShare("wiki", clean.doors)(args(["garden"], { write: "h1" })), "CONTROL: every seat handed exits 0").toBe(0);
+  });
+
+  test("SH14 — every door that lands the shares names the faces that lost their pen, and a replay that moves none says nothing", async () => {
+    const bench = { slug: "garden", realmId: "realm-0123456789ab", members: 1, owner: 0 };
+    expect(demotedLine({ workingLayers: [{ ...bench, demoted: [1] }, { slug: "forge", demoted: [] }] }, FACES)).toBe("shares: garden now reads alone for joshua-fontany-engineer (h1)");
+    expect(demotedLine({ workingLayers: [bench] }, FACES)).toBe(null);
+    expect(demotedLine(null)).toBe(null);
+    const f = fake({ applied: { granted: 1, carried: 0, pending: 0, waiting: [], workingLayers: [{ ...bench, demoted: [1] }] } });
+    expect(await cmdShare("wiki", f.doors)(args(["garden"], { read: "h1" })), "a lost pen names no fault").toBe(0);
+    expect(f.out.some((l) => l.includes("garden now reads alone for joshua-fontany-engineer (h1)"))).toBe(true);
   });
 
   test("SH13 — every door that lands the shares (wear, unlock, lay, restore) echoes the seats left without a lockbox in ONE line", () => {

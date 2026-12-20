@@ -391,6 +391,36 @@ function islandOf(v: Vessel, all: readonly Omit<Face, "seat">[]) {
 }
 const keyOf = (r: object): string => (r as { keyVersion: string }).keyVersion;
 
+describe("a writer turned reader", () => {
+  test("RED: a demoted member opens what stood and what the owner writes next, takes its box from the owner's holder, and a seal it still makes counts for nobody", async () => {
+    const { v, a, b, bOnA } = await sharedWorkingLayer([0xb1, 0xb2]);
+    const island = islandOf(v, [a, b]);
+    let seats = await island.stand();
+    const w1 = change("demote one"), w2 = change("demote two by the engineer");
+    expect(said(await seats.get("steward")!.sealValues({ bagId: WORKING, values: [w1], signer: a.signer }))).toBe("OK");
+    expect(said(await seats.get("engineer")!.sealValues({ bagId: WORKING, values: [w2], signer: b.signer })), "CONTROL: the engineer writes").toBe("OK");
+    const landed = await landWorkingLayer({ slug: SLUG }, [{ face: "group-engineer", agentHex: bOnA, access: "read" }], {
+      provider: a.hive, ledger: v.ledger, ownerFace: "group-steward",
+      keyholder: async () => ({ handOver: async (agentHex: string) => {
+        const out = await seats.get("steward")!.holder.handOver({ bagId: WORKING, reader: agentHex, signer: a.signer, chained: true });
+        if ("refusal" in out) throw new Error(said(out));
+      } }),
+    });
+    expect(landed).toMatchObject({ demoted: ["group-engineer"], unhanded: [] });
+    await b.hive.ingestPeerEvents(await a.hive.eventsForPeer(bOnA));
+    seats = await island.stand();
+    const w3 = change("demote three, after");
+    expect(said(await seats.get("steward")!.sealValues({ bagId: WORKING, values: [w3], signer: a.signer }))).toBe("OK");
+    seats = await island.stand();
+    for (const w of [w1, w2, w3]) expect(said(await seats.get("engineer")!.holder.openValue({ bagId: WORKING, role: "change", ref: w.ref }))).toBe("OK");
+    expect(island.book.writers(WORKING)?.seated, "the writer book holds the owner's chain alone").toEqual([a.own]);
+    const w4 = change("demote four, by the reader");
+    await seats.get("engineer")!.sealValues({ bagId: WORKING, values: [w4], signer: b.signer });
+    seats = await island.stand();
+    expect(said(await seats.get("steward")!.holder.openValue({ bagId: WORKING, role: "change", ref: w4.ref })), "a seal by the old pen counts for nobody").not.toBe("OK");
+  });
+});
+
 describe("A5 — a roll derives from state; a revoke rolls now", () => {
   test("Y1: a projected revoke notes one removal; rollNow mints at once; the revoked face keeps the past and opens nothing new", async () => {
     const { v, a, b, realmId, bOnA } = await sharedWorkingLayer([0xe1, 0xe2]);
