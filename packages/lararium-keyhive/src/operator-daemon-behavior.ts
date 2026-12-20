@@ -696,12 +696,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       return { status: "refused", reason: "votum-vower-unseated", detail: "votum-vower-unseated: this call wears no face of this house that holds an atom to sign the leave, so nothing left; `lares wear` names the face to leave it as" };
     }
     // The page names who left it: the house's writer field, `modifier`, carries the vower's pet name (`leftBy`, which an append carries too).
-    const base: Record<string, unknown> = { ...input.args, ...(input.vower !== null ? { leftBy: input.vower } : {}) };
+    const base: Record<string, unknown> = { ...input.args, because: "sibling-lane", ...(input.vower !== null ? { leftBy: input.vower } : {}) };
     const bag = wikiSlotUri(input.wiki ?? DAEMON_WIKI_SLUG, "working");
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
     const act = leaveAct(input.face, input.ctx);
     const entry = { vowerGroup, bag, args: base, act };
     const holderGroup = input.dark || input.ordinal === null ? null : groupOfLit(input.ordinal);
+    // NOT BUILT YET (an owed road, never law): the island resolves an unmounted face's daemon slots and canon alone, so a lit face's named
+    // wiki reaches no working-layer store from here. The refusal says so and names the first cure, the face's daemon wiki.
+    if (input.wiki !== null && holderGroup !== null && holderGroup !== daemonAuth.personaGroupId) {
+      return { status: "refused", reason: "leave-named-wiki-unreached", detail: `leave-named-wiki-unreached: a leave at ${input.face}'s named wiki stands not built yet, and nothing left; the face's daemon wiki takes it today (\`${input.face}:lar:///<path>\`)` };
+    }
     if (holderGroup === null || !vowSeats.has(holderGroup)) {
       // THE RECEIVING FACE STANDS LOCKED: the put rests, signed, on the sender's own plane and crosses when both stand lit.
       const id = await restLeave(vowSeats.get(vowerGroup)!, { face: input.face, bag, args: base, act }, faceIntentVerbs());
@@ -779,7 +784,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           requestId: at.intentId, title: `lar:///lararium.local.vm/verbs/intent-${at.intentId}`,
           action: verb, args: paid, targets: [], batchMode: "atomic", status: "pending",
           requestedBy: face.atom.key, requestedAt: "",
+          // A SIBLING'S PAID VOTUM RUNS ON ITS OWN LANE: the verb names the face it runs as, so the content fence passes it to the face lane
+          // (the mount needs no name; a lane verb with no face named meets the fence as a stranger and refuses).
         };
+        if (face.acting !== null && face.group !== daemonAuth.personaGroupId) (invocation as unknown as { face?: number }).face = face.acting;
         const run = runLocalVerb(invocation, { daemon: ctx.composite, registry: table, verifier, presenterOf: () => face.atom.key, localOf: () => true });
         return face.hold ? face.hold(run) : run;
       },
