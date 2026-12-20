@@ -16,7 +16,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/kapae#/reach
  */
 import type { AutomergeUrl, DocHandle, DocumentId, Repo } from "@automerge/automerge-repo";
-import { interpretAsDocumentId } from "@automerge/automerge-repo";
+import { interpretAsDocumentId } from "@lararium/mesh/automerge-repo";
 import {
   fleetEdgeBoardDocUrl,
   realmEdgeBoardDocUrl,

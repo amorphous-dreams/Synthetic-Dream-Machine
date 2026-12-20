@@ -22,7 +22,7 @@
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/w26-floor-lane#/the-slices
  */
-import { interpretAsDocumentId, type AutomergeUrl, type Repo } from "@automerge/automerge-repo";
+import { interpretAsDocumentId, type AutomergeUrl, type Repo } from "@lararium/mesh/automerge-repo";
 import { LARARIUM_DOC_URI, LARES_DOC_URI } from "@lararium/mesh/lar-uris";
 import { deterministicDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { faceAtomKeyFromSeed } from "@lararium/mesh/face-atom";
