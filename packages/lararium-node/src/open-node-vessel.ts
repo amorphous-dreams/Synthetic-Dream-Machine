@@ -25,23 +25,8 @@ import { WardRefused } from "@lararium/mesh/ward-slots";
 import { wornAtOf } from "@lararium/mesh/sealed-doc-store";
 import { bootWait } from "@lararium/mesh/boot-wait";
 import { answerStore } from "@lararium/mesh/answer-home";
-import {
-  composeSealedRest,
-  heldFateLine,
-  refusedFateLine,
-  standDownLine,
-  restOwedWatch,
-  type RestOwed,
-  clearRosterOf,
-  watchCatalogNames,
-  docStorePortCell,
-  documentIdOfUrl,
-  mountedDocumentId,
-  sealedBagMap,
-  vesselDocStoreDoor,
-  DOCSTORE_SEAL_VERB,
-  type SealedBag,
-} from "@lararium/mesh/sealed-rest";
+import { composeSealedRest, heldFateLine, refusedFateLine, standDownLine, restOwedWatch, type RestOwed, clearRosterOf, watchCatalogNames, docStorePortCell, mountedDocumentId, sealedBagMap, vesselDocStoreDoor, DOCSTORE_SEAL_VERB, type SealedBag } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { compactingStorage } from "@lararium/mesh/compacting-storage";
 import { standingSessionSeat, type BookedSession } from "@lararium/mesh/session-sign-book";
 import {
@@ -6466,7 +6451,7 @@ async function prepareNodeBootOn(
     // THE DOCUMENT CENSUS reads this vessel's own stores, read-only: the pointers this composition reads back, the roles
     // it knows its documents by, and the sealed rest under the worn session for a sealed document no handle holds.
     docCensus: () => {
-      const idOf = (url: string | null | undefined): string | null => (url ? url.replace(/^automerge:/, "").split("#")[0]! : null);
+      const idOf = (url: string | null | undefined): string | null => documentIdOfUrl(url);
       const daemonId = idOf(bootstrap?.daemonUrl);
       const roles = new Map<string, string>();
       const catalogId = idOf(catalogHandle.url)!;

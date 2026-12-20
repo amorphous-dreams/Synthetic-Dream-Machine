@@ -31,7 +31,8 @@ import { NoWorkingLayerRefusal, CompositeStore } from "@lararium/mesh/composite-
 import { WorkingDocumentUnavailableRefusal, findOrThrow } from "@lararium/mesh/find-or-throw";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { computeRecipeFingerprint, wikiSlotUri, daemonRecipe, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { documentIdOfUrl, mountedDocumentId, rebindWorkingLayer } from "@lararium/mesh/sealed-rest";
+import { mountedDocumentId, rebindWorkingLayer } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { attachMessageChannelSync } from "@lararium/mesh/island-repo-door";
 import { answerStore, answerRingOf, type VesselUnavailable } from "@lararium/mesh/answer-home";
 import { floorRefusalOf } from "@lararium/mesh/floor-registry";

@@ -18,7 +18,7 @@
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { daemonCanonTitle, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
-import { documentIdOfUrl } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";

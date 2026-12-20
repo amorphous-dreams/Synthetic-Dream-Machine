@@ -39,6 +39,7 @@
 import { PERSONA_MEMBERSHIP_PREFIX } from "./lar-uris.js";
 import { personaBagIdFor, personaScopeTag, personaSelvesBagIdFor } from "./persona-scope.js";
 import { deterministicDocUrl } from "./deterministic-doc.js";
+import { documentIdOfUrl } from "./document-id.js";
 
 /** One PersonaGroup's private plane: the group it belongs to, and the doc that carries it. */
 export interface PersonaPlaneRef {
@@ -223,7 +224,7 @@ export function selvesRecordBagOf(
 ): { readonly bagId: string; readonly face: string | null } | null {
   for (const group of carried) {
     const record = selvesRecordOf(group);
-    if (record.url.slice("automerge:".length) !== documentId) continue;
+    if (documentIdOfUrl(record.url) !== documentId) continue;
     return { bagId: record.bagId, face: lit.find((f) => f.group === group)?.face ?? null };
   }
   return null;

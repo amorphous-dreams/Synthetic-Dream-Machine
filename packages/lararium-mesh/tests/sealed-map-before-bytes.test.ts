@@ -25,7 +25,8 @@
 import { describe, expect, test } from "vitest";
 import * as A from "@automerge/automerge";
 import { Repo, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
-import { composeSealedRest, documentIdOfUrl, sealedBagMap, watchCatalogNames } from "../src/sealed-rest.js";
+import { composeSealedRest, sealedBagMap, watchCatalogNames } from "../src/sealed-rest.js";
+import { documentIdOfUrl } from "../src/document-id.js";
 import { SealedDocumentStore, UNNAMED_HELD_MAX_SAVES } from "../src/sealed-doc-store.js";
 import { tiddlerText } from "../src/base-doc.js";
 import { bagUri } from "../src/lar-uris.js";
