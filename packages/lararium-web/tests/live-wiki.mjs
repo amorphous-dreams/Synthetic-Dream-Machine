@@ -25,7 +25,7 @@
  *                      reloaded profile finds no such title. No browser prompt opens anywhere
  *
  * WHERE THE SAVE LANDS. A saved edit lands in the wiki's WORKING layer; canon moves only by a residency move.
- * So the host reads the node AS THE WIKI between walks (`browser-ci.sh get <aki> --recipe lares` reads 3) and
+ * So the host reads the node AS THE WIKI between walks (`browser-ci.sh get <aki>` reads 3) and
  * reads the canon bag as the control (`browser-ci.sh get <aki> --bag lares` reads 2 until someone promotes it),
  * with a `restart` between. A walk asserts only what its page shows. LIVE_WIKI_TRACE=1 prints the page's vessel
  * console lines after each walk.

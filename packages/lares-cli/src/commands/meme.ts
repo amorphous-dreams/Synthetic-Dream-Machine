@@ -33,7 +33,7 @@
  *   · tree=true        — (the listing, `lares get meme=true`) nest each root's slot tree beneath it; roots + canonical hash alone otherwise.
  *
  * The listing names EVERY root its seat holds. `bag=` lists that one bag's records; `recipe=<slug>` lists the
- * roots the wiki's whole stack resolves, as `lares get title=… recipe=<slug>` reads them (a tombstone in the working layer
+ * roots the wiki's whole stack resolves, as `lares get title=lar://<wiki>/…` reads them (a tombstone in the working layer
  * shadows canon, so a carrier the wiki removed lists nowhere), each entry naming the bag that answered.
  *
  * Slugs ride bare (`sdm`, `lares`). Exit classes: a conflict exits `conflict`; an island refusal `verb-error`;
@@ -107,7 +107,7 @@ import type { ParsedArgs } from "../parse-args.js";
 import { UsageError } from "./meme-shared.js";
 
 /** The targets `project to=` renders. `md` over a file seats local; every other pairing rides the daemon. */
-/** `mem` left the list: the composed carrier reads through the one door, `lares get title=<uri> recipe=<slug> aperture=arc`. */
+/** `mem` left the list: the composed carrier reads through the one door, `lares get title=lar://<wiki>/<path> aperture=arc`. */
 export const PROJECT_TARGETS = ["md", "html", "tid", "json"] as const;
 export type ProjectTarget = typeof PROJECT_TARGETS[number];
 

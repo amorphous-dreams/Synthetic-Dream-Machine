@@ -153,7 +153,8 @@ ANALYZE_LENS_READS = {
 # wiki's own engine and `wiki_status` names each layer the wiki composes and whether this face reads and writes it; each
 # mirrors `lares wiki render|status`. The record verbs themselves (`get` · `put` · `delete` · `rename`) ride the seat's own
 # tools straight to the vessel's `call` (`fixtures/tiddler-door-answers.json` welds both skins to one table).
-# `recipe="default"` names the worn face's daemon wiki and `recipe=<slug>` any wiki that face reaches (one it hosts, or one
+# A record read names its wiki in the title (`lar:///…` the worn face's daemon wiki, `lar://<wiki>/…` another); an engine read takes
+# `recipe="default"` for that daemon wiki and `recipe=<slug>` for any wiki that face reaches (one it hosts, or one
 # shared to it), each answered in that wiki's own engine; a wiki the face reaches none of refuses `wiki-unreached`.
 
 # THE DISCORDIAN CALENDAR (lar:///oracle.calendar.dates) — `ddate`, the seat's act for the `ddate` verb every vessel answers
@@ -1341,9 +1342,10 @@ def build_mcp(coordinator: LaresCoordinator):
     def meme_list(recipe: "str | None" = None, bag: "str | None" = None, tree: bool = False,
                   after: "str | None" = None, target: "str | None" = None) -> dict:
         """LIST every meme ROOT a seat holds, each with the canonical hash a writer hands back as `base` —
-        mirrors `lares meme list`. A listing carries no title, so no address names its wiki: exactly one of `recipe`
-        (the wiki's word; `"default"` names the @daemon's own wiki) / `bag` (one layer) names the seat; neither, or both,
-        refuses as `no-container`. One record needs neither: `get(title="lar://herm/ha.ka.ba/herm/operator-environment")`. Slugs ride bare. `tree` nests each root's slot tree
+        mirrors `lares meme list`. This wire takes exactly one of `recipe`
+        (the wiki's word; `"default"` names the @daemon's own wiki) / `bag` (one layer); neither, or both,
+        refuses as `no-container`. At the `get` door an address names the wiki: `get(title="lar://herm/", meme=True)` lists herm,
+        `get(title="lar://herm/ha.ka.ba/herm/operator-environment")` reads one record. Slugs ride bare. `tree` nests each root's slot tree
         (`slots: [{slot, uri, slots}]`) beneath it; off, roots + hash alone. THREE ANSWERS: a `bag` lists that
         bag's own records and returns {bag, roots, next}; a named `recipe` lists the roots its whole stack resolves,
         each entry naming the `bag` that answered, and returns {recipe, bags, roots, next} (`bags` names the stack top
@@ -1713,7 +1715,7 @@ def build_mcp(coordinator: LaresCoordinator):
         slot = str(slot).strip()
         if not _SLOT_PATH.match(slot):
             raise SeatArgumentRefused(f"slot-malformed: {verb} takes `slot` as a slot path such as \"#/notes\" or \"#/notes/today\" "
-                                      f"(got {slot!r}); `get(meme=True, recipe=..., params={{\"tree\": True}})` names the slots a family holds")
+                                      f"(got {slot!r}); `get(title=\"lar://<wiki>/\", meme=True, params={{\"tree\": True}})` names the slots a family holds")
         if "#" in title:
             raise SeatArgumentRefused(f"slot-beside-fragment: {title} already names a slot; drop `slot`, or name the root "
                                       f"as `title` with slot={slot!r}")

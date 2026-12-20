@@ -138,6 +138,7 @@ import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./par
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
@@ -423,7 +424,7 @@ function wikiOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>
     // A bag's own doors: one record reads, lands and leaves there with no engine running.
     const door = "A bag takes one record through its own store: `lares get title=<title> bag=<slug>` · `lares put title=<title> bag=<slug> because=<reason>` (a put below the engine names why; the wiki's own address, `lar://<wiki>/<path>`, rides the engine) · `lares delete title=<title> bag=<slug> because=<reason>` (a family: `lares delete title=<root> bag=<slug> because=<reason> family=true`); `lares get meme=true bag=<slug>` lists its roots.";
     const named = target.bag ? `bag "${target.bag}" names one layer of a wiki's stack, and the engine runs the whole stack` : `wiki "${target.recipe}" names another engine than this one`;
-    throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a wiki's own engine; ${named}. ${door} To use ${verb}, name the wiki in the address, \`lar://<wiki>/<path>\` (a hostless \`lar:///<path>\` names the daemon wiki), or where the call carries no title, with \`recipe=<slug>\`.`);
+    throw new VerbRefusal("wiki-not-anchored", `wiki-not-anchored: ${verb} runs in a wiki's own engine; ${named}. ${door} To use ${verb}, name the wiki in the address, \`lar://<wiki>/<path>\` (a hostless \`lar:///<path>\` names the daemon wiki)${verb === "wiki-filter" ? "; `title=lar://<wiki>/` beside the filter names the wiki whole" : ", or where the call carries no title, with `recipe=<slug>`"}.`);
   }
   return { recipe, slug: opts.wiki?.slug ?? DAEMON_WIKI_SLUG };
 }
@@ -1223,6 +1224,8 @@ export const calledIn = (recipe: string, title: string): string => {
   return address === null ? `title="${title}"${besideIn(recipe)}` : `title="${address}"`;
 };
 export const besideIn = (recipe: string): string => (recipe === "default" ? "" : ` recipe=${recipe}`);
+/** The wiki whole, as a listing's call names it: nothing for the daemon wiki. */
+const wholeIn = (recipe: string): string => (recipe === "default" ? "" : ` title=${wikiTitle(recipe)}`);
 
 /** The ports a read reaches beyond the engine: the corpus CAS, by CID alone (a web2 address names its body and never fetches). */
 type CasPort = TiddlerVerbOptions["resolveByCid"];
@@ -1791,8 +1794,10 @@ interface PutSeat {
   readonly landing: { readonly bag: string; readonly layer?: string };
   /** A title as a cure's call spells it in this container: its address, and the layer beside it where the call named one. */
   readonly calls: (title: string) => string;
-  /** The container beside a call that carries no title of its own yet (a placeholder, a listing): blank for the daemon wiki, else with a leading space. */
+  /** The container beside a call whose title still stands as a placeholder: blank for the daemon wiki, else with a leading space. */
   readonly beside: string;
+  /** The container beside a listing: the wiki whole by its address, and the layer where the call named one, each with a leading space. */
+  readonly lists: string;
   /** The container's `has` param. */
   readonly provenance: string;
   /** The wiki a seat's executable record names to its exec lei. */
@@ -1866,6 +1871,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     landing: { bag: anchor.bag, ...(layer ? { layer } : {}) },
     calls: (title) => calledIn(anchor.recipe, title),
     beside: besideIn(anchor.recipe),
+    lists: wholeIn(anchor.recipe),
     provenance: param("recipe", anchor.recipe),
     wiki: anchor.recipe,
     sink,
@@ -1923,6 +1929,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     landing: { bag, ...(layer ? { layer } : {}) },
     calls: (title) => `${calledIn(container.recipe ?? "default", title)} bag=${container.bag!}`,
     beside: `${besideIn(container.recipe ?? "default")} bag=${container.bag!}`,
+    lists: `${wholeIn(container.recipe ?? "default")} bag=${container.bag!}`,
     provenance: param("bag", bag),
     wiki: container.bag!,
     sink,
@@ -2178,7 +2185,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
           return answer("conflict", { ...unmoved, ...family });
         }
         if (receipt.decision === "noop" && cut.length > 0) {
-          throw new VerbRefusal(CUT_NOT_OMITTED_CODE, `${CUT_NOT_OMITTED_CODE}: "${title}" calls none of ${cut.map((slot) => `\`${slot}\``).join(", ")}, so the cut moved nothing. Name the slot's parent as the put's title (\`lares get meme=true tree=true${seat.beside}\` shows which record calls it). Nothing moved.`);
+          throw new VerbRefusal(CUT_NOT_OMITTED_CODE, `${CUT_NOT_OMITTED_CODE}: "${title}" calls none of ${cut.map((slot) => `\`${slot}\``).join(", ")}, so the cut moved nothing. Name the slot's parent as the put's title (\`lares get${seat.lists} meme=true tree=true\` shows which record calls it). Nothing moved.`);
         }
         if (receipt.decision === "noop") return answer("noop", { ...unmoved, ...family });
         const hash = landed ? hashOf(landed) : null;

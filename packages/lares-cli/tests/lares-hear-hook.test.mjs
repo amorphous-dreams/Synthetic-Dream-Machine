@@ -86,7 +86,7 @@ test("a change hands ONE compact block once (who, address, a stream's first move
   const { block, pending } = hearOnce(at, i.doors);
   assert.equal(pending, 3);
   assert.equal(block, [
-    `Iris hears 3 moved on ${STREAM} since your last call (read any whole: lares get title=<address> aperture=arc recipe=forge):`,
+    `Iris hears 3 moved on ${STREAM} since your last call (read any whole: lares get title=lar://forge/<root>/<path> aperture=arc):`,
     `· your stream · ${STREAM} · the familiar adds: hear the inbox too`,
     `· your shrine · ${SHRINE}#/intent · build the ear, every hand`,
     `· talos-sprite-awakens · ${MSG} · a sibling asks: does Codex hear?`,

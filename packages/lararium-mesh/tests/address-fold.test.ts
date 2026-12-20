@@ -8,6 +8,7 @@ import { describe, expect, test } from "vitest";
 import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
 import { HANDLE_WORD, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
+import { wikiTitle } from "../src/wiki-title.js";
 
 const STREAM = "ha.ka.ba/shrine/spirit/talos-sprite-awakens/talos.crest.hears-ci";
 const HOSTLESS = `lar:///${STREAM}`;
@@ -344,5 +345,23 @@ describe("a realm label names its wiki, and both spellings of the realm's own wi
     expect(refusal({ title: `hermes:lar://herm/${X}` }, before)).toBe("address-out-of-reach");
     expect(foldAddressParams({ title: `hermes:lar://herm/${X}` }, after).params).toEqual({ title: `lar:///${X}`, recipe: "herm" });
     expect(refusal({ title: `herm:lar://herm/${X}` }, after)).toBe("address-out-of-reach");
+  });
+});
+
+describe("wikiTitle spells what the fold reads", () => {
+  const book = islandBookOf({ labels: { forge: "forge" } });
+  test("every title shape a script holds folds back to that title in that wiki", () => {
+    for (const title of ["lar:///ha.ka.ba/x/y", "lar:///ha.ka.ba/x#/slot", "lar:///engine.filter.pages", "Room 4", "$:/config/lares/x", "a: b (c)'s * #1", "lar:///t/x"]) {
+      const folded = foldAddressParams({ title: wikiTitle("forge", title) }, book);
+      expect(folded.refusal, title).toBeUndefined();
+      expect(folded.params, title).toEqual({ title, recipe: "forge" });
+    }
+  });
+  test("no title names the wiki whole; the daemon wiki's word leaves a title as it stands", () => {
+    expect(foldAddressParams({ title: wikiTitle("forge"), filter: "[all[]]" }, book).params).toEqual({ recipe: "forge", filter: "[all[]]" });
+    expect(foldAddressParams({ title: wikiTitle("default"), filter: "[all[]]" }, book)).toMatchObject({ params: { filter: "[all[]]" } });
+    expect(foldAddressParams({ title: wikiTitle("default"), meme: "true" }, book).params).not.toHaveProperty("title");
+    expect(wikiTitle("default", "Room 4")).toBe("Room 4");
+    expect(wikiTitle(null, "lar:///ha.ka.ba/x")).toBe("lar:///ha.ka.ba/x");
   });
 });

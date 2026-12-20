@@ -32,6 +32,7 @@
 import { wikiCardOf } from "./lar-uris.js";
 import { carriedRef, qualifiedLarText, readQualifiedLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
+import { titleFragment } from "./wiki-title.js";
 
 /** The faces a house holds, as the caller sees them: its own ordinal, each other lit face by pet name and ordinal, each dark one by pet name. */
 export interface FaceVisits {
@@ -278,10 +279,6 @@ function wordsFor(space: string, reach: AddressReach): readonly WikiWord[] {
   return word.owner !== null && word.owner === word.slug ? [{ owner: word.owner, slug: null }, word] : [word];
 }
 
-/** A title as a fragment carries it: percent-encoded, `/` and `$` left readable (TiddlyWiki's permalink form), shell-active marks encoded. */
-const fragmentOf = (title: string): string => encodeURIComponent(title).replace(/%2F/g, "/").replace(/%24/g, "$")
-  .replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-
 /**
  * THE ADDRESS A READER HANDS BACK for the record a wiki holds at `title`: the title itself where the reader stands in that wiki,
  * `lar://<wiki>/…` for another, the realm in front where the book reaches it under an owner alone (`<owner>:lar://<wiki>/…`) or
@@ -308,7 +305,7 @@ export function addressOf(title: string, space: string, reach: AddressReach, vis
   const words: readonly WikiWord[] = visited !== undefined ? [{ owner: visited, slug: space === DOOR_SPACE ? null : space }] : space === here ? [{ owner: null, slug: null }] : wordsFor(space, reach);
   for (const word of words) {
     let local: string;
-    try { local = qualifiedLarText({ owner: word.owner, who: null, slug: word.slug, path: "", fragment: fragmentOf(title) }); }
+    try { local = qualifiedLarText({ owner: word.owner, who: null, slug: word.slug, path: "", fragment: titleFragment(title) }); }
     catch { return null; } // a lone surrogate encodes to no fragment
     // THE CARRIAGE SPEAKS A BEARING ROOT'S CROSSING; it names no blank wiki under an owner, so that one form writes through its parts.
     const read = readQualifiedLar(title);

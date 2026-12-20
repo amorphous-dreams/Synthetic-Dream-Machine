@@ -35,7 +35,7 @@ export function summonedOf(env) {
 
 /** One read through the read door: the entries a filter answers, whole, as `{title: fields}`; null where the door refused. */
 export function readDoor(filter, recipe, run = spawnSync) {
-  const argv = ["get", `filter=${filter}`, "aperture=arc", "json=true", ...(recipe ? [`recipe=${recipe}`] : [])];
+  const argv = ["get", `title=lar://${recipe ?? ""}/`, `filter=${filter}`, "aperture=arc", "json=true"];
   const out = run(process.env.LARES_BIN ? "node" : "lares", process.env.LARES_BIN ? [process.env.LARES_BIN, ...argv] : argv, { encoding: "utf8", timeout: 8000 });
   if (out.status !== 0 || typeof out.stdout !== "string") return null;
   try {

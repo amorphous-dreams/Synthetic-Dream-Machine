@@ -2165,7 +2165,7 @@ describe.skipIf(wikiSkip)(`a bag read through the tiddler door${skipNote}`, () =
 
   test("the engine verbs name the right door where a bag stands: a refusal that points at `lares get bag=`, `lares put bag=`, `lares delete bag=` and `lares get meme=true bag=`; a put and a delete reach the bag's own store", async () => {
     const r = await rig();
-    await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored", message: expect.stringMatching(/runs in a wiki's own engine.*lares get title=<title> bag=<slug>.*lares get meme=true bag=<slug>.*recipe=<slug>/s) });
+    await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored", message: expect.stringMatching(/runs in a wiki's own engine.*lares get title=<title> bag=<slug>.*lares get meme=true bag=<slug>.*title=lar:\/\/<wiki>\/` beside the filter/s) });
     await expect(makeWikiRenderReactor(r.opts)({ bag: "lares", title: "x" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored" });
     await expect(makeWikiStatusReactor(r.opts)({ bag: "lares" }, ctx())).rejects.toMatchObject({ reason: "wiki-not-anchored" });
     await expect(makeWikiFilterReactor(r.opts)({ bag: "lares", filter: "[all[]]" }, ctx())).rejects.toMatchObject({ message: expect.stringMatching(/lares put title=<title> bag=<slug>.*lares delete title=<title> bag=<slug> because=<reason>.*lares delete title=<root> bag=<slug> because=<reason> family=true/s) });
@@ -2889,6 +2889,9 @@ describe.skipIf(wikiSkip)(`every cure that names a wiki speaks its address, and 
     // The address leads; recipe=<slug> appears only as the cure for a call that carries no title.
     expect(unanchored?.message).toContain("name the wiki in the address, `lar://<wiki>/<path>`");
     expect(unanchored?.message).toMatch(/where the call carries no title, with `recipe=<slug>`/);
+    const bagged = await makeWikiFilterReactor(r.opts)({ filter: "[all[]]", bag: "lares" }, ctx()).then(() => null, (e: unknown) => e as Error);
+    expect(bagged?.message).toContain("`title=lar://<wiki>/` beside the filter names the wiki whole");
+    expect(bagged?.message).not.toContain("recipe=");
   });
 });
 

@@ -40,7 +40,7 @@ const READ_FIELDS = "msg-to,msg-from,listenable,subscribable,caused-by,place";
 export const liveDoors = {
   // A filter read carries the text at arc and only the fields it names: the msg shape's fields ride named.
   read: (filter, recipe) => {
-    const data = door(["get", `filter=${filter}`, "aperture=arc", `fields=${READ_FIELDS}`, "json=true", ...(recipe ? [`recipe=${recipe}`] : [])]);
+    const data = door(["get", `title=lar://${recipe ?? ""}/`, `filter=${filter}`, "aperture=arc", `fields=${READ_FIELDS}`, "json=true"]);
     return data === null ? null : Object.fromEntries((data.entries ?? []).map((e) => [e.title, { ...(e.fields ?? {}), text: String(e.fields?.text ?? "") }]));
   },
   write: (title, text, recipe) => { door(["put", `title=${title}`, `text=${text}`, "json=true", ...(recipe ? [`recipe=${recipe}`] : [])]); },

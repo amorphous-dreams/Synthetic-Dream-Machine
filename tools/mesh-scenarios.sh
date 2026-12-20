@@ -1238,15 +1238,15 @@ run_meme() {
     local s; for s in "$@"; do printf '<<~ ahu slot=`#/%s`>>\n\n! %s\n\n<<~/ahu>>\n\n' "$s" "$s"; done
     printf '<<^ code=`&#x0003;`>>\n\n<<^ code=`&#x0004;` to=`?`>>\n'
   }
-  # One `lares get title=… recipe=<wiki> bag=<book> meme=true aperture=arc json=true` on a hearth — the whole JSON, for the
+  # One `lares get title=lar://<wiki>/… bag=<book> meme=true aperture=arc json=true` on a hearth — the whole JSON, for the
   # caller to read fields off. ONE SHORE (7e3bb452b1, affordance#/takes/container): every container names a recipe and a bag
   # reads as one layer of its stack; a bag no named recipe stacks refuses `wiki-layer-unstacked`, and `realm=` burned from the
   # container. A reads her book through its own wiki; B through her own shore wiki, which stacks A's book (`SHORE`). A carrier
   # read names `meme=true` (engine.record.reads #/takes): `data.meme` rides the meme lens alone.
   local SHORE="meme-shore"
   meme_read() {
-    if [ "$1" = lararium-b ]; then $COMPOSE exec -T "$1" $LARES get "title=$URI" "recipe=$SHORE" "bag=$BOOK" meme=true aperture=arc json=true 2>&1
-    else $COMPOSE exec -T "$1" $LARES get "title=$URI" "recipe=$BOOK" "bag=$BOOK" meme=true aperture=arc json=true 2>&1; fi
+    if [ "$1" = lararium-b ]; then $COMPOSE exec -T "$1" $LARES get "title=lar://$SHORE/${URI#lar:///}" "bag=$BOOK" meme=true aperture=arc json=true 2>&1
+    else $COMPOSE exec -T "$1" $LARES get "title=lar://$BOOK/${URI#lar:///}" "bag=$BOOK" meme=true aperture=arc json=true 2>&1; fi
   }
   json_text() { printf '%s' "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write(String(j.data?.meme?.text??""))}catch{}})'; }
   json_hash() { printf '%s' "$1" | grep -oE '"canonicalHash":"[^"]+"' | head -1 | cut -d'"' -f4; }
@@ -1811,7 +1811,7 @@ run_title() {
   # happened to the record. So each read-back here asks the recipe the put went through.
   step "A — and the record SURVIVES where its author can see it"
   local BACK
-  BACK=$($COMPOSE exec -T lararium-a $LARES get "title=$BAD_URI" recipe=lares aperture=arc json=true 2>&1)
+  BACK=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lares/#$(printf '%s' "$BAD_URI" | sed 's/:/%3A/g; s/@/%40/g')" aperture=arc json=true 2>&1)
   if grep -q '"ok":false' <<<"$PUT" && ! grep -q '"ok":true' <<<"$BACK"; then
     gap "the write was refused and nothing was stored — the author's copy stands only on their screen"
     printf '      the spec asks a refusal to PRESERVE the record; a bare refusal preserves nothing\n'
@@ -1838,7 +1838,7 @@ run_title() {
     bad "a capture carrying userinfo in its BODY was refused — the check read the text, not the title slot"
     printf '      %s\n' "$(printf '%s' "$CPUT" | tail -1 | cut -c1-240)"
   else
-    CGET=$($COMPOSE exec -T lararium-a $LARES get "title=$BODY_URI" recipe=lares aperture=arc json=true 2>&1)
+    CGET=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lares/${BODY_URI#lar:///}" aperture=arc json=true 2>&1)
     # THREE SPEAKER-AIMS WENT IN; ALL THREE MUST READ BACK. A processor that stripped one and kept two
     # would satisfy any check that only asked whether the record survived.
     local N
@@ -2056,7 +2056,7 @@ run_conflict() {
     # projector that rendered over the file before the capture landed would lose the disk hand's line.
     step "NEG c — the disk hand's words stand in the house as a draft, and the records keep the record hand's"
     local DRAFT_OUTPUT
-    DRAFT_OUTPUT=$($COMPOSE exec -T lararium-a $LARES get "title=$URI" recipe=lares json=true 2>&1 || true)
+    DRAFT_OUTPUT=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lares/${URI#lar:///}" json=true 2>&1 || true)
     if logs_have "Draft of '$URI' by disk" lararium-a && grep -qF 'the RECORD hand moved this' <<<"$DRAFT_OUTPUT"; then ok
     else bad "the disk hand's words reached no draft, or the records lost the record hand's words"; fi
   fi

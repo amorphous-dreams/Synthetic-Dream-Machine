@@ -11,6 +11,7 @@
  * of the corpus reads back whole, with no quarantine. A stop that loses or tears a LOADed record reads red here.
  */
 
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -76,7 +77,7 @@ async function readBack(uris: readonly string[]): Promise<Map<string, string>> {
     const reader = async (): Promise<void> => {
       while (next < uris.length) {
         const uri = uris[next++]!;
-        const given = parseArgs(["get", `title=${uri}`, "recipe=lares", "meme=true", "aperture=arc", "mu=!0", "json=true"]);
+        const given = parseArgs(["get", `title=${wikiTitle("lares", uri)}`, "meme=true", "aperture=arc", "mu=!0", "json=true"]);
         const { plan } = await callPlan(given);
         const answer = await tryDoor(given, plan);
         const text = answer.ok ? (answer.output["meme"] as { text?: unknown } | undefined)?.text : undefined;

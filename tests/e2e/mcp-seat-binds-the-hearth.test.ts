@@ -5,7 +5,7 @@
  * A harness spawns the seat from the entry `lares home tend` writes, with nothing of its own in the
  * environment. So the walk spawns exactly what `resolveLaresMcp` hands back, under a process env that names
  * NO root, and speaks MCP to it over stdio as a harness does: `put` with `recipe="default"` lands a
- * meme, and the CLI's `lares get recipe=default meme=true mu=!0` reads the same bytes back from the staged hearth.
+ * meme, and the CLI's `lares get title=lar:///… meme=true mu=!0` reads the same bytes back from the staged hearth.
  *
  * CONTROLS: before the put the CLI answers `not-found`; and the same seat spawned WITHOUT the entry's
  * `LAR_ROOT` reaches no daemon at all: the aho resolves no child, and the call answers `hearth-sleeps` from
@@ -142,17 +142,17 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
   });
 
   test("control: before the put, the CLI answers not-found", async () => {
-    const r = await lar.cli(["get", `title=${URI}`, "recipe=default", "mu=!0", "json=true"]);
+    const r = await lar.cli(["get", `title=${URI}`, "mu=!0", "json=true"]);
     expect(r.code).not.toBe(0);
     expect(`${r.stdout}${r.stderr}`).toMatch(/not-found/);
   });
 
-  test("`put` through the seat, and `lares get recipe=default meme=true mu=!0` read the same bytes", async () => {
+  test("`put` through the seat, and `lares get title=lar:///… meme=true mu=!0` read the same bytes", async () => {
     const projection = join(daemonWikiDir(lar.root), `${PATH}.mem`);
     expect(existsSync(projection), "control: the fresh daemon wiki has no seat tiddler yet").toBe(false);
     const said = await speak(entry, harnessEnv(entry.env), [
       { name: "put", arguments: { title: URI, text: MEME, recipe: "default" } },
-      { name: "get", arguments: { title: URI, recipe: "default", meme: true } },
+      { name: "get", arguments: { title: URI, meme: true } },
     ]);
     expect(said.results.length, `the seat answered ${said.results.length} of 2 calls; stderr:\n${said.stderr.slice(-1500)}`).toBe(2);
     const put = payload(said.results[0]);
@@ -162,7 +162,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     const seatGet = seatAnswer["meme"] as Record<string, unknown>;
     expect(put["decision"], JSON.stringify(put)).not.toBe("conflict");
 
-    const r = await lar.cli(["get", `title=${URI}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
+    const r = await lar.cli(["get", `title=${URI}`, "meme=true", "mu=!0", "json=true"]);
     expect(r.code, r.stderr).toBe(0);
     const cli = (JSON.parse(r.stdout) as { data: { meme: { text: string; canonicalHash: string } } }).data.meme;
     expect(cli.text).toBe(seatGet["text"]);
@@ -195,7 +195,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
   // RED the day the floor carries it: whoever cuts that floor flips `test.fails` to `test`.
   test.fails("the seat's `get` with aperture=arc and mu=cup reads the staged daemon's meme whole", async () => {
     const said = await speak(entry, harnessEnv(entry.env), [
-      { name: "get", arguments: { title: URI, recipe: "default", aperture: "arc", mu: "cup" } },
+      { name: "get", arguments: { title: URI, aperture: "arc", mu: "cup" } },
     ]);
     expect(said.results.length, `the seat answered no call; stderr:\n${said.stderr.slice(-1500)}`).toBe(1);
     const out = payload(said.results[0]);
@@ -203,7 +203,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
     expect((out["aperture"] as Record<string, unknown> | undefined)?.["applied"], "the range that rode").toBe("arc");
     const meme = out["meme"] as Record<string, unknown>;
     // CONTROL: the CLI's byte read (mu=!0) names the same carrier, so the cup changed the lens and never the bytes.
-    const r = await lar.cli(["get", `title=${URI}`, "recipe=default", "meme=true", "mu=!0", "json=true"]);
+    const r = await lar.cli(["get", `title=${URI}`, "meme=true", "mu=!0", "json=true"]);
     expect(r.code, r.stderr).toBe(0);
     const cli = (JSON.parse(r.stdout) as { data: { meme: { text: string; canonicalHash: string } } }).data.meme;
     expect(meme["text"]).toBe(cli.text);
@@ -213,7 +213,7 @@ describe.skipIf(gaps.length > 0)("★ THE MCP SEAT BINDS THE HEARTH — a harnes
 
   test("control: the same seat without the entry's LAR_ROOT names no house and reaches no daemon", async () => {
     const said = await speak(entry, harnessEnv({ ...entry.env, LAR_ROOT: "" }), [
-      { name: "get", arguments: { title: URI, recipe: "default", mu: "assert" } },
+      { name: "get", arguments: { title: URI, mu: "assert" } },
     ]);
     // No house root named: the aho resolves its child at each spawn and the resolver names none rather than guess a home,
     // so no child ever stands (`child-unresolved`, never `child-up`) and the call answers `hearth-sleeps`: it never left

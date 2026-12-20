@@ -222,6 +222,6 @@ test('the witness table names the three readings, and the scene reads each seed 
   const body = readFileSync(tool, 'utf8');
   const scene = body.slice(body.indexOf('witness_scene() {'), body.indexOf('\ndown() {'));
   assert.match(scene, /done < <\(seed_leaves\)/, 'the scene walks the seed table');
-  assert.match(scene, /node "\$CLI" get title="\$s_title" recipe="\$s_slug" json=true/, 'each seed reads back through the vessel\'s get door');
+  assert.match(scene, /node "\$CLI" get title="lar:\/\/\$s_slug\/#\$s_title" json=true/, 'each seed reads back through the vessel\'s get door');
   assert.ok(scene.indexOf('"$phase" = before') < scene.indexOf('seed_leaves'), 'the control reads first');
 });

@@ -425,7 +425,7 @@ export async function standVessel() {
     carriers: async () => {
       // Every API carrier at its bearing, and every slot record (`<address>#/<slot>`) the readers ask by title.
       const filter = `[all[shadows+tiddlers]tag[${API_TAG}]] [all[shadows+tiddlers]prefix[lar:///]regexp[#/]]`;
-      const done = await runChild(process.execPath, wardArgs("get", `filter=${filter}`, "fields=title,text", "all=true", "recipe=default", "json=true"), { cwd, env: isolatedEnv(process.env, root, port) });
+      const done = await runChild(process.execPath, wardArgs("get", `filter=${filter}`, "fields=title,text", "all=true", "json=true"), { cwd, env: isolatedEnv(process.env, root, port) });
       const env = envelopeOf(done.stdout);
       if (env?.ok !== true) throw new Error(`get refused (exit ${done.status}): ${JSON.stringify(env?.error ?? String(done.stderr ?? "").slice(-300))}`);
       const records = {};

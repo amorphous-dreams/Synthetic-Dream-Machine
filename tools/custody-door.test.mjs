@@ -14,6 +14,7 @@
 //                                                            control: the same answer with `held: true` lands
 //   K5  the harness door refuses an unmarked root (rc 2) before any socket opens.
 //                                                            control: a marked root with no daemon reads rc 3
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 import "./test-ward-env.mjs";   // the CLI processes this test spawns take the harness's explicit routes
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -153,7 +154,7 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     assert.equal(vessel.lives(), livesBefore + 1, "an unlock over a held key stands nothing new");
 
     // An ordinary verb answers after the unlock.
-    const put = vessel.verb(["get", "meme=true", "recipe=lares", "bag=lar:///ha.ka.ba/bags/lares", "json=true"]);
+    const put = vessel.verb(["get", `title=${wikiTitle("lares")}`, "meme=true", "bag=lar:///ha.ka.ba/bags/lares", "json=true"]);
     assert.equal(put.status, 0, `a verb answers after the unlock: ${put.stderr}${put.stdout}`);
 
     // ── K3: lock, then unlock again ──────────────────────────────────────────────────────────────────────────
@@ -164,7 +165,7 @@ test("the custody door opens the vessel key and leaves no trace of the credentia
     const again = await unlockTestCustody(root);
     assert.equal(again.reading, "opens");
     assert.equal(vessel.lives(), livesBefore + 3, "K3: the second unlock stood a fresh composition");
-    const after = vessel.verb(["get", "meme=true", "recipe=lares", "bag=lar:///ha.ka.ba/bags/lares"]);
+    const after = vessel.verb(["get", `title=${wikiTitle("lares")}`, "meme=true", "bag=lar:///ha.ka.ba/bags/lares"]);
     assert.equal(after.status, 0, `a verb answers after lock and unlock: ${after.stderr}${after.stdout}`);
 
     // ── K1: nothing kept carries the credential ──────────────────────────────────────────────────────────────
