@@ -264,7 +264,7 @@ describe("a put then a read on a wiki's working layer", () => {
 
   test("a delete removes the bare hold from the working layer", async () => {
     const { opts } = wikiWithWorkingLayer("lares");
-    const put = await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI, text: "a body\n" }, ctx());
+    await makeTiddlerPutReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI, text: "a body\n" }, ctx());
     expect((await makeMemeGetReactor(opts)({ recipe: "lares", uri: URI }, ctx("r3")))["meme"]).not.toBeNull();
     const gone = await makeTiddlerDeleteReactor(opts)({ recipe: "lares", bag: SLOT, because: "custody", title: URI }, ctx("r4"));
     expect(gone).toMatchObject({ decision: "removed", bag: SLOT, mode: "plain" });

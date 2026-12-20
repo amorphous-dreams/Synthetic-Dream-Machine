@@ -974,7 +974,6 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
   test("a replace changes one exact span: it refuses a span that occurs 0 or 2+ times by name with the count and the read that cures it, rides the base guard, and lands nothing on a refusal", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);
-    const get = makeTiddlerGetReactor(r.opts);
     await expect(put({ ...A, title: "Errata", replace: "cat", with: "dog" }, ctx())).rejects.toMatchObject({ reason: "replace-target-missing" });
     await put({ ...A, title: "Errata", create: true, text: "the cat sat on the mat; the cat ran" }, ctx());
     const ambiguous = put({ ...A, title: "Errata", replace: "the cat", with: "a dog" }, ctx());
@@ -2399,7 +2398,7 @@ describe.skipIf(wikiSkip)(`a bag takes the plain put and the delete through its 
     const del = makeTiddlerDeleteReactor(r.opts);
     const store = r.composite.storeForBag(DAEMON)!;
     const live = async (title: string): Promise<boolean> => { const held = await store.get(title); return held !== null && held.meta?.deleted !== true; };
-    const note = await put({ ...BAG, title: "Bag note", text: "one" }, ctx());
+    await put({ ...BAG, title: "Bag note", text: "one" }, ctx());
     await put({ ...BAG, title: MEME, text: memeText(["a", "b"]) }, ctx());
     // A plain record leaves its bag.
     const left = await del({ ...BAG, title: "Bag note" }, ctx());
@@ -3534,7 +3533,6 @@ describe.skipIf(wikiSkip)(`dry previews every write and act: the door walks its 
 
   test("RED: a dry put on a plain record and on a meme slot answers what the real put then lands, hash for hash, and the store holds no change between them", async () => {
     const r = await dryRig();
-    const live = ((await makeTiddlerGetReactor(r.opts)({ ...A, title: "Note 04" }, ctx()))["tiddler"] as { hash: string }).hash;
     const carrier = (await readMeme(MEME, wikiMemeSink(r.engine.wiki)))!.canonicalHash;
     const cases: Array<{ params: Record<string, unknown>; needs: Record<string, unknown> }> = [
       { params: { title: "Note 04", text: "a dry rewrite" }, needs: { base: null } },
