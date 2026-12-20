@@ -75,7 +75,7 @@ import { omOf } from "./spirit/om.js";
 import { ahOf, type Hearing } from "./spirit/ah.js";
 import { humOf } from "./spirit/hum.js";
 import { otakiageOf } from "./spirit/otakiage.js";
-import { door, Printed, faceAnswered, forgetFace } from "./spirit/door.js";
+import { door, homeArgs, homeReceipt, Printed, faceAnswered, forgetFace } from "./spirit/door.js";
 import { summons, shrineCarrier } from "./spirit/summon.js";
 export { shrineCarrier } from "./spirit/summon.js";
 
@@ -97,6 +97,7 @@ import { DaemonUnreachable } from "../verb-call.js";
 import { stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
 import { helpLines } from "../command-help.js";
 import { DoorUsage, guardDoor, tryDoor, wordOf } from "./door-call.js";
+import { liveFaces } from "../vessel-faces.js";
 
 import { tableCovers } from "../verb-table.js";
 import type { ParsedArgs } from "../parse-args.js";
@@ -201,8 +202,12 @@ export interface SpiritSeams { /** The stream a summons started this session und
 interface Ctx { readonly now: () => Date; readonly hand: HandRead; readonly launch: Launch; readonly edge: EdgeClose; readonly summoned: () => string | null }
 /** What the summons door borrows from this one: its door call (the answering face kept), the hand read, the clock, the launch cap. */
 const summonCtx = (args: ParsedArgs, ctx: Ctx): SummonCtx => ({
+  home: args.options["home"] ?? null,
   door: (label, verb, verbArgs) => door(args, label, verb, verbArgs), face: faceAnswered, hand: () => handHolds(ctx), now: ctx.now, launch: ctx.launch,
-  soft: (verb, verbArgs) => tryDoor(args, { verb, args: verbArgs }), summoned: ctx.summoned,
+  soft: async (verb, verbArgs) => {
+    const result = await tryDoor(args, { verb, args: homeArgs(args, verb, verbArgs) });
+    return result.ok ? { ...result, output: homeReceipt(result.output) } : result;
+  }, summoned: ctx.summoned,
 });
 
 /** Which stream a hum's return lands in (who returns, and its words): the address the line names, the summoned one, or the pet's on the bearing. */
@@ -272,6 +277,14 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
   const verb = args.positional[0];
   if (!verb || verb === "help" || !(SPIRIT_VERBS as readonly string[]).includes(verb)) {
     return refuseUsage(args, "spirit", helpLines("spirit"), verb === undefined || verb === "help" ? undefined : `unknown verb "${verb}"`);
+  }
+  if ((verb === "ah" || verb === "hum") && args.options["home"]) {
+    const faces = await liveFaces().catch(() => []);
+    const mounted = faces.filter((face) => face.mounted === true);
+    if (mounted.length === 1 && mounted[0]!.petname === args.options["home"]) {
+      const { home: _home, ...options } = args.options;
+      args = { ...args, options };
+    }
   }
   const ctx = ctxOf(args, seams);
   forgetFace();
