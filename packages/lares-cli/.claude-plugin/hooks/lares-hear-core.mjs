@@ -163,11 +163,12 @@ export function composedText(title, head, records) {
  * The pins as read now: `{ key: { title, who, text, self? } }`. `stream` is the stream's text, `shrine` the shrine's, `records`
  * every other record the reads answered by title (siblings and msgs, each as its fields); the stream's own record rides its pin.
  */
-export function pinsOf(at, { stream = null, shrine = null, records = {}, inbox = undefined, causes = {} }) {
+export function pinsOf(at, { stream = null, shrine = null, slots = {}, records = {}, inbox = undefined, causes = {} }) {
   const pins = {};
   if (typeof stream === "string") pins[at.title] = { title: at.title, who: "your stream", text: stream, self: true };
   for (const slot of HEARD_SLOTS) {
-    const body = typeof shrine === "string" ? slotBody(shrine, slot) : null;
+    // A slot rests as its own record (`<shrine>#/intent`), else inside the shrine's text.
+    const body = typeof slots[slot] === "string" ? slots[slot].trim() : typeof shrine === "string" ? slotBody(shrine, slot) : null;
     if (body !== null) pins[`${at.shrine}${slot}`] = { title: `${at.shrine}${slot}`, who: "your shrine", text: body };
   }
   const mine = selfNames(at);
@@ -240,7 +241,7 @@ export function hearOnce(at, deps, { move = true, said = "" } = {}) {
   if (realm === null) return { block: null, pending: 0 };
   // THE SHRINE'S WIKI: the shrine record, the msgs landed beside it (`lares msg` lands where the call rides; the default wiki), and
   // the cursor, which rests beside its shrine so the pet's fold and landed sweep (they read `seat/<pet>/` there) take it.
-  const home = deps.read(`[[${at.shrine}]] [[${ear}]] ${inboxFilter(at)}`, null) ?? {};
+  const home = deps.read(`[[${at.shrine}]] [prefix[${at.shrine}#/]] [[${ear}]] ${inboxFilter(at)}`, null) ?? {};
   const shrineRec = home[at.shrine] === undefined ? null : recordOf(home[at.shrine]);
   const records = {};
   for (const [t, v] of Object.entries(realm)) if (t !== at.title) records[t] = v;
@@ -250,7 +251,8 @@ export function hearOnce(at, deps, { move = true, said = "" } = {}) {
   // A MSG POURS WHOLE: the entries the msgs name as their cause, read in the wiki the msg door lands them in.
   const named = causesOf({ ...records, ...inbox });
   const causes = named.length === 0 ? {} : (deps.read(named.map((t) => `[[${t}]]`).join(" "), null) ?? {});
-  const pins = pinsOf(at, { stream: streamRec === null ? null : composedText(at.title, streamRec.text, records), shrine: shrineRec === null ? null : String(shrineRec.text ?? ""), records, inbox, causes });
+  const slots = Object.fromEntries(HEARD_SLOTS.map((slot) => [slot, home[`${at.shrine}${slot}`] === undefined ? undefined : String(recordOf(home[`${at.shrine}${slot}`]).text ?? "")]));
+  const pins = pinsOf(at, { stream: streamRec === null ? null : composedText(at.title, streamRec.text, records), shrine: shrineRec === null ? null : String(shrineRec.text ?? ""), slots, records, inbox, causes });
   const was = home[ear] === undefined ? null : cursorOf(recordOf(home[ear]).text);
   const now = Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, markOf(p.text)]));
   if (was === null) {

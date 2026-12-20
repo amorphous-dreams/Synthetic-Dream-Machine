@@ -263,3 +263,14 @@ test("A MSG POURS WHOLE (msg-carries-whole-words): a wire msg's cause holds the 
   assert.doesNotMatch(block, /long tail long tail/, "a sibling's ah hands its first line alone");
   assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 }, "delivered once");
 });
+
+// ear.asks-the.seat, read live 2026-12-20: the shrine record carries its slots as kahea transclusions; each slot rests as its own
+// record (`<shrine>#/kulana`), so a hearing reads the slot there and its text inline only where none stands.
+test("a shrine slot resting as its own record reads there, once", () => {
+  const i = island({ shrine: "<<~ kahea ahu slot=`#/kulana`>>" });
+  i.records.default[`${SHRINE}#/kulana`] = { text: "Open." };
+  hearOnce(at, i.doors);
+  i.records.default[`${SHRINE}#/kulana`].text = "Open.\nthe seat hears";
+  assert.match(hearOnce(at, i.doors).block, new RegExp(`· your shrine · ${SHRINE.replace(/[./]/g, "\\$&")}#/kulana · the seat hears$`));
+  assert.deepEqual(hearOnce(at, i.doors), { block: null, pending: 0 });
+});

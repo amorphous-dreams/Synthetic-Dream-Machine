@@ -1,7 +1,7 @@
 /**
  * mcp-ear — the seat's ear on a Node host (`.claude-plugin/hooks/lares-ear-seat.mjs`, lar:///ha.ka.ba/shrine/spirit/lamplighter
- * ear.asks-the.seat): where the seat serves a summoned stream (`LARES_SUMMONED`), `lares mcp aho` stands ONE session on the house
- * and hands the ear its two doors over it, the held watch and the read. The aho's frame machine never sees it.
+ * ear.asks-the.seat): where the seat serves a summoned stream (`LARES_SUMMONED`), `lares mcp aho` stands the ear's sessions on
+ * the house (one per held watch, one for its reads) and hands the ear its two doors over them. The aho's frame machine never sees it.
  */
 import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -27,36 +27,45 @@ export async function standSeatEar(env: NodeJS.ProcessEnv = process.env): Promis
   const at = summonedOf(env);
   const root = hookHouseRoot(env, surfaceText(env));
   if (at === null || root === null || (await houseAsk()) === null) return null;
-  const asker = await watchAsker();
-  const out = async (callArgs: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
+  // A session answers one call at a time, and a held watch holds its session: each watch stands on a session of its own, and the
+  // reads ride one more that never holds.
+  const sessions = new Map<string, Awaited<ReturnType<typeof watchAsker>>>();
+  const out = async (lane: string, callArgs: Record<string, unknown>): Promise<Record<string, unknown> | null> => {
     for (;;) {
       try {
+        const asker = sessions.get(lane) ?? sessions.set(lane, await watchAsker()).get(lane)!;
         const result = await asker.ask(callArgs);
         // The house closing or moving under the ask (a restart) takes the ask up again once it answers, as `lares watch` does.
         if (result.refusal?.reason !== undefined && HOUSE_GOING.has(result.refusal.reason)) { await asker.retake(); continue; }
         const outcome = readVerbOutcome(result);
         return outcome.ok ? outcome.output : null;
       } catch (error) {
-        if (!houseWent(error)) return null;
-        await asker.retake();
+        if (!houseWent(error) || !sessions.has(lane)) return null;
+        await sessions.get(lane)!.retake();
       }
     }
   };
   const title = (recipe: string | null): string => `lar://${recipe ?? ""}/`;
   const seat = ear.standEar(at, ear.earSocketPath(root, at.address), {
     watch: async ({ recipe, filter, id, asOf }: { recipe: string | null; filter: string; id?: string; asOf?: string }) => {
-      const got = await out({ verb: "watch", params: { title: title(recipe), filter, ...(id ? { id } : {}), ...(asOf ? { "as-of": asOf } : {}) }, surface: "cli" });
+      const got = await out(`watch ${recipe ?? ""}`, { verb: "watch", params: { title: title(recipe), filter, ...(id ? { id } : {}), ...(asOf ? { "as-of": asOf } : {}) }, surface: "cli" });
       return got === null ? null : { band: got["band"], id: got["id"], asOf: got["asOf"] };
     },
     read: async (filter: string, recipe: string | null) => {
-      const got = await out({ verb: "get", params: { title: title(recipe), filter, aperture: "arc", fields: READ_FIELDS }, surface: "cli" });
-      const entries = Array.isArray(got?.["entries"]) ? got["entries"] as Array<{ title: string; fields?: Record<string, unknown> }> : null;
-      return entries === null ? null : Object.fromEntries(entries.map((e) => [e.title, { ...(e.fields ?? {}), text: String(e.fields?.["text"] ?? "") }]));
+      // A read answers by pages: the seat walks each `next` until the last, so a shrine of many entries reads whole.
+      const records: Record<string, unknown> = {};
+      for (let after: unknown = undefined; ;) {
+        const got = await out("read", { verb: "get", params: { title: title(recipe), filter, aperture: "arc", fields: READ_FIELDS, ...(typeof after === "string" ? { after } : {}) }, surface: "cli" });
+        if (!Array.isArray(got?.["entries"])) return null;
+        for (const e of got["entries"] as Array<{ title: string; fields?: Record<string, unknown> }>) records[e.title] = { ...(e.fields ?? {}), text: String(e.fields?.["text"] ?? "") };
+        after = got["next"];
+        if (typeof after !== "string" || after === "") return records;
+      }
     },
   });
   return {
     // The call's own words (its arguments) keep its own ah from echoing back, as the hook's `said` does.
     pour: (call) => seat.ask({ event: "PostToolUse", said: saidOf({ tool_input: call }) }).block,
-    close: () => { seat.close(); void asker.close(); },
+    close: () => { seat.close(); for (const asker of sessions.values()) void asker.close(); },
   };
 }

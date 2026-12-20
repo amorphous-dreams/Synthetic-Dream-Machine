@@ -23,8 +23,8 @@ export const earSocketPath = (root, address) => join(root, "run", "ear", `${crea
 /** The watches the seat stands, one per wiki the hearing reads: the stream's realm, and the shrine's home where it differs. */
 export function watchesOf(at) {
   const realm = `[[${at.title}]] [prefix[${at.shrine}/]] ${inboxFilter(at)}`;
-  const home = `[[${at.shrine}]] ${inboxFilter(at)}`;
-  return at.recipe === null ? [{ recipe: null, filter: `${realm} [[${at.shrine}]]` }] : [{ recipe: at.recipe, filter: realm }, { recipe: null, filter: home }];
+  const home = `[[${at.shrine}]] [prefix[${at.shrine}#/]] ${inboxFilter(at)}`;
+  return at.recipe === null ? [{ recipe: null, filter: `${realm} [[${at.shrine}]] [prefix[${at.shrine}#/]]` }] : [{ recipe: at.recipe, filter: realm }, { recipe: null, filter: home }];
 }
 
 const keyOf = (filter, recipe) => `${recipe ?? ""}\u0000${filter}`;
