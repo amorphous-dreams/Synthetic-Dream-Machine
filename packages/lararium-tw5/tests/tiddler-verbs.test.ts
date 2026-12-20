@@ -26,6 +26,7 @@ import { buildRetiredShellRecord, retiredShellUri, unionRetiredShell } from "@la
 import { CARRIER_TYPE as CARRIER } from "@lararium/mesh/carrier-type";
 import { retractsOf, tombstonesOf, type Consequence } from "@lararium/mesh/family";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { FACE_PROFILE } from "../src/memory-profile.js";
 import { evaluateMeme, placeMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
 import { stampCarrier, verifyBcc } from "@lararium/memetic-frame";
 import {
@@ -1321,7 +1322,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     }
   });
 
-  test("RED: the five mentions a delete says put living memes/tiddlers first and the past last (streams, compaction carries, casts), and the count keeps all", async () => {
+  test("RED: the five mentions a delete says put living memes/tiddlers first and the past last (streams, compaction carries, casts), and the count keeps all; a compaction carry keeps its own kind", async () => {
     const r = await callRig(await rig(), { slug: "notes" });
     const wiki = r.engine.wiki;
     const profile = readFileSync(new URL("../tiddlers-lararium/memory-stage-profile-face.tid", import.meta.url), "utf8").split("\n\n");
@@ -1332,6 +1333,8 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     wiki.addTiddler({ title: "lar:///a.b.c/gone", text: "x" });
     for (const title of [...past, ...living]) wiki.addTiddler({ title, text: "see [[lar:///a.b.c/gone]]" });
     expect(await r.call("delete", { title: "lar:///a.b.c/gone", mu: "pentacle" })).toMatchObject({ mentions: { count: 6, named: [...living, ...past.slice(0, 3)] } });
+    const logs = wiki.filterTiddlers(`[[lar:///ha.ka.ba/memory/hooili/a-1]] [[lar:///ha.ka.ba/memory/stream/iris-1]] +[lares.kind[log],[${FACE_PROFILE}]]`);
+    expect(logs, "a later stream reads the carry, so it never classes as log; CONTROL: a stream does").toEqual(["lar:///ha.ka.ba/memory/stream/iris-1"]);
     // A record's own word decides: one that declares itself past goes last wherever it stands.
     wiki.addTiddler({ title: living[0]!, text: "see [[lar:///a.b.c/gone]]", "memory-kind": "log" });
     expect(await r.call("delete", { title: "lar:///a.b.c/gone", mu: "pentacle" })).toMatchObject({ mentions: { named: [living[1], ...[...past, living[0]].sort()].slice(0, 5) } });

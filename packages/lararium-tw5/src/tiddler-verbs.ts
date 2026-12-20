@@ -148,6 +148,8 @@ import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHoldsHand, wi
 import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "./draft-book.js";
 import { kindIndex, kindOf } from "./memory-kinds.js";
 import { FACE_PROFILE, stageRead } from "./memory-profile.js";
+import { stageTitleOf } from "@lararium/mesh/stage-roots";
+import { COMPACTION_WORD } from "@lararium/mesh/spirit-shrine";
 import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
@@ -3219,14 +3221,18 @@ async function cutOrDry(
 
 /** How many titles that still name a deleted one its answer spells. */
 const MENTIONS_SAID = 5;
+/** Where a compaction's carry rests: a later stream reads it, so it keeps its own kind, and a mentions line still says it after the living. */
+const HOOILI_STAGE = stageTitleOf(`${COMPACTION_WORD}/`);
+
 /**
- * The titles of `named` that read as the past (the memory stage's kind `log`: streams, compaction carries, oracle casts), by the
- * profile this wiki binds or the one the house ships (`memory-kinds`); a record's own `memory-kind` wins in either.
+ * The titles of `named` that read as the past, for the order a mentions line says them alone (it keeps nothing and frees nothing): the
+ * memory stage's kind `log` (streams, oracle casts) by the profile this wiki binds or the one the house ships (`memory-kinds`), a
+ * record's own `memory-kind` winning in either, and every compaction carry.
  */
 function pastAmong(view: EngineWiki, named: readonly string[]): ReadonlySet<string> {
   const fieldsOf = (title: string): Record<string, unknown> | undefined => view.getTiddler(title)?.fields;
   const kinds = ["", FACE_PROFILE].map((profile) => stageRead(fieldsOf, profile)).map(({ schema, profile }) => ({ schema, index: kindIndex(profile, (filter) => view.filterTiddlers(filter)) }));
-  return new Set(named.filter((title) => kinds.some(({ schema, index }) => kindOf(title, fieldsOf(title), schema, index).kind === "log")));
+  return new Set(named.filter((title) => title.startsWith(HOOILI_STAGE) || kinds.some(({ schema, index }) => kindOf(title, fieldsOf(title), schema, index).kind === "log")));
 }
 
 /** WHO STILL NAMES A TITLE THAT LEAVES, over the reader's own view (the house's `lares.mentions`), the records that still live first; it holds no delete back. */
