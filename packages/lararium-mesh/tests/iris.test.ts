@@ -436,3 +436,70 @@ describe("a call belongs to the child that took it", () => {
   });
 });
 
+
+describe("2026 discovery", () => {
+  const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "new-client", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {}, extra: "kept" };
+  test("holds discovery for the first child, replays it after a fall, and preserves request metadata", () => {
+    const s = iris();
+    s.step({ type: "start" });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } } }))).toEqual([]);
+    const discover = toChild(s.step({ type: "child-up" }))[0]!;
+    expect(discover).toMatchObject({ method: "server/discover", params: { _meta: meta } });
+    const answer = { resultType: "complete", supportedVersions: ["2026-07-28"], capabilities: { tools: { listChanged: true } }, ttlMs: 17, cacheScope: "private" };
+    const opened = s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: discover["id"], result: answer } });
+    expect(toClient(opened)[0]).toMatchObject({ id: 1, result: answer });
+    const list = toChild(opened)[0]!;
+    expect(list).toMatchObject({ method: "tools/list", params: { _meta: meta } });
+    s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("a")] } } });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: meta } } }))[0]).toMatchObject({ result: { resultType: "complete", ttlMs: 0, cacheScope: "private", tools: [tool("a")] } });
+    const call = toChild(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "a", _meta: meta } } }))[0]!;
+    expect(call).toMatchObject({ params: { _meta: meta } });
+    s.step({ type: "child-down" });
+    const replay = toChild(s.step({ type: "child-up" }))[0]!;
+    expect(replay).toMatchObject({ method: "server/discover", params: { _meta: meta } });
+    const replayList = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: replay["id"], result: answer } }))[0]!;
+    const changed = toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: replayList["id"], result: { tools: [tool("b")] } } }));
+    expect(changed).toContainEqual({ jsonrpc: "2.0", method: "notifications/tools/list_changed" });
+  });
+  test("answers discovery after a failed first spawn and signals the first catalog without initialized", () => {
+    const s = iris(); s.step({ type: "start" }); s.step({ type: "child-down" });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } } }))[0]).toMatchObject({ result: { resultType: "complete", supportedVersions: ["2026-07-28"], capabilities: { tools: { listChanged: true } } } });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 2, method: "tools/list", params: { _meta: meta } } }))[0]).toMatchObject({ error: { message: HEARTH_SLEEPS } });
+    const discover = toChild(s.step({ type: "child-up" }))[0]!;
+    const list = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: discover["id"], result: { capabilities: {}, supportedVersions: ["2026-07-28"] } } }))[0]!;
+    expect(toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("a")] } } }))).toContainEqual({ jsonrpc: "2.0", method: "notifications/tools/list_changed" });
+  });
+});
+
+describe("discovery fallback and first request", () => {
+  const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "caller", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
+  test("a legacy child declines discovery, receives initialize, and receives it again after respawn", () => {
+    const s = iris(); s.step({ type: "start" });
+    s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } } });
+    const disc = toChild(s.step({ type: "child-up" }))[0]!;
+    const init = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: disc["id"], error: { code: -32601, message: "unknown" } } }))[0]!;
+    expect(init).toMatchObject({ method: "initialize", params: { protocolVersion: "2025-06-18", clientInfo: meta["io.modelcontextprotocol/clientInfo"] } });
+    const initialized = s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: init["id"], result: { capabilities: {} } } });
+    expect(toClient(initialized)[0]).toMatchObject({ id: 1, result: { resultType: "complete", supportedVersions: ["2026-07-28"] } });
+    expect(toChild(initialized).map(x => x["method"])).toEqual(["notifications/initialized", "tools/list"]);
+    s.step({ type: "child-down" });
+    expect(toChild(s.step({ type: "child-up" }))[0]).toMatchObject({ method: "server/discover" });
+  });
+  test("a modern tools/list without discovery establishes readiness and starts the child", () => {
+    const s = iris(); s.step({ type: "start" });
+    expect(toClient(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: meta } } }))).toEqual([]);
+    const discover = toChild(s.step({ type: "child-up" }))[0]!;
+    expect(discover).toMatchObject({ method: "server/discover", params: { _meta: meta } });
+    const list = toChild(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: discover["id"], result: { supportedVersions: ["2026-07-28"], capabilities: {} } } }))[0]!;
+    expect(toClient(s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("one")] } } }))[0]).toMatchObject({ id: 1, result: { tools: [tool("one")], resultType: "complete", ttlMs: 0, cacheScope: "private" } });
+  });
+});
+
+
+test("discovery reaches a child already standing after legacy initialization", () => {
+  const f = fixture().open();
+  const ask = toChild(f.client({ jsonrpc: "2.0", id: 88, method: "server/discover", params: {} }))[0]!;
+  expect(ask).toMatchObject({ method: "server/discover", params: {} });
+  const own = { supportedVersions: ["2026-07-28"], capabilities: { tools: { listChanged: false } }, resultType: "complete", ttlMs: 123, cacheScope: "public" };
+  expect(toClient(f.child({ jsonrpc: "2.0", id: ask["id"], result: own }))).toEqual([{ jsonrpc: "2.0", id: 88, result: own }]);
+});

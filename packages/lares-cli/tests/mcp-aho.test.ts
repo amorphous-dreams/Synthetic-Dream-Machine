@@ -279,3 +279,30 @@ describe("`lares mcp aho` as a process", () => {
     expect(log.text()).toMatch(/lares mcp aho \[-- <child argv/);
   });
 });
+
+describe("Python MCP 2.4.0 child", () => {
+  // Set IRIS_MCP_PYTHON to a Python containing mcp==2.4.0 to run the live interoperability test.
+  const python = process.env["IRIS_MCP_PYTHON"];
+  it.skipIf(!python)("accepts discovery and calls across a child respawn", async () => {
+    const script = `import os, sys\nopen(sys.argv[1], "w").write(str(os.getpid()))\nfrom mcp.server.mcpserver import MCPServer\nm = MCPServer("iris-python-fixture")\n@m.tool()\ndef hello(name: str) -> str:\n    return "hello " + name\nm.run()\n`;
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    host = ahoHost({ argv: [python!, "-c", script, join(dir, "python-pid")], stdin, stdout, stderr, pacing: { firstMs: 5, capMs: 40 } });
+    const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
+    const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
+    const discover = await client.ask({ jsonrpc: "2.0", id: 100, method: "server/discover", params: { _meta: meta } });
+    expect(discover).toMatchObject({ result: { supportedVersions: expect.arrayContaining(["2026-07-28"]) } });
+    await log.heard(/child-standing generation=1\b/);
+    const listed = await client.ask({ jsonrpc: "2.0", id: 101, method: "tools/list", params: { _meta: meta } });
+    expect(listed).toMatchObject({ result: { resultType: "complete", tools: [{ name: "hello" }] } });
+    const call = await client.ask({ jsonrpc: "2.0", id: 102, method: "tools/call", params: { _meta: meta, name: "hello", arguments: { name: "owl" } } });
+    expect(call).toMatchObject({ result: { content: [{ text: "hello owl" }] } });
+    const first = Number(readFileSync(join(dir, "python-pid"), "utf8"));
+    process.kill(first, "SIGKILL");
+    await log.heard(/child-standing generation=2\b/);
+    const second = Number(readFileSync(join(dir, "python-pid"), "utf8"));
+    expect(second).not.toBe(first);
+    const again = await client.ask({ jsonrpc: "2.0", id: 103, method: "tools/call", params: { _meta: meta, name: "hello", arguments: { name: "again" } } });
+    expect(again).toMatchObject({ result: { content: [{ text: "hello again" }] } });
+    stdin.end();
+  }, 20000);
+});
