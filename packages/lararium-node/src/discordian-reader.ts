@@ -26,7 +26,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/noosphere-boot#/law-of-5s
  */
 
-import { execFileSync } from "node:child_process";
+import { childEnds } from "@lararium/mesh/node";
 import { discordianDate, discordianDateString, discordianStamp } from "./discordian-date.js";
 
 /** Where the prose came from. A caller reporting a date should say which. */
@@ -57,9 +57,9 @@ export function readDdate(format?: string, when?: Date): string | null {
   if (format) args.push(`+${format}`);
   if (when) args.push(String(when.getDate()), String(when.getMonth() + 1), String(when.getFullYear()));
   try {
-    // LIVENESS: the external ddate process may hang without an exit event.
-    const out = execFileSync("ddate", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 2_000 });
-    const line = out.trim();
+    const r = childEnds("ddate", args, { stdio: ["ignore", "pipe", "ignore"] });
+    if (r.status !== 0) return null;
+    const line = r.stdout.trim();
     // ddate answers an out-of-range date on stdout rather than by exiting non-zero, so the refusal
     // reads as text and would otherwise sail through as a date.
     return line.length > 0 && !/invalid date/i.test(line) ? line : null;

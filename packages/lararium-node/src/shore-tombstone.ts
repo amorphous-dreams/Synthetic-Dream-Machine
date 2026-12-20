@@ -15,7 +15,7 @@
  * WALLED: each git run sets every key that can name a program to a value that runs none, drops the caller's `GIT_*`, reads
  * no global or system config, and bounds its wait.
  */
-import { spawnSync } from "node:child_process";
+import { childEnds } from "@lararium/mesh/node";
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
@@ -39,7 +39,7 @@ function gitIn(top: string): Git {
     env["GIT_CONFIG_GLOBAL"] = "/dev/null";
     env["GIT_CONFIG_NOSYSTEM"] = "1";
     const walls = [...WALLED, `safe.directory=${top}`].flatMap((kv) => ["-c", kv]);
-    const r = spawnSync("git", ["--no-pager", ...walls, ...args], { cwd: top, env, encoding: "utf8", timeout: 5000, maxBuffer: 1 << 24, stdio: ["ignore", "pipe", "ignore"] });
+    const r = childEnds("git", ["--no-pager", ...walls, ...args], { cwd: top, env, maxBuffer: 1 << 24, stdio: ["ignore", "pipe", "ignore"] });
     return { ok: r.status === 0 && r.error === undefined, stdout: r.stdout ?? "" };
   };
 }

@@ -188,7 +188,9 @@ export const HUM_HOOKS = Object.freeze({
   SessionEnd: fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs", import.meta.url)),
   PostCompact: fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-postcompact-hook.mjs", import.meta.url)),
 });
+// clockless: H — the harness runs a hook under its own `timeout` field and demands one; the harness decides.
 const hearing = () => [{ hooks: [{ type: "command", command: `node ${JSON.stringify(HEAR_HOOK)}`, timeout: 20 }] }];
+// clockless: H — the harness decides this hook field too.
 const humming = (script) => [{ hooks: [{ type: "command", command: `node ${JSON.stringify(script)} --summoned`, timeout: 10 }] }];
 export const EWER_SETTINGS = { hooks: { PostToolUse: hearing(), UserPromptSubmit: hearing(), Stop: hearing(), SessionEnd: humming(HUM_HOOKS.SessionEnd), PostCompact: humming(HUM_HOOKS.PostCompact) } };
 

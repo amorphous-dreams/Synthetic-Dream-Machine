@@ -11,7 +11,7 @@ import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { diskGaugeOf, dockerDfOf, duOf, gitObjectsOf, DISK_KINDS } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 
 function run(cmd, args, cwd) {
-  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024, timeout: 10 * 60 * 1000 });
+  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   if (r.error) throw new Error(r.error.code === 'ENOENT' ? `${cmd} absent here` : r.error.message);
   if (r.status !== 0) throw new Error((r.stderr || `${cmd} exit ${r.status}`).trim().split('\n').at(-1));
   return r.stdout;

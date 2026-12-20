@@ -175,6 +175,7 @@ export function repoItems(repo: string, d: Declared = declared(repo), textOf: Te
       // A hook the checkout carries for every Claude session it hosts (the operator's, a summoned body's): its `command` runs
       // the tree's own script through the project dir the harness names, so the hook travels with the tree into every bench.
       case "claude-hook": {
+        // clockless: H — the harness runs a hook under its own `timeout` field; the catalog carries it and the harness decides.
         const command = { type: "command", command: str(s, "command"), timeout: Number(s["timeout"] ?? 10) };
         const placing = typeof s["matcher"] === "string" ? { matcher: s["matcher"] } : {};
         return item("repo", s, path, { transform: claudeHook(str(s, "event"), str(s, "script"), command, placing), foreign: jsonForeign });

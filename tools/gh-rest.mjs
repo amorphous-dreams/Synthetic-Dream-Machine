@@ -60,7 +60,7 @@ export function curlGet(path, { env = process.env, exec = execFileSync } = {}) {
   const token = env.GITHUB_TOKEN || env.GH_TOKEN || "";
   const out = exec("curl", ["-sS", "--max-time", "50", "-D", "-", "-H", "Accept: application/vnd.github+json", "-H", "X-GitHub-Api-Version: 2022-11-28",
     ...(token ? ["-H", `Authorization: Bearer ${token}`] : []), "-w", "\n%{http_code}", `https://api.github.com/${path}`],
-  { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
+  { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
   const at = out.lastIndexOf("\n");
   const code = Number(out.slice(at + 1));
   let text = out.slice(0, at), headers = "";

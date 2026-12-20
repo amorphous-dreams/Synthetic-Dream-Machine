@@ -152,7 +152,7 @@ export async function peerPidsOf(sock: Socket): Promise<number[] | null> {
   const own = inodeOf(sock);
   if (own === null) return null;
   const table = await new Promise<string | null>((resolve) => {
-    execFile("ss", ["-xpH"], { encoding: "utf8", timeout: 2_000, maxBuffer: 16 * 1024 * 1024 }, (err, out) => resolve(err ? null : out));
+    execFile("ss", ["-xpH"], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 }, (err, out) => resolve(err ? null : out));
   });
   return table === null ? null : peerPidsIn(table, own);
 }

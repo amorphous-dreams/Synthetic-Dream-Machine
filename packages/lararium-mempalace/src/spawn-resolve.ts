@@ -33,8 +33,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import { spawnSync } from "node:child_process";
-import { repoRoot } from "@lararium/mesh/node";
+import { childEnds, repoRoot } from "@lararium/mesh/node";
 
 let _python: string | null | undefined;
 
@@ -47,12 +46,7 @@ export function laresVenvPython(): string {
 /** Whether an interpreter can actually IMPORT mempalace — the only question a spawn cares about. */
 function holdsMempalace(python: string, submoduleRoot: string): boolean {
   try {
-    const r = spawnSync(python, ["-c", "import mempalace"], {
-      // LIVENESS: the external interpreter can hang without reporting an exit.
-      timeout: 20_000,
-      stdio: "ignore",
-      env: { ...process.env, PYTHONPATH: submoduleRoot },
-    });
+    const r = childEnds(python, ["-c", "import mempalace"], { stdio: "ignore", env: { ...process.env, PYTHONPATH: submoduleRoot } });
     return r.error === undefined && r.status === 0;
   } catch {
     return false;
