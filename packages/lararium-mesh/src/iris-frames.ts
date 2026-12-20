@@ -1,5 +1,6 @@
 /** MCP frame details kept apart from Iris's transport-independent state machine. */
 export const MODERN_VERSION = "2026-07-28";
+export const SUBSCRIPTION_KEY = "io.modelcontextprotocol/subscriptionId";
 export const VERSION_KEY = "io.modelcontextprotocol/protocolVersion";
 export const INFO_KEY = "io.modelcontextprotocol/clientInfo";
 export const CAPS_KEY = "io.modelcontextprotocol/clientCapabilities";
@@ -30,3 +31,8 @@ export const legacyAnswer = (result: FrameObject | null, params: unknown): Frame
   const caps = frameObject(base["capabilities"]) ? base["capabilities"] : {};
   return { ...base, capabilities: { ...caps, tools: { ...(frameObject(caps["tools"]) ? caps["tools"] : {}), listChanged: true } } };
 };
+
+/** Active listen requests belong to the client session, across child generations. */
+export type SubscriptionId = string | number;
+export interface IrisSubscription { id: SubscriptionId; tools: boolean }
+export const subscriptionTable = (): Map<string, IrisSubscription> => new Map();
