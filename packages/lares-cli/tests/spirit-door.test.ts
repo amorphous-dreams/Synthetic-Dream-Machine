@@ -2455,6 +2455,16 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
     expect(text).not.toMatch(/\bbeats?\b/);
   });
 
+  test("RED: an arm carries no mark of its own, so the stream its line names (`bearing=`) takes its ah, never the shrine root", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    weaveStage();
+    const r = await run(argv(["ah", "lares-alpha"], { bearing: "alpha.reads.cold" }), { stdin: async () => "an arm's step" });
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    const puts = h.calls.filter((c) => c.verb === "tiddler-put").map((c) => String(c.args["title"]));
+    expect(puts.filter((title) => title.startsWith(`${OWN}/ah/`))).toHaveLength(1);
+    expect(puts.filter((title) => title.startsWith(`${URI}/ah/`))).toEqual([]);
+  });
+
   test("RED: a summoned body's bare ah lands in its own stream, and the weave leaves its own stream's ahs out", async () => {
     vi.stubEnv("LARES_SUMMONED", "lares-alpha@lar://forge/ha.ka.ba/shrine/spirit/lares-alpha/alpha.reads.cold");
     weaveStage();
