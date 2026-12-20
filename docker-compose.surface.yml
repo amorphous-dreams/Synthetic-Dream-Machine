@@ -337,6 +337,11 @@ services:
       - type: bind
         source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/lock
         target: /lar/lock
+      # THE EAR'S RUN DIR: each body's seat listens at /lar/run/ear/<digest>.sock (lares-ear-seat.mjs); the forge's /lar holds no
+      # run dir its user may write, so the host's $LARES_HOUSE/run/ear binds there, writable, never a tmpdir.
+      - type: bind
+        source: ${LARES_HOUSE:?set LARES_HOUSE to the host house root (absolute)}/run/ear
+        target: /lar/run/ear
       - type: bind
         source: ${LARES_FORGE_CHECKOUT:-.}
         target: /checkout
