@@ -117,6 +117,16 @@ export function argSpokenOn(line: HasLine, surface: AffordSurface, omitted: Read
   return !boundInside(line) && argOnSurface(line, surface, omitted);
 }
 
+/**
+ * Whether a card answers a wiki named whole (`title=lar://<wiki>/`) with the words a call carries. Its `title` line says so:
+ * `whole/alone` with nothing beside it, `whole/text` beside the args it lists.
+ */
+export function answersWhole(takes: readonly HasLine[], said: Readonly<Record<string, unknown>>): boolean {
+  const beside = takes.find((r) => r.entity === "arg" && r.name === "title")?.params["whole"];
+  if (beside === undefined) return false;
+  return beside === "alone" || beside.split(",").some((n) => said[n.trim()] !== undefined && said[n.trim()] !== "");
+}
+
 /** One slot's lines on one surface, each a plain object carrying what that surface spells. */
 export function linesOf(textOf: TextOf, address: string, slot: string, surface: AffordSurface): Array<Record<string, unknown>> {
   const skin = skinLine(skinLines(textOf, address), surface);

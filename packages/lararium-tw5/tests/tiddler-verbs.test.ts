@@ -1560,7 +1560,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
       const out = await rename({ ...A, title: MEME, to }, ctx(sees));
       expect(out).toMatchObject({ decision: "refused", refusal: "rename-target-stands", withheld: 1 });
       expect(String(out["why"])).not.toContain(`${to}#/a`);
-      expect(String(out["why"])).toMatch(/1 title .*lares wiki status recipe=default/);
+      expect(String(out["why"])).toMatch(/1 title .*lares wiki status title=lar:\/\/\/`/);
       expect(out["consequence"] as Consequence).toMatchObject({ refusals: [], versions: { [`${to}#/a`]: null } });
       expect(String((await rename({ ...A, title: MEME, to }, ctx()))["why"])).toContain(`lares delete title="${to}#/a"`);
     }
@@ -3439,6 +3439,58 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/memory/stream/]]"), "nothing landed").toEqual(before);
     // CONTROL: the handed-back call runs.
     expect(await reactor({ verb: "msg", params: { stream: "tern", note: "kept" } }, ctx())).toMatchObject({ recipe: "default", stream: "tern" });
+  });
+
+  test("RED: the render, parse, projection and floor cards read their wiki from the address: a spoken recipe= refuses with the same line run whole", async () => {
+    const r = await callRig(await rig(), { slug: "shelf" });
+    const cards = ["engine.wiki.renders", "engine.wiki.parses", "engine.meme.projects", "engine.floor.pins"];
+    for (const card of cards) seatCanon(r.engine, `lar:///${card}`, { "$origin-bag": CANON });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "shelf") }, { title: islandLabelTitle("worn", "default") }]);
+    const reactor = makeCallReactor(r.table, { ...tiddlerCallSource(r.opts, () => null), islandBook: () => book });
+    /** A terminal's line as the dispatcher binds it: the door's words with its positionals, then the named params. */
+    const line = (words: string[], params: Record<string, unknown>) => reactor({ words, params, surface: "cli", bind: true }, ctx());
+    const refused = async (ask: Promise<unknown>, reason = "recipe-unspoken"): Promise<string> => {
+      const err = await ask.then(() => null, (e: unknown) => e) as CallRefusal;
+      expect(err?.reason).toBe(reason);
+      return String(err.cure);
+    };
+    // The title a caller wrote bare stays in the line handed back, and so does a door's own step.
+    expect(await refused(line(["wiki", "render", "My Note"], { recipe: "shelf", form: "html" }))).toBe("lares wiki render form=html title='lar://shelf/#My%20Note'");
+    expect(await refused(line(["wiki", "render"], { recipe: "shelf", text: "{{T}}" }))).toBe("lares wiki render text='{{T}}' title=lar://shelf/");
+    expect(await refused(line(["wiki", "parse", "My Note"], { recipe: "default" }))).toBe("lares wiki parse title='My Note'");
+    expect(await refused(line(["vessel", "floor", "status"], { title: "lar:///a.b.c/x", cid: "c", recipe: "shelf" }))).toBe("lares vessel floor status title=lar://shelf/a.b.c/x cid=c");
+    expect(await refused(line(["meme", "project", "lar:///a.b.c/x"], { to: "html", recipe: "shelf", bag: "b" }))).toBe("lares meme project to=html bag=b title=lar://shelf/a.b.c/x");
+    expect(await refused(line(["meme", "project", "notes/x.mem"], { to: "html", recipe: "shelf" })), "a file keeps its path").toBe("lares meme project to=html title=notes/x.mem");
+
+    // The old word for an address, and the old seat of a workspace filter, come back the same way.
+    expect(await refused(reactor({ verb: "lar:///engine.meme.projects", params: { uri: "lar:///a.b.c/x", to: "md" }, surface: "mcp" }, ctx()), "param-unknown")).toBe('act(address="lar:///engine.meme.projects", args={"to":"md","title":"lar:///a.b.c/x"})');
+    expect(await refused(reactor({ verb: "lar:///engine.meme.projects", params: { uri: "lar:///a.b.c/x", to: "md", recipe: "shelf" }, surface: "mcp" }, ctx()))).toBe('act(address="lar:///engine.meme.projects", args={"to":"md","title":"lar://shelf/a.b.c/x"})');
+    expect(await refused(line(["wiki", "render", "[tag[x]]"], { output: "workspace", recipe: "shelf" }))).toBe("lares wiki render output=workspace filter='[tag[x]]' title=lar://shelf/");
+    expect(await refused(line(["wiki", "render", "[tag[x]]"], { output: "workspace", title: "lar://shelf/" }), "param-unknown")).toBe("lares wiki render output=workspace title=lar://shelf/ filter='[tag[x]]'");
+
+    // CONTROL: the lines handed back bind, each to the wiki its address names.
+    const bound = async (words: string[], params: Record<string, unknown>) => (await line(words, params) as { params: Record<string, unknown> }).params;
+    expect(await bound(["wiki", "render"], { title: "lar://shelf/#My%20Note" })).toMatchObject({ title: "My Note", recipe: "shelf" });
+    expect(await bound(["wiki", "render"], { title: "lar://shelf/", text: "{{T}}" })).toEqual({ text: "{{T}}", recipe: "shelf" });
+    expect(await bound(["wiki", "render"], { title: "lar://shelf/", filter: "[tag[x]]", output: "workspace" })).toMatchObject({ recipe: "shelf", filter: "[tag[x]]" });
+    expect(await bound(["vessel", "floor"], { step: "status", title: "lar://shelf/a.b.c/x", cid: "c" })).toMatchObject({ title: "lar:///a.b.c/x", recipe: "shelf" });
+    expect(await bound(["meme", "project"], { title: "lar://shelf/a.b.c/x", to: "md", bag: "b" })).toEqual({ title: "lar:///a.b.c/x", recipe: "shelf", to: "md", bag: "b" });
+    // A card that never says so still refuses a wiki named whole, and a render of one with no span asks for its source.
+    await expect(reactor({ verb: "delete", params: { title: "lar://shelf/" } }, ctx())).rejects.toMatchObject({ reason: "address-names-a-wiki" });
+    await expect(line(["wiki", "render"], { title: "lar://shelf/" })).rejects.toMatchObject({ reason: "address-names-a-wiki" });
+  });
+
+  test("RED: a door run straight reads a whole wiki's address too: the survey and a span answer in the wiki it names", async () => {
+    const named = await rig();
+    named.engine.wiki.addTiddler({ title: "Sign", text: "the shelf speaks" });
+    const r = await callRig(named, { slug: "shelf" });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    expect(await makeWikiRenderReactor(r.opts)({ title: "lar://shelf/", text: "{{Sign}}" }, ctx())).toMatchObject({ recipe: "shelf", text: "the shelf speaks" });
+    expect(await makeWikiRenderReactor(r.opts)({ title: "lar:///", text: "here" }, ctx())).toMatchObject({ recipe: "default", text: "here" });
+    expect(await makeWikiStatusReactor(r.opts)({ title: "lar://shelf/" }, ctx())).toMatchObject({ recipe: "shelf" });
+    expect(await makeWikiStatusReactor(r.opts)({ title: "lar:///" }, ctx())).toMatchObject({ recipe: "default" });
+    await expect(makeWikiRenderReactor(r.opts)({ title: "lar://shelf/" }, ctx())).rejects.toMatchObject({ reason: "address-names-a-wiki" });
   });
 
   test("WELD: every canon carrier finds a registered reactor, an acts/ entry, handler/host or handler/seat; every seat names a carrier canon holds", async () => {

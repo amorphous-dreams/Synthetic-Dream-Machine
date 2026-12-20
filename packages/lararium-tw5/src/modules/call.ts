@@ -73,7 +73,7 @@ import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js
 import type { TW5Instance } from "../types/tiddlywiki.js";
 import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
 import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
-import { argOnSurface, boundInside, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
+import { argOnSurface, answersWhole, boundInside, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
 import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
@@ -695,38 +695,82 @@ const homeWords = (home: string, named: string): string =>
     ? `it works in the caller's own wiki, and what it records lands there${named === home || named === "" ? "" : `, never in ${named}; nothing landed, and the same call without the word lands at home`}`
     : `it reads the wiki ${home} alone${named === home || named === "" ? "" : `, never ${named}; nothing ran, and the same call without the word reads ${home}`}`;
 
+/** The door a word opens and the lines it takes; null where the stack routes none. */
+function takesOf(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>): { readonly address: string; readonly carrier: string; readonly takes: readonly HasLine[] } | null {
+  // A title beside a filter names the wiki alone, so the filter picks the door.
+  const { title: _title, ...untitled } = params;
+  try {
+    const door = resolveCall(reader, word, params["filter"] === undefined ? params : untitled);
+    return { ...door, takes: takesLines(reader.textOf, door.carrier) };
+  } catch { return null; }
+}
+
+/** Whether the card a word opens answers a wiki named whole with the words this call carries (`whole/` on its `title` line). */
+export function wholeAnswered(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>): boolean {
+  const door = takesOf(reader, word, params);
+  return door !== null && answersWhole(door.takes, params);
+}
+
 /**
  * THE ADDRESS NAMES THE WIKI, AND A DOOR WHOSE CARD SAYS SO TAKES NO WORD BESIDE IT: where the carrier's `recipe` line reads
  * `rides/inside`, the fold alone sets that param, so a caller who spoke it gets one line back, the same call with the wiki in its
  * title, spelled as the caller's own surface runs it. Asked before the fold runs; null where the door still takes the word.
+ *
+ * AN ARG THAT TOOK A NEW WORD HEARS ITS OLD ONE THE SAME WAY: `was/uri` on an arg line names the word it left behind, and
+ * `was/seat-1 with/output` a first seat it left where `output` rides. `seated` holds a terminal line's positionals past the door's
+ * words, so the line handed back keeps the title a caller wrote bare.
  */
-export function recipeUnspoken(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface, addressed: CallSpeech, sigil = false, file = ""): CallRefusal | null {
-  if (params["recipe"] === undefined) return null;
-  // A title beside a filter names the wiki alone, so the filter picks the door.
-  const { title: _title, ...untitled } = params;
-  let door: { address: string; carrier: string };
-  try { door = resolveCall(reader, word, params["filter"] === undefined ? params : untitled); } catch { return null; }
-  const wiki = takesLines(reader.textOf, door.carrier).find((r) => r.name === "recipe" && boundInside(r));
-  if (wiki === undefined) return null;
+export function recipeUnspoken(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface, addressed: CallSpeech, sigil = false, file = "", seated: readonly string[] = []): CallRefusal | null {
+  const door = takesOf(reader, word, params);
+  if (door === null) return null;
+  const args = door.takes.filter((r) => r.entity === "arg");
+  const left = args.find((r) => {
+    const was = r.params["was"] ?? "", beside = r.params["with"];
+    if (was === "" || params[r.name] !== undefined || (beside !== undefined && params[beside] === undefined)) return false;
+    return was === "seat-1" ? seated[0] !== undefined : params[was] !== undefined && !args.some((o) => o.name === was);
+  });
+  const wiki = params["recipe"] === undefined ? undefined : args.find((r) => r.name === "recipe" && boundInside(r));
+  if (wiki === undefined && left === undefined) return null;
+  const said: Record<string, unknown> = { ...params };
+  let moved = "";
+  if (left !== undefined) {
+    const was = left.params["was"]!;
+    if (was !== "seat-1") { said[left.name] = said[was]; delete said[was]; }
+    moved = was === "seat-1" ? `reads ${left.name}= by its own word` : `takes no param "${was}"; the word reads ${left.name}=`;
+  }
+  const placed = new Set<string>();
+  for (const [at, value] of seated.entries()) {
+    const seat = at === 0 && left?.params["was"] === "seat-1" ? left : args.find((r) => r.params["seat"] === String(at + 1));
+    if (seat === undefined || said[seat.name] !== undefined) continue;
+    said[seat.name] = value;
+    if (seat.name !== "title" && seat !== left) placed.add(seat.name);
+  }
   // A CARD THAT WORKS IN ONE WIKI takes no address for it: the word leaves the call, and one that named another wiki hears so.
-  const home = wiki.params["rides"] === "home" ? wiki.params["default"] ?? "default" : null;
-  const { recipe, ...bareOfWiki } = params;
-  const said = home === null ? addressed(params) : bareOfWiki;
+  const home = wiki?.params["rides"] === "home" ? wiki.params["default"] ?? "default" : null;
+  const { recipe, ...bareOfWiki } = said;
+  const titled = args.find((r) => r.name === "title");
+  // A title that names a host file keeps its path: the address the file declares picks its wiki.
+  const aFile = titled?.params["takes"] === "address-or-file" && typeof said["title"] === "string" && !said["title"].includes("lar:");
+  let call = wiki === undefined ? said : home !== null || aFile ? bareOfWiki : addressed(said);
+  if (wiki !== undefined && home === null && titled?.params["whole"] === "alone" && call["title"] === undefined) call = { title: "lar:///", ...call };
   const own = skinLine(skinLines(reader.textOf, door.carrier), surface);
   const spells = own?.params["spells"] ?? bare(door.address);
   let line: string;
-  if (sigil || (surface !== "cli" && surface !== "mcp")) line = wholeCall(word, said);
-  else if (surface === "cli") line = terminalLine(spells, Object.entries(said).map(([k, v]) => [spellArg("cli", k, own), String(sigilArg(v))] as const), file);
-  else if (spells.startsWith("act ")) line = `act(address=${JSON.stringify(door.address)}${Object.keys(said).length === 0 ? "" : `, args=${JSON.stringify(said)}`})`;
+  if (sigil || (surface !== "cli" && surface !== "mcp")) line = wholeCall(word, call);
+  else if (surface === "cli") line = terminalLine([spells, ...[...placed].map((n) => shellValue(String(call[n])))].join(" "), Object.entries(call).filter(([k]) => !placed.has(k)).map(([k, v]) => [spellArg("cli", k, own), String(sigilArg(v))] as const), file);
+  else if (spells.startsWith("act ")) line = `act(address=${JSON.stringify(door.address)}${Object.keys(call).length === 0 ? "" : `, args=${JSON.stringify(call)}`})`;
   else {
     const names = SEAT_WRITE_ARGS[door.address] ?? SEAT_READ_ARGS;
-    const named = Object.entries(said).filter(([k]) => names.has(k)).map(([k, v]) => `${spellArg("mcp", k, own)}=${seatValue(v)}`);
-    const more = Object.fromEntries(Object.entries(said).filter(([k]) => !names.has(k)));
+    const named = Object.entries(call).filter(([k]) => names.has(k)).map(([k, v]) => `${spellArg("mcp", k, own)}=${seatValue(v)}`);
+    const more = Object.fromEntries(Object.entries(call).filter(([k]) => !names.has(k)));
     line = `${spells}(${[...named, ...(Object.keys(more).length === 0 ? [] : [`params=${JSON.stringify(more)}`])].join(", ")})`;
   }
-  if (home !== null) return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; ${homeWords(home, String(recipe).trim())}`, line);
+  if (wiki === undefined) return new CallRefusal("param-unknown", `${spells} ${moved}`, line);
+  const also = moved === "" ? "" : `, and it ${moved}`;
+  if (home !== null) return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; ${homeWords(home, String(recipe).trim())}${also}`, line);
+  if (aFile) return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; a file reads at the address it declares, and that address in title= names any other wiki${also}`, line);
   const kept = file === "" ? "" : `; keep file=${file} as it stands and change only title=`;
-  return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; the address in title= names the wiki${kept}`, line);
+  return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; the address in title= names the wiki${also}${kept}`, line);
 }
 
 /**

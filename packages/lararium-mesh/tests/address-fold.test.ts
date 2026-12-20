@@ -8,7 +8,7 @@ import { describe, expect, test } from "vitest";
 import { addressedParams, addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
 import { HANDLE_WORD, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
-import { wikiTitle } from "../src/wiki-title.js";
+import { namesWholeWiki, wikiTitle } from "../src/wiki-title.js";
 
 const STREAM = "ha.ka.ba/shrine/spirit/talos-sprite-awakens/talos.crest.hears-ci";
 const HOSTLESS = `lar:///${STREAM}`;
@@ -20,6 +20,19 @@ describe("an absolute title reads in the space its island word binds", () => {
     expect(foldAddressParams({ title: `lar://forge/${STREAM}` }, BOOK)).toEqual({ params: { title: HOSTLESS, recipe: "forge" } });
     expect(foldAddressParams({ title: `lar://default/${STREAM}`, append: "a line" }, BOOK)).toEqual({ params: { title: HOSTLESS, recipe: "default", append: "a line" } });
     expect(foldAddressParams({ title: `lar://forge/${STREAM}#/intent` }, BOOK)).toEqual({ params: { title: `${HOSTLESS}#/intent`, recipe: "forge" } });
+  });
+
+  test("a card that answers a whole wiki hears it alone: the bare address picks the wiki, `lar:///` picks here, and no other call moves", () => {
+    const whole = { whole: true };
+    expect(foldAddressParams({ title: "lar://forge/" }, BOOK, whole)).toEqual({ params: { recipe: "forge" } });
+    expect(foldAddressParams({ title: "lar:///" }, BOOK, whole)).toEqual({ params: { recipe: "default" } });
+    expect(foldAddressParams({ title: "lar://forge/", text: "{{T}}" }, BOOK, whole)).toEqual({ params: { text: "{{T}}", recipe: "forge" } });
+    expect(foldAddressParams({ title: "lar://elsewhere/" }, BOOK, whole).refusal?.reason).toBe("address-out-of-reach");
+    expect(foldAddressParams({ title: `lar://forge/${STREAM}` }, BOOK, whole)).toEqual({ params: { title: HOSTLESS, recipe: "forge" } });
+    const reach = { book: BOOK, faces: { mara: "default" } };
+    expect(spokenParams({ recipe: "forge", text: "x" }, { ...reach, whole: true })).toEqual({ title: "lar://forge/", text: "x" });
+    expect(["lar://notes/", "forge:lar:///", "lar:///"].every(namesWholeWiki)).toBe(true);
+    expect(["lar://notes/#Room", HOSTLESS, "lar://notes", "Room 4", undefined].some(namesWholeWiki)).toBe(false);
   });
 
   test("a recipe naming another space refuses as crossed; an unbound word refuses as out of reach", () => {

@@ -142,10 +142,9 @@ ANALYZE_LENS_READS = {
 # and the canonical hash a write hands back as `base`. `meme_project` renders the meme the island holds to a target (`md` ·
 # `html` · `tid` · `json`) — the TARGET rides as a parameter, never a suffix on the verb. A VERB DECLARES ITS SEAT: the CLI's
 # `meme normalize` and `meme check` run LOCAL over a file with no daemon, so the seat holds no handler for them, and the
-# fixture names that allowance as `local_seat`. THE CONTAINER LAW: exactly one of `recipe`/`bag` names where a seat act reads
-# or lands; neither, or both, refuses as `no-container` before the wire. `recipe: "default"` names the host's ANCHOR
-# (@daemon's own wiki; never "the active wiki"); `recipe: <slug>` = an edit AS that wiki (its writable bag, or the face's
-# `personal` layer of it without a writer's seat); `bag: <slug>` = a residency placement (fails loud if the island cannot
+# fixture names that allowance as `local_seat`. THE CONTAINER LAW: the address in `title` names the wiki, and the vessel's bind
+# hands each act the `recipe` it folds to: `default` the host's ANCHOR (@daemon's own wiki; never "the active wiki"), a slug an
+# edit AS that wiki (its writable bag, or the face's `personal` layer of it without a writer's seat); `bag: <slug>` = a residency placement (fails loud if the island cannot
 # write it; a house canon bag from this seat refuses `seat-canon-reach`). Slugs ride BARE (`sdm`, `lares`), carried
 # as written. Every act rides `lares_uds.call` to the @daemon — never a store (the single-writer law).
 
@@ -154,7 +153,7 @@ ANALYZE_LENS_READS = {
 # mirrors `lares wiki render|status`. The record verbs themselves (`get` · `put` · `delete` · `rename`) ride the seat's own
 # tools straight to the vessel's `call` (`fixtures/tiddler-door-answers.json` welds both skins to one table).
 # A record read names its wiki in the title (`lar:///…` the worn face's daemon wiki, `lar://<wiki>/…` another); an engine read takes
-# `recipe="default"` for that daemon wiki and `recipe=<slug>` for any wiki that face reaches (one it hosts, or one
+# the same address, and a wiki named whole (`title="lar://<wiki>/"`) beside a `text` span or a layer survey, for any wiki that face reaches (one it hosts, or one
 # shared to it), each answered in that wiki's own engine; a wiki the face reaches none of refuses `wiki-unreached`.
 
 # THE DISCORDIAN CALENDAR (lar:///oracle.calendar.dates) — `ddate`, the seat's act for the `ddate` verb every vessel answers
@@ -1370,19 +1369,22 @@ def build_mcp(coordinator: LaresCoordinator):
             args["after"] = after
         return _meme_wire("meme-list", args)
 
-    def meme_project(uri: str, to: str, recipe: "str | None" = None, bag: "str | None" = None) -> dict:
-        """Render the meme the island holds at its `lar:` `uri` to a target — mirrors `lares meme project
-        <uri> --to <target>`. `to` names the target: `md` (the submission markdown) · `html` · `tid` · `json`;
-        the target rides as a parameter, never a suffix on the verb. The canonical carrier text itself reads
-        through `get(title=<uri>, aperture="arc")`, whose address names its wiki: `lar:///ha.ka.ba/lares/api/pono/meme`
-        here, `lar://herm/ha.ka.ba/herm/operator-environment` in herm. This door reads `uri` hostless and folds no wiki
-        word: exactly one of `recipe` (the wiki's word; `"default"` names the @daemon's own wiki) / `bag` (one layer)
-        names where to read; neither, or both, refuses as `no-container`. Slugs ride bare. Returns {uri, to, text, contentType, meta?} — `meta` rides beside `text` for `md` (the `.md.meta` sidecar; the pair is one carrier in two files). Deterministic
-        and clock-free — currency proves by re-projecting, never by a stamp. Rides the @daemon wire."""
+    def meme_project(title: "str | None" = None, to: str = "", recipe: "str | None" = None, bag: "str | None" = None,
+                     uri: "str | None" = None) -> dict:
+        """Render the meme the island holds at its address to a target — mirrors `lares meme project <address> to=<target>`.
+        `to` names the target: `md` (the submission markdown) · `html` · `tid` · `json`; the target rides as a parameter,
+        never a suffix on the verb. THE ADDRESS NAMES THE WIKI: `title="lar:///ha.ka.ba/lares/api/pono/meme"` projects here and
+        `title="lar://herm/ha.ka.ba/herm/operator-environment"` in herm; `bag` beside it picks one layer of that wiki's stack. The
+        canonical carrier text itself reads through `get(title=<address>, aperture="arc")`. Returns {uri, to, text, contentType, meta?}
+        — `meta` rides beside `text` for `md` (the `.md.meta` sidecar; the pair is one carrier in two files). Deterministic and
+        clock-free — currency proves by re-projecting, never by a stamp. Rides the @daemon wire."""
+        # The vessel binds this act: it sets `recipe` from the address, and a floor cut before the card said `title` binds `uri`.
+        named = title or uri
+        if not named:
+            raise SeatArgumentRefused("meme_project: `title` names the meme by its address")
         if to not in PROJECT_TARGETS:
             raise SeatArgumentRefused(f"meme_project: `to` must be one of {list(PROJECT_TARGETS)}, got {to!r}")
-        args: dict = {**_meme_container("meme_project", recipe, bag), "uri": uri, "to": to}
-        return _meme_wire("meme-project", args)
+        return _meme_wire("meme-project", {"recipe": recipe or "default", **({"bag": bag} if bag else {}), "uri": named, "to": to})
 
     # ── THE TIDDLER DOOR — `get`, `put`, `delete` and `rename` over one record, `wiki_*` over the wiki's own engine ──
 
@@ -1408,7 +1410,7 @@ def build_mcp(coordinator: LaresCoordinator):
         TiddlyWiki wikitext). Returns {recipe, title, form, text, bytes, truncated, next}: `max_bytes` (default 65536)
         caps `text`; where `truncated` reads true, hand `next` back as `after` for the rest (a wiki that moved between
         the two refuses `render-cursor-stale`). An absent title refuses `tiddler-absent`. A render fires no action and
-        dispatches no message. THE ADDRESS NAMES THE WIKI: through `act`, `title="lar:///ha.ka.ba/lares/api/pono/meme"` renders in the worn face's daemon wiki and `title="lar://herm/ha.ka.ba/herm/operator-environment"` in herm. A `text` span carries no address, so `recipe` names its wiki (a bag names no wiki and takes no engine verb): `recipe="default"` names the worn face's daemon wiki, `recipe=<slug>` any wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`.
+        dispatches no message. THE ADDRESS NAMES THE WIKI: through `act`, `title="lar:///ha.ka.ba/lares/api/pono/meme"` renders in the worn face's daemon wiki and `title="lar://herm/ha.ka.ba/herm/operator-environment"` in herm. A `text` span renders in the worn face's daemon wiki, and `title="lar://<wiki>/"` beside it names any other wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`.
         A render carries the named wiki's words; turn it through the five tools. `output` refuses by name on this read-only MCP seat; the node CLI holds the workspace disk grant. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write."""
         if output is not None:
             raise SeatArgumentRefused("render-output-substrate-refused: this MCP seat holds a read grant and no node workspace output grant")
@@ -1433,14 +1435,14 @@ def build_mcp(coordinator: LaresCoordinator):
 
     def wiki_status(recipe: "str | None" = None, target: "str | None" = None) -> dict:
         """Survey wiki residency and layer access.
-        Without a recipe, survey the catalog, activation and vessel residency. With a recipe, NAME EACH LAYER THE WIKI COMPOSES AND WHETHER THIS SESSION'S FACE READS AND WRITES IT — mirrors `lares wiki
+        Without a title, survey the catalog, activation and vessel residency. With a wiki named whole (`title="lar://<wiki>/"`, or `title="lar:///"` for this one), NAME EACH LAYER THE WIKI COMPOSES AND WHETHER THIS SESSION'S FACE READS AND WRITES IT — mirrors `lares wiki
         status`. Returns {recipe, working, layers: [{bag, mounted, read, write, working?, why?}]}: `working` names the
         layer every `put` at its address lands in (null where none stands attached); each layer reads `mounted`
         "writable", "read-only" or "promotion-only" (a canon layer: a write reaches it by action verb alone, never by a put),
-        the face's own `read` and `write`, and `why` where a mounted-writable layer still refuses this face. Read it before a write to learn where the write lands. CONTAINER: `recipe` names the wiki (a bag names no wiki and takes no engine verb): `recipe="default"` names the worn face's daemon wiki, `recipe=<slug>` any wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write."""
+        the face's own `read` and `write`, and `why` where a mounted-writable layer still refuses this face. Read it before a write to learn where the write lands. The address reaches any wiki this face reaches (one it hosts or one shared to it), answered in that wiki's own engine; a wiki it reaches none of refuses `wiki-unreached`. A LIT FACE RECEIVES VISITS: `target` names another lit face this read visits, by handle index (`"h1"`, `"1"`) or by its pet name, while the seat keeps the face it wears; the answer names the face it read (`face`) and the face worn (`worn`). A visit reads that face's daemon wiki (`recipe="default"`) through a view of its canon and working layer, never its personal or draft layer (private: a title only there reads absent, a personal or draft bag refuses `cross-face-private`); a shut face refuses `face-not-open`; a visit takes no write."""
         if recipe is None:
             if target is not None:
-                raise SeatArgumentRefused("wiki_status: target requires recipe")
+                raise SeatArgumentRefused("wiki_status: target needs a wiki: title=lar:/// names the visited face's own")
             return {"catalog": uds.output("list-wikis", {}), "activation": uds.output("wiki-active", {}),
                     "residency": {"scope": "vessel", **uds.output("residency", {})}}
         return _meme_wire("wiki-status", {**_wiki_container("wiki_status", recipe), **_target(target)})

@@ -56,3 +56,15 @@ export async function bindLine(words: readonly string[], params: Readonly<Record
   if (Object.keys(params).length === 0) return null;
   return await seated(words, params);
 }
+
+/**
+ * THE PARAMS A LINE BINDS TO, its address folded: what a door that runs its own plan reads to learn the wiki `title=lar://<wiki>/…`
+ * names. Null where no house answers or the carrier takes the line another way; the door then reads the words as written.
+ */
+export async function boundParams(words: readonly string[], params: Readonly<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>> | null> {
+  const ask = await houseAsk();
+  if (ask === null) return null;
+  const outcome = readVerbOutcome(await ask("call", { words: [...words].slice(0, 4), params, surface: "cli", bind: true }));
+  const bound = outcome.ok ? outcome.output["params"] : undefined;
+  return typeof bound === "object" && bound !== null && !Array.isArray(bound) ? bound as Record<string, unknown> : null;
+}

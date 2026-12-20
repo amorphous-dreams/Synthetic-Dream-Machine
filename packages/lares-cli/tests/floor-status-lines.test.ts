@@ -11,7 +11,7 @@ import { frameCarrier } from "@lararium/memetic-frame";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { floorSettleAsk, floorSettledLine, floorStatusLines, readFloorStatus, type FloorDoors } from "../src/commands/floor.js";
+import { floorSettleAsk, foldedSettle, floorSettledLine, floorStatusLines, readFloorStatus, type FloorDoors } from "../src/commands/floor.js";
 
 const same = (r: GenesisRatchet): RatchetDifference => ({ ratchet: r, record: "x", other: "x", reading: "same" });
 const record = { engine: "1".repeat(64), grammar: "2".repeat(64), lararium: "4".repeat(64), plugins: "3".repeat(64), floor: "f".repeat(64) };
@@ -227,6 +227,19 @@ describe("the settle door's ask, off status's args (step-5b §N)", () => {
     const other = floorSettleAsk({ title, file: carrier }, () => text.replace("read, accept, seed or adopt", "read, accept, seed, adopt or settle"));
     expect("cid" in other && "cid" in ask && other.cid !== ask.cid).toBe(true);
     expect(floorSettleAsk({ title, cid: "a".repeat(64) })).toEqual({ title, cid: "a".repeat(64) });
+  });
+
+  test("RED: the title's address names the wiki whose mount the hold follows; home, a hostless title and an unbound word each read true", async () => {
+    const asked: unknown[] = [];
+    const bind = (recipe: string | null) => async (words: readonly string[], params: Readonly<Record<string, unknown>>) => {
+      asked.push([words, params]);
+      return recipe === null ? null : { title, recipe };
+    };
+    expect(await foldedSettle({ title: "lar://lares/engine.floor.pins", cid: "c" }, bind("lares"))).toEqual({ title, cid: "c", recipe: "lares" });
+    expect(asked).toEqual([[["vessel", "floor"], { step: "status", title: "lar://lares/engine.floor.pins" }]]);
+    expect(await foldedSettle({ title: "lar://default/x", cid: "c" }, bind("default")), "the daemon's own mount").toEqual({ title, cid: "c" });
+    expect(await foldedSettle({ title, cid: "c" }, bind(null)), "a hostless title asks nobody").toEqual({ title, cid: "c" });
+    await expect(foldedSettle({ title: "lar://gone/x", cid: "c" }, bind(null))).rejects.toThrow(/address-out-of-reach/);
   });
 
   test("a missing title, both or neither of file= and cid=, or a carrier lacking the title each answer usage by name", () => {

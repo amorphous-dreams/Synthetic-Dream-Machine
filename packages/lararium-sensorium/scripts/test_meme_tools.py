@@ -97,33 +97,34 @@ def test_a_family_listing_rides_the_one_get_and_answers_as_the_vessel_spoke(daem
     assert daemon.wire() == call_line("get", {"meme": True, "tree": True})
 
 
-def test_meme_project_wire_uri_to_and_container(daemon):
-    # The projection act rides `meme-project` with {uri, to} + the container law; `recipe`/`bag` ride through as bare slugs,
-    # the daemon's own wiki under its explicit name.
+def test_meme_project_rides_the_wiki_the_vessel_bound_and_a_layer_beside_it(daemon):
+    # The vessel folds the address and binds `recipe`; the act hands the engine that wiki, and a `bag` beside it picks one layer there.
     daemon.output = _PROJECT_OUTPUT
-    out = _project(uri=_URI, to="html", recipe="default")
+    assert _project(title=_URI, to="html", recipe="default") == _PROJECT_OUTPUT
     assert daemon.wire() == {"verb": "meme-project", "args": {"recipe": "default", "uri": _URI, "to": "html"}}
-    assert out == _PROJECT_OUTPUT
-    _project(uri=_URI, to="tid", recipe="sdm")
+    _project(title=_URI, to="tid", recipe="sdm")
     assert daemon.wire() == {"verb": "meme-project", "args": {"recipe": "sdm", "uri": _URI, "to": "tid"}}
-    _project(uri=_URI, to="json", bag="lares")
-    assert daemon.wire() == {"verb": "meme-project", "args": {"bag": "lares", "uri": _URI, "to": "json"}}
+    _project(title=_URI, to="json", recipe="default", bag="lares")
+    assert daemon.wire() == {"verb": "meme-project", "args": {"recipe": "default", "bag": "lares", "uri": _URI, "to": "json"}}
 
 
 def test_meme_project_through_act_rides_the_call_then_the_projection(daemon):
-    daemon.answers = [seated(PROJECTS, {"uri": _URI, "to": "html", "recipe": "default"})]
-    daemon.output = _PROJECT_OUTPUT
-    assert _tools()["act"](address=PROJECTS, args={"uri": _URI, "to": "html"}) == _PROJECT_OUTPUT
-    assert daemon.wire(0) == call_line(PROJECTS, {"uri": _URI, "to": "html"})
-    assert daemon.wire(1) == {"verb": "meme-project", "args": {"recipe": "default", "uri": _URI, "to": "html"}}
+    # A floor cut before the card said `title` binds `uri`; the act reads either, and a caller speaks the card's own word.
+    for word in ("title", "uri"):
+        before = len(daemon.lines)
+        daemon.answers = [seated(PROJECTS, {word: _URI, "to": "html", "recipe": "default"})]
+        daemon.output = _PROJECT_OUTPUT
+        assert _tools()["act"](address=PROJECTS, args={"title": _IN_SDM, "to": "html"}) == _PROJECT_OUTPUT
+        assert daemon.wire(before) == call_line(PROJECTS, {"title": _IN_SDM, "to": "html"})
+        assert daemon.wire(before + 1) == {"verb": "meme-project", "args": {"recipe": "default", "uri": _URI, "to": "html"}}
 
 
 def test_meme_project_refuses_a_target_off_the_list(daemon):
     daemon.output = _PROJECT_OUTPUT
     with pytest.raises(ValueError, match="`to`"):
-        _project(uri=_URI, to="pdf", recipe="default")
-    with pytest.raises(ValueError, match="no-container"):
-        _project(uri=_URI, to="html", recipe="sdm", bag="lares")
+        _project(title=_URI, to="pdf", recipe="default")
+    with pytest.raises(ValueError, match="`title` names the meme"):
+        _project(to="html", recipe="default")
     assert daemon.lines == []                                       # nothing reached the wire
 
 
@@ -170,16 +171,16 @@ def test_a_refused_write_reaches_the_caller_naming_its_reason(daemon):
 
 
 def test_every_refusal_family_reaches_the_caller_by_name(daemon, monkeypatch):
-    # The vessel's own refusal (`vessel-locked`), a seat act's pre-wire refusal (`no-container`), a shaping this seat never
+    # The vessel's own refusal (`vessel-locked`), a seat act's pre-wire refusal (a target off its list), a shaping this seat never
     # routes, and an absent daemon: each answers isError AND carries its own words.
     daemon.error = {"errorMessage": "vessel-locked: the vessel's key stays shut",
                     "refusal": {"reason": "vessel-locked"}}
     locked = _seat_call("get", {"title": _URI, "aperture": "arc"})
     assert locked.is_error and "vessel-locked" in _said(locked) and "lares wear" in _said(locked)
     daemon.error = None
-    daemon.answers = [seated(PROJECTS, {"uri": _URI, "to": "html"})]
-    bare = _seat_call("act", {"address": PROJECTS, "args": {"uri": _URI, "to": "html"}})
-    assert bare.is_error and "no-container" in _said(bare)
+    daemon.answers = [seated(PROJECTS, {"title": _URI, "to": "pdf"})]
+    bare = _seat_call("act", {"address": PROJECTS, "args": {"title": _URI, "to": "pdf"}})
+    assert bare.is_error and "`to` must be one of" in _said(bare)
     daemon.answers = [seated(POURS, {"surface": "claude-code", "pointer": "p", "dry-run": True})]
     unshaped = _seat_call("act", {"address": POURS, "args": {"surface": "claude-code", "pointer": "p", "dry_run": True}})
     assert unshaped.is_error and "carries no writeback/preview shaping" in _said(unshaped)
@@ -231,8 +232,8 @@ def test_a_stray_builtin_error_stays_unnamed_and_only_a_house_raised_refusal_cro
         assert str(tmp_path) not in _said(crashed) and "the-private-entry-text" not in _said(crashed)
     # CONTROL: the same three builtin families, raised by the house under its own refusal classes, still cross in their own
     # words (an argument guard, a shaping this seat never routes, an address that walks out of the shrine).
-    daemon.answers = [seated(PROJECTS, {"uri": _URI, "to": "html"})]
-    assert "no-container" in _said(_seat_call("act", {"address": PROJECTS, "args": {"uri": _URI, "to": "html"}}, mcp))
+    daemon.answers = [seated(PROJECTS, {"title": _URI, "to": "pdf"})]
+    assert "`to` must be one of" in _said(_seat_call("act", {"address": PROJECTS, "args": {"title": _URI, "to": "pdf"}}, mcp))
     daemon.answers = [seated(POURS, {"surface": "claude-code", "pointer": "p", "dry-run": True})]
     assert "carries no writeback/preview shaping" in _said(_seat_call("act", {"address": POURS, "args": {"dry_run": True}}, mcp))
     daemon.answers = [seated(RECALLS, {"query": "q", "sensorium": "../abide"})]
