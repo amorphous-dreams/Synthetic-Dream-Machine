@@ -5,7 +5,8 @@
  *   wave@beat      ACCUMULATE: queued heads, conserved, drain as one wave and offer a small-tier votum. Every head queued
  *                  when a wave starts rides it; heads arriving during its flight ride the next wave after it lands, so no
  *                  clock tunes the gate. A refused head rests held until its branch's ref moves. Disjoint heads ride one
- *                  crest, heads sharing a file crest in sequence, and a red crest bisects until the culprit stands alone.
+ *                  crest, heads sharing a file crest in sequence, and a red crest lands nothing and splits (its named
+ *                  culprits apart, else in halves) until the culprit stands alone.
  *   crest@measure  COALESCE: a landed wave owes a whole-tier sweep, run once the engine reads quiet. One flies at a time.
  *   raise@arc      a finished crest owes a raise, run once no crest stays owed.
  *
@@ -68,8 +69,9 @@ export interface BenchHold {
   readonly seat: string;
 }
 
-/** The herm's one answer. `red` names the refused heads' branches; absent on a red answer, every head refuses. `held` names
- *  a gate only a host seat runs: every head the crest carried holds for that seat, neither landed nor red. */
+/** The herm's one answer. `red` names the refused heads' branches; absent on a red answer, every head refuses. A red answer
+ *  landed nothing: the heads it leaves unnamed gate again. `held` names a gate only a host seat runs: every head the crest
+ *  carried holds for that seat, neither landed nor red. */
 export interface BenchAnswer {
   readonly green: boolean;
   readonly red?: readonly string[];
@@ -472,13 +474,16 @@ export class GitNalu {
       const answer = await this.offerSmall(heads);
       if (answer.gone) return this.regather(heads);
       if (answer.held) return this.heldFor(heads, answer.held, answer.note, carried);
-      const redBranches = answer.green ? new Set<string>() : new Set(answer.red ?? heads.map((h) => h.branch));
-      const landed = heads.filter((h) => !redBranches.has(h.branch));
-      this.landedOne(landed, answer, carried);
-      count += landed.length;
+      if (answer.green) {
+        this.landedOne(heads, answer, carried);
+        count += heads.length;
+        return;
+      }
+      // A REFUSAL LANDS NOTHING: the heads it leaves unnamed stay in hand, and gate again below.
+      const redBranches = new Set(answer.red ?? heads.map((h) => h.branch));
       // A REFUSED HEAD WHOSE REF MOVED UNDER ITS CREST rides again at once: the red names the sha the crest carried, and the
       // head at its current ref queues fresh: it never waits on a cause it already reads, nor bisects or bounces for the carried sha.
-      const refused = heads.filter((h) => redBranches.has(h.branch) && !this.answeredMoved(h, answer, carried));
+      const refused = heads.filter((h) => !redBranches.has(h.branch) || !this.answeredMoved(h, answer, carried));
       if (!refused.length) return;
       // The landing door identifies a target that moved under its gate in this line.
       const note = answer.note ?? "";
@@ -520,14 +525,18 @@ export class GitNalu {
       } else if (refused.length === 1 && heads.length === 1) {
         // THE CULPRIT STANDS ALONE: only it bounces, carrying its red-alone line
         this.bounceOne(refused[0]!, redAlone(answer));
-      } else if (refused.length === 1) {
-        await gate(refused, true);
       } else {
-        // THE BISECT: halves gate in turn (a green half lands at once, so the next half gates over it); a red half recurses
-        const middle = Math.floor(refused.length / 2);
-        await gate(refused.slice(0, middle), true);
-        if (trunkRed) retry.push(...refused.slice(middle));
-        else await gate(refused.slice(middle), true);
+        // THE SPLIT: where the refusal named its culprits, the clean heads gate whole and the culprits after them; where it named
+        // none, or every head, THE BISECT halves. The parts gate in turn (a green part lands at once, so the next gates over it),
+        // and a red part splits again.
+        const clean = refused.filter((h) => !redBranches.has(h.branch));
+        const cut = clean.length && clean.length < heads.length ? clean.length : Math.floor(refused.length / 2);
+        const order = [...clean, ...refused.filter((h) => redBranches.has(h.branch))];
+        for (const part of [order.slice(0, cut), order.slice(cut)]) {
+          if (!part.length) continue;
+          if (trunkRed) retry.push(...part);
+          else await gate(part, true);
+        }
       }
     };
     if (batch.length) await gate(batch, false);
