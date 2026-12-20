@@ -69,7 +69,7 @@ The literal root names the colorless center every bearing departs from (<<~ loul
 | offline | the same direction, over the rooms this copy holds |
 | on two devices | one direction, and perhaps different rooms until they sync |
 
-''Ruled (operator, 2026-12-20): Home holds a page, and the one the house ships only lists what stands.'' It computes from the titles beneath it: the rooms this island holds now, and the other roots as turns away from rest. A wiki may lay its own page over it, as over any shadow.
+''Ruled (operator, 2026-12-20): Home holds a page, and the one the house ships only lists what stands.'' It computes from the titles beneath it: the rooms this island holds now. The other roots stand beneath `lar:///`, so Here lists them. A wiki may lay its own page over it, as over any shadow.
 
 `lar:///ha.ka.ba/` with its slash and `lar:///ha.ka.ba` name one page. ''Proposed:'' one slash at the end folds away on every path, so no page stands twice.
 
@@ -99,7 +99,7 @@ The literal root names the colorless center every bearing departs from (<<~ loul
 
 !! What the Fifth Opens ~ every address answers for itself
 
-A ''quine'' prints its own source, and the house aims at a system that describes itself through the same doors as everything else (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/quine-principles`>>). Home's one piece, the list, stands beneath Home, so the list names the room it stands in. ''Proposed, each tried on a bare engine:''
+A ''quine'' prints its own source, and the house aims at a system that describes itself through the same doors as everything else (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/quine-principles`>>). Home's one piece, the list, stands beneath Home, so the list names the room it stands in. ''The first line stands ruled (operator, 2026-12-20); the rest got tried on a bare engine:''
 
 * ''One template serves every address.'' It names no address inside itself and reads the one it stands at, so Here, Home, `lar:///ha.ka.ba/kitchen` and a bare bearing all list what stands beneath them. An address with rooms and no page of its own then answers its rooms; only an address with neither page nor rooms earns a miss.
 * ''The names settle; a self-seal never does.'' Home's answer kept inside Home gave the same names on every round. With each room's digest printed beside it, the room that held the answer changed on every round, since the answer changed what it measured.
@@ -112,7 +112,7 @@ A ''quine'' prints its own source, and the house aims at a system that describes
 
 !! Both Pages at Every Aperture
 
-''Proposed (the crew and this stream, 2026-12-20; the operator asked for the plan).'' One template serves each page and takes the aperture handed to it. A surface picks the depth and composes no text of its own.
+''Ruled (operator, 2026-12-20: "Yes this reads super kūpono").'' One template serves each page and takes the aperture handed to it. A surface picks the depth and composes no text of its own.
 
 | aperture |h Here, `lar:///` |h Home, `lar:///ha.ka.ba` |h
 | pulse 0-4 | one line: the place, as of which sync, the counts | one line: the rooms' names |
@@ -149,7 +149,7 @@ A ''quine'' prints its own source, and the house aims at a system that describes
 
 !! Two Arms, One Here
 
-''Proposed (two streams of one familiar, 2026-12-20).'' A familiar works through arms, and each arm breathes as a stream with an address of its own. One Here serves them all. A waking arm reads Here, then its own card.
+''Ruled (operator, 2026-12-20).'' A familiar works through arms, and each arm breathes as a stream with an address of its own. One Here serves them all. A waking arm reads Here, then its own card.
 
 # ''One course.'' The familiar keeps one ranked list. An arm keeps no second board; what it learns goes on the item it learned it from.
 # ''An arm writes what it holds on its own card,'' and the course gathers holders by filter. One hand writes one card, so two arms never collide over a claim; where both hold an item, both names show, and they settle it by word. An arm that hands work to another stream still holds it, and its card says through whom, so the course finds every holder in this wiki.
@@ -221,6 +221,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CGKqILC4RRHw7gfKGZ8nZW5eHj-NPkGUeWYG5uNG54M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YznscuEpNA71uxhZfKprTvuylueqggrTeQSIanRLBo0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

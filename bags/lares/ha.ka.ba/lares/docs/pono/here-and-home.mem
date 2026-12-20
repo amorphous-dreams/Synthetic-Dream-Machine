@@ -69,6 +69,16 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/research`>>
+
+!! Research Behind the Pages
+
+* `lar:///ha.ka.ba/memory/finding/research-sync-digests` ~ how two islands find what differs
+* `lar:///ha.ka.ba/memory/finding/research-near-miss-addresses` ~ a near match gets offered and never taken; burned reads apart from never written
+* `lar:///ha.ka.ba/memory/finding/research-tiddlywiki-at-scale` ~ the engine forgets its answers on any write, so "drawn once" wants building
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/tensions`>>
 
 !! Settled, and Still Open
@@ -102,6 +112,6 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RM_NWl66oaA7EoeYzwWFHlYfDQEu_FDsUvPEdOKJ21A`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LNatucZCGzvM91_Rg0RF1rWXC_LCkoVoBNL_2nXDxvg`>>
 
 <<^ code=`&#x0004;` to=`?`>>
