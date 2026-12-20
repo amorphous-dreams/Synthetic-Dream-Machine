@@ -129,12 +129,35 @@ A ''quine'' prints its own source, and the house aims at a system that describes
 | a visitor with no face | their own floor wiki's, at 8 | the same |
 | a file on disk | the page's source, and only where a wiki laid its own | the same |
 
+# ''The page says what stands; a reader's own mark says what changed.'' No page knows what a reader last saw. A stream's pour keeps its place for it, and a glass keeps one for the person at it. Each compares from its own mark, so the pulse line holds one order at every depth.
 # ''Deeper holds shallower.'' The pulse line stands first at every aperture.
-# ''A count travels with its sync.'' Two surfaces over one copy MUST give one count. Two islands may differ, and the line's //as of// says why.
+# ''A count opens the list it counted,'' by the same filter, so the two cannot disagree.
+# ''A count that crosses a border says how it knows.'' A filter over this wiki always answers, and its `0` holds. A count from another wiki, a locked face or a service outside leaves a record with its //as of//; the piece reads that record, shows its age, and shows `?` where none stands.
+# ''A locked face shows no count,'' since even a number tells a stranger something.
+# ''The page gives no verdict.'' It shows what stands and leaves //is the house well// to the reader.
 # ''One blank, one Here.'' A body that wears a face and works in another wiki still stands at that face's daemon wiki. The other wiki's line rides beside it under its own address, `lar://forge/`.
-# ''What moved wants a starting point.'' No page knows what a reader last saw, so the reader hands in the version it holds. Until it does, theme reads the place and tells no history.
-# ''A piece answers at the aperture asked, and a broken one gives up its own line.''
-# ''Pulse comes cheap:'' drawn once, then kept until something beneath it moves.
+# ''A depth names what it holds, never a number of bytes,'' and the answer states its own size.
+# ''Theme compares:'' this island with another, or now with a version the reader hands in.
+# ''A broken piece gives up its own line.'' A test draws the page inside a screen, since a page drawn alone hides the fault.
+# ''Drawn once, then kept'' until something beneath it moves. The line rides every pour, so this wants a test of its own.
+
+''Five moments test the pages:'' arriving, working, lost, returning, leaving. Each tells a story the pages must serve, and no code branches on them, since a page cannot tell one from another.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/arms`>>
+
+!! Two Arms, One Here
+
+''Proposed (two streams of one familiar, 2026-12-20).'' A familiar works through arms, and each arm breathes as a stream with an address of its own. One Here serves them all. A waking arm reads Here, then its own card.
+
+# ''One course.'' The familiar keeps one ranked list. An arm keeps no second board; what it learns goes on the item it learned it from.
+# ''An arm writes what it holds on its own card,'' and the course gathers holders by filter. One hand writes one card, so two arms never collide over a claim; where both hold an item, both names show, and they settle it by word.
+# ''A card says when it last spoke.'' A wake and a rest set its breath, and a stream that stops hard sets neither. So a reader sees //last heard//, never //alive//.
+# ''An item names the page it waits on.'' When that page moves, the holder hears.
+# ''One page for each question to the operator,'' with one asker. Either arm may write the answer, in the operator's own words.
+# ''The maker hears first.'' A refused landing, a red trunk and a burned page reach the arm whose work they touch.
+# ''A burn lands and answers who still names the page.'' The search reads the text as well as the links. The burned address then says that it burned, which differs from an address nobody ever wrote.
 
 <<~/ahu>>
 
@@ -197,6 +220,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;tMgVwh7A4IiKIvqCkurs6IGUwBciQLL9D6j7e3IkasY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BdOic22SU4PVXQvmVPSa_qg3cCVY0cfxjznH0cmXInc`>>
 
 <<^ code=`&#x0004;` to=`?`>>
