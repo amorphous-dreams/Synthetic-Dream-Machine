@@ -440,3 +440,10 @@ test('RED a mirror whose trunk will not read keeps every build-cache entry', asy
   assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: join(bench, 'src') })), { live: true, closed: false, logged: true });
   assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: bench + '-sibling' })), { live: false, closed: true, logged: true });
 });
+
+test('RED a house call that never answers ends at its bound and reads as a refusal; a git call carries none', async () => {
+  const { call, HOUSE_CALL_BOUND_MS } = await import('./forge-reap.mjs');
+  assert.throws(() => call(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], process.cwd(), 300), /gave no answer inside 300 ms/);
+  assert.equal(call(process.execPath, ['-e', 'process.stdout.write("ok")'], process.cwd(), 10_000), 'ok');
+  assert.ok(HOUSE_CALL_BOUND_MS > 0);
+});
