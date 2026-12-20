@@ -21,12 +21,11 @@
  * the call's words (`said`, read off the hook's input) name what this body just landed, so a tail line those words carry reads as
  * its own ah and moves the cursor unheard. A hand's order landing in the same stream still reads.
  *
- * THE CURSOR RESTS IN RECORDS, never a clock and never a scratch file: `lar:///ha.ka.ba/memory/seat/<pet>/ear-<bearing>` in the
- * shrine's wiki (never the stream's realm: hum's fold and the landed sweep read `seat/<pet>/` beside the shrine, so the cursor leaves
- * with the pet's other seat traces), its text one JSON map of each pin's length and digest. The first hearing on a stream (no cursor yet) only lays
- * it, since the wake read the stream whole; a cursor moves only where something moved, so a quiet call writes nothing.
+ * THE CURSOR, never a clock: a map of each pin's length and digest, `deps.cursor.pins`, which the seat keeps in memory
+ * (`lares-ear-seat.mjs`). The first hearing on a stream (no cursor yet) only lays it, since the wake read the stream whole; a
+ * cursor moves only where something moved, and keeps the mark of a pin a read missed, so nothing heard hands again.
  *
- * Every read and write rides injected doors (`deps.read`, `deps.write`), so a test runs no CLI. Pure otherwise.
+ * Every read and write rides injected doors (`deps.read`, `deps.cursor`), so a test runs no CLI. Pure otherwise.
  */
 import { createHash } from "node:crypto";
 
@@ -41,8 +40,13 @@ export function summonedOf(env) {
   return { pet: m[3], title: `lar:///${m[2]}`, address, shrine: `lar:///ha.ka.ba/shrine/spirit/${m[3]}`, bearing: m[4], recipe: m[1] ?? null };
 }
 
-/** Where a stream's hearing cursor rests: the memory stage's seat class, one record per stream (a segment holds no dot). */
-export const earTitle = (at) => `lar:///ha.ka.ba/memory/seat/${at.pet}/ear-${at.bearing.replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "")}`;
+const FAMILIAR = /^(?:lar:\/\/)?([a-z0-9][a-z0-9-]{0,62}):familiar(?:@[^\s/]+)?\/([a-z0-9-]+\.[a-z0-9-]+\.[a-z0-9-]+)$/;
+
+/** The stream mark a familiar's session title (`<pet>:familiar[@<host>]/<a.b.c>`) names, in the launch's own shape, or null. */
+export function familiarMark(title) {
+  const m = FAMILIAR.exec(String(title ?? "").trim());
+  return m === null ? null : `${m[1]}@lar:///ha.ka.ba/shrine/spirit/${m[1]}/${m[2]}`;
+}
 
 /** The shrine slots a body hears. */
 export const HEARD_SLOTS = Object.freeze(["#/intent", "#/kulana"]);
@@ -68,14 +72,6 @@ const digest = (text) => createHash("sha256").update(text).digest("hex").slice(0
 
 /** One pin's mark in the cursor: its length and digest, enough to tell an append (a new tail) from a rewrite. */
 export const markOf = (text) => ({ n: text.length, h: digest(text) });
-
-/** The cursor a record's text holds, or null where none stands (or it reads as no map). */
-export function cursorOf(text) {
-  try {
-    const v = JSON.parse(String(text ?? ""));
-    return v !== null && typeof v === "object" && !Array.isArray(v) && v.pins !== null && typeof v.pins === "object" ? v.pins : null;
-  } catch { return null; }
-}
 
 const firstLine = (text, chars = 160) => {
   const line = String(text).split("\n").map((l) => l.trim()).find((l) => l !== "") ?? "";
@@ -173,7 +169,7 @@ export function pinsOf(at, { stream = null, shrine = null, slots = {}, records =
   const mine = selfNames(at);
   const all = { ...records, ...(inbox ?? {}) };
   for (const [title, raw] of Object.entries(all)) {
-    if (title === at.title || title === earTitle(at)) continue;
+    if (title === at.title) continue;
     const r = recordOf(raw);
     if (field(r, "msg-to") !== "" || inbox?.[title] !== undefined) {
       const from = field(r, "msg-from");
@@ -230,32 +226,34 @@ export function hearBlock(at, moved) {
 
 /**
  * One hearing. `deps.read(filter, recipe)` answers `{title: fields}` (a bare string reads as the text; null where the door
- * refused); `deps.write(title, text)` lays the cursor. `move=false` (Stop) reads the count and moves nothing; `said` carries the
+ * refused); `deps.cursor.pins` holds the cursor (null until laid). `move=false` (Stop) reads the count and moves nothing; `said` carries the
  * call's own words (`saidOf`). Answers `{ block, pending }`:
  * the block to hand (null where nothing moved), the count moved.
  */
 export function hearOnce(at, deps, { move = true, said = "" } = {}) {
-  const ear = earTitle(at);
   const realm = deps.read(`[[${at.title}]] [prefix[${at.shrine}/]] ${inboxFilter(at)}`, at.recipe);
   if (realm === null) return { block: null, pending: 0 };
-  // THE SHRINE'S WIKI: the shrine record, the msgs landed beside it (`lares msg` lands where the call rides; the default wiki), and
-  // the cursor, which rests beside its shrine so the pet's fold and landed sweep (they read `seat/<pet>/` there) take it.
-  const home = deps.read(`[[${at.shrine}]] [prefix[${at.shrine}#/]] [[${ear}]] ${inboxFilter(at)}`, null) ?? {};
+  // THE SHRINE'S WIKI: the shrine record and the msgs landed beside it (`lares msg` lands where the call rides; the default wiki).
+  const home = deps.read(`[[${at.shrine}]] [prefix[${at.shrine}#/]] ${inboxFilter(at)}`, null);
+  // A READ THE HOUSE REFUSED HEARS NOTHING AND MOVES NOTHING: read as empty, it would lay a cursor missing every msg and slot,
+  // and the next whole read would hand them all again.
+  if (home === null) return { block: null, pending: 0 };
   const shrineRec = home[at.shrine] === undefined ? null : recordOf(home[at.shrine]);
   const records = {};
   for (const [t, v] of Object.entries(realm)) if (t !== at.title) records[t] = v;
   const inbox = {};
-  for (const [t, v] of Object.entries(home)) if (t !== at.shrine && t !== ear && records[t] === undefined && field(recordOf(v), "msg-to") !== "") inbox[t] = v;
+  for (const [t, v] of Object.entries(home)) if (t !== at.shrine && records[t] === undefined && field(recordOf(v), "msg-to") !== "") inbox[t] = v;
   const streamRec = realm[at.title] === undefined ? null : recordOf(realm[at.title]);
   // A MSG POURS WHOLE: the entries the msgs name as their cause, read in the wiki the msg door lands them in.
   const named = causesOf({ ...records, ...inbox });
-  const causes = named.length === 0 ? {} : (deps.read(named.map((t) => `[[${t}]]`).join(" "), null) ?? {});
+  const causes = named.length === 0 ? {} : deps.read(named.map((t) => `[[${t}]]`).join(" "), null);
+  if (causes === null) return { block: null, pending: 0 };
   const slots = Object.fromEntries(HEARD_SLOTS.map((slot) => [slot, home[`${at.shrine}${slot}`] === undefined ? undefined : String(recordOf(home[`${at.shrine}${slot}`]).text ?? "")]));
   const pins = pinsOf(at, { stream: streamRec === null ? null : composedText(at.title, streamRec.text, records), shrine: shrineRec === null ? null : String(shrineRec.text ?? ""), slots, records, inbox, causes });
-  const was = home[ear] === undefined ? null : cursorOf(recordOf(home[ear]).text);
+  const was = deps.cursor.pins;
   const now = Object.fromEntries(Object.entries(pins).map(([k, p]) => [k, markOf(p.text)]));
   if (was === null) {
-    if (move) deps.write(ear, JSON.stringify({ stream: at.title, pins: now }));
+    if (move) deps.cursor.pins = now;
     return { block: null, pending: 0 };
   }
   const changed = Object.entries(now).some(([k, m]) => !was[k] || was[k].h !== m.h || was[k].n !== m.n);
@@ -263,7 +261,7 @@ export function hearOnce(at, deps, { move = true, said = "" } = {}) {
   if (!move) return { block: null, pending: all.length };
   if (!changed) return { block: null, pending: 0 };
   // This body's own ah moves the cursor with the rest and hands no line.
-  deps.write(ear, JSON.stringify({ stream: at.title, pins: now }));
+  deps.cursor.pins = { ...was, ...now };
   return { block: all.length === 0 ? null : hearBlock(at, all), pending: all.length };
 }
 
