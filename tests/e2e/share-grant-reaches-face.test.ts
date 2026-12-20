@@ -76,7 +76,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     say("h0 wiki init", init);
     expect(init.code, said(init)).toBe(0);
     await wear(2);
-    const status = await lar.cli(["wiki", "status", `recipe=${SLUG}`, "json=false"]);
+    const status = await lar.cli(["wiki", "status", `title=lar://${SLUG}/`, "json=false"]);
     say("h2 wiki status before the share", status);
     expect(status.code).not.toBe(0);
     expect(said(status)).toMatch(/wiki-unreached/);
@@ -89,7 +89,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     expect(share.code, said(share)).toBe(0);
     expect(said(share), "the house canon wiki's hand-over counts as a landed grant that carries to the referee's next wear").toMatch(/landed: 1 grant\(s\); 1 of them reach the grantee's catalog/);
     await wear(2);
-    const status = await lar.cli(["wiki", "status", `recipe=${SLUG}`, "json=false"]);
+    const status = await lar.cli(["wiki", "status", `title=lar://${SLUG}/`, "json=false"]);
     say("h2 wiki status after the share", status);
     expect(status.code, said(status)).toBe(0);
     expect(said(status)).toMatch(new RegExp(`read-only\\s+lar:///ha\\.ka\\.ba/bags/${SLUG}`));
@@ -121,7 +121,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     say("h0 wiki share --read h1", share);
     expect(share.code, said(share)).toBe(0);
     await wear(1);
-    const status = await lar.cli(["wiki", "status", `recipe=${SLUG}`, "json=false"]);
+    const status = await lar.cli(["wiki", "status", `title=lar://${SLUG}/`, "json=false"]);
     say("h1 wiki status (a reader)", status);
     expect(status.code, said(status)).toBe(0);
     expect(said(status)).toMatch(new RegExp(`read-only\\s+lar:///ha\\.ka\\.ba/wikis/${SLUG}/working`));

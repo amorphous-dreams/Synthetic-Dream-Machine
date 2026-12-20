@@ -10,6 +10,7 @@
 //   node tools/burn-rolls/library-working-copies.mjs           # --dry: diff and walk each delete's law dry; writes nothing
 //   node tools/burn-rolls/library-working-copies.mjs --burn    # print the realm head, refuse an uncommitted copy, reveal, read back
 
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.ts";
 import { modeOf, recordOf, dryDelete, liveDelete, headOf, sayHeads, gitHoldsTheBytes, say, HOUSE } from "./roll-lib.mjs";
 import { join } from "node:path";
 
@@ -49,7 +50,7 @@ for (const kind of KINDS) {
   if (top?.bag !== WORKING) { held.push(`${title}  — the wiki answers ${top?.bag ?? "nothing"}, not the working copy`); continue; }
   const fieldLines = [...new Set([...Object.keys(work.fields), ...Object.keys(bag.fields)])].filter((k) => k !== "text" && work.fields[k] !== bag.fields[k])
     .map((k) => `field ${k}: bag ${JSON.stringify(bag.fields[k] ?? null)}  ->  working ${JSON.stringify(work.fields[k] ?? null)}`);
-  const dry = await dryDelete([`title=${title}`, "recipe=library", "way=reveal", "family=true", `base=${work.hash}`]);
+  const dry = await dryDelete([`title=${wikiTitle("library", title)}`, "way=reveal", "family=true", `base=${work.hash}`]);
   const reveals = dry.ok ? dry.acts.map((a) => a.reveals) : [];
   if (!dry.ok || dry.moves.length !== 1 || dry.moves[0] !== title || reveals[0] !== BAG) {
     held.push(`${title}  — ${dry.ok ? `the delete would move ${JSON.stringify(dry.moves)} and reveal ${JSON.stringify(reveals)}` : dry.refusal}`);
@@ -60,7 +61,7 @@ for (const kind of KINDS) {
     ...fieldLines,
     "text:",
     ...lineDiff(String(bag.fields.text ?? ""), String(work.fields.text ?? "")).map((l) => `  ${l}`),
-    `roll  lares delete title=${title} recipe=library way=reveal family=true base=${work.hash}  (reveals ${BAG})`,
+    `roll  lares delete title=${wikiTitle("library", title)} way=reveal family=true base=${work.hash}  (reveals ${BAG})`,
   ]);
 }
 say("held off the roll", held);
@@ -74,7 +75,7 @@ sayHeads([head]);
 if (!gitHoldsTheBytes([head], ready.map((r) => r.title))) process.exit(1);
 const failed = [];
 for (const r of ready) {
-  const got = await liveDelete([`title=${r.title}`, "recipe=library", "way=reveal", "family=true", `base=${r.work.hash}`]);
+  const got = await liveDelete([`title=${wikiTitle("library", r.title)}`, "way=reveal", "family=true", `base=${r.work.hash}`]);
   if (!got.ok) failed.push(`${r.title}  ${got.refusal}`);
 }
 const standing = [];

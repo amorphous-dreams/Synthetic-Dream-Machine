@@ -1444,9 +1444,9 @@ run_meme() {
 
   step "B projects it to md — the pair renders"
   local PJ
-  # container-target.ts:20-27: recipe names the wiki; bag selects one layer of its stack. B's default
+  # The address names the wiki; bag selects one layer of its stack. B's default
   # wiki never stacked A's book. Project and every put below follow the same shore as B's successful read.
-  PJ=$($COMPOSE exec -T lararium-b $LARES meme project "$URI" to=md recipe="$SHORE" bag="$BOOK" json=true 2>&1)
+  PJ=$($COMPOSE exec -T lararium-b $LARES meme project "lar://$SHORE/${URI#lar:///}" to=md bag="$BOOK" json=true 2>&1)
   if grep -q '"ok":true' <<<"$PJ" && grep -q '"meta"' <<<"$PJ"; then ok
   else bad "B's projection refused"; printf '%s\n' "$PJ" | tail -2 | cut -c1-300 | sed 's/^/      /'; fi
 

@@ -1,7 +1,7 @@
 /**
  * face-realms — EACH LIT FACE'S REALM, BOUND TO ITS DAEMON WIKI (lar:///ha.ka.ba/memory/rulings/a-realm-always-holds-its-own-wiki).
  *
- * `<face>:lar:///x` names a face's realm with a blank wiki, and the address fold reads that as the face's daemon wiki, whose
+ * `<realm>:lar:///x` names a face's realm with a blank wiki, and the address fold reads that as the face's daemon wiki, whose
  * space reads `default` (a face reaches its own daemon wiki alone, in its own engine, by `recipe: default`). The fold takes a
  * map from each face's pet name to that space; this module builds it off the label shelf (`config/face-labels/`), which
  * carries each relation's pet name and ordinal. It reads the shelf at each call, so a face that lights, shuts or renames

@@ -91,7 +91,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     await wear(1);
     await wear(0);
     await wear(1);
-    const status = await lar.cli(["wiki", "status", `recipe=${SLUG}`, "json=false"]);
+    const status = await lar.cli(["wiki", "status", `title=lar://${SLUG}/`, "json=false"]);
     say("h1 wiki status notes", status);
     const put = await lar.cli(["put", `title=${wikiTitle(SLUG, `lar:///${PAGE}`)}`, "create=true", `text=${WORDS}`, "json=false"]);
     say("h1 put into notes", put);

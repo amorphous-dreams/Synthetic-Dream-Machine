@@ -3,9 +3,9 @@
   "entries": [
     {
       "tool": "act",
-      "cli": { "command": "lar:///render.sidebar.lays", "positional": ["recipe=kahu", "expected=fixed-fluid", "resulting=fluid-fixed"], "options": {}, "flags": {} },
-      "call": { "verb": "lar:///render.sidebar.lays", "params": { "recipe": "kahu", "expected": "fixed-fluid", "resulting": "fluid-fixed" } },
-      "mcp": { "address": "lar:///render.sidebar.lays", "args": { "recipe": "kahu", "expected": "fixed-fluid", "resulting": "fluid-fixed" } },
+      "cli": { "command": "lar:///render.sidebar.lays", "positional": ["title=lar://kahu/", "expected=fixed-fluid", "resulting=fluid-fixed"], "options": {}, "flags": {} },
+      "call": { "verb": "lar:///render.sidebar.lays", "params": { "title": "lar://kahu/", "expected": "fixed-fluid", "resulting": "fluid-fixed" } },
+      "mcp": { "address": "lar:///render.sidebar.lays", "args": { "title": "lar://kahu/", "expected": "fixed-fluid", "resulting": "fluid-fixed" } },
       "wire": { "verb": "wiki-action", "args": { "recipe": "kahu", "name": "sidebar-layout", "expected": "fixed-fluid", "resulting": "fluid-fixed" } },
       "output": { "has": "<<~ has name=`sidebar-layout` params=`recipe/kahu decision/put`>>", "recipe": "kahu", "name": "sidebar-layout", "action": "$:/core/ui/KeyboardShortcuts/change-sidebar-layout", "title": "$:/themes/tiddlywiki/vanilla/options/sidebarlayout", "expected": "fixed-fluid", "resulting": "fluid-fixed", "decision": "put", "receipt": "r1" }
     },

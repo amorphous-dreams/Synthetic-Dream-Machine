@@ -1,5 +1,5 @@
 /**
- * `lares vessel floor status [title=<title> file=<carrier>|cid=<envelope-cid> recipe=<slug>]|accept [<release-cid>]|seed [genesis=<dir>] [nexus=<aid>] [porch=<origin>]` — the vessel's pin on its Nexus's floor.
+ * `lares vessel floor status [title=<title> file=<carrier>|cid=<envelope-cid>]|accept [<release-cid>]|seed [genesis=<dir>] [nexus=<aid>] [porch=<origin>]` — the vessel's pin on its Nexus's floor.
  * It rides the VESSEL door (the pin belongs to the vessel), never a top-level verb (the help's one-screen law).
  *
  * The VESSEL pins the floor (w26-floor-lane#/the-vessel-pin): one pin per (vessel, Nexus), in the vessel's control home.
@@ -30,7 +30,7 @@
  * confirms it, else the prior lands back). The engine never follows that way, and the founding record never moves.
  *
  * `status title=<title> file=<carrier>` (or `cid=<envelope-cid>` in place of `file=`) asks THE SETTLE DOOR (`floor-settle`): it
- * holds until the house's canon source has followed a checkout write, the floor tiddler of `recipe=` (the daemon's where unnamed)
+ * holds until the house's canon source has followed a checkout write, the floor tiddler of the wiki the title's address names (the daemon's where hostless)
  * naming a floor whose record index carries the record at that envelope CID, and answers that floor. `file=` hashes the carrier
  * through the cut's own road (`carrierRecordCid`). The entry's change event ends the hold, or this caller's leaving; no clock does.
  *
@@ -40,6 +40,7 @@ import { ratchetWords, ratchetsDiffer, type GenesisDigests, type RatchetDifferen
 import { type FloorAcceptOutcome, type FloorStatus, type FloorMountMove, type FloorSettle } from "@lararium/mesh/floor-pin";
 import { FloorRefused, FLOOR_GRAINS, seedWhollyOnPin, type FoundingSeedTruth, floorCardFor, floorEntryLine, readFloorDrifts, entryInGrain, type FloorCard, type FloorDriftEntry, type FloorGrain, type FloorLagInput } from "@lararium/node";
 import { emit, exitFor } from "../render.js";
+import { boundParams } from "../line-bind.js";
 import { storeVerb, storeFailure } from "../store-door.js";
 import { runVerb } from "../verb-call.js";
 import { readVerbOutcome } from "../verb-result.js";
@@ -271,8 +272,19 @@ export function floorSettledLine(title: string, r: FloorSettle): string {
     : `floor status → WITHDRAWN: the hold on ${title} ended before a floor carried it`;
 }
 
+/** The settle door's words with the wiki its title names read off it: `lar://lares/…` follows that recipe's mount, a hostless title the daemon's. */
+export async function foldedSettle(options: Readonly<Record<string, unknown>>, bind: typeof boundParams = boundParams): Promise<Readonly<Record<string, unknown>>> {
+  const title = options["title"];
+  if (typeof title !== "string" || !/^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:/.test(title.trim())) return options;
+  const bound = await bind(["vessel", "floor"], { step: "status", title });
+  if (bound === null) throw new FloorRefused("address-out-of-reach", `address-out-of-reach: title=${title} names no wiki this house reaches`);
+  const { recipe: _recipe, ...rest } = options;
+  const wiki = bound["recipe"];
+  return { ...rest, title: bound["title"], ...(typeof wiki === "string" && wiki !== "default" ? { recipe: wiki } : {}) };
+}
+
 async function cmdFloorSettleRead(args: ParsedArgs, common: Record<string, unknown>): Promise<number> {
-  const ask = floorSettleAsk(args.options);
+  const ask = floorSettleAsk(await foldedSettle(args.options));
   if ("usage" in ask) {
     emit(args, { ok: false, error: { code: "usage", message: ask.usage }, human: () => console.error(`lares vessel floor status: ${ask.usage}`) });
     return 2;

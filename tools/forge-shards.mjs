@@ -205,7 +205,7 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
   for (const s of due.create) shard(s, true);
   for (const s of due.refresh) shard(s, false);
   for (const title of due.remove) {
-    const r = call(["delete", `title=${title}`, `recipe=${FORGE_WIKI}`]);
+    const r = call(["delete", `title=${wikiTitle(FORGE_WIKI, title)}`]);
     if (!r.ok) throw refused("delete", r.said);
   }
   const said = put([`title=${wikiTitle(FORGE_WIKI, p.manifest.title)}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`], false);
