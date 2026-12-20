@@ -108,6 +108,36 @@ A ''quine'' prints its own source, and the house aims at a system that describes
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/apertures`>>
+
+!! Both Pages at Every Aperture
+
+''Proposed (the crew and this stream, 2026-12-20; the operator asked for the plan).'' One template serves each page and takes the aperture handed to it. A surface picks the depth and composes no text of its own.
+
+| aperture |h Here, `lar:///` |h Home, `lar:///ha.ka.ba` |h
+| pulse 0-4 | one line: the place, as of which sync, the counts | one line: the rooms' names |
+| beat 5-8 | and a line from each piece with something to say, with the address that unfolds it | each room with its count |
+| measure 9-12 | and each piece's card | each room with its one-line role |
+| arc 13-16 | the page whole, then the roots this wiki holds | the titles beneath each room, paged |
+| theme 17-20 | the place whole, paged | each room's digest, to set beside another island's Home |
+
+| surface |h Here |h Home |h
+| a mind's waking card | 8 | 4 |
+| a pour after a tool call | 4, at the head of a real pour; a dry pass stays dry | none |
+| a terminal or a mind's `get` | 8 where none is named | 8 where none is named |
+| the glass | 4 in the frame, 12 as a tile, 16 opened | 8 as a side list, 16 opened |
+| a visitor with no face | their own floor wiki's, at 8 | the same |
+| a file on disk | the page's source, and only where a wiki laid its own | the same |
+
+# ''Deeper holds shallower.'' The pulse line stands first at every aperture.
+# ''A count travels with its sync.'' Two surfaces over one copy MUST give one count. Two islands may differ, and the line's //as of// says why.
+# ''One blank, one Here.'' A body that wears a face and works in another wiki still stands at that face's daemon wiki. The other wiki's line rides beside it under its own address, `lar://forge/`.
+# ''What moved wants a starting point.'' No page knows what a reader last saw, so the reader hands in the version it holds. Until it does, theme reads the place and tells no history.
+# ''A piece answers at the aperture asked, and a broken one gives up its own line.''
+# ''Pulse comes cheap:'' drawn once, then kept until something beneath it moves.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/gradient`>>
 
 !! The Root Reads on a Gradient
@@ -167,6 +197,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HwzK8epHvFw8wtAndJxx4-zwy0j-5OH-K3ZZn6fW02Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Beot6oqNTC5n6hNVob8O2KMiEKDkC-opTcjmXAEyKI8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

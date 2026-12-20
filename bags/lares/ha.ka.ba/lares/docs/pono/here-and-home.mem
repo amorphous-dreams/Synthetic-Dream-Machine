@@ -54,6 +54,9 @@ The first telling called the two pages the porch and the hearth. Both words alre
 | how the engine builds its own screen | `$:/core/ui/RootTemplate` picks a layout; the page, each tiddler's view and its body gather by tag; `$:/core/save/all` renders the whole file that holds it |
 | Here built from pieces tagged `lar:///`, a bare engine | a new room showed at once; one piece added, one covered, both deleted, and the shipped page stood again |
 | a piece that shows `{{lar:///}}` | the engine stopped the loop in 598 ms, and the error replaced the whole page |
+| the same loop with the page drawn inside a screen | the error took the page's whole place, and the screen around it stood |
+| a guard, one variable set while Here draws | the looping piece showed the floor line alone; the other pieces and the screen stood; 1 to 8 ms against 114 to 612 |
+| two pieces that loop on each other, behind that guard | the pair gave up one line, and the page and the screen stood |
 | one room-listing template at six addresses, a bare engine | each listed its own rooms, with or without a page standing there; `lar:///ha.ka.ba/nothing` listed none |
 | Home's answer written inside Home, five rounds | the names held; the digest of the room holding the answer changed every round |
 | Home on two devices, one page apart | one room's digest differed, the room that held the page |
@@ -97,6 +100,6 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_sMGQEL-yy8O6ti3OZkSjrv0SbAbTEMujCTmglLNaGE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aekTEIKHuEeM5WMdqU87088xecd1U4LqHquACf9S0XI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
