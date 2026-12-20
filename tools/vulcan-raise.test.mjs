@@ -165,7 +165,7 @@ test('a held raise keeps breathing ask and raises on the wake after the bodies e
 // live 2026-12-18: the hand ran kūkulu for d1995fa75a; c8b80a1b4b landed mid-rite and the pass re-asked; the hand's answer for
 // d1995fa75a then landed on the c8b80a1b4b proposal (`asked: c8b80a1b4b`, `raised d1995fa75a`, answered), and no raise followed.
 const NEWER = '2b3c4d5e6f708192a3b4c5d6e7f8091234567890';
-function movingHouse() {
+function movingHouse(yields) {
   const h = house();
   let trunk = HEAD;
   h.keeper = raiseKeeper({
@@ -179,10 +179,25 @@ function movingHouse() {
       h.state.stands = head;
       return { ok: true };
     },
+    ...(yields ? { yields: () => yields(h) } : {}),
     say: (line) => h.state.lines.push(line),
   });
   return h;
 }
+
+// live 2026-12-20: one keeper raised b7eb952a89, a92989e742 and ad9c11c63f one after another, each on the code it loaded before the first.
+test('RED ONE RAISE PER HAND WHERE A SUCCESSOR STANDS OWED: a head landing mid-rite waits for the hand that follows, which raises it', async () => {
+  let owed = true;
+  const h = movingHouse((house) => owed && house.state.rites > 0);
+  const [first, joined] = await Promise.all([h.keeper.reconcile(), h.keeper.reconcile()]);
+  assert.equal(first.outcome, 'raised');
+  assert.equal(joined.outcome, 'raised', 'a wake during the raise joins it and starts no second one');
+  assert.equal(h.state.rites, 1, 'the old hand raises one head alone');
+  assert.ok(h.state.lines.some((line) => line.includes(`the trunk moved to ${NEWER.slice(0, 10)}`) && line.includes('this hand ends here')), 'and says who reads the newer head');
+  owed = false; // the successor stands, with nothing owed of its own
+  await h.keeper.reconcile();
+  assert.equal(h.state.rites, 2, 'the hand that follows raises the newer head');
+});
 
 test('RED THE RAISE ANSWERS ITS HEAD: a head landing mid-rite never takes the older head\'s answer; the newer head asks again and raises', async () => {
   const h = movingHouse();
