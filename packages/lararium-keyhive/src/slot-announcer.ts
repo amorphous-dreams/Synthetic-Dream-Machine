@@ -15,7 +15,8 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
-import { announceSiblingSlotDoc, announceSlotDoc, announceSlotDocFiled, documentIdOfUrl } from "@lararium/mesh/sealed-rest";
+import { announceSiblingSlotDoc, announceSlotDoc, announceSlotDocFiled } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { DAEMON_WIKI_SLUG, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isFaceSlotBag } from "@lararium/mesh/register-bags";
 import type { SlotDocResolver } from "./slot-doc-resolver.js";

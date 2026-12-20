@@ -23,6 +23,7 @@ import {
   type StoreDocEntry,
 } from "@lararium/mesh/doc-census";
 import { derivedDocAddresses } from "@lararium/mesh/deterministic-doc";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
 /** The root store's name in every census entry. */
 export const ROOT_STORE = "(root)";
@@ -102,7 +103,7 @@ export interface DocCensusDoor {
   readonly openSealed?: (id: string) => Promise<Uint8Array[]>;
 }
 
-const idOfUrl = (url: string): string => url.replace(/^automerge:/, "").split("#")[0]!;
+const idOfUrl = (url: string): string => documentIdOfUrl(url) ?? url;
 
 /** A read waits on its own answer; a refusal reads as no answer, and no timer decides a slow open absent. */
 function answered<T>(p: Promise<T>): Promise<T | null> {

@@ -51,7 +51,7 @@ import {
 import { emptyLarDoc, mutableLarRecord, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { requireLarDid, didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { pointMint } from "@lararium/mesh/mint-census";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
@@ -61,6 +61,7 @@ import type { CapabilityProvider } from "./capability-provider.js";
 import type { FaceBagDoor } from "./face-bag-door.js";
 import { resolveOrMintBinding, type BindingKind, type DocMinter } from "./resolve-binding.js";
 import { liftVesselOnlyIntoFace, type LiftRepo, type LiftResult } from "./anon-lift.js";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
 /** The Automerge-repo surface the resolver needs: mint (`create`) and the floor mint's readiness. */
 export interface SlotDocRepo extends DocMinter {
@@ -250,14 +251,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     await handle.whenReady?.();
     await args.repo.flush([handle.documentId]);
     const catalogHandle = await catalog.handle();
-    catalogHandle.change((doc) => {
-      doc.tiddlers[key] = storedLarRecord(key, {
-        text: handle.url,
-        kind: "registry",
-        "face-reach": "vessel-only",
-        "minted-by": args.mintedByHex(),
-      }, "slot-doc:floor");
-    });
+    nameInCatalog(catalogHandle, key, handle.url, { kind: "registry", "face-reach": "vessel-only", "minted-by": args.mintedByHex() }, "slot-doc:floor");
     pointMint(handle.url);   // the catalog names it: the mint census reads no cap mint here
     return handle.url;
   };
@@ -359,7 +353,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     const hearth = owner !== null && kind === "working" ? (args.hearthWorking?.() ?? null) : null;
     if (hearth) {
       if (named !== hearth) {
-        args.announceDevice?.(kind, hearth.replace(/^automerge:/, ""));
+        args.announceDevice?.(kind, documentIdOfUrl(hearth) ?? hearth);
         await names.put(hearth);
       }
       return { url: hearth, reach: "vessel-only" };

@@ -77,7 +77,7 @@ import {
 import { sha256HexBytesSync, carrierHash } from "@lararium/mesh/crypto";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { CATALOG_DOC_URI, FLOOR_DOC_URI, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import {
   ORIGINAL_TIDDLER_PATHS,
@@ -1002,9 +1002,7 @@ async function executeCREATE(action: CreateAction, access: BagAccess, opts: Acti
     // different object.
     await opts.registerBag?.(action.bag);
     const regHandle = await registry.handle();
-    regHandle.change((doc) => {
-      doc.tiddlers[action.bag] = storedLarRecord(action.bag, { text: docUrl, kind: "registry" }, "lares-verb:CREATE");
-    });
+    nameInCatalog(regHandle, action.bag, docUrl, { kind: "registry" }, "lares-verb:CREATE");
     return { bag: action.bag, plane: action.plane, docUrl, count: 0 };
   });
 }

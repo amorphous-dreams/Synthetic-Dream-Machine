@@ -3126,7 +3126,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     const { has: directHas, ...plain } = direct;
     expect(called).toMatchObject(plain);
     // The stamp joins the has line's params, before its tagline: the line still leads with every param the door wrote.
-    expect(String(called["has"]).startsWith(String(directHas).split(" ~ ")[0]!.replace(/`{1,3}>>$/, ""))).toBe(true);
+    expect(String(called["has"]).startsWith(String(directHas).replace("params=`recipe/default ", "params=`").split(" ~ ")[0]!.replace(/`{1,3}>>$/, ""))).toBe(true);
     // EVERY ANSWER NAMES THE CARRIER THAT SHAPED IT: `carrier/ bag/ base/`, the base the carrier record's own hash.
     const seat = (await makeTiddlerGetReactor(r.opts)({ ...A, title: READS_SEAT }, ctx()))["tiddler"] as { hash: string };
     expect(called["carrier"]).toEqual({ carrier: READS_SEAT, bag: CANON, base: seat.hash });

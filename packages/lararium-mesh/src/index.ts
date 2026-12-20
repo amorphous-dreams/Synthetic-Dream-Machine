@@ -32,6 +32,7 @@ export * from "./base-doc.js";
 export * from "./stored-value.js";
 export * from "./stored-record.js";
 export * from "./catalog-entry.js";
+export * from "./document-id.js";
 export * from "./floor-manifest.js";
 export * from "./floor-envelope.js";
 export * from "./floor-overlay.js";
