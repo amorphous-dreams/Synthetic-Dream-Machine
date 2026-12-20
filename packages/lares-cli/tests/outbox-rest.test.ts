@@ -21,7 +21,7 @@ vi.mock("../src/verb-call.js", async (orig) => ({
 }));
 
 import { cmdCall } from "../src/commands/call.js";
-import { callPourAnswer, enqueue, listOutbox, pour, rest, settle, type PourAnswer } from "../src/outbox.js";
+import { callPourAnswer, enqueue, listOutbox, pour, rest, settle, burnRequest, type PourAnswer } from "../src/outbox.js";
 import { parseArgs } from "../src/parse-args.js";
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { DaemonUnreachable } from "../src/verb-call.js";
@@ -172,11 +172,20 @@ describe("a not-yet waits, and old words never land over new", () => {
   it.each([
     "vessel-stops: the vessel (pid 7) on this store stops — run again once it has gone",
     "vessel-composing: the vessel recomposes — run again",
+    "request-abandoned: this vessel already refused request r before dispatch — mint a fresh request id",
   ])("a letter that meets a vessel between two standings waits for the next one, never held: %s", async (error) => {
     const made = enqueue(whole("a"), { hand: "cli", why: "w" }).entry;
     await pour(async () => callPourAnswer({ ok: false, error }));
     expect(listOutbox()[0]!.held).toBeUndefined();
     expect((await pour(async () => ({ state: "landed" }))).landed).toEqual([made.id]);
+  });
+
+  it("a withdrawn request takes its letter along, and no other", () => {
+    const gone = enqueue(whole("a"), { hand: "cli", why: "w" }).entry;
+    const stays = enqueue(whole("b"), { hand: "cli", why: "w" }).entry;
+    expect(burnRequest(gone.requestId)).toBe(true);
+    expect(burnRequest("nobody")).toBe(false);
+    expect(listOutbox().map((e) => e.id)).toEqual([stays.id]);
   });
 
   it("a newer whole put that lands holds the older one of the same page, words kept; an append stays owed", async () => {

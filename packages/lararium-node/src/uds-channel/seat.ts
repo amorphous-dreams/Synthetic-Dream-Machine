@@ -911,7 +911,7 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
         if (verdict.verdict === "refuse") {
           settled();
           const why = verdict.reason === "abandoned"
-            ? `this vessel already refused request ${requestId} before dispatch — mint a fresh request id`
+            ? `request-abandoned: this vessel already refused request ${requestId} before dispatch — mint a fresh request id`
             : reusedWithChangedInput(requestId);
           return fail(why, verdict.reason);
         }

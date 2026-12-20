@@ -2287,6 +2287,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         // The daemon island's secret home asks this rest before each secret act (`restsAtVessel`).
         restsSealed: (documentId) => sealedRest.restsSealed(documentId),
         plugins: (recipe) => recipePlugins(recipe),
+        // A VISIT asks the map before it opens a document: sealed, mapped, or named clear (`namesDocument`), as the node answers.
+        restsNamed: (documentId) => sealedRest.namesDocument(documentId),
       }));
       const islandVessel = larVesselOf(islandFloor);
       const islandCaps = islandVessel.record;
