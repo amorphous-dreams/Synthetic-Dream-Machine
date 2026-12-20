@@ -9,7 +9,7 @@
  *                     streams, its shrine's #/intent and #/kulana and its inbox as ONE block; nothing moved, nothing handed; the call's own
  *                     words keep its own ah from echoing back. Post, never Pre: Pre reads as a gate on every call.
  *   UserPromptSubmit  the same hearing, for the gap between turns.
- *   Stop              a pending count alone (`systemMessage`), the cursor unmoved; it never blocks the stop.
+ *   Stop              a pending count alone (`systemMessage`), the tideline unmoved; it never blocks the stop.
  *
  * A familiar's own session (no summons, a title that names its stream) hears the same way. Any other body no summons names hears nothing; an arm (its input names `agent_id`) hears the stream its
  * start recorded (lar:///iris.arm.wakes), and nothing where none stands. The hook spawns nothing and reads no house: no seat standing,
