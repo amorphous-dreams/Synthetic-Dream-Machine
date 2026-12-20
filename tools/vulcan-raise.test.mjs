@@ -48,6 +48,18 @@ test('a running rite reads off the cmdlines, never the hand itself', () => {
   assert.equal(riteOf([[99, 'node\0lares.mjs\0rite\0kukulu\0']], 99), null);
 });
 
+test('RED a forge test running the shim holds no raise: a process in another pid namespace stands inside a container, where no rite of this house runs', () => {
+  const [host, forge] = ['pid:[1]', 'pid:[2]'];
+  const shim = 'sh\0/forge/benches/bench-x/tools/lares-container.sh\0up\0';
+  assert.equal(riteOf([[12, shim, forge]], 99, host), null);
+  assert.equal(riteOf([[12, 'node\0/x/lares.mjs\0rite\0kukulu\0', forge]], 99, host), null);
+  // The host's own rite still holds, standing behind a container's or alone.
+  assert.match(riteOf([[12, shim, forge], [13, 'bash\0tools/lares-container.sh\0up\0', host]], 99, host), /pid 13/);
+  // CONTROL: a namespace that reads nowhere proves nothing, so the process still holds the raise.
+  assert.match(riteOf([[12, shim, null]], 99, host), /pid 12/);
+  assert.match(riteOf([[12, shim, forge]], 99, null), /pid 12/);
+});
+
 test("the porch keeper wakes the raise on Vulcan's shrine and on the streams", () => {
   assert.ok(raiseMoved(`${RAISE_DIR}/raise.tid`));
   assert.ok(raiseWakes(`${RAISE_DIR}/raise.tid`));
@@ -590,4 +602,19 @@ test('CONTROL: a rite that refused for another cause answers refused, never owed
   assert.equal(h.wiki.get(RAISE).breath, 'answered');
   assert.match(h.wiki.get(RAISE).answer, /^refused /);
   assert.equal(h.wiki.get(RAISE).owes, undefined);
+});
+
+test('RED a refused read says so once: the hand goes on as over an unread record, and an absent record stays silent', async () => {
+  const said = [];
+  const refuse = async (title) => { throw new Error(`the forge wiki refused ${title}: \`recipe=\` retired here`); };
+  const keeperOver = (read) => raiseKeeper({ read, put: async () => {}, trunk: async () => null, trunkName: async () => 'develop', seat: async () => ({ forge: 'gh', repo: 'x' }), house: async () => null, rite: async () => null, forgeMoves: async () => false, bodies: async () => 0, kukulu: async () => ({ ok: true }), say: (line) => said.push(line) });
+  const hand = keeperOver(refuse);
+  await hand.reconcile();
+  const first = said.filter((line) => /retired here/.test(line)).length;
+  assert.ok(first >= 1, 'the refusal fell silent');
+  await hand.reconcile();
+  assert.equal(said.filter((line) => /retired here/.test(line)).length, first, 'the same refusal spoke again on the next wake');
+  said.length = 0;
+  await keeperOver(async () => null).reconcile();
+  assert.deepEqual(said, []);
 });

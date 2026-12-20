@@ -54,7 +54,11 @@ it, and the wiki VM (kilo's `wire` pass) and every Node seat share it:
 * `carriedRef` writes a reference for a crossing; `readerRefOf` strips the reader's own realm, then its own wiki
 (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/islands`>>).
 * `foldAddressParams` (`packages/lararium-mesh/src/address-fold.ts`) folds a call's `title` into the hostless title and the wiki it names,
-once, in the vessel: `lar:///ha.ka.ba/x` stays here, `lar://herm/ha.ka.ba/x` reads `lar:///ha.ka.ba/x` in herm.
+once, in the vessel: `lar:///ha.ka.ba/x` stays here, `lar://herm/ha.ka.ba/x` reads `lar:///ha.ka.ba/x` in herm, and
+`lar://kahu@/ha.ka.ba/x`, a seat with its wiki blank, reads in kahu's own daemon wiki.
+
+A wiki prints and sorts addresses with `lar`, `lar.form` and `lar.address` (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters#/address`>>).
+Those show; this reader decides.
 
 <<~/ahu>>
 
@@ -82,6 +86,6 @@ machinery-written fields would admit anything the machinery could produce.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/one-name-one-relation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;-SoBepyFQgUGYPo0FRUit1hohcBTv4SEtuEGKdzGmkk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;1uwHe2_8Wist80WPqklu74WPBDMW8GwPd_TzlNuuYck`>>
 
 <<^ code=`&#x0004;` to=`?`>>

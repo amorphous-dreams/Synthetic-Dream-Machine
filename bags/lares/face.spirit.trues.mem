@@ -18,7 +18,7 @@ uri-path  = "face.spirit.trues"
 
 `lares spirit ah <pet> slot='#/<name>'` replaces the slot's whole body from one source (`file=<path|->` or `text=<words>`) or adds one line at its end (`add=<line>`). A whole-slot write from an AI seat names the slot digest it read (`base=`, 16 hex); where the slot moved since, both versions land in a marked conflict stanza for hum to settle, and an `add=` re-reads past a conflict so a sibling's line survives. The stack slot `#/has` takes one cap per `add=`. `instance=` names the writer; no record holds or orders instances (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle), and a `#/kulana` write sets the distill mark on the shrine's own `distilled` field.
 
-`lares spirit ah <pet>` (no slot), its words on stdin, lands an ah as its own tiddler (in its stream, else the shrine root's own ah group) and answers the newest sibling ahs (its own stream's left out) and the msgs pending; no cursor stands.
+`lares spirit ah <pet>` (no slot), its words on stdin, lands an ah as its own tiddler (in the stream `bearing=` or `stream=` names, else its own, else the shrine root's own ah group) and answers the newest sibling ahs (its own stream's left out) and the msgs pending; no cursor stands.
 
 The `new=true` mode lands a whole shrine from one source. Words pass the strict secret-shape guard first.
 
@@ -38,10 +38,13 @@ The `new=true` mode lands a whole shrine from one source. Words pass the strict 
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ pet · slot · file · text · add · base · instance · new · span
+!! takes ~ pet · bearing · stream · home · slot · file · text · add · base · instance · new · span
 
 ```memetic-wikitext
 <<has entity=`arg` name=`pet` params=`takes/pet-name needs/required seat/1 as/<pet> ~ the spirit's pet name`>>
+<<has entity=`arg` name=`bearing` params=`takes/word ~ the three-term root of the stream this ah lands in; a summoned body may leave it unsaid, an arm names it`>>
+<<has entity=`arg` name=`stream` params=`takes/ref ~ that stream by its whole address, lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>`>>
+<<has entity=`arg` name=`home` params=`takes/word ~ the face whose wiki holds this shrine, as the waking card spells it; the worn face where the line names none`>>
 <<has entity=`arg` name=`slot` params=`takes/slot-path ~ the slot to true, #/<name>`>>
 <<has entity=`arg` name=`file` params=`takes/host-path ~ the slot's whole body, from a host file or - for stdin`>>
 <<has entity=`arg` name=`text` params=`takes/words ~ the slot's whole body, as words`>>
@@ -120,6 +123,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bOnxGhwPCo_2kYnLTDkret4jTyFqNvWrpzDwKq5wVCo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;otrqe1QxgdkLBauKjvYj9M-uUDqkVrqWvxmJTJspaJM`>>
 
 <<^ code=`&#x0004;` to=`?`>>

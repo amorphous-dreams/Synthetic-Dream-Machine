@@ -19,7 +19,7 @@ uri-path  = "ha.ka.ba/lares/api/pono/function"
 
 English-form filter-function declaration pragma (TW5 5.3+).
 ``<<~ function name=`name(params)`>>filter-expression<<~/function>>`` declares a named filter function
-callable in TW5 filter expressions as `[function[name]]` or `[name[args]]`.
+callable in TW5 filter expressions as `[function[name]]`, as `[my.name[args]]` where the name holds a period, or as `<<name>>` in wikitext.
 
 No direct Hawaiian equivalent. TW5 filter-function semantics have no natural Hawaiian sigil form in
 the current vocabulary. `lar-kind: pragma-alias` — the sigil serves as the declaration; no render output.
@@ -56,6 +56,23 @@ TW5 native equivalent:
 \end
 ```
 
+!!! A cascade of rules
+
+A function may hold a list of filters, and `:cascade` runs them in order until one answers:
+
+```
+\function kind.rules()
+"[prefix[lar:]then[an address]]"
+"[then[a plain title]]"
+\end
+
+\function kind.of()
+[all[]] :cascade[kind.rules[]]
+\end
+```
+
+A filter inside quotes may hold square brackets, so each rule reads as one title. The house's own stand at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters#/address`>>.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/edges`>>
@@ -66,6 +83,6 @@ TW5 native equivalent:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wY75q889FRjrC9OJUBqZIJ0AOTLslj3WFfx21WncxPc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;LvABZzFMcW6FiHMfUtdPmR0sk2Wi7AafNnj534VyhYA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

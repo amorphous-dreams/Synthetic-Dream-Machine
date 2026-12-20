@@ -97,3 +97,18 @@ export function armPlan(event, input, { brief = null, env = {} } = {}) {
     ],
   };
 }
+
+/**
+ * AN ARM WHOSE START CAME BEFORE ITS BRIEF: SubagentStart can fire ahead of the transcript that carries the brief, so the start
+ * reads nothing and records nothing. The arm's first tool call finds the brief on disk and records its stream then, once:
+ * `stands(id)` reads whether a record lies there, `brief()` reads the arm's own transcript, `lay(id, word)` lays the record (a
+ * blank word for a brief that names no stream, so no later call reads again).
+ */
+export function lateArmWake(input, { stands, brief, lay }) {
+  const id = input?.agent_id;
+  if (typeof id !== "string" || !AGENT_ID.test(id) || stands(id)) return;
+  const said = brief();
+  if (said === null) return;
+  const who = armBrief(said);
+  lay(id, who.pet === null ? "" : `${who.pet}@${armStreamOf(who.pet, who.bearing)}`);
+}

@@ -4,8 +4,10 @@
  * answers rides the body's first turn, and the env names the stream the body serves. Where a body stands (a bench, a porch room) and
  * which tools it holds stay the launcher's own. The two once woke apart, and the porch's body never heard which stream it served.
  *
- * DAM: imports the child process door alone; holds no state; reads no house but through the `read` a caller may hand it.
+ * DAM: imports the child process door and house-wait ports; holds no state; reads through the caller or CLI.
  */
+import { waitForHouse } from "../packages/lararium-mesh/src/house-wait.ts";
+import { restOnDoor } from "./house-door-rest.mjs";
 import { execFile } from "node:child_process";
 
 /**
@@ -79,20 +81,10 @@ export const bodyEnvOf = (plan) => ({ LARES_SUMMONED: plan.breath === null ? pla
  * derive from the pet and the stream alone and need no mind, and answers the card, which rides the user turn whole. The body owes no om;
  * its first real `ah` shows a mind woke. The stream's `breath: om` mark stays the keeper's answer AFTER the spawn: a mark laid here would
  * lose the ask to a launcher that fell between the two. Each om writes only what lacks, so a second look lands nothing twice. A dark house or a blank render
- * (lar:///ha.ka.ba/kina/a-render-comes-back-blank) costs one look; the looks are counted, and past them the body starts on the one line.
+ * (lar:///ha.ka.ba/kina/a-render-comes-back-blank) keeps the launcher waiting until a card arrives or the house refuses.
  */
-export const CARD_LOOKS = 5;
-/** The pause between two looks. */
-export const CARD_LOOK_PACE_MS = 2_000;
-/** One CLI read's ceiling: a hung child never holds the launch past it. */
-const CARD_READ_MS = 60_000;
-const pauseOf = (ms) => new Promise((resolve) => {
-  // clockless: P — the pause spaces two looks at the card; the counted looks, never the clock, decide when the launch gives up.
-  setTimeout(resolve, ms);
-});
-const cliText = (argv) => new Promise((resolve) => {
-  // clockless: P — a bound on one hung CLI child so a stuck read costs one look; the counted looks decide, never this span.
-  execFile("lares", argv, { timeout: CARD_READ_MS, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => resolve({ error: error ?? null, stdout: String(stdout ?? "") }));
+const cliText = (argv, signal) => new Promise((resolve) => {
+  execFile("lares", argv, { signal, maxBuffer: 8 * 1024 * 1024 }, (error, stdout, stderr) => resolve({ error: error ?? null, stdout: String(stdout ?? ""), stderr: String(stderr ?? "") }));
 });
 /** The argv of the launcher's own om: the one line's words, answered as JSON. Pure. */
 export const cardArgvOf = (prompt) => [...String(prompt).split(" ").slice(1), "json=true"];
@@ -103,12 +95,29 @@ export function cardOfAnswer(stdout) {
   const text = answer?.ok === true && answer.data?.card !== undefined ? answer.data.text : null;
   return typeof text === "string" && text.trim() !== "" ? text : null;
 }
-/** Look for the card up to `looks` times; the first whole card answers, else null (the body then starts on the one line). */
-export async function cardOf(prompt, { read = cliText, looks = CARD_LOOKS, pace = CARD_LOOK_PACE_MS, sleep = pauseOf } = {}) {
-  for (let look = 1; look <= looks; look++) {
-    const card = cardOfAnswer((await read(cardArgvOf(prompt)).catch(() => ({ stdout: "" }))).stdout);
-    if (card !== null) return card;
-    if (look < looks) await sleep(pace);
-  }
-  return null;
+/** A launch holds until a card arrives, a refusal speaks, or its caller stops. */
+export async function cardOf(prompt, { read = cliText, pace = 1000, sleep, signal } = {}) {
+  const card = await waitForHouse({
+    signal,
+    probe: async () => {
+      const result = await read(cardArgvOf(prompt), signal);
+      const card = cardOfAnswer(result.stdout);
+      if (card !== null) return { ready: true, value: card };
+      let answer;
+      for (const line of String(result.stdout ?? "").split("\n").reverse()) {
+        try { answer = JSON.parse(line); break; } catch { /* not an answer */ }
+      }
+      if (answer?.ok === false && !["house-down", "daemon-unreachable"].includes(answer.error?.code))
+        throw new Error(answer.error?.message ?? "the house refused the waking card");
+      if (result.error && result.error.code !== undefined && ![3, 6].includes(result.error.code)) {
+        const words = `${result.stderr ?? ""} ${result.error.message ?? ""}`;
+        if (!/vessel-dark|no-vessel|daemon-unreachable|door-silent|house stands down/i.test(words)) throw result.error;
+      }
+      return { ready: false };
+    },
+    // clockless: P — the fallback paces reads; a card, refusal or caller ends the wait.
+    rest: () => sleep ? sleep(pace) : restOnDoor(pace),
+  });
+  if (signal?.aborted) throw signal.reason ?? new Error("the caller stopped waiting for the card");
+  return card;
 }
