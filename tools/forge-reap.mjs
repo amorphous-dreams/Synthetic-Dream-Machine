@@ -2,7 +2,7 @@
 // Reap registered forge and scratch worktrees only after their recorded work closes.
 import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { spawnSync } from 'node:child_process';
-import { askHouse, unanswered, HOUSE_CALL_BOUND_MS } from './house-ask.mjs';
+import { askHouse, houseExec, unanswered, HOUSE_CALL_BOUND_MS } from './house-ask.mjs';
 import { homedir } from 'node:os';
 import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
@@ -91,7 +91,7 @@ async function readEdges(cwd, bound) {
 // snapshot and writes each change through its doors, so the pass (kilo's, or this hand's where no pointer names it) reads one
 // view. Every record here rests in the temp/state plane and carries its yin (vulcan-pass.ts).
 const HOUSE_KEEPS = new Set(['title', 'text', 'tags', 'type', 'created', 'modified', 'creator', 'modifier', 'revision', 'bag']);
-export async function houseVulcanWiki(cwd = process.cwd(), { bound, read = (args) => house(args, cwd, 'forge', bound), run = (args) => askHouse(args, cwd, bound), streams = [] } = {}) {
+export async function houseVulcanWiki(cwd = process.cwd(), { bound, read = (args) => house(args, cwd, 'forge', bound), run = async (args) => (await houseExec('lares', args, { cwd, bound })).stdout, streams = [] } = {}) {
   const wiki = memoryWiki();
   const load = async (title) => { const fields = (await read([`title=${title}`, 'aperture=arc'])).tiddler?.fields; if (fields) wiki.store.set(title, Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, String(v)]))); };
   for (const prefix of [BENCH_FACT, PROPOSAL, DISK]) {
@@ -103,8 +103,8 @@ export async function houseVulcanWiki(cwd = process.cwd(), { bound, read = (args
   try { await load(KILO_POINTER); } catch (e) { if (e.unanswered) throw e; }
   seedStreams(wiki, streams);
   // THE PASS WRITES WITHOUT WAITING (it reads and writes one snapshot): each write stands in the snapshot at once, goes to the
-  // house in order, and leaves the snapshot again where the house refuses it. `settle` waits for them all. After one silence the
-  // rest refuse at once, so a dark house costs one bound, never one a write.
+  // house in order, and leaves the snapshot again where the house refuses it. `settle` waits for them all. Writes keep their words
+  // until they answer; only a child proved never to have started can be ended and asked again.
   let tail = Promise.resolve(), silent = null, pending = [];
   const write = (args, title, apply) => {
     const was = wiki.get(title);
@@ -186,7 +186,7 @@ export function wakesCut(records, worktree) {
 }
 /** The recipe the lane-head fact rests in: hum, o-takiage and the stage readers read the memory stage through it. */
 export const LANE_HEAD_RECIPE = "default";
-function put(title, fields, recipe, cwd, bound) { return askHouse(["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`], cwd, bound); }
+async function put(title, fields, recipe, cwd, bound) { return (await houseExec('lares', ["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`], { cwd, bound })).stdout; }
 /**
  * Land one crest: the lane-head (merged over the arms already landed) and `cut` on each stream it served. Best effort per write,
  * each refusal naming itself. A SILENT HOUSE THROWS, so the sweep keeps the bench for a later crest: an unanswered read would

@@ -1,10 +1,11 @@
-// How the forge's own hands ask the house: each wait ends, and a refusal says what it means.
+// How the forge's own hands ask the house: reads end their wait; writes carry a startup witness.
 import { execFile } from 'node:child_process';
 import { basename } from 'node:path';
 import { promisify } from 'node:util';
+import { markedExec } from './house-birth.mjs';
 
 /**
- * A HOUSE CALL NEVER HOLDS THE FORGE (seen live 2026-12-20, kīnā one-hung-read-froze-the-forge): the call waits off the forge's one
+ * A HOUSE READ NEVER HOLDS THE FORGE (seen live 2026-12-20, kīnā one-hung-read-froze-the-forge): the call waits off the forge's one
  * loop, so every other hand goes on while the house keeps silent. Past the bound the child ends and the call refuses. A refusal
  * carries what it means for the sweep: `missing` (the house answered that no record stands), else `unanswered`, and `timedOut`
  * where the bound ran out.
@@ -40,10 +41,12 @@ export function askHouse(args, cwd, bound = HOUSE_CALL_BOUND_MS, cmd = 'lares', 
 const run = promisify(execFile);
 /**
  * THE FORGE'S EXEC: a house READ rides `askHouse`, so a child that froze as it started (seen live 2026-12-20: four reads, no work in
- * thirty-eight minutes, and a ready pin behind them) lets its act go; the caller asks again. Writes and every other command run
- * unbounded: a write cut short may rest in the outbox and land later over newer words.
+ * thirty-eight minutes, and a ready pin behind them) lets its act go; the caller asks again. A write carries a startup mark and
+ * runs without a time bound: only a stopped child that never sent its mark may be reaped and retried.
  */
 export const houseExec = async (cmd, args = [], opts = {}) =>
-  basename(cmd) === 'lares' && /^get(=|$)/.test(args[0] ?? '')
-    ? { stdout: await askHouse(args, opts.cwd, opts.bound, cmd, opts.signal), stderr: '' }
-    : run(cmd, args, opts);
+  basename(cmd) === 'lares'
+    ? /^get(=|$)/.test(args[0] ?? '')
+      ? { stdout: await askHouse(args, opts.cwd, opts.bound, cmd, opts.signal), stderr: '' }
+      : markedExec(cmd, args, opts)
+    : cmd === process.execPath && !opts.signal ? markedExec(cmd, args, opts) : run(cmd, args, opts);
