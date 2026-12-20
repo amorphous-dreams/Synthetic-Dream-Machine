@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;558AcWL5SQ6OGpbr5i4QW3uv87bup2FZ-1cvL-TW9h8"
+source-check: "ni:///sha-256;vEz-jMru9Urf2UYqZHEZXX34F8BMwYFzn8J7SIcvv9w"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -133,6 +133,8 @@ lares get title=lar://herm/ filter='[all[tiddlers]limit[5]]'
 **A plain title rides the fragment (the Title form).** A title outside the scheme, in a wiki, reads as the fragment on that wiki's empty path, percent-encoded: `lar://herm/#Room%204` reads the title `Room 4` in herm, `lar://herm/#$%3A/config/x` reads `$:/config/x`, and `lar:///#Room%204` reads it here. A door also takes the raw title and decodes once. A colon MUST ride encoded (`%3A`), since TiddlyWiki's permalink divides a title from a filter at a bare one; a door refuses the bare colon `address-fragment-colon` and names the encoded spelling. A fragment address refers and never titles a record: a write to one lands under the plain title.
 
 **`#/slot` reads against the record it stands in.** A slot rests as a tiddler of its own, titled `<record>#/<slot>`, so a reference opening on `#` names a slot of the meme the reference stands in (#/relative).
+
+**The blank address and the home root carry a meaning of their own,** and the path root moves from one fixed form to a gradient, ruled and owed in code (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/here-and-home`>>). The strict root law below binds until then.
 
 <a id="scheme-syntax"></a>
 

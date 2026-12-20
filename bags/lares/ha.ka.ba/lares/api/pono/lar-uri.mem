@@ -144,6 +144,8 @@ lares get title=lar://herm/ filter='[all[tiddlers]limit[5]]'
 
 ''`#/slot` reads against the record it stands in.'' A slot rests as a tiddler of its own, titled `<record>#/<slot>`, so a reference opening on `#` names a slot of the meme the reference stands in (#/relative).
 
+''The blank address and the home root carry a meaning of their own,'' and the path root moves from one fixed form to a gradient, ruled and owed in code (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/here-and-home`>>). The strict root law below binds until then.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/scheme-syntax`>>
@@ -932,6 +934,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;558AcWL5SQ6OGpbr5i4QW3uv87bup2FZ-1cvL-TW9h8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vEz-jMru9Urf2UYqZHEZXX34F8BMwYFzn8J7SIcvv9w`>>
 
 <<^ code=`&#x0004;` to=`?`>>
