@@ -38,6 +38,7 @@ A blank part reads here (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#
 | the reader stands |h `lar:///` names |h
 | inside a wiki | that wiki |
 | at a shore, a face worn | the worn face's daemon wiki |
+| in a browser, no face worn | the floor wiki `lares`, in that browser's own copy |
 | in one wiki, speaking of another | `lar://forge/` names the forge wiki's own Here |
 | speaking of a realm | `<realm>:lar:///` names the Here of that realm's default wiki |
 | offline | the same place, as of its last sync |
@@ -121,6 +122,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;uihNxd_rYo52twNdvqBl8ZcXJO3D73ki0ASg3Q-1Wuo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;r1ST0fKsRtmFgSJMmUiURyCe7Ctt21nK4y1yPJH7YfU`>>
 
 <<^ code=`&#x0004;` to=`?`>>
