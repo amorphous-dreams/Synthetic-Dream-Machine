@@ -1237,6 +1237,16 @@ describe("om and hum answer the spirit as a folded carrier the wiki renders", ()
   const renders = () => h.calls.filter((c) => c.verb === "wiki-render" && !String(c.args["text"]).includes(WEAVE_URI) && !String(c.args["text"]).includes(WAKING_CARD_URI));
   const call = (rank: string, face = "") => ({ verb: "wiki-render", args: { recipe: "default", text: `<<spirit-unfold pet:"lares-alpha" aperture:"${rank}"${face}>>`, form: "text", maxBytes: 262_144 } });
 
+  test("an oversized waking card asks only for the pulse fold and keeps the card whole", async () => {
+    const card = "The waking hand reads this whole: " + "z".repeat(10000) + " END";
+    stage({ carrier: (rank) => `<<carrier at ${rank}>>`, wakingCard: card });
+    const r = await run(argv(["om", "lares-alpha"]));
+    expect(r.exit).toBe(0);
+    expect(renders()).toEqual([call("pulse")]);
+    expect(String(data(r)["text"])).toContain(card);
+    expect(data(r)).toMatchObject({ aperture: "pulse", asked: "measure", folded: true, carrier: "<<carrier at pulse>>" });
+  });
+
   test("a wiki whose skin answers no fold wakes on the door's own card and names the read that shows it", async () => {
     stage();
     const r = await run(argv(["om", "lares-alpha"]));
