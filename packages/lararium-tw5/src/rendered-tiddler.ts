@@ -51,7 +51,12 @@ export const RENDER_TITLE_FIELD = "render-title" as const;
 /** The suffix a rendered tiddler's title takes where the source names no `render-title`. */
 export const RENDERED_TITLE_SUFFIX = ".rendered" as const;
 
-const GLOBAL_IMPORT = "\\import [all[shadows+tiddlers]tag[$:/tags/Global]!is[draft]]\n";
+/**
+ * A RAW RENDER IMPORTS WHAT TIDDLYWIKI'S OWN PAGE TEMPLATE IMPORTS: the filter `$:/core/config/GlobalImportFilter` names
+ * (PageMacros, every `$:/tags/Macro` tiddler, every `$:/tags/Global` one), so `<<list-links>>` and the house's functions both
+ * stand, and a wiki that re-tunes that filter re-tunes its renders too.
+ */
+export const GLOBAL_IMPORT = "\\import [subfilter{$:/core/config/GlobalImportFilter}]\n";
 const wrapperOf = (pragmas: string): string => `${GLOBAL_IMPORT}${pragmas}\n\n<$tiddler tiddler=<<lares-render-title>>>\n\n<$transclude $tiddler=<<lares-render-title>> $mode="block"/>\n\n</$tiddler>`;
 const ACTION_DOORS = ["invokeActions", "invokeActionString", "invokeActionsByTag", "dispatchEvent"] as const;
 
