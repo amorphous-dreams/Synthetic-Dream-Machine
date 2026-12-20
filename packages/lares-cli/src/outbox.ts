@@ -22,7 +22,8 @@
  * the entry, and the next pour sends it again under the same request id.
  *
  * A NOT-YET IS NO FINAL NO. `wiki-unreached` answers a house still seating its wikis, `vessel-composing` a vessel between two
- * compositions, `vessel-stops` a vessel letting go of its store with the act unrun: the entry waits, never held, under a fresh
+ * compositions, `vessel-stops` a vessel letting go of its store with the act unrun,
+ * `request-abandoned` a request whose caller hung up before the vessel ran it: the entry waits, never held, under a fresh
  * request id (the vessel keeps the first id's refusal and would hand it back).
  *
  * OLD STATE NEVER LANDS OVER NEW FROM THE SAME OUTBOX. Where a whole-page put lands, an older whole-page put of that title still
@@ -200,8 +201,9 @@ export function rest(intent: OutboxIntent, opts: { readonly hand: string; readon
 
 const freshRequestId = (): string => `outbox-${randomUUID()}`;
 
-/** The refusals that read "not yet": the house seats its wikis or its composition still, or this vessel lets go of the store before the act ran. */
-export const notYet = (message: string): boolean => /(^|\W)(wiki-unreached|vessel-composing|vessel-stops):/.test(message);
+/** The refusals that read "not yet": the house seats its wikis or its composition still, this vessel lets go of the store before the act ran,
+ *  or the caller hung up before it ran. */
+export const notYet = (message: string): boolean => /(^|\W)(wiki-unreached|vessel-composing|vessel-stops|request-abandoned):/.test(message);
 
 /** The title a whole-page put replaces, or null where the intent is no such write (an append, a create, another verb, a line). */
 function wholePutTitle(intent: OutboxIntent): string | null {
@@ -258,6 +260,12 @@ export function burn(id: string, dir: string | null = outboxDir()): boolean {
   try { readFileSync(path); } catch { return false; }
   rmSync(path, { force: true });
   return true;
+}
+
+/** A hand withdrew this request at the vessel: its resting letter burns, so no pour sends it under another id. True where one stood. */
+export function burnRequest(requestId: string, dir: string | null = outboxDir()): boolean {
+  const entry = listOutbox(dir).find((e) => e.requestId === requestId);
+  return entry !== undefined && burn(entry.id, dir);
 }
 
 /** Lift a held entry back into the pour (a hand re-sends it after trueing what it refused on). */

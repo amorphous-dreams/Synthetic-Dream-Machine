@@ -25,6 +25,7 @@
 
 import { queryReceipt, cancelRequest, UdsUnreachable, type ReceiptAnswer } from "../local-connector.js";
 import { emit, exitFor } from "../render.js";
+import { burnRequest } from "../outbox.js";
 import { refusalCode, refusalHint } from "../verb-call.js";
 import type { ParsedArgs } from "../parse-args.js";
 
@@ -112,6 +113,8 @@ async function runReadOnlyDoor(
   const hint = ok ? undefined : hintFor(code, requestId, answer.state);
   // The cancel door says whether the withdrawal stands, beside the state the vessel holds: two receipts, kept apart.
   const withdrawn = verb === "cancel" ? { withdrawn: answer.state === "abandoned" } : {};
+  // A withdrawn request's letter leaves the outbox with it: the pour re-sends an abandoned letter under a fresh id.
+  if (verb === "cancel" && answer.state === "abandoned") burnRequest(requestId);
   const message = code === "cancel-lost"
     ? `the vessel holds request ${requestId} as "${answer.state}"; the cancel changed nothing`
     : answer.errorMessage ?? `request ${requestId} reads "${answer.state}"`;

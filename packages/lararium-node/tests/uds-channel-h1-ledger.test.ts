@@ -121,7 +121,7 @@ describe("uds-channel — H1 arbitration, one winner per request id", () => {
       const retry = await sendLine(socketPath, inv);
       expect(placed).toHaveLength(0); // still never dispatched — this is the fix
       expect(retry["status"]).toBe("error");
-      expect(String(retry["errorMessage"])).toMatch(/already refused request req-h1-abandon before dispatch/);
+      expect(String(retry["errorMessage"])).toMatch(/^request-abandoned: .*already refused request req-h1-abandon before dispatch/);
     });
   });
 
