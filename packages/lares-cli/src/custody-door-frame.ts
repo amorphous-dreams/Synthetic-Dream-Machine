@@ -2,9 +2,9 @@
  * custody-door-frame — carries one framed custody request and its answer.
  * heleuma="ha" module-ref="lar:///ha.ka.ba/lares/cli/source/custody-door" role="code-meme: carries custody frames and readiness" source-file="packages/lares-cli/src/custody-door-frame.ts"
  */
-import { createConnection } from "node:net";
 import type { Credential, SlotSpec } from "@lararium/mesh/keyslot-door";
 import { udsSocketPath } from "./local-connector.js";
+import { dialRendezvous } from "./vessel-dial.js";
 
 export type CustodyFrame =
   | { readonly op: "unlock"; readonly credentials: readonly Credential[]; readonly face?: number; readonly all?: boolean }
@@ -42,12 +42,12 @@ export type CustodyDoorAnswer = Record<string, unknown> & { readonly op?: string
 /**
  * Send one custody frame to the vessel standing on this store. Resolves its answer, or `null` when no vessel
  * answers (no socket, a refused connect, a closed line with no answer). An unlock waits as long as the vessel
- * takes to compose again: nothing here times it out.
+ * takes to compose again: nothing here times it out. The frame rides the one dial every call takes (vessel-dial.ts).
  */
 export function sendCustodyFrame(frame: CustodyFrame, dataDir?: string | null, signal?: AbortSignal): Promise<CustodyDoorAnswer | null> {
   const path = udsSocketPath(dataDir);
   return new Promise((settle) => {
-    const sock = createConnection(path);
+    const sock = dialRendezvous(path);
     // A caller that stops waiting hangs up: its socket never rests open beside a vessel that cannot answer.
     signal?.addEventListener("abort", () => { sock.destroy(); settle(null); }, { once: true });
     let buf = "";

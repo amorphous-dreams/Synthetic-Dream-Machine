@@ -209,11 +209,12 @@ export const breathOf = (fields: Readonly<Record<string, string | undefined>>): 
 
 /**
  * WHAT A WAKE ON A STREAM HANDS ITS CARD (`lares spirit om <pet> stream=<address>`): the stream's address as it rests (absolute
- * where it breathes on another island), the model, and the stream's own words (its title names the work). The
+ * where it breathes on another island), the model, who set it (`msg-from`: placement keeps a setter's own name), and the stream's
+ * own words (its title names the work). The
  * waking card (lar:///ha.ka.ba/lares/templates/waking-card, its `your-stream` integrity) composes every line a body reads from
  * these: its orders' read, the breath it owes and the crossing. `fields` holds the stream tiddler's fields, or null where none reads.
  */
 export function streamWaking(stream: StreamParts, fields: Readonly<Record<string, string>> | null, island: string | null = null): WakingStream {
   const field = (key: string): string => String(fields?.[key] ?? "").trim();
-  return { at: streamAddressOf(stream.title, island), model: field("model"), words: field("text") };
+  return { at: streamAddressOf(stream.title, island), model: field("model"), words: field("text"), setter: field("msg-from") };
 }

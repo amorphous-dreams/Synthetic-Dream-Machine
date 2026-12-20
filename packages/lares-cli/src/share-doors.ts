@@ -168,6 +168,19 @@ export async function landShares(doors: Pick<ShareDoors, "verb" | "projections">
 }
 
 /**
+ * THE FACES THAT LOST THEIR PEN in a landing, in one line every door that lands the shares prints (`share-apply`'s
+ * `workingLayers[].demoted`): each by face and wiki. A replay moves none, so it answers null.
+ */
+export function demotedLine(applied: Record<string, unknown> | null, faces: readonly ShareFace[] = []): string | null {
+  const parts = (Array.isArray(applied?.["workingLayers"]) ? applied["workingLayers"] as Array<Record<string, unknown>> : []).flatMap((w) => {
+    const names = (Array.isArray(w["demoted"]) ? w["demoted"] as unknown[] : []).filter((i): i is number => typeof i === "number")
+      .map((i) => { const pet = faces.find((f) => f.handleIndex === i)?.petname; return pet ? `${pet} (h${i})` : `h${i}`; });
+    return names.length > 0 ? [`${String(w["slug"])} now reads alone for ${names.join(", ")}`] : [];
+  });
+  return parts.length === 0 ? null : `shares: ${parts.join("; ")}`;
+}
+
+/**
  * THE SEATS A LANDING LEFT WITHOUT A LOCKBOX, in ONE line every door that lands the shares prints (`share-apply`'s
  * `working layers[].unhanded`): each by face and wiki, with the refusal and its cure the owner's holder named. Null where every
  * seat took its box.

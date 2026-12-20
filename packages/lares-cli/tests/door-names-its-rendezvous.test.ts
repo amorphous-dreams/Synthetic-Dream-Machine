@@ -8,11 +8,27 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
 import { DOOR_RENDEZVOUS, invokeLocal, udsSocketPresent } from "../src/local-connector.js";
-import { seatDial } from "../src/vessel-dial.js";
+import { sendCustodyFrame } from "../src/custody-door-frame.js";
+import { relaySocket, seatDial } from "../src/vessel-dial.js";
 
 afterEach(() => { seatDial(null); });
 
 describe("the door names its own rendezvous", () => {
+  /** The relay every host call rides, its far side one node process: the hello, then `answer` to the first line, then it hangs up. */
+  const relay = (answer: string) => (): never => relaySocket({ command: process.execPath, args: ["-e",
+    `process.stdout.write(Buffer.concat([Buffer.from([6]),Buffer.from("-".repeat(64))]));process.stdin.once("data",(d)=>{process.stdout.write(${JSON.stringify(answer)}.replace("HEARD",JSON.stringify(String(d))),()=>process.exit(0))})`] }) as never;
+
+  test("a custody frame rides the seated relay, and its answer settles where the vessel hangs up", async () => {
+    seatDial(relay('{"op":"act","result":{"heard":HEARD}}\n'));
+    expect(await sendCustodyFrame({ op: "act", act: "face.resolve", args: { worn: true } }))
+      .toEqual({ op: "act", result: { heard: '{"op":"act","act":"face.resolve","args":{"worn":true}}\n' } });
+  });
+
+  test("a relay that hangs up with no answer reads as no vessel", async () => {
+    seatDial(relay(""));
+    expect(await sendCustodyFrame({ op: "custody" })).toBeNull();
+  });
+
   test("RED: with LAR_ROOT unset, a call reaches the seated door and reads no root", async () => {
     const was = process.env["LAR_ROOT"];
     delete process.env["LAR_ROOT"];

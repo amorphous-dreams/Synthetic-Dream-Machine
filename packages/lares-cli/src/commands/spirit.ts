@@ -146,13 +146,16 @@ const fieldsOf = async (args: ParsedArgs, label: string, title: string): Promise
  * Resolve a pet name to its record. THE ONE RECORD answers (`shrine/spirit/<pet>`: a carrier with slots, or a field-shaped
  * record naming its own pet). No other seat answers a pet. Null where none answers and `soft`.
  */
-async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft = false): Promise<Record_ | null> {
+async function resolveRecord(args: ParsedArgs, label: string, pet: string, soft = false, shrineRead?: Record<string, unknown>): Promise<Record_ | null> {
   const one = spiritOf(pet);
   const stands = await door(args, label, "tiddler-get", { recipe: RECIPE, title: one });
   const oneFields = fieldsAndHashOf(stands).fields;
   if (isCarrierType(oneFields["type"])) {
-    const out = await door(args, label, "tiddler-get", { recipe: RECIPE, title: one, meme: true, aperture: "measure" });
-    if (out["meme"]) return spiritRecordOf({ pet, kind: "shrine", uri: one, out }, oneFields);
+    const out = shrineRead ?? await door(args, label, "tiddler-get", { recipe: RECIPE, title: one, meme: true, aperture: "measure" });
+    if (out["meme"]) {
+      const record = { ...spiritRecordOf({ pet, kind: "shrine", uri: one, out }, oneFields), rootSnapshot: fieldsAndHashOf(stands) };
+      return record;
+    }
   } else if (oneFields["pet"] === pet) return cardRecordOf(pet, one, stands);
   // THE ONE ROOT ALONE: no other root answers a pet.
   if (soft) return null;

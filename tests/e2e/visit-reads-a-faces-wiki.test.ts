@@ -99,7 +99,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     say("h1 get its own page", own);
     expect(said(own)).toContain(WORDS);
     await wear(0);
-    const roster = await lar.cli(["vessel", "roster", "json=false"]);
+    const roster = await lar.cli(["vessel", "roster", "skip-build=true", "json=false"]);
     say("h0 vessel roster", roster);
   }, 600_000);
 

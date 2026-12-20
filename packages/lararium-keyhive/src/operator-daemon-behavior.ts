@@ -2577,17 +2577,18 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               const { id } = await ownerHive.receiveContactCard(await hive.contactCard());
               seats.push({ face: m.group, agentHex: id, access: m.access, hive });
             }
+            // EACH MEMBER'S HIVE HEARS WHAT THE LANDING DID, a landing that throws part way included: a pen the owner's hive took back
+            // leaves the member's own replica too, so no refused landing leaves a face writing on a stale reading.
+            const tell = async (): Promise<void> => { for (const seat of seats) await seat.hive.ingestPeerEvents(await ownerHive.eventsForPeer(seat.agentHex)); };
             const landed = await landWorkingLayer(entry, seats.map(({ face, agentHex, access }) => ({ face, agentHex, access })), {
               provider: ownerHive, ledger: asLedgerDoc(await workingLayerLedgerOf(ctx)), ownerFace: owner.group,
               checkoutSourced: isHouseCanonBag(meshBagUri(entry.slug)),
               // A MEMBER'S CURE NAMES ITS OWN HANDLE: the seat's agent reads back to the member face that took it.
               keyholder: () => realmKeyholder(entry.slug, owner, context, (agentHex) => members.find((m) => m.group === seats.find((one) => one.agentHex === agentHex)?.face)?.handleIndex),
-            });
+            }).catch(async (error: unknown) => { await tell().catch(() => {}); throw error; });
+            await tell();
             const keyDoc = workingLayerKeyDocs((await workingLayerLedgerOf(ctx)).doc(), landed.realmId, entry.slug)[0];
-            for (const seat of seats) {
-              await seat.hive.ingestPeerEvents(await ownerHive.eventsForPeer(seat.agentHex));
-              if (keyDoc) adoptWorkingLayer(seat.hive, entry.slug, keyDoc);
-            }
+            if (keyDoc) for (const seat of seats) adoptWorkingLayer(seat.hive, entry.slug, keyDoc);
             // The landing moved the roster: the realm's writer book reads it again.
             await readRealmBook(ctx, entry.slug);
             // ROLL NOW (a revoke rotates at once, not at the next write): the owner's seat rolls the head the removed faces
@@ -2598,7 +2599,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               if (rolled === null || "refusal" in rolled) console.log(`[working layer] ${entry.slug}: ${landed.removed.length} seat(s) left the realm; the working layer's key rolls at its next seal${rolled !== null && "refusal" in rolled ? ` (roll-now refused: ${rolled.refusal})` : " (no owner session signs here)"}`);
             }
             const unhanded = landed.unhanded.map((u) => ({ handleIndex: members.find((m) => m.group === u.face)?.handleIndex ?? null, cause: u.cause }));
-            return { slug: landed.slug, realmId: landed.realmId, founded: landed.founded, members: landed.members, seated: landed.seated, removed: landed.removed, ...(unhanded.length > 0 ? { unhanded } : {}) };
+            return { slug: landed.slug, realmId: landed.realmId, founded: landed.founded, members: landed.members, seated: landed.seated, removed: landed.removed,
+              demoted: landed.demoted.flatMap((face) => members.find((m) => m.group === face)?.handleIndex ?? []), ...(unhanded.length > 0 ? { unhanded } : {}) };
           },
           // THE UNSHARE TAKES THE READER BACK: the owner's hive revokes the grantee's agent from the bag, by the pair (the delegation id
           // lived only in the process that made it).

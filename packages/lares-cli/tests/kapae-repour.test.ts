@@ -22,7 +22,7 @@ import { tw5 } from "../../lararium-tw5/tests/test-tw5.js";
 const bag = wikiSlotUri("daemon", "working");
 const burned = "lar:///ha.ka.ba/t/repour/burned";
 const live = "lar:///ha.ka.ba/t/repour/live";
-const origin = { kind: "test" } as const;
+const origin = { kind: "lares-verb", requestId: "kapae-repour-test" } as const;
 const framed = (uri: string, prose: string): string =>
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n` +
   `\`\`\`toml meta\nuri-path = "${uri.slice("lar:///".length)}"\n\`\`\`\n\n` +

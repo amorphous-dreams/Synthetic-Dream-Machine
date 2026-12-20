@@ -67,7 +67,7 @@ echo "meme-check-hook-witness — the gate over staged carriers"
 step "① a STALE carrier staged → the hook refuses, naming the file"
 git -C "$WORK" add bags/t/stale.mem
 if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then bad "passed a stale check"
-elif printf '%s' "$OUT" | grep -q 'would normalize: bags/t/stale.mem'; then ok
+elif grep -q 'would normalize: bags/t/stale.mem' <<<"$OUT"; then ok
 else bad "refused without naming the file"; printf '%s\n' "$OUT" | tail -5 | sed 's/^/      /'; fi
 
 step "② CONTROL: the carrier re-stamped canonical, staged → the hook passes"
@@ -82,7 +82,7 @@ sed -i 's/^! a$/! a edited/' "$WORK/bags/t/stale.mem"
 git -C "$WORK" add bags/t/stale.mem
 cp "$WORK/canonical.bak" "$WORK/bags/t/stale.mem"
 if OUT=$(cd "$WORK" && "$HOOK" 2>&1); then bad "judged the working tree, not the index"
-elif printf '%s' "$OUT" | grep -q 'would normalize: bags/t/stale.mem'; then ok
+elif grep -q 'would normalize: bags/t/stale.mem' <<<"$OUT"; then ok
 else bad "refused for another reason"; printf '%s\n' "$OUT" | tail -5 | sed 's/^/      /'; fi
 
 step '④ nothing .mem staged → passes without the binary'
@@ -97,7 +97,7 @@ sed -i 's/^! a$/! a again/' "$WORK/bags/t/stale.mem"; git -C "$WORK" add bags/t/
 # The hook copied into the scratch repo leaves no checkout CLI beside it or in its common dir, so no candidate can start.
 mkdir -p "$WORK/tools" && cp "$HOOK" "$REPO_ROOT/tools/staged-lares.sh" "$WORK/tools/"
 if OUT=$(cd "$WORK" && LARES_BIN=/nonexistent "$WORK/tools/$(basename "$HOOK")" 2>&1); then bad "passed with no instrument"
-elif printf '%s' "$OUT" | grep -q 'no CLI could start'; then ok
+elif grep -q 'no CLI could start' <<<"$OUT"; then ok
 else bad "refused without naming the main checkout CLI"; fi
 
 if [ "$FAILED" -eq 0 ]; then echo "meme-check-hook-witness: the gate refuses a stale check, passes a canonical one, and reads the index"

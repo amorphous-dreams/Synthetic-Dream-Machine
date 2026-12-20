@@ -179,7 +179,7 @@ self_test() {  # prove the detector DETECTS — an instrument that cannot fail c
   local out got=0
   out="$(step "self-test (must fail)" "selftest" sh -c 'exit 3' 2>&1)" || got=$?
   printf "   %-38s " "self-test"
-  if [ "$got" -eq 3 ] && printf "%s" "$out" | grep -q "✗ exit 3"; then
+  if [ "$got" -eq 3 ] && grep -q "✗ exit 3" <<<"$out"; then
     say "✓ the detector detects (a failing step returns 3 and prints ✗)"; return 0
   fi
   say "✗ THE DETECTOR IS BLIND — a failing step reported ${got}. Every verdict below reads void."
@@ -294,7 +294,7 @@ held_on() {
   kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -f "$fifo"
   return "$rc"
 }
-mesh_network_released() { ! docker network ls --format '{{.Name}}' | grep -q "^${MESH_PROJECT}_mesh\$"; }
+mesh_network_released() { ! docker network ls --format '{{.Name}}' | grep "^${MESH_PROJECT}_mesh\$" >/dev/null; }
 
 mesh_burn() {  # the mesh's clear: idempotent, and it waits for the network to release (down -v returns before it does)
   mesh_compose down -v >/dev/null 2>&1 || true

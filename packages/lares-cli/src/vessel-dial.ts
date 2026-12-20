@@ -89,7 +89,8 @@ const children = new Set<ChildProcess>();
 
 /**
  * Start one relay and wrap it as a socket: writes before ACK wait in order, `connect` fires on ACK, and a relay that ends
- * before ACK errors `ECONNREFUSED`, which every caller already reads as "no daemon holds the socket".
+ * before ACK errors `ECONNREFUSED`, which every caller already reads as "no daemon holds the socket". It holds no half open, as
+ * `net.createConnection` holds none: where the vessel hangs up the relay closes, so no caller tells the two dials apart.
  */
 export type RelaySocket = RendezvousSocket & { place: string | null };
 
@@ -101,6 +102,7 @@ export function relaySocket(how: RelaySpawn, heard?: (stderr: string) => void): 
   let hello = Buffer.alloc(0);
   const waiting: Buffer[] = [];
   const socket = new Duplex({
+    allowHalfOpen: false,
     write(chunk: Buffer, _encoding, done) {
       if (ready) child.stdin!.write(chunk, () => done());
       else { waiting.push(chunk); done(); }
