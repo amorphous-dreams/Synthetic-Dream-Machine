@@ -1,7 +1,7 @@
 // gh-rest answers ci-verdict's three gh reads over REST, in gh's own field names, with no network here: `get` rides a port.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { repoOf, restSh, jobReading, runReading, annotationsArgs } from "./gh-rest.mjs";
+import { repoOf, restSh, jobReading, runReading, annotationsArgs, curlGet } from "./gh-rest.mjs";
 import { classifyFailure, main } from "./ci-verdict.mjs";
 
 test("the origin names the repository, ssh or https", () => {
@@ -13,6 +13,10 @@ test("the origin names the repository, ssh or https", () => {
 const HEAD = "a".repeat(40);
 const runs = [{ id: 9, head_sha: HEAD, status: "completed", conclusion: "success", created_at: "2026-12-17T08:00:00Z", html_url: "u9" }];
 const jobs = [{ id: 5, name: "Test", status: "completed", conclusion: "success", started_at: "2026-12-17T08:00:00Z", completed_at: "2026-12-17T08:03:00Z", steps: [{ name: "s", status: "completed", conclusion: "success", number: 1 }] }];
+
+test("rate limiting reports the allowance reset from response headers", () => {
+  assert.throws(() => curlGet("x", { env: {}, exec: () => 'HTTP/2 403\r\nx-ratelimit-reset: 1760000000\r\n\r\n{"message":"API rate limit exceeded"}\n403' }), /HTTP 429; allowance resets at 2025-10-09T08:53:20.000Z/);
+});
 
 function fake() {
   const asked = [];

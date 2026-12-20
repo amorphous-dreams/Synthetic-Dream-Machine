@@ -1863,7 +1863,7 @@ interface PutSeat {
    * A WIKI SEAT'S REST: resolves once each title the put landed sits on disk (its drain settled on a durable receipt), or
    * names why not. A bag's seat carries none: its store call itself answers.
    */
-  rest?(titles: readonly string[]): Promise<{ readonly rested: boolean; readonly why?: string }>;
+  rest?(titles: readonly string[]): Promise<{ readonly rested: boolean; readonly why?: string; readonly filed?: boolean; readonly noFile?: readonly { readonly title: string; readonly why: string }[] }>;
 }
 
 /** A record as it reads once it lands: the fields a sink holds and the strings a read answers (the residency stamp left out). */
@@ -1885,7 +1885,7 @@ async function restedPut(seat: PutSeat, title: string, put: Record<string, unkno
   if (put["decision"] !== "put" || !seat.rest) return put;
   const titles = [title, ...(Array.isArray(put["landed"]) ? put["landed"] as string[] : []), ...(Array.isArray(put["tombstoned"]) ? put["tombstoned"] as string[] : [])].filter((t) => t !== "");
   const rest = await seat.rest(titles);
-  return { ...put, rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }) };
+  return { ...put, rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }), ...(rest.filed !== undefined ? { filed: rest.filed } : {}), ...(rest.noFile ? { noFile: rest.noFile } : {}) };
 }
 
 /** A wiki's seat: the anchor's live engine, read through the reader's view. */

@@ -967,6 +967,16 @@ test("an ask that lands with no file event answers at the door's return: the ret
   deepStrictEqual(said, [`${wakeMsg.title}: taken (asked ${wakeMsg.asked})`], "the take names itself once");
 });
 
+test("a deferred sweep becomes eligible on a later keeper pass", async () => {
+  const { shoreKeeper } = await import("./forge-launch.mjs");
+  let calls = 0;
+  const ask = { title: "sweep", asked: "same", kind: "land", ask: { sweep: true } };
+  const keeper = shoreKeeper({ records: async () => [ask], select: (x) => x, supervised: async () => new Set(), sweep: async () => {}, say: () => {}, act: async () => { calls++; return { outcome: "ask" }; } });
+  await keeper.reconcile(); await new Promise((r) => setImmediate(r));
+  await keeper.reconcile(); await new Promise((r) => setImmediate(r));
+  equal(calls, 2);
+});
+
 test("an answer put that fails stays owed: the keeper names its cause, and each pass puts it again until the shore shows it", async (t) => {
   const { shoreKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));

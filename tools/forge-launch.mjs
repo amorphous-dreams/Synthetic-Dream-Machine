@@ -930,7 +930,14 @@ export function forgeSweep({ reap, hear, readyPushed, attend, say = (line) => co
 /** A body's end readies its bench's head (talos-land.mjs `benchReadies`), over the forge's own git and the forge wiki's door. */
 export const readiesHere = (where) => benchReadies(where, { git: async (args) => (await exec("git", args, { maxBuffer: 64 * 1024 * 1024 })).stdout, ready: readyInForge, aside: benchInForge });
 
-/** A late bench wake's independent process takes the pin hold. */
+/**
+ * EVERY BODY OUTLIVES A RE-EXEC. A launch starts under its own supervisor, whatever the trunk holds at that moment: a body this
+ * forge parented itself held the tree to its end, so landings waited out a whole build (kina/a-long-body-holds-every-landing). `pinned()` reads whether a pin stands to hold the
+ * supervisor's lease; a forge on the bare checkout holds none, and parents its body itself.
+ */
+export const actsOn = ({ hold, pinned, supervise = superviseWake, act = actOn }) => (open, land) => (open.kind === "launch" && pinned() ? supervise : act)(open, land, { hold });
+
+/** A launch's independent process takes the pin hold, and frees it once it answers ready. */
 export function superviseWake(open, put, { hold, start = fork, script = join(HERE, "forge-wake-supervisor.mjs") } = {}) {
   const release = hold();
   return new Promise((resolveDone) => {
@@ -968,7 +975,7 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
       catch (error) { verdict = { outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` }; await put(open.title, landFields(verdict)); }
       say(walkLine(open, verdict));
     } finally { release(); }
-    return;
+    return verdict;
   }
   let answered, result; const landed = new Promise((resolve) => { answered = resolve; });
   // The child's end, after the answer lands: a body that died without its return lands `refused` with its why; any other hums.
@@ -1029,7 +1036,7 @@ export const putCause = (error) => {
  * shows every owed field. Events pace the retry; the shore's state clears it; no clock decides.
  */
 export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = askOf, act = actOn, put = putAnswer, sweep = () => sweepBenches(), admits = () => true, supervised = supervisedAsks, say = (line) => console.log(`forge: ${line}`) } = {}) {
-  const taken = new Map(), owed = new Map(), flying = new Set();
+  const taken = new Map(), owed = new Map(), flying = new Set(), retrying = new Set();
   const flush = async (title) => {
     if (flying.has(title) || !owed.has(title)) return;
     flying.add(title);
@@ -1060,7 +1067,15 @@ export function shoreKeeper({ shore = SHORE, records = shoreRecords, select = as
       if (!admits(ask)) continue;
       taken.set(ask.title, ask.asked);
       say(`${ask.title}: taken (asked ${ask.asked || "unmarked"})`); // a take names itself, so a stranded ask reads unheard or hung, never both
-      try { void Promise.resolve(act(ask, land)).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`)); }
+      try { void Promise.resolve(act(ask, land)).then((result) => {
+        if (result?.outcome !== "ask" || taken.get(ask.title) !== ask.asked) return;
+        taken.delete(ask.title);
+        if (retrying.has(ask.title)) return;
+        retrying.add(ask.title);
+        // clockless: P — this pause only wakes another pass; the read, never elapsed time, decides the sweep.
+        const timer = setTimeout(() => { retrying.delete(ask.title); void reconcile(); }, result.retryAfterMs ?? 4 * 60 * 1000);
+        timer.unref?.();
+      }).catch((error) => say(`${ask.title}: the act refused (${putCause(error)})`)); }
       catch (error) { say(`${ask.title}: the act refused (${putCause(error)})`); }
     }
     void sweep();
@@ -1193,7 +1208,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     // Each sweep hears the trunk for the pin too, so a trunk fact that moves with no act in flight still re-pins at the next idle.
     const hear = trunkHearing(), readyPushed = pushedReadying();
     const swept = forgeSweep({ reap: () => sweepBenches(), hear, readyPushed, attend: () => void pin.attend() });
-    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: (ask, land) => pin.ready && ask.kind === "launch" ? superviseWake(ask, land, { hold }) : actOn(ask, land, { hold }) });
+    const keeper = shoreKeeper({ sweep: () => door.sweep(swept), admits: (ask) => heard && pin.admits(ask), act: actsOn({ hold, pinned: () => running !== null || pin.ready }) });
     // The kernel's file events on the shore pace the keeper; a shore absent now takes its watch at the door's next return.
     let shoreHeld = null, shoreSaid = false;
     function armShore() {
