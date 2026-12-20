@@ -120,7 +120,9 @@ const dataOf = (r: CliResult): Record<string, unknown> => ((r.json?.["data"] ?? 
  *  reads into every answer, while a seat act answers its reactor verb's own body; the bodies compare beneath the stamp. */
 const unstamped = (d: Record<string, unknown>): Record<string, unknown> => { const { carrier: _carrier, has: _has, ...rest } = d; return rest; };
 const seatUnstamped = (p: ReturnType<typeof payload> | undefined): ReturnType<typeof payload> | undefined => (p?.ok ? { ok: true, data: unstamped(p.data) } : p);
-const D = ["recipe=default", "json=true"] as const;
+const D = ["json=true"] as const;
+/** The worn face's daemon wiki named whole, for a survey of its layers. */
+const HERE = ["title=lar:///", "json=true"] as const;
 /** The wiki the walk founds to reach a named wiki's own engine. */
 const WALK_WIKI = "walkwiki";
 
@@ -180,13 +182,13 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
   }, 240_000);
 
   test("wiki status: the session's face reads its layers, and the working layer takes the write", async () => {
-    const cli = await lar.cli(["wiki", "status", ...D]);
+    const cli = await lar.cli(["wiki", "status", ...HERE]);
     say("CLI wiki status", dataOf(cli));
     expect(cli.code, cli.stderr).toBe(0);
     const status = dataOf(cli) as { working: string; layers: Array<{ bag: string; read: boolean; write: boolean; working?: boolean }> };
     expect(status.working).toBe("lar:///ha.ka.ba/wikis/daemon/working");
     expect(status.layers.find((l) => l.working)).toMatchObject({ bag: status.working, read: true, write: true });
-    const seat = payload((await speak(entry, [{ name: "act", arguments: { address: "lar:///engine.layer.reads", args: { recipe: "default" } } }])).results[0]);
+    const seat = payload((await speak(entry, [{ name: "act", arguments: { address: "lar:///engine.layer.reads", args: { title: "lar:///" } } }])).results[0]);
     say("MCP act lar:///engine.layer.reads", seat);
     expect(seat).toEqual({ ok: true, data: status });
     // CONTROL: the titles that stay home (the temp namespace) answer no filter, by iteration or by name. Live UI state
@@ -355,7 +357,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say("CLI wiki render <slot> --form html", dataOf(title));
     expect(String(dataOf(title)["text"])).toMatch(/<h1[^>]*>Rule 4<\/h1>/);
     expect(String(dataOf(title)["text"])).toContain("Rule 4 builds on");
-    const seat = payload((await speak(entry, [{ name: "act", arguments: { address: "lar:///engine.wiki.renders", args: { text: span, recipe: "default" } } }])).results[0]);
+    const seat = payload((await speak(entry, [{ name: "act", arguments: { address: "lar:///engine.wiki.renders", args: { text: span } } }])).results[0]);
     say("MCP act lar:///engine.wiki.renders text", seat);
     expect(seat).toEqual({ ok: true, data: dataOf(cli) });
   }, 180_000);
@@ -471,7 +473,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const init = await lar.cli(["wiki", "init", WALK_WIKI, "json=true"]);
     say(`CLI wiki init ${WALK_WIKI}`, dataOf(init));
     expect(init.code, `${init.stdout}\n${init.stderr}`).toBe(0);
-    const W = [`recipe=${WALK_WIKI}`, "json=true"] as const;
+    const W = [`title=lar://${WALK_WIKI}/`, "json=true"] as const;
     const put = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, "Walk wiki note")}`, "json=true", "create=true", "text=a note in the named wiki", "fields={\"tags\":\"walk\"}"]);
     say(`CLI put into ${WALK_WIKI}`, dataOf(put));
     expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
@@ -492,17 +494,17 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const layoutTitle = "$:/themes/tiddlywiki/vanilla/options/sidebarlayout";
     const layoutSeed = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, layoutTitle)}`, "json=true", "create=true", "text=fixed-fluid"]);
     expect(layoutSeed.code, layoutSeed.stderr).toBe(0);
-    const changedLayout = await lar.cli(["lar:///render.sidebar.lays", `recipe=${WALK_WIKI}`, "expected=fixed-fluid", "resulting=fluid-fixed", "json=true"]);
+    const changedLayout = await lar.cli(["lar:///render.sidebar.lays", `title=lar://${WALK_WIKI}/`, "expected=fixed-fluid", "resulting=fluid-fixed", "json=true"]);
     expect(changedLayout.code, changedLayout.stderr).toBe(0);
     expect(dataOf(changedLayout)).toMatchObject({ decision: "put", title: layoutTitle, resulting: "fluid-fixed" });
     const layoutRead = await lar.cli(["get", `title=${wikiTitle(WALK_WIKI, layoutTitle)}`, "json=true"]);
     expect((dataOf(layoutRead)["tiddler"] as { fields: { text: string } }).fields.text).toBe("fluid-fixed");
-    const actedBySeat = await speak(entry, [{ name: "act", arguments: { address: "lar:///render.sidebar.lays", args: { recipe: WALK_WIKI, expected: "fluid-fixed", resulting: "fixed-fluid" } } }]);
+    const actedBySeat = await speak(entry, [{ name: "act", arguments: { address: "lar:///render.sidebar.lays", args: { title: `lar://${WALK_WIKI}/`, expected: "fluid-fixed", resulting: "fixed-fluid" } } }]);
     say("MCP act lar:///render.sidebar.lays", payload(actedBySeat.results[0]));
     expect(payload(actedBySeat.results[0])).toMatchObject({ ok: true, data: { decision: "put", title: layoutTitle, resulting: "fixed-fluid" } });
     expect((dataOf(await lar.cli(["get", `title=${wikiTitle(WALK_WIKI, layoutTitle)}`, "json=true"]))["tiddler"] as { fields: { text: string } }).fields.text).toBe("fixed-fluid");
     const status = await lar.cli(["wiki", "status", ...W]);
-    say(`CLI wiki status --recipe ${WALK_WIKI}`, dataOf(status));
+    say(`CLI wiki status title=lar://${WALK_WIKI}/`, dataOf(status));
     expect(dataOf(status)).toMatchObject({ recipe: WALK_WIKI, working: `lar:///ha.ka.ba/wikis/${WALK_WIKI}/working` });
     const rendered = await lar.cli(["wiki", "render", "text={{Walk wiki note}}", ...W]);
     expect(dataOf(rendered)).toMatchObject({ recipe: WALK_WIKI, text: "a note in the named wiki" });
@@ -542,7 +544,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
   }, 300_000);
 
   test("THE FIRST LOOK AFTER A COLD BOOT: a named wiki's working document rests in the vessel's own store, and the very first filter after a fresh boot answers", async () => {
-    const W = [`recipe=${WALK_WIKI}`, "json=true"] as const;
+    const W = [`title=lar://${WALK_WIKI}/`, "json=true"] as const;
     const put = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, "Cold boot note")}`, "json=true", "create=true", "text=rests in the store", "fields={\"tags\":\"coldboot\"}"]);
     expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
     // The daemon stands down and a second stands over the same root: the working document now loads from the store alone.
@@ -565,7 +567,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say("face h0: CLI get filter= over the memory stage", { total: dataOf(first)["total"], titles: dataOf(first)["titles"] });
     expect(Number(dataOf(first)["total"])).toBeGreaterThanOrEqual(NOTES);
     const faceBagOf = (r: CliResult): string => ((dataOf(r)["layers"] ?? []) as Array<{ bag: string }>).map((l) => l.bag).find((b) => /\/bags\/daemon-/.test(b)) ?? "";
-    const firstFaceBag = faceBagOf(await lar.cli(["wiki", "status", ...D]));
+    const firstFaceBag = faceBagOf(await lar.cli(["wiki", "status", ...HERE]));
     say("face h0: its own canon layer in the daemon wiki", firstFaceBag);
     // THE VESSEL WEARS THE SECOND FACE. A product unlock gathers its credential from a terminal alone, and this walk holds
     // none, so the staged test door performs the same two acts: the vessel locks, then unlocks naming face h1.
@@ -579,7 +581,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     let secondFaceBag = "";
     // LIVENESS: the vessel recomposes around the new face; the walk COUNTS looks and never compares a clock.
     for (let look = 0; look < 90; look++) {
-      const status = await lar.cli(["wiki", "status", ...D]);
+      const status = await lar.cli(["wiki", "status", ...HERE]);
       secondFaceBag = status.code === 0 ? faceBagOf(status) : "";
       if (secondFaceBag !== "" && secondFaceBag !== firstFaceBag) break;
       await new Promise((r) => setTimeout(r, 1000));
@@ -594,7 +596,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const got = await lar.cli(["get", `title=${uriOf(1)}`, "json=true"]);
     say("face h1: CLI get of the first face's note 01", got.json);
     expect(got.code).toBe(3);
-    const status = await lar.cli(["wiki", "status", ...D]);
+    const status = await lar.cli(["wiki", "status", ...HERE]);
     say("face h1: CLI wiki status", dataOf(status));
     const seat = await speak(entry, [{ name: "get", arguments: { filter: "[tag[memory]]" } }]);
     say("face h1: MCP get filter=[tag[memory]]", payload(seat.results[0]));

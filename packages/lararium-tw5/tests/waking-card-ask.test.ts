@@ -28,7 +28,7 @@ describe.skipIf(wikiSkip)(`an open choice asks its setter${skipNote}`, () => {
   });
 
   test("the wait hears a reply to its own question alone, never the delivery record that names the question too", () => {
-    expect(arm(`lar:///${SPIRITS}/hearth-hand`)).toContain(`F="[prefix[lar:///ha.ka.ba/memory/stream/]contains:caused-by[$Q]]"; lares watch recipe=default filter="$F" until="$F" < /dev/null`);
+    expect(arm(`lar:///${SPIRITS}/hearth-hand`)).toContain(`F="[prefix[lar:///ha.ka.ba/memory/stream/]contains:caused-by[$Q]]"; lares watch filter="$F" until="$F" < /dev/null`);
   });
 
   test("a stream placement alone signed, or none did, asks the pet its orders name", () => {

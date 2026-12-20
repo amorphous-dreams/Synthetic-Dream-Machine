@@ -3481,6 +3481,34 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     await expect(line(["wiki", "render"], { title: "lar://shelf/" })).rejects.toMatchObject({ reason: "address-names-a-wiki" });
   });
 
+  test("RED: the survey, watch and sidebar cards read their wiki from the address: a spoken recipe= refuses with the same line run whole", async () => {
+    const r = await callRig(await rig(), { slug: "shelf" });
+    const cards = ["engine.layer.reads", "engine.filter.watches", "render.sidebar.lays"];
+    for (const card of cards) seatCanon(r.engine, `lar:///${card}`, { "$origin-bag": CANON });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "shelf") }, { title: islandLabelTitle("worn", "default") }]);
+    const reactor = makeCallReactor(r.table, { ...tiddlerCallSource(r.opts, () => null), islandBook: () => book });
+    /** A terminal's line as the dispatcher binds it: the door's words with its positionals, then the named params. */
+    const line = (words: string[], params: Record<string, unknown>) => reactor({ words, params, surface: "cli", bind: true }, ctx());
+    const refused = async (ask: Promise<unknown>): Promise<string> => {
+      const err = await ask.then(() => null, (e: unknown) => e) as CallRefusal;
+      expect(err?.reason).toBe("recipe-unspoken");
+      return String(err.cure);
+    };
+    expect(await refused(line(["wiki", "status"], { recipe: "shelf" }))).toBe("lares wiki status title=lar://shelf/");
+    expect(await refused(line(["wiki", "status"], { recipe: "default" })), "this wiki's layers, never the survey").toBe("lares wiki status title=lar:///");
+    expect(await refused(reactor({ verb: "lar:///engine.filter.watches", params: { filter: "[tag[x]]", recipe: "shelf" }, surface: "mcp" }, ctx()))).toBe('act(address="lar:///engine.filter.watches", args={"filter":"[tag[x]]","title":"lar://shelf/"})');
+    expect(await refused(reactor({ verb: "lar:///engine.filter.watches", params: { id: "w", mu: "00", recipe: "shelf" }, surface: "mcp" }, ctx()))).toContain('"title":"lar://shelf/"');
+    expect(await refused(reactor({ verb: "lar:///render.sidebar.lays", params: { expected: "a", resulting: "b", recipe: "shelf" }, surface: "cli" }, ctx()))).toContain("title=lar://shelf/");
+    // CONTROL: the lines handed back bind, each to the wiki its address names.
+    const bound = async (words: string[], params: Record<string, unknown>) => (await line(words, params) as { params: Record<string, unknown> }).params;
+    expect(await bound(["wiki", "status"], { title: "lar://shelf/" })).toEqual({ recipe: "shelf" });
+    expect(await bound(["wiki", "status"], { title: "lar:///" })).toEqual({ recipe: "default" });
+    expect(await bound(["wiki", "status"], { target: "h1" }), "no title reads the survey").not.toHaveProperty("recipe");
+    expect(await bound(["lar:///engine.filter.watches"], { title: "lar://shelf/", id: "w", mu: "00", filter: "[tag[x]]" })).toMatchObject({ recipe: "shelf", id: "w" });
+    expect(await bound(["lar:///render.sidebar.lays"], { title: "lar://shelf/", expected: "fixed-fluid", resulting: "fluid-fixed" })).toMatchObject({ recipe: "shelf" });
+  });
+
   test("RED: a door run straight reads a whole wiki's address too: the survey and a span answer in the wiki it names", async () => {
     const named = await rig();
     named.engine.wiki.addTiddler({ title: "Sign", text: "the shelf speaks" });
