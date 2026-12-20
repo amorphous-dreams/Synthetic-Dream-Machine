@@ -435,6 +435,13 @@ def test_a_record_tool_takes_an_answer_from_its_own_class_alone(daemon):
     assert t["get"](title="T")["title"] == "T"
 
 
+def test_get_at_heads_rides_the_wire(daemon):
+    """`get(at="heads:…")` sends the heads a delete's covered named, so the seat reads the words a kāpae set aside."""
+    daemon.output = {"has": "<<~ has name=`T`>>", "title": "T", "carrier": {"carrier": "lar:///engine.record.reads", "bag": "b", "base": "x"}}
+    _tools()["get"](title="T", at="heads:abc")
+    assert daemon.wire(0)["args"]["params"]["at"] == "heads:abc"
+
+
 def _page(n: int, pages: int, text: str, total: int, after: "str | None", hashed: str = "h1", uri: str = "lar:///t/x") -> dict:
     mark = f"partial:p{n}:{hashed}" if after is not None else hashed
     if after is None and pages > 1:

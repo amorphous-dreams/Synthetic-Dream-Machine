@@ -1535,6 +1535,18 @@ async function memeAnswer(
 }
 
 /**
+ * A READ AT GIVEN HEADS (`at=heads:…`, the heads a delete's `covered` names): the meme/tiddler as its layer held it there, through the
+ * sink's own `readAt`. Heads the layer never held refuse `read-at-unheld`; a title absent at those heads answers null.
+ */
+function readAtHeads(sink: Pick<MemeSink, "holdsHeads" | "readAt">, title: string, at: string, call: string): { readonly heads: readonly string[]; readonly record: Record<string, unknown> | null } {
+  const heads = headsOfBase(at);
+  if (heads === null || heads.length === 0 || !sink.readAt || sink.holdsHeads?.(heads) !== true) {
+    throw new VerbRefusal("read-at-unheld", `read-at-unheld: this layer holds no heads "${at}" in its history; \`at\` takes the \`heads:…\` a delete's \`covered\` or a read's base names, in the layer that answered it (\`lares get ${call}\` reads it as it stands). Nothing was read.`);
+  }
+  return { heads, record: sink.readAt(title, heads) };
+}
+
+/**
  * A BAG'S RECORD, READ FROM THAT ONE BAG. The reach and the read gate are every bag read's own (`readBagStore`: a mounted layer, an
  * instance slot, a bag by access, the floor snapshot where the face holds no read on a live house canon document, which the answer
  * names with `floor: true`). The record answers as the wiki door answers one: fields as TiddlyWiki writes them, `hash`, `textHash`,
@@ -1547,7 +1559,9 @@ async function bagGet(
   const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
   const { bag, sink, floor } = await readBagStore(opts as unknown as MemeVerbOptions, { recipe: container.recipe, bag: container.bag! }, origin, ctx.cap);
   const engine = engineOf(opts);
-  const from = { bag, floor: floor === true, heads: sink.headsNow?.() ?? null, answered: { bag, ...(floor ? { floor: true } : {}) } };
+  const at = optionalStringArg(args, "at");
+  const past = at !== null && !flagOn(args["meme"]) ? readAtHeads(sink, title, at, `${calledIn(container.recipe ?? "default", title)} bag=${bag}`) : null;
+  const from = { bag, floor: floor === true, heads: past?.heads ?? sink.headsNow?.() ?? null, answered: { bag, ...(floor ? { floor: true } : {}) } };
   const titles = await sink.titles();
   const placeIn = (t: string): { position: TiddlerPosition; family?: string | null } => {
     const root = rootAddressOf(t);
@@ -1555,12 +1569,12 @@ async function bagGet(
     return { position, ...(position === "slot" ? { family: root } : {}) };
   };
   if (flagOn(args["meme"])) return memeAnswer(engine, sink, from, title, args, asked, opts.resolveByCid, placeIn);
-  const held = await sink.read(title);
+  const held = past !== null ? past.record : await sink.read(title);
   if (!held) return missAnswer(from.answered, title, titles);
   const fields = new engine.Tiddler(held as Record<string, unknown>).getFieldStrings();
   delete fields[ORIGIN_BAG];
   const read = await recordRead(engine, fields, title, args, asked, opts.resolveByCid);
-  return recordAnswer(from, title, read, bag, placeIn(title));
+  return recordAnswer(from, title, read, bag, placeIn(title), past !== null ? `as it stood at ${at}` : undefined);
 }
 
 /**
@@ -1574,6 +1588,7 @@ function refuseUnreadWords(args: Readonly<Record<string, unknown>>, title: strin
   if (!lens && optionalStringArg(args, "after")) throw unread("after", "a cursor continues a meme's whole carrier (`meme: true`, `aperture=arc`), and a record answers in one");
   if (lens && args["fields"] !== undefined) throw unread("fields", "the meme lens answers the carrier, never a field subset; drop `meme` to narrow the record");
   if (lens && args["maxBytes"] !== undefined) throw unread("maxBytes", "the meme lens pages its carrier on slot boundaries; the byte cap narrows a record alone");
+  if (lens && args["at"] !== undefined) throw unread("at", "a read at heads answers one record as its layer held it; drop `meme` and read each record at those heads");
   const slotted = slot !== null || (title.includes("#/") && rootAddressOf(title) !== title);
   if (lens && slotted && asked !== null && !reachesWhole(asked)) throw unread("slot", "a slot names one slot, and the has-stack reads them all; drop the slot, or read its span at `aperture=arc`");
 }
@@ -1623,6 +1638,15 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       const prefix = `${rootAddressOf(title)}#`;
       const withheld = wiki.allTitles().filter((t) => t.startsWith(prefix) && !staysHome(t) && !view.tiddlerExists(t)).length;
       return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered }, title, args, asked, opts.resolveByCid, placeIn, withheld);
+    }
+    // A READ AT HEADS reads the wiki's own layer as it stood there, through the wiki seat's sink (`readAtHeads`).
+    const at = optionalStringArg(args, "at");
+    if (at !== null) {
+      const past = readAtHeads((await wikiSeat(opts, anchor, ctx)).sink, title, at, calledIn(anchor.recipe, title));
+      if (!past.record) return missAnswer(answered, title, titlesSeen(view));
+      const fields = stringsOf(past.record);
+      const read = await recordRead(engine, fields, title, args, asked, opts.resolveByCid);
+      return recordAnswer({ recipe: anchor.recipe, layer: anchor.bag, heads: past.heads, answered }, title, read, anchor.bag, placeIn(title), `as it stood at ${at}`);
     }
     // A HOUSE ALERT READS THROUGH THE VIEW, so it leaves redacted (`redactedAlert`); every other record reads as the engine holds it.
     const tiddler = isHouseAlert(title) ? view.getTiddler(title) : wiki.getTiddler(title);
@@ -1942,12 +1966,20 @@ function stringsOf(held: Record<string, unknown>): Record<string, string> {
  * A PUT ANSWERS ONLY AFTER DURABLE (ruling 2026-12-09): on a wiki seat, a landed put waits until every title it moved sits
  * on disk, then answers `rested: true`; a vessel that refuses the rest answers `rested: false` with its reason. The wait
  * rides the drain's settle event, never a timer. A put that moved nothing, and a bag's seat, answer as they stood.
+ *
+ * THE BASE NAMES THE HEADS AFTER THIS WRITE: the wiki seat's write reaches its layer through the shore, so the heads read at the swap
+ * stand before it, and a delete at them would read this put's own words as another hand's. Once the rest settles, the base reads
+ * the layer's heads again, and only where the meme/tiddler stands there as this put landed it; otherwise the answer hands no base.
  */
 async function restedPut(seat: PutSeat, title: string, put: Record<string, unknown>): Promise<Record<string, unknown>> {
   if (put["decision"] !== "put" || !seat.rest) return put;
   const titles = [title, ...(Array.isArray(put["landed"]) ? put["landed"] as string[] : []), ...(Array.isArray(put["tombstoned"]) ? put["tombstoned"] as string[] : [])].filter((t) => t !== "");
   const rest = await seat.rest(titles);
-  return { ...put, rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }), ...(rest.filed !== undefined ? { filed: rest.filed } : {}), ...(rest.noFile ? { noFile: rest.noFile } : {}) };
+  const { base: handed, ...said } = put;
+  const heads = seat.sink.headsNow?.();
+  const stands = heads ? seat.sink.readAt?.(title, heads) : null;
+  const base = stands && hashOf(stringsOf(stands)) === put["hash"] ? headsBase(heads) : null;
+  return { ...said, ...(handed !== undefined && base !== null ? { base } : {}), rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }), ...(rest.filed !== undefined ? { filed: rest.filed } : {}), ...(rest.noFile ? { noFile: rest.noFile } : {}) };
 }
 
 /** A wiki's seat: the anchor's live engine, read through the reader's view. */
@@ -3201,11 +3233,12 @@ async function cutSlot(
   const carrierBase = base !== null && base.startsWith("sha256:") ? base : null;
   const answer = (decision: string, more: Record<string, unknown>): Record<string, unknown> =>
     ({ ...from, title, decision, mode: "cut", tombstoned: [], retracted: [], hash, parent, ...more, ...(read ? { consequence: read } : {}) });
-  // THE CUT READS THE LIVE TEXT: a carrier hash the family moved past covers the newer edit (the slot's words rest beneath its kāpae) and refuses nothing.
+  // THE CUT READS THE LIVE TEXT: a carrier hash the family moved past covers the newer edit (the slot's words stay in history) and refuses nothing.
   const stale = carrierBase !== null && (await readMeme(parent, seat.sink))?.canonicalHash !== carrierBase;
+  const stood = seat.sink.headsNow?.();
   const put = await putThrough(opts, seat, parent, { cut: [slot] }, ctx);
   const family = { canonicalHash: put["canonicalHash"] ?? null, landed: put["landed"] ?? [], kept: put["kept"] ?? [] };
-  return answer("removed", { tombstoned: put["tombstoned"] ?? [], ...family, ...coveredAnswer(stale ? [{ title, by: "another hand" }] : []) });
+  return answer("removed", { tombstoned: put["tombstoned"] ?? [], ...family, ...coveredAnswer(title, stale ? "another hand" : null, stood, seat.calls) });
 }
 
 /** A slot's cut, dry or landing: a dry cut runs the put on the parent over a dry seat and answers what it would land. */
@@ -3246,11 +3279,16 @@ function stillNamed(view: EngineWiki, title: string): { mentions: Mentions } | n
   return { mentions: mentionsOf(named.length, said.slice(0, MENTIONS_SAID)) };
 }
 
-/** WHAT A KĀPAE COVERED: the memes and tiddlers whose newer edit a delete read past, and whose edit each held; the answer's `covered` leads with its words. */
-function coveredAnswer(named: readonly { title: string; by: string }[]): { covered: { named: readonly { title: string; by: string }[]; words: string } } | null {
-  if (named.length === 0) return null;
-  const who = named.map((entry) => `${entry.by}'s newer edit of ${entry.title}`).join(", ");
-  return { covered: { named, words: `set aside over ${who}; the newer words rest beneath the mark, and a new write to the same bag and title lifts it` } };
+/**
+ * WHAT A KĀPAE COVERED: the meme/tiddler whose newer edit a delete read past, whose edit it held, and `at`, the heads where those words
+ * last stood. A mark in the same layer hides nothing beneath it, so the words stay in the layer's history, and the answer names the read
+ * that brings them back.
+ */
+function coveredAnswer(title: string, by: string | null, heads: readonly string[] | null | undefined, calls: (title: string) => string): { covered: { named: readonly { title: string; by: string }[]; at?: string; words: string } } | null {
+  if (by === null) return null;
+  const at = headsBase(heads);
+  const words = `set aside over ${by}'s newer edit; those words stay in history${at === null ? "" : `: lares get ${calls(title)} at=${at}`}`;
+  return { covered: { named: [{ title, by }], ...(at !== null ? { at } : {}), words } };
 }
 
 /**
@@ -3294,28 +3332,29 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   if (reading.position === "root") {
     // A DRY FAMILY REMOVAL runs the removal over a dry seat: the consequence and the split it reads, landing nothing.
     const shadow = dry !== null ? drySeatOf(seat) : null;
-    // A carrier hash the family moved past covers the newer edit instead of refusing: every member leaves as a kāpae, its words beneath.
+    // A carrier hash the family moved past covers the newer edit instead of refusing: every member leaves as a kāpae, its words in history.
     const stale = carrierBase !== null && (await readMeme(title, seat.sink))?.canonicalHash !== carrierBase;
+    const stood = seat.sink.headsNow?.();
     const receipt = await removeMeme({ uri: title, covers: stale }, shadow?.sink ?? seat.sink);
     const answer = {
-      ...from, title, decision: receipt.decision, mode: "plain", tombstoned: receipt.tombstoned, retracted: receipt.retracted ?? [], hash, ...coveredAnswer(stale && receipt.decision === "removed" ? [{ title, by: "another hand" }] : []),
+      ...from, title, decision: receipt.decision, mode: "plain", tombstoned: receipt.tombstoned, retracted: receipt.retracted ?? [], hash, ...coveredAnswer(title, stale && receipt.decision === "removed" ? "another hand" : null, stood, seat.calls),
       ...(receipt.canonicalHash !== undefined ? { canonicalHash: receipt.canonicalHash } : {}), ...(receipt.consequence ? { consequence: receipt.consequence } : {}),
     };
     if (dry === null || shadow === null) return answer;
     const needs = { base: headsBase(seat.sink.headsNow?.()), ...(receipt.canonicalHash !== undefined ? { carrierBase: receipt.canonicalHash } : {}) };
     return dryAnswer(answer, dry, needs, dry === "diff" ? await dryDiffOf(shadow, seat) : null);
   }
-  // A DELETE LANDS AT THE HEADS IT READ: a meme or tiddler that moved since keeps its newer words beneath the raised kāpae, and nothing refuses. A base that
-  // names no heads this layer holds reads as no base.
+  // A DELETE LANDS AT THE HEADS IT READ: a meme or tiddler that moved since keeps its newer words in history under the raised kāpae, and nothing refuses.
+  // A base that names no heads this layer holds reads as no base.
   const given = base !== null && carrierBase === null ? headsOfBase(base) : null;
   const leftAt = given !== null && seat.sink.holdsHeads?.(given) === true && !sameHeads(given, seat.sink.headsNow?.()) ? given : undefined;
   const sink = seat.sink;
   // A KEY LEAVING TAKES A NEWER EDIT WITH IT: where the meme or tiddler took an edit past the heads this delete read, the kāpae rises over it instead,
-  // the newer words rest beneath the mark, and the answer names whose edit it covered.
+  // and the answer names whose edit it covered and the heads where those words stay in history.
   const hidesOf = async (): Promise<{ hides: boolean; said: ReturnType<typeof coveredAnswer> }> => {
     const lower = sink.beneath && sink.leaveFamily ? await sink.beneath(title) : true;
     const by = !lower && leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
-    return { hides: lower || by !== null, said: coveredAnswer(by !== null ? [{ title, by }] : []) };
+    return { hides: lower || by !== null, said: coveredAnswer(title, by, sink.headsNow?.(), seat.calls) };
   };
   if (dry !== null) {
     const { hides, said } = await hidesOf();
@@ -3430,7 +3469,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const over = leftAt && retracts.includes(title) ? lane?.editedSince?.(title, leftAt) ?? null : null;
     const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName,
       tombstoned: over === null ? tombstones : [...tombstones, title], retracted: over === null ? retracts : retracts.filter((member) => member !== title),
-      hash, consequence: read, ...coveredAnswer(over === null ? [] : [{ title, by: over }]), ...stillNamed(view, title) };
+      hash, consequence: read, ...coveredAnswer(title, over, lane?.headsNow?.(), (name) => calledIn(anchor.recipe, name)), ...stillNamed(view, title) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
     if (dry !== null) {

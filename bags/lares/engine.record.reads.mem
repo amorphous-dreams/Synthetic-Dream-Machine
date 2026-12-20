@@ -53,7 +53,7 @@ A rendered tiddler answers whole here: a source marked `projection: rendered` de
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · recipe · bag · mu · aperture · meme · slot · form · fields · max-bytes · after · target · tree
+!! takes ~ title · recipe · bag · mu · aperture · meme · slot · form · fields · max-bytes · after · target · tree · at
 
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/aperture`>>
@@ -72,6 +72,7 @@ A rendered tiddler answers whole here: a source marked `projection: rendered` de
 <<has entity=`arg` name=`after` params=`takes/cursor ~ the page behind the cursor a prior answer named in next`>>
 <<has entity=`arg` name=`target` params=`takes/face ~ another lit face this read visits, by handle index or pet name`>>
 <<has entity=`arg` name=`tree` params=`kind/switch ~ with no title beside meme: nest each listed root's slots`>>
+<<has entity=`arg` name=`at` params=`takes/heads ~ the record as its layer held it at heads:…, the heads a delete's covered names; heads the layer never held refuse read-at-unheld`>>
 ```
 
 <<~/ahu>>
@@ -90,7 +91,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ recipe-unspoken · wiki-unreached · aperture-malformed · text-unread · read-page-mismatch · cross-face-private · face-not-open
+!! refuses ~ recipe-unspoken · wiki-unreached · aperture-malformed · text-unread · read-page-mismatch · cross-face-private · face-not-open · read-at-unheld
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.reads title/lar://<wiki>/<root>]] ~ the address in title names the wiki; the refusal carries the same call spelled so`>>
@@ -100,6 +101,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`read-page-mismatch` params=`cure/[[engine.record.reads title/<title> aperture/arc]] ~ the whole carrier's pages failed validation; read again`>>
 <<has entity=`refusal` name=`cross-face-private` params=`~ a visit reads another face's canon and working layer alone; its personal and draft layers stay private`>>
 <<has entity=`refusal` name=`face-not-open` params=`~ the face named stands shut; a visit reads a lit face alone`>>
+<<has entity=`refusal` name=`read-at-unheld` params=`cure/[[engine.record.reads title/<title>]] ~ the layer holds no such heads in its history; at takes the heads a covered or a base names, in the layer that answered`>>
 ```
 
 <<~/ahu>>
@@ -163,6 +165,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;7Dq6WCvL5Gae7U5resf1S556qHHRhyJTPwVhx6-_8rA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;TwoeQ7o4RvFBL0okM39N7VHh4j4ME7qelqznKZyMCrk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

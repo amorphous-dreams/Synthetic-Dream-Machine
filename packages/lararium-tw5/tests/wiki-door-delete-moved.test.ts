@@ -1,13 +1,15 @@
 /**
  * THE WIKI DOOR'S DELETE AT OLDER HEADS (live on f0b9f00086: a delete over a newer edit retracted and the words left). This drives the
- * CLI's own args (`title`, `base=heads:…`, no bag) through the verbs over a real engine, shore and Automerge layers.
+ * CLI's own args (`title`, `base=heads:…`, no bag) through the verbs over a real engine, shore and Automerge layers. The base comes
+ * from the put's own answer, which names the heads after its write; `covered` names the heads where the newer words last stood, and a
+ * get at those heads reads them back.
  */
 import { describe, expect, test } from "vitest";
 import { shoreRig, workingBag, turns, storeDeleted, storeText } from "./wiki-shore-rig.js";
 import { seatShore } from "../src/island-recipe.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
-import { makeTiddlerDeleteReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
+import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 
 const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
@@ -20,11 +22,10 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     const opts = { composite: r.composite, tw5: r.engine } as unknown as TiddlerVerbOptions;
     const put = (args: Record<string, unknown>) => makeTiddlerPutReactor(opts)(args, ctx());
     const del = (args: Record<string, unknown>) => makeTiddlerDeleteReactor(opts)(args, ctx());
+    const get = (args: Record<string, unknown>) => makeTiddlerGetReactor(opts)(args, ctx());
     const title = "lar:///notes/iris-walk-y";
-    await put({ title, text: "old words", create: true });
-    await r.adaptor.landingIdle();
-    // The base a `get` hands back once the write has landed.
-    const read = `heads:${r.working.headsNow()!.join(",")}`;
+    const read = String((await put({ title, text: "old words", create: true }))["base"]);
+    expect(read, "the put's base names the heads after its own write").toBe(`heads:${r.working.headsNow()!.join(",")}`);
     await put({ title, text: "newer words" });
     await r.adaptor.landingIdle();
     expect(storeText(r, workingBag, title)).toBe("newer words");
@@ -34,6 +35,11 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     expect(storeDeleted(r, workingBag, title), "the mark rises over the newer words").toBe(true);
     expect(String(r.doc(workingBag).tiddlers[title]?.tiddler.text)).toBe("newer words");
     expect(answer, "the answer names whose edit the mark covered").toMatchObject({ decision: "removed", tombstoned: [title], retracted: [], covered: { named: [{ title }] } });
+    const { at, words } = answer["covered"] as { at: string; words: string };
+    expect(words).toBe(`set aside over another hand's newer edit; those words stay in history: lares get title="${title}" at=${at}`);
+    const back = await get({ title, at, aperture: "arc" });
+    expect((back["tiddler"] as { fields: Record<string, string> }).fields["text"], "a get at the covered heads reads the newer words").toBe("newer words");
+    await expect(get({ title, at: "heads:00" }), "heads the layer never held refuse").rejects.toThrow(/read-at-unheld/);
     await r.stop();
   }, 60_000);
 });

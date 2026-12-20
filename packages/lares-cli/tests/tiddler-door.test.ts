@@ -203,7 +203,7 @@ describe("a line the terminal prints hands straight back: another wiki's record 
     h.reply = removed;
     expect((await prose(said("delete", `title=${AT}`))).out).not.toContain("still named");
     // A KĀPAE RAISED OVER A NEWER EDIT says so in one line, in the prose and in the dry preview alike; an answer without it prints none.
-    const coveredWords = `set aside over ana's newer edit of ${TITLE}; the newer words rest beneath the mark, and a new write to the same bag and title lifts it`;
+    const coveredWords = `set aside over ana's newer edit; those words stay in history: lares get title=${AT} at=heads:abc`;
     const covered = { named: [{ title: TITLE, by: "ana" }], words: coveredWords };
     h.reply = { ...removed, covered };
     expect((await prose(said("delete", `title=${AT}`))).out.split("\n").filter((line) => line.includes("set aside over"))).toEqual([`  ${coveredWords}`]);
