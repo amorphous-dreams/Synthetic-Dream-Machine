@@ -360,6 +360,11 @@ export async function bakeLanding(bench, { run, git }) {
   // THE BENCH BAKES ITS OWN GENESIS: the forge image names LAR_GENESIS=/app/genesis for its own vessel, and the bake reads that
   // name before its default, so the landing names the bench's genesis/ for both the bake and the parity read.
   const env = { ...process.env, LAR_GENESIS: join(bench, GENESIS) };
+  // THE LANDING RUNS THE STAMP WRITER ITSELF (lar:///ha.ka.ba/kina/a-landing-leaves-its-stamp-behind): a node-package code-meme's
+  // `source-sha256` digests a file outside tw5 (`uds-channel/seat.ts`), yet its only writer, sync-heleuma, rides tw5's build, and the
+  // build cache keys tw5 on tw5's own bytes and its deps (never lararium-node). A landing that moved only that source read a tw5 HIT,
+  // so no build restamped the anchor, `add -u` found nothing, and every later fresh build wrote the stamp into a dirty tree.
+  await run("pnpm", ["--filter", "@lararium/tw5", "build:heleuma"], { cwd: bench, env });
   await run("pnpm", ["--filter", "@lararium/node", "build:genesis"], { cwd: bench, env });
   // The bake rewrites the tw5 plugin files the tw5 stamp digests, so the landing re-stamps that package, as the familiar's hand
   // did after each bake; type-parity (CI's rest cell) otherwise reads the landed dist as stale.

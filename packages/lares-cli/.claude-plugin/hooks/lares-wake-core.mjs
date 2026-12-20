@@ -549,6 +549,7 @@ export function keepLines(workspace, result) {
   if (refusesLocked(answer)) return null;
   if (answer.ok === false) return `Lares keep unread: ${answer.error?.code ?? "refused"}`;
   const lei = answer.data?.lei ?? {};
+  if (lei.standing === true && lei.reach === "standing") return `Lares keep: the keep lei for workspace "${workspace}" stands as a grant; a keep spends nothing`;
   if (lei.standing === true) return `Lares keep: a keep lei stands for workspace "${workspace}" with ${Number(lei.returnsLeft ?? 0)} returns left; \`lares rite keep workspace=${workspace}\` spends one`;
   if (Array.isArray(lei.forks) && lei.forks.length > 0) return `Lares keep: the keep line for workspace "${workspace}" stands forked at ${lei.forks.map((c) => String(c).slice(0, 12)).join(" | ")}; settle it with lares lei show rite=keep branch=${workspace}`;
   return `Lares keep: no keep lei stands for workspace "${workspace}" (${lei.refusal ?? "absent"}); string one by hand: lares lei kui rite=keep branch=${workspace} returns=<n>`;

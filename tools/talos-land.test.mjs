@@ -638,7 +638,7 @@ test("the bake names the bench's own genesis, never the image's LAR_GENESIS", as
   try {
     const seen = [];
     await bakeLanding("/forge/benches/b1", { git: async (args) => { if (args.includes("--quiet")) return; }, run: async (cmd, args, opts) => { seen.push(opts?.env?.LAR_GENESIS); } });
-    assert.deepEqual(seen, ["/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/", "/forge/benches/b1/genesis/"]);
+    assert.deepEqual(seen, Array(4).fill("/forge/benches/b1/genesis/"));
   } finally { if (before === undefined) delete process.env.LAR_GENESIS; else process.env.LAR_GENESIS = before; }
 });
 
@@ -651,11 +651,30 @@ test("the bake commits what the build and bake wrote, nothing where they stood s
     const still = await bakeLanding(w.work, { git, run: async (cmd, args) => { ran.push([cmd, ...args].join(" ")); } });
     assert.equal(still.moved, false);
     // RED the bake re-stamps the tw5 build it moved, so type-parity reads the landed dist as built from its source (the proof's red).
-    assert.deepEqual(ran, ["pnpm --filter @lararium/node build:genesis", "node tools/stamp-build.mjs . --pkg lararium-tw5", "bash tools/genesis-parity-witness.sh"]);
+    assert.deepEqual(ran, ["pnpm --filter @lararium/tw5 build:heleuma", "pnpm --filter @lararium/node build:genesis", "node tools/stamp-build.mjs . --pkg lararium-tw5", "bash tools/genesis-parity-witness.sh"]);
     const moved = await bakeLanding(w.work, { git, run: async (cmd) => { if (cmd === "pnpm") { await mkdir(join(w.work, "genesis"), { recursive: true }); await writeFile(join(w.work, "genesis/seed.json"), "{}\n"); await writeFile(join(w.work, "README"), "rebuilt\n"); } } });
     assert.equal(moved.moved, true);
     assert.equal(g(w.work, "log", "-1", "--format=%s"), BAKE_MESSAGE);
     assert.deepEqual(g(w.work, "show", "--name-only", "--format=", "HEAD").split("\n").sort(), ["README", "genesis/seed.json"]);
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a landing whose build cache skipped the stamp writer still commits the canon stamp the bake restamps (a-landing-leaves-its-stamp-behind)", async () => {
+  const w = await world();
+  try {
+    g(w.work, "checkout", "develop");
+    const stamp = "bags/lararium/ha.ka.ba/lararium/mesh/uds-channel-seat.mem";
+    await mkdir(join(w.work, dirname(stamp)), { recursive: true });
+    await writeFile(join(w.work, stamp), "source-sha256 = \"old\"\n");
+    g(w.work, "add", "-A"); g(w.work, "commit", "-qm", "stamp at its old digest");
+    const git = async (args) => g(w.work, ...args.slice(2));
+    // The tw5 cache HIT ran no writer; only the bake's own `build:heleuma` step restamps the anchor, as sync-heleuma does on drift.
+    const run = async (cmd, args) => { if (args.includes("build:heleuma")) await writeFile(join(w.work, stamp), "source-sha256 = \"new\"\n"); };
+    const baked = await bakeLanding(w.work, { git, run });
+    assert.equal(baked.moved, true, "the restamped anchor rides the landing");
+    assert.equal(g(w.work, "log", "-1", "--format=%s"), BAKE_MESSAGE);
+    assert.deepEqual(g(w.work, "show", "--name-only", "--format=", "HEAD").split("\n"), [stamp]);
+    assert.equal(g(w.work, "status", "--porcelain"), "", "no fresh build finds the stamp stale");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 

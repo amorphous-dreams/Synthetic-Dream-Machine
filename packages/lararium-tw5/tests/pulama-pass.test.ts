@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { boardLinesOf, leiBoardLines, leiBoardVerb, leiKey, PULAMA_BOARD, type LeiShowLine } from "@lararium/mesh/pulama-board";
-import { LEI_KAIROS, PULAMA_HAND, PULAMA_LEI, PULAMA_PASS, PULAMA_SHRINE, pulamaPass, pulamaWakes, type PulamaWiki } from "../src/pulama-pass.js";
+import { boardLinesOf, boardText, leiBoardLines, leiBoardVerb, leiKey, PULAMA_BOARD, type LeiShowLine } from "@lararium/mesh/pulama-board";
+import { LEI_KAIROS, PULAMA_HAND, PULAMA_LEI, PULAMA_PASS, PULAMA_SHRINE, leiViews, pulamaPass, pulamaWakes, type PulamaWiki } from "../src/pulama-pass.js";
 import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
 import { KILO_POINTER } from "../src/kilo-place.js";
 
@@ -107,4 +107,15 @@ describe("kilo wakes the pulama pass only where its pointer names it", () => {
     hear({ [board["title"]!]: { modified: true } });
     expect(wiki.has(view)).toBe(false);
   });
+});
+
+it("a standing keep lei rides the board with no count, and its view says a hand ends it", () => {
+  const lines = leiBoardLines(0, [{ rite: "keep", branch: "backup", lei: { standing: true, reach: "standing", returnsLeft: null, after: "a".repeat(64) } }]);
+  expect(lines).toMatchObject([{ rite: "keep", reach: "standing", left: null }]);
+  expect(boardLinesOf(boardText(lines))).toEqual(lines);
+  expect(boardLinesOf(boardText(lines).replace(/-$/, "3"))).toEqual([]);
+  const board = { title: `${PULAMA_BOARD}h0`, face: "0", text: boardText(lines) };
+  const [view] = [...leiViews({ get: (t) => (t === board.title ? board : undefined), titles: (x) => (board.title.startsWith(x) ? [board.title] : []) }).values()];
+  expect(view).toMatchObject({ reach: "standing", "returns-left": "standing" });
+  expect(view!["text"]).toContain("until a hand unstrings it");
 });

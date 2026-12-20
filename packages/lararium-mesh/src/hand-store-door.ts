@@ -38,7 +38,8 @@ export type HandStoreRequest =
    *  fresh lei for one head asks afresh, and a replay of an approved lei names the same intent and refuses spent. */
   | { readonly action: "lei-kui"; readonly rite: HandStoreLeiRite; readonly branch: string; readonly after: string | null;
       /** The lei's reach. Absent reads `wide`, the default: the lei names no head and needs `returns`, the count of spends the hand
-       *  writes into it. `head` pins one head and needs `head`. A lei that mixes the two refuses. */
+       *  writes into it. `head` pins one head and needs `head`. `standing` (the keep alone) needs neither and asks `confirm`.
+       *  A lei that mixes them refuses. */
       readonly reach?: HandStoreLeiReach; readonly returns?: number; readonly head?: string;
       /** A count above `LEI_RETURNS_ASK_ABOVE` strings only with this confirm. */
       readonly confirm?: boolean;
@@ -166,7 +167,7 @@ export async function handStoreCommand(req: HandStoreRequest, deps: HandStoreDoo
     const landing: HandStoreDoorDeps = { ...deps, signer: hand };
     if (body.act === "lei-unstrung") return { ...await handStoreCommand({ action: "lei-unstring", rite: body.rite, branch: body.branch, lei: body.lei }, landing), landed: cid };
     if (body.act !== "lei") throw new HandStoreRefused("hand-store-hand-record-unverified", "the hand record names no lei and no unstring; nothing landed");
-    const terms = body.reach === "wide" ? { reach: "wide" as const, returns: body.returns } : { reach: "head" as const, head: body.head };
+    const terms = body.reach === "wide" ? { reach: "wide" as const, returns: body.returns } : body.reach === "head" ? { reach: "head" as const, head: body.head } : { reach: "standing" as const };
     // The hand wrote the count into the record it signed, so a large one stands confirmed by that signature (the hand door asks it).
     return { ...await handStoreCommand({ action: "lei-kui", rite: body.rite, branch: body.branch, after: body.after, ...terms, confirm: true }, landing), landed: cid };
   }
@@ -202,7 +203,7 @@ export async function handStoreCommand(req: HandStoreRequest, deps: HandStoreDoo
     if (typeof req.branch !== "string" || req.branch.length === 0) throw new HandStoreRefused("lei-malformed", "a lei names a branch");
     // THE REACH: wide stands as the default, and each reach holds its own terms whole.
     const reach = req.reach ?? "wide";
-    if (reach !== "wide" && reach !== "head") throw new HandStoreRefused("lei-malformed", "a lei's reach reads wide or head");
+    if (reach !== "wide" && reach !== "head" && reach !== "standing") throw new HandStoreRefused("lei-malformed", "a lei's reach reads wide, head or standing");
     let terms: HandStoreLeiTerms;
     if (reach === "wide") {
       if (req.head !== undefined) throw new HandStoreRefused("lei-malformed", "a wide lei names no head; name the head reach to pin one");
@@ -210,6 +211,12 @@ export async function handStoreCommand(req: HandStoreRequest, deps: HandStoreDoo
       // No hard cap holds the count; a large one asks the hand to say it twice.
       if (req.returns > LEI_RETURNS_ASK_ABOVE && req.confirm !== true) throw new HandStoreRefused("lei-returns-unconfirmed", `this lei would carry ${req.returns} returns, more than ${LEI_RETURNS_ASK_ABOVE}; confirm the count to string it`);
       terms = { reach, returns: req.returns };
+    } else if (reach === "standing") {
+      // A GRANT WITH NO COUNT: the keep alone carries it, since a keep reaches only the origins the trees and the workspace already name.
+      if (req.rite !== "keep") throw new HandStoreRefused("lei-malformed", `a standing lei grants the keep alone; a ${req.rite} lei counts its returns or names its head`);
+      if (req.returns !== undefined || req.head !== undefined) throw new HandStoreRefused("lei-malformed", "a standing lei names no returns and no head");
+      if (req.confirm !== true) throw new HandStoreRefused("lei-standing-unconfirmed", "a standing lei holds until a hand unstrings it; confirm it to string it");
+      terms = { reach };
     } else {
       if (req.returns !== undefined) throw new HandStoreRefused("lei-malformed", "a head lei spends once and names no returns");
       if (typeof req.head !== "string" || req.head.length === 0) throw new HandStoreRefused("lei-malformed", "a head lei names its head");

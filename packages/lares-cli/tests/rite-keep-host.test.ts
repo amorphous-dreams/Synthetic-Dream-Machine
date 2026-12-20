@@ -106,7 +106,7 @@ function rig(over: { at?: string } = {}) {
   must(ws, "commit", "-q", "-m", "readme");
   must(ws, "push", "-q", "origin", "HEAD:refs/heads/main");
   const calls: string[] = [], said: string[] = [];
-  const state = { n: 0, returns: 12, down: false, tesserae: [] as { tessera: string; head: string; landed: string | null }[] };
+  const state = { n: 0, returns: 12, down: false, granted: false, tesserae: [] as { tessera: string; head: string; landed: string | null }[] };
   const spend = (head: string): { tessera: string } | null => {
     if (state.returns <= 0) return null;
     state.returns--;
@@ -131,6 +131,7 @@ function rig(over: { at?: string } = {}) {
         return spent === null ? { ok: false, code: "lei-returns-spent", message: "the keep lei holds no return" } : { ok: true, output: { ...spent, rite: "keep", lei: "d".repeat(64), n: state.n } };
       }
       if (verb === "keep-cut") {
+        if (state.granted) return { ok: true, output: { kept: false, standing: treesStandPushed(trees), granted: true, cut } };
         if (treesStandPushed(trees)) return { ok: true, output: { kept: false, standing: true, cut } };
         const spent = spend(cut);
         return spent === null ? { ok: false, code: "lei-returns-spent", message: "the keep lei holds no return" } : { ok: true, output: { kept: true, cut, ...spent, lei: "d".repeat(64), n: state.n } };
@@ -182,6 +183,18 @@ describe("the keep rite, host half", () => {
     const again = await riteKeepHost(r.ports, { workspace: "backup" });
     expect(again).toMatchObject({ code: 0, data: { kept: false, committed: false, pushed: false, trees: [], landed: [], par: true } });
     expect(r.calls.map((c) => c.split(" ")[0])).toEqual(["keep-cut", "receipts"]);
+  });
+
+  test("KG1 RED: under a standing lei the trees and the sessions push, and nothing begins or lands; CONTROL: a second keep finds nothing due", async () => {
+    const r = rig();
+    r.state.granted = true;
+    const out = await riteKeepHost(r.ports, { workspace: "backup", ifDue: true });
+    expect(out, JSON.stringify(out.data)).toMatchObject({ code: 0, data: { granted: true, kept: false, committed: true, pushed: true, landed: [], par: true, trees: [{ tree: "faces/steward", pushed: true }, { tree: "realms/herm", pushed: true }] } });
+    expect(r.remoteHead(r.steward.bare!)).toBe(must(r.steward.dir, "rev-parse", "HEAD"));
+    expect(r.remoteHead(r.remote)).toBe(must(r.ws, "rev-parse", "HEAD"));
+    expect(r.state.returns).toBe(12);
+    expect(r.calls.some((c) => c.startsWith("begin") || c.startsWith("land"))).toBe(false);
+    expect((await riteKeepHost(r.ports, { workspace: "backup", ifDue: true })).data).toMatchObject({ due: false, trees: [] });
   });
 
   test("KT2 RED: a push one tree refuses never stops the others; the keep lands nothing, and the remote mended, lands that very tessera", async () => {
