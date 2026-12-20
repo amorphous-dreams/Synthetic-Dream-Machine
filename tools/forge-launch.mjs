@@ -214,8 +214,14 @@ async function refreshLocked(origin, mirror, branches, trunk) {
   return true;
 }
 
+/**
+ * A BENCH'S TRUNK READ WAITS THROUGH A RESTAND (forge-config.mjs `waitsThroughRestand`), as every other forge reader does: an ask taken
+ * while the house raises waits for its wiki, and never lands `launch-bench-refused` for a house that comes back by itself.
+ */
+export const trunkAcrossRestand = (at, { read = forgeRecord, sleep, say } = {}) => readForgeTrunk(at, readsThroughRestand(read, { who: "the bench cut", ...(sleep ? { sleep } : {}), ...(say ? { say } : {}) }));
+
 // The kairos trigger can call the same refresh without creating a bench. `trunk({ forge, repo })` reads the origin's trunk.
-export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = readForgeTrunk } = {}) {
+export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = trunkAcrossRestand } = {}) {
   const { origin, mirror } = await mirrorPath(checkout, repos);
   const named = await trunk(seatOfOrigin(origin));
   return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror, [], named); return mirror; });
@@ -320,7 +326,7 @@ async function fastForward(mirror, branch, onto = branch) {
   await exec("git", ["-C", mirror, "update-ref", `refs/heads/${branch}`, theirs, mine]);
 }
 
-async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk: trunkOf = readForgeTrunk } = {}) {
+async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk: trunkOf = trunkAcrossRestand } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
   // THE BENCH'S TRUNK: the forge wiki's entry for the repo the checkout's origin names, read once before the lock.
