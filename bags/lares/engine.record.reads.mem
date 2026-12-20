@@ -109,7 +109,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ record · meme · families · not-found
 
 ```memetic-wikitext
-<<has entity=`band` name=`record` params=`exit/0 fields/[[has recipe bag title lens tiddler aperture next]] ~ the record on its gradient; tiddler names fields, hash, textHash, bag and position`>>
+<<has entity=`band` name=`record` params=`exit/0 fields/[[has movedTo recipe bag title lens tiddler aperture next]] ~ the record on its gradient; tiddler names fields, hash, textHash, bag and position; movedTo leads where a rename left only a forwarder, and names the title, the address to ask next and the same in words`>>
 <<has entity=`band` name=`meme` params=`exit/0 fields/[[has title lens meme aperture next withheld]] ~ the carrier, whole within a page, its has-stack past it; canonicalHash rides as the base`>>
 <<has entity=`band` name=`families` params=`exit/0 fields/[[roots next]] ~ the family roots this view holds, a page at a time`>>
 <<has entity=`band` name=`not-found` params=`exit/3 fields/[[title tiddler miss]] ~ no meme or tiddler stands at the title in this copy, as far as this reader may see; tiddler reads null, and miss names its kind (nothing-here, or beneath-only with the next path segments beneath, counted and named), what stands near, and the same in words`>>
@@ -163,6 +163,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CE8SOx30vtYcjwdRV4kWnJapz2ZJw9PhC6-EOLzo6Rc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7Dq6WCvL5Gae7U5resf1S556qHHRhyJTPwVhx6-_8rA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

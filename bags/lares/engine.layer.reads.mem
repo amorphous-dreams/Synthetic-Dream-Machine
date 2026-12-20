@@ -16,7 +16,7 @@ uri-path  = "engine.layer.reads"
 
 ! engine.layer.reads ~ survey wiki residency and layer access
 
-With no `title`, the read surveys the catalog, activation and vessel residency. With a wiki named whole (`title=lar://<wiki>/`, or `title=lar:///` for this one), it names each layer the wiki composes and whether this session's face reads and writes it, and `working` names the layer a put lands in. `target` visits another lit face's read view.
+With no `title`, the read surveys the catalog, activation and vessel residency. With a wiki named whole (`title=lar://<wiki>/`, or `title=lar:///` for this one), it names each layer the wiki composes and whether this session's face reads and writes it, and `working` names the layer a put lands in. An address that names another lit face (`title=lar://<face>@/`) visits that face's read view, as `target` does.
 
 The address stands ''candidate'' until the operator reads the landing's list. The MCP seat runs this act in its own process: the vessel's `call` binds the params against this carrier's live `#/takes` and answers `handler/seat` with the bound params, and the seat runs them (`act(address="lar:///engine.layer.reads", args={…})`).
 
@@ -83,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;URmOU8qkamvHf0WTbv06Te62QLYKX1enBHffzEVeeiQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;GHZx6qPSxuDuck2hoK5zSNK5BvFFkBYRA2gVl9z1G4M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

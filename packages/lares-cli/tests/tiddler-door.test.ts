@@ -186,6 +186,23 @@ describe("a line the terminal prints hands straight back: another wiki's record 
     h.reply = { recipe: "herm", title: TITLE, address: AT, tiddler: null, ...carrier("engine.record.reads") };
     expect((await prose(said("get", `title=${AT}`))).err.join("\n")).toContain(`no meme/tiddler at ${AT}`);
   });
+
+  test("RED: a get of a renamed title says first that it moved; a delete and its preview each print who still names the title in one line; CONTROL: an answer with neither prints neither", async () => {
+    const record = { recipe: "herm", title: TITLE, address: AT, tiddler: { fields: { title: TITLE, text: "x" }, hash: "h", textHash: null, bag: null, position: "plain" }, has: "<<~ has>>", ...carrier("engine.record.reads") };
+    const words = "this meme/tiddler moved to lar://herm/ha.ka.ba/y", said5 = "still named by 2 memes/tiddlers: lar://herm/#A · lar://herm/#B";
+    h.reply = { ...record, movedTo: { title: "lar:///ha.ka.ba/y", address: "lar://herm/ha.ka.ba/y", words } };
+    expect((await prose(said("get", `title=${AT}`))).err[0]).toBe(`lares get: ${words}`);
+    h.reply = record;
+    expect((await prose(said("get", `title=${AT}`))).err.join("\n")).not.toContain("moved");
+    const removed = { recipe: "herm", title: TITLE, address: AT, decision: "removed", ...carrier("engine.record.removes") };
+    const mentions = { count: 2, named: ["lar://herm/#A", "lar://herm/#B"], words: said5 };
+    h.reply = { ...removed, mentions };
+    expect((await prose(said("delete", `title=${AT}`))).out.split("\n").filter((line) => line.includes("still named"))).toEqual([`  ${said5}`]);
+    h.reply = { ...removed, dry: "summary", mentions };
+    expect((await prose(said("delete", `title=${AT}`, "mu=pentacle"))).out).toContain(`mentions: ${said5}\n`);
+    h.reply = removed;
+    expect((await prose(said("delete", `title=${AT}`))).out).not.toContain("still named");
+  });
 });
 
 describe("the call door plans one call: {verb, params, surface: cli}", () => {

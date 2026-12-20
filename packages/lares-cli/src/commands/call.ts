@@ -462,11 +462,14 @@ function printAnswer(args: ParsedArgs, ran: Ran): number {
       const { has, human, ...rest } = ran.output;
       if (typeof human === "string" && human !== "") console.log(human);
       else if (typeof has === "string") console.log(has);
-      for (const [key, value] of Object.entries(rest)) console.log(`${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`);
+      for (const [key, value] of Object.entries(rest)) console.log(`${key}: ${typeof value === "string" ? value : wordsOf(value) ?? JSON.stringify(value)}`);
     },
   });
   return 0;
 }
+
+/** The words a part of an answer says of itself (`movedTo`, `mentions`), or null. */
+const wordsOf = (part: unknown): string | null => { const said = (part as { words?: unknown } | null | undefined)?.words; return typeof said === "string" ? said : null; };
 
 interface GotTiddler { fields: Record<string, string>; hash: string; base?: string; textHash: string | null; bag: string | null; position: string; family?: string; omitted?: string[] }
 interface GotMeme { uri: string; text?: string; slotText?: string; canonicalHash: string; bytes: number; slots: Array<{ slot: string; bytes: number; first: string | null }>; slot?: string; page?: { page: number; pages: number } }
@@ -576,6 +579,8 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
       }
       const record = tiddler!;
       const { text, ...rest } = record.fields;
+      const moved = wordsOf(output["movedTo"]);
+      if (moved !== null) console.error(`lares get: ${moved}`);
       if (alone) stdout.write(meant!);
       else {
         for (const [name, value] of Object.entries(rest)) stdout.write(`${name}: ${value}\n`);
@@ -768,6 +773,8 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
       const tombstoned = Array.isArray(receipt["tombstoned"]) ? (receipt["tombstoned"] as unknown[]).length : null;
       const retracted = Array.isArray(receipt["retracted"]) ? (receipt["retracted"] as unknown[]).length : null;
       if (tombstoned !== null || retracted !== null) console.log(`  tombstoned ${tombstoned ?? 0}${retracted ? ` · retracted ${retracted}` : ""}`);
+      const mentions = wordsOf(receipt["mentions"]);
+      if (mentions !== null) console.log(`  ${mentions}`);
       if (typeof receipt["bag"] === "string") console.log(`  in ${receipt["bag"]}${landedFace(receipt)}`);
       if (receipt["hash"]) console.log(`  base: ${receipt["hash"]}`);
       if (receipt["canonicalHash"]) console.log(`  base: ${receipt["canonicalHash"]} (carrier)`);
