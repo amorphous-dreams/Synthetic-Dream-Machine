@@ -826,6 +826,32 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     return false;
   }
 
+  /** True while the wiki holds a value of `title` some hand wrote and no store has yet: a marked save, or a write the bridge has not heard. */
+  unsentHand(title: string): boolean {
+    const wiki = this.tw5.$tw.wiki;
+    const standing = wiki.getTiddler(title) ?? null;
+    // A marked title holds a hand even when its state has returned to the landed value: the flush decides
+    // from the state at flush, and a write still in flight for it must be superseded before this wave lands.
+    if (this.drain.owes(title) && !this.drain.parked(title)) return true;
+    // A SHADOW CARRIES NO HAND. TiddlyWiki answers a plugin's shadow where the wiki holds no record of its
+    // own; nobody wrote it and no wave landed it. A hand that reveals a shadow marks the title (the bridge
+    // saves what the wiki shows), so an unmarked shadow meets a wave as an empty title does and the wave
+    // lands over it.
+    if (standing !== null && typeof wiki.tiddlerExists === "function" && !wiki.tiddlerExists(title)) return false;
+    // A HAND THE BRIDGE HAS NOT HEARD YET: the wiki moved past this shore's own unlanded write (a save deleted its draft) and the
+    // change dispatch that tells it still waits on the wiki's tick. Where that write was the title's first, the wiki and the ledger
+    // both read empty, so only the sent value shows the move.
+    if (this.sent.has(title)) return !same(standing, this.sent.get(title) ?? null) || (!same(standing, this._knownOf(title)) && this.sent.get(title) !== standing);
+    return !same(standing, this._knownOf(title));
+  }
+
+  /** Let each waiting hand of `titles` leave for its store, and the waves behind it land. A refused save stays owed on the alert rail. */
+  async handsLeave(titles: readonly string[]): Promise<void> {
+    await this.awaitWikiDispatch();
+    for (const title of titles) if (this.drain.owes(title)) await this._drainTitle(title);
+    await this.landingIdle();
+  }
+
   /**
    * `landed` when the change landed (or had nothing to land); `hand` when a hand stands and must leave first; `stale` when an
    * own write moved `sent` since the prepare. Either of the last two writes nothing and takes `_landOne`.
@@ -848,26 +874,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     // preloaded the seed through the same form and stood the books from it (`standFromSeed`), so no landing re-lands a preload.
     const incoming = live ? new this.tw5.$tw.Tiddler(naluFieldsOf({ title, record, ...(bag !== undefined ? { bag } : {}) })) : null;
     const standing = wiki.getTiddler(title) ?? null;
-    const known = this._knownOf(title);
     if (this.landing?.isStopped()) return "landed";
-    // A marked title holds a hand even when its state has returned to the landed value: the flush decides
-    // from the state at flush, and a write still in flight for it must be superseded before this wave lands.
-    const marked = this.drain.owes(title) && !this.drain.parked(title);
-    // A SHADOW CARRIES NO HAND. TiddlyWiki answers a plugin's shadow where the wiki holds no record of its
-    // own; nobody wrote it and no wave landed it. A hand that reveals a shadow marks the title (the bridge
-    // saves what the wiki shows), so an unmarked shadow meets a wave as an empty title does and the wave
-    // lands over it.
     // AN ACT'S REMOVAL OWNS THE WIKI'S VIEW of its title until it leaves: a queued wave of the title's earlier write never lands it back.
     const removal = this.actRemovals.get(title);
     if (!handSettled && removal && this._removalStands(title, removal)) return "landed";
-    const shadowOnly = standing !== null && typeof wiki.tiddlerExists === "function" && !wiki.tiddlerExists(title);
-    // A HAND THE BRIDGE HAS NOT HEARD YET: the wiki moved past this shore's own unlanded write (a save deleted its draft) and the
-    // change dispatch that tells it still waits on the wiki's tick. Where that write was the title's first, the wiki and the ledger
-    // both read empty, so only the sent value shows the move.
-    const unheard = !shadowOnly && this.sent.has(title) && !same(standing, this.sent.get(title) ?? null);
-    const isHand = !handSettled
-      && (marked || unheard || (!shadowOnly && !same(standing, known) && !(this.sent.has(title) && this.sent.get(title) === standing)));
-    if (isHand) return "hand";
+    if (!handSettled && this.unsentHand(title)) return "hand";
     // AN OWN WRITE MOVED SINCE THE PREPARE: the composition the prepare read misses it, so the wave never lands a stale answer over it.
     if (this.sent.has(title) !== prepared.sentHas || this.sent.get(title) !== prepared.sentValue) return "stale";
     // THE COMPOSITION MOVED SINCE THE PREPARE: its answer may stand older than the store now holds, so the change prepares afresh.

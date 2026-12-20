@@ -10,6 +10,7 @@ seatSuiteWard();
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { decodeChange, getAllChanges } from "@automerge/automerge";
 import { Repo, type AutomergeUrl, type Chunk, type StorageAdapterInterface, type StorageKey } from "@automerge/automerge-repo";
 import { afterAll, describe, expect, test } from "vitest";
 import { foundTheFace, foundThePlace, runDeviceAdmitEdge } from "@lararium/keyhive";
@@ -225,7 +226,11 @@ describe("the vessel's secret home, by placement", () => {
         const records = Object.entries(home.handle.doc()!.tiddlers).map(([title, rec]) => ({ title, text: String(plainRecord(rec as never).tiddler.text ?? "") }));
         const daemonUrl = packedBootstrap()[DAEMON_BAG_ID]!.text;
         const daemonTitles = Object.keys((await repo.find<LarDoc>(daemonUrl as AutomergeUrl)).doc()!.tiddlers);
-        return { records, documentId: home.handle.documentId, daemonTitles };
+        // THE HOME'S OWN HISTORY: each op that wrote or took off a key of the home, in the order the changes landed.
+        const ops = getAllChanges(home.handle.doc()!).flatMap((bytes) => decodeChange(bytes).ops
+          .filter((op) => typeof op.key === "string" && op.key.startsWith("lar:///"))
+          .map((op) => ({ key: String(op.key), action: op.action })));
+        return { records, documentId: home.handle.documentId, daemonTitles, ops };
       });
       const titles = secrets.records.map((r) => r.title);
       // The setup took: both faces' seals, at least one dyad, and cap events rest in the home.
@@ -233,6 +238,23 @@ describe("the vessel's secret home, by placement", () => {
       expect(titles).toContain(groupSecretSealTitle(founder.groupB));
       expect(titles.some((t) => t.includes("/dreamnet/dyad/"))).toBe(true);
       expect(titles.some((t) => t.startsWith(`${SECRET_HOME_ID}/cap/`))).toBe(true);
+      // THE LANDSECRET WALK (seven writes in ceremony-core): each checkpoint wrote its record and retired it, so the history holds its put
+      // AND its delete while the standing home holds none; each seal and each dyad stands once, and each cap event stands under its own cid.
+      for (const prefix of ["lar:///ha.ka.ba/dreamnet/face-founding-checkpoint/", "lar:///ha.ka.ba/dreamnet/apply-admit-checkpoint/"]) {
+        const walked = secrets.ops.filter((op) => op.key.startsWith(prefix));
+        expect(walked.some((op) => op.action === "makeMap"), `a ${prefix} record was written`).toBe(true);
+        expect(walked.some((op) => op.action === "del"), `a ${prefix} record was retired`).toBe(true);
+        expect(titles.filter((t) => t.startsWith(prefix)), `no ${prefix} record stands after its retire`).toEqual([]);
+      }
+      expect(new Set(titles).size, "every record of the home stands once").toBe(titles.length);
+      expect(titles.filter((t) => t === groupSecretSealTitle(faceA.personaGroupId)), "face A's seal stands once").toHaveLength(1);
+      expect(titles.filter((t) => t === groupSecretSealTitle(founder.groupB)), "face B's seal stands once").toHaveLength(1);
+      const dyads = titles.filter((t) => t.includes("/dreamnet/dyad/"));
+      expect(dyads.length, "each face's dyad stands").toBeGreaterThanOrEqual(2);
+      const acts = titles.filter((t) => t.startsWith("lar:///ha.ka.ba/dreamnet/persona-act/"));
+      expect(acts.length, "the joinee's persona acts rest in the home").toBeGreaterThan(0);
+      const caps = titles.filter((t) => t.startsWith(`${SECRET_HOME_ID}/cap/`));
+      expect(new Set(caps).size, "each cap event rests under its own cid, none twice").toBe(caps.length);
       // None of them rests in the daemon document.
       expect(secrets.daemonTitles.filter((t) => titles.includes(t))).toEqual([]);
 

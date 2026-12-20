@@ -250,10 +250,10 @@ import { announceSeatRoll } from "./seat-duty-executor.js";
 import { verifyFaceGrantRecord } from "./face-grant-record.js";
 import { makeFaceSeat, makeGroupDocListener, watchFaceSeatFleet, type GroupDocHandle } from "./face-seat.js";
 import { runFaceJoinOperation } from "./face-join-operation.js";
-import { crossLeave, faceLeaveEffect, leaveAct, restLeave, type CrossAnswer } from "./face-leave.js";
+import { crossLeave, doorArgsOfVotum, faceLeaveEffect, leaveAct, restLeave, type CrossAnswer } from "./face-leave.js";
 import { admitShoreVotum, faceShoreVow, makeFaceIntentDoor, type FaceVowSeat, type FaceIntentDoorPorts, type VotumOutcome } from "./face-intent-door.js";
 import { kairosActEffect } from "./kairos-act.js";
-import { SHORE_VOTUM_VERBS } from "@lararium/mesh/shore-votum";
+import { SHORE_VOTUM_VERBS, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
 import { faceDoors } from "./face-doors.js";
 import { readSiblingFacePlanes, recheckSiblingPlanes } from "@lararium/mesh/sibling-plane-mount";
 import { intentPlaneSelf, landIntent } from "@lararium/mesh/intent-entry";
@@ -664,7 +664,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * waits for the drain (`outcomeOf`: landed, refused with the drain's words, or owed where a whole pass left it open); where the face
    * stands locked the put rests signed on the sender's own plane (`face-leave`, `restLeave`) and answers owed with its id, and the sender's own door crosses it once both stand lit. No clock decides either.
    */
-  const vowLeave = async (entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: "tiddler-put" | "tiddler-delete" }, holderGroup: string): Promise<LeaveAnswer> => {
+  const vowLeave = async (entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: ShoreVotumVerb }, holderGroup: string): Promise<LeaveAnswer> => {
     const vow = faceShoreVow({ seatOf: (holder) => vowSeats.get(holder) ?? null, vowerOf: (vower) => (vower === null ? null : vowSeats.get(vower)?.atom ?? null), verbs: faceIntentVerbs() });
     let crossed: CrossAnswer;
     try { crossed = await crossLeave({ vow, outcomeOf: async (holder, id) => leaveDoors.get(holder)?.outcomeOf(id) ?? { status: "owed" } }, holderGroup, entry); }
@@ -707,7 +707,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (vowerGroup === undefined || vowerGroup === null || !vowSeats.has(vowerGroup)) {
       return { status: "refused", reason: "votum-vower-unseated", detail: "votum-vower-unseated: this call wears no face of this house that holds an atom to sign the leave, so nothing left; `lares wear` names the face to leave it as" };
     }
-    // The page names who left it: the house's writer field, `modifier`, carries the vower's pet name (`leftBy`, which an append carries too).
+    // A RENAME RUNS IN THE RECEIVING FACE'S OWN ENGINE, which composes its daemon wiki alone: any other wiki refuses by name, before anything leaves.
+    if (input.verb === "tiddler-rename" && input.wiki !== null && input.wiki !== DAEMON_WIKI_SLUG) {
+      return { status: "refused", reason: "cross-face-write-refused", detail: `cross-face-write-refused: ${input.address} stands in the wiki ${input.wiki} of the face ${input.face}; a rename left for another face runs in that face's own daemon wiki, so nothing left. \`lares wear\` that face, then rename it there` };
+    }
+    // The record names who left it: the house's writer field, `modifier`, carries the vower's pet name (`leftBy`, which an append carries too).
     const base: Record<string, unknown> = { ...input.args, because: "sibling-lane", ...(input.vower !== null ? { leftBy: input.vower } : {}) };
     const bag = wikiSlotUri(input.wiki ?? DAEMON_WIKI_SLUG, "working");
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
@@ -788,10 +792,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
               return seenGroups.has(vowerFace) ? "waits" : false;
             } })
           : args as Record<string, unknown>;
-        // THE DOOR NAMES THE VOTUM A LEAVE RUNS: a leave (a put that names its sender) carries this votum's id, set here and nowhere else; an id
-        // a caller's args bring in drops, so no one fences another's page by naming its id. A run that meets its own id on the record lands nothing twice.
-        const { leftId: _callerLeftId, ...paidArgs } = paid;
-        const leftArgs = typeof paidArgs["leftBy"] === "string" && paidArgs["leftBy"] !== "" ? { ...paidArgs, leftId: at.intentId } : paidArgs;
+        const leftArgs = doorArgsOfVotum(verb, paid, at.intentId);
         const invocation: Verb = {
           requestId: at.intentId, title: `lar:///lararium.local.vm/verbs/intent-${at.intentId}`,
           action: verb, args: leftArgs, targets: [], batchMode: "atomic", status: "pending",
@@ -2837,7 +2838,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const key = context.presenter === undefined ? bareKey(daemonAuth.atom.key) : bareKey(context.presenter);
             const wears = key === bareKey(daemonAuth.atom.key) ? daemonAuth.handleIndex : litSiblings.get(key)?.handleIndex;
             if (face !== wears) {
-              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${face}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, and any other write there needs that face worn (\`lares wear <n>\`).`);
+              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${face}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
               const lit = (typeof daemonAuth.handleIndex === "number" && face === daemonAuth.handleIndex) || [...litSiblings.values()].some((f) => f.handleIndex === face);
               if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${face} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
             }
