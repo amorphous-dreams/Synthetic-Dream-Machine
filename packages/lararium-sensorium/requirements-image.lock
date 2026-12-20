@@ -1,5 +1,5 @@
 # Python 3.12 CPU image closure, resolved from requirements.txt plus the pinned MemPalace source.
-# MemPalace source pin: d9bf01e24972de718b38da24b75c1918b504d084 (installed separately, no deps).
+# MemPalace source pin: 4fa837b88e9da72e06f96a60565f21ae2b881bfd (installed separately, no deps).
 # Python base: python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258
 # Regenerate only after reviewing the direct manifest, the source pin, and an image probe.
 aiohappyeyeballs==2.7.1
@@ -101,7 +101,7 @@ sse-starlette==4.0.1
 ssqueezepy==0.6.6
 starlette==1.11.2
 tenacity==9.2.1
-tokenizers==0.23.3
+tokenizers==1.0.0
 tqdm==4.70.2
 tree-sitter==0.27.0
 tree-sitter-javascript==0.25.0
