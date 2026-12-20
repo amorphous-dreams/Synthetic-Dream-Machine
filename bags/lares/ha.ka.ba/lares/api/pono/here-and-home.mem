@@ -40,7 +40,7 @@ lar:///ha.ka.ba    Home   the root at rest: the way a place faces before it turn
 | floor wiki | the shipped wiki `lares`, which a visitor with no face reads in their own browser |
 | beneath | every meme/tiddler whose address starts with this one; a list shows the next name on the path, such as `lares` beneath `lar:///ha.ka.ba` |
 | piece | a small tiddler that joins Here by wearing its tag |
-| shore | an edge of the house where somebody outside reaches in: a terminal, a mind's tools, a web tiddler |
+| shore | an edge of the house where somebody outside reaches in: a terminal, a mind's tools, a web page |
 | porch | a shore that hands out bytes and opens no wiki |
 | arm, stream | one working body of a familiar, and one stretch of its work |
 | pour | the few lines the house adds to a tool's answer when something moved |
@@ -272,6 +272,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;u-92PeHqGBMOw7qgMN3xLubhm8MsCA5mM1d5DgF6j60`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pa6swdJ8OBWWSCpz1tIfn1QTEc8Bk-iFufulngUcVbs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
