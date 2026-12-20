@@ -3,8 +3,8 @@
  *
  * Before a door's handler runs, a line that carries params asks the vessel's `call` to bind it alone (`bind: true`): the
  * vessel routes the line's words, longest spelling first, through the worn face's live stack, binds the params against the
- * carrier's `#/takes`, and runs nothing. A param the carrier takes nowhere (`param-unknown`) or a word its kind refuses
- * (`param-malformed`) refuses here by name, with the vessel's cure, before any act. Every other answer lets the handler run:
+ * carrier's `#/takes`, and runs nothing. A param the carrier takes nowhere (`param-unknown`), a word its kind refuses
+ * (`param-malformed`) or a wiki named beside the address (`recipe-unspoken`) refuses here by name, with the vessel's cure, before any act. Every other answer lets the handler run:
  * the handler reads its positionals and its needs itself.
  *
  * The ask rides this process's one door to its house (`house-door.ts`): the vessel's socket inside the vessel, the record
@@ -20,7 +20,7 @@ import { readVerbOutcome } from "./verb-result.js";
 export interface LineRefusal { readonly code: string; readonly message: string }
 
 /** The refusals that stop a line before its handler runs; every other answer leaves the handler its own reading. */
-const STOPS: ReadonlySet<string> = new Set(["param-unknown", "param-malformed"]);
+const STOPS: ReadonlySet<string> = new Set(["param-unknown", "param-malformed", "recipe-unspoken"]);
 
 /** What binds one line: its words (the door, then its positionals) and its named params. */
 export type LineBinder = (words: readonly string[], params: Readonly<Record<string, unknown>>) => Promise<LineRefusal | null>;

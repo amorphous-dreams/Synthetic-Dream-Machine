@@ -92,16 +92,21 @@ const MINT = (): string => "n0";
 describe("lares oracle cast", () => {
 
   test("a bare cast's plan names the container, the time the CLI read, and the nonce it minted at the word", () => {
-    expect(oraclePlan(argv(["cast"], { recipe: "default" }), AT, MINT)).toEqual({ verb: "oracle-cast", args: { recipe: "default", at: AT, caster: "operator", nonce: "n0" } });
+    expect(oraclePlan(argv(["cast"], {}), AT, MINT)).toEqual({ verb: "oracle-cast", args: { recipe: "default", at: AT, caster: "operator", nonce: "n0" } });
+  });
+
+  test("a line that speaks recipe= throws nothing: it says the cast lands at home, and names the wiki it would never reach", () => {
+    expect(() => oraclePlan(argv(["cast"], { recipe: "default", asking: "q" }), AT, MINT)).toThrow(/recipe-unspoken: .*your own wiki\. Nothing was thrown/);
+    expect(() => oraclePlan(argv(["cast"], { recipe: "herm", asking: "q" }), AT, MINT)).toThrow(/your own wiki, never in herm/);
   });
 
   test("--coins rides as six line values, bottom first; --caster names who cast", () => {
-    expect(oraclePlan(argv(["cast"], { recipe: "default", coins: "7,8,9,6,7,7", caster: "h1" }), AT, MINT))
+    expect(oraclePlan(argv(["cast"], { coins: "7,8,9,6,7,7", caster: "h1" }), AT, MINT))
       .toEqual({ verb: "oracle-cast", args: { recipe: "default", at: AT, caster: "h1", nonce: "n0", coins: [7, 8, 9, 6, 7, 7] } });
   });
 
   test("--asking names the asking and mints no nonce, so the same words answer the same throw", () => {
-    expect(oraclePlan(argv(["cast"], { recipe: "default", asking: "which road?" }), AT, MINT))
+    expect(oraclePlan(argv(["cast"], { asking: "which road?" }), AT, MINT))
       .toEqual({ verb: "oracle-cast", args: { recipe: "default", at: AT, caster: "operator", asking: "which road?" } });
   });
 
@@ -114,7 +119,7 @@ describe("lares oracle cast", () => {
       next: { read: "lares get title=t aperture=measure" },
       note: ORACLE_THROW_STANDS,
     };
-    const r = await run(argv(["cast"], { recipe: "default", asking: "which road?" }, { json: false }));
+    const r = await run(argv(["cast"], { asking: "which road?" }, { json: false }));
     expect(r.exit).toBe(0);
     expect(r.out).toContain("kept: the uncertainty of the first throw: the first words");
     expect(r.out).toContain("read: lares get title=t aperture=measure");
@@ -123,11 +128,11 @@ describe("lares oracle cast", () => {
   });
 
   test("--fresh mints a nonce for the same words; --seed rides the person's words; the two never ride together", async () => {
-    expect(oraclePlan(argv(["cast"], { recipe: "default", asking: "which road?" }, { fresh: true }), AT, MINT).args)
+    expect(oraclePlan(argv(["cast"], { asking: "which road?" }, { fresh: true }), AT, MINT).args)
       .toMatchObject({ asking: "which road?", nonce: "n0", fresh: true });
-    expect(oraclePlan(argv(["cast"], { recipe: "default", seed: "kahiko" }), AT, MINT).args)
+    expect(oraclePlan(argv(["cast"], { seed: "kahiko" }), AT, MINT).args)
       .toEqual({ recipe: "default", at: AT, caster: "operator", seed: "kahiko" });
-    for (const [options, flags] of [[{ recipe: "default", seed: "s" }, { fresh: true }], [{ recipe: "default", seed: "s", coins: "777777" }, {}]] as const) {
+    for (const [options, flags] of [[{ seed: "s" }, { fresh: true }], [{ seed: "s", coins: "777777" }, {}]] as const) {
       const r = await run(argv(["cast"], { ...options }, { ...flags, json: true }));
       expect(r.exit).toBe(2);
     }
@@ -135,17 +140,17 @@ describe("lares oracle cast", () => {
   });
 
   test("a seat's fresh throw answers asks: the line a person runs, and a non-zero exit", async () => {
-    h.reply = { band: "asks", decision: "asks", asks: { who: "a person's hand", answer: "lares oracle cast recipe=default asking=\"q\" fresh=true", why: "w" } };
-    const r = await run(argv(["cast"], { recipe: "default", asking: "q" }, { fresh: true, json: false }));
+    h.reply = { band: "asks", decision: "asks", asks: { who: "a person's hand", answer: "lares oracle cast asking=\"q\" fresh=true", why: "w" } };
+    const r = await run(argv(["cast"], { asking: "q" }, { fresh: true, json: false }));
     expect(r.exit).toBe(5);
     expect(r.err).toContain("fresh=");
-    const j = await run(argv(["cast"], { recipe: "default", asking: "q" }, { fresh: true, json: true }));
+    const j = await run(argv(["cast"], { asking: "q" }, { fresh: true, json: true }));
     expect(JSON.parse(j.out)).toMatchObject({ ok: false, data: { band: "asks" }, error: { code: "asks-a-hand" } });
   });
 
   test("a lost answer reads owed, never failed: the asking's id and the read-back ride with it", async () => {
     h.fault = { code: "outcome-unknown", message: "stopped waiting", requestId: "r9" };
-    const r = await run(argv(["cast"], { recipe: "default", asking: "which road?" }, { json: true }));
+    const r = await run(argv(["cast"], { asking: "which road?" }, { json: true }));
     expect(r.exit).toBe(6);
     const out = JSON.parse(r.out);
     expect(out).toMatchObject({ ok: false, requestId: "r9", data: { band: "owed", asking: "which road?" }, error: { code: "outcome-unknown" } });
@@ -156,13 +161,13 @@ describe("lares oracle cast", () => {
   test("a replayed asking prints that its throw already stood", async () => {
     const cast = castFromCoins([8, 8, 9, 6, 8, 8], { caster: "operator", at: AT });
     h.reply = { band: "answered", replayed: true, decision: "exists", created: false, title: "t", cast: castRecord(cast), text: castText(cast), readings: [], note: ORACLE_THROW_STANDS };
-    const r = await run(argv(["cast"], { recipe: "default", asking: "which road?" }, { json: false }));
+    const r = await run(argv(["cast"], { asking: "which road?" }, { json: false }));
     expect(r.exit).toBe(0);
     expect(r.out).toContain("this asking already holds its throw");
   });
 
   test("coins that read wrong refuse before any vessel call", async () => {
-    const r = await run(argv(["cast"], { recipe: "default", coins: "7,8,9" }, { json: true }));
+    const r = await run(argv(["cast"], { coins: "7,8,9" }, { json: true }));
     expect(r.exit).not.toBe(0);
     expect(h.calls).toEqual([]);
   });
@@ -176,7 +181,7 @@ describe("lares oracle cast", () => {
         { title: "lar:///ha.ka.ba/lares/library/oracles/e-jing/hexagram-15", absent: true },
       ],
     };
-    const r = await run(argv(["cast"], { recipe: "default", coins: "889688" }, { json: false }));
+    const r = await run(argv(["cast"], { coins: "889688" }, { json: false }));
     expect(r.exit).toBe(0);
     expect(h.calls[0]!.verb).toBe("oracle-cast");
     expect(r.out).toContain("Hexagram 15");
@@ -189,13 +194,13 @@ describe("lares oracle cast", () => {
 
   test("json=true carries the verb's answer verbatim as data", async () => {
     h.reply = { decision: "put", created: true, title: "t", note: ORACLE_THROW_STANDS };
-    const r = await run(argv(["cast"], { recipe: "default" }, { json: true }));
+    const r = await run(argv(["cast"], {}, { json: true }));
     expect(JSON.parse(r.out)).toMatchObject({ ok: true, data: h.reply });
   });
 
   test("a sleeping vessel answers with both sources and the operator's changing lines", async () => {
     h.offline = true;
-    const r = await run(argv(["cast"], { recipe: "default", coins: "889688" }, { json: true }));
+    const r = await run(argv(["cast"], { coins: "889688" }, { json: true }));
     expect(r.exit).toBe(0);
     const data = JSON.parse(r.out).data;
     const expected = castFromCoins([8, 8, 9, 6, 8, 8], { caster: "operator", at: data.cast.at });
@@ -211,11 +216,11 @@ describe("lares oracle cast", () => {
 
   test("a sleeping vessel draws through the platform door and prints its readings", async () => {
     h.offline = true;
-    const json = await run(argv(["cast"], { recipe: "default" }, { json: true }));
+    const json = await run(argv(["cast"], {}, { json: true }));
     const data = JSON.parse(json.out).data;
     expect(data.cast.entropy).toBe("platform:crypto.getRandomValues");
     expect(data.cast.lines).toHaveLength(6);
-    const plain = await run(argv(["cast"], { recipe: "default", coins: "889688" }, { json: false }));
+    const plain = await run(argv(["cast"], { coins: "889688" }, { json: false }));
     expect(plain.exit).toBe(0);
     expect(plain.out).toContain("Robert Shea");
     expect(plain.out).toContain("Kopyleft");
@@ -224,7 +229,7 @@ describe("lares oracle cast", () => {
 
   test("a sleeping vessel keeps no asking: --asking refuses offline with its cure, and never draws silent coins", async () => {
     h.offline = true;
-    const r = await run(argv(["cast"], { recipe: "default", asking: "which road?" }, { json: true }));
+    const r = await run(argv(["cast"], { asking: "which road?" }, { json: true }));
     expect(r.exit).toBe(2);
     const out = JSON.parse(r.out);
     expect(out.error.message).toContain("lares vessel stand");
@@ -233,23 +238,23 @@ describe("lares oracle cast", () => {
 
   test("a sleeping vessel honors --seed: the seed's coins, named by its digest", async () => {
     h.offline = true;
-    const one = JSON.parse((await run(argv(["cast"], { recipe: "default", seed: "a strong seed", asking: "q" }, { json: true }))).out).data;
-    const two = JSON.parse((await run(argv(["cast"], { recipe: "default", seed: "a strong seed" }, { json: true }))).out).data;
+    const one = JSON.parse((await run(argv(["cast"], { seed: "a strong seed", asking: "q" }, { json: true }))).out).data;
+    const two = JSON.parse((await run(argv(["cast"], { seed: "a strong seed" }, { json: true }))).out).data;
     expect(one.cast.entropy).toMatch(/^seed:sha256:[0-9a-f]{16}$/);
     expect(one.cast.lines).toEqual(two.cast.lines);
   });
 
   test("RED: --by names the library shelf; the default shelf rides nothing, so every earlier plan keeps its bytes", () => {
-    expect(oraclePlan(argv(["cast"], { recipe: "default", asking: "which road?", by: "doa" }), AT, MINT).args)
+    expect(oraclePlan(argv(["cast"], { asking: "which road?", by: "doa" }), AT, MINT).args)
       .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?", by: "doa" });
-    expect(oraclePlan(argv(["cast"], { recipe: "default", asking: "which road?", by: "e-jing" }), AT, MINT).args)
+    expect(oraclePlan(argv(["cast"], { asking: "which road?", by: "e-jing" }), AT, MINT).args)
       .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?" });
   });
 
   test("RED: a sleeping vessel's readings serve from git at the pinned commit; CONTROL: a hand edit on every shelf projection changes no word", async () => {
     h.offline = true;
     for (let n = 1; n <= 64; n++) writeFileSync(join(libraryShelfDir("e-jing"), `hexagram-${String(n).padStart(2, "0")}.mem`), "a hand edit, no carrier at all", "utf8");
-    const r = await run(argv(["cast"], { recipe: "default", coins: "889688" }, { json: true }));
+    const r = await run(argv(["cast"], { coins: "889688" }, { json: true }));
     expect(r.exit, r.err).toBe(0);
     for (const reading of JSON.parse(r.out).data.readings) {
       if (!String(reading.title).includes("/e-jing/")) continue;
@@ -259,9 +264,9 @@ describe("lares oracle cast", () => {
 
   test("RED: a sleeping vessel reads the library realm's shelves: --by doa casts, an unknown kind refuses by name with the shelves that stand", async () => {
     h.offline = true;
-    const doa = JSON.parse((await run(argv(["cast"], { recipe: "default", coins: "889688", by: "doa" }, { json: true }))).out).data;
+    const doa = JSON.parse((await run(argv(["cast"], { coins: "889688", by: "doa" }, { json: true }))).out).data;
     expect(doa).toMatchObject({ offline: true, by: "doa", method: "three-coins" });
-    const r = await run(argv(["cast"], { recipe: "default", coins: "889688", by: "tarot" }, { json: true }));
+    const r = await run(argv(["cast"], { coins: "889688", by: "tarot" }, { json: true }));
     expect(r.exit).toBe(2);
     const message = String(JSON.parse(r.out).error.message);
     expect(message).toContain("oracle-shelf-unknown");

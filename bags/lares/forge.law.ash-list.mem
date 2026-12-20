@@ -29,8 +29,8 @@ The answer pages at 32 paths: {recipe, shards, ash, total, next, asOf, blind}, w
 !! shows ~ first-page · next-page
 
 ```memetic-wikitext
-<<has entity=`example` name=`first-page` params=`recipe/forge ~ the first 32 candidates, and how many stand in all`>>
-<<has entity=`example` name=`next-page` params=`recipe/forge after/<next> ~ the page behind the cursor`>>
+<<has entity=`example` name=`first-page` params=`~ the first 32 candidates, and how many stand in all`>>
+<<has entity=`example` name=`next-page` params=`after/<next> ~ the page behind the cursor`>>
 ```
 
 <<~/ahu>>
@@ -41,7 +41,7 @@ The answer pages at 32 paths: {recipe, shards, ash, total, next, asOf, blind}, w
 
 
 ```memetic-wikitext
-<<has entity=`arg` name=`recipe` params=`takes/slug needs/required default/forge ~ the wiki that holds the shard records; forge names the forge realm's own wiki, where the shards land from the checkout`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/forge rides/home ~ the forge realm's own wiki, the one that holds the shard records the checkout lands; no caller speaks it`>>
 <<has entity=`arg` name=`after` params=`takes/cursor ~ the page behind the cursor a prior answer named in next`>>
 <<has entity=`arg` name=`limit` params=`takes/count ~ paths per page; the ceiling of 32 holds`>>
 ```
@@ -62,13 +62,14 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ forge-shards-absent · filter-cursor-stale · filter-cursor-malformed · wiki-unreached
+!! refuses ~ recipe-unspoken · forge-shards-absent · filter-cursor-stale · filter-cursor-malformed · wiki-unreached
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`~ the list reads the forge wiki alone; nothing ran, and the refusal carries the same call without the word`>>
 <<has entity=`refusal` name=`forge-shards-absent` params=`~ the wiki holds no shard record, so nothing was judged; land them from the checkout`>>
-<<has entity=`refusal` name=`filter-cursor-stale` params=`cure/[[forge.law.ash-list recipe/forge]] ~ the list moved between pages; read again from the first page`>>
-<<has entity=`refusal` name=`filter-cursor-malformed` params=`cure/[[forge.law.ash-list recipe/forge]] ~ after reads as no cursor`>>
-<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[forge.law.ash-list recipe/forge]] ~ no wiki this face hosts or holds a share of answers the slug`>>
+<<has entity=`refusal` name=`filter-cursor-stale` params=`cure/[[forge.law.ash-list]] ~ the list moved between pages; read again from the first page`>>
+<<has entity=`refusal` name=`filter-cursor-malformed` params=`cure/[[forge.law.ash-list]] ~ after reads as no cursor`>>
+<<has entity=`refusal` name=`wiki-unreached` params=`cure/[[forge.law.ash-list]] ~ no wiki this face hosts or holds a share of answers the slug`>>
 ```
 
 <<~/ahu>>
@@ -120,6 +121,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t9PvykDP-Yb3dGOmhoPgkQXSGDoEw43xYmxGGnD8-FM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Y_sDgSm5LsAR2NYMVQs4s1qRwRUv0xutx4YFMoOXlXg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

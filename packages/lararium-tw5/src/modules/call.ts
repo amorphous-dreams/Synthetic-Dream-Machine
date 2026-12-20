@@ -73,7 +73,7 @@ import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js
 import type { TW5Instance } from "../types/tiddlywiki.js";
 import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, shellValue, sigilQuote, spellArg, unquoted, wordRuns, skinOmits, skinLine } from "../affordance-lines.js";
 import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
-import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
+import { argOnSurface, boundInside, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
 import { HOUSE_FILTERS_FLOOR, filtersTextOfWiki, houseBlocksOf } from "../house-filters.js";
 import { isDryCarry, isMuFault, lookupMu, muCellsOf, muWordsOf, readMu, type MuFault, type MuReading } from "./mu.js";
@@ -689,6 +689,12 @@ function wholeCall(word: string, said: Readonly<Record<string, unknown>>): strin
   return held ? cureCall(word, said) : `$tw.lares.call(${JSON.stringify(word)}, ${JSON.stringify(said)})`;
 }
 
+/** Where a card that works in one wiki works, and, where the caller named another, that the call never goes there. */
+const homeWords = (home: string, named: string): string =>
+  home === "default"
+    ? `it works in the caller's own wiki, and what it records lands there${named === home || named === "" ? "" : `, never in ${named}; nothing landed, and the same call without the word lands at home`}`
+    : `it reads the wiki ${home} alone${named === home || named === "" ? "" : `, never ${named}; nothing ran, and the same call without the word reads ${home}`}`;
+
 /**
  * THE ADDRESS NAMES THE WIKI, AND A DOOR WHOSE CARD SAYS SO TAKES NO WORD BESIDE IT: where the carrier's `recipe` line reads
  * `rides/inside`, the fold alone sets that param, so a caller who spoke it gets one line back, the same call with the wiki in its
@@ -700,19 +706,25 @@ export function recipeUnspoken(reader: CallReader, word: string, params: Readonl
   const { title: _title, ...untitled } = params;
   let door: { address: string; carrier: string };
   try { door = resolveCall(reader, word, params["filter"] === undefined ? params : untitled); } catch { return null; }
-  if (!takesLines(reader.textOf, door.carrier).some((r) => r.name === "recipe" && r.params["rides"] === "inside")) return null;
-  const said = addressed(params);
+  const wiki = takesLines(reader.textOf, door.carrier).find((r) => r.name === "recipe" && boundInside(r));
+  if (wiki === undefined) return null;
+  // A CARD THAT WORKS IN ONE WIKI takes no address for it: the word leaves the call, and one that named another wiki hears so.
+  const home = wiki.params["rides"] === "home" ? wiki.params["default"] ?? "default" : null;
+  const { recipe, ...bareOfWiki } = params;
+  const said = home === null ? addressed(params) : bareOfWiki;
   const own = skinLine(skinLines(reader.textOf, door.carrier), surface);
   const spells = own?.params["spells"] ?? bare(door.address);
   let line: string;
   if (sigil || (surface !== "cli" && surface !== "mcp")) line = wholeCall(word, said);
   else if (surface === "cli") line = terminalLine(spells, Object.entries(said).map(([k, v]) => [spellArg("cli", k, own), String(sigilArg(v))] as const), file);
+  else if (spells.startsWith("act ")) line = `act(address=${JSON.stringify(door.address)}${Object.keys(said).length === 0 ? "" : `, args=${JSON.stringify(said)}`})`;
   else {
     const names = SEAT_WRITE_ARGS[door.address] ?? SEAT_READ_ARGS;
     const named = Object.entries(said).filter(([k]) => names.has(k)).map(([k, v]) => `${spellArg("mcp", k, own)}=${seatValue(v)}`);
     const more = Object.fromEntries(Object.entries(said).filter(([k]) => !names.has(k)));
     line = `${spells}(${[...named, ...(Object.keys(more).length === 0 ? [] : [`params=${JSON.stringify(more)}`])].join(", ")})`;
   }
+  if (home !== null) return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; ${homeWords(home, String(recipe).trim())}`, line);
   const kept = file === "" ? "" : `; keep file=${file} as it stands and change only title=`;
   return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; the address in title= names the wiki${kept}`, line);
 }
@@ -731,7 +743,7 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
   // `rides/fold` names an arg the address fold already took, so it binds nowhere; `rides/inside` binds and no refusal offers it.
   const lines = all.filter((r) => argOnSurface(r, surface, omitted) && r.params["rides"] !== "fold");
   const names = new Set(lines.map((r) => r.name));
-  const spoken = lines.filter((r) => r.params["rides"] !== "inside").map((r) => r.name);
+  const spoken = lines.filter((r) => !boundInside(r)).map((r) => r.name);
   for (const key of Object.keys(params)) {
     if (names.has(key)) continue;
     // THE CURE NAMES A PARAM THE CALLER NEVER WROTE: a name already riding the call stays out of the candidates, so the cure
@@ -751,6 +763,11 @@ export function bindCall(reader: CallReader, address: string, carrier: string, w
     const choice = groupOf(line, "one-of");
     if (choice !== null && choice.some((m) => present(m) || params[m] !== undefined)) continue;
     bound[line.name] = fallback;
+  }
+  // A TITLE'S ADDRESS NAMED ANOTHER WIKI than the one this card works in: the call refuses, never landing at home under that name.
+  for (const line of lines) {
+    if (line.params["rides"] !== "home" || bound[line.name] === (line.params["default"] ?? "default")) continue;
+    throw new CallRefusal("recipe-unspoken", `${bare(address)} reads title= in one wiki; ${homeWords(line.params["default"] ?? "default", String(bound[line.name]))}`);
   }
   // THE TIME OF THE ACT (the call host's clock seam): a `takes/time needs/always` arg the caller leaves unnamed reads the
   // host's `now` once, on any surface, as testimony of when the act happened; the core reads no clock and the time decides nothing.

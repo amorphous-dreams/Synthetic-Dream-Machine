@@ -3406,6 +3406,41 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(await reactor({ sigil: gone }, ctx())).toMatchObject({ recipe: "shelf", title: "New page" });
   });
 
+  test("RED: a msg, a cast and the ash list work in one wiki, so a spoken recipe= refuses, hands back the same call without it, and says plainly where a call that named another wiki lands", async () => {
+    const r = await callRig(await rig(), { slug: "shelf" });
+    for (const card of ["lar:///engine.msg.lands", "lar:///library.oracle.speaks", "lar:///forge.law.ash-list"]) seatCanon(r.engine, card, { "$origin-bag": CANON });
+    r.table.register("msg", makeMsgReactor(r.opts));
+    for (const [address, seat] of Object.entries(MSG_CALL_SEATS)) r.table.answer(address, seat);
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const refusal = async (verb: string, params: Record<string, unknown>, surface?: string): Promise<CallRefusal> => {
+      const err = await reactor({ verb, params, ...(surface === undefined ? {} : { surface }) }, ctx()).then(() => null, (e: unknown) => e) as CallRefusal;
+      expect(err?.reason, `${verb} ${JSON.stringify(params)}`).toBe("recipe-unspoken");
+      return err;
+    };
+    const before = r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/memory/stream/]]");
+    // The word that names home leaves, and the refusal names no other wiki.
+    const same = await refusal("msg", { stream: "tern", note: "it's kept", recipe: "default" }, "cli");
+    expect(same.cure).toBe(`lares msg stream=tern note='it'\\''s kept'`);
+    expect(same.detail).toContain("lands there");
+    expect(same.detail).not.toContain("never in");
+    // A word that named another wiki never drops in silence.
+    const other = await refusal("msg", { stream: "tern", note: "kept", recipe: "herm" }, "mcp");
+    expect(other.cure).toBe('act(address="lar:///engine.msg.lands", args={"stream":"tern","note":"kept"})');
+    expect(other.detail).toContain("the caller's own wiki, and what it records lands there, never in herm; nothing landed");
+    expect((await refusal("lares oracle cast", { asking: "which road first?", recipe: "default" }, "cli")).cure).toBe("lares oracle cast asking='which road first?'");
+    expect((await refusal("lar:///library.oracle.speaks", { asking: "q", recipe: "herm" }, "mcp")).detail).toContain("never in herm");
+    const ash = await refusal("lar:///forge.law.ash-list", { recipe: "forge" }, "cli");
+    expect(ash.cure).toBe("lares lar:///forge.law.ash-list");
+    expect(ash.detail).toContain("reads the wiki forge alone");
+    expect((await refusal("lar:///forge.law.ash-list", { recipe: "notes", after: "c" })).detail).toContain("never notes; nothing ran");
+    // A title that names another wiki's entry never withdraws the one at home under that name.
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    expect((await refusal("msg", { stream: "tern", mu: "00", title: "lar://shelf/ha.ka.ba/memory/stream/tern/x" })).detail).toContain("never in shelf");
+    expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/memory/stream/]]"), "nothing landed").toEqual(before);
+    // CONTROL: the handed-back call runs.
+    expect(await reactor({ verb: "msg", params: { stream: "tern", note: "kept" } }, ctx())).toMatchObject({ recipe: "default", stream: "tern" });
+  });
+
   test("WELD: every canon carrier finds a registered reactor, an acts/ entry, handler/host or handler/seat; every seat names a carrier canon holds", async () => {
     const engine = await bootTestWiki();
     const dir = new URL("../../../bags/lares/", import.meta.url);

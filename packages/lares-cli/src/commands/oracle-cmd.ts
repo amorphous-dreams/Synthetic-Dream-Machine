@@ -1,5 +1,5 @@
 /**
- * `lares oracle cast recipe=<slug> [by=<kind>] [uncertain=<words>] [ground=<pointers>] [asking=<the fork>] [coins=<six values>]`
+ * `lares oracle cast [by=<kind>] [uncertain=<words>] [ground=<pointers>] [asking=<the fork>] [coins=<six values>]`
  * — the CLI skin of the `oracle-cast` verb (`lar:///library.oracle.speaks`): one consult of the oracle whose corpus rests on
  * the library shelf `by=` names (`library/oracles/<kind>/`, default `e-jing`), landed by the vessel once as a record
  * under `casts/`. The shelf's index declares its method (e-jing and doa: `three-coins`, the I Ching by three coins a line);
@@ -15,7 +15,7 @@
  * with its attribution and license, and the cast's title); `json=true` carries the verb's own answer verbatim as `data`,
  * the same body the MCP seat's `act(address="lar:///library.oracle.speaks")` hands back. The throw stands and the reading stays open.
  *
- * The container law holds: name `recipe=<slug>` (`recipe=default`, the worn face's daemon wiki) or `bag=<slug>`.
+ * THE CAST LANDS IN THE CALLER'S OWN WIKI, so the line takes no `recipe=`; `bag=<slug>` names one layer of that wiki's stack.
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -48,6 +48,10 @@ const mintNonce = (): string => hex(PLATFORM_ENTROPY.fill(new Uint8Array(16)));
  * new nonce for the same words) and `seed=<words>` (coins drawn from the person's seed) ride a person's hand.
  */
 export function oraclePlan(args: ParsedArgs, at: string, mint: () => string = mintNonce): DoorPlan {
+  const wiki = wordOf(args.options["recipe"]);
+  if (wiki !== null || args.flags["recipe"] === true) {
+    throw new DoorUsage(`recipe-unspoken: a cast takes no recipe; it lands in your own wiki${wiki === null || wiki === "default" ? "" : `, never in ${wiki}`}. Nothing was thrown: run the same line without recipe=`);
+  }
   const out: Record<string, unknown> = { ...containerArgs(args, "oracle cast", "write"), at, caster: wordOf(args.options["caster"]) ?? DEFAULT_CASTER };
   const asking = wordOf(args.options["asking"]);
   const seed = wordOf(args.options["seed"]);
@@ -144,7 +148,7 @@ async function oracleCast(args: ParsedArgs): Promise<number> {
   try { ran = await runDoor(args, "oracle cast", plan); }
   catch (error) {
     if (error instanceof DaemonUnreachable) {
-      if (plan.args["recipe"] !== "default" || args.options["realm"]) throw error;
+      if (args.options["realm"]) throw error;
       ran = { ok: true, requestId: "", output: await offlineCast(plan) };
     } else {
       // OWED, NEVER FAILED: the vessel took the cast and this process stopped hearing back. The act stands; its outcome

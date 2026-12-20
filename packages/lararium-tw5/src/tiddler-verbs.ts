@@ -1225,7 +1225,6 @@ export const calledIn = (recipe: string, title: string): string => {
 };
 /** A family's root as a cure's call spells it where the refusal names no one title. */
 const rootIn = (recipe: string): string => (recipe === "default" ? "title=<root>" : `title=lar://${recipe}/<root>`);
-export const besideIn = (recipe: string): string => (recipe === "default" ? "" : ` recipe=${recipe}`);
 /** The wiki whole, as a listing's call names it: nothing for the daemon wiki. */
 const wholeIn = (recipe: string): string => (recipe === "default" ? "" : ` title=${wikiTitle(recipe)}`);
 
