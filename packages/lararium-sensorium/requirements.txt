@@ -17,7 +17,7 @@ bocd==0.1.2
 networkx==3.6.1
 
 # The /mcp verb surface (scripts/lares_mcp.py) rides MCPServer from the official python SDK.
-mcp==2.3.0
+mcp==2.4.0
 
 # The STRUCTURE-plane parse router (scripts/structure_router.py). The runtime loads the committed
 # carrier grammar (tree-sitter-memetic-wikitext) and refuses on an ABI outside its range. The

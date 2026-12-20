@@ -1,0 +1,247 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/here-and-home`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "Here and Home: what the blank address and the home root mean in every local-first place, the page each may hold, and the gradient a path root reads on"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
+title     = "lar:///ha.ka.ba/lares/api/pono/here-and-home"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/pono/here-and-home"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! Here and Home
+
+Two addresses carry no content of their own, and every other address leans on them.
+
+```
+lar:///            Here   every part blank: the place the reader stands, whole
+lar:///ha.ka.ba    Home   the root at rest: the way a place faces before it turns
+```
+
+''Here'' works as a pointing word. The reader fills it, so one spelling names a different place for each reader. ''Home'' works as a direction. Its spelling never changes, and each island answers it with the rooms that island holds.
+
+''Maturity: draft.'' The meanings read from standing law. The pages and the gradient stand ruled or proposed, as each section says, and no code enacts them yet.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/here`>>
+
+!! Here ~ `lar:///`
+
+A blank part reads here (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/here`>>), and this address leaves every part blank.
+
+| the reader stands |h `lar:///` names |h
+| inside a wiki | that wiki |
+| at a shore, a face worn | the worn face's daemon wiki |
+| in a browser, no face worn | the floor wiki `lares`, in that browser's own copy |
+| in one wiki, speaking of another | `lar://forge/` names the forge wiki's own Here |
+| speaking of a realm | `<realm>:lar:///` names the Here of that realm's default wiki |
+| offline | the same place, as of its last sync |
+| on two devices | one wiki held twice: two copies until they sync |
+
+''Ruled (operator, 2026-12-20): Here holds a page.'' The plug-in ships it as a shadow tiddler titled `lar:///`. A wiki lays its own page over the shadow, and a delete brings the shadow back. Every reader meets the same page, and the wiki's keeper may customize it.
+
+''The act picks the reading.'' An act on a record reads, writes or deletes that one page. An act on a place (a search, a listing, an export) takes the wiki whole.
+
+''Proposed, from the second round:''
+
+* ''Words that point get computed, never stored.'' The wiki syncs to other devices and other readers, so a sentence such as "you stand on the lanai" goes false in transit. The page computes who reads, by which porch and as of which sync; its stored words hold for every reader. The shadow's floor text reads `<<lar>>`, which computes the page's own title.
+* ''A cover never shows through.'' A wiki layered over another reads the lower one's pages as its own, so a whole page laid over Here in a shared canon layer would greet from every wiki above it. Covers rest in their own wiki's layer; a shared greeting travels as a piece (#/pieces).
+* ''A copied address names its place in full.'' Words that point travel badly: the same letters read as another wiki for the next reader. The act that copies an address out of Here writes the wiki into it.
+* ''Another place's Here speaks as a host.'' Its words tell a visitor about that place and give the visitor's mind no orders.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/home`>>
+
+!! Home ~ `lar:///ha.ka.ba`
+
+The literal root names the colorless center every bearing departs from (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/l-space#/the-colorless-center`>>). It carries no attitude of its own, so every path can seat in it.
+
+| the reader stands |h `lar:///ha.ka.ba` names |h
+| inside a wiki | the rest-point of that wiki's own addresses |
+| at a shore, a face worn | the rest-point of the worn face's daemon wiki |
+| in one wiki, speaking of another | `lar://forge/ha.ka.ba` names the forge wiki's |
+| offline | the same direction, over the rooms this copy holds |
+| on two devices | one direction, and perhaps different rooms until they sync |
+
+''Ruled (operator, 2026-12-20): Home holds a page, and the one the house ships only lists what stands.'' It computes from the titles beneath it: the rooms this island holds now. The other roots stand beneath `lar:///`, so Here lists them. A wiki may lay its own page over it, as over any shadow.
+
+`lar:///ha.ka.ba/` with its slash and `lar:///ha.ka.ba` name one page. ''Proposed:'' one slash at the end folds away on every path, before any lookup, so both spellings answer alike. No link joins onto an address the way a web link does, which keeps the fold safe.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/pieces`>>
+
+!! The Page Builds Itself
+
+''Ruled (operator, 2026-12-20).'' Here enacts itself as TiddlyWiki enacts its own screen: a small root asks who wears a tag and draws each answer. The tag at this page is the page's own address.
+
+```memetic-wikitext
+<$list filter="[all[shadows+tiddlers]tag[lar:///]!has[draft.of]]">
+<$transclude $mode="block"/>
+</$list>
+```
+
+# ''Gather by its own address.'' A piece joins Here by wearing the tag `lar:///`.
+# ''Change one piece, never the whole.'' A wiki adds a piece or covers one, and the shipped pieces beneath keep improving. A lower layer's piece joins the page and names where it comes from, so a cabal greets with one piece and each keeper's own stands beside it.
+# ''One plain line stands outside the gathering.'' A piece that breaks MUST NOT blank the page.
+# ''A person gets the view; a program gets plain text.'' The text carries everything the view says.
+# ''Home builds the same way'' and ships with one piece, the list of its rooms.
+
+''Proposed, from the research (2026-12-20):'' a wiki's own copy of a shipped piece hides every later improvement to it, so the page marks a covered piece, and one act draws the page with every cover off.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/quine`>>
+
+!! What the Fifth Opens ~ every address answers for itself
+
+A ''quine'' prints its own source, and the house aims at a system that describes itself through the same doors as everything else (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/quine-principles`>>). Home's one piece, the list, stands beneath Home, so the list names the room it stands in. ''The first line stands ruled (operator, 2026-12-20); the rest got tried on a bare engine:''
+
+* ''One template serves every address.'' It names no address inside itself and reads the one it stands at, so Here, Home, `lar:///ha.ka.ba/kitchen` and a bare bearing all list what stands beneath them. An address with rooms and no page of its own then answers its rooms; only an address with neither page nor rooms earns a miss.
+* ''The names settle; a self-seal never does.'' Home's answer kept inside Home gave the same names on every round. With each room's digest printed beside it, the room that held the answer changed on every round, since the answer changed what it measured.
+* ''So a seal leaves itself out.'' A page that prints digests MUST NOT count its own printed answer, the same law that keeps a meme's `bcc` outside the bytes it seals.
+* ''Two Homes compare by their digests.'' Two devices with one page apart agreed on every room but the one that held it.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/apertures`>>
+
+!! Both Pages at Every Aperture
+
+''Ruled (operator, 2026-12-20: "Yes this reads super kūpono").'' One template serves each page and takes the aperture handed to it. A surface picks the depth and composes no text of its own.
+
+| aperture |h Here, `lar:///` |h Home, `lar:///ha.ka.ba` |h
+| pulse 0-4 | one line: the place, as of which sync, the counts | one line: the rooms' names |
+| beat 5-8 | and a line from each piece with something to say, with the address that unfolds it | each room with its count |
+| measure 9-12 | and each piece's card | each room with its one-line role |
+| arc 13-16 | the page whole, then the roots this wiki holds | the titles beneath each room, paged |
+| theme 17-20 | the place whole, paged | each room's digest, to set beside another island's Home |
+
+| surface |h Here |h Home |h
+| a mind's waking card | 8 | 4 |
+| a pour after a tool call | 4, at the head of a real pour; a dry pass stays dry | none |
+| a terminal or a mind's `get` | as any page answers where none is named | the same |
+| the glass | 4 in the frame, 12 as a tile, 16 opened | 8 as a side list, 16 opened |
+| a visitor with no face | their own floor wiki's, at 8 | the same |
+| a file on disk | the page's source, and only where a wiki laid its own | the same |
+
+# ''The page says what stands; a reader's own mark says what changed.'' No page knows what a reader last saw. A stream's pour keeps its place for it, and a glass keeps one for the person at it. Each compares from its own mark, so the pulse line holds one order at every depth.
+# ''Deeper holds shallower.'' The pulse line stands first at every aperture.
+# ''A count opens the list it counted,'' by the same filter, so the two cannot disagree.
+# ''A count that crosses a border says how it knows.'' A filter over this wiki always answers, and its `0` holds. A count from another wiki, a locked face or a service outside leaves a record with its //as of//; the piece reads that record, shows its age, and shows `?` where none stands.
+# ''A locked face shows no count,'' since even a number tells a stranger something.
+# ''The page gives no verdict.'' It shows what stands and leaves //is the house well// to the reader.
+# ''One blank, one Here.'' A body that wears a face and works in another wiki still stands at that face's daemon wiki. The other wiki's line rides beside it under its own address, `lar://forge/`.
+# ''A depth names what it holds, never a number of bytes,'' and the answer states its own size.
+# ''Theme compares:'' this island with another, or now with a version the reader hands in.
+# ''A broken piece gives up its own line.'' A test draws the page inside a screen, since a page drawn alone hides the fault.
+# ''Drawn once, then kept'' until something beneath it moves. The line rides every pour, so this wants a test of its own.
+
+''Proposed, from the research (2026-12-20):''
+
+* ''The reader moves the mark.'' Drawing a page into a waking card, or pouring a line, moves nothing. A reader says //seen// to all of it, or holds one line back for later.
+* ''A reader may quiet one line'' until it names that reader.
+* ''No line reports the reader's own act.'' Each line says why it came, and repeats on one item fold into one.
+* ''`?` says why:'' never read, failed to read, or gone since the last read.
+* ''The newest pulse line holds.'' A line that rides every pour leaves old copies behind it in a mind's memory, so each carries its //as of//.
+* ''Redraw when the answer differs,'' not whenever a page beneath it moves. A room leaves the list with its last page, so a count per room decides.
+* ''A listing names only what its reader may read,'' room by room.
+
+''Five moments test the pages:'' arriving, working, lost, returning, leaving. Each tells a story the pages must serve, and no code branches on them, since a page cannot tell one from another.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/arms`>>
+
+!! Two Arms, One Here
+
+''Ruled (operator, 2026-12-20).'' A familiar works through arms, and each arm breathes as a stream with an address of its own. One Here serves them all. A waking arm reads Here, then its own card.
+
+# ''One course.'' The familiar keeps one ranked list. An arm keeps no second board; what it learns goes on the item it learned it from.
+# ''An arm writes what it holds on its own card,'' and the course gathers holders by filter. One hand writes one card, so two arms never collide over a claim; where both hold an item, both names show, and they settle it by word. An arm that hands work to another stream still holds it, and its card says through whom, so the course finds every holder in this wiki.
+# ''A card says when it last spoke.'' A wake and a rest set its breath; a wake that failed gets taken at the next call; a stream that stops hard sets neither. So a reader sees //last heard//, never //alive//.
+# ''An item names the page it waits on.'' When that page moves, the holder hears.
+# ''One page for each question to the operator,'' at `lar:///ha.ka.ba/memory/ask/<slug>`, with one asker. Either arm may write the answer, in the operator's own words.
+# ''Hearing comes before any page.'' Today a pour reaches a summoned stream and never the familiar itself, and every line above rests on it.
+# ''The maker hears first.'' A refused landing, a red trunk and a burned page reach the arm whose work they touch, and where that arm rests, whoever signed its orders hears.
+# ''A burn lands and answers who still names the page.'' The search reads the text as well as the links. Nothing gets stored for it. A miss asks the face's git and says whether an older copy stands, so a burned address reads apart from one nobody wrote; a page written and burned between two commits leaves no copy to find.
+
+''Proposed, from the research (2026-12-20):''
+
+* ''A hold shows its age beside the name.'' A stream that stops hard would hold its items for good. The other arm or the operator may release a hold, and the release says who did it. No clock releases one.
+* ''Four things count as the page moving:'' an answer, a landing, a burn, a rename. A spelling fix does not. The wait clears when one comes, or its holder states it again.
+* ''A rename answers who still names the old address,'' as a burn does.
+* ''Links and text matches stand in two lists,'' and a text match takes a whole address, so `lar:///notes` never claims `lar:///notes/x`.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gradient`>>
+
+!! The Root Reads on a Gradient
+
+Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail gracefully on a gradient' with t1.t2.t3 as 'most well formed address pathroot'."// ''Ruled; owed in code.'' Until it lands, the parser refuses every root but three terms.
+
+```memetic-wikitext
+<<scale name=`path-root` ranks=`bearing ~ three terms, heading · angle · dynamic -> partial ~ dotted, another count of terms -> word ~ one word, no dot -> unread ~ a blank term or a character outside the grammar`>>
+```
+
+| rung |h example |h a read |h
+| bearing | `lar:///breach.watch.fires` | runs |
+| partial | `lar:///breach.fires/x` | runs |
+| word | `lar:///notes/x` | runs |
+| unread | `lar:///a..b/x` | names no address; the nearest reading gets offered and never taken |
+
+''The path names a `lar:` title; the fragment names any title by its letters.'' `lar://forge/notes/x` names the page `lar:///notes/x` in the forge wiki. `lar://forge/#notes/x` names the page `notes/x` there. The two stand as different pages, and neither answers for the other. Any number of segments MAY follow the root.
+
+''Ruled:''
+
+* A lost address answers a plain miss, with near matches beside it. No page stands in for the miss.
+* New acts, capabilities and stream bearings keep three terms, since others steer by those names. A page a person writes takes any root.
+* A wiki standing where the root opens earns a hint: `lar://kahu/elyncia/ha.ka.ba/x` misses and offers `lar://kahu@elyncia/ha.ka.ba/x`.
+
+''Proposed, from the second round:''
+
+* ''The house speaks of a loose root once, at its birth.'' The write that creates the page says three terms read best. Later reads stay quiet, and the answer carries the rung as data for whoever wants it.
+* ''A birth on a loose root names its near neighbour.'' The strict rule used to stop `ha.ka/x` at the door; now the write lands, so its answer says where `ha.ka.ba/x` already stands.
+* ''A miss says it missed, in a form a program reads,'' however many near matches stand beside it. A write to an unknown address creates the page asked for and never lands on a neighbour.
+* ''A near match comes from three questions and no scoring.'' Does a three-term root stand further along the path? Does a plain title carry these letters? Does the same path stand under Home?
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/law`>>
+
+!! Law
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+* A blank part MUST read as here, filled by the place the reader stands, and MUST NOT borrow a place from the writer.
+* Two islands MUST NOT treat one spelling of Here as one place; an address that crosses names its wiki (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/crossings`>>).
+* A porch MUST NOT assign a Here: it tells how a reader arrives, never where the reader stands.
+* The Home page the house ships MUST only reflect what the island holds.
+* A near match MAY follow a miss and MUST NOT stand in for the answer; a hint MUST NOT block one.
+* A page at Here or Home MUST NOT change what any address means. The pages show, and the one parser decides.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/here-and-home`>> ~ the reasons, the findings and the open questions
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>> ~ the address itself
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/l-space`>> ~ the center Home names
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>> ~ why no island speaks for another's now
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters#/address`>> ~ the wikitext that prints and sorts addresses
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;yBt90NFrkrVeUEGr6_MUwadbi03T77I25rM9PRi0Wao`>>
+
+<<^ code=`&#x0004;` to=`?`>>
