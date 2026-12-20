@@ -58,7 +58,8 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
-import { ghStands, restSh } from "./gh-rest.mjs";
+import { ghStands, restSh, annotationsArgs } from "./gh-rest.mjs";
+import { MORE_TITLE } from "./ci-annotations.mjs";
 
 /** A run that reached its own end: it measured something. A cancelled or skipped run measured nothing whole. */
 const WHOLE = new Set(["success", "failure", "timed_out", "startup_failure", "action_required"]);
@@ -294,6 +295,49 @@ export function render(v) {
   return lines;
 }
 
+// ── THE FAILING NAMES: which tests failed in a run, read off its jobs' check-run annotations ─────────────────────────
+// A run prints one annotation per failing test (tools/ci-annotations.mjs); the reader reads those names for the run and the
+// whole run before it, and says which are new, which still fail and which are gone. Order rides run ids, never a clock.
+
+/** The test names one job's annotations carry (each message reads `<file> > <test>`), plus how many the job's own cap left unnamed. Pure. */
+export function namesOfAnnotations(list) {
+  const names = []; let unnamed = 0;
+  for (const a of Array.isArray(list) ? list : []) {
+    const level = a?.annotation_level ?? a?.level;
+    if (level !== undefined && level !== null && level !== "failure") continue;
+    const title = String(a?.title ?? "").trim();
+    if (!title) continue; // the generic "Process completed with exit code 1." names no test
+    if (title === MORE_TITLE) { unnamed += Number(/^(\d+) more/.exec(String(a.message ?? ""))?.[1] ?? 1); continue; }
+    names.push(String(a.message ?? title).trim());
+  }
+  return { names, unnamed };
+}
+
+/**
+ * New, still failing and gone, from the failing names of this run (`now`) and of the previous whole run (`before`). Pure.
+ * `null` or an empty `now` reads UNREAD: a red run that named nothing says so and never reads as "nothing new". `before` null reads
+ * unread (no baseline: the names of this run stand alone); `before` = [] reads a previous whole run that failed no test.
+ * `partial` (a cell's cap left names unnamed) rides through, so a name missing from the list never reads as gone for certain.
+ */
+export function diffNames({ now, before, partial = false }) {
+  const set = (x) => (Array.isArray(x) ? [...new Set(x)].sort() : null);
+  const n = set(now), b = set(before);
+  if (n === null || n.length === 0) return { state: "unread", why: "its annotations name no test, so nothing can be said of new, still failing or gone", now: [], before: b, new: null, still: null, gone: null, partial };
+  if (b === null) return { state: "no-baseline", why: "the previous whole run's failing test names went unread, so this run's names stand alone", now: n, before: null, new: null, still: null, gone: null, partial };
+  const had = new Set(b), has = new Set(n);
+  return { state: "read", why: partial ? "a cell's cap of ten left some names unnamed, so a gone name may still fail" : "", now: n, before: b, new: n.filter((x) => !had.has(x)), still: n.filter((x) => had.has(x)), gone: b.filter((x) => !has.has(x)), partial };
+}
+
+/** The failing names as the lines a person reads. */
+export function renderNames(d) {
+  if (d == null) return [];
+  const head = `failing tests: run ${d.run}${d.previousRun != null ? ` against whole run ${d.previousRun}` : ""}`;
+  if (d.state === "unread") return [`  ${head} — names went unread: ${d.why}`];
+  const list = (label, xs) => [`    ${label} (${xs.length}):`, ...xs.map((x) => `      ${x}`)];
+  if (d.state === "no-baseline") return [`  ${head} — ${d.why}`, ...list("failing now", d.now)];
+  return [`  ${head}${d.why ? ` — ${d.why}` : ""}`, ...list("new", d.new), ...list("still failing", d.still), ...list("gone", d.gone)];
+}
+
 export const exitOf = (state) => ({ green: 0, red: 1, unread: 2, unreadable: 4 })[state];
 
 /** Whether a failed `gh`/`git` call says GitHub could not be reached ("unreadable": read again) or the question is wrong ("hard"). */
@@ -358,6 +402,26 @@ export function heldOutByConclusion({ runs, head }) {
 // SUBSTRATE BOUND: sixty seconds bounds one `gh` or `git` call against a network that may never answer; it reports that call unreadable and judges no CI.
 const defaultSh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60000, maxBuffer: 64 * 1024 * 1024 }).trim();
 const FIELDS = "databaseId,headSha,status,conclusion,url,attempt";
+/** Jobs worth an annotation read: red ones with a database id, setting aside a job whose only failed steps are gates (they name no test). Pure. */
+export function namingJobs(view, cap = 12) {
+  return (view?.jobs ?? []).filter((j) => RED.has(j.conclusion) && j.databaseId != null
+    && !((j.steps ?? []).filter((s) => RED.has(s.conclusion)).length > 0 && (j.steps ?? []).filter((s) => RED.has(s.conclusion)).every((s) => GATE_STEP.test(s.name)))).slice(0, cap);
+}
+
+/** The failing names of one whole run: null where unread; [] where the run itself succeeded. Reads only the run's failing jobs' annotations. */
+function namesOfRun({ sh, run, view }) {
+  if (run.conclusion === "success") return { names: [], unnamed: 0 };
+  if (!view) return null;
+  const names = []; let unnamed = 0;
+  for (const j of namingJobs(view)) {
+    try {
+      const got = namesOfAnnotations(JSON.parse(sh("gh", annotationsArgs(j.databaseId))));
+      names.push(...got.names); unnamed += got.unnamed;
+    } catch { /* a job whose annotations stayed unreadable adds no name; an empty answer reads unread below */ }
+  }
+  return names.length === 0 ? null : { names, unnamed };
+}
+
 const reasonOf = (e) => String(e?.stderr || e?.message || e).trim().split("\n")[0].slice(0, 200);
 
 /** One whole reading of `head`. A call that reads UNREADABLE marks its failure `dark` and hands it up; a hard failure throws as it stands. */
@@ -414,6 +478,21 @@ async function readOnce({ sh, branch, head, opt }) {
   }
   const jm = first.run !== null && views[first.run] ? jobMinutes(views[first.run]) : null;
 
+  // THE NAMES: only a red run's failing jobs, and only this run and the whole run before it (anonymous reads allow sixty an hour).
+  let names = null;
+  const subject = v.state === "red" && v.run !== null ? v.run : (v.last && v.last.failing.length > 0 ? v.last.run : null);
+  if (subject !== null) {
+    try {
+      const byId = (id) => runs.find((r) => r.databaseId === id);
+      const previous = [...runs].sort(byRunId).find((r) => Number(r.databaseId) < Number(subject) && r.status === "completed" && WHOLE.has(r.conclusion)) ?? null;
+      const now = namesOfRun({ sh, run: byId(subject), view: views[subject] });
+      // The previous run needs no read where this run named nothing: the diff would read unread whatever it held.
+      let before = null;
+      if (previous !== null && now !== null) before = namesOfRun({ sh, run: previous, view: previous.conclusion === "success" ? null : (views[previous.databaseId] ?? await viewOf(previous.databaseId)) });
+      names = { run: subject, previousRun: previous?.databaseId ?? null, ...diffNames({ now: now?.names ?? null, before: before?.names ?? null, partial: (now?.unnamed ?? 0) + (before?.unnamed ?? 0) > 0 }) };
+    } catch { names = null; }
+  }
+
   // The third reading says and never blocks: a failure to read IT leaves the CI reading where it stands.
   let heldOut;
   try {
@@ -432,7 +511,7 @@ async function readOnce({ sh, branch, head, opt }) {
   } catch (err) {
     heldOut = err.dark ? heldOutDark(head, reasonOf(err)) : Object.assign(heldOutUnreadable(head, reasonOf(err)), { hard: true });
   }
-  return { v, heldOut, jm, jobsDark };
+  return { v, heldOut, jm, jobsDark, names };
 }
 
 /**
@@ -479,9 +558,9 @@ export async function main(argv, { sh = doorSh(), log = console.log, err = conso
     err(`ci-verdict: could not read — ${reasonOf(e)}`);
     return 3;
   }
-  const { v, heldOut, jm } = r;
-  log(argv.includes("--json") ? JSON.stringify({ branch, ...v, heldOut, jobMinutes: jm }, null, 2)
-    : [`ci-verdict: branch ${branch}`, ...render(v), ...(v.state === "unreadable" || r.jobsDark ? [] : [renderJobMinutes(jm)]), ...(r.jobsDark ? [renderJobMinutes(null)] : []), ...renderHeldOut(heldOut)].join("\n"));
+  const { v, heldOut, jm, names } = r;
+  log(argv.includes("--json") ? JSON.stringify({ branch, ...v, heldOut, jobMinutes: jm, failingNames: names }, null, 2)
+    : [`ci-verdict: branch ${branch}`, ...render(v), ...renderNames(names), ...(v.state === "unreadable" || r.jobsDark ? [] : [renderJobMinutes(jm)]), ...(r.jobsDark ? [renderJobMinutes(null)] : []), ...renderHeldOut(heldOut)].join("\n"));
   // The third reading only says: the exit code follows the CI workflow's reading alone.
   return exitOf(v.state);
 }

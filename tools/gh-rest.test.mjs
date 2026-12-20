@@ -1,7 +1,7 @@
 // gh-rest answers ci-verdict's three gh reads over REST, in gh's own field names, with no network here: `get` rides a port.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { repoOf, restSh, jobReading, runReading } from "./gh-rest.mjs";
+import { repoOf, restSh, jobReading, runReading, annotationsArgs } from "./gh-rest.mjs";
 import { classifyFailure, main } from "./ci-verdict.mjs";
 
 test("the origin names the repository, ssh or https", () => {
@@ -12,7 +12,7 @@ test("the origin names the repository, ssh or https", () => {
 
 const HEAD = "a".repeat(40);
 const runs = [{ id: 9, head_sha: HEAD, status: "completed", conclusion: "success", created_at: "2026-12-17T08:00:00Z", html_url: "u9" }];
-const jobs = [{ name: "Test", status: "completed", conclusion: "success", started_at: "2026-12-17T08:00:00Z", completed_at: "2026-12-17T08:03:00Z", steps: [{ name: "s", status: "completed", conclusion: "success", number: 1 }] }];
+const jobs = [{ id: 5, name: "Test", status: "completed", conclusion: "success", started_at: "2026-12-17T08:00:00Z", completed_at: "2026-12-17T08:03:00Z", steps: [{ name: "s", status: "completed", conclusion: "success", number: 1 }] }];
 
 function fake() {
   const asked = [];
@@ -51,4 +51,14 @@ test("ci-verdict reads green over the REST door, and a rate-limited read classif
   assert.equal(JSON.parse(out[0]).state, "green");
   assert.equal(classifyFailure(Object.assign(new Error("HTTP 429: rate limit"), { stderr: "HTTP 429" })), "unreadable");
   assert.equal(classifyFailure(Object.assign(new Error("HTTP 404: nope"), { stderr: "HTTP 404" })), "hard");
+});
+
+test("a job carries its id (a job's check-run id equals its job id), and its annotations read over REST beside the others", () => {
+  assert.equal(jobReading({ id: 77, name: "Test cell node-a", steps: [] }).databaseId, 77);
+  assert.deepEqual(annotationsArgs(77), ["api", "repos/{owner}/{repo}/check-runs/77/annotations?per_page=100"]);
+  const note = { path: "t.test.ts", title: "a > b", message: "t.test.ts > a > b", annotation_level: "failure" };
+  const asked = [];
+  const sh = restSh((cmd, args) => { if (cmd === "git") return "git@github.com:o/r.git"; throw new Error(`unplanted ${cmd} ${args}`); }, { get: (p) => { asked.push(p); return [note]; } });
+  assert.deepEqual(JSON.parse(sh("gh", annotationsArgs(77))), [note]);
+  assert.equal(asked[0], "repos/o/r/check-runs/77/annotations?per_page=100");
 });

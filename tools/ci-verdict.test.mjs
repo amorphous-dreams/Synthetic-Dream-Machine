@@ -280,7 +280,7 @@ function fake(table) {
     let key;
     if (cmd === "git") key = args.includes("--abbrev-ref") ? "branch" : args.includes("--first-parent") ? "ancestry" : "rev";
     else if (args[1] === "list") key = `${args[args.indexOf("--workflow") + 1] === "CI" ? "runs" : "heldRuns"}${args.includes("--commit") ? "AtSha" : ""}`;
-    else if (args[0] === "api") key = args[1] === "rate_limit" ? "rateLimit" : "branchApi";
+    else if (args[0] === "api") key = args[1] === "rate_limit" ? "rateLimit" : /check-runs\/(\d+)\/annotations/.test(args[1]) ? `annotations:${/check-runs\/(\d+)/.exec(args[1])[1]}` : "branchApi";
     else key = `view:${args[2]}`;
     n[key] = (n[key] ?? 0) + 1;
     const v = table[key];
@@ -515,4 +515,91 @@ test("RED a head's run reads by run id and attempt, never by createdAt", () => {
   assert.equal(h.run, 31);
   const a = readVerdict({ runs: [mkRun({ attempt: 2, conclusion: "success", createdAt: "1999-01-01T00:00:00Z" }), mkRun({ attempt: 1, conclusion: "failure", createdAt: "2099-01-01T00:00:00Z" })], head: SHA, views: { 11: { jobs: [mkJob("Test", T0, T1)] } } });
   assert.equal(a.state, "green", "the later attempt of one run speaks");
+});
+
+// ── the failing names: this run against the whole run before it ──
+import { diffNames, namesOfAnnotations, namingJobs, renderNames } from "./ci-verdict.mjs";
+
+const note = (name, o = {}) => ({ path: "t.test.ts", title: name, message: `t.test.ts > ${name}`, annotation_level: "failure", ...o });
+const generic = { path: ".github", title: null, message: "Process completed with exit code 1.", annotation_level: "failure" };
+
+test("NAMES: annotations read as test names; the generic exit-code line names none, and a cap's total rides as unnamed", () => {
+  assert.deepEqual(namesOfAnnotations([generic, note("a > b"), note("c > d", { annotation_level: "warning" })]), { names: ["t.test.ts > a > b"], unnamed: 0 });
+  assert.deepEqual(namesOfAnnotations([note("x"), { title: "more failing tests", message: "14 more failing tests beyond the 9 named (23 failing in all)", annotation_level: "failure" }]), { names: ["t.test.ts > x"], unnamed: 14 });
+  assert.deepEqual(namesOfAnnotations(null), { names: [], unnamed: 0 });
+});
+
+test("NAMES: new, still failing and gone, sorted and deduped; the pure function reads no clock", () => {
+  const d = diffNames({ now: ["b", "c", "c"], before: ["a", "b"] });
+  assert.deepEqual([d.state, d.new, d.still, d.gone], ["read", ["c"], ["b"], ["a"]]);
+  const green = diffNames({ now: ["x"], before: [] });
+  assert.deepEqual([green.state, green.new, green.still, green.gone], ["read", ["x"], [], []], "a previous whole run that failed no test makes every name new");
+  assert.equal(diffNames({ now: ["x"], before: ["x"], partial: true }).partial, true);
+});
+
+test("NAMES RED: a run with no names says its names went unread, never nothing new; a missing baseline says so", () => {
+  for (const now of [null, []]) {
+    const d = diffNames({ now, before: ["a"] });
+    assert.equal(d.state, "unread");
+    assert.equal(d.new, null);
+    assert.match(renderNames({ run: 5, previousRun: 4, ...d }).join("\n"), /names went unread/);
+  }
+  const nb = diffNames({ now: ["a"], before: null });
+  assert.equal(nb.state, "no-baseline");
+  assert.equal(nb.new, null);
+  assert.match(renderNames({ run: 5, previousRun: 4, ...nb }).join("\n"), /previous whole run's failing test names went unread[\s\S]*failing now \(1\)/);
+  assert.deepEqual(renderNames(null), []);
+});
+
+test("NAMES: only failing jobs with an id read, a gate-only failure set aside", () => {
+  const view = { jobs: [
+    { name: "Test cell a", databaseId: 1, conclusion: "failure", steps: [{ name: "Run", conclusion: "failure" }] },
+    { name: "Merge the cells", databaseId: 2, conclusion: "failure", steps: [{ name: "Gate", conclusion: "failure" }] },
+    { name: "Test cell b", databaseId: 3, conclusion: "success", steps: [] },
+    { name: "No id", conclusion: "failure", steps: [] },
+  ] };
+  assert.deepEqual(namingJobs(view).map((j) => j.databaseId), [1]);
+});
+
+const annTable = (byJob) => Object.fromEntries(Object.entries(byJob).map(([id, v]) => [`annotations:${id}`, v]));
+const redView = (ids) => ({ jobs: ids.map((id) => mkJob(`Test cell ${id}`, T0, T1, { databaseId: id, conclusion: "failure", steps: [{ name: "Run", conclusion: "failure" }] })) });
+
+test("NAMES: the door reads this run's names against the whole run before it, by run id, and shows the three lists in text and JSON", async () => {
+  const table = {
+    runs: [mkRun({ databaseId: 30, conclusion: "failure" }), mkRun({ databaseId: 20, headSha: "b".repeat(40), conclusion: "failure" }), mkRun({ databaseId: 40, headSha: "c".repeat(40), status: "in_progress", conclusion: null })],
+    "view:30": redView([301]), "view:20": redView([201]), heldRuns: [], heldRunsAtSha: [], branchApi: "x",
+    ...annTable({ 301: [generic, note("kept"), note("fresh")], 201: [generic, note("kept"), note("fixed")] }),
+  };
+  const text = await door(table);
+  assert.equal(text.code, 1, text.out + text.err);
+  assert.match(text.out, /failing tests: run 30 against whole run 20/);
+  assert.match(text.out, /new \(1\):\n\s+t\.test\.ts > fresh/);
+  assert.match(text.out, /still failing \(1\):\n\s+t\.test\.ts > kept/);
+  assert.match(text.out, /gone \(1\):\n\s+t\.test\.ts > fixed/);
+  const calls = text.calls.filter((c) => c.some((x) => String(x).includes("/annotations")));
+  assert.equal(calls.length, 2, "one read per failing job of the two runs, no more");
+  const json = JSON.parse((await door(table, ["--json"])).out);
+  assert.deepEqual([json.failingNames.new, json.failingNames.still, json.failingNames.gone], [["t.test.ts > fresh"], ["t.test.ts > kept"], ["t.test.ts > fixed"]]);
+  assert.equal(json.failingNames.run, 30);
+  assert.equal(json.failingNames.previousRun, 20);
+});
+
+test("NAMES RED: a red run whose annotations name no test reads unread in text and JSON, and reads no second run", async () => {
+  const table = { runs: [mkRun({ databaseId: 30, conclusion: "failure" }), mkRun({ databaseId: 20, headSha: "b".repeat(40), conclusion: "failure" })],
+    "view:30": redView([301]), "view:20": redView([201]), heldRuns: [], heldRunsAtSha: [], branchApi: "x", ...annTable({ 301: [generic], 201: [note("old")] }) };
+  const r = await door(table);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /failing tests: run 30[^\n]* names went unread/);
+  assert.doesNotMatch(r.out, /nothing new/);
+  assert.equal(r.calls.filter((c) => c.some((x) => String(x).includes("annotations"))).length, 1, "the previous run stays unread when this run names nothing");
+  assert.equal(JSON.parse((await door(table, ["--json"])).out).failingNames.state, "unread");
+  const dark = await door({ ...table, "annotations:301": Object.assign(new Error("x"), { stderr: "HTTP 502" }) });
+  assert.match(dark.out, /names went unread/, "an annotations read that fails reads unread, and the verdict stays RED");
+  assert.equal(dark.code, 1);
+});
+
+test("NAMES: a green or unread head asks no annotation", async () => {
+  const r = await door(GREEN_TABLE());
+  assert.equal(r.calls.filter((c) => c.some((x) => String(x).includes("annotations"))).length, 0);
+  assert.equal(JSON.parse((await door(GREEN_TABLE(), ["--json"])).out).failingNames, null);
 });
