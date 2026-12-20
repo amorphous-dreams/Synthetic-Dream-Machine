@@ -272,3 +272,56 @@ describe("a rename's to= reads the same address, and two wikis refuse by name", 
     expect(fold({ title: HOSTLESS, to: `lar://elsewhere/${OTHER}` }).refusal?.detail).toMatch(/^to=/);
   });
 });
+
+describe("a realm label names its wiki, and both spellings of the realm's own wiki name one record", () => {
+  // THE LIVE HOUSE'S SHAPE: four realms (forge, herm, kahu, library), one wiki each, a bag of the same name. The forge carries the
+  // shipped label; the others stand as the recipes the vessel derives (`worn/<slug>`, the daemon wiki's slug `default` aside).
+  const standing = [
+    { title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") },
+    ...["herm", "kahu", "library"].map((slug) => ({ title: islandLabelTitle("worn", slug), owner: "worn", slug, petname: slug, space: slug })),
+  ];
+  const labelled = [{ owner: "forge", slug: "forge" }, { owner: "herm", slug: "herm" }, { owner: "kahu", slug: "kahu" }, { owner: "library", slug: "library" }];
+  const open = islandBookOfRecords(standing, { realms: labelled });
+  const bare = islandBookOfRecords(standing);
+  const X = "ha.ka.ba/probe/realm-labels.open-the.book";
+  for (const realm of ["forge", "herm", "kahu", "library"]) {
+    test(`RED: ${realm}:lar:///x and ${realm}:lar://${realm}/x fold to one record in the ${realm} wiki`, () => {
+      const blank = foldAddressParams({ title: `${realm}:lar:///${X}` }, open);
+      const named = foldAddressParams({ title: `${realm}:lar://${realm}/${X}` }, open);
+      expect(blank).toEqual({ params: { title: `lar:///${X}`, recipe: realm } });
+      expect(named).toEqual(blank);
+      // A label names and seats no one, so the bare word reads as before and the printed address keeps its spelling.
+      expect(foldAddressParams({ title: `lar://${realm}/${X}` }, open)).toEqual(foldAddressParams({ title: `lar://${realm}/${X}` }, bare));
+      expect(open.wordOf(realm)).toEqual(bare.wordOf(realm));
+    });
+  }
+
+  test("CONTROL: with no label the realm's words refuse as before, and a name no label holds still refuses", () => {
+    expect(refusal({ title: `herm:lar:///${X}` }, bare)).toBe("address-owner-unknown");
+    expect(refusal({ title: `herm:lar://herm/${X}` }, bare)).toBe("address-out-of-reach");
+    expect(refusal({ title: `ghost:lar:///${X}` }, open)).toBe("address-owner-unknown");
+    expect(refusal({ title: `ghost:lar://ghost/${X}` }, open)).toBe("address-out-of-reach");
+    // A realm's label does not lend its name to another realm's wiki.
+    expect(refusal({ title: `kahu:lar://herm/${X}` }, open)).toBe("address-out-of-reach");
+  });
+
+  test("a label naming a wiki this vessel stands none of refuses out of reach, in the label's own words, never as an unknown realm", () => {
+    const book = islandBookOfRecords(standing, { realms: [...labelled, { owner: "attic", slug: "attic" }] });
+    const ctx = { realms: [...labelled, { owner: "attic", slug: "attic" }] };
+    for (const title of [`attic:lar:///${X}`, `attic:lar://attic/${X}`]) {
+      const folded = foldAddressParams({ title }, book, ctx);
+      expect(folded.refusal?.reason, title).toBe("address-out-of-reach");
+      expect(folded.refusal?.detail, title).toMatch(/realm label names it/);
+    }
+    // Without the realms in the context the refusal keeps its present words.
+    expect(foldAddressParams({ title: `attic:lar:///${X}` }, book).refusal?.reason).toBe("address-owner-unknown");
+  });
+
+  test("a label added or renamed reads at the next fold: the book is built per call from the labels as they stand", () => {
+    const before = islandBookOfRecords(standing, { realms: [{ owner: "herm", slug: "herm" }] });
+    const after = islandBookOfRecords(standing, { realms: [{ owner: "hermes", slug: "herm" }] });
+    expect(refusal({ title: `hermes:lar://herm/${X}` }, before)).toBe("address-out-of-reach");
+    expect(foldAddressParams({ title: `hermes:lar://herm/${X}` }, after).params).toEqual({ title: `lar:///${X}`, recipe: "herm" });
+    expect(refusal({ title: `herm:lar://herm/${X}` }, after)).toBe("address-out-of-reach");
+  });
+});

@@ -26,6 +26,7 @@ import { fileJournal } from "./vessel-journal-file.js";
 import { admitJournalAppend } from "./journal-append-gate.js";
 import { larDataDir, larSealHome } from "./vessel-paths.js";
 import { houseFaceRealms } from "./face-realms.js";
+import { houseRealmLabels } from "./realm-wiki-labels.js";
 import { readKahuCabalBoard } from "./commands/nexus-cabal.js";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -106,6 +107,7 @@ runSovereignWorker((manifest) => {
     projectLitFace: (ctx: IslandContext) => (face, engine) => mountLitFaceProjection(manifest, face, engine, ctx, { journal, log: (line) => console.log(`[faces] ${line}`) }),
     // EACH LIT FACE'S REALM names its daemon wiki: the call verb's address fold reads the pet names off the label shelf at each call.
     faceRealms:     houseFaceRealms,
+    realmLabels:    houseRealmLabels,
     ...(receiptFromVessel ? { askReceipt: receiptFromVessel } : {}),
     ...(mapAtVessel ? { restsAtVessel: mapAtVessel } : {}),
     ...(dyadOnVessel ? { dyadReading: dyadOnVessel } : {}),

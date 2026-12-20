@@ -165,6 +165,10 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  faces the house holds that stand shut (`dark`: their realms refuse `face-not-open`). keyhive stays fs-blind: the node entry reads
    *  the pet names off its label shelf. Absent (a browser vessel) → no face names a realm, and only a labelled realm folds. */
   faceRealms?: (faces: { readonly caller: FaceOrdinal | null; readonly others: readonly FaceOrdinal[] }) => { readonly own: Readonly<Record<string, string>> } & FaceVisits;
+  /** `realmLabels` — THE REALMS THE HOUSE LABELS (`config/realm-labels`): each (realm pet name, wiki slug) a label names, read at each
+   *  call so a label added or renamed while this island stands reads true at once. A label names a wiki and seats no one; keyhive stays
+   *  fs-blind, so the node entry reads the shelf. Absent (a browser vessel) → no label names a realm. */
+  realmLabels?: () => ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
 };
 
 /** What a shore injects so the content-key holder can stand in the daemon island. */
@@ -337,7 +341,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
   const {
-    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms,
+    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms, realmLabels,
     bagTier, askReceipt, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
@@ -1561,7 +1565,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       }, async (args, vctx) => {
         const title = args["tiddler"];
         if (typeof title !== "string") return args;
-        const folded = await foldedDoorArgs({ tw5: ctx.tw5 }, "where", { title }, vctx);
+        const folded = await foldedDoorArgs({ tw5: ctx.tw5, ...(realmLabels === undefined ? {} : { realmLabels }) }, "where", { title }, vctx);
         return { ...args, tiddler: String(folded["title"] ?? title) };
       }));
       registry.register("resolve",    makeResolveReactor(ctx.composite));
@@ -1748,7 +1752,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         };
         return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, visits: (vctx: { readonly presenter?: string }) => { const { own: _own, ...visits } = read(vctx); return visits; } };
       })();
-      const engineOpts = { ...memeOpts, ...casOpts, ...faceRealmsNow, wikis: namedWikiEnginesOf(ctx, memeOpts) };
+      const engineOpts = { ...memeOpts, ...casOpts, ...faceRealmsNow, ...(realmLabels === undefined ? {} : { realmLabels }), wikis: namedWikiEnginesOf(ctx, memeOpts) };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
         visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, tw5: engine.tw5, composite: engine.composite }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make);
