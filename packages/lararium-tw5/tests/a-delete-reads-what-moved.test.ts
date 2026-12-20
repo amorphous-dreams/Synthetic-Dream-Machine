@@ -1,8 +1,8 @@
 /**
  * A PLAIN DELETE READS WHAT MOVED (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page, step 3). A delete that lands
  * where no lower layer holds the title takes the plain road: the key leaves (absent). Where its base trails an edit the deleter never
- * read, the key leaving would take those words in silence, so the kāpae rises instead, the newer words rest beneath it, the answer says
- * whose edit it covered, and a new write to the same bag and title lifts it. A kāpae makes no draft.
+ * read, the key leaving would take those words in silence, so the kāpae rises instead, the answer says whose edit it covered and the
+ * heads where those words stay in history, and a new write to the same bag and title lifts it. A kāpae makes no draft.
  */
 import { describe, test, expect } from "vitest";
 import { Repo } from "./wiki-shore-rig.js";
@@ -35,9 +35,11 @@ describe("a plain delete reads what moved", () => {
     const title = "lar:///t/del/moved-retract";
     const read = String((await put({ title, text: "read", create: true }))["base"]);
     await put({ title, text: "newer words" });
+    const stood = `heads:${store.headsNow()!.join(",")}`;
     const answer = await del({ title, base: read });
     expect(answer).toMatchObject({ decision: "removed", tombstoned: [title], retracted: [] });
-    expect(answer["covered"], "the answer names whose edit the mark covered").toMatchObject({ named: [{ title, by: "another hand" }], words: expect.stringContaining("set aside over another hand's newer edit") });
+    expect(answer["covered"], "the answer names whose edit the mark covered and where its words stood").toMatchObject({ named: [{ title, by: "another hand" }], at: stood,
+      words: `set aside over another hand's newer edit; those words stay in history: lares get title="${title}" bag=daemon at=${stood}` });
     const held = await store.get(title);
     expect(held?.meta?.deleted, "the meme/tiddler reads deleted").toBe(true);
     expect(String((held?.tiddler as Record<string, unknown>)["text"]), "the newer words rest beneath the mark").toBe("newer words");

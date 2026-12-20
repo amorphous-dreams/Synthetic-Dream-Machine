@@ -74,4 +74,19 @@ describe("AutomergeDocStore reads the standing document at its own heads", () =>
     expect(heads.length).toBe(2);
     await r.repo.shutdown();
   });
+
+  test("RED: a kāpae raised after the heads a read names, beside a newer edit, leaves the meme/tiddler live at those heads", async () => {
+    const r = await rig();
+    const title = "lar:///t/reads-standing/marked-later";
+    await r.store.put({ tiddler: { title, text: "read" } }, origin);
+    const read = r.store.headsNow()!;
+    await r.store.put({ tiddler: { title, text: "newer words" } }, origin);
+    const newer = r.store.headsNow()!;
+    await r.store.tombstone(title, origin, { base: read });
+    expect((await r.store.get(title))?.meta?.deleted, "the mark stands now").toBe(true);
+    const then = r.store.getAt(title, newer);
+    expect(then?.meta?.deleted, "the mark rose after those heads").not.toBe(true);
+    expect(then?.tiddler.text).toBe("newer words");
+    await r.repo.shutdown();
+  });
 });

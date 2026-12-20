@@ -27,7 +27,7 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { decodeChange, getConflicts, getChangesMetaSince, getChangesSince, getObjectId, hasHeads } from "@automerge/automerge";
+import { clone, decodeChange, free, getConflicts, getChangesMetaSince, getChangesSince, getObjectId, hasHeads, load, save } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
@@ -398,10 +398,21 @@ export class AutomergeDocStore implements LarTiddlerStore {
     return { record, heads: this._headsOf(this.handle.doc()!) };
   }
 
-  /** Read one record, synchronously, as the document stood at the supplied heads. */
+  /**
+   * Read one record, synchronously, as the document stood at the supplied heads. A VIEW READS ITS CONFLICTS AT THE STANDING HEADS
+   * (Automerge's `getConflicts` takes no heads, and a clone's nested objects still answer from the source), so a mark raised after
+   * those heads would read as raised there. Where a past view's record reads gone only through its conflicts, a document loaded from
+   * those heads alone reads them again: a whole copy, paid only on that road.
+   */
   getAt(title: string, heads: readonly string[]): LarTiddlerRecord | null {
-    const raw = ownEntry(this._docAt(heads)?.tiddlers, title);
-    return raw ? _freezeRecord(raw) : null;
+    const at = this._docAt(heads);
+    const raw = ownEntry(at?.tiddlers, title);
+    if (!raw) return null;
+    if (at === this.handle.doc() || storedDeleted(raw) || !_gone(raw)) return _freezeRecord(raw);
+    const fork = clone(at!);
+    const past = load<LarDoc>(save(fork));
+    free(fork);
+    try { const own = ownEntry(past.tiddlers, title); return own ? _freezeRecord(own) : null; } finally { free(past); }
   }
 
   /**
