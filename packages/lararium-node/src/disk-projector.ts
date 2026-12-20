@@ -113,6 +113,8 @@ import * as untracked from "./disk-projector/untracked.js";
 import * as writes from "./disk-projector/write.js";
 import * as flushing from "./disk-projector/flush.js";
 import * as dropped from "./disk-projector/dropped.js";
+import { mirrorCarrierFiles } from "./disk-projector/siting.js";
+import { carrierBaseRelPath } from "./bag-paths.js";
 
 export type { LarDiskProjectorOptions } from "./disk-projector/options.js";
 export type { MovedFile, CaptureOutcome } from "./disk-projector/entries.js";
@@ -267,6 +269,18 @@ export class LarDiskProjector {
     await (this.gate?.idle() ?? Promise.resolve());
     pending._surfacePending(core(this));
     await this.syncedTree.settle();
+  }
+
+  /**
+   * WHERE THE RECORD'S FILE STANDS, read after the projector settles: the files a mirror holds for the title, or why none stands (the
+   * siting law owns no file for it, or no mirror wrote one). A put's answer says "on disk" from this reading alone.
+   */
+  async fileOf(uri: string): Promise<{ readonly files: readonly string[] } | { readonly why: string }> {
+    await this.idle();
+    const found: string[] = [];
+    for (const mirror of this.mirrors) found.push(...(mirrorCarrierFiles(core(this), mirror, uri) ?? []));
+    if (found.length > 0) return { files: found };
+    return { why: carrierBaseRelPath(uri) === null ? `the siting law owns no file for ${uri}` : `no mirror holds a file for ${uri}` };
   }
 
   /** Every Synced base pin this projector's tree holds pending in memory, waiting on its seal, with why it waits. */

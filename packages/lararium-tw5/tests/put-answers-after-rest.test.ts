@@ -101,7 +101,7 @@ async function rig(vessel: "store" | "none" | { readonly refuse: string }) {
       return record === undefined ? undefined : tiddlerText(record) ?? undefined;
     } finally { await again.shutdown(); }
   };
-  return { engine, disk, put, reopened };
+  return { engine, adaptor, disk, put, reopened };
 }
 
 describe.skipIf(wikiSkip)(`lares put answers only after durable${skipNote}`, () => {
@@ -126,6 +126,16 @@ describe.skipIf(wikiSkip)(`lares put answers only after durable${skipNote}`, () 
     const answer = await r.put("lar:///t/put/held", "held in memory");
     expect(answer).toMatchObject({ decision: "put", rested: false });
     expect(String(answer["restWhy"])).toMatch(/save-rests-in-memory: doc-x .*save-unbooked/);
+  }, 60_000);
+
+  test("PR4 — the answer says a file stands only where the projector's reading says so, and names the title that got none", async () => {
+    const r = await rig("store");
+    r.adaptor.seatFileReader(async (title) => (title.includes("/filed") ? { files: ["/bags/x/filed.mem"] } : { why: `the siting law owns no file for ${title}` }));
+    const filed = await r.put("lar:///t/put/filed", "has a file");
+    expect(filed).toMatchObject({ decision: "put", rested: true, filed: true });
+    expect(filed["noFile"]).toBeUndefined();
+    const bare = await r.put("lar:///t/put/bare", "has none");
+    expect(bare).toMatchObject({ decision: "put", rested: true, filed: false, noFile: [{ title: "lar:///t/put/bare", why: expect.stringContaining("owns no file") }] });
   }, 60_000);
 
   test("PR3 — a shore with no receipt capability answers rested:false by name", async () => {
