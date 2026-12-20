@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "vitest";
 import {
-  carriedRef, ownerPetnameRefusal, qualifiedLarOf, qualifiedLarText, readQualifiedLar, readerRefOf, realmOfRecord,
+  carriedRef, ownerPetnameRefusal, qualifiedLarOf, qualifiedLarText, placelessTitle, readQualifiedLar, realmOfRecord,
 } from "../src/realm-prefix.js";
 import * as mesh from "../src/index.js";
 
@@ -87,6 +87,14 @@ describe("owner petnames", () => {
   });
 });
 
+describe("a shrine drops the island", () => {
+  test("RED: a seat ahead of the wiki drops with it; CONTROL: another realm, another face's own wiki, a session form and a plain word stay as written", () => {
+    const at = "lar:///ha.ka.ba/shrine/spirit/iris/a.b.c#/intent";
+    for (const word of ["lar://iris@forge", "lar://forge", "lar://my_wiki", "lar://"]) expect(placelessTitle(`${word}/ha.ka.ba/shrine/spirit/iris/a.b.c#/intent`)).toBe(at);
+    for (const word of ["mara:lar:///ha.ka.ba/x", "forge:lar://forge/ha.ka.ba/x", "lar://mara@/ha.ka.ba/x", "lar://mara@default/ha.ka.ba/x", "lar://a:b@host/ha.ka.ba/x", "iris"]) expect(placelessTitle(word)).toBe(word);
+  });
+});
+
 describe("the carriage", () => {
   const forge = { realm: "forge", wiki: "forge" };
   test("crossing a realm prefixes the untouched URI, absolutizing a hostless one first", () => {
@@ -101,19 +109,6 @@ describe("the carriage", () => {
     expect(carriedRef("kahu:lar://notes/ha.ka.ba/x", forge, { realm: "vulcan", wiki: "v" })).toBe("kahu:lar://notes/ha.ka.ba/x");
     expect(carriedRef("lar:///ha.ka.ba/x", forge, forge)).toBe("lar:///ha.ka.ba/x");
     expect(carriedRef("https://example.org", forge, { realm: "kahu", wiki: null })).toBe("https://example.org");
-  });
-  test("a reader strips only its own realm and its own wiki", () => {
-    const reader = { realm: "kahu", wiki: "notes" };
-    expect(readerRefOf("kahu:lar://notes/ha.ka.ba/x", reader)).toBe("lar:///ha.ka.ba/x");
-    expect(readerRefOf("kahu:lar://other/ha.ka.ba/x", reader)).toBe("lar://other/ha.ka.ba/x");
-    expect(readerRefOf("forge:lar://notes/ha.ka.ba/x", reader)).toBe("forge:lar://notes/ha.ka.ba/x");
-    expect(readerRefOf("kahu:lar://mara@notes/ha.ka.ba/x", reader)).toBe("lar://mara@notes/ha.ka.ba/x");
-  });
-  test("carriage then the far reader's strip lands the reference back where it named", () => {
-    const far = { realm: "kahu", wiki: "notes" };
-    const carried = carriedRef("lar:///ha.ka.ba/x", forge, far);
-    expect(readerRefOf(carried, forge)).toBe("lar:///ha.ka.ba/x");
-    expect(readerRefOf(carried, far)).toBe(carried);
   });
 });
 

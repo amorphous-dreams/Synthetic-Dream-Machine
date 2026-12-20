@@ -12,7 +12,7 @@ import { refuseCatalogReserved } from "./catalog-wiki.js";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
-import { storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { effectiveRecipeOf } from "./recipe-planes.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
@@ -98,15 +98,9 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
         // The veil's mark: the vessel itself minted this wiki with no face, so the entry rests on the floor's half.
         ...(opts.veilFloor && !existingWikiUrl ? { "face-reach": "vessel-only", "minted-by": opts.veilFloor.mintedBy } : {}),
       }, "lares-cli:wiki-init");
-      catalogHandle.change((doc) => {
-        const tiddlers = doc.tiddlers;
-        if (canonEntry !== null) tiddlers[canonBag] = storedRecord(canonEntry);
-        if (!existingRecipeRec) {
-          tiddlers[recipeTitle] = storedLarRecord(recipeTitle, {
-            ...recipeRecordFields({ wikiSlug: slug }),
-            "updated-at": updatedAt,
-          }, "lares-cli:wiki-init");
-        }
+      await landRecords(catalogHandle, {
+        ...(canonEntry !== null ? { [canonBag]: storedRecord(canonEntry) } : {}),
+        ...(existingRecipeRec ? {} : { [recipeTitle]: storedLarRecord(recipeTitle, { ...recipeRecordFields({ wikiSlug: slug }), "updated-at": updatedAt }, "lares-cli:wiki-init") }),
       });
     }
 
@@ -179,9 +173,7 @@ async function initHouseCanonWiki(
   const existingRecipeRec = await opts.catalog.recordOf(recipeTitle);
   if (!existingRecipeRec) {
     const catalogHandle = await opts.catalog.handle();
-    catalogHandle.change((doc) => {
-      doc.tiddlers[recipeTitle] = storedLarRecord(recipeTitle, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init");
-    });
+    await landRecords(catalogHandle, { [recipeTitle]: storedLarRecord(recipeTitle, recipeRecordFields({ wikiSlug: slug }), "lares-cli:wiki-init") });
   }
   const draft = await opts.resolveDraftDoc(slug);
   // The canon's cap rests with the realm; the face's hive registers its own layers alone, each one it does not hold yet.
@@ -351,7 +343,7 @@ export function makeRetireWikiReactor(opts: WikiRetireOptions): VerbReactor {
     const keyhiveBindings = await opts.shell.forget([wikiSlotUri(slug, "working"), wikiSlotUri(slug, "draft"), wikiSlotUri(slug, "personal")]);
     const slotBindings = await opts.shell.unbindSlots(slug);
     const { realmId, ledgerEntries } = await opts.shell.unbind(slug);
-    if (entries.length > 0) half.change((doc) => { for (const title of entries) delete doc.tiddlers[title]; });
+    if (entries.length > 0) await landRecords(half, {}, entries);
 
     return { slug, status: "retired", catalogEntries: entries, ledgerEntries, realmId, keyhiveBindings, slotBindings, records: counts, forced: total > 0, carried, leftBehind, kept: { canonBag, canonDoc } };
   };

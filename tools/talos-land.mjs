@@ -13,20 +13,18 @@
 // `bench/<pet>/<stream>` names `shrine/spirit/<pet>/<stream>`; lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine), never a
 // `<shrine>/talos` side stream, so the arm's next breath reads it. One landing walks at a time; no clock decides.
 import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { HOME_RECIPE, streamAddressOf, twinBurns, twinOnly } from "./summon-launch.mjs";
 import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, SPIRIT_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { houseExec as exec } from "./house-ask.mjs";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
 import { checkRunsForHead, checkVerdict } from "./ci-verdict.mjs";
 import { repoOf } from "./gh-rest.mjs";
 
-const exec = promisify(execFile);
 
 /** The tree this walk runs from: the forge's own checkout, built, whose lares CLI already stands on it. */
 export const SHORE = resolve(dirname(fileURLToPath(import.meta.url)), "..");

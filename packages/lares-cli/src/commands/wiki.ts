@@ -30,7 +30,7 @@ import { ensureWikiRealm, labelRealmOf, LIVE_REALM_DOORS, placeWikiInRealm, rele
 import { sealedAct } from "../sealed-act-door.js";
 import { RealmRefused, loadLaresConfig, tempConsentedSlugs } from "@lararium/node";
 import { wikiSlotKindOf } from "@lararium/mesh/wiki-recipe";
-import { namesWholeWiki } from "@lararium/mesh/wiki-title";
+import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { engineContainerArgs } from "../container-target.js";
 import { DoorUsage, countOf, guardDoor, runDoor, wordOf, type DoorPlan } from "./door-call.js";
 import { targetOf } from "../target-option.js";

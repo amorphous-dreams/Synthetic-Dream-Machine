@@ -96,6 +96,15 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     expect(crossingOf("lar://mara:operator@crossroads/operator.weighs.deps"), "a session form crosses nothing").toBeNull();
   });
 
+  test("RED: a wire's end keeps every place the reader reads: a seat ahead of the wiki, a realm with its wiki blank; CONTROL: a session form, a seat with no wiki and a malformed place fall home", () => {
+    const end = (to: string) => parseMemeEdges(CARRIER, `<<~ papalohe from=\`${STREAM}\` to=\`${to}\` listenable=\`moved\` subscribable=\`fold\`>>`).find((e) => e.fromUri === STREAM)?.toUri;
+    for (const to of ["lar://iris@forge/notes/x", "forge:lar:///notes/x", "forge:lar://iris@herm/a.b.c", SHRINE_FAR]) expect(end(to), to).toBe(to);
+    for (const to of ["lar://mara:operator@crossroads/a.b.c/x", "lar://iris@/a.b.c/x", "lar://my.wiki/a.b.c/x", "lar://forge/"]) expect(end(to), to).toBe(CARRIER);
+    expect(crossingOf("forge:lar:///notes/x"), "a blank wiki under a realm names the realm's own").toEqual({ place: "forge:forge", local: "lar:///notes/x" });
+    expect(crossingOf("forge:lar:///notes/x", "forge")).toEqual({ place: "forge", local: "lar:///notes/x" });
+    expect(crossingOf("lar://iris@forge/notes/x")).toEqual({ place: "iris@forge", local: "lar:///notes/x" });
+  });
+
   test("a realm prefix rides beside the authority: the wiki's own realm strips, any other owner stays in place", () => {
     expect(crossingOf(`forge:${SHRINE_FAR}`, "forge"), "the reader's own realm strips").toEqual({ place: "default", local: SHRINE });
     expect(crossingOf(`kahu:${SHRINE_FAR}`, "forge"), "another realm keeps its prefix for the book").toEqual({ place: "kahu:default", local: SHRINE });

@@ -20,6 +20,7 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/node/herm-carriage
  */
+import { landCarriage } from "@lararium/mesh/place-floor-pin-door";
 import { carriageAncestryFromBoard } from "@lararium/mesh/carriage-board";
 import { foldCarriageDetails, foldCarrierSet } from "@lararium/mesh/carriage-registry";
 import {
@@ -28,11 +29,10 @@ import {
   placeFloorPinKey,
   placeFloorPinsFromBoard,
   signPlaceFloorPin,
-  writePlaceFloorPin,
   type PlaceFloorPinStatement,
 } from "@lararium/mesh/place-floor-pin-door";
 import { gateNativeCarriagePull } from "@lararium/mesh/carriage-pull";
-import { placeKelEntriesFromBoard, placeKelKey, writePlaceKelEvent } from "@lararium/mesh/place-kel-board";
+import { placeKelEntriesFromBoard, placeKelKey} from "@lararium/mesh/place-kel-board";
 import { verifyPlaceKel, type PlaceKelEvent } from "@lararium/mesh/vessel-kel";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { carriageDocUrl } from "@lararium/mesh/deterministic-doc";
@@ -90,16 +90,13 @@ export function flowFloorPinAt(nexus: string, door: FloorKeyDoor): GateBundlePin
  * board (keyed by the head and the event digest) write nothing, and a claim at a new head lays beside the older ones, since KEL
  * descent orders them.
  */
-export function layStatementOn(handle: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): void }, statement: PlaceFloorPinStatement, kel: readonly PlaceKelEvent[]): boolean {
+export async function layStatementOn(handle: { doc(): LarDoc | undefined; change(fn: (d: LarDoc) => void): unknown }, statement: PlaceFloorPinStatement, kel: readonly PlaceKelEvent[]): Promise<boolean> {
   const tiddlers = handle.doc()?.tiddlers ?? {};
   const claimKey = placeFloorPinKey(statement);
   const claimStands = tiddlerText(ownEntry(tiddlers, claimKey)) === JSON.stringify(statement);
   const entries = kel.filter((event) => tiddlerText(ownEntry(tiddlers, placeKelKey(statement.aid, event))) === null);
   if (claimStands && entries.length === 0) return false;
-  handle.change((d) => {
-    if (!claimStands) writePlaceFloorPin(d, statement);
-    for (const event of entries) writePlaceKelEvent(d, statement.aid, event);
-  });
+  await landCarriage(handle, { ...(claimStands ? {} : { pins: [statement] }), kel: entries.map((event) => ({ aid: statement.aid, event })) });
   return true;
 }
 

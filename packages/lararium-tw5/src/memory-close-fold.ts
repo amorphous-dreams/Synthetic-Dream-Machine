@@ -23,7 +23,8 @@
 import { STAGE_ROOT } from "@lararium/mesh/stage-roots";
 import { laneHeadsNamed, laneLanded } from "./living-lanes.js";
 import { ASH_READY } from "./msg-log.js";
-import { entryIdOf, hostless, isFinding } from "./shrine-hearing.js";
+import { entryIdOf, isFinding } from "./shrine-hearing.js";
+import { placelessTitle } from "@lararium/mesh/realm-prefix";
 
 const ROOT = STAGE_ROOT;
 const STREAM = `${ROOT}stream/`;
@@ -112,7 +113,7 @@ export function classesOf(world: FoldWorld, lane: string): Classed[] {
     if (cls !== "finding") return { title, cls };
     const id = entryIdOf(title);
     // WHO WROTE IT: the stream address it left from (`from`, any island's host dropped), else its pet's stream.
-    const sender = (r: Fields): string => hostless(text(r["from"]).trim()) || text(r["stream"]);
+    const sender = (r: Fields): string => placelessTitle(text(r["from"]).trim()) || text(r["stream"]);
     const writer = sender(f);
     const answer = entries.find((t) => {
       if (t === title) return false;

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 import { waitForHouse } from "../packages/lararium-mesh/src/house-wait.ts";
 import { restOnDoor } from "./house-door-rest.mjs";
+import { houseExec as exec } from "./house-ask.mjs";
 // The forge's hands: read the asks on its one shore, cut benches from the forge realm's mirror, start the caps, reap, and answer by records.
 import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
-import { execFile, fork } from "node:child_process";
+import { fork } from "node:child_process";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { access, appendFile, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { promisify } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { existsSync, readFileSync, readdirSync, realpathSync, watch } from "node:fs";
@@ -24,7 +24,6 @@ import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, rea
 import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves, supervisedAsks } from "./forge-pin.mjs";
 
-const exec = promisify(execFile);
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
 // Hash the whole branch: slashes never become paths and similarly named branches stay distinct.
@@ -445,7 +444,7 @@ async function socketAnswers() {
 }
 // A read the vessel took and has not yet answered proves the mounts reach it: a loaded vessel runs slow, never a pinned ground,
 // so a busy door never reads as a broken one.
-export const waitExpired = (error) => /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
+export const waitExpired = (error) => error?.timedOut === true || /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
 const checks = {
   // The forge binds no hearth (it wears only its own room): the ground reads the forge realm's shore and the door's answer.
   ground: async ({ signal } = {}) => {

@@ -14,7 +14,7 @@ import {
   verbInputDigest,
 } from "../src/verb-tiddler.js";
 import * as verbTiddler from "../src/verb-tiddler.js";
-import { larRoot, isStableLarUri } from "../src/lar-uris.js";
+import { qualifiedLarOf } from "../src/realm-prefix.js";
 import { mkDaemonPlaceVerb, isVesselToIslandMsg } from "../src/island-protocol.js";
 
 const BAG = "lar:///ha.ka.ba/bags/daemon";
@@ -35,14 +35,13 @@ describe("task/receipt URI ontology (seed)", () => {
   });
 
   test("a tagged taskContentId rides SAFELY inside the receipt URI (colon stays deep)", async () => {
-    // The tag lives within the final path segment (`…/receipt/sha256:<hex>`). `larRoot`
-    // reads only the three-term root, so the deep colon never touches the arity law:
+    // The tag lives within the final path segment (`…/receipt/sha256:<hex>`). The root
+    // reads from the first segment alone, so the deep colon never touches the arity law:
     // the URI stays a stable ha.ka.ba address with the id as ONE segment (not a 5th).
     const id  = await taskContentId({ subject: BAG, command: "MOVE", args: { x: 1 } });
     const uri = receiptUri(BAG, id);
     expect(uri).toBe(`lar:///ha.ka.ba/bags/daemon/receipt/${id}`);
-    expect(larRoot(uri)).toBe("ha.ka.ba");
-    expect(isStableLarUri(uri)).toBe(true);
+    expect(qualifiedLarOf(uri)).toMatchObject({ root: "ha.ka.ba", rung: "bearing" });
     expect(uri.split("/").length).toBe(taskUri(BAG, "abc").split("/").length); // id = one segment, colon and all
   });
 

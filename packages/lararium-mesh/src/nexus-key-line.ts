@@ -17,6 +17,7 @@
 import { NEXUS_KEY_HAND_OVER_DOMAIN } from "./domains.js";
 export { NEXUS_KEY_HAND_OVER_DOMAIN } from "./domains.js";
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { acceptEd25519Key, verifyEd25519 } from "./ed25519-door.js";
@@ -254,3 +255,5 @@ export function admittedKeyOf(args: { readonly nexus: string; readonly key: stri
     return null;
   } catch { return null; }
 }
+
+export async function landNexusKeyHandOver(board: Landing<LarDoc>, record: NexusKeyHandOver): Promise<void> { await landOn(board, (draft) => writeNexusKeyHandOver(draft, record)); }

@@ -22,9 +22,6 @@ export function wikiTitle(word: string | null | undefined, title = ""): string {
   return ROOTED_TITLE.test(title) ? `lar://${word}/${title.slice("lar:///".length)}` : `lar://${word}/#${titleFragment(title)}`;
 }
 
-/** Whether a title names a wiki whole: an address with an empty path and no fragment (`lar://notes/`, `forge:lar:///`, `lar:///`). */
-export const namesWholeWiki = (title: unknown): boolean => typeof title === "string" && /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/#]*\/$/.test(title.trim());
-
 /** What a read answers where no meme or tiddler stands: its kind, the next path segments beneath (counted, the first ones named) and what stands near. */
 export interface Miss {
   readonly kind: "nothing-here" | "beneath-only";
@@ -48,3 +45,15 @@ export function missWords(address: string, miss: Omit<Miss, "kind"> = {}): strin
 
 /** The miss an answer carries, as the vessel says it, or the bare words where it carries none. */
 export const missSaid = (answer: Readonly<Record<string, unknown>>, address: string): string => (answer["miss"] as Miss | undefined)?.words ?? missWords(address);
+
+/** Where a renamed meme or tiddler went: its new title, the address this reader asks it by, and the same in words. */
+export interface MovedTo { readonly title: string; readonly address?: string; readonly words: string }
+
+/** A rename's forwarder in words, at the address its reader asks next. */
+export const movedWords = (address: string): string => `this meme/tiddler moved to ${address}`;
+
+/** The memes and tiddlers whose text still names a deleted title: how many, the first few, and the same in words. */
+export interface Mentions { readonly count: number; readonly named: readonly string[]; readonly words: string }
+
+export const mentionsOf = (count: number, named: readonly string[]): Mentions =>
+  ({ count, named, words: `still named by ${count} ${count === 1 ? "meme/tiddler" : "memes/tiddlers"}: ${[...named, ...(count > named.length ? ["…"] : [])].join(" · ")}` });

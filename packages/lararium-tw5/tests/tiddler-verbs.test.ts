@@ -1291,6 +1291,42 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect((fresh["tiddler"] as { fields: Record<string, string> }).fields).not.toHaveProperty("forward-to");
   });
 
+  test("RED: a delete and its preview name who still names the title, the first five by address, and hold nothing back; CONTROL: a title nobody names answers no mentions", async () => {
+    const r = await callRig(await rig(), { slug: "notes" });
+    const home = (await r.opts.wikis!.of("notes", { write: true }))!.tw5.$tw.wiki as never as typeof r.engine.wiki;
+    for (const wiki of [r.engine.wiki, home]) wiki.addTiddler({ title: islandLabelTitle("house", "notes"), owner: "house", slug: "notes", petname: "notes", space: "notes" });
+    for (const [wiki, at] of [[r.engine.wiki, "lar:///"], [home, "lar://notes/"]] as const) {
+      wiki.addTiddler({ title: "lar:///a.b.c/gone", text: "x" });
+      wiki.addTiddler({ title: "lar:///a.b.c/longer", text: "lar:///a.b.c/gone-again" });
+      for (const n of [1, 2, 3, 4, 5, 6]) wiki.addTiddler({ title: `lar:///a.b.c/reader-${n}`, text: `see [[lar:///a.b.c/gone]]` });
+      const named = [1, 2, 3, 4, 5].map((n) => `${at}a.b.c/reader-${n}`);
+      const mentions = { count: 6, named, words: `still named by 6 memes/tiddlers: ${named.join(" · ")} · …` };
+      expect(await r.call("delete", { title: `${at}a.b.c/gone`, mu: "pentacle" }), at).toMatchObject({ dry: "summary", mentions });
+      expect(wiki.tiddlerExists("lar:///a.b.c/gone")).toBe(true);
+      expect(await r.call("delete", { title: `${at}a.b.c/gone` }), at).toMatchObject({ decision: "removed", mentions });
+      expect(wiki.tiddlerExists("lar:///a.b.c/gone")).toBe(false);
+      expect(await r.call("delete", { title: `${at}a.b.c/longer` }), at).not.toHaveProperty("mentions");
+    }
+  });
+
+  test("RED: a get of a renamed title says first that it moved, at the address its reader asks next; CONTROL: the new title says nothing of it", async () => {
+    const r = await callRig(await rig(), { slug: "notes" });
+    const there = r.opts.wikis!;
+    const home = (await there.of("notes", { write: true }))!;
+    for (const wiki of [r.engine.wiki, home.tw5.$tw.wiki as never as typeof r.engine.wiki]) wiki.addTiddler({ title: islandLabelTitle("house", "notes"), owner: "house", slug: "notes", petname: "notes", space: "notes" });
+    for (const [wiki, at] of [[r.engine.wiki, "lar:///"], [home.tw5.$tw.wiki as never as typeof r.engine.wiki, "lar://notes/"]] as const) {
+      wiki.addTiddler({ title: "lar:///a.b.c/old", text: "<$transclude/>", "forward-to": "lar:///a.b.c/new" });
+      wiki.addTiddler({ title: "lar:///a.b.c/new", text: "the words" });
+      const old = await r.call("get", { title: `${at}a.b.c/old`, aperture: "arc" });
+      expect(old["movedTo"], at).toEqual({ title: "lar:///a.b.c/new", address: `${at}a.b.c/new`, words: `this meme/tiddler moved to ${at}a.b.c/new` });
+      expect(Object.keys(old).slice(0, 2), "ahead of the record").toEqual(["has", "movedTo"]);
+      expect(String(old["has"])).toContain(`~ this meme/tiddler moved to ${at}a.b.c/new`);
+      const next = await r.call("get", { title: (old["movedTo"] as { address: string }).address, aperture: "arc" });
+      expect(next).toMatchObject({ tiddler: { fields: { text: "the words" } } });
+      expect(next).not.toHaveProperty("movedTo");
+    }
+  });
+
   test("tiddler-rename refuses with a cure: a standing target, a slot, a stale base, the same title, a withheld title, a read-only seat; nothing moves", async () => {
     const r = await rig();
     await placeMeme({ uri: MEME, text: memeText(["a"]) }, wikiMemeSink(r.engine.wiki));

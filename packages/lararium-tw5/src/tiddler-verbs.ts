@@ -138,10 +138,9 @@ import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./par
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
 import { changeCountOf } from "./wiki-change-count.js";
-import { wikiTitle } from "@lararium/mesh/wiki-title";
+import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { addressOf, foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
-import { namesWholeWiki } from "@lararium/mesh/wiki-title";
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
@@ -150,7 +149,7 @@ import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
-import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
+import { namesWholeWiki, readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { missOf } from "./miss.js";
 import type { Miss } from "@lararium/mesh/wiki-title";
 
@@ -350,7 +349,7 @@ async function namedWikiOptions(opts: TiddlerVerbOptions, args: Readonly<Record<
 /**
  * THE DOOR READS THE ADDRESS TOO: a door verb run straight (a terminal's `wiki render`, `wiki parse`, a rename) folds `title=lar://<wiki>/…`
  * (and a rename's `to=`) through the one fold the call verb stands on (`foldAddressParams`), so the wiki word the address carries picks the
- * engine and no second reader stands. A hostless title passes as given; a refusal names itself; a visit leaves the call as the caller spelled it.
+ * engine and no second reader stands. A hostless title passes as given; a refusal names itself; another lit face's wiki folds to its `target`, which the cross-face door reads.
  */
 export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "faceRealms" | "visits" | "realmLabels">, verb: string, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<Readonly<Record<string, unknown>>> {
   if ((ctx as { addressFolded?: unknown }).addressFolded === true) return args;
@@ -366,9 +365,7 @@ export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "fac
   const read = foldAddressParams(args, book, reach);
   const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, book, reach) : read;
   if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
-  // A visit rides the standing reactor by its `target`, read before this door runs, so a wiki named whole would answer from the caller's own.
-  if (folded.visit !== undefined && whole) throw new VerbRefusal("address-target-crossed", `address-target-crossed: title=${title.trim()} names the wiki of the face ${folded.visit}; name that face with target=${String(folded.params["target"])} and drop the title`);
-  return folded.visit === undefined ? folded.params : args;
+  return folded.params;
 }
 
 // ── THE WIKIS' CARDS ──────────────────────────────────────────────────────────────────────────────────
@@ -428,6 +425,8 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
     const anchor = make(opts);
     return async (rawArgs, ctx) => {
       let args = await foldedDoorArgs(opts, verb, rawArgs, ctx);
+      // The cross-face door answers a visit before this one, so a `target` the fold names here reached an island with no such door.
+      if (args["target"] !== rawArgs["target"]) throw refuseUnreached(verb, `title=${String(rawArgs["title"])} names another face's wiki, and this island holds no door to it`);
       const named = await namedWikiOptions(opts, args, verb, write);
       await refuseUnstackedLayer(named ?? opts, readContainer(args, verb), verb);
       const active = named ?? opts;
@@ -1380,8 +1379,12 @@ function recordAnswer(from: Provenance & { readonly answered: Record<string, unk
   // A CARD'S BASE NAMES THE CARD: an answer that left the text home hands a marked base, which no text write takes.
   const base = headsBase(from.heads, typeof read.fields["text"] === "string" && typeof read.shown["text"] !== "string");
   const hash = hashOf(read.fields);
+  // A FORWARDER SAYS FIRST WHERE ITS RECORD WENT: a rename leaves one at the title it leaves, its text a bare transclusion.
+  const to = read.fields["forward-to"];
+  const movedTo: MovedTo | null = to ? { title: to, words: movedWords(to) } : null;
   return {
-    has: recordHas(title, read.fields, from, place, base),
+    has: recordHas(title, movedTo === null ? read.fields : { ...read.fields, description: movedTo.words }, from, place, base),
+    ...(movedTo !== null ? { movedTo } : {}),
     ...from.answered, title, lens: "record",
     tiddler: {
       fields: read.shown, hash, ...(base !== null ? { base } : {}), textHash: textHashOf(read.fields), bag, position: place.position,
@@ -3138,6 +3141,15 @@ async function cutOrDry(
   return dryAnswer(answer, dry, { base: headsBase(seat.sink.headsNow?.()), ...(carrier ? { carrierBase: carrier.canonicalHash } : {}) }, dry === "diff" ? await dryDiffOf(shadow, seat) : null);
 }
 
+/** How many titles that still name a deleted one its answer spells. */
+const MENTIONS_SAID = 5;
+/** WHO STILL NAMES A TITLE THAT LEAVES, over the reader's own view (the house's `lares.mentions`); it holds no delete back. */
+function stillNamed(view: EngineWiki, title: string): { mentions: Mentions } | null {
+  // `:map` answers one blank title where its run finds nothing.
+  const named = view.filterTiddlers("[all[]] :map:flat[lares.mentions<currentTiddler>] :and[!is[blank]sort[title]]", undefined, view.makeTiddlerIterator([title]));
+  return named.length === 0 ? null : { mentions: mentionsOf(named.length, named.slice(0, MENTIONS_SAID)) };
+}
+
 /**
  * A BAG'S DELETE, IN THAT ONE BAG. The reach and the write gate are the bag put's own (`bagSeat`). A plain record leaves its
  * bag; a meme root answers `refused` (`tiddler-delete-in-a-family`) unless the call names the family act (`family: true`),
@@ -3254,7 +3266,8 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       const fault = renderedWriteFault(title, fields, null, "tiddler delete");
       if (fault !== null) return refused(RENDERED_DERIVES_REASON, fault.slice(RENDERED_DERIVES_REASON.length + 2) + " Nothing moved.");
       const slotBase = readBase(optionalStringArg(args, "base"), "tiddler-delete", false);
-      return cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, named, ctx, dryOf(args), read);
+      const cut = await cutOrDry(opts, await wikiSeat(opts, anchor, ctx), { recipe: anchor.recipe }, title, standsAs.parent!, hash, slotBase, named, ctx, dryOf(args), read);
+      return cut["decision"] === "removed" ? { ...cut, ...stillNamed(view, title) } : cut;
     }
     if (read.position !== "plain" && !flagOn(args["family"])) {
       return refused("tiddler-delete-in-a-family", `"${title}" stands as a meme ${read.position} of ${read.family}; this delete would move ${moves} record${moves === 1 ? "" : "s"} (the consequence names each). Name the family act (\`family: true\`; \`lares delete ${calledIn(anchor.recipe, read.family ?? title)} family=true\`) to land it as one change. Nothing moved.`);
@@ -3301,11 +3314,11 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
     const givenHeads = base !== null ? headsOfBase(base) : null;
     const lane = opts.composite.storeForBag(anchor.bag);
     const leftAt = givenHeads !== null && lane?.holdsHeads?.(givenHeads) === true && !sameHeads(givenHeads, lane.headsNow?.()) ? givenHeads : undefined;
+    const removed = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read, ...stillNamed(view, title) };
     // A DRY DELETE (landing 7) stops here, every fence passed: the consequence, the split between kāpae and retract, landing none.
     const dry = dryOf(args);
     if (dry !== null) {
-      const answer = { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
-      return dryAnswer(answer, dry, { base: headsBase(lane?.headsNow?.()) }, dry === "diff" ? removalsOf(view, [...tombstones, ...retracts]) : null);
+      return dryAnswer(removed, dry, { base: headsBase(lane?.headsNow?.()) }, dry === "diff" ? removalsOf(view, [...tombstones, ...retracts]) : null);
     }
 
     // A PLAIN DELETE RIDES TW5: the wiki's own `deleteTiddler` removes the
@@ -3316,7 +3329,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       wikiWearsNext(opts.tw5, title, wornOrigin(ctx.worn).face, actOf(ctx));
       if (leftAt) wikiLandsAt(opts.tw5, title, anchor.bag, leftAt);
       wiki.deleteTiddler(title);
-      return { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
+      return removed;
     }
 
     // A NAMED MODE OR A FAMILY ACT chooses per layer: each layer takes its members as ONE change (tombstones and retracts
@@ -3341,7 +3354,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       if (before) for (const [member, hashBefore] of before) wikiStampsReceipt(opts.tw5, { kind: "delete", title: member, face: wornOrigin(ctx.worn).face, before: hashBefore, after: null, bag: landing, act: actOf(ctx) });
     }
     for (const member of byHand) { wikiWearsNext(opts.tw5, member, wornOrigin(ctx.worn).face, actOf(ctx)); wiki.deleteTiddler(member); }
-    return { recipe: anchor.recipe, title, decision: "removed", mode: modeName, tombstoned: tombstones, retracted: retracts, hash, consequence: read };
+    return removed;
   };
 });
 

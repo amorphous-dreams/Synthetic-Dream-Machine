@@ -255,7 +255,7 @@ export interface WorkingLayerRemoval { readonly face: string; readonly agent: st
  * removed again owes a roll of its own). The vessel's own ledger counts it: it carries the evidence a removal version counts by.
  * Call INSIDE `handle.change()`. Answers the act.
  */
-export function noteWorkingLayerRemoval(draft: LarDoc, realmId: string, slug: string, face: string, agentHex: string): string {
+function noteWorkingLayerRemoval(draft: LarDoc, realmId: string, slug: string, face: string, agentHex: string): string {
   const realm = realmScope(realmId);
   const agent = agentHex.trim().toLowerCase().replace(/^0x/, "");
   const prior = workingLayerRemovals(draft, realm, slug).filter((r) => r.agent === agent).length;

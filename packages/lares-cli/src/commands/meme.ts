@@ -89,6 +89,7 @@ import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { projectSubmission, PROFILES, profileOf, recordedTargetOf, resolveWeaveTarget, type WeaveProfile } from "@lararium/tw5/weave";
 import { homedInTheKahuWorkingLayer, readCarrierShape, readCarrierEdges, readCarrierLifecycle, checkCarrierLifecycle, memeticVerdict } from "@lararium/tw5";
 import { verifyBcc, classifyPostEot, stampCarrier } from "@lararium/memetic-frame";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { newChangeId } from "@lararium/mesh/residency-actions";
 import { faceSigningSeat, runPromoteCheckBytes } from "@lararium/node";
 import { vesselDid, larSealHome } from "../env.js";
@@ -146,7 +147,8 @@ export function projectPlan(args: ParsedArgs): ProjectPlan {
   }
   const target = to as ProjectTarget;
   // A realm's prefix stands before the scheme (`forge:lar:///…`), so the address reads by its form, never by its first letters.
-  const addressed = /^(?:[a-z][a-z0-9-]*:)*lar:/.test(source);
+  const read = readQualifiedLar(source);
+  const addressed = source.startsWith("lar:") || read.ok || read.refusal !== "not-lar";
   const needsStore = addressed || target !== "md";
   // A local projection names no store, yet a bare `bag=` flag still refuses before any output lands.
   const named = containerArgs(args, "meme project", "read", addressed ? source : undefined);

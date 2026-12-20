@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { foldAddressParams, type FaceVisits } from "@lararium/mesh/address-fold";
 import { islandBookOfRecords } from "@lararium/mesh/island";
+import { foldedDoorArgs } from "@lararium/tw5";
 import { crossFaceReactor } from "../src/face-lane.js";
 
 const MOUNT = "a".repeat(64);
@@ -38,6 +39,32 @@ describe("a face's realm folds to the visit the cross-face reactor already answe
     const visited = fold({ title: `ahi-nalu:${TITLE}` });
     expect(visited.params).toMatchObject({ title: TITLE, target: "h1" });
     expect(await reactorFor("tiddler-get")(visited.params!, ctx)).toEqual({ face: 1, text: "FACE-B-WORDS", worn: 0, visit: true });
+  });
+
+  it("RED: a door verb run straight carries the address itself: a whole wiki and a record of another lit face each visit, a rename there refuses, and no `target` gets named", async () => {
+    const wiki = { $tw: { wiki: { filterTiddlers: () => [], getTiddler: () => undefined } } } as never;
+    const door = (verb: string) => {
+      const ran: Array<Record<string, unknown>> = [];
+      const answer = (face: number) => async (args: Readonly<Record<string, unknown>>) => { ran.push({ ...args }); return { face }; };
+      const reactor = crossFaceReactor(verb, answer(0), () => answer(1), {
+        mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: () => null, stands: () => true,
+        view: async () => ({}) as never, wikiView: async () => ({}) as never, readAs: () => async () => ({ ok: true }),
+        fold: (args, at, named) => foldedDoorArgs({ tw5: wiki, faceRealms: () => ({ mara: "default" }), visits: () => visits }, named, args, at),
+      });
+      return { reactor, ran };
+    };
+    const status = door("wiki-status");
+    for (const title of ["lar://ahi-nalu@/", "ahi-nalu:lar:///"]) expect(await status.reactor({ title }, ctx), title).toMatchObject({ face: 1, worn: 0, visit: true });
+    expect(await status.reactor({ title: "lar://ahi-nalu@notes/" }, ctx)).toMatchObject({ face: 1, visit: true, wiki: "notes" });
+    expect(await status.reactor({ title: "lar://mara@/" }, ctx), "the worn face's own seat reads home").toEqual({ face: 0 });
+    await expect(status.reactor({ title: "lar://quiet@/" }, ctx)).rejects.toMatchObject({ reason: "face-not-open" });
+    await expect(status.reactor({ title: "lar://ahi-nalu@/", target: "h2" }, ctx)).rejects.toMatchObject({ reason: "address-target-crossed" });
+    const render = door("wiki-render");
+    expect(await render.reactor({ title: `ahi-nalu:${TITLE}` }, ctx)).toMatchObject({ face: 1, visit: true });
+    expect(render.ran, "the view hears the title as its own wiki holds it").toEqual([{ title: TITLE }]);
+    const rename = door("tiddler-rename");
+    await expect(rename.reactor({ title: `ahi-nalu:${TITLE}`, to: `ahi-nalu:${TITLE}-two` }, ctx)).rejects.toMatchObject({ reason: "cross-face-write-refused" });
+    expect(rename.ran).toEqual([]);
   });
 
   it("the reactor's laws stand: B's personal layer refuses cross-face-private; a write refuses cross-face-write-refused", async () => {

@@ -15,13 +15,11 @@
 import { waitForHouse } from '../packages/lararium-mesh/src/house-wait.ts';
 import { restOnDoor } from './house-door-rest.mjs';
 import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { houseExec as exec } from './house-ask.mjs';
 import { NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRepoTitle, forgeTrunk, repoNameOf, shippedForgeRecord, talosEra } from '../packages/lararium-mesh/src/config-defaults.ts';
 
 export { NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRepoTitle, repoNameOf };
 
-const exec = promisify(execFile);
 
 /**
  * One forge-wiki record's fields through the door, or null where the wiki holds none; a door that does not answer throws.

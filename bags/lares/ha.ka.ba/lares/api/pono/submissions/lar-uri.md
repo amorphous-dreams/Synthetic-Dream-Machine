@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;27gRNsSwVTdoUueQxIhFBFelMdLdC8jNdJXqVlmlucc"
+source-check: "ni:///sha-256;TVYCk5jIyRhZ4Ze-bF1XW2JIhaTCoGfyw7BK7NJKwuQ"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -486,7 +486,7 @@ its own space (`lar://<own-space>/p`); when it leaves its realm, the writer also
 read from the record's `namespace`, onto the untouched URI (`<realm>:lar://<own-space>/p`). The writer
 carries both as transport knowledge, and a reader never recomputes them. A reader strips only its own
 realm and its own space (#/equality); every other owner and space stays as written
-(`@lararium/mesh` `carriedRef`, `readerRefOf`).
+(`@lararium/mesh` `carriedRef`).
 
 **Shores bind through handle-card petnames.** A DNS-named service (`kwln.city`, `bsky.social`, a domain such as `amorphousdream.com`) never
 parses as a wiki word. A face binds a petname to a shore through its handle-card surface (a Kowloon

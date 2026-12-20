@@ -169,6 +169,16 @@ describe("a not-yet waits, and old words never land over new", () => {
     expect((await pour(async () => ({ state: "landed" }))).landed).toEqual([made.id]);
   });
 
+  it.each([
+    "vessel-stops: the vessel (pid 7) on this store stops — run again once it has gone",
+    "vessel-composing: the vessel recomposes — run again",
+  ])("a letter that meets a vessel between two standings waits for the next one, never held: %s", async (error) => {
+    const made = enqueue(whole("a"), { hand: "cli", why: "w" }).entry;
+    await pour(async () => callPourAnswer({ ok: false, error }));
+    expect(listOutbox()[0]!.held).toBeUndefined();
+    expect((await pour(async () => ({ state: "landed" }))).landed).toEqual([made.id]);
+  });
+
   it("a newer whole put that lands holds the older one of the same page, words kept; an append stays owed", async () => {
     const old = enqueue(whole("readying"), { hand: "cli", why: "w" }).entry;
     const append = enqueue({ ...whole("x"), args: { verb: "put", params: { title: "mark", append: "line" } } }, { hand: "cli", why: "w" }).entry;

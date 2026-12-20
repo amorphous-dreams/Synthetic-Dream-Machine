@@ -13,6 +13,8 @@
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/the-lit-set
  */
 import { describe, expect, it } from "vitest";
+import { foldAddressParams } from "@lararium/mesh/address-fold";
+import { islandBookOfRecords } from "@lararium/mesh/island";
 import { crossFaceReactor, faceEngineReactor, faceLaneReactor, FACE_ENGINE_VERBS, FACE_LANE_BAG_VERBS, FACE_LANE_VERBS } from "../src/face-lane.js";
 
 const MOUNT = "a".repeat(64), SIB = "b".repeat(64), SHUT = "c".repeat(64);
@@ -98,12 +100,6 @@ describe("each hat reached by name: a lit sibling's own engine answers the tiddl
         mountedKey: () => MOUNT, mountedOrdinal: () => 0,
         lit: (key: string) => (key === SIB ? { handleIndex: 1 } : null),
         engine: async (face: number) => (engines.get(face) as never) ?? null,
-        // The door's one fold, over an island that names every wiki by its own word.
-        fold: async (args) => {
-          const { title, ...rest } = args;
-          const wiki = typeof title === "string" ? /^lar:\/\/([^/]*)\/$/.exec(title)?.[1] : undefined;
-          return wiki === undefined ? args : { ...rest, recipe: wiki === "" ? "default" : wiki };
-        },
       });
     const ctx = (presenter?: string) => ({ ...(presenter !== undefined ? { presenter } : {}), local: true }) as never;
     return { reactor, ran, ctx };
@@ -151,7 +147,12 @@ describe("each hat reached by name: a lit sibling's own engine answers the tiddl
 
   it("RED: A SIBLING NAMES ITS OWN WIKI BY ADDRESS: `title=lar:///` folds before the lane reads the container, so its own engine answers", async () => {
     const r = engineRig();
-    expect(await r.reactor({ title: "lar:///" }, r.ctx(`0x${SIB}`))).toMatchObject({ decision: "put", face: 1 });
+    const door = crossFaceReactor("tiddler-put", r.reactor, () => async () => ({}), {
+      mountedKey: () => MOUNT, mountedOrdinal: () => 0, lit: (key) => (key === SIB ? { handleIndex: 1 } : null),
+      stands: () => true, view: async () => null, readAs: () => async () => ({ ok: false, reason: "none" }),
+      fold: async (args) => foldAddressParams(args, islandBookOfRecords([]), { whole: true }).params!,
+    });
+    expect(await door({ title: "lar:///" }, r.ctx(`0x${SIB}`))).toMatchObject({ decision: "put", face: 1 });
     expect(r.ran).toEqual(["engine:engine-h1:composite-h1"]);
   });
 });

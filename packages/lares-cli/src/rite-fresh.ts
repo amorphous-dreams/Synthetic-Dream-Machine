@@ -54,8 +54,8 @@ const short = (s: string): string => s.slice(0, 12);
 
 /**
  * THE HOST BUILD'S TWO STEPS, in order: the checkout's packages come level with the lockfile, then the host CLI builds. The sync
- * moves the lockfile and never `node_modules`, so a build straight after it ran the old tools: an older bundler wrote other bytes
- * into the tracked plugin files, the checkout read dirty, and the next raise refused there. A level tree passes the first step
+ * moves the lockfile and never `node_modules`, so a build straight after it runs the tools of the last install: another bundler writes other bytes
+ * into the tracked plugin files, the checkout reads dirty, and the next raise refuses there. A level tree passes the first step
  * within seconds, so it runs every time. The first step that fails ends the build.
  */
 export const hostBuildSteps = (checkout: string): readonly (readonly string[])[] => [

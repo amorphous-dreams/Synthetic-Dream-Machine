@@ -7,7 +7,7 @@
 cacheable     = true
 role          = "invariant law: the lar: URI constants and builders. Names the STABLE l-space against the volatile VM scratch space, the three predicates and what each answers (NAMING never federation), the bag/wiki/cid segments, and the dispatch marker whose absence — not presence — is the safe reading."
 source-file   = "packages/lararium-mesh/src/lar-uris.ts"
-source-sha256 = "sha256:3f626b97e1e89e25fdbe8781548bd262b2e13b183d8fd10f1e1d5c4d76383a7f"
+source-sha256 = "sha256:eabbdc273a11117f2b39f7c607e18f63104380c90cbae5938ece0451fa64e828"
 title         = "lar:///ha.ka.ba/lararium/mesh/lar-uris"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/lar-uris"
@@ -51,7 +51,7 @@ it, and the wiki VM (kilo's `wire` pass) and every Node seat share it:
 * `readQualifiedLar` reads a word apart or names the refusal (`stacked-prefix`, `owner-lar`, `dotted-slug`, …), the inner `lar://…` untouched.
 * `ownerPetnameRefusal` answers whether an ordinary realm or face may take a petname.
 * `realmOfRecord` reads the owner petname a record's `namespace` holds; a floor glyph there names no realm.
-* `carriedRef` writes a reference for a crossing; `readerRefOf` strips the reader's own realm, then its own wiki
+* `carriedRef` writes a reference for a crossing; `placelessTitle` drops the island a shrine's stream breathes on
 (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/islands`>>).
 * `foldAddressParams` (`packages/lararium-mesh/src/address-fold.ts`) folds a call's `title` into the hostless title and the wiki it names,
 once, in the vessel: `lar:///ha.ka.ba/x` stays here, `lar://herm/ha.ka.ba/x` reads `lar:///ha.ka.ba/x` in herm, and
@@ -86,6 +86,6 @@ machinery-written fields would admit anything the machinery could produce.
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>>
 <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/one-name-one-relation`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;1uwHe2_8Wist80WPqklu74WPBDMW8GwPd_TzlNuuYck`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;vEUxe9xy8fLkd-znaWSzI-s1EXQmdUFhxRjiFmBsgbE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

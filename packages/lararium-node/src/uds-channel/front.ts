@@ -21,7 +21,7 @@ export function serveUdsFront(a: {
   let seat: UdsSeat | null = null;
   let stopped = false;
   const refusal = (sock: Socket) => {
-    try { sock.end(JSON.stringify({ status: "error", errorMessage: "the vessel recomposes — run again", refusal: { reason: "recomposing" } }) + "\n"); } catch { /* gone */ }
+    try { sock.end(JSON.stringify({ status: "error", errorMessage: "vessel-composing: the vessel recomposes — run again", refusal: { reason: "recomposing" } }) + "\n"); } catch { /* gone */ }
   };
   const hand = (parsed: unknown, sock: Socket): void => {
     if (stopped) return refusal(sock);
@@ -164,7 +164,7 @@ export function serveUdsFront(a: {
         entry.sock.off("close", entry.onClose);
         refusal(entry.sock);
       }
-      a.claim.refuse(`the vessel (pid ${process.pid}) on this store stops — run again once it has gone`);
+      a.claim.refuse(`vessel-stops: the vessel (pid ${process.pid}) on this store stops — run again once it has gone`);
       await closing;
     },
   };

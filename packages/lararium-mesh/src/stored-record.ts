@@ -13,7 +13,8 @@
 
 import { ImmutableString, getConflicts, updateText } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
-import { mutableLarRecord } from "./base-doc.js";
+import { mutableLarRecord, type LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { isPlainMap, isPrototypeKey, isWrappedString, plainValue, type StoredLarRecord, type WrappedLarRecord } from "./stored-value.js";
 import { assertStorableTitle } from "./title-law.js";
 import { formOf, isContainer, parseStructure, spliceItems, spliceMembers, structureKind, vmValue, type MemberList } from "./field-form.js";
@@ -206,4 +207,9 @@ export function storedLarRecord(
   authority: string,
 ): WrappedLarRecord {
   return storedRecord(mutableLarRecord(title, fields, authority));
+}
+
+/** Records land by title in one change; each title in `drops` leaves in it. */
+export async function landRecords(doc: Landing<LarDoc>, puts: Readonly<Record<string, unknown>>, drops: readonly string[] = []): Promise<void> {
+  await landOn(doc, (draft) => { for (const [title, record] of Object.entries(puts)) draft.tiddlers[title] = record as never; for (const title of drops) delete draft.tiddlers[title]; });
 }

@@ -20,6 +20,7 @@
  */
 import { causedByOf } from "./msg-log.js";
 import { readStream } from "./breath-grammar.js";
+import { placelessTitle } from "@lararium/mesh/realm-prefix";
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -30,16 +31,19 @@ export interface Reader { readonly pet: string; readonly shrine: string; readonl
 
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 
-/** An address with its island's host dropped: `lar://forge/x` and `lar:///x` read as one title. */
-export const hostless = (address: string): string => address.replace(/^lar:\/\/[a-z0-9-]*\//, "lar:///");
+/**
+ * A SHRINE READS A STREAM ON ANY ISLAND AS ONE STREAM, so every compare below drops the place on purpose (`placelessTitle`): a
+ * forge-placed stream breathes at `lar://forge/…` and its record rests at `lar:///…`.
+ */
 
 /** The reader a word names: a pet by the pet-name grammar, or a stream address under a shrine; null for every other word. */
 export function readerOf(word: string): Reader | null {
   const w = word.trim();
-  const m = /^lar:\/\/[a-z0-9-]*\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]*)\/([a-z0-9][a-z0-9._-]*)$/.exec(w);
+  const at = placelessTitle(w);
+  const m = /^lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/([a-z0-9][a-z0-9-]*)\/([a-z0-9][a-z0-9._-]*)$/.exec(at);
   if (m !== null) {
     if (readStream(m[1]!)?.pet !== m[1]) return null;
-    return { pet: m[1]!, shrine: `${SHRINE_PREFIX}${m[1]}`, stream: hostless(w) };
+    return { pet: m[1]!, shrine: `${SHRINE_PREFIX}${m[1]}`, stream: at };
   }
   const read = readStream(w);
   return read === null || read.pet !== w ? null : { pet: w, shrine: `${SHRINE_PREFIX}${w}`, stream: null };
@@ -57,13 +61,13 @@ export function entryIdOf(title: string): string | null {
 
 /** True where a msg's `msg-to` names the reader: its stream, its shrine, or its pet. */
 const addressedTo = (to: string, reader: Reader): boolean => {
-  const at = hostless(to);
+  const at = placelessTitle(to);
   return at === reader.shrine || to === reader.pet || (reader.stream !== null && at === reader.stream);
 };
 
 /** True where a sender's address names a sibling arm of the reader: another stream under the same shrine. */
 const sibling = (from: string, reader: Reader): boolean => {
-  const at = hostless(from);
+  const at = placelessTitle(from);
   return at.startsWith(`${reader.shrine}/`) && !at.slice(reader.shrine.length + 1).includes("/") && at !== reader.stream;
 };
 
@@ -81,14 +85,14 @@ export function owedOf(records: Iterable<readonly [string, Fields | undefined]>,
     if (to !== "") {
       const from = text(fields["msg-from"]);
       if (!addressedTo(to, reader)) continue;
-      if (reader.stream !== null && hostless(from) === reader.stream) continue;
+      if (reader.stream !== null && placelessTitle(from) === reader.stream) continue;
       if (opts.findings === true && !(sibling(from, reader) && isFinding(text(fields["note"])))) continue;
       msgs.push({ title, causes: causedByOf(fields) });
       continue;
     }
     // AN ANSWER: an entry of the reader's pet, written by the reader's own stream where the reader names one.
     if (text(fields["stream"]) !== reader.pet || text(fields["note"]) === "") continue;
-    if (reader.stream !== null && hostless(text(fields["from"])) !== reader.stream) continue;
+    if (reader.stream !== null && placelessTitle(text(fields["from"])) !== reader.stream) continue;
     for (const cause of causedByOf(fields)) answered.add(cause);
   }
   return msgs

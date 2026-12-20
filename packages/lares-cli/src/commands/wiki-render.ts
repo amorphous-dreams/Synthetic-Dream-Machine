@@ -9,7 +9,7 @@
  * the wiki door's table (`wiki.ts`), which seats this same handler.
  */
 import { stdout } from "node:process";
-import { namesWholeWiki } from "@lararium/mesh/wiki-title";
+import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { emit } from "../render.js";
 import { engineContainerArgs } from "../container-target.js";
 import { targetOf } from "../target-option.js";

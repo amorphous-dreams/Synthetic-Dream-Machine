@@ -9,7 +9,7 @@ heleuma       = "ha"
 module-ref    = "lar:///ha.ka.ba/lararium/mesh/source/shrine-pin"
 role          = "code-meme: reads a record named with its hash, pins a Spirit's shrine so, and writes the one summon, om and wake line"
 source-file   = "packages/lararium-mesh/src/shrine-pin.ts"
-source-sha256 = "sha256:79be5fb614730d526d8d3f81abec2dcc417ed45669b4fc9a0ffa6d6f50e7179b"
+source-sha256 = "sha256:80954dc36f618ebbb13d1b9ccc035f3a63b58118f3923e544390d6ed344d7225"
 title         = "lar:///ha.ka.ba/lararium/mesh/shrine-pin"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/mesh/shrine-pin"
@@ -31,6 +31,6 @@ It stays compiled-in for this season: the CLI's summon, seat and hand-back and t
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;u25b_CyE9NSTspXxS38II_2PKt0mMj6iYfTUPDNU5-Y`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KZqZZGnQCXStHf6Lux5Ig3eX_AYHWIkzoFCjyotVlUo`>>
 
 <<^ code=`&#x0004;` to=`?`>>
