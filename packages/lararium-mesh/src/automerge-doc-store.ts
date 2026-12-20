@@ -424,9 +424,10 @@ export class AutomergeDocStore implements LarTiddlerStore {
     // NEWEST FIRST, ONE CHANGE AT A TIME: the metadata names every change's hash without its ops; each change decodes only as the walk reaches
     // it, and a view builds only for a change whose ops land under the title. The walk stops at the match, or past `HEADS_SEARCH_LIMIT` changes.
     const metas = getChangesMetaSince(standing, []);
-    for (let i = metas.length - 1, seen = 0; i >= 0 && seen < HEADS_SEARCH_LIMIT; i--, seen++) {
+    for (let i = metas.length - 1, seen = 0, views = 0; i >= 0 && seen < HEADS_SEARCH_LIMIT && views < HEADS_VIEW_LIMIT; i--, seen++) {
       const change = inspectChange(standing, metas[i]!.hash);
       if (change === null || !change.ops.some((op) => opLandsUnderTitles(op, tiddlersId, keys, held))) continue;
+      views++;
       const heads = [metas[i]!.hash];
       let view: LarDoc | undefined;
       try { view = this._docAt(heads); } catch { continue; }
@@ -771,6 +772,9 @@ function opLandsUnderTitles(op: { readonly obj: string; readonly key?: unknown }
 
 /** How many of the newest changes a version search decodes before it gives up and the caller keeps its refusal. */
 const HEADS_SEARCH_LIMIT = 2000;
+
+/** How many views a version search builds (a view materialises the document at one change's heads, the dear step on a large document). */
+const HEADS_VIEW_LIMIT = 6;
 
 /** Every object id `obj` holds, itself included: its maps and lists, and the text object behind each string field. */
 function _heldObjects(obj: object, into: Set<string>): void {

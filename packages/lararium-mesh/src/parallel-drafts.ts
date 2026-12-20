@@ -39,7 +39,7 @@
  * gain actor and operation identity so titles remain unique even for one actor.
  */
 
-import { getConflicts } from "@automerge/automerge";
+import { getChangesMetaSince, getConflicts, view } from "@automerge/automerge";
 import type { LarTiddlerRecord } from "./tiddler-store.js";
 import { ownEntry, plainValue } from "./stored-value.js";
 import { STAMP_FIELDS, formOf, isContainer } from "./field-form.js";
@@ -84,6 +84,9 @@ export function draftsOffLive(drafts: readonly LarTiddlerRecord[]): LarTiddlerRe
 export function parallelDraftTitle(title: string, who: string): string {
   return `Draft of '${title}' by ${who}`;
 }
+
+/** The modifier a draft's own side read, kept by title and first op (an op id names one change for good), so a repeat surfacing builds no second view. */
+const MODIFIER_SEEN = new Map<string, string | null>();
 
 type Conflicts = Record<string, unknown> | undefined;
 
@@ -227,6 +230,32 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
     const right = [...y.opIds].sort()[0] ?? "";
     return left < right ? -1 : left > right ? 1 : 0;
   });
+  // THE WRITER A DRAFT NAMES IS THE WRITER OF ITS OWN SIDE. A side that moved no `modifier` (its hand already stood as the page's modifier at
+  // the base, so the write set no op there) carries the live record's modifier into its draft, which names the other side's writer. Where the
+  // draft's own change is known, the modifier reads at that change's heads, the version that side saw and wrote over.
+  const modifierAt = (d: Draft): string | undefined => {
+    if (doc === undefined || d.conflicted.includes("modifier") || d.conflicted.includes("*") || d.conflicted.includes("meta.deleted")) return undefined;
+    const first = [...d.opIds].sort()[0];
+    const at = first === undefined ? -1 : first.indexOf("@");
+    if (at < 0) return undefined;
+    const counter = Number(first!.slice(0, at));
+    const key = `${title}\u0000${first}`;
+    const kept = MODIFIER_SEEN.get(key);
+    if (kept !== undefined) return kept ?? undefined;
+    let hash: string | undefined, startOp = -1;
+    try {
+      for (const meta of getChangesMetaSince(doc as never, [])) if (meta.actor === d.actor && meta.startOp <= counter && meta.startOp > startOp) { hash = meta.hash; startOp = meta.startOp; }
+      if (hash === undefined) return undefined;
+      const seen = view(doc as never, [hash]) as { tiddlers?: Record<string, { tiddler?: Record<string, unknown> }> };
+      const own = ownEntry(ownEntry(seen.tiddlers, title) as Record<string, unknown> | undefined, "tiddler") as Record<string, unknown> | undefined;
+      const modifier = plain(ownEntry(own, "modifier"));
+      const named = typeof modifier === "string" && modifier !== "" ? modifier : undefined;
+      if (MODIFIER_SEEN.size >= 512) MODIFIER_SEEN.delete(MODIFIER_SEEN.keys().next().value as string);
+      MODIFIER_SEEN.set(key, named ?? null);
+      return named;
+    } catch { return undefined; }
+  };
+  for (const d of drafts) { const own = modifierAt(d); if (own !== undefined) d.fields["modifier"] = own; }
   const whoOf = (d: Draft): string => {
     const modifier = d.fields["modifier"];
     return typeof modifier === "string" && modifier !== "" ? modifier : d.actor;

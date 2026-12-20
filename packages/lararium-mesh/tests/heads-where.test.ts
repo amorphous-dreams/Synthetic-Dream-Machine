@@ -32,6 +32,20 @@ describe("headsWhere finds the version a reader held", () => {
     await r.repo.shutdown();
   });
 
+  test("a draft names the writer of its own side: the engineer moved no modifier, so the draft holding the engineer's words reads the modifier at the engineer's own heads", async () => {
+    const r = rig();
+    const title = "lar:///t/heads-where/named";
+    await r.store.put({ tiddler: { title, text: "read", modifier: "engineer" } }, origin);
+    await r.store.put({ tiddler: { title, text: "moved", modifier: "engineer" } }, origin);
+    const found = await r.store.headsWhere(title, (f) => f["text"] === "read");
+    await r.store.put({ tiddler: { title, text: "left", modifier: "steward" } }, origin, { base: found!.heads });
+    const drafts = readParallelDrafts(r.handle.doc()!.tiddlers, title, r.handle.doc());
+    const holding = (words: string) => drafts.find((d) => d.tiddler["text"] === words);
+    expect(holding("left")?.tiddler["title"], "the leaver's draft names the leaver").toContain("by steward");
+    expect(holding("moved")?.tiddler["title"], "the engineer's draft names the engineer").toContain("by engineer");
+    await r.repo.shutdown();
+  });
+
   test("a document near the daemon's size answers within the work limit: timing and memory print", async () => {
     const r = rig();
     const pages = 600;
