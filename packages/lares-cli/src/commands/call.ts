@@ -570,6 +570,8 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     human: () => {
       // One title per line; named fields follow their title, tab-joined, so a shell cuts them.
       // Each line prints the address this terminal hands back: another wiki's titles carry its name.
+      const found = foundLine(last["visited"]);
+      if (found !== null) console.error(found);
       for (const title of addresses.length === titles.length ? addresses : titles) console.log(title);
       for (const entry of entries) {
         if (typeof entry.has === "string") { console.log(entry.has); continue; }
@@ -582,9 +584,27 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
       if (typeof last["next"] === "string" && last["next"] !== "") console.error(`${shown} of ${last["total"]} · next: after=${last["next"]}`);
       else console.error(`${shown} of ${last["total"]}`);
       if (typeof last["withheld"] === "number") console.error(`${last["withheld"]} withheld (titles that stay home, or records this face holds no read on)`);
+      for (const line of visitedLines(last["visited"])) console.error(line);
     },
   });
   return 0;
+}
+
+/** How many records each wiki answered, in the order its answers page; null where no wiki answered any. */
+export function foundLine(visited: unknown): string | null {
+  const found = (visited as { found?: { wiki: string; total: number }[] } | null | undefined)?.found ?? [];
+  return found.length === 0 ? null : `found ${found.map(({ wiki, total }) => `${total} in ${wiki}`).join(" · ")}`;
+}
+
+/** What an ask of many wikis reached, in words: how many it asked, each that failed, the locked faces, and what went unsearched. */
+export function visitedLines(visited: unknown): string[] {
+  if (typeof visited !== "object" || visited === null) return [];
+  const { asked, failed = [], locked = [], unsearched = [] } = visited as { asked?: number; failed?: { wiki: string; reason: string }[]; locked?: string[]; unsearched?: string[] };
+  return [
+    `asked ${asked} wiki${asked === 1 ? "" : "s"} · unsearched: the ${unsearched.join(", ")} layers`,
+    ...failed.map(({ wiki, reason }) => `failed ${wiki} · ${reason}`),
+    ...(locked.length > 0 ? [`locked, so unread: ${locked.join(", ")}`] : []),
+  ];
 }
 
 /** A dry answer (the Pentacle's band: mu=_0, _?, _!) prints whole: nothing landed, and every key reads beside the real decision. */

@@ -28,6 +28,19 @@ describe("an absolute title reads in the space its island word binds", () => {
     expect(foldAddressParams({ title: "lar://elsewhere/ha.ka.ba/x" }, islandBookOf({ labels: { elsewhere: "far-wiki" } }))).toEqual({ params: { title: "lar:///ha.ka.ba/x", recipe: "far-wiki" } });
   });
 
+  test("a wiki's card reads as its own title here, its realm and all; a slot beneath it and a place address fold as ever", () => {
+    const book = islandBookOf({ labels: { "forge:notes": "notes" } }), reach = { book, faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: [] } };
+    for (const card of ["lar:///ha.ka.ba/wikis/notes", "forge:lar:///ha.ka.ba/wikis/notes", "engineer:lar:///ha.ka.ba/wikis/daemon"]) {
+      expect(foldAddressParams({ title: card }, book, reach), card).toEqual({ params: { title: card } });
+      expect(addressOf(card, "notes", reach), card).toBe(card);
+    }
+    expect(foldAddressParams({ title: "engineer:lar:///ha.ka.ba/wikis/notes/working" }, book, reach)).toMatchObject({ visit: "engineer" });
+    const leaving = { ...reach, visits: { self: 0, lit: {}, dark: ["engineer"] }, leaving: true };
+    expect(foldAddressParams({ title: "engineer:lar:///ha.ka.ba/wikis/notes" }, book, leaving), "a dark face's card leaves no page").toEqual({ params: { title: "engineer:lar:///ha.ka.ba/wikis/notes" } });
+    expect(foldAddressParams({ title: "engineer:lar:///ha.ka.ba/x" }, book, leaving), "CONTROL: its page does").toMatchObject({ visit: "engineer", dark: true });
+    expect(foldAddressParams({ title: "forge:lar://notes/ha.ka.ba/x" }, book, reach).params).toEqual({ title: "lar:///ha.ka.ba/x", recipe: "notes" });
+  });
+
   test("the handle book reads through who@", () => {
     const book = islandBookOfRecords([{ title: islandLabelTitle("kaimana", "kwln"), owner: "kaimana", slug: "kwln", petname: "kwln-home", who: "kaimana" }]);
     expect(foldAddressParams({ title: `lar://kaimana@kwln/${STREAM}` }, book)).toEqual({ params: { title: HOSTLESS, recipe: "kwln" } });

@@ -29,6 +29,7 @@
  * THE FOLD READS BACKWARDS TOO (Build G): `addressOf` spells a record's local title as the reader would speak it, and
  * `spokenParams` spells a bound call that way for a cure. What either prints, `foldAddressParams` folds back to the same record.
  */
+import { wikiCardOf } from "./lar-uris.js";
 import { carriedRef, qualifiedLarText, readQualifiedLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
 
@@ -107,6 +108,9 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   const title = params["title"];
   if (typeof title !== "string") return { params: { ...params } };
   const said = title.trim();
+  // A WIKI'S CARD STANDS HERE, under its realm's word (`forge:lar:///ha.ka.ba/wikis/notes`): the title names a card in the reader's own
+  // wiki, so it keeps its bytes and never folds into the realm it names. `forge:lar://notes/` goes in.
+  if (wikiCardOf(said) !== null) return { params: { ...params, title: said } };
   const opening = LAR_OPENING.exec(said);
   if (opening === null) return { params: { ...params } };
   const read = readQualifiedLar(said);
@@ -288,6 +292,8 @@ const fragmentOf = (title: string): string => encodeURIComponent(title).replace(
  * `<face>:lar://<wiki>/…` for a named wiki it seats the caller in; a spelling that folds back elsewhere answers null.
  */
 export function addressOf(title: string, space: string, reach: AddressReach, visited?: string): string | null {
+  // A wiki's card already spells the address that reads it, in whichever wiki it stands.
+  if (wikiCardOf(title) !== null) return title;
   const here = reach.here ?? DOOR_SPACE;
   // A VISIT TO A FACE'S NAMED WIKI answers under that wiki's word (`<face>:lar://notes/…`); its daemon wiki stays blank (`<face>:lar:///…`).
   const lands = (address: string): boolean => {

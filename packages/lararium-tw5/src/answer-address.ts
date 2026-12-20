@@ -57,6 +57,8 @@ function hasNamed(has: string, names: (name: string) => string | null): string {
  */
 export function addressedAnswer(answer: Fields, plan: Pick<CallPlan, "address" | "params">, reach: AddressReach | null): Fields {
   if (answer["handler"] !== undefined) return answer;
+  // ONE ASK OF MANY WIKIS spells each record's address where it read it (`visited`), since its records rest in no one wiki.
+  if (isFields(answer["visited"])) return answer;
   const space = spaceOf(answer, plan);
   // ANOTHER LIT FACE ANSWERED (`visit: true`, its ordinal in `face`): its realm stands in front, and a face no pet name reaches leaves the title bare.
   const visited = reach !== null && answer["visit"] === true ? faceOfVisit(answer["face"], reach) : undefined;

@@ -30,6 +30,8 @@ describe("the line reader", () => {
 
   test("RED 2: [[…]] brackets a value with spaces; a token with no slash reads bare", () => {
     expect(tokenize("recipe/default asking/[[which road first?]] fresh")).toEqual(["recipe/default", "asking/which road first?", "fresh"]);
+    expect(tokenize("filter/[[[all[wikis]] :visit[search[boat]]]] match/[[two words]]"), "a filter with spaces rides whole").toEqual(["filter/[all[wikis]] :visit[search[boat]]", "match/two words"]);
+    expect(tokenize("asking/[[an [odd one]] next"), "an unbalanced value closes at the first ]]").toEqual(["asking/an [odd one", "next"]);
     expect(parseParams("recipe/default fresh ~ a line")).toEqual({ params: { recipe: "default" }, bare: ["fresh"], role: "a line" });
     expect(parseParams("~ only a line")).toEqual({ params: {}, bare: [], role: "only a line" });
   });

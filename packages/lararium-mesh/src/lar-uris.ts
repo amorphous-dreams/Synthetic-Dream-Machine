@@ -190,6 +190,22 @@ export function wikiUri(slug: string): string {
   return stableLarUri(`${WIKIS_SEGMENT}/${slug}`);
 }
 
+/** The tag every wiki's card carries: a stock `[tag[lar:///ha.ka.ba/wikis]]` lists them, and `[all[wikis]]` says the same thing shorter. */
+export const WIKI_CARD_TAG = stableLarUri(WIKIS_SEGMENT);
+
+const WIKI_CARD = new RegExp(`^(?:([a-z][a-z0-9-]*):)?lar:///ha\\.ka\\.ba/${WIKIS_SEGMENT}/([a-z0-9][a-z0-9-]*)$`);
+
+/** The title a wiki's card wears: its realm in front, so two realms' `notes` stand as two cards. The card tells ABOUT the wiki. */
+export function wikiCardTitle(realm: string, slug: string): string {
+  return `${realm}:${wikiUri(slug)}`;
+}
+
+/** Read a wiki card's title apart, or null. A hostless one names no realm: the reader's own house decides which wiki it means. */
+export function wikiCardOf(title: string): { readonly realm: string | null; readonly slug: string } | null {
+  const m = WIKI_CARD.exec(title.trim());
+  return m ? { realm: m[1] ?? null, slug: m[2]! } : null;
+}
+
 /** Mint the canonical URI of a content-addressed ARTIFACT — the /ipfs/ plane. The name
  *  IS the content hash, so it never changes; a frozen blob answers to it forever, and the
  *  oracle-plane `cid:` pointer (the /ipns/ plane) names which cid stands current. Per lar: law
