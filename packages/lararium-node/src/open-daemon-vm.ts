@@ -20,7 +20,7 @@
 
 import { daemonDiskMirrors } from "./bag-paths.js";
 import { daemonBagsDir, loadLaresConfig, tempProjectionConsented } from "./lares-config.js";
-import { parseAutomergeUrl } from "@automerge/automerge-repo";
+import { parseAutomergeUrl } from "@lararium/mesh/automerge-repo";
 import { type Repo, type AutomergeUrl, type DocHandle } from "@lararium/mesh/automerge";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type WikiRecipe, wikiSlotUri } from "@lararium/mesh/wiki-recipe";

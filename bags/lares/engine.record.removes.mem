@@ -35,6 +35,7 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 <<has entity=`example` name=`a-family` params=`title/lar:///ha.ka.ba/memory/x family/true ~ a meme root and its slots, one change`>>
 <<has entity=`example` name=`reveal` params=`title/[[Room 4]] way/reveal ~ drop my copy; the layer beneath surfaces`>>
 <<has entity=`example` name=`kapae` params=`title/[[Room 4]] way/kapae ~ hide the title; the layers beneath keep theirs`>>
+<<has entity=`example` name=`a-leave-delete` params=`title/[[<face>:lar:///ha.ka.ba/memory/note]] base/<hash> ~ another face's realm in the address: the record leaves that face's working layer at once, kept under a tombstone as at home; a stale base refuses by name and removes nothing; a locked face answers owed and acts when it lights`>>
 <<has entity=`example` name=`one-bag` params=`title/[[Old Note]] bag/notes because/custody ~ that one bag's record leaves through its store`>>
 ```
 
@@ -151,6 +152,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;v3IyJT3l_ajr3h6e5ez3PlC8c2YNrWw6WZGCwe-4xYA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;aXji8CD-3boD7bdODl690l6rMh4GOE8YBQ2LlVcF9qo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

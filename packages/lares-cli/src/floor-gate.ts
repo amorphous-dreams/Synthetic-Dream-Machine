@@ -462,7 +462,7 @@ export function liveHouse(bin: readonly string[] = [process.execPath, process.ar
   };
   return {
     async put(title, fields, opts) {
-      const r = await call(["put", `title=${title}`, `recipe=${FLOOR_RECIPE}`, `fields=${JSON.stringify(fields)}`, ...(opts?.create ? ["create=true"] : [])]);
+      const r = await call(["put", `title=${wikiTitle(FLOOR_RECIPE, title)}`, `fields=${JSON.stringify(fields)}`, ...(opts?.create ? ["create=true"] : [])]);
       const said = json(r.out);
       return said?.ok === true ? true : said?.error?.code === "queued" ? "queued" : false;
     },

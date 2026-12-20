@@ -222,5 +222,5 @@ test("RED: a push to a gated branch is no lane: the scope answers canon from the
   // The aside answer rides the scope job's `outputs:` off the event and the ref alone, never off the diff.
   const ci = workflow("ci.yml");
   const block = ci.slice(ci.search(/^  scope:\n/m)).split(/^  quick:\n/m)[0];
-  assert.match(block, /^ {6}aside: \$\{\{ github\.event_name == 'push' && startsWith\(github\.ref, 'refs\/heads\/gate-proof\/'\) \}\}$/m);
+  assert.match(block, /^ {6}aside: \$\{\{ github\.event_name == 'push' && \(github\.ref == 'refs\/heads\/develop' \|\| startsWith\(github\.ref, 'refs\/heads\/gate-proof\/'\)\) \}\}$/m);
 });

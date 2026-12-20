@@ -17,6 +17,7 @@ import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { DAEMON_BAG_ID, isBagId, wikiUri } from "./lar-uris.js";
 import { isFaceScopedBag } from "./persona-scope.js";
 import { WIKI_SLOT_KINDS, wikiSlotUri, type WikiSlotKind } from "./wiki-recipe.js";
+import { documentIdOfUrl } from "./document-id.js";
 
 /** The mount one wiki island serves: its slug and every bag its recipe lays (`expandRecipe`). */
 export interface WikiIslandMount {
@@ -43,9 +44,6 @@ export function wikiIslandWithholds(mount: WikiIslandMount, bagId: string | null
   return bagId === DAEMON_BAG_ID || isFaceScopedBag(bagId);
 }
 
-const documentIdOf = (url: string | null | undefined): string | null =>
-  typeof url === "string" && url.startsWith("automerge:") ? url.slice("automerge:".length) : null;
-
 /**
  * The bag the vessel files a document under, by every name it holds: the slot documents its resolvers named, each further
  * pair the vessel names (`named`: its mounted layers), and the catalog's tiddlers. Null: the vessel files it under no bag.
@@ -59,7 +57,7 @@ export function vesselDocBags(input: {
     for (const [bagId, docs] of input.slotDocs) if (docs.has(documentId)) return bagId;
     for (const [bagId, id] of input.named?.() ?? []) if (id === documentId) return bagId;
     for (const [title, tiddler] of Object.entries(input.catalog?.()?.tiddlers ?? {})) {
-      if (isBagId(title) && documentIdOf(tiddlerText(tiddler)) === documentId) return title;
+      if (isBagId(title) && documentIdOfUrl(tiddlerText(tiddler)) === documentId) return title;
     }
     return null;
   };

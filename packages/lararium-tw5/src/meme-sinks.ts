@@ -46,14 +46,15 @@ export function storeMemeSink(
       if (!rec || rec.meta?.deleted) return undefined;
       return rec.tiddler as unknown as TiddlerFields;
     },
-    land: async (fields) => {
+    ...(typeof store.headsWhere === "function" ? { headsWhere: (title: string, matches: (fields: Record<string, unknown>) => boolean) => store.headsWhere!(title, matches) } : {}),
+    land: async (fields, writtenOn) => {
       const title = String(fields.title);
       const base = baseOf ? await baseOf(title) : null;
       const record: LarTiddlerRecord = {
         tiddler: { ...(fields as Record<string, unknown>), title },
         meta: base !== null ? { [OVERRIDE_BASE_META]: base } : {},
       };
-      return store.put(record, origin, { bag });
+      return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}) });
     },
     tombstone: (title) => store.tombstone(title, origin),
     // ONE CHANGE where the bag's document writes atomically; member by member where it cannot.

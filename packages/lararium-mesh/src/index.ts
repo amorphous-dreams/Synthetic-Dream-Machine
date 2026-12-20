@@ -25,12 +25,14 @@
  *     the same `lar-uris` namespace constants alongside it.
  */
 
-export { automergeLoad, automergeSave, automergeInit, automergeChange, getHeads } from "./automerge.js";
+export { automergeLoad, automergeSave, automergeInit, automergeChange, automergeFrom, automergeFree, getHeads, hasHeads } from "./automerge.js";
+export { decodeHeads, documentIdIn, interpretAsDocumentId, isValidAutomergeUrl, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "./automerge-repo.js";
 export type { Heads, AutomergeDoc, Repo, DocHandle, AutomergeUrl, StorageAdapterInterface } from "./automerge.js";
 export * from "./base-doc.js";
 export * from "./stored-value.js";
 export * from "./stored-record.js";
 export * from "./catalog-entry.js";
+export * from "./document-id.js";
 export * from "./floor-manifest.js";
 export * from "./floor-envelope.js";
 export * from "./floor-overlay.js";

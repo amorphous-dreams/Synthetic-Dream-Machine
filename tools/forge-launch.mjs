@@ -139,17 +139,44 @@ export function liveGitChildren(pid = process.pid, { read = (path) => readFileSy
 }
 
 const drainWaiters = [];
-/**
- * Settles once this image holds no mirror lock and runs no git child: the only moment an execve leaves no hold behind it (the next
- * image would read its own pid alive) and no git child unreaped (the next image never waits on the pids the last one spawned, so
- * each turns `<defunct>`). The last release wakes it; the pace re-reads the kernel's children, since a child's end raises no event
- * this image can hear across every spawner. It decides nothing by elapsed time.
- */
-export async function mirrorHoldsDrain({ paceMs = 1_000, children = liveGitChildren } = {}) {
+/** Read each direct child, including zombies until libuv has reaped them. */
+export function childProcesses(pid = process.pid, { read = (path) => readFileSync(path, "utf8"), list = (path) => readdirSync(path) } = {}) {
+  const found = new Map();
+  let tasks = []; try { tasks = list(`/proc/${pid}/task`); } catch { return []; }
+  for (const tid of tasks) {
+    let words; try { words = read(`/proc/${pid}/task/${tid}/children`); } catch { continue; }
+    for (const child of words.trim().split(/\s+/).filter(Boolean)) {
+      try {
+        const stat = read(`/proc/${child}/stat`), end = stat.lastIndexOf(")"), fields = stat.slice(end + 2).split(" ");
+        let command; try { command = read(`/proc/${child}/cmdline`).replace(/\0/g, " ").trim(); } catch { /* exited */ }
+        found.set(Number(child), { pid: Number(child), start: fields[19], command: command || stat.slice(stat.indexOf("(") + 1, end) });
+      } catch { /* reaped between reads */ }
+    }
+  }
+  return [...found.values()];
+}
+/** Wait for locks and direct children, allowing a named child through after repeated observations. */
+export async function mirrorHoldsDrain({ paceMs = 1_000, children = childProcesses, maxChildLooks = 30, say = (line) => console.error(line) } = {}) {
+  const counts = new Map(), passed = new Set();
   for (;;) {
-    if (heldHere.size === 0 && children().length === 0) return;
+    const current = children();
+    const present = new Set(current.map(child => `${child.pid}:${child.start}`));
+    for (const key of counts.keys()) if (!present.has(key)) counts.delete(key);
+    let pending = false;
+    for (const child of current) {
+      const key = `${child.pid}:${child.start}`;
+      if (passed.has(key)) continue;
+      const count = (counts.get(key) ?? 0) + 1; counts.set(key, count);
+      if (count >= maxChildLooks) { passed.add(key); say(`forge-drain: passing child pid ${child.pid} command ${JSON.stringify(child.command)}`); }
+      else pending = true;
+    }
+    if (heldHere.size === 0 && !pending) return;
     // clockless: E — the last lock release wakes the drain; the pace only re-reads the kernel's children.
-    await new Promise((resolve) => { const pace = setTimeout(resolve, paceMs); drainWaiters.push(() => { clearTimeout(pace); resolve(); }); });
+    await new Promise((resolve) => {
+      const done = () => { clearTimeout(pace); const i = drainWaiters.indexOf(done); if (i >= 0) drainWaiters.splice(i, 1); resolve(); };
+      // clockless: E — the pace triggers another child observation; the count decides.
+      const pace = setTimeout(done, paceMs); drainWaiters.push(done);
+    });
   }
 }
 
@@ -691,7 +718,7 @@ export const residueUnset = (fields) => (fields?.breath === "om" || fields?.brea
 /** The `lares put` args one breath answer takes: its fields, and the residue it burns. Pure. */
 export const answerPutArgs = (title, recipe, fields) => {
   const unset = residueUnset(fields);
-  return ["put", `title=${title}`, `recipe=${recipe}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(",")}`] : [])];
+  return ["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(",")}`] : [])];
 };
 
 /** Every `.tid` beneath a shore dir, walked in name order (a stream's path may run deeper than one segment). */
@@ -799,7 +826,7 @@ export const foldingHere = (at, head, mirror) => trunkFolds(at, head, {
   runs: forgeRuns, folds: foldHands(),
   contains: containsOver(mirror, () => withMirrorLock(mirror, () => exec("git", ["-C", mirror, "fetch", "-q", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]))),
 });
-export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOfOrigin((await mirrorPath()).origin), read: wikiRead = forgeRecord, put = (title, fields) => exec("lares", ["put", `title=${title}`, `recipe=${FORGE_WIKI}`, `fields=${JSON.stringify(fields)}`]), folding = foldingHere, sleep, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOfOrigin((await mirrorPath()).origin), read: wikiRead = forgeRecord, put = (title, fields) => exec("lares", ["put", `title=${wikiTitle(FORGE_WIKI, title)}`, `fields=${JSON.stringify(fields)}`]), folding = foldingHere, sleep, say = (line) => console.log(`forge: ${line}`) } = {}) {
   // A trunk-fact read that meets a stood-down house waits it out (forge-config.mjs `waitsThroughRestand`), so the hearing resumes
   // once the wiki reads; a refusal of any other kind still names itself below.
   const read = readsThroughRestand(wikiRead, { who: "the trunk hearing", sleep, say });
@@ -920,7 +947,7 @@ export function superviseWake(open, put, { hold, start = fork, script = join(HER
       try { await put(open.title, { breath: "refused", refused: "forge-supervisor-failed", why: String(why) }); }
       finally { finish(); }
     };
-    try { child = start(script, [], { detached: true, stdio: ["ignore", "inherit", "inherit", "ipc"] }); }
+    try { child = start(script, ["--bridge"], { detached: true, stdio: ["ignore", "inherit", "inherit", "ipc"] }); }
     catch (error) { void failed(error.message); return; }
     child.on("message", (message) => { if (message?.ready === true && !settled && !failing) { child.disconnect(); child.unref(); finish(); } });
     child.once("error", (error) => void failed(error.message));
@@ -1157,7 +1184,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
         return cutPin(head, { mirror, lock: (work) => withMirrorLock(mirror, work), provision: async (at) => { const { args, env } = provisionInvocation(at, "bench/forge-pin"); await exec(process.execPath, args, { env, maxBuffer: 64 * 1024 * 1024 }); } });
       },
       // THE RE-EXEC WAITS FOR QUIET: the sweep's fetches and reaps take the mirror lock outside any act's hold, so the execve waits
-      // until no lock and no git child stands (`mirrorHoldsDrain`) and fires in the same tick it reads quiet.
+      // until locks release and children finish or reach their counted limit, then fires in the same tick.
       exec: async (next) => { await mirrorHoldsDrain(); process.execve(process.execPath, [process.execPath, join(next, "tools", "forge-launch.mjs")], pinEnv(next)); },
     });
     // A checkout boot takes no ask until its first hearing settles (the pin re-execs, or refuses and the forge runs on unpinned).

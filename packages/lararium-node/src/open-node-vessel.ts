@@ -25,23 +25,8 @@ import { WardRefused } from "@lararium/mesh/ward-slots";
 import { wornAtOf } from "@lararium/mesh/sealed-doc-store";
 import { bootWait } from "@lararium/mesh/boot-wait";
 import { answerStore } from "@lararium/mesh/answer-home";
-import {
-  composeSealedRest,
-  heldFateLine,
-  refusedFateLine,
-  standDownLine,
-  restOwedWatch,
-  type RestOwed,
-  clearRosterOf,
-  watchCatalogNames,
-  docStorePortCell,
-  documentIdOfUrl,
-  mountedDocumentId,
-  sealedBagMap,
-  vesselDocStoreDoor,
-  DOCSTORE_SEAL_VERB,
-  type SealedBag,
-} from "@lararium/mesh/sealed-rest";
+import { composeSealedRest, heldFateLine, refusedFateLine, standDownLine, restOwedWatch, type RestOwed, clearRosterOf, watchCatalogNames, docStorePortCell, mountedDocumentId, sealedBagMap, vesselDocStoreDoor, DOCSTORE_SEAL_VERB, type SealedBag } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { compactingStorage } from "@lararium/mesh/compacting-storage";
 import { standingSessionSeat, type BookedSession } from "@lararium/mesh/session-sign-book";
 import {
@@ -62,7 +47,7 @@ import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
 import { wikiIslandWithholds, vesselDocBags, type WikiIslandMount } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
-import * as A from "@automerge/automerge";
+import { automergeFree, automergeInit, automergeSave, type AutomergeDoc } from "@lararium/mesh/automerge";
 import { watchCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
 import { awaitCallHeads, type HeadsEnded } from "./call-heads.js";
 import { seatNodeCallScope } from "./node-call-scope.js";
@@ -90,7 +75,8 @@ import { basename, dirname, join, relative, resolve as resolvePath, sep } from "
 import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { DocHandle, AutomergeUrl, DocumentId, PeerId } from "@automerge/automerge-repo";
-import { Repo, interpretAsDocumentId }  from "@automerge/automerge-repo";
+import { Repo }                         from "@automerge/automerge-repo";
+import { interpretAsDocumentId }         from "@lararium/mesh/automerge-repo";
 import { nodeFateStorage } from "./vessel-fate-storage.js";
 import { claimStore, type StoreClaim } from "./owned-store.js";
 import { NodeWSServerAdapter }          from "@automerge/automerge-repo-network-websocket";
@@ -102,6 +88,7 @@ import type { CompositeStore } from "@lararium/mesh/composite-store";
 import type { DiskMirrorGrant } from "@lararium/mesh/vessel-island-pool-core-door";
 import { emptyLarDoc, tiddlerText, ENGINE_CORE_ID } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { nameInCatalog } from "@lararium/mesh/catalog-entry";
 import { plainRecord, plainRecordOrNull } from "@lararium/mesh/stored-value";
 import {
   LARARIUM_DOC_URI,
@@ -209,7 +196,7 @@ import { hermLandings } from "./herm-landings.js";
 import { isBagId } from "@lararium/mesh/lar-uris";
 import { peerArrivals } from "@lararium/mesh/peer-arrivals";
 import { admitGatePinDigest } from "@lararium/mesh/admit-gate-pin";
-import { ownEntry, plainField } from "@lararium/mesh/stored-value";
+import { ownEntry } from "@lararium/mesh/stored-value";
 import { CATALOG_ENTRY_TIER_FIELD } from "@lararium/mesh/catalog-view";
 import {
   SHARE_CONFIG_FILE,
@@ -1455,7 +1442,7 @@ async function prepareNodeBootOn(
   const docStorePort = docStorePortCell(async (bagId) => {
     const documentId = sealedDocOf(bagId);
     const handle = documentId ? (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId] : undefined;
-    return handle?.isReady() ? A.save(handle.doc() as A.Doc<unknown>) : null;
+    return handle?.isReady() ? automergeSave(handle.doc() as AutomergeDoc<unknown>) : null;
   }, {
     onSlot: onSlotNamed,
     // THE ISLAND'S DOOR STANDS (`docstore:answering`): the map re-reads and the standing session's waiting saves seal, once.
@@ -1881,7 +1868,7 @@ async function prepareNodeBootOn(
     storage: compactingStorage(wire.storage, {
       liveDoc: (documentId) => {
         const handle = (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId];
-        return handle?.isReady() ? handle.doc() as A.Doc<unknown> : null;
+        return handle?.isReady() ? handle.doc() as AutomergeDoc<unknown> : null;
       },
       onFault: (documentId, error) => console.warn(`[lararium] compaction of ${documentId} faulted; its chunks stay at rest: ${error instanceof Error ? error.message : String(error)}`),
     }),
@@ -1985,9 +1972,9 @@ async function prepareNodeBootOn(
   // since its previous high water; the ledger names what raised it between (other loads, saves, folds, the sealed road's side
   // reads), act by act, and `bag-load-measure` reads it. One per isolate: a ledger already seated keeps its seat.
   // Between the acts, each engine call that grows the memory names itself and its callers.
-  const stepProbe = A.init<unknown>();
+  const stepProbe = automergeInit<unknown>();
   seatEngineStepWatch(stepProbe, (line) => console.warn(`[lararium] ${line}`));
-  A.free(stepProbe);
+  automergeFree(stepProbe);
   markRepoStorageActs(repo);
   const loadBill = loadBillBook({ place: billPlace, log: (line) => console.warn(line) });
   // THE BOOT METER (`watchDocumentLoads`): a load pays for its document's whole history at its peak, and the heaviest load sets
@@ -2144,9 +2131,7 @@ async function prepareNodeBootOn(
   // before can be a lie, and a lie here reads as a corrupt vessel.
   const blankCatalog = async (): Promise<DocHandle<LarDoc>> => {
     const h = repo.create<LarDoc>(emptyLarDoc());
-    h.change((doc) => {
-      doc.tiddlers[CATALOG_DOC_URI] = storedLarRecord(CATALOG_DOC_URI, { text: h.url }, "lararium-seed");
-    });
+    nameInCatalog(h, CATALOG_DOC_URI, h.url, {}, "lararium-seed");
     await repo.flush();
     try { mkdirSync(storageDir, { recursive: true }); writeFileSync(catalogUrlFile, h.url, "utf8"); } catch { /* quota */ }
     return h;
@@ -4269,11 +4254,7 @@ async function prepareNodeBootOn(
       // THE DECLARED TIER RIDES THE ENTRY: a bag whose own declaration reads `public` stamps `cap-tier = public`, which routes
       // its entry onto the floor catalog (a public book a herm lists); any other tier stamps nothing and the entry stays the face's.
       const tier = !privateSynced && bagTierOfEntry(bagId) === "public" ? "public" : null;
-      const standing = ownEntry(into.doc()?.tiddlers, bagId);
-      if (tiddlerText(standing) === url && (plainField(standing, CATALOG_ENTRY_TIER_FIELD) ?? null) === tier && (plainField(standing, "kind") === "private-synced") === privateSynced) return;
-      into.change((doc) => {
-        doc.tiddlers[bagId] = storedLarRecord(bagId, { text: url, kind: privateSynced ? "private-synced" : "registry", ...(tier ? { [CATALOG_ENTRY_TIER_FIELD]: tier } : {}) }, "vessel-boot");
-      });
+      nameInCatalog(into, bagId, url, { kind: privateSynced ? "private-synced" : "registry", [CATALOG_ENTRY_TIER_FIELD]: tier }, "vessel-boot");
     };
     const registerInCatalog = registerInCatalogOf(personaGroupId);
     // EACH FACE'S SELVES RECORD lands its entry in that face's own catalog, the first time this Repo stands it.
@@ -6470,7 +6451,7 @@ async function prepareNodeBootOn(
     // THE DOCUMENT CENSUS reads this vessel's own stores, read-only: the pointers this composition reads back, the roles
     // it knows its documents by, and the sealed rest under the worn session for a sealed document no handle holds.
     docCensus: () => {
-      const idOf = (url: string | null | undefined): string | null => (url ? url.replace(/^automerge:/, "").split("#")[0]! : null);
+      const idOf = (url: string | null | undefined): string | null => documentIdOfUrl(url);
       const daemonId = idOf(bootstrap?.daemonUrl);
       const roles = new Map<string, string>();
       const catalogId = idOf(catalogHandle.url)!;

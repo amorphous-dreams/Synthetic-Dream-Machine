@@ -933,10 +933,6 @@ export function rebindWorkingLayer(composite: CompositeStore, bagId: string, sto
   return true;
 }
 
-/** A catalog record's document id (`automerge:<id>`), or null. */
-export function documentIdOfUrl(url: string | null | undefined): string | null {
-  return typeof url === "string" && url.startsWith("automerge:") ? url.slice("automerge:".length) : null;
-}
 
 // ── The rest ask (V2) ─────────────────────────────────────────────────────────────────────────────
 /** A rest ask that refused, by name: the vessel's own refusal (`REST_ASK_REFUSALS`), an answer that carries no reading

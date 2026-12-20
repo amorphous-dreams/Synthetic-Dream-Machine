@@ -400,7 +400,7 @@ export async function standVessel() {
   const seed = async (only = null, softAll = false) => {
     for (const r of SEED_RECORDS) {
       if (only !== null && !only(r)) continue;
-      const argv = ["put", `title=${r.title}`, "recipe=default", "create=true", `text=${r.text}`, ...(r.tag ? [`tag-add=${r.tag}`] : []), ...(r.face ? [`face=${r.face}`] : []), "json=true"];
+      const argv = ["put", `title=${r.title}`, "create=true", `text=${r.text}`, ...(r.tag ? [`tag-add=${r.tag}`] : []), ...(r.face ? [`face=${r.face}`] : []), "json=true"];
       const done = await runChild(process.execPath, wardArgs(...argv), { cwd, env: isolatedEnv(process.env, root, port) });
       const env = envelopeOf(done.stdout);
       if (env?.ok === true) continue;

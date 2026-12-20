@@ -200,7 +200,7 @@ def test_a_write_the_vessel_answers_owed_raises_owed_with_the_band_never_ok(daem
     daemon.rest = _OWED
     daemon.output = {"recipe": "lares", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"]}
     with pytest.raises(uds.LaresVerbError, match=r"^owed: .*2hUgpNYoRGAk.*save-unsealed") as put:
-        t["put"](title="T", recipe="lares", text="x")
+        t["put"](title="lar://lares/#T", text="x")
     assert put.value.refusal == "owed"
     assert '"band":"owed"' in str(put.value) and '"decision":"put"' in str(put.value)
     daemon.output = {"recipe": "lares", "title": "T", "decision": "removed", "tombstoned": ["T"]}
@@ -209,7 +209,7 @@ def test_a_write_the_vessel_answers_owed_raises_owed_with_the_band_never_ok(daem
     assert deleted.value.refusal == "owed"
     daemon.rest = None
     daemon.output = {"recipe": "lares", "title": "T", "decision": "put", "hash": "sha256-new", "changed": ["text"]}
-    assert t["put"](title="T", recipe="lares", text="x")["decision"] == "put"
+    assert t["put"](title="lar://lares/#T", text="x")["decision"] == "put"
 
 
 def test_an_act_the_vessel_answers_owed_raises_owed_at_the_session_door(monkeypatch, tmp_path_factory):
@@ -268,7 +268,7 @@ def test_house_refusals_cross_the_seat_in_their_own_words(daemon):
     # put, a malformed filter, a face with no reach, each in the house's words and never as a bare crash line.
     mcp = _mcp()
     for refusal, name, args in (
-        ("family-carriage-derives: \"lar:///t/x\" stands as a meme root and this put moves `type`", "put", {"title": "lar:///t/x", "recipe": "default", "fields": {"type": "text/plain"}}),
+        ("family-carriage-derives: \"lar:///t/x\" stands as a meme root and this put moves `type`", "put", {"title": "lar:///t/x", "fields": {"type": "text/plain"}}),
         ("filter-malformed: Missing ] in filter expression (in \"[tag[x\")", "get", {"filter": "[tag[x"}),
         ("cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required (no-grant)", "act", {"address": ENGINE_ACTS["wiki_status"], "args": {"recipe": "default"}}),
         ("wiki-unreached: wiki-filter — no wiki \"elsewhere\" this face reaches", "get", {"title": "lar://elsewhere/", "filter": "[tag[x]]"}),
@@ -333,16 +333,16 @@ def test_every_write_shape_rides_as_named_params_on_the_one_put(daemon):
     # given, and the vessel binds it against the carrier's #/takes.
     t = _tools()
     daemon.output = {"recipe": "default", "title": "Ledger", "decision": "put", "hash": "sha256:2"}
-    t["put"](title="Ledger", recipe="default", append="a dated note", create=True)
-    assert daemon.wire() == call_line("put", {"title": "Ledger", "recipe": "default", "append": "a dated note", "create": True})
-    t["put"](title="lar:///t/x", recipe="default", base="sha256:1", params={"slot": "#/a", "replace": " the cat ", "with": " a dog"})
-    assert daemon.wire() == call_line("put", {"title": "lar:///t/x", "recipe": "default", "base": "sha256:1",
+    t["put"](title="Ledger", append="a dated note", create=True)
+    assert daemon.wire() == call_line("put", {"title": "Ledger", "append": "a dated note", "create": True})
+    t["put"](title="lar:///t/x", base="sha256:1", params={"slot": "#/a", "replace": " the cat ", "with": " a dog"})
+    assert daemon.wire() == call_line("put", {"title": "lar:///t/x", "base": "sha256:1",
                                               "slot": "#/a", "replace": " the cat ", "with": " a dog"})
-    t["put"](title="Note", recipe="default", fields={"status": "trued"}, params={"tag_add": "reviewed", "unset": ["priority"]})
-    assert daemon.wire() == call_line("put", {"title": "Note", "recipe": "default", "fields": {"status": "trued"},
+    t["put"](title="Note", fields={"status": "trued"}, params={"tag_add": "reviewed", "unset": ["priority"]})
+    assert daemon.wire() == call_line("put", {"title": "Note", "fields": {"status": "trued"},
                                               "tag-add": "reviewed", "unset": ["priority"]})
-    t["put"](title="Note", recipe="default", text="x", mu="pentacle")
-    assert daemon.wire() == call_line("put", {"title": "Note", "recipe": "default", "text": "x", "mu": "pentacle"})
+    t["put"](title="Note", text="x", mu="pentacle")
+    assert daemon.wire() == call_line("put", {"title": "Note", "text": "x", "mu": "pentacle"})
 
 
 def test_a_rename_rides_its_title_its_target_and_its_base(daemon):
@@ -379,9 +379,9 @@ def test_a_record_write_the_vessel_answers_unlanded_raises_by_name(daemon):
     error; the seat raises each by name with what the receipt says, and a landed receipt returns whole."""
     mcp = _mcp()
     for name, args, receipt in (
-        ("put", {"title": "T", "recipe": "default", "text": "x", "base": "sha256-old"},
+        ("put", {"title": "T", "text": "x", "base": "sha256-old"},
          {"has": "<<~ has name=`T` params=`decision/conflict`>>", "title": "T", "decision": "conflict", "hash": "sha256-live"}),
-        ("put", {"title": "T", "recipe": "default", "text": "x", "create": True},
+        ("put", {"title": "T", "text": "x", "create": True},
          {"has": "<<~ has name=`T` params=`decision/exists`>>", "title": "T", "decision": "exists", "hash": "sha256-live"}),
         ("delete", {"title": "lar:///t/x#/a", "recipe": "default"},
          {"has": "<<~ has name=`lar:///t/x#/a` params=`decision/refused`>>", "decision": "refused", "refusal": "tiddler-delete-in-a-family",
@@ -398,7 +398,7 @@ def test_a_record_write_the_vessel_answers_unlanded_raises_by_name(daemon):
             assert "sha256-live" in said
     # CONTROL: a landed receipt returns as the vessel wrote it.
     daemon.output = {"has": "<<~ has name=`T` params=`decision/put`>>", "title": "T", "decision": "put", "hash": "sha256-new"}
-    assert _tools()["put"](title="T", recipe="default", text="x")["decision"] == "put"
+    assert _tools()["put"](title="T", text="x")["decision"] == "put"
 
 
 def test_a_seat_act_walks_no_dry_path_its_code_never_walks(daemon):
@@ -462,7 +462,7 @@ def test_an_unlanded_write_raises_by_the_class_that_answered_through_act_too(dae
     assert is_error and "put-conflict: nothing landed" in said and "sha256-live" in said
     # CONTROL: a landed receipt through `act` returns whole.
     daemon.output = {**daemon.output, "decision": "put", "hash": "sha256-new"}
-    assert _tools()["act"](address="lar:///engine.record.puts", args={"title": "T", "text": "x", "recipe": "default"})["decision"] == "put"
+    assert _tools()["act"](address="lar:///engine.record.puts", args={"title": "T", "text": "x"})["decision"] == "put"
 
 
 def test_the_one_get_carries_the_dials_and_its_lenses_first_class_on_the_seat(daemon):

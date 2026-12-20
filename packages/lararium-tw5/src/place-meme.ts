@@ -67,8 +67,10 @@ export interface MemeSink {
   titles(): MaybePromise<readonly string[]>;
   /** The fields under one title, or undefined. */
   read(title: string): MaybePromise<TiddlerFields | undefined>;
-  /** Land one record (create or replace under its title). */
-  land(fields: TiddlerFields): MaybePromise<void>;
+  /** Land one record (create or replace under its title); `base` names the heads the writer's words stand on, so a page that moved since merges or shards by the store's own road. */
+  land(fields: TiddlerFields, base?: readonly string[]): MaybePromise<void>;
+  /** Where the holder keeps history: the heads (and the fields) at which the title read as `matches` says, or null. */
+  headsWhere?(title: string, matches: (fields: Record<string, unknown>) => boolean): Promise<{ readonly heads: readonly string[]; readonly fields: Record<string, unknown> } | null>;
   /** Remove one title. */
   tombstone(title: string): MaybePromise<void>;
   /**

@@ -4,7 +4,7 @@ import * as A from "@automerge/automerge";
 import { generateAutomergeUrl, parseAutomergeUrl, type AutomergeUrl, type DocHandle, type DocumentId, type Repo } from "@automerge/automerge-repo";
 import { emptyLarDoc, tiddlerText, type LarDoc } from "./base-doc.js";
 import { daemonCanonTitle } from "./device-daemon-docs.js";
-import { storedLarRecord } from "./stored-record.js";
+import { nameInCatalog } from "./catalog-entry.js";
 import { ownEntry } from "./stored-value.js";
 import { daemonFaceCanonBag } from "./wiki-recipe.js";
 
@@ -43,8 +43,6 @@ export async function standFaceDaemonCanon(opts: {
   const documentId = parseAutomergeUrl(generateAutomergeUrl()).documentId;
   opts.beforeFirstByte?.(bagId, documentId);
   const handle = opts.repo.import<LarDoc>(A.save(A.from(emptyLarDoc() as unknown as Record<string, unknown>)), { docId: documentId as DocumentId });
-  opts.state.change((doc) => {
-    doc.tiddlers[title] = storedLarRecord(title, { text: handle.url, kind: "registry" }, "daemon-face-canon");
-  });
+  nameInCatalog(opts.state, title, handle.url, { kind: "registry" }, "daemon-face-canon");
   return { bagId, url: handle.url, documentId };
 }

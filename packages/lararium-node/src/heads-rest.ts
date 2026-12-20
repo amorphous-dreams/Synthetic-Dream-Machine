@@ -8,7 +8,7 @@
  *
  * Canon: lar:///ha.ka.ba/lararium/mesh/sealed-store#/owed
  */
-import * as A from "@automerge/automerge";
+import { hasHeads, type AutomergeDoc } from "@lararium/mesh/automerge";
 import type { StorageAdapterInterface } from "@automerge/automerge-repo";
 import { isMainThread, parentPort } from "node:worker_threads";
 import { headsRestAt, vesselHeadsAsker, type HeadsRestReading } from "@lararium/mesh/sealed-rest";
@@ -21,7 +21,7 @@ export function repoHeadsRestAt(
   return headsRestAt({
     holds: (documentId, heads) => {
       const handle = repo.handles[documentId] as { isReady(): boolean; doc(): unknown } | undefined;
-      try { return handle?.isReady() === true && A.hasHeads(handle.doc() as A.Doc<unknown>, [...heads]); } catch { return false; }
+      try { return handle?.isReady() === true && hasHeads(handle.doc() as AutomergeDoc<unknown>, [...heads]); } catch { return false; }
     },
     flush: (documentId) => repo.flush([documentId as never]),
     waiting,

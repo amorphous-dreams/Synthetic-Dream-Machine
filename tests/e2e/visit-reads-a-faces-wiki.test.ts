@@ -7,7 +7,7 @@
  *
  *   V1  `get title=lar://engineer@notes/<path>` and `get title=engineer:lar://notes/<path>` both return B's words and print the
  *       address `engineer:lar://notes/<path>`; that printed address reads the same record back
- *   V2  a `put` through that address lands in the engineer's wiki (the engineer reads it back, the steward named as who left it); a `delete` through it refuses `cross-face-write-refused`; a wiki the engineer holds no seat in refuses by its name
+ *   V2  a `put` through that address lands in the engineer's wiki (the engineer reads it back, the steward named as who left it); a `delete` through it removes the page the same way; a wiki the engineer holds no seat in refuses by its name
  *   V3  the daemon stops and restarts over the same root; wearing B reads the same page with the same words, and wearing A visits again
  *
  * THE SEAT NEEDS A PERSON'S HAND: the household landing rides `share-set`, which runs on a real terminal or at the glass and refuses
@@ -93,7 +93,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     await wear(1);
     const status = await lar.cli(["wiki", "status", `recipe=${SLUG}`, "json=false"]);
     say("h1 wiki status notes", status);
-    const put = await lar.cli(["put", `title=lar:///${PAGE}`, `recipe=${SLUG}`, "create=true", `text=${WORDS}`, "json=false"]);
+    const put = await lar.cli(["put", `title=${wikiTitle(SLUG, `lar:///${PAGE}`)}`, "create=true", `text=${WORDS}`, "json=false"]);
     say("h1 put into notes", put);
     expect(put.code, said(put)).toBe(0);
     const own = await lar.cli(["get", `title=${wikiTitle(SLUG, `lar:///${PAGE}`)}`, "json=false"]);
@@ -119,7 +119,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
     expect(said(byRealm)).not.toContain("engineer@");
   }, 240_000);
 
-  test("V2: a put through that address lands in the engineer's wiki and the engineer reads it back naming the steward; a delete through it still refuses; a wiki the engineer holds no seat in refuses by its name", async (ctx) => {
+  test("V2: a put through that address lands in the engineer's wiki and the engineer reads it back naming the steward; a delete through it removes the page; a wiki the engineer holds no seat in refuses by its name", async (ctx) => {
     const LEFT = `${PAGE}-left`;
     const LEFT_WORDS = `left by the steward ${process.pid}`;
     if (!unattested) {
@@ -136,8 +136,13 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
       await wear(0);
       const gone = await lar.cli(["delete", `title=engineer:lar://${SLUG}/${LEFT}`, "json=false"]);
       say("h0 delete through the visit", gone);
-      expect(gone.code).not.toBe(0);
-      expect(said(gone)).toMatch(/cross-face-write-refused/);
+      expect(gone.code, said(gone)).toBe(0);
+      expect(said(gone)).toMatch(/landed/);
+      await wear(1);
+      const after = await lar.cli(["get", `title=lar://${SLUG}/${LEFT}`, "json=false"]);
+      say("h1 reads the page the steward deleted", after);
+      expect(said(after), "the delete took the page").not.toContain(LEFT_WORDS);
+      await wear(0);
     } else console.error("visit-reads-a-faces-wiki: V2's leave SKIPS where no hand attests the seat; the ghost refusal still runs.");
     const ghost = await visit(`engineer:lar://ghost/${PAGE}`);
     say("h0 get a wiki the engineer holds no seat in", ghost);

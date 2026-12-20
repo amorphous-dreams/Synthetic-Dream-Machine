@@ -27,7 +27,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/realm-bag-brief#/what-the-realm-holds
  */
 
-import { interpretAsDocumentId, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "@automerge/automerge-repo";
+import { interpretAsDocumentId, type Repo, type DocHandle, type AutomergeUrl, type DocumentId } from "@lararium/mesh/automerge-repo";
 import { materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";

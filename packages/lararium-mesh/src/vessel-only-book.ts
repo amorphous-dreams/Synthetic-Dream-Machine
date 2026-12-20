@@ -10,14 +10,15 @@
 import type { Repo } from "@automerge/automerge-repo";
 import { tiddlerText, type LarDoc } from "./base-doc.js";
 import { DAEMON_CANON_TITLE_ROOT, DAEMON_SLOT_TITLE_ROOT, FLOOR_REGISTRY_ROOT } from "./device-daemon-docs.js";
+import { documentIdOfUrl } from "./document-id.js";
 
 /** The documents the place's daemon document names as the FLOOR's own (`FLOOR_REGISTRY_ROOT`): each stays on this vessel. */
 export function floorOnlyDocIds(daemonDoc: LarDoc | null | undefined): Set<string> {
   const ids = new Set<string>();
   for (const [title, record] of Object.entries(daemonDoc?.tiddlers ?? {})) {
     if (!title.startsWith(FLOOR_REGISTRY_ROOT)) continue;
-    const url = tiddlerText(record);
-    if (url?.startsWith("automerge:") && url.length > 10) ids.add(url.slice(10));
+    const id = documentIdOfUrl(tiddlerText(record));
+    if (id) ids.add(id);
   }
   return ids;
 }
@@ -25,7 +26,7 @@ export function floorOnlyDocIds(daemonDoc: LarDoc | null | undefined): Set<strin
 /** The vessel state's own document and every device document its entries name (`daemon-slot/…`, `daemon-canon/…`): each stays on this vessel. */
 export function vesselOnlyDocIds(stateDoc: LarDoc | null | undefined, stateUrl: string | null): Set<string> {
   const ids = new Set<string>();
-  const addUrl = (url: string | null) => { if (url?.startsWith("automerge:") && url.length > 10) ids.add(url.slice(10)); };
+  const addUrl = (url: string | null) => { const id = documentIdOfUrl(url); if (id) ids.add(id); };
   addUrl(stateUrl);
   for (const [title, record] of Object.entries(stateDoc?.tiddlers ?? {})) {
     if (title.startsWith(DAEMON_SLOT_TITLE_ROOT) || title.startsWith(DAEMON_CANON_TITLE_ROOT)) addUrl(tiddlerText(record));

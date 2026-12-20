@@ -590,14 +590,15 @@ async function joinSummoner(ctx: SummonCtx, at: StreamRef, fields: Readonly<Reco
  */
 export async function shrineWake(args: ParsedArgs, ctx: Pick<SummonCtx, "door" | "face">, pet: string, env: Readonly<Record<string, string | undefined>> = process.env): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; stream: WakingStream; shrineRead: Record<string, unknown> } | null> {
   const streamWord = wordOf(args.options["stream"]);
-  if (streamWord !== null) return await streamWake(ctx, pet, streamWord, env);
+  const preview = wordOf(args.options["mu"]) === "pentacle";
+  if (streamWord !== null) return await streamWake(ctx, pet, streamWord, env, preview);
   if (wordOf(args.options["shrine"]) === null) return null;
   const tag = streamTagOf(pet, wordOf(args.options["bearing"]));
   if (tag === null) throw new DoorUsage(`a wake names the stream it serves: \`lares spirit om ${pet} stream=${SPIRIT_PREFIX}${pet}/<stream>\``);
   shrineOf(args, `lares spirit om ${pet}`);
   const own = summonedStreamRef(env);
   const title = `${SPIRIT_PREFIX}${pet}/${tag.bearing}`;
-  return await streamWake(ctx, pet, own !== null && own.title === title ? own.address : title, env);
+  return await streamWake(ctx, pet, own !== null && own.title === title ? own.address : title, env, preview);
 }
 
 /**
@@ -635,7 +636,7 @@ export const omLands = (fields: Readonly<Record<string, string>>): Record<string
  * names its own shrine, which reads LIVE, never held to a pin; the stream reads where its address says it rests and hands its
  * model and its words. The session key derives from the pet and the stream's title.
  */
-async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, word: string, env: Readonly<Record<string, string | undefined>> = process.env): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; stream: WakingStream; shrineRead: Record<string, unknown> }> {
+async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, word: string, env: Readonly<Record<string, string | undefined>> = process.env, preview = false): Promise<{ tag: StreamTag; shrine: ShrinePin; launch: null; stream: WakingStream; shrineRead: Record<string, unknown> }> {
   const stream = streamRefOf(word);
   if (stream === null || stream.pet !== pet) throw new DoorUsage(`stream= names a stream of ${pet}'s own shrine, its #/intent slot or a stream tiddler, absolute where it crosses: \`lares spirit om ${pet} stream=lar://[<island>]/ha.ka.ba/shrine/spirit/${pet}/<stream>\` (got "${word}")`);
   const shrineRead = await ctx.door("om", "tiddler-get", { recipe: RECIPE, title: stream.shrine, meme: true, aperture: "arc" });
@@ -657,6 +658,7 @@ async function streamWake(ctx: Pick<SummonCtx, "door" | "face">, pet: string, wo
   // same key on any model, so a relaunch finds the stream it left.
   const tag: StreamTag = { pet, bearing: stream.name, instance: streamInstanceOf(pet, stream.name) };
   const body = summonedStreamRef(env)?.title === stream.title;
-  if (read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, space, body, snapshot ?? undefined, siblings);
+  // A mu=pentacle preview lands nothing: no wires, no om mark (the launcher's read; the body's own wake lays them).
+  if (!preview && read !== null && Object.keys(read).length > 0) await layWires(ctx, stream, space, body, snapshot ?? undefined, siblings);
   return { tag, shrine: { uri: stream.shrine, hash: live, pet }, launch: null, stream: streamWaking(stream, read, stream.island), shrineRead };
 }
