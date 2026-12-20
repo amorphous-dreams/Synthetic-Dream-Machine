@@ -38,13 +38,14 @@ import {
   registerCanonOfferVerbs, CANON_OFFER_VERBS, makeCanonLayerReactor,
   faceEngines, type FaceEngines, composeCrossFaceView, enginePool, type EnginePool, type FaceEngine,
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
+  RECIPE_PLANES, effectiveRecipeOf, recipeSlugsOf, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
 } from "@lararium/tw5";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
 import { grantShare } from "./share-grant.js";
-import { adoptWorkingLayer, faceWorkingLayerRealm, handOverCure, landWorkingLayer, sealedAdmitRefusal, landsUnderAHand, workingLayerFoundsOnWrite, workingLayerWriterSeat, type LedgerDoc } from "./working-layer-realm.js";
+import { adoptWorkingLayer, faceWorkingLayerRealm, handOverCure, landWorkingLayer, sealedAdmitRefusal, seatedWorkingLayers, landsUnderAHand, workingLayerFoundsOnWrite, workingLayerWriterSeat, type LedgerDoc } from "./working-layer-realm.js";
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
-import { workingLayerKeyDocs, ledgerWorkingLayerRealms, privateCabalRealmId } from "@lararium/mesh/working-layer";
+import { workingLayerKeyDocs, ledgerWorkingLayerRealms, ledgerWorkingLayers, privateCabalRealmId } from "@lararium/mesh/working-layer";
 import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -63,6 +64,7 @@ import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
 import { edgeLedgerDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc, canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
+import { reachedWikis } from "./reached-wikis.js";
 import { openVisitedWorkingLayer, unreached as unreachedRefusal } from "./visited-wiki.js";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
@@ -165,6 +167,9 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  faces the house holds that stand shut (`dark`: their realms refuse `face-not-open`). keyhive stays fs-blind: the node entry reads
    *  the pet names off its label shelf. Absent (a browser vessel) → no face names a realm, and only a labelled realm folds. */
   faceRealms?: (faces: { readonly caller: FaceOrdinal | null; readonly others: readonly FaceOrdinal[] }) => { readonly own: Readonly<Record<string, string>> } & FaceVisits;
+  /** `wikiRealms` — THE REALM THAT HOLDS EACH WIKI, by slug, off the house's realm labels, read at each ask. Absent (a browser vessel) →
+   *  a wiki's card reads the wiki's own slug as its realm, the name a realm minted for it would wear. */
+  wikiRealms?: () => ReadonlyMap<string, string>;
 };
 
 /** What a shore injects so the content-key holder can stand in the daemon island. */
@@ -337,7 +342,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
   const {
-    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms,
+    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms, wikiRealms,
     bagTier, askReceipt, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
@@ -1728,31 +1733,81 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       const enginePorts: FaceEnginePorts = { ...lanePorts, engine: (face) => siblingEnginesOf(ctx).of(face) };
       // A WHOLE READ takes a pointer's bytes from the corpus CAS by CID alone (tiddler-get), so the engine verbs carry the shore.
       const casOpts = ctx.resolveByCid ? { resolveByCid: ctx.resolveByCid } : {};
+      // The caller reads off the session's presenter, as the face lanes read it: no presenter or the mount's key is the worn face, a
+      // lit sibling's key is that sibling, and any other key names no face this island can tell.
+      const callerOf = (vctx: { readonly presenter?: string }): number | null => {
+        const presenter = vctx.presenter === undefined ? null : vctx.presenter.trim().toLowerCase().replace(/^0x/, "");
+        const mount = daemonAuth.atom?.key?.trim().toLowerCase().replace(/^0x/, "") ?? null;
+        if (presenter === null || presenter === mount) return typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null;
+        let caller: number | null = null;
+        for (const [key, f] of litSiblings) if (key.trim().toLowerCase().replace(/^0x/, "") === presenter && typeof f.handleIndex === "number") caller = f.handleIndex;
+        return caller;
+      };
       // The faces lit now are read at each call, since a face may light, shut or rename while this island stands.
-      const faceRealmsNow = faceRealms === undefined ? {} : (() => {
-        // The caller reads off the session's presenter, as the face lanes read it: no presenter or the mount's key is the worn face, a
-        // lit sibling's key is that sibling, and any other key names no face this island can tell.
+      const faceRealmsNow = faceRealms === undefined ? null : (() => {
         const litNow = (): FaceOrdinal[] => [
           ...(typeof daemonAuth.handleIndex === "number" ? [{ handleIndex: daemonAuth.handleIndex, relation: daemonAuth.faceRelation ?? null }] : []),
           ...[...litSiblings.values()].flatMap((f) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null }] : []),
         ];
         const read = (vctx: { readonly presenter?: string }) => {
-          const presenter = vctx.presenter === undefined ? null : vctx.presenter.trim().toLowerCase().replace(/^0x/, "");
-          const mount = daemonAuth.atom?.key?.trim().toLowerCase().replace(/^0x/, "") ?? null;
-          let caller: number | null = null;
-          if (presenter === null || presenter === mount) caller = typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null;
-          else for (const [key, f] of litSiblings) if (key.trim().toLowerCase().replace(/^0x/, "") === presenter && typeof f.handleIndex === "number") caller = f.handleIndex;
+          const caller = callerOf(vctx);
           const lit = litNow();
           const me = caller === null ? null : lit.find((f) => f.handleIndex === caller) ?? null;
           return faceRealms({ caller: me, others: me === null ? [] : lit.filter((f) => f !== me) });
         };
         return { faceRealms: (vctx: { readonly presenter?: string }) => read(vctx).own, visits: (vctx: { readonly presenter?: string }) => { const { own: _own, ...visits } = read(vctx); return visits; } };
       })();
-      const engineOpts = { ...memeOpts, ...casOpts, ...faceRealmsNow, wikis: namedWikiEnginesOf(ctx, memeOpts) };
+      /**
+       * ONE ASK VISITS EVERY WIKI: the census each ask takes (`reachedWikis`), and the standing road into each wiki: the worn face's own
+       * engines, a lit sibling's own engine where that sibling asks, and the visit road for every other lit face's wiki.
+       */
+      const directory = async (vctx: VerbContext): Promise<WikiDirectory<VisitedEngine>> => {
+        const caller = callerOf(vctx), worn = typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null;
+        const held = new Map<number, KeyhiveProvider | null>();
+        for (const [key, entry] of litSiblings) if (typeof entry.handleIndex === "number") held.set(entry.handleIndex, providers.get(key)?.provider ?? null);
+        const ledger = (await workingLayerLedgerOf(ctx)).doc();
+        const realms = wikiRealms?.();
+        const { wikis: _wikis, directory: _directory, ...ownOpts } = engineOpts;
+        return reachedWikis<VisitedEngine>({
+          caller, worn, siblings: [...held.keys()],
+          names: { faces: faceRealmsNow?.faceRealms(vctx), visits: faceRealmsNow?.visits(vctx) },
+          recipes: async () => {
+            const planes = { catalog: ctx.catalogUrl ? makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl) : null, floor: ctx.floorUrl ? makeCatalogAccessor(ctx.repo, ctx.floorUrl) : null };
+            const slugs = new Set<string>();
+            for (const plane of RECIPE_PLANES) for (const slug of recipeSlugsOf((await planes[plane]?.handle().catch(() => null))?.doc()?.tiddlers, plane)) slugs.add(slug);
+            const out = new Map<string, Readonly<Record<string, unknown>>>();
+            for (const slug of slugs) { const recipe = await effectiveRecipeOf(slug, planes); if (recipe !== null) out.set(slug, recipe.record.tiddler); }
+            return out;
+          },
+          bound: async () => ledgerWorkingLayers(ledger).map((layer) => layer.slug),
+          seated: async (face, slug) => {
+            const hive = face === worn ? kh ?? null : held.get(face!) ?? null;
+            return hive !== null && (await seatedWorkingLayers(hive, ledger, slug)).length > 0;
+          },
+          realmOf: (slug) => realms?.get(slug) ?? null,
+          stands: (face) => face === null || crossPorts.stands(face),
+          open: async (face, slug, visited) => {
+            const at = { space: slug ?? "default", ...(visited !== undefined ? { visited } : {}) };
+            const cap = visited === undefined || face === null ? vctx.cap : crossPorts.readAs(face);
+            if (face === worn && slug !== null) {
+              const engine = await engineOpts.wikis.of(slug, { write: false });
+              return engine && { opts: { ...ownOpts, tw5: engine.tw5, composite: engine.composite, wiki: { slug, gate: engine.gate } }, cap, ...at };
+            }
+            if (visited === undefined && slug === null) {
+              if (face === worn) return { opts: ownOpts, cap, ...at };
+              const engine = await siblingEnginesOf(ctx).of(face!);
+              return engine && { opts: { ...memeOpts, ...casOpts, tw5: engine.tw5, composite: engine.composite }, cap, ...at };
+            }
+            const view = slug === null ? await crossPorts.view(face!) : await crossPorts.wikiView!(face!, slug);
+            return view && { opts: visitOpts(view), cap: crossPorts.readAs(face!), ...at };
+          },
+        });
+      };
+      const engineOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), directory, wikis: namedWikiEnginesOf(ctx, memeOpts) };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
-        visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, tw5: engine.tw5, composite: engine.composite }), enginePorts,
+        visited(verb, faceEngineReactor(verb, make(engineOpts), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make);
-      registry.register("wiki-filter", engineVerb("wiki-filter", makeWikiFilterReactor), { summary: "Run a TiddlyWiki filter in the wiki's own engine (`recipe: default` the daemon wiki, `recipe: <slug>` any wiki this face reaches); answers a bounded page of titles (or entries with named fields), `total`, and a `next` cursor to hand back as `after`. A malformed filter refuses `filter-malformed`.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
+      registry.register("wiki-filter", engineVerb("wiki-filter", makeWikiFilterReactor), { summary: "Run a TiddlyWiki filter in the wiki's own engine (`recipe: default` the daemon wiki, `recipe: <slug>` any wiki this face reaches); answers a bounded page of titles (or entries with named fields), `total`, and a `next` cursor to hand back as `after`. `[all[wikis]] :visit[search[boat]]` asks every wiki the lit faces reach and answers each record under its own address, with `visited` naming how many answered, which failed and which faces stand locked. A malformed filter refuses `filter-malformed`.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("filter-watch", engineVerb("filter-watch", makeFilterWatchReactor), { summary: "Watch a TiddlyWiki filter over the caller's reader view (`lar:///engine.filter.watches`): the watch stands as a tiddler (`$:/state/lares/watch/<id>`, listed by `[prefix[$:/state/lares/watch/]]`) the wiki's own change event moves, its digest the answering titles plus each record's hash. One call holds: it answers `changed` when the digest moves (at once where `asOf` reads stale), `ended` where `until` answers, `removed` where the watch left, `unchanged` when `hold` (ms) runs out; hand the answer's `id` and `asOf` back to continue. `unask` drops the watch `id` names; a dropped line or a cancel drops it too (`watch-withdrawn`).", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("tiddler-get", engineVerb("tiddler-get", makeTiddlerGetReactor), { summary: "Read one tiddler or one meme on a gradient: every answer leads with a `<<~ has …>>` line and echoes its `aperture` and `next`. The record lens (default) answers the fields, `hash` (a writer's base) and `textHash`, whole within one page and its card past it; `meme: true` recomposes the root and its slots into one sealed carrier, whole within a page, its has-stack past it, `aperture: arc` paged on slot boundaries (`after` the cursor). `aperture` names pulse · beat · measure (the card) · arc · theme (the whole), or 0..20 (any other word refuses); `fields` names a subset; `slot` reads one slot.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
       registry.register("wiki-render", engineVerb("wiki-render", makeWikiRenderReactor), { summary: "Wikify a title or a wikitext span through the wiki's own engine (the daemon wiki or any wiki this face reaches) to `text` or `html`, under a byte cap with a `next` cursor.", surfaces: [VERB_SURFACE.cli, VERB_SURFACE.agent] });
