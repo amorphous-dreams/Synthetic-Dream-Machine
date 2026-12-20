@@ -967,6 +967,16 @@ test("an ask that lands with no file event answers at the door's return: the ret
   deepStrictEqual(said, [`${wakeMsg.title}: taken (asked ${wakeMsg.asked})`], "the take names itself once");
 });
 
+test("a deferred sweep becomes eligible on a later keeper pass", async () => {
+  const { shoreKeeper } = await import("./forge-launch.mjs");
+  let calls = 0;
+  const ask = { title: "sweep", asked: "same", kind: "land", ask: { sweep: true } };
+  const keeper = shoreKeeper({ records: async () => [ask], select: (x) => x, supervised: async () => new Set(), sweep: async () => {}, say: () => {}, act: async () => { calls++; return { outcome: "ask" }; } });
+  await keeper.reconcile(); await new Promise((r) => setImmediate(r));
+  await keeper.reconcile(); await new Promise((r) => setImmediate(r));
+  equal(calls, 2);
+});
+
 test("an answer put that fails stays owed: the keeper names its cause, and each pass puts it again until the shore shows it", async (t) => {
   const { shoreKeeper } = await import("./forge-launch.mjs");
   const shore = await mkdtemp(join(tmpdir(), "forge-shore-"));
@@ -1045,8 +1055,8 @@ test("a launch its child already ended reads closed even where its answer put ne
   deepStrictEqual(askOf(base)?.kind, "launch");
 });
 
-// No suite reads a live house: the launcher's card read answers dark here, one look, so the body starts on the bare line.
-const DARK_CARD = { read: async () => ({ error: new Error("dark"), stdout: "" }), looks: 1, pace: 0, sleep: async () => {} };
+// No suite reads a live house: this fixture supplies a whole card.
+const DARK_CARD = { read: async () => ({ stdout: JSON.stringify({ ok: true, data: { card: {}, text: "test card" } }) }) };
 
 test("the forge's launch hands the card its launcher read, whole, in the body's turn; the one-line ask is unchanged", async (t) => {
   const { EventEmitter } = await import("node:events");
@@ -1253,7 +1263,7 @@ test("a fake cap that exits 1 at once lands refused with its why on its own stre
   const open = { title, asked: "m", kind: "launch", ask: { cap: "claude-cli", prompt: forgeLineOf("ferry", 2), cwd: root, model: null, log, branch: null } };
   const puts = [];
   const done = new Promise((resolve) => {
-    void actOn(open, async (_t, fields) => { puts.push(fields); if (fields.breath !== "om") resolve(); }, { probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }) });
+    void actOn(open, async (_t, fields) => { puts.push(fields); if (fields.breath !== "om") resolve(); }, { probe: async () => ({ ok: true }), standing: async () => ({ title, breath: "om" }), launch: (args, deps) => run(args, { ...deps, card: DARK_CARD }) });
   });
   await done;
   deepStrictEqual(puts.map((f) => f.breath), ["om", "refused"]);
@@ -1317,29 +1327,30 @@ test("a wake whose door reads gone waits for the socket's return, reads again, s
   ok(said.some((l) => /waits for its return/.test(l)) && said.some((l) => /returned after 14s/.test(l)), "the wait speaks its lines");
 });
 
-test("a door that never returns within the bound refuses as before, its wait named; other broken relations never wait", async () => {
+test("a caller that stops waiting sees its refusal; other broken relations never wait", async () => {
   const { rideDoor, answerFields } = await import("./forge-launch.mjs");
   const door = { ok: false, code: "forge-relation-broken", relation: "door", cure: "c", message: "forge-relation-broken: door did not answer; nothing started." };
   let launched = false;
   const gone = await answer(ask, async () => { launched = true; }, rideDoor(async () => door, { wait: async () => ({ returned: false, waitedMs: 180_000 }), say: () => {} }));
   equal(launched, false);
   equal(gone.code, "forge-relation-broken"); equal(gone.relation, "door");
-  ok(/waited 180s for the vessel's socket to return, and it never did/.test(gone.message));
-  ok(/waited 180s/.test(answerFields({ ask }, gone).why));
+  ok(/caller stopped waiting for the vessel's socket to return/.test(gone.message));
+  ok(/caller stopped waiting/.test(answerFields({ ask }, gone).why));
   let waited = false;
   const ground = { ...door, relation: "ground" };
   const out = await rideDoor(async () => ground, { wait: async () => { waited = true; return { returned: true, waitedMs: 0 }; }, say: () => {} })();
   equal(out, ground); equal(waited, false, "only the door's absence waits");
 });
 
-test("the door's wait dials paced for a counted number of dials, and the asker's leaving ends it", async () => {
+test("the door waits through a long raise, and the asker can leave", async () => {
   const { waitDoorReturn } = await import("./forge-launch.mjs");
   let t = 0; const dials = [];
   const sleep = async (ms) => { t += ms; };
-  const back = await waitDoorReturn({ alive: async () => { dials.push(t); return t >= 6_000; }, dials: 30, pace: 2_000, sleep });
+  const back = await waitDoorReturn({ alive: async () => { dials.push(t); return t >= 6_000; }, pace: 2_000, sleep, now: () => t });
   deepStrictEqual(back, { returned: true, dials: 4, waitedMs: 6_000 }); deepStrictEqual(dials, [0, 2_000, 4_000, 6_000]);
-  const never = await waitDoorReturn({ alive: async () => { throw new Error("no daemon"); }, dials: 6, pace: 2_000, sleep });
-  deepStrictEqual(never, { returned: false, dials: 6, waitedMs: 10_000 });
+  let count = 0;
+  const long = await waitDoorReturn({ alive: async () => ++count > 100, pace: 2_000, sleep });
+  equal(long.returned, true); equal(count, 101);
   const left = new AbortController(); left.abort();
   equal((await waitDoorReturn({ alive: async () => false, signal: left.signal, sleep })).returned, false);
 });
@@ -1426,7 +1437,6 @@ test("RED every wake fetches each mirror and readies its pushed bench heads; a b
 
 test("RED THE FORGE WAITS FOR ITS ISLANDS: a walk whose wiki read answers the house stood down names its wait once and walks again, paced, until the wiki reads", async () => {
   const { pushedReadying } = await import("./forge-launch.mjs");
-  const { STANDS_DOWN_PACE_MS, STANDS_DOWN_PACE_CAP_MS } = await import("./forge-config.mjs");
   const AT = { forge: "node", repo: "r" }, seen = [], paces = [];
   let downFor = 3, walked = false;
   const walkOnce = pushedReadying({
@@ -1443,11 +1453,11 @@ test("RED THE FORGE WAITS FOR ITS ISLANDS: a walk whose wiki read answers the ho
   await walkOnce();
   // The paced re-walks ride their own chain (the sweep that woke the first walk never waits on the house's islands).
   for (let turn = 0; turn < 100 && !(walked && seen.length >= 3); turn++) await new Promise((resolve) => setImmediate(resolve));
-  deepStrictEqual(paces, [STANDS_DOWN_PACE_MS, STANDS_DOWN_PACE_MS * 2, Math.min(STANDS_DOWN_PACE_MS * 4, STANDS_DOWN_PACE_CAP_MS)]);
+  deepStrictEqual(paces, [1000, 1000, 1000]);
   equal(seen.filter((line) => /stands down/.test(line)).length, 1, seen.join("\n"));
-  ok(/^r: the forge wiki answers that the house stands down \(its islands still load\); the pushed walk waits and reads again, paced from 2s/.test(seen[0]), seen[0]);
+  ok(/^r: the forge wiki stands down/.test(seen[0]), seen[0]);
   ok(!seen.some((line) => /readied nothing/.test(line)), seen.join("\n"));
-  deepStrictEqual(seen.slice(1), ["readied", "r: the forge wiki reads after 3 paced waits; the pushed walk resumes"]);
+  deepStrictEqual(seen.slice(1), ["readied", "r: the forge wiki reads after 3 waits; the pushed walk resumes"]);
 });
 
 // THE READERS WAIT THROUGH A RESTAND (lar:///vulcan.the-readers.wait-through-a-restand): Talos's crest pass and the trunk hearing
@@ -1467,13 +1477,13 @@ test("RED Talos's crest pass waits through a restand: its origin and era reads w
   const hands = await talosHandsHere(at, { repos: "/nowhere/repos", benches: "/nowhere/benches", read, sleep: async (ms) => { paces.push(ms); }, say: (line) => seen.push(line) });
   equal(await hands.era(), "beta");
   equal(await hands.trunk(at), "develop");
-  deepStrictEqual(paces, [2_000, 4_000, 2_000, 4_000, 8_000]);
+  deepStrictEqual(paces, [1000, 1000, 1000, 1000, 1000]);
   ok(!seen.some((line) => /refused|talos-hand-broken/.test(line)), seen.join("\n"));
   deepStrictEqual(seen.map((line) => line.replace(/;.*$/, "")), [
-    `${forgeRepoTitle(at)}: the forge wiki answers that the house stands down (its islands still load)`,
-    `${forgeRepoTitle(at)}: the forge wiki reads after 2 paced waits`,
-    `${TALOS_ERA_TITLE}: the forge wiki answers that the house stands down (its islands still load)`,
-    `${TALOS_ERA_TITLE}: the forge wiki reads after 3 paced waits`,
+    `${forgeRepoTitle(at)}: the forge wiki stands down or did not answer`,
+    `${forgeRepoTitle(at)}: the forge wiki reads after 2 waits`,
+    `${TALOS_ERA_TITLE}: the forge wiki stands down or did not answer`,
+    `${TALOS_ERA_TITLE}: the forge wiki reads after 3 waits`,
   ]);
 });
 
@@ -1491,11 +1501,11 @@ test("RED the trunk hearing waits through a restand: a stood-down trunk-fact rea
     say: (line) => seen.push(line),
   });
   await hear();
-  deepStrictEqual(paces, [2_000, 4_000]);
+  deepStrictEqual(paces, [1000, 1000]);
   deepStrictEqual(folded, ["a".repeat(40)]);
   ok(!seen.some((line) => /refused/.test(line)), seen.join("\n"));
   equal(seen.filter((line) => /stands down/.test(line)).length, 1, seen.join("\n"));
-  ok(seen.some((line) => /reads after 2 paced waits; the trunk hearing resumes$/.test(line)), seen.join("\n"));
+  ok(seen.some((line) => /reads after 2 waits; the trunk hearing resumes$/.test(line)), seen.join("\n"));
 });
 
 test("RED THE BURST RIDES WHOLE: a walk that throws still rests its seat's readying record, and the record's argv names the seat", async () => {
@@ -1599,4 +1609,14 @@ test("a bench's trunk read waits out a house mid-raise, and a real refusal still
   reads = 0;
   await rejects(trunkAcrossRestand(at, { ...hands, read: async () => { reads++; throw new Error("the forge wiki refused x: cap-denied"); } }), /cap-denied/);
   equal(reads, 1);
+});
+
+test("the supervisor holds a dropped answer through a long raise and names a refusal", async () => {
+  const { putWhenHouseReturns } = await import("./forge-wake-supervisor.mjs");
+  let reads = 0, rests = 0; const old = console.error; console.error = () => {};
+  try {
+    await putWhenHouseReturns("x", {}, async () => { if (++reads <= 100) throw Object.assign(new Error("dark"), { code: 3 }); }, async () => { rests++; });
+    equal(reads, 101); equal(rests, 100);
+    await (await import("node:assert/strict")).rejects(putWhenHouseReturns("x", {}, async () => { throw new Error("cap denied"); }, async () => {}), /cap denied/);
+  } finally { console.error = old; }
 });

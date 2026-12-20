@@ -471,6 +471,66 @@ describe("RED a head whose ref moves while its crest flies rides again at once",
   });
 });
 
+describe("RED a refusal lands nothing: the heads it leaves unnamed ride on, and each head rides one crest after it", () => {
+  /** The land hand: a merge conflict refuses the whole crest naming one branch, and pushes nothing. */
+  const seat = (bad: string) => {
+    const crests: string[][] = [];
+    const landed: string[] = [];
+    const verdicts: GitVerdict[] = [];
+    let onControl = (): void => {};
+    const nalu = new GitNalu({ forge: "node", repo: "r", branch: "develop", yieldPort: async () => {}, doors: {
+      trunkHead: () => "t1",
+      offer: async (v) => {
+        if (v.control) { onControl(); return { green: true }; }
+        if (v.tier === "whole") return { green: true };
+        const heads = v.heads.map((h) => `${h.branch}@${h.sha}`);
+        crests.push(heads);
+        if (heads.includes(bad)) return { green: false, red: [bad.split("@")[0]!], base: "t1", note: "conflicts in x" };
+        landed.push(...heads);
+        return { green: true, sha: "t2" };
+      }, verdict: (v) => verdicts.push(v), raise: async () => {},
+    } });
+    return { nalu, crests, landed, verdicts, onControl: (fn: () => void) => { onControl = fn; } };
+  };
+  const ask = (about: string): GitInboxEntry => ({ title: about, owner: "o", about });
+
+  test("the clean heads land on the very next crest, and the culprit's cure, pushed meanwhile, rides one crest", async () => {
+    const s = seat("om@o1");
+    s.onControl(() => s.nalu.ingest([ask("om@o2")]));
+    s.nalu.ingest([ask("iris@i1"), ask("om@o1"), ask("lamp@l1")]);
+    await s.nalu.waves();
+    expect(s.crests).toEqual([["iris@i1", "om@o1", "lamp@l1"], ["iris@i1", "lamp@l1"], ["om@o2"]]);
+    expect(s.landed).toEqual(["iris@i1", "lamp@l1", "om@o2"]);
+    expect(s.verdicts.filter((v) => v.kind === "landed").map((v) => `${v.head!.branch}@${v.head!.sha}`)).toEqual(s.landed);
+    expect(s.nalu.stats()).toMatchObject({ live: 0, held: 0, landed: 3 });
+    s.nalu.dispose();
+  });
+
+  test("a culprit that stays red bounces alone, and no clean head reads landed before a crest landed it", async () => {
+    const s = seat("om@o1");
+    s.nalu.ingest([ask("iris@i1"), ask("om@o1"), ask("lamp@l1")]);
+    await s.nalu.waves();
+    expect(s.landed).toEqual(["iris@i1", "lamp@l1"]);
+    expect(s.verdicts.filter((v) => v.head).map((v) => `${v.kind}:${v.head!.branch}`)).toEqual(["landed:iris", "landed:lamp", "bounced:om"]);
+    s.nalu.dispose();
+  });
+
+  test("a culprit whose ref moved under the crest rides the next wave, and the clean heads gate whole", async () => {
+    const s = seat("om@o1");
+    const { nalu } = s;
+    const was = nalu.ingest.bind(nalu);
+    let moved = false;
+    const doors = (nalu as unknown as { doors: { offer: (v: BenchVotum) => Promise<BenchAnswer> } }).doors;
+    const offer = doors.offer;
+    doors.offer = async (v) => { if (!moved) { moved = true; was([ask("om@o2")]); } return offer(v); };
+    nalu.ingest([ask("iris@i1"), ask("om@o1"), ask("lamp@l1")]);
+    await nalu.waves();
+    expect(s.crests).toEqual([["iris@i1", "om@o1", "lamp@l1"], ["iris@i1", "lamp@l1"], ["om@o2"]]);
+    expect(nalu.stats()).toMatchObject({ live: 0, held: 0, landed: 3 });
+    nalu.dispose();
+  });
+});
+
 describe("trunk control", () => {
   test("holds a broken trunk's heads together and retries them with a curing arrival", async () => {
     const offered: string[] = [];

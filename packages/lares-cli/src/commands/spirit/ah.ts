@@ -9,7 +9,7 @@ import { ahHomeOf, landAh, slots } from "./slots.js";
 import { door, homeArgs } from "./door.js";
 import { summons } from "./summon.js";
 
-import { ECHO_HEAD, breathWords, headOf, landedEcho, sourceText, wordsEcho } from "./words.js";
+import { ECHO_HEAD, breathWords, headOf, landedEcho, namesAFile, sourceText, wordsEcho } from "./words.js";
 
 import { INSTANCE_ID, DISTILL_SLOT, SLOT_DIGEST, SPIRIT_RECIPE, SpiritRefusal, redactedText, tiddlersOf, shq, cardField, cardSlotHeld, type SpiritRecord, type SpiritTiddler } from "@lararium/mesh/spirit-shrine";
 
@@ -42,11 +42,13 @@ export interface Hearing {
 }
 
 export function ahOf<C extends { hand: () => HandReading; now: () => Date }>(deps: {
+ /** The stream this line names (`stream=`, `bearing=`) or a summons started this body under, by the hum's own resolver; null for a familiar's bare breath. */
+ streamOf: (args: ParsedArgs, ctx: C, pet: string) => Promise<{ readonly title: string; readonly recipe: string; readonly address: string } | null>;
  petOf: (args: ParsedArgs, verb: string) => string;
  switchOf: (args: ParsedArgs, name: string) => boolean;
  foundedRecord: (args: ParsedArgs, ctx: C, label: string, pet: string) => Promise<Record_>;
  } & Pick<ReturnType<typeof slots>, "mergeSlot" | "writeFields"> & Pick<ReturnType<typeof summons<C>>, "newShrine">) {
-const { petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine } = deps;
+const { petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine, streamOf } = deps;
 /**
  * `lares spirit ah <pet> distill=true` ~ THE DISTILL MARK BY ITSELF: the hand names that the residue's lesson already stands in the
  * record (any slot the card holds), and the mark lands on the shrine's own `distilled` field whatever shape it takes, so otakiage burns what
@@ -65,7 +67,7 @@ async function distillMark(args: ParsedArgs, ctx: C, pet: string): Promise<numbe
 
 /**
  * `lares spirit ah <pet> <<'EOF' … EOF` ~ ONE AH, ITS OWN TIDDLER (ah.lands.everywhere): its words ride stdin, the one road every
- * breath's words take (`breathWords`), and land once at `<stream>/ah/<h8>` in the stream a summons started this process under, else at the shrine root's own ah group
+ * breath's words take (`breathWords`), and land once at `<stream>/ah/<h8>` in the stream the line names (`stream=`, `bearing=`: an arm carries no mark of its own) or a summons started this process under, else at the shrine root's own ah group
  * (`<shrine>/ah/<h8>`, the familiar's breath beside its streams). No ah rides the msg log. The answer echoes what landed (its head
  * and its length), then the sibling ahs and the msgs pending, so the breath reads what its siblings said.
  */
@@ -73,7 +75,8 @@ async function ahLands(args: ParsedArgs, ctx: C, pet: string): Promise<number> {
   const raw = await breathWords(args, `\`lares spirit ah ${pet} <<'EOF'\` then what landed (its commit, what tested green), then \`EOF\` (or pipe them: \`… | lares spirit ah ${pet}\`)`);
   const instance = wordOf(args.options["instance"]);
   if (instance !== null && !INSTANCE.test(instance)) throw new DoorUsage("instance= names a session id (letters, digits, '-' and '_')");
-  const at = ahHomeOf(pet, process.env);
+  const named = await streamOf(args, ctx, pet);
+  const at = named === null ? ahHomeOf(pet, {}) : { title: named.title, recipe: named.recipe, address: named.address, root: false };
   // A named home may be locked: its put can wait owed even though a read cannot reach it.
   if (at.root && !args.options["home"]) await foundedRecord(args, ctx, "ah", pet);
   // The words as they land: an entry keeps no trailing whitespace (ahPutOf), so the echo reads what stands.
@@ -105,6 +108,11 @@ async function ah(args: ParsedArgs, ctx: C): Promise<number> {
   const add = typeof args.options["add"] === "string" ? args.options["add"] : null;
   if (Number(file !== null) + Number(text !== null) + Number(add !== null) !== 1) {
     throw new DoorUsage("name exactly one source: file=<path|-> or text=<words> (the slot's whole body), or add=<line> (one line at its end)");
+  }
+  // A PATH NEVER STANDS IN FOR ITS WORDS (kina/landing-carries-a-path): text= and add= land their value as it reads.
+  const worded = text ?? add;
+  if (worded !== null && namesAFile(worded)) {
+    throw new DoorUsage(`${text !== null ? "text" : "add"}= takes words, and ${worded.trim()} names a file here, so nothing landed: file=${worded.trim()} lands its words as the slot's whole body; a line naming the path carries words beside it`);
   }
   if (slot === STACK_SLOT) {
     // THE STACK TAKES ONE CAP PER add=, or a whole write under the stack digest its writer read (base=), so no write ever drops a

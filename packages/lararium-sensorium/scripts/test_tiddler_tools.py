@@ -480,3 +480,19 @@ def test_the_one_get_carries_the_dials_and_its_lenses_first_class_on_the_seat(da
     is_error, said = _call(mcp, "get", {"filter": "[tag[x]]", "collapse": True})
     assert not is_error, said
     assert daemon.wire() == call_line("get", {"filter": "[tag[x]]", "collapse": True})
+
+
+def test_a_get_that_speaks_recipe_crosses_so_the_vessel_refuses_it_and_the_seat_declares_no_such_argument(daemon):
+    """THE ADDRESS ALONE NAMES A READ'S WIKI: the seat's `get` declares no `recipe`; one a client sends still reaches the vessel,
+    whose refusal hands back the cured call. CONTROL: another stray argument refuses at the seat and crosses nothing."""
+    assert "recipe" not in inspect.signature(_tools()["get"]).parameters
+    mcp = _mcp()
+    daemon.output = {"has": "<<~ has name=`lar:///t/x`>>", "title": "lar:///t/x", "recipe": "default", "meme": {"uri": "lar:///t/x", "text": "ab", "canonicalHash": "h1", "bytes": 2}, "next": None}
+    _call(mcp, "get", {"title": "lar:///t/x", "recipe": "forge"})
+    assert daemon.wire() == call_line("get", {"title": "lar:///t/x", "recipe": "forge"})
+    # A put crosses the same way, its words beside the word that refuses, so the cure carries them back.
+    assert "recipe" not in inspect.signature(_tools()["put"]).parameters
+    _call(mcp, "put", {"title": "lar:///t/x", "text": "kept", "recipe": "forge", "params": {"tag-add": "a"}})
+    assert daemon.wire() == call_line("put", {"title": "lar:///t/x", "text": "kept", "tag-add": "a", "recipe": "forge"})
+    is_error, said = _call(mcp, "get", {"title": "lar:///t/x", "recip": "forge"})
+    assert is_error and "recip" in said

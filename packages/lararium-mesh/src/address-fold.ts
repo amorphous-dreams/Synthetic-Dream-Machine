@@ -32,7 +32,7 @@
 import { wikiCardOf } from "./lar-uris.js";
 import { carriedRef, qualifiedLarText, readQualifiedLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
-import { titleFragment } from "./wiki-title.js";
+import { titleFragment, wikiTitle } from "./wiki-title.js";
 
 /** The faces a house holds, as the caller sees them: its own ordinal, each other lit face by pet name and ordinal, each dark one by pet name. */
 export interface FaceVisits {
@@ -144,9 +144,8 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // lit face answers through the standing visit, a dark one refuses, and the house's own check of that seat stands at the door.
   const seatKnown = who !== null && ctx.visits !== undefined && (ctx.faces?.[who] !== undefined || ctx.visits.lit[who] !== undefined || ctx.visits.dark.includes(who));
   const seat = seatKnown ? who : null;
-  if (seat === null && who !== null && ctx.visits !== undefined && book.spaceOf(`${owner === null ? "" : `${owner}:`}${who}@${slug}`) === null) {
-    return { refusal: { reason: "address-who-unknown", detail: `title=${said} names the seat ${who}, and this house holds no face of that pet name (a who names a face's seat, and a typing slip mints none); drop ${who}@, or name a face this house holds` } };
-  }
+  const unknownSeat: AddressFold = { refusal: { reason: "address-who-unknown", detail: `title=${said} names the seat ${who}, and this house holds no face of that pet name (a who names a face's seat, and a typing slip mints none); drop ${who}@, or name a face this house holds` } };
+  if (seat === null && who !== null && slug !== null && ctx.visits !== undefined && book.spaceOf(`${owner === null ? "" : `${owner}:`}${who}@${slug}`) === null) return unknownSeat;
   // A face named by the prefix (its realm) or by who@ (its seat); the worn face folds away, so its own name beside the other reads as none.
   const face = seat ?? owner;
   const own = face !== null && ctx.faces?.[face] !== undefined;
@@ -188,8 +187,9 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     return { refusal: { reason: "address-target-crossed", detail: `title=${said} names the caller's own face ${face}, and the call named target=${String(askedTarget)}, another face; drop target=, or name that face`, cure: { title: said } } };
   }
   if (slug === null) {
+    if (who !== null && seat === null) return unknownSeat;
     if (owner === null) {
-      if (!whole) return { params: { ...params } };
+      if (!whole) return { params: { ...params, title: hostless } };
       return wholeOrFragment(params, said, params["recipe"], fragment);
     }
     const faceSpace = ctx.faces?.[owner];
@@ -353,4 +353,26 @@ export function spokenParams(params: Readonly<Record<string, unknown>>, reach: A
     }
   }
   return { ...params };
+}
+
+/**
+ * A CALL THAT SPOKE `recipe=`, SAID AGAIN AS AN ADDRESS: the same call with the wiki in its title and no `recipe`, for the refusal a
+ * door that retired the word hands back. A title that already names a place wins over the word beside it. Every call gets a spelling:
+ * a wiki this book reaches by no word still rides as `lar://<word>/…`, whose own refusal then names what stands in reach.
+ */
+export function addressedParams(params: Readonly<Record<string, unknown>>, reach: AddressReach): Record<string, unknown> {
+  const { recipe, ...rest } = params;
+  const word = typeof recipe === "string" && recipe.trim() !== "" ? recipe.trim() : DOOR_SPACE;
+  const title = typeof rest["title"] === "string" ? rest["title"] : "";
+  const read = readQualifiedLar(title);
+  if (read.ok && (read.lar.owner !== null || read.lar.slug !== null || read.lar.who !== null)) return rest;
+  const visited = faceOfVisit(rest["target"], reach);
+  if (typeof visited === "string") {
+    const { target: _target, title: _title, ...more } = rest;
+    const address = title === "" ? `${visited}:lar://${word === DOOR_SPACE ? "" : word}/` : addressOf(title, word, reach, visited);
+    if (address !== null) return { title: address, ...more };
+  }
+  const spoken = spokenParams(params, reach);
+  if (!("recipe" in spoken)) return spoken;
+  return word === DOOR_SPACE ? rest : { ...rest, title: wikiTitle(word, title) };
 }

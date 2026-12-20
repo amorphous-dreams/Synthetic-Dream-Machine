@@ -4,6 +4,9 @@
  * Wave: lar:///ha.ka.ba/memory/wave/spirit-om-ah-hum
  */
 import { createHash } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -556,6 +559,21 @@ describe("the pet name resolves the record", () => {
     }
     expect(error(await run(argv(["ah", "lares-alpha"], {}), { stdin: async () => " \n" })).message).toContain("the words on stdin hold nothing");
     expect(h.calls.filter((c) => c.verb === "msg" || c.verb === "tiddler-put")).toEqual([]);
+  });
+
+  test("RED (words, not a path): a slot's text= or add= naming a file here refuses, naming file=, and nothing lands", async () => {
+    stage();
+    const path = join(mkdtempSync(join(tmpdir(), "words-")), "ah.txt");
+    writeFileSync(path, "the words the path stands for");
+    for (const opts of [{ text: path }, { add: path }] as const) {
+      const message = error(await run(argv(["ah", "lares-alpha"], { slot: "#/kulana", ...opts }))).message;
+      expect(message, JSON.stringify(opts)).toContain(`file=${path}`);
+    }
+    expect(slotPuts()).toEqual([]);
+    // A line that only mentions a path, or a path naming no file, still lands as words.
+    for (const line of [`read ${path} next`, `${path}.absent`]) {
+      expect((await run(argv(["ah", "lares-alpha"], { slot: "#/kulana", add: line }))).exit, line).toBe(0);
+    }
   });
 
   test("a malformed pet name refuses before any door opens", async () => {
@@ -2453,6 +2471,16 @@ describe("ah lands everywhere: every bare ah lands as its own tiddler under the 
     expect(text).toContain("the shrine/ah/00000003 · the familiar: the tail carries the news");
     expect(text).toContain("who holds the tail?");
     expect(text).not.toMatch(/\bbeats?\b/);
+  });
+
+  test("RED: an arm carries no mark of its own, so the stream its line names (`bearing=`) takes its ah, never the shrine root", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    weaveStage();
+    const r = await run(argv(["ah", "lares-alpha"], { bearing: "alpha.reads.cold" }), { stdin: async () => "an arm's step" });
+    expect(r.exit, JSON.stringify(r.printed)).toBe(0);
+    const puts = h.calls.filter((c) => c.verb === "tiddler-put").map((c) => String(c.args["title"]));
+    expect(puts.filter((title) => title.startsWith(`${OWN}/ah/`))).toHaveLength(1);
+    expect(puts.filter((title) => title.startsWith(`${URI}/ah/`))).toEqual([]);
   });
 
   test("RED: a summoned body's bare ah lands in its own stream, and the weave leaves its own stream's ahs out", async () => {

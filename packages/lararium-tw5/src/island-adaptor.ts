@@ -258,7 +258,10 @@ export const HAND_ACT = "hand";
 export const PARALLEL_DRAFT_ACT = "parallel-draft";
 
 /** A put's rest (`IslandAdaptor.titlesRested`): `rested` true once every title sits on disk, else false with the reason. */
-export type TitlesRested = { readonly rested: true } | { readonly rested: false; readonly why: string };
+export type TitlesRested = { readonly rested: true; readonly noFile?: readonly { readonly title: string; readonly why: string }[]; readonly filed?: boolean } | { readonly rested: false; readonly why: string };
+
+/** The disk projector's reading of one title's file once it settles: the files that stand, or why none does. */
+export type FileReader = (title: string) => Promise<{ readonly files: readonly string[] } | { readonly why: string }>;
 
 /** What one write an act moved leaves for that act's answer: who moved which record, from what to what, by which act. */
 export interface ShoreReceipt {
@@ -734,8 +737,20 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       } finally { this._firing--; }
     }
     if (!this.caps.receipt) return { rested: false, why: "no receipt capability stands over this shore: the record stands in its layer's document, and no vessel store answered for its rest" };
-    return { rested: true };
+    const read = this._fileReader;
+    if (read === null) return { rested: true };
+    const noFile: { title: string; why: string }[] = [];
+    for (const title of new Set(titles)) {
+      if (neverPersists(title) || title.includes("#")) continue;   // a fragment owns no file: its root does
+      const answer = await read(title);
+      if ("why" in answer) noFile.push({ title, why: answer.why });
+    }
+    return { rested: true, filed: noFile.length === 0, ...(noFile.length > 0 ? { noFile } : {}) };
   }
+
+  /** The reader a vessel seats where a disk projector mounts: a put's answer says "on disk" from what it reads. */
+  seatFileReader(read: FileReader | null): void { this._fileReader = read; }
+  private _fileReader: FileReader | null = null;
 
   /** True when a wiki notification repeats the value the last wave left. */
   isFoam(title: string, value: unknown | null): boolean {

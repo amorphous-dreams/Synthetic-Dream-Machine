@@ -26,7 +26,7 @@ import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
 import { emit, exitFor } from "../render.js";
 import { DoorUsage, guardDoor, runDoor, type DoorPlan } from "./door-call.js";
-import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu } from "@lararium/tw5/dials";
+import { isApertureFault, isMuFault, reachesWhole, readAperture, readCarrierShape, readMu, wordRuns } from "@lararium/tw5/dials";
 import { mediaTypeFromExt, ridesAsPointer } from "@lararium/mesh/content-handle";
 import { niUriSha256FromHex } from "@lararium/mesh/crypto";
 import { answerHouseDown } from "../house-down-get.js";
@@ -143,7 +143,11 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   // THE ADDRESS RESOLVES IN THE VESSEL (shores-speak-the-address): an absolute `title=lar://<wiki>/…` rides as spoken, and the call
   // verb folds it through the island book the vessel's wiki holds (`foldAddressParams`), so the CLI and the MCP seat share one fold.
   const crossed = await crossHost(named as Record<string, string>, sources);
-  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli" } } };
+  // A LONG FILE'S PATH RIDES BESIDE ITS WORDS: a refusal that hands the call back names the file again, since words past one shell
+  // word's reach would print as a line no terminal can run.
+  const file = given["file"], words = crossed["text"];
+  const long = file !== undefined && file !== "-" && words !== undefined && !wordRuns("text", words) ? { file } : {};
+  return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli", ...long } } };
 }
 
 /** The face a receipt names, as the answer prints it. */
@@ -648,7 +652,13 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
         ? `  in ${receipt["bag"]}${landedFace(receipt)} (your personal layer: this face holds no writer's seat in the wiki's working layer; \`lares meme offer\` carries a record from here)`
         : `  in ${receipt["bag"]}${landedFace(receipt)}`);
       // THE ANSWER NAMES ITS REST: `rested` once the vessel's store holds the put on disk; otherwise the vessel's reason.
-      if (decision === "put" && receipt["rested"] === true) console.log("  rested: on disk");
+      if (decision === "put" && receipt["rested"] === true) {
+        // "ON DISK" COMES FROM WHAT THE PROJECTOR DID: a file stands (`filed`), or the answer names the title that got none and why.
+        const noFile = Array.isArray(receipt["noFile"]) ? receipt["noFile"] as Array<{ title?: string; why?: string }> : [];
+        if (receipt["filed"] === true) console.log("  rested: on disk");
+        else if (noFile.length > 0) for (const gone of noFile) console.log(`  rested in the store; no file: ${gone.title ?? "a title"}: ${gone.why ?? "the projector named no reason"}`);
+        else console.log("  rested in the store (no disk projector answered for a file)");
+      }
       if (decision === "put" && receipt["rested"] === false) console.log(`  ! not rested: ${String(receipt["restWhy"] ?? "the vessel named no reason")} (the edit stands in memory; a stop may drop it)`);
       if (decision === "noop" && typeof receipt["reason"] === "string") console.log(`  ${receipt["reason"]}`);
       for (const w of Array.isArray(receipt["warnings"]) ? (receipt["warnings"] as string[]) : []) console.log(`  ! ${w}`);

@@ -22,7 +22,7 @@ import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { islandTap } from "@lararium/mesh/nalu";
 import type { IslandMsg_Manifest, WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import type { VesselJournal } from "@lararium/mesh/vessel-journal";
-import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers } from "@lararium/tw5";
+import { exportCarrierFile, exportCarrierFileWhole, exportRecordCarrierFile, makeWikiBehavior, hasWikiSensorium, makeTw5Deserializer, canonicalizeNativeCarrierText, wikiLandedCovers, wikiSeatsFileReader } from "@lararium/tw5";
 import type { CarrierFile } from "@lararium/tw5";
 import type { IslandBehavior, IslandContext } from "@lararium/tw5";
 // PURE subpath (no Automerge/wasm) — the same law `ingest-gate` reads `@lararium/mesh/agile-digest` under.
@@ -314,6 +314,8 @@ export function mountDiskProjection(
   const stop = projector.start(ctx.tw5);
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.
   if (opts.projected) opts.projected(projector); else mountedProjector = projector;
+  // A PUT'S REST NAMES THE FILE: the shore asks this projector, once it settles, where each title's file stands.
+  wikiSeatsFileReader(ctx.tw5, (title) => projector.fileOf(title));
   // HOUSEKEEPING per temp mirror: once, when the first pass settles; the run reads the consent entry
   // from `<root>/config/config.json`, and sweeps only the temps whose writer left (`disk-projector/temp-name`).
   const housekeepers = tempMirrors.map((def) => {
@@ -338,6 +340,7 @@ export function mountDiskProjection(
   return async () => {
     for (const h of housekeepers) await h.stop();
     if (mountedProjector === projector) mountedProjector = null;
+    wikiSeatsFileReader(ctx.tw5, null);
     await stop();
     syncedTree.dispose();
   };

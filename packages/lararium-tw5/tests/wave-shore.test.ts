@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { proposePass, PROPOSAL, WAVE, type KiloWiki } from "../src/kilo.js";
 import { islandTap } from "@lararium/mesh/nalu";
 import { hasWaveShore, islandWaveShore, landWave,WAVE_ASK, WAVE_CHANNEL, type WaveChannel } from "../src/wave-shore.js";
+import { KILO_POINTER } from "../src/kilo-place.js";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { IslandKernel } from "../src/island-kernel.js";
@@ -82,6 +83,16 @@ describe("the island's own port", () => {
     channel.onmessage!({ data: WAVE_ASK });
     expect(sent).toHaveLength(2);
     expect(sent[1]).toEqual(sent[0]);
+    leave();
+  });
+
+  it("RED stands no gate over the forge wiki: its engine alone judges (wiki-engine.ts), so one head rides one crest", () => {
+    const { channel } = fake();
+    const s = store();
+    s.held.set(KILO_POINTER, { title: KILO_POINTER, passes: "placement talos" });
+    const heard = vi.spyOn(s.tw, "addEventListener");
+    const leave = mount({ recipe: { wikiSlug: "forge" }, tw5: { ready: true, $tw: { wiki: s.tw } } }, channel);
+    expect(heard, "the island of a wiki whose pointer names talos opens no second ear").not.toHaveBeenCalled();
     leave();
   });
 

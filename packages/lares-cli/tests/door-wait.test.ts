@@ -25,20 +25,32 @@ describe("waitForDoor", () => {
     expect(said[0]).not.toMatch(/found/);
   });
 
-  test("a door that never returns gives the line back after the look count, never naming found", async () => {
-    const said: string[] = [];
-    const out = await waitForDoor({ alive: async () => false, rest: async () => {}, looks: 5, say: (l) => said.push(l) });
-    expect(out).toEqual({ returned: false, looks: 5 });
-    expect(said).toHaveLength(1);
-    const words = doorStillDark("lares spirit om pueo stream=lar://forge/x");
-    expect(words).toMatch(/run the same line again: lares spirit om pueo stream=lar:\/\/forge\/x/);
-    expect(words).not.toMatch(/lares found/);
+  test("a long raise waits past ninety looks and returns when the door answers", async () => {
+    let n = 0;
+    const out = await waitForDoor({ alive: async () => ++n > 100, rest: async () => {}, say: () => {} });
+    expect(out).toEqual({ returned: true, looks: 101 });
   });
 
-  test("the default bound stays under two minutes", async () => {
-    const { DOOR_LOOKS, DOOR_LOOK_PACE_MS } = await import("../src/door-wait.js");
-    expect(DOOR_LOOKS * DOOR_LOOK_PACE_MS).toBeLessThan(120_000);
+  test("the caller can stop the wait", async () => {
+    const controller = new AbortController();
+    const out = await waitForDoor({ alive: async () => false, rest: async () => controller.abort(), signal: controller.signal, say: () => {} });
+    expect(out.returned).toBe(false);
+    expect(doorStillDark("lares spirit om pueo stream=lar://forge/x")).toContain("Run again");
   });
+  test("cancellation ends a wait even when a probe never answers", async () => {
+    const controller = new AbortController();
+    const pending = waitForDoor({ alive: () => new Promise(() => {}), signal: controller.signal, say: () => {} });
+    await Promise.resolve(); controller.abort();
+    expect((await pending).returned).toBe(false);
+  });
+
+  test("cancellation wakes a resting caller without a timer", async () => {
+    const controller = new AbortController();
+    const pending = waitForDoor({ alive: async () => false, rest: () => new Promise(() => {}), signal: controller.signal, say: () => {} });
+    await Promise.resolve(); await Promise.resolve(); controller.abort();
+    expect((await pending).returned).toBe(false);
+  });
+
 });
 
 describe("restOnDoor hears the socket appear", () => {

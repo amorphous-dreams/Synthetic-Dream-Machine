@@ -1629,12 +1629,18 @@ export const makeWikiRenderOutReactor = everyWiki("wiki-render-out-prepare", tru
   return { recipe: anchor.recipe, files, skipped };
 });
 
-/** The titles a wikitext source transcludes by name: `{{Title}}`, `{{Title||Template}}` and `$tiddler="Title"`; a computed name (`<<var>>`, `{{ref}}`) names none. */
-function transclusionTargetsOf(source: string): string[] {
+/** The titles a source transcludes by name, as the wiki's own parser reads it: a computed name, a filter and a code block name none. */
+function transclusionTargetsOf(wiki: EngineWiki, type: string, source: string): string[] {
   const found = new Set<string>();
-  for (const m of source.matchAll(/\{\{([^{}|]+)(?:\|\|([^{}]*))?\}\}/g)) { found.add(m[1]!.trim()); if (m[2]) found.add(m[2].trim()); }
-  for (const m of source.matchAll(/\$tiddler\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) found.add((m[1] ?? m[2] ?? "").trim());
-  return [...found].filter((t) => t !== "" && !t.includes("<<") && !t.includes("{{"));
+  const walk = (nodes: readonly ParseNode[] | undefined): void => {
+    for (const node of nodes ?? []) {
+      const target = node.type === "transclude" ? node.attributes?.["$tiddler"] : undefined;
+      if (target?.type === "string" && typeof target.value === "string" && target.value !== "") found.add(target.value);
+      walk(node.children);
+    }
+  };
+  walk(wiki.parseText(type, source).tree as readonly ParseNode[]);
+  return [...found];
 }
 
 export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: TiddlerVerbOptions): VerbReactor => {
@@ -1671,7 +1677,7 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
     // wiki does not hold, refuses by name. A template that truly renders nothing (every target stands and reads) stays blank.
     if (rendered === "") {
       const source = title !== null ? String(wiki.getTiddler(title)?.fields["text"] ?? "") : span!;
-      for (const target of transclusionTargetsOf(source)) {
+      for (const target of transclusionTargetsOf(wiki, WIKITEXT, source)) {
         const held = wiki.tiddlerExists(target) || wiki.isShadowTiddler(target);
         if (!held) throw new VerbRefusal("render-template-absent", `render-template-absent: the render transcludes "${target}", which stands in no layer of wiki "${anchor.recipe}" now; it answered blank where it would have rendered. Ask again once the record lands.`);
         if (!view.tiddlerExists(target)) throw new VerbRefusal("render-template-withheld", `render-template-withheld: the render transcludes "${target}", which this reader may not read (its bag answered no grant), so it would have answered blank.`);
@@ -1865,7 +1871,7 @@ interface PutSeat {
    * A WIKI SEAT'S REST: resolves once each title the put landed sits on disk (its drain settled on a durable receipt), or
    * names why not. A bag's seat carries none: its store call itself answers.
    */
-  rest?(titles: readonly string[]): Promise<{ readonly rested: boolean; readonly why?: string }>;
+  rest?(titles: readonly string[]): Promise<{ readonly rested: boolean; readonly why?: string; readonly filed?: boolean; readonly noFile?: readonly { readonly title: string; readonly why: string }[] }>;
 }
 
 /** A record as it reads once it lands: the fields a sink holds and the strings a read answers (the residency stamp left out). */
@@ -1887,7 +1893,7 @@ async function restedPut(seat: PutSeat, title: string, put: Record<string, unkno
   if (put["decision"] !== "put" || !seat.rest) return put;
   const titles = [title, ...(Array.isArray(put["landed"]) ? put["landed"] as string[] : []), ...(Array.isArray(put["tombstoned"]) ? put["tombstoned"] as string[] : [])].filter((t) => t !== "");
   const rest = await seat.rest(titles);
-  return { ...put, rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }) };
+  return { ...put, rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }), ...(rest.filed !== undefined ? { filed: rest.filed } : {}), ...(rest.noFile ? { noFile: rest.noFile } : {}) };
 }
 
 /** A wiki's seat: the anchor's live engine, read through the reader's view. */
