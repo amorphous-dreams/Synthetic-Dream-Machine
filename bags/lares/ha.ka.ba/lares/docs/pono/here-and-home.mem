@@ -50,7 +50,6 @@ The first telling called the two pages the porch and the hearth. Both words alre
 | a plug-in shadow titled `lar:///` whose text reads `<<lar>>`, on a bare engine | prints `lar:///`; a wiki's own page covers it; a delete brings it back |
 | `lar://forge/ha.ka.ba/` through the parser | refuses `empty-segment`; the same slash in a hostless title passes as a title of its own |
 | where the parser holds the three-term rule | one line, `readQualifiedLar` in `packages/lararium-mesh/src/realm-prefix.ts` |
-
 | a reader who wears no face, read in code | the visitor's own browser stands on its floor wiki, `lares` (`FLOOR_WIKI` in `packages/lararium-mesh/src/catalog-view.ts`) |
 | how the engine builds its own screen | `$:/core/ui/RootTemplate` picks a layout; the page, each tiddler's view and its body gather by tag; `$:/core/save/all` renders the whole file that holds it |
 | Here built from pieces tagged `lar:///`, a bare engine | a new room showed at once; one piece added, one covered, both deleted, and the shipped page stood again |
@@ -98,6 +97,6 @@ Untried: the page through the house's own doors, in the glass, and in a mirror o
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;M-sFmJOeZKP1hcDaqwsoJzcGpfH9bKx1_Nigw1ku8d0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;_sMGQEL-yy8O6ti3OZkSjrv0SbAbTEMujCTmglLNaGE`>>
 
 <<^ code=`&#x0004;` to=`?`>>
