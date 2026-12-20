@@ -29,7 +29,7 @@ const { askAbove } = await import(${JSON.stringify(new URL("./lares-ear-seat.mjs
 const { hostname } = await import("node:os");
 const { hookHouseRoot, surfaceText } = await import(${JSON.stringify(new URL("./lares-house-root.mjs", import.meta.url).href)});
 const root = hookHouseRoot(process.env, surfaceText(process.env));
-const answer = root === null ? null : await askAbove(root, hostname(), process.ppid, { event: "Stop", stream: `${at.pet}@${at.address}` });
+const answer = root === null ? null : await askAbove(root, hostname(), process.ppid, { event: "Stop", stream: at.pet + "@" + at.address });
 process.stdout.write(String(answer?.pending ?? 0));`;
 
 const cli = (argv) => (process.env.LARES_BIN ? [process.execPath, [process.env.LARES_BIN, ...argv]] : ["lares", argv]);
