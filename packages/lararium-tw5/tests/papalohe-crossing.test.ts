@@ -92,6 +92,7 @@ describe("papalohe crossing: the triad in every wiki, the book as records, the r
     expect(edges.map((e) => [e.fromUri, e.toUri])).toEqual([[STREAM, SHRINE_FAR]]);
     expect(crossingOf(SHRINE_FAR)).toEqual({ place: "default", local: SHRINE });
     expect(crossingOf(SHRINE), "a local address crosses nothing").toBeNull();
+    expect(crossingOf("lar://forge/notes/x"), "RED: a wire's end on a looser root crosses to its wiki").toEqual({ place: "forge", local: "lar:///notes/x" });
     expect(crossingOf("lar://mara:operator@crossroads/operator.weighs.deps"), "a session form crosses nothing").toBeNull();
   });
 
@@ -352,6 +353,7 @@ describe("a hand's msg names another island (msg.names.another-island): the one-
     expect(msgWireOf(ENTRY, { stream: "iris-sprite-awakens", to: SHRINE_FAR })).toMatchObject({ toUri: SHRINE_FAR, once: ENTRY });
     expect(msgWireOf(ENTRY, { stream: "iris-sprite-awakens", to: "lar://mara:operator@crossroads/operator.weighs.deps" })).toBeNull();
     expect(msgWireOf(ENTRY, { stream: "iris-sprite-awakens", to: "lar://forge/not-a-root" })).toBeNull();
+    for (const loose of ["lar:///notes/x", "lar://forge/ha.ka/x", "kahu:lar://forge/a.b.c.d/x"]) expect(isAddress(loose), `a msg's end keeps three terms: ${loose}`).toBe(false);
     expect(isAddress(SHRINE_FAR) && isAddress(`kahu:${SHRINE_FAR}`) && isAddress(SHRINE)).toBe(true);
     expect(isAddress("lar://mara:operator@crossroads/operator.weighs.deps")).toBe(false);
   });

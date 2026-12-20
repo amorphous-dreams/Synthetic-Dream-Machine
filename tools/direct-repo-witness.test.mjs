@@ -4,8 +4,8 @@
  *
  * Proven:
  *   · CONTROL: a fixture with exactly the two lawful sites (named like the real files, comments stripped of
- *     a docblock that NAMES `new Repo(` to explain why a third one would be wrong) reads green;
- *   · RED: a THIRD site (a planted `new Repo(` in a new command file) reads red, naming the drift and never
+ *     a docblock that NAMES `openRepo(` to explain why a third one would be wrong) reads green;
+ *   · RED: a THIRD site (a planted `openRepo(` in a new command file) reads red, naming the drift and never
  *     mistaking it for one of the two lawful ones;
  *   · RED: a lawful file carrying a SECOND site of its own (two Repos where one is owed) reads red;
  *   · RED: a lawful file missing its site entirely reads red, naming which one.
@@ -23,16 +23,16 @@ const SCRIPT = join(ROOT, "tools", "direct-repo-witness.sh");
 const VESSEL_BODY = `
 /** The standing vessel's own Repo — opened once at boot, held for the vessel's whole life. */
 export function openVessel() {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter("x") });
+  const repo = openRepo({ storage: new NodeFSStorageAdapter("x") });
   return repo;
 }
 `;
 
 const OWNED_STORE_BODY = `
 /** The direct holder's Repo (\`ownedStore\`) — one act, no vessel standing. A docblock may NAME the shape
- *  \`new Repo(\` elsewhere to explain why a THIRD site would be wrong; stripped comments never count it here. */
+ *  \`openRepo(\` elsewhere to explain why a THIRD site would be wrong; stripped comments never count it here. */
 export async function ownedStore(storageDir, act) {
-  const repo = new Repo({ storage });
+  const repo = openRepo({ storage });
   return act(repo);
 }
 `;
@@ -64,7 +64,7 @@ await test("CONTROL: exactly the two lawful sites reads green", async () => {
     assert.equal(run.status, 0, run.stdout + run.stderr);
     assert.match(run.stdout, /ok\s+lararium-node\/src\/open-node-vessel\.ts/);
     assert.match(run.stdout, /ok\s+lararium-node\/src\/owned-store\.ts/);
-    assert.match(run.stdout, /^\[direct-repo\] 2 `new Repo\(` site\(s\)/m);
+    assert.match(run.stdout, /^\[direct-repo\] 2 `openRepo\(` site\(s\)/m);
   });
 });
 
@@ -72,7 +72,7 @@ await test("RED: a third site (a new command opening its own Repo) reads red, na
   await withFixture({
     "commands/some-new-door.ts": `
 export async function runSomeNewDoor() {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter("y") });
+  const repo = openRepo({ storage: new NodeFSStorageAdapter("y") });
   return repo;
 }
 `,
@@ -89,7 +89,7 @@ await test("RED: a lawful file carrying a SECOND Repo of its own reads red", asy
   const src = join(dir, "packages", "lararium-node", "src");
   await mkdir(src, { recursive: true });
   try {
-    await writeFile(join(src, "open-node-vessel.ts"), VESSEL_BODY + "\nconst again = new Repo({ storage: s });\n");
+    await writeFile(join(src, "open-node-vessel.ts"), VESSEL_BODY + "\nconst again = openRepo({ storage: s });\n");
     await writeFile(join(src, "owned-store.ts"), OWNED_STORE_BODY);
     const run = spawnSync("bash", [SCRIPT], { cwd: ROOT, encoding: "utf8", env: { ...process.env, DIRECT_REPO_ROOT: dir } });
     assert.notEqual(run.status, 0, run.stdout + run.stderr);
@@ -109,12 +109,12 @@ await test("RED: a lawful site missing entirely is named, not silently averaged 
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 
-await test("a commented-out `new Repo(` (a docblock explaining the law) never counts as a site", async () => {
+await test("a commented-out `openRepo(` (a docblock explaining the law) never counts as a site", async () => {
   await withFixture({
     "commands/docs-only.ts": `
 /**
  * This door takes the held Repo as a dependency and never writes
- * \`const repo = new Repo({ storage })\` itself, per the one-holder law.
+ * \`const repo = openRepo({ storage })\` itself, per the one-holder law.
  */
 export function runDocsOnly() { return null; }
 `,
@@ -124,12 +124,12 @@ export function runDocsOnly() { return null; }
   });
 });
 
-await test("RED (L3): an aliased `Repo` import still counts as a site — `import { Repo as R }` then `new R(`", async () => {
+await test("RED (L3): an aliased `openRepo` import still counts as a site", async () => {
   await withFixture({
     "commands/aliased-door.ts": `
-import { Repo as R } from "@automerge/automerge-repo";
+import { openRepo as o } from "@lararium/mesh/automerge-repo";
 export async function runAliasedDoor() {
-  const repo = new R({ storage: new NodeFSStorageAdapter("z") });
+  const repo = o({ storage: new NodeFSStorageAdapter("z") });
   return repo;
 }
 `,
@@ -139,7 +139,7 @@ export async function runAliasedDoor() {
   });
 });
 
-await test("RED (L3): a `new Repo(` planted in packages/lares-cli/src is seen", async () => {
+await test("RED (L3): a `openRepo(` planted in packages/lares-cli/src is seen", async () => {
   const dir = await mkdtemp(join(tmpdir(), "direct-repo-witness-"));
   const nodeSrc = join(dir, "packages", "lararium-node", "src");
   const cliSrc = join(dir, "packages", "lares-cli", "src");
@@ -150,7 +150,7 @@ await test("RED (L3): a `new Repo(` planted in packages/lares-cli/src is seen", 
     await writeFile(join(nodeSrc, "owned-store.ts"), OWNED_STORE_BODY);
     await writeFile(join(cliSrc, "commands", "some-cli-door.ts"), `
 export async function runSomeCliDoor() {
-  const repo = new Repo({ storage: new NodeFSStorageAdapter("w") });
+  const repo = openRepo({ storage: new NodeFSStorageAdapter("w") });
   return repo;
 }
 `);
@@ -172,6 +172,15 @@ await test("RED: a file that takes the engine by value around mesh is named; a t
     await withFixture({ "commands/around.ts": `${line}\nexport {};\n` }, (result) => {
       assert.equal(result.status, 1, `${line} must read red:\n${result.stdout}`);
       assert.match(result.stdout, /AROUND\s+lararium-node\/src\/commands\/around\.ts/);
+    });
+  }
+});
+
+await test("RED: a raw `new Repo(` in any package but mesh is named, under an alias too and in a file lawful for the engine", async () => {
+  for (const name of ["../../lararium-web/src/page.ts", "doc-load-probe.ts"]) {
+    await withFixture({ [name]: `import { Repo as R } from "@automerge/automerge-repo";\nexport const r = new R({});\n` }, (result) => {
+      assert.equal(result.status, 1, result.stdout);
+      assert.match(result.stdout, /RAW\s+lararium-(web\/src\/page|node\/src\/doc-load-probe)\.ts/);
     });
   }
 });

@@ -9,7 +9,7 @@
  * Every port answers from a FAKE.
  */
 import { describe, expect, it } from "vitest";
-import { freshRite, type FreshDeps } from "../src/rite-fresh.js";
+import { buildHost, freshRite, type FreshDeps } from "../src/rite-fresh.js";
 import { riteKukulu, type RitePorts, type StandReading } from "../src/rite-kukulu.js";
 
 const HEAD = "c".repeat(40), OLD = "digest-of-the-prior-raise", NEW = "digest-of-the-head";
@@ -167,5 +167,18 @@ describe("riteKukulu: the fresh step stands after the sync and before the stage"
     await riteKukulu(r.ports, { rollback: true });
     expect(r.timeline.some((l) => l.startsWith("FRESH"))).toBe(false);
     expect(r.timeline).toContain("STAGE");
+  });
+});
+
+describe("the host build", () => {
+  it("installs to the lockfile before it builds", async () => {
+    const ran: string[] = [];
+    expect(await buildHost("/c", async (args) => { ran.push(args.slice(2).join(" ")); return 0; })).toBe(0);
+    expect(ran).toEqual(["install --frozen-lockfile --silent", "run --silent build:host"]);
+  });
+  it("a failed install ends the build there", async () => {
+    let calls = 0;
+    expect(await buildHost("/c", async () => { calls += 1; return 7; })).toBe(7);
+    expect(calls).toBe(1);
   });
 });

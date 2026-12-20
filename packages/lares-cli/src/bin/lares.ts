@@ -55,7 +55,7 @@ import { cmdSense } from "../commands/sense.js";
 import { cmdFlowRun }                 from "../commands/flow-run.js";
 import { cmdMempalace, MEMPALACE_OWN_VERBS } from "../commands/mempalace.js";
 import { cmdHooks }                   from "../commands/hooks.js";
-import { cmdSpirit, SPIRIT_VERBS }    from "../commands/spirit.js";
+import { cmdSpirit, restClosingHum, SPIRIT_VERBS } from "../commands/spirit.js";
 import { cmdMcp }                     from "../commands/mcp.js";
 import { cmdLei }                     from "../commands/lei.js";
 import { cmdRite }                    from "../commands/rite.js";
@@ -468,8 +468,11 @@ export async function dispatch(rawArgv: readonly string[]): Promise<number> {
   if (cmd.passesThrough?.(args) !== true) {
     const params: Record<string, unknown> = { ...args.flags, ...args.options };
     for (const name of [...GLOBAL_PARAMS, "face"]) delete params[name];
+    // A CLOSING HUM RESTS BEFORE THE BIND ASKS (outbox.ts): a body ended while the house answers nothing keeps its words.
+    const hum = await restClosingHum(args);
     const refused = await bindLine([cmd.name, ...args.positional], params);
     if (refused !== null) {
+      if (hum !== null) (await import("../outbox.js")).settle(hum.id, "burn");
       console.error(`lares: ${refused.message}`);
       return 2;
     }

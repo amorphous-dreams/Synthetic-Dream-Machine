@@ -14,6 +14,11 @@ import { join } from "node:path";
 
 const MARKER_NAME = ".lar-test-scratch";
 
+// The outbox seats on a forge body's home before the house root, and a put rests there before it is sent: an inherited seat
+// would rest suite writes beside the body's real ones, which the next real call pours into the live house.
+delete process.env.LARES_OUTBOX;
+delete process.env.LARES_FORGE_HOME;
+
 const inherited = process.env.LAR_ROOT?.trim();
 if (!inherited || !existsSync(join(inherited, MARKER_NAME))) {
   // Each candidate stands alone: races and inaccessible entries never prevent the suite from starting.

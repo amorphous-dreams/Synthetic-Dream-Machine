@@ -26,8 +26,9 @@
  */
 
 export { automergeLoad, automergeSave, automergeInit, automergeChange, automergeFrom, automergeFree, getHeads, hasHeads } from "./automerge.js";
-export { decodeHeads, documentIdIn, interpretAsDocumentId, isValidAutomergeUrl, parseAutomergeUrl, setLoggerFactory, stringifyAutomergeUrl } from "./automerge-repo.js";
-export type { Heads, AutomergeDoc, Repo, DocHandle, AutomergeUrl, StorageAdapterInterface } from "./automerge.js";
+export { decodeHeads, documentIdIn, interpretAsDocumentId, isValidAutomergeUrl, openRepo, parseAutomergeUrl, setLoggerFactory, shareWithEveryPeer, stringifyAutomergeUrl } from "./automerge-repo.js";
+export type { Heads, AutomergeDoc, Repo, DocHandle, AutomergeUrl } from "./automerge.js";
+export type { DocStorage, DocStorageChunk, DocStorageKey, RepoOpening } from "./automerge-repo.js";
 export * from "./base-doc.js";
 export * from "./stored-value.js";
 export * from "./stored-record.js";

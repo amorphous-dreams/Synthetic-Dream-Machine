@@ -75,8 +75,7 @@ import { basename, dirname, join, relative, resolve as resolvePath, sep } from "
 import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { DocHandle, AutomergeUrl, DocumentId, PeerId } from "@automerge/automerge-repo";
-import { Repo }                         from "@automerge/automerge-repo";
-import { interpretAsDocumentId }         from "@lararium/mesh/automerge-repo";
+import { interpretAsDocumentId, openRepo, type Repo } from "@lararium/mesh/automerge-repo";
 import { nodeFateStorage } from "./vessel-fate-storage.js";
 import { claimStore, type StoreClaim } from "./owned-store.js";
 import { NodeWSServerAdapter }          from "@automerge/automerge-repo-network-websocket";
@@ -1861,7 +1860,8 @@ async function prepareNodeBootOn(
   const vesselDocBagOf = vesselDocBags({ slotDocs: slotDocsNamed, catalog: () => sealedCells.catalog(), named: () => [[DAEMON_BAG_ID, sealedCells.mounted(DAEMON_BAG_ID)]] });
   // The deny set GROWS as the vessel state names device documents: each growth re-asks every cached verdict.
   const vesselOnly = vesselOnlyBook(() => repo);
-  const repo = new Repo({
+  const repo = openRepo({
+    signer: null,
     // EVERY DOCUMENT COMPACTS BY COUNT AND BYTES, never by clock (`compactingStorage`): the burned control document's outcome ledger
     // grew a 30 MB snapshot, so the engine's own policy (incremental bytes reach the snapshot's) left thousands of chunks
     // standing between compactions. The live document a compaction snapshots comes off this Repo's own handle table.
@@ -1887,7 +1887,7 @@ async function prepareNodeBootOn(
     // ACCESS wide open, so a peer that REQUESTS a doc by id pulls it whatever the verdict said — and every
     // `bags/*` id derives from the shared genesis (mesh `shareConfigOf`, measured in
     // share-policy-is-access.test.ts). The verdict below is an ACCESS verdict; mesh's `shareConfigOf` seats it on both.
-    shareConfig: shareConfigOf(async (peerId, documentId) => {
+    share: shareConfigOf(async (peerId, documentId) => {
       // THE ADMISSION LANDS FIRST. The WS adapter emits `peer-candidate` BEFORE it keys the socket into
       // `network.sockets`, and the Repo's listener resolves this verdict synchronously inside that emit — so a
       // read of `network.sockets[peerId]` here answered `undefined` and the peer read as an in-process house

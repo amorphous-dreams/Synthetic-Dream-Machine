@@ -11,10 +11,10 @@
  */
 
 import type { WikiIslandMount } from "./wiki-island-reach.js";
-import { Repo } from "@automerge/automerge-repo";
+import { openRepo, shareWithEveryPeer, type DocStorage } from "./automerge-repo.js";
 import { getHeads, getMissingDeps, save, stats } from "@automerge/automerge";
 import { interpretAsDocumentId } from "@automerge/automerge-repo";
-import type { AnyDocumentId, DocumentId, PeerId, StorageAdapterInterface } from "@automerge/automerge-repo";
+import type { AnyDocumentId, DocumentId, PeerId, Repo } from "@automerge/automerge-repo";
 import { MessageChannelNetworkAdapter } from "@automerge/automerge-repo-network-messagechannel";
 import { peerArrivals } from "./peer-arrivals.js";
 import { watchCallTouches } from "./call-touches.js";
@@ -23,7 +23,7 @@ import { markEngineActSync } from "./engine-raise-ledger.js";
 
 export interface IslandRepoConfig {
   /** Platform storage adapter (NodeFS / IndexedDB); undefined = in-memory. */
-  storage?: StorageAdapterInterface;
+  storage?: DocStorage;
   /** The transferred MessagePort the island syncs over. */
   syncPort: MessagePort;
   /** The peer ID the vessel's owner named for this island. An island under a session-scoped document view
@@ -180,7 +180,9 @@ export function makeIslandRepo(cfg: IslandRepoConfig): Repo {
 }
 
 function islandRepoOf(cfg: IslandRepoConfig): Repo {
-  const repo = new Repo({
+  const repo = openRepo({
+    share: shareWithEveryPeer,   // its one peer, the vessel, stands on the transferred port
+    signer: null,
     ...(cfg.storage ? { storage: cfg.storage } : {}),
     ...(cfg.peerId ? { peerId: cfg.peerId as PeerId } : {}),
     network: [shoreInbound(new MessageChannelNetworkAdapter(hardenedSyncPort(cfg.syncPort)))],

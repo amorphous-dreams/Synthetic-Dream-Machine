@@ -113,9 +113,13 @@ The address prints and reads itself. `lar` fills the blanks; `lar.form` names th
 [all[]] :cascade[lar.form.rules[]]
 \end
 
+\function lar.root.shape()
+"^lar:///[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*([/#@]|$)"
+\end
+
 \function lar.address.rules()
 "[all[]] :filter[<wiki>is[blank]]"
-"[prefix[lar:///]] :filter[lar.bearing[]] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
+"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
 "[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[/#]addprefix<wiki>addprefix[lar://]]"
 \end
 
@@ -155,7 +159,7 @@ Operator, 2026-12-20: a native TiddlyWiki spelling of the address, and a live ca
 
 ``<<lar wiki=`forge` root=`ha.ka.ba` path=`kina/x`>>`` prints `lar://forge/ha.ka.ba/kina/x`. A blank part leaves with its own mark, as `<realm:?>lar://<who@?><wiki?>/t1.t2.t3</path...?><#fragment?>` draws it. A path handed in with no root prints a word the parser refuses.
 
-`[<word>lar.form[]]` answers one form per word: `Plain` (a title outside the scheme, `Room 4`), `Realm`, `Session`, `Title`, `Local` or `Wiki`. `[<title>lar.address[forge]]` speaks a title of the forge wiki: a title on a three-term root rides the path, every other title rides the fragment, even one that looks like an address. A blank wiki answers the title as it stands.
+`[<word>lar.form[]]` answers one form per word: `Plain` (a title outside the scheme, `Room 4`), `Realm`, `Session`, `Title`, `Local` or `Wiki`. `[<title>lar.address[forge]]` speaks a title of the forge wiki: a title on a root the parser reads (lowercase words, dots between its terms, three of them best) rides the path, every other title rides the fragment, even one that looks like an address. A blank wiki answers the title as it stands.
 
 ''A cascade shows; the parser decides.'' These forms serve display, links and facets. What an address means, and which word refuses, reads from the one parser (`readQualifiedLar`, `@lararium/mesh`) at every door, the terminal's included, where no wiki stands. A wiki may re-seat a rule to show its titles its own way, and no door reads differently for it.
 
@@ -179,6 +183,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;shyeRGa3DfAcKPaNajU6me8av4yjs-O2av27Mn8r_cM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nqTT9rke51wZvJm6ldg5CNS66kv64PsMmLElOZXt_s8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

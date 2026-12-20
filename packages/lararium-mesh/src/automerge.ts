@@ -14,4 +14,4 @@ export {
   hasHeads,
 } from "@automerge/automerge";
 export type { Heads, Doc as AutomergeDoc } from "@automerge/automerge";
-export type { Repo, DocHandle, AutomergeUrl, StorageAdapterInterface } from "@automerge/automerge-repo";
+export type { Repo, DocHandle, AutomergeUrl } from "@automerge/automerge-repo";

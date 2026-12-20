@@ -1,12 +1,12 @@
 /**
  * realm-prefix — a realm prefixes the crossing (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing). One isomorphic read
- * of `[<owner>:]lar://[<who>@][<slug>]/<bearing-root>[/<path>][#<fragment>]`, the carriage that prefixes a reference leaving its
+ * of `[<owner>:]lar://[<who>@][<slug>]/<root>[/<path>][#<fragment>]`, the carriage that prefixes a reference leaving its
  * realm, and the reader's strip of its own realm and wiki. The wiki VM (kilo's crossing) and every Node seat read through here.
  * Pure: no IO, no clock. Anchor: lar:///ha.ka.ba/lararium/mesh/lar-uris#/owner-prefix
  *
  *   qualified-lar = [ owner-petname ":" ] lar-uri
  *   owner-petname = %x61-7A *( %x61-7A / DIGIT / "-" )   ; 2..32 lowercase, one petname table for realms and faces
- *   lar-uri       = "lar://" [ [ userinfo "@" ] wiki-word ] "/" [ bearing-root [ path ] [ pin ] ] [ "#" fragment ]   ; no path names the wiki itself
+ *   lar-uri       = "lar://" [ [ userinfo "@" ] wiki-word ] "/" [ root [ path ] [ pin ] ] [ "#" fragment ]   ; no path names the wiki itself
  *   userinfo      = who [ ":" grant ]                     ; the first "@" ends it; a grant makes the session form
  *   wiki-word     = %x61-7A|DIGIT *62( %x61-7A / DIGIT / "-" / "_" )   ; may open on a digit; zero dots: no DNS semantics
  *   pin           = "@sha256:" 64( DIGIT / %x61-66 )      ; after the last segment, apart from the path
@@ -28,8 +28,14 @@ export const HANDLE_WORD = new RegExp(`^${HANDLE_SOURCE}$`);
 export const OWNER_PETNAME = /^[a-z][a-z0-9-]{1,31}$/;
 /** A wiki slug: the wiki word under its older name. */
 export const WIKI_SLUG = WIKI_WORD;
-/** A bearing root: exactly three dot-separated terms, each a word or a hyphen-joined compound. */
-export const BEARING_ROOT = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** A path root: dot-separated terms, each a word or a hyphen-joined compound. */
+const PATH_ROOT = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)*$/;
+/**
+ * HOW A ROOT READS (lar:///ha.ka.ba/lares/api/pono/here-and-home#/gradient): three terms, the best formed; another count of dotted
+ * terms; one word. Every rung names a record. A door that mints a name (a breath, a msg's end) asks for `bearing` itself.
+ */
+export type RootRung = "bearing" | "partial" | "word";
+const rungOf = (root: string): RootRung => ({ 1: "word", 3: "bearing" } as const)[root.split(".").length] ?? "partial";
 /**
  * SCHEME-NAMED PREFIXES NAME SHORES: a prefix spelled as another IANA scheme names the SHORE owner bridging to that scheme's world
  * behind a causal-island boundary (`https:lar://…` the web shore's holdings). No ordinary realm or face takes such a name.
@@ -47,7 +53,7 @@ export type QualifiedRefusal =
   | "who-malformed"   // an empty `@`-speaker, or a who that reads as no handle
   | "empty-segment"   // `//` inside the path or a trailing `/`
   | "dot-segment"     // a `.` or `..` path segment
-  | "no-bearing-root"; // the path opens on no three-term bearing root
+  | "no-bearing-root"; // the path opens on no root: a blank term, or a character outside the grammar
 
 /** A qualified lar URI read apart. `inner` holds the untouched `lar://…` the prefix wraps (referential opacity). */
 export interface QualifiedLar {
@@ -63,8 +69,10 @@ export interface QualifiedLar {
   readonly pin: string | null;
   /** The wiki slug (null: hostless `lar:///…`, here). */
   readonly slug: string | null;
-  /** The bearing root (`t1.t2.t3`); empty where the word names the whole wiki (no path). */
+  /** The path's root, best formed as `t1.t2.t3`; empty where the word names the whole wiki (no path). */
   readonly root: string;
+  /** How the root reads on the gradient; null where no path stands. */
+  readonly rung: RootRung | null;
   /** The path past the authority, opening on the root, without the pin and the fragment: `<root>[/<segments>]`. */
   readonly path: string;
   /** The fragment past `#`, null where none stands. */
@@ -131,16 +139,16 @@ export function readQualifiedLar(word: string | null | undefined): QualifiedRead
   let pin: string | null = null;
   const pinned = PIN.exec(path);
   if (pinned !== null) { pin = pinned[0].slice(1); path = path.slice(0, pinned.index); }
-  // THE BEARING ROOT GOVERNS THE FIRST PATH SEGMENT, NEVER THE AUTHORITY (the operator, 2026-12-19): a word with no path
+  // THE ROOT GOVERNS THE FIRST PATH SEGMENT, NEVER THE AUTHORITY (the operator, 2026-12-19): a word with no path
   // (`lar://forge/`, `lar:///`) carries no segment for a root to fail, and names the wiki itself (`root` and `path` read empty).
   const root = path.split("/")[0] ?? "";
-  if (path !== "" && !BEARING_ROOT.test(root)) return { ok: false, refusal: "no-bearing-root" };
+  if (path !== "" && !PATH_ROOT.test(root)) return { ok: false, refusal: "no-bearing-root" };
   if (path !== "") {
     const segments = path.split("/");
     if (segments.some((segment) => segment === "")) return { ok: false, refusal: "empty-segment" };
     if (segments.some((segment) => segment === "." || segment === "..")) return { ok: false, refusal: "dot-segment" };
   }
-  return { ok: true, lar: { owner, shore: owner !== null && SHORE_SCHEMES.has(owner), who, grant, pin, slug, root, path, fragment, inner } };
+  return { ok: true, lar: { owner, shore: owner !== null && SHORE_SCHEMES.has(owner), who, grant, pin, slug, root, rung: root === "" ? null : rungOf(root), path, fragment, inner } };
 }
 
 /** The qualified URI read apart, or null where it reads as none. */

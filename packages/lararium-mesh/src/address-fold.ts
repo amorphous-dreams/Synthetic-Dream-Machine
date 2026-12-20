@@ -124,7 +124,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     // A hostless word and a session form (`alias:grant@host`) keep their present reading; an authority that names a wiki and fails the grammar never lands as a literal title.
     const authority = opening[1] ?? "";
     if (authority !== "" && !authority.includes(":") && MALFORMED.has(read.refusal)) {
-      return { refusal: { reason: "address-malformed", detail: `title=${said} reads ${read.refusal}: an authority names a wiki, and its path opens on a three-term bearing root (lar://<wiki>/t1.t2.t3/…) or stands empty for the wiki whole` } };
+      return { refusal: { reason: "address-malformed", detail: `title=${said} reads ${read.refusal}: an authority names a wiki, and its path opens on a root of lowercase words, best formed as three terms (lar://<wiki>/t1.t2.t3/…), or stands empty for the wiki whole` } };
     }
     return { params: { ...params } };
   }
