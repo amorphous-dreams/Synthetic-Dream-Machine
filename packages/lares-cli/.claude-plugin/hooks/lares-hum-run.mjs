@@ -1,6 +1,6 @@
 /*
  * lares-hum-run — THE LIVE HAND A SUMMONED HUM RUNS THROUGH (`lares-hum-core.mjs`): the body's own CLI (`lares` on PATH, or
- * LARES_BIN's script), the stream's fields read through `lares get … json=true`, the ear's pending count read without moving its
+ * LARES_BIN's script), the stream's fields read through `lares get … json=true`, the ear's pending count asked of the seat without moving its
  * cursor, a Codex rollout's compaction summary read off its tail, and the hum itself started DETACHED, its words on its stdin (a file the hum reads, unlinked once it holds it) and its lines in the house root's log
  * (`<root>/run/hooks/<label>.log`, the last run alone): an end hook holds a short budget, and a hum outlives it. No house root named
  * (`lares-house-root.mjs`), the lines go nowhere and the words file rests a moment in the system's temp dir, never a home or XDG one.
@@ -10,8 +10,6 @@ import { closeSync, fstatSync, mkdirSync, openSync, readSync, rmSync, writeFileS
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { hookRunPath } from "./lares-house-root.mjs";
-import { liveDoors } from "./lares-hear-hook.mjs";
-import { hearOnce } from "./lares-hear-core.mjs";
 import { lastWords, rolloutSummary } from "./lares-hum-core.mjs";
 import { armReport, armTranscriptOf } from "./lares-arm-core.mjs";
 
@@ -26,6 +24,13 @@ const tailOf = (path) => {
   } finally { closeSync(fd); }
 };
 
+const SEAT_PENDING = `const at = JSON.parse(process.argv[1]);
+const { askSeat, earSocketPath } = await import(${JSON.stringify(new URL("./lares-ear-seat.mjs", import.meta.url).href)});
+const { hookHouseRoot, surfaceText } = await import(${JSON.stringify(new URL("./lares-house-root.mjs", import.meta.url).href)});
+const root = hookHouseRoot(process.env, surfaceText(process.env));
+const answer = root === null ? null : await askSeat(earSocketPath(root, at.address), { event: "Stop" });
+process.stdout.write(String(answer?.pending ?? 0));`;
+
 const cli = (argv) => (process.env.LARES_BIN ? [process.execPath, [process.env.LARES_BIN, ...argv]] : ["lares", argv]);
 
 /** The live deps for `humSummoned`; `label` names the log. */
@@ -37,7 +42,13 @@ export function summonedHumDeps(label) {
       if (out.status !== 0) return null;
       try { const a = JSON.parse(out.stdout); return a?.ok === true ? (a.data?.tiddler?.fields ?? a.data?.fields ?? null) : null; } catch { return null; }
     },
-    pending: (at) => hearOnce(at, liveDoors, { move: false }).pending,
+    // The seat holds the one cursor (lares-ear-seat.mjs); a Stop ask counts what waits and moves nothing. A socket answers only
+    // async and this hum runs sync, so one short child asks it; no seat standing counts nothing.
+    pending: (at) => {
+      const out = spawnSync(process.execPath, ["--input-type=module", "-e", SEAT_PENDING, JSON.stringify(at)], { encoding: "utf8", timeout: 2_000 });
+      const n = Number.parseInt(out.stdout, 10);
+      return Number.isFinite(n) ? n : 0;
+    },
     summary: (transcript) => rolloutSummary(tailOf(transcript)),
     lastWords: (transcript) => lastWords(tailOf(transcript)),
     // An arm's report: its last message, else its hand-back off its own transcript's tail.
