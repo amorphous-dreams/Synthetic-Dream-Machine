@@ -214,6 +214,18 @@ describe("a realm holds a wiki of its own name", () => {
     expect(readFileSync(realmLabelPath("garden", p), "utf8")).toBe(bytes);
   });
 
+  test("RL10 RED: a wiki another face founded reads standing by its label, so a wear that cannot reach it mints nothing, and one with no id recorded says so; CONTROL: a label naming no such wiki mints", async () => {
+    nameRealm(p, "garden");
+    placeInRealm(p, "garden", { slug: "garden", id: "a".repeat(64) });
+    nameRealm(p, "marsh");
+    placeInRealm(p, "marsh", { slug: "marsh", id: null });
+    nameRealm(p, "pond");
+    const made: string[] = [];
+    const r = await healOwnWikis(p, new Set(), minter(made));
+    expect(made).toEqual(["pond"]);
+    expect(r.lines.filter((l) => l.startsWith("marsh: ") && l.includes("founds nothing"))).toHaveLength(1);
+  });
+
   test("RL8 a malformed pet name mints none and says so once", async () => {
     nameRealm(p, "My Garden");
     nameRealm(p, "a.b");
