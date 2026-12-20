@@ -372,6 +372,7 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
     r.write("longer", { text: `${burned}-again` });
     r.write(`${burned}#/entry`, { text: burned });
     expect((await r.filter(`[lares.mentions[${burned}]sort[title]]`))).toEqual(["lar:///ha.ka.ba/memory/state/plain", "linked", "slotted"]);
+    expect(await r.filter("[lares.mentions[lar:///ha.ka.ba/kina/nobody-names-this]count[]]")).toEqual(["0"]);
   });
 
   test("a sentence-ending period cites a course item without matching a longer dotted title", async () => {
