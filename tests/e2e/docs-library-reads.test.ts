@@ -28,8 +28,12 @@ describe.skipIf(process.env["LAR_TARGET"] === "live")("a library of plain pages 
     const listed = await lar.cli(["get", ...operators!, "json=true"]);
     expect(listed.code, listed.stderr).toBe(0);
     expect((dataOf(listed)["titles"] as string[]).length).toBeGreaterThan(10);
-    const dev = await lar.cli(["get", "filter=[all[tiddlers]limit[3]]", "recipe=tw5-dev", "json=true"]);
+    const dev = await lar.cli(["get", "title=lar://tw5-dev/", "filter=[all[tiddlers]limit[3]]", "json=true"]);
     expect(dev.code, dev.stderr).toBe(0);
     expect(dataOf(dev)["titles"]).toHaveLength(3);
+    const memes = await lar.cli(["get", "title=lar://lares/", "meme=true", "json=true"]);
+    expect(memes.code, memes.stderr).toBe(0);
+    expect(dataOf(memes)).toMatchObject({ recipe: "lares" });
+    expect((dataOf(memes)["roots"] as unknown[]).length).toBeGreaterThan(0);
   }, 180_000);
 });
