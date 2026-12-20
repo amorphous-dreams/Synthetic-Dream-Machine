@@ -77,7 +77,7 @@ export function bootFromSet(bootSet: SiblingEngineDeps["bootSet"], resolveByCid:
 /**
  * THE BOOT FOR ONE WIKI'S RECIPE: the island's boot set and each floor plugin that recipe names (`floorPlugins`), off what this
  * island's own floor offers (`recipePlugins`). The daemon island's set holds the skins every wiki takes and never the forge's
- * passes, so an engine booted on it alone stood the forge wiki with no talos and no vulcan, and nothing said so. A plugin the
+ * passes, so an engine booted on it alone stands the forge wiki with no talos and no vulcan. A plugin the
  * floor offers nowhere, or whose bytes the CAS holds not, is named aloud and the wiki boots without it.
  */
 export function bootForRecipe(

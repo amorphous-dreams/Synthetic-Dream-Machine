@@ -1,8 +1,8 @@
 /**
  * forge-runs-its-passes — THE ENGINE THE DOORS ANSWER FROM RUNS THE FORGE'S PASSES, on a real founded vessel
  * (lar:///ha.ka.ba/shrine/spirit/pueo/silent.pass.finds-its-voice): the hands lay each host fact through the tiddler door, so the
- * forge wiki's OWN engine (`wiki-engine`) is the one place a fact and the vulcan pass can meet. That engine once booted the daemon
- * island's plugin set, which holds no `lararium-forge`: the pointer named vulcan, the facts stood, and nothing proposed or spoke.
+ * forge wiki's OWN engine (`wiki-engine`) is the one place a fact and the vulcan pass can meet. On the daemon island's plugin set
+ * alone, which holds no `lararium-forge`, the pointer names vulcan, the facts stand, and nothing proposes.
  *
  *   F1  RED: the forge's engine holds the plugin its recipe names, and a trunk fact past the house's revision lands the raise page,
  *       a bench fact its proposal, and no pass reads unrun
