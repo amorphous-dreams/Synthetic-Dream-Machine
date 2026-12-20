@@ -26,7 +26,7 @@ import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 import { litFaceSlotDocs } from "../src/slot-doc-resolver.js";
-import { makeLitFaceTarget, type LitFace } from "../src/lit-face-target.js";
+import { makeLitFaceTarget, namedWorkingOver, type LitFace } from "../src/lit-face-target.js";
 import { slotAnnouncer } from "../src/slot-announcer.js";
 
 const WORKING = wikiSlotUri("daemon", "working");
@@ -172,6 +172,43 @@ describe("every lit face resolves its own slots", () => {
     expect(notices.length).toBeGreaterThan(0);
     for (const n of notices) { expect(n.bagId).toBe(WORKING); expect(n.sibling, "the worn face's slot rides unmarked").toBeUndefined(); }
     expect(notices.some((n) => `automerge:${n.documentId}` === own!.url)).toBe(true);
+  });
+
+  test("L7 — a named wiki's working layer resolves through the one opener for a lit, unmounted face, owned by that face; a face that holds no seat, and the personal and draft layers, resolve nothing", async () => {
+    const { repo, control } = stand();
+    const worn: LitFace = { handleIndex: 0, group: "group-h0", relation: R0 };
+    const sib: LitFace = { handleIndex: 1, group: "group-h1", relation: R1 };
+    const layer = repo.create<LarDoc>(emptyLarDoc());
+    const opened: Array<[number, string, string]> = [];
+    const target = makeLitFaceTarget({
+      worn: () => worn, siblings: () => [sib], state: () => control, wornStore: () => null,
+      storeOf: async (url, bag) => new AutomergeDocStore(await repo.find<LarDoc>(url as never), bag),
+      namedWorking: async (face, slug, bag) => { opened.push([face, slug, bag]); return slug === "mine" ? new AutomergeDocStore(layer, bag) : null; },
+    });
+    const bag = wikiSlotUri("mine", "working");
+    const got = await target(1, bag);
+    expect(got, "the sibling's named working layer resolves").not.toBeNull();
+    expect(got!.owner, "its owner reads as that face").toBe(1);
+    expect((got!.store as unknown as { documentId: string }).documentId).toBe(layer.documentId);
+    expect(opened).toEqual([[1, "mine", bag]]);
+    expect(await target(1, wikiSlotUri("theirs", "working")), "a face that holds no seat in the wiki resolves nothing").toBeNull();
+    expect(await target(1, wikiSlotUri("mine", "personal")), "the personal layer stays out of reach").toBeNull();
+    expect(await target(1, wikiSlotUri("mine", "draft")), "the draft layer stays out of reach").toBeNull();
+  });
+
+  test("L8 — a leave opens a named layer for a writer's seat alone: a reader's seat, a shut face, no seat and an unreadable roster each keep their own words, and nothing opens", async () => {
+    const { VerbRefusal } = await import("@lararium/mesh/verb-refusal");
+    const bag = wikiSlotUri("mine", "working");
+    const opened: string[] = [];
+    const store = new MemoryTiddlerStore(bag);
+    const over = (seat: () => Promise<{ realmId: string }>, writes: boolean) => namedWorkingOver({ seat, writes: async () => writes, open: async (_f, slug) => { opened.push(slug); return store; } });
+    const seated = async () => ({ realmId: "realm-1" });
+    expect(await over(seated, true)(1, "mine", bag), "a writer's seat opens the layer").toBe(store);
+    await expect(over(seated, false)(1, "mine", bag)).rejects.toMatchObject({ reason: "leave-seat-reads-only" });
+    for (const reason of ["face-not-open", "cross-face-wiki-unseated", "cross-face-wiki-unreached"]) {
+      await expect(over(async () => { throw new VerbRefusal(reason, `${reason}: named`); }, true)(1, "mine", bag), reason).rejects.toMatchObject({ reason });
+    }
+    expect(opened, "only the writer's seat opened a layer").toEqual(["mine"]);
   });
 
   test("L6 — a sibling's daemon slot its own wear named opens as its own; a kind it never named resolves nothing and mints nothing", async () => {

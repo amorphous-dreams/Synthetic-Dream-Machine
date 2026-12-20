@@ -453,9 +453,13 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     // island's leave, which vows it to that face's own hand and answers by the drain. A dark face answers a put alone; every other verb
     // naming it refuses as a shut face, and a lit face's other writes refuse below as before.
     if (folded.visit !== undefined && source.leave !== undefined) {
-      const { target: visited, ...bare } = params;
+      const { target: visited, ...bareWhole } = params;
+      // A LOCKED FACE'S NAMED WIKI stands in no book of this caller and rides no `target`: the plan reads the put's shape over the caller's own
+      // wiki, and the wiki's name rides to the island apart (the receiving face's own seat opens it when it lights).
+      const { recipe: darkWiki, ...bareDark } = bareWhole;
+      const bare = folded.dark === true ? bareDark : bareWhole;
       // The reader takes the call with its `target`: the wiki belongs to the visited face, so the caller's own carriers route it.
-      const leaveReader = await source.readerOf(ctx, params);
+      const leaveReader = await source.readerOf(ctx, folded.dark === true ? { ...bareDark } : params);
       let leavePlan: ReturnType<typeof planCall> | undefined;
       try { leavePlan = planCall(leaveReader, verb, bare, surface, source.now, speak); } catch { leavePlan = undefined; }
       const leaveSeat = leavePlan === undefined ? undefined : table.seatOf(leavePlan.address);
@@ -463,8 +467,9 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
       if (leavePlan !== undefined && leaveSeat !== undefined && leaveArgs !== undefined && !isDryPlan(leavePlan) && seatVerbOf(leaveSeat, leaveArgs) === "tiddler-put") {
         const at = typeof visited === "string" ? /^h(\d+)$/.exec(visited)?.[1] : undefined;
         const { recipe, bag: _bag, mu: _mu, ...putArgs } = leaveArgs;
+        const namedWiki = folded.dark === true ? darkWiki : recipe;
         const answered = await source.leave({ ctx, face: folded.visit, ordinal: at === undefined ? null : Number(at), dark: folded.dark === true,
-          vower: Object.keys(reach.faces ?? {})[0] ?? null, wiki: typeof recipe === "string" && recipe !== "" && recipe !== "default" ? recipe : null, args: putArgs, address: spokenTitle });
+          vower: Object.keys(reach.faces ?? {})[0] ?? null, wiki: typeof namedWiki === "string" && namedWiki !== "" && namedWiki !== "default" ? namedWiki : null, args: putArgs, address: spokenTitle });
         if (answered.status === "refused") throw new CallRefusal(answered.reason, answered.detail);
         return { verb: "tiddler-put", title: spokenTitle, address: spokenTitle, face: folded.visit, status: answered.status, id: answered.id,
           ...(answered.outcome ? { outcome: answered.outcome } : {}),

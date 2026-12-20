@@ -13,6 +13,7 @@
  *   FL3 a face from elsewhere still refuses, a forged proof refuses, a personal layer refuses
  */
 import { describe, expect, test, vi } from "vitest";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
 import { intentEntryRecordsOfGroup } from "@lararium/mesh/intent-entry";
 import { ed25519SignerFromSeed, ed25519VerifyingKeyFromSeed } from "@lararium/mesh/ed25519-door";
@@ -57,7 +58,7 @@ const answered = async (door: { describe: () => Promise<{ view: { intents: Reado
   (await door.describe()).view.intents.find((i) => i.id === id)?.status === "answered";
 
 /** One island: the seats of the faces lit now, each door over its plane, the effect and the roster the daemon wires. */
-function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: ReturnType<typeof plane>; r: ReturnType<typeof plane> }, landed: Map<string, Record<string, unknown>>, seen: Set<string>, counts: Map<string, number> = new Map(), hooks: { afterLand?: () => void } = {}) {
+function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: ReturnType<typeof plane>; r: ReturnType<typeof plane> }, landed: Map<string, Record<string, unknown>>, seen: Set<string>, counts: Map<string, number> = new Map(), hooks: { afterLand?: () => void; holds?: (bag: string) => Promise<boolean> } = {}) {
   const verbs = faceIntentVerbs();
   const seats = new Map<string, FaceVowSeat>();
   const doors = new Map<string, ReturnType<typeof makeFaceIntentDoor>>();
@@ -81,7 +82,7 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
     const door = makeFaceIntentDoor({ group: face.group, plane: own.handle, personaRecords: () => face.log, kelChain: () => [face.inception], verbs, atom: face.atom,
       standing: () => "stands", effects, log: (line) => refusals.push(line),
       runDeclaredEffect: async (verb, args, at) => {
-        const paid = await admitShoreVotum(face.group, verb, args as Record<string, unknown>, at.agent, async () => ({ ok: false, reason: "no-grant" }), (bag) => bag === BAG || bag.endsWith("/personal"), roster);
+        const paid = await admitShoreVotum(face.group, verb, args as Record<string, unknown>, at.agent, async () => ({ ok: false, reason: "no-grant" }), (bag) => (hooks.holds !== undefined ? hooks.holds(bag) : Promise.resolve(bag === BAG || bag.endsWith("/personal"))), roster);
         // The put law the door verb keeps, as the daemon wires it: the door names the votum (`leftId`, any caller's dropped) and the landed record
         // carries it in the same write; a run that meets its own id answers noop. Create-only answers `exists`, a base that moved answers
         // `conflict`, an append joins the standing text, else the record lands.
@@ -302,6 +303,20 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
       expect(landed.get("Crash page"), `${c.name}: the page holds its words once`).toMatchObject({ text: c.text, modifier: "steward" });
       expect(counts.get("Crash page"), `${c.name}: the effect moved the page once`).toBe(1);
     }
+  });
+
+  test("FL9 RED: a refusal the resolver names (a reader's seat) reaches the sender whole: nothing lands, and the words name why instead of a bare no-seat", async () => {
+    const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
+    const landed = new Map<string, Record<string, unknown>>();
+    const planes = { s: plane(), r: plane() };
+    const reads = new VerbRefusal("leave-seat-reads-only", "leave-seat-reads-only: face h1 holds a reader's seat in the wiki mine; nothing left");
+    const isl = island({ s, r }, planes, landed, new Set(), new Map(), { holds: async () => { throw reads; } });
+    isl.light(s, planes.s); isl.light(r, planes.r);
+    const answer = await crossLeave({ vow: isl.vow, outcomeOf: (holder, id) => isl.doors.get(holder)!.outcomeOf(id) }, "face-r",
+      { vowerGroup: "face-s", bag: BAG, args: PUT, act: "leave#engineer#reader" });
+    expect(answer).toMatchObject({ status: "refused" });
+    expect(JSON.stringify(answer), "the resolver's own words reach the sender").toContain("leave-seat-reads-only");
+    expect(landed.size, "nothing lands").toBe(0);
   });
 
   test("FL2 RED: a sender that locks before the receiver drains still lands: the vow waits for it with no refusal and pays when it lights", async () => {
