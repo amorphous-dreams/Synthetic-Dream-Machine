@@ -23,7 +23,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  ensureRealmLabel, moveWikiToRealm, nameRealm, placeInRealm, readRealmLabels, realmLabelPath, realmPlacement, RealmRefused, REALM_LABEL_SCHEMA, settleRealmMoves,
+  ensureRealmLabel, healOwnWikis, moveWikiToRealm, nameRealm, placeInRealm, readRealmLabels, realmLabelPath, realmPlacement, RealmRefused, REALM_LABEL_SCHEMA, settleRealmMoves,
 } from "../src/realm-labels.js";
 import { realmRoot, REALMS_PROJECTION_DIR } from "../src/bag-paths.js";
 
@@ -187,5 +187,50 @@ describe("one name law: a wiki slug reads the wiki word", () => {
     expect(code(() => ensureRealmLabel(p, "my.wiki", null))).toBe("realm-slug-malformed");
     expect(code(() => placeInRealm(p, "Garden", { slug: "4821", id: null }))).toBe("none");
     expect(ensureRealmLabel(p, "9lives", null).label.petName).toBe("9lives");
+  });
+});
+
+describe("a realm holds a wiki of its own name", () => {
+  const minter = (made: string[]) => async (slug: string) => { made.push(slug); return { id: null }; };
+
+  test("RL6 a label without its own-named wiki gains it at the settle, joined to that label", async () => {
+    nameRealm(p, "garden");
+    placeInRealm(p, "garden", { slug: "works", id: null });
+    const made: string[] = [];
+    const r = await healOwnWikis(p, new Set(["works"]), minter(made));
+    expect(made).toEqual(["garden"]);
+    expect(r.minted).toEqual(["garden"]);
+    expect(readRealmLabels(p)[0]!.realms.map((x) => x.slug)).toEqual(["works", "garden"]);
+  });
+
+  test("RL7 a second settle changes nothing", async () => {
+    nameRealm(p, "garden");
+    const made: string[] = [];
+    await healOwnWikis(p, new Set(), minter(made));
+    const bytes = readFileSync(realmLabelPath("garden", p), "utf8");
+    const again = await healOwnWikis(p, new Set(["garden"]), minter(made));
+    expect(again.minted).toEqual([]);
+    expect(made).toEqual(["garden"]);
+    expect(readFileSync(realmLabelPath("garden", p), "utf8")).toBe(bytes);
+  });
+
+  test("RL8 a malformed pet name mints none and says so once", async () => {
+    nameRealm(p, "My Garden");
+    nameRealm(p, "a.b");
+    const made: string[] = [];
+    const r = await healOwnWikis(p, new Set(), minter(made));
+    expect(made).toEqual([]);
+    expect(r.lines).toHaveLength(2);
+    expect(r.lines[0]).toContain("reads no wiki word");
+  });
+
+  test("RL9 a renamed realm gains the wiki of its new name and keeps the old one", async () => {
+    nameRealm(p, "works");
+    placeInRealm(p, "works", { slug: "works", id: null });
+    nameRealm(p, "garden", { from: "works" });
+    const made: string[] = [];
+    await healOwnWikis(p, new Set(["works"]), minter(made));
+    expect(made).toEqual(["garden"]);
+    expect(readRealmLabels(p)[0]!.realms.map((x) => x.slug)).toEqual(["works", "garden"]);
   });
 });
