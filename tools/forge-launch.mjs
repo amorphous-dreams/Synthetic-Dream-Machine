@@ -711,10 +711,14 @@ export const silentFields = (code, signal, words = "", log = null) => ({
 /**
  * A REFUSAL'S RESIDUE BURNS AT THE NEXT ANSWER (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a refused answer lays
  * `refused` and `why` on the stream; the asker's re-arm reads them as its `prior` and leaves them. KAIROS: the next breath
- * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. Pure.
+ * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. The launcher's om
+ * lays the stream's `wires` before the body starts, so every answer that leaves no body there (`refused`, `hum`) takes them up. Pure.
  */
 export const BREATH_RESIDUE = ["refused", "why"];
-export const residueUnset = (fields) => (fields?.breath === "om" || fields?.breath === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : []);
+export const residueUnset = (fields) => [
+  ...(fields?.breath === "om" || fields?.breath === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : []),
+  ...(fields?.breath === "refused" || fields?.breath === "hum" ? ["wires"] : []),
+];
 /** The `lares put` args one breath answer takes: its fields, and the residue it burns. Pure. */
 export const answerPutArgs = (title, recipe, fields) => {
   const unset = residueUnset(fields);

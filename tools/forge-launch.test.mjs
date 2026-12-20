@@ -903,13 +903,13 @@ test("a refusal's residue burns at the next answer: om and hum unset refused and
   const open = { title: "t", asked: "m", kind: "launch", ask: { cwd: "/home/forge" } };
   const om = answerFields(open, { ok: true, pid: 42, bench: "/forge/benches/b" });
   deepStrictEqual(residueUnset(om), ["refused", "why"]);
-  deepStrictEqual(residueUnset(humFields(0, null)), ["refused", "why"]);
+  deepStrictEqual(residueUnset(humFields(0, null)), ["refused", "why", "wires"], "the launcher's om laid the wires; a body's end takes them up");
   // A hum that names its own why (the porch's spawn error) keeps it, and burns only the refusal.
-  deepStrictEqual(residueUnset({ ...humFields(1, null), why: "spawn ENOENT" }), ["refused"]);
-  deepStrictEqual(residueUnset(answerFields(open, { ok: false, code: "x", message: "y" })), []);
+  deepStrictEqual(residueUnset({ ...humFields(1, null), why: "spawn ENOENT" }), ["refused", "wires"]);
+  deepStrictEqual(residueUnset(answerFields(open, { ok: false, code: "x", message: "y" })), ["wires"], "a launch that started nobody leaves no wire laid");
   deepStrictEqual(residueUnset({ breath: "ask" }), []);
   deepStrictEqual(answerPutArgs("t", "forge", om), ["put", "title=t", "recipe=forge", `fields=${JSON.stringify(om)}`, "unset=refused,why"]);
-  deepStrictEqual(answerPutArgs("t", "forge", { breath: "refused", refused: "x", why: "y" }), ["put", "title=t", "recipe=forge", `fields=${JSON.stringify({ breath: "refused", refused: "x", why: "y" })}`]);
+  deepStrictEqual(answerPutArgs("t", "forge", { breath: "refused", refused: "x", why: "y" }), ["put", "title=t", "recipe=forge", `fields=${JSON.stringify({ breath: "refused", refused: "x", why: "y" })}`, "unset=wires"]);
 });
 
 test("the keeper reads every record breathing ask off the shore, acts once per ask moment, and frees a title the shore stops showing", async (t) => {
@@ -1173,7 +1173,7 @@ test("a body that ends failing and never returned lands refused with its why; a 
   const fields = diedFields(1, null, "Not logged in", "/b/.lares/body.log");
   deepStrictEqual({ breath: fields.breath, refused: fields.refused, exit: fields.exit }, { breath: "refused", refused: "forge-body-died", exit: "code=1 signal=none" });
   ok(fields.why.includes("Its log: /b/.lares/body.log") && fields.why.includes("the log's last words: Not logged in"), fields.why);
-  deepStrictEqual(residueUnset(fields), [], "a refusal burns nothing; its residue burns at the next om or hum");
+  deepStrictEqual(residueUnset(fields), ["wires"], "a refusal takes up the wires alone; its own words burn at the next om or hum");
 });
 
 test("a body that ends clean with no ah and no return on its stream lands refused: no door, never a silent hum (codex.reads.its-stream)", async () => {
