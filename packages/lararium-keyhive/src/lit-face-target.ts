@@ -21,6 +21,7 @@ import { daemonCanonTitle, daemonSlotTitle } from "@lararium/mesh/device-daemon-
 import { documentIdOfUrl } from "@lararium/mesh/sealed-rest";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import type { FaceTargetResolver } from "@lararium/tw5";
 
 /** One face of the lit set as the island holds it. */
@@ -121,5 +122,25 @@ export function makeLitFaceTarget(deps: LitFaceTargetDeps): FaceTargetResolver {
     }
     if (store === null) return null;
     return { store, owner: await docs.ownerOf(bag, docIdOf(store)), worn: worn?.handleIndex ?? null };
+  };
+}
+
+/**
+ * A LIT FACE'S NAMED WORKING LAYER, OPENED FOR A LEAVE: three questions in order, each refusing in its own words. The SEAT (`seat`: the face
+ * stands open, its roster reads, a realm seats its hive) refuses `face-not-open`, `cross-face-wiki-unseated` or `cross-face-wiki-unreached`;
+ * the WRITER (`writes`: a writer's seat, never a reader's) refuses `leave-seat-reads-only`, since an ordinary put by a reader falls to its
+ * personal layer and a leave never reaches personal; then the layer opens. A refusal passes through whole, so the sender reads why.
+ */
+export function namedWorkingOver<Seat extends { readonly realmId: string }>(ports: {
+  readonly seat: (face: number, slug: string) => Promise<Seat>;
+  readonly writes: (face: number, slug: string, seated: Seat) => Promise<boolean>;
+  readonly open: (face: number, slug: string, bag: string, realmId: string) => Promise<LarTiddlerStore>;
+}): NonNullable<LitFaceTargetDeps["namedWorking"]> {
+  return async (face, slug, bag) => {
+    const seated = await ports.seat(face, slug);
+    if (!(await ports.writes(face, slug, seated))) {
+      throw new VerbRefusal("leave-seat-reads-only", `leave-seat-reads-only: face h${face} holds a reader's seat in the wiki ${slug}, so its working layer takes no write from it, and a leave never lands in its personal layer; nothing left. The wiki's owner seats the face as a writer (\`lares wiki share ${slug} write=<face>\`)`);
+    }
+    return ports.open(face, slug, bag, seated.realmId);
   };
 }

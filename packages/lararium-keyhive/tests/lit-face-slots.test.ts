@@ -26,7 +26,7 @@ import { emptyLarDoc, mutableLarRecord, type LarDoc } from "@lararium/mesh/base-
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { MemoryTiddlerStore } from "@lararium/tw5";
 import { litFaceSlotDocs } from "../src/slot-doc-resolver.js";
-import { makeLitFaceTarget, type LitFace } from "../src/lit-face-target.js";
+import { makeLitFaceTarget, namedWorkingOver, type LitFace } from "../src/lit-face-target.js";
 import { slotAnnouncer } from "../src/slot-announcer.js";
 
 const WORKING = wikiSlotUri("daemon", "working");
@@ -194,6 +194,21 @@ describe("every lit face resolves its own slots", () => {
     expect(await target(1, wikiSlotUri("theirs", "working")), "a face that holds no seat in the wiki resolves nothing").toBeNull();
     expect(await target(1, wikiSlotUri("mine", "personal")), "the personal layer stays out of reach").toBeNull();
     expect(await target(1, wikiSlotUri("mine", "draft")), "the draft layer stays out of reach").toBeNull();
+  });
+
+  test("L8 — a leave opens a named layer for a writer's seat alone: a reader's seat, a shut face, no seat and an unreadable roster each keep their own words, and nothing opens", async () => {
+    const { VerbRefusal } = await import("@lararium/mesh/verb-refusal");
+    const bag = wikiSlotUri("mine", "working");
+    const opened: string[] = [];
+    const store = new MemoryTiddlerStore(bag);
+    const over = (seat: () => Promise<{ realmId: string }>, writes: boolean) => namedWorkingOver({ seat, writes: async () => writes, open: async (_f, slug) => { opened.push(slug); return store; } });
+    const seated = async () => ({ realmId: "realm-1" });
+    expect(await over(seated, true)(1, "mine", bag), "a writer's seat opens the layer").toBe(store);
+    await expect(over(seated, false)(1, "mine", bag)).rejects.toMatchObject({ reason: "leave-seat-reads-only" });
+    for (const reason of ["face-not-open", "cross-face-wiki-unseated", "cross-face-wiki-unreached"]) {
+      await expect(over(async () => { throw new VerbRefusal(reason, `${reason}: named`); }, true)(1, "mine", bag), reason).rejects.toMatchObject({ reason });
+    }
+    expect(opened, "only the writer's seat opened a layer").toEqual(["mine"]);
   });
 
   test("L6 — a sibling's daemon slot its own wear named opens as its own; a kind it never named resolves nothing and mints nothing", async () => {

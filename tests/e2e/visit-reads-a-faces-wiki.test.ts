@@ -129,7 +129,7 @@ describe.skipIf(gaps.length > 0)("★ a visit reads a lit face's named wiki, sea
       expect(said(put)).toMatch(/landed/);
       expect(said(put)).toContain(`engineer:lar://${SLUG}/${LEFT}`);
       await wear(1);
-      const back = await lar.cli(["get", `title=lar:///${LEFT}`, `recipe=${SLUG}`, "json=false"]);
+      const back = await lar.cli(["get", `title=lar://${SLUG}/${LEFT}`, "json=false"]);
       say("h1 reads what the steward left", back);
       expect(said(back)).toContain(LEFT_WORDS);
       expect(said(back), "the page names who left it").toContain("steward");

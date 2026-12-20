@@ -54,8 +54,8 @@ describe.skipIf(gaps.length > 0)("a leave reaches a lit, unmounted face's named 
 
   const page = `ha.ka.ba/probe/named-${PID}`;
   const readsWithin = async (name: string, words: string): Promise<CliResult> => {
-    let last = await lar.cli(["get", `title=lar:///${name}`, "recipe=mine", "json=false"]);
-    for (let tries = 0; tries < 40 && !said(last).includes(words); tries++) { await new Promise<void>((r) => setTimeout(r, 500)); last = await lar.cli(["get", `title=lar:///${name}`, "recipe=mine", "json=false"]); }
+    let last = await lar.cli(["get", `title=lar://mine/${name}`, "json=false"]);
+    for (let tries = 0; tries < 40 && !said(last).includes(words); tries++) { await new Promise<void>((r) => setTimeout(r, 500)); last = await lar.cli(["get", `title=lar://mine/${name}`, "json=false"]); }
     return last;
   };
 

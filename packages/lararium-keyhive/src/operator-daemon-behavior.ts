@@ -238,7 +238,7 @@ import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium/mesh/floor-registry";
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
 import { slotAnnouncer } from "./slot-announcer.js";
-import { makeLitFaceDocs, makeLitFaceTarget, type LitFace } from "./lit-face-target.js";
+import { makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
 import { bootFromSet, composeCrossFaceViewSource, composeSiblingEngineSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { type FaceJoinSummons } from "./face-join.js";
 import { answerFleetSeatDuties, type FleetSeatFacts } from "./fleet-seat-duties.js";
@@ -772,7 +772,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             async (bag) => {
               if (face.group === daemonAuth.personaGroupId) return ctx.composite.writableStoreForBag(bag) !== null;
               if (face.acting === null) return false;
-              const lane = await litFaceTargetOf(ctx)(face.acting, bag).catch(() => null);
+              // A REFUSAL THE RESOLVER NAMES (a shut face, no seat, a reader's seat, an unreadable roster) passes whole; anything else reads as unheld.
+              const lane = await litFaceTargetOf(ctx)(face.acting, bag).catch((cause) => { if (cause instanceof VerbRefusal) throw cause; return null; });
               return lane !== null && lane.owner === face.acting;
             },
             // THIS HOUSE'S ROSTER NAMES THE SIBLINGS: a vower whose atom a face of this vessel holds (never a claim the votum carries).
@@ -1072,15 +1073,14 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       wornStore: (bag) => ctx.composite.hasBag(bag) ? ctx.composite.storeForBag(bag) : null,
       storeOf: async (url, bag) => new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (a lit face's own layer)`) as never, bag, wearOf(ctx.repo)),
       // THE VISIT'S OWN LAYER: the engine the visit composes for that face and wiki carries the working layer its seat opens; no seat refuses there.
-      namedWorking: async (face, slug, bag) => {
-        const seated = await visitedSeatOf(ctx)(face, slug).catch(() => null);
-        if (seated === null) return null;
-        const handle = await openVisitedWorkingLayer({
-          handleIndex: face, slug, realmId: seated.realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
+      namedWorking: namedWorkingOver({
+        seat: (face, slug) => visitedSeatOf(ctx)(face, slug),
+        writes: (_face, slug, seated) => faceWrites(ctx, () => seated.hive)(slug),
+        open: async (face, slug, bag, realmId) => new AutomergeDocStore(await openVisitedWorkingLayer({
+          handleIndex: face, slug, realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
           open: (url) => findOrThrow(ctx.repo, url, `${bag} (h${face}'s working layer of ${slug}, left in)`),
-        });
-        return new AutomergeDocStore(handle as never, bag, wearOf(ctx.repo));
-      },
+        }) as never, bag, wearOf(ctx.repo)),
+      }),
     });
   };
   // THE WORKING LAYER LEDGER (cabal-realm#/the-working-layer): the vessel's own ledger under its place key, where each wiki's realm is
