@@ -57,7 +57,10 @@ export async function cutPin(head, { mirror, root = PIN_ROOT, git = (args) => ex
     await git(["-C", mirror, "worktree", "prune"]);
     await git(["-C", mirror, "worktree", "add", "--detach", tree, head]);
   });
-  try { await provision(tree); }
+  try {
+    await provision(tree);
+    if (!await isBuilt(tree)) throw new Error("the provision answered and left no build in the pin");
+  }
   catch (error) {
     await lock(async () => { await git(["-C", mirror, "worktree", "remove", "--force", tree]).catch(() => rm(tree, { recursive: true, force: true })); });
     throw error;
