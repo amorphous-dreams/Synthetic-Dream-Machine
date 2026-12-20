@@ -7,7 +7,7 @@
  * cursor in memory, so a hearing never replays. An ask answers at once; the cursor moves when an ask takes the block (a Stop only
  * counts). No seat standing: the asker hears nothing, and no clock decides.
  *
- * kani.ka.pu (lar:///ha.ka.ba/memory/forge/owed/every-mind-hears-and-wakes, item 5) sounds its wake from `standEar`'s gather.
+ * kani.ka.pu (lar:///ha.ka.ba/course/every-mind-hears-and-wakes, item 5) sounds its wake from `standEar`'s gather.
  */
 import { createHash } from "node:crypto";
 import { createConnection, createServer } from "node:net";

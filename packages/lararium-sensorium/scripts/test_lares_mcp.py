@@ -1157,7 +1157,7 @@ def test_the_work_door_reaches_no_write_param(tmp_path, monkeypatch):
 
 
 def test_the_seat_refuses_by_name_an_argument_no_tool_schema_declares(monkeypatch):
-    # RED before seat-drops-unknown-args (memory/forge/owed): the SDK's argument model drops an undeclared key, so a
+    # RED before seat-drops-unknown-args (lar:///ha.ka.ba/course): the SDK's argument model drops an undeclared key, so a
     # misspelled `titel` reaches the vessel as an absent title. GREEN: the seat refuses before any wire call, naming each
     # undeclared argument and the tool's declared ones; a call holding only declared names still crosses.
     calls = _wired(monkeypatch, lambda verb, args: {"title": "T", "text": "x"})
