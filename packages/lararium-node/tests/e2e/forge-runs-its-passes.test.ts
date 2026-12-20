@@ -21,7 +21,7 @@ import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
 import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceRoute, seatWardGatherer,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome, loadVesselVerifyingKey,
-  casDirForStorage, readCasBlobFromFs,
+  casDirForStorage,
 } from "../../dist/src/index.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
@@ -31,8 +31,9 @@ import { trunkFactTitle } from "@lararium/mesh/config-defaults";
 import * as ed from "@noble/ed25519";
 import { runPromoteVerb } from "../../dist/src/commands/promote.js";
 import { nodeNexusIsland } from "../../dist/src/nexus-standing.js";
-import { makeCatalogAccessor, preloadsFromCasBlob } from "@lararium/tw5";
+import { makeCatalogAccessor } from "@lararium/tw5";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import type { PortMsg_Answer } from "@lararium/mesh/record-port";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
 import { hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -77,14 +78,14 @@ async function stageFounded(): Promise<Staged> {
 }
 
 /** One unlocked composition asking for `wikiId`; the root holds for the vessel's whole life (each island Worker copies the env). */
-async function composeLit(at: Staged, wikiId: string): Promise<{ vessel: NodeVesselResult; down: () => Promise<void> }> {
+async function composeLit(at: Staged, wikiId: string, extra: Partial<Parameters<typeof openNodeVessel>[0]> = {}): Promise<{ vessel: NodeVesselResult; down: () => Promise<void> }> {
   await withLarRoot(at.root, () => unlockTestCustody());
   const previous = process.env["LAR_ROOT"];
   process.env["LAR_ROOT"] = at.root;
   const release = (): void => { if (previous === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = previous; };
   let vessel: NodeVesselResult;
   try {
-    vessel = await openNodeVessel({ hostId: "forge-runs-passes", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never });
+    vessel = await openNodeVessel({ hostId: "forge-runs-passes", wikiId, storageDir: at.storageDir, genesisDir: at.genesisDir, wss: new EventEmitter() as never, ...extra });
   } catch (err) { release(); throw err; }
   let gone = false;
   const down = async () => { if (!gone) { gone = true; try { await vessel.teardown(); } finally { release(); } } };
@@ -189,18 +190,19 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     // The accessor answers the worn face's half beside the floor's, where the mint laid the record.
     const catalog = await makeCatalogAccessor(first.vessel.repo, first.vessel.catalogHandleUrl).handle();
     catalog.change((d) => {
-      const recipe = d.tiddlers[recipeUri("catalog", "workshop")]!.tiddler as Record<string, unknown>;
+      const { tiddler: recipe } = d.tiddlers[recipeUri("catalog", "workshop")] as { tiddler: Record<string, unknown> };
       recipe["plugin-offerings"] = pluginOfferingCid(offering);
       recipe["floor-plugins"] = LARES_LARARIUM_FORGE_PLUGIN_URI;
     });
 
     await first.down();
 
-    const { vessel } = await composeLit(at, "workshop");
+    const answered = new Map<string, (answer: PortMsg_Answer) => void>();
+    const { vessel } = await composeLit(at, "workshop", { onPortMessage: (_binding, _island, msg) => { if (msg.type === "port:answer") answered.get(msg.askId)?.(msg); } });
     await vessel.homeWikiSettled();
 
     // A MODULE promoted to the workshop. The commit reloads the workshop by both roads.
-    const canonUrl = tiddlerText((await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle()).doc().tiddlers[wikiBagUri("workshop")]);
+    const canonUrl = tiddlerText((await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle()).doc()?.tiddlers[wikiBagUri("workshop")]);
     const canon = await vessel.repo.find<LarDoc>(canonUrl as never);
     canon.change((d) => { d.tiddlers[MODULE] = storedLarRecord(MODULE, {
       text: "exports.probepromoted = (source) => { const out = []; source((_t, title) => out.push(title + '-promoted')); return out; };",
@@ -212,30 +214,34 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     const digest = list.waiting.find((w) => w.title === MODULE)?.digest;
     expect(digest, `the module waits for promotion: ${JSON.stringify(list).slice(0, 400)}`).toBeDefined();
     expect(await promote("commit", { digest }), "the workshop reloads on the commit").not.toHaveProperty("restart");
-    await vessel.restartWiki("notes");
+    // A wiki runs the code its own records hold, so the record leaves: the promoted copy alone carries the operator now.
+    canon.change((d) => { delete d.tiddlers[MODULE]; });
+    for (const slug of ["workshop", "notes"]) await vessel.restartWiki(slug);
 
-    const byMount = async (slug: string) => {
-      const inputs = await vessel.pool.mountInputsOf(slug);
-      expect(inputs, `${slug} stands mounted`).not.toBeNull();
-      const held = inputs!.pluginCids.flatMap((cid) => preloadsFromCasBlob(readCasBlobFromFs(cid, casDir)!));
-      return { plugins: held.filter((t) => t["plugin-type"]).map((t) => String(t["title"])).sort(), promoted: held.some((t) => t["title"] === MODULE) };
+    type Ask = (slug: string, filter: string) => Promise<string[]>;
+    const byDoor: Ask = async (slug, filter) => outputOf(await askVerb(at, vessel, "wiki-filter", { recipe: slug, filter }))["titles"] as string[];
+    const byMount: Ask = async (slug, filter) => {
+      const portId = `${slug}:${filter}`;
+      expect(vessel.ports.place(slug, "probe", { type: "port:open", portId, wikiUri: slug, width: "none", actor: "probe", maxRecordBytes: 4096, maxBatchBytes: 65536 })).toEqual({ ok: true });
+      const answer = await new Promise<PortMsg_Answer>((resolve) => {
+        answered.set(portId, resolve);
+        expect(vessel.ports.place(slug, "probe", { type: "port:ask", portId, askId: portId, kind: "filter", subject: filter })).toEqual({ ok: true });
+      });
+      expect(answer.status, JSON.stringify(answer)).toBe("answered");
+      return (answer.result as { titles: string[] }).titles;
     };
-    const byDoor = async (slug: string) => {
-      const titles = async (filter: string) => (outputOf(await askVerb(at, vessel, "wiki-filter", { recipe: slug, filter }))["titles"] ?? []) as string[];
-      return {
-        plugins: (await titles("[has[plugin-type]!prefix[$:/core]]")).sort(),
-        // The module's record stands in the workshop either way; only an engine that RAN it answers its operator.
-        promoted: (await titles("[[probe]probepromoted[]]")).includes("probe-promoted"),
-      };
-    };
-    const mounted = await byMount("workshop");
+    const loaded = async (ask: Ask, slug: string) => ({
+      plugins: (await ask(slug, "[has[plugin-type]]")).sort(),
+      promoted: await ask(slug, "[[probe]probepromoted[]]"),
+    });
+    const mounted = await loaded(byMount, "workshop");
     expect(mounted.plugins).toEqual(expect.arrayContaining([LARES_LARARIUM_FORGE_PLUGIN_URI, OFFERED]));
-    expect(mounted.promoted).toBe(true);
-    expect(await byDoor("workshop")).toEqual(mounted);
-    const other = await byMount("notes");
+    expect(mounted.promoted).toEqual(["probe-promoted"]);
+    expect(await loaded(byDoor, "workshop")).toEqual(mounted);
+    const other = await loaded(byMount, "notes");
     expect(other.plugins).not.toContain(OFFERED);
     expect(other.plugins).not.toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
-    expect(other.promoted).toBe(false);
-    expect(await byDoor("notes")).toEqual(other);
+    expect(other.promoted).not.toContain("probe-promoted");
+    expect(await loaded(byDoor, "notes")).toEqual(other);
   }, 300_000);
 });

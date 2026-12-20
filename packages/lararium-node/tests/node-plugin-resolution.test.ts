@@ -191,5 +191,7 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     expect(src, "the daemon's open").toMatch(/resolvePlugins: \(\) => recipePlugins\(/);
     expect(src, "each mount").toMatch(/resolvePluginCids: \(recipe\) => recipePlugins\(recipe\)/);
     expect(src, "the daemon island's ask").toMatch(/plugins: \(recipe\) => recipePlugins\(recipe\)/);
+    // An island holds the founding record's blobs alone, never the engine the vessel serves over them, so its kernel reads no floor set.
+    expect(readFileSync(new URL("../../lararium-tw5/src/sovereign-kernel.ts", import.meta.url), "utf8")).not.toContain("floorMountSet");
   });
 });
