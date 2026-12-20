@@ -5,7 +5,7 @@
  * it through the summoned hum road, every one resolving the wake off that record.
  */
 import assert from "node:assert/strict";
-import { mkdtempSync, existsSync } from "node:fs";
+import { mkdtempSync, existsSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -84,6 +84,19 @@ test("SubagentStart opens the arm's stream as a summons does (its `summoned by` 
   assert.equal(none.line.includes("\n"), false);
   assert.equal(armPlan("SubagentStart", { agent_type: "Explore" }, { brief: BRIEF }).act, "none", "an arm with no agent_id keys no stream");
   assert.equal(armPlan("SubagentStop", { agent_id: "a7" }, { brief: BRIEF }), null, "the stop hums through the hum hook, never here");
+});
+
+test("the arm's record lands in the body's scratch where the house's run dir cannot form (a root-owned /lar), and burns from both", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "arm-scratch-"));
+  const blocked = join(scratch, "a-file-not-a-dir");
+  writeFileSync(blocked, "");
+  const path = armWakePathOf(blocked, "a8");
+  assert.equal(readArmWake(path, scratch), null);
+  writeArmWake(path, `iris@${ADDRESS}`, scratch);
+  assert.equal(existsSync(path), false, "the run dir took nothing");
+  assert.equal(readArmWake(path, scratch), `iris@${ADDRESS}`, "the scratch carries the record");
+  burnArmWake(path, scratch);
+  assert.equal(readArmWake(path, scratch), null);
 });
 
 test("the arm's record: written at start, read by every later hook, burned at stop; an id unsafe as a file name keys none", () => {
