@@ -277,7 +277,7 @@ jobs:
       # The py host's three imports, each at the version the house venv runs, so this gate measures the same runtime the operator does.
       - name: Install py host deps
         if: ${{ !cancelled() }}
-        run: pip install tree-sitter==0.26.0 pytest==9.1.1 pygls==2.1.1
+        run: pip install tree-sitter==0.27.0 pytest==9.2.0 pygls==2.1.1
       - name: generate-parity — the committed parser.c stays the truth
         if: ${{ !cancelled() }}
         working-directory: packages/tree-sitter-memetic-wikitext
