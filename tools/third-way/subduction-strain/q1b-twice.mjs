@@ -14,6 +14,7 @@ for (let i = 0; i < 3; i++) {
   say(`\n== round ${i}: elder alone: hears after`, await hears(ha), "ms")
   const b = client(s.url, { signer }); await b.adapter.connected(); const hb = await b.repo.find(h.url)
   say("both up, peers listed", await peers(), "elder", a.adapter.status, ": server's edit reaches elder", await hears(ha), "younger", await hears(hb), "| server takes elder's edit", await told(ha), "younger's", await told(hb))
+  if (i === 0) { await ha.change(d => { d.fromElder = 1 }); await hb.change(d => { d.fromYounger = 1 }); say("do they hear each other? elder's edit reaches the younger after", await until(() => hb.doc().fromElder === 1, 4000), "ms; the younger's reaches the elder after", await until(() => ha.doc().fromYounger === 1, 4000), "ms") }
   await b.repo.shutdown(); await sleep(200)
   say("younger gone, peers listed", await peers(), "elder", a.adapter.status, ": reaches elder", await hears(ha), "| takes elder's", await told(ha))
   if (i === 2) { say("5 s later: reaches elder", await (sleep(5000), hears(ha))); const all = Object.keys(h.doc()).length; say("edits the elder still lacks:", all - Object.keys(ha.doc()).length, "of", all);  }
