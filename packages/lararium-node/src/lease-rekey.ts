@@ -11,7 +11,7 @@
  */
 
 import type { DocHandle } from "@automerge/automerge-repo";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { landRecords, storedLarRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { leaseEpochPrefix, leaseEpochSlotUri, rolledLeaseEpoch } from "@lararium/mesh/epoch-lease";
 import { signedLeaseEpoch, signLeaseAdvance } from "@lararium/mesh/lease-advance";
@@ -75,6 +75,6 @@ export async function rollSignedLeaseEpochOnBoard(
   const rolled = rolledLeaseEpoch(effective);
   const slot = leaseEpochSlotUri(resource, signer.key);
   const signed = await signLeaseAdvance({ resource, epoch: rolled }, signer);
-  handle.change((doc) => { doc.tiddlers[slot] = storedLarRecord(slot, { text: signed }, "lease-roll"); });
+  await landRecords(handle, { [slot]: storedLarRecord(slot, { text: signed }, "lease-roll") });
   return { resource, writer: signer.key, effective, rolled, slot };
 }
