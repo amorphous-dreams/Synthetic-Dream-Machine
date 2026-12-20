@@ -26,6 +26,7 @@ import { buildRetiredShellRecord, retiredShellUri, unionRetiredShell } from "@la
 import { CARRIER_TYPE as CARRIER } from "@lararium/mesh/carrier-type";
 import { retractsOf, tombstonesOf, type Consequence } from "@lararium/mesh/family";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { FACE_PROFILE } from "../src/memory-profile.js";
 import { evaluateMeme, placeMeme, readMeme, wikiMemeSink } from "../src/place-meme.js";
 import { stampCarrier, verifyBcc } from "@lararium/memetic-frame";
 import {
@@ -37,7 +38,7 @@ import { VerbTable, callDoorOf, makeCallReactor, type VerbContext, type LeaveAns
 import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
 import { islandBookOfRecords } from "@lararium/mesh/spirit-summons";
-import { TIDDLER_CALL_SEATS, calledIn, tiddlerCallSource, foldedDoorArgs } from "../src/tiddler-verbs.js";
+import { TIDDLER_CALL_SEATS, calledIn, tiddlerCallSource, foldedDoorArgs, statusByAddress } from "../src/tiddler-verbs.js";
 import { makeWhereReactor } from "../src/worker-data-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
@@ -1319,6 +1320,37 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
       expect(wiki.tiddlerExists("lar:///a.b.c/gone")).toBe(false);
       expect(await r.call("delete", { title: `${at}a.b.c/longer` }), at).not.toHaveProperty("mentions");
     }
+  });
+
+  test("RED: the five mentions a delete says put living memes/tiddlers first and the past last (streams, compaction carries, casts), and the count keeps all; a compaction carry keeps its own kind", async () => {
+    const r = await callRig(await rig(), { slug: "notes" });
+    const wiki = r.engine.wiki;
+    const profile = readFileSync(new URL("../tiddlers-lararium/memory-stage-profile-face.tid", import.meta.url), "utf8").split("\n\n");
+    const schema = readFileSync(new URL("../tiddlers-lararium/memory-stage-schema.tid", import.meta.url), "utf8").split("\n\n");
+    for (const [head, ...text] of [profile, schema]) wiki.addTiddler({ ...Object.fromEntries(head!.split("\n").map((line) => [line.slice(0, line.indexOf(":")), line.slice(line.indexOf(":") + 1).trim()])), text: text.join("\n\n") });
+    const past = ["lar:///ha.ka.ba/lares/oracle/casts/asked-1", "lar:///ha.ka.ba/memory/hooili/a-1", "lar:///ha.ka.ba/memory/hooili/a-2", "lar:///ha.ka.ba/memory/stream/iris-1"];
+    const living = ["lar:///ha.ka.ba/memory/rulings/one", "lar:///ha.ka.ba/zz/last"];
+    wiki.addTiddler({ title: "lar:///a.b.c/gone", text: "x" });
+    for (const title of [...past, ...living]) wiki.addTiddler({ title, text: "see [[lar:///a.b.c/gone]]" });
+    expect(await r.call("delete", { title: "lar:///a.b.c/gone", mu: "pentacle" })).toMatchObject({ mentions: { count: 6, named: [...living, ...past.slice(0, 3)] } });
+    const logs = wiki.filterTiddlers(`[[lar:///ha.ka.ba/memory/hooili/a-1]] [[lar:///ha.ka.ba/memory/stream/iris-1]] +[lares.kind[log],[${FACE_PROFILE}]]`);
+    expect(logs, "a later stream reads the carry, so it never classes as log; CONTROL: a stream does").toEqual(["lar:///ha.ka.ba/memory/stream/iris-1"]);
+    // A record's own word decides: one that declares itself past goes last wherever it stands.
+    wiki.addTiddler({ title: living[0]!, text: "see [[lar:///a.b.c/gone]]", "memory-kind": "log" });
+    expect(await r.call("delete", { title: "lar:///a.b.c/gone", mu: "pentacle" })).toMatchObject({ mentions: { named: [living[1], ...[...past, living[0]].sort()].slice(0, 5) } });
+  });
+
+  test("RED: a wiki's status says whose wiki answered, at an address that reads it again", async () => {
+    const r = await rig();
+    for (const word of ["notes", "worn"]) r.engine.wiki.addTiddler({ title: islandLabelTitle("house", word), owner: "house", slug: word, petname: word, space: word === "worn" ? "default" : word });
+    const faces: FaceVisits = { self: 0, lit: { "ahi-nalu": 1 }, dark: [] };
+    const said = async (answer: Record<string, unknown>) => (await statusByAddress({ tw5: r.engine, faceRealms: () => ({ mara: "default" }), visits: () => faces }, async () => answer)({}, ctx()))["address"];
+    expect(await said({ recipe: "default" })).toBe("mara:lar:///");
+    expect(await said({ recipe: "default", face: 1, visit: true })).toBe("ahi-nalu:lar:///");
+    expect(await said({ recipe: "default", face: 1, visit: true, wiki: "garden" })).toBe("ahi-nalu:lar://garden/");
+    expect(await said({ recipe: "default", face: 7, visit: true }), "a face no pet name reaches").toBeUndefined();
+    expect(await said({ recipe: "nowhere" })).toBeUndefined();
+    expect((await statusByAddress({ tw5: r.engine }, async () => ({ recipe: "default" }))({}, ctx()))["address"], "no face reads").toMatch(/lar:\/\//);
   });
 
   test("RED: a get of a renamed title says first that it moved, at the address its reader asks next; CONTROL: the new title says nothing of it", async () => {

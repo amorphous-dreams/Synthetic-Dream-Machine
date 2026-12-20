@@ -38,7 +38,7 @@ SCAN lar:///ha.ka.ba/memory/state/outside-pointers
 # Kinds by stage, where a record declares no memory-kind; two kinds on one record read as unknown.
 KINDOF holding [prefix[lar:///ha.ka.ba/memory/reference/]] [prefix[lar:///ha.ka.ba/memory/ruling/]] [prefix[lar:///ha.ka.ba/memory/familiar/]] [prefix[lar:///ha.ka.ba/memory/claude/]] [prefix[lar:///ha.ka.ba/memory/spirit/]!regexp[-handback-]]
 KINDOF working [prefix[lar:///ha.ka.ba/memory/forge/]] [prefix[lar:///ha.ka.ba/memory/course/]] [prefix[lar:///ha.ka.ba/memory/state/]] [prefix[lar:///ha.ka.ba/memory/plan/]] [prefix[lar:///ha.ka.ba/memory/draft/]] [prefix[lar:///ha.ka.ba/memory/wave/]] [prefix[lar:///ha.ka.ba/memory/road/]]
-KINDOF log [prefix[lar:///ha.ka.ba/memory/stream/]] [prefix[lar:///ha.ka.ba/memory/spirit/]regexp[-handback-]]
+KINDOF log [prefix[lar:///ha.ka.ba/memory/stream/]] [prefix[lar:///ha.ka.ba/lares/oracle/casts/]] [prefix[lar:///ha.ka.ba/memory/spirit/]regexp[-handback-]]
 
 # Lane namespaces: the segment after each prefix names the owning lane.
 OWNS lar:///ha.ka.ba/memory/forge/
