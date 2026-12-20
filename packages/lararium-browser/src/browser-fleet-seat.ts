@@ -101,7 +101,7 @@ export async function browserSeatGrantLand(opts: { readonly idbName: string; rea
   const verdict = await browserVerifySeat({ idbName: opts.idbName, repo: opts.repo, grant, ground: opts.ground });
   if (!verdict.ok) return refuse("seat-grant-unverified", `the grant did not verify: ${verdict.reason}`);
   const home = await openBrowserSecretHome(opts.idbName, opts.repo);
-  keepCarriedSeatGrant(home.handle, grant);
+  await keepCarriedSeatGrant(home.handle, grant);
   await opts.repo.flush([home.handle.documentId]);
   return { personaGroup: group };
 }
@@ -152,7 +152,7 @@ export async function browserSeatKept(opts: { readonly idbName: string; readonly
   if (opts.ground === null) return { kept: false, reason: "this boot holds no pinned root or persona-KEL to verify the kept grant against" };
   const verdict = await browserVerifySeat({ idbName: opts.idbName, repo: opts.repo, grant, ground: opts.ground });
   if (verdict.ok) return { kept: true };
-  if (!verdict.pending) { dropCarriedSeatGrant(home.handle, grant.title); await opts.repo.flush([home.handle.documentId]); }
+  if (!verdict.pending) { await dropCarriedSeatGrant(home.handle, grant.title); await opts.repo.flush([home.handle.documentId]); }
   return { kept: false, reason: verdict.reason };
 }
 

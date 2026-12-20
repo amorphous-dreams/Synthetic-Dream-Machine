@@ -222,23 +222,17 @@ export function workingLayerSeats(ledger: LarDoc | undefined | null, realmId: st
 }
 
 /**
- * UNBIND a slug's working layer from one realm (`lares wiki retire`, the owner face's hand): the binding entry, every key-Document entry
- * and every seat entry this vessel noted for the realm and the slug leave the ledger, so the ledger binds the slug under no realm
- * of that face and another face's first stand founds its own. Entries of any other realm or slug stay. Call INSIDE
- * `handle.change()`. Returns the titles it dropped (none where nothing stood).
+ * WHAT AN UNBIND DROPS from one realm (`lares wiki retire`, the owner face's hand): the binding entry, every key-Document entry
+ * and every seat entry this vessel noted for the realm and the slug, sorted. They leave the ledger through `landRecords`, so the
+ * ledger binds the slug under no realm of that face and another face's first stand founds its own. Entries of any other realm
+ * or slug stay out of the answer; it reads alone.
  */
-export function dropWorkingLayer(draft: LarDoc, realmId: string, slug: string): string[] {
+export function workingLayerTitles(ledger: LarDoc | undefined | null, realmId: string, slug: string): string[] {
   const realm = realmScope(realmId);
   const key = slugKey(slug);
   const binding = workingLayerKey(realm, slug);
-  const under = [`${EDGE_LEDGER_PREFIX}${realm}/${STORED_KEY_ENTRY}/${key}/`, `${EDGE_LEDGER_PREFIX}${realm}/${STORED_SEAT_ENTRY}/${key}/`, `${EDGE_LEDGER_PREFIX}${realm}/${STORED_REMOVAL_ENTRY}/${key}/`];
-  const dropped: string[] = [];
-  for (const title of Object.keys(draft.tiddlers)) {
-    if (title !== binding && !under.some((prefix) => title.startsWith(prefix))) continue;
-    delete draft.tiddlers[title];
-    dropped.push(title);
-  }
-  return dropped.sort();
+  const under = [STORED_KEY_ENTRY, STORED_SEAT_ENTRY, STORED_REMOVAL_ENTRY].map((entry) => `${EDGE_LEDGER_PREFIX}${realm}/${entry}/${key}/`);
+  return Object.keys(ledger?.tiddlers ?? {}).filter((title) => title === binding || under.some((prefix) => title.startsWith(prefix))).sort();
 }
 
 // ── THE REMOVALS THE ROSTER'S PROJECTION READ ──────────────────────────────────────────────────
@@ -321,7 +315,10 @@ export function workingLayerDecider(opts: {
   };
 }
 
-export async function landWorkingLayerSeat(ledger: Landing<LarDoc>, realmId: string, slug: string, face: string, agentHex: string): Promise<void> { await landOn(ledger, (d) => noteWorkingLayerSeat(d, realmId, slug, face, agentHex)); }
+/** A seat lands on the ledger; a `founded` key Document names the binding and that Document in the same change (the founder's stand). */
+export async function landWorkingLayerSeat(ledger: Landing<LarDoc>, realmId: string, slug: string, face: string, agentHex: string, founded?: string): Promise<void> {
+  await landOn(ledger, (d) => { if (founded !== undefined) { noteWorkingLayer(d, realmId, slug); noteWorkingLayerKey(d, realmId, slug, founded); } noteWorkingLayerSeat(d, realmId, slug, face, agentHex); });
+}
 /** A seat leaves the ledger: its entry drops, and a `was` agent names the removal entry in the same change. */
 export async function landWorkingLayerLeft(ledger: Landing<LarDoc>, realmId: string, slug: string, face: string, was?: string): Promise<void> {
   await landOn(ledger, (d) => { dropWorkingLayerSeat(d, realmId, slug, face); if (was !== undefined) noteWorkingLayerRemoval(d, realmId, slug, face, was); });
