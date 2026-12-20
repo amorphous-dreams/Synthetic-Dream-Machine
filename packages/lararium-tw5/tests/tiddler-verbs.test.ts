@@ -2116,6 +2116,32 @@ describe.skipIf(wikiSkip)(`the reader's view: a filter and a render compute over
     expect(r.engine.wiki.filterTiddlers("[[$:/temp/lares/secret]get[text]]")).toEqual(["device-local"]);
   });
 
+  // lar:///blank.names-its.cause — a render of a standing template answered 0 bytes with no refusal on a first round after a rest.
+  test("blank-names-its-cause: a grant that answers a passing failure once (bag not registered) hid the template's bag and the render answered 0 bytes; the reach asks again, and a real no refuses by name", async () => {
+    const r = await rig();
+    const TEMPLATE = "lar:///ha.ka.ba/lares/templates/waking-card";
+    const TBAG = bagUri("template-shelf");
+    r.engine.wiki.addTiddler({ title: TEMPLATE, text: "the whole card", "$origin-bag": TBAG });
+    const render = makeWikiRenderReactor(r.opts);
+    const span = `<$transclude $tiddler="${TEMPLATE}" $mode="block"/>`;
+    // A rested house: the template's bag reads `bag not registered` once, then registers.
+    let asks = 0;
+    const settling: Cap = async (_access, bag) => bag === DAEMON ? { ok: true } : ++asks === 1 ? { ok: false, kind: "bag-not-registered", bagUrl: bag, reason: `bag not registered: ${bag}` } : { ok: true };
+    expect(String((await render({ ...A, text: span }, ctx(settling)))["text"]).trim()).toBe("the whole card");
+    // A real no (no grant) refuses by name, never blank; a span that renders text beside the withheld one keeps its words.
+    const closed: Cap = async (_access, bag) => bag === DAEMON ? { ok: true } : { ok: false, reason: "no-grant" };
+    await expect(render({ ...A, text: span }, ctx(closed))).rejects.toMatchObject({ reason: "render-template-withheld" });
+    await expect(render({ ...A, text: "see: {{Note 01}} " + span }, ctx(closed))).resolves.toMatchObject({ text: "see: the first note " });
+    // The title leaves the engine between two waves: a render in the gap refuses by name.
+    r.engine.wiki.deleteTiddler(TEMPLATE);
+    await expect(render({ ...A, text: span }, ctx())).rejects.toMatchObject({ reason: "render-template-absent" });
+    await expect(render({ ...A, text: `{{${TEMPLATE}}}` }, ctx())).rejects.toMatchObject({ reason: "render-template-absent" });
+    // CONTROL: a template that truly renders nothing stays an honest empty render.
+    r.engine.wiki.addTiddler({ title: "Quiet", text: "", "$origin-bag": DAEMON });
+    expect((await render({ ...A, text: `<$transclude $tiddler="Quiet"/>` }, ctx()))["text"]).toBe("");
+    expect((await render({ ...A, text: "" + "<$list filter='[tag[none]]'>x</$list>" }, ctx()))["text"]).toBe("");
+  });
+
   test("a fold reads through the reader's view: a record in a bag the face may not read and a withheld title fold to nothing, no body, tagline or command; CONTROL: a reader of the bag reads the fold", async () => {
     const r = await rig();
     const SEALED = bagUri("sealed");
@@ -3009,6 +3035,7 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     const write = await go("put", { title: `ahi-nalu:${ADDRESS}`, text: "x" }).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
     expect(write?.reason).toBe("cross-face-write-refused");
     expect(write?.message).toContain("leaves its record in that face's working layer at once");
+    expect(write?.message).toContain("a delete there removes it from that layer the same way");
     expect(write?.message).toContain("`lares wear <n>`");
     expect(write?.message).not.toContain("a gap in this house");
     // WITH THE ISLAND'S LEAVE, a put to that realm leaves the record there: the call waits for the drain's real outcome and answers landed
@@ -3016,7 +3043,7 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     const left: Array<Record<string, unknown>> = [];
     let outcome: LeaveAnswer = { status: "landed", id: "vote-1", outcome: "cid-1" };
     const leaving = makeCallReactor(table, tiddlerCallSource({ ...r.opts, faceRealms: () => own, visits: () => visits,
-      leave: async (input) => { left.push({ face: input.face, ordinal: input.ordinal, dark: input.dark, vower: input.vower, wiki: input.wiki, args: input.args, address: input.address }); return outcome; } }, () => null));
+      leave: async (input) => { left.push({ verb: input.verb, face: input.face, ordinal: input.ordinal, dark: input.dark, vower: input.vower, wiki: input.wiki, args: input.args, address: input.address }); return outcome; } }, () => null));
     const leave = (title: string, more: Record<string, unknown> = {}) => leaving({ verb: "put", params: { title, text: "left words", create: true, ...more }, surface: "cli" }, ctx());
     expect(await leave(`ahi-nalu:${ADDRESS}`)).toMatchObject({ landed: true, status: "landed", id: "vote-1", address: `ahi-nalu:${ADDRESS}`, face: "ahi-nalu" });
     expect(left.at(-1)).toMatchObject({ face: "ahi-nalu", ordinal: 1, dark: false, vower: "mara", wiki: null, args: { title: ADDRESS, text: "left words", create: true } });
@@ -3028,9 +3055,18 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     await expect(leave(`ahi-nalu:${ADDRESS}`)).rejects.toMatchObject({ reason: "base-stale" });
     const reads = left.length;
     await expect(leaving({ verb: "get", params: { title: `quiet:${ADDRESS}` }, surface: "cli" }, ctx())).rejects.toMatchObject({ reason: "face-not-open" });
-    await expect(leaving({ verb: "delete", params: { title: `ahi-nalu:${ADDRESS}` }, surface: "cli" }, ctx())).rejects.toMatchObject({ reason: "cross-face-write-refused" });
     expect((await leaving({ verb: "get", params: { title: `ahi-nalu:${ADDRESS}`, aperture: "arc" }, surface: "cli" }, ctx()))).toMatchObject({ face: 1, visit: true });
-    expect(left.length, "a read and a delete leave nothing").toBe(reads);
+    expect(left.length, "a read leaves nothing").toBe(reads);
+    // A DELETE through the realm's address rides the same leave, as a delete: it carries the base it read, a locked face owes it, a refusal answers by name.
+    outcome = { status: "landed", id: "vote-d", outcome: "cid-d" };
+    expect(await leaving({ verb: "delete", params: { title: `ahi-nalu:${ADDRESS}`, base: "sha256-abc" }, surface: "cli" }, ctx())).toMatchObject({ verb: "tiddler-delete", landed: true, status: "landed", id: "vote-d", face: "ahi-nalu" });
+    expect(left.pop()).toMatchObject({ verb: "tiddler-delete", face: "ahi-nalu", ordinal: 1, vower: "mara", args: { title: ADDRESS, base: "sha256-abc" } });
+    outcome = { status: "owed", id: "vote-e" };
+    expect(await leaving({ verb: "delete", params: { title: `quiet:${ADDRESS}` }, surface: "cli" }, ctx())).toMatchObject({ verb: "tiddler-delete", owed: true, id: "vote-e" });
+    expect(left.pop()).toMatchObject({ verb: "tiddler-delete", face: "quiet", dark: true });
+    outcome = { status: "refused", reason: "delete-conflict", detail: "delete-conflict: the page moved since the version this delete read" };
+    await expect(leaving({ verb: "delete", params: { title: `ahi-nalu:${ADDRESS}` }, surface: "cli" }, ctx())).rejects.toMatchObject({ reason: "delete-conflict" });
+    left.pop();
     // A NAMED WIKI OF THAT FACE ROUTES BY THE CALLER'S OWN CARRIERS: the caller stands no wiki `garden`, and neither the read nor the put asks for one.
     const garden = `ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`;
     expect(await leaving({ verb: "get", params: { title: garden, aperture: "arc" }, surface: "cli" }, ctx())).toMatchObject({ face: 1, visit: true, wiki: "garden" });

@@ -139,17 +139,44 @@ export function liveGitChildren(pid = process.pid, { read = (path) => readFileSy
 }
 
 const drainWaiters = [];
-/**
- * Settles once this image holds no mirror lock and runs no git child: the only moment an execve leaves no hold behind it (the next
- * image would read its own pid alive) and no git child unreaped (the next image never waits on the pids the last one spawned, so
- * each turns `<defunct>`). The last release wakes it; the pace re-reads the kernel's children, since a child's end raises no event
- * this image can hear across every spawner. It decides nothing by elapsed time.
- */
-export async function mirrorHoldsDrain({ paceMs = 1_000, children = liveGitChildren } = {}) {
+/** Read each direct child, including zombies until libuv has reaped them. */
+export function childProcesses(pid = process.pid, { read = (path) => readFileSync(path, "utf8"), list = (path) => readdirSync(path) } = {}) {
+  const found = new Map();
+  let tasks = []; try { tasks = list(`/proc/${pid}/task`); } catch { return []; }
+  for (const tid of tasks) {
+    let words; try { words = read(`/proc/${pid}/task/${tid}/children`); } catch { continue; }
+    for (const child of words.trim().split(/\s+/).filter(Boolean)) {
+      try {
+        const stat = read(`/proc/${child}/stat`), end = stat.lastIndexOf(")"), fields = stat.slice(end + 2).split(" ");
+        let command; try { command = read(`/proc/${child}/cmdline`).replace(/\0/g, " ").trim(); } catch { /* exited */ }
+        found.set(Number(child), { pid: Number(child), start: fields[19], command: command || stat.slice(stat.indexOf("(") + 1, end) });
+      } catch { /* reaped between reads */ }
+    }
+  }
+  return [...found.values()];
+}
+/** Wait for locks and direct children, allowing a named child through after repeated observations. */
+export async function mirrorHoldsDrain({ paceMs = 1_000, children = childProcesses, maxChildLooks = 30, say = (line) => console.error(line) } = {}) {
+  const counts = new Map(), passed = new Set();
   for (;;) {
-    if (heldHere.size === 0 && children().length === 0) return;
+    const current = children();
+    const present = new Set(current.map(child => `${child.pid}:${child.start}`));
+    for (const key of counts.keys()) if (!present.has(key)) counts.delete(key);
+    let pending = false;
+    for (const child of current) {
+      const key = `${child.pid}:${child.start}`;
+      if (passed.has(key)) continue;
+      const count = (counts.get(key) ?? 0) + 1; counts.set(key, count);
+      if (count >= maxChildLooks) { passed.add(key); say(`forge-drain: passing child pid ${child.pid} command ${JSON.stringify(child.command)}`); }
+      else pending = true;
+    }
+    if (heldHere.size === 0 && !pending) return;
     // clockless: E — the last lock release wakes the drain; the pace only re-reads the kernel's children.
-    await new Promise((resolve) => { const pace = setTimeout(resolve, paceMs); drainWaiters.push(() => { clearTimeout(pace); resolve(); }); });
+    await new Promise((resolve) => {
+      const done = () => { clearTimeout(pace); const i = drainWaiters.indexOf(done); if (i >= 0) drainWaiters.splice(i, 1); resolve(); };
+      // clockless: E — the pace triggers another child observation; the count decides.
+      const pace = setTimeout(done, paceMs); drainWaiters.push(done);
+    });
   }
 }
 
@@ -214,8 +241,14 @@ async function refreshLocked(origin, mirror, branches, trunk) {
   return true;
 }
 
+/**
+ * A BENCH'S TRUNK READ WAITS THROUGH A RESTAND (forge-config.mjs `waitsThroughRestand`), as every other forge reader does: an ask taken
+ * while the house raises waits for its wiki, and never lands `launch-bench-refused` for a house that comes back by itself.
+ */
+export const trunkAcrossRestand = (at, { read = forgeRecord, sleep, say } = {}) => readForgeTrunk(at, readsThroughRestand(read, { who: "the bench cut", ...(sleep ? { sleep } : {}), ...(say ? { say } : {}) }));
+
 // The kairos trigger can call the same refresh without creating a bench. `trunk({ forge, repo })` reads the origin's trunk.
-export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = readForgeTrunk } = {}) {
+export async function refreshMirror({ checkout = "/checkout", repos = "/lar/realms/forge/repos", trunk = trunkAcrossRestand } = {}) {
   const { origin, mirror } = await mirrorPath(checkout, repos);
   const named = await trunk(seatOfOrigin(origin));
   return withMirrorLock(mirror, async () => { await refreshLocked(origin, mirror, [], named); return mirror; });
@@ -246,10 +279,11 @@ export function provisionInvocation(bench, branch, { env = process.env, here = H
 // lines the last sweep did not: a bench kept for the same reason again says nothing.
 let sweeping = false;
 let lastSaid = new Set();
-// A bench this process cut stands claimed until its body's held log appears: the gap between a cut and its body holds no other record.
-const claimed = new Set();
-export const claimBench = (bench) => { claimed.add(bench); return bench; };
-export const claimHeld = (bench, evidence) => { if (evidence?.logged) claimed.delete(bench); return claimed.has(bench); };
+// A bench this process cut, or took up again for a second body, stands claimed until a body starts past the ones its logs held at
+// the claim: the gap between the claim and that body holds no other record, and an earlier body's log speaks for no new one.
+const claimed = new Map();
+export const claimBench = (bench) => { claimed.set(bench, readBench(bench).starts); return bench; };
+export const claimHeld = (bench, evidence) => { if ((evidence?.starts ?? 0) > (claimed.get(bench) ?? Infinity)) claimed.delete(bench); return claimed.has(bench); };
 /**
  * THE BUILD CACHE SHEDS AFTER EACH REAP (kīnā forge-build-cache-never-evicts): inside the forge, the benches and pins that still
  * stand after the reap, and each mirror's trunk head (the ref its forge-wiki trunk names, read off the commit), name the keys
@@ -319,7 +353,7 @@ async function fastForward(mirror, branch, onto = branch) {
   await exec("git", ["-C", mirror, "update-ref", `refs/heads/${branch}`, theirs, mine]);
 }
 
-async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk: trunkOf = readForgeTrunk } = {}) {
+async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/forge/repos", benches = "/forge/benches", provision, from, trunk: trunkOf = trunkAcrossRestand } = {}) {
   const prefix = benchPrefix(branch, benches);
   const { origin, mirror } = await mirrorPath(checkout, repos);
   // THE BENCH'S TRUNK: the forge wiki's entry for the repo the checkout's origin names, read once before the lock.
@@ -345,7 +379,8 @@ async function cutBench(branch, { checkout = "/checkout", repos = "/lar/realms/f
         if (await ownedByLiver(held)) throw taken("another process still provisions it. Cure: wait for it, or retry once it ends");
         if (!existsSync(join(held, MARKER)) && readBench(held).live) throw taken("a body still works there. Cure: wait for it to end, or name another branch");
         const built = await builtIntact(held);
-        if (built) return { bench: held, provision: false };
+        // Claimed under the mirror's lock, so no sweep takes it between this read and its body.
+        if (built) return { bench: claimBench(held), provision: false };
         // A bench this forge cut for the branch (its own prefix) that never finished provisioning, or whose install stands partial, is the retry's own half-made bench: adopt it and finish.
         if (dirname(held) === benches && basename(held).startsWith(basename(prefix))) { await markOwned(held); return { bench: held, provision: true, fresh: false }; }
         throw new Error(`bench-branch-held: ${branch} held by ${held}; it stands unbuilt outside this forge's benches. Cure: \`git -C ${mirror} worktree remove --force ${held}\` once nothing uses it`);
@@ -550,6 +585,7 @@ export async function answer(ask, launch = run, probe = readiness, provision = p
   const log = ask.log ?? (branch === null && ask.doorsOnly !== true ? null : benchLog(cwd, ask));
   const args = [`cap=${ask.cap}`, `prompt=${ask.prompt}`, `cwd=${cwd}`, ...(ask.model === null ? [] : [`model=${ask.model}`]), ...(log === null ? [] : [`log=${log}`]), ...(ask.doorsOnly === true ? ["doors-only=true"] : []), ...(ask.breath ? [`breath=${ask.breath}`] : [])];
   await launch(args, { out: (line) => { receipt = JSON.parse(line); }, ...(exited ? { exited } : {}) });
+  if (receipt?.ok === false && branch !== null) claimed.delete(cwd); // no body follows a refused launch
   if (receipt?.ok === true && branch !== null) {
     if (typeof receipt.pid === "number") await markBody(cwd, ask, receipt.pid);
     receipt = { ...receipt, bench: cwd, branch };
@@ -911,7 +947,7 @@ export function superviseWake(open, put, { hold, start = fork, script = join(HER
       try { await put(open.title, { breath: "refused", refused: "forge-supervisor-failed", why: String(why) }); }
       finally { finish(); }
     };
-    try { child = start(script, [], { detached: true, stdio: ["ignore", "inherit", "inherit", "ipc"] }); }
+    try { child = start(script, ["--bridge"], { detached: true, stdio: ["ignore", "inherit", "inherit", "ipc"] }); }
     catch (error) { void failed(error.message); return; }
     child.on("message", (message) => { if (message?.ready === true && !settled && !failing) { child.disconnect(); child.unref(); finish(); } });
     child.once("error", (error) => void failed(error.message));
@@ -1148,7 +1184,7 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
         return cutPin(head, { mirror, lock: (work) => withMirrorLock(mirror, work), provision: async (at) => { const { args, env } = provisionInvocation(at, "bench/forge-pin"); await exec(process.execPath, args, { env, maxBuffer: 64 * 1024 * 1024 }); } });
       },
       // THE RE-EXEC WAITS FOR QUIET: the sweep's fetches and reaps take the mirror lock outside any act's hold, so the execve waits
-      // until no lock and no git child stands (`mirrorHoldsDrain`) and fires in the same tick it reads quiet.
+      // until locks release and children finish or reach their counted limit, then fires in the same tick.
       exec: async (next) => { await mirrorHoldsDrain(); process.execve(process.execPath, [process.execPath, join(next, "tools", "forge-launch.mjs")], pinEnv(next)); },
     });
     // A checkout boot takes no ask until its first hearing settles (the pin re-execs, or refuses and the forge runs on unpinned).

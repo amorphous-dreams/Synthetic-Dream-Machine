@@ -2,7 +2,7 @@
 // rides the house's door, so these fakes name every port and no runner reads a house.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, seatOf } from './forge-config.mjs';
+import { waitsThroughRestand, UNANSWERED_READS, NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, seatOf } from './forge-config.mjs';
 import { HOUSE_REPO } from '../packages/lararium-mesh/src/config-defaults.ts';
 
 const wiki = (records) => async (title) => records[title] ?? null;
@@ -83,4 +83,20 @@ test('RED a reader that already met the stood-down house starts on a pace; the t
   const read = readsThroughRestand(async (title) => { if (down-- > 0) throw new Error(STOOD_DOWN); return { title }; }, { who: 'Talos', sleep, say: (line) => seen.push(line) });
   assert.deepEqual(await read('$:/t'), { title: '$:/t' });
   assert.match(seen[2], /^\$:\/t: the forge wiki answers that the house stands down/);
+});
+
+test("a read the door dropped mid-raise asks again and answers; a door that never answers throws its own last words (talos-hand-broken, 2026-12-20)", async () => {
+  // A child that dies with no answer on stdout: the reader names the door's words and marks the read unanswered.
+  const dead = (title) => forgeRecord(title, () => [process.execPath, ["-e", "console.error('noise'); console.error('the local socket closed'); process.exit(1)"]]);
+  await assert.rejects(dead("$:/t"), (error) => error.unanswered === true && /did not answer \$:\/t: the local socket closed$/.test(error.message));
+  const hands = { where: "$:/t", who: "a reader", sleep: async () => {}, say: () => {} };
+  let reads = 0;
+  assert.equal(await waitsThroughRestand(async () => (++reads < 3 ? dead("$:/t") : "answered"), hands), "answered");
+  assert.equal(reads, 3);
+  reads = 0;
+  await assert.rejects(waitsThroughRestand(async () => { reads++; return dead("$:/t"); }, hands), /the local socket closed/);
+  assert.equal(reads, UNANSWERED_READS, "a count ends the wait, never a clock");
+  reads = 0;
+  await assert.rejects(waitsThroughRestand(async () => { reads++; throw new Error("the forge wiki refused $:/t: cap-denied"); }, hands), /cap-denied/);
+  assert.equal(reads, 1, "CONTROL: a real refusal throws at once");
 });

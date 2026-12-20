@@ -660,7 +660,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * waits for the drain (`outcomeOf`: landed, refused with the drain's words, or owed where a whole pass left it open); where the face
    * stands locked the put rests signed on the sender's own plane (`face-leave`, `restLeave`) and answers owed with its id, and the sender's own door crosses it once both stand lit. No clock decides either.
    */
-  const vowLeave = async (entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string }, holderGroup: string): Promise<LeaveAnswer> => {
+  const vowLeave = async (entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: "tiddler-put" | "tiddler-delete" }, holderGroup: string): Promise<LeaveAnswer> => {
     const vow = faceShoreVow({ seatOf: (holder) => vowSeats.get(holder) ?? null, vowerOf: (vower) => (vower === null ? null : vowSeats.get(vower)?.atom ?? null), verbs: faceIntentVerbs() });
     let crossed: CrossAnswer;
     try { crossed = await crossLeave({ vow, outcomeOf: async (holder, id) => leaveDoors.get(holder)?.outcomeOf(id) ?? { status: "owed" } }, holderGroup, entry); }
@@ -708,11 +708,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const bag = wikiSlotUri(input.wiki ?? DAEMON_WIKI_SLUG, "working");
     // ONE CALL NAMES ONE LEAVE: the act carries the call's own request id, so the same words left on another day are another votum.
     const act = leaveAct(input.face, input.ctx);
-    const entry = { vowerGroup, bag, args: base, act };
+    const entry = { vowerGroup, bag, args: base, act, verb: input.verb };
     const holderGroup = input.dark || input.ordinal === null ? null : groupOfLit(input.ordinal);
     if (holderGroup === null || !vowSeats.has(holderGroup)) {
       // THE RECEIVING FACE STANDS LOCKED: the put rests, signed, on the sender's own plane and crosses when both stand lit.
-      const id = await restLeave(vowSeats.get(vowerGroup)!, { face: input.face, bag, args: base, act }, faceIntentVerbs());
+      const id = await restLeave(vowSeats.get(vowerGroup)!, { face: input.face, bag, args: base, act, verb: input.verb }, faceIntentVerbs());
       return { status: "owed", id };
     }
     return vowLeave(entry, holderGroup);
@@ -2820,7 +2820,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const key = context.presenter === undefined ? bareKey(daemonAuth.atom.key) : bareKey(context.presenter);
             const wears = key === bareKey(daemonAuth.atom.key) ? daemonAuth.handleIndex : litSiblings.get(key)?.handleIndex;
             if (face !== wears) {
-              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${face}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's realm in its address (\`<face>:lar:///<path>\`) and leaves the record in that face's working layer at once, and a delete or any other write there needs that face worn (\`lares wear <n>\`).`);
+              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${face}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's realm in its address (\`<face>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, and any other write there needs that face worn (\`lares wear <n>\`).`);
               const lit = (typeof daemonAuth.handleIndex === "number" && face === daemonAuth.handleIndex) || [...litSiblings.values()].some((f) => f.handleIndex === face);
               if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${face} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
             }

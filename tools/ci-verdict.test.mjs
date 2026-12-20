@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
-import { MERGE_JOB, byRunId, classifyFailure, driverOf, exitOf, failing, heldOutBranchPatterns, heldOutDrivers, heldOutMeasures, heldOutUnreadable, jobMinutes, main, readHeldOut, readVerdict, render, renderHeldOut, renderJobMinutes } from "./ci-verdict.mjs";
+import { ASK_JOB, MERGE_JOB, byRunId, classifyFailure, driverOf, exitOf, failing, heldOutBranchPatterns, heldOutDrivers, heldOutMeasures, heldOutUnreadable, jobMinutes, main, noJobBegan, readHeldOut, readVerdict, render, renderHeldOut, renderJobMinutes, smallChecksOnly } from "./ci-verdict.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const { runs, views, heldOutRuns, heldOutViews } = JSON.parse(readFileSync(join(HERE, "ci-verdict.fixture.json"), "utf8"));
@@ -602,4 +602,95 @@ test("NAMES: a green or unread head asks no annotation", async () => {
   const r = await door(GREEN_TABLE());
   assert.equal(r.calls.filter((c) => c.some((x) => String(x).includes("annotations"))).length, 0);
   assert.equal(JSON.parse((await door(GREEN_TABLE(), ["--json"])).out).failingNames, null);
+});
+
+// ── THE GATED BRANCH: a push stands its heavy jobs aside and asks for one full run; the dispatched run carries the verdict ─────────
+// (.github/workflows/ci.yml, THE GATED BRANCH; tools/ci-graph.test.mjs GP1-GP8). The reader names no branch: it reads the run's own
+// jobs, the ask job answering success beside skipped cells, and the run list's `event` field.
+const HEAD_A = "a".repeat(40), HEAD_B = "b".repeat(40), HEAD_C = "c".repeat(40);
+const gRun = (id, headSha, o = {}) => ({ databaseId: id, headSha, status: "completed", conclusion: "success", url: `https://example/run/${id}`, attempt: 1, event: "push", ...o });
+const job = (name, conclusion = "success", o = {}) => ({ name, status: "completed", conclusion, startedAt: T0, completedAt: T1, steps: [], ...o });
+const SKIPPED = ["Test cell node-a", "Test cell node-b", "Test cell web-tw5", "Test cell cli-mesh", "Test", "Witness cell rest", "Witness cell self-tests", "Witnesses", "E2E"].map((n) => job(n, "skipped", { startedAt: "0001-01-01T00:00:00Z", completedAt: "0001-01-01T00:00:00Z" }));
+const smallView = (ask = "success", quick = "success") => ({ jobs: [job("Scope"), job("Quick gates", quick), ...SKIPPED, job(ASK_JOB, ask)] });
+const fullView = () => ({ jobs: [job("Scope"), job("Quick gates"), job("Test cell node-a"), job("Test"), job("Witnesses"), job("E2E / Merge shard reports")] });
+
+test("GV1 RED: a gated push run whose heavy jobs stood aside reads small checks only, never green, and names where the verdict stands", () => {
+  const v = readVerdict({ runs: [gRun(10, HEAD_A)], head: HEAD_A, views: { 10: smallView() } });
+  assert.equal(v.state, "unread");
+  assert.equal(exitOf(v.state), 2);
+  assert.equal(v.smallOnly, true);
+  assert.match(v.why, /^small checks only: run 10 stood its heavy jobs aside/);
+  assert.match(v.why, /dispatched run for this head carries the verdict/);
+  assert.match(render(v).join("\n"), /UNREAD for aaaaaaaaa — small checks only/);
+  // CONTROL: the same run with the ask failed reads red, and a full view reads green.
+  assert.equal(readVerdict({ runs: [gRun(10, HEAD_A, { conclusion: "failure" })], head: HEAD_A, views: { 10: smallView("failure") } }).state, "red");
+  assert.equal(readVerdict({ runs: [gRun(10, HEAD_A)], head: HEAD_A, views: { 10: fullView() } }).state, "green");
+  // a red Quick asked for nothing: the run is red on the Quick check, never small checks only
+  const red = readVerdict({ runs: [gRun(10, HEAD_A, { conclusion: "failure" })], head: HEAD_A, views: { 10: smallView("skipped", "failure") } });
+  assert.equal(red.state, "red");
+  assert.equal(red.smallOnly, undefined);
+});
+
+test("GV2 RED: the dispatched run for the head carries the verdict: it stands newer than the push run, and its green is the head's", () => {
+  const runs = [gRun(10, HEAD_A), gRun(12, HEAD_A, { event: "workflow_dispatch" })];
+  const views = { 10: smallView(), 12: fullView() };
+  const v = readVerdict({ runs, head: HEAD_A, views });
+  assert.equal(v.state, "green");
+  assert.equal(v.run, 12);
+  // while it flies, the head reads unread and names it; its red reads red
+  assert.match(readVerdict({ runs: [runs[0], gRun(12, HEAD_A, { event: "workflow_dispatch", status: "in_progress", conclusion: "" })], head: HEAD_A, views: { 10: smallView() } }).why, /run 12 still reads in_progress/);
+  const redFull = { jobs: [job("Test", "failure", { steps: [{ name: "Gate — fails closed", conclusion: "failure" }] })] };
+  assert.equal(readVerdict({ runs: [runs[0], gRun(12, HEAD_A, { event: "workflow_dispatch", conclusion: "failure" })], head: HEAD_A, views: { 10: smallView(), 12: redFull } }).state, "red");
+});
+
+test("GV3 RED: a small-checks-only push run is no whole verdict: the last whole verdict the branch holds passes it by", () => {
+  const runs = [gRun(10, HEAD_A, { conclusion: "failure" }), gRun(11, HEAD_B)];
+  const views = { 10: { jobs: [job("Test", "failure")] }, 11: smallView() };
+  const v = readVerdict({ runs, head: HEAD_C, views });
+  assert.equal(v.last.run, 10, "a green that ran no cell stood for the last whole verdict");
+  assert.equal(v.last.conclusion, "failure");
+  // the run alone, with no view handed: the reader cannot tell, and the run's own word stands (the door reads the view first)
+  assert.equal(readVerdict({ runs, head: HEAD_C }).last.run, 11);
+});
+
+test("GV4 RED: a run cancelled before any job began reads `covered by the newer head` and names which head", () => {
+  const runs = [gRun(20, HEAD_A, { event: "workflow_dispatch", conclusion: "cancelled" }), gRun(21, HEAD_B, { event: "workflow_dispatch" }), gRun(22, HEAD_C, { event: "push" })];
+  const v = readVerdict({ runs, head: HEAD_A, views: { 20: { jobs: [] }, 21: fullView() } });
+  assert.equal(v.state, "unread");
+  assert.match(v.why, /^covered by the newer head bbbbbbbbbb \(run 21\)/, "the covering head is the newest run of the same event, never a push's head");
+  assert.equal(v.coveredBy, HEAD_B);
+  // a view of jobs that all stood skipped and never started reads the same; one that began reads as an ordinary cancelled run
+  assert.equal(noJobBegan({ jobs: [{ name: "Scope", conclusion: "skipped", startedAt: "0001-01-01T00:00:00Z" }] }), true);
+  assert.equal(noJobBegan({ jobs: [job("Scope", "cancelled")] }), false);
+  assert.equal(noJobBegan(undefined), false, "an unread view names no covering head");
+  const began = readVerdict({ runs, head: HEAD_A, views: { 20: { jobs: [job("Scope", "cancelled")] } } });
+  assert.match(began.why, /a newer push cancelled it before it measured this head/);
+  // no newer run in the list: the plain cancelled words stand
+  assert.match(readVerdict({ runs: [runs[0]], head: HEAD_A, views: { 20: { jobs: [] } } }).why, /a newer push cancelled it before it measured this head/);
+  // the same head in the list is no cover: a newer run of the SAME head leaves the head read by that run
+  assert.equal(readVerdict({ runs: [runs[0], gRun(23, HEAD_A, { event: "workflow_dispatch" })], head: HEAD_A, views: { 23: fullView() } }).state, "green");
+});
+
+test("GV5 RED: the door reads the head's view first and names small checks only and the covering head in text and JSON", async () => {
+  const table = { runs: [gRun(10, SHA)], "view:10": smallView(), heldRuns: [mkHeld()], "view:22": heldGreenView() };
+  const text = await door(table);
+  assert.equal(text.code, 2);
+  assert.match(text.out, /UNREAD for aaaaaaaaa — small checks only/);
+  const json = JSON.parse((await door(table, ["--json"])).out);
+  assert.equal(json.smallOnly, true);
+  const covered = await door({ runs: [gRun(20, SHA, { event: "workflow_dispatch", conclusion: "cancelled" }), gRun(21, HEAD_B, { event: "workflow_dispatch" })], "view:20": { jobs: [] }, "view:21": fullView(), heldRuns: [mkHeld()], "view:22": heldGreenView() });
+  assert.equal(covered.code, 2);
+  assert.match(covered.out, /covered by the newer head bbbbbbbbbb/);
+  // a last whole verdict behind a small-checks-only push run: the door reads one more view to pass it by
+  const behind = await door({ runs: [gRun(10, SHA), gRun(9, HEAD_B, { conclusion: "failure" })], "view:10": smallView(), "view:9": { jobs: [job("Test", "failure")] }, heldRuns: [mkHeld()], "view:22": heldGreenView() }, ["--json"]);
+  assert.equal(JSON.parse(behind.out).last.run, 9);
+});
+
+test("GV6 RED: the run list asks for each run's event, and the REST door carries it", async () => {
+  const f = fake({ rev: SHA, ...GREEN_TABLE() });
+  await main(["--branch", "topic", "--head", SHA], { sh: f.sh, log: () => {}, err: () => {}, heldOutPatterns: ["**"] });
+  const list = f.calls.find((c) => c[1] === "run" && c[2] === "list" && c.includes("CI"));
+  assert.match(list.join(" "), /--json databaseId,headSha,status,conclusion,url,attempt,event/);
+  const { runReading } = await import("./gh-rest.mjs");
+  assert.equal(runReading({ id: 1, head_sha: "x", status: "completed", conclusion: "success", html_url: "u", run_attempt: 1, event: "workflow_dispatch" }).event, "workflow_dispatch");
 });

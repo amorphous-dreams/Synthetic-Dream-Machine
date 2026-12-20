@@ -17,12 +17,14 @@ import type { IntentVerbRegistry } from "@lararium/mesh/intent-verbs";
 import { VotumWaits, type FaceVowSeat, type ShoreVowInput, type VotumOutcome } from "./face-intent-door.js";
 
 /** The word one leave carries: the receiving face's pet name, the bag it lands in, the put's own arguments, and the act. */
-export interface LeaveWord { readonly face: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string }
+export interface LeaveWord { readonly face: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: "tiddler-put" | "tiddler-delete" }
 
 /** Rest one leave on the sender's own plane; answers its intent id (the id a caller reads as the votum's). */
 export async function restLeave(seat: FaceVowSeat, word: LeaveWord, verbs: IntentVerbRegistry): Promise<string> {
-  const nonce = sha256HexBytesSync(canonicalJsonBytes({ face: word.face, bag: word.bag, args: word.args, act: word.act })).slice(0, 32);
-  const entry = await buildIntent({ group: seat.group, signer: seat.atom, verb: "face-leave", args: { face: word.face, bag: word.bag, args: word.args, act: word.act },
+  // A delete names its verb in the rested word (a put leaves the word as it always stood, so a put's id keeps on every replay).
+  const named = word.verb === "tiddler-delete" ? { verb: word.verb } : {};
+  const nonce = sha256HexBytesSync(canonicalJsonBytes({ face: word.face, bag: word.bag, args: word.args, act: word.act, ...named })).slice(0, 32);
+  const entry = await buildIntent({ group: seat.group, signer: seat.atom, verb: "face-leave", args: { face: word.face, bag: word.bag, args: word.args, act: word.act, ...named },
     nonce, audience: { mode: "pinned", atom: seat.atom.key.toLowerCase() }, verbs });
   const id = intentId(entry.body as unknown as { issuer: string; verb: string; args: unknown; nonce: string });
   seat.plane.change((draft) => writeIntentEntry(draft, entry));
@@ -42,8 +44,8 @@ export type CrossAnswer = { readonly status: "landed"; readonly id: string; read
  * outcome. A stale base answers refused, as does any drain refusal.
  */
 export async function crossLeave(ports: { readonly vow: (votum: ShoreVowInput) => Promise<string>; readonly outcomeOf: (holder: string, id: string) => Promise<VotumOutcome> },
-  holder: string, entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string }): Promise<CrossAnswer> {
-  const id = await ports.vow({ holder, vower: entry.vowerGroup, verb: "tiddler-put", args: { ...entry.args, bag: entry.bag }, act: entry.act });
+  holder: string, entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: "tiddler-put" | "tiddler-delete" }): Promise<CrossAnswer> {
+  const id = await ports.vow({ holder, vower: entry.vowerGroup, verb: entry.verb ?? "tiddler-put", args: { ...entry.args, bag: entry.bag }, act: entry.act });
   const outcome = await ports.outcomeOf(holder, id);
   if (outcome.status === "refused") return { status: "refused", detail: outcome.detail };
   return outcome.status === "landed" ? { status: "landed", id, outcome: outcome.outcome } : { status: "owed", id };
@@ -75,7 +77,7 @@ export function faceLeaveEffect(ports: {
     const key = `${at?.intentId ?? word.act}@${holder}`;
     let id = crossed.get(key);
     if (id === undefined) {
-      id = await ports.vow({ holder, vower: ports.vowerGroup, verb: "tiddler-put", args: { ...word.args, bag: word.bag }, act: word.act });
+      id = await ports.vow({ holder, vower: ports.vowerGroup, verb: word.verb === "tiddler-delete" ? "tiddler-delete" : "tiddler-put", args: { ...word.args, bag: word.bag }, act: word.act });
       crossed.set(key, id);
     }
     const outcome = await ports.outcomeNow(holder, id);

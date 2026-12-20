@@ -20,6 +20,17 @@
  * fetch) carries `network: true` and the run's `attempt`, so a caller re-runs it rather than refusing code. Beside it the reader prints the LAST WHOLE VERDICT the branch holds: the
  * newest run that ran to its own end, with the count of runs cancelled since, and every failing job and step.
  *
+ * ── THE GATED BRANCH ────────────────────────────────────────────────────────────────────────────
+ * A push to a gated branch (.github/workflows/ci.yml, THE GATED BRANCH) runs its small checks, stands the
+ * heavy jobs aside and asks for one full run by dispatch. The reader names no branch; it reads the run's own jobs:
+ *   small checks only  the push run's ask job answered success beside cells that stood aside: unread, never green, and no
+ *                      whole verdict (the `last` line passes it by). The dispatched run for the same head, always the newer
+ *                      run id, then stands as the head's own run and carries the verdict.
+ *   covered by the newer head <sha>  a run cancelled before any job began (the waiting dispatch a newer one replaced) reads
+ *                      unread and names the head that took its place: the newest run of the same event naming another head.
+ *                      A cancelled run whose jobs began, or whose view went unread, keeps the plain cancelled words.
+ * A red Quick asks for no full run, so its push run reads red on its own failing job.
+ *
  * ── THE THIRD READING: THE HELD-OUT DRIVERS ─────────────────────────────────────────────────────
  * The CI workflow and the e2e shards raise no container mesh and no browser weld; those drivers ride
  * `.github/workflows/held-out.yml`. A reader of the CI workflow alone would read "green" for a head those drivers
@@ -108,6 +119,28 @@ export function scopedOut(view) {
   return cells.length > 0 && cells.every((j) => j.conclusion === "skipped");
 }
 
+/** The last job of a gated push (ci.yml, THE GATED BRANCH): it dispatches the one full run, and answers success beside heavy jobs that stood aside. */
+export const ASK_JOB = "Ask for the full run";
+/**
+ * SMALL CHECKS ONLY: a run view whose ask job succeeded and whose every cell job stood aside. A gated push reads so (its heavy
+ * jobs stand aside by design and the dispatched run for the head carries the verdict), never green and never a whole verdict;
+ * a run that skipped its cells by Scope's canon answer asked for nothing and reads by the scoped-green law (`scopedOut`). Pure.
+ */
+export function smallChecksOnly(view) {
+  return (view?.jobs ?? []).some((j) => j.name === ASK_JOB && j.conclusion === "success") && scopedOut(view);
+}
+
+/** No job of the run began: the view lists none, or every job carries no start time (a run cancelled while it waited). A view absent reads false. Pure. */
+export function noJobBegan(view) {
+  return Array.isArray(view?.jobs) && view.jobs.every((j) => stampMs(j.startedAt) === null);
+}
+
+/** The newer head that covers a run: the newest run, of the same event where both name one, that names another head. Null where none stands. Pure. */
+export function coveringRun(runs, own) {
+  return [...runs].sort(byRunId).find((r) => Number(r.databaseId) > Number(own.databaseId) && r.headSha !== own.headSha
+    && (own.event == null || r.event == null || r.event === own.event)) ?? null;
+}
+
 /**
  * THE NEAREST HEAD THAT RAN THE CELLS (talos.the-ci-read.weighs-what-ran): `scoped` names a green reading whose run skipped every
  * cell; `ancestry` lists `head`'s first-parent line, nearest first (`git rev-list --first-parent`), never ordered by a clock. A
@@ -139,7 +172,8 @@ export function witnessOf({ scoped, runs, ancestry, views = {} }) {
 export function readVerdict({ runs, head, views = {} }) {
   const newestFirst = [...runs].sort(byRunId);
   const own = newestFirst.find((r) => r.headSha === head) ?? null;
-  const lastWhole = newestFirst.find((r) => r.status === "completed" && WHOLE.has(r.conclusion)) ?? null;
+  // A run whose heavy jobs stood aside (a gated push, small checks only) is no whole verdict, whatever its conclusion says.
+  const lastWhole = newestFirst.find((r) => r.status === "completed" && WHOLE.has(r.conclusion) && !smallChecksOnly(views[r.databaseId])) ?? null;
   const cancelledSince = lastWhole === null ? 0
     : newestFirst.slice(0, newestFirst.indexOf(lastWhole)).filter((r) => r.status === "completed" && !WHOLE.has(r.conclusion)).length;
   const last = lastWhole === null ? null : {
@@ -147,7 +181,7 @@ export function readVerdict({ runs, head, views = {} }) {
     coversHead: lastWhole.headSha === head, cancelledSince, failing: failing(views[lastWhole.databaseId]),
   };
 
-  let state, why, reds = [];
+  let state, why, reds = [], extra = {};
   if (own === null) {
     state = "unread";
     why = `no ${runs.length === 0 ? "run stands on this branch" : "run names this head"}: nothing measured it`;
@@ -161,16 +195,24 @@ export function readVerdict({ runs, head, views = {} }) {
       if (networkRed(reds)) why = `red: network — every failed step reaches the network for the tree (checkout or fetch), attempt ${own.attempt ?? 1}; ${why}`;
     } else if (own.status !== "completed") {
       state = "unread"; why = `run ${own.databaseId} still reads ${own.status}: wait for it, and push nothing that cancels it`;
+    } else if (own.conclusion === "success" && smallChecksOnly(views[own.databaseId])) {
+      state = "unread"; extra = { smallOnly: true };
+      why = `small checks only: run ${own.databaseId} stood its heavy jobs aside and asked for one full run; the dispatched run for this head carries the verdict`;
     } else if (own.conclusion === "success") {
       state = "green"; why = `run ${own.databaseId} completed success`;
     } else if (WHOLE.has(own.conclusion)) {
       // A whole red run whose jobs this reader was handed no view of: red, with the steps unread.
       state = "red"; why = `run ${own.databaseId} completed ${own.conclusion}; its jobs went unread`;
+    } else if (own.conclusion === "cancelled" && noJobBegan(views[own.databaseId]) && coveringRun(runs, own) !== null) {
+      // Cancelled with no job begun: a newer run took its place, and the verdict stands on that head.
+      const by = coveringRun(runs, own);
+      state = "unread"; extra = { coveredBy: by.headSha };
+      why = `covered by the newer head ${String(by.headSha).slice(0, 10)} (run ${by.databaseId}): run ${own.databaseId} was cancelled before any job began`;
     } else {
       state = "unread"; why = `run ${own.databaseId} completed ${own.conclusion}: a newer push cancelled it before it measured this head`;
     }
   }
-  return { state, why, head, run: own?.databaseId ?? null, url: own?.url ?? null, attempt: own?.attempt ?? 1, network: networkRed(reds), failing: reds, last };
+  return { ...extra, state, why, head, run: own?.databaseId ?? null, url: own?.url ?? null, attempt: own?.attempt ?? 1, network: networkRed(reds), failing: reds, last };
 }
 
 /** The driver a held-out job belongs to, read off its name (`Held-out · <driver>` or `Held-out · <driver>-<scenario>`). */
@@ -401,7 +443,7 @@ export function heldOutByConclusion({ runs, head }) {
 
 // SUBSTRATE BOUND: sixty seconds bounds one `gh` or `git` call against a network that may never answer; it reports that call unreadable and judges no CI.
 const defaultSh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60000, maxBuffer: 64 * 1024 * 1024 }).trim();
-const FIELDS = "databaseId,headSha,status,conclusion,url,attempt";
+const FIELDS = "databaseId,headSha,status,conclusion,url,attempt,event";
 /** Jobs worth an annotation read: red ones with a database id, setting aside a job whose only failed steps are gates (they name no test). Pure. */
 export function namingJobs(view, cap = 12) {
   return (view?.jobs ?? []).filter((j) => RED.has(j.conclusion) && j.databaseId != null
@@ -459,6 +501,13 @@ async function readOnce({ sh, branch, head, opt }) {
     if (view === null) { if (id === first.run) jobsDark = true; } else views[id] = view;
   }
   let v = readVerdict({ runs, head, views });
+  // A last whole verdict that read small checks only passes aside for the one before it: each such step reads one more view.
+  for (let i = 0; i < 6 && v.last && !(v.last.run in views); i++) {
+    const view = await viewOf(v.last.run);
+    if (view === null) break;
+    views[v.last.run] = view;
+    v = readVerdict({ runs, head, views });
+  }
   if (jobsDark && v.run !== null) v.why += " (run conclusion only; its jobs endpoint stayed unreadable)";
   // A GREEN THAT RAN NO CELL WITNESSES NOTHING: walk the first-parent line to the nearest head whose run ran them.
   if (v.state === "green" && scopedOut(views[v.run])) {
