@@ -48,7 +48,7 @@ import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import type { FaceEngine, VerbContext, VerbReactor } from "@lararium/tw5";
 
 /** The tiddler door's verbs a lit sibling reaches in its own engine (`faceEngineReactor`). */
-export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast"]);
+export const FACE_ENGINE_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete", "tiddler-rename", "wiki-filter", "wiki-render", "wiki-parse", "wiki-status", "oracle-cast"]);
 /** The engine verbs a lit sibling reaches on its OWN LANE as well, by naming its own bag: one record read, landed or removed there. */
 export const FACE_LANE_BAG_VERBS: ReadonlySet<string> = new Set(["tiddler-get", "tiddler-put", "tiddler-delete"]);
 /** The verbs a lit sibling reaches on its own lane: the family listing on its own document, the engine verbs in its own engine. */
@@ -200,7 +200,7 @@ export function crossFaceReactor(
     const worn = wearing === "mounted" ? ports.mountedOrdinal() : wearing.handleIndex;
     if (target === worn) return routed(rest, ctx);
     if (!CROSS_FACE_READ_VERBS.has(verb)) {
-      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${target} while the session wears ${worn === null ? "no face" : `h${worn}`}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write through a target flag stays with the face it wears, so nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, and any other write there needs that face worn (\`lares wear <n>\`).`);
+      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${target} while the session wears ${worn === null ? "no face" : `h${worn}`}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write through a target flag stays with the face it wears, so nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, a rename there moves it inside that layer, and any other write there needs that face worn (\`lares wear <n>\`).`);
     }
     if (!ports.stands(target)) {
       throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${target} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);

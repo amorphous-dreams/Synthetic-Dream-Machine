@@ -8,21 +8,23 @@
  * drains it. While the receiving face stands locked the effect waits, silent and open; once both faces stand lit it crosses the put
  * as the ordinary vowed votum onto the receiving face's plane, reads the receiving door's outcome, and answers. That outcome
  * settles the votum, so a replay lands once and a restart between the crossing and the settling meets the receiving plane's own
- * idempotent votum, which lands nothing twice.
+ * idempotent votum, which lands nothing twice. A delete or a rename rests and crosses the same way, its verb named in the word.
  */
 import { buildIntent } from "@lararium/mesh/intent-issue";
 import { intentId, landIntent } from "@lararium/mesh/intent-entry";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
 import type { IntentVerbRegistry } from "@lararium/mesh/intent-verbs";
+import { isShoreVotumVerb, type ShoreVotumVerb } from "@lararium/mesh/shore-votum";
+import { DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
 import { VotumWaits, type FaceVowSeat, type ShoreVowInput, type VotumOutcome } from "./face-intent-door.js";
 
-/** The word one leave carries: the receiving face's pet name, the bag it lands in, the put's own arguments, and the act. */
-export interface LeaveWord { readonly face: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: "tiddler-put" | "tiddler-delete" }
+/** The word one leave carries: the receiving face's pet name, the bag it lands in, the door verb's own arguments, and the act. */
+export interface LeaveWord { readonly face: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: ShoreVotumVerb }
 
 /** Rest one leave on the sender's own plane; answers its intent id (the id a caller reads as the votum's). */
 export async function restLeave(seat: FaceVowSeat, word: LeaveWord, verbs: IntentVerbRegistry): Promise<string> {
-  // A delete names its verb in the rested word (a put leaves the word as it always stood, so a put's id keeps on every replay).
-  const named = word.verb === "tiddler-delete" ? { verb: word.verb } : {};
+  // A delete or a rename names its verb in the rested word (a put rests with none, so a put's id keeps on every replay).
+  const named = word.verb === undefined || word.verb === "tiddler-put" ? {} : { verb: word.verb };
   const nonce = sha256HexBytesSync(canonicalJsonBytes({ face: word.face, bag: word.bag, args: word.args, act: word.act, ...named })).slice(0, 32);
   const entry = await buildIntent({ group: seat.group, signer: seat.atom, verb: "face-leave", args: { face: word.face, bag: word.bag, args: word.args, act: word.act, ...named },
     nonce, audience: { mode: "pinned", atom: seat.atom.key.toLowerCase() }, verbs });
@@ -36,6 +38,22 @@ export function leaveAct(face: string, ctx: { readonly invocation?: { readonly r
   return `leave#${face}#${ctx.invocation?.requestId ?? ""}`;
 }
 
+/**
+ * The arguments the holder's own door verb takes off an admitted votum. THE DOOR NAMES THE VOTUM A LEAVE RUNS: a leave (it names its
+ * sender, `leftBy`) carries this votum's id, set here and nowhere else; an id a caller's args bring in drops, so no one fences another's
+ * record by naming its id. A run that meets its own id in the layer lands nothing twice. A RENAME RUNS IN THE HOLDER'S ENGINE: the bag
+ * its vower signed names the wiki, and the engine's own relink reads the whole of it, so the wiki rides in the bag's place.
+ */
+export function doorArgsOfVotum(verb: string, paid: Readonly<Record<string, unknown>>, votum: string): Record<string, unknown> {
+  const { leftId: _callerLeftId, ...said } = paid;
+  const left = typeof said["leftBy"] === "string" && said["leftBy"] !== "" ? { ...said, leftId: votum } : said;
+  if (verb !== "tiddler-rename") return left;
+  const { bag, because: _because, ...move } = left;
+  const wiki = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/working$/.exec(String(bag))?.[1];
+  // Any other layer names no wiki whose engine writes there, so the bag rides on and the rename refuses it by name.
+  return wiki === undefined ? { ...move, bag } : { ...move, recipe: wiki === DAEMON_WIKI_SLUG ? "default" : wiki };
+}
+
 /** What one crossing answers: landed, owed (the receiving door has not settled it yet), or refused with the drain's words. */
 export type CrossAnswer = { readonly status: "landed"; readonly id: string; readonly outcome: string | null } | { readonly status: "owed"; readonly id: string } | { readonly status: "refused"; readonly detail: string };
 
@@ -44,7 +62,7 @@ export type CrossAnswer = { readonly status: "landed"; readonly id: string; read
  * outcome. A stale base lands by merge; a drain refusal answers refused.
  */
 export async function crossLeave(ports: { readonly vow: (votum: ShoreVowInput) => Promise<string>; readonly outcomeOf: (holder: string, id: string) => Promise<VotumOutcome> },
-  holder: string, entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: "tiddler-put" | "tiddler-delete" }): Promise<CrossAnswer> {
+  holder: string, entry: { readonly vowerGroup: string; readonly bag: string; readonly args: Readonly<Record<string, unknown>>; readonly act: string; readonly verb?: ShoreVotumVerb }): Promise<CrossAnswer> {
   const id = await ports.vow({ holder, vower: entry.vowerGroup, verb: entry.verb ?? "tiddler-put", args: { ...entry.args, bag: entry.bag }, act: entry.act });
   const outcome = await ports.outcomeOf(holder, id);
   if (outcome.status === "refused") return { status: "refused", detail: outcome.detail };
@@ -77,7 +95,7 @@ export function faceLeaveEffect(ports: {
     const key = `${at?.intentId ?? word.act}@${holder}`;
     let id = crossed.get(key);
     if (id === undefined) {
-      id = await ports.vow({ holder, vower: ports.vowerGroup, verb: word.verb === "tiddler-delete" ? "tiddler-delete" : "tiddler-put", args: { ...word.args, bag: word.bag }, act: word.act });
+      id = await ports.vow({ holder, vower: ports.vowerGroup, verb: isShoreVotumVerb(word.verb) ? word.verb : "tiddler-put", args: { ...word.args, bag: word.bag }, act: word.act });
       crossed.set(key, id);
     }
     const outcome = await ports.outcomeNow(holder, id);

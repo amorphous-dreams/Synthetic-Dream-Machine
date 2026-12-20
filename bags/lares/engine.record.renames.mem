@@ -16,9 +16,9 @@ uri-path  = "engine.record.renames"
 
 ! engine.record.renames ~ a move over TiddlyWiki's own relink, the old title left as a forwarder
 
-A rename moves one record (a meme root takes its slots along) over TiddlyWiki's own relink: every reference the engine's relinkers rewrite follows (the core relinks tags and list fields; wikitext links follow only where a relink plugin mounts), and the old title stays as a forwarder, a pointer tiddler (`forward-to`) whose text transcludes the new one, so old roads keep answering and a `get` there says first that the record moved, and to which address. The address stays a candidate until the operator reads the landing's list.
+A rename moves one record (a meme root takes its slots along) over TiddlyWiki's own relink: every reference the engine's relinkers rewrite follows (the core relinks tags and list fields; wikitext links follow only where a relink plugin mounts), and the old title stays as a forwarder, a pointer tiddler (`forward-to`) whose text transcludes the new one, so old roads keep answering and a `get` there says first that the record moved, and to which address. The whole move lands as one change: a rename that stops partway leaves the wiki as it stood, and the same ask sent again lands it whole; asked once more it answers `renamed` with `already` and writes nothing. The address stays a candidate until the operator reads the landing's list.
 
-The move runs in one wiki's engine and lands in its working layer alone, so the address in `title` names the wiki and no bag rides beside it (`wiki-not-anchored`). A record resting in another layer (or one the shore still carries, with no layer named yet) refuses `rename-source-layer`; referrers outside the working layer refuse `rename-referrers-unreachable`, a count and never titles; a standing target refuses `rename-target-stands` and names the delete that clears it; a slot refuses `slot-without-root` and names its root; a `lar:` title another layer holds too takes a hand alone. A `$:/` title on either side refuses `rename-system-title`, since a forwarder would answer as the setting: put the new title, then delete the standing one.
+The move runs in one wiki's engine and lands in its working layer alone, so the address in `title` names the wiki and no bag rides beside it (`wiki-not-anchored`). A record resting in another layer (or one the shore still carries, with no layer named yet) refuses `rename-source-layer`; referrers outside the working layer refuse `rename-referrers-unreachable`, a count and never titles; a standing target refuses `rename-target-stands` and names the delete that clears it; a slot refuses `slot-without-root` and names its root; a `lar:` title another layer holds too takes a hand alone. An address in another face's realm (`<realm>:lar:///<old>`) moves the record inside that face's own daemon wiki: at once where the face stands lit, at its next light where it stands locked; any other wiki of that face refuses `cross-face-write-refused`. A `$:/` title on either side refuses `rename-system-title`, since a forwarder would answer as the setting: put the new title, then delete the standing one.
 
 An answer names only records this face reads and counts the rest (`withheld`); a referrer that stays home keeps its fields (`skipped`). `base` carries the hash last read: a record that moved past it answers `conflict` and nothing moves.
 
@@ -70,11 +70,12 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ recipe-unspoken · address-wikis-crossed · wiki-not-anchored · rename-same-title · rename-source-layer · rename-referrers-unreachable · rename-target-stands · rename-relink-impossible · tiddler-rename-in-a-family · slot-without-root · rename-system-title · conflict
+!! refuses ~ recipe-unspoken · address-wikis-crossed · cross-face-write-refused · wiki-not-anchored · rename-same-title · rename-source-layer · rename-referrers-unreachable · rename-target-stands · rename-relink-impossible · tiddler-rename-in-a-family · slot-without-root · rename-system-title · conflict
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.renames title/lar://<wiki>/<old> to/<new>]] ~ the address in title names the wiki; nothing moved, and the refusal carries the whole call spelled so`>>
 <<has entity=`refusal` name=`address-wikis-crossed` params=`cure/[[engine.record.renames title/<old> to/<new>]] ~ title and to name two wikis; a rename moves a record inside one, and nothing moved`>>
+<<has entity=`refusal` name=`cross-face-write-refused` params=`~ the address names another wiki of another face, or a dry rename in that face's realm; wear that face, then rename there`>>
 <<has entity=`refusal` name=`wiki-not-anchored` params=`cure/[[engine.record.renames title/<old> to/<new>]] ~ a rename runs in a wiki's engine; a bag names no wiki`>>
 <<has entity=`refusal` name=`rename-same-title` params=`~ the record already stands at that title; name a different new title`>>
 <<has entity=`refusal` name=`rename-source-layer` params=`~ the record rests in a layer other than the working one; the move lands in the working layer alone`>>
@@ -94,7 +95,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ renamed · absent · refused · conflict · dry
 
 ```memetic-wikitext
-<<has entity=`band` name=`renamed` params=`exit/0 fields/[[recipe title to decision forwarder relinked moved skipped withheld hash]] ~ the record moved, its referrers relinked and the forwarder stands`>>
+<<has entity=`band` name=`renamed` params=`exit/0 fields/[[recipe title to decision forwarder relinked moved skipped withheld hash already]] ~ the record moved, its referrers relinked and the forwarder stands; already says this rename stood before the ask and nothing wrote`>>
 <<has entity=`band` name=`absent` params=`exit/3 ~ no record stands at the old title`>>
 <<has entity=`band` name=`refused` params=`exit/4 fields/[[refusal why consequence unreachable]] ~ a fence refused by name; nothing moved`>>
 <<has entity=`band` name=`conflict` params=`exit/4 fields/[[hash]] ~ the base read stale; nothing moved`>>
@@ -148,6 +149,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iKETMV4Cx5O3KtJ2RkWVnm_aTeHBwXiyFL5YHGJMI9I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;-y9tVpYyLmhLqx4CGteKxlFisz5nnMumE-SXHpnLP-E`>>
 
 <<^ code=`&#x0004;` to=`?`>>

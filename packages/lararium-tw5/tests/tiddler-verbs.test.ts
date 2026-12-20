@@ -71,6 +71,9 @@ const ctx = (cap: Cap = writer): VerbContext => ({ daemon: {} as CompositeStore,
 /** The Relink offering's pinned plugin, read off the committed pack: a rig opts in with `relink`. */
 const RELINK_PLUGIN = JSON.parse(readFileSync(new URL("../offerings/relink/relink-plugin.json", import.meta.url), "utf8")) as Record<string, unknown>;
 
+/** The layers beneath each rig's wiki, so a record stamped as resting in one rests there. */
+const layersOf = new WeakMap<object, CompositeStore>();
+
 async function rig(more: { personal?: boolean; relink?: boolean; skins?: "house" | "grammar" } = {}) {
   const engine = await bootTestWiki({ ...(more.relink ? { extraPlugins: [RELINK_PLUGIN] } : {}), ...(more.skins ? { skins: more.skins } : {}), tiddlers: [
     { title: WORKING_POINTER, text: DAEMON },
@@ -105,6 +108,10 @@ async function rig(more: { personal?: boolean; relink?: boolean; skins?: "house"
     }
     await landed();
   };
+  // A DOOR'S ONE CHANGE LANDS BEFORE ITS ANSWER LEAVES, as the island's shore lands it.
+  const writeFamily = composite.writeFamily.bind(composite);
+  composite.writeFamily = async (...change) => { await writeFamily(...change); await landed(); };
+  layersOf.set(engine.wiki, composite);
   const opts: TiddlerVerbOptions = { composite, tw5: engine };
   return { engine, opts, composite, hold, landed };
 }
@@ -1255,9 +1262,14 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
   });
 
   // ── tiddler-rename ──
-  /** Stamp wiki records as resting in a layer, as the shore stamps each record it lands. */
+  /** Rest wiki records in a layer: the stamp the shore leaves on each record it lands, and the record in that layer's own store. */
   const rest = (wiki: { getTiddler(title: string): { fields: Record<string, unknown> } | undefined; addTiddler(fields: Record<string, unknown>): void }, bag: string, titles: readonly string[]): void => {
-    for (const title of titles) wiki.addTiddler({ ...wiki.getTiddler(title)!.fields, "$origin-bag": bag });
+    for (const title of titles) {
+      const { "$origin-bag": _bag, ...fields } = wiki.getTiddler(title)!.fields;
+      wiki.addTiddler({ ...fields, "$origin-bag": bag });
+      // Straight into the memory store, past its subscribers: the wiki already reads the record.
+      (layersOf.get(wiki)!.storeForBag(bag) as unknown as { _records: Map<string, unknown> })._records.set(title, { tiddler: { ...fields, title }, meta: {} });
+    }
   };
   const HOME = { "$origin-bag": DAEMON } as const;
   test("tiddler-rename relinks: a tag and a list reference follow the new title through TiddlyWiki's own relink, the record moves with its fields; CONTROL: an unrelated reference stays", async () => {
@@ -2989,6 +3001,7 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
       return target === undefined ? realGet(args, c) : { ...(await faceBGet(rest, c)), face: 1, visit: true, ...(typeof recipe === "string" && recipe !== "" ? { wiki: recipe } : {}) };
     });
     table.register("tiddler-put", makeTiddlerPutReactor(r.opts));
+    table.register("tiddler-rename", makeTiddlerRenameReactor(r.opts));
     for (const [address, seat] of Object.entries(TIDDLER_CALL_SEATS)) table.answer(address, seat);
     let visits: FaceVisits = { self: 0, lit: { "ahi-nalu": 1 }, dark: ["quiet"] };
     let own: Record<string, string> = { mara: "default" };
@@ -3072,6 +3085,23 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     expect(left.pop()).toMatchObject({ verb: "tiddler-delete", face: "quiet", dark: true });
     outcome = { status: "refused", reason: "delete-conflict", detail: "delete-conflict: the page moved since the version this delete read" };
     await expect(leaving({ verb: "delete", params: { title: `ahi-nalu:${ADDRESS}` }, surface: "cli" }, ctx())).rejects.toMatchObject({ reason: "delete-conflict" });
+    left.pop();
+    // A RENAME through the realm's address rides the same leave and answers both ends by address; a to= naming no realm stays in the title's.
+    const NEXT = `${ADDRESS}-next`;
+    const move = (title: string, to: string) => leaving({ verb: "rename", params: { title, to }, surface: "cli" }, ctx());
+    outcome = { status: "landed", id: "vote-r", outcome: "cid-r" };
+    for (const to of [NEXT, `ahi-nalu:${NEXT}`]) {
+      expect(await move(`ahi-nalu:${ADDRESS}`, to)).toMatchObject({ verb: "tiddler-rename", landed: true, id: "vote-r", address: `ahi-nalu:${ADDRESS}`, to: NEXT, toAddress: `ahi-nalu:${NEXT}`, face: "ahi-nalu" });
+      expect(left.pop()).toMatchObject({ verb: "tiddler-rename", face: "ahi-nalu", ordinal: 1, vower: "mara", args: { title: ADDRESS, to: NEXT } });
+    }
+    outcome = { status: "owed", id: "vote-s" };
+    expect(await move(`quiet:${ADDRESS}`, NEXT)).toMatchObject({ verb: "tiddler-rename", owed: true, id: "vote-s", toAddress: `quiet:${NEXT}` });
+    expect(left.pop()).toMatchObject({ verb: "tiddler-rename", face: "quiet", dark: true });
+    expect(await move("quiet:lar:///#Room%204", "Room 5")).toMatchObject({ to: "Room 5", toAddress: "quiet:lar:///#Room%205" });
+    expect(left.pop()).toMatchObject({ args: { title: "Room 4", to: "Room 5" } });
+    for (const [title, to] of [[ADDRESS, `quiet:${NEXT}`], [`ahi-nalu:${ADDRESS}`, `quiet:${NEXT}`], [ADDRESS, `ahi-nalu:${NEXT}`]] as const) await expect(move(title, to), `${title} -> ${to}`).rejects.toMatchObject({ reason: "address-wikis-crossed" });
+    outcome = { status: "refused", reason: "rename-target-stands", detail: "rename-target-stands: that title stands" };
+    await expect(move(`ahi-nalu:${ADDRESS}`, NEXT)).rejects.toMatchObject({ reason: "rename-target-stands" });
     left.pop();
     // A NAMED WIKI OF THAT FACE ROUTES BY THE CALLER'S OWN CARRIERS: the caller stands no wiki `garden`, and neither the read nor the put asks for one.
     const garden = `ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`;

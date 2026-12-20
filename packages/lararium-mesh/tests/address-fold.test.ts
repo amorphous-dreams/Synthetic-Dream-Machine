@@ -323,6 +323,13 @@ describe("a rename's to= reads the same address, and two wikis refuse by name", 
     expect(fold({ title: "Room 4", to: "Room 5" }).params).toEqual({ title: "Room 4", to: "Room 5" });
   });
 
+  test("a to= in another face's realm than the title refuses address-wikis-crossed, the face lit or locked; one realm at both ends folds", () => {
+    const reach = { book, faces: { mara: "default" }, visits: { self: 0, lit: { engineer: 1 }, dark: ["quiet"] }, leaving: true };
+    const move = (title: string, to: string) => foldRenameTarget({ title, to }, foldAddressParams({ title, to }, book, reach), book, reach);
+    for (const [title, to] of [[HOSTLESS, `quiet:lar:///${OTHER}`], [HOSTLESS, `engineer:lar:///${OTHER}`], [`engineer:${HOSTLESS}`, `quiet:lar:///${OTHER}`]] as const) expect(move(title, to).refusal?.reason, `${title} -> ${to}`).toBe("address-wikis-crossed");
+    for (const face of ["quiet", "engineer"]) for (const to of [`${face}:lar:///${OTHER}`, `lar:///${OTHER}`]) expect(move(`${face}:${HOSTLESS}`, to), to).toMatchObject({ visit: face, params: { title: HOSTLESS, to: `lar:///${OTHER}` } });
+  });
+
   test("a to= in another wiki than the title refuses address-wikis-crossed, and a to= that cannot fold refuses by its own name", () => {
     expect(fold({ title: `lar://forge/${STREAM}`, to: `lar://herm/${OTHER}` }).refusal?.reason).toBe("address-wikis-crossed");
     expect(fold({ title: HOSTLESS, to: `lar://forge/${OTHER}` }).refusal?.reason).toBe("address-wikis-crossed");
