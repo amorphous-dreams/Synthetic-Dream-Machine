@@ -55,10 +55,10 @@ name: CI
 # `canon`, and every job a lane push skips reads it beside the lane test. The push trigger ignores no path: a trigger filter
 # cannot vary by branch and stops the run before any job is read, so a canon pull request never saw its four required
 # checks and could not enter the queue (PR #242). A canon pull request reports all four and enqueues; a canon push to
-# `develop` costs the scope read, the Quick gates and the doorstep step, never the battery. A mixed push reads as code,
+# `develop` costs the scope read and the Quick gates, never the battery. A mixed push reads as code,
 # and `merge_group`, dispatch and a fork's pull request run whole whatever the scope reads. A scope that cannot read the
 # push answers code. tools/ci-graph.test.mjs (D4-D6) and tools/ci-ignored-paths.test.mjs hold it.
-# THE GATED BRANCH (`gate-proof/**`, landings ride five waters, step 2). A push to a gated branch runs `scope` and `quick` and
+# THE GATED BRANCH (`develop`, and `gate-proof/**` where a change to the gate proves itself; landings ride five waters, step 2). A push to a gated branch runs `scope` and `quick` and
 # stands every heavy job aside (the test cells and their gate, the witness cells and their gate, e2e): no push waits on another,
 # and none holds a runner for the battery. Where the scope read answers code, the last job asks for ONE full run by dispatching
 # this workflow on the same ref; a canon-only push asks for nothing, so notes never take the waiting place. Every dispatched run
@@ -106,11 +106,12 @@ on:
   # runs the doorstep alone, and the land guard reads a head's verdict, not its ancestor's alone.
   workflow_dispatch:
 
-# A newer push to a lane or a feature span supersedes its older run. On `develop` and `main` EVERY run reaches its verdict:
+# A newer push to a lane or a feature span supersedes its older run. On `main` EVERY run reaches its verdict, and on `develop`
+# every push's small checks do (its full runs take turns, below):
 # a canon push there raises a run of its own (THE CANON DOORSTEP), and its doorstep must never cancel the battery a
 # code push before it raised, the way a canon push that raised no run never did.
 # `cancel-in-progress: false` alone never held that: GitHub keeps ONE pending run per group and cancels the older pending
-# run when a newer one queues, whatever the flag says. So each develop/main run holds a group of its own (its run id) and
+# run when a newer one queues, whatever the flag says. So each main run, and each develop push, holds a group of its own (its run id) and
 # never waits on, or cancels, another (tools/ci-graph.test.mjs G1; runs 45643576902 and 45645396427 read `cancelled`
 # with zero jobs run, each pending behind a two-hour run when the next merge queued).
 # A gated branch (THE GATED BRANCH, above) splits by event. Its pushes hold a group each (the run id), so no push waits on
@@ -118,7 +119,7 @@ on:
 # law needs the flag false and the group shared: one run flies, the newest waits, and an older waiting run reads `cancelled`
 # with no job begun (tools/ci-graph.test.mjs G1 and GP7). A dispatch on any other ref keeps the group its lane holds.
 concurrency:
-  group: ci-${{ github.ref }}${{ (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/gate-proof/') && github.event_name != 'workflow_dispatch')) && format('-{0}', github.run_id) || '' }}
+  group: ci-${{ github.ref }}${{ (github.ref == 'refs/heads/main' || ((github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/gate-proof/')) && github.event_name != 'workflow_dispatch')) && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/develop' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/gate-proof/') }}
 
 jobs:
@@ -138,7 +139,7 @@ jobs:
       witnesses: ${{ steps.read.outputs.witnesses }}
       playwright: ${{ steps.image.outputs.playwright }}
       # A push to a gated branch (THE GATED BRANCH, above) stands the heavy jobs aside; every heavy job reads this one answer.
-      aside: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/gate-proof/') }}
+      aside: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/gate-proof/')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
