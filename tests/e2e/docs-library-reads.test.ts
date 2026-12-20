@@ -5,6 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { openStaged, type CliResult, type LarInstance } from "../harness/instance.js";
+// @ts-expect-error: the hook ships as a plain module and carries no types.
 import { docsArgv, docsLines } from "../../packages/lares-cli/.claude-plugin/hooks/lares-wake-core.mjs";
 
 const dataOf = (r: CliResult): Record<string, unknown> => ((r.json?.["data"] ?? {}) as Record<string, unknown>);

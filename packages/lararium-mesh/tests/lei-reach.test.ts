@@ -130,6 +130,22 @@ describe("a head lei stays the narrow form", () => {
   });
 });
 
+describe("lei-claims-the-first-free-return", () => {
+  test("RED: a lei with forty returns spent claims the next in one try; CONTROL: a title taken after the list still reads taken, and the claim moves to the next", async () => {
+    const f = await fixture();
+    const cid = await f.wide(50);
+    for (let i = 0; i < 40; i++) await f.spend(HEAD, TREE);
+    let tries = 0;
+    const claim = f.wiki.writeNew;
+    f.wiki.writeNew = async (t, text) => { tries++; return claim(t, text); };
+    await expect(f.spend(HEAD, TREE)).resolves.toMatchObject({ lei: cid, n: 41 });
+    expect(tries).toBe(1);
+    let raced = false;
+    f.wiki.writeNew = async (t, text) => { if (!raced) { raced = true; f.wiki.tiddlers.set(t, "another spender's claim"); } return claim(t, text); };
+    await expect(f.spend(HEAD, TREE)).resolves.toMatchObject({ n: 43 });
+  });
+});
+
 describe("the door issues a lei under its reach", () => {
   async function stand() {
     const root = await keyed(1);
