@@ -360,7 +360,7 @@ export async function ciRead(branch, sha, { tree, rerun = (id) => exec("gh", ["r
   let v;
   try { v = JSON.parse(stdout); }
   catch { return { state: "unreadable", why: why || "ci-verdict answered no reading" }; }
-  return weighNetwork({ state: String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, attempt: Number(v.attempt ?? 1) }, { rerun });
+  return weighNetwork({ state: String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
 }
 
 /**
@@ -565,6 +565,23 @@ async function walkCrest(open, hands) {
  */
 export const SWEEP_READS = 8;
 export const SWEEP_PAUSE_MS = 4 * 60 * 1000;
+/**
+ * A COVERED HEAD TAKES THE COVERING HEAD'S VERDICT (landings ride five waters, step 2): on a gated trunk one full run flies and the newest head
+ * waits, so a head between them loses its run before any job began and never gets a verdict of its own (`coveredBy`, ci-verdict.mjs). The reader
+ * follows to the head that took its place, and on where that one lost its place too. Each hop names a newer run, so a head met twice ends the walk
+ * unread: no head holds a crest for a verdict that cannot come. The answer names the head it was read at (`at`).
+ */
+export async function readCovered(ci, branch, sha, tree) {
+  const met = new Set([sha]);
+  let reading = await ci(branch, sha, tree);
+  while (typeof reading.coveredBy === "string" && !met.has(reading.coveredBy)) {
+    const at = reading.coveredBy;
+    met.add(at);
+    const next = await ci(branch, at, tree);
+    reading = { ...next, at, why: `${sha.slice(0, 10)} lost its run to the newer head ${at.slice(0, 10)}, whose reading stands for it: ${next.why}` };
+  }
+  return reading;
+}
 // THE PAUSE HOLDS NO PIN (forge-hand.the-raise.wakes-the-forge): `rest(work)` runs the pause outside the act's hold on the forge's
 // running tree, so a ready pin re-execs between two reads; the sweep moves nothing and its crest stays `ask`, so the next image
 // takes it and reads again. Seen live 2026-12-19: one sweep's eight paced reads held a built pin 25 minutes, until a hand restarted.
@@ -599,7 +616,7 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
   try {
     const read = async () => {
       try { await pin(); } catch (error) { return { unpinned: error }; }
-      return ci(head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
+      return readCovered(ci, head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
     };
     reading = await read();
     for (let n = 1; reading.state === "unread" && n < SWEEP_READS; n++) { await rest(() => pause(SWEEP_PAUSE_MS)); reading = await read(); }
