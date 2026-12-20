@@ -454,7 +454,8 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
     // naming it refuses as a shut face, and a lit face's other writes refuse below as before.
     if (folded.visit !== undefined && source.leave !== undefined) {
       const { target: visited, ...bare } = params;
-      const leaveReader = await source.readerOf(ctx, bare);
+      // The reader takes the call with its `target`: the wiki belongs to the visited face, so the caller's own carriers route it.
+      const leaveReader = await source.readerOf(ctx, params);
       let leavePlan: ReturnType<typeof planCall> | undefined;
       try { leavePlan = planCall(leaveReader, verb, bare, surface, source.now, speak); } catch { leavePlan = undefined; }
       const leaveSeat = leavePlan === undefined ? undefined : table.seatOf(leavePlan.address);
