@@ -75,6 +75,7 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
   if (outcome === "landed" && contained) return `[${at}] Talos: landed ${about}: contained, ${trunk}@${landed} already holds its every commit.`;
   if (outcome === "landed") return `[${at}] Talos: landed ${about} on ${trunk} as ${landed}${ran}.`;
   if (outcome === "held") return `[${at}] Talos: held ${about}: ${why}${ran}. The familiar's host seat runs the host gate and lands it.`;
+  if (outcome === "ask") return `[${at}] Talos: waits ${about}: ${why}${ran}.`;
   return `[${at}] Talos: refused ${about}: ${why}${ran}. Cure it on your bench, push, and ask again.`;
 }
 
@@ -83,9 +84,12 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
  * nothing of its heads, so a refusal in the kernel's own words asks again in place of bouncing them. Pure.
  */
 export function waitsForRoom(verdict) {
-  if (verdict.outcome !== "refused" || !/\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b/i.test(verdict.why ?? "")) return verdict;
+  if (verdict.outcome !== "refused" || !/\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i.test(verdict.why ?? "")) return verdict;
   return { outcome: "ask", why: `the forge had no room for a new process, so the crest asks again: ${verdict.why}` };
 }
+
+const roomError = (error) => /\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i.test([error?.code, error?.message, error?.stderr, error?.stdout].filter(Boolean).join("\n"));
+const throwIfNoRoom = (error) => { if (roomError(error)) throw error; };
 
 /**
  * The fields that answer a crest on its record; `red` names the culprit heads' branches where the walk read them, and a held
@@ -465,7 +469,11 @@ export async function weighNetwork(reading, { rerun }) {
 }
 
 const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
-const lastLine = (error) => String(error?.stderr || error?.stdout || error?.message || error).trim().split("\n").filter(Boolean).slice(-3).join(" ").replace(/\s+/g, " ").slice(0, 400);
+const lastLine = (error) => {
+  const lines = [error?.stderr, error?.stdout, error?.message, error?.code].filter(Boolean).join("\n").trim().split("\n").filter(Boolean);
+  const room = lines.find((line) => roomError({ message: line }));
+  return (room ?? lines.slice(-3).join(" ") ?? String(error)).replace(/\s+/g, " ").slice(0, 400);
+};
 
 /**
  * The domain arm's hands, as ports so a test drives them: `git(args, cwd)`, `run(cmd, args, opts)`, `put(title, fields)`,
@@ -486,7 +494,7 @@ export const trunkFactOf = (landed, trunk, seat) => ({ head: String(landed), bra
 export async function land(open, hands) {
   try { return await walkCrest(open, hands); }
   catch (error) {
-    const verdict = { outcome: "refused", why: `talos-hand-broken: ${lastLine(error)}` };
+    const verdict = waitsForRoom({ outcome: "refused", why: `talos-hand-broken: ${lastLine(error)}` });
     await hands.put(open.title, landFields(verdict));
     return verdict;
   }
@@ -559,11 +567,12 @@ async function walkCrest(open, hands) {
     let brought = 0;
     for (const h of heads) {
       try { await git(["-C", bench, "cat-file", "-e", `${h.sha}^{commit}`]); }
-      catch { return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
-      try { await git(["-C", bench, "merge-base", "--is-ancestor", h.sha, "HEAD"]); continue; } catch { /* the head brings work */ }
+      catch (error) { throwIfNoRoom(error); return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
+      try { await git(["-C", bench, "merge-base", "--is-ancestor", h.sha, "HEAD"]); continue; } catch (error) { throwIfNoRoom(error); /* the head brings work */ }
       try { await git(["-C", bench, "-c", `merge.mem-seal.driver=${memSealDriverOf(shore)}`, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch, trunk), h.sha]); }
       catch (error) {
-        const conflicted = (await git(["-C", bench, "diff", "--name-only", "--diff-filter=U"]).catch(() => "")).split("\n").filter(Boolean);
+        if (waitsForRoom({ outcome: "refused", why: lastLine(error) }).outcome === "ask") return await answerBoth({ outcome: "refused", why: lastLine(error) });
+        const conflicted = (await git(["-C", bench, "diff", "--name-only", "--diff-filter=U"]).catch((e) => { throwIfNoRoom(e); return ""; })).split("\n").filter(Boolean);
         if (conflicted.length && genesisOnly(conflicted)) {
           // GENESIS TAKES A SIDE, THEN THE BAKE RE-CUTS IT: genesis follows the tree (a build write), so the trunk's whole genesis
           // stands for the merge and the bake below re-cuts it from the merged tree.
@@ -621,6 +630,7 @@ async function walkCrest(open, hands) {
     if (control) return await answerBoth({ outcome: "landed", landed: base, why: `trunk control green at ${base}` });
     try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${trunk}`]); }
     catch (error) {
+      throwIfNoRoom(error);
       // The gates retry a moved target on the head's own ref, so the line names the move in their words.
       const now = (await git(["-C", mirror, "ls-remote", "origin", `refs/heads/${trunk}`]).catch(() => "")).split(/\s+/)[0] || "unknown";
       return await answerBoth({ outcome: "refused", why: `${trunk} moved from ${base.slice(0, 10)} to ${now.slice(0, 10)} under the gate (${lastLine(error)})`, gates });
@@ -920,7 +930,7 @@ export const asideWhyOf = (record, rev) => (record?.state === BENCH_KAPAE && rec
 
 /** The head origin names for `branch` in the mirror after its refresh, or null where the mirror holds no such branch. */
 export async function originHeadOf(git, mirror, branch) {
-  try { return (await git(["-C", mirror, "rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}^{commit}`])).trim() || null; } catch { return null; }
+  try { return (await git(["-C", mirror, "rev-parse", "--verify", "-q", `refs/remotes/origin/${branch}^{commit}`])).trim() || null; } catch (error) { throwIfNoRoom(error); return null; }
 }
 
 /**

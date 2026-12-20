@@ -1456,10 +1456,38 @@ test("RED a head that lost its waiting run takes the newer head's verdict; small
 
 test("RED a landing the machine refused a process to asks again; a true red still refuses", async () => {
   const { waitsForRoom } = await import("./talos-land.mjs");
-  for (const why of ["the genesis bake or its parity reads red: fatal: unable to create threaded lstat: Resource temporarily unavailable", "talos-hand-broken: spawn git EAGAIN", "error: cannot fork() for ssh"])
+  for (const why of ["the genesis bake or its parity reads red: fatal: unable to create threaded lstat: Resource temporarily unavailable", "talos-hand-broken: spawn git EAGAIN", "error: cannot fork() for ssh", "pthread_create failed"])
     assert.equal(waitsForRoom({ outcome: "refused", why }).outcome, "ask");
   const red = { outcome: "refused", why: "the genesis bake or its parity reads red: DRIFT" };
   assert.equal(waitsForRoom(red), red);
   const landed = { outcome: "landed", landed: "abc" };
   assert.equal(waitsForRoom(landed), landed);
+});
+
+ test("a resource refusal before the walk asks again", async () => {
+  const puts = [];
+  const verdict = await land({ title: "crest", ask: { heads: [], forge: "node", repo: "r" } }, { trunk: async () => { throw new Error("spawn git EAGAIN"); }, put: async (...args) => puts.push(args) });
+  assert.equal(verdict.outcome, "ask");
+  assert.equal(puts[0][1].breath, "ask");
+});
+
+test("resource refusals at git guards and merge wait without waking the head", async () => {
+  const w = await world();
+  try {
+    const branch = "bench/ahi/room.waits.again";
+    const sha = await w.arm(branch, { "README": "another\n" });
+    for (const command of ["cat-file", "merge-base", "merge"]) {
+      const h = hands(w), git = h.git;
+      h.git = async (args) => {
+        if (args.includes(command)) throw Object.assign(new Error("child failed"), { stderr: "pthread_create failed\nfollow-up noise\nmore noise\nlast line" });
+        return git(args);
+      };
+      const verdict = await land(ask(`${branch}@${sha}`), h);
+      assert.equal(verdict.outcome, "ask", command);
+      assert.equal(h.rewoke.length, 0, command);
+      assert.equal(h.puts[0].fields.breath, "ask", command);
+      assert.equal(h.puts[0].fields.red, undefined, command);
+      assert.match(h.appends[0].text, /Talos: waits/);
+    }
+  } finally { await rm(w.root, { recursive: true, force: true }); }
 });
