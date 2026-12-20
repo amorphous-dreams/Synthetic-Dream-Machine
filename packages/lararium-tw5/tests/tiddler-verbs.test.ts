@@ -127,9 +127,10 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(await get({ ...A, title: "todo:crest" }, ctx())).toMatchObject({ title: "todo:crest", tiddler: { fields: { title: "todo:crest" } } });
     expect(await get({ ...A, title: full }, ctx())).toMatchObject({ title: full });
     expect(await get({ ...A, title: "$:/core" }, ctx())).toMatchObject({ title: "$:/core" });
-    expect(await get({ ...A, title: "lar:///missing.record.title/crest" }, ctx())).toEqual({ recipe: "default", title: "lar:///missing.record.title/crest", tiddler: null });
+    expect(await get({ ...A, title: "lar:///missing.record.title/crest" }, ctx())).toEqual({ recipe: "default", title: "lar:///missing.record.title/crest", tiddler: null, miss: { kind: "nothing-here" } });
     for (const answer of [await get({ ...A, title: "todo:road/crest" }, ctx()), await del({ ...A, title: "todo:road/crest" }, ctx()), await rename({ ...A, title: "todo:road/crest", to: "elsewhere" }, ctx())]) {
-      expect(answer).toMatchObject({ title: "todo:road/crest", hint: expect.stringContaining(full) });
+      expect(answer).toMatchObject({ title: "todo:road/crest", miss: { kind: "nothing-here", near: [full] } });
+      expect(answer).not.toHaveProperty("hint");
     }
     expect(await get({ ...A, title: "todo:no-such-title" }, ctx())).toMatchObject({ title: "todo:no-such-title", tiddler: null });
     expect(await del({ ...A, title: "todo:crest" }, ctx())).toMatchObject({ decision: "removed" });
@@ -1860,7 +1861,7 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     await r.landed();
     expect(await get({ ...A, title: BARE }, ctx())).toMatchObject({ title: BARE, tiddler: { bag: CANON, fields: { role: "canon line" } } });
     // CONTROL: an address no layer seats answers absent under its own title.
-    expect(await get({ ...A, title: "lar:///oracle.nothing.seats" }, ctx())).toEqual({ recipe: "default", title: "lar:///oracle.nothing.seats", tiddler: null });
+    expect(await get({ ...A, title: "lar:///oracle.nothing.seats" }, ctx())).toEqual({ recipe: "default", title: "lar:///oracle.nothing.seats", tiddler: null, miss: { kind: "nothing-here" } });
   });
 
   test("a hidden record never enters a consequence: a slot another bag answers stays out of a face that holds no read on that bag", async () => {
@@ -2827,6 +2828,24 @@ describe.skipIf(wikiSkip)(`answers carry their address: what an answer prints, i
         const [stored] = (await on(surface, "get", { title, filter: `[[${title_}]]`, aperture: "measure" }))["entries"] as Array<{ address: string }>;
         expect(stored!.address).toBe(title === "lar:///" ? here : there);
       }
+    }
+  });
+
+  test("RED: a miss names its kind on every lens, spells what stands near as the reader speaks it, and says it in words; a filter that finds nothing answers empty", async () => {
+    const { on } = await shore();
+    const above = PATH.slice(0, PATH.lastIndexOf("/")), away = PATH.slice("ha.ka.ba/".length);
+    for (const surface of ["cli", "mcp"]) {
+      for (const [wiki, from] of [["lar:///", "here"], ["lar://lares/", "there"]] as const) {
+        for (const lens of [{}, { meme: "true" }]) {
+          const answer = await on(surface, "get", { title: `${wiki}${above}`, ...lens });
+          expect(answer, `${surface} ${from}`).toMatchObject({ tiddler: null, miss: { kind: "beneath-only", beneath: { count: 2, names: ["a-slot-alone", "answers.carry.their-address"] } } });
+          expect((answer["miss"] as { words: string }).words).toBe(`no meme/tiddler at ${wiki}${above} in this copy; 2 memes/tiddlers beneath: a-slot-alone · answers.carry.their-address`);
+        }
+        expect(await on(surface, "get", { title: `${wiki}breach.watch.fires/${away}` })).toMatchObject({ title: `lar:///breach.watch.fires/${away}`, miss: { kind: "nothing-here", near: [`${wiki}${PATH}`] } });
+      }
+      const empty = await on(surface, "get", { filter: "[[none]is[tiddler]]" });
+      expect(empty).toMatchObject({ titles: [], total: 0 });
+      expect(empty).not.toHaveProperty("miss");
     }
   });
 

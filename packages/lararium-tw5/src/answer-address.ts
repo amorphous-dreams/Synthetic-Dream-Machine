@@ -15,6 +15,7 @@
  * act, name the affordance there, and this pass leaves each as it stands.
  */
 import { addressOf, faceOfVisit, type AddressReach } from "@lararium/mesh/address-fold";
+import { missWords, type Miss } from "@lararium/mesh/wiki-title";
 import { quoted } from "./has-line.js";
 import { readSigilAttrs } from "./sigil-attrs.js";
 import type { CallPlan } from "./modules/call.js";
@@ -79,6 +80,11 @@ export function addressedAnswer({ built, ...answer }: Fields, plan: Pick<CallPla
     };
   };
   const out: Fields = titled(answer);
+  if (isFields(out["miss"])) {
+    const { near, ...miss } = out["miss"] as unknown as Miss;
+    const said = { ...miss, ...(near === undefined ? {} : { near: near.map((title) => spell(title) ?? title) }) };
+    out["miss"] = { ...said, words: missWords(String(out["address"] ?? out["title"]), said) };
+  }
   // A has line may name a record the answer carries under no `title` (a stream's root over its inbox); the door's own address stays.
   if (typeof out["has"] === "string" && elsewhere) {
     out["has"] = hasNamed(out["has"], (name) => (name !== plan.address && /^lar:\/\/\/[^/]+\/./.test(name) ? spell(name) : null));

@@ -184,7 +184,7 @@ describe("a line the terminal prints hands straight back: another wiki's record 
     expect(moved).toContain(`renamed: ${AT} -> lar://herm/#Room%204\n`);
     expect(moved).toContain("relinked lar://herm/#A");
     h.reply = { recipe: "herm", title: TITLE, address: AT, tiddler: null, ...carrier("engine.record.reads") };
-    expect((await prose(said("get", `title=${AT}`))).err.join("\n")).toContain(`no tiddler at ${AT}`);
+    expect((await prose(said("get", `title=${AT}`))).err.join("\n")).toContain(`no meme/tiddler at ${AT}`);
   });
 });
 
@@ -655,6 +655,16 @@ describe("a get by title answers on a gradient", () => {
     expect(data).not.toHaveProperty("tiddler");
   });
 
+  test("RED: a get, a delete and a rename that miss print the vessel's own words, and the data carries the miss a program reads", async () => {
+    const miss = { kind: "beneath-only", beneath: { count: 1, names: ["api"] }, words: "no meme/tiddler at T in this copy; 1 meme/tiddler beneath: api" };
+    h.reply = { recipe: "default", title: "T", tiddler: null, miss, ...by("engine.record.reads") };
+    expect(await run(line("get", "title=T"))).toMatchObject({ exit: 3, printed: { error: { code: "not-found", message: miss.words }, data: { miss } } });
+    h.reply = { recipe: "default", title: "T", decision: "absent", miss, ...by("engine.record.removes") };
+    expect(await run(line("delete", "title=T"))).toMatchObject({ exit: 3, printed: { error: { message: miss.words } } });
+    h.reply = { recipe: "default", title: "T", to: "U", decision: "absent", miss, ...by("engine.record.renames") };
+    expect(await run(line("rename", "title=T", "to=U"))).toMatchObject({ exit: 3, printed: { error: { message: miss.words } } });
+  });
+
   test("an absent record exits not-found, and the family listing (meme=true, no title) answers its roots", async () => {
     h.reply = { recipe: "default", title: "T", tiddler: null, ...by("engine.record.reads") };
     expect(await run(line("get", "title=T"))).toMatchObject({ exit: 3, printed: { ok: false, error: { code: "not-found" } } });
@@ -788,7 +798,7 @@ describe("a get aperture=arc answers the carrier through a pipe (the carrier-fir
     const r = await prose(piped("get", "title=lar:///t/x", "aperture=arc"), true);
     expect(r.exit).toBe(3);
     expect(r.out).toBe("");
-    expect(r.err.join(" ")).toMatch(/no tiddler at lar:\/\/\/t\/x/);
+    expect(r.err.join(" ")).toMatch(/no meme\/tiddler at lar:\/\/\/t\/x/);
   });
 });
 
