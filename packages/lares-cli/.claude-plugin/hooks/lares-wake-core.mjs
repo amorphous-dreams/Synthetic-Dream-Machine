@@ -216,7 +216,7 @@ export const docsArgv = () => ["wiki", "status", "recipe=tw5-docs", "json=true"]
 export function docsLines(result) {
   const { fault } = filterAnswer(result);
   if (fault) return `Library: tw5-docs unread (${fault})`;
-  return "Library: tw5-docs (TiddlyWiki docs, read-only) · read a page: get(title=\"backlinks Operator\", recipe=\"tw5-docs\") · the operators: get(filter=\"[tag[Filter Operators]]\", recipe=\"tw5-docs\")";
+  return "Library: tw5-docs (TiddlyWiki docs, read-only) · read a page: get(title=\"lar://tw5-docs/#backlinks%20Operator\") · the operators: get(title=\"lar://tw5-docs/\", filter=\"[tag[Filter Operators]]\")";
 }
 
 /** The read a wake owes when the hearth did not answer inside its budget: the arm takes it by hand, never reading the hearth dark. */

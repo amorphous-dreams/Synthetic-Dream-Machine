@@ -23,7 +23,7 @@ The operator reads it right. The CRDT road for shelf readings came from a one-da
 
 Byte check (read-only, `~/.lares/realms/library` @ `a164919`): all 130 `bags/…/oracles/{doa,e-jing}/hexagram-*.mem` match their `shelves/<kind>/` body under `cmp`. Only the two `oracles/<kind>/index.mem` method carriers differ, and they have no shelf twin. The realm's own log shows the CRDT road's churn: `f6b24a8` (a workspace lock) deleted the twins and `b2594bc` restored them ("the readings the capture took return").
 
-**The stale indexes come from layering, not from the bag.** `lares get title=lar:///ha.ka.ba/lares/library/discordia recipe=library` answers `layer/lar:///ha.ka.ba/wikis/library/working`. A working-layer copy sits above the canon bag and hides the newer one. Any road that lays canon beneath the working layer, a floor included, still hides under that copy (see §3, cost 4).
+**The stale indexes come from layering, not from the bag.** `lares get title=lar://library/ha.ka.ba/lares/library/discordia` answers `layer/lar:///ha.ka.ba/wikis/library/working`. A working-layer copy sits above the canon bag and hides the newer one. Any road that lays canon beneath the working layer, a floor included, still hides under that copy (see §3, cost 4).
 
 ## 2 · Can a realm's static root cut a floor? Yes, with three seams opened
 
@@ -87,6 +87,6 @@ cd ~/.lares/realms/library
 for k in e-jing doa; do for f in bags/library/ha.ka.ba/lares/library/oracles/$k/*.mem; do
   cmp -s "$f" "shelves/$k/$(basename "$f")" || echo "DIFF $k/$(basename "$f")"; done; done   # only the two index.mem
 git log --oneline 3e5251e~1..HEAD                                                            # 3e5251e, f6b24a8, b2594bc, a164919
-lares get title='lar:///ha.ka.ba/lares/library/discordia' recipe=library fields=title,layer    # layer/…/wikis/library/working
+lares get title='lar://library/ha.ka.ba/lares/library/discordia' fields=title,layer    # layer/…/wikis/library/working
 git -C <checkout> log -1 --format=%ad dd1ed72716 4a0f0df7b8                                   # 11:47 vs 23:16, 2026-12-17
 ```

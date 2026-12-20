@@ -7,6 +7,7 @@
 // that moved answers `conflict` and stays), and reads every rolled title back until each answers absent. No clock decides:
 // the base hashes and the git heads gate each act.
 
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.ts";
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -46,7 +47,7 @@ export async function sword(args) {
 
 /** One record read whole: its fields, hash and layer; null where the title reads absent. */
 export async function recordOf(title, recipe, bag) {
-  const j = await sword(["get", `title=${title}`, `recipe=${recipe}`, ...(bag ? [`bag=${bag}`] : [])]);
+  const j = await sword(["get", `title=${wikiTitle(recipe, title)}`, ...(bag ? [`bag=${bag}`] : [])]);
   if (!j.ok) {
     if (j.error?.code === "not-found") return null;
     throw new Error(`read ${title} (${recipe}${bag ? ` ${bag}` : ""}) refused: ${JSON.stringify(j.error)}`);

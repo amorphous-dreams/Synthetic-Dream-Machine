@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // The forge's hands: read the asks on its one shore, cut benches from the forge realm's mirror, start the caps, reap, and answer by records.
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 import { execFile, fork } from "node:child_process";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { access, appendFile, readdir, mkdtemp, mkdir, readFile, rm, rename, stat, writeFile } from "node:fs/promises";
@@ -725,7 +726,7 @@ const bodyLogOf = (open) => open.result?.log ?? open.ask?.log ?? (typeof open.re
 
 /** A stream's fields as the house holds them now, read through the door (the shore may lag a body's own return). */
 export async function standingOf(title) {
-  const { stdout } = await exec("lares", ["get", `title=${title}`, `recipe=${FORGE_WIKI}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+  const { stdout } = await exec("lares", ["get", `title=${wikiTitle(FORGE_WIKI, title)}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
   const answer = JSON.parse(stdout);
   if (!answer?.ok) throw new Error(`the door answered no record for ${title}`);
   return answer.data?.tiddler?.fields ?? {};

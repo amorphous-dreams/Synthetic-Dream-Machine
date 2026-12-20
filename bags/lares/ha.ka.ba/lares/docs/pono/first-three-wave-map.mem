@@ -136,7 +136,7 @@ Measured by a structural regex over the 1,326 TypeScript and JavaScript source f
 
 !!! The reads ~ who runs which filter
 
-Each runs as `wiki_filter(filter=…, recipe="lararium", fields=[…])` on the MCP seat, or `lares get filter='…' recipe=lararium fields=…` on the CLI, once `L17-2a` stands; before it, the same expressions run against the `.tid` folder with `rg` over fields.
+Each runs as `get(title="lar://lararium/", filter=…, params={"fields": […]})` on the MCP seat, or `lares get title=lar://lararium/ filter='…' fields=…` on the CLI, once `L17-2a` stands; before it, the same expressions run against the `.tid` folder with `rg` over fields.
 
 * ''A builder'': `[tag[codemap/file]repo-path[packages/lararium-mesh/src/port-lease.ts]]` then `tiddler_get(…, text=false)`; who imports a seam: `[tag[codemap/file]contains:imports[packages/lararium-mesh/src/family.ts]]`; where a name lives: `[tag[codemap/file]contains:exports[makePortDoor]]`; which tests to run: `[tag[codemap/file]repo-path[<path>]get[covered-by]enlist-input[]]`.
 * ''A scribe'': files a meme cites: `[tag[codemap/file]contains:cited-by[lar:///ha.ka.ba/lares/docs/pono/cabal-realm]]`; stale citations: `[tag[codemap/file]!has[cited-by]tag[codemap/giant]]`.
@@ -390,6 +390,6 @@ Each step names the call, the answer expected, and a mark: ''day one'' (reachabl
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;S-Xj3Ag685-fES7-PSTAfDx9RrREOt7trZSgQuBW8-0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SSjeFGaOOcQiAZJm5ELY8-16pLZiaEgh7vefVlHSWUs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

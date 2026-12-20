@@ -20,6 +20,7 @@
  *
  * The node's own reads decide each step. Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage#/promote
  */
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -77,7 +78,7 @@ async function restart(): Promise<void> {
   await hearth!.stopDaemonOnly();
   hearth = await openStaged({ root: hearth!.root, port: hearth!.port, found: async () => {} });
   // The herm wiki wakes on its first ask: one read stands its island, which boots over its promoted set.
-  const woke = await hearth.cli(["get", "title=rites/probe-observer", `recipe=${HERM}`]);
+  const woke = await hearth.cli(["get", `title=${wikiTitle(HERM, "rites/probe-observer")}`]);
   expect(woke.code, said(woke)).toBe(0);
 }
 const list = async (): Promise<Record<string, any>> => { const r = await hearth!.cli(["trust", "list", `wiki=${HERM}`]); expect(r.code, said(r)).toBe(0); return answer(r); };

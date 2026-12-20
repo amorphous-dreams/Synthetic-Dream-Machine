@@ -269,9 +269,9 @@ def test_house_refusals_cross_the_seat_in_their_own_words(daemon):
     mcp = _mcp()
     for refusal, name, args in (
         ("family-carriage-derives: \"lar:///t/x\" stands as a meme root and this put moves `type`", "put", {"title": "lar:///t/x", "recipe": "default", "fields": {"type": "text/plain"}}),
-        ("filter-malformed: Missing ] in filter expression (in \"[tag[x\")", "get", {"filter": "[tag[x", "recipe": "default"}),
+        ("filter-malformed: Missing ] in filter expression (in \"[tag[x\")", "get", {"filter": "[tag[x"}),
         ("cap-denied: read on lar:///ha.ka.ba/wikis/daemon/working required (no-grant)", "act", {"address": ENGINE_ACTS["wiki_status"], "args": {"recipe": "default"}}),
-        ("wiki-unreached: wiki-filter — no wiki \"elsewhere\" this face reaches", "get", {"filter": "[tag[x]]", "recipe": "elsewhere"}),
+        ("wiki-unreached: wiki-filter — no wiki \"elsewhere\" this face reaches", "get", {"title": "lar://elsewhere/", "filter": "[tag[x]]"}),
     ):
         daemon.error = {"errorMessage": refusal, "refusal": {"reason": refusal.split(":", 1)[0]}}
         is_error, said = _call(mcp, name, args)
@@ -284,11 +284,11 @@ def test_a_line_sweep_rides_match_and_context_on_the_one_get(daemon):
     render from the carriers through the wiki; the contact walk reads them."""
     t = _tools()
     daemon.output = {"recipe": "default", "filter": "[tag[x]]", "entries": [{"title": "T", "fields": {}, "lines": [{"n": 2, "text": "it is"}], "matches": 1}], "total": 1, "next": None, "asOf": "0123456789abcdef"}
-    assert t["get"](filter="[tag[x]]", recipe="default", params={"match": " is ", "context": 0})["entries"][0]["matches"] == 1
-    assert daemon.wire() == call_line("get", {"filter": "[tag[x]]", "recipe": "default", "match": " is ", "context": 0})
+    assert t["get"](filter="[tag[x]]", params={"match": " is ", "context": 0})["entries"][0]["matches"] == 1
+    assert daemon.wire() == call_line("get", {"filter": "[tag[x]]", "match": " is ", "context": 0})
     refusal = "filter-context-alone: `context` shapes the lines `match` finds; name `match=<words>` beside it, or drop `context`."
     daemon.error = {"errorMessage": refusal, "refusal": {"reason": "filter-context-alone"}}
-    is_error, said = _call(_mcp(), "get", {"filter": "[tag[x]]", "recipe": "default", "params": {"context": 1}})
+    is_error, said = _call(_mcp(), "get", {"filter": "[tag[x]]", "params": {"context": 1}})
     assert is_error and "filter-context-alone" in said
 
 
@@ -417,18 +417,18 @@ def test_a_record_tool_takes_an_answer_from_its_own_class_alone(daemon):
     """F3: each record tool sends its own address, and an answer from any other address (a seat act a layer spelled `get`,
     or a stamp naming another carrier) refuses tool-class-crossed and runs nothing."""
     t = _tools()
-    t["get"](title="T", recipe="default")
+    t["get"](title="T")
     assert daemon.wire(0)["args"]["verb"] == "lar:///engine.record.reads"
     daemon.answers = [seated("lar:///face.draft.proposes", {"proposals": [{"title": "T"}]})]
     with pytest.raises(Exception, match="tool-class-crossed"):
-        t["get"](title="T", recipe="default", params={"text": "x"})
+        t["get"](title="T", params={"text": "x"})
     assert len(daemon.lines) == 2
     daemon.output = {"has": "<<~ has name=`T`>>", "decision": "put", "carrier": {"carrier": "lar:///engine.record.puts", "bag": "b", "base": "x"}}
     with pytest.raises(Exception, match="tool-class-crossed"):
-        t["get"](title="T", recipe="default")
+        t["get"](title="T")
     # CONTROL: an answer its own carrier stamps returns whole.
     daemon.output = {"has": "<<~ has name=`T`>>", "title": "T", "carrier": {"carrier": "lar:///engine.record.reads", "bag": "b", "base": "x"}}
-    assert t["get"](title="T", recipe="default")["title"] == "T"
+    assert t["get"](title="T")["title"] == "T"
 
 
 def _page(n: int, pages: int, text: str, total: int, after: "str | None", hashed: str = "h1", uri: str = "lar:///t/x") -> dict:
@@ -445,12 +445,12 @@ def test_the_one_get_reads_a_whole_carrier_page_by_page_and_refuses_a_mismatch(d
     naming another hash refuses read-page-mismatch."""
     t = _tools()
     daemon.answers = [_page(1, 2, "ab", 4, "c1"), {**_page(2, 2, "cd", 4, None), "meme": {**_page(2, 2, "cd", 4, None)["meme"], "canonicalHash": "h1"}}]
-    out = t["get"](title="lar:///t/x", recipe="default", aperture="arc")
+    out = t["get"](title="lar:///t/x", aperture="arc")
     assert out["meme"]["text"] == "abcd" and out["meme"]["canonicalHash"] == "h1" and out["next"] is None
     assert daemon.wire(1)["args"]["params"]["after"] == "c1"
     daemon.answers = [_page(1, 2, "ab", 4, "c1"), {**_page(2, 2, "cd", 4, None), "meme": {**_page(2, 2, "cd", 4, None)["meme"], "canonicalHash": "h2"}}]
     with pytest.raises(Exception, match="read-page-mismatch"):
-        t["get"](title="lar:///t/x", recipe="default", aperture="arc")
+        t["get"](title="lar:///t/x", aperture="arc")
 
 
 def test_an_unlanded_write_raises_by_the_class_that_answered_through_act_too(daemon):
@@ -473,10 +473,10 @@ def test_the_one_get_carries_the_dials_and_its_lenses_first_class_on_the_seat(da
         assert name in sig, name
     mcp = _mcp()
     daemon.output = {"has": "<<~ has name=`lar:///t/x`>>", "title": "lar:///t/x", "recipe": "default", "meme": {"uri": "lar:///t/x", "text": "ab", "canonicalHash": "h1", "bytes": 2}, "next": None}
-    is_error, said = _call(mcp, "get", {"title": "lar:///t/x", "recipe": "default", "meme": True, "aperture": "arc", "mu": "cup"})
+    is_error, said = _call(mcp, "get", {"title": "lar:///t/x", "meme": True, "aperture": "arc", "mu": "cup"})
     assert not is_error, said
-    assert daemon.wire() == call_line("get", {"title": "lar:///t/x", "recipe": "default", "meme": True, "aperture": "arc", "mu": "cup"})
+    assert daemon.wire() == call_line("get", {"title": "lar:///t/x", "meme": True, "aperture": "arc", "mu": "cup"})
     daemon.output = {"recipe": "default", "filter": "[tag[x]]", "entries": [], "total": 0, "next": None}
-    is_error, said = _call(mcp, "get", {"filter": "[tag[x]]", "recipe": "default", "collapse": True})
+    is_error, said = _call(mcp, "get", {"filter": "[tag[x]]", "collapse": True})
     assert not is_error, said
-    assert daemon.wire() == call_line("get", {"filter": "[tag[x]]", "recipe": "default", "collapse": True})
+    assert daemon.wire() == call_line("get", {"filter": "[tag[x]]", "collapse": True})

@@ -229,24 +229,26 @@ export const WORN_OWNER = "worn";
 const DAEMON_SLUG = "daemon";
 /**
  * THE VESSEL DERIVES A LABEL PER RECIPE: every wiki slug its recipe planes stand (floor and catalog) reads reachable by its own
- * word, laid as a label record under the worn face (`worn/<slug>`), except a slug whose word a standing label already claims (the
- * shipped `default` and `forge`, or a label a hand authored) and the daemon wiki's own slug, whose word reads `default`. A derivation rests beside the records it derives from and never
- * syncs: two vessels holding the same recipes derive the same labels.
+ * word, laid as a label record under the worn face (`worn/<slug>`), except a slug whose own wiki a standing label already reaches by
+ * that word (the shipped `default` and `forge`, or a label a hand authored) and the daemon wiki's own slug, whose word reads `default`.
+ * NO WIKI STANDS WITHOUT A WORD: where another wiki's label claims the slug as its petname, the derived label names no petname, so the
+ * book answers it `<owner>-<slug>` (`worn:lar://<slug>/…`); where another wiki's label rests at `worn/<slug>` itself, the derivation
+ * takes the next free owner (`worn-2`). A derivation rests beside the records it derives from and never syncs: two vessels holding the
+ * same recipes derive the same labels.
  */
 export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<Readonly<Record<string, unknown>>>): Record<string, string>[] {
-  const claimed = new Set<string>();
-  const held = new Set<string>();
-  for (const fields of standing) {
-    const label = islandLabelOf(fields);
-    if (label === null) continue;
-    claimed.add(label.petname);
-    held.add(`${label.owner}/${label.slug}`);
-  }
+  const labels = [...standing].flatMap((fields) => islandLabelOf(fields) ?? []);
+  const claimed = new Set(labels.map((l) => l.petname));
+  const held = new Set(labels.map((l) => `${l.owner}/${l.slug}`));
   const out: Record<string, string>[] = [];
   for (const slug of [...new Set(slugs)].sort()) {
     if (!LABEL_SLUG.test(slug)) continue;
-    if (slug === DAEMON_SLUG || claimed.has(slug) || held.has(`${WORN_OWNER}/${slug}`)) continue;
-    out.push({ title: islandLabelTitle(WORN_OWNER, slug), owner: WORN_OWNER, slug, petname: slug, space: slug, type: "text/vnd.tiddlywiki" });
+    if (slug === DAEMON_SLUG) continue;
+    const displaced = claimed.has(slug);
+    if (labels.some((l) => l.space === slug && (l.petname === slug || (l.slug === slug && (displaced || l.owner === WORN_OWNER))))) continue;
+    let owner = WORN_OWNER;
+    for (let n = 2; held.has(`${owner}/${slug}`); n++) owner = `${WORN_OWNER}-${n}`;
+    out.push({ title: islandLabelTitle(owner, slug), owner, slug, ...(displaced ? {} : { petname: slug }), space: slug, type: "text/vnd.tiddlywiki" });
   }
   return out;
 }
@@ -254,7 +256,9 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
 /**
  * THE BOOK FROM ITS RECORDS: every label record a reader's wiki holds, read in title order. A petname a label NAMES (its `petname`
  * field) claims first, in title order; a label whose petname defaults to its slug claims that bare word only where it stands free,
- * else it answers `<owner>-<slug>`, so a foreign `kahu/default` never claims `default`. Each label answers its petname and its
+ * else it answers `<owner>-<slug>`, so a foreign `kahu/default` never claims `default`. A label whose named petname stands taken
+ * answers `<owner>-<slug>` too, and a taken `<owner>-<slug>` takes the next free numeral: no two wikis share a word, and no label
+ * loses its own. Each label answers its petname and its
  * prefixed word `<owner>:<slug>`; a label naming a handle answers `<who>@<slug>` too. A label naming its own group keys by it
  * (a cabal's shared space); every other label keys by the ring: `opts.ring` where the caller holds the vessel's live ring, else the
  * ring record the vessel laid (`ISLAND_RING_TITLE`); no ring, no key.
@@ -280,13 +284,16 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
   const claims = new Map<string, IslandLabel>();
   // A label whose bare slug stood taken answers `<owner>-<slug>`; an address spells it `<owner>:lar://<slug>/…`.
   const crossed = new Map<string, IslandWord>();
-  for (const { label } of read.filter((r) => r.named)) if (!claims.has(label.petname)) claims.set(label.petname, label);
-  for (const { label } of read.filter((r) => !r.named)) {
-    const word = claims.has(label.petname) ? `${label.owner}-${label.slug}` : label.petname;
-    if (PETNAME.test(word) && !claims.has(word)) {
-      claims.set(word, { ...label, petname: word });
-      if (word !== label.petname) crossed.set(word, { owner: label.owner, slug: label.slug });
-    }
+  const waiting: IslandLabel[] = [];
+  for (const { label } of read.filter((r) => r.named)) {
+    if (claims.has(label.petname)) waiting.push(label); else claims.set(label.petname, label);
+  }
+  for (const label of [...read.filter((r) => !r.named).map((r) => r.label), ...waiting]) {
+    const bare = claims.has(label.petname) ? `${label.owner}-${label.slug}` : label.petname;
+    let word = bare;
+    for (let n = 2; claims.has(word); n++) word = `${bare}-${n}`;
+    claims.set(word, { ...label, petname: word });
+    if (word !== label.petname) crossed.set(word, { owner: label.owner, slug: label.slug });
   }
   const islands: Island[] = [];
   const byLabel = new Map<string, Island>();

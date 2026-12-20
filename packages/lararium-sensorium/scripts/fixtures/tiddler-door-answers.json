@@ -744,11 +744,11 @@
     },
     {
       "tool": "get",
-      "cli": {"command": "get", "positional": ["filter=[tag[road]sort[title]]", "recipe=kahu"], "options": {}, "flags": {}},
-      "call": {"verb": "get", "params": {"filter": "[tag[road]sort[title]]", "recipe": "kahu"}},
+      "cli": {"command": "get", "positional": ["title=lar://kahu/", "filter=[tag[road]sort[title]]"], "options": {}, "flags": {}},
+      "call": {"verb": "get", "params": {"title": "lar://kahu/", "filter": "[tag[road]sort[title]]"}},
       "mcp": {
-        "filter": "[tag[road]sort[title]]",
-        "recipe": "kahu"
+        "title": "lar://kahu/",
+        "filter": "[tag[road]sort[title]]"
       },
       "wire": {
         "verb": "wiki-filter",

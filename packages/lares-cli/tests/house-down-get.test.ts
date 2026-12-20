@@ -156,7 +156,7 @@ describe("the CLI's get answers through it when no daemon holds the socket", () 
     vi.stubEnv("LAR_BAGS", "");
     const said: string[] = [];
     vi.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => { said.push(String(chunk)); return true; });
-    expect(await cmdCall(parseArgs(["get", "filter=[prefix[x]]", "all=true", "recipe=forge", "json=true"]))).toBe(0);
+    expect(await cmdCall(parseArgs(["get", "title=lar://forge/", "filter=[prefix[x]]", "all=true", "json=true"]))).toBe(0);
     const answer = JSON.parse(said.join(""));
     expect(answer).toMatchObject({ ok: true, data: { "house-down": true } });
     expect(answer.data.await.command).toContain("json=true");

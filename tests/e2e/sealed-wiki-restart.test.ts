@@ -29,6 +29,7 @@
  *
  * The suite runs only in a STAGED target: it founds two vessels and never touches a live hearth.
  */
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 import { describe, test, expect, beforeAll, afterAll } from "vitest";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -197,7 +198,7 @@ describe.runIf(staged)("a face's wiki write survives a stand-down at once and a 
     let text = "";
     const deadline = performance.now() + 120_000;
     while (performance.now() < deadline) {
-      const got = await B2.cli(["get", `title=${SEALED_URI}`, "recipe=lares", "mu=!0", "json=true"]);
+      const got = await B2.cli(["get", `title=${wikiTitle("lares", SEALED_URI)}`, "mu=!0", "json=true"]);
       text = got.stdout + got.stderr;
       if (got.code === 0 && text.includes(SEALED_MARK)) break;
       await new Promise((r) => setTimeout(r, 2_000));

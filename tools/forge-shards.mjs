@@ -16,6 +16,7 @@
 // names or imports relatively), `tends` (the seams of the floor seam table those reads land in, folded by the floor-owes fold itself) and
 // `words`. Its text stays out: `_lar_cas` sends the bytes to the CAS and `_canonical_uri` names them. A tool that tends no
 // seam stands ash-ready. One shard stands per file and one manifest per project, each replaced whole: nothing here accrues.
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
@@ -184,7 +185,7 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     return { ok: r.status === 0, said: `${r.stdout ?? ""}${r.stderr ?? ""}`, stdout: r.stdout };
   };
   const standing = (filter, fields) => {
-    const listed = call(["get", `filter=${filter}`, `recipe=${FORGE_WIKI}`, `fields=${fields}`, "all=true", "json=true"]);
+    const listed = call(["get", `title=${wikiTitle(FORGE_WIKI)}`, `filter=${filter}`, `fields=${fields}`, "all=true", "json=true"]);
     if (!listed.ok) throw new Error(`forge-shards: the standing records stayed unread: ${listed.said.slice(0, 300)}`);
     const page = JSON.parse(listed.stdout).data;
     if (!Array.isArray(page.entries) || page.next) throw new Error("forge-shards: the standing records came back partial; nothing landed");
