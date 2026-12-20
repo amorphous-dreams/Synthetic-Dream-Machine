@@ -34,7 +34,7 @@ export function containerArgs(args: ParsedArgs, verb: string, _direction: "read"
  * `lares get title=… bag=<slug>` (one record; `aperture=arc` a meme whole) and `lares get meme=true bag=<slug>` (its roots); a write
  * rides `lares put title=… bag=<slug> because=<reason>` and `lares delete title=… bag=<slug>`, which take one bag through its store.
  */
-export function engineContainerArgs(args: ParsedArgs, verb: string, direction: "read" | "write" = "read"): Record<string, string> {
+export function engineContainerArgs(args: ParsedArgs, verb: string, direction: "read" | "write" = "read", title?: string): Record<string, string> {
   refuseBare(args, verb);
   const recipe = typeof args.options["recipe"] === "string" ? args.options["recipe"].trim() : "";
   const bag = typeof args.options["bag"] === "string" ? args.options["bag"].trim() : "";
@@ -42,7 +42,10 @@ export function engineContainerArgs(args: ParsedArgs, verb: string, direction: "
     const door = direction === "write"
       ? "a bag takes a record through the plain put and delete: `lares put title=<title> bag=<slug> because=<reason>` · `lares delete title=<title> bag=<slug> because=<reason>`"
       : "a bag reads through its own doors: `lares get title=<title> bag=<slug>` (one record; `aperture=arc` a meme whole) · `lares get meme=true bag=<slug>` (its roots)";
-    throw new ContainerTargetRefusal(`lares ${verb}: wiki-not-anchored — ${verb} runs in a wiki's own engine, and bag= names one bag and no wiki; ${door}. To use ${verb}, name the wiki: recipe=<slug> (recipe=default for the daemon wiki).`, "wiki-not-anchored");
+    throw new ContainerTargetRefusal(`lares ${verb}: wiki-not-anchored — ${verb} runs in a wiki's own engine, and bag= names one bag and no wiki; ${door}. To use ${verb}, name the wiki in the address, lar://<wiki>/<path> (a hostless lar:///<path> names the daemon wiki), or with recipe=<slug> where the call carries no title.`, "wiki-not-anchored");
   }
+  // AN ADDRESS NAMES ITS WIKI (shores-speak-the-address): a title that carries `lar://<wiki>/…` sends no default beside it, since the vessel's
+  // one fold reads the wiki word from the title and a `recipe=default` beside it would read as a second, crossed word.
+  if (recipe === "" && title !== undefined && /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]/.test(title.trim())) return {};
   return { recipe: recipe || "default" };
 }

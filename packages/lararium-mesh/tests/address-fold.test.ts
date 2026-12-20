@@ -5,7 +5,7 @@
  * authority-bearing title lands as a literal title.
  */
 import { describe, expect, test } from "vitest";
-import { addressOf, faceOfVisit, foldAddressParams, spokenParams } from "../src/address-fold.js";
+import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, spokenParams } from "../src/address-fold.js";
 import { HANDLE_WORD, readQualifiedLar, WIKI_WORD } from "../src/realm-prefix.js";
 import { islandBookOf, islandBookOfRecords, islandLabelTitle } from "../src/spirit-summons.js";
 
@@ -249,5 +249,26 @@ describe("the fold reads backwards: an address for each record, and a call as it
     expect(spokenParams({ title: "<title>", recipe: "forge" }, reach)).toEqual({ title: "<title>", recipe: "forge" });
     expect(spokenParams({ title: HOSTLESS, recipe: "default", bag: "daemon-kahua" }, reach)).toEqual({ title: HOSTLESS, recipe: "default", bag: "daemon-kahua" });
     expect(spokenParams({ title: HOSTLESS, recipe: "unlabelled" }, reach)).toEqual({ title: HOSTLESS, recipe: "unlabelled" });
+  });
+});
+
+describe("a rename's to= reads the same address, and two wikis refuse by name", () => {
+  const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }, { title: islandLabelTitle("herm", "herm") }]);
+  const OTHER = "ha.ka.ba/probe/renamed";
+  const fold = (params: Record<string, unknown>) => foldRenameTarget(params, foldAddressParams(params, book), book);
+
+  test("both ends in one wiki fold to hostless titles under that wiki; a hostless to= rides the title's wiki", () => {
+    expect(fold({ title: `lar://forge/${STREAM}`, to: `lar://forge/${OTHER}` }).params).toEqual({ title: HOSTLESS, recipe: "forge", to: `lar:///${OTHER}` });
+    expect(fold({ title: `lar://forge/${STREAM}`, to: `lar:///${OTHER}` }).params).toEqual({ title: HOSTLESS, recipe: "forge", to: `lar:///${OTHER}` });
+    expect(fold({ title: HOSTLESS, to: `lar:///${OTHER}` }).params).toEqual({ title: HOSTLESS, to: `lar:///${OTHER}` });
+    expect(fold({ title: "Room 4", to: "Room 5" }).params).toEqual({ title: "Room 4", to: "Room 5" });
+  });
+
+  test("a to= in another wiki than the title refuses address-wikis-crossed, and a to= that cannot fold refuses by its own name", () => {
+    expect(fold({ title: `lar://forge/${STREAM}`, to: `lar://herm/${OTHER}` }).refusal?.reason).toBe("address-wikis-crossed");
+    expect(fold({ title: HOSTLESS, to: `lar://forge/${OTHER}` }).refusal?.reason).toBe("address-wikis-crossed");
+    expect(fold({ title: `lar://forge/${STREAM}`, to: `lar:///${OTHER}`, recipe: "forge" }).refusal).toBeUndefined();
+    expect(fold({ title: HOSTLESS, to: `lar://elsewhere/${OTHER}` }).refusal?.reason).toBe("address-out-of-reach");
+    expect(fold({ title: HOSTLESS, to: `lar://elsewhere/${OTHER}` }).refusal?.detail).toMatch(/^to=/);
   });
 });

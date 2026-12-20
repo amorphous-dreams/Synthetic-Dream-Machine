@@ -71,7 +71,7 @@ describe("lares kahua", () => {
 
   test("RED: the burned `stage` reaches no entry and names the put that stages now; CONTROL: the verb list carries no stage", async () => {
     expect(await run("stage", "T", "text=body")).toBe(1);
-    expect(vi.mocked(console.error).mock.calls.flat().join("\n")).toMatch(/kahua stage moved: stage through put: `lares put title=<T> recipe=default bag=daemon-<F> because=canon-copy-up/);
+    expect(vi.mocked(console.error).mock.calls.flat().join("\n")).toMatch(/kahua stage moved: stage through put: `lares put title=<T> bag=daemon-<F> because=canon-copy-up/);
     expect(seam.calls).toEqual([]);
     expect(KAHUA_VERBS).not.toContain("stage");
   });

@@ -38,7 +38,7 @@ test("a tick renders its own title in ONE read through the render door, headed b
   const s = shim();
   const line = await tick(INPUT, {}, [], s.run);
   assert.deepEqual(s.calls, [renderArgv(TITLE)]);
-  assert.deepEqual(renderArgv(TITLE), ["wiki", "render", TITLE, "recipe=default", "form=text", "json=true"]);
+  assert.deepEqual(renderArgv(TITLE), ["wiki", "render", TITLE, "form=text", "json=true"]);
   const parsed = JSON.parse(line);
   assert.equal(parsed.hookSpecificOutput.hookEventName, "UserPromptSubmit");
   const ctx = contextOf(line);

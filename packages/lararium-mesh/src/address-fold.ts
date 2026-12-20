@@ -23,7 +23,7 @@
  * An unescaped colon divides a title from a filter in TiddlyWiki, so it refuses by name and names the `%3A` cure.
  *
  * Refusals by name, never a literal title: address-out-of-reach, island-recipe-crossed, address-never-stands, address-malformed,
- * address-owner-unknown, address-who-unknown, face-not-open, cross-face-wiki-unreached, address-target-crossed, address-names-a-wiki, address-fragment-colon. A speaker's session form (`lar://alias:grant@host/…`)
+ * address-owner-unknown, address-who-unknown, face-not-open, cross-face-wiki-unreached, address-target-crossed, address-names-a-wiki, address-fragment-colon, address-wikis-crossed. A speaker's session form (`lar://alias:grant@host/…`)
  * rides untouched. Pure: no IO, no clock.
  *
  * THE FOLD READS BACKWARDS TOO (Build G): `addressOf` spells a record's local title as the reader would speak it, and
@@ -56,6 +56,27 @@ const ordinalOf = (raw: unknown): number | null => {
 };
 /** A title that opens on `lar://`, with an optional owner prefix: the authority word captured. */
 const LAR_OPENING = /^(?:[a-z][a-z0-9-]*:)*lar:\/\/([^/]*)/;
+
+/**
+ * A RENAME'S `to=` READS THE SAME ADDRESS (the one fold, no second reader): `to=lar://<wiki>/…` folds as a title does. A rename moves a
+ * record inside one wiki, so a `to` that names another wiki than the title's (or another face's visit) refuses `address-wikis-crossed`
+ * by name; a hostless `to` rides the title's wiki, and an address that names the same wiki folds to its hostless title.
+ */
+export function foldRenameTarget(params: Readonly<Record<string, unknown>>, folded: AddressFold, book: IslandBook, ctx: AddressFoldContext = {}): AddressFold {
+  const to = params["to"];
+  if (folded.refusal !== undefined || typeof to !== "string" || to.trim() === "") return folded;
+  const read = foldAddressParams({ title: to }, book, ctx);
+  if (read.refusal !== undefined) return { refusal: { reason: read.refusal.reason, detail: read.refusal.detail.replace(/^title=/, "to=") } };
+  const named = (v: unknown): string | null => (blank(v) ? null : String(v));
+  const toSpace = named(read.params["recipe"]), toTarget = named(read.params["target"]);
+  if (toSpace !== null || toTarget !== null) {
+    const here = named(folded.params["recipe"]) ?? DOOR_SPACE, there = toSpace ?? DOOR_SPACE;
+    if (here !== there || (named(folded.params["target"]) ?? "") !== (toTarget ?? "")) {
+      return { refusal: { reason: "address-wikis-crossed", detail: `title=${String(params["title"])} stands in the wiki ${here} and to=${to} names the wiki ${there}; a rename moves a record inside one wiki, so name the wiki once (a hostless to= rides the title's wiki)` } };
+    }
+  }
+  return { ...folded, params: { ...folded.params, to: read.params["title"] } };
+}
 
 /** Why a title reads as an address the ruling never stands, by name. */
 const NEVER_STANDS: Readonly<Record<string, string>> = {

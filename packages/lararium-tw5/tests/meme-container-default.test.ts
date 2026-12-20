@@ -84,7 +84,7 @@ describe("the container law at the daemon door: naming neither reads the daemon 
     const caps: string[] = [];
     const opts: MemeVerbOptions = { ...r.opts, recipesStacking: async () => ["lares-docs", "daemon"] };
     const put = makeTiddlerPutReactor(opts)({ title: URI, text: BODY, recipe: "default", bag: "lar:///ha.ka.ba/bags/elsewhere" }, ctx(caps));
-    await expect(put).rejects.toMatchObject({ reason: "wiki-layer-unstacked", message: expect.stringContaining("recipe=lares-docs") });
+    await expect(put).rejects.toMatchObject({ reason: "wiki-layer-unstacked", message: expect.stringContaining("lar://lares-docs/") });
     await expect(makeTiddlerDeleteReactor(opts)({ title: URI, recipe: "default", bag: "lar:///ha.ka.ba/bags/elsewhere" }, ctx(caps))).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
     await expect(makeMemeGetReactor(opts)({ uri: URI, recipe: "default", bag: "lar:///ha.ka.ba/bags/elsewhere" }, ctx(caps))).rejects.toMatchObject({ reason: "wiki-layer-unstacked" });
     expect(caps).toEqual([]);

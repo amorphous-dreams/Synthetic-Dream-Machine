@@ -18,7 +18,7 @@
  *        island's verb tiddler (`lar:///lararium.local.vm/verb/kahua-propose`, `verb`, `lares-dispatch`, `arg-titles`), and
  *        its proposal id comes from the face's intents plane through the CLI. Digests only cross: before any lift,
  *        `<root>/bags/kahua` holds no file, `kahua get` answers null, `get aperture=arc` misses.
- *   S5 — the OPERATOR'S HAND lifts: the wiki's own put stages the body in the face's local canon (`put recipe=default bag=daemon-0 because=canon-copy-up`), then `lares kahua lift <title> proposal=<id> digest=<d>` binds the staged body by digest; the item
+ *   S5 — the OPERATOR'S HAND lifts: the wiki's own put stages the body in the face's local canon (`put bag=daemon-0 because=canon-copy-up`), then `lares kahua lift <title> proposal=<id> digest=<d>` binds the staged body by digest; the item
  *        projects at `<root>/bags/kahua/<title path>.tid`; `lares kahua get`, `lares get recipe=default aperture=arc` and the
  *        seat's read (the door the MCP seat's act at lar:///face.draft.reads rides: a `seat`-hand session's `kahua-read`) read the same body.
  *   S6 — the stage reaches the page: the joined page re-edits the draft and the `kahua-shadow` mark casts (a mark needs

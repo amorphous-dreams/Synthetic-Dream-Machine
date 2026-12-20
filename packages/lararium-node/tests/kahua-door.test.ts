@@ -242,7 +242,7 @@ describe("the lift names a staged tiddler (two crossings: working -> daemon-<F> 
     f.st("s", "body", { tags: "x", "kahua-cid": "dropped" });
     expect(await door.staged("s")).toMatchObject({ title: "s", text: "body", fields: { tags: "x" }, digest: kahuaMemeDigest({ text: "body", fields: { tags: "x" } }), relation: RELATION });
     expect(f.roots.n).toBe(0);
-    await expect(door.staged("absent")).rejects.toThrow(new RegExp(`^kahua-lift-unstaged: .*lares put title="absent" recipe=default bag=daemon-${RELATION} because=canon-copy-up`));
+    await expect(door.staged("absent")).rejects.toThrow(new RegExp(`^kahua-lift-unstaged: .*lares put title="absent" bag=daemon-${RELATION} because=canon-copy-up`));
   });
 });
 

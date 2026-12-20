@@ -34,7 +34,7 @@ export function tickTitleOf(prompt) {
 }
 
 /** The shim's argv for one render of `title`, answering JSON. */
-export const renderArgv = (title) => ["wiki", "render", title, "recipe=default", "form=text", "json=true"];
+export const renderArgv = (title) => ["wiki", "render", title, "form=text", "json=true"];
 
 /** The door a hand takes where the render stays owed. */
 export const renderByHand = (title) => `lares wiki render '${title.replace(/'/g, `'\\''`)}' form=text`;

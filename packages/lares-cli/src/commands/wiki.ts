@@ -696,7 +696,7 @@ export function wikiParsePlan(args: ParsedArgs): DoorPlan {
   const title = args.positional[0];
   const span = typeof args.options["text"] === "string" ? args.options["text"] : "";
   if (Boolean(title) === Boolean(span)) throw new DoorUsage("name one source: a title (`lares wiki parse \"My Note\" recipe=default`) or a span (`text=\"''bold'' {{My Note}}\"`)");
-  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki parse"), ...(title ? { title } : { text: span }), ...targetOf(args) };
+  const out: Record<string, unknown> = { ...engineContainerArgs(args, "wiki parse", "read", title), ...(title ? { title } : { text: span }), ...targetOf(args) };
   const aperture = wordOf(args.options["aperture"]);
   if (aperture) out["aperture"] = aperture;
   const type = wordOf(args.options["type"]);

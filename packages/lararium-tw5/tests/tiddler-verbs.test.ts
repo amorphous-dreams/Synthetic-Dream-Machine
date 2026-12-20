@@ -35,7 +35,9 @@ import {
 import { AUDIT_ARRAY_CAP, boundOutcomeOutput } from "../src/verb-vm.js";
 import { VerbTable, callDoorOf, makeCallReactor, type VerbContext } from "../src/verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
-import { TIDDLER_CALL_SEATS, tiddlerCallSource } from "../src/tiddler-verbs.js";
+import { foldAddressParams, foldRenameTarget } from "@lararium/mesh/address-fold";
+import { islandBookOfRecords } from "@lararium/mesh/spirit-summons";
+import { TIDDLER_CALL_SEATS, calledIn, tiddlerCallSource } from "../src/tiddler-verbs.js";
 import { ORACLE_CALL_SEATS } from "../src/oracle-cast-verb.js";
 import { FORGE_CALL_SEATS } from "../src/forge-ash-list-verb.js";
 import { MSG_CALL_SEATS, birthHashOf, makeMsgReactor } from "../src/msg-verbs.js";
@@ -2776,6 +2778,62 @@ describe.skipIf(wikiSkip)(`answers carry their address: what an answer prints, i
   });
 });
 
+describe.skipIf(wikiSkip)(`a door verb run straight reads the address too, and a rename's to= reads it with the title${skipNote}`, () => {
+  const PATH = "ha.ka.ba/probe/every-door.reads-the.address";
+  test("RED: a direct door read of lar://forge/… reaches the forge wiki; a rename call across two wikis refuses address-wikis-crossed and one wiki lands its rename", async () => {
+    const forge = await rig();
+    const r = await callRig(forge, { slug: "forge" });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("forge", "forge") });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("herm", "herm") });
+    forge.engine.wiki.addTiddler({ title: `lar:///${PATH}`, text: "THE FORGE WORDS" });
+    r.engine.wiki.addTiddler({ title: `lar:///${PATH}`, text: "THE DEFAULT WORDS" });
+    // The door verb alone, no call verb before it: the address picks the wiki's engine.
+    const door = makeTiddlerGetReactor(r.opts);
+    const read = await door({ title: `lar://forge/${PATH}` }, ctx());
+    expect(JSON.stringify(read)).toContain("THE FORGE WORDS");
+    expect(JSON.stringify(await door({ title: `lar:///${PATH}` }, ctx()))).toContain("THE DEFAULT WORDS");
+    await expect(door({ title: `lar://nowhere/${PATH}` }, ctx())).rejects.toMatchObject({ reason: "address-out-of-reach" });
+    // A rename across wikis refuses by name, through the call verb and through the door verb alike.
+    const crossed = { title: `lar://forge/${PATH}`, to: `lar://herm/${PATH}-moved` };
+    await expect(r.call("rename", crossed)).rejects.toMatchObject({ reason: "address-wikis-crossed" });
+    await expect(makeTiddlerRenameReactor(r.opts)(crossed, ctx())).rejects.toMatchObject({ reason: "address-wikis-crossed" });
+    // Both ends in the forge: the call reaches the forge's engine with both titles hostless (this rig's seeded record carries no layer's stamp,
+    // so the engine's own answer refuses `rename-source-layer`; the routing, not the landing, stands proved here).
+    const moved = await r.call("rename", { title: `lar://forge/${PATH}`, to: `lar://forge/${PATH}-moved` });
+    expect(moved).toMatchObject({ recipe: "forge", title: `lar:///${PATH}`, to: `lar:///${PATH}-moved` });
+    expect(JSON.stringify(await door({ title: `lar:///${PATH}` }, ctx())), "the default wiki's record stands").toContain("THE DEFAULT WORDS");
+  });
+});
+
+describe.skipIf(wikiSkip)(`every cure that names a wiki speaks its address, and runs as printed${skipNote}`, () => {
+  const PATH = "ha.ka.ba/probe/every-door.cures.speak";
+  const book = islandBookOfRecords([{ title: islandLabelTitle("worn", "default") }, { title: islandLabelTitle("forge", "forge") }]);
+  /** The params a printed `lares <verb> k="v" k=v` line carries, as the shell hands them over. */
+  const paramsOfLine = (line: string): Record<string, string> => Object.fromEntries([...line.matchAll(/(\w+)=(?:"([^"]*)"|(\S+))/g)].map((m) => [m[1]!, m[2] ?? m[3]!]));
+  test("RED: the rename cure spells the title as an address and the new title beside it, and that line folds back to the same two records in one wiki; no cure names recipe=", () => {
+    for (const recipe of ["default", "forge"]) {
+      const line = `lares rename ${calledIn(recipe, `lar:///${PATH}`)} to="lar:///${PATH}-moved"`;
+      expect(line).not.toContain("recipe=");
+      const params = paramsOfLine(line);
+      const folded = foldRenameTarget(params, foldAddressParams(params, book), book);
+      expect(folded.refusal, line).toBeUndefined();
+      expect(folded.params, line).toEqual({ title: `lar:///${PATH}`, to: `lar:///${PATH}-moved`, ...(recipe === "default" ? {} : { recipe }) });
+    }
+  });
+  test("RED: the unreached, unanchored and layer-unstacked refusals teach the address, not recipe=", async () => {
+    const r = await callRig();
+    const door = makeTiddlerGetReactor(r.opts);
+    const unreached = await door({ title: `lar:///${PATH}`, recipe: "nowhere" }, ctx()).then(() => null, (e: unknown) => e as Error);
+    expect(unreached?.message).toMatch(/wiki-unreached/);
+    expect(unreached?.message).not.toContain("recipe=");
+    const unanchored = await makeWikiRenderReactor(r.opts)({ title: `lar:///${PATH}`, bag: "lar:///ha.ka.ba/bags/lares" }, ctx()).then(() => null, (e: unknown) => e as Error);
+    expect(unanchored?.message).toMatch(/wiki-not-anchored/);
+    // The address leads; recipe=<slug> appears only as the cure for a call that carries no title.
+    expect(unanchored?.message).toContain("name the wiki in the address, `lar://<wiki>/<path>`");
+    expect(unanchored?.message).toMatch(/where the call carries no title, with `recipe=<slug>`/);
+  });
+});
+
 describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another lit face's realm visits it, read live at each call${skipNote}`, () => {
   const ADDRESS = "lar:///ha.ka.ba/probe/face-realms.reach-their.daemon";
   test("RED: the caller's own realm reads its daemon wiki; another lit face's realm folds to a visit (target=h<N>) and B's words come back, the same title standing in A's wiki; a dark face refuses face-not-open; a wiki inside B's realm, a crossed target and a write refuse by name; a labelled realm folds to its own wiki", async () => {
@@ -2851,8 +2909,9 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     // A write to another face's realm refuses by name; its words say a read visits and a write asks that face.
     const write = await go("put", { title: `ahi-nalu:${ADDRESS}`, text: "x" }).then(() => null, (e: unknown) => e as { reason?: string; message?: string });
     expect(write?.reason).toBe("cross-face-write-refused");
-    expect(write?.message).toContain("a write asks that face");
-    expect(write?.message).toContain("lares intent issue tiddler-put");
+    expect(write?.message).toContain("wear it, or ask its person");
+    expect(write?.message).toContain("a gap in this house");
+    expect(write?.message, "no votum command: a plain issued word pays nothing (face-intent-door.test.ts votum-vower-missing)").not.toContain("lares intent issue");
     // A labelled realm still folds to its own wiki, and a stranger refuses as unknown.
     expect(await get(`forge:${ADDRESS}`)).toMatchObject({ recipe: "forge" });
     await expect(get(`nowhere:${ADDRESS}`)).rejects.toMatchObject({ reason: "address-owner-unknown" });
