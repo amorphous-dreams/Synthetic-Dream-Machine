@@ -169,6 +169,21 @@ export const wakeHolds = (wake: WakeHold, bench: string): boolean =>
 export const wakeHanded = (wake: WakeHold, bench: string): boolean =>
   wakeEnded(wake) && wake.bench !== "" && (samePath(wake.bench, bench) || inside(bench, wake.bench));
 
+/** The stream a bench's branch names (`bench/<pet>/<stream>`), by its own title, or "" for any other ref. Pure. */
+const streamOfBranch = (branch: string | undefined): string => {
+  const arm = /^(?:refs\/heads\/)?bench\/(.+)$/.exec(branch ?? "");
+  return arm ? `${STREAMS}${arm[1]}` : "";
+};
+/**
+ * An open wake that names no bench yet may hold the bench whose branch bears its name, and no other arm's; a bench on no arm
+ * branch tells nobody's name, so any such wake holds it. Pure.
+ */
+const unplacedHolds = (wake: WakeHold, fact: Fields): boolean => {
+  if (wakeEnded(wake) || wake.bench !== "") return false;
+  const stream = streamOfBranch(fact["branch"]);
+  return stream === "" || stream === wake.title;
+};
+
 const yes = (v: string | undefined): boolean => v === "yes" || v === "true";
 
 /** The decision a bench fact and the wakes standing beside it make. Pure. */
@@ -176,8 +191,7 @@ export function benchDecision(fact: Fields, wakes: readonly WakeHold[]): { decis
   const bench = fact["bench"] ?? "";
   if (bench === "") return { decision: ["kept", "the fact names no bench"], open: false };
   if (fact["readable"] === "no") return { decision: ["kept", (fact["why"] ?? "").trim() || "record or tree unreadable"], open: false };
-  // An open wake that names no bench could hold any bench: never guess it away.
-  const unplaced = wakes.find((w) => !wakeEnded(w) && w.bench === "");
+  const unplaced = wakes.find((w) => unplacedHolds(w, fact));
   if (unplaced) return { decision: ["kept", `open wake has no bench: ${unplaced.title}`], open: true };
   const open = wakes.some((w) => wakeHolds(w, bench));
   const handed = wakes.some((w) => wakeHanded(w, bench));
@@ -192,7 +206,7 @@ export function benchDecision(fact: Fields, wakes: readonly WakeHold[]): { decis
 export function proposalOf(fact: Fields, wakes: readonly WakeHold[]): Record<string, string> {
   const bench = fact["bench"] ?? "";
   const { decision, open } = benchDecision(fact, wakes);
-  const held = wakes.filter((w) => (w.bench !== "" && (wakeHolds(w, bench) || wakeHanded(w, bench))) || (!wakeEnded(w) && w.bench === ""));
+  const held = wakes.filter((w) => (w.bench !== "" && (wakeHolds(w, bench) || wakeHanded(w, bench))) || unplacedHolds(w, fact));
   const reads = [
     ...["bench", "repo", "head", "branch", "readable", "why", "dirty", "held", "body", "exit", "landed", "at-cut"].map((k) => `${k}=${fact[k] ?? ""}`),
     ...held.map((w) => `wake=${w.title}|${w.bench}|${w.returned}|${w.breath}`).sort(),
