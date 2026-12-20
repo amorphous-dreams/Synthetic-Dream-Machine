@@ -1115,8 +1115,8 @@ def build_mcp(coordinator: LaresCoordinator):
             schema = getattr(held, "parameters", None) or {}
             if held is not None and arguments and schema.get("additionalProperties") is not True:
                 declared = set(schema.get("properties") or {})
-                # A GET OR A PUT THAT SPEAKS `recipe` CROSSES, so the vessel refuses it with the whole call spelled as an address.
-                if name in ("get", "put") and "recipe" in arguments and isinstance(arguments.get("params") or {}, dict):
+                # A RECORD CALL THAT SPEAKS `recipe` CROSSES, so the vessel refuses it with the whole call spelled as an address.
+                if name in ("get", "put", "delete", "rename") and "recipe" in arguments and isinstance(arguments.get("params") or {}, dict):
                     arguments = {**{k: v for k, v in arguments.items() if k != "recipe"},
                                  "params": {**(arguments.get("params") or {}), "recipe": arguments["recipe"]}}
                 stray = sorted(k for k in arguments if k not in declared)
@@ -2018,14 +2018,14 @@ def build_mcp(coordinator: LaresCoordinator):
 
     @mcp.tool(annotations=writes)
     def delete(title: str, way: "str | None" = None, family: "bool | None" = None, base: "str | None" = None,
-               mu: "str | None" = None, recipe: "str | None" = None, bag: "str | None" = None, params: "dict | None" = None) -> dict:
+               mu: "str | None" = None, bag: "str | None" = None, params: "dict | None" = None) -> dict:
         return _door(RECORD_ADDRESSES["delete"][0], _params({"title": title, "way": way, "family": family, "base": base, "mu": mu,
-                                                           "recipe": recipe, "bag": bag}, params), "delete")
+                                                           "bag": bag}, params), "delete")
 
     @mcp.tool(annotations=writes)
-    def rename(title: str, to: str, base: "str | None" = None, mu: "str | None" = None, recipe: "str | None" = None,
+    def rename(title: str, to: str, base: "str | None" = None, mu: "str | None" = None,
                params: "dict | None" = None) -> dict:
-        return _door(RECORD_ADDRESSES["rename"][0], _params({"title": title, "to": to, "base": base, "mu": mu, "recipe": recipe}, params), "rename")
+        return _door(RECORD_ADDRESSES["rename"][0], _params({"title": title, "to": to, "base": base, "mu": mu}, params), "rename")
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True))
     def act(address: str, args: "dict | None" = None) -> dict:

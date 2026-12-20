@@ -660,7 +660,11 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
 
 /** The params each MCP seat tool names itself; every other param of its call rides inside `params`. */
 const SEAT_READ_ARGS: ReadonlySet<string> = new Set(["title", "filter", "mu", "aperture", "meme", "collapse", "bag", "slot", "after"]);
-const SEAT_PUT_ARGS: ReadonlySet<string> = new Set(["title", "text", "append", "fields", "base", "create", "mu", "bag"]);
+const SEAT_WRITE_ARGS: Readonly<Record<string, ReadonlySet<string>>> = {
+  "lar:///engine.record.puts": new Set(["title", "text", "append", "fields", "base", "create", "mu", "bag"]),
+  "lar:///engine.record.removes": new Set(["title", "way", "family", "base", "mu", "bag"]),
+  "lar:///engine.record.renames": new Set(["title", "to", "base", "mu"]),
+};
 
 /** A param as the seat's caller writes it, its type kept: a string quoted even where it reads as a number, an object as JSON. */
 const seatValue = (v: unknown): string => (v === true ? "True" : v === false ? "False" : JSON.stringify(v));
@@ -704,7 +708,7 @@ export function recipeUnspoken(reader: CallReader, word: string, params: Readonl
   if (sigil || (surface !== "cli" && surface !== "mcp")) line = wholeCall(word, said);
   else if (surface === "cli") line = terminalLine(spells, Object.entries(said).map(([k, v]) => [spellArg("cli", k, own), String(sigilArg(v))] as const), file);
   else {
-    const names = door.address === "lar:///engine.record.puts" ? SEAT_PUT_ARGS : SEAT_READ_ARGS;
+    const names = SEAT_WRITE_ARGS[door.address] ?? SEAT_READ_ARGS;
     const named = Object.entries(said).filter(([k]) => names.has(k)).map(([k, v]) => `${spellArg("mcp", k, own)}=${seatValue(v)}`);
     const more = Object.fromEntries(Object.entries(said).filter(([k]) => !names.has(k)));
     line = `${spells}(${[...named, ...(Object.keys(more).length === 0 ? [] : [`params=${JSON.stringify(more)}`])].join(", ")})`;

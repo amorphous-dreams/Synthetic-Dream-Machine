@@ -494,5 +494,10 @@ def test_a_get_that_speaks_recipe_crosses_so_the_vessel_refuses_it_and_the_seat_
     assert "recipe" not in inspect.signature(_tools()["put"]).parameters
     _call(mcp, "put", {"title": "lar:///t/x", "text": "kept", "recipe": "forge", "params": {"tag-add": "a"}})
     assert daemon.wire() == call_line("put", {"title": "lar:///t/x", "text": "kept", "tag-add": "a", "recipe": "forge"})
+    # So do a delete and a rename.
+    for name, args in (("delete", {"title": "lar:///t/x"}), ("rename", {"title": "lar:///t/x", "to": "lar:///t/y"})):
+        assert "recipe" not in inspect.signature(_tools()[name]).parameters
+        _call(mcp, name, {**args, "recipe": "forge"})
+        assert daemon.wire() == call_line(name, {**args, "recipe": "forge"})
     is_error, said = _call(mcp, "get", {"title": "lar:///t/x", "recip": "forge"})
     assert is_error and "recip" in said

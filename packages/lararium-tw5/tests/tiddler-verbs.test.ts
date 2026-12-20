@@ -3311,7 +3311,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(await reactor({ sigil: sigil.cure }, ctx())).toMatchObject({ recipe: "shelf", tiddler: { fields: { title: "Note 01" } } });
   });
 
-  test("RED: a put that speaks recipe= lands nothing on any surface and hands back the whole call as an address, the caller's words kept byte for byte; CONTROL: a delete still takes the word", async () => {
+  test("RED: a put that speaks recipe= lands nothing on any surface and hands back the whole call as an address, the caller's words kept byte for byte", async () => {
     const named = await rig();
     const r = await callRig(named, { slug: "shelf" });
     r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
@@ -3369,7 +3369,41 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     const held = (await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: every } })).cure!;
     expect(held).toBe(`$tw.lares.call("put", ${JSON.stringify({ title: "lar://shelf/#T", text: every })})`);
 
-    expect(await reactor({ verb: "delete", params: { title: "New page", recipe: "shelf" } }, ctx())).toMatchObject({ decision: "removed" });
+  });
+
+  test("RED: a delete and a rename that speak recipe= move nothing on any surface and hand back the same call as an address, which then runs", async () => {
+    const named = await rig();
+    const r = await callRig(named, { slug: "shelf" });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const cure = async (verb: string, params: Record<string, unknown>, surface?: string): Promise<string> => {
+      const err = await reactor({ verb, params, ...(surface === undefined ? {} : { surface }) }, ctx()).then(() => null, (e: unknown) => e) as CallRefusal;
+      expect(err?.reason, `${verb} ${JSON.stringify(params)}`).toBe("recipe-unspoken");
+      return err.cure!;
+    };
+    await reactor({ verb: "put", params: { title: "lar://shelf/#Old%20page", text: "kept", create: true } }, ctx());
+    const standing = named.engine.wiki.getTiddler("Old page")!.fields["text"];
+
+    expect(await cure("delete", { title: "Old page", recipe: "shelf", base: "sha256-1", family: "true" }, "cli")).toBe("lares delete title='lar://shelf/#Old%20page' base=sha256-1 family=true");
+    expect(await cure("delete", { title: "Old page", recipe: "shelf", bag: "shelf", because: "custody" }, "cli")).toBe("lares delete title='lar://shelf/#Old%20page' bag=shelf because=custody");
+    expect(await cure("delete", { title: "Old page", recipe: "default" }, "cli")).toBe("lares delete title='Old page'");
+    expect(await cure("delete", { title: "Old page", recipe: "shelf", family: true, way: "reveal", because: "custody" }, "mcp")).toBe('delete(title="lar://shelf/#Old%20page", family=True, way="reveal", params={"because":"custody"})');
+    expect(await cure("lar:///engine.record.removes", { title: "Old page", recipe: "shelf" }, "cli")).toBe("lares delete title='lar://shelf/#Old%20page'");
+    expect(await cure("rename", { title: "Old page", to: "New page", recipe: "shelf" }, "cli")).toBe("lares rename title='lar://shelf/#Old%20page' to='New page'");
+    expect(await cure("rename", { title: "Old page", to: "New page", recipe: "shelf", base: "sha256-1" }, "mcp")).toBe('rename(title="lar://shelf/#Old%20page", to="New page", base="sha256-1")');
+    const move = await cure("rename", { title: "Old page", to: "New page", recipe: "shelf" });
+    const gone = await cure("delete", { title: "New page", recipe: "shelf" });
+    expect(named.engine.wiki.getTiddler("Old page")?.fields["text"], "nothing moved").toBe(standing);
+
+    // A RENAME INTO ANOTHER WIKI moves nothing either: it refuses naming both wikis, whichever end names the far one.
+    for (const params of [{ title: "lar://shelf/#Old%20page", to: "lar://default/#New%20page" }, { title: "Note 01", to: "lar://shelf/#New%20page" }]) {
+      await expect(reactor({ verb: "rename", params }, ctx())).rejects.toMatchObject({ reason: expect.stringMatching(/^address-/) });
+    }
+    expect(named.engine.wiki.tiddlerExists("New page")).toBe(false);
+
+    // Run as written, each cure reaches the shelf's own engine.
+    expect(await reactor({ sigil: move }, ctx())).toMatchObject({ recipe: "shelf", title: "Old page", to: "New page" });
+    expect(await reactor({ sigil: gone }, ctx())).toMatchObject({ recipe: "shelf", title: "New page" });
   });
 
   test("WELD: every canon carrier finds a registered reactor, an acts/ entry, handler/host or handler/seat; every seat names a carrier canon holds", async () => {

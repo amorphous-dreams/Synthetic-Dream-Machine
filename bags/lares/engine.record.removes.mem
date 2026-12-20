@@ -43,9 +43,8 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ title · container · because · base · family · way · mu
+!! takes ~ title · recipe · bag · because · base · family · way · mu
 
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 
 ```memetic-wikitext
@@ -56,6 +55,8 @@ A rendered tiddler (one carrying `rendered-from`) refuses `rendered-derives`: on
 <<has entity=`cell` name=`_?` params=`mu/overview ~ the dry summary: what the delete would land, the bag and layer, the base it needs, landing nothing`>>
 <<has entity=`cell` name=`_!` params=`mu/precision ~ the dry diff: the summary and each record it would move, fields before and after and text line by line, landing nothing`>>
 <<has entity=`arg` name=`title` params=`takes/title needs/required seat/1 as/<title> ~ the record removed; a slot title <root>#/x leaves as the cut on its parent`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
+<<has entity=`arg` name=`bag` params=`takes/slug ~ one layer inside the named wiki's own stack, beside because=: the record leaves that one bag through its store`>>
 <<has entity=`arg` name=`because` params=`takes/word ~ with bag= alone: why this delete writes below the engine (genesis, custody, canon-copy-up, realm-book or sibling-lane); the receipt echoes it, and a bag delete naming none refuses bag-delete-unreasoned (cure: the wiki's own address in title=, with no bag)`>>
 <<has entity=`arg` name=`base` params=`takes/hash ~ the hash last read; a stale one answers conflict and nothing moves`>>
 <<has entity=`arg` name=`family` params=`kind/switch ~ name the family act: a meme root leaves with its slots, one change`>>
@@ -78,9 +79,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ wiki-unreached · conflict · tiddler-delete-in-a-family · delete-mode-needed · reveal-top-unwritable · rendered-derives · cross-face-write-refused
+!! refuses ~ recipe-unspoken · wiki-unreached · conflict · tiddler-delete-in-a-family · delete-mode-needed · reveal-top-unwritable · rendered-derives · cross-face-write-refused
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.record.removes title/lar://<wiki>/<root>]] ~ the address in title names the wiki; nothing moved, and the refusal carries the whole call spelled so`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.record.removes title/lar://<wiki>/<root>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
 <<has entity=`refusal` name=`conflict` params=`cure/[[engine.record.reads title/<title>]] ~ the record moved past the base; read again, then delete with the live base`>>
 <<has entity=`refusal` name=`tiddler-delete-in-a-family` params=`cure/[[engine.record.removes title/<title> family/true]] ~ the title stands in a meme family; the answer quotes the consequence, and family names the act`>>
@@ -152,6 +154,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;wbHJCKNdXj-igcPJte0897lCR66-r4FX0UICUZEPaf8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;EGQ_1IcijPqMQ0COByVhLWZN2qPcXpvb0Bpc5aRt-f8`>>
 
 <<^ code=`&#x0004;` to=`?`>>
