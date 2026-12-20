@@ -61,6 +61,20 @@ describe("a delete left at another face's working layer", () => {
     await repo.shutdown();
   });
 
+  test("a delete carries the votum's mark in its change: the repeat after the page came back removes nothing, with no base to name", async () => {
+    const { repo, store, put, del, changes } = rig();
+    const title = "lar:///t/del/marked";
+    await put({ title, text: "first", create: true });
+    expect(await del({ title, leftBy: "steward", leftId: "d1" })).toMatchObject({ decision: "removed" });
+    await put({ title, text: "the page came back" });
+    const settled = changes();
+    expect(await del({ title, leftBy: "steward", leftId: "d1" }), "the same votum finds its mark").toMatchObject({ decision: "absent", already: "votum:d1" });
+    expect(changes(), "nothing wrote").toBe(settled);
+    expect((await store.get(title))?.meta?.deleted === true, "the returned page stands").toBe(false);
+    expect(await del({ title, leftBy: "steward", leftId: "d2" }), "another votum removes it").toMatchObject({ decision: "removed" });
+    await repo.shutdown();
+  });
+
   test("a delete naming a version the page has moved past refuses by name and removes nothing", async () => {
     const { repo, store, put, del, changes } = rig();
     const title = "lar:///t/del/moved";
