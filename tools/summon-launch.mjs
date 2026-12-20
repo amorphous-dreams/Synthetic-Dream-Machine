@@ -36,8 +36,8 @@
  * `dry-run=true` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
 import { spawn as nodeSpawn } from "node:child_process";
-import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeSync } from "node:fs";
-import { constants, setPriority, userInfo } from "node:os";
+import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { constants, setPriority, tmpdir, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TURN_OF, bodyEnvOf, cardOf, readerTurnOf, wakeSeedOf } from "./body-wake.mjs";
@@ -338,35 +338,64 @@ export function readPool(lines) {
   return { windows, signal, summary: `codex pool: ${[...shown, ...absent].join(" | ")}${signal ? ` | ${signal}` : ""}` };
 }
 
-/** The two newest rollouts' rate-limit lines: the newest that carries a reading answers; a burst never reuses an older record. */
-function newestRolloutLines(home) {
+/** Every rollout file under the Codex home's sessions, by path alone (no file's time orders them). */
+function rolloutFiles(home) {
   const files = [];
   const walk = (d, depth) => {
     let es; try { es = readdirSync(d, { withFileTypes: true }); } catch { return; }
     for (const e of es) {
       const p = join(d, e.name);
       if (e.isDirectory() && depth < 5) walk(p, depth + 1);
-      else if (e.isFile() && /^rollout-.*\.jsonl$/.test(e.name)) { try { files.push([statSync(p).mtimeMs, p]); } catch { /* left mid-walk */ } }
+      else if (e.isFile() && /^rollout-.*\.jsonl$/.test(e.name)) files.push(p);
     }
   };
   walk(join(home, ".codex", "sessions"), 0);
-  // The order picks the newest rollout to read; the reading inside it decides, never its time.
-  files.sort((a, b) => b[0] - a[0]);
-  for (const [, file] of files.slice(0, 2)) {
-    try {
-      const lines = readFileSync(file, "utf8").split("\n").filter((line) => line.includes('"rate_limits"') || line.includes("usage_limit_exceeded"));
-      if (readPool(lines)) return lines;
-    } catch { /* an unreadable rollout carries no usable reading */ }
-  }
-  return null;
+  return files;
 }
+
+const rateLines = (file) => { try { return readFileSync(file, "utf8").split("\n").filter((line) => line.includes('"rate_limits"') || line.includes("usage_limit_exceeded")); } catch { return []; } };
+
+/** How tightly a reading binds: a signal binds hardest, then the window with the least left. */
+const tightness = (pool) => (pool.signal ? Infinity : Math.max(0, ...pool.windows.map((w) => 100 - w.left)));
+
+/**
+ * THE POOL READS BY ARRIVAL (no global now): the reading that stands is the one carried by rollouts this launcher had not seen
+ * at its last look, and where several arrived together the tightest binds. No rollout arrived: the reading held from the last
+ * look stands. No file's time and no clock picks among them; the launcher's own memory of what it saw does
+ * (`<home>/.codex/lares-pool-seen.json`, the set of rollout paths and the held lines).
+ */
+export function arrivedLines(files, seen, read = rateLines) {
+  const known = new Set(seen.files ?? []);
+  let lines = null, tight = -1;
+  for (const file of files) {
+    if (known.has(file)) continue;
+    const got = read(file), pool = readPool(got);
+    if (pool && tightness(pool) > tight) { lines = got; tight = tightness(pool); }
+  }
+  return { lines: lines ?? seen.held ?? null, seen: { files: [...new Set([...known, ...files])], held: lines ?? seen.held ?? null } };
+}
+
+/** The probe turn: one word through the lightest Codex model, so Codex itself writes a fresh pool reading. */
+export const PROBE_MODEL = "gpt-6-luna";
 
 /** The Codex readers a preflight takes, under `home` (the forge names LARES_FORGE_HOME; else the passwd home). */
 export function realReaders(home = userInfo().homedir) {
   return {
     modelsCache: () => { try { return readFileSync(join(home, ".codex", "models_cache.json"), "utf8"); } catch { return null; } },
     config: () => { try { return readFileSync(join(home, ".codex", "config.toml"), "utf8"); } catch { return null; } },
-    rolloutLines: () => newestRolloutLines(home),
+    rolloutLines: () => {
+      const at = join(home, ".codex", "lares-pool-seen.json");
+      let seen; try { seen = JSON.parse(readFileSync(at, "utf8")); } catch { seen = {}; }
+      const got = arrivedLines(rolloutFiles(home), seen);
+      try { writeFileSync(at, JSON.stringify(got.seen)); } catch { /* an unwritable home reads every rollout as arrived next time */ }
+      return got.lines;
+    },
+    // The probe ends when Codex answers it: the vendor holds the pool, so its answer (a reading or a refusal) decides.
+    probe: () => new Promise((done) => {
+      const child = nodeSpawn("codex", ["exec", "--skip-git-repo-check", "-m", PROBE_MODEL, "Answer with the one word: ok"], { cwd: tmpdir(), env: { ...process.env, HOME: home }, stdio: "ignore" });
+      child.once("error", () => done());
+      child.once("exit", () => done());
+    }),
   };
 }
 
@@ -394,8 +423,8 @@ export function codexWakeHookWhy(text) {
   return named.length === 0 ? "its SessionStart seats no hook" : `its SessionStart hook names ${named.join(", ")}, never ${CODEX_WAKE_SCRIPT}`;
 }
 
-/** Read the existing Codex pool and model cache immediately before launch; returns the stale-signal note where one let the launch pass, else null. */
-export function codexPreflight(model, readers) {
+/** Read the Codex pool and model cache immediately before launch; refuses by name, else answers nothing. */
+export async function codexPreflight(model, readers) {
   // A reader set that holds no config read (a lanai room's home holds no hook) reads no wake hook.
   if (typeof readers.config === "function") {
     const why = codexWakeHookWhy(readers.config());
@@ -409,15 +438,16 @@ export function codexPreflight(model, readers) {
   let pool;
   try { pool = readPool(readers.rolloutLines()); } catch { pool = null; }
   if (!pool) throw new LaunchRefused("codex-pool-unavailable", "codex-pool-unavailable: no readable pool record answered; nothing started. Wait for a recorded Codex pool reading.");
-  // A window whose own reset has passed (`readers.now()`) reads a past pool, as an absent window does.
-  // clockless: P — the reset the vendor names paces the next try; Codex itself answers it, so a wrong clock costs one refused launch.
-  const now = (readers.now ?? Date.now)();
-  const live = pool.windows.filter((window) => window.reset === null || window.reset * 1000 > now);
-  const low = live.find((window) => window.left <= window.floor);
-  // A signal with no live window (each absent or past its reset) reads a past depletion: it refuses nothing alone, since a refused launch writes
-  // no fresh rollout and the past reading would refuse forever. The launch proceeds, the summary names the stale signal, and Codex's own
-  // answer writes the rollout the next check reads (a pool still depleted then refuses on that new reading).
-  if (pool.signal && live.length === 0) return `stale pool signal, no live window: ${pool.summary}`;
+  // A reading that refuses gets one probe turn: Codex writes a fresh reading, and that arrival alone decides. A probe that
+  // writes none leaves the held reading standing, so the refusal stands; no clock ever reads a window as past.
+  const refuses = (p) => p.signal !== null || p.windows.some((window) => window.left <= window.floor);
+  if (refuses(pool) && typeof readers.probe === "function") {
+    await readers.probe();
+    let fresh;
+    try { fresh = readPool(readers.rolloutLines()); } catch { fresh = null; }
+    if (fresh) pool = fresh;
+  }
+  const low = pool.windows.find((window) => window.left <= window.floor);
   if (pool.signal || low) throw new LaunchRefused("codex-pool-floor", `codex-pool-floor: ${pool.summary}; nothing started. Wait for the affected window to reset.`);
 }
 
@@ -453,14 +483,16 @@ export function claudeProjectEnv(cwd, { readGitFile = (dir) => readFileSync(join
   return { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR?.trim() || join(home, ".claude"), CLAUDE_CODE_PROJECT_DIR_NAME: slug, CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1" };
 }
 
-export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
-  let poolNote = null;
+export async function launch(plan, opts = {}, deps = {}) {
   if (plan.cap === "codex-cli") {
     // A lanai room's Codex home holds no hook (its card rides the turn): the forge home's hook is read for a forge body alone.
     const readers = deps.codexReaders ?? realReaders(process.env.LARES_FORGE_HOME || undefined);
-    try { poolNote = codexPreflight(plan.model, plan.doorsOnly ? { ...readers, config: undefined } : readers); }
-    catch (error) { return Promise.reject(error); }
+    await codexPreflight(plan.model, plan.doorsOnly ? { ...readers, config: undefined } : readers);
   }
+  return start(plan, opts, deps);
+}
+
+function start(plan, { cwd = process.cwd(), log = null } = {}, deps = {}) {
   const spawn = deps.spawn ?? nodeSpawn;
   const holdsDir = deps.holdsDir ?? ((dir) => { try { return statSync(dir).isDirectory(); } catch { return false; } });
   const openLog = deps.openLog ?? ((file) => { mkdirSync(dirname(file), { recursive: true }); return openSync(file, "a"); });
@@ -488,7 +520,7 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
       // THE FORGE WAITS ON ITS OWN CHILDREN: the launcher standing (the forge always does) hears the body end, and says so.
       if (typeof deps.exited === "function") child.once("exit", (code, signal) => deps.exited(code, signal));
       child.unref?.();
-      resolve({ pid: child.pid ?? null, log, poolNote });
+      resolve({ pid: child.pid ?? null, log });
     });
   });
 }
@@ -525,7 +557,7 @@ export async function run(argv, deps = {}) {
     const plan = launchPlan({ ...o, card, cwd: benchPathOf(o.cwd ?? process.cwd()) });
     if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv] })); return 0; }
     const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log }, deps);
-    say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, ...(started.log == null ? {} : { log: started.log }), ...(started.poolNote ? { pool: started.poolNote } : {}), argv: [plan.bin, ...plan.argv] }));
+    say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, ...(started.log == null ? {} : { log: started.log }), argv: [plan.bin, ...plan.argv] }));
     return 0;
   } catch (error) {
     if (!(error instanceof LaunchRefused)) throw error;
