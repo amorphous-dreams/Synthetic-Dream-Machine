@@ -490,3 +490,21 @@ test('RED a house call that never answers ends at its bound and reads as a refus
   assert.equal(call(process.execPath, ['-e', 'process.stdout.write("ok")'], process.cwd(), 10_000), 'ok');
   assert.ok(HOUSE_CALL_BOUND_MS > 0);
 });
+
+test("RED a bench a hand cut stays at its base and after a push, and leaves once develop holds its own commits", async () => {
+  const list = 'worktree /b/fresh\0HEAD base1\0branch refs/heads/bench/p/p.cuts.fresh\0\0worktree /b/pushed\0HEAD p1\0branch refs/heads/bench/p/p.pushes.on\0\0worktree /b/landed\0HEAD l1\0branch refs/heads/bench/p/p.lands.whole\0\0';
+  const removed = [], lines = [];
+  const git = (args) => {
+    if (args[1] === 'list') return list;
+    if (args[0] === 'rev-list') return 'tip\nbase1\nroot\n';
+    if (args[0] === 'rev-parse') throw Error('no cut named');
+    if (args[0] === 'merge-base') { if (args[2] === 'p1' && args[3] === 'origin/develop') throw Error('no'); return ''; }
+    if (args[0] === 'cherry') return '+ 5555\n';
+    if (args[1] === 'remove') removed.push(args[3]);
+    return '';
+  };
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: false }), edges: () => [], crest: () => [], out: x => lines.push(x) });
+  assert.deepEqual(removed, ['/b/landed']);
+  assert.match(lines.join('\n'), /\/b\/fresh · kept · head neither/);
+  assert.match(lines.join('\n'), /\/b\/pushed · kept · head neither/);
+});

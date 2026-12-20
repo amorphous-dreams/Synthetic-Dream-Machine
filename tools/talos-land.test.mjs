@@ -1453,3 +1453,13 @@ test("RED a head that lost its waiting run takes the newer head's verdict; small
   assert.deepEqual(asked, [a]);
   assert.equal(ciGateOf([{ branch: "develop", sha: a, state: "weathered", why: "?" }]).outcome, "held");
 });
+
+test("RED a landing the machine refused a process to asks again; a true red still refuses", async () => {
+  const { waitsForRoom } = await import("./talos-land.mjs");
+  for (const why of ["the genesis bake or its parity reads red: fatal: unable to create threaded lstat: Resource temporarily unavailable", "talos-hand-broken: spawn git EAGAIN", "error: cannot fork() for ssh"])
+    assert.equal(waitsForRoom({ outcome: "refused", why }).outcome, "ask");
+  const red = { outcome: "refused", why: "the genesis bake or its parity reads red: DRIFT" };
+  assert.equal(waitsForRoom(red), red);
+  const landed = { outcome: "landed", landed: "abc" };
+  assert.equal(waitsForRoom(landed), landed);
+});
