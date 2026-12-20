@@ -13,7 +13,7 @@ import { floorEnvelopeBytes } from "@lararium/mesh/floor-envelope";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { sha256HexBytesSync, sha256HexSync } from "@lararium/mesh/crypto";
 import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
@@ -3276,7 +3276,7 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     expect(await r.call("get", { title: "lar://lares/", filter: "[tag[shelf]]" })).toMatchObject({ titles: ["Plain page"], carrier: { bag: CANON } });
   });
 
-  test("RED: a get that speaks recipe= refuses by one name on every surface and hands back the same call as an address, which then reads; CONTROL: a put still takes the word", async () => {
+  test("RED: a get that speaks recipe= refuses by one name on every surface and hands back the same call as an address, which then reads", async () => {
     const named = await rig();
     const r = await callRig(named, { slug: "shelf" });
     r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
@@ -3298,7 +3298,49 @@ describe.skipIf(wikiSkip)(`the one call: resolve, bind and dispatch through the 
     const sigil = await refusal({ sigil: "<<~ lares get=`Note 01` recipe=`shelf`>>" });
     expect(sigil.cure).toBe("<<~ lares get=`lar://shelf/#Note%2001`>>");
     expect(await reactor({ sigil: sigil.cure }, ctx())).toMatchObject({ recipe: "shelf", tiddler: { fields: { title: "Note 01" } } });
-    expect(await reactor({ verb: "put", params: { title: "Left page", text: "x", create: true, recipe: "default" } }, ctx())).toMatchObject({ decision: "put" });
+  });
+
+  test("RED: a put that speaks recipe= lands nothing on any surface and hands back the whole call as an address, the caller's words kept byte for byte; CONTROL: a delete still takes the word", async () => {
+    const named = await rig();
+    const r = await callRig(named, { slug: "shelf" });
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("worn", "shelf"), owner: "worn", slug: "shelf", petname: "shelf", space: "shelf" });
+    const reactor = makeCallReactor(r.table, tiddlerCallSource(r.opts, () => null));
+    const refusal = async (args: Record<string, unknown>): Promise<CallRefusal> => {
+      const err = await reactor(args, ctx()).then(() => null, (e: unknown) => e);
+      expect(err, JSON.stringify(args)).toBeInstanceOf(CallRefusal);
+      expect((err as CallRefusal).reason).toBe("recipe-unspoken");
+      return err as CallRefusal;
+    };
+    // Every mark a surface might spend: quotes of both kinds, ticks, a fence, a substitution, a backslash, lines and a trailing one.
+    const words = `it's "quoted" and \`ticked\`\n\`\`\`js\nconst a = "\\n";\n\`\`\`\n$(name)$ ]] é 🜄\n`;
+
+    // THE TERMINAL: the cure runs through a real shell, and each param reads back as it was said.
+    const said = { title: "New page", recipe: "shelf", text: words, fields: '{"mood":"dry"}', create: "true" };
+    const { cure } = await refusal({ verb: "put", params: said, surface: "cli" });
+    const argv = (line: string): string[] => execFileSync("sh", ["-c", `lares() { printf '%s\\0' "$@"; }; ${line}`], { encoding: "utf8" }).split("\0").slice(0, -1);
+    expect(argv(cure!)).toEqual(["put", "title=lar://shelf/#New%20page", `text=${words}`, 'fields={"mood":"dry"}', "create=true"]);
+    expect(argv((await refusal({ verb: "put", params: { title: "T", recipe: "shelf", append: "<b>" }, surface: "cli" })).cure!)).toEqual(["put", "title=lar://shelf/#T", "append=<b>"]);
+    // `bag=` with `because=` stands beside the address; the daemon wiki's own word simply leaves.
+    expect(argv((await refusal({ verb: "put", params: { title: "lar:///a.b.c/x", recipe: "shelf", bag: "shelf", because: "canon-copy-up", text: "x" }, surface: "cli" })).cure!))
+      .toEqual(["put", "title=lar://shelf/a.b.c/x", "bag=shelf", "because=canon-copy-up", "text=x"]);
+    expect(argv((await refusal({ verb: "put", params: { title: "T", recipe: "default", text: "x" }, surface: "cli" })).cure!)).toEqual(["put", "title=T", "text=x"]);
+
+    // THE SEAT: each value keeps its type, and what the tool does not declare rides in params.
+    expect((await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: "42", fields: { a: "1" }, create: true, "tag-add": "x" }, surface: "mcp" })).cure)
+      .toBe('put(title="lar://shelf/#T", text="42", fields={"a":"1"}, create=True, params={"tag-add":"x"})');
+
+    // THE SIGIL: run as written, the cure lands the words the refused call carried.
+    const sigil = (await refusal({ verb: "put", params: { title: "New page", recipe: "shelf", text: words, create: true } })).cure!;
+    expect(named.engine.wiki.getTiddler("New page")).toBeUndefined();
+    expect(await reactor({ sigil }, ctx())).toMatchObject({ recipe: "shelf", decision: "put" });
+    expect(named.engine.wiki.getTiddler("New page")?.fields["text"]).toBe(words);
+
+    // Words no sigil literal can hold ride the console's own call, never a sigil that drops them.
+    const every = "\`\`\` \"\"\" '\" ]] \`";
+    const held = (await refusal({ verb: "put", params: { title: "T", recipe: "shelf", text: every } })).cure!;
+    expect(held).toBe(`$tw.lares.call("put", ${JSON.stringify({ title: "lar://shelf/#T", text: every })})`);
+
+    expect(await reactor({ verb: "delete", params: { title: "New page", recipe: "shelf" } }, ctx())).toMatchObject({ decision: "removed" });
   });
 
   test("WELD: every canon carrier finds a registered reactor, an acts/ entry, handler/host or handler/seat; every seat names a carrier canon holds", async () => {

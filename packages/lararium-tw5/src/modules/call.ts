@@ -71,7 +71,7 @@ import { isDoorBand, type DoorBand } from "@lararium/mesh/door-band";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { LaresCallDoor, LaresTw5Extension } from "../types/lares-globals.js";
 import type { TW5Instance } from "../types/tiddlywiki.js";
-import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, sigilQuote, skinOmits, skinLine } from "../affordance-lines.js";
+import { AFFORDANCE_TAG, AFFORD_SURFACES, type AffordSurface, type HasLine, addressOfTitle, bareAddressOf, renderCall, shellValue, sigilQuote, spellArg, unquoted, skinOmits, skinLine } from "../affordance-lines.js";
 import { baseWikiOf, changeCountOf } from "../wiki-change-count.js";
 import { argOnSurface, carrierOf, routeOfCall, routesOf, seatHintLines, skinLines, takesLines, type AffordRoutes, type CarrierView, type TextOf } from "../affordance-read.js";
 import { hasLine, param } from "../has-line.js";
@@ -658,8 +658,21 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
   return out;
 }
 
-/** The params the MCP seat's read tool names itself; every other param of a read rides inside its `params`. */
+/** The params each MCP seat tool names itself; every other param of its call rides inside `params`. */
 const SEAT_READ_ARGS: ReadonlySet<string> = new Set(["title", "filter", "mu", "aperture", "meme", "collapse", "bag", "slot", "after"]);
+const SEAT_PUT_ARGS: ReadonlySet<string> = new Set(["title", "text", "append", "fields", "base", "create", "mu", "bag"]);
+
+/** A param as the seat's caller writes it, its type kept: a string quoted even where it reads as a number, an object as JSON. */
+const seatValue = (v: unknown): string => (v === true ? "True" : v === false ? "False" : JSON.stringify(v));
+
+/**
+ * The refused call as a sigil, or the console's own call where no literal holds one of its values whole: a caller's words come
+ * back entire or on another road, never cut at a quote.
+ */
+function wholeCall(word: string, said: Readonly<Record<string, unknown>>): string {
+  const held = Object.values(said).every((v) => { const text = String(sigilArg(v)); return unquoted(sigilQuote(text)) === text; });
+  return held ? cureCall(word, said) : `$tw.lares.call(${JSON.stringify(word)}, ${JSON.stringify(said)})`;
+}
 
 /**
  * THE ADDRESS NAMES THE WIKI, AND A DOOR WHOSE CARD SAYS SO TAKES NO WORD BESIDE IT: where the carrier's `recipe` line reads
@@ -675,16 +688,15 @@ export function recipeUnspoken(reader: CallReader, word: string, params: Readonl
   if (!takesLines(reader.textOf, door.carrier).some((r) => r.name === "recipe" && r.params["rides"] === "inside")) return null;
   const said = addressed(params);
   const own = skinLine(skinLines(reader.textOf, door.carrier), surface);
-  const args = Object.entries(said).map(([k, v]) => [k, sigilArg(v)] as const);
   const spells = own?.params["spells"] ?? bare(door.address);
   let line: string;
-  if (sigil || (surface !== "cli" && surface !== "mcp")) line = cureCall(word, said);
-  else if (surface === "cli") line = renderCall("cli", spells, { address: door.address, args }, own);
+  if (sigil || (surface !== "cli" && surface !== "mcp")) line = wholeCall(word, said);
+  else if (surface === "cli") line = [spells, ...Object.entries(said).map(([k, v]) => `${spellArg("cli", k, own)}=${shellValue(String(sigilArg(v)))}`)].join(" ");
   else {
-    const named = args.filter(([k]) => SEAT_READ_ARGS.has(k));
-    const more = Object.fromEntries(args.filter(([k]) => !SEAT_READ_ARGS.has(k)));
-    const head = renderCall("mcp", spells, { address: door.address, args: named }, own);
-    line = Object.keys(more).length === 0 ? head : `${head.slice(0, -1)}${named.length > 0 ? ", " : ""}params=${JSON.stringify(more)})`;
+    const names = door.address === "lar:///engine.record.puts" ? SEAT_PUT_ARGS : SEAT_READ_ARGS;
+    const named = Object.entries(said).filter(([k]) => names.has(k)).map(([k, v]) => `${spellArg("mcp", k, own)}=${seatValue(v)}`);
+    const more = Object.fromEntries(Object.entries(said).filter(([k]) => !names.has(k)));
+    line = `${spells}(${[...named, ...(Object.keys(more).length === 0 ? [] : [`params=${JSON.stringify(more)}`])].join(", ")})`;
   }
   return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; the address in title= names the wiki`, line);
 }
