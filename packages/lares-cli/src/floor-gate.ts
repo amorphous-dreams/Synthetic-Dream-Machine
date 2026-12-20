@@ -144,6 +144,16 @@ export function holderProgress(holder: number, proc = "/proc"): Progress | null 
   return null;
 }
 
+/**
+ * How many processes and threads the box's own slot limit has refused so far (`max` in the cgroup's pids.events), or null where none is
+ * kept. A program refused its threads as it starts waits for them forever, so a count that rose since a run began proves the cause a
+ * still group alone never shows: a docker client whose build works behind the socket stands exactly as still (2026-12-20).
+ */
+export const slotRefusals = (file = "/sys/fs/cgroup/pids.events"): number | null => { const m = /^max (\d+)$/m.exec(readOr(file) ?? ""); return m ? Number(m[1]) : null; };
+
+/** True on the looks a still run speaks: each doubling, so a long wait stays named and never floods the log. */
+const speaks = (looks: number): boolean => looks > 0 && Number.isInteger(looks) && (looks & (looks - 1)) === 0;
+
 const sameProgress = (a: Progress, b: Progress): boolean => a.cpu === b.cpu && a.io === b.io;
 
 export const LIVE_FACTS: HostFacts = {
@@ -240,6 +250,7 @@ export interface MeterOptions {
   readonly stillLooks?: number;
   readonly readProgress?: (pid: number) => Progress | null;
   readonly readHolderProgress?: (pid: number) => Progress | null;
+  readonly readRefusals?: () => number | null;
   readonly say?: (line: string) => void;
   /** Resolves when a hand asks this run to stop; the gate kills its group then. */
   readonly stopAsked?: Promise<void>;
@@ -251,6 +262,7 @@ export interface MeterOptions {
 export async function meteredRun(command: readonly string[], opts: MeterOptions): Promise<RunResult> {
   const { floorBytes, readFree = () => cFree(), pace = 2000, say = (s) => console.error(s) } = opts;
   const free0 = readFree();
+  const readRefusals = opts.readRefusals ?? (() => slotRefusals()), refused0 = readRefusals();
   const scratch = mkdtempSync(join(tmpdir(), "floor-run-"));
   const timeOut = join(scratch, "time");
   const [bin, ...argv] = existsSync(TIME_BIN) ? [TIME_BIN, "-f", "%O", "-o", timeOut, ...command] : [...command];
@@ -286,7 +298,12 @@ export async function meteredRun(command: readonly string[], opts: MeterOptions)
       if (!progress) { previous = null; still = 0; continue; }
       still = previous && sameProgress(previous, progress) ? still + 1 : 0;
       previous = progress;
-      if (still >= (opts.stillLooks ?? FLOOR_DEFAULTS.stillLooks)) halt("stillness", `pid ${child.pid} command ${command.join(" ")} threads ${progress.threads} ${still} looks`);
+      // STILLNESS NAMES, A REFUSED SLOT STOPS: work behind a socket reads as still, so the run ends only where the limit refused a slot since it began.
+      const looks = opts.stillLooks ?? FLOOR_DEFAULTS.stillLooks;
+      if (still < looks) continue;
+      const where = `pid ${child.pid} command ${command.join(" ")} threads ${progress.threads} ${still} looks`, refused = readRefusals();
+      if (refused0 !== null && refused !== null && refused > refused0) halt("stillness", `${where}; the slot limit refused ${refused - refused0} since it began`);
+      else if (speaks(still / looks)) say(`floor: the run stands still: ${where}; no refused slot explains it, so it keeps the floor`);
     }
   })();
   const code = await new Promise<number>((res) => {
@@ -326,7 +343,7 @@ export interface RunDeps {
   readonly stops?: (onStop: () => void) => () => void;
   /** The environment the gate reads its ancestor's key from and hands its command (process.env by default). */
   readonly env?: Readonly<Record<string, string | undefined>>;
-  readonly meter?: Pick<MeterOptions, "pace" | "readProgress" | "readHolderProgress">;
+  readonly meter?: Pick<MeterOptions, "pace" | "readProgress" | "readHolderProgress" | "readRefusals">;
 }
 
 /** The floor's hold: the kernel's flock on the floor lock (kernel-lock.ts). A test plants its own. */
@@ -427,7 +444,7 @@ export async function floorRun(line: FloorLine, deps: RunDeps): Promise<number> 
           if (!holder || !sample) { previous = null; still = 0; say(`floor: run ${key} (${line.holder}) waits: holder progress unread`); continue; }
           still = previous && previousPid === holder.pid && sameProgress(previous, sample) ? still + 1 : 0;
           previous = sample; previousPid = holder.pid;
-          if (still) say(`floor: run ${key} (${line.holder}) waits: pid ${holder.pid} (${holder.cmdline}) threads ${sample.threads}, ${still} looks still`);
+          if (speaks(still)) say(`floor: run ${key} (${line.holder}) waits: pid ${holder.pid} (${holder.cmdline}) threads ${sample.threads}, ${still} looks still`);
         }
       })();
       try { release = await lock.take(); } finally { waiting = false; }
