@@ -66,7 +66,6 @@
  *
  *   LAR_ROOT=<house> node tools/vulcan-raise.mjs [checkout=<dir>]   one reconcile, its lines on stdout
  */
-import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { execFile, spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { mkdtemp, readdir, readFile, readlink, rm } from 'node:fs/promises';
@@ -282,8 +281,18 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
  * successor, on the new release, reads the trunk as it starts. So no hand raises a second head on the code it loaded before the first.
  */
 export function raiseKeeper(ports) {
-  const { read, put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
+  // A REFUSED READ SAYS SO: the hand goes on as over an unread record, and the log names the door's own words, once while they stay the same.
+  const refusals = new Map();
+  const read = async (title) => {
+    try { const fields = await ports.read(title); refusals.delete(title); return fields; }
+    catch (error) {
+      const why = lastLine(error);
+      if (refusals.get(title) !== why) { refusals.set(title, why); say(`a read answered nothing: ${why}`); }
+      return null;
+    }
+  };
   /** Every half landed at par: the permanent mark names the head and the image they bound, as the rite's own landing writes it. */
   const markLanded = async (head, landedHalves) => {
     const image = landedHalves[0]?.image;
@@ -477,9 +486,7 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
   return {
     trunkName,
     seat,
-    read: async (title) => {
-      try { return JSON.parse(await lares(['get', `title=${wikiTitle('forge', title)}`, 'json=true']))?.data?.tiddler?.fields ?? null; } catch { return null; }
-    },
+    read: (title) => forgeRecord(title, laresCmd),
     put: (title, fields, unset = []) => lares(['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
     house: standingRevision,

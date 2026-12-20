@@ -603,3 +603,18 @@ test('CONTROL: a rite that refused for another cause answers refused, never owed
   assert.match(h.wiki.get(RAISE).answer, /^refused /);
   assert.equal(h.wiki.get(RAISE).owes, undefined);
 });
+
+test('RED a refused read says so once: the hand goes on as over an unread record, and an absent record stays silent', async () => {
+  const said = [];
+  const refuse = async (title) => { throw new Error(`the forge wiki refused ${title}: \`recipe=\` retired here`); };
+  const keeperOver = (read) => raiseKeeper({ read, put: async () => {}, trunk: async () => null, trunkName: async () => 'develop', seat: async () => ({ forge: 'gh', repo: 'x' }), house: async () => null, rite: async () => null, forgeMoves: async () => false, bodies: async () => 0, kukulu: async () => ({ ok: true }), say: (line) => said.push(line) });
+  const hand = keeperOver(refuse);
+  await hand.reconcile();
+  const first = said.filter((line) => /retired here/.test(line)).length;
+  assert.ok(first >= 1, 'the refusal fell silent');
+  await hand.reconcile();
+  assert.equal(said.filter((line) => /retired here/.test(line)).length, first, 'the same refusal spoke again on the next wake');
+  said.length = 0;
+  await keeperOver(async () => null).reconcile();
+  assert.deepEqual(said, []);
+});
