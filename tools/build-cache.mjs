@@ -12,7 +12,7 @@
  * downstream, so a hit names a dist built from exactly these inputs.
  *
  * THE CACHE. `$LARES_BUILD_CACHE`, else `$LARES_HOUSE/cache/build` (the surface env file names LARES_HOUSE), else none: with
- * no cache named every package builds plain, as before. An entry holds the package's `dist/` and every tracked file its build
+ * no cache named every package builds plain, as before. An entry holds the package's output dirs (`OUT_DIRS`) and every tracked file its build
  * rewrote, saved by COPY once on a miss. A hit seats `dist/` by COPY too, never by hardlink: a body that runs its compiler
  * in place outside this tool (`tsc -p`, `pnpm -r build`) rewrites a linked file through its shared inode and poisons the
  * entry for every later bench (2026-12-14: a mesh entry served a cap-burned dist to sources still carrying the caps). The
@@ -32,8 +32,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { surfaceValue } from "./host-house.mjs";
 
-export const FORMAT = "build-cache/keyed-by-source+root-outs";
+export const FORMAT = "build-cache/keyed-by-source+root-outs+out-dirs";
 
+/**
+ * The untracked dirs a package build writes, each seated and saved whole. `dist-plugin/` holds the tw5 skins' module manifests, which
+ * `build:heleuma` reads after a hit: while an entry held `dist/` alone, every landing that hit the tw5 cache refused at its bake
+ * (2026-12-20, `[skin-windows] MISSING`).
+ */
+export const OUT_DIRS = ["dist", "dist-plugin"];
 /** Outputs a package build writes outside its own directory: the web build's Pronaos receipt rides its entry, so a hit seats it beside `dist/`. */
 export const ROOT_OUTS = { "lararium-web": [".pronaos-build/pronaos-artifact.json"] };
 const TOOLS = dirname(fileURLToPath(import.meta.url));
@@ -168,7 +174,7 @@ export function movedFiles(repo, dir) {
   const r = git(repo, ["status", "--porcelain", "-z", "--untracked-files=all", "--ignored=matching", "--", `packages/${dir}`]);
   if (r.status !== 0) return [];
   const outs = (ROOT_OUTS[dir] ?? []).filter((f) => existsSync(join(repo, f)));
-  return outs.concat(r.stdout.split("\0").filter(Boolean).map((l) => l.slice(3)).filter((f) => !/(^|\/)(dist|node_modules|tw5-core)\//.test(f) && !f.endsWith("/") && existsSync(join(repo, f))));
+  return outs.concat(r.stdout.split("\0").filter(Boolean).map((l) => l.slice(3)).filter((f) => !/(^|\/)(dist|dist-plugin|node_modules|tw5-core)\//.test(f) && !f.endsWith("/") && existsSync(join(repo, f))));
 }
 
 const entryOf = (root, dir, key) => join(root, dir, key);
@@ -206,9 +212,11 @@ export function trim(dir, keep = KEEP, fresh = null) {
 
 /** Seat a hit: `dist/` copied (an inode the bench owns alone), the rewritten files replayed. */
 export function restore(repo, dir, entry) {
-  const dist = join(repo, "packages", dir, "dist");
-  rmSync(dist, { recursive: true, force: true });
-  if (existsSync(join(entry, "dist"))) cpSync(join(entry, "dist"), dist, { recursive: true });
+  for (const out of OUT_DIRS) {
+    const seat = join(repo, "packages", dir, out);
+    rmSync(seat, { recursive: true, force: true });
+    if (existsSync(join(entry, out))) cpSync(join(entry, out), seat, { recursive: true });
+  }
   const manifest = join(entry, "files.json");
   for (const f of existsSync(manifest) ? JSON.parse(readFileSync(manifest, "utf8")) : []) {
     const to = join(repo, f);
@@ -222,8 +230,10 @@ export function save(repo, dir, entry, moved) {
   const tmp = `${entry}.tmp-${process.pid}`;
   rmSync(tmp, { recursive: true, force: true });
   mkdirSync(tmp, { recursive: true });
-  const dist = join(repo, "packages", dir, "dist");
-  if (existsSync(dist)) cpSync(dist, join(tmp, "dist"), { recursive: true });
+  for (const out of OUT_DIRS) {
+    const made = join(repo, "packages", dir, out);
+    if (existsSync(made)) cpSync(made, join(tmp, out), { recursive: true });
+  }
   for (const f of moved) { mkdirSync(dirname(join(tmp, "files", f)), { recursive: true }); cpSync(join(repo, f), join(tmp, "files", f)); }
   writeFileSync(join(tmp, "files.json"), JSON.stringify(moved));
   rmSync(entry, { recursive: true, force: true });
@@ -245,7 +255,7 @@ export function buildAll({ repo, packages, root, exec, say = console.log, keys =
       did.push({ dir: p.dir, hit: true, code: 0 });
       continue;
     }
-    rmSync(join(repo, "packages", p.dir, "dist"), { recursive: true, force: true });
+    for (const out of OUT_DIRS) rmSync(join(repo, "packages", p.dir, out), { recursive: true, force: true });
     say(`build-cache: ${p.name} MISS ${keys[p.dir].slice(0, 12)}${root ? "" : " (no cache named)"}`);
     const code = exec(p);
     did.push({ dir: p.dir, hit: false, code });
