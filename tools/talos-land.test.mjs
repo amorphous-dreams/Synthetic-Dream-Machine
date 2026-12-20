@@ -1388,28 +1388,18 @@ test("RED a shed landing's ready slot lifts only once the trunk hearing folded a
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
-test("trunk control runs the build and bake at the named trunk without pushing", async () => {
+test("RED a land crest that names no head builds nothing and answers malformed, whatever control field it carries", async () => {
   const w = await world();
   try {
     const base = g(w.origin, "rev-parse", "develop");
-    const h = hands(w, { ci: async () => ({ state: "green" }) });
+    const h = hands(w);
     let provisioned = 0;
     h.provision = async () => { provisioned++; };
-    const record = { title: "control", breath: "ask", asked: "one", tags: "crest", subscribable: "land", control: "yes", at: base, target: "develop", forge: seatNow.forge, repo: seatNow.repo };
-    const open = askOf(record);
-    assert.equal(open.ask.control, true);
+    const open = askOf({ title: "control", breath: "ask", asked: "one", tags: "crest", subscribable: "land", control: "yes", at: base, target: "develop", forge: seatNow.forge, repo: seatNow.repo });
     const v = await land(open, h);
-    assert.equal(v.outcome, "landed");
-    assert.equal(provisioned, 1);
-    assert.equal(h.baked.length, 1);
-    assert.equal(g(w.origin, "rev-parse", "develop"), base);
-    assert.equal(h.appends.length, 0);
-    assert.equal(h.puts.some(p => p.title === TRUNK_FACT_NOW()), false);
-    h.provision = async () => { throw new Error("trunk build fault"); };
-    const bad = await land(open, h);
-    assert.equal(bad.outcome, "refused");
-    assert.match(bad.why, /trunk build fault/);
-    assert.equal(h.puts.at(-1).fields.base, base);
+    assert.equal(v.outcome, "refused");
+    assert.match(v.why, /crest-malformed/);
+    assert.equal(provisioned, 0);
     assert.equal(g(w.origin, "rev-parse", "develop"), base);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

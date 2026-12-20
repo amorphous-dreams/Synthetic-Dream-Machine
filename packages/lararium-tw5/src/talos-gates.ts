@@ -58,7 +58,6 @@ export interface BenchVotum {
   readonly heads: readonly VotumHead[];
   /** a whole-tier sweep: the target's sha the last landing named, so one sweep msg answers per landed trunk head. */
   readonly at?: string;
-  readonly control?: true;
 }
 
 /** A gate the forge cannot run: the landing holds for the seat that can, never a silent skip. */
@@ -88,7 +87,7 @@ export interface BenchAnswer {
   readonly base?: string;
 }
 
-export type GitVerdictKind = "landed" | "red" | "trunk-red" | "bounced" | "held" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand";
+export type GitVerdictKind = "landed" | "red" | "bounced" | "held" | "crest-green" | "crest-red" | "raised" | "raise-failed" | "raise-awaits-hand";
 
 /** A verdict entry: caused-by= the head's entry, to= its owner (a crest or raise verdict names no head). */
 export interface GitVerdict {
@@ -166,12 +165,6 @@ export class GitNalu {
   private readonly nalu: AccumulateSeat<GitHead>;
   /** the target's sha the newest landing named: the sweep reads the trunk there. */
   private lastSha: string | undefined;
-  private generation = 0;
-  /** the trunk a control read red, and the generation it read at: no wave gates there again until either moves. */
-  private trunkFault: { readonly generation: number; readonly trunk: string | undefined } | undefined;
-  private readonly trunkHeld = new Set<string>();
-  private controlCache = new Map<string, Promise<BenchAnswer>>();
-  private observedTrunk: string | undefined;
   /** heads landed since the nalu stood. */
   private landedCount = 0;
   /** heads held for a host seat since the nalu stood. */
@@ -208,7 +201,7 @@ export class GitNalu {
         // the inbox holds the reserve: a spilled head leaves memory, and the next ingest reads its entry again
         onOverflow: (heads) => { for (const h of heads) this.forget(h); },
         onDeadLetter: (heads) => { for (const h of heads) this.bounceOne(h, "red past its retries: bounced to its owner"); },
-        retry: { cause: (h) => `${this.refs.get(h.branch) ?? ""}${this.trunkHeld.has(h.branch) ? `/${this.generation}/${this.doors.trunkHead?.() ?? ""}` : ""}` },
+        retry: { cause: (h) => this.refs.get(h.branch) ?? "" },
         yieldPort,
         // a red wave already wrote its verdicts; a door that threw wrote none, so it reports
         report: (error, at) => { if (!(error instanceof FlushRefusal)) report(error, at); },
@@ -281,7 +274,6 @@ export class GitNalu {
       const about = parseAbout(e.about);
       if (!about) continue;
       this.seen.add(e.title);
-      this.generation++;
       this.refs.set(about.branch, about.sha);
       this.unanswered.set(about.branch, [...(this.unanswered.get(about.branch) ?? []), { title: e.title, sha: about.sha }]);
       if (this.live.has(about.branch)) { this.nalu.wake(); continue; } // a moved ref: a held head reads its cause again
@@ -292,7 +284,7 @@ export class GitNalu {
   }
 
   /** A changed trunk reopens held waves. */
-  trunkMoved(): void { this.observedTrunk = undefined; this.nalu.wake(); }
+  trunkMoved(): void { this.nalu.wake(); }
 
   /** A head whose proof left: it drops unanswered, and the same entry may queue it again. */
   withdraw(branch: string): void {
@@ -402,7 +394,6 @@ export class GitNalu {
 
   private forget(h: GitHead): void {
     this.live.delete(h.branch);
-    this.trunkHeld.delete(h.branch);
     for (const title of this.unanswered.get(h.branch)?.map((e) => e.title) ?? [h.entry]) this.seen.delete(title);
     this.unanswered.delete(h.branch);
   }
@@ -417,7 +408,7 @@ export class GitNalu {
 
   /** One small-tier gate. */
   private offerSmall(heads: readonly GitHead[]): Promise<BenchAnswer> {
-    const at = this.observedTrunk ?? this.doors.trunkHead?.();
+    const at = this.doors.trunkHead?.();
     return this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, tier: "small", heads: heads.map((h) => this.votumHead(h)), ...(at ? { at } : {}) });
   }
 
@@ -442,7 +433,6 @@ export class GitNalu {
    */
   private async flight(batch: readonly GitHead[]): Promise<number> {
     this.clearLanded();
-    for (const h of batch) this.trunkHeld.delete(h.branch);
     this.flying = true;
     try {
       return await this.wave(batch.filter((h) => this.live.get(h.branch) === h));
@@ -453,21 +443,13 @@ export class GitNalu {
   }
 
   /**
-   * The wave SINK: one crest gates whole, and a red one splits through the same gate; a moved target keeps the causal retry. A
-   * trunk a control read red holds every later crest too, unasked, until the trunk moves or a new head joins.
+   * The wave SINK: one crest gates whole, and a red one splits through the same gate; a moved target keeps the causal retry. EVERY
+   * CREST NAMES A HEAD (lar:///ha.ka.ba/kina/an-empty-crest-holds-the-line): no headless control asks whether the trunk itself reads
+   * red, since no hand lands an empty crest and one standing holds the line; CI's sweep after each landing names a red trunk's maker.
    */
   private async wave(batch: readonly GitHead[]): Promise<number> {
-    const trunkNow = this.doors.trunkHead?.();
-    if (this.trunkFault && this.trunkFault.generation === this.generation && this.trunkFault.trunk === trunkNow) {
-      for (const h of batch) this.trunkHeld.add(h.branch);
-      throw new FlushRefusal(batch, `${this.branch} still reads red`);
-    }
-    this.trunkFault = undefined;
     const retry: GitHead[] = [];
     let count = 0;
-    let trunkRed = false;
-    const startGeneration = this.generation;
-    const startTrunk = trunkNow;
     const gate = async (heads: readonly GitHead[], isolated: boolean): Promise<void> => {
       // the sha each head rides at, read as the votum forms: a ref that moves during the flight reads different at the answer
       const carried = new Map(heads.map((h) => [h.branch, this.refs.get(h.branch) ?? ""] as const));
@@ -488,35 +470,6 @@ export class GitNalu {
       // The landing door identifies a target that moved under its gate in this line.
       const note = answer.note ?? "";
       const moved = note.includes(`${this.branch} moved from `) && / moved from .+ to .+ under the gate/.test(note);
-      if (!moved) {
-        const at = answer.base ?? this.doors.trunkHead?.();
-        if (!at && this.doors.trunkHead) {
-          trunkRed = true;
-          retry.push(...refused);
-          this.doors.verdict({ kind: "trunk-red", repo: this.repo, branch: this.branch, note: `cannot read ${this.branch}'s head for the trunk control: ${answer.note ?? "landing refused"}` });
-          return;
-        }
-        if (at) {
-          let control = this.controlCache.get(at);
-          if (!control) {
-            control = this.doors.offer({ forge: this.forge, repo: this.repo, branch: this.branch, tier: "small", heads: [], control: true, at });
-            this.controlCache.set(at, control);
-            control.catch(() => this.controlCache.delete(at));
-          }
-          const result = await control;
-          if (!result.green) {
-            if (result.base && !result.base.startsWith(at) && !at.startsWith(result.base)) {
-              this.observedTrunk = result.base;
-              this.generation++;
-            }
-            if (result.gone || result.held) this.controlCache.delete(at);
-            trunkRed = true;
-            for (const h of refused) retry.push(h);
-            this.doors.verdict({ kind: "trunk-red", repo: this.repo, branch: this.branch, note: `trunk ${this.branch}@${at}: ${result.note ?? "control refused"}` });
-            return;
-          }
-        }
-      }
       if (moved || (!isolated && heads.length === 1)) {
         for (const h of refused) {
           this.headVerdict("red", h, answer.note ?? "the wave read red: push a fix to re-ride");
@@ -534,20 +487,11 @@ export class GitNalu {
         const order = [...clean, ...refused.filter((h) => redBranches.has(h.branch))];
         for (const part of [order.slice(0, cut), order.slice(cut)]) {
           if (!part.length) continue;
-          if (trunkRed) retry.push(...part);
-          else await gate(part, true);
+          await gate(part, true);
         }
       }
     };
     if (batch.length) await gate(batch, false);
-    if (retry.length && trunkRed && (this.generation !== startGeneration || this.doors.trunkHead?.() !== startTrunk)) {
-      this.regather(retry);
-      return count;
-    }
-    if (trunkRed) {
-      this.trunkFault = { generation: startGeneration, trunk: startTrunk };
-      for (const h of retry) this.trunkHeld.add(h.branch);
-    }
     if (retry.length) throw new FlushRefusal(retry, "the wave read red");
     return count;
   }

@@ -314,6 +314,23 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     gates.dispose();
   });
 
+  it("RED the talos pass never opens a land crest that names no head: a refused wave over a known trunk splits, and no headless crest lands", async () => {
+    const { held, wiki } = mapWiki();
+    const crests = crestDoors(wiki);
+    const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { offer: (v) => crests.offer(v), raise: async () => {}, verdict: () => {}, trunkHead: () => "abc0000" }, yieldPort: () => new Promise((r) => setTimeout(r, 0)) });
+    gates.ingest([{ title: "e1", owner: "ahi", about: "bench/ahi/a.b.c@abc1234" }, { title: "e2", owner: "kai", about: "bench/kai/d.e.f@def5678" }]);
+    await settle(() => wiki.titles(CREST).length > 0);
+    const [whole] = wiki.titles(CREST);
+    held.set(whole!, { ...held.get(whole!)!, breath: "refused", base: "abc0000", why: "the build refused" });
+    crests.hear([whole!]);
+    await settle(() => wiki.titles(CREST).length > 1);
+    const opened = wiki.titles(CREST).map((t) => held.get(t)!);
+    expect(opened.filter((f) => !f["caused-by"]).map((f) => f["title"])).toEqual([]);
+    expect(opened.map((f) => f["caused-by"]).sort()).toEqual(["bench/ahi/a.b.c@abc1234", "bench/ahi/a.b.c@abc1234 bench/kai/d.e.f@def5678"]);
+    await expect(crests.offer({ forge: "node", repo: "r", branch: "develop", tier: "small", heads: [], at: "abc0000" })).rejects.toThrow(/no head/);
+    gates.dispose();
+  });
+
   it("a crest already answered answers again from its record: a restart re-offering the same heads re-reads, never re-asks", async () => {
     const { held, wiki } = mapWiki();
     const votum = { forge: "node", repo: "r", branch: "develop", tier: "small" as const, heads: [head("bench/ahi/a.b.c", "abc1234")] };
@@ -877,13 +894,4 @@ describe("forge-hand.landing.hums-its-lane: a landed crest's heard marks leave w
     talosPass(wiki);
     expect(held.get(heardOf(branch))).toMatchObject({ ready: "no", why: "no run" });
   });
-});
-
-it("trunk controls carry their target head and keep their own stable crest identity", () => {
-  const v = { forge: "node", repo: "r", branch: "develop", tier: "small" as const, heads: [], control: true as const, at: "abc1234" };
-  const msg = crestMsgOf(v);
-  expect(msg).toMatchObject({ control: "yes", at: "abc1234", "caused-by": "", subscribable: "land" });
-  expect(crestMsgOf(v).title).toBe(msg.title);
-  expect(crestMsgOf({ ...v, at: "def5678" }).title).not.toBe(msg.title);
-  expect(crestAnswerOf({ breath: "refused", base: "abc1234", why: "build broken" })).toEqual({ green: false, base: "abc1234", note: "build broken" });
 });
