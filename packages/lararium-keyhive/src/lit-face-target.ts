@@ -41,9 +41,15 @@ export interface LitFaceTargetDeps {
   readonly wornStore: (bag: string) => LarTiddlerStore | null;
   /** A store over a document url, as `bag`. */
   readonly storeOf: (url: string, bag: string) => Promise<LarTiddlerStore>;
+  /**
+   * A lit face's working layer of a NAMED wiki, the layer the visit reads (`visitedWikiOf`): the face's own seat opens it, and a face that
+   * holds none answers null (its refusal reads at the seat check). Absent, a named wiki's working layer resolves for the worn face alone.
+   */
+  readonly namedWorking?: (face: number, slug: string, bag: string) => Promise<LarTiddlerStore | null>;
 }
 
 const SLOT = /^lar:\/\/\/ha\.ka\.ba\/wikis\/daemon\/(working|draft|personal)$/;
+const NAMED = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\/working$/;
 const CANON = /^lar:\/\/\/ha\.ka\.ba\/bags\/daemon-([^/]+)$/;
 const slotTitle = daemonSlotTitle;
 const canonTitle = daemonCanonTitle;
@@ -97,10 +103,17 @@ export function makeLitFaceDocs(deps: Pick<LitFaceTargetDeps, "worn" | "siblings
 export function makeLitFaceTarget(deps: LitFaceTargetDeps): FaceTargetResolver {
   const docs = makeLitFaceDocs(deps);
   return async (face, bag) => {
-    if (!SLOT.test(bag) && !CANON.test(bag)) return null;
+    const named = NAMED.exec(bag);
+    if (!SLOT.test(bag) && !CANON.test(bag) && !(named && named[1] !== "daemon")) return null;
     const worn = deps.worn();
     const target = face === null ? worn : [...(worn ? [worn] : []), ...deps.siblings()].find((f) => f.handleIndex === face) ?? null;
     if (target === null) return null;
+    // A NAMED WIKI'S WORKING LAYER under a lit face that stands unmounted: the face's own seat opens it, the layer's owner reads as that face
+    // (the seat check stands in the opener), and the personal and draft layers of a named wiki resolve nothing here.
+    if (named && named[1] !== "daemon" && !(worn !== null && target.handleIndex === worn.handleIndex)) {
+      const store = deps.namedWorking ? await deps.namedWorking(target.handleIndex, decodeURIComponent(named[1]!), bag) : null;
+      return store === null ? null : { store, owner: target.handleIndex, worn: worn?.handleIndex ?? null };
+    }
     let store: LarTiddlerStore | null = worn !== null && target.handleIndex === worn.handleIndex ? deps.wornStore(bag) : null;
     if (store === null) {
       const doc = await docs(target.handleIndex, bag);

@@ -710,11 +710,6 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     const act = leaveAct(input.face, input.ctx);
     const entry = { vowerGroup, bag, args: base, act };
     const holderGroup = input.dark || input.ordinal === null ? null : groupOfLit(input.ordinal);
-    // NOT BUILT YET (an owed road, never law): the island resolves an unmounted face's daemon slots and canon alone, so a lit face's named
-    // wiki reaches no working-layer store from here. The refusal says so and names the first cure, the face's daemon wiki.
-    if (input.wiki !== null && holderGroup !== null && holderGroup !== daemonAuth.personaGroupId) {
-      return { status: "refused", reason: "leave-named-wiki-unreached", detail: `leave-named-wiki-unreached: a leave at ${input.face}'s named wiki stands not built yet, and nothing left; the face's daemon wiki takes it today (\`${input.face}:lar:///<path>\`)` };
-    }
     if (holderGroup === null || !vowSeats.has(holderGroup)) {
       // THE RECEIVING FACE STANDS LOCKED: the put rests, signed, on the sender's own plane and crosses when both stand lit.
       const id = await restLeave(vowSeats.get(vowerGroup)!, { face: input.face, bag, args: base, act }, faceIntentVerbs());
@@ -985,7 +980,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       await (await held.engine.catch(() => null))?.close().catch(() => {});
     }
   };
-  const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
+  /**
+   * A LIT FACE'S SEAT IN A NAMED WIKI, read at each ask from the face's own standing (the one read the visit and the leave share): the face
+   * (its group, key, hive and catalog) and the realm whose own key Document seats its hive in that wiki's working layer. A shut face refuses
+   * `face-not-open`; a face that holds no seat refuses `cross-face-wiki-unseated`.
+   */
+  const visitedSeatOf = (ctx: IslandContext) => async (handleIndex: number, slug: string) => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
     const wornFace = typeof daemonAuth.handleIndex === "number" && daemonAuth.handleIndex === handleIndex;
     let lit: { readonly group: string; readonly key: string; readonly hive: KeyhiveProvider | null; readonly catalogUrl: string | null } | null = null;
@@ -1009,6 +1009,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (realmId === null) {
       throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: face h${handleIndex} holds no seat in the wiki ${slug}: no realm's key Document seats its hive in that wiki's working layer, so its words there reach no other face, and nothing ran.`);
     }
+    return { lit, hive, realmId: realmId!, unreached };
+  };
+  const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
+    const { lit, realmId, unreached } = await visitedSeatOf(ctx)(handleIndex, slug);
     const key = `${handleIndex}\u0000${slug}`;
     const standing = visitedWikis.get(key);
     if (standing) {
@@ -1067,6 +1071,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       state: () => ctx.vesselState ?? null,
       wornStore: (bag) => ctx.composite.hasBag(bag) ? ctx.composite.storeForBag(bag) : null,
       storeOf: async (url, bag) => new AutomergeDocStore(await findOrThrow(ctx.repo, url, `${bag} (a lit face's own layer)`) as never, bag, wearOf(ctx.repo)),
+      // THE VISIT'S OWN LAYER: the engine the visit composes for that face and wiki carries the working layer its seat opens; no seat refuses there.
+      namedWorking: async (face, slug, bag) => {
+        const seated = await visitedSeatOf(ctx)(face, slug).catch(() => null);
+        if (seated === null) return null;
+        const handle = await openVisitedWorkingLayer({
+          handleIndex: face, slug, realmId: seated.realmId, announce: (w, url) => announced(w, "working", url), restsAtVessel,
+          open: (url) => findOrThrow(ctx.repo, url, `${bag} (h${face}'s working layer of ${slug}, left in)`),
+        });
+        return new AutomergeDocStore(handle as never, bag, wearOf(ctx.repo));
+      },
     });
   };
   // THE WORKING LAYER LEDGER (cabal-realm#/the-working-layer): the vessel's own ledger under its place key, where each wiki's realm is

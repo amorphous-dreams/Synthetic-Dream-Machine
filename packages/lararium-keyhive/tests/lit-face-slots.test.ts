@@ -174,6 +174,28 @@ describe("every lit face resolves its own slots", () => {
     expect(notices.some((n) => `automerge:${n.documentId}` === own!.url)).toBe(true);
   });
 
+  test("L7 — a named wiki's working layer resolves through the one opener for a lit, unmounted face, owned by that face; a face that holds no seat, and the personal and draft layers, resolve nothing", async () => {
+    const { repo, control } = stand();
+    const worn: LitFace = { handleIndex: 0, group: "group-h0", relation: R0 };
+    const sib: LitFace = { handleIndex: 1, group: "group-h1", relation: R1 };
+    const layer = repo.create<LarDoc>(emptyLarDoc());
+    const opened: Array<[number, string, string]> = [];
+    const target = makeLitFaceTarget({
+      worn: () => worn, siblings: () => [sib], state: () => control, wornStore: () => null,
+      storeOf: async (url, bag) => new AutomergeDocStore(await repo.find<LarDoc>(url as never), bag),
+      namedWorking: async (face, slug, bag) => { opened.push([face, slug, bag]); return slug === "mine" ? new AutomergeDocStore(layer, bag) : null; },
+    });
+    const bag = wikiSlotUri("mine", "working");
+    const got = await target(1, bag);
+    expect(got, "the sibling's named working layer resolves").not.toBeNull();
+    expect(got!.owner, "its owner reads as that face").toBe(1);
+    expect((got!.store as unknown as { documentId: string }).documentId).toBe(layer.documentId);
+    expect(opened).toEqual([[1, "mine", bag]]);
+    expect(await target(1, wikiSlotUri("theirs", "working")), "a face that holds no seat in the wiki resolves nothing").toBeNull();
+    expect(await target(1, wikiSlotUri("mine", "personal")), "the personal layer stays out of reach").toBeNull();
+    expect(await target(1, wikiSlotUri("mine", "draft")), "the draft layer stays out of reach").toBeNull();
+  });
+
   test("L6 — a sibling's daemon slot its own wear named opens as its own; a kind it never named resolves nothing and mints nothing", async () => {
     const r = targetRig();
     // The sibling's own wear (earlier) minted its working slot and named it under its group.
