@@ -241,6 +241,7 @@ const flagOn = (raw: unknown): boolean => raw === true || raw === "true" || raw 
 
 interface EngineTiddler { fields: Record<string, unknown>; getFieldStrings(): Record<string, string> }
 interface EngineWiki extends FilterWiki {
+  isShadowTiddler(title: string): boolean;
   filterTiddlers(filter: string, widget?: unknown, iterator?: unknown): string[];
   makeTiddlerIterator(titles: string[]): unknown;
   parseTiddler(title: string): unknown;
