@@ -27,7 +27,7 @@ import type { VesselKeel, VesselCoreAssembly } from "@lararium/mesh/open-vessel-
 import { assembleVessel, mountWikiSlot } from "@lararium/mesh/open-vessel-core";
 import { LARES_DOC_URI, LARARIUM_DOC_URI } from "@lararium/mesh/lar-uris";
 import { composeVessel, type CapModule } from "@lararium/mesh/cap-compose";
-import { recipeFromRecord } from "@lararium/mesh/wiki-recipe";
+import { recipeFromRecord, unnamedFloorPlugins } from "@lararium/mesh/wiki-recipe";
 import { mountPrimaryWiki, recipeRecordOf, resolveSlotDocs, type PrimaryMountPool, type BindingResolver } from "./vessel-steps.js";
 import { VerbTable } from "./verb-dispatcher.js";
 
@@ -230,26 +230,13 @@ export function mountCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<
       // The libraries the wiki's recipe RECORD names lay at boot — the record and the mount struct
       // spell one stack (`recipeFromRecord`); recipe-watch keeps the same stack live.
       const rec = recipeRecordOf(assembly, slot.wikiSlug);
-      const primaryRecipe = rec ? recipeFromRecord(rec, slot.wikiSlug) : undefined;
-      const libraryBags = primaryRecipe?.libraryBags;
-      // R3 — plugins load by THIS wiki's own recipe; threaded straight through to the mount spec
-      // (`buildWikiMountSpec`), which the pool resolves through the selector + CAS per island.
-      const pluginOfferings = primaryRecipe?.pluginOfferings;
-      // M2 — a torn plugin-offerings field (`recipeFromRecord`'s `pluginOfferingsFault`) threads
-      // through alongside the offerings themselves, never thrown here: the resolver refuses ONLY
-      // this wiki's plugin resolution by name; the primary mount above it (libraryBags, the slots)
-      // lands exactly as it would with no fault at all.
-      const pluginOfferingsFault = primaryRecipe?.pluginOfferingsFault;
       await mountPrimaryWiki(pool, daemon.resolveBinding, {
         activeWikiId: slot.activeWikiId,
-        wikiSlug:     slot.wikiSlug,
+        recipe:       rec ? recipeFromRecord(rec, slot.wikiSlug) : { wikiSlug: slot.wikiSlug, floorPlugins: unnamedFloorPlugins(slot.wikiSlug) },
         coreHash:     assembly.coreHash,
         islandUrl:    assembly.islandHandle.url,
         wikiUrl:      canonAddress,
         catalogUrl:   assembly.catalogHandle.url,
-        ...(libraryBags ? { libraryBags } : {}),
-        ...(pluginOfferings ? { pluginOfferings } : {}),
-        ...(pluginOfferingsFault !== undefined ? { pluginOfferingsFault } : {}),
       });
       emit("tw5-booted");
       emit("live");

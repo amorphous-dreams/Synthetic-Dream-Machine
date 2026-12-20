@@ -603,7 +603,7 @@ describe.skipIf(wikiSkip)(`RED a run put in the forge wiki reaches Talos there${
     const docs = new Map<string, AutomergeDocStore>();
     const store = (bag: string): AutomergeDocStore => docs.get(bag) ?? docs.set(bag, new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), bag)).get(bag)!;
     return {
-      boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
+      boot: () => async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
       recipeOf: async (slug) => ({ tiddler: { title: `lar:///ha.ka.ba/recipes/${slug}` } }) as unknown as LarTiddlerRecord,
       slotStore: async (_slug, _kind, bag) => store(bag),
       writeSlot: async () => "working",

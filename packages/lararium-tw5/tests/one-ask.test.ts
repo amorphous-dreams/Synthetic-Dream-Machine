@@ -45,7 +45,7 @@ async function house(specs: readonly WikiSpec[], more: { locked?: string[]; stan
   const engineOf = async (slug: string, layers: Layers): Promise<WikiEngine> => {
     const docs = new Map(Object.entries(layers).map(([kind, records]) => [kind, lay(records!)]));
     const source = await composeWikiEngineSource({
-      boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
+      boot: () => async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
       recipeOf: async () => ({ tiddler: { title: slug, ...recipeOf(slug) } }) as unknown as LarTiddlerRecord,
       slotStore: async (_slug, kind, bag) => { const doc = docs.get(kind); return doc ? new AutomergeDocStore(doc, bag) : null; },
       writeSlot: async () => "working",

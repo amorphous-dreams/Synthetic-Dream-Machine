@@ -21,6 +21,7 @@ import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { KAHUA_BAG, daemonFaceCanonBag, expandRecipe, wikiSlotUri, type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { PRIVATE_SLOT_KINDS } from "@lararium/mesh/cross-face-reach";
+import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
@@ -75,35 +76,20 @@ export function bootFromSet(bootSet: SiblingEngineDeps["bootSet"], resolveByCid:
 }
 
 /**
- * THE BOOT FOR ONE WIKI'S RECIPE: the island's boot set and each floor plugin that recipe names (`floorPlugins`), off what this
- * island's own floor offers (`recipePlugins`). The daemon island's set holds the skins every wiki takes and never the forge's
- * passes, so an engine booted on it alone stands the forge wiki with no talos and no vulcan. A plugin the
- * floor offers nowhere, or whose bytes the CAS holds not, is named aloud and the wiki boots without it.
+ * THE BOOT FOR ONE WIKI'S RECIPE: the island's own core, and the plugin set the vessel's one resolver answers for that recipe, the
+ * set a mount of the wiki loads. Where the recipe's plugins refuse, the refusal is said and the wiki boots on the set its name alone
+ * earns, so its records still read.
  */
-export function bootForRecipe(
-  from: {
-    readonly bootSet?: SiblingEngineDeps["bootSet"];
-    readonly resolveByCid?: SiblingEngineDeps["resolveByCid"];
-    /** What the island's floor offers for a recipe to name (`IslandContext.recipePlugins`). */
-    readonly recipePlugins?: () => Promise<readonly { readonly id: string; readonly sha256: string }[]>;
-  },
-  recipe: Pick<WikiRecipe, "wikiSlug" | "floorPlugins" | "floorPluginsFault">,
-  say: (line: string) => void = (line) => { console.warn(line); },
-): FaceBoot {
-  const { bootSet, resolveByCid } = from;
+export function bootForRecipe(from: Partial<Pick<SiblingEngineDeps, "bootSet" | "resolveByCid">>, plugins: RecipePlugins | undefined, recipe: WikiRecipe): FaceBoot {
   return async (seedFor) => {
-    if (recipe.floorPluginsFault) say(`[wiki-engine] ${recipe.wikiSlug}: its recipe's floor-plugins field does not read (${recipe.floorPluginsFault}); its engine boots without them`);
-    const wanted = recipe.floorPlugins ?? [];
-    if (wanted.length === 0 || !bootSet || !resolveByCid) return bootFromSet(bootSet, resolveByCid)(seedFor);
-    const offered = (await from.recipePlugins?.()) ?? [];
-    const cids = [...bootSet.pluginCids];
-    for (const id of wanted) {
-      const blob = offered.find((b) => b.id === id);
-      const held = blob !== undefined && (cids.includes(blob.sha256) || (await resolveByCid(blob.sha256)) !== null);
-      if (!held) { say(`[wiki-engine] ${recipe.wikiSlug}: its engine boots without ${id}: ${blob ? `the CAS answers no blob ${blob.sha256.slice(0, 12)}…` : "this island's floor offers no such plugin"}; whatever that plugin runs stands silent here`); continue; }
-      if (!cids.includes(blob.sha256)) cids.push(blob.sha256);
+    const ask: RecipePlugins = plugins ?? (async () => ({ ok: false, error: "this island asks no vessel for a recipe's plugins" }));
+    let set = await ask(recipe);
+    if (!set.ok) {
+      console.warn(`[wiki-engine] ${recipe.wikiSlug}: its recipe's plugins refuse, and its engine boots without them: ${set.error}`);
+      set = await ask({ wikiSlug: recipe.wikiSlug });
     }
-    return bootFromSet({ engineCid: bootSet.engineCid, pluginCids: cids }, resolveByCid)(seedFor);
+    if (!set.ok) throw new Error(`face-engine-unbootable: ${set.error}`);
+    return bootFromSet(from.bootSet && { engineCid: from.bootSet.engineCid, pluginCids: set.pluginCids }, from.resolveByCid)(seedFor);
   };
 }
 

@@ -49,6 +49,7 @@ import { workingLayerKeyDocs, ledgerWorkingLayerRealms, ledgerWorkingLayers, pri
 import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
+import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { DAEMON_WIKI_SLUG, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
@@ -116,6 +117,9 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  A visit to a lit face's named wiki asks it BEFORE it opens that wiki's working layer, so a document the map leaves out refuses
    *  `cross-face-wiki-unreached` and nothing waits on a find the vessel cannot answer. Absent: the visit reaches no named wiki. */
   restsAtVessel?: (documentId: string) => Promise<boolean>;
+  /** `recipePlugins` — the vessel's plugin resolver, asked across the port (`islandPluginsAsker`): a named wiki's engine loads the set
+   *  the vessel's mount of that wiki loads. Absent → no named wiki's engine boots. */
+  recipePlugins?: RecipePlugins;
   /** `bagTier` — the SAME inversion for the crossing gate's tier reader: keyhive stays fs-blind, so
    *  NODE injects the reader over its hearth bag manifests. Threaded into the ACTION verb handlers,
    *  where `crossingDirection` prices a transfer by direction. Absent (a browser vessel, tests) →
@@ -239,7 +243,7 @@ import { floorRegistryOf, FloorUnavailable, type FloorRegistry } from "@lararium
 import { makeSlotDocResolver, type SlotDocResolver } from "./slot-doc-resolver.js";
 import { slotAnnouncer } from "./slot-announcer.js";
 import { makeLitFaceDocs, makeLitFaceTarget, namedWorkingOver, type LitFace } from "./lit-face-target.js";
-import { bootForRecipe, bootFromSet, composeCrossFaceViewSource, composeSiblingEngineSource, crossFacePrivateDocs } from "./face-engine-source.js";
+import { bootForRecipe, composeCrossFaceViewSource, composeSiblingEngineSource, crossFacePrivateDocs } from "./face-engine-source.js";
 import { type FaceJoinSummons } from "./face-join.js";
 import { answerFleetSeatDuties, type FleetSeatFacts } from "./fleet-seat-duties.js";
 import { announceSeatRoll } from "./seat-duty-executor.js";
@@ -345,7 +349,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   const {
     routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms, realmLabels,
-    bagTier, askReceipt, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
+    bagTier, askReceipt, recipePlugins, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
   // ── THE VEIL REST: each face's Archive in this island's own custody ─────────────────────────────────
@@ -959,8 +963,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         ...(ctx.floorSwapped ? { floorSwapped: ctx.floorSwapped } : {}),
         catalog: async () => (ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl).homeStoreOf?.(CATALOG_DOC_URI)) ?? null : null),
         held: (slot) => ctx.handles.get(slot) ?? null,
-        boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
-        bootFor: (recipe) => bootForRecipe(ctx, recipe),
+        boot: (recipe) => bootForRecipe(ctx, recipePlugins, recipe),
         ...(wear ? { wear } : {}),
         // A NAMED WIKI'S PUT RESTS (talos.crest.rests-then-burns): its documents ride this island's Repo, so the island's own
         // receipt asker answers for them, naming the heads this Repo holds; a run fact then outlives a vessel restart.
@@ -975,10 +978,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * half or compose the wiki, `cross-face-wiki-unreached` names that gap, which says nothing of what the face holds a seat in.
    * The engine lays read-only, opens the catalog half for reading alone (nothing writes it), and closes with the face.
    */
-  const visitedWikis = new Map<string, { readonly face: number; readonly engine: Promise<FaceEngine | null> }>();
-  const dropVisitedWikis = async (face: number): Promise<void> => {
+  const visitedWikis = new Map<string, { readonly face: number; readonly slug: string; readonly engine: Promise<FaceEngine | null> }>();
+  const dropVisitedWikis = async (leaves: (held: { readonly face: number; readonly slug: string }) => boolean): Promise<void> => {
     for (const [key, held] of [...visitedWikis]) {
-      if (held.face !== face) continue;
+      if (!leaves(held)) continue;
       visitedWikis.delete(key);
       await (await held.engine.catch(() => null))?.close().catch(() => {});
     }
@@ -1042,8 +1045,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
         ...(ctx.floorSwapped ? { floorSwapped: ctx.floorSwapped } : {}),
         held: (slot) => ctx.handles.get(slot) ?? null,
-        boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
-        bootFor: (recipe) => bootForRecipe(ctx, recipe),
+        boot: (recipe) => bootForRecipe(ctx, recipePlugins, recipe),
         ...(wear ? { wear } : {}),
       }, slug, { mint: false });
       if (source === null) return null;
@@ -1057,7 +1059,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // The view lays every layer read-only, with no actor door and no write slot (`composeCrossFaceView`).
       return composeCrossFaceView({ boot: source.boot, recipe: source.recipe, ready: source.ready }, { privateDocs: guard.docs, unread: guard.unread });
     })();
-    visitedWikis.set(key, { face: handleIndex, engine: composing });
+    visitedWikis.set(key, { face: handleIndex, slug, engine: composing });
     try {
       const engine = await composing;
       if (engine === null) { visitedWikis.delete(key); throw unreached(`${slug} stands in no recipe this face's catalog names, or none of its layers stand for this face`); }
@@ -1962,6 +1964,12 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // tiddler so the projected switcher re-renders (reactive, never a poll).
       registry.register("switcher-state", makeSwitcherStateReactor(ctx.tw5));
       registry.register("promote-state", makePromoteStateReactor(ctx.tw5));
+      // A PROMOTION OR A BRAKE MOVED A WIKI'S CODE: its engine here closes, and the next ask composes over the set that stands.
+      registry.register("wiki-engine-drop", async (args) => {
+        await namedWikiEngines?.drop(String(args["wiki"]));
+        await dropVisitedWikis((held) => held.slug === args["wiki"]);
+        return { ok: true };
+      });
 
       // persona-state — the daemon persona surface's IN path: main (which holds the IDB
       // persona vault) pushes the live multitude-view and this writes the LOCAL, volatile
@@ -2894,7 +2902,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             // Its own engine closes with it: owed saves drain, the bridge detaches, the VM releases.
             if (typeof dropped?.handleIndex === "number") await siblingEngines?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s own engine closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
-            if (typeof dropped?.handleIndex === "number") await dropVisitedWikis(dropped.handleIndex).catch(() => {});
+            if (typeof dropped?.handleIndex === "number") await dropVisitedWikis((held) => held.face === dropped.handleIndex).catch(() => {});
             if (typeof dropped?.handleIndex === "number") await crossFaceViews?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s cross-face view closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
             // CLOSING A FACE DROPS ITS ENTRY WHOLE: its seat locks, its chain and fold leave, before its identity goes.
             faces.drop(key);
@@ -2911,7 +2919,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // THE COMPOSITION'S CLOSE DROPS EVERY ENGINE POOL: no clock expires an engine, so the island's own teardown closes each
     // one that still stands (owed saves drain first), beside the drops a face's leaving and a share's change already make.
     onHooAnu: async () => {
-      for (const face of new Set([...visitedWikis.values()].map((held) => held.face))) await dropVisitedWikis(face).catch(() => {});
+      await dropVisitedWikis(() => true).catch(() => {});
       for (const [what, pool] of [["a named wiki's engine", namedWikiEngines], ["a cross-face view", crossFaceViews], ["a sibling's engine", siblingEngines]] as const) {
         await pool?.dropAll().catch((error: unknown) => console.warn(`[daemon] ${what} closed with a fault at teardown: ${error instanceof Error ? error.message : String(error)}`));
       }

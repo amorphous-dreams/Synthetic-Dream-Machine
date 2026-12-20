@@ -10,10 +10,12 @@ import {
   answerDyad,
   answerSessionSign,
   answerRestAsk,
+  answerPluginsAsk,
   type CapabilityRecord,
 } from "@lararium/mesh/capability-record";
 import {
   type IslandMsg_RestAsk,
+  type IslandMsg_PluginsAsk,
   type IslandMsg_CasWant,
   type IslandMsg_CasBlock,
   type IslandMsg_DyadAsk,
@@ -185,6 +187,17 @@ function attachRestAsk(w: Worker, caps: CapabilityRecord): void {
   });
 }
 
+/** Answer the daemon island's `plugins:ask` through the record's resolver. */
+function attachPluginsAsk(w: Worker, caps: CapabilityRecord): void {
+  hear(w, (raw: unknown) => {
+    const m = raw as Partial<IslandMsg_PluginsAsk> | null;
+    if (m?.type !== "plugins:ask" || typeof m.requestId !== "string" || !m.recipe) return;
+    void answerPluginsAsk(caps, { requestId: m.requestId, recipe: m.recipe }).then((reply) => {
+      try { w.postMessage(reply); } catch { /* the worker went away — nothing to answer */ }
+    });
+  });
+}
+
 // THE HEADS-REST ASK, vessel side (the base pins what sealed): every island that mounts a disk shore, the daemon island and
 // each wiki island alike, asks before a Synced base's pin reaches its tree's directory, and the vessel answers off its Repo
 // and its sealed rest (`restsAt`, read at ask time).
@@ -211,6 +224,7 @@ export function nodeWorkerHandle(w: Worker, opts: { readonly island: IslandClass
     attachSessionSignDoor(w, caps);
     attachDocStore(w, caps);
     attachRestAsk(w, caps);
+    attachPluginsAsk(w, caps);
     attachHeadsAsk(w, caps);
   } else if (opts.island === "wiki") {
     attachCas(w, caps);

@@ -6,11 +6,13 @@
  *
  *   F1  RED: the forge's engine holds the plugin its recipe names, and a trunk fact past the house's revision lands the raise page,
  *       a bench fact its proposal, and no pass reads unrun
+ *   F2  RED: a wiki opened by its mount and by a door lists the same plugins, its recipe's floor plugin, its offering and its promoted module
+ *       among them, and a second wiki lists neither by either road
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
 import { createConnection } from "node:net";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { withLarRoot } from "../../../../tests/harness/with-lar-root.js";
@@ -19,12 +21,26 @@ import { TEST_CUSTODY, TEST_PASSPHRASE, TEST_SLOT } from "../found-route.js";
 import {
   runInit, runFoundTheFace, foundSeedCharter, openNodeVessel, seatFaceRoute, seatWardGatherer,
   FsCustodyIo, makeCustodyHolder, seatCustody, larDataDir, larIdentityDir, larSealHome, loadVesselVerifyingKey,
+  casDirForStorage, readCasBlobFromFs,
 } from "../../dist/src/index.js";
 import type { NodeVesselResult } from "../../dist/src/open-node-vessel.js";
 import { makeUdsSeat, serveUdsFront } from "../../dist/src/uds-channel.js";
 import { floorVerbsFor } from "../../dist/src/floor-verbs.js";
 import { HOUSE_FACT, KILO_POINTER, RAISE, benchFactTitle, proposalTitle } from "../../../lararium-tw5/src/vulcan-pass.js";
 import { trunkFactTitle } from "@lararium/mesh/config-defaults";
+import * as ed from "@noble/ed25519";
+import { runPromoteVerb } from "../../dist/src/commands/promote.js";
+import { nodeNexusIsland } from "../../dist/src/nexus-standing.js";
+import { makeCatalogAccessor, preloadsFromCasBlob } from "@lararium/tw5";
+import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { wikiBagUri } from "@lararium/mesh/wiki-recipe";
+import { hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
+import { materializeSharedLarDoc, publicationDocUrl } from "@lararium/mesh/deterministic-doc";
+import { computePluginsCid } from "@lararium/mesh/genesis-doc";
+import { LARES_LARARIUM_FORGE_PLUGIN_URI, recipeUri } from "@lararium/mesh/lar-uris";
+import { writeOfferingAnnounce } from "@lararium/mesh/offering-announce";
+import { pluginOfferingCid, signPluginOffering } from "@lararium/mesh/plugin-offering";
 
 seatFaceRoute(async () => [TEST_SLOT]);
 seatWardGatherer(async () => TEST_SLOT.pins.flatMap((pin) => (pin.kind === "passphrase" ? [{ kind: "passphrase" as const, passphrase: pin.passphrase }] : [])));
@@ -151,5 +167,75 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(raise, "the trunk's landing asks one raise").toMatchObject({ breath: "ask", "caused-by": HEAD, revision: HOUSE });
     expect(await fieldsIn(at, vessel, "forge", proposalTitle(bench)), "the bench fact earns its proposal").toMatchObject({ subscribable: "keep", why: "uncommitted work" });
     expect(await fieldsIn(at, vessel, "forge", "$:/state/lares/kilo/unrun"), "every pass the pointer names runs").toBeNull();
+  }, 300_000);
+
+  test("F2 RED: the mount and a door list one set for a wiki, its floor plugin, its offering and its promoted module in it, and a second wiki lists neither", async () => {
+    const OFFERED = "$:/plugins/probe/offered", MODULE = "$:/probe/promoted-operator";
+    const at = await stageFounded();
+    const first = await composeLit(at, "lares");
+    for (const slug of ["workshop", "notes"]) expect((await askVerb(at, first.vessel, "init-wiki", { slug }))["status"], `the face mints ${slug}`).toBe("done");
+
+    // AN OFFERING, announced on the publication board and named by the workshop's recipe alone, written before the workshop opens:
+    // a standing mount keeps the recipe it opened on.
+    const bytes = new TextEncoder().encode(JSON.stringify({ title: OFFERED, type: "application/json", "plugin-type": "plugin", version: "1.0.0", text: JSON.stringify({ tiddlers: {} }) }));
+    const sha256 = sha256HexBytesSync(bytes), seed = new Uint8Array(32).fill(44);
+    const casDir = casDirForStorage(at.storageDir);
+    mkdirSync(casDir, { recursive: true });
+    writeFileSync(join(casDir, sha256), bytes);
+    const blobs = [{ id: OFFERED, version: "1.0.0", sha256, provenance: { source: "https://example.invalid/probe", commit: "0000000", path: "probe", licence: "MIT", author: "probe" } }];
+    const offering = await signPluginOffering({ offeror: hex(await ed.getPublicKeyAsync(seed)), pluginsCid: computePluginsCid(blobs), blobs }, async (b) => hex(await ed.signAsync(b, seed)));
+    const nexus = await withLarRoot(at.root, async () => nodeNexusIsland({ ownVesselKey: await loadVesselVerifyingKey() }));
+    (await materializeSharedLarDoc(first.vessel.repo, publicationDocUrl(nexus), "board:publication")).change((d) => writeOfferingAnnounce(d, offering));
+    // The accessor answers the worn face's half beside the floor's, where the mint laid the record.
+    const catalog = await makeCatalogAccessor(first.vessel.repo, first.vessel.catalogHandleUrl).handle();
+    catalog.change((d) => {
+      const recipe = d.tiddlers[recipeUri("catalog", "workshop")]!.tiddler as Record<string, unknown>;
+      recipe["plugin-offerings"] = pluginOfferingCid(offering);
+      recipe["floor-plugins"] = LARES_LARARIUM_FORGE_PLUGIN_URI;
+    });
+
+    await first.down();
+
+    const { vessel } = await composeLit(at, "workshop");
+    await vessel.homeWikiSettled();
+
+    // A MODULE promoted to the workshop. The commit reloads the workshop by both roads.
+    const canonUrl = tiddlerText((await makeCatalogAccessor(vessel.repo, vessel.catalogHandleUrl).handle()).doc().tiddlers[wikiBagUri("workshop")]);
+    const canon = await vessel.repo.find<LarDoc>(canonUrl as never);
+    canon.change((d) => { d.tiddlers[MODULE] = storedLarRecord(MODULE, {
+      text: "exports.probepromoted = (source) => { const out = []; source((_t, title) => out.push(title + '-promoted')); return out; };",
+      type: "application/javascript", "module-type": "filteroperator" }, "probe"); });
+    // The store door hands a face's session this same command; the test stands in the vessel's own process and runs it there.
+    const promote = (action: "list" | "commit", args: Record<string, unknown> = {}) => runPromoteVerb({
+      repo: vessel.repo, catalogUrl: vessel.catalogHandleUrl, action, args: { wiki: "workshop", ...args }, casDir, restartWiki: vessel.restartWiki });
+    const list = await promote("list") as { waiting: Array<{ title: string; digest: string }> };
+    const digest = list.waiting.find((w) => w.title === MODULE)?.digest;
+    expect(digest, `the module waits for promotion: ${JSON.stringify(list).slice(0, 400)}`).toBeDefined();
+    expect(await promote("commit", { digest }), "the workshop reloads on the commit").not.toHaveProperty("restart");
+    await vessel.restartWiki("notes");
+
+    const byMount = async (slug: string) => {
+      const inputs = await vessel.pool.mountInputsOf(slug);
+      expect(inputs, `${slug} stands mounted`).not.toBeNull();
+      const held = inputs!.pluginCids.flatMap((cid) => preloadsFromCasBlob(readCasBlobFromFs(cid, casDir)!));
+      return { plugins: held.filter((t) => t["plugin-type"]).map((t) => String(t["title"])).sort(), promoted: held.some((t) => t["title"] === MODULE) };
+    };
+    const byDoor = async (slug: string) => {
+      const titles = async (filter: string) => (outputOf(await askVerb(at, vessel, "wiki-filter", { recipe: slug, filter }))["titles"] ?? []) as string[];
+      return {
+        plugins: (await titles("[has[plugin-type]!prefix[$:/core]]")).sort(),
+        // The module's record stands in the workshop either way; only an engine that RAN it answers its operator.
+        promoted: (await titles("[[probe]probepromoted[]]")).includes("probe-promoted"),
+      };
+    };
+    const mounted = await byMount("workshop");
+    expect(mounted.plugins).toEqual(expect.arrayContaining([LARES_LARARIUM_FORGE_PLUGIN_URI, OFFERED]));
+    expect(mounted.promoted).toBe(true);
+    expect(await byDoor("workshop")).toEqual(mounted);
+    const other = await byMount("notes");
+    expect(other.plugins).not.toContain(OFFERED);
+    expect(other.plugins).not.toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
+    expect(other.promoted).toBe(false);
+    expect(await byDoor("notes")).toEqual(other);
   }, 300_000);
 });

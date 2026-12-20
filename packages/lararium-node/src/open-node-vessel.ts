@@ -208,7 +208,7 @@ import {
 } from "@lararium/mesh/share-config";
 import { makeBagTierReader } from "./vessel-bag-tier.js";
 import type { ShareVerdictRecord, ShareVerdictSink } from "@lararium/mesh/federation-gate";
-import type { CapabilityRecord, DyadReader, ReceiptIssuer } from "@lararium/mesh/capability-record";
+import type { CapabilityRecord, DyadReader, ReceiptIssuer, RecipePlugins } from "@lararium/mesh/capability-record";
 import type { LarVessel } from "@lararium/mesh/lar-vessel";
 import { composeVessel } from "@lararium/mesh/cap-compose";
 import { islandFloorStack, islandLiftStack, larVesselOf } from "@lararium/mesh/lar-vessel";
@@ -475,11 +475,6 @@ function axisIdToIndex(id: string): number {
   }
   return h >>> 0;   // unsigned 32-bit
 }
-
-// R3/M1 — "plugins load by recipe" (node). `resolveNodeIslandPluginCids` and `nodeOfferingLookup`
-// now live in `node-plugin-resolution.ts` — the ONE node resolver module BOTH node paths (the
-// daemon VM and the wiki island pool, below) import, instead of each call site reproducing or
-// re-deriving the combinator. See that module's docblock.
 
 /**
  * Pull a sparse form-vector out of a form-store entry's stored `document` (the move-space position
@@ -2961,6 +2956,8 @@ async function prepareNodeBootOn(
       if (promoteActs.after(["kapae-raise"], () => { restartDaemonNow().then(settle.resolve, settle.reject); }, hit ?? [])) return { pending };
       await restartDaemonNow();
     } else {
+      // The daemon's own engine of the wiki closes beside the mount; a restarting island holds none.
+      try { daemonVm.placeVerb({ verb: "wiki-engine-drop", args: { wiki }, requestedBy: "promote", origin: "channel" }); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; }
       await vmManager.unmountWiki(wiki);
       // The grain stays wela in the collector across its own reload, so a touch hydrates nothing: the pool re-mounts it from its
       // retained spec, reading its promoted set afresh; a grain the pool never retained wakes through activation.
@@ -3088,6 +3085,9 @@ async function prepareNodeBootOn(
   // R3 — the publication board this vessel materializes ONCE (openDaemon), read by every later
   // per-island plugin-offering resolution (makePool's pool, and the daemon VM's own recipe).
   let publicationHandle: DocHandle<LarDoc> | undefined;
+  /** ONE WIKI, ONE PLUGIN SET: the daemon island's open, every pool mount and every engine the daemon composes for a wiki ask
+   *  this resolver with that wiki's own recipe. Set in openDaemon, ahead of every asker. */
+  let recipePlugins!: RecipePlugins;
   let bootstrap!: VesselBootstrap;         // captured in loadGenesis
   let personaSelves: PersonaSelvesPlane | null = null;   // the carried faces' selves records, built at the first ask
   let selvesCatalogEntry: ((record: SelvesRecordRef) => void) | null = null;   // each record's entry in its own face's catalog
@@ -3273,6 +3273,7 @@ async function prepareNodeBootOn(
   // after the islands shut (T27): its resource phase follows their shutdown phase, so their final asks still read the floor.
   const islandFloor = await composeVessel(islandFloorStack({
     receipt: receiptDoor, cas: resolveCid, dyad: dyadDoor, docStore: docStoreDoor, restsSealed: restsSealedDoor, restsNamed: restsNamedDoor, restsAt: restsAtDoor, rested: restedDoor,
+    plugins: (recipe) => recipePlugins(recipe),
   }));
   const islandVessel = larVesselOf(islandFloor);
   const islandCaps = islandVessel.record;
@@ -4724,30 +4725,31 @@ async function prepareNodeBootOn(
       ...(faceLit && deviceEdge ? { deviceEdge } : {}),
       ...(outboxKey ? { outboxKey } : {}),
     });
-    // R3 — the daemon VM resolves its plugins through the SAME selector + CAS path every wiki
-    // island does (`resolveNodeIslandPluginCids`), never a vessel-wide hand-off. The
-    // daemon's own one-recipe-model record names no offerings today, so this call is the floor
-    // alone in practice — but it is the floor PROVEN through the selector, not assumed past it.
-    publicationHandle ??= await bootWait("publication-board", "the publication board's document", materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
-    const offerings = publicationHandle;
+    const board = publicationHandle ??= await bootWait("publication-board", "the publication board's document", materializeSharedLarDoc(repo, publicationDocUrl(nexusPubkey), "board:publication"));
+    recipePlugins = async (recipe) => {
+      const floorCid = await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc())));
+      // The daemon's mount settles the engine this boot serves before the blob map reads (`engine-serving`).
+      const daemon = recipe.wikiSlug === DAEMON_WIKI_SLUG;
+      if (daemon) await serving.settle(assembly.coreHash, floorCid);
+      return resolveNodeIslandPluginCids({
+        floorCid,
+        islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
+        recipe,
+        ...(daemon ? { onFloorReading: (reading) => { daemonFloorReading = reading; } } : {}),
+        onFloorFallback: logFloorFallback,
+        // Read fresh at each ask, so an offering announced later resolves without a vessel restart.
+        lookup: nodeOfferingLookup(board.doc()),
+        readBytes: (cid) => readCasBlobFromFs(cid, cidDir),
+        promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
+        onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
+      });
+    };
     // THE VESSEL'S ANSWER STORE outlives each island: the socket seat and every ask subscribe to it once, so an in-place re-open
     // (a kapae raise, a promote verb) answers into the store they already read.
     const daemonAnswers = answerStore();
     daemonHolder = await bootWait("daemon-island", "the daemon island's open: each joined face's custody read, the plugin resolve and the worker's start", standDaemonIsland({
       readJoinedFaces,
-      resolvePlugins: async () => resolveNodeIslandPluginCids({
-        // The floor first: the engine the boot serves settles under it before the blob map reads (`engine-serving`).
-        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor("daemon", () => assembly.islandHandle.doc())))
-          .then(async (cid) => { await serving.settle(assembly.coreHash, cid); return cid; }),
-        islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
-        onFloorReading: (reading) => { daemonFloorReading = reading; },
-        onFloorFallback: logFloorFallback,
-        recipe: { wikiSlug: "daemon" },
-        lookup: nodeOfferingLookup(offerings.doc()),
-        readBytes: (cid) => readCasBlobFromFs(cid, cidDir),
-        promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
-        onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
-      }),
+      resolvePlugins: () => recipePlugins({ wikiSlug: DAEMON_WIKI_SLUG }),
       open: async ({ pluginCids, joinedFaces }) => openDaemonVm({
         repo,
         answers: daemonAnswers,
@@ -5961,11 +5963,6 @@ async function prepareNodeBootOn(
       if (!designated.includes(working)) return null;
       return resolveDiskMirrors(diskMirrorGrant, designated, slug).find((entry) => entry.bagId === working)?.mirrorRoot ?? null;
     };
-    // R3 — TWO WIKIS IN ONE VESSEL: each mount resolves its OWN recipe's plugin-offerings
-    // through the selector + CAS (`resolveNodeIslandPluginCids`), never one vessel-wide floor.
-    // The shared Crossroads board materializes once and is read fresh per mount (a
-    // later-announced offering becomes selectable without a vessel restart).
-    const casDir = cidDir;
     vmManager = new VesselIslandPool({
       caps:        islandCaps,
       mainRepo:    repo,
@@ -5982,17 +5979,7 @@ async function prepareNodeBootOn(
       // The shadow checks a floor's plugins against the boot set the IMAGE ships: a followed floor offers the image seed's bytes,
       // which the founding record lacks, so the founding record's own blobs would read every followed floor as drift.
       imageSeedBlobs: () => readGenesisSeed(genesisDir)?.blobs ?? null,
-      resolvePluginCids: async (recipe) => resolveNodeIslandPluginCids({
-        islandBlobs: serving.blobs(assembly.islandHandle.doc()?.blobs),
-        recipe,
-        // THE FLIP (3c): the floor this mount stands on supplies its plugin set; the founding record's boot set serves only where none resolves.
-        floorCid: await followImageSeed().then(() => vesselMountFloorCid(floorArgsFor(recipe.wikiSlug, () => assembly.islandHandle.doc()))),
-        onFloorFallback: logFloorFallback,
-        lookup:      nodeOfferingLookup(publicationHandle?.doc()),
-        readBytes:   (cid) => readCasBlobFromFs(cid, casDir),
-        promoted: (slug) => promoteWiringRef ? promoteWiringRef.boot.promotedFor(slug) : Promise.resolve([]),
-        onPromotedVoided: (wiki, digests) => console.warn(`[promote] ${wiki}: promoted digest(s) ${digests.join(", ")} failed the local byte check and were dropped from the plugin union`),
-      }),
+      resolvePluginCids: (recipe) => recipePlugins(recipe),
       diskMirrorGrant,
       onWorkerEvent: (wikiId, msg) => {
         if (msg.type !== "event") return;   // a camera's frame or answer from an island outside any session has no ring to ride on this vessel

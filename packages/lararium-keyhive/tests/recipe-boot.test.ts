@@ -1,16 +1,15 @@
 /**
- * recipe-boot — A NAMED WIKI'S ENGINE BOOTS WITH THE FLOOR PLUGINS ITS RECIPE NAMES (`bootForRecipe`,
- * lar:///ha.ka.ba/shrine/spirit/pueo/silent.pass.finds-its-voice): the daemon island's boot set holds the skins every wiki takes,
- * never the forge's passes, so the forge wiki's engine takes that plugin off the island's floor offer, and names it where it cannot.
+ * recipe-boot — A NAMED WIKI'S ENGINE BOOTS ON THE SET THE VESSEL'S RESOLVER ANSWERS FOR ITS RECIPE (`bootForRecipe`), the set a
+ * mount of that wiki loads, and on nothing the daemon island holds for itself.
  *
- *   B1  RED: the forge's engine registers talos and vulcan; a wiki naming no floor plugin boots on the island's set alone
- *   B2  RED: a plugin the floor offers nowhere, or whose bytes the CAS holds not, is named, and the engine still boots
+ *   B1  RED: each engine registers the passes its own set carries, and the daemon's own set reaches neither
+ *   B2  RED: a recipe whose plugins refuse is named aloud, and its engine boots on the set its name alone earns
  */
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
-import { LARES_LARARIUM_FORGE_PLUGIN_URI } from "@lararium/mesh/lar-uris";
+import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { bootForRecipe } from "../src/face-engine-source.js";
 import { CORE_PATH } from "../../lararium-tw5/tests/test-wiki.js";
 
@@ -29,27 +28,25 @@ describe.skipIf(!existsSync(CORE_PATH))("a recipe's own floor plugins join the e
     const $tw = engine.$tw as unknown as { lares?: { kiloPasses?: Array<{ name: string }> } };
     return ($tw.lares?.kiloPasses ?? []).map((p) => p.name).sort();
   };
-  const FORGE = { wikiSlug: "forge", floorPlugins: [LARES_LARARIUM_FORGE_PLUGIN_URI] };
-  const from = (offer: readonly { id: string; sha256: string }[]) => {
-    const { engineCid, pluginCids } = stand();
-    return { bootSet: { engineCid, pluginCids }, resolveByCid: async (cid: string) => cas.get(cid) ?? null, recipePlugins: async () => offer };
-  };
+  const FORGE = { wikiSlug: "forge", pluginOfferings: ["ab".repeat(32)] };
 
-  test("B1 RED: the forge's engine registers talos and vulcan; another wiki's registers neither", async () => {
-    const said: string[] = [];
-    const deps = from([{ id: LARES_LARARIUM_FORGE_PLUGIN_URI, sha256: stand().forge }]);
-    expect(await passesOf(bootForRecipe(deps, FORGE, (line) => said.push(line)))).toEqual(["talos", "vulcan"]);
-    expect(await passesOf(bootForRecipe(deps, { wikiSlug: "notes" }, (line) => said.push(line)))).toEqual([]);
-    expect(said).toEqual([]);
+  test("B1 RED: the forge's engine registers talos and vulcan; another wiki's registers neither, though the daemon's own set holds them", async () => {
+    const { engineCid, pluginCids, forge } = stand();
+    const from = { bootSet: { engineCid, pluginCids: [...pluginCids, forge] }, resolveByCid: async (cid: string) => cas.get(cid) ?? null };
+    const plugins: RecipePlugins = async (recipe) => ({ ok: true, pluginCids: recipe.wikiSlug === "forge" ? [...pluginCids, forge] : pluginCids });
+    expect(await passesOf(bootForRecipe(from, plugins, FORGE))).toEqual(["talos", "vulcan"]);
+    expect(await passesOf(bootForRecipe(from, plugins, { wikiSlug: "notes" }))).toEqual([]);
   }, 60_000);
 
-  test("B2 RED: a plugin no floor offers, or no CAS holds, is named aloud, and the engine still boots", async () => {
-    for (const [offer, cause] of [[[], "offers no such plugin"], [[{ id: LARES_LARARIUM_FORGE_PLUGIN_URI, sha256: "ab".repeat(32) }], "the CAS answers no blob"]] as const) {
-      const said: string[] = [];
-      expect(await passesOf(bootForRecipe(from(offer), FORGE, (line) => said.push(line)))).toEqual([]);
-      expect(said).toHaveLength(1);
-      expect(said[0]).toContain(LARES_LARARIUM_FORGE_PLUGIN_URI);
-      expect(said[0]).toContain(cause);
-    }
+  test("B2 RED: a recipe whose plugins refuse is named, and the engine still boots; a set that refuses twice boots nothing", async () => {
+    const { engineCid, pluginCids } = stand();
+    const from = { bootSet: { engineCid, pluginCids }, resolveByCid: async (cid: string) => cas.get(cid) ?? null };
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const refusing: RecipePlugins = async (recipe) => recipe.pluginOfferings ? { ok: false, error: "offering unannounced" } : { ok: true, pluginCids };
+      expect(await passesOf(bootForRecipe(from, refusing, FORGE))).toEqual([]);
+      expect(warned.mock.calls.map(([line]) => String(line)).filter((line) => line.includes("forge") && line.includes("offering unannounced"))).toHaveLength(1);
+      await expect(bootForRecipe(from, undefined, FORGE)(async () => [])).rejects.toThrow(/face-engine-unbootable/);
+    } finally { warned.mockRestore(); }
   }, 60_000);
 });

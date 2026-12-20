@@ -1,7 +1,6 @@
 /**
  * node-plugin-resolution — the ONE node resolver (R3, M1): resolves ONE wiki's final manifest
- * `pluginCids`, through the SAME selector + CAS path on BOTH node paths (the daemon VM and the
- * wiki island pool).
+ * `pluginCids`, for the daemon VM, each pool mount and the engine behind the doors alike.
  *
  * `resolveNodeIslandPluginCids` folds the fixed boot-set floor (grammar + boot shadows, read off
  * the island/oracle doc's own blobs) UNION this wiki's own recipe's verified, byte-checked
@@ -20,9 +19,7 @@
  * lookup stays a shape-only projection (`offeringAnnouncesFromDoc`) — never a second, redundant
  * certify pass.
  *
- * Lifted out of `open-node-vessel.ts` (M1): a single module BOTH node call sites import, instead
- * of each reproducing or re-deriving the combinator — so a mutation to one path's wiring cannot
- * silently diverge from the other's, and this module alone carries the node resolver's test.
+ * The vessel calls it in one place (`open-node-vessel.ts`'s `recipePlugins`), so no path resolves a set of its own.
  *
  * Meme: lar:///ha.ka.ba/lararium/node/node-plugin-resolution
  */
@@ -62,13 +59,7 @@ export function resolveNodeIslandPluginCids(
   opts: ResolveNodeIslandPluginCidsOpts,
 ): Promise<NodePluginResolutionVerdict> {
   return resolveRecipePluginCids(opts.recipe, { islandBlobs: opts.islandBlobs, lookup: opts.lookup, readBytes: opts.readBytes, ...(opts.promoted ? { promoted: opts.promoted } : {}), ...(opts.onPromotedVoided ? { onPromotedVoided: opts.onPromotedVoided } : {}), ...(opts.floorCid !== undefined ? { floorCid: opts.floorCid } : {}), ...(opts.onFloorFallback ? { onFloorFallback: opts.onFloorFallback } : {}) })
-    .then((r) => {
-      if (!r.ok) return r;
-      opts.onFloorReading?.(r.floor ?? null);
-      // A floor plugin the recipe names and no floor offers leaves whatever it runs silent, so the mount names it.
-      if (r.missingFloorPlugins.length > 0) console.warn(`[plugins] ${opts.recipe.wikiSlug}: mounts without ${r.missingFloorPlugins.join(", ")}: the floor offers no such plugin`);
-      return r;
-    });
+    .then((r) => { if (r.ok) opts.onFloorReading?.(r.floor ?? null); return r; });
 }
 
 /** @see the module docblock. */

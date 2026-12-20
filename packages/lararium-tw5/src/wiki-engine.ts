@@ -18,9 +18,8 @@
  *
  * A wiki no recipe names, or one none of whose layers stands for the face, composes nothing: the door refuses
  * `wiki-unreached` by name. A WRITE mints the face's write layer where none stood (the meme door's own mint) and recomposes,
- * so a read never mints. The engine boots from the bytes the island's own engine booted from (`boot`), and the floor plugins its
- * recipe alone names (`bootFor`: the forge's passes, which the daemon island's set never holds), so it reads through the
- * same grammar and module gate, and the daemon wiki's code wards stand unchanged (its seed pass stays gated; a named wiki's
+ * so a read never mints. The engine boots from the island's own core and the plugin set the vessel resolves for this wiki's recipe,
+ * the set a mount of the wiki loads (`boot`), so it reads through the same grammar and module gate, and the daemon wiki's code wards stand unchanged (its seed pass stays gated; a named wiki's
  * landed StartupActions ride inert, `island-recipe`).
  *
  * Isomorphic: no process, no disk. The vessel hands the doors in; the pool closes a cold engine.
@@ -73,11 +72,8 @@ export interface WikiEngineDeps {
   readonly floorSwapped?: (fn: () => void) => () => void;
   /** The asking face's catalog as a store, for `lar://catalog/` (`catalog-wiki`); absent where the island holds none. */
   readonly catalog?: () => Promise<LarTiddlerStore | null>;
-  /** A fresh engine, booted from the island's own boot set over wave zero. */
-  readonly boot: FaceBoot;
-  /** The boot for one wiki's recipe: the island's boot set and the floor plugins that recipe names (the forge's passes). Absent,
-   *  every wiki boots on `boot` alone. */
-  readonly bootFor?: (recipe: WikiRecipe) => FaceBoot;
+  /** A fresh engine over wave zero, booted with the plugin set the recipe it takes loads, whatever wiki the island itself serves. */
+  readonly boot: (recipe: WikiRecipe) => FaceBoot;
   /** The island Repo's actor door. */
   readonly wear?: FaceActorDoor;
   /** The island's receipt asker: the engine's puts rest once the vessel's store answers for their documents (`face-engine`). */
@@ -115,12 +111,13 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
   // THE TW5 DOCS LIBRARIES: every face reaches each, on its one read-only layer, and no write layer ever stands (`tw5-docs-library`).
   if (isTw5Docs(slug)) {
     const bag = tw5LibraryBag(slug);
-    return { boot: deps.boot, recipe: tw5LibraryRecipe(slug), ready: [{ slot: bag, store: await tw5DocsStore(bag) }], gate: bag };
+    const recipe = tw5LibraryRecipe(slug);
+    return { boot: deps.boot(recipe), recipe, ready: [{ slot: bag, store: await tw5DocsStore(bag) }], gate: bag };
   }
   // THE CATALOG: one read-only layer over the entries the face's catalog holds, live, and no write layer (`catalog-wiki`).
   if (slug === CATALOG_SLUG) {
     const store = (await deps.catalog?.()) ?? null;
-    return store && { boot: deps.boot, recipe: CATALOG_RECIPE, ready: [{ slot: CATALOG_DOC_URI, store: catalogReadFace(store) }], gate: CATALOG_DOC_URI };
+    return store && { boot: deps.boot(CATALOG_RECIPE), recipe: CATALOG_RECIPE, ready: [{ slot: CATALOG_DOC_URI, store: catalogReadFace(store) }], gate: CATALOG_DOC_URI };
   }
   const record = await deps.recipeOf(slug);
   if (record === null) return null;
@@ -184,7 +181,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     });
   } : undefined;
   return {
-    boot: deps.bootFor?.(recipe) ?? deps.boot, recipe, ready, gate: wikiCanonOf(recipe),
+    boot: deps.boot(recipe), recipe, ready, gate: wikiCanonOf(recipe),
     ...(floorBags.length > 0 ? { floorBags: hold } : {}),
     ...(floorFollow ? { floorFollow } : {}),
     ...(write === "personal" ? { writeSlot: "personal" as const } : {}),

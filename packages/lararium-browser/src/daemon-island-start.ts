@@ -3,7 +3,7 @@ import { islandSessionDoor, makeOperatorDaemonBehavior } from "@lararium/keyhive
 import { mountProjection } from "@lararium/tw5";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { freshBasePort } from "@lararium/mesh/sealed-doc-store";
-import { islandDyadAsker, islandReceiptAsker } from "@lararium/mesh/capability-record";
+import { islandDyadAsker, islandPluginsAsker, islandReceiptAsker } from "@lararium/mesh/capability-record";
 import { islandLiveDocDoor } from "@lararium/mesh/sealed-rest";
 import { idbSealedStoreShore, sealedStoreDbName } from "./browser-sealed-store.js";
 import { browserRoutesVeilArchive } from "./browser-veil-archive-route.js";
@@ -36,6 +36,7 @@ const dyadOnVessel = islandDyadAsker(port, { idPrefix: `dyad-${crypto.randomUUID
 // on that acknowledgment. Without it a face's draft and personal documents lived in this island's memory alone, and the first
 // plain reload after a fleet join found their bindings naming documents no store held.
 const receiptFromVessel = islandReceiptAsker(port, { idPrefix: `receipt-${crypto.randomUUID()}` });
+const pluginsOnVessel = islandPluginsAsker(port, { idPrefix: `plugins-${crypto.randomUUID()}` });
 runBrowserSovereignWorker((manifest) => {
   // Same-origin writes are accepted within one custody context: api/pono/session-contract.mem #/the-trust-line.
   const key = manifest.daemonAuth?.atom?.key;
@@ -46,6 +47,7 @@ runBrowserSovereignWorker((manifest) => {
     // The vessel answers each gate's dyad ask off the fleet board it folds; the island reads no edge ledger of its own.
     dyadReading: dyadOnVessel,
     askReceipt: receiptFromVessel,
+    recipePlugins: pluginsOnVessel,
     // THE SEALED STORE'S REST (sealed-store#/the-store): the content-key holder stands beside this island's Keyhive
     // identities, over IndexedDB shelves of its own, and its roll takes this island's seat rolls.
     ...(key && restPrefix ? { sealedStore: idbSealedStoreShore(sealedStoreDbName(restPrefix, key)) } : {}),

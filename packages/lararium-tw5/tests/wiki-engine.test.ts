@@ -75,7 +75,7 @@ function sharedWiki(opts: { slug?: string; writeSlot?: "working" | "personal" | 
   if (working) seed(working, { title: "Shared note", text: "every member reads this" });
   let minted = 0;
   const deps: WikiEngineDeps = {
-    boot: async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
+    boot: () => async (seedFor) => bootTestWiki({ seed: await seedFor([]) }),
     recipeOf: async (slug) => (slug === wikiSlug && opts.recipe !== false ? { tiddler: { title: `lar:///ha.ka.ba/recipes/${wikiSlug}` } } as unknown as LarTiddlerRecord : null),
     slotStore: async (_slug, kind, bag, { mint }) => {
       let handle = slots.get(kind);

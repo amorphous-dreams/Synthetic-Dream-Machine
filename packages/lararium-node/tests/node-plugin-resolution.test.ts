@@ -3,9 +3,8 @@
  * exactly the bytes a node vessel reads via `readCasBlobFromFs`/`casDirForStorage`) and a REAL
  * Crossroads board doc holding the signed highlight offering — never the mesh package's own
  * reproduced combinator (`vessel-island-pool-plugin-resolution.test.ts`'s `makeResolver`, which
- * hashes with an identity stub). This module is the production contract BOTH node call sites
- * (`open-node-vessel.ts`'s daemon VM and its wiki island pool) import and call — the proof below
- * is the one proof neither call site can privately diverge from.
+ * hashes with an identity stub). The vessel calls it in ONE place
+ * (`open-node-vessel.ts`'s `recipePlugins`), which the daemon VM, each pool mount and the doors' engines ask.
  */
 import { describe, test, expect, beforeEach, afterEach } from "vitest";
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from "node:fs";
@@ -179,31 +178,18 @@ describe("★ M1 — the node resolver, driven over a real fs CAS and a real Cro
     if (verdict.ok) expect([...verdict.pluginCids].sort()).toEqual([grammarCid, shadowsCid].sort());
   });
 
-  test("★ MUTATION PROOF — both node call sites import and call THIS module's resolver, never a reproduced or inlined copy ★", () => {
-    // M1's whole point: ONE module both node paths import, so a mutation that drops one
-    // call site's recipe offerings (the R3 regression the episkopos measured) cannot hide behind
-    // a second, independently-maintained copy of the combinator. Reading the real source proves
-    // the wiring survives refactors that this unit alone cannot exercise (both paths need a live
-    // worker pool / daemon VM to drive end to end).
+  test("★ ONE CALL — the daemon's open, each pool mount and the daemon island's ask reach one resolution, handed the recipe whole ★", () => {
+    // A vessel's worker pool and daemon VM stand too heavy for this unit, so it reads the wiring off the source.
     const src = readFileSync(new URL("../src/open-node-vessel.ts", import.meta.url), "utf8");
-    const importsFromModule = /from\s+["']\.\/node-plugin-resolution\.js["']/.test(src);
-    const daemonCallSite = /resolveNodeIslandPluginCids\(\{[\s\S]{0,900}?\}\)/.exec(src);
-    // The pool hook must pass the caller's RECIPE PARAMETER ITSELF, as the shorthand `recipe,`
-    // property — never a reconstructed literal (`recipe: { wikiSlug: recipe.wikiSlug }`), which is
-    // exactly the R3 mutation the episkopos measured staying green at the mesh-test level: a
-    // rebuild that drops every field but wikiSlug (and so every wiki's offerings) still calls the
-    // SAME function, so only reading what's handed to it — not merely that it was called — proves
-    // the regression stays caught here.
-    const poolHookBody = /resolvePluginCids:\s*(?:async\s*)?\(recipe\)\s*=>\s*resolveNodeIslandPluginCids\(\{[\s\S]{0,900}?\}\)/.exec(src);
-    expect(importsFromModule, "open-node-vessel.ts must import resolveNodeIslandPluginCids from node-plugin-resolution.js").toBe(true);
-    expect(daemonCallSite, "the daemon VM boot must call resolveNodeIslandPluginCids").not.toBeNull();
-    expect(poolHookBody, "the island pool's resolvePluginCids hook must call resolveNodeIslandPluginCids").not.toBeNull();
-    expect(poolHookBody?.[0] ?? "", "the pool hook must hand the resolver the caller's own recipe, never a rebuilt one that can silently drop fields").toMatch(/\brecipe,/);
-    // THE FLIP (3c): both call sites hand the resolver the floor the mount stands on.
-    expect(poolHookBody?.[0] ?? "", "the pool hook must hand the resolver the floor it stands on").toMatch(/floorCid:\s*await (?:followImageSeed\(\)\.then\(\(\) => )?vesselMountFloorCid\(/);
-    expect(daemonCallSite?.[0] ?? "", "the daemon VM must hand the resolver the floor it stands on").toMatch(/floorCid:\s*await (?:followImageSeed\(\)\.then\(\(\) => )?vesselMountFloorCid\(/);
-    // Exactly TWO call sites — a third would mean a NEW path grew its own resolution again.
-    const callCount = (src.match(/resolveNodeIslandPluginCids\(/g) ?? []).length;
-    expect(callCount).toBe(2);
+    // A second call would mean a path grew a resolution of its own.
+    expect(src.match(/resolveNodeIslandPluginCids\(/g)).toHaveLength(1);
+    const call = /resolveNodeIslandPluginCids\(\{[\s\S]*?\n {6}\}\)/.exec(src)?.[0] ?? "";
+    // The caller's own recipe rides as it came: a rebuilt literal would drop the fields it forgot, offerings among them.
+    expect(call).toMatch(/^\s*recipe,$/m);
+    expect(call).toMatch(/^\s*floorCid,$/m);
+    expect(src).toMatch(/const floorCid = await followImageSeed\(\)\.then\(\(\) => vesselMountFloorCid\(/);
+    expect(src, "the daemon's open").toMatch(/resolvePlugins: \(\) => recipePlugins\(/);
+    expect(src, "each mount").toMatch(/resolvePluginCids: \(recipe\) => recipePlugins\(recipe\)/);
+    expect(src, "the daemon island's ask").toMatch(/plugins: \(recipe\) => recipePlugins\(recipe\)/);
   });
 });

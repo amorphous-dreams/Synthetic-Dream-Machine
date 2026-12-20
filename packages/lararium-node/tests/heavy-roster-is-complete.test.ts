@@ -140,7 +140,7 @@ const EXCLUDED_BY_DESIGN: Record<string, string> = {
     "CI's `node` e2e shard (`vitest.e2e.config.ts`, `tests/e2e/**/*.test.ts`).",
   "tests/e2e/forge-runs-its-passes.test.ts":
     "excluded from `main`, absent from `heavy` — two full `openNodeVessel` boots over a founded, lit root with a minted `forge` wiki: " +
-    "facts laid through the door land the raise page and a bench proposal in the forge's own engine. Runs in CI's `node` e2e shard " +
+    "facts laid through the door land the raise page and a bench proposal in the forge's own engine, and its mount and a door list one plugin set. Runs in CI's `node` e2e shard " +
     "(`vitest.e2e.config.ts`, `tests/e2e/**/*.test.ts`).",
 };
 
