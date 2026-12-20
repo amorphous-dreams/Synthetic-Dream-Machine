@@ -15,7 +15,8 @@
  * ever blocks a compaction.
  */
 import { linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { envValue, hookHouseRoot, surfaceText } from "./lares-house-root.mjs";
 import { OWED_READ, TERM_GRACE_MS, observation, observeArgv, spawnRead } from "./lares-wake-core.mjs";
@@ -88,23 +89,35 @@ export function summonedEnv(input, env, readArm) {
 export const armWakePathOf = (dir, agentId) => (dir !== null && typeof agentId === "string" && SESSION.test(agentId) ? join(dir, `arm-${agentId}.json`) : null);
 /** The arm's record path under the house's state dir (`stateDirOf`). */
 export const armWakePath = (agentId, env = process.env) => armWakePathOf(stateDirOf(env, surfaceText(env)), agentId);
-/** The word an arm's record holds, or null. */
-export function readArmWake(path) {
+/** Where an arm's record rests when the house's run dir cannot take it (a forge body's `/lar` stands root-owned, so `<root>/run`
+ *  never forms): the body's own scratch, as the ewer's cursor rests. The record outlives one hook process and no longer. */
+const armScratchOf = (path, tmp = tmpdir()) => join(tmp, "lares-familiar", basename(path));
+/** The word an arm's record holds, or null: the house's run dir first, then the body's scratch. */
+export function readArmWake(path, tmp = tmpdir()) {
   if (path === null) return null;
-  try { const w = JSON.parse(readFileSync(path, "utf8"))?.summoned; return typeof w === "string" && w !== "" ? w : null; } catch { return null; }
+  for (const at of [path, armScratchOf(path, tmp)]) {
+    try { const w = JSON.parse(readFileSync(at, "utf8"))?.summoned; if (typeof w === "string" && w !== "") return w; } catch { /* the next place */ }
+  }
+  return null;
 }
-/** Lay an arm's record (temp, then rename). */
-export function writeArmWake(path, word) {
+/** Lay an arm's record (temp, then rename): the house's run dir, else the body's scratch where that dir cannot form. */
+export function writeArmWake(path, word, tmp = tmpdir()) {
   if (path === null) return;
-  try {
-    mkdirSync(dirname(path), { recursive: true });
-    const temp = `${path}.${process.pid}.tmp`;
-    writeFileSync(temp, `${JSON.stringify({ summoned: word })}\n`);
-    renameSync(temp, path);
-  } catch { /* an arm whose record cannot land hears nothing; its hand still breathes */ }
+  for (const at of [path, armScratchOf(path, tmp)]) {
+    try {
+      mkdirSync(dirname(at), { recursive: true });
+      const temp = `${at}.${process.pid}.tmp`;
+      writeFileSync(temp, `${JSON.stringify({ summoned: word })}\n`);
+      renameSync(temp, at);
+      return;
+    } catch { /* the next place; an arm whose record lands nowhere hears nothing, its hand still breathes */ }
+  }
 }
-/** Burn an arm's record once its stop hummed. */
-export function burnArmWake(path) { if (path !== null) try { rmSync(path, { force: true }); } catch { /* already gone */ } }
+/** Burn an arm's record once its stop hummed, in both places. */
+export function burnArmWake(path, tmp = tmpdir()) {
+  if (path === null) return;
+  for (const at of [path, armScratchOf(path, tmp)]) try { rmSync(at, { force: true }); } catch { /* already gone */ }
+}
 /** The live reader `summonedEnv` takes. */
 export const liveArmWake = (env = process.env) => (agentId) => readArmWake(armWakePath(agentId, env));
 
