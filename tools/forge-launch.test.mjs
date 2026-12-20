@@ -946,6 +946,27 @@ test("a launch its child already ended reads closed even where its answer put ne
   deepStrictEqual(askOf(base)?.kind, "launch");
 });
 
+// No suite reads a live house: the launcher's card read answers dark here, one look, so the body starts on the bare line.
+const DARK_CARD = { read: async () => ({ error: new Error("dark"), stdout: "" }), looks: 1, pace: 0, sleep: async () => {} };
+
+test("the forge's launch hands the card its launcher read, whole, in the body's turn; the one-line ask is unchanged", async (t) => {
+  const { EventEmitter } = await import("node:events");
+  const bench = await mkdtemp(join(tmpdir(), "bench-card-"));
+  t.after(() => rm(bench, { recursive: true, force: true }));
+  const text = "! Waking card ~ ember\n\nthe orders, whole";
+  const lit = { read: async () => ({ error: null, stdout: `${JSON.stringify({ ok: true, data: { card: { uri: "lar:///ha.ka.ba/lares/templates/waking-card" }, text } })}\n` }), looks: 1, pace: 0, sleep: async () => {} };
+  let argv, env;
+  const spawn = (_bin, a, opts) => { argv = a; env = opts.env; const child = new EventEmitter(); child.pid = 78; child.unref = () => {}; queueMicrotask(() => child.emit("spawn")); return child; };
+  const prompt = wakeOf("ember", "north");
+  const result = await answer({ ...ask, prompt, branch: "bench/ember" }, (args, deps) => run(args, { ...deps, spawn, holdsDir: () => true, card: lit }), async () => ({ ok: true }), async () => bench, quiet);
+  equal(result.ok, true);
+  const turn = argv[argv.indexOf("-p") + 1];
+  ok(turn.includes(text), "the card rides the turn whole");
+  equal(turn.split("\n").at(-1), prompt, "the ask stays one line, last");
+  equal(env.LARES_CARD_HANDED, "1", "the launch marks the handed card beside LARES_SUMMONED");
+  ok(argv.some((a) => a === prompt) === false, "no second copy of the line rides alone");
+});
+
 // A body hummed silent (wake 63e98dd00b07d2ac): the launch found no log for a forge-cut bench, wired the child's stdout to /dev/null, and only the forge's own start mark landed. The bench's log takes the stream.
 test("a body in a forge-cut bench streams into its bench log, which closes on its exit", async (t) => {
   const { EventEmitter } = await import("node:events");
@@ -953,7 +974,7 @@ test("a body in a forge-cut bench streams into its bench log, which closes on it
   t.after(() => rm(bench, { recursive: true, force: true }));
   let child, stdio;
   const spawn = (_bin, _argv, opts) => { stdio = opts.stdio; child = new EventEmitter(); child.pid = 77; child.unref = () => {}; queueMicrotask(() => child.emit("spawn")); return child; };
-  const result = await answer({ ...ask, prompt: wakeOf("ember", "north"), branch: "bench/ember" }, (args, deps) => run(args, { ...deps, spawn, holdsDir: () => true }), async () => ({ ok: true }), async () => bench, quiet);
+  const result = await answer({ ...ask, prompt: wakeOf("ember", "north"), branch: "bench/ember" }, (args, deps) => run(args, { ...deps, spawn, holdsDir: () => true, card: DARK_CARD }), async () => ({ ok: true }), async () => bench, quiet);
   equal(result.ok, true);
   equal(typeof stdio[1], "number", "the body's stdout takes the bench log, never /dev/null");
   child.emit("exit", 0, null);

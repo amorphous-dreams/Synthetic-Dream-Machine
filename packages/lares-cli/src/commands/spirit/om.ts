@@ -11,7 +11,7 @@ import { faceNameOf } from "../../face-name.js";
 
 
 
-import { INSTANCE_ID, INTENT_PARAM, LINEAGE_FIELDS, intentAsk, intentHeadingOf, streamSeedOf, slotBody, slotMissing, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, omText, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
+import { INSTANCE_ID, INTENT_PARAM, LINEAGE_FIELDS, intentAsk, intentHeadingOf, streamSeedOf, slotBody, slotMissing, PRECOMPACT_CARD_CHARS, SLUG_CHARS, SPIRIT_RECIPE, SPIRIT_SOURCES, SpiritRefusal, TRUE_UP_EVERY, OM_CAP_CHARS, advisoryLine, attentionLines, attentionTitles, carryFilter, carryTiddlers, digestOf, namesTitleIn, spiritIdOf, omText, rawSlug, shq, slotDigest, starterText, testimonyLines, titleSlug, cardField, type SpiritCarry, type SpiritRecord, type SpiritTiddler, type SpiritSource } from "@lararium/mesh/spirit-shrine";
 
 import { summonedStreamRef } from "../../summoned-stream.js";
 import { INTENT_SLOT, KULANA_SLOT, STACK_SLOT, profilesOf, streamTitleOf, stackBody, stackLine, stackOf } from "@lararium/mesh/spirit-stack";
@@ -37,6 +37,12 @@ type Record_ = SpiritRecord;
 type Carry = SpiritCarry;
 type Entry = SpiritTiddler;
 type Hearing = { readonly stream: string; readonly fresh: readonly unknown[]; readonly inbox: ReadonlyArray<{ readonly title: string; readonly from: string; readonly note: string }>; readonly lines: readonly string[] };
+/**
+ * THE PREVIEW (mu=pentacle, the house's one preview word): the wake reads the card as it would render and lands nothing: no spirit-id
+ * mint, no wires, no seeded stream, no founded shrine, no `om` mark. A launcher reads the card this way before it starts the body,
+ * so the stream's own `om` still comes from the living mind. Pure over the args.
+ */
+const previews = (args: ParsedArgs): boolean => wordOf(args.options["mu"]) === "pentacle";
 /** Where no canon card renders, a summoned wake still names its stream and the read that answers it. */
 const streamFallback = (stream: WakingStream, why: string): string => `your stream: ${stream.at} (no waking card rendered: ${why}; read it whole: lares get title=${shq(stream.at)})`;
 
@@ -58,6 +64,7 @@ const { fieldsOf, petOf, resolveRecord, foundedRecord, summonCtx, openCluesLine,
  */
 async function intentHeld(args: ParsedArgs, ctx: C, found: Record_ | null, pet: string, named: string | null, snapshotIntent?: Awaited<ReturnType<typeof readSlot>>): Promise<{ rec: Record_; heading: string; intent?: Awaited<ReturnType<typeof readSlot>> }> {
   if (found === null) {
+    if (previews(args)) throw new SpiritRefusal("spirit-preview-writes", `spirit-preview-writes: no shrine answers ${pet}, and founding one lands a record; a mu=pentacle preview lands nothing, so nothing woke.`, 4);
     const rec = await foundedRecord(args, ctx, "om", pet, named);
     return { rec, heading: intentHeadingOf((await readSlot(args, "om", rec, INTENT_SLOT))?.body) ?? pet };
   }
@@ -66,6 +73,7 @@ async function intentHeld(args: ParsedArgs, ctx: C, found: Record_ | null, pet: 
   const asked = intentAsk(pet, slot?.body ?? null, named, true);
   if (asked.act === "read") return { rec: found, heading: intentHeadingOf(slot!.body)!, intent: slot };
   if (slot === null) throw slotMissing(found, INTENT_SLOT);
+  if (previews(args)) throw new SpiritRefusal("spirit-preview-writes", `spirit-preview-writes: ${pet}'s #/intent stands blank, and seeding it lands words; a mu=pentacle preview lands nothing, so nothing woke.`, 4);
   await mergeSlot(args, found, INTENT_SLOT, { words: asked.words, base: null, who: pet });
   return { rec: found, heading: intentHeadingOf(asked.words)! };
 }
@@ -167,6 +175,8 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   // A SUMMONED STREAM WAKES ON ITS STREAM (`stream=<shrine>/<stream>`; wake.speaks.the-nouns): the shrine reads live, no pin held,
   // and the wake this process woke under names its act; their unfold leads the wake. A bearing's stream wakes the same road once
   // the intent gate below seeds it.
+  const preview = previews(args);
+  if (preview && bearing !== null) throw new DoorUsage("mu=pentacle previews a stream's wake alone: name it outright, `lares spirit om <pet> stream=<address> mu=pentacle` (a bearing= om seeds its stream)");
   let summoned = bearing === null ? await shrineWake(args, summonCtx(args, ctx), given) : null;
   const ask = foldAsk(args, "measure");
   const sourceWord = wordOf(args.options["source"]) ?? "startup";
@@ -232,7 +242,7 @@ async function om(args: ParsedArgs, ctx: C): Promise<number> {
   openOwed();
   let key: string, owedStamps: string[];
   try {
-    key = await keyOf(args, "om", rec);
+    key = preview ? rec.id ?? spiritIdOf(rec.uri, rec.base) : await keyOf(args, "om", rec);
   } finally { owedStamps = closeOwed(); }
   const owedTestimony = owedStamps.map((line) => `This wake's own stamp waits unsealed (the card below reads whole): ${line}`);
   // THE STACK: what this spirit holds, cap by cap, and the profiles those caps sign (a seat address signs its own).
