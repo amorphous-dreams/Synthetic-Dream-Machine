@@ -7,6 +7,7 @@
 import type { AutomergeUrl, Repo } from "@automerge/automerge-repo";
 import { getHistory, type Doc } from "@automerge/automerge";
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 import { PROMOTE_ACT_DOMAIN } from "./domains.js";
@@ -145,3 +146,5 @@ export function promoteBoardMint(projection: { readonly planes: Readonly<Record<
  if (url === null) throw new KapaeRefused("promote-mint-outside-founding", "the face's founding act pins the board");
  return url;
 }
+
+export async function landPromoteAct(board: Landing<LarDoc>, act: SignedPromoteAct): Promise<void> { await landOn(board, (draft) => writePromoteAct(draft, act)); }

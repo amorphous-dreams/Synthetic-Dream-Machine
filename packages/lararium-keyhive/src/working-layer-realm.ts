@@ -39,13 +39,13 @@ import { REALM_ADMISSION_ACT, REALM_STATE_ROLL_ACT } from "@lararium/mesh/conten
 import {
   dropWorkingLayer,
   ledgerWorkingLayerRealms,
-  noteWorkingLayerRemoval,
+  landWorkingLayerLeft,
   noteWorkingLayer,
   noteWorkingLayerKey,
   privateCabalRealmId,
   requireWorkingLayerShareable,
   noteWorkingLayerSeat,
-  dropWorkingLayerSeat,
+  landWorkingLayerSeat,
   workingLayerKeyDocs,
   workingLayerSeats,
   WorkingLayerRefusal,
@@ -284,14 +284,14 @@ export async function projectWorkingLayerRoster(
   const held: string[] = [];
   for (const [face, agentHex] of all) {
     const seated = rosterDoc !== null && await provider.seatedInDoc(agentHex, rosterDoc);
-    if (seated) { held.push(face); ledger.change((d) => noteWorkingLayerSeat(d, realmId, slug, face, agentHex)); }
+    if (seated) { held.push(face); await landWorkingLayerSeat(ledger, realmId, slug, face, agentHex); }
     else if (opts.notesRemovals === true && noted.has(face)) {
       // A SEAT THE LEDGER HELD LEFT: its entry drops, and ONE removal entry names the act the working layer's content-key roll answers
       // (the rest seals for the roster), so a revoke always rotates the working layer's key.
       const was = noted.get(face)!;
-      ledger.change((d) => { dropWorkingLayerSeat(d, realmId, slug, face); noteWorkingLayerRemoval(d, realmId, slug, face, was); });
+      await landWorkingLayerLeft(ledger, realmId, slug, face, was);
     }
-    else ledger.change((d) => dropWorkingLayerSeat(d, realmId, slug, face));
+    else await landWorkingLayerLeft(ledger, realmId, slug, face);
   }
   return held.sort();
 }

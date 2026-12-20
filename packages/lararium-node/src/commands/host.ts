@@ -29,7 +29,7 @@ import { hostingFaceHolding } from "../hosting-face.js";
 import type { Repo } from "@automerge/automerge-repo";
 import { hostingDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import {
-  writeHostingAct,
+  landHosting,
   hostingActsFromBoard,
   hostingActCid,
   mintHostToken,
@@ -69,7 +69,7 @@ export async function landHostingActs(opts: { readonly nexusAid: string; readonl
   const standing = new Set(hostingActsFromBoard(handle.doc()).map(hostingActCid));
   const owed = [state.previous, state.current].filter((act): act is HostingAct => act !== null && !standing.has(hostingActCid(act)));
   if (owed.length === 0) return 0;
-  handle.change((d) => { for (const act of owed) writeHostingAct(d, act); });
+  await landHosting(handle, owed);
   await opts.repo.flush();
   return owed.length;
 }
@@ -181,7 +181,7 @@ export async function runHostRoll(opts: {
       if (err instanceof HostingStateMoved) throw new HostRefusal(err.message);
       throw err;
     });
-    handle.change((d) => writeHostingAct(d, rolled.act));
+    await landHosting(handle, [rolled.act]);
     await repo.flush();
     return rolled;
   };

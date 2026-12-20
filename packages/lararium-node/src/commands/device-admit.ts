@@ -435,7 +435,7 @@ export async function runDeviceAdmit(opts: DeviceAdmitOptions): Promise<DeviceAd
     throw new DeviceAdmitTagRefused(error.refusal, error.detail);
   });
   const payload = seat.payload;
-  if (seat.appended.length) appendPersonaActs(personaHandle, [...seat.appended]);
+  if (seat.appended.length) await appendPersonaActs(personaHandle, [...seat.appended]);
 
   // THE PIN NAMES THE DIAL (hearth-dial-pin.ts): the hearth's full sovereign sync pin at the Nexus its own sync gate
   // STANDS at (`stoodSovereignPin`: the primary charter's AID, the hearth's true name above), never the island standing's

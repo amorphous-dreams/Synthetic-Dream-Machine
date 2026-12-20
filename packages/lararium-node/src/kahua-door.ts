@@ -39,7 +39,7 @@ import {
   signKahuaCarry,
   signKahuaLift,
   signKahuaWithdraw,
-  writeKahuaAct,
+  landKahuaAct,
   type KahuaItem,
   type KahuaRevision,
   type KahuaSource,
@@ -208,7 +208,7 @@ export function kahuaDoor(ports: KahuaDoorPorts) {
     if (!read.ok) throw new KahuaRefused(`kahua-act-refused: ${read.refusal}`);
     const handle = await stage();
     // THE STAGE TAKES THE READER'S OWN ACT (its signed parts alone), never the record the caller handed in.
-    handle.change((d) => writeKahuaAct(d, read.act));
+    await landKahuaAct(handle, read.act);
     return read.cid;
   };
   /** The signer a hand act names: the root's public key (terms) or the signed record's signer (land), each under the CURRENT grant. */

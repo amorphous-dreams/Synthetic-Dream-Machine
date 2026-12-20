@@ -217,8 +217,11 @@ export async function admitAgentEntry(ports: FaceIntentAdmissionPorts, raw: unkn
         // Every async acquisition runs first: the async-sourced answers under their witnesses, then the ring's durable entry.
         await acquireAuthority(ports);
         if (ports.relayAdmits && (await ports.relayAdmits()) !== true) return { status: "refused", refusal: "face-off" };
-        // THE COMMIT TURN: from here to the append nothing awaits. Every authority input reads live (the chain, the roster, the
-        // records), or through a witness checked against the live documents (a moved witness re-acquires, never acts).
+        // THE COMMIT TURN: from here to the change itself nothing awaits. Every authority input reads live (the chain, the roster, the
+        // records), or through a witness checked against the live documents (a moved witness re-acquires, never acts). After the
+        // change, `admissionQueues` keeps one admission at a time per plane in this process, and the entry and its receipt sit under
+        // keys made from their own contents, so a second landing writes the same words; an authority that moves between the last
+        // read and the append opens the gap a merge from another device opens today, and the receipt carries the heads it judged by.
         if (ports.relayStands && !ports.relayStands()) return { status: "refused", refusal: "face-off" };
         if (!witnessHolds()) continue;
         const fresh = readIntentNow(ports);

@@ -33,7 +33,7 @@ async function fixture() {
     rootCommitment: faceRootCommitment(did), epoch: 0, planes, deviceKey: rootKey, edgeDigest: "edge", vesselTag: await testVesselTag(1, group, rootKey) }, signer);
   const anchor = mintFaceAnchor({ personaGroup: group, personaKelPrefix: inception.prefix,
     personaRootDid: did, edge: {}, leaseEpoch: 0 });
-  appendPersonaActs(handle, log);
+  await appendPersonaActs(handle, log);
   const records = () => readFacePersonaRecords(repo, { personaUrl: planes.persona, group });
   const proof = async (deviceKey: string, named = planes, carried?: readonly unknown[]) =>
     proveFaceFromLog({ records: carried ?? await records(), chain, group, anchor, deviceKey, planes: named });
