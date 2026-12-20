@@ -10,12 +10,13 @@ import { fileURLToPath } from 'node:url';
 // An exit line other than `code=0 signal=none` names a FAILED breath (`failed`, its own words): the reaper keeps that bench, since
 // its log holds the body's only testimony (memory/forge/owed/reaper-burns-failed-body-testimony).
 export function bodyEvidence(texts, alive) {
-  const evidence = { live: false, closed: false };
+  // `starts` counts every body the logs name: a bench reused for a second body reads its first one's lines too.
+  const evidence = { live: false, closed: false, starts: 0 };
   for (const text of texts) {
     const started = new Map();
     for (const line of text.split('\n')) {
       const start = /^== body start (\S+) .*pid=(\d+)/.exec(line);
-      if (start) started.set(start[1], Number(start[2]));
+      if (start) { started.set(start[1], Number(start[2])); evidence.starts++; }
       const exit = /^== body exit (\S+)(?: (code=\S+ signal=\S+))?/.exec(line);
       if (exit) {
         started.delete(exit[1]); evidence.closed = true;

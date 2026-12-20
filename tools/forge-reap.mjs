@@ -248,6 +248,9 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
       if (result[0] === 'reap') {
         // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.
         await lock(repo, async () => {
+          // The fact read before this lock: a launch that took the bench up since then holds it now.
+          const now = bench(tree.worktree);
+          if (now.live || held(tree.worktree, now)) throw new Error('a launch took the bench up while the sweep read');
           git(['worktree', 'remove', '--force', tree.worktree], repo);
           try { git(['worktree', 'prune', '--expire=never'], repo); }
           catch (e) { result[1] += `; prune failed: ${e.message.replace(/\s+/g, ' ')}`; }
