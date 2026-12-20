@@ -5,10 +5,15 @@ import type { ParsedArgs } from "../../parse-args.js";
 import { DoorUsage } from "../door-call.js";
 import { SpiritRefusal } from "@lararium/mesh/spirit-shrine";
 
+/** An owed answer from a locked home face, carrying the id the house queued the write under. */
+export class OwedHome extends SpiritRefusal {
+  constructor(readonly id: string) { super("owed", `owed: the home face has the write queued under ${id}; it will cross when that face lights.`, 6); }
+}
+
 /** A face leave has its own receipt shape; preserve its id and never report an owed leave as lost. */
 export function homeReceipt(output: Record<string, unknown>): Record<string, unknown> {
   if (output["status"] === "owed" && typeof output["id"] === "string") {
-    throw new SpiritRefusal("owed", `owed: the home face has the write queued under ${output["id"]}; it will cross when that face lights.`, 6);
+    throw new OwedHome(output["id"]);
   }
   if (output["status"] === "landed" && typeof output["id"] === "string" && output["decision"] === undefined) return { ...output, decision: "put" };
   return output;

@@ -308,6 +308,31 @@ describe("a breath returns to its named home face", () => {
       expect(error(r).message).toContain("votum-hum");
     } finally { vi.unstubAllEnvs(); }
   });
+  test("a hum to a locked home queues the words and the end mark, naming both ids", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    stage();
+    const base = h.answer;
+    let queued = 0;
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter") return { entries: [] };
+      if (verb === "tiddler-get" && args["recipe"] === "forge") return { tiddler: null };
+      if (String(args["title"]).startsWith("home-face:lar:///")) return verb === "tiddler-put" ? { status: "owed", id: `votum-${++queued}` } : { refuse: "face-not-open: home locked" };
+      return base(verb, args);
+    };
+    try {
+      const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
+      expect(error(r).code).toBe("owed");
+      expect(error(r).message).toContain("votum-1");
+      expect(error(r).message).toContain("votum-2");
+      expect(error(r).message).not.toMatch(/lost/);
+      const puts = h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith("home-face:lar:///"));
+      expect(puts).toHaveLength(2);
+      const mark = puts[1]!.args;
+      expect(mark["base"]).toBeUndefined();
+      expect((mark["fields"] as Record<string, string>)["breath"]).toBe("hum");
+      expect(typeof (mark["fields"] as Record<string, string>)["returned"]).toBe("string");
+    } finally { vi.unstubAllEnvs(); }
+  });
   test("a compaction lands when the home carry list refuses and names the unread lineage", async () => {
     stage();
     const base = h.answer;
