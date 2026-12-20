@@ -23,7 +23,7 @@ import {
   makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor, makePruneStaleReactor,
   makeMemeGetReactor, makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
   makeWikiFilterReactor, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeFilterWatchReactor,
-  makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, makeMsgReactor, MSG_CALL_SEATS,
+  makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, foldedDoorArgs, makeMsgReactor, MSG_CALL_SEATS,
   ddateVerb, makeForgeAshListReactor, FORGE_CALL_SEATS,
   makeWardAlertReactor, fileWardRefusal, makeIngestAlertRail,
   makeAddBagReactor, makeRemoveBagReactor, makeCompactBagReactor, makeRotateRecipeReactor, makeRestampBagTierReactor,
@@ -1558,6 +1558,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: ctx.faceCatalogUrl ?? null, floorUrl: ctx.floorUrl,
         slotDocUrl: async (slug, kind, opts) => (await slotDocsOf(ctx).slotDoc(slug, kind, opts))?.url ?? null,
         systemCanonUrl: realmCanonUrlOf(ctx),
+      }, async (args, vctx) => {
+        const title = args["tiddler"];
+        if (typeof title !== "string") return args;
+        const folded = await foldedDoorArgs({ tw5: ctx.tw5 }, "where", { title }, vctx);
+        return { ...args, tiddler: String(folded["title"] ?? title) };
       }));
       registry.register("resolve",    makeResolveReactor(ctx.composite));
       registry.register("canon-layer", makeCanonLayerReactor(ctx.composite));

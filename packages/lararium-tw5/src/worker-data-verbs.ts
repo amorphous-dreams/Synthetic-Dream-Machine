@@ -32,7 +32,7 @@ import { plainEntries, plainField, storedDeleted } from "@lararium/mesh/stored-v
 import { houseCanonBagsSeated } from "@lararium/mesh/kahu-canon-reach";
 import { houseCanonUrl, resolveHouseCanon } from "@lararium/mesh/house-canon-doc";
 import { HOME_WIKI_TITLE, readHomeWikiSlug } from "./home-wiki.js";
-import type { VerbReactor } from "./verb-dispatcher.js";
+import type { VerbReactor, VerbContext } from "./verb-dispatcher.js";
 import { findOrThrow, makeCatalogAccessor, type CatalogAccessor } from "./catalog-accessor.js";
 import type { IngestAlert } from "./action-handler.js";
 
@@ -99,8 +99,10 @@ export const makeRegisterColdReactor = (post: ResidencyOpPost): VerbReactor => r
  *  universe (no global now). Cascade-`primaryBag` only means something inside a
  *  recipe — it lives in `resolve`, recipe-scoped; here `primaryBag` is just the
  *  first holder found (membership convenience, not a cascade verdict). */
-export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReach): VerbReactor {
-  return async (args) => {
+export function makeWhereReactor(composite: CompositeStore, reach?: RegistryReach, foldTitle?: (args: Readonly<Record<string, unknown>>, ctx: VerbContext) => Promise<Readonly<Record<string, unknown>>>): VerbReactor {
+  return async (rawArgs, ctx) => {
+    // AN ADDRESS READS AS ITS TITLE: `lar://<wiki>/<path>` folds through the one address fold to the hostless title this registry holds.
+    const args = foldTitle === undefined ? rawArgs : await foldTitle(rawArgs, ctx);
     const tiddler = typeof args["tiddler"] === "string" ? args["tiddler"] : "";
     if (!tiddler) throw new Error("args.tiddler is required");
     // Fast base: the mounted composite (cascade order preserved here).
