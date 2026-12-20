@@ -20,7 +20,7 @@
 
 import type { WardCredential } from "../ward-credential.js";
 import { existsSync } from "fs";
-import { type AutomergeUrl, type DocHandle, type Repo } from "@automerge/automerge-repo";
+import type { AutomergeUrl, DocHandle, Repo } from "@lararium/mesh/automerge";
 import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { personaBagIdFor } from "@lararium/mesh/persona-scope";
 import { personaKelBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";

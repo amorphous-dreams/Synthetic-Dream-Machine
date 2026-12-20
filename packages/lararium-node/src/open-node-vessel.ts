@@ -62,7 +62,7 @@ import { seatMintCensus, capMintsUnpointed } from "@lararium/mesh/mint-census";
 import { wikiIslandWithholds, vesselDocBags, type WikiIslandMount } from "@lararium/mesh/wiki-island-reach";
 import { namesTw5Docs, refuseTw5DocsWrite } from "@lararium/mesh/tw5-docs-name";
 import { houseCanonIsHousehold } from "@lararium/mesh/kahu-canon-reach";
-import * as A from "@automerge/automerge";
+import { automergeFree, automergeInit, automergeSave, type AutomergeDoc } from "@lararium/mesh/automerge";
 import { watchCallTouches, type CallTouches } from "@lararium/mesh/call-touches";
 import { awaitCallHeads, type HeadsEnded } from "./call-heads.js";
 import { seatNodeCallScope } from "./node-call-scope.js";
@@ -90,7 +90,8 @@ import { basename, dirname, join, relative, resolve as resolvePath, sep } from "
 import type { Server }                  from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import type { DocHandle, AutomergeUrl, DocumentId, PeerId } from "@automerge/automerge-repo";
-import { Repo, interpretAsDocumentId }  from "@automerge/automerge-repo";
+import { Repo }                         from "@automerge/automerge-repo";
+import { interpretAsDocumentId }         from "@lararium/mesh/automerge-repo";
 import { nodeFateStorage } from "./vessel-fate-storage.js";
 import { claimStore, type StoreClaim } from "./owned-store.js";
 import { NodeWSServerAdapter }          from "@automerge/automerge-repo-network-websocket";
@@ -1455,7 +1456,7 @@ async function prepareNodeBootOn(
   const docStorePort = docStorePortCell(async (bagId) => {
     const documentId = sealedDocOf(bagId);
     const handle = documentId ? (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId] : undefined;
-    return handle?.isReady() ? A.save(handle.doc() as A.Doc<unknown>) : null;
+    return handle?.isReady() ? automergeSave(handle.doc() as AutomergeDoc<unknown>) : null;
   }, {
     onSlot: onSlotNamed,
     // THE ISLAND'S DOOR STANDS (`docstore:answering`): the map re-reads and the standing session's waiting saves seal, once.
@@ -1881,7 +1882,7 @@ async function prepareNodeBootOn(
     storage: compactingStorage(wire.storage, {
       liveDoc: (documentId) => {
         const handle = (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId];
-        return handle?.isReady() ? handle.doc() as A.Doc<unknown> : null;
+        return handle?.isReady() ? handle.doc() as AutomergeDoc<unknown> : null;
       },
       onFault: (documentId, error) => console.warn(`[lararium] compaction of ${documentId} faulted; its chunks stay at rest: ${error instanceof Error ? error.message : String(error)}`),
     }),
@@ -1985,9 +1986,9 @@ async function prepareNodeBootOn(
   // since its previous high water; the ledger names what raised it between (other loads, saves, folds, the sealed road's side
   // reads), act by act, and `bag-load-measure` reads it. One per isolate: a ledger already seated keeps its seat.
   // Between the acts, each engine call that grows the memory names itself and its callers.
-  const stepProbe = A.init<unknown>();
+  const stepProbe = automergeInit<unknown>();
   seatEngineStepWatch(stepProbe, (line) => console.warn(`[lararium] ${line}`));
-  A.free(stepProbe);
+  automergeFree(stepProbe);
   markRepoStorageActs(repo);
   const loadBill = loadBillBook({ place: billPlace, log: (line) => console.warn(line) });
   // THE BOOT METER (`watchDocumentLoads`): a load pays for its document's whole history at its peak, and the heaviest load sets

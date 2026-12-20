@@ -26,7 +26,13 @@
 # `new Repo(`, read PER FILE because two files may alias it differently. A file that imports no such
 # binding falls back to the literal `Repo`, so a planted `new Repo(` with no import still counts.
 #
-# Exit 0 = exactly the two named sites, and no other. Exit 1 = named, every site found, with the two
+# ── THE ENGINE ENTERS BY MESH ──────────────────────────────────────────────────────────────────────
+# The same scan reads who takes `@automerge/*` by VALUE outside `packages/lararium-mesh`. Mesh lends the engine's names at
+# `@lararium/mesh/automerge` and the Repo library's at `@lararium/mesh/automerge-repo`; a file that goes around them reads red
+# unless LAWFUL_ENGINE names it with its reason (a platform's own adapter, a vessel's own Repo, a probe that must load the
+# engine alone). A type-only import erases at the build and never counts.
+#
+# Exit 0 = exactly the two named sites and no other, and no engine import outside its lawful files. Exit 1 = named, every site found, with the two
 # lawful ones marked and every other flagged as the drift this witness exists to catch.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -105,6 +111,43 @@ for name, why in LAWFUL.items():
 
 if total != len(LAWFUL):
     print(f"[direct-repo] expected exactly {len(LAWFUL)} site(s) total, found {total}")
+    status = 1
+
+LAWFUL_ENGINE = {
+    "lararium-node/src/open-node-vessel.ts":        "the standing vessel's own Repo and its websocket adapter",
+    "lararium-node/src/owned-store.ts":             "the direct holder's own Repo",
+    "lararium-node/src/durable-storage-adapter.ts": "node's storage adapter",
+    "lararium-node/src/doc-load-probe.ts":          "a probe that weighs the engine alone",
+    "lararium-node/src/doc-load-probe-child.ts":    "a probe child that loads the engine alone",
+    "lararium-browser/src/open-browser-vessel.ts":  "the browser vessel's own Repo",
+    "lararium-browser/src/strict-idb-adapter.ts":   "the browser's storage adapter",
+}
+FROM = re.compile(r"""^[ \t]*(?:import|export)\s+(?!type\b)([^;"']*?)\s*from\s*["']@automerge/[^"']+["']""", re.MULTILINE)
+BARE = re.compile(r"""^[ \t]*import\s*["']@automerge/|\bimport\(\s*["']@automerge/""", re.MULTILINE)
+
+def takes_value(code: str) -> bool:
+    if BARE.search(code):
+        return True
+    for m in FROM.finditer(code):
+        names = re.match(r"^\{([\s\S]*)\}$", m.group(1).strip())
+        if names is None or any(n.strip() and not re.match(r"type\s", n.strip()) for n in names.group(1).split(",")):
+            return True
+    return False
+
+around = []
+for pkg in sorted((root / "packages").iterdir()):
+    src = pkg / "src"
+    if pkg.name == "lararium-mesh" or not src.is_dir():
+        continue
+    for path in sorted([*src.rglob("*.ts"), *src.rglob("*.tsx")]):
+        name = f"{pkg.name}/src/{path.relative_to(src).as_posix()}"
+        if path.name.endswith(".test.ts") or ".generated." in path.name or name in LAWFUL_ENGINE:
+            continue
+        if takes_value(strip_comments(path.read_text(encoding="utf8"))):
+            around.append(name)
+print(f"[direct-repo] {len(around)} file(s) outside mesh take @automerge/* by value beyond the {len(LAWFUL_ENGINE)} lawful ones")
+for name in around:
+    print(f"  AROUND  {name} — take the name from @lararium/mesh/automerge or @lararium/mesh/automerge-repo")
     status = 1
 
 sys.exit(status)

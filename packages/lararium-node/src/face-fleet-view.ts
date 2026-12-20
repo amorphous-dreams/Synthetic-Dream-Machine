@@ -30,7 +30,7 @@
  * Canon: lar:///ha.ka.ba/lares/docs/stable-founding-road#/rulings ("Sharing after the gate");
  *        lar:///ha.ka.ba/lares/api/pono/session-contract#/the-document-view
  */
-import { interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@automerge/automerge-repo";
+import { interpretAsDocumentId, type AutomergeUrl, type DocumentId, type PeerId } from "@lararium/mesh/automerge-repo";
 import { KAHUA_BAG } from "@lararium/mesh/wiki-recipe";
 import { SessionDocumentView, type DocumentFacet, type SessionDocumentFacets } from "@lararium/mesh/session-document-view-door";
 import { isFaceScopedBag } from "@lararium/mesh/persona-scope";
