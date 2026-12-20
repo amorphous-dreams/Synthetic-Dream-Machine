@@ -11,7 +11,7 @@
  */
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
-import { decodeHeads } from "@automerge/automerge-repo";
+import { decodeHeads } from "@lararium/mesh/automerge-repo";
 import { islandHeadsAsker } from "./heads-rest.js";
 import { storeIsRetired } from "@lararium/mesh/effect-record";
 import { existsSync, realpathSync } from "node:fs";

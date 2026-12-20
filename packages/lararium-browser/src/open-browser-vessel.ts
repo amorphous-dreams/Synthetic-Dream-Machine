@@ -50,7 +50,7 @@ import { openBrowserSecretHome, standBrowserSecretHome } from "./browser-secret-
 import { standBrowserFloorKey } from "./browser-floor-key.js";
 import { browserSeatKept, type SeatVerifyGround } from "./browser-fleet-seat.js";   // leaf-fleet (Leaf-Finisher)
 import { keepBrowserVeilLift } from "./browser-veil-lift.js";
-import * as A from "@automerge/automerge";
+import { automergeSave, type AutomergeDoc } from "@lararium/mesh/automerge";
 import type { DocHandle, AutomergeUrl, PeerId } from "@automerge/automerge-repo";
 import { emptyLarDoc, ENGINE_CORE_ID, tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
@@ -977,7 +977,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   const docStorePort = docStorePortCell(async (bagId) => {
     const documentId = sealedMap.docOf(bagId);
     const handle = documentId ? (repo.handles as Record<string, { isReady(): boolean; doc(): unknown } | undefined>)[documentId] : undefined;
-    return handle?.isReady() ? A.save(handle.doc() as A.Doc<unknown>) : null;
+    return handle?.isReady() ? automergeSave(handle.doc() as AutomergeDoc<unknown>) : null;
   }, {
     onSlot: (bagId, documentId, floor, lifted) => {
       // THE LIFT CARRIED A FLOOR WIKI'S CANON IN PLACE (the node's one order, Ruling 2): the document leaves the vessel's

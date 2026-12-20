@@ -46,7 +46,7 @@ import { nexusAidOf, nexusCadenceOf } from "@lararium/mesh/nexus-seal-seed";
 import { floorGenesisDocUrl } from "@lararium/mesh/genesis-doc";
 import { floorKeyStandsOn } from "@lararium/mesh/secret-home";
 import type { FloorKeyRefusal } from "@lararium/mesh/floor-registry";
-import * as A from "@automerge/automerge";
+import { getHeads } from "@lararium/mesh/automerge";
 import { readFloorManifest } from "@lararium/mesh/floor-manifest";
 import { resolveBootDoc } from "@lararium/mesh/boot-resolver";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
@@ -147,7 +147,7 @@ export async function nodeFloorPorts(opts: NodeFloorOptions): Promise<FloorPinPo
     floorKey: opts.floorKey ?? (() => floorKeyStandsOn(opts.repo) ? null : "vessel-locked"),
     requiredBlobIds: floorRequiredBlobIds(island?.blobs),
     entries: async () => floorReleaseEntriesFromBoard(board.doc()),
-    boardHeads: () => { const d = board.doc(); return d ? A.getHeads(d as never) : []; },
+    boardHeads: () => { const d = board.doc(); return d ? getHeads(d as never) : []; },
     fetchCas: async (cid) => {
       const local = readVerifiedCasBlobFromFs(cid, opts.casDir);
       if (local) return local;
