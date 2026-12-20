@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;vEz-jMru9Urf2UYqZHEZXX34F8BMwYFzn8J7SIcvv9w"
+source-check: "ni:///sha-256;27gRNsSwVTdoUueQxIhFBFelMdLdC8jNdJXqVlmlucc"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -124,7 +124,7 @@ A blank wiki reads as here, and **here binds at the reader**:
 
 A blank realm reads in the reader's own realm. **A realm named with a blank wiki falls to that realm's default wiki:** every realm holds a wiki of its own pet name, so `forge:lar:///x` and `forge:lar://forge/x` reach one record. A face's realm keeps `daemon` as its default, so `<realm>:lar:///x`, the face's pet name standing as the realm, reads in that face's daemon wiki and never in a wiki of the face's name. A realm the reader's house holds no label for refuses by name; a typing slip mints no realm.
 
-**An empty path names the wiki whole:** `lar://forge/` the forge wiki, `lar:///` this one. The three-term root governs the first path segment, never the authority, so a word with no path carries no segment for the root law to fail. At a door, the whole wiki beside a filter picks where the filter runs, and beside `meme=true` whose memes list; alone it names no record and refuses `address-names-a-wiki`:
+**An empty path names the wiki whole:** `lar://forge/` the forge wiki, `lar:///` this one. The root governs the first path segment, never the authority, so a word with no path carries no segment for the root law to read. At a door, the whole wiki beside a filter picks where the filter runs, and beside `meme=true` whose memes list; alone it names no record and refuses `address-names-a-wiki`:
 
 ```
 lares get title=lar://herm/ filter='[all[tiddlers]limit[5]]'
@@ -134,13 +134,13 @@ lares get title=lar://herm/ filter='[all[tiddlers]limit[5]]'
 
 **`#/slot` reads against the record it stands in.** A slot rests as a tiddler of its own, titled `<record>#/<slot>`, so a reference opening on `#` names a slot of the meme the reference stands in (#/relative).
 
-**The blank address and the home root carry a meaning of their own,** and the path root moves from one fixed form to a gradient, ruled and owed in code (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/here-and-home`>>). The strict root law below binds until then.
+**The blank address and the home root carry a meaning of their own,** and the path root reads on a gradient (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/here-and-home#/gradient`>>).
 
 <a id="scheme-syntax"></a>
 
 ## Scheme Syntax (ABNF)
 
-**Five chunks.** `scheme` · `authority` (optional) · `root` (the three-term heading.angle.dynamic, which opens the path) · `path` · `fragment` (optional). A realm leads the scheme (`forge:lar://…`) and never stands as a sixth chunk: it wraps the URI and enters none of it.
+**Five chunks.** `scheme` · `authority` (optional) · `root` (which opens the path; the three-term heading.angle.dynamic reads best) · `path` · `fragment` (optional). A realm leads the scheme (`forge:lar://…`) and never stands as a sixth chunk: it wraps the URI and enters none of it.
 
 The following grammar uses ABNF (RFC 5234), importing `pchar`, `unreserved`, and `fragment` from RFC 3986 and `DIGIT` from RFC 5234.
 
@@ -174,10 +174,11 @@ grant         = 1*( unreserved )
 pin           = "@sha256:" 64( DIGIT / %x61-66 ) ; bytes by content hash, after the last segment
 local-title   = fragment                   ; a title, percent-encoded; its ":" rides "%3A"
 
-path          = triple [ "/" child1 ] *( "/" segment )
-                ; every path opens on its bearing root, in every form: literal "ha.ka.ba"
-                ; names the home bearing; any other triple names a navigational or
-                ; action bearing. Both share one grammar.
+path          = root [ "/" child1 ] *( "/" segment )
+root          = triple / term *( "." term )
+                ; every path opens on a root, in every form. A triple names a bearing: literal
+                ; "ha.ka.ba" the home bearing, any other a navigational or action bearing.
+                ; Another count of terms reads too, on a lower rung (here-and-home#/gradient).
 
 triple        = word "." word "." word     ; Ha heading . Ka angle . Ba dynamic
 child1        = surface / minting           ; the child[1] fork: a CRDT surface, or a bare minting segment
@@ -192,9 +193,9 @@ stem          = 1*( %x61-7A / DIGIT )      ; lowercase letters and digits
 hash          = 1*( unreserved )
 ```
 
-A `lar:` URI MUST hold ASCII only; a title outside ASCII rides percent-encoded. A path, wherever one stands, MUST open on a full three-slot root — no class escapes it, and no authority form moves it: the path opens on its root after `///` and after `//authority/` alike. The `/` that closes the authority stays REQUIRED, so `lar://herm` alone names nothing. The words `bags`, `wikis`, and `cid` stand RESERVED at `child[1]`.
+A `lar:` URI MUST hold ASCII only; a title outside ASCII rides percent-encoded. A path, wherever one stands, MUST open on a root, and SHOULD open on a full three-slot one; no authority form moves it: the path opens on its root after `///` and after `//authority/` alike. A blank term, or a character outside the grammar, refuses `no-bearing-root`. The `/` that closes the authority stays REQUIRED, so `lar://herm` alone names nothing. The words `bags`, `wikis`, and `cid` stand RESERVED at `child[1]`.
 
-**The relation rides the authority, never the path.** A naming chain (whose wiki, as who names it) reads inside the authority, right to left; it never enters the path. `lar://kahu/elyncia/ha.ka.ba/…` breaks the root law, since `elyncia` would stand where the root opens; `lar://kahu@elyncia/ha.ka.ba/…` spells the same chain lawfully.
+**The relation rides the authority, never the path.** A naming chain (whose wiki, as who names it) reads inside the authority, right to left; it never enters the path. `lar://kahu/elyncia/ha.ka.ba/…` names another place altogether: the wiki `kahu`, with the loose root `elyncia`. `lar://kahu@elyncia/ha.ka.ba/…` spells the chain.
 
 **The owner prefix rides beside the authority, never inside it.** `<owner>:lar://<wiki>/<path>` names the
 resource that `lar://<wiki>/<path>` names, as the owner `<owner>` holds it: the inner URI stays
@@ -280,9 +281,13 @@ The house ships the address as TiddlyWiki functions, so a wiki prints an address
 [all[]] :cascade[lar.form.rules[]]
 \end
 
+\function lar.root.shape()
+"^lar:///[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*([/#@]|$)"
+\end
+
 \function lar.address.rules()
 "[all[]] :filter[<wiki>is[blank]]"
-"[prefix[lar:///]] :filter[lar.bearing[]] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
+"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
 "[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[/#]addprefix<wiki>addprefix[lar://]]"
 \end
 
@@ -301,7 +306,7 @@ The house ships the address as TiddlyWiki functions, so a wiki prints an address
 [[lar:///ha.ka.ba/notes]lar.address[forge]] -> lar://forge/ha.ka.ba/notes
 ```
 
-**A title reads two ways inside its wiki.** One on a three-term root rides the path; every other rides the fragment, and a title
+**A title reads two ways inside its wiki.** A `lar:///` title on any root rides the path; every other rides the fragment, and a title
 that only looks like an address (`lar://forge/x` as a title in `notes`) counts among the others.
 
 **A cascade shows; the parser decides.** A wiki may re-seat these rules to show its titles its own way. What an address means and
@@ -343,7 +348,7 @@ lar:///ha.ka.ba/cid/bafy…         an immutable content-addressed artifact
 lar:///threshold.uncertain.opens
 ```
 
-**The root admits no exception.** A resource local to one device still stands at an address: an address
+**Every path opens on a root.** A resource local to one device still stands at an address: an address
 that skipped the root could not say which house it stood in, and a name that travels nowhere would then
 read the same as a name that travels, with only the reader's assumption telling them apart.
 
@@ -351,7 +356,7 @@ read the same as a name that travels, with only the reader's assumption telling 
 
 (The `l-space` field's `adjacent` band names an unrelated axis — a locality of meaning, never an address class.)
 
-For every path: each slot holds exactly one lowercase term — a word or a hyphen-joined compound — Ha (heading), Ka (angle), Ba (carried dynamic). The noun/adjective/verb grammar remains the parse mnemonic; the URI ontology reads as bearing, not mapped position. Each term MUST hold lowercase letters and digits alone, hyphens joining its stems, and the root MUST carry exactly three terms (count the dots: exactly two). Sub-path after the triple narrows the bearing within the named surface; strip it to get the named l-space address.
+For every triple: each slot holds exactly one lowercase term — a word or a hyphen-joined compound — Ha (heading), Ka (angle), Ba (carried dynamic). The noun/adjective/verb grammar remains the parse mnemonic; the URI ontology reads as bearing, not mapped position. Each term MUST hold lowercase letters and digits alone, hyphens joining its stems. Three terms (count the dots: exactly two) name a bearing; another count still names a meme/tiddler, and the parser says which rung it read: `bearing`, `partial` or `word`. A door that mints a name others steer by, such as a breath or a msg's end, MUST ask for `bearing`. Sub-path after the root narrows the bearing within the named surface; strip it to get the named l-space address.
 
 ### TW5 System Boundary
 

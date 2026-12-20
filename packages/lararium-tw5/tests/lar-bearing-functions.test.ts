@@ -21,7 +21,7 @@ import { bootTestWiki } from "./test-wiki.js";
 
 const DAEMON = bagUri("daemon");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
-const COMPASS = ["lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.address.rules", "lar.address"];
+const COMPASS = ["lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.rules", "lar.address"];
 
 const repo = new URL("../../..", import.meta.url).pathname;
 const listed = carrierFiles(repo).find((f) => f.endsWith("api/filters.mem"))!;
@@ -88,7 +88,7 @@ describe("the address prints and reads itself", () => {
 
   test("a title spoken from another wiki reads as the house spells it, whatever the title holds; a blank wiki leaves it as it stands", async () => {
     const filter = await rig();
-    for (const title of ["lar:///ha.ka.ba/notes", "lar:///ha.ka.ba/notes#/slot", "lar:///ha.ka.ba", "lar:///config/two-term", "lar:///..a/x", "lar:///a..b/x", "lar:///a.b..c/x", "lar:///a.b.c@sha256:00",
+    for (const title of ["lar:///ha.ka.ba/notes", "lar:///ha.ka.ba/notes#/slot", "lar:///ha.ka.ba", "lar:///config/two-term", "lar:///ha.ka/x", "lar:///a.b.c.d", "lar:///Notes/x", "lar:///a--b/x", "lar:///..a/x", "lar:///a..b/x", "lar:///a.b..c/x", "lar:///a.b.c@sha256:00",
       "Room 4", "$:/config/x", "a/b?c", "50% `x` (it's) 🜂!*", "a#b", "lar://forge/ha.ka.ba/x", "elyncia:lar:///ha.ka.ba/x"]) {
       expect(await filter(`"${title}" +[lar.address[notes]]`), title).toEqual([wikiTitle("notes", title)]);
       expect(await filter(`"${title}" +[lar.address[]]`), title).toEqual([title]);

@@ -89,6 +89,19 @@ describe("a delete left at another face's working layer", () => {
     await repo.shutdown();
   });
 
+  test("RED: a put on an older base names the fields this write moved, never what another hand moved since; a put that moves nothing there answers noop", async () => {
+    const { repo, store, put, changes } = rig();
+    const title = "lar:///t/put/older-base";
+    const read = String((await put({ title, text: "read", fields: { a: "1", b: "1" }, create: true }))["base"]);
+    await put({ title, text: "the newer words" });
+    expect(await put({ title, fields: { b: "2" }, base: read })).toMatchObject({ decision: "put", changed: ["b"] });
+    expect((await store.get(title))?.tiddler).toMatchObject({ text: "the newer words", a: "1", b: "2" });
+    const settled = changes();
+    expect(await put({ title, fields: { a: "1" }, base: read })).toMatchObject({ decision: "noop", changed: [] });
+    expect(changes(), "nothing wrote").toBe(settled);
+    await repo.shutdown();
+  });
+
   test("a plain delete naming heads the page has moved past raises the kāpae as well: the newer words rest beneath, nothing refuses", async () => {
     const { repo, store, put, del } = rig();
     const title = "lar:///t/del/moved-plain";

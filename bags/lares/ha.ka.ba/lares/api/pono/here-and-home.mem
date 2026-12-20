@@ -207,7 +207,7 @@ A waking arm reads Here, then its own card. How a familiar's arms share work sta
 
 !! The Root Reads on a Gradient
 
-Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail gracefully on a gradient' with t1.t2.t3 as 'most well formed address pathroot'."// ''Ruled; half stands in code.'' A tiddler on any root finds its file. The parser still refuses every root but three terms.
+Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail gracefully on a gradient' with t1.t2.t3 as 'most well formed address pathroot'."// ''Ruled, and the code holds it.'' A tiddler on any root finds its file, and the parser reads every root and says which rung it stands on.
 
 ```memetic-wikitext
 <<scale name=`path-root` ranks=`bearing ~ three terms, heading · angle · dynamic -> partial ~ dotted, another count of terms -> word ~ one word, no dot -> unread ~ a blank term or a character outside the grammar`>>
@@ -272,6 +272,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j1cB5bAG-8K9-tMdkLY-EBYTE6xlnUVJjsowPBpGK6k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;pA26nFFH5bhRyjrLjdyfrbTnKZU26r48b4UAcaC_7PA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

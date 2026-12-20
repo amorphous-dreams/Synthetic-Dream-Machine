@@ -8,10 +8,12 @@ import {
 } from "../src/realm-prefix.js";
 import * as mesh from "../src/index.js";
 
+import { wikiTitle } from "../src/wiki-title.js";
+
 describe("readQualifiedLar", () => {
   test("an owner prefix wraps the untouched inner URI", () => {
     const lar = qualifiedLarOf("kahu:lar://notes/ha.ka.ba/memory/state#/now");
-    expect(lar).toEqual({ owner: "kahu", shore: false, who: null, grant: null, pin: null, slug: "notes", root: "ha.ka.ba", path: "ha.ka.ba/memory/state",
+    expect(lar).toEqual({ owner: "kahu", shore: false, who: null, grant: null, pin: null, slug: "notes", root: "ha.ka.ba", rung: "bearing", path: "ha.ka.ba/memory/state",
       fragment: "/now", inner: "lar://notes/ha.ka.ba/memory/state#/now" });
   });
   test("an unprefixed URI reads in the reader's realm; hostless reads here", () => {
@@ -32,8 +34,11 @@ describe("readQualifiedLar", () => {
     ["kahu:lar://notes.kahu/ha.ka.ba/x", "dotted-slug"],
     ["Kahu:lar://notes/ha.ka.ba/x", "owner-malformed"],
     ["k:lar://notes/ha.ka.ba/x", "owner-malformed"],
-    ["lar://notes/ha.ka/x", "no-bearing-root"],
-    ["lar://notes/ha.ka.ba.x/y", "no-bearing-root"],
+    ["lar://notes/ha..ba/x", "no-bearing-root"],
+    ["lar:///.ka.ba/x", "no-bearing-root"],
+    ["lar:///Notes/x", "no-bearing-root"],
+    ["lar:///a_b/x", "no-bearing-root"],
+    ["lar:///a--b/x", "no-bearing-root"],
     ["lar://@notes/ha.ka.ba/x", "who-malformed"],
     ["lar://No+tes/ha.ka.ba/x", "slug-malformed"],
     ["https://example.org/x", "not-lar"],
@@ -41,6 +46,24 @@ describe("readQualifiedLar", () => {
   ])("%s refuses %s", (word, refusal) => {
     expect(readQualifiedLar(word)).toEqual({ ok: false, refusal });
   });
+  test.each([
+    ["lar://notes/ha.ka.ba/x", "bearing"], ["lar:///breach.watch.fires", "bearing"],
+    ["lar://notes/ha.ka/x", "partial"], ["kahu:lar://mara@notes/ha.ka.ba.x/y#/z", "partial"],
+    ["lar:///notes/x", "word"], ["lar://kahu/elyncia/ha.ka.ba/x", "word"],
+    ["lar://notes/", null], ["lar:///#Room%204", null],
+  ])("RED: any root reads and says how: %s reads %s", (word, rung) => {
+    const lar = qualifiedLarOf(word)!;
+    expect(lar.rung).toBe(rung);
+    expect(qualifiedLarText(lar)).toBe(word);
+  });
+
+  test("RED: the address spelling rides a title on its path exactly where the parser reads that title's root", () => {
+    for (const root of ["ha.ka.ba", "a-b.c.d", "ha.ka", "a.b.c.d", "notes", "4", "a..b", ".a.b", "a.b.", "Notes", "a_b", "a--b", "-a", "a b", "é", "@lares", "a%20b", "$"]) {
+      const onPath = wikiTitle("forge", `lar:///${root}/x`) === `lar://forge/${root}/x`;
+      expect(onPath, root).toBe(qualifiedLarOf(`lar://forge/${root}/x`) !== null);
+    }
+  });
+
   test("text round-trips", () => {
     for (const w of ["kahu:lar://mara@notes/ha.ka.ba/x#/y", "lar:///ha.ka.ba/x", "lar://forge/a.b.c"]) {
       expect(qualifiedLarText(qualifiedLarOf(w)!)).toBe(w);
