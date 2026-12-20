@@ -722,7 +722,7 @@ export const residueUnset = (fields) => [
 /** The `lares put` args one breath answer takes: its fields, and the residue it burns. Pure. */
 export const answerPutArgs = (title, recipe, fields) => {
   const unset = residueUnset(fields);
-  return ["put", `title=${title}`, `recipe=${recipe}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(",")}`] : [])];
+  return ["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(",")}`] : [])];
 };
 
 /** Every `.tid` beneath a shore dir, walked in name order (a stream's path may run deeper than one segment). */
@@ -830,7 +830,7 @@ export const foldingHere = (at, head, mirror) => trunkFolds(at, head, {
   runs: forgeRuns, folds: foldHands(),
   contains: containsOver(mirror, () => withMirrorLock(mirror, () => exec("git", ["-C", mirror, "fetch", "-q", "--prune", "origin", "+refs/heads/*:refs/remotes/origin/*"]))),
 });
-export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOfOrigin((await mirrorPath()).origin), read: wikiRead = forgeRecord, put = (title, fields) => exec("lares", ["put", `title=${title}`, `recipe=${FORGE_WIKI}`, `fields=${JSON.stringify(fields)}`]), folding = foldingHere, sleep, say = (line) => console.log(`forge: ${line}`) } = {}) {
+export function trunkHearing({ mirrors = mirrorsHere, house = async () => seatOfOrigin((await mirrorPath()).origin), read: wikiRead = forgeRecord, put = (title, fields) => exec("lares", ["put", `title=${wikiTitle(FORGE_WIKI, title)}`, `fields=${JSON.stringify(fields)}`]), folding = foldingHere, sleep, say = (line) => console.log(`forge: ${line}`) } = {}) {
   // A trunk-fact read that meets a stood-down house waits it out (forge-config.mjs `waitsThroughRestand`), so the hearing resumes
   // once the wiki reads; a refusal of any other kind still names itself below.
   const read = readsThroughRestand(wikiRead, { who: "the trunk hearing", sleep, say });

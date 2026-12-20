@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { benchPushesOf, hearPush, pushedFieldsOf, pushEnds } from "./push-heard.mjs";
 import { asksMoved } from "./forge-launch.mjs";
 import { NODE_FORGE, pushedTitleOf, repoNameOf } from "../packages/lararium-mesh/src/config-defaults.ts";
+import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 
 const SHA = (c) => c.repeat(40);
 const ZERO = "0".repeat(40);
@@ -80,8 +81,7 @@ test("a bench push through the pre-push hook lays the record once origin holds t
     const argv = readFileSync(said, "utf8").trim().split("\n");
     const seat = { forge: NODE_FORGE, repo: repoNameOf(origin) };
     equal(argv[0], "put");
-    equal(argv[1], `title=${pushedTitleOf(seat)}`);
-    equal(argv[2], "recipe=forge");
-    deepStrictEqual(JSON.parse(argv[3].slice("fields=".length)), pushedFieldsOf(seat, [{ branch: "bench/vulcan/heard", head }]));
+    equal(argv[1], `title=${wikiTitle("forge", pushedTitleOf(seat))}`);
+    deepStrictEqual(JSON.parse(argv[2].slice("fields=".length)), pushedFieldsOf(seat, [{ branch: "bench/vulcan/heard", head }]));
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

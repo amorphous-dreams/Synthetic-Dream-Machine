@@ -12,7 +12,7 @@ import { refuseCatalogReserved } from "./catalog-wiki.js";
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import { recipeUri, wikiUri } from "@lararium/mesh/lar-uris";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
-import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { storedLarRecord, storedRecord } from "@lararium/mesh/stored-record";
 import { recipeRecordFields, SYSTEM_BAGS, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { effectiveRecipeOf } from "./recipe-planes.js";
 import type { VerbReactor } from "./verb-dispatcher.js";
@@ -100,7 +100,7 @@ export function makeInitWikiReactor(opts: WikiMintHandlerOptions): VerbReactor {
       }, "lares-cli:wiki-init");
       catalogHandle.change((doc) => {
         const tiddlers = doc.tiddlers;
-        if (canonEntry !== null) tiddlers[canonBag] = canonEntry;
+        if (canonEntry !== null) tiddlers[canonBag] = storedRecord(canonEntry);
         if (!existingRecipeRec) {
           tiddlers[recipeTitle] = storedLarRecord(recipeTitle, {
             ...recipeRecordFields({ wikiSlug: slug }),

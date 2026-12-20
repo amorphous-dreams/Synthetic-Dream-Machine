@@ -39,6 +39,7 @@ import { isHouseCanonBag } from "./kahu-canon-reach.js";
 import { PLANE_LABELS } from "./plane-labels.js";
 import { ownEntry } from "./stored-value.js";
 import type { EndableWait } from "./nalu/waits.js";
+import { documentIdOfUrl } from "./document-id.js";
 
 /** The race mark a plane's query reads while no source holds its bytes (`unsyncedOf`). */
 const UNSYNCED: unique symbol = Symbol("unsynced");
@@ -187,7 +188,7 @@ export interface VesselCoreAssembly {
 
 /** Strip the `automerge:` scheme, leaving the documentId the storage path shards on. */
 function documentIdFromUrl(url: string): string {
-  return url.startsWith("automerge:") ? url.slice("automerge:".length) : url;
+  return documentIdOfUrl(url) ?? url;
 }
 
 const blankDoc = (repo: Repo): DocHandle<LarDoc> => repo.create<LarDoc>(emptyLarDoc());

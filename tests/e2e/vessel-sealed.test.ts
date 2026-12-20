@@ -33,6 +33,7 @@ import { unlockTestCustody } from "../harness/test-door.js";
 import { readFckCarrier } from "../../packages/lararium-mesh/src/fck-envelope.js";
 import { VEIL_REST_MAGIC } from "../../packages/lararium-mesh/src/veil-rest.js";
 import { ATTEMPT_BUDGET } from "../../packages/lararium-mesh/src/attempt-budget.js";
+import { wikiTitle } from "../../packages/lararium-mesh/src/wiki-title.js";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CLI_BIN   = join(REPO_ROOT, "packages/lares-cli/dist/src/bin/lares.js");
@@ -40,7 +41,6 @@ const NODE_MAIN = join(REPO_ROOT, "packages/lararium-node/dist/src/main.js");
 
 const PATH = "t.witness.seal/carrier";
 const URI  = `lar:///${PATH}`;
-const WIKI = ["recipe=lares"] as const;
 
 const meme = (): string =>
   `<<^ code=\`&#x0001;\` from=\`?\` to=\`${URI}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${PATH}"\n\`\`\`\n\n` +
@@ -113,7 +113,7 @@ async function custodyReading(): Promise<Record<string, unknown>> {
 }
 
 /** A recipe read of the witness carrier, as the vessel answers it right now: `meme=true` seats the carrier lens (meme.canonicalHash), `mu=!0` the machine answer. */
-const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${URI}`, ...WIKI, "meme=true", "mu=!0", "json=true"]);
+const readCarrier = (): Promise<CliResult> => cli(PLAIN, ["get", `title=${wikiTitle("lares", URI)}`, "meme=true", "mu=!0", "json=true"]);
 
 /**
  * This suite's rite: the Stable founding act, whose root split (every founding splits each face's root, operator ruling 2026-12-11)
@@ -166,7 +166,7 @@ describe.skipIf(gaps.length > 0)("★ a vessel sealed under its vessel key stand
 
     const f = join(lar!.root, "seal-carrier.mem");
     writeFileSync(f, meme());
-    const put = await cli(PLAIN, ["put", `title=${URI}`, ...WIKI, `file=${f}`, "json=true"]);
+    const put = await cli(PLAIN, ["put", `title=${wikiTitle("lares", URI)}`, `file=${f}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     carrierHash = String(dataOf(put)["canonicalHash"]);
     const got = await readCarrier();

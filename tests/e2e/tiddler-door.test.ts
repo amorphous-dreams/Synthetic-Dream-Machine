@@ -173,7 +173,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     for (let n = 1; n <= NOTES; n++) {
       const file = join(scratch, `note-${n}.mem`);
       writeFileSync(file, memory(n));
-      const put = await lar.cli(["put", `title=${uriOf(n)}`, "recipe=default", `file=${file}`, "json=true"]);
+      const put = await lar.cli(["put", `title=${uriOf(n)}`, `file=${file}`, "json=true"]);
       expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
       if (n === 1) say("seed CLI put (note 01)", dataOf(put));
     }
@@ -191,20 +191,20 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(seat).toEqual({ ok: true, data: status });
     // CONTROL: the titles that stay home (the temp namespace) answer no filter, by iteration or by name. Live UI state
     // (`$:/state/…`) opens at the door (stay-home.ts `withheldFromDoor`, 6aa7ae129b), so the engine's own state shadows answer.
-    const home = await lar.cli(["get", "filter=[all[tiddlers+shadows]prefix[$:/temp/]] [[$:/temp/lares/switcher]get[text]]", ...D]);
+    const home = await lar.cli(["get", "filter=[all[tiddlers+shadows]prefix[$:/temp/]] [[$:/temp/lares/switcher]get[text]]", "json=true"]);
     say("CLI get filter= over the temp namespace", dataOf(home));
     expect(dataOf(home)).toMatchObject({ titles: [], total: 0 });
-    const live = await lar.cli(["get", "filter=[all[tiddlers+shadows]prefix[$:/state/]]", ...D]);
+    const live = await lar.cli(["get", "filter=[all[tiddlers+shadows]prefix[$:/state/]]", "json=true"]);
     say("CLI get filter= over live UI state", dataOf(live));
     expect(dataOf(live)["titles"]).toContain("$:/state/showeditpreview");
     // THE HOUSE'S FUNCTIONS ON A BOOTED VESSEL: the canon layer answers the carrier's text, so `[lares.law[]]` lists the law
     // (the boot seed leads, as its pin) and the `law index` door and the pins read the same functions.
-    const lawCall = await lar.cli(["get", "filter=[lares.law[]]", ...D]);
+    const lawCall = await lar.cli(["get", "filter=[lares.law[]]", "json=true"]);
     say("CLI get filter=[lares.law[]] on a booted vessel", { total: dataOf(lawCall)["total"], first: (dataOf(lawCall)["titles"] as string[] | undefined)?.[0] });
     expect(lawCall.code, `${lawCall.stdout}\n${lawCall.stderr}`).toBe(0);
     expect(dataOf(lawCall)["titles"]).toContain("lar:///ha.ka.ba/lares/api/noosphere-boot");
     expect(Number(dataOf(lawCall)["total"])).toBeGreaterThan(10);
-    const pinsCall = await lar.cli(["get", "filter=[lares.law.pins[]]", ...D]);
+    const pinsCall = await lar.cli(["get", "filter=[lares.law.pins[]]", "json=true"]);
     expect((dataOf(pinsCall)["titles"] as string[])[0]).toBe("lar:///ha.ka.ba/lares/api/noosphere-boot");
     const listCall = await lar.cli(["law", "index", "json=true"]);
     expect(listCall.code, `${listCall.stdout}\n${listCall.stderr}`).toBe(0);
@@ -247,7 +247,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const bad = payload(said.results[4]);
     say("MCP get filter= malformed", bad);
     expect(bad.ok === false && bad.said).toContain("filter-malformed");
-    const cliBad = await lar.cli(["get", "filter=[tag[memory", ...D]);
+    const cliBad = await lar.cli(["get", "filter=[tag[memory", "json=true"]);
     say("CLI get filter= malformed", cliBad.json);
     expect(cliBad.code).toBe(4);
     expect(JSON.stringify(cliBad.json)).toContain("filter-malformed");
@@ -296,7 +296,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const titles = dataOf(cli)["titles"] as string[];
     expect(titles).toHaveLength(NOTES - 1);
     expect(titles[0]).toBe(`${uriOf(2)}#/rule`);
-    const links = await lar.cli(["get", `filter=[[${uriOf(2)}#/rule]links[]]`, ...D]);
+    const links = await lar.cli(["get", `filter=[[${uriOf(2)}#/rule]links[]]`, "json=true"]);
     say("CLI get filter= links", dataOf(links));
     expect(dataOf(links)["titles"]).toEqual([uriOf(1)]);
     const seat = payload((await speak(entry, [{ name: "get", arguments: { filter } }])).results[0]);
@@ -363,7 +363,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
   test("patch a field: the field lands, the text's hash stays where it stood, and a stale base lands nothing", async () => {
     const before = dataOf(await lar.cli(["get", `title=${uriOf(5)}`, "json=true"]))["tiddler"] as { hash: string; textHash: string; fields: Record<string, string> };
     say("CLI get before the patch", { hash: before.hash, textHash: before.textHash, status: before.fields["status"] });
-    const put = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "done" })}`, "tag-add=reviewed", `base=${before.hash}`, ...D]);
+    const put = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "done" })}`, "tag-add=reviewed", `base=${before.hash}`, "json=true"]);
     say("CLI put (field + tag patch)", dataOf(put));
     expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
     expect(dataOf(put)).toMatchObject({ decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/working", textHash: before.textHash, position: "root" });
@@ -377,16 +377,16 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say("CLI get mu=!0 after the patch (the family still recomposes)", { code: meme.code, hasWhy: String((dataOf(meme)["meme"] as Record<string, unknown> | undefined)?.["text"]).includes("Because walk 5 measured it.") });
     expect(meme.code, meme.stderr).toBe(0);
     // CONTROL: the base the patch moved past lands nothing, on both skins.
-    const stale = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "stale" })}`, `base=${before.hash}`, ...D]);
+    const stale = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "stale" })}`, `base=${before.hash}`, "json=true"]);
     say("CLI put with the stale base", stale.json);
     expect(stale.code).toBe(4);
     expect(dataOf(stale)).toMatchObject({ decision: "conflict", hash: after.hash });
     const said = await speak(entry, [
-      { name: "put", arguments: { title: uriOf(5), recipe: "default", fields: { status: "stale" }, base: before.hash } },
-      { name: "put", arguments: { title: uriOf(6), recipe: "default", fields: { status: "done" } } },
+      { name: "put", arguments: { title: uriOf(5), fields: { status: "stale" }, base: before.hash } },
+      { name: "put", arguments: { title: uriOf(6), fields: { status: "done" } } },
       { name: "get", arguments: { title: uriOf(6), params: { fields: "status" } } },
       { name: "delete", arguments: { title: uriOf(6), recipe: "default" } },
-      { name: "put", arguments: { title: "Walk scratch note", recipe: "default", create: true, text: "a plain note", fields: { tags: "scratch" } } },
+      { name: "put", arguments: { title: "Walk scratch note", create: true, text: "a plain note", fields: { tags: "scratch" } } },
       { name: "delete", arguments: { title: "Walk scratch note", recipe: "default" } },
     ]);
     const [seatStale, seatPut, seatGet, seatFamily, seatPlain, seatGone] = said.results.map(payload);
@@ -423,7 +423,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const extra = NOTES + 1;
     const file = join(scratch, `note-${extra}.mem`);
     writeFileSync(file, memory(extra));
-    expect((await lar.cli(["put", `title=${uriOf(extra)}`, "recipe=default", `file=${file}`, "json=true"])).code).toBe(0);
+    expect((await lar.cli(["put", `title=${uriOf(extra)}`, `file=${file}`, "json=true"])).code).toBe(0);
     const family = [uriOf(extra), `${uriOf(extra)}#/rule`, `${uriOf(extra)}#/why`];
     // WITHOUT THE FLAG: nothing moves, and the answer names every record the delete would move.
     const refused = await lar.cli(["delete", `title=${uriOf(extra)}`, ...D]);
@@ -437,7 +437,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const cutOf = extra + 1;
     const cutFile = join(scratch, `note-${cutOf}.mem`);
     writeFileSync(cutFile, memory(cutOf));
-    expect((await lar.cli(["put", `title=${uriOf(cutOf)}`, "recipe=default", `file=${cutFile}`, "json=true"])).code).toBe(0);
+    expect((await lar.cli(["put", `title=${uriOf(cutOf)}`, `file=${cutFile}`, "json=true"])).code).toBe(0);
     const slotCut = await lar.cli(["delete", `title=${uriOf(cutOf)}#/why`, "family=true", ...D]);
     say("CLI delete of a called slot, family=true", slotCut.json);
     expect(dataOf(slotCut)).toMatchObject({ decision: "removed", mode: "cut", tombstoned: [`${uriOf(cutOf)}#/why`], parent: uriOf(cutOf), landed: [uriOf(cutOf), `${uriOf(cutOf)}#/rule`] });
@@ -456,7 +456,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     // LIVENESS: the shore lands the store's one change in the wiki; the walk COUNTS looks and never compares a clock.
     let left: unknown = null;
     for (let look = 0; look < 30; look++) {
-      const after = await lar.cli(["get", `filter=[prefix[${uriOf(extra)}]]`, ...D]);
+      const after = await lar.cli(["get", `filter=[prefix[${uriOf(extra)}]]`, "json=true"]);
       left = dataOf(after)["titles"];
       if (after.code === 0 && Array.isArray(left) && left.length === 0) break;
       await new Promise((r) => setTimeout(r, 500));
@@ -472,8 +472,8 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     say(`CLI wiki init ${WALK_WIKI}`, dataOf(init));
     expect(init.code, `${init.stdout}\n${init.stderr}`).toBe(0);
     const W = [`recipe=${WALK_WIKI}`, "json=true"] as const;
-    const put = await lar.cli(["put", "title=Walk wiki note", ...W, "create=true", "text=a note in the named wiki", "fields={\"tags\":\"walk\"}"]);
-    say(`CLI put recipe=${WALK_WIKI}`, dataOf(put));
+    const put = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, "Walk wiki note")}`, "json=true", "create=true", "text=a note in the named wiki", "fields={\"tags\":\"walk\"}"]);
+    say(`CLI put into ${WALK_WIKI}`, dataOf(put));
     expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
     expect(dataOf(put)).toMatchObject({ recipe: WALK_WIKI, decision: "put", bag: `lar:///ha.ka.ba/wikis/${WALK_WIKI}/working` });
     const filter = "[tag[walk]]";
@@ -490,7 +490,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(got.code, got.stderr).toBe(0);
     expect((dataOf(got)["tiddler"] as { bag: string }).bag).toBe(`lar:///ha.ka.ba/wikis/${WALK_WIKI}/working`);
     const layoutTitle = "$:/themes/tiddlywiki/vanilla/options/sidebarlayout";
-    const layoutSeed = await lar.cli(["put", `title=${layoutTitle}`, ...W, "create=true", "text=fixed-fluid"]);
+    const layoutSeed = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, layoutTitle)}`, "json=true", "create=true", "text=fixed-fluid"]);
     expect(layoutSeed.code, layoutSeed.stderr).toBe(0);
     const changedLayout = await lar.cli(["lar:///render.sidebar.lays", `recipe=${WALK_WIKI}`, "expected=fixed-fluid", "resulting=fluid-fixed", "json=true"]);
     expect(changedLayout.code, changedLayout.stderr).toBe(0);
@@ -543,7 +543,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
 
   test("THE FIRST LOOK AFTER A COLD BOOT: a named wiki's working document rests in the vessel's own store, and the very first filter after a fresh boot answers", async () => {
     const W = [`recipe=${WALK_WIKI}`, "json=true"] as const;
-    const put = await lar.cli(["put", "title=Cold boot note", ...W, "create=true", "text=rests in the store", "fields={\"tags\":\"coldboot\"}"]);
+    const put = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, "Cold boot note")}`, "json=true", "create=true", "text=rests in the store", "fields={\"tags\":\"coldboot\"}"]);
     expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
     // The daemon stands down and a second stands over the same root: the working document now loads from the store alone.
     await lar.stopDaemonOnly();

@@ -78,7 +78,7 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
     const source = join(hearth!.root, "stage-tiddler.mem");
     const uri = "lar:///ha.ka.ba/memory/kahua-founding-stage-tiddler";
     writeFileSync(source, `<<^ code=\`&#x0001;\` from=\`?\` to=\`${uri}\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = "${uri.slice("lar:///".length)}"\n\`\`\`\n\n! A stage meme\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n`);
-    const put = await hearth!.cli(["put", `title=${uri}`, "recipe=default", `file=${source}`, "json=true"]);
+    const put = await hearth!.cli(["put", `title=${uri}`, `file=${source}`, "json=true"]);
     expect(put.json?.["ok"], said(put)).toBe(true);
     // LIVENESS: both event waits fail on a stalled projector; the journal names the completed mirror roots.
     await expectEntry(hearth!, { kind: "bag-projected", match: (event) => {
@@ -90,7 +90,7 @@ describe.skipIf(!stagedTarget || !built)("the founding pins the face's kahua sta
     // names the digest it printed.
     const relation = String(answer(await hearth!.cli(["kahua", "get"]))["relation"] ?? "");
     expect(relation).toMatch(/^[0-9a-f-]{36}$/);
-    const staged = await hearth!.cli(["put", "title=rites/founding-stage-tiddler", "recipe=default", `bag=daemon-${relation}`, "because=canon-copy-up", "text=the stage stands", "json=true"]);
+    const staged = await hearth!.cli(["put", "title=rites/founding-stage-tiddler", `bag=daemon-${relation}`, "because=canon-copy-up", "text=the stage stands", "json=true"]);
     expect(staged.code, said(staged)).toBe(0);
     const sources = `sources=${JSON.stringify([{ title: uri, revision: "r1" }])}`;
     const preview = await hearth!.cli(["kahua", "lift", "rites/founding-stage-tiddler", "taint=none", sources]);

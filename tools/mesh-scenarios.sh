@@ -1214,7 +1214,7 @@ run_quorum_realm() {
 # rides the envelope. The canonical hash names the same bytes on both sides, or the crossing lied.
 #
 # THE BOOK A MINTS. System canon takes live writes from the Kahu alone, so the crossing rides a user book A
-# mints (`wiki init`), the shape `herm-reshares` walks: `lares put title=… recipe=<book>` lands in the book's working
+# mints (`wiki init`), the shape `herm-reshares` walks: `lares put title=lar://<book>/…` lands in the book's working
 # layer, `act MOVE` promotes the carrier group into the book's canon through the island its live wiki switch mounts, and
 # `nexus realm-bag <book>` registers that canon on the realm at CONTRACT. A LOAD into canon refuses
 # (`load-into-canon`), so every write lands on working first.
@@ -1301,7 +1301,7 @@ run_meme() {
   step "A puts the witness meme into the book's working layer — the author's bag rides its meta"
   local PUT HASH_A
   meme_text a | $COMPOSE exec -T lararium-a sh -c 'cat > /tmp/npc.mem'
-  PUT=$($COMPOSE exec -T lararium-a $LARES put "title=$URI" "recipe=$BOOK" file=/tmp/npc.mem json=true 2>&1)
+  PUT=$($COMPOSE exec -T lararium-a $LARES put "title=lar://$BOOK/${URI#lar:///}" file=/tmp/npc.mem json=true 2>&1)
   HASH_A=$(json_hash "$PUT")
   if grep -q '"ok":true' <<<"$PUT" && [ -n "$HASH_A" ]; then ok
   else bad "A's put refused"; printf '%s\n' "$PUT" | tail -3 | sed 's/^/      /'; clear_all; return; fi
@@ -1460,7 +1460,7 @@ run_meme() {
   HASH_B=$(json_hash "$GB")
   meme_text a b | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-b.mem'
   # CONTROL: before she asks, B's put refuses — a member at the read tier writes nothing.
-  if $COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep '"ok":true' >/dev/null; then
+  if $COMPOSE exec -T lararium-b $LARES put "title=lar://$SHORE/${URI#lar:///}" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1 | grep '"ok":true' >/dev/null; then
     bad "B's put --bag <book> LANDED BEFORE she asked — the read tier must refuse a placement"; clear_all; return; fi
   ASK=$($COMPOSE exec -T lararium-b $LARES nexus realm-bag "$BOOK" join=true realm="$AID_A" json=true 2>&1)
   # THE RECORD CROSSES BEFORE EACH NEXT HAND CAN ACT ON IT. B's ask rides the realm doc to A, and A's consent
@@ -1471,7 +1471,7 @@ run_meme() {
     grep -q '"ok":true' <<<"$COSIGN"
   }
   b_puts() {
-    PUT=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
+    PUT=$($COMPOSE exec -T lararium-b $LARES put "title=lar://$SHORE/${URI#lar:///}" "bag=$BOOK" "because=realm-book" "base=$HASH_B" file=/tmp/npc-b.mem json=true 2>&1)
     grep -q '"ok":true' <<<"$PUT"
   }
   held_until herm-source lararium-a lararium-b -- a_cosigns || true
@@ -1501,7 +1501,7 @@ run_meme() {
   # B writes the way she wrote slot b, on the base her own replica reads: the steward placement on the realm doc.
   local HASH_C; HASH_C=$(json_hash "$(meme_read lararium-b)")
   meme_text a b c | $COMPOSE exec -T lararium-b sh -c 'cat > /tmp/npc-c.mem'
-  LD=$($COMPOSE exec -T lararium-b $LARES put "title=$URI" "recipe=$SHORE" "bag=$BOOK" "because=realm-book" "base=$HASH_C" file=/tmp/npc-c.mem json=true 2>&1)
+  LD=$($COMPOSE exec -T lararium-b $LARES put "title=lar://$SHORE/${URI#lar:///}" "bag=$BOOK" "because=realm-book" "base=$HASH_C" file=/tmp/npc-c.mem json=true 2>&1)
   local cut_ok=1; grep -q '"ok":true' <<<"$LD" || cut_ok=0
   # A MUST NOT see it while B is cut — a slot that crosses a partition names a channel that is not the mesh.
   local leaked=0; GA2=$(meme_read lararium-a); json_text "$GA2" | grep -F "<<~ ahu slot=\`#/c\`>>" >/dev/null && leaked=1
@@ -1601,7 +1601,7 @@ run_climb() {
 
   step "the face STANDS and is USED — a carrier lands under it"
   $COMPOSE exec -T lararium-a sh -c "printf '<<^ code=\`&#x0001;\` from=\`?\` to=\`$URI\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = \"t.climb.witness/one\"\n\`\`\`\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n' > /tmp/climb.mem" 2>/dev/null
-  if $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/climb.mem json=true 2>&1 \
+  if $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${URI#lar:///}" file=/tmp/climb.mem json=true 2>&1 \
      | grep '"ok":true' >/dev/null; then ok; else bad "the face wrote nothing — the roll has no inception to strand"; fi
 
   # THE ROLL. Two more chairs stand on faces of their own, the seed card reveals, and `seal rotate` rolls the charter
@@ -1796,7 +1796,7 @@ run_title() {
   step "★ A — a userinfo-bearing TITLE is REFUSED, and the refusal is legible ★"
   local PUT
   $COMPOSE exec -T lararium-a sh -c "printf 'a body\n' > /tmp/banned.mem" 2>/dev/null
-  PUT=$($COMPOSE exec -T lararium-a $LARES put "title=$BAD_URI" recipe=lares file=/tmp/banned.mem json=true 2>&1)
+  PUT=$($COMPOSE exec -T lararium-a $LARES put "title=$BAD_URI" file=/tmp/banned.mem json=true 2>&1)
   if grep -q '"ok":false' <<<"$PUT"; then ok
   else
     bad "a userinfo-bearing title was ACCEPTED — the ban is unenforced on the verb path"
@@ -1806,9 +1806,9 @@ run_title() {
 
   # THE HALF AS IMPORTANT AS THE REFUSAL. A refusal that also loses the text is the worse failure.
   #
-  # THE READ DOOR IS THE WIKI'S. A put through the recipe lands in the wiki's WORKING layer, and the canon bag
+  # THE READ DOOR IS THE WIKI'S. A put at a wiki's address lands in the wiki's WORKING layer, and the canon bag
   # moves only by a residency move: a read of `--bag lares` answers not-found for every such put, whatever
-  # happened to the record. So each read-back here asks the recipe the put went through.
+  # happened to the record. So each read-back here asks the wiki the put went through.
   step "A — and the record SURVIVES where its author can see it"
   local BACK
   BACK=$($COMPOSE exec -T lararium-a $LARES get "title=lar://lares/#$(printf '%s' "$BAD_URI" | sed 's/:/%3A/g; s/@/%40/g')" aperture=arc json=true 2>&1)
@@ -1833,7 +1833,7 @@ run_title() {
   local BODY_URI="lar:///t.title.context/capture"
   $COMPOSE exec -T lararium-a sh -c "printf '<<^ code=\`&#x0001;\` from=\`?\` to=\`$BODY_URI\`>>\n<<^ code=\`&#x0002;\`>>\n\n\`\`\`toml meta\nuri-path = \"t.title.context/capture\"\n\`\`\`\n\n<<~ set lares=\`aim\` from=\`lar://mara:operator@crossroads/operator.asks.the-cost\` to=\`lar://compita:agent@crossroads/clerk.reads.the-record\`>>\n\nA quoted link: lar://alias:grant@host/some.path.here\n\n\`\`\`\n<<~ set lares=\`yield\` from=\`lar://compita:agent@crossroads/clerk.named.the-source\` to=\`?\`>>\n\`\`\`\n\n<<^ code=\`&#x0003;\`>>\n\n<<^ code=\`&#x0004;\` to=\`?\`>>\n' > /tmp/capture.mem" 2>/dev/null
   local CPUT CGET
-  CPUT=$($COMPOSE exec -T lararium-a $LARES put "title=$BODY_URI" recipe=lares file=/tmp/capture.mem json=true 2>&1)
+  CPUT=$($COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${BODY_URI#lar:///}" file=/tmp/capture.mem json=true 2>&1)
   if ! grep -q '"ok":true' <<<"$CPUT"; then
     bad "a capture carrying userinfo in its BODY was refused — the check read the text, not the title slot"
     printf '      %s\n' "$(printf '%s' "$CPUT" | tail -1 | cut -c1-240)"
@@ -1860,7 +1860,7 @@ run_title() {
   step "★ C — the PERMITTED \`lar://host/path\` title is accepted ★"
   local OPUT
   $COMPOSE exec -T lararium-a sh -c "printf 'a permitted body\n' > /tmp/allowed.mem" 2>/dev/null
-  OPUT=$($COMPOSE exec -T lararium-a $LARES put "title=$OK_URI" recipe=lares file=/tmp/allowed.mem json=true 2>&1)
+  OPUT=$($COMPOSE exec -T lararium-a $LARES put "title=lar://lares/#$(printf '%s' "$OK_URI" | sed 's/:/%3A/g')" file=/tmp/allowed.mem json=true 2>&1)
   if grep -q '"ok":true' <<<"$OPUT"; then ok
   else
     bad "the PERMITTED hostful form was refused — the ruling's allowed shape does not stand"
@@ -2009,7 +2009,7 @@ run_conflict() {
 
   step "a carrier is placed, and projects once"
   $COMPOSE exec -T lararium-a sh -c "printf 'the base text\n' > /tmp/conf.mem" 2>/dev/null
-  if $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/conf.mem json=true 2>&1 \
+  if $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${URI#lar:///}" file=/tmp/conf.mem json=true 2>&1 \
      | grep '"ok":true' >/dev/null; then ok
   else bad "the base carrier never landed"; clear_all; return; fi
 
@@ -2024,11 +2024,11 @@ run_conflict() {
     gap "the carrier projected to no file — the mtime reading has nothing to watch"
   else
     M1=$($COMPOSE exec -T lararium-a sh -c "stat -c %Y '$F'" 2>/dev/null | tr -d '\r')
-    $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/conf.mem >/dev/null 2>&1
+    $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${URI#lar:///}" file=/tmp/conf.mem >/dev/null 2>&1
     # THE BARRIER IS A LATER CARRIER'S FILE: one projector drains both in arrival order, so once a carrier placed after
     # the re-place stands on disk, the projector has read the re-place too. The hold rides A's own log lines.
     $COMPOSE exec -T lararium-a sh -c "printf 'the barrier text\n' > /tmp/barrier.mem" 2>/dev/null
-    $COMPOSE exec -T lararium-a $LARES put "title=lar:///t.noop.barrier/one" recipe=lares file=/tmp/barrier.mem >/dev/null 2>&1
+    $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/t.noop.barrier/one" file=/tmp/barrier.mem >/dev/null 2>&1
     held_until lararium-a -- barrier_projected || true
     M2=$($COMPOSE exec -T lararium-a sh -c "stat -c %Y '$F'" 2>/dev/null | tr -d '\r')
     if [ "$M1" = "$M2" ]; then ok; else bad "an identical write churned the mtime ($M1 → $M2)"; fi
@@ -2043,7 +2043,7 @@ run_conflict() {
   else
     $COMPOSE exec -T lararium-a sh -c "printf 'the DISK hand moved this\n' >> '$F'" 2>/dev/null
     $COMPOSE exec -T lararium-a sh -c "printf 'the RECORD hand moved this\n' > /tmp/conf2.mem" 2>/dev/null
-    $COMPOSE exec -T lararium-a $LARES put "title=$URI" recipe=lares file=/tmp/conf2.mem >/dev/null 2>&1
+    $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${URI#lar:///}" file=/tmp/conf2.mem >/dev/null 2>&1
     held_until lararium-a -- logs_have "[capture] $URI" lararium-a || true
     if logs_have "parallel draft(s) beside the records: Draft of '$URI' by disk" lararium-a; then ok
     else
@@ -2066,7 +2066,7 @@ run_conflict() {
   step "NEG a — CONTROL: a clean carrier still projects"
   local CLEAN="lar:///t.conflict.clean/one"
   $COMPOSE exec -T lararium-a sh -c "printf 'clean text\n' > /tmp/clean.mem" 2>/dev/null
-  if $COMPOSE exec -T lararium-a $LARES put "title=$CLEAN" recipe=lares file=/tmp/clean.mem json=true 2>&1 \
+  if $COMPOSE exec -T lararium-a $LARES put "title=lar://lares/${CLEAN#lar:///}" file=/tmp/clean.mem json=true 2>&1 \
      | grep '"ok":true' >/dev/null; then ok
   else bad "a clean carrier no longer projects — the gate refuses everything"; fi
   clear_all

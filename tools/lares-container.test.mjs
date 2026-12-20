@@ -1288,7 +1288,7 @@ for (const [name, shim] of shims) {
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.calls, /^logs --tail 20000 vessel$/m);
     assert.ok(r.calls.indexOf("logs --tail") < r.calls.indexOf("down --remove-orphans"), r.calls);
-    assert.ok(r.calls.indexOf("down --remove-orphans") < r.calls.indexOf("HOSTCLI put title=$:/status/lares/vessel-last file=- recipe=default"), r.calls);
+    assert.ok(r.calls.indexOf("down --remove-orphans") < r.calls.indexOf("HOSTCLI put title=$:/status/lares/vessel-last file=-"), r.calls);
     assert.match(r.vesselLog ?? "", /\[wire\] share verdict landed/);
     assert.match(r.vesselLog ?? "", /\[wire\] stderr side/);
     assert.equal(r.read["run/vessel-last.log"], undefined, "no drawer of the shim's own rests under run/");

@@ -20,6 +20,7 @@ import { proveFaceFromLog } from "./face-boot-proof.js";
 import type { PersonaProjection } from "./persona-act.js";
 import type { PersonaKelEvent } from "./persona-kel.js";
 import { personaBagIdFor, personaSiblingBagIds } from "./persona-scope.js";
+import { documentIdOfUrl } from "./document-id.js";
 
 /** The two plane kinds a lit sibling mounts: its intent plane and the persona plane its roster folds from. */
 export const SIBLING_PLANE_KINDS = ["persona", "intents"] as const;
@@ -72,7 +73,7 @@ export interface SiblingPlaneMounts {
   groups(): string[];
 }
 
-const documentIdOf = (url: string): string => url.slice("automerge:".length);
+const documentIdOf = (url: string): string => documentIdOfUrl(url)!;
 
 export function siblingPlaneMounts(): SiblingPlaneMounts {
   const mounts = new Map<string, readonly { readonly bagId: string; readonly documentId: string }[]>();

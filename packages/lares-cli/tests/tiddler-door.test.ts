@@ -58,6 +58,7 @@ import { cmdKahua } from "../src/commands/kahua.js";
 import { cmdMeme } from "../src/commands/meme.js";
 import { COMMANDS, dispatch } from "../src/bin/lares.js";
 import { parseArgs, isCallWord, type ParsedArgs } from "../src/parse-args.js";
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 
 interface Entry {
   tool: string;
@@ -539,7 +540,7 @@ describe("no silent loss: a write whose save cannot seal answers owed, never a b
   test("a put the vessel answers owed exits owed, carries the band in data and names the waiting document", async () => {
     h.reply = { decision: "put", hash: "sha256-new", changed: ["text"], bag: "lar:///ha.ka.ba/wikis/lares/working", ...by("engine.record.puts") };
     h.rest = owed;
-    const put = await run(line("put", "title=T", "recipe=lares", "text=x"));
+    const put = await run(line("put", `title=${wikiTitle("lares", "T")}`, "text=x"));
     expect(put).toMatchObject({ exit: 6, printed: { ok: false, error: { code: "owed", message: expect.stringContaining("2hUgpNYoRGAk") }, data: { decision: "put", rest: owed } } });
   });
   test("one path for every door: readVerbOutcome reads an owed answer as a refusal by code owed, the receipt kept beside it", async () => {
@@ -554,7 +555,7 @@ describe("no silent loss: a write whose save cannot seal answers owed, never a b
     expect(await run(line("delete", "title=T", "recipe=lares"))).toMatchObject({ exit: 6, printed: { ok: false, error: { code: "owed" } } });
     h.rest = null;
     h.reply = { decision: "put", hash: "sha256-new", changed: ["text"], ...by("engine.record.puts") };
-    expect(await run(line("put", "title=T", "recipe=lares", "text=x"))).toMatchObject({ exit: 0, printed: { ok: true } });
+    expect(await run(line("put", `title=${wikiTitle("lares", "T")}`, "text=x"))).toMatchObject({ exit: 0, printed: { ok: true } });
   });
 });
 

@@ -43,7 +43,7 @@ export const liveDoors = {
     const data = door(["get", `title=lar://${recipe ?? ""}/`, `filter=${filter}`, "aperture=arc", `fields=${READ_FIELDS}`, "json=true"]);
     return data === null ? null : Object.fromEntries((data.entries ?? []).map((e) => [e.title, { ...(e.fields ?? {}), text: String(e.fields?.text ?? "") }]));
   },
-  write: (title, text, recipe) => { door(["put", `title=${title}`, `text=${text}`, "json=true", ...(recipe ? [`recipe=${recipe}`] : [])]); },
+  write: (title, text) => { door(["put", `title=${title}`, `text=${text}`, "json=true"]); },
 };
 
 /** The ewer's pour, where this checkout carries it (a hook beside a bare `lares` install carries no ewer). */

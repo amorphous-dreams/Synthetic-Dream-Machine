@@ -20,7 +20,8 @@ import { adoptWorkingLayer, faceWorkingLayerRealm, landWorkingLayer, standWorkin
 import { openVisitedWorkingLayer } from "../src/visited-wiki.js";
 import { workingLayerKeyDocs } from "@lararium/mesh/working-layer";
 import { materializeSharedLarDoc, realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
-import { composeSealedRest, documentIdOfUrl, sealedBagMap } from "@lararium/mesh/sealed-rest";
+import { composeSealedRest, sealedBagMap } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { storedLarRecord } from "@lararium/mesh/stored-record";
 import { tiddlerText, type LarDoc } from "@lararium/mesh/base-doc";

@@ -8,7 +8,7 @@
  */
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
-import { documentIdOfUrl } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 
 export interface VisitedWorkingLayerPorts<S> {
   readonly handleIndex: number;

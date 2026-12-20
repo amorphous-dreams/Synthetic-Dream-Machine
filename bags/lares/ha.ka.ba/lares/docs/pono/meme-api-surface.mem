@@ -146,7 +146,7 @@ One law, four skins. Every line calls the same function in `packages/lararium-tw
 
 | law | route (plain server) | daemon verb | CLI | MCP seat |
 |---|---|---|---|---|
-| `placeMeme` | `PUT …/memes/<scheme>/<path>` | `tiddler-put {(recipe \| bag), title, text, base?, cut?}` | `lares put title=<uri> (recipe=<slug> \| bag=<slug>) [base=<hash>] [file=<path>]` | `put(title, text, (recipe \| bag), base?, params={cut?})` |
+| `placeMeme` | `PUT …/memes/<scheme>/<path>` | `tiddler-put {(recipe \| bag), title, text, base?, cut?}` | `lares put title=lar://<wiki>/<path> [bag=<slug> because=<reason>] [base=<hash>] [file=<path>]` | `put(title="lar://<wiki>/<path>", text, bag?, base?, params={cut?})` |
 | `readMeme` (the one read door, on a gradient) | `GET …/memes/<scheme>/<path>` | `tiddler-get {(recipe \| bag), title, meme: true, grain?, after?}` | `lares get title=lar://<wiki>/<path> [bag=<slug>] aperture=arc` | `get(title="lar://<wiki>/<path>", bag?, aperture="arc", after?)` |
 | `listMemes` · `listMemePage` | `GET …/memes.json[?tree=1]` | `meme-list {(recipe \| bag), tree?, after?, limit?}` | `lares get [title=lar://<wiki>/ \| bag=<slug>] meme=true [tree=true]` | `get((title="lar://<wiki>/" \| bag), after?, params={meme: true, tree?})` |
 | `removeMeme` | `DELETE /bags/…/memes/<scheme>/<path>` | `tiddler-delete {(recipe \| bag), title, family: true, base?}` | `lares delete title=<uri> family=true (recipe=<slug> \| bag=<slug>) [base=<hash>]` | `delete(title, family=True, (recipe \| bag), base?)` |
@@ -202,7 +202,7 @@ curl -si -X DELETE -H 'x-requested-with: TiddlyWiki' -H 'If-Match: "sha256:…"'
 #   HTTP/1.1 204 · a stale If-Match: 412 and the group stands · /recipes/…: 404
 ```
 
-The CLI walk names its container on each store verb: `lares put title=lar:///t/x file=x.mem` · `lares get title=lar:///t/x aperture=arc` · `lares get meme=true tree=true` · `lares delete title=lar:///t/x family=true base=sha256:…`; over MCP, `put(…, recipe="default")` · `get(…, aperture="arc")` · `get(meme=True, params={"tree": true})` · `delete(…, family=True, recipe="default", base=…)`.
+The CLI walk names its container on each store verb: `lares put title=lar:///t/x file=x.mem` · `lares get title=lar:///t/x aperture=arc` · `lares get meme=true tree=true` · `lares delete title=lar:///t/x family=true base=sha256:…`; over MCP, `put(title="lar:///t/x", …)` · `get(…, aperture="arc")` · `get(meme=True, params={"tree": true})` · `delete(…, family=True, recipe="default", base=…)`.
 
 <<~/ahu>>
 
@@ -223,6 +223,6 @@ The CLI walk names its container on each store verb: `lares put title=lar:///t/x
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GaM2xQY7yiITHMZqbZj3HbzbzNzCvqf9qIsvaG0tPyQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;8tnJ-lJuN66mIROuO-39i10DcQJtypWBR2PK673ww8I`>>
 
 <<^ code=`&#x0004;` to=`?`>>

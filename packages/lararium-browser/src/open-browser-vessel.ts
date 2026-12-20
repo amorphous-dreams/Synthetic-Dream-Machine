@@ -28,18 +28,8 @@ import { StrictIndexedDBStorageAdapter, idbOpenBlocked } from "./strict-idb-adap
 import { browserDeviceFiling } from "./browser-device-filing.js";
 import { writeBrowserFaceLabel } from "./browser-face-labels.js";
 import { shoreStorage } from "@lararium/mesh/prototype-key-shore-door";
-import {
-  composeSealedRest,
-  heldFateLine,
-  clearRosterOf,
-  watchCatalogNames,
-  docStorePortCell,
-  documentIdOfUrl,
-  mountedDocumentId,
-  sealedBagMap,
-  vesselDocStoreDoor,
-  type SealedBag,
-} from "@lararium/mesh/sealed-rest";
+import { composeSealedRest, heldFateLine, clearRosterOf, watchCatalogNames, docStorePortCell, mountedDocumentId, sealedBagMap, vesselDocStoreDoor, type SealedBag } from "@lararium/mesh/sealed-rest";
+import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { facelessWikiWaits, FLOOR_WIKI, type FloorWikiRefusal } from "@lararium/mesh/catalog-view";
 import { bindSecretHomeRest, SecretHomeUnavailable, type SecretHome } from "@lararium/mesh/secret-home";
 import { daemonFaceCanonBag } from "@lararium/mesh/wiki-recipe";
