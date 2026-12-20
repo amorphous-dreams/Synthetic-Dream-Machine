@@ -113,7 +113,7 @@ The literal root names the colorless center every bearing departs from (<<~ loul
 # ''A person gets the view; a program gets plain text.'' The text carries everything the view says.
 # ''Home builds the same way'' and ships with one piece, the list of what stands beneath it.
 
-''Proposed, from the research (2026-12-20):'' a wiki's own copy of a shipped piece hides every later improvement to it, so the tiddler marks a covered piece, and one act draws the tiddler with every cover off.
+''Proposed, from the research:'' a wiki's own copy of a shipped piece hides every later improvement to it, so the tiddler marks a covered piece, and one act draws the tiddler with every cover off.
 
 <<~/ahu>>
 
@@ -272,6 +272,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pa6swdJ8OBWWSCpz1tIfn1QTEc8Bk-iFufulngUcVbs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;j1cB5bAG-8K9-tMdkLY-EBYTE6xlnUVJjsowPBpGK6k`>>
 
 <<^ code=`&#x0004;` to=`?`>>
