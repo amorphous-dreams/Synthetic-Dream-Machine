@@ -1221,7 +1221,7 @@ function recordHas(title: string, fields: Record<string, string>, from: Provenan
  */
 export const calledIn = (recipe: string, title: string): string => {
   const address = addressOf(title, recipe, { book: islandBookOf({ labels: recipe === "default" ? {} : { [recipe]: recipe } }) });
-  return address === null ? `title="${title}"${besideIn(recipe)}` : `title="${address}"`;
+  return `title="${address ?? wikiTitle(recipe, title)}"`;
 };
 export const besideIn = (recipe: string): string => (recipe === "default" ? "" : ` recipe=${recipe}`);
 /** The wiki whole, as a listing's call names it: nothing for the daemon wiki. */

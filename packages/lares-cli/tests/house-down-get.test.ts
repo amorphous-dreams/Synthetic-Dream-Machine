@@ -98,6 +98,32 @@ describe("the house root: the host's LARES_HOUSE, the vessel's LAR_ROOT, never a
   });
 });
 
+describe("a line that names its wiki", () => {
+  it("RED: recipe= refuses with the same line spelled as an address, exit 2, which then answers; CONTROL: the line without it answers the path", () => {
+    const file = plant("realms/forge/wikis/forge/ha.ka.ba/memory/state/held-thoughts.tid");
+    const said: string[] = [];
+    const ask = (...words: string[]) => answerHouseDown(["get", ...words], house, null, (t) => said.push(t));
+    expect(ask(`title=${TITLE}`, "recipe=forge")).toBe(2);
+    expect(said.pop()).toContain("recipe-unspoken");
+    expect(ask(`title=${TITLE}`, "recipe=forge", "json=true")).toBe(2);
+    const refused = JSON.parse(said.pop()!) as { ok: boolean; error: { message: string } };
+    expect(refused.ok).toBe(false);
+    const address = "lar://forge/ha.ka.ba/memory/state/held-thoughts";
+    expect(refused.error.message).toContain(`lares get title=${address}`);
+    expect(ask(`title=${address}`)).toBe(0);
+    expect(said.pop()).toBe(`realms/forge/wikis/forge: ${file}\n`);
+    expect(ask(`title=${TITLE}`)).toBe(0);
+    expect(said.pop()).toBe(`${file}\n`);
+  });
+  it("a default wiki and a filter each cure too", () => {
+    const said: string[] = [];
+    expect(answerHouseDown(["get", `title=${TITLE}`, "recipe=default"], house, null, (t) => said.push(t))).toBe(2);
+    expect(said.pop()).toContain(`lares get title=${TITLE}\n`);
+    expect(answerHouseDown(["get", "filter=[tag[x]]", "recipe=forge"], house, null, (t) => said.push(t))).toBe(2);
+    expect(said.pop()).toContain("title=lar://forge/");
+  });
+});
+
 describe("a read the engine alone answers awaits, naming the command", () => {
   it("a filter", () => {
     const answer = houseDownGet(["get", "filter=[tag[x]]"], house);
