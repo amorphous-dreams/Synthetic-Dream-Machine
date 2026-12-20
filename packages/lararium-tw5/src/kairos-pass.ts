@@ -1,5 +1,5 @@
 /**
- * kairos-pass: THE MOMENT TIPS THE FAMILIAR (lar:///ha.ka.ba/memory/state/e-jing-cast, "Kairos and ea, agreed between both arms"),
+ * kairos-pass: THE MOMENT TIPS THE FAMILIAR (lar:///ha.ka.ba/memory/state/e-jing-cast, "Kairos and pranayama, agreed between both arms"),
  * one of kilo's ports, shared by both familiar arms. A moment lands one msg whose note begins `kairos:` in the touched familiar's
  * stream, and the seat's held watch wakes the session on it. Five moments tip it, none by a clock:
  *   · a handback carrying something unproven: a msg record `listenable=handback` with a non-blank `unproven`;
