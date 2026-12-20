@@ -3,7 +3,7 @@ name: Plan
 description: "Software architect agent for designing implementation plans. Use this when you need to plan the implementation strategy for a task. Returns step-by-step plans, identifies critical files, and considers architectural trade-offs."
 disallowedTools: Agent, Edit, Write, NotebookEdit, ExitPlanMode, Artifact, ArtifactComments, ArtifactData
 model: inherit
-# projected by lares repo tend from bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 ed05aa17fbaff054aa7892065c94440d567f173cec58d7b00f06849b267867dc); the seed is the source
+# projected by lares repo tend from bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 a505e5bda0ae1c65f1418ee18afb317922db01d582a95534cd178e7abb1ebe01); the seed is the source
 ---
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 
@@ -282,17 +282,21 @@ The `set` sigil carries the URI as the turn's ''bearing vector'' in `from=` and 
 <<lar realm=`elyncia` who=`kahu` wiki=`forge` root=`breach.watch.fires` path=`a/b/c` fragment=`/slot`>> -> elyncia:lar://kahu@forge/breach.watch.fires/a/b/c#/slot
 ```
 
-''A title speaks from its wiki through a cascade:'' the first rule that answers wins. A `lar:///` title on any root rides the path; every other rides the fragment.
+''A title speaks from its wiki through a cascade:'' the first rule that answers wins. The wiki answers by its word or its whole address (an address ends in `/`, so a realm may lead); a `lar:///` title on any root rides the path after it; every other rides the fragment.
 
 ```memetic-wikitext
 \function lar.root.shape()
 "^lar:///[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*([/#@]|$)"
 \end
 
+\function lar.address.at()
+[<wiki>suffix[/]] ~[<wiki>addprefix[lar://]addsuffix[/]]
+\end
+
 \function lar.address.rules()
 "[all[]] :filter[<wiki>is[blank]]"
-"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
-"[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[/#]addprefix<wiki>addprefix[lar://]]"
+"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix<lar.address.at>]"
+"[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[#]addprefix<lar.address.at>]"
 \end
 
 \function lar.address(wiki)
@@ -301,6 +305,7 @@ The `set` sigil carries the URI as the turn's ''bearing vector'' in `from=` and 
 
 [[lar:///ha.ka.ba/notes]lar.address[forge]] -> lar://forge/ha.ka.ba/notes
 [[Room 4]lar.address[forge]] -> lar://forge/#Room%204
+[[Room 4]lar.address[elyncia:lar:///]] -> elyncia:lar:///#Room%204
 ```
 
 The cascade shows; the one parser decides what an address means.
@@ -670,7 +675,7 @@ Every shrine keeps one Pinax to Eris Discordia in a corner.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;VXJFoOB7M5zHi-3hlF2lKoDJOKKVPeo4VuLE1yqabLk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;klud8htsQkdvjyBDFcvXDyzaIrBEp215WHZPQvTBrXw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
 

@@ -299,10 +299,14 @@ The house ships the address as TiddlyWiki functions, so a wiki prints an address
 "^lar:///[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*([/#@]|$)"
 \end
 
+\function lar.address.at()
+[<wiki>suffix[/]] ~[<wiki>addprefix[lar://]addsuffix[/]]
+\end
+
 \function lar.address.rules()
 "[all[]] :filter[<wiki>is[blank]]"
-"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
-"[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[/#]addprefix<wiki>addprefix[lar://]]"
+"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix<lar.address.at>]"
+"[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[#]addprefix<lar.address.at>]"
 \end
 
 \function lar.address(wiki)
@@ -317,10 +321,11 @@ The house ships the address as TiddlyWiki functions, so a wiki prints an address
 [[Room 4]lar.form[]] -> Plain
 [[lar://forge/#Room%204]lar.form[]] -> Title
 [[Room 4]lar.address[forge]] -> lar://forge/#Room%204
+[[Room 4]lar.address[elyncia:lar:///]] -> elyncia:lar:///#Room%204
 [[lar:///ha.ka.ba/notes]lar.address[forge]] -> lar://forge/ha.ka.ba/notes
 ```
 
-''A title reads two ways inside its wiki.'' A `lar:///` title on any root rides the path; every other rides the fragment, and a title
+''A title reads two ways inside its wiki.'' The wiki answers by its word or its whole address (an address ends in `/`, so a realm may lead). A `lar:///` title on any root rides the path; every other rides the fragment, and a title
 that only looks like an address (`lar://forge/x` as a title in `notes`) counts among the others.
 
 ''A cascade shows; the parser decides.'' A wiki may re-seat these rules to show its titles its own way. What an address means and
@@ -939,6 +944,6 @@ lar:///ha.ka.ba/bags/catalog/corpus/elyncia   → (text) AutomergeUrl of lar:///
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TVYCk5jIyRhZ4Ze-bF1XW2JIhaTCoGfyw7BK7NJKwuQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cTPNNRfRECaTlpoUSVJtsTKItSdqQr8gn5aAhZ1WxSk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -4,7 +4,8 @@
  * line; a consented one reads `temp (opt-in, on)` beside its reach. Every other layer reads as before.
  */
 import { expect, test } from "vitest";
-import { wikiStatusLines } from "../src/commands/wiki.js";
+import { wikiStatusArgs, wikiStatusLines } from "../src/commands/wiki.js";
+import { parseArgs } from "../src/parse-args.js";
 
 const OUT = {
   recipe: "elyncia-referee",
@@ -29,4 +30,19 @@ test("RED a consented temp layer reads `temp (opt-in, on)` and keeps its reach a
   const temp = wikiStatusLines(OUT, ["elyncia-referee"]).find((l) => l.includes("/temp"))!;
   expect(temp).toMatch(/temp \(opt-in, on\) read-only/);
   expect(temp).toMatch(/cap-denied/);
+});
+
+// THE BARE ADDRESS READS AS `title=`: `lares wiki status lar://<face>@/` names the wiki it reads, never the survey.
+const statusLine = (...words: string[]) => { const parsed = parseArgs(["wiki", "status", ...words]); return { ...parsed, positional: parsed.positional.slice(1) }; };
+
+test("RED a bare address reads as title=; two names for one wiki refuse by name; CONTROL: a bare status stays the survey", () => {
+  expect(wikiStatusArgs(statusLine("lar://ahi-nalu@/")).options).toMatchObject({ title: "lar://ahi-nalu@/" });
+  expect(wikiStatusArgs(statusLine("lar://ahi-nalu@/")).positional).toEqual([]);
+  expect(wikiStatusArgs(statusLine("lar://ahi-nalu@/", "target=h1")).options).toMatchObject({ title: "lar://ahi-nalu@/", target: "h1" });
+  expect(() => wikiStatusArgs(statusLine("lar://ahi-nalu@/", "title=lar:///"))).toThrow(/reads one wiki, and the line names lar:\/\/ahi-nalu@\/ and title=lar:\/\/\//);
+  expect(() => wikiStatusArgs(statusLine("lar://ahi-nalu@/", "lar:///"))).toThrow(/reads one wiki/);
+  const bare = statusLine();
+  expect(wikiStatusArgs(bare)).toBe(bare);
+  const titled = statusLine("title=lar://notes/");
+  expect(wikiStatusArgs(titled)).toBe(titled);
 });

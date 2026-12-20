@@ -27,7 +27,7 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 !! takes ~ title · recipe · target · bag · realm
 
 ```memetic-wikitext
-<<has entity=`arg` name=`title` params=`takes/address rides/fold whole/alone ~ a whole wiki answers here: lar://<wiki>/ names it and lar:/// this one; left out, the survey`>>
+<<has entity=`arg` name=`title` params=`takes/address seat/1 as/<address> rides/fold whole/alone ~ a whole wiki answers here, bare or as title=: lar://<wiki>/ names it and lar:/// this one; left out, the survey`>>
 <<has entity=`arg` name=`recipe` params=`takes/slug rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
 <<has entity=`arg` name=`target` params=`takes/word ~ another lit face to visit (h1, or a pet name)`>>
 <<has entity=`arg` name=`bag` params=`takes/slug skins/cli ~ one bag's layer alone`>>
@@ -83,6 +83,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;GHZx6qPSxuDuck2hoK5zSNK5BvFFkBYRA2gVl9z1G4M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PAwgc_4kJZh-BriAiM0D_hYNe7gnxT_detgCGaV1PuA`>>
 
 <<^ code=`&#x0004;` to=`?`>>
