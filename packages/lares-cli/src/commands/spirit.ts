@@ -91,7 +91,7 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 
 
-import { askLaunch, closeEdge, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
+import { askLaunch, closeEdge, returnStreamOf, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
 import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
 import { DaemonUnreachable } from "../verb-call.js";
@@ -227,7 +227,9 @@ const { latestCarry, om } = omOf<Ctx>({ fieldsOf, petOf, resolveRecord, foundedR
 
 // ── ah ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine });
+const { ah, weaveHears, openCluesLine, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT } = ahOf<Ctx>({ petOf, switchOf, foundedRecord, mergeSlot, writeFields, newShrine,
+  streamOf: (args, ctx, pet) => returnStreamOf(summonCtx(args, ctx), { pet, bearing: wordOf(args.options["bearing"]), stream: wordOf(args.options["stream"]), words: "" }),
+});
 
 const { humDoor } = humOf<Ctx>({ petOf, switchOf, fieldsOf, resolveRecord, foundedRecord, readSlot, mergeSlot, latestCarry, streamEntries, foldPut, streamFamilyStands, STREAM_FOLD_SLOT });
 
