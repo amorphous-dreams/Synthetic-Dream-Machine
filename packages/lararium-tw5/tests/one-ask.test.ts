@@ -110,7 +110,7 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
       "mara:lar:///#Mara%27s%20boat",
     ]);
     expect(out["total"]).toBe(7);
-    expect(out["visited"]).toEqual({ asked: 4, failed: [], locked: ["quiet"], unsearched: ["personal", "draft", "temp"] });
+    expect(out["visited"]).toEqual({ asked: 4, found: [{ wiki: "engineer:lar:///", total: 2 }, { wiki: "engineer:lar://yard/", total: 1 }, { wiki: "lar://notes/", total: 3 }, { wiki: "mara:lar:///", total: 1 }], failed: [], locked: ["quiet"], unsearched: ["personal", "draft", "temp"] });
     expect(h.opened, "the worn face asks where it holds a seat, else the first lit face that does").toEqual(expect.arrayContaining(["mara@notes", "engineer@yard"]));
     // Every address goes back in: the fold hands each to the wiki that answered it.
     const book = islandBookOf({ labels: { notes: "notes", default: "default" } });
@@ -187,6 +187,18 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     } while (after !== null);
     expect(walked).toEqual(whole["titles"]);
     expect([walked.length, new Set(walked).size, pages]).toEqual([20, 20, 4]);
+  }, 120_000);
+
+  test("a first wiki that overfills the page still shows how many records the second one holds, shared records counted once", async () => {
+    const many = Array.from({ length: 40 }, (_, i) => boat(`note ${String(i).padStart(2, "0")}`));
+    const h = await house([{ ...YARD, layers: { working: many } }, { ...NOTES, layers: { working: [boat("Notes boat"), boat("Notes skiff")] } }]);
+    const page = await h.ask("[all[wikis]!wiki[daemon]] :visit[search[boat]]", { limit: 5 });
+    expect((page["titles"] as string[]).every((title) => title.startsWith("engineer:lar://yard/")), "page one holds the first wiki alone").toBe(true);
+    const { found } = page["visited"] as { found: { wiki: string; total: number }[] };
+    expect(found).toEqual([{ wiki: "engineer:lar://yard/", total: 41 }, { wiki: "lar://notes/", total: 2 }]);
+    expect(found.reduce((sum, one) => sum + one.total, 0)).toBe(page["total"]);
+    const none = await h.ask("[all[wikis]!wiki[daemon]] :visit[prefix[Notes]]");
+    expect((none["visited"] as { found: unknown }).found, "a wiki that answers nothing stays out").toEqual([{ wiki: "lar://notes/", total: 2 }]);
   }, 120_000);
 
   test("one wiki that fails names itself and the rest answer; a face that locks mid-ask answers nothing", async () => {

@@ -26,7 +26,7 @@ The answer pages: at most 32 entries and `max-bytes` (65536 by default) per call
 
 A rendered tiddler's slice: where one read of the whole render (the record carrying `rendered-from`) answers more than you need, filter its sources for the slice, `[tag[road/rank]sort[order]]` with `fields` naming `text`. The wiki rides in the address: `title=lar://forge/` beside the filter names forge, and a call with no title reads the worn face's daemon wiki; `recipe` still names a wiki, and the filter runs in that wiki's own engine (`default` names the daemon wiki, a slug any wiki this face reaches); a wiki it reaches none of refuses `wiki-unreached`. A bag names no wiki and takes no filter (`wiki-not-anchored`): read a bag's record through the record read. `target` names another lit face this read visits, through its canon and working layer alone. A filter result carries the named wiki's words; turn it through the five tools.
 
-One ask visits every wiki: `[all[wikis]]` lists each wiki the lit faces reach, in every realm, and `:visit[…]` at the filter's end runs that one run inside each. `realm[forge]`, `wiki[notes]` and `face[engineer]` narrow the list; a face named asks from its own seat, else the worn face asks where it holds one. Each answer wears its full address, ready to hand back as `title=`, grouped by wiki and ranked nowhere; a record one bag holds answers once. `visited` says how many wikis the ask reached (`asked`), which failed and why, which faces stand locked, and that personal, draft and temp layers went unsearched. A list that names no wiki refuses `visit-no-wikis` and names what stands in reach, so a typing slip never reads as nothing found. A wiki's card, `<realm>:lar:///ha.ka.ba/wikis/<slug>`, tells about it: its realm, its seats, its recipe; its `place` goes in. The house derives each card and no hand writes one.
+One ask visits every wiki: `[all[wikis]]` lists each wiki the lit faces reach, in every realm, and `:visit[…]` at the filter's end runs that one run inside each. `realm[forge]`, `wiki[notes]` and `face[engineer]` narrow the list; a face named asks from its own seat, else the worn face asks where it holds one. Each answer wears its full address, ready to hand back as `title=`, grouped by wiki and ranked nowhere; a record one bag holds answers once. `visited` says how many wikis the ask reached (`asked`), how many records each one answered (`found`, beside every page), which failed and why, which faces stand locked, and that personal, draft and temp layers went unsearched. A list that names no wiki refuses `visit-no-wikis` and names what stands in reach, so a typing slip never reads as nothing found. A wiki's card, `<realm>:lar:///ha.ka.ba/wikis/<slug>`, tells about it: its realm, its seats, its recipe; its `place` goes in. The house derives each card and no hand writes one.
 
 <<~/ahu>>
 
@@ -168,6 +168,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;n9R2jYl8NswIcTC7IJ7JwUVZL11H7p-EcdjHD4V840s`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;N5PopA0djiPqBQMdYHOTs6CRMBkSPRckzVIWAUoG9Os`>>
 
 <<^ code=`&#x0004;` to=`?`>>

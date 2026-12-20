@@ -975,15 +975,21 @@ async function visitEveryWiki(opts: TiddlerVerbOptions, here: EngineWiki, visit:
     for (const other of held) if (other !== first && sameRecord(other.tiddler, first.tiddler)) echoes.add(other.address);
   }
 
+  // PAGES RUN WIKI BY WIKI, so a full first page hides the wikis behind it: `found` counts each one's own answers beside every page.
   const at = new Map<string, Hit>();
-  for (const { hits } of speaking) for (const [address, hit] of hits) if (!echoes.has(address) && !at.has(address)) at.set(address, hit);
+  const found: { wiki: string; total: number }[] = [];
+  for (const { wiki, hits } of speaking) {
+    const before = at.size;
+    for (const [address, hit] of hits) if (!echoes.has(address) && !at.has(address)) at.set(address, hit);
+    if (at.size > before) found.push({ wiki: wiki.place, total: at.size - before });
+  }
   const page = await pageOver([...at.keys()], (address) => at.get(address)!, args);
   const withheld = speaking.reduce((sum, one) => sum + one.withheld, 0);
   return {
     ...(page.entries ? { entries: page.entries } : { titles: page.titles }),
     total: page.total, next: page.next, asOf: page.asOf,
     ...(withheld > 0 ? { withheld } : {}),
-    visited: { asked: asks.size, failed, locked: [...directory.locked], unsearched: ["personal", "draft", "temp"] },
+    visited: { asked: asks.size, found, failed, locked: [...directory.locked], unsearched: ["personal", "draft", "temp"] },
   };
 }
 

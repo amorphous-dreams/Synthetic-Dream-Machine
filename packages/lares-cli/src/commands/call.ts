@@ -570,6 +570,8 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     human: () => {
       // One title per line; named fields follow their title, tab-joined, so a shell cuts them.
       // Each line prints the address this terminal hands back: another wiki's titles carry its name.
+      const found = foundLine(last["visited"]);
+      if (found !== null) console.error(found);
       for (const title of addresses.length === titles.length ? addresses : titles) console.log(title);
       for (const entry of entries) {
         if (typeof entry.has === "string") { console.log(entry.has); continue; }
@@ -586,6 +588,12 @@ async function printPage(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
     },
   });
   return 0;
+}
+
+/** How many records each wiki answered, in the order its answers page; null where no wiki answered any. */
+export function foundLine(visited: unknown): string | null {
+  const found = (visited as { found?: { wiki: string; total: number }[] } | null | undefined)?.found ?? [];
+  return found.length === 0 ? null : `found ${found.map(({ wiki, total }) => `${total} in ${wiki}`).join(" · ")}`;
 }
 
 /** What an ask of many wikis reached, in words: how many it asked, each that failed, the locked faces, and what went unsearched. */
