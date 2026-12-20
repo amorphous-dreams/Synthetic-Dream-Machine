@@ -156,6 +156,10 @@ export function hearRuns(wiki: RunWiki, gatesFor: (at: ForgeRepo) => GitNalu, cr
  * while the pointer names the `talos` pass the wiki hears the run facts it holds, fed to one gate per (forge, repo) the run
  * facts name; the pointer dropping the pass closes them. Each ready crest lands as a msg the land hand answers (the crest road).
  * Answers the leave.
+ *
+ * ONE EAR PER WIKI: the wiki's door engine alone calls this (wiki-engine.ts `composeWikiEngine`), since the hands' `$:/state` facts
+ * (the trunk, the readying walk, the house) land in that engine's memory and reach no pooled island. An island that heard too stood a
+ * second set of gates, blind to those facts, and asked every head again under another crest id.
  */
 export function hearRunsWhileNamed(wiki: RunWiki): () => void {
   const view = talosWikiOf(wiki as unknown as TalosTw5Wiki);
@@ -176,7 +180,8 @@ export function hearRunsWhileNamed(wiki: RunWiki): () => void {
 
 /**
  * The vessel's herm grant picks the side. The herm island lands waves and asks once for the latest; every other island
- * stands its own port. The herm stands none: a wave of its own landing would move the road that reports it.
+ * stands its own port, and hears no run (`hearRunsWhileNamed`). The herm stands none: a wave of its own landing would move the
+ * road that reports it.
  */
 export function hasWaveShore(open: () => WaveChannel = openWaveChannel): IslandCap {
   return {
@@ -186,8 +191,7 @@ export function hasWaveShore(open: () => WaveChannel = openWaveChannel): IslandC
       if (!ctx.floorJudge) {
         const shore = islandWaveShore(open());
         const leave = standIslandPort(underRoad(shore.port, () => ctx.recipe?.wikiSlug ?? ctx.wikiUri));
-        const deaf = wiki ? hearRunsWhileNamed(wiki) : undefined;
-        return () => { deaf?.(); leave(); shore.close(); };
+        return () => { leave(); shore.close(); };
       }
       if (!wiki) return;
       return landWaves(wiki, open());

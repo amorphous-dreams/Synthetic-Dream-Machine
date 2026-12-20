@@ -27,7 +27,7 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { decodeChange, getChangesMetaSince, getChangesSince, getObjectId, hasHeads, inspectChange } from "@automerge/automerge";
+import { decodeChange, getConflicts, getChangesMetaSince, getChangesSince, getObjectId, hasHeads, inspectChange } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
@@ -50,8 +50,50 @@ export const WORN_FACE_UNWRITABLE = "worn-face-unwritable";
 /** A stale-base write naming a face the store cannot write as at its base: it refuses, never landing under the engine's actor. */
 export const STALE_BASE_UNDER_WORN_FACE = "stale-base-under-worn-face";
 
+/**
+ * WHERE THE MARK HOLDS TWO VALUES AT ONCE, RAISED READS LIVE, on every device alike: the plain read takes the one value Automerge
+ * ranks first, which differs by device, so a standing `false` beside a concurrent `true` asks the conflict list. An edit writes no
+ * `false`; a document that holds one reads here.
+ */
+function _gone(raw: StoredLarRecord | null | undefined): boolean {
+  if (!raw) return false;
+  if (storedDeleted(raw)) return true;
+  const holder = raw as unknown as Record<string, Record<string, unknown>>;
+  try {
+    // Two hands that each opened the page's `meta` leave two maps; two that each set the key leave two values.
+    const maps = Object.values(getConflicts(holder as never, "meta" as never) ?? {}).map((value) => plainValue(value) as { deleted?: unknown } | undefined);
+    if (maps.some((map) => map?.deleted === true)) return true;
+    const meta = ownEntry(holder, "meta");
+    if (meta === undefined || ownEntry(meta, "deleted") === undefined) return false;
+    return Object.values(getConflicts(meta as never, "deleted" as never) ?? {}).some((value) => plainValue(value) === true);
+  } catch { return false; }
+}
+
 /** A stored record as every reader past this shore holds it: frozen, every value unwrapped. */
-const _freezeRecord = plainRecord;
+function _freezeRecord(raw: StoredLarRecord): LarTiddlerRecord {
+  const record = plainRecord(raw);
+  return record.meta?.deleted !== true && _gone(raw) ? Object.freeze({ tiddler: record.tiddler, meta: Object.freeze({ ...(record.meta ?? {}), deleted: true as const }) }) : record;
+}
+
+/**
+ * THE STANDING RECORD OF A TITLE. Two hands that each made the page where none stood leave two records at the one key; the mark wins over
+ * the other side's words, which rest beneath it, so a raised kāpae reads raised whichever side Automerge ranks first.
+ */
+function _standing(tiddlers: LarDoc["tiddlers"] | undefined, title: string): LarTiddlerRecord | null {
+  const raw = ownEntry(tiddlers, title);
+  if (!raw) return null;
+  const record = _freezeRecord(raw);
+  if (record.meta?.deleted === true) return record;
+  try {
+    const sides = Object.values(getConflicts(tiddlers as never, title as never) ?? {}) as unknown as StoredLarRecord[];
+    if (sides.length > 1 && sides.some((side) => _gone(side))) {
+      const words = sides.find((side) => !_gone(side)) ?? raw;
+      const read = plainRecord(words);
+      return Object.freeze({ tiddler: read.tiddler, meta: Object.freeze({ ...(read.meta ?? {}), deleted: true as const }) });
+    }
+  } catch { /* a document that holds no conflict list reads as it stands */ }
+  return record;
+}
 
 /**
  * Mark a title deleted inside a change — the kāpae tombstone, minted when no record stands. A kāpae keeps the fields the
@@ -179,7 +221,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     this._wear   = options?.wear;
     // MemeProvider gets the tiddlers submap — keeps MemeProvider path-agnostic.
     this.provider = new MemeProvider(
-      (title) => { const raw = ownEntry(handle.doc()?.tiddlers, title); return raw ? plainRecord(raw) : null; },
+      (title) => { const raw = ownEntry(handle.doc()?.tiddlers, title); return raw ? _freezeRecord(raw) : null; },
       () => this.bagId,
       () => this._headsForEnvelope() ?? null,
     );
@@ -327,7 +369,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     if (!tiddlers) return [];
     const titles: string[] = [];
     for (const raw of Object.values(tiddlers)) {
-      if (!raw || storedDeleted(raw)) continue;
+      if (!raw || _gone(raw)) continue;
       const title = plainField(raw, "title");
       if (typeof title === "string" && title && !title.startsWith("$:/temp/")) titles.push(title);
     }
@@ -338,12 +380,11 @@ export class AutomergeDocStore implements LarTiddlerStore {
   listTombstoned(): string[] {
     const tiddlers = this.handle.doc()?.tiddlers;
     if (!tiddlers) return [];
-    return Object.entries(tiddlers).filter(([, r]) => r && storedDeleted(r)).map(([title]) => title);
+    return Object.entries(tiddlers).filter(([, r]) => r && _gone(r)).map(([title]) => title);
   }
 
   async get(title: string): Promise<LarTiddlerRecord | null> {
-    const raw = ownEntry(this.handle.doc()?.tiddlers, title);
-    return raw ? _freezeRecord(raw) : null;
+    return _standing(this.handle.doc()?.tiddlers, title);
   }
 
   /**
@@ -352,9 +393,9 @@ export class AutomergeDocStore implements LarTiddlerStore {
    * `{ record: null }` and reads no heads: absence costs one map lookup.
    */
   readNow(title: string): { record: LarTiddlerRecord | null; heads?: readonly string[] } {
-    const raw = ownEntry(this.handle.doc()?.tiddlers, title);
-    if (!raw) return { record: null };
-    return { record: _freezeRecord(raw), heads: this._headsOf(this.handle.doc()!) };
+    const record = _standing(this.handle.doc()?.tiddlers, title);
+    if (!record) return { record: null };
+    return { record, heads: this._headsOf(this.handle.doc()!) };
   }
 
   /** Read one record, synchronously, as the document stood at the supplied heads. */
@@ -405,6 +446,12 @@ export class AutomergeDocStore implements LarTiddlerStore {
     return false;
   }
 
+  /** True where a change of this document carries `message`: the change metadata names every message with no op decoded. */
+  async carriesMessage(message: string): Promise<boolean> {
+    const standing = this.handle.doc();
+    return standing !== undefined && getChangesMetaSince(standing, []).some((meta) => meta.message === message);
+  }
+
   /**
    * THE VERSION A READER HELD, FOUND IN THE DOCUMENT'S OWN HISTORY: the heads at which the title's record read as `matches` says, with
    * the fields it held there, or null where no single change names it (a version the history never stood alone, a bounded store that let
@@ -432,7 +479,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
       let view: LarDoc | undefined;
       try { view = this._docAt(heads); } catch { continue; }
       const raw = ownEntry(view?.tiddlers, title);
-      if (raw === null || raw === undefined || storedDeleted(raw)) continue;
+      if (raw === null || raw === undefined || _gone(raw)) continue;
       const fields = plainRecord(raw).tiddler as Record<string, unknown>;
       if (matches(fields)) return { heads, fields };
     }
@@ -526,7 +573,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
   /** A put is a family of one: same skip-when-standing, same single change, same single fire. */
-  async put(record: LarTiddlerRecord, origin: ChangeOrigin, options?: { bag?: string; base?: readonly string[] }): Promise<void> {
+  async put(record: LarTiddlerRecord, origin: ChangeOrigin, options?: { bag?: string; base?: readonly string[]; message?: string }): Promise<void> {
     return this.writeFamily([record], [], origin, options);
   }
 
@@ -541,7 +588,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     puts:       readonly LarTiddlerRecord[],
     tombstones: readonly string[],
     origin:     ChangeOrigin,
-    options?:   { bag?: string; base?: readonly string[]; retracts?: readonly string[]; bare?: boolean; guard?: () => void },
+    options?:   { bag?: string; base?: readonly string[]; retracts?: readonly string[]; bare?: boolean; guard?: () => void; message?: string },
   ): Promise<void> {
     // THE TITLE DOOR. Every durable title passes this write: a put, a family, a tombstone (a tombstone
     // against an absent title MINTS the key). A session-form URI never stands as one, so the whole family
@@ -588,7 +635,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     const bare = options?.bare === true;
     const movedTombstones = tombstones.filter((title) => {
       const standing = ownEntry(current, title);
-      return !storedDeleted(standing) || (bare && _carriesBody(standing));
+      return !_gone(standing) || (bare && _carriesBody(standing));
     });
     // A RETRACT drops the key (absent: the cascade falls through), inside the same change as the family's other members.
     const movedRetracts = (options?.retracts ?? []).filter((title) => ownEntry(current, title) !== undefined);
@@ -616,7 +663,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     for (const [title, { record, fields }] of removing) {
       const base = ownEntry(current, title) as { tiddler: Record<string, unknown> } | undefined;
       const now = ownEntry(docNow?.tiddlers, title) as { tiddler?: Record<string, unknown> } | undefined;
-      if (!base || !now?.tiddler || storedDeleted(ownEntry(docNow?.tiddlers, title))) continue;
+      if (!base || !now?.tiddler || _gone(ownEntry(docNow?.tiddlers, title))) continue;
       const met = fields.filter((field) => hasOwnEntry(now.tiddler, field) && !sameValue(field, ownEntry(now.tiddler, field), ownEntry(base.tiddler, field), plainValue(base.tiddler) as Record<string, unknown>));
       if (met.length === 0) continue;
       surfaced.set(title, new Set(met));
@@ -635,27 +682,26 @@ export class AutomergeDocStore implements LarTiddlerStore {
       for (const record of moved) {
         const title = record.tiddler.title;
         const existing = ownEntry(tiddlers, title);
-        if (existing) mergeRecord(existing, record, requestedBase !== undefined);
-        else {
-          // A based create states its liveness, so a concurrent delete of the title reads as a conflict.
-          const meta = based ? { ...(record.meta ?? {}), deleted: record.meta?.deleted === true } : record.meta;
-          tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(meta !== undefined ? { meta } : {}) }) as unknown as MutableLarTiddlerRecord;
-        }
+        if (existing) {
+          const seen = requestedBase === undefined ? undefined : ownEntry(current, title);
+          mergeRecord(existing, record, requestedBase !== undefined, requestedBase === undefined || seen === undefined || _gone(seen));
+        } else tiddlers[title] = storedRecord({ tiddler: record.tiddler, ...(record.meta !== undefined ? { meta: record.meta } : {}) }) as unknown as MutableLarTiddlerRecord;
       }
       for (const title of movedTombstones) _markDeleted(tiddlers, title, bare);
       for (const title of movedRetracts) delete tiddlers[title];
     };
     let madeAt: readonly string[] | undefined;
+    const mark = options?.message !== undefined ? { message: options.message } : undefined;
     options?.guard?.();
     try {
       if (faceActor !== undefined) {
         // A WORN FACE'S WRITE lands under the face's actor, a stale base at its base (the isolation form of that actor).
-        const made = this._own(origin, () => changeUnderActor(this.handle, faceActor, change, atBaseRoad ? requestedBase : undefined));
+        const made = this._own(origin, () => changeUnderActor(this.handle, faceActor, change, atBaseRoad ? requestedBase : undefined, options?.message));
         if (atBaseRoad && made) madeAt = made;
       } else if (atBaseRoad) {
-        const made = this._own(origin, () => this.handle.changeAt(encodeHeads(requestedBase as string[]), change));
+        const made = this._own(origin, () => this.handle.changeAt(encodeHeads(requestedBase as string[]), change, mark));
         if (made) madeAt = Object.freeze([...decodeHeads(made)]);
-      } else this._own(origin, () => this.handle.change(change));
+      } else this._own(origin, () => this.handle.change(change, mark));
     } catch (error) {
       if (requestedBase !== undefined) {
         throw new Error("AutomergeDocStore.writeFamily: requested base could not be applied", { cause: error });
@@ -687,7 +733,7 @@ export class AutomergeDocStore implements LarTiddlerStore {
     this.provider.fireFamily(fired);
     for (const [title, { record, fields }] of removing) {
       const standing = ownEntry(tiddlersNow, title);
-      if (!standing || storedDeleted(standing)) continue;
+      if (!standing || _gone(standing)) continue;
       const kept = fields.filter((field) => plainField(standing, field) !== undefined && !surfaced.get(title)?.has(field));
       if (kept.length > 0) await this._surfaceRemoval(title, record, kept, origin, madeAt);
     }

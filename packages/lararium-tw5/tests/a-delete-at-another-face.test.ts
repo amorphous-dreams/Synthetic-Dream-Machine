@@ -61,17 +61,42 @@ describe("a delete left at another face's working layer", () => {
     await repo.shutdown();
   });
 
-  test("a delete naming a version the page has moved past refuses by name and removes nothing", async () => {
+  test("a delete carries the votum's mark in its change: the repeat after the page came back removes nothing, with no base to name", async () => {
     const { repo, store, put, del, changes } = rig();
+    const title = "lar:///t/del/marked";
+    await put({ title, text: "first", create: true });
+    expect(await del({ title, leftBy: "steward", leftId: "d1" })).toMatchObject({ decision: "removed" });
+    await put({ title, text: "the page came back" });
+    const settled = changes();
+    expect(await del({ title, leftBy: "steward", leftId: "d1" }), "the same votum finds its mark").toMatchObject({ decision: "absent", already: "votum:d1" });
+    expect(changes(), "nothing wrote").toBe(settled);
+    expect((await store.get(title))?.meta?.deleted === true, "the returned page stands").toBe(false);
+    expect(await del({ title, leftBy: "steward", leftId: "d2" }), "another votum removes it").toMatchObject({ decision: "removed" });
+    await repo.shutdown();
+  });
+
+  test("a left delete naming a version the page has moved past lands at the heads it read: the kāpae rises, the newer words rest beneath, no conflict and no draft", async () => {
+    const { repo, store, put, del } = rig();
     const title = "lar:///t/del/moved";
     const read = String((await put({ title, text: "read", create: true }))["hash"]);
-    const moved = String((await put({ title, text: "the newer words" }))["hash"]);
-    const settled = changes();
-    expect(await del({ title, base: read, leftBy: "steward" })).toMatchObject({ decision: "conflict", hash: moved });
-    expect(changes(), "nothing wrote").toBe(settled);
+    await put({ title, text: "the newer words" });
+    const gone = await del({ title, base: read, leftBy: "steward", leftId: "d1" });
+    expect(gone).toMatchObject({ decision: "removed", tombstoned: [title] });
     const held = await store.get(title);
-    expect(held?.meta?.deleted === true, "the page stands").toBe(false);
-    expect(String((held?.tiddler as Record<string, unknown>)["text"])).toBe("the newer words");
+    expect(held?.meta?.deleted, "the page reads set aside").toBe(true);
+    expect(String((held?.tiddler as Record<string, unknown>)["text"]), "the newer words rest beneath").toBe("the newer words");
+    expect(store.parallelDrafts(title), "no draft").toHaveLength(0);
+    await repo.shutdown();
+  });
+
+  test("a plain delete naming a version the page has moved past still refuses by name until the base names heads", async () => {
+    const { repo, put, del, changes } = rig();
+    const title = "lar:///t/del/moved-plain";
+    const read = String((await put({ title, text: "read", create: true }))["hash"]);
+    const moved = String((await put({ title, text: "newer" }))["hash"]);
+    const settled = changes();
+    expect(await del({ title, base: read })).toMatchObject({ decision: "conflict", hash: moved });
+    expect(changes()).toBe(settled);
     await repo.shutdown();
   });
 

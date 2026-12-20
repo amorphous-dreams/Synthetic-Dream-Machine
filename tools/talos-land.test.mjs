@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
-import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork } from "./talos-land.mjs";
+import { land, gatesOf, petOf, streamOf, verdictLine, talosWalk, forgeHands, HOST_SEAT, ciGateOf, ciRead, ciSweepRead, seatAskOf, seatLands, SEAT_ACT, SEAT_CURE, CI_AFTER, CI_GATE, mergeMessage, bakeLanding, BAKE_MESSAGE, rewakeFieldsOf, benchReadies, benchRecordOf, BENCH_CUT_REF, memSealDriverOf, weighNetwork, failureSignature, redCrestOf, clearCoveredSweeps } from "./talos-land.mjs";
 import { distModule } from "./corpus-read.mjs";
 import { askOf } from "./forge-launch.mjs";
 import { NODE_FORGE, benchTitleOf, repoNameOf, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
@@ -50,7 +50,7 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
   const real = forgeHands({ mirror: w.mirror, benches: w.benches, provision: async () => {}, refresh: async () => w.fetch(), claim: () => {}, release: () => {} });
   const puts = [], appends = [], ran = [], baked = [], rewoke = [];
   return {
-    ...real, puts, appends, ran, baked, rewoke, ci,
+    ...real, puts, appends, ran, baked, rewoke, ci, sweepCi: ci, crests: null, notify: null,
     // The real era reads the forge wiki through the door; a test landing names its own.
     era: () => era,
     // The real trunk reads the forge wiki's entry for the seat it is handed; a test landing names its own and keeps each seat.
@@ -265,6 +265,12 @@ test("a sweep reads again while CI's run still runs, paced apart, then answers; 
     assert.deepEqual(paused, [240000, 240000], "reads stand four minutes apart (the house poll law)");
     const still = { ...hands(w, { ci: async () => ({ state: "unread", why: "run 3 in_progress" }) }), pause: async () => {} };
     assert.equal((await land(sweep, still)).outcome, "held", "a run that outlasts the bound holds for the seat by name");
+    const limited = hands(w, { ci: async () => ({ state: "rate-limited", why: "HTTP 429; allowance resets at 2026-12-20T16:00:00Z" }) });
+    assert.equal((await land(sweep, limited)).outcome, "ask");
+    assert.equal(limited.puts.length, 0, "a refused read leaves the ask untouched for a later pass");
+    const failed = hands(w, { ci: async () => ({ state: "red", why: "run 9 failed", url: "https://github.com/o/r/actions/runs/9", failing: [{ job: "Test", steps: ["Typecheck"] }] }) });
+    await land(sweep, failed);
+    assert.match(failed.puts[0].fields.why, /Test: Typecheck.*actions\/runs\/9/);
     let release; const gate = new Promise((r) => { release = r; });
     const order = [];
     const walk = talosWalk(async (open) => { order.push(open.ask?.sweep ? "sweep" : "land"); if (!open.ask?.sweep) await gate; });
@@ -273,6 +279,85 @@ test("a sweep reads again while CI's run still runs, paced apart, then answers; 
     await new Promise((r) => setImmediate(r));
     assert.deepEqual([...order].sort(), ["land", "sweep"], "the sweep ran to its end while a landing still waited on its gate");
     release(); await landing;
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+test("a red crest finds its makers once per failing step set since green", () => {
+  const head = "a".repeat(40), older = "b".repeat(40), green = "c".repeat(40);
+  const seat = { forge: "node", repo: "repo" }, common = { ...seat, target: "develop" };
+  const signature = failureSignature([{ job: "Test", steps: ["Typecheck", "Typecheck"] }]);
+  const crest = { ...common, title: "maker", breath: "landed", subscribable: "land", landed: head.slice(0, 10), owners: "p q", "caused-by": "bench/p/one.two.three@abcdef1 bench/q/four.five.six@abcdef2" };
+  const old = { ...common, title: "old", breath: "refused", subscribable: "sweep", "caused-by": `develop@${older.slice(0, 10)}`, "ci-signature": signature };
+  const args = { ancestry: [head, older, green], head, signature, seat, branch: "develop", title: "current" };
+  assert.equal(redCrestOf({ ...args, records: [crest] }).crest, crest);
+  assert.equal(redCrestOf({ ...args, records: [crest, { ...old, breath: "ask", "caused-by": `develop@${head}` }] }).crest, crest, "a parallel sweep of the covered head cannot deadlock this sweep");
+  assert.deepEqual(redCrestOf({ ...args, records: [crest, old] }), { duplicate: true });
+  assert.deepEqual(redCrestOf({ ...args, records: [crest, { ...old, breath: "ask" }] }), { pending: true });
+  assert.deepEqual(redCrestOf({ ...args, records: [crest, { ...old, breath: "held" }] }), { pending: true, reopen: "old" });
+  assert.deepEqual(redCrestOf({ ...args, records: [crest, { ...old, "ci-signature": "" }] }), { pending: true, reopen: "old" });
+  const interveningGreen = { ...old, breath: "landed", "caused-by": `develop@${older.slice(0, 10)}` };
+  assert.equal(redCrestOf({ ...args, records: [crest, interveningGreen, { ...old, "caused-by": `develop@${green.slice(0, 10)}` }] }).crest, crest);
+});
+
+test("a sweep spends one look on green and reads details only after red", async () => {
+  const root = await mkdtemp(join(tmpdir(), "talos-checks-"));
+  try {
+    g(root, "init"); g(root, "remote", "add", "origin", "https://github.com/o/r.git");
+    const sha = "a".repeat(40), paths = [], details = [];
+    const job = (name, id, conclusion = "success") => ({ id, name, conclusion, status: "completed", details_url: "https://github.com/o/r/actions/runs/9/job/1" });
+    const jobs = [job("Scope", 1), job("Quick gates", 2), job("Test cell a", 3), job("Test", 4), job("Witnesses", 5), job("Ask for the full run", 6, "skipped")];
+    const get = (path) => { paths.push(path); return { total_count: jobs.length, check_runs: jobs }; };
+    const detail = async () => { details.push(1); return { state: "red", why: "failed", failing: [{ job: "Test", steps: ["Typecheck"] }] }; };
+    assert.equal((await ciSweepRead("develop", sha, { tree: root, get, detail })).state, "green");
+    assert.equal(paths.length, 1); assert.equal(details.length, 0);
+    jobs[3].conclusion = "failure";
+    const red = await ciSweepRead("develop", sha, { tree: root, get, detail });
+    assert.equal(red.state, "red"); assert.equal(details.length, 1); assert.equal(paths.length, 2);
+    const limited = await ciSweepRead("develop", sha, { tree: root, get: () => { throw Object.assign(new Error("HTTP 429; resets later"), { stderr: "HTTP 429; resets later" }); }, detail });
+    assert.equal(limited.state, "rate-limited"); assert.equal(details.length, 1);
+    g(root, "commit", "--allow-empty", "-m", "old"); const old = g(root, "rev-parse", "HEAD");
+    g(root, "commit", "--allow-empty", "-m", "new"); const newest = g(root, "rev-parse", "HEAD");
+    g(root, "update-ref", "refs/remotes/origin/develop", newest);
+    const cancelledJobs = [job("Scope", 1, "cancelled"), job("Quick gates", 2, "skipped")];
+    const cancelled = await ciSweepRead("develop", old, { tree: root, get: () => ({ total_count: cancelledJobs.length, check_runs: cancelledJobs }), detail });
+    assert.equal(cancelled.coveredBy, newest); assert.equal(cancelled.state, "unread"); assert.equal(details.length, 1);
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
+
+test("a newer verdict clears held sweeps only where its read followed coverage", async () => {
+  const old = "b".repeat(40), newer = "a".repeat(40), other = "c".repeat(40), puts = [];
+  const record = (sha, title) => ({ title, forge: "node", repo: "r", target: "develop", subscribable: "sweep", breath: "held", "caused-by": `develop@${sha.slice(0, 10)}` });
+  await clearCoveredSweeps({ records: [record(old, "covered"), record(other, "untouched")], reading: { at: newer, covered: [old] }, head: old, seat: { forge: "node", repo: "r" }, branch: "develop", title: "current", put: async (title, fields) => puts.push({ title, fields }), verdict: { outcome: "landed", landed: newer, why: "green" } });
+  assert.deepEqual(puts.map((p) => [p.title, p.fields.breath]), [["covered", "landed"]]);
+  puts.length = 0;
+  await clearCoveredSweeps({ records: [record(old, "older")], reading: { at: newer }, head: newer, seat: { forge: "node", repo: "r" }, branch: "develop", title: "current", put: async (title, fields) => puts.push({ title, fields }), verdict: { outcome: "landed", landed: newer, why: "green" }, ancestry: [newer, old] });
+  assert.deepEqual(puts.map((p) => [p.title, p.fields.breath]), [["older", "ask"]], "an older held head must be read to establish coverage");
+});
+
+test("a red sweep notifies each walked stream and retries a partial delivery with the same message", async () => {
+  const w = await world();
+  try {
+    const sha = g(w.origin, "rev-parse", "develop"), seat = { forge: NODE_FORGE, repo: "r" };
+    const open = { title: "sweep", ask: { heads: [{ branch: "develop", sha }], target: "develop", ...seat, sweep: true } };
+    const entries = [
+      { title: "sweep", ...seat, target: "develop", breath: "ask", subscribable: "sweep", "caused-by": `develop@${sha}` },
+      { title: "crest", ...seat, target: "develop", breath: "landed", subscribable: "land", landed: sha.slice(0, 10), owners: "p q", "caused-by": "bench/p/one.two.three@abcdef1 bench/q/four.five.six@abcdef2" },
+    ];
+    const delivered = new Map(); let refused = true;
+    const h = hands(w, { ci: async () => ({ state: "red", why: "run 9 failed", url: "https://github.com/o/r/actions/runs/9", failing: [{ job: "Test", steps: ["Typecheck"] }] }) });
+    h.crests = async () => entries;
+    h.put = async (title, fields) => Object.assign(entries.find((e) => e.title === title), fields);
+    h.notify = async (stream, cause, note) => {
+      if (stream.includes("/q/") && refused) { refused = false; throw new Error("door unavailable"); }
+      delivered.set(`${stream}|${cause}|${note}`, { stream, cause, note });
+    };
+    assert.equal((await land(open, h)).outcome, "ask");
+    assert.equal(entries[0].breath, "ask");
+    assert.equal((await land(open, h)).outcome, "refused");
+    assert.equal(delivered.size, 2);
+    assert.deepEqual([...delivered.values()].map((x) => x.stream).sort(), ["lar:///ha.ka.ba/shrine/spirit/p/one.two.three", "lar:///ha.ka.ba/shrine/spirit/q/four.five.six"]);
+    assert.ok([...delivered.values()].every((x) => x.cause === "crest" && x.note.includes("Typecheck") && x.note.includes(sha) && x.note.includes("actions/runs/9")));
+    assert.match(entries[0].why, /Test: Typecheck/);
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -328,6 +413,13 @@ test("a landed stream that rests folds: its lessons reach #/kulana, then the str
   assert.match(said.kulana[0][1], /landed abc1234\)\.'' a kairos fires .* · ferry\.crosses\.river: the river crossed, tested$/);
   assert.deepEqual(said.burned, [[FOLD_STREAM, "sha256-live"]]);
   assert.deepEqual(said.twins, [FOLD_STREAM]);
+});
+
+test("a fold burns against the document base when it differs from the record hash", async () => {
+  const { hands, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
+  hands.read = async () => ({ fields: { text: FOLD_TEXT, breath: "hum" }, hash: "record-hash", base: "document-base" });
+  await fold(FOLD_STREAM, "abc1234", hands);
+  assert.deepEqual(said.burned, [[FOLD_STREAM, "document-base"]]);
 });
 
 test("a landed stream whose body still breathes takes `landed` and keeps its words for its hum", async () => {
@@ -474,7 +566,7 @@ test("the land walk folds nothing: a landed crest leaves its arms' streams to th
 
 test("the forge's real hands land the verdict in the forge wiki, where the arm's stream rests (never on its home twin)", () => {
   const src = readFileSync(new URL("./talos-land.mjs", import.meta.url), "utf8");
-  assert.match(src, /const append = \(title, text\) => exec\("lares", \["put", `title=\$\{title\}`, "recipe=forge", `append=\$\{text\}`\]\)/);
+  assert.match(src, /const append = \(title, text\) => exec\("lares", \["put", `title=\$\{wikiTitle\("forge", title\)\}`, `append=\$\{text\}`\]\)/);
 });
 
 test("the home twin burns only where it reads twin-only, under the base it read", async () => {
@@ -771,7 +863,7 @@ test("RED a body's end writes the seat's bench slot into the stream child its br
   const { readyArgsOf, RUN_RECIPE, benchFilterOf } = await import("./talos-land.mjs");
   assert.equal(RUN_RECIPE, "forge");
   const record = { ...seatNow, branch: "bench/ahi/a.b.c", head: "r" };
-  assert.deepEqual(readyArgsOf(record), ["put", `title=lar:///ha.ka.ba/shrine/spirit/ahi/a.b.c#/bench/${seatWordOf(seatNow)}`, "recipe=forge", `fields=${JSON.stringify(record)}`]);
+  assert.deepEqual(readyArgsOf(record), ["put", `title=lar://forge/ha.ka.ba/shrine/spirit/ahi/a.b.c#/bench/${seatWordOf(seatNow)}`, `fields=${JSON.stringify(record)}`]);
   assert.throws(() => readyArgsOf({ ...record, repo: "" }), /names no bench slot/);
   assert.equal(benchFilterOf("field:state[ready]"), "[prefix[lar:///ha.ka.ba/shrine/spirit/]regexp[#/bench/]field:state[ready]]", "every bench slot under every shrine, one step narrowing it");
 });

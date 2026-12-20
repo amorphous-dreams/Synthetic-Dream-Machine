@@ -3,7 +3,6 @@ import { encodeHeads, Repo } from "@automerge/automerge-repo";
 import { getAllChanges, getConflicts, save } from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { draftsOffLive } from "../src/parallel-drafts.js";
 import { fieldStringsOf } from "../src/carrier-form.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
@@ -219,7 +218,7 @@ describe("landed store laws", () => {
     expect(own[0]).toEqual(await a.getHeads());
   });
 
-  test("F1: based live and gone states remain competing drafts in either arrival order", async () => {
+  test("F1: a based edit beside a based tombstone raises no draft in either arrival order: the kāpae stands, the words rest beneath", async () => {
     async function drive(tombstoneFirst: boolean, metadataAtBase: boolean) {
       const liveRepo = new Repo({ network: [] });
       const liveHandle = liveRepo.create<LarDoc>(emptyLarDoc());
@@ -241,12 +240,10 @@ describe("landed store laws", () => {
         await goneStore.tombstone(TITLE, origin, { base });
         liveHandle.merge(goneHandle);
       }
-      const drafts = liveStore.parallelDrafts(TITLE);
-      expect(drafts).toHaveLength(2);
-      expect(drafts.some((draft) => draft.tiddler.text === "hand" && draft.tiddler["lar-conflict-fields"] === "meta.deleted")).toBe(true);
-      expect(drafts.some((draft) => draft.tiddler["lar-conflict-deleted"] === "yes" && draft.tiddler["lar-conflict-fields"] === "meta.deleted")).toBe(true);
-      expect(draftsOffLive(drafts)).toHaveLength(1);
-      expect(surfaced.length).toBeGreaterThanOrEqual(2);
+      expect(liveStore.parallelDrafts(TITLE)).toHaveLength(0);
+      expect(surfaced).toHaveLength(0);
+      expect((await liveStore.get(TITLE))?.meta?.deleted).toBe(true);
+      expect((await liveStore.get(TITLE))?.tiddler.text).toBe("hand");
     }
     await drive(true, true);
     await drive(false, true);
@@ -259,7 +256,7 @@ describe("landed store laws", () => {
     const before = getAllChanges(handle.doc()!).length;
     await store.put(record({ title: TITLE, text: "revived" }), origin);
     expect(getAllChanges(handle.doc()!).length - before).toBe(1);
-    expect((await store.get(TITLE))?.meta?.deleted).toBe(false);
+    expect((await store.get(TITLE))?.meta?.deleted).not.toBe(true);
     expect(store.parallelDrafts(TITLE)).toEqual([]);
   });
 

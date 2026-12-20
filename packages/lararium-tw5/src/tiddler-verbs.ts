@@ -1230,8 +1230,10 @@ function recordHas(title: string, fields: Record<string, string>, from: Provenan
  */
 export const calledIn = (recipe: string, title: string): string => {
   const address = addressOf(title, recipe, { book: islandBookOf({ labels: recipe === "default" ? {} : { [recipe]: recipe } }) });
-  return address === null ? `title="${title}"${besideIn(recipe)}` : `title="${address}"`;
+  return `title="${address ?? wikiTitle(recipe, title)}"`;
 };
+/** A family's root as a cure's call spells it where the refusal names no one title. */
+const rootIn = (recipe: string): string => (recipe === "default" ? "title=<root>" : `title=lar://${recipe}/<root>`);
 export const besideIn = (recipe: string): string => (recipe === "default" ? "" : ` recipe=${recipe}`);
 /** The wiki whole, as a listing's call names it: nothing for the daemon wiki. */
 const wholeIn = (recipe: string): string => (recipe === "default" ? "" : ` title=${wikiTitle(recipe)}`);
@@ -1829,8 +1831,8 @@ interface PutSeat {
   readonly landing: { readonly bag: string; readonly layer?: string };
   /** A title as a cure's call spells it in this container: its address, and the layer beside it where the call named one. */
   readonly calls: (title: string) => string;
-  /** The container beside a call whose title still stands as a placeholder: blank for the daemon wiki, else with a leading space. */
-  readonly beside: string;
+  /** The same call for a title still standing as a placeholder: `title=<root>`, at its wiki address, with its layer beside it. */
+  readonly root: string;
   /** The container beside a listing: the wiki whole by its address, and the layer where the call named one, each with a leading space. */
   readonly lists: string;
   /** The container's `has` param. */
@@ -1852,12 +1854,12 @@ interface PutSeat {
    * THE SWAP: `next` lands only where the record still hashes as the round read it; false sends the round back. A wiki's
    * swap runs its re-read and its `addTiddler` in one synchronous step, so no other hand slips between them.
    */
-  swap(title: string, liveHash: string | null, next: Record<string, string>, base?: readonly string[]): boolean | Promise<boolean>;
+  swap(title: string, liveHash: string | null, next: Record<string, string>, base?: readonly string[], message?: string): boolean | Promise<boolean>;
   /**
    * A WIKI SEAT'S REST: resolves once each title the put landed sits on disk (its drain settled on a durable receipt), or
    * names why not. A bag's seat carries none: its store call itself answers.
    */
-  rest?(titles: readonly string[]): Promise<{ readonly rested: boolean; readonly why?: string }>;
+  rest?(titles: readonly string[]): Promise<{ readonly rested: boolean; readonly why?: string; readonly filed?: boolean; readonly noFile?: readonly { readonly title: string; readonly why: string }[] }>;
 }
 
 /** A record as it reads once it lands: the fields a sink holds and the strings a read answers (the residency stamp left out). */
@@ -1879,7 +1881,7 @@ async function restedPut(seat: PutSeat, title: string, put: Record<string, unkno
   if (put["decision"] !== "put" || !seat.rest) return put;
   const titles = [title, ...(Array.isArray(put["landed"]) ? put["landed"] as string[] : []), ...(Array.isArray(put["tombstoned"]) ? put["tombstoned"] as string[] : [])].filter((t) => t !== "");
   const rest = await seat.rest(titles);
-  return { ...put, rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }) };
+  return { ...put, rested: rest.rested, ...(rest.rested ? {} : { restWhy: rest.why ?? "the vessel named no reason" }), ...(rest.filed !== undefined ? { filed: rest.filed } : {}), ...(rest.noFile ? { noFile: rest.noFile } : {}) };
 }
 
 /** A wiki's seat: the anchor's live engine, read through the reader's view. */
@@ -1905,7 +1907,7 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     answered: { recipe: anchor.recipe },
     landing: { bag: anchor.bag, ...(layer ? { layer } : {}) },
     calls: (title) => calledIn(anchor.recipe, title),
-    beside: besideIn(anchor.recipe),
+    root: rootIn(anchor.recipe),
     lists: wholeIn(anchor.recipe),
     provenance: param("recipe", anchor.recipe),
     wiki: anchor.recipe,
@@ -1951,8 +1953,8 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     wikiStampsReceipt(opts.tw5, { kind, title, face: wornOrigin(ctx.worn).face, before: before ? hashOf(before) : null, after: after ? hashOf(after) : null, bag, act });
   const sink: MemeSink = !wikiCollectsAct(opts.tw5, act) ? bare : {
     ...bare,
-    land: async (fields, base) => { const title = String((fields as { title?: unknown }).title ?? ""); const before = await read(title); await bare.land(fields, base); stamp("save", title, before, stringsOf(fields as Record<string, unknown>)); },
-    tombstone: async (gone) => { const before = await read(gone); await bare.tombstone(gone); stamp("delete", gone, before, null); },
+    land: async (fields, base, message) => { const title = String((fields as { title?: unknown }).title ?? ""); const before = await read(title); await bare.land(fields, base, message); stamp("save", title, before, stringsOf(fields as Record<string, unknown>)); },
+    tombstone: async (gone, message, at) => { const before = await read(gone); await bare.tombstone(gone, message, at); stamp("delete", gone, before, null); },
     ...(bare.tombstoneFamily ? { tombstoneFamily: async (titles: readonly string[]) => {
       const before = await Promise.all(titles.map(read));
       await bare.tombstoneFamily!(titles);
@@ -1963,7 +1965,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     answered: because === null ? {} : { because },
     landing: { bag, ...(layer ? { layer } : {}) },
     calls: (title) => `${calledIn(container.recipe ?? "default", title)} bag=${container.bag!}`,
-    beside: `${besideIn(container.recipe ?? "default")} bag=${container.bag!}`,
+    root: `${rootIn(container.recipe ?? "default")} bag=${container.bag!}`,
     lists: `${wholeIn(container.recipe ?? "default")} bag=${container.bag!}`,
     provenance: param("bag", bag),
     wiki: container.bag!,
@@ -1973,10 +1975,10 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     place: async (title) => { const reading = await familyReadingIn(title, sink); return { position: reading.position, family: reading.root, orphan: reading.orphan }; },
     member: (next) => next as unknown as TiddlerFields,
     settle: (next) => ({ fields: next as unknown as TiddlerFields, strings: stringsOf(next) }),
-    swap: async (title, liveHash, next, base) => {
+    swap: async (title, liveHash, next, base, message) => {
       const now = await read(title);
       if ((now ? hashOf(now) : null) !== liveHash) return false;
-      await sink.land(next as unknown as TiddlerFields, base);
+      await sink.land(next as unknown as TiddlerFields, base, message);
       return true;
     },
   };
@@ -1986,7 +1988,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
 /**
  * THE REASONS A PUT STANDS BELOW THE ENGINE. A `bag=` put writes the bag's store past every wiki, so the engine's hooks never
  * see it; the door lets it stand only where the call names why (`because=`), and the receipt
- * echoes the reason. Any other write rides `recipe=<slug>`, through the wiki's engine.
+ * echoes the reason. Any other write names its wiki in the title (`lar://<wiki>/<path>`) and rides that wiki's engine.
  */
 const BAG_PUT_REASONS: readonly string[] = ["genesis", "custody", "canon-copy-up", "realm-book", "sibling-lane"];
 
@@ -1996,13 +1998,12 @@ function bagPutReason(args: Readonly<Record<string, unknown>>, bag: string, verb
   if (typeof named === "string" && BAG_PUT_REASONS.includes(named.trim())) return named.trim();
   const said = typeof named === "string" && named.trim() !== "" ? `because="${named.trim()}" names none of them` : "the call names no reason";
   const refusal = `bag-${verb}-unreasoned`;
-  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine by its address (\`lar://<wiki>/<path>\`) or \`recipe=<slug>\` instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
+  throw new VerbRefusal(refusal, `${refusal}: a ${verb} ${verb === "put" ? "into" : "from"} bag "${bag}" writes its store below every wiki, past the engine's hooks, and ${said}. ${verb === "put" ? "Put" : "Delete"} through the wiki's engine by its address (\`lar://<wiki>/<path>\`, or \`lar:///<path>\` for the daemon wiki) instead; a write that must stand below the engine names why: \`because=${BAG_PUT_REASONS.join("|")}\`. Nothing moved.`);
 }
 
-/** How many leave ids a record keeps (`left-votum`): see the stamp in the put. */
-const LEFT_IDS_KEPT = 4;
-/** The votum ids a record carries as left. */
-const leftIdsOf = (record: Readonly<Record<string, string>>): string[] => (record["left-votum"] ?? "").split(" ").filter((id) => id !== "");
+/** THE MARK A LEAVE RIDES (lar:///ha.ka.ba/memory/forge/design/the-mark-rides-the-change): the votum's id, the change's own message. */
+const leaveMark = (args: Readonly<Record<string, unknown>>): string | undefined =>
+  typeof args["leftId"] === "string" && args["leftId"] !== "" ? `votum:${args["leftId"]}` : undefined;
 
 /** The seat a put names: the bag's own store where the call names a bag (a lit sibling's lane among them), else the wiki's engine. */
 async function putSeatOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, ctx: VerbContext): Promise<PutSeat> {
@@ -2091,11 +2092,13 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       ({ ...seat.answered, title, decision, ...seat.landing, ...more, ...placeFields(place) });
     const unmoved = { created: false, changed: [], hash: liveHash, textHash: before ? textHashOf(before) : null };
     if (round >= PUT_SETTLE_ROUNDS) return answer("conflict", { ...unmoved, unsettled: round });
-    // A LEAVE THIS RECORD ALREADY CARRIES ANSWERS AS LANDED, AND MOVES NOTHING: the receiving door names the votum it runs (`leftId`), and the
-    // record that landing wrote carries that id in the same write (\`left-votum\`). A run that meets its own id again (the house stopped after the
+    // A LEAVE THIS DOCUMENT ALREADY CARRIES ANSWERS AS LANDED, AND MOVES NOTHING: the receiving door names the votum it runs (`leftId`), and the
+    // change that landing wrote carries that id as its own message. A run that meets its own id again (the house stopped after the
     // page landed and before its receipt rested) must neither answer `exists` or `conflict` for a page it left, nor append its words twice.
-    const leftId = typeof args["leftId"] === "string" && args["leftId"] !== "" ? args["leftId"] : null;
-    if (leftId !== null && before !== null && leftIdsOf(before).includes(leftId)) return answer("noop", { ...unmoved, already: leftId });
+    const mark = leaveMark(args);
+    if (mark !== undefined && await seat.sink.carriesMessage?.(mark)) return answer("noop", { ...unmoved, already: mark });
+    // A NEW WRITE LIFTS A KĀPAE (lar:///ha.ka.ba/lares/api/pono/kapae): a page that reads absent here and rests set aside returns, and the answer says so in one line.
+    const lifts = !standing && (await seat.sink.setAside?.(title)) === true;
 
     // CREATE-ONLY ON REQUEST, and the base where one rides: either answers before any field moves. An append to a missing
     // title refuses unless `create` names it; with `create`, an append lands a new record or joins the standing one.
@@ -2137,10 +2140,6 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (typeof args["text"] === "string") next["text"] = args["text"];
     // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`, an append included.
     if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
-    // The votum's id joins the record in the same write. THE LIST KEEPS FOUR: the door lands each receipt before it runs the next votum, so a
-    // re-run after a crash meets the one votum whose receipt never rested, the last to land; an id that left this list names a votum whose
-    // outcome stands on the plane long since (four later leaves landed after it), and the plane's outcome fences that id.
-    if (leftId !== null) next["left-votum"] = [...leftIdsOf(before ?? {}), leftId].slice(-LEFT_IDS_KEPT).join(" ");
     // THE SPAN TURNS OVER THE TEXT THIS ROUND READ: a record that moved before the swap sends the round back, and the count
     // reads again over the newer text.
     if (replace !== null) next["text"] = replacedText(before?.["text"] ?? "", replace, replaceWith, title, seat.calls(title));
@@ -2186,7 +2185,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     }
     const familyWrite = founds || (member && (structural.includes("text") || cut.length > 0 || joined !== null));
     if (cut.length > 0 && !(member && standing)) {
-      throw new VerbRefusal("cut-not-omitted", `cut-not-omitted: a cut names slots of a standing meme family, and "${title}" stands as ${standing ? "a plain tiddler" : "no record"}. Name the family's root or the slot's parent (\`lares put title=<root>${seat.beside} cut-slot='#/slot'\`). Nothing moved.`);
+      throw new VerbRefusal("cut-not-omitted", `cut-not-omitted: a cut names slots of a standing meme family, and "${title}" stands as ${standing ? "a plain tiddler" : "no record"}. Name the family's root or the slot's parent (\`lares put ${seat.root} cut-slot='#/slot'\`). Nothing moved.`);
     }
     if (carrierBase !== null && !familyWrite) return answer("conflict", unmoved);
     // ONLY THE RENDERER WRITES A RENDERED TIDDLER: a put over one, or one that would land carrying `rendered-from`, refuses.
@@ -2258,12 +2257,12 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       if (joined !== null && joined.title !== title) next["text"] = joinedParagraph(before?.["text"] ?? "", append!);
     }
     // THE SWAP: the record lands only where it still stands as this round read it.
-    if (!(await seat.swap(title, liveHash, next, basisHeads))) continue;
+    if (!(await seat.swap(title, liveHash, next, basisHeads, mark))) continue;
     const landed = (await seat.read(title))!;
     const hash = hashOf(landed);
     return {
       ...(append !== null ? { has: hasLine(title, [seat.provenance, param("decision", "put"), param("hash", hash)]) } : {}),
-      ...answer("put", { created: !standing, changed: Object.keys({ ...(before ?? {}), ...next }).filter(moved), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}) }),
+      ...answer("put", { created: !standing, changed: Object.keys({ ...(before ?? {}), ...next }).filter(moved), hash, textHash: textHashOf(landed), ...(append !== null ? { appended: bytesOf(append) } : {}), ...(replaced ? { replaced } : {}), ...(pointer ? { pointer } : {}), ...(lifts ? { note: `${title} stood set aside (a kāpae); this write lifted it and its words stand` } : {}) }),
     };
   }
 }
@@ -3103,6 +3102,8 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   const because = bagPutReason(args, container.bag!, "delete");
   const seat = await bagSeat(opts, container, "tiddler delete", ctx, because);
   const from = { ...seat.landing, because };
+  const mark = leaveMark(args);
+  if (mark !== undefined && await seat.sink.carriesMessage?.(mark)) return { ...from, title, decision: "absent", tombstoned: [], retracted: [], already: mark };
   const before = await seat.read(title);
   if (!before) return { ...from, title, decision: "absent", tombstoned: [], retracted: [] };
   const hash = hashOf(before);
@@ -3135,7 +3136,14 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     const needs = { base: hash, ...(receipt.canonicalHash !== undefined ? { carrierBase: receipt.canonicalHash } : {}) };
     return dryAnswer(answer, dry, needs, dry === "diff" ? await dryDiffOf(shadow, seat) : null);
   }
-  if (base !== null && base !== hash) return conflict;
+  // A LEFT DELETE LANDS AT THE HEADS IT READ: a page that moved since keeps its newer words beneath the raised kāpae, and nothing refuses.
+  let leftAt: readonly string[] | undefined;
+  if (base !== null && base !== hash) {
+    const found = typeof args["leftBy"] === "string" && args["leftBy"] !== "" && typeof seat.sink.headsWhere === "function"
+      ? await seat.sink.headsWhere(title, (fields) => hashOf(stringsOf(fields)) === base) : null;
+    if (found === null) return conflict;
+    leftAt = found.heads;
+  }
   const sink = seat.sink;
   if (dry !== null) {
     const hides = sink.beneath && sink.leaveFamily ? await sink.beneath(title) : true;
@@ -3147,7 +3155,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     await sink.leaveFamily(hides ? [title] : [], hides ? [] : [title]);
     return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash };
   }
-  await sink.tombstone(title);
+  await sink.tombstone(title, mark, leftAt);
   return { ...from, title, decision: "removed", mode: "plain", tombstoned: [title], retracted: [], hash };
 }
 

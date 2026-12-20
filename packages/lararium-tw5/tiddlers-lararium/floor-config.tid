@@ -1,6 +1,7 @@
 title: lar:///ha.ka.ba/herm/floor/config
 type: text/vnd.tiddlywiki
 disk-min-c-gb: 35
+still-looks: 150
 load-per-core: 1
 budget-gb: 4
 bench-gb: 2

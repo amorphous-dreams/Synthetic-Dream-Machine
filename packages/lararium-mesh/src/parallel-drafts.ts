@@ -130,7 +130,9 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
   if (whole && Object.keys(whole).length > 1) {
     const liveRecord = plain(record);
     for (const [opId, value] of Object.entries(whole)) {
-      const v = plain(value) as { tiddler?: Record<string, unknown> } | undefined;
+      const v = plain(value) as { tiddler?: Record<string, unknown>; meta?: { deleted?: unknown } } | undefined;
+      // A raised kāpae shadows the other side's words, which rest beneath it: the mark stands as no draft.
+      if (v?.meta?.deleted === true) continue;
       const draft: Draft = {
         actor: actorOf(opId),
         opIds: [opId],
@@ -187,41 +189,8 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
         if (same(v, liveFields[field])) draft.live.push(field);
       }
     }
-
-    // Liveness is content too. A gone side uses a marker because it has no live tiddler fields.
-    const nestedLiveness = record.meta && typeof record.meta === "object"
-      ? getConflicts(record.meta as never, "deleted" as never) as Conflicts
-      : undefined;
-    const wholeMeta = getConflicts(record as never, "meta" as never) as Conflicts;
-    const liveness = nestedLiveness && Object.keys(nestedLiveness).length > 1
-      ? nestedLiveness
-      : wholeMeta && Object.keys(wholeMeta).length > 1
-        ? Object.fromEntries(Object.entries(wholeMeta).map(([opId, meta]) => [opId, (plain(meta) as { deleted?: unknown } | undefined)?.deleted === true])) as Conflicts
-        : undefined;
-    if (liveness && Object.keys(liveness).length > 1) {
-      const livenessValues = Object.values(liveness).map(plain);
-      if (!livenessValues.every((value) => same(value, livenessValues[0]))) {
-      for (const [opId, rawValue] of Object.entries(liveness)) {
-        const actor = actorOf(opId);
-        let draft = draftByOp.get(opId);
-        if (!draft) {
-          const actorDrafts = draftsByActor.get(actor) ?? [];
-          draft = actorDrafts.find((candidate) => !candidate.conflicted.includes("meta.deleted"));
-          if (!draft) {
-            draft = { actor, opIds: [], fields: { ...liveFields }, conflicted: [], live: [] };
-            actorDrafts.push(draft);
-            draftsByActor.set(actor, actorDrafts);
-          }
-          draftByOp.set(opId, draft);
-        }
-        const gone = plain(rawValue) === true;
-        if (gone) draft.fields = { title, "lar-conflict-deleted": "yes" };
-        if (!draft.opIds.includes(opId)) draft.opIds.push(opId);
-        if (!draft.conflicted.includes("meta.deleted")) draft.conflicted.push("meta.deleted");
-        if (gone === (record.meta?.deleted === true)) draft.live.push("meta.deleted");
-      }
-      }
-    }
+    // THE KĀPAE MAKES NO DRAFT: a raised mark shadows and wins over a concurrent edit, so the mark never counts as a field two hands moved
+    // (lar:///ha.ka.ba/lares/api/pono/kapae); the store reads raised as live where two values of it stand.
   }
   const drafts = [...draftsByActor.values()].flat();
   if (drafts.length < 2) return [];
@@ -236,7 +205,7 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
   // draft's own change is known, the modifier reads at that change's heads, the version that side saw and wrote over; a side that stood with no
   // modifier there names its actor, never the other side's writer.
   const modifierAt = (d: Draft): string | null | undefined => {
-    if (doc === undefined || d.conflicted.includes("modifier") || d.conflicted.includes("*") || d.conflicted.includes("meta.deleted")) return undefined;
+    if (doc === undefined || d.conflicted.includes("modifier") || d.conflicted.includes("*")) return undefined;
     const first = [...d.opIds].sort()[0];
     const at = first === undefined ? -1 : first.indexOf("@");
     if (at < 0) return undefined;

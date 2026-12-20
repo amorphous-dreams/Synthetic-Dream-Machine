@@ -393,7 +393,7 @@ test("no e2e vector opens on an early-return guard — a mode a vector cannot ru
 /** The roads the house burned, each with the cure its refusal names. `test-door.ts` defines the seed for in-process reads. */
 const BURNED_ROADS = [
   { name: "projections/", form: /["'`]projections["'`/]/, cure: "the plaintext classes stand at the house root: <root>/bags, wikis, faces, realms" },
-  { name: "kahua stage", form: /["'`]kahua["'`]\s*,\s*["'`]stage["'`]/, cure: "stage through `put recipe=default bag=daemon-<F> because=canon-copy-up`" },
+  { name: "kahua stage", form: /["'`]kahua["'`]\s*,\s*["'`]stage["'`]/, cure: "stage through `put title=<T> bag=daemon-<F> because=canon-copy-up`" },
   { name: "custody seeded", form: /(?<![\w.])seedTestCustody\(/, cure: "markTestScratch: the founding seals its own custody at birth" },
 ];
 

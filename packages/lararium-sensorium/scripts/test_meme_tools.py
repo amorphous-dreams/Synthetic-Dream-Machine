@@ -19,6 +19,7 @@ from lares_mcp import DaemonCoordinator, build_mcp
 from test_tiddler_tools import call_line, daemon, seated  # noqa: F401 — the fixture that stands the fake daemon's socket
 
 _URI = "lar:///ha.ka.ba/lares/api/pono/meme"
+_IN_SDM = _URI.replace("lar:///", "lar://sdm/", 1)
 PROJECTS = "lar:///engine.meme.projects"
 POURS = "lar:///sense.capture.pours"
 RECALLS = "lar:///sense.memory.recalls"
@@ -51,8 +52,8 @@ def test_the_meme_family_rides_the_record_tools_and_the_projection_seats_by_addr
 
 def test_a_family_put_rides_the_one_call_with_its_container_and_answers_the_receipt(daemon):
     daemon.output = _PUT_OUTPUT
-    out = _tools()["put"](title=_URI, text="the body", recipe="default")
-    assert daemon.wire() == call_line("put", {"title": _URI, "text": "the body", "recipe": "default"})
+    out = _tools()["put"](title=_URI, text="the body")
+    assert daemon.wire() == call_line("put", {"title": _URI, "text": "the body"})
     assert daemon.lines[-1]["requestedBy"] == "0xwitness"
     assert out == _PUT_OUTPUT
     _tools()["put"](title=_URI, text="the body", bag="lares", base="sha256-get")
@@ -63,7 +64,7 @@ def test_a_family_put_the_gate_refuses_raises_its_refusal_by_name(daemon):
     # The gate refuses by a thrown refusal with its own code, never a receipt that reads as a landing.
     daemon.error = {"errorMessage": "family-gate-refused: the carrier names no title", "refusal": {"reason": "family-gate-refused"}}
     with pytest.raises(uds.LaresVerbError, match=r"family-gate-refused.*the carrier names no title"):
-        _tools()["put"](title=_URI, text="the body", recipe="sdm")
+        _tools()["put"](title=_IN_SDM, text="the body")
 
 
 def test_a_family_put_on_a_locked_vessel_names_the_unlock(daemon):
@@ -72,7 +73,7 @@ def test_a_family_put_on_a_locked_vessel_names_the_unlock(daemon):
     daemon.error = {"errorMessage": "vessel-locked: the vessel's key stays shut",
                     "refusal": {"reason": "vessel-locked"}}
     with pytest.raises(uds.LaresVerbError, match=r"^vessel-locked: run `?lares wear`?") as caught:
-        _tools()["put"](title=_URI, text="the body", recipe="default")
+        _tools()["put"](title=_URI, text="the body")
     assert caught.value.refusal == "vessel-locked"
 
 
@@ -159,12 +160,12 @@ def _said(result) -> str:
 def test_a_refused_write_reaches_the_caller_naming_its_reason(daemon):
     # The vessel answers a stale base as a receipt naming its decision; the seat raises it by name with the live hash.
     daemon.output = {"has": "<<~ has name=`" + _URI + "` params=`decision/conflict`>>", "title": _URI, "decision": "conflict", "hash": "sha256-record-live"}
-    result = _seat_call("put", {"title": _URI, "text": "the body", "recipe": "sdm", "base": "sha256-stale"})
+    result = _seat_call("put", {"title": _IN_SDM, "text": "the body", "base": "sha256-stale"})
     assert result.is_error
     assert "put-conflict" in _said(result) and "sha256-record-live" in _said(result)
     daemon.output = None
     daemon.error = {"errorMessage": "stage-path-shape: the stage meme path reads no segment", "refusal": {"reason": "stage-path-shape"}}
-    result = _seat_call("put", {"title": _URI, "text": "the body", "recipe": "default"})
+    result = _seat_call("put", {"title": _URI, "text": "the body"})
     assert result.is_error and "stage-path-shape" in _said(result)
 
 
@@ -184,7 +185,7 @@ def test_every_refusal_family_reaches_the_caller_by_name(daemon, monkeypatch):
     assert unshaped.is_error and "carries no writeback/preview shaping" in _said(unshaped)
     # An absent daemon refuses a write by name; a `get` answers from the projection instead (house_down_get).
     monkeypatch.setattr(uds, "socket_path", lambda: "/nonexistent/lares.sock")
-    absent = _seat_call("put", {"title": _URI, "text": "x", "recipe": "default"})
+    absent = _seat_call("put", {"title": _URI, "text": "x"})
     assert absent.is_error and "no lares daemon" in _said(absent)
 
 
@@ -192,7 +193,7 @@ def test_a_landed_write_answers_unchanged_and_an_internal_fault_stays_unnamed(da
     # CONTROL, both sides: a write that landed answers its receipt and no error; a fault the seat never named (a bug in
     # a tool body) still answers the bare line, carrying neither its own text nor a traceback.
     daemon.output = _PUT_OUTPUT
-    landed = _seat_call("put", {"title": _URI, "text": "the body", "recipe": "sdm"})
+    landed = _seat_call("put", {"title": _IN_SDM, "text": "the body"})
     assert not landed.is_error and json.loads(_said(landed)) == _PUT_OUTPUT
 
     mcp = build_mcp(DaemonCoordinator(wing="w"))

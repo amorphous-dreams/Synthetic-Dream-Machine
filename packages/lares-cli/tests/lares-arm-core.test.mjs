@@ -9,7 +9,7 @@ import { mkdtempSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { armBrief, armPlan, armReport, armStreamOf, armTranscriptOf, briefOf, briefFromParent } from "../.claude-plugin/hooks/lares-arm-core.mjs";
+import { armBrief, armPlan, armReport, armStreamOf, armTranscriptOf, briefOf, briefFromParent, lateArmWake } from "../.claude-plugin/hooks/lares-arm-core.mjs";
 import { armWakePathOf, burnArmWake, readArmWake, summonedEnv, summonedWake, writeArmWake } from "../.claude-plugin/hooks/lares-spirit-core.mjs";
 import { summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
 import { humPlan, humSummoned } from "../.claude-plugin/hooks/lares-hum-core.mjs";
@@ -118,4 +118,19 @@ test("SubagentStop hums through the same road as a body's SessionEnd: the return
   const deps = { fields: () => ({ text: "summoned by hand · claude-arm\n" }), pending: () => 0, report: (input) => input.last_assistant_message, lastWords: () => null, run: (argv, words) => ran.push([argv, words]) };
   humSummoned({ agent_id: "a7", last_assistant_message: "the arm's report", agent_transcript_path: "/t/agent-a7.jsonl" }, env, "SubagentStop", deps);
   assert.deepEqual(ran, [[["spirit", "hum", "iris", "bearing=iris.arm.wakes"], "the arm's report\n"]]);
+});
+
+test("RED: a start that came before its brief leaves no record, so the arm's first tool call records the stream, once", () => {
+  const laid = new Map(); let reads = 0;
+  const deps = (said) => ({ stands: (id) => laid.has(id), brief: () => { reads += 1; return said; }, lay: (id, word) => laid.set(id, word) });
+  lateArmWake({ agent_id: "a7" }, deps(null));
+  assert.equal(laid.size, 0, "a brief still off the disk asks again at the next call");
+  lateArmWake({ agent_id: "a7" }, deps(BRIEF));
+  assert.equal(laid.get("a7"), `iris@${ADDRESS}`);
+  lateArmWake({ agent_id: "a7" }, deps(BRIEF));
+  assert.equal(reads, 2, "a record that stands reads no transcript again");
+  lateArmWake({ agent_id: "a8" }, deps("Find every caller of foo."));
+  assert.equal(laid.get("a8"), "", "a brief naming no stream reads once");
+  lateArmWake({}, deps(BRIEF));
+  assert.equal(laid.size, 2, "the parent's own call lays nothing");
 });

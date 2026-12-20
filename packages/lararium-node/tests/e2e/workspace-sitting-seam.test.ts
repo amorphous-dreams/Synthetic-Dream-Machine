@@ -136,7 +136,7 @@ describe("a shared wiki's workspace commits what its own sitting made", () => {
     const poured = await first.vessel.poolSettled();
     expect(poured.leaves.find((l) => l.slug === WS), `the workspace pours: ${JSON.stringify(poured)}`).toMatchObject({ reading: { refused: [] } });
     const puts = await Promise.all(Array.from({ length: BATCH }, (_, i) => askVerb(at, first.vessel, "call",
-      { verb: "put", params: { recipe: WS, title: `Sitting Edit ${i}`, text: `sitting one made this, ${i}` }, surface: "cli" })));
+      { verb: "put", params: { title: `lar://${WS}/#Sitting%20Edit%20${i}`, text: `sitting one made this, ${i}` }, surface: "cli" })));
     expect(puts.map((p) => p["status"])).toEqual(Array.from({ length: BATCH }, () => "done"));
     await first.down();
 

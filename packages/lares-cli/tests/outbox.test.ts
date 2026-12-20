@@ -12,7 +12,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { burn, callPourAnswer, enqueue, intentId, listOutbox, outboxDir, outboxOwed, OutboxUnseated, pour, pourLine, POURING_ENV, unhold, withdraw, type OutboxEntry, type PourAnswer } from "../src/outbox.js";
-import { pourBeforeCall } from "../src/outbox-live.js";
+import { pourBeforeCall, pouredIntent } from "../src/outbox-live.js";
 import { queueCall, withdrawCall } from "../src/commands/call.js";
 import { cmdShore } from "../src/commands/shore.js";
 import { queueSpiritLine } from "../src/commands/spirit.js";
@@ -70,6 +70,18 @@ describe("a write rests whole, one file per write, idempotent by intent", () => 
 });
 
 describe("the pour: a landed entry burns, a refusal holds by name, a silent door keeps everything", () => {
+  it("a put queued in the older words (`recipe` beside a hostless title) pours at its wiki's address, every other param whole", () => {
+    const queued = (params: Record<string, unknown>, verb = "put") => ({ kind: "call" as const, verb: "call", args: { verb, params, surface: "cli" } });
+    expect(pouredIntent(queued({ title: "Room 4", recipe: "forge", text: "kept", fields: '{"a":"1"}' })))
+      .toEqual(queued({ title: "lar://forge/#Room%204", text: "kept", fields: '{"a":"1"}' }));
+    expect(pouredIntent(queued({ title: "lar:///ha.ka.ba/x", recipe: "forge", bag: "forge", because: "custody", text: "kept" })))
+      .toEqual(queued({ title: "lar://forge/ha.ka.ba/x", bag: "forge", because: "custody", text: "kept" }));
+    expect(pouredIntent(queued({ title: "Room 4", recipe: "default", text: "kept" }))).toEqual(queued({ title: "Room 4", text: "kept" }));
+    // CONTROLS: a title that already names a place, a visit, another verb and a put with no such word pour as queued.
+    for (const as of [queued({ title: "lar://herm/ha.ka.ba/x", recipe: "forge", text: "kept" }), queued({ title: "Room 4", recipe: "forge", target: "h1", text: "kept" }),
+      queued({ title: "Room 4", recipe: "forge" }, "delete"), queued({ title: "Room 4", text: "kept" })]) expect(pouredIntent(as)).toBe(as);
+  });
+
   it("landed burns; refused holds with its words and pours no more; silent stops the pour", async () => {
     const a = enqueue(putIntent("a"), { hand: "cli", why: "w" }).entry;
     const b = enqueue(putIntent("b"), { hand: "cli", why: "w" }).entry;

@@ -8,6 +8,8 @@
  */
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
+import { wikiTitle } from "@lararium/mesh/wiki-title";
 import { OutcomeUnknown, UdsUnreachable } from "./local-connector.js";
 import { DaemonUnreachable } from "./verb-call.js";
 import { callPourAnswer, listOutbox, outboxDir, pour, POURING_ENV, type OutboxEntry, type PourAnswer, type PourReport } from "./outbox.js";
@@ -43,9 +45,23 @@ export function replayLine(entry: Extract<OutboxEntry["intent"], { kind: "line" 
   });
 }
 
+/**
+ * A PUT QUEUED IN THE OLDER WORDS STILL LANDS: `put` takes no `recipe`, so an entry that rested with one pours with the wiki in its
+ * title and every other param whole. A title that already names a place, or a visit, pours as queued, and the door answers it by name.
+ */
+export function pouredIntent(intent: OutboxEntry["intent"]): OutboxEntry["intent"] {
+  if (intent.kind !== "call" || intent.verb !== "call" || (intent.args["verb"] !== "put" && intent.args["verb"] !== "lar:///engine.record.puts")) return intent;
+  const params = intent.args["params"] as Record<string, unknown> | undefined;
+  if (typeof params?.["recipe"] !== "string" || typeof params["title"] !== "string" || params["target"] !== undefined) return intent;
+  const { recipe, title, ...rest } = params as { recipe: string; title: string };
+  const read = readQualifiedLar(title);
+  if (read.ok && (read.lar.owner !== null || read.lar.slug !== null || read.lar.who !== null)) return intent;
+  return { ...intent, args: { ...intent.args, params: { title: wikiTitle(recipe.trim(), title), ...rest } } };
+}
+
 /** The live sender: one entry through the house door (or a replayed line). */
 export async function liveSend(entry: OutboxEntry): Promise<PourAnswer> {
-  const intent = entry.intent;
+  const intent = pouredIntent(entry.intent);
   if (intent.kind === "line") return replayLine(intent);
   const { readVerbOutcome } = await import("./verb-result.js");
   try {

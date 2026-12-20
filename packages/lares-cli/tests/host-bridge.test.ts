@@ -15,7 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   decideRoute, commandScope, CREDENTIAL_TTY_EXIT, HOUSE_ABSENT_EXIT, SHIM_ABSENT_EXIT, FORWARDED_ENV,
-  PATH_OUTSIDE_EXIT, mountsOf, translatePaths, forwardEnvFor, shimHelpLines, type Mount, type RouteInput,
+  PATH_OUTSIDE_EXIT, mountsOf, translatePaths, forwardEnvFor, shimHelpLines, waitForSummonedSeat, type Mount, type RouteInput,
 } from "../src/host-bridge.js";
 import { COMMAND_NAMES } from "../src/bin/lares.js";
 import { ownPeerKind } from "@lararium/node";
@@ -39,6 +39,19 @@ function input(argv: string[], over: Partial<RouteInput> = {}, files: string[] =
     ...over,
   };
 }
+
+describe("summoned wake seat", () => {
+  it("waits through a long dark house and preserves a permanent refusal", async () => {
+    let calls = 0;
+    const old = console.error; console.error = () => {};
+    try {
+      const seat = await waitForSummonedSeat(async () => ++calls <= 100 ? { refused: "dark", dark: true as const } : { seated: true as const }, async () => {});
+      expect(seat).toEqual({ seated: true }); expect(calls).toBe(101);
+      const refused = await waitForSummonedSeat(async () => ({ refused: "no house" }), async () => { throw new Error("must not wait"); });
+      expect(refused).toEqual({ refused: "no house" });
+    } finally { console.error = old; }
+  });
+});
 
 describe("decideRoute — every branch", () => {
   it("LAR_ROOT named: always local, even for a vessel verb and a shim verb", () => {
@@ -354,6 +367,28 @@ const haveScript = spawnSync("script", ["--version"]).status === 0;
 const BUILT_CLI_BUDGET = { timeout: 60_000 };
 
 describe.skipIf(!builtExists)("the built `lares` forwards through the real shim", BUILT_CLI_BUDGET, () => {
+  it("a summoned om waits before the shim when no vessel runs", async () => {
+    const b = bench({ running: false });
+    writeFileSync(join(b.dir, "compose.yml"), "name: testhouse\nservices: {}\n");
+    const child = spawn(process.execPath, [BIN, "spirit", "om", "pueo", "stream=lar://forge/ha.ka.ba/shrine/spirit/pueo/a.b.c"], { env: { ...b.env, LARES_SUMMONED: "pueo" }, stdio: ["ignore", "ignore", "pipe"] });
+    try {
+      const words = await new Promise<string>((resolve, reject) => {
+        let output = "";
+        child.stderr!.on("data", (chunk: Buffer) => { output += chunk.toString(); if (output.includes("wake waits for its door")) resolve(output); });
+        child.once("exit", (code) => reject(new Error(`the wake exited before waiting: ${code} ${output}`)));
+      });
+      expect(words).toContain("house stands down");
+      expect(child.exitCode).toBeNull();
+      expect(execCall(b)).toBeUndefined();
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        const exited = new Promise<void>((resolve) => child.once("exit", () => resolve()));
+        child.kill("SIGTERM"); await exited;
+      }
+      rmSync(b.dir, { recursive: true, force: true });
+    }
+  });
+
   it("a vessel verb forwards: argv faithful (quotes, spaces, empty, --), stdout untouched, -T off a TTY", () => {
     const b = bench();
     try {
@@ -448,7 +483,7 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
       writeFileSync(join(b.dir, "compose.yml"), "name: lares-surface\nservices: {}\n");
       const box = join(b.dir, "house", "run", "outbox");
       const run = (argv: string[], input = ""): { status: number | null; stderr: string } => spawnSync(process.execPath, [BIN, ...argv], { env: { ...b.env, TERM: "dumb" }, encoding: "utf8", input });
-      const r = run(["put", "title=Room 4", "file=-", "recipe=default"], "the down's closing words");
+      const r = run(["put", "title=Room 4", "file=-"], "the down's closing words");
       expect(r.status, r.stderr).toBe(6);
       expect(r.stderr).toMatch(/no-vessel/);
       const [name] = readdirSync(box);

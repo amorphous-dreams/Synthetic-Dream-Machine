@@ -94,7 +94,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     expect(status.code, said(status)).toBe(0);
     expect(said(status)).toMatch(new RegExp(`read-only\\s+lar:///ha\\.ka\\.ba/bags/${SLUG}`));
     expect(said(status)).toMatch(new RegExp(`read \\+ write lar:///ha\\.ka\\.ba/wikis/${SLUG}/working\\s+<- a write lands here`));
-    const put = await lar.cli(["put", "title=Referee smoke", `recipe=${SLUG}`, "create=true", "text=the referee writes here", "json=false"]);
+    const put = await lar.cli(["put", `title=${wikiTitle(SLUG, "Referee smoke")}`, "create=true", "text=the referee writes here", "json=false"]);
     say("h2 put", put);
     expect(put.code, said(put)).toBe(0);
     expect(said(put)).toMatch(new RegExp(`in lar:///ha\\.ka\\.ba/wikis/${SLUG}/working`));
@@ -129,7 +129,7 @@ describe.skipIf(gaps.length > 0)("★ a landed grant reaches its face: a house c
     say("h1 get (a reader)", get);
     expect(get.code, said(get)).toBe(0);
     expect(said(get)).toMatch(/the referee writes here/);
-    const put = await lar.cli(["put", "title=Engineer smoke", `recipe=${SLUG}`, "create=true", "text=a reader tries to write", "json=false"]);
+    const put = await lar.cli(["put", `title=${wikiTitle(SLUG, "Engineer smoke")}`, "create=true", "text=a reader tries to write", "json=false"]);
     say("h1 put (a reader)", put);
     expect(said(status), "no shared layer takes the reader's write").toMatch(/working layer: \(none attached; no layer takes a write\)/);
     expect(said(put)).not.toMatch(new RegExp(`in lar:///ha\\.ka\\.ba/wikis/${SLUG}/working`));

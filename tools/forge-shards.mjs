@@ -195,11 +195,11 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
 
   const refused = (verb, said) => new Error(`forge-shards: ${verb} refused: ${said.slice(0, 300)}`);
   const put = (args, create) => {
-    const r = call(["put", `recipe=${FORGE_WIKI}`, ...(create ? ["create=true"] : []), ...args]);
+    const r = call(["put", ...(create ? ["create=true"] : []), ...args]);
     return r.ok || (create && /exists/.test(r.said)) ? "" : r.said;
   };
   const shard = (s, create) => {
-    const said = put([`title=${s.fields.title}`, `file=${join(root, s.path)}`, `fields=${JSON.stringify(s.fields)}`], create);
+    const said = put([`title=${wikiTitle(FORGE_WIKI, s.fields.title)}`, `file=${join(root, s.path)}`, `fields=${JSON.stringify(s.fields)}`], create);
     if (said !== "") throw refused("put", said);
   };
   for (const s of due.create) shard(s, true);
@@ -208,7 +208,7 @@ export function land(root, p, run, present = (path) => existsSync(join(root, pat
     const r = call(["delete", `title=${title}`, `recipe=${FORGE_WIKI}`]);
     if (!r.ok) throw refused("delete", r.said);
   }
-  const said = put([`title=${p.manifest.title}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`], false);
+  const said = put([`title=${wikiTitle(FORGE_WIKI, p.manifest.title)}`, `text=${p.manifest.text}`, `fields=${JSON.stringify({ cid: p.manifest.cid, head: p.head, tags: "forge manifest" })}`], false);
   if (said !== "") throw refused("manifest put", said);
   return { created: due.create.length, refreshed: due.refresh.length, removed: due.remove.length };
 }
