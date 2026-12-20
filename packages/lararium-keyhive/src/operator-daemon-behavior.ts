@@ -168,8 +168,9 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  handed the face whose session placed the call (`caller`, null where this island cannot tell which face calls) and the other
    *  lit faces. It answers the caller's own pet name bound to its daemon wiki (`own`), the caller's ordinal (`self`), each other lit
    *  face's pet name bound to its ordinal (`lit`: its realm folds to a visit, the standing cross-face reactor), and the pet names of
-   *  faces the house holds that stand shut (`dark`: their realms refuse `face-not-open`). keyhive stays fs-blind: the node entry reads
-   *  the pet names off its label shelf. Absent (a browser vessel) → no face names a realm, and only a labelled realm folds. */
+   *  faces the house holds that stand shut (`dark`: their realms refuse `face-not-open`). keyhive stays fs-blind: each entry reads
+   *  its label shelf (the node's disk, the browser's OPFS) through `faceRealmsOfLabels`. Absent → no face names a realm, and only a
+   *  labelled realm folds. */
   faceRealms?: (faces: { readonly caller: FaceOrdinal | null; readonly others: readonly FaceOrdinal[] }) => { readonly own: Readonly<Record<string, string>> } & FaceVisits;
   /** `realmLabels` — THE REALMS THE HOUSE LABELS (`config/realm-labels`): each (realm pet name, wiki slug) a label names, read at each
    *  call so a label added or renamed while this island stands reads true at once. A label names a wiki and seats no one; keyhive stays
@@ -1001,7 +1002,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       if (entry.handleIndex !== handleIndex) continue;
       let catalogUrl: string | null = null;
       if (entry.faceAddressSecret) {
-        const secret = Buffer.from(entry.faceAddressSecret, "hex");
+        // Isomorphic bytes: a browser island holds no `Buffer`.
+        const secret = meshHexToBytes(entry.faceAddressSecret);
         try { catalogUrl = faceCatalogDocUrl(secret); } finally { secret.fill(0); }
       }
       lit = { group: entry.personaGroupId, key, hive: providers.get(key)?.provider ?? null, catalogUrl };

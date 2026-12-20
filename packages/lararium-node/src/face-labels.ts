@@ -37,6 +37,7 @@ import {
   parseFaceLabel,
   faceLabelToWrite,
   isFaceLabelRelation,
+  faceLabelRelationOfFile,
   type FaceLabel,
   type FaceLabelInput,
 } from "@lararium/mesh/face-label";
@@ -86,7 +87,7 @@ export function writeFaceLabel(face: FaceLabelInput, projections: string): boole
 
 /** Every relation a label stands for. */
 export function labelledRelations(projections: string): string[] {
-  try { return readdirSync(faceLabelsDir(projections)).filter((n) => n.endsWith(".json") && !n.endsWith(".bases.json")).map((n) => n.slice(0, -5)).filter((r) => isFaceLabelRelation(r)).sort(); }
+  try { return readdirSync(faceLabelsDir(projections)).flatMap((n) => faceLabelRelationOfFile(n) ?? []).sort(); }
   catch { return []; }
 }
 

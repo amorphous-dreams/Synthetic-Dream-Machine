@@ -314,6 +314,14 @@ const overlayOf = (b: BrowserBootstrap): FaceOverlay => { const { floor: _floor,
 /** The overlays a record holds, by PersonaGroup: its `faces`. */
 const overlaysOf = (b: BrowserBootstrap | undefined): Record<string, FaceOverlay> => b?.faces ?? {};
 /** `landed` laid over `prior`: the floor record stays as it stood, and every earlier face's overlay stays beside the new one. */
+/** A face's ordinal on THIS browser's face index (its join order here), by its group digest; null where none stands. The lit set,
+ *  the worn face's manifest and its label all read this one ordinal, never the mount entry's hearth-side handle. */
+async function browserFaceOrdinal(idbName: string, group: string): Promise<number | null> {
+  const digest = await faceGroupDigest(group);
+  const at = (await readFaceIndexEntries(idbName)).findIndex((entry) => entry?.group === digest);
+  return at < 0 ? null : at;
+}
+
 function overlayFace(prior: BrowserBootstrap | undefined, landed: BrowserBootstrap & { personaGroupId: string }): BrowserBootstrap {
   const floor = prior?.floor;
   return { ...landed, ...(floor ? { floor } : {}), faces: { ...overlaysOf(prior), [landed.personaGroupId]: overlayOf(landed) } };
@@ -2032,8 +2040,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // record (`@lararium/mesh` `face-label.ts`), and this browser rests it in its OPFS under `face-labels/<F>.json`, so a
           // face founded here names itself as one founded on a node does. An aid, never a gate: a browser with no OPFS says so.
           if (wornRelation) {
-            const relation = wornRelation, handleIndex = wornMount?.handleIndex ?? 0;
+            const relation = wornRelation, group = wornGroup;
             void (async () => {
+              const handleIndex = await browserFaceOrdinal(idbName, group);
+              if (handleIndex === null) return;
               const label = await writeBrowserFaceLabel({ relation, petname: await (await makeBrowserPersonaPetnameStore(idbName)).get(handleIndex), handleIndex });
               if ("refused" in label) console.warn(`[face-label] the label for ${relation} rests nowhere: ${label.refused} (this browser holds no origin-private file system)`);
             })().catch((e: unknown) => console.warn(`[face-label] the label for ${relation} did not write: ${e instanceof Error ? e.message : String(e)}`));
@@ -2192,6 +2202,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       const wornRelation = faced?.wornRelation ?? null;
       const daemonCanon = faced?.daemonCanon ?? null;
       const provenPlanes = faced?.provenPlanes ?? new Map<string, string>();
+      const wornOrdinal = wornGroup ? await browserFaceOrdinal(idbName, wornGroup) : null;
       const daemonAuth = {
         placeVerifyingKey: vesselIdentity.verifyingKey,
         // A BROWSER VESSEL HOLDS NO SEALED IDENTITY HOME, so the archive-write door's reading is
@@ -2207,6 +2218,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         ...(wornAddressSecret ? { faceAddressSecret: wornAddressSecret } : {}),
         ...(secretHome ? { secretUrl: secretHome.url } : {}),
         ...(wornGroup ? { personaGroupId: wornGroup } : {}),
+        // THE WORN FACE'S ORDINAL AND RELATION, as the node's manifest carries them: the island's lanes, visits and address fold
+        // read the worn face by them, and its ordinal on this browser's face index matches the one each lit sibling reads.
+        ...(wornAtom && wornOrdinal !== null ? { handleIndex: wornOrdinal } : {}),
+        ...(wornAtom && wornRelation ? { faceRelation: wornRelation } : {}),
         ...(faceAnchor ? { faceAnchor } : {}),
         ...(bootFace ? { meshCabalDocIdHex: wornMount?.meshCabalDocIdHex ?? bootFace.meshCabalDocIdHex } : {}),
         // The face registers its catalog's wiki layers before the island resolves their documents.
@@ -2439,11 +2454,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (wornGroup) {
         const ownIsland = nexusScopeOrThrow(nexusIdentity(nexusStandsAt));
         /** A face's ordinal on THIS browser's face index (its join order here), by its group digest; null where none stands. */
-        const ordinalOf = async (group: string): Promise<number | null> => {
-          const digest = await faceGroupDigest(group);
-          const at = (await readFaceIndexEntries(idbName)).findIndex((entry) => entry?.group === digest);
-          return at < 0 ? null : at;
-        };
+        const ordinalOf = (group: string): Promise<number | null> => browserFaceOrdinal(idbName, group);
         const lives = browserFaceLives({
           // The face the vessel reports booting (`bootedFace` below, read off the same record before it stands).
           mountedGroup: social.personaGroupId ?? null,

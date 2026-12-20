@@ -8,14 +8,15 @@
  * in this browser thus leaves the same label record a node founding leaves.
  *
  * WHAT THE BROWSER LACKS (named, not papered): OPFS clears with the origin's site data, the same act that re-founds a
- * browser vessel, so a browser label survives no re-founding, where the node's projections root does by design; and no
- * browser door yet reads a label back (no seed, no export, no adoption by pet-name runs here). The label stands so those
- * doors read one record when they land, and a browser with no OPFS writes none and says so.
+ * browser vessel, so a browser label survives no re-founding, where the node's projections root does by design. The daemon
+ * island reads the whole shelf back (`readBrowserFaceLabels`) to name each face's seat in an address; no seed, export or
+ * adoption by pet-name runs here yet. A browser with no OPFS writes none and says so.
  *
  * Meme: lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage
  */
 import {
   FACE_LABELS_DIR,
+  faceLabelRelationOfFile,
   readFaceLabelFrom,
   writeFaceLabelTo,
   type FaceLabel,
@@ -26,6 +27,8 @@ import { holdOpfs } from "./opfs-hold.js";
 
 /** The slice of an OPFS directory handle the shelf drives. */
 export interface OpfsDirectoryLike {
+  /** The names a directory holds (OPFS's async iterator); a shelf that cannot list reads as holding none. */
+  keys?(): AsyncIterable<string>;
   getDirectoryHandle(name: string, opts?: { create?: boolean }): Promise<OpfsDirectoryLike>;
   getFileHandle(name: string, opts?: { create?: boolean }): Promise<{
     getFile(): Promise<{ text(): Promise<string> }>;
@@ -74,4 +77,16 @@ export async function writeBrowserFaceLabel(face: FaceLabelInput, root?: OpfsDir
 export async function readBrowserFaceLabel(relation: string, root?: OpfsDirectoryLike | null): Promise<FaceLabel | null> {
   const opfs = root === undefined ? await browserOpfsRoot() : root;
   return opfs === null ? null : readFaceLabelFrom(opfsFaceLabelShelf(opfs), relation);
+}
+
+/** Every label this browser's OPFS holds, the shelf the address fold names faces by; none where it holds no OPFS or no shelf. */
+export async function readBrowserFaceLabels(root?: OpfsDirectoryLike | null): Promise<FaceLabel[]> {
+  const opfs = root === undefined ? await browserOpfsRoot() : root;
+  if (opfs === null) return [];
+  let dir: OpfsDirectoryLike;
+  try { dir = await opfs.getDirectoryHandle(FACE_LABELS_DIR); } catch { return []; }
+  const relations: string[] = [];
+  for await (const name of dir.keys?.() ?? []) { const relation = faceLabelRelationOfFile(name); if (relation !== null) relations.push(relation); }
+  const shelf = opfsFaceLabelShelf(opfs);
+  return (await Promise.all(relations.sort().map((r) => readFaceLabelFrom(shelf, r)))).filter((l): l is FaceLabel => l !== null);
 }

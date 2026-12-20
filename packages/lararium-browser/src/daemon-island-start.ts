@@ -4,7 +4,9 @@ import { mountProjection } from "@lararium/tw5";
 import { HULLS_TS_ONLY } from "@lararium/mesh/flow";
 import { freshBasePort } from "@lararium/mesh/sealed-doc-store";
 import { islandDyadAsker, islandPluginsAsker, islandReceiptAsker } from "@lararium/mesh/capability-record";
-import { islandLiveDocDoor } from "@lararium/mesh/sealed-rest";
+import { islandLiveDocDoor, vesselRestAsker } from "@lararium/mesh/sealed-rest";
+import { faceRealmsOfLabels, type FaceLabel } from "@lararium/mesh/face-label";
+import { readBrowserFaceLabels } from "./browser-face-labels.js";
 import { idbSealedStoreShore, sealedStoreDbName } from "./browser-sealed-store.js";
 import { browserRoutesVeilArchive } from "./browser-veil-archive-route.js";
 
@@ -37,6 +39,19 @@ const dyadOnVessel = islandDyadAsker(port, { idPrefix: `dyad-${crypto.randomUUID
 // plain reload after a fleet join found their bindings naming documents no store held.
 const receiptFromVessel = islandReceiptAsker(port, { idPrefix: `receipt-${crypto.randomUUID()}` });
 const pluginsOnVessel = islandPluginsAsker(port, { idPrefix: `plugins-${crypto.randomUUID()}` });
+// THE VESSEL'S MAP, ASKED BEFORE A VISIT OPENS A DOCUMENT (the node island's `mapAtVessel`): does the vessel worker's own map name
+// it, sealed or clear (`restsNamed`)? A visit to another lit face's named wiki opens its working layer only where the map names it.
+const mapAtVessel = vesselRestAsker(docStorePort, { idPrefix: `visit-map-${crypto.randomUUID()}`, reads: "named" });
+// THE FACES' REALMS, off the label shelf this origin's OPFS keeps (`browser-face-labels`), decided as the node decides them
+// (`faceRealmsOfLabels`): each call reads the shelf as last read and asks it again, so a label a boot writes reaches the next call.
+let labels: readonly FaceLabel[] = [];
+let rereading = false;
+const rereadLabels = (): void => {
+  if (rereading) return;
+  rereading = true;
+  void readBrowserFaceLabels().then((read) => { labels = read; }, () => {}).finally(() => { rereading = false; });
+};
+rereadLabels();
 runBrowserSovereignWorker((manifest) => {
   // Same-origin writes are accepted within one custody context: api/pono/session-contract.mem #/the-trust-line.
   const key = manifest.daemonAuth?.atom?.key;
@@ -48,6 +63,8 @@ runBrowserSovereignWorker((manifest) => {
     dyadReading: dyadOnVessel,
     askReceipt: receiptFromVessel,
     recipePlugins: pluginsOnVessel,
+    restsAtVessel: mapAtVessel,
+    faceRealms: (faces) => { rereadLabels(); return faceRealmsOfLabels(labels, faces); },
     // THE SEALED STORE'S REST (sealed-store#/the-store): the content-key holder stands beside this island's Keyhive
     // identities, over IndexedDB shelves of its own, and its roll takes this island's seat rolls.
     ...(key && restPrefix ? { sealedStore: idbSealedStoreShore(sealedStoreDbName(restPrefix, key)) } : {}),
