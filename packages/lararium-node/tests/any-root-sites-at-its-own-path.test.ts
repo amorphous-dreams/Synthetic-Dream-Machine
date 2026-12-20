@@ -24,10 +24,34 @@ describe("a loose root sites by the one siting function", () => {
     expect(carrierBaseRelPath("lar:///qa.control.page/x")).toBe("qa.control.page/x");
   });
 
-  test("a fragment, a dot segment, a blank segment, a lone word and the bare scheme own no file", () => {
-    for (const uri of ["lar:///notes/x#/slot", "lar:///notes/../x", "lar:///notes/./x", "lar:///notes//x", "lar:///notes/x/", "lar:///notes", "lar:///", "lar:///notes\\x/y"]) {
+  test("a fragment, a dot segment, a blank segment, the bag declaration word and the bare scheme own no file", () => {
+    for (const uri of ["lar:///notes/x#/slot", "lar:///notes/../x", "lar:///notes/./x", "lar:///notes//x", "lar:///notes/x/", "lar:///meta", "lar:///", "lar:///notes\\x/y"]) {
       expect(carrierBaseRelPath(uri), uri).toBeNull();
     }
+  });
+});
+
+describe("a root with rooms beneath it", () => {
+  test("lar:///notes sites as notes beside the folder notes/, and the pair rests through the projector", async () => {
+    root = mkdtempSync(join(tmpdir(), "lar-any-root-rooms-"));
+    const dir = join(root, "bags", "crossroads");
+    const projector = new LarDiskProjector({ mirrors: [{ bagId: "crossroads", mirrorRoot: dir }], carrierFileFn: async () => ({ ext: ".mem", body: "a body\n" }) });
+    expect(carrierBaseRelPath("lar:///notes")).toBe("notes");
+    const flush = flushOf(projector);
+    await flush("crossroads", "lar:///notes");
+    await flush("crossroads", "lar:///notes/x");
+    expect(readdirSync(dir).sort()).toEqual(["notes", "notes.mem"]);
+    expect(existsSync(join(dir, "notes/x.mem"))).toBe(true);
+  });
+
+  test("a plain title `notes` on a title-path mirror walks the uniquifier beside lar:///notes", async () => {
+    root = mkdtempSync(join(tmpdir(), "lar-any-root-rooms-plain-"));
+    const dir = join(root, "bags", "kahua");
+    const projector = new LarDiskProjector({ mirrors: [{ bagId: "kahua", mirrorRoot: dir, titlePaths: true }], carrierFileFn: async (uri: string) => ({ ext: ".tid", body: `title: ${uri}\n\nwords\n` }) });
+    const flush = flushOf(projector);
+    await flush("kahua", "lar:///notes");
+    await flush("kahua", "notes");
+    expect(readdirSync(dir).filter((f) => f.endsWith(".tid")).sort()).toEqual(["notes.tid", "notes_1.tid"]);
   });
 });
 
