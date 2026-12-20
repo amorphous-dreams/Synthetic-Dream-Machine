@@ -54,6 +54,8 @@ export interface AddressFoldContext {
   readonly leaving?: boolean | undefined;
   /** The realms the house's labels name (`config/realm-labels`): a label names a wiki and seats no one, so a refusal for a labelled wiki says the vessel stands none. */
   readonly realms?: ReadonlyArray<{ readonly owner: string; readonly slug: string }> | undefined;
+  /** The call's card answers a wiki named whole with the words this call carries (a survey of its layers, a span rendered in it), so a bare `lar://<wiki>/` picks the wiki and `lar:///` picks here. */
+  readonly whole?: boolean | undefined;
 }
 /** A target word as the cross-face reactor reads it: an ordinal, or `h<N>`; any other word names no ordinal here. */
 const ordinalOf = (raw: unknown): number | null => {
@@ -158,7 +160,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     if (ctx.visits.dark.includes(face)) {
       if (ctx.leaving === true) {
         const darkNamed = slug !== null && !(seat !== null && slug === "default") ? slug : null;
-        const folded = whole ? wholeOrFragment(params, said, darkNamed ?? undefined, fragment) : { params: { ...params, title: hostless, ...(darkNamed !== null ? { recipe: darkNamed } : {}) } } as AddressFold;
+        const folded = whole ? wholeOrFragment(params, said, darkNamed ?? undefined, fragment, ctx.whole === true) : { params: { ...params, title: hostless, ...(darkNamed !== null ? { recipe: darkNamed } : {}) } } as AddressFold;
         return folded.refusal === undefined ? { params: folded.params, visit: face, dark: true } : folded;
       }
       return { refusal: { reason: "face-not-open", detail: `title=${said} names ${how}, which stands shut on this island; a visit reads a lit face alone, and nothing ran` } };
@@ -176,7 +178,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
       }
       const visit = `h${ordinal}`;
       if (whole) {
-        const folded = wholeOrFragment(params, said, named ?? undefined, fragment);
+        const folded = wholeOrFragment(params, said, named ?? undefined, fragment, ctx.whole === true);
         return folded.refusal === undefined ? { params: { ...folded.params, target: visit }, visit: face } : folded;
       }
       return { params: { ...params, title: hostless, target: visit, ...(named !== null ? { recipe: named } : {}) }, visit: face };
@@ -190,7 +192,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     if (who !== null && seat === null) return unknownSeat;
     if (owner === null) {
       if (!whole) return { params: { ...params, title: hostless } };
-      return wholeOrFragment(params, said, params["recipe"], fragment);
+      return wholeOrFragment(params, said, params["recipe"], fragment, ctx.whole === true);
     }
     const faceSpace = ctx.faces?.[owner];
     if (faceSpace !== undefined) { space = faceSpace; word = owner; }
@@ -219,7 +221,7 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   if (!blank(named) && named !== space) {
     return { refusal: { reason: "island-recipe-crossed", detail: `title=${said} names the ${word} island (its space recipe=${space}), and the call named recipe=${String(named)}; drop recipe=, or read title=${hostless} recipe=${String(named)}`, cure: { title: said } } };
   }
-  if (whole) return wholeOrFragment(params, said, space, fragment);
+  if (whole) return wholeOrFragment(params, said, space, fragment, ctx.whole === true);
   return { params: { ...params, title: hostless, recipe: space } };
 }
 
@@ -230,8 +232,8 @@ function labelledRefusal(said: string, owner: string, slug: string, hostless: st
 }
 
 /** A wiki named whole: a fragment there reads as the plain local title (a colon refuses), a bare one as the whole wiki. */
-function wholeOrFragment(params: Readonly<Record<string, unknown>>, said: string, space: unknown, fragment: string | null): AddressFold {
-  if (fragment === null || fragment === "") return wholeWiki(params, said, space);
+function wholeOrFragment(params: Readonly<Record<string, unknown>>, said: string, space: unknown, fragment: string | null, stands: boolean): AddressFold {
+  if (fragment === null || fragment === "") return wholeWiki(params, said, space, stands);
   if (fragment.includes(":")) {
     const cure = `${said.slice(0, said.indexOf("#"))}#${fragment.replace(/:/g, "%3A")}`;
     return { refusal: { reason: "address-fragment-colon", detail: `title=${said} carries an unescaped colon in its fragment, where TiddlyWiki divides a title from a filter; write %3A for each colon: ${cure}`, cure: { title: cure } } };
@@ -242,13 +244,15 @@ function wholeOrFragment(params: Readonly<Record<string, unknown>>, said: string
   return { params: blank(space) ? { ...params, title } : { ...params, title, recipe: space } };
 }
 
-/** A title naming a wiki whole: beside a filter it picks the wiki and leaves the call; alone it refuses by name. */
-function wholeWiki(params: Readonly<Record<string, unknown>>, said: string, space: unknown): AddressFold {
-  if (!listsWiki(params)) {
+/** A title naming a wiki whole: where the call reads a wiki with no one title it picks the wiki and leaves the call; alone it refuses by name. */
+function wholeWiki(params: Readonly<Record<string, unknown>>, said: string, space: unknown, stands: boolean): AddressFold {
+  if (!stands && !listsWiki(params)) {
     return { refusal: { reason: "address-names-a-wiki", detail: `title=${said} names a wiki whole and carries no path, so no one record answers; pair it with filter= to read the wiki's records, or with meme=true to list its memes`, cure: { title: said, filter: "[all[tiddlers]limit[20]]" } } };
   }
   const { title: _title, ...rest } = params;
-  return { params: blank(space) ? { ...rest } : { ...rest, recipe: space } };
+  // A card that reads no title and no wiki two ways (a survey beside one wiki's layers) hears here by name.
+  if (blank(space)) return { params: stands ? { ...rest, recipe: DOOR_SPACE } : { ...rest } };
+  return { params: { ...rest, recipe: space } };
 }
 
 /** The words that read a wiki with no one title: `filter=` pages its records, `meme=true` lists its memes. */
@@ -282,20 +286,20 @@ function wordsFor(space: string, reach: AddressReach): readonly WikiWord[] {
 /**
  * THE ADDRESS A READER HANDS BACK for the record a wiki holds at `title`: the title itself where the reader stands in that wiki,
  * `lar://<wiki>/…` for another, the realm in front where the book reaches it under an owner alone (`<owner>:lar://<wiki>/…`) or
- * where a face's daemon wiki holds it (`<face>:lar:///…`). A title no path can carry (`Room 4`, `$:/config/x`, a title that itself
+ * where a face's daemon wiki holds it (`<realm>:lar:///…`). A title no path can carry (`Room 4`, `$:/config/x`, a title that itself
  * spells another wiki's address) rides the fragment. Null where no word of this book reaches the space, or no fold reads it back.
  *
  * AN ANSWER NAMES WHERE A RECORD STANDS, NEVER WHO ASKED: no spelling here carries `who@`, which belongs in an ask. A realm's own wiki
  * (the one of its pet name) reads blank under its owner, `kahu:lar:///…`; its other wikis keep their word, `kahu:lar://notes/…`.
  *
- * `visited` names the lit face whose wiki answered a visit: its realm stands in front, `<face>:lar:///…` for its daemon wiki and
- * `<face>:lar://<wiki>/…` for a named wiki it seats the caller in; a spelling that folds back elsewhere answers null.
+ * `visited` names the lit face whose wiki answered a visit: its realm stands in front, `<realm>:lar:///…` for its daemon wiki and
+ * `<realm>:lar://<wiki>/…` for a named wiki it seats the caller in; a spelling that folds back elsewhere answers null.
  */
 export function addressOf(title: string, space: string, reach: AddressReach, visited?: string): string | null {
   // A wiki's card already spells the address that reads it, in whichever wiki it stands.
   if (wikiCardOf(title) !== null) return title;
   const here = reach.here ?? DOOR_SPACE;
-  // A VISIT TO A FACE'S NAMED WIKI answers under that wiki's word (`<face>:lar://notes/…`); its daemon wiki stays blank (`<face>:lar:///…`).
+  // A VISIT TO A FACE'S NAMED WIKI answers under that wiki's word (`<realm>:lar://notes/…`); its daemon wiki stays blank (`<realm>:lar:///…`).
   const lands = (address: string): boolean => {
     const folded = foldAddressParams({ title: address }, reach.book, reach);
     if (folded.refusal !== undefined) return false;
@@ -331,7 +335,7 @@ export function spokenParams(params: Readonly<Record<string, unknown>>, reach: A
   if (visited === null) return { ...params };
   if (visited !== undefined) {
     const { target: _target, title, ...more } = params;
-    if (blank(title) && listsWiki(more)) return { title: `${visited}:lar:///`, ...more };
+    if (blank(title) && (listsWiki(more) || reach.whole === true)) return { title: `${visited}:lar:///`, ...more };
     const address = typeof title === "string" && blank(more["recipe"]) ? addressOf(title, DOOR_SPACE, reach, visited) : null;
     return address === null ? { ...params } : { ...more, title: address };
   }
@@ -346,7 +350,7 @@ export function spokenParams(params: Readonly<Record<string, unknown>>, reach: A
   }
   if (blank(recipe)) return { ...params };
   if (space === here) return rest;
-  if (placeholder || (title === undefined && listsWiki(rest))) {
+  if (placeholder || (title === undefined && (listsWiki(rest) || reach.whole === true))) {
     for (const word of wordsFor(space, reach)) {
       const wiki = qualifiedLarText({ ...word, who: null, path: "", fragment: null });
       if (foldAddressParams({ title: wiki, filter: "[[x]]" }, reach.book, reach).params?.["recipe"] === space) return { ...rest, title: placeholder ? `${wiki}#${title}` : wiki };

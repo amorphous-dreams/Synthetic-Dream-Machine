@@ -118,6 +118,11 @@ describe.skipIf(wikiSkip)(`one ask visits every wiki${skipNote}`, () => {
     expect(addressedAnswer(out, { address: "lar:///engine.filter.pages", params: {} }, { book, ...h.reach }), "no second pass respells them").toEqual(out);
   }, 120_000);
 
+  test("RED: an address a visit only spelled prints as it stands, and once however many wikis spell it", async () => {
+    const h = await house([NOTES, YARD]);
+    expect((await h.ask("[all[wikis]] :visit[[lar://garden/#Room%204]]"))["titles"]).toEqual(["lar://garden/#Room%204"]);
+  }, 120_000);
+
   test("realm, wiki and face narrow the list, a face named asks from its own seat, and a typed address goes in", async () => {
     const h = await house([NOTES, YARD]);
     expect((await h.ask("[all[wikis]realm[forge]]"))["titles"]).toEqual(["forge:lar:///ha.ka.ba/wikis/yard"]);

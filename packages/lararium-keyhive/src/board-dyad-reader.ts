@@ -3,9 +3,9 @@ import { findOrThrow } from "@lararium/mesh/find-or-throw";
 import { deviceEdgeId, fleetEdgeAuthority } from "@lararium/mesh/dyad";
 import { edgeStandingAsOf, readEdgeBoard } from "@lararium/mesh/edge-kapae";
 import { readFleetFrontier, fleetRaiseCids, FLEET_HAND } from "@lararium/mesh/fleet-frontier";
-import { readFrontierPins, writeFrontierPin } from "@lararium/mesh/edge-frontier-board";
+import { readFrontierPins, landFrontierPin } from "@lararium/mesh/edge-frontier-board";
 import { fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
-import { keptFromLedger, keepInLedger, restoreToBoard, raisesSeenThrough } from "@lararium/mesh/edge-ledger";
+import { keptFromLedger, landInLedger, landRestoredToBoard, raisesSeenThrough } from "@lararium/mesh/edge-ledger";
 import { replicaHeads } from "@lararium/mesh/island-repo-door";
 import type { Repo, DocHandle } from "@lararium/mesh/automerge";
 import type { LarDoc } from "@lararium/mesh/base-doc";
@@ -25,11 +25,11 @@ export function boardDyadReader(repo: Repo, ledger?: DocHandle<LarDoc> | Promise
       const kept = keptFromLedger(owned?.doc(), fleetScope);
       const read = await readEdgeBoard({ board, kept, authorityFor: fleetEdgeAuthority(fleetRootDid) });
       if (owned && read.counted.acts.length + read.counted.anchors.length > 0) {
-        owned.change((draft) => { keepInLedger(draft, fleetScope, read.counted); });
+        await landInLedger(owned, fleetScope, read.counted);
         await restLedger?.();
       }
       if (read.missing.acts.length + read.missing.anchors.length > 0) {
-        handle.change((draft) => { restoreToBoard(draft, read.missing); });
+        await landRestoredToBoard(handle, read.missing);
       }
       const bareDevice = deviceVerifyingKey.trim().toLowerCase().replace(/^0x/, "");
       const reading = read.readings.get(deviceEdgeId(fleetRootDid, bareDevice));
@@ -38,7 +38,7 @@ export function boardDyadReader(repo: Repo, ledger?: DocHandle<LarDoc> | Promise
         pinned: readFrontierPins(owned?.doc(), fleetScope)[FLEET_HAND] ?? null,
       }) : null;
       if (frontier?.status === "known" && owned) {
-        owned.change((draft) => { writeFrontierPin(draft, fleetScope, FLEET_HAND, frontier.asOf[FLEET_HAND]!); });
+        await landFrontierPin(owned, fleetScope, FLEET_HAND, frontier.asOf[FLEET_HAND]!);
         await restLedger?.();
       }
       return edgeStandingAsOf(reading, scope ? raisesSeenThrough(seatLedger, scope, ownDevice ?? "") : undefined,

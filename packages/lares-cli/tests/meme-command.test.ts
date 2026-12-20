@@ -452,6 +452,10 @@ describe("lares meme project to=md over a file — local, byte for byte", () => 
 });
 
 describe("lares meme project store targets", () => {
+  test("a project reads its wiki from the address, a realm's prefix included, and a bag beside it picks one layer there", () => {
+    expect(projectPlan(memeArgs(["project", "lar://herm/a.b.c/x"], { to: "html", bag: "b" }))).toMatchObject({ seat: "daemon", uri: "lar://herm/a.b.c/x", container: { bag: "b" } });
+    expect(projectPlan(memeArgs(["project"], { title: "forge:lar:///a.b.c/x", to: "md" }))).toEqual({ seat: "daemon", to: "md", uri: "forge:lar:///a.b.c/x", container: {} });
+  });
   test("a store project naming no container reads the worn face's daemon wiki (recipe default), a uri or a file alike", () => {
     expect(projectPlan(memeArgs(["project", "lar:///t/x"], { to: "html" })).container).toEqual({ recipe: "default" });
     expect(projectPlan(memeArgs(["project", "/path/that/must/not/be/read"], { to: "html" })).container).toEqual({ recipe: "default" });

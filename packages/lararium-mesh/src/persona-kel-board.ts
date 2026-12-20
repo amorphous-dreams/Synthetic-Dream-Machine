@@ -20,6 +20,7 @@
  */
 
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import type { QuorumSignature } from "./kapae-antigen.js";
 import { PERSONA_KEL_DOMAIN, type PersonaKelEvent, type PersonaKelFold, foldPersonaContests } from "./persona-kel.js";
@@ -195,3 +196,5 @@ export function personaKelChainForPrefix(doc: LarDoc | undefined | null, prefix:
   const chain = personaKelChainsFromBoard(doc).get(prefix);
   return chain && chain.length > 0 ? chain : null;
 }
+
+export async function landPersonaKelEvents(board: Landing<LarDoc>, events: readonly PersonaKelEvent[]): Promise<void> { await landOn(board, (draft) => { for (const event of events) writePersonaKelEvent(draft, event); }); }

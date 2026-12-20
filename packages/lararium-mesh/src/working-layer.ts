@@ -28,6 +28,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/cabal-realm#/the-working-layer
  */
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { storedLarRecord } from "./stored-record.js";
 import { ownEntry } from "./stored-value.js";
@@ -318,4 +319,10 @@ export function workingLayerDecider(opts: {
     if (!realm || !face) return false;
     try { return (await opts.holds(realm, face, documentId)) === true; } catch { return false; }
   };
+}
+
+export async function landWorkingLayerSeat(ledger: Landing<LarDoc>, realmId: string, slug: string, face: string, agentHex: string): Promise<void> { await landOn(ledger, (d) => noteWorkingLayerSeat(d, realmId, slug, face, agentHex)); }
+/** A seat leaves the ledger: its entry drops, and a `was` agent names the removal entry in the same change. */
+export async function landWorkingLayerLeft(ledger: Landing<LarDoc>, realmId: string, slug: string, face: string, was?: string): Promise<void> {
+  await landOn(ledger, (d) => { dropWorkingLayerSeat(d, realmId, slug, face); if (was !== undefined) noteWorkingLayerRemoval(d, realmId, slug, face, was); });
 }

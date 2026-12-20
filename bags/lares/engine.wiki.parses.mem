@@ -27,9 +27,9 @@ The address stands ''candidate'' until the operator reads the landing's list. Th
 !! takes ~ title · text · recipe · aperture · type · max-bytes · target
 
 ```memetic-wikitext
-<<has entity=`arg` name=`title` params=`takes/word seat/1 as/<title> ~ the tiddler to parse`>>
-<<has entity=`arg` name=`text` params=`takes/word ~ a wikitext span to parse`>>
-<<has entity=`arg` name=`recipe` params=`takes/word default/default ~ the wiki (default names the worn face's daemon wiki)`>>
+<<has entity=`arg` name=`title` params=`takes/word seat/1 as/<title> whole/text ~ the tiddler to parse, its wiki in its address; a whole wiki answers here beside text (lar://<wiki>/)`>>
+<<has entity=`arg` name=`text` params=`takes/word ~ a wikitext span to parse, in the wiki title=lar://<wiki>/ names or the worn face's own`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
 <<has entity=`arg` name=`aperture` params=`takes/word default/beat ~ the cut: pulse · beat · measure · arc · theme (N/rank, the rank, or the number)`>>
 <<has entity=`arg` name=`type` params=`takes/word ~ a span's content type (a title parses as its own type)`>>
 <<has entity=`arg` name=`max-bytes` params=`takes/count ~ the byte cap on the answer`>>
@@ -52,9 +52,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ usage · tiddler-absent · tiddler-withheld · aperture-malformed · parse-byte-budget · cap-denied
+!! refuses ~ recipe-unspoken · usage · tiddler-absent · tiddler-withheld · aperture-malformed · parse-byte-budget · cap-denied
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.wiki.parses title/lar://<wiki>/<root>]] ~ the address in title names the wiki; the refusal carries the same call spelled so`>>
 <<has entity=`refusal` name=`usage` params=`~ name exactly one of a title or text=`>>
 <<has entity=`refusal` name=`tiddler-absent` params=`~ no tiddler stands at the title in that wiki`>>
 <<has entity=`refusal` name=`tiddler-withheld` params=`~ the title stays home (device-local state) and no door reads it`>>
@@ -90,6 +91,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;jfQ_4e1Ark9bexDH8yWfeA8CkMuwF2b2ZP8XE7wEPYE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nxINSmJVO952KeMexjP9n3WrBxTj2H0GrjjWAaAbsXY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

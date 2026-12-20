@@ -29,12 +29,12 @@ import {
   signEdgeRollAnchor,
   edgeRollAnchorCounts,
   edgeRollAnchorCid,
-  writeEdgeRollAnchor,
+  landEdgeRollAnchor,
 } from "@lararium/mesh/edge-kapae";
 import { charterHandLineage } from "@lararium/mesh/charter-hand-lineage";
 import { prepareRealmFrontier, registerRealmFrontierInto, realmRaiseCids } from "@lararium/mesh/realm-frontier";
 import { type SealEpoch } from "@lararium/mesh/wax-stamp";
-import { keptFromLedger, ledgerScopes, ledgerRealms, keepInLedger } from "@lararium/mesh/edge-ledger";
+import { keptFromLedger, ledgerScopes, ledgerRealms, landInLedger } from "@lararium/mesh/edge-ledger";
 import { edgeLedgerDocUrl, realmEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import { type KahuQuorumSeats } from "@lararium/mesh/kapae-antigen";
 import { type LarDoc } from "@lararium/mesh/base-doc";
@@ -169,8 +169,8 @@ export async function runEdgeRollAnchors(opts: {
       const head = await prepareRealmFrontier({ realm, board: read.handle.doc(), lineage: openedLineage.lineage,
         counted: realmRaiseCids(read.counted.acts),
         signers: selected.map((s) => ({ key: s.verifyingKey, sign: s.sign })) });
-      read.handle.change((d) => { writeEdgeRollAnchor(d, anchor); registerRealmFrontierInto(d, head); });
-      own.ledger.change((d) => { keepInLedger(d, realm, { acts: [], anchors: [anchor] }); });
+      await landEdgeRollAnchor(read.handle, anchor, (d) => registerRealmFrontierInto(d, head));
+      await landInLedger(own.ledger, realm, { acts: [], anchors: [anchor] });
       landed.push({ state: "landed", realm, anchorCid: edgeRollAnchorCid(anchor), parents, boardUrl });
     }
     await repo.flush();

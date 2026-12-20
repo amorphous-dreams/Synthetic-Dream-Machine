@@ -21,3 +21,6 @@ export function wikiTitle(word: string | null | undefined, title = ""): string {
   if (title === "") return `lar://${word}/`;
   return BEARING_TITLE.test(title) ? `lar://${word}/${title.slice("lar:///".length)}` : `lar://${word}/#${titleFragment(title)}`;
 }
+
+/** Whether a title names a wiki whole: an address with an empty path and no fragment (`lar://notes/`, `forge:lar:///`, `lar:///`). */
+export const namesWholeWiki = (title: unknown): boolean => typeof title === "string" && /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/#]*\/$/.test(title.trim());

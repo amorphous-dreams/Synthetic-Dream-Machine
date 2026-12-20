@@ -27,17 +27,18 @@ Every surface reaches it by its address: `lares lar:///render.sidebar.lays expec
 !! shows ~ widen-the-story
 
 ```memetic-wikitext
-<<has entity=`example` name=`widen-the-story` params=`recipe/default expected/fixed-fluid resulting/fluid-fixed ~ the story river takes the fluid side; a stale expected answers conflict`>>
+<<has entity=`example` name=`widen-the-story` params=`title/lar:/// expected/fixed-fluid resulting/fluid-fixed ~ the story river takes the fluid side; a stale expected answers conflict`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ container · expected · resulting
+!! takes ~ title · recipe · expected · resulting
 
 ```memetic-wikitext
-<<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/container`>>
+<<has entity=`arg` name=`title` params=`takes/address rides/fold whole/alone ~ a whole wiki answers here: lar://<wiki>/ names the wiki whose sidebar lays; left out, the worn face's daemon wiki`>>
+<<has entity=`arg` name=`recipe` params=`takes/slug default/default rides/inside ~ the wiki as the address fold hands it to the engine; a caller speaks the address`>>
 <<has entity=`arg` name=`expected` params=`takes/word needs/required ~ the layout last read: fixed-fluid or fluid-fixed`>>
 <<has entity=`arg` name=`resulting` params=`takes/word needs/required ~ the layout asked: the other of the two`>>
 ```
@@ -58,9 +59,10 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ wiki-action-parameter · wiki-action-origin · wiki-action-scope
+!! refuses ~ recipe-unspoken · wiki-action-parameter · wiki-action-origin · wiki-action-scope
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[render.sidebar.lays title/lar://<wiki>/ expected/fixed-fluid resulting/fluid-fixed]] ~ the address in title names the wiki; the refusal carries the same call spelled so`>>
 <<has entity=`refusal` name=`wiki-action-parameter` params=`cure/[[render.sidebar.lays expected/fixed-fluid resulting/fluid-fixed]] ~ expected and resulting each name a layout, and the two differ`>>
 <<has entity=`refusal` name=`wiki-action-origin` params=`~ an overriding tiddler stands over the action's floor shadow; nothing ran`>>
 <<has entity=`refusal` name=`wiki-action-scope` params=`~ the action reached past its one target; nothing landed`>>
@@ -104,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;3-IodUXi5iMetJZvsjhtT1FiElSzq9x_vadNzbhcXMc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;9CXng8tByi_6ynRETfzpBp-_ypETGy9okNeN_PM1SsY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

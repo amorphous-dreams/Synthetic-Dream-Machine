@@ -22,7 +22,7 @@ export const FORGE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.freez
 export function makeForgeAshListReactor(opts: TiddlerVerbOptions): VerbReactor {
   const filter = makeWikiFilterReactor(opts);
   return async (args, ctx) => {
-    // The shards rest in the forge realm's own wiki; a recipe named reads another.
+    // The shards rest in the forge realm's own wiki; the call speaks no other, and a direct ask may name one (a test's own wiki).
     const recipe = typeof args["recipe"] === "string" && args["recipe"] !== "" ? args["recipe"] : "forge";
     const shards: ForgeShard[] = [];
     let after: string | null = null;
@@ -40,7 +40,7 @@ export function makeForgeAshListReactor(opts: TiddlerVerbOptions): VerbReactor {
     } while (after !== null);
     // NO SHARDS IS NO VERDICT: an empty list would read as a clean forge.
     if (shards.length === 0) {
-      throw new VerbRefusal("forge-shards-absent", `forge-shards-absent: no shard record under ${FORGE_SHARD_PREFIX} in recipe ${recipe}, so the law judged nothing; land them from the checkout (\`node tools/forge-shards.mjs land\`).`);
+      throw new VerbRefusal("forge-shards-absent", `forge-shards-absent: no shard record under ${FORGE_SHARD_PREFIX} in the wiki ${recipe}, so the law judged nothing; land them from the checkout (\`node tools/forge-shards.mjs land\`).`);
     }
     const page = pageFilterAnswer(forgeAshList(shards), {
       after: typeof args["after"] === "string" ? args["after"] : null,

@@ -220,7 +220,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
 
   test("P5 — the herm drops the item: the boot names the orphan, the module keeps running, and a keep ends the asking", async () => {
     const digest = digestOf(await list(), "rites/probe-module");
-    const removed = await hearth!.cli(["delete", "title=rites/probe-module", `recipe=${HERM}`, `bag=${HERM}`, "because=canon-copy-up", "json=true"]);
+    const removed = await hearth!.cli(["delete", `title=${wikiTitle(HERM, "rites/probe-module")}`, `bag=${HERM}`, "because=canon-copy-up", "json=true"]);
     expect(removed.code, said(removed)).toBe(0);
     await restart();
     expect((await settle(ranFiles, (f) => f.length >= 1, 60_000)).length).toBe(1);
