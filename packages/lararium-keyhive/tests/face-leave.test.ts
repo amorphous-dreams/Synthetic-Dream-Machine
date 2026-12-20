@@ -89,7 +89,7 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
         const paid = await admitShoreVotum(face.group, verb, args as Record<string, unknown>, at.agent, async () => ({ ok: false, reason: "no-grant" }), (bag) => (hooks.holds !== undefined ? hooks.holds(bag) : Promise.resolve(bag === BAG || bag.endsWith("/personal"))), roster);
         // The put law the door verb keeps, as the daemon wires it: the door names the votum (`leftId`, any caller's dropped) and the landed change
         // carries it as its own message; a run that meets its own id answers noop. Create-only answers `exists`, a base that moved answers
-        // `conflict`, an append joins the standing text, else the record lands.
+        // an append joins the standing text, else the record lands.
         const { leftId: _dropped, ...rest } = paid;
         const leave = typeof rest["leftBy"] === "string" ? { ...rest, leftId: at.intentId } : rest;
         const title = String(leave["title"]);
@@ -107,7 +107,6 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
         }
         if (mark !== null && marks.has(mark)) return { decision: "noop" };
         if (leave["create"] === true && have !== undefined) return { decision: "exists" };
-        if (typeof leave["base"] === "string" && have !== undefined && leave["base"] !== have["text"]) return { decision: "conflict" };
         const text = typeof leave["append"] === "string" ? [have?.["text"], leave["append"]].filter((w) => typeof w === "string").join("\n") : (leave["fields"] as Record<string, unknown> | undefined)?.["text"];
         landed.set(title, { ...(have ?? {}), ...(leave["fields"] as Record<string, unknown>), ...(text !== undefined ? { text } : {}), ...(typeof leave["leftBy"] === "string" ? { modifier: leave["leftBy"] } : {}), });
         if (mark !== null) marks.add(mark);
@@ -229,7 +228,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     expect(await restLeave(seat, word("friday"), faceIntentVerbs())).not.toBe(a);
   });
 
-  test("FL6 RED: a base no single change names refuses (the store answers a read it holds at heads, so a leave whose base moved lands beside the page: see the whole-house walk) in both roads and moves nothing: the lit crossing answers refused, and the owed word settles as left refused", async () => {
+  test("FL6 RED: a leave whose base names a version the page moved past lands by the store's own merge, in the lit road and the owed road alike", async () => {
     const s = await faceOf("face-s", 1), r = await faceOf("face-r", 2);
     const landed = new Map<string, Record<string, unknown>>([["Left note", { title: "Left note", text: "v1" }]]);
     let planes = { s: plane(), r: plane() };
@@ -237,14 +236,10 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     const lit = island({ s, r }, planes, landed, new Set());
     lit.light(s, planes.s); lit.light(r, planes.r);
     const stale = { vowerGroup: "face-s", bag: BAG, args: { title: "Left note", fields: { title: "Left note", text: "left by the steward" }, base: "v0", leftBy: "steward" }, act: "leave#engineer#stale-lit" };
-    const refused = await crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r", stale);
-    expect(refused).toMatchObject({ status: "refused", detail: expect.stringMatching(/put-conflict/) });
-    expect(landed.get("Left note")).toMatchObject({ text: "v1" });
-    // CONTROL: the base the receiver reads lands.
-    const fresh = await crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r", { ...stale, args: { ...stale.args, base: "v1" }, act: "leave#engineer#fresh-lit" });
-    expect(fresh).toMatchObject({ status: "landed" });
+    const crossed = await crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r", stale);
+    expect(crossed).toMatchObject({ status: "landed" });
     expect(landed.get("Left note")).toMatchObject({ text: "left by the steward" });
-    // THE OWED ROAD: the receiver stands locked, the stale word rests, and when it lights the word settles as refused.
+    // THE OWED ROAD: the receiver stands locked, the word rests, and when it lights the word lands.
     landed.set("Left note", { title: "Left note", text: "v2" });
     const owedOne = island({ s, r }, planes, landed, new Set());
     owedOne.light(s, planes.s);
@@ -255,8 +250,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     await settles([planes.s, planes.r], () => answered(owedTwo.doors.get("face-s")!, id));
     const state = (await owedTwo.doors.get("face-s")!.describe()).view.intents.find((i) => i.id === id)!;
     expect(state.status).toBe("answered");
-    expect((state.outcomes[0] as unknown as { entry: { body: { result: Record<string, unknown> } } }).entry.body.result).toMatchObject({ left: "refused", detail: expect.stringMatching(/put-conflict/) });
-    expect(landed.get("Left note"), "nothing moved").toMatchObject({ text: "v2" });
+    expect(landed.get("Left note")).toMatchObject({ text: "left by the steward" });
   });
 
   test("FL7 RED: no wake goes missing: a receiver that settled before the sender asked to hear of it wakes the sender at once, and a wake that arrives while the sender's pass runs earns another pass", async () => {

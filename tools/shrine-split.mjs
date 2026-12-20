@@ -33,7 +33,7 @@ export function plan(root, call = door) {
     for (const title of titles(prefix, call)) {
       const record = call(['get', `title=${title}`, 'aperture=arc']).tiddler;
       if (!record?.hash) throw new Error(`unreadable sidecar ${title}`);
-      sidecars.push({ title, hash: record.hash });
+      sidecars.push({ title, hash: record.base ?? record.hash });
     }
   }
   return { root, streams, sidecars };

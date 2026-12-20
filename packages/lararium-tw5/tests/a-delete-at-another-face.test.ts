@@ -34,7 +34,7 @@ describe("a delete left at another face's working layer", () => {
   test("a plain delete lands, and the record's words stay recoverable under the tombstone as at home", async () => {
     const { repo, store, put, del } = rig();
     const title = "lar:///t/del/plain";
-    const read = String((await put({ title, text: "the page", create: true }))["hash"]);
+    const read = String((await put({ title, text: "the page", create: true }))["base"]);
     expect(await del({ title, base: read, leftBy: "steward" })).toMatchObject({ decision: "removed", tombstoned: [title] });
     const held = await store.get(title);
     expect(held?.meta?.deleted, "the page reads deleted").toBe(true);
@@ -53,7 +53,7 @@ describe("a delete left at another face's working layer", () => {
   test("a repeat after a crash lands once: the page reads absent and no change is written", async () => {
     const { repo, put, del, changes } = rig();
     const title = "lar:///t/del/once";
-    const read = String((await put({ title, text: "x", create: true }))["hash"]);
+    const read = String((await put({ title, text: "x", create: true }))["base"]);
     await del({ title, base: read, leftBy: "steward" });
     const settled = changes();
     expect(await del({ title, base: read, leftBy: "steward" })).toMatchObject({ decision: "absent" });
@@ -78,7 +78,7 @@ describe("a delete left at another face's working layer", () => {
   test("a left delete naming a version the page has moved past lands at the heads it read: the kāpae rises, the newer words rest beneath, no conflict and no draft", async () => {
     const { repo, store, put, del } = rig();
     const title = "lar:///t/del/moved";
-    const read = String((await put({ title, text: "read", create: true }))["hash"]);
+    const read = String((await put({ title, text: "read", create: true }))["base"]);
     await put({ title, text: "the newer words" });
     const gone = await del({ title, base: read, leftBy: "steward", leftId: "d1" });
     expect(gone).toMatchObject({ decision: "removed", tombstoned: [title] });
@@ -89,14 +89,23 @@ describe("a delete left at another face's working layer", () => {
     await repo.shutdown();
   });
 
-  test("a plain delete naming a version the page has moved past still refuses by name until the base names heads", async () => {
-    const { repo, put, del, changes } = rig();
+  test("a plain delete naming heads the page has moved past raises the kāpae as well: the newer words rest beneath, nothing refuses", async () => {
+    const { repo, store, put, del } = rig();
     const title = "lar:///t/del/moved-plain";
-    const read = String((await put({ title, text: "read", create: true }))["hash"]);
-    const moved = String((await put({ title, text: "newer" }))["hash"]);
-    const settled = changes();
-    expect(await del({ title, base: read })).toMatchObject({ decision: "conflict", hash: moved });
-    expect(changes()).toBe(settled);
+    const read = String((await put({ title, text: "read", create: true }))["base"]);
+    await put({ title, text: "newer" });
+    expect(await del({ title, base: read })).toMatchObject({ decision: "removed", tombstoned: [title] });
+    const held = await store.get(title);
+    expect(held?.meta?.deleted).toBe(true);
+    expect(String((held?.tiddler as Record<string, unknown>)["text"])).toBe("newer");
+    await repo.shutdown();
+  });
+
+  test("a base that names no heads this layer holds reads as no base: the delete lands and its answer does not refuse", async () => {
+    const { repo, put, del } = rig();
+    const title = "lar:///t/del/old-hash";
+    await put({ title, text: "x", create: true });
+    expect(await del({ title, base: "sha256-0000" })).toMatchObject({ decision: "removed" });
     await repo.shutdown();
   });
 

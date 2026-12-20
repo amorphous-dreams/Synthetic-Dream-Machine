@@ -28,7 +28,7 @@ describe("a leave beside a newer edit lands once", () => {
     const changes = () => getChangesMetaSince(handle.doc()!, []).length;
     for (let page = 0; page < 10; page++) {
       const title = `lar:///t/once/${page}`;
-      const read = String((await put({ title, text: "read", create: true }))["hash"]);
+      const read = String((await put({ title, text: "read", create: true }))["base"]);
       await put({ title, text: "moved" });
       expect(await put({ title, text: "first", base: read, leftBy: "a", leftId: `id1-${page}` })).toMatchObject({ decision: "put" });
       expect(await put({ title, text: "second", base: read, leftBy: "b", leftId: `id2-${page}` })).toMatchObject({ decision: "put" });

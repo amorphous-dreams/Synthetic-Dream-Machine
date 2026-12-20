@@ -22,12 +22,12 @@ describe("a write's message rides the change that wrote it", () => {
     const r = rig();
     const title = "lar:///t/mark/page";
     await r.store.put({ tiddler: { title, text: "one" } }, origin);
+    const first = (await r.store.getHeads())!;
     expect(await r.store.carriesMessage("votum:a"), "nothing wrote it yet").toBe(false);
     await r.store.put({ tiddler: { title, text: "two" } }, origin, { message: "votum:a" });
     expect(await r.store.carriesMessage("votum:a")).toBe(true);
     expect(await r.store.carriesMessage("votum:b")).toBe(false);
-    const found = await r.store.headsWhere(title, (f) => f["text"] === "one");
-    await r.store.put({ tiddler: { title, text: "three" } }, origin, { base: found!.heads, message: "votum:b" });
+    await r.store.put({ tiddler: { title, text: "three" } }, origin, { base: first, message: "votum:b" });
     expect(await r.store.carriesMessage("votum:b"), "a stale-base write carries it").toBe(true);
     await r.store.tombstone(title, origin, { message: "votum:c" });
     expect(await r.store.carriesMessage("votum:c"), "a tombstone carries it").toBe(true);

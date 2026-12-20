@@ -385,6 +385,15 @@ export function wikiWearsNext(tw5: object, title: string, face: string | null | 
 }
 
 /**
+ * Name the heads the next hand of `title` builds on, on the shore mounted over this engine (`IslandAdaptor.landAt`): a door that lands a
+ * write a caller read at older heads calls this before its `addTiddler` or `deleteTiddler`, so the store takes the write at those heads
+ * and merges it beside whatever landed since.
+ */
+export function wikiLandsAt(tw5: object, title: string, bag: string, heads: readonly string[]): void {
+  adaptors.get(tw5 as TW5Engine)?.landAt(title, bag, heads);
+}
+
+/**
  * An act asks the shore over this engine for the receipts its writes leave (`IslandAdaptor.collectReceipts`), for its own answer;
  * `done()` drains the owed writes and answers them. An engine whose recipe mounted no shore answers none.
  */
