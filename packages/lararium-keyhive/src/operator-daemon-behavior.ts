@@ -2826,7 +2826,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             const key = context.presenter === undefined ? bareKey(daemonAuth.atom.key) : bareKey(context.presenter);
             const wears = key === bareKey(daemonAuth.atom.key) ? daemonAuth.handleIndex : litSiblings.get(key)?.handleIndex;
             if (face !== wears) {
-              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${face}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's realm in its address (\`<face>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, and any other write there needs that face worn (\`lares wear <n>\`).`);
+              if (!CROSS_FACE_READ_VERBS.has(verb)) throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${face}; a write through a target flag stays with the face it wears, and nothing moved; a put names the face's own realm, under its pet name, in its address (\`<realm>:lar:///<path>\`) and leaves the record in that face's working layer at once, a delete there removes it from that layer the same way, and any other write there needs that face worn (\`lares wear <n>\`).`);
               const lit = (typeof daemonAuth.handleIndex === "number" && face === daemonAuth.handleIndex) || [...litSiblings.values()].some((f) => f.handleIndex === face);
               if (!lit) throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${face} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
             }

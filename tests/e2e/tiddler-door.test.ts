@@ -544,7 +544,6 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
   }, 300_000);
 
   test("THE FIRST LOOK AFTER A COLD BOOT: a named wiki's working document rests in the vessel's own store, and the very first filter after a fresh boot answers", async () => {
-    const W = [`title=lar://${WALK_WIKI}/`, "json=true"] as const;
     const put = await lar.cli(["put", `title=${wikiTitle(WALK_WIKI, "Cold boot note")}`, "json=true", "create=true", "text=rests in the store", "fields={\"tags\":\"coldboot\"}"]);
     expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
     // The daemon stands down and a second stands over the same root: the working document now loads from the store alone.

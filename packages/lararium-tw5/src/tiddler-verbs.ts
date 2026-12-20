@@ -168,7 +168,7 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   /** The corpus CAS, by CID alone: a whole read takes a pointer's bytes here and verifies them. Absent: a pointer answers its handle. */
   readonly resolveByCid?: (cid: string) => Promise<Uint8Array | null>;
   /**
-   * EACH FACE'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): `<face>:lar:///x` folds to that face's daemon
+   * EACH FACE'S REALM, BOUND TO ITS DAEMON WIKI (a-realm-always-holds-its-own-wiki): `<realm>:lar:///x` folds to that face's daemon
    * wiki, never to a wiki of the face's own name. Maps a face's pet name to the space its daemon wiki rests in (the worn face:
    * `default`). Absent: no face names a realm here, and only a labelled realm folds by name.
    */
@@ -351,7 +351,7 @@ export async function foldedDoorArgs(opts: Pick<TiddlerVerbOptions, "tw5" | "fac
   const read = foldAddressParams(args, book, reach);
   const folded = verb === "tiddler-rename" ? foldRenameTarget(args, read, book, reach) : read;
   if (folded.refusal !== undefined) throw new VerbRefusal(folded.refusal.reason, `${folded.refusal.reason}: ${folded.refusal.detail}`);
-  // A visit rides the standing reactor by its `target`, which this door no longer reaches: a wiki named whole would answer from the caller's own.
+  // A visit rides the standing reactor by its `target`, read before this door runs, so a wiki named whole would answer from the caller's own.
   if (folded.visit !== undefined && whole) throw new VerbRefusal("address-target-crossed", `address-target-crossed: title=${title.trim()} names the wiki of the face ${folded.visit}; name that face with target=${String(folded.params["target"])} and drop the title`);
   return folded.visit === undefined ? folded.params : args;
 }

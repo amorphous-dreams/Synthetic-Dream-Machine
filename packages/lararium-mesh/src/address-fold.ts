@@ -286,20 +286,20 @@ function wordsFor(space: string, reach: AddressReach): readonly WikiWord[] {
 /**
  * THE ADDRESS A READER HANDS BACK for the record a wiki holds at `title`: the title itself where the reader stands in that wiki,
  * `lar://<wiki>/…` for another, the realm in front where the book reaches it under an owner alone (`<owner>:lar://<wiki>/…`) or
- * where a face's daemon wiki holds it (`<face>:lar:///…`). A title no path can carry (`Room 4`, `$:/config/x`, a title that itself
+ * where a face's daemon wiki holds it (`<realm>:lar:///…`). A title no path can carry (`Room 4`, `$:/config/x`, a title that itself
  * spells another wiki's address) rides the fragment. Null where no word of this book reaches the space, or no fold reads it back.
  *
  * AN ANSWER NAMES WHERE A RECORD STANDS, NEVER WHO ASKED: no spelling here carries `who@`, which belongs in an ask. A realm's own wiki
  * (the one of its pet name) reads blank under its owner, `kahu:lar:///…`; its other wikis keep their word, `kahu:lar://notes/…`.
  *
- * `visited` names the lit face whose wiki answered a visit: its realm stands in front, `<face>:lar:///…` for its daemon wiki and
- * `<face>:lar://<wiki>/…` for a named wiki it seats the caller in; a spelling that folds back elsewhere answers null.
+ * `visited` names the lit face whose wiki answered a visit: its realm stands in front, `<realm>:lar:///…` for its daemon wiki and
+ * `<realm>:lar://<wiki>/…` for a named wiki it seats the caller in; a spelling that folds back elsewhere answers null.
  */
 export function addressOf(title: string, space: string, reach: AddressReach, visited?: string): string | null {
   // A wiki's card already spells the address that reads it, in whichever wiki it stands.
   if (wikiCardOf(title) !== null) return title;
   const here = reach.here ?? DOOR_SPACE;
-  // A VISIT TO A FACE'S NAMED WIKI answers under that wiki's word (`<face>:lar://notes/…`); its daemon wiki stays blank (`<face>:lar:///…`).
+  // A VISIT TO A FACE'S NAMED WIKI answers under that wiki's word (`<realm>:lar://notes/…`); its daemon wiki stays blank (`<realm>:lar:///…`).
   const lands = (address: string): boolean => {
     const folded = foldAddressParams({ title: address }, reach.book, reach);
     if (folded.refusal !== undefined) return false;
