@@ -46,6 +46,21 @@ describe("headsWhere finds the version a reader held", () => {
     await r.repo.shutdown();
   });
 
+  test("a side that never stamped a modifier does not borrow the leaver's: its draft names its actor", async () => {
+    const r = rig();
+    const title = "lar:///t/heads-where/unstamped";
+    await r.store.put({ tiddler: { title, text: "read" } }, origin);
+    await r.store.put({ tiddler: { title, text: "moved" } }, origin);
+    const found = await r.store.headsWhere(title, (f) => f["text"] === "read");
+    await r.store.put({ tiddler: { title, text: "left", modifier: "steward" } }, origin, { base: found!.heads });
+    const drafts = readParallelDrafts(r.handle.doc()!.tiddlers, title, r.handle.doc());
+    const moved = drafts.find((d) => d.tiddler["text"] === "moved");
+    expect(moved, "the engineer's words stand as a draft").toBeDefined();
+    expect(String(moved!.tiddler["title"]), "no false name").not.toContain("steward");
+    expect(moved!.tiddler["modifier"]).toBeUndefined();
+    await r.repo.shutdown();
+  });
+
   test("a document near the daemon's size answers within the work limit: timing and memory print", async () => {
     const r = rig();
     const pages = 600;

@@ -233,8 +233,9 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
   });
   // THE WRITER A DRAFT NAMES IS THE WRITER OF ITS OWN SIDE. A side that moved no `modifier` (its hand already stood as the page's modifier at
   // the base, so the write set no op there) carries the live record's modifier into its draft, which names the other side's writer. Where the
-  // draft's own change is known, the modifier reads at that change's heads, the version that side saw and wrote over.
-  const modifierAt = (d: Draft): string | undefined => {
+  // draft's own change is known, the modifier reads at that change's heads, the version that side saw and wrote over; a side that stood with no
+  // modifier there names its actor, never the other side's writer.
+  const modifierAt = (d: Draft): string | null | undefined => {
     if (doc === undefined || d.conflicted.includes("modifier") || d.conflicted.includes("*") || d.conflicted.includes("meta.deleted")) return undefined;
     const first = [...d.opIds].sort()[0];
     const at = first === undefined ? -1 : first.indexOf("@");
@@ -242,7 +243,7 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
     const counter = Number(first!.slice(0, at));
     const key = `${title}\u0000${first}`;
     const kept = MODIFIER_SEEN.get(key);
-    if (kept !== undefined) return kept ?? undefined;
+    if (kept !== undefined) return kept;
     let hash: string | undefined, startOp = -1;
     try {
       for (const meta of getChangesMetaSince(doc as never, [])) if (meta.actor === d.actor && meta.startOp <= counter && meta.startOp > startOp) { hash = meta.hash; startOp = meta.startOp; }
@@ -250,13 +251,13 @@ export function readParallelDrafts(tiddlers: unknown, title: string, doc?: unkno
       const seen: LarDoc = view(doc as unknown as LarDoc, [hash]);
       const standing = ownEntry(seen.tiddlers, title);
       const modifier = standing === undefined ? undefined : ownEntry(plainRecord(standing).tiddler as Record<string, unknown>, "modifier");
-      const named = typeof modifier === "string" && modifier !== "" ? modifier : undefined;
+      const named = typeof modifier === "string" && modifier !== "" ? modifier : null;
       if (MODIFIER_SEEN.size >= 512) MODIFIER_SEEN.delete(MODIFIER_SEEN.keys().next().value as string);
-      MODIFIER_SEEN.set(key, named ?? null);
+      MODIFIER_SEEN.set(key, named);
       return named;
     } catch { return undefined; }
   };
-  for (const d of drafts) { const own = modifierAt(d); if (own !== undefined) d.fields["modifier"] = own; }
+  for (const d of drafts) { const own = modifierAt(d); if (own === null) delete d.fields["modifier"]; else if (own !== undefined) d.fields["modifier"] = own; }
   const whoOf = (d: Draft): string => {
     const modifier = d.fields["modifier"];
     return typeof modifier === "string" && modifier !== "" ? modifier : d.actor;
