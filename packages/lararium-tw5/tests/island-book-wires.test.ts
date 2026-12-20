@@ -60,11 +60,13 @@ describe("the book wires what stands, in the wiki VM", () => {
     expect(recipeSlugsOf(tiddlers, "catalog")).toEqual([]);
   });
 
-  test("the laying: a label per unclaimed recipe and the ring record; an authored label keeps its word", () => {
+  test("the laying: a label per recipe and the ring record; an authored label keeps its word, and the wiki it displaces keeps one under its owner", () => {
     const { wiki, authored } = shadowWiki();
     authored.set(islandLabelTitle("house", "kahu"), { ...shipped("house", "kahu"), space: "kahu-notes" });
     const records = islandBookShadows(wiki, ["herm", "kahu", "forge", "default"], FLEET);
-    expect(records.map((r) => r["title"])).toEqual([islandLabelTitle("worn", "herm"), ISLAND_RING_TITLE]);
+    expect(records.map((r) => r["title"])).toEqual([islandLabelTitle("worn", "herm"), islandLabelTitle("worn", "kahu"), ISLAND_RING_TITLE]);
+    expect(records[1], "the displaced wiki names itself and claims no petname").toMatchObject({ owner: "worn", slug: "kahu", space: "kahu" });
+    expect(records[1]).not.toHaveProperty("petname");
     expect(islandBookShadows(wiki, ["herm"], null).map((r) => r["title"]), "no ring, no ring record").toEqual([islandLabelTitle("worn", "herm")]);
   });
 
