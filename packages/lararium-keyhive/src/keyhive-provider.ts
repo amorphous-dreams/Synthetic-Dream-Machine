@@ -25,7 +25,6 @@
 // its wasm as CONTENT (off the module graph), the same law the engine bytes obey.
 import * as KH from "@keyhive/keyhive/slim";
 import { wasmBase64 } from "@keyhive/keyhive/wasm-base64";
-import { PONO_FLUSH_GATE } from "@lararium/mesh/nalu";
 import { yieldToHost } from "@lararium/mesh/host-task";
 import { hex as hexEncode, hexToBytes as hexDecode, sha256HexBytesSync, webDigest } from "@lararium/mesh/crypto";
 import { base64ToBytes } from "./bytes-base64.js";
@@ -37,6 +36,9 @@ import type {
   PeerDID,
   ProviderChunkRest,
 } from "./capability-provider.js";
+
+/** Events one replay chunk hands keyhive between two host yields. */
+export const REPLAY_CHUNK = 32;
 
 /**
  * KEYHIVE'S TRACE STAYS OFF UNLESS A PERSON ASKS BY NAME.
@@ -1105,14 +1107,14 @@ export class KeyhiveProvider implements CapabilityProvider {
   }
 
   /**
-   * Replay a slice of event bytes into keyhive in chunks of the pono flush depth (#13 — the boot-CPU spike),
+   * Replay a slice of event bytes into keyhive in chunks of `REPLAY_CHUNK` events (#13 — the boot-CPU spike),
    * with a host yield between them, so a large replay never pegs the loop synchronously; no clock steps a depth. Torn-tolerant (CIV-1): a corrupt record degrades its
    * own membership slice (`skipped`), never fells the replay. Keyhive resolves causality internally, so chunk
    * order is byte-equivalent to one batch. Shared by boot (`hydrateFromEventStore`) and CIV-2b lazy first-access.
    */
   private async ingestChunked(byteSlices: readonly Uint8Array[]): Promise<{ ingested: number; skipped: number }> {
     const kh = this.requireKh();
-    const depth = PONO_FLUSH_GATE.depth;
+    const depth = REPLAY_CHUNK;
     let ingested = 0, skipped = 0;
     for (let i = 0; i < byteSlices.length; ) {
       const slice = byteSlices.slice(i, i + depth) as Uint8Array[];

@@ -139,8 +139,8 @@ export function parseAbout(about: string): { branch: string; sha: string } | nul
   return { branch: about.slice(0, at), sha: about.slice(at + 1) };
 }
 
-/** THE WAVE GATE: every queued head rides; the inbox holds the reserve, and each retry waits on its branch's ref. */
-const WAVE_GATE: FlushGate = { depth: Number.POSITIVE_INFINITY, maxDepth: Number.POSITIVE_INFINITY, maxRetries: Number.POSITIVE_INFINITY };
+/** THE WAVE GATE: no count bounds it. The inbox holds the reserve, and each retry waits on its branch's ref. */
+const WAVE_GATE: FlushGate = { maxDepth: Number.POSITIVE_INFINITY, maxRetries: Number.POSITIVE_INFINITY };
 
 /** The red-alone line a lone culprit bounces with: the gate's own line for that head alone (the door's line keeps its own mark). */
 const redAlone = (answer: BenchAnswer): string => {
@@ -165,6 +165,8 @@ export class GitNalu {
   /** the target's sha the newest landing named: the sweep reads the trunk there. */
   private lastSha: string | undefined;
   private generation = 0;
+  /** the trunk a control read red, and the generation it read at: no wave gates there again until either moves. */
+  private trunkFault: { readonly generation: number; readonly trunk: string | undefined } | undefined;
   private readonly trunkHeld = new Set<string>();
   private controlCache = new Map<string, Promise<BenchAnswer>>();
   private observedTrunk: string | undefined;
@@ -200,6 +202,7 @@ export class GitNalu {
     this.nalu = new AccumulateSeat<GitHead>(
       {
         flush: (batch) => this.flight(batch),
+        pick: (waiting) => this.crestOf(waiting),
         // the inbox holds the reserve: a spilled head leaves memory, and the next ingest reads its entry again
         onOverflow: (heads) => { for (const h of heads) this.forget(h); },
         onDeadLetter: (heads) => { for (const h of heads) this.bounceOne(h, "red past its retries: bounced to its owner"); },
@@ -297,7 +300,7 @@ export class GitNalu {
     this.forget(h);
   }
 
-  /** The wave gate: every queued head rides one wave; no clock tunes it. */
+  /** The wave gate: no count and no clock tunes it; `crestOf` picks each wave. */
   gate(): FlushGate {
     return WAVE_GATE;
   }
@@ -390,9 +393,9 @@ export class GitNalu {
     this.heldCount += heads.length;
   }
 
-  /** A crest gone unanswered speaks no verdict: each head it carried that still stands live queues again for the next wave. */
+  /** A crest gone unanswered speaks no verdict: each head it carried that still stands live goes back ahead of those waiting. */
   private regather(heads: readonly GitHead[]): void {
-    for (const h of heads) if (this.live.get(h.branch) === h) this.nalu.enqueue(h);
+    this.nalu.restore(heads.filter((h) => this.live.get(h.branch) === h));
   }
 
   private forget(h: GitHead): void {
@@ -417,6 +420,21 @@ export class GitNalu {
   }
 
   /**
+   * THE BACKLOG CREST: every waiting head that shares no file with an earlier one rides at once (overlapRounds' first round). The
+   * rest wait in place, and the next wave picks again over everyone then waiting: a head that shares a file crests on top of the
+   * earlier one, never passed by a later head on that file, and an arrival in flight rides the very next crest. A head the
+   * target already contains brings no commit, so it holds no file from anyone.
+   */
+  private crestOf(waiting: readonly GitHead[]): readonly GitHead[] {
+    const { touches, contained } = this.doors;
+    return overlapRounds(waiting, (h) => {
+      const sha = this.refs.get(h.branch);
+      if (!touches || !sha || contained?.call(this.doors, sha) !== undefined) return undefined;
+      return touches.call(this.doors, sha, h.branch);
+    }, pathsOverlap)[0] ?? [];
+  }
+
+  /**
    * One wave's flight: heads the target already holds answer landed first and leave; the rest ride the wave. Its end reads
    * the engine's quiet, where an owed crest or raise may start.
    */
@@ -432,13 +450,22 @@ export class GitNalu {
     }
   }
 
-  /** The wave SINK: split red batches through the same gate; a moved target keeps the causal retry. */
+  /**
+   * The wave SINK: one crest gates whole, and a red one splits through the same gate; a moved target keeps the causal retry. A
+   * trunk a control read red holds every later crest too, unasked, until the trunk moves or a new head joins.
+   */
   private async wave(batch: readonly GitHead[]): Promise<number> {
+    const trunkNow = this.doors.trunkHead?.();
+    if (this.trunkFault && this.trunkFault.generation === this.generation && this.trunkFault.trunk === trunkNow) {
+      for (const h of batch) this.trunkHeld.add(h.branch);
+      throw new FlushRefusal(batch, `${this.branch} still reads red`);
+    }
+    this.trunkFault = undefined;
     const retry: GitHead[] = [];
     let count = 0;
     let trunkRed = false;
     const startGeneration = this.generation;
-    const startTrunk = this.doors.trunkHead?.();
+    const startTrunk = trunkNow;
     const gate = async (heads: readonly GitHead[], isolated: boolean): Promise<void> => {
       // the sha each head rides at, read as the votum forms: a ref that moves during the flight reads different at the answer
       const carried = new Map(heads.map((h) => [h.branch, this.refs.get(h.branch) ?? ""] as const));
@@ -503,22 +530,15 @@ export class GitNalu {
         else await gate(refused.slice(middle), true);
       }
     };
-    // THE BACKLOG CREST: every head the wave holds rides at once, split only where heads share a file (overlapRounds):
-    // each round gates whole, in order, so a head that shares a file with an earlier one crests on top of it.
-    const touches = this.doors.touches;
-    const touched = (h: GitHead): readonly string[] | undefined => {
-      const sha = this.refs.get(h.branch);
-      return touches && sha ? touches.call(this.doors, sha, h.branch) : undefined;
-    };
-    for (const round of overlapRounds(batch, touched, pathsOverlap)) {
-      if (trunkRed) retry.push(...round);
-      else await gate(round, false);
-    }
+    if (batch.length) await gate(batch, false);
     if (retry.length && trunkRed && (this.generation !== startGeneration || this.doors.trunkHead?.() !== startTrunk)) {
       this.regather(retry);
       return count;
     }
-    if (trunkRed) for (const h of retry) this.trunkHeld.add(h.branch);
+    if (trunkRed) {
+      this.trunkFault = { generation: startGeneration, trunk: startTrunk };
+      for (const h of retry) this.trunkHeld.add(h.branch);
+    }
     if (retry.length) throw new FlushRefusal(retry, "the wave read red");
     return count;
   }

@@ -48,6 +48,9 @@ export class GateMeter {
   }
 }
 
+/** A gate that also packs: the pool's bounds, and the depth one wave takes. */
+export interface BreathingGate extends FlushGate { readonly depth: number }
+
 /**
  * THE BREATHING GATE, packed whole from what the road counted, for a road whose reserve lives outside its hot pool and whose
  * retry waits on a cause:
@@ -56,7 +59,7 @@ export class GateMeter {
  *   maxRetries = ∞         each retry waits on its owner's own act, so no count bounds it
  * Unmeasured (null): depth 1, and that first run starts the count.
  */
-export function breathingGate(m: GateMeasure | null): FlushGate {
+export function breathingGate(m: GateMeasure | null): BreathingGate {
   const outside = { maxDepth: Number.POSITIVE_INFINITY, maxRetries: Number.POSITIVE_INFINITY };
   if (!m) return { depth: 1, ...outside };
   return { depth: Math.max(1, Math.round(Math.sqrt(2 * m.arrivalRate * m.flushCost))), ...outside };
