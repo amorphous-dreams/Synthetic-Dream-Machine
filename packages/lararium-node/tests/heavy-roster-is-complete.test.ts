@@ -131,6 +131,9 @@ const EXCLUDED_BY_DESIGN: Record<string, string> = {
     "excluded from `main`, absent from `heavy` — full `openNodeVessel` boots over a founded, unlocked root: a lit face reads its home " +
     "preference at light and the vessel stands on the wiki it names, or stays where a refused activation leaves it. Runs in CI's `node` e2e shard " +
     "(`vitest.e2e.config.ts`, `tests/e2e/**/*.test.ts`).",
+  "tests/e2e/one-ask.test.ts":
+    "founds a vessel, mints four wikis and asks [all[wikis]] :visit[…] over its socket: each wiki answers in its own engine under " +
+    "an address that reads back, and the run prints the cold and warm times.",
   "tests/e2e/noi-lands-the-far-record.test.ts":
     "excluded from `main`, absent from `heavy` — a full `openNodeVessel` boot over a founded, lit root with the `forge` and `default` " +
     "islands: a papalohe wire in `forge` lands its msg in `default` and the answer home lays `crossed` (Path M on a real vessel). Runs in " +
