@@ -26,15 +26,23 @@ The answer pages: at most 32 entries and `max-bytes` (65536 by default) per call
 
 A rendered tiddler's slice: where one read of the whole render (the record carrying `rendered-from`) answers more than you need, filter its sources for the slice, `[tag[road/rank]sort[order]]` with `fields` naming `text`. The wiki rides in the address: `title=lar://forge/` beside the filter names forge, and a call with no title reads the worn face's daemon wiki; `recipe` still names a wiki, and the filter runs in that wiki's own engine (`default` names the daemon wiki, a slug any wiki this face reaches); a wiki it reaches none of refuses `wiki-unreached`. A bag names no wiki and takes no filter (`wiki-not-anchored`): read a bag's record through the record read. `target` names another lit face this read visits, through its canon and working layer alone. A filter result carries the named wiki's words; turn it through the five tools.
 
+One ask visits every wiki: `[all[wikis]]` lists each wiki the lit faces reach, in every realm, and `:visit[…]` at the filter's end runs that one run inside each. `realm[forge]`, `wiki[notes]` and `face[engineer]` narrow the list; a face named asks from its own seat, else the worn face asks where it holds one. Each answer wears its full address, ready to hand back as `title=`, grouped by wiki and ranked nowhere; a record one bag holds answers once. `visited` says how many wikis the ask reached (`asked`), which failed and why, which faces stand locked, and that personal, draft and temp layers went unsearched. A list that names no wiki refuses `visit-no-wikis` and names what stands in reach, so a typing slip never reads as nothing found. A wiki's card, `<realm>:lar:///ha.ka.ba/wikis/<slug>`, tells about it: its realm, its seats, its recipe; its `place` goes in. The house derives each card and no hand writes one.
+
 <<~/ahu>>
 
 <<~ ahu slot=`#/shows`>>
 
-!! shows ~ one-page · the-link-graph · the-work-slots · a-page-of-cards · hear-one-voice · a-visit
+!! shows ~ one-page · every-wiki · one-realm · one-face · some-wikis · the-wikis · a-wikis-card · the-link-graph · the-work-slots · a-page-of-cards · hear-one-voice · a-visit
 
 ```memetic-wikitext
 <<has entity=`example` name=`one-page` params=`filter/[tag[memory]sort[title]] limit/5 ~ one page; after continues it, all walks it`>>
 <<has entity=`example` name=`in-another-wiki` params=`title/lar://forge/ filter/[tag[memory]sort[title]] limit/5 ~ the same page read in the forge wiki: the authority names it, the filter runs there`>>
+<<has entity=`example` name=`every-wiki` params=`filter/[[[all[wikis]] :visit[search[boat]]]] ~ every wiki the lit faces reach, in every realm, each answer under its own address`>>
+<<has entity=`example` name=`one-realm` params=`filter/[[[all[wikis]realm[forge]] :visit[search[boat]]]] ~ the wikis the forge realm holds`>>
+<<has entity=`example` name=`one-face` params=`filter/[[[all[wikis]face[engineer]] :visit[search[boat]]]] ~ the wikis the engineer holds a seat in, asked from that seat`>>
+<<has entity=`example` name=`some-wikis` params=`filter/[[lar://notes/ lar://forge/ :visit[search[boat]]]] ~ two places named by hand`>>
+<<has entity=`example` name=`the-wikis` params=`filter/[all[wikis]] fields/wiki,realm,face,place ~ the list itself: each wiki's name, its realm, its seats and the address that goes in`>>
+<<has entity=`example` name=`a-wikis-card` params=`title/lar:///ha.ka.ba/wikis/notes ~ one wiki's card: its realm, its seats, its recipe`>>
 <<has entity=`example` name=`the-link-graph` params=`filter/[[[[Room 4]backlinks[]]]] ~ every record that links to Room 4`>>
 <<has entity=`example` name=`the-work-slots` params=`filter/[prefix[lar:///ha.ka.ba/memory/rulings/]] aperture/measure ~ each meme entry as its card: its bytes and its slots`>>
 <<has entity=`example` name=`a-page-of-cards` params=`filter/[tag[memory]sort[title]] aperture/measure ~ a page of has lines: the card's range on a filter's page`>>
@@ -85,9 +93,13 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ filter-malformed · filter-cursor-stale · filter-context-alone · wiki-unreached · wiki-not-anchored · cross-face-private · face-not-open
+!! refuses ~ visit-no-wikis · visit-names-no-wiki · visit-misplaced · visit-one-wiki · filter-malformed · filter-cursor-stale · filter-context-alone · wiki-unreached · wiki-not-anchored · cross-face-private · face-not-open
 
 ```memetic-wikitext
+<<has entity=`refusal` name=`visit-no-wikis` params=`cure/[[engine.filter.pages filter/<filter>]] ~ the words before :visit list no wiki; the refusal names the realms, wikis and faces in reach`>>
+<<has entity=`refusal` name=`visit-names-no-wiki` params=`~ a title in the list names no wiki in reach`>>
+<<has entity=`refusal` name=`visit-misplaced` params=`~ :visit ends the filter, once, with no flag`>>
+<<has entity=`refusal` name=`visit-one-wiki` params=`cure/[[engine.filter.pages filter/<filter>]] ~ a watch and a page stand in one wiki; get asks many`>>
 <<has entity=`refusal` name=`filter-malformed` params=`cure/[[engine.filter.pages filter/<filter>]] ~ the engine cannot parse the filter; its words ride the refusal`>>
 <<has entity=`refusal` name=`filter-cursor-stale` params=`cure/[[engine.filter.pages filter/<filter>]] ~ the wiki moved between pages; read again from the first page`>>
 <<has entity=`refusal` name=`filter-context-alone` params=`cure/[[engine.filter.pages filter/<filter> match/<words> context/1]] ~ context shapes the lines match finds; name match beside it`>>
@@ -104,7 +116,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ page · refused
 
 ```memetic-wikitext
-<<has entity=`band` name=`page` params=`exit/0 fields/[[recipe filter titles tiddlers total next asOf withheld]] ~ one bounded page; next names the cursor of the page behind, null at the end`>>
+<<has entity=`band` name=`page` params=`exit/0 fields/[[recipe filter titles tiddlers total next asOf withheld visited]] ~ one bounded page; next names the cursor of the page behind, null at the end`>>
 <<has entity=`band` name=`refused` params=`exit/4 ~ the engine or the door refused by name; nothing ran past it`>>
 ```
 
@@ -156,6 +168,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;p78WOaZj_WIZTCfMFiyC18Wa3V0fTjjlnldSNoxH2Ik`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;n9R2jYl8NswIcTC7IJ7JwUVZL11H7p-EcdjHD4V840s`>>
 
 <<^ code=`&#x0004;` to=`?`>>
