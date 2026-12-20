@@ -409,11 +409,15 @@ export function codexPreflight(model, readers) {
   let pool;
   try { pool = readPool(readers.rolloutLines()); } catch { pool = null; }
   if (!pool) throw new LaunchRefused("codex-pool-unavailable", "codex-pool-unavailable: no readable pool record answered; nothing started. Wait for a recorded Codex pool reading.");
-  const low = pool.windows.find((window) => window.left <= window.floor);
-  // A signal with no live window (both windows absent) reads a past depletion: it refuses nothing alone, since a refused launch writes
+  // A window whose own reset has passed (`readers.now()`) reads a past pool, as an absent window does.
+  // clockless: P — the reset the vendor names paces the next try; Codex itself answers it, so a wrong clock costs one refused launch.
+  const now = (readers.now ?? Date.now)();
+  const live = pool.windows.filter((window) => window.reset === null || window.reset * 1000 > now);
+  const low = live.find((window) => window.left <= window.floor);
+  // A signal with no live window (each absent or past its reset) reads a past depletion: it refuses nothing alone, since a refused launch writes
   // no fresh rollout and the past reading would refuse forever. The launch proceeds, the summary names the stale signal, and Codex's own
   // answer writes the rollout the next check reads (a pool still depleted then refuses on that new reading).
-  if (pool.signal && pool.windows.length === 0) return `stale pool signal, no live window: ${pool.summary}`;
+  if (pool.signal && live.length === 0) return `stale pool signal, no live window: ${pool.summary}`;
   if (pool.signal || low) throw new LaunchRefused("codex-pool-floor", `codex-pool-floor: ${pool.summary}; nothing started. Wait for the affected window to reset.`);
 }
 
