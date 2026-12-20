@@ -94,7 +94,7 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~ ahu slot=`#/refuses`>>
 
-!! refuses ~ visit-no-wikis · visit-names-no-wiki · visit-misplaced · visit-one-wiki · filter-malformed · filter-cursor-stale · filter-context-alone · wiki-unreached · wiki-not-anchored · cross-face-private · face-not-open
+!! refuses ~ visit-no-wikis · visit-names-no-wiki · visit-misplaced · visit-one-wiki · filter-malformed · filter-cursor-stale · filter-context-alone · recipe-unspoken · wiki-unreached · wiki-not-anchored · cross-face-private · face-not-open
 
 ```memetic-wikitext
 <<has entity=`refusal` name=`visit-no-wikis` params=`cure/[[engine.filter.pages filter/<filter>]] ~ the words before :visit list no wiki; the refusal names the realms, wikis and faces in reach`>>
@@ -104,6 +104,7 @@ Testimony: the door checks; this slot grants nothing.
 <<has entity=`refusal` name=`filter-malformed` params=`cure/[[engine.filter.pages filter/<filter>]] ~ the engine cannot parse the filter; its words ride the refusal`>>
 <<has entity=`refusal` name=`filter-cursor-stale` params=`cure/[[engine.filter.pages filter/<filter>]] ~ the wiki moved between pages; read again from the first page`>>
 <<has entity=`refusal` name=`filter-context-alone` params=`cure/[[engine.filter.pages filter/<filter> match/<words> context/1]] ~ context shapes the lines match finds; name match beside it`>>
+<<has entity=`refusal` name=`recipe-unspoken` params=`cure/[[engine.filter.pages title/lar://<wiki>/ filter/<filter>]] ~ the address in title names the wiki; the refusal carries the same call spelled so`>>
 <<has entity=`refusal` name=`wiki-unreached` params=`cure/[[engine.filter.pages title/lar://<wiki>/ filter/<filter>]] ~ no wiki this face hosts or holds a share of answers the slug`>>
 <<has entity=`refusal` name=`wiki-not-anchored` params=`cure/[[engine.filter.pages title/lar://<wiki>/ filter/<filter>]] ~ a filter runs in a wiki's engine; a bag names no wiki`>>
 <<has entity=`refusal` name=`cross-face-private` params=`~ a visit reads another face's canon and working layer alone`>>
@@ -169,6 +170,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yQ-9RcjnYrNj-XPup8d_v2TSjJIJWXo1Zg5JGAnggBM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KbvnIpPDYchYWZoG0kkWvYJqIuT05N5_bW0Zsju4noY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

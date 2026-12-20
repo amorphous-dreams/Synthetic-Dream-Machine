@@ -658,6 +658,37 @@ export function cliValuesOf(address: string, word: string, params: Readonly<Reco
   return out;
 }
 
+/** The params the MCP seat's read tool names itself; every other param of a read rides inside its `params`. */
+const SEAT_READ_ARGS: ReadonlySet<string> = new Set(["title", "filter", "mu", "aperture", "meme", "collapse", "bag", "slot", "after"]);
+
+/**
+ * THE ADDRESS NAMES THE WIKI, AND A DOOR WHOSE CARD SAYS SO TAKES NO WORD BESIDE IT: where the carrier's `recipe` line reads
+ * `rides/inside`, the fold alone sets that param, so a caller who spoke it gets one line back, the same call with the wiki in its
+ * title, spelled as the caller's own surface runs it. Asked before the fold runs; null where the door still takes the word.
+ */
+export function recipeUnspoken(reader: CallReader, word: string, params: Readonly<Record<string, unknown>>, surface: AffordSurface, addressed: CallSpeech, sigil = false): CallRefusal | null {
+  if (params["recipe"] === undefined) return null;
+  // A title beside a filter names the wiki alone, so the filter picks the door.
+  const { title: _title, ...untitled } = params;
+  let door: { address: string; carrier: string };
+  try { door = resolveCall(reader, word, params["filter"] === undefined ? params : untitled); } catch { return null; }
+  if (!takesLines(reader.textOf, door.carrier).some((r) => r.name === "recipe" && r.params["rides"] === "inside")) return null;
+  const said = addressed(params);
+  const own = skinLine(skinLines(reader.textOf, door.carrier), surface);
+  const args = Object.entries(said).map(([k, v]) => [k, sigilArg(v)] as const);
+  const spells = own?.params["spells"] ?? bare(door.address);
+  let line: string;
+  if (sigil || (surface !== "cli" && surface !== "mcp")) line = cureCall(word, said);
+  else if (surface === "cli") line = renderCall("cli", spells, { address: door.address, args }, own);
+  else {
+    const named = args.filter(([k]) => SEAT_READ_ARGS.has(k));
+    const more = Object.fromEntries(args.filter(([k]) => !SEAT_READ_ARGS.has(k)));
+    const head = renderCall("mcp", spells, { address: door.address, args: named }, own);
+    line = Object.keys(more).length === 0 ? head : `${head.slice(0, -1)}${named.length > 0 ? ", " : ""}params=${JSON.stringify(more)})`;
+  }
+  return new CallRefusal("recipe-unspoken", `${spells} takes no recipe; the address in title= names the wiki`, line);
+}
+
 /**
  * BIND: the params against the live `#/takes` lines of the carrier, on one surface (an arg whose `skins/` leaves the surface out,
  * or that its skin line `omits/`, takes no value there). Defaults fill first (a `one-of` member's default only where no member

@@ -1115,6 +1115,10 @@ def build_mcp(coordinator: LaresCoordinator):
             schema = getattr(held, "parameters", None) or {}
             if held is not None and arguments and schema.get("additionalProperties") is not True:
                 declared = set(schema.get("properties") or {})
+                # A READ THAT SPEAKS `recipe` CROSSES, so the vessel refuses it with the same call spelled as an address.
+                if name == "get" and "recipe" in arguments and isinstance(arguments.get("params") or {}, dict):
+                    arguments = {**{k: v for k, v in arguments.items() if k != "recipe"},
+                                 "params": {**(arguments.get("params") or {}), "recipe": arguments["recipe"]}}
                 stray = sorted(k for k in arguments if k not in declared)
                 if stray:
                     raise ToolError(
@@ -1987,12 +1991,12 @@ def build_mcp(coordinator: LaresCoordinator):
 
     @mcp.tool(annotations=reads)
     def get(title: "str | None" = None, filter: "str | None" = None, mu: "str | None" = None,  # noqa: A002 — TiddlyWiki's own word
-            aperture: "str | None" = None, meme: "bool | None" = None, collapse: "bool | None" = None, recipe: "str | None" = None,
+            aperture: "str | None" = None, meme: "bool | None" = None, collapse: "bool | None" = None,
             bag: "str | None" = None, slot: "str | None" = None, after: "str | None" = None, params: "dict | None" = None) -> dict:
         # THE DIALS AND THE LENSES RIDE NAMED (one call shape, every seat): `meme` the carrier lens on a title, `collapse` each
         # filter entry's bytes; a name the signature lacks never reaches the wire from a client's call.
         bound = _params({"title": title, "filter": filter, "mu": mu, "aperture": aperture, "meme": meme, "collapse": collapse,
-                         "recipe": recipe, "bag": bag, "slot": slot, "after": after}, params)
+                         "bag": bag, "slot": slot, "after": after}, params)
         address = record_address("get", bound)
         try:
             first = _door(address, bound, "get")
