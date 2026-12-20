@@ -6,7 +6,7 @@
  */
 import { describe, expect, test } from "vitest";
 import { Repo } from "@automerge/automerge-repo";
-import { getAllChanges, save } from "@automerge/automerge";
+import { save } from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { CompositeStore } from "../src/composite-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";

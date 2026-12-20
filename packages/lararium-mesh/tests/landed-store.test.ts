@@ -3,7 +3,6 @@ import { encodeHeads, Repo } from "@automerge/automerge-repo";
 import { getAllChanges, getConflicts, save } from "@automerge/automerge";
 import { AutomergeDocStore } from "../src/automerge-doc-store.js";
 import { emptyLarDoc, type LarDoc } from "../src/base-doc.js";
-import { draftsOffLive } from "../src/parallel-drafts.js";
 import { fieldStringsOf } from "../src/carrier-form.js";
 import type { ChangeOrigin, LarTiddlerRecord } from "../src/tiddler-store.js";
 
