@@ -89,7 +89,7 @@ test("an owed stream kilo places on the herm lanai reads a porch launch: doors-o
   const auth = join(root, "host-auth"); await writeFile(auth, "secret");
   let spawned = null;
   const spawn = (bin, argv, options) => { const child = new EventEmitter(); child.pid = 9; spawned = { bin, argv, options }; return child; };
-  const r = await launchPorch(open.ask, { house: root, authFile: auth, spawn, put: async () => {} });
+  const r = await launchPorch(open.ask, { house: root, authFile: auth, spawn, card: async () => null, put: async () => {} });
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal(spawned.bin, "claude");
   assert.ok(r.body.endsWith(`ferry-bridge.reads.far-bank-${createHash("sha256").update(ADDRESS).digest("hex").slice(0, 16)}`), r.body);

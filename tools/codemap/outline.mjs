@@ -1,7 +1,7 @@
 /**
  * The outline adapter ~ one door from source text to a file's top-level shape.
  *
- * TypeScript and JavaScript read through `typescript/unstable/sync`, the native compiler's JavaScript
+ * TypeScript and JavaScript read through `typescript/sync`, the native compiler's JavaScript
  * API; this module holds the only import of it, so an API break reads red here and nowhere else.
  * Python reads through `python3 -I` and the stdlib `ast`.
  *
@@ -13,8 +13,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { API } from "typescript/unstable/sync";
-import { SyntaxKind } from "typescript/unstable/ast";
+import { API, JsxEmit, ModuleKind, ScriptTarget } from "typescript/sync";
+import { SyntaxKind } from "typescript/ast";
 
 const DOC_CAP = 240;
 
@@ -179,16 +179,16 @@ export function outlineScripts(files) {
     mkdirSync(join(dir, "f"));
     const names = files.map((f, i) => `f/${i}${JS_EXT.exec(f.path)?.[0] ?? ".ts"}`);
     files.forEach((f, i) => writeFileSync(join(dir, names[i]), f.text));
-    writeFileSync(
-      join(dir, "tsconfig.json"),
-      JSON.stringify({
-        compilerOptions: { allowJs: true, noResolve: true, noLib: true, types: [], skipLibCheck: true, target: "esnext", module: "esnext", jsx: "preserve" },
-        files: names,
-      }),
-    );
     api = new API({ cwd: dir });
-    const snap = api.updateSnapshot({ openProject: join(dir, "tsconfig.json") });
-    const program = snap.getProjects()[0].program;
+    const snap = api.createSnapshot({
+      createPrograms: [
+        {
+          rootFiles: names.map((n) => join(dir, n)),
+          compilerOptions: { allowJs: true, noResolve: true, noLib: true, types: [], skipLibCheck: true, target: ScriptTarget.ESNext, module: ModuleKind.ESNext, jsx: JsxEmit.Preserve },
+        },
+      ],
+    });
+    const program = snap.operation.createdPrograms[0];
     files.forEach((f, i) => {
       const sf = program.getSourceFile(join(dir, names[i]));
       out.set(f.path, sf ? outlineSource(sf) : { decls: [], exports: [], imports: [], reexports: [], doc: "", unparsed: true });

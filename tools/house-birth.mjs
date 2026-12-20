@@ -13,7 +13,7 @@ export function frozenBirth(pid) {
   try {
     if (!/^node(?:js)?$/.test(basename(readlinkSync(`/proc/${pid}/exe`)))) return false;
     const look = () => {
-      const rows = {};
+      const threads = {};
       for (const tid of readdirSync(`/proc/${pid}/task`).sort()) {
         const root = `/proc/${pid}/task/${tid}`;
         const status = Object.fromEntries(readFileSync(`${root}/status`, 'utf8').split('\n').map(line => line.split(/:\s+/, 2)).filter(a => a.length === 2));
@@ -22,12 +22,12 @@ export function frozenBirth(pid) {
         let wait = '';
         if (syscall[0] === '202' && (BigInt(syscall[2]) & 128n) && BigInt(syscall[4]) === 0n) wait = 'futex';
         else if (['232', '281'].includes(syscall[0]) && BigInt.asIntN(32, BigInt(syscall[4])) === -1n) wait = 'epoll';
-        rows[tid] = [status.State?.[0], wait, status.voluntary_ctxt_switches, status.nonvoluntary_ctxt_switches, stat[11], stat[12]];
+        threads[tid] = [status.State?.[0], wait, status.voluntary_ctxt_switches, status.nonvoluntary_ctxt_switches, stat[11], stat[12]];
       }
-      return rows;
+      return threads;
     };
-    const a = look(), b = look(), rows = Object.values(b);
-    return JSON.stringify(a) === JSON.stringify(b) && rows.length >= 2 && rows.length < 6 && b[pid]?.[1] === 'futex' && rows.every(row => row[0] === 'S' && ['futex', 'epoll'].includes(row[1]));
+    const a = look(), b = look(), threads = Object.values(b);
+    return JSON.stringify(a) === JSON.stringify(b) && threads.length >= 2 && threads.length < 6 && b[pid]?.[1] === 'futex' && threads.every(thread => thread[0] === 'S' && ['futex', 'epoll'].includes(thread[1]));
   } catch { return false; }
 }
 
