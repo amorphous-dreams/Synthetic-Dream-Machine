@@ -58,15 +58,26 @@ export function restOf(args, repo) {
 /** One GET through curl, sync (ci-verdict's `sh` is sync): the parsed body, or a throw naming `HTTP <code>`. */
 export function curlGet(path, { env = process.env, exec = execFileSync } = {}) {
   const token = env.GITHUB_TOKEN || env.GH_TOKEN || "";
-  const out = exec("curl", ["-sS", "--max-time", "50", "-H", "Accept: application/vnd.github+json", "-H", "X-GitHub-Api-Version: 2022-11-28",
+  const out = exec("curl", ["-sS", "--max-time", "50", "-D", "-", "-H", "Accept: application/vnd.github+json", "-H", "X-GitHub-Api-Version: 2022-11-28",
     ...(token ? ["-H", `Authorization: Bearer ${token}`] : []), "-w", "\n%{http_code}", `https://api.github.com/${path}`],
   { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 60000, maxBuffer: 64 * 1024 * 1024 });
   const at = out.lastIndexOf("\n");
   const code = Number(out.slice(at + 1));
-  const text = out.slice(0, at);
+  let text = out.slice(0, at), headers = "";
+  // Curl can print an interim response before the final response (e.g. a proxy's CONNECT).
+  while (/^HTTP\/\S+\s+\d+/.test(text)) {
+    const end = /\r?\n\r?\n/.exec(text);
+    if (!end) break;
+    headers = text.slice(0, end.index);
+    text = text.slice(end.index + end[0].length);
+  }
   if (code >= 200 && code < 300) return JSON.parse(text);
   const limited = code === 403 && /rate limit/i.test(text);
-  throw Object.assign(new Error(`HTTP ${limited ? 429 : code}: ${text.replace(/\s+/g, " ").slice(0, 160)}`), { stderr: `HTTP ${limited ? 429 : code}` });
+  const reset = /^x-ratelimit-reset:\s*(\d+)/im.exec(headers)?.[1];
+  const retry = /^retry-after:\s*([^\r\n]+)/im.exec(headers)?.[1]?.trim();
+  const allowance = reset ? `; allowance resets at ${new Date(Number(reset) * 1000).toISOString()}` : retry ? `; retry after ${retry}` : "";
+  const message = `HTTP ${limited ? 429 : code}${allowance}: ${text.replace(/\s+/g, " ").slice(0, 160)}`;
+  throw Object.assign(new Error(message), { stderr: message, status: limited ? 429 : code, reset, retry });
 }
 
 /**

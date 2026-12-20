@@ -23,6 +23,8 @@ import { HOME_RECIPE, streamAddressOf, twinBurns, twinOnly } from "./summon-laun
 import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, SPIRIT_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { checkRunsForHead, checkVerdict } from "./ci-verdict.mjs";
+import { repoOf } from "./gh-rest.mjs";
 
 const exec = promisify(execFile);
 
@@ -176,7 +178,7 @@ export async function fold(stream, sha, { read, kulana, lay, burn, twin, mark, h
     if (lay === undefined || !/spirit-slot-missing/.test(`${e?.stderr ?? ""} ${e?.stdout ?? ""} ${e?.message ?? ""}`)) throw e;
     await lay(`${SHRINE}${pet}${KULANA_SLOT}`, line);
   }
-  await burn(stream, live.hash);
+  await burn(stream, live.base ?? live.hash);
   await twin(stream).catch(() => false);
   return { folded: true };
 }
@@ -258,6 +260,56 @@ export async function forgeRuns() {
   const out = [];
   for (const title of titlesAnswered(stdout, filter)) { const live = await doorRead(title, RUN_RECIPE); if (live) out.push({ title, ...live.fields }); }
   return out;
+}
+
+/** Read every crest page from the forge; never mistake a truncated page for the whole history. */
+export async function forgeCrests({ head } = {}) {
+  if (!/^[0-9a-f]{7,40}$/.test(String(head ?? ""))) throw new Error("a commit head must name the crest history read");
+  const filter = `[tag[crest]field:subscribable[sweep]] [tag[crest]field:landed[${head.slice(0, 10)}]]`, fields = "title,breath,landed,caused-by,walked,owners,forge,repo,target,subscribable,contained,ci-signature,ci-head,ci-url,ci-failures";
+  const out = [], seen = new Set();
+  let after = null;
+  for (;;) {
+    let stdout;
+    try { ({ stdout } = await exec("lares", ["get", `title=${wikiTitle("forge")}`, `filter=${filter}`, `fields=${fields}`, ...(after ? [`after=${after}`] : []), "json=true"], { maxBuffer: 16 * 1024 * 1024 })); }
+    catch (error) {
+      if (after && /filter-cursor-stale/.test(String(error.stdout ?? ""))) { after = null; out.length = 0; seen.clear(); continue; }
+      throw error;
+    }
+    const data = JSON.parse(stdout)?.data;
+    if (!Array.isArray(data?.entries) || data?.["house-down"]) throw new Error("the forge did not answer its crest history");
+    if (data.entries.some((entry) => entry.omitted?.length)) throw new Error("the forge omitted fields from its crest history");
+    out.push(...data.entries.map((entry) => entry.fields));
+    if (!data.next) return out;
+    if (seen.has(data.next)) throw new Error("the forge's crest history repeated its page cursor");
+    seen.add(data.next); after = data.next;
+  }
+}
+
+/** One canonical failing-step set: order and duplicated gate names do not create a new red. */
+export function failureSignature(failing) {
+  return JSON.stringify([...new Set((failing ?? []).flatMap((f) => f.steps?.length ? f.steps.map((step) => String(step)) : [`job without a named step: ${f.job}`]))].sort());
+}
+
+/** The crest and earlier sweep evidence in first-parent order, bounded by the last green. */
+export function redCrestOf({ records, ancestry, head, signature, seat, branch, title }) {
+  const same = (r) => r.forge === seat?.forge && r.repo === seat?.repo && r.target === branch;
+  const matches = (short, full) => typeof short === "string" && short.length >= 7 && full.startsWith(short);
+  const at = (r) => String(r["ci-head"] || String(r["caused-by"] ?? "").split("@").at(-1));
+  const sweeps = records.filter((r) => same(r) && r.subscribable === "sweep" && r.title !== title);
+  for (const ancestor of ancestry) {
+    const onHead = sweeps.filter((r) => matches(at(r), ancestor));
+    if (onHead.some((r) => r.breath === "refused" && r["ci-signature"] === signature)) return { duplicate: true };
+    // A covering read and the covered head's own sweep can both ask about this very head; neither may wait on the other.
+    if (ancestor === head) continue;
+    if (onHead.some((r) => r.breath === "landed")) break;
+    const unnamed = onHead.find((r) => r.breath === "refused" && !r["ci-signature"]);
+    if (unnamed) return { pending: true, reopen: unnamed.title };
+    if (onHead.some((r) => r.breath === "ask")) return { pending: true };
+    const held = onHead.find((r) => r.breath === "held");
+    if (held) return { pending: true, reopen: held.title };
+  }
+  const crest = records.find((r) => same(r) && r.breath === "landed" && r.subscribable !== "sweep" && r.contained !== "yes" && matches(r.landed, head));
+  return crest ? { crest } : { missing: true };
 }
 /** A `contains(rev, head)` over one git dir: `fetch()` once before the first read, then the ancestry read. */
 export function containsOver(gitDir, fetch) {
@@ -360,7 +412,33 @@ export async function ciRead(branch, sha, { tree, rerun = (id) => exec("gh", ["r
   let v;
   try { v = JSON.parse(stdout); }
   catch { return { state: "unreadable", why: why || "ci-verdict answered no reading" }; }
-  return weighNetwork({ state: String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
+  return weighNetwork({ state: v.state === "unreadable" && /HTTP 429/.test(v.why ?? "") ? "rate-limited" : String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, url: v.url ?? null, failing: v.failing ?? [], attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
+}
+
+/** The sweep reads jobs in one check-runs look; only a red pays for the detailed reader. */
+export async function ciSweepRead(branch, sha, { tree, get, detail = ciRead } = {}) {
+  try {
+    const origin = (await exec("git", ["remote", "get-url", "origin"], { cwd: tree })).stdout.trim();
+    const repo = repoOf(origin);
+    if (!repo) return { state: "unreadable", why: "origin names no GitHub repository" };
+    const reading = checkVerdict(checkRunsForHead(repo, sha, get ? { get } : {}), sha);
+    if (reading.state === "red") {
+      const full = await detail(branch, sha, { tree });
+      return { ...full, url: full.url ?? reading.url, run: full.run ?? reading.run };
+    }
+    if (reading.state === "cancelled") {
+      const latest = (await exec("git", ["rev-parse", `refs/remotes/origin/${branch}^{commit}`], { cwd: tree })).stdout.trim();
+      if (latest !== sha) {
+        await exec("git", ["merge-base", "--is-ancestor", sha, latest], { cwd: tree });
+        return { ...reading, state: "unread", coveredBy: latest, why: `${reading.why}; newer head ${latest} covers it` };
+      }
+      return { ...reading, state: "unread" };
+    }
+    return reading;
+  } catch (error) {
+    const why = lastLine(error);
+    return { state: /HTTP 429/.test(why) ? "rate-limited" : "unreadable", why };
+  }
 }
 
 /**
@@ -580,21 +658,45 @@ export async function readCovered(ci, branch, sha, tree) {
     const next = await ci(branch, at, tree);
     reading = { ...next, at, why: `${sha.slice(0, 10)} lost its run to the newer head ${at.slice(0, 10)}, whose reading stands for it: ${next.why}` };
   }
-  return reading;
+  return met.size > 1 ? { ...reading, covered: [...met].slice(0, -1) } : reading;
+}
+
+/** Only an explicitly followed covering chain, or the same head, clears a held sweep. */
+export async function clearCoveredSweeps({ records, reading, head, seat, branch, title, put, verdict, ancestry = [], fields = {} }) {
+  const covered = [...(reading.covered ?? []), reading.at ?? head];
+  for (const r of records) {
+    if (r.title === title || r.subscribable !== "sweep" || r.breath !== "held" || r.forge !== seat?.forge || r.repo !== seat?.repo || r.target !== branch) continue;
+    const m = /^(.*)@([0-9a-f]{7,40})$/.exec(String(r["caused-by"] ?? ""));
+    if (!m || m[1] !== branch) continue;
+    if (covered.some((sha) => sha.startsWith(m[2]))) {
+      await put(r.title, { ...landFields(verdict), ...fields, why: `covered by ${String(reading.at ?? head).slice(0, 10)}: ${verdict.why}`, "ci-head": reading.at ?? head });
+    } else if (ancestry.some((sha) => sha.startsWith(m[2]))) {
+      // The verdict may cover it; only that head's check-run reading can establish the cancellation.
+      await put(r.title, { breath: "ask", why: `a newer verdict at ${String(reading.at ?? head).slice(0, 10)} asks this held sweep to read coverage` });
+    }
+  }
 }
 // THE PAUSE HOLDS NO PIN (forge-hand.the-raise.wakes-the-forge): `rest(work)` runs the pause outside the act's hold on the forge's
 // running tree, so a ready pin re-execs between two reads; the sweep moves nothing and its crest stays `ask`, so the next image
 // takes it and reads again. Seen live 2026-12-19: one sweep's eight paced reads held a built pin 25 minutes, until a hand restarted.
 // clockless: P — the pause spaces two CI reads; the counted reads (SWEEP_READS) and the verdict, never the clock, end the wait.
-export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, claim = () => {}, release = () => {}, pause = (ms) => new Promise((r) => setTimeout(r, ms)), rest = (work) => work() }) {
+export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, sweepCi = ci, crests = null, notify = null, claim = () => {}, release = () => {}, pause = (ms) => new Promise((r) => setTimeout(r, ms)), rest = (work) => work() }) {
   const head = open.ask?.heads?.[0];
-  const answer = async (verdict) => {
-    await put(open.title, landFields(verdict));
+  let reading;
+  const answer = async (verdict, fields = {}) => {
+    if (crests && ["landed", "refused"].includes(verdict.outcome) && reading) {
+      try {
+        const records = await crests({ head: reading.at ?? sha });
+        const ancestry = (await git(["-C", mirror, "rev-list", "--first-parent", reading.at ?? sha])).trim().split("\n").filter(Boolean);
+        await clearCoveredSweeps({ records, reading, head: sha, seat: seatOfFields(open.ask), branch: head.branch, title: open.title, put, verdict, ancestry, fields });
+      } catch (error) { return { outcome: "ask", why: `covered sweeps remain owed: ${lastLine(error)}` }; }
+    }
+    await put(open.title, { ...landFields(verdict), ...fields });
     if (verdict.outcome === "held") await put(SEAT_ACT, seatActOf({ crest: open.title, gate: verdict.gate, why: verdict.why })).catch(() => {});
     return verdict;
   };
   if (!head) return answer({ outcome: "refused", why: "sweep-malformed: caused-by names no <target>@<sha>" });
-  if (ci === null) return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: "this hand reads no CI" });
+  if (sweepCi === null) return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: "this hand reads no CI" });
   let sha = head.sha;
   try { await refresh(head.branch); sha = (await git(["-C", mirror, "rev-parse", `${head.sha}^{commit}`])).trim(); }
   catch (error) { return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: `the sweep could not resolve ${head.sha}: ${lastLine(error)}` }); }
@@ -612,11 +714,10 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
     await git(["-C", mirror, "worktree", "add", "--force", "--detach", tree, sha]);
   };
   const unpinned = (error) => answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: `the sweep could not pin a tree at ${sha.slice(0, 10)}: ${lastLine(error)}` });
-  let reading;
   try {
     const read = async () => {
       try { await pin(); } catch (error) { return { unpinned: error }; }
-      return readCovered(ci, head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
+      return readCovered(sweepCi, head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
     };
     reading = await read();
     for (let n = 1; reading.state === "unread" && n < SWEEP_READS; n++) { await rest(() => pause(SWEEP_PAUSE_MS)); reading = await read(); }
@@ -626,8 +727,47 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
     await rm(tree, { recursive: true, force: true }).catch(() => {});
     release(tree);
   }
+  if (reading.state === "rate-limited") {
+    const reset = /allowance resets at (\S+)/.exec(reading.why)?.[1];
+    const retry = /retry after (\d+)/i.exec(reading.why)?.[1];
+    const until = reset ? Date.parse(reset) - Date.now() : retry ? Number(retry) * 1000 : SWEEP_PAUSE_MS;
+    // clockless: P — the allowance's time spaces a new pass; it never counts a look or decides the result.
+    const retryAfterMs = Number.isFinite(until) ? Math.min(2147483647, Math.max(SWEEP_PAUSE_MS, until)) : SWEEP_PAUSE_MS;
+    return { outcome: "ask", why: reading.why, retryAfterMs };
+  }
   const stop = ciGateOf([{ ...head, sha, ...reading }]);
-  if (stop) return answer(stop.outcome === "refused" ? { outcome: "refused", why: `${stop.why}: fix forward` } : stop);
+  if (stop) {
+    if (stop.outcome !== "refused") return answer(stop);
+    let failures = (reading.failing ?? []).map((f) => `${f.job}: ${f.steps?.length ? f.steps.join(", ") : "no failing step named"}`).join("; ");
+    let signature = failureSignature(reading.failing), at = reading.at ?? sha, url = reading.url;
+    if (crests && notify) {
+      try {
+        const records = await crests({ head: reading.at ?? sha });
+        const own = records.find((r) => r.title === open.title);
+        // Freeze the exact message before sending: a crash or a partial send retries the same idempotent msg key.
+        if (own?.["ci-signature"] && own["ci-head"] && own["ci-url"] && own["ci-failures"]) {
+          signature = own["ci-signature"]; at = own["ci-head"]; url = own["ci-url"]; failures = own["ci-failures"];
+        }
+        if (signature === "[]" || !url || !failures) return { outcome: "ask", why: "the red run's failing steps or address went unread; the makers remain owed" };
+        const ancestry = (await git(["-C", mirror, "rev-list", "--first-parent", at])).trim().split("\n").filter(Boolean);
+        const plan = redCrestOf({ records, ancestry, head: at, signature, seat: seatOfFields(open.ask), branch: head.branch, title: open.title });
+        if (plan.pending) {
+          if (plan.reopen) await put(plan.reopen, { breath: "ask", why: "a later red asks this held sweep to read again before choosing its first red crest" });
+          return { outcome: "ask", why: "an earlier sweep still asks; its verdict chooses the first red crest" };
+        }
+        if (plan.missing) return { outcome: "ask", why: `no landed crest names ${at}; the makers remain owed` };
+        if (!plan.duplicate) {
+          const branches = String(plan.crest.walked || plan.crest["caused-by"] || "").split(/\s+/).map((word) => word.split("@")[0]);
+          const streams = [...new Set(branches.map(streamOf).filter(Boolean))];
+          if (!streams.length) return { outcome: "ask", why: `crest ${plan.crest.title} names no maker's stream` };
+          await put(open.title, { "ci-signature": signature, "ci-head": at, "ci-url": url, "ci-failures": failures });
+          const note = `CI reads ${head.branch}@${at} red: ${failures}; run ${url}. Fix forward.`;
+          for (const stream of streams) await notify(stream, plan.crest.title, note);
+        }
+      } catch (error) { return { outcome: "ask", why: `the makers remain owed: ${lastLine(error)}` }; }
+    }
+    return answer({ outcome: "refused", why: `${stop.why}${failures ? `; failing jobs and steps: ${failures}` : ""}${url ? `; ${url}` : ""}: fix forward` }, { "ci-signature": signature, "ci-head": at, ...(url ? { "ci-url": url } : {}), ...(failures ? { "ci-failures": failures } : {}) });
+  }
   return answer({ outcome: "landed", landed: head.sha, why: `CI reads ${head.branch}@${sha.slice(0, 10)} green: ${reading.why}` });
 }
 
@@ -640,6 +780,7 @@ export function walkLine(open, verdict) {
   const about = verdict?.walked || (open?.ask?.heads ?? []).map((h) => `${h.branch}@${h.sha}`).join(" ") || "no head";
   const why = verdict?.why ? `: ${String(verdict.why).replace(/\s+/g, " ")}` : "";
   const outcome = verdict?.outcome ?? "refused";
+  if (outcome === "ask") return `${open.title}: CI read deferred${why}`;
   if (outcome === "landed" && verdict.contained) return `${open.title}: contained ${about} at ${verdict.landed}`;
   if (outcome === "landed") return `${open.title}: landed ${about} as ${verdict.landed ?? "an unnamed head"}`;
   if (outcome === "held") return `${open.title}: held ${about} for ${verdict.gate ?? "a host gate"}${why}`;
@@ -648,9 +789,12 @@ export function walkLine(open, verdict) {
 
 /** ONE SHIP AT A TIME: Talos walks one landing to its end before the next, so two greens never race the trunk. */
 export function talosWalk(walk = land) {
-  let tail = Promise.resolve();
+  let tail = Promise.resolve(), sweeps = Promise.resolve();
   // A sweep reads CI on a trunk already pushed and moves nothing, so it never waits in the queue a landing holds, nor holds one.
-  return (open, hands) => { if (open?.ask?.sweep === true) return walk(open, hands); const next = tail.then(() => walk(open, hands)); tail = next.catch(() => {}); return next; };
+  return (open, hands) => {
+    if (open?.ask?.sweep === true) { const next = sweeps.then(() => walk(open, hands)); sweeps = next.catch(() => {}); return next; }
+    const next = tail.then(() => walk(open, hands)); tail = next.catch(() => {}); return next;
+  };
 }
 
 /** The real hands, over the forge's own exec and door. */
@@ -664,6 +808,13 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   // The CI reader: GitHub's verdict on a pushed head, run from the tree each read names; the era picks when it reads.
   // A landing names its bench and a sweep its tree pinned to the landed sha (`tree`), so the reader runs from the tree it judges.
   const ci = (branch, sha, tree) => ciRead(branch, sha, { tree });
+  const sweepCi = (branch, sha, tree) => ciSweepRead(branch, sha, { tree });
+  const crests = forgeCrests;
+  const notify = async (stream, cause, note) => {
+    const { stdout } = await exec("lares", ["msg", "recipe=forge", "stream=talos", "from=lar://forge/ha.ka.ba/shrine/sprite/talos", `to=${stream}`, `caused-by=${cause}`, `note=${note}`, "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+    const result = JSON.parse(stdout);
+    if (result.ok !== true) throw new Error(`the maker's msg refused: ${stdout.slice(0, 300)}`);
+  };
   const bake = (bench) => bakeLanding(bench, { run, git });
   // The era and each repo's trunk ride the forge wiki, the records kilo's talos pass reads; the trunk reads where a crest names no target.
   const era = () => readForgeEra();
@@ -673,7 +824,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk };
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, sweepCi, crests, notify, bake, rewake, era, trunk };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
@@ -681,7 +832,7 @@ export async function doorRead(title, recipe) {
   try {
     const { stdout } = await exec("lares", ["get", `title=${wikiTitle(recipe, title)}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
     const tiddler = JSON.parse(stdout)?.data?.tiddler;
-    return tiddler?.hash ? { fields: tiddler.fields ?? {}, hash: tiddler.hash } : null;
+    return tiddler?.hash ? { fields: tiddler.fields ?? {}, hash: tiddler.hash, base: tiddler.base ?? tiddler.hash } : null;
   } catch { return null; }
 }
 /** A base-checked delete through the door; answers whether the record left. */
@@ -690,7 +841,7 @@ export async function doorBurn(title, recipe, base) {
   return JSON.parse(stdout)?.ok === true;
 }
 /** The home twin's hands: read and burn in the shrine's home wiki. */
-export const homeTwinHands = () => ({ read: (title) => doorRead(title, HOME_RECIPE), remove: (title, hash) => doorBurn(title, HOME_RECIPE, hash) });
+export const homeTwinHands = () => ({ read: async (title) => { const live = await doorRead(title, HOME_RECIPE); return live && { ...live, hash: live.base }; }, remove: (title, base) => doorBurn(title, HOME_RECIPE, base) });
 /** Burn a forge stream's home twin where it reads twin-only. */
 export const burnHomeTwin = (title) => twinBurns(title, FORGE_REALM, homeTwinHands());
 /** The fold's real hands, over the house's doors: the forge's hum and the host's trunk hearing each reach them. */
@@ -706,7 +857,7 @@ export function foldHands() {
       if (!live?.hash) throw new Error(`no shrine stands at ${root} to lay ${slot} in`);
       const text = laidText(live.fields.text, slot, line);
       if (text === null) throw new Error(`${title} already stands; the slot write refused for another cause`);
-      const { stdout } = await exec("lares", ["put", `title=${wikiTitle(HOME_RECIPE, root)}`, `base=${live.hash}`, `text=${text}`, "json=true"]);
+      const { stdout } = await exec("lares", ["put", `title=${wikiTitle(HOME_RECIPE, root)}`, `base=${live.base}`, `text=${text}`, "json=true"]);
       if (JSON.parse(stdout)?.data?.decision !== "put") throw new Error(`the lay of ${title} answered ${stdout.slice(0, 200)}`);
     },
     burn: async (title, hash) => { if (!(await doorBurn(title, "forge", hash))) throw new Error(`the stream ${title} moved past ${hash}`); },
@@ -913,12 +1064,12 @@ export async function benchesInForge(at) {
   const out = [];
   for (const title of titlesAnswered(stdout, filter)) {
     const live = await doorRead(title, RUN_RECIPE);
-    if (live) out.push({ ...live.fields, title, hash: live.hash });
+    if (live) out.push({ ...live.fields, title, hash: live.hash, base: live.base });
   }
   return out;
 }
 /** Lift one bench slot through a base-checked delete: a slot moved since the read stays. */
-export const liftBench = (record) => doorBurn(record.title, RUN_RECIPE, record.hash);
+export const liftBench = (record) => doorBurn(record.title, RUN_RECIPE, record.base ?? record.hash);
 /** The seat's bench slot for a branch in the forge wiki, or null. */
 export const benchInForge = async (at, branch) => { const title = benchTitleOf(at, branch); return title === null ? null : (await doorRead(title, RUN_RECIPE))?.fields ?? null; };
 /** The readying record's door argv: one record per seat (@lararium/mesh `readyingTitleOf`), its `state` the walk's. Pure. */
