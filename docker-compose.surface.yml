@@ -288,7 +288,8 @@ services:
     mem_limit: ${LARES_FORGE_MEMORY:-8g}
     memswap_limit: ${LARES_FORGE_MEMORY:-8g}
     cpus: ${LARES_FORGE_CPUS:-4}
-    pids_limit: ${LARES_FORGE_PIDS:-512}
+    # A process that starts at the limit cannot raise its threads and waits forever, holding whatever lock it took (2026-12-20, at 512).
+    pids_limit: ${LARES_FORGE_PIDS:-2048}
     environment:
       HOME: /home/forge
       LARES_FORGE_HOME: /home/forge
