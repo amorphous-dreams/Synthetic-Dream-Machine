@@ -20,7 +20,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/affordance
  */
 
-import { wikiTitle } from "@lararium/mesh/wiki-title";
+import { missSaid, wikiTitle } from "@lararium/mesh/wiki-title";
 import { readFileSync } from "node:fs";
 import { extname } from "node:path";
 import { stdin, stdout } from "node:process";
@@ -512,7 +512,7 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   // The family listing (a get with meme and no title) answers its roots.
   if (!meme && !tiddler && Array.isArray(output["roots"])) return printAnswer(args, ran);
   if (!meme && !tiddler) {
-    const message = `no tiddler at ${title}`;
+    const message = missSaid(output, title);
     // A MISS READS AS A MISS: the data carries no `title`, `address` or `tiddler` field, which a check script would read as a hit.
     const { title: _missed, address: _at, tiddler: _none, ...rest } = output;
     emit(args, { ok: false, requestId: ran.requestId, data: rest, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
@@ -744,7 +744,7 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   // A refusal the family law answers rides the receipt with the consequence it read: the code leads the message.
   const refusal = decision === "refused" && typeof receipt["refusal"] === "string" ? receipt["refusal"] : null;
   const message = decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now`
-                : decision === "absent" ? `no tiddler at ${title}`
+                : decision === "absent" ? missSaid(receipt, title)
                 : refusal ? String(receipt["why"] ?? `${refusal}: ${title}`) : `${decision}: ${title}`;
   const read = receipt["consequence"] as { acts?: Array<{ title: string; address?: string; act: string; bag?: string | null; shadowed?: string[]; reveals?: string | null }>; leaves?: Array<{ title: string; address?: string; why: string }> } | undefined;
   /** One act as a line: the layer it writes and what the wiki reads afterward. */
@@ -785,7 +785,7 @@ function printRename(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   const code = decision === "renamed" ? "ok" : decision === "conflict" ? "conflict" : decision === "absent" ? "not-found" : "verb-error";
   const refusal = decision === "refused" && typeof receipt["refusal"] === "string" ? receipt["refusal"] : null;
   const message = decision === "conflict" ? `conflict: the record moved past ${params["base"] ?? "the base"}; it reads ${receipt["hash"] ?? "absent"} now`
-                : decision === "absent" ? `no tiddler at ${title}`
+                : decision === "absent" ? missSaid(receipt, title)
                 : refusal ? String(receipt["why"] ?? `${refusal}: ${title}`) : `${decision}: ${title}`;
   const relinked = (receipt["relinkedAddresses"] ?? receipt["relinked"] ?? []) as string[];
   emit(args, {

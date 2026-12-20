@@ -151,6 +151,8 @@ import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
 import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
+import { missOf } from "./miss.js";
+import type { Miss } from "@lararium/mesh/wiki-title";
 
 export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach" | "libraryWritable" | "slotStore" | "realmReadable" | "realmWritable" | "recipeOf" | "writeSlot" | "faceLane">> {
   readonly composite: CompositeStore;
@@ -411,6 +413,16 @@ async function withCards(opts: TiddlerVerbOptions, args: Readonly<Record<string,
   return named === null ? args : { ...args, title: wikiCard(named.wiki)["title"] };
 }
 
+/** Every title a reader's view holds, shadows beside the stored ones. */
+const titlesSeen = (view: EngineWiki): string[] => [...view.allTitles(), ...view.allShadowTitles()];
+
+/** The miss at a title, over the titles in reach less those that stay in the live engine. */
+const missAt = (title: string, titles: readonly string[]): Miss => missOf(title, titles.filter((t) => !staysHome(t)));
+
+/** THE ONE ANSWER OF A READ THAT FINDS NOTHING: `tiddler` null, and beside it what the titles in reach say of the address. */
+const missAnswer = (answered: Readonly<Record<string, unknown>>, title: string, titles: readonly string[]): Record<string, unknown> =>
+  ({ ...answered, title, tiddler: null, miss: missAt(title, titles) });
+
 function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions) => VerbReactor): (opts: TiddlerVerbOptions) => VerbReactor {
   return (opts) => {
     const anchor = make(opts);
@@ -422,15 +434,10 @@ function everyWiki(verb: string, write: boolean, make: (opts: TiddlerVerbOptions
       if (write) refuseCardWrite(args, verb);
       else if (asksForCards(args)) args = await withCards(active, args, ctx);
       const answer = await (named ? make(named)(args, ctx) : anchor(args, ctx));
-      const title = args["title"];
-      if (!["tiddler-get", "tiddler-delete", "tiddler-rename"].includes(verb) || typeof title !== "string" ||
-          title.startsWith("lar:") || !/^[^:/$]+:.+/.test(title) || !(answer["tiddler"] === null || answer["decision"] === "absent") ||
-          readContainer(args, verb).bag !== null) return answer;
-      const suffix = title.slice(title.indexOf(":") + 1).replace(/^\/+/, "");
+      // A delete or a rename that finds nothing says so as a read does.
+      if (answer["decision"] !== "absent" || typeof args["title"] !== "string" || readContainer(args, verb).bag !== null) return answer;
       const { view } = await viewFor(active, anchorOf(active, args, verb), ctx.cap);
-      const candidate = view.allTitles().filter((t) => t.startsWith("lar:///") && t.endsWith(`/${suffix}`))
-        .sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
-      return candidate ? { ...answer, hint: `A full title stands nearby: ${candidate}` } : answer;
+      return { ...answer, miss: missAt(args["title"], titlesSeen(view)) };
     };
   };
 }
@@ -1427,7 +1434,7 @@ async function seatPointer(title: string, before: Record<string, string> | null,
  * canonical hash a `lares put` on the root or a slot takes as its `base`); a skinny answer carries one has line per top-level slot beneath the root's.
  */
 async function memeAnswer(
-  engine: Engine, held: Pick<MemeSink, "titles" | "read">, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
+  engine: Engine, held: Pick<MemeSink, "titles" | "read"> & { readonly inReach?: () => string[] }, from: Provenance & { readonly answered: Record<string, unknown> }, named: string,
   args: Readonly<Record<string, unknown>>, asked: ApertureRank | null, cas: CasPort, placeOfTitle: (title: string, fields: Record<string, string>) => { position: TiddlerPosition; family?: string | null; orphan?: boolean },
   withheld = 0,
 ): Promise<Record<string, unknown>> {
@@ -1455,7 +1462,7 @@ async function memeAnswer(
     // title, never the parent.
     const title = slot === null ? named : `${root}${slot}`;
     const record = title === root ? rootHeld : await sink.read(title);
-    if (!record) return { ...from.answered, title, lens: "meme", tiddler: null };
+    if (!record) return missAnswer({ ...from.answered, lens: "meme" }, title, held.inReach?.() ?? await held.titles());
     const fields = fieldsOf(record as Record<string, unknown>);
     const read = await recordRead(engine, fields, title, args, asked, cas);
     return recordAnswer(from, title, read, from.layer ?? from.bag ?? null, placeOfTitle(title, fields), `${title} holds no meme: the record answers`);
@@ -1466,7 +1473,7 @@ async function memeAnswer(
     return recordAnswer(from, root, read, from.layer ?? from.bag ?? null, placeOfTitle(root, rootFields), `${root} holds a pointer: its body rests in the content tier`);
   }
   const meme = await readMeme(root, sink);
-  if (meme === null) return { ...from.answered, title: root, lens: "meme", tiddler: null };
+  if (meme === null) return missAnswer({ ...from.answered, lens: "meme" }, root, held.inReach?.() ?? await held.titles());
   const read = memeGradient(meme, { aperture: asked, after: optionalStringArg(args, "after"), slot });
   const base = memeBase(meme.canonicalHash, read, slot);
   const measures = [param("type", CARRIER_TYPE), param("position", "root"), param("slots", read.slots.length), param("bytes", read.bytes), param("base", base)];
@@ -1518,7 +1525,7 @@ async function bagGet(
   };
   if (flagOn(args["meme"])) return memeAnswer(engine, sink, from, title, args, asked, opts.resolveByCid, placeIn);
   const held = await sink.read(title);
-  if (!held) return { ...from.answered, title, tiddler: null };
+  if (!held) return missAnswer(from.answered, title, titles);
   const fields = new engine.Tiddler(held as Record<string, unknown>).getFieldStrings();
   delete fields[ORIGIN_BAG];
   const read = await recordRead(engine, fields, title, args, asked, opts.resolveByCid);
@@ -1581,14 +1588,14 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       const top = wiki.getTiddler(rootAddressOf(title)) ?? wiki.getTiddler(title);
       const bag = top ? readRecord(top).bag : null;
       if (top && !(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
-      const sink = { titles: () => view.allTitles(), read: (t: string) => (view.getTiddler(t) as { fields?: TiddlerFields } | undefined)?.fields };
+      const sink = { titles: () => view.allTitles(), inReach: () => titlesSeen(view), read: (t: string) => (view.getTiddler(t) as { fields?: TiddlerFields } | undefined)?.fields };
       const prefix = `${rootAddressOf(title)}#`;
       const withheld = wiki.allTitles().filter((t) => t.startsWith(prefix) && !staysHome(t) && !view.tiddlerExists(t)).length;
       return memeAnswer(engine, sink, { recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered }, title, args, asked, opts.resolveByCid, placeIn, withheld);
     }
     // A HOUSE ALERT READS THROUGH THE VIEW, so it leaves redacted (`redactedAlert`); every other record reads as the engine holds it.
     const tiddler = isHouseAlert(title) ? view.getTiddler(title) : wiki.getTiddler(title);
-    if (!tiddler) return { ...answered, title, tiddler: null };
+    if (!tiddler) return missAnswer(answered, title, titlesSeen(view));
     const { fields, bag } = readRecord(tiddler);
     if (!(await mayRead(bag))) throw new Error(`cap-denied: read on ${bag} required (the bag that answers "${title}")`);
     if (pinHex !== null) {
