@@ -6,8 +6,8 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves } from "./forge-pin.mjs";
-import { actOn, shoreKeeper } from "./forge-launch.mjs";
+import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves, supervisedAsks } from "./forge-pin.mjs";
+import { actOn, ownerRecord, shoreKeeper } from "./forge-launch.mjs";
 import { reap, seedStreams } from "./forge-reap.mjs";
 import { SHORE as TALOS_SHORE, memSealDriverOf } from "./talos-land.mjs";
 import { memoryWiki } from "../packages/lararium-tw5/src/vulcan-pass.ts";
@@ -161,6 +161,94 @@ test("the shore keeper leaves asks untaken while a new pin stands ready", async 
   await keeper.reconcile();
   await new Promise((r) => setImmediate(r));
   assert.deepEqual(acted, ["lar:///ha.ka.ba/shrine/sprite/talos/crest-1"]);
+});
+
+test("a ready pin admits bench wakes while crests and unbenched wakes wait", async () => {
+  const b = "b".repeat(40), { keeper } = keeperOf(b);
+  const release = keeper.hold();
+  await keeper.attend();
+  assert.equal(keeper.admits({ kind: "land" }), false);
+  assert.equal(keeper.admits({ kind: "launch", ask: { branch: null } }), false);
+  assert.equal(keeper.admits({ kind: "launch", ask: { branch: "bench/p/a.b.c" } }), true);
+  release();
+});
+
+test("the shore passes each ask to the admission decision", async () => {
+  const acted = [], seen = [];
+  const asks = [{ title: "wake", asked: "1", kind: "launch", ask: { branch: "bench/p/a.b.c" } }, { title: "crest", asked: "1", kind: "land" }];
+  const shore = shoreKeeper({ records: async () => asks, select: x => x, admits: ask => { seen.push(ask.title); return ask.kind === "launch"; }, act: async ask => acted.push(ask.title), sweep: async () => {}, say: () => {} });
+  await shore.reconcile();
+  assert.deepEqual(seen, ["wake", "crest"]);
+  assert.deepEqual(acted, ["wake"]);
+});
+
+test("late setup cannot keep opening admission after the original holds drain", async () => {
+  const b = "b".repeat(40), { keeper, execs } = keeperOf(b);
+  const original = keeper.hold();
+  await keeper.attend();
+  const wake = { kind: "launch", ask: { branch: "bench/p/a.b.c" } };
+  assert.equal(keeper.admits(wake), true);
+  const lateSetup = keeper.hold();
+  original();
+  assert.equal(keeper.admits(wake), false);
+  assert.deepEqual(execs, []);
+  lateSetup();
+  assert.deepEqual(execs, [`/pins/${b}`]);
+});
+
+test("pin cleanup retains live supervisors and clears dead leases", async () => {
+  const root = scratch(), old = join(root, "a".repeat(40)), current = join(root, "b".repeat(40));
+  try {
+    mkdirSync(join(old, ".forge-supervisors"), { recursive: true });
+    mkdirSync(current);
+    const lease = join(old, ".forge-supervisors", "owner");
+    writeFileSync(lease, ownerRecord());
+    const git = async () => {};
+    assert.deepEqual(await burnPins(current, { root, mirror: "/unused", git }), []);
+    assert.ok(existsSync(old));
+    writeFileSync(lease, JSON.stringify({ pid: 2147483647, start: "1", host: JSON.parse(ownerRecord()).host }));
+    assert.deepEqual(await burnPins(current, { root, mirror: "/unused", git }), [old]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a live supervisor reserves its exact ask until it finishes", async () => {
+  const root = scratch(), dir = join(root, "a".repeat(40), ".forge-supervisors");
+  try {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "1"), JSON.stringify({ ...JSON.parse(ownerRecord()), title: "wake", asked: "first" }));
+    const acted = [];
+    const asks = [{ title: "wake", asked: "first" }, { title: "other", asked: "first" }];
+    const shore = shoreKeeper({ records: async () => asks, select: x => x, supervised: () => supervisedAsks(root), act: async x => acted.push(x.title), sweep: async () => {}, say: () => {} });
+    await shore.reconcile();
+    assert.deepEqual(acted, ["other"]);
+    assert.equal((await supervisedAsks(root)).has(JSON.stringify(["wake", "first"])), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("a supervised body records its end after its launcher execs away", async () => {
+  const root = scratch(), pin = join(root, "pin"), events = join(root, "events"), gate = join(root, "gate"), worker = join(root, "worker.mjs"), driver = join(root, "driver.mjs");
+  const supervisor = new URL("./forge-wake-supervisor.mjs", import.meta.url).href;
+  const forge = new URL("./forge-launch.mjs", import.meta.url).href;
+  try {
+    mkdirSync(pin);
+    writeFileSync(worker, `import {runSupervisor} from ${JSON.stringify(supervisor)};
+import {actOn} from ${JSON.stringify(forge)};
+import {spawn} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {appendFile} from 'node:fs/promises';
+process.once('message', ({open}) => void runSupervisor(open, {pin:${JSON.stringify(pin)}, answer:async (_t,f)=>{while(!existsSync(${JSON.stringify(gate)})) await new Promise(r=>setTimeout(r,20)); await appendFile(${JSON.stringify(events)},JSON.stringify(f)+'\\n');}, act:(o,p,opts)=>actOn(o,p,{...opts,probe:async()=>({ok:true}),launch:async (_a,{out,exited})=>{const c=spawn(process.execPath,['-e','setTimeout(()=>process.exit(7),1500)'],{stdio:'ignore'}); c.once('exit',exited); out(JSON.stringify({ok:true,pid:c.pid}));}, standing:async()=>({breath:'om'}), tail:async()=>'', readies:async()=>({why:''}), rests:async()=>{}, say:()=>{}})}));`);
+    writeFileSync(driver, `import {fork} from 'node:child_process';
+const c=fork(${JSON.stringify(worker)},[],{detached:true,stdio:['ignore','ignore','ignore','ipc']});
+c.on('message',()=>{c.disconnect();c.unref();process.execve(process.execPath,[process.execPath,'-e',''],process.env);});
+c.send({open:{kind:'launch',title:'wake',ask:{cap:'claude-cli',prompt:'p',cwd:'/tmp',model:null,log:null}}});`);
+    await run(process.execPath, [driver]);
+    assert.ok(existsSync(join(pin, ".forge-supervisors")), "the old pin carries the supervisor lease");
+    assert.equal(existsSync(events), false, "exec does not wait for the start answer");
+    writeFileSync(gate, "open");
+    for (let i = 0; i < 100 && (!existsSync(events) || !readFileSync(events, "utf8").includes('"breath":"refused"')); i++) await new Promise(r => setTimeout(r, 50));
+    assert.match(readFileSync(events, "utf8"), /"breath":"om"/);
+    assert.match(readFileSync(events, "utf8"), /"refused":"forge-body-died"/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test("the reap passes the forge's pins by: a dot dir under a bench root names no bench", async () => {
