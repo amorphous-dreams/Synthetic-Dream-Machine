@@ -1948,7 +1948,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
   const sink: MemeSink = !wikiCollectsAct(opts.tw5, act) ? bare : {
     ...bare,
     land: async (fields, base, message) => { const title = String((fields as { title?: unknown }).title ?? ""); const before = await read(title); await bare.land(fields, base, message); stamp("save", title, before, stringsOf(fields as Record<string, unknown>)); },
-    tombstone: async (gone, message) => { const before = await read(gone); await bare.tombstone(gone, message); stamp("delete", gone, before, null); },
+    tombstone: async (gone, message, at) => { const before = await read(gone); await bare.tombstone(gone, message, at); stamp("delete", gone, before, null); },
     ...(bare.tombstoneFamily ? { tombstoneFamily: async (titles: readonly string[]) => {
       const before = await Promise.all(titles.map(read));
       await bare.tombstoneFamily!(titles);
@@ -3130,7 +3130,14 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     const needs = { base: hash, ...(receipt.canonicalHash !== undefined ? { carrierBase: receipt.canonicalHash } : {}) };
     return dryAnswer(answer, dry, needs, dry === "diff" ? await dryDiffOf(shadow, seat) : null);
   }
-  if (base !== null && base !== hash) return conflict;
+  // A LEFT DELETE LANDS AT THE HEADS IT READ: a page that moved since keeps its newer words beneath the raised kāpae, and nothing refuses.
+  let leftAt: readonly string[] | undefined;
+  if (base !== null && base !== hash) {
+    const found = typeof args["leftBy"] === "string" && args["leftBy"] !== "" && typeof seat.sink.headsWhere === "function"
+      ? await seat.sink.headsWhere(title, (fields) => hashOf(stringsOf(fields)) === base) : null;
+    if (found === null) return conflict;
+    leftAt = found.heads;
+  }
   const sink = seat.sink;
   if (dry !== null) {
     const hides = sink.beneath && sink.leaveFamily ? await sink.beneath(title) : true;
@@ -3142,7 +3149,7 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     await sink.leaveFamily(hides ? [title] : [], hides ? [] : [title]);
     return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash };
   }
-  await sink.tombstone(title, mark);
+  await sink.tombstone(title, mark, leftAt);
   return { ...from, title, decision: "removed", mode: "plain", tombstoned: [title], retracted: [], hash };
 }
 

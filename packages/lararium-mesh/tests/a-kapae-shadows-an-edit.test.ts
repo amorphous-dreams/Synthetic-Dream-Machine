@@ -51,6 +51,35 @@ describe("a kāpae and an edit never collide", () => {
     });
   }
 
+  test("a page with or without a meta map keeps the mark against a tombstone at older heads, both arrival orders", async () => {
+    for (let round = 0; round < 12; round++) {
+      const repo = new Repo({ network: [] });
+      const handle = repo.create<LarDoc>(emptyLarDoc());
+      const store = new AutomergeDocStore(handle, "bag-k");
+      const withMeta = round % 2 === 0;
+      await store.put({ tiddler: { title: TITLE, text: "first" }, ...(withMeta ? { meta: { changeId: "c1" } } : {}) }, origin);
+      const base = (await store.getHeads())!;
+      await store.put({ tiddler: { title: TITLE, text: "newer" }, ...(withMeta ? { meta: { changeId: "c2" } } : {}) }, origin);
+      await store.tombstone(TITLE, origin, { base, ...(round % 4 < 2 ? { message: "votum:d1" } : {}) });
+      const held = await store.get(TITLE);
+      expect(held?.meta?.deleted, `round ${round}`).toBe(true);
+      expect(held?.tiddler.text).toBe("newer");
+    }
+  });
+
+  test("an edit leaves the page's meta map standing: a tombstone raised at the version before it keeps its mark", async () => {
+    const repo = new Repo({ network: [] });
+    const store = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "bag-k");
+    await store.put(rec("one"), origin);
+    await store.put(rec("two"), origin);
+    const base = (await store.getHeads())!;
+    await store.put(rec("three"), origin);
+    await store.tombstone(TITLE, origin, { base });
+    const held = await store.get(TITLE);
+    expect(held?.meta?.deleted).toBe(true);
+    expect(held?.tiddler.text).toBe("three");
+  });
+
   test("an edit writes no mark: the first edit of a page leaves meta.deleted unwritten", async () => {
     const repo = new Repo({ network: [] });
     const handle = repo.create<LarDoc>(emptyLarDoc());

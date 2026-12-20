@@ -58,7 +58,7 @@ export function storeMemeSink(
       };
       return store.put(record, origin, { bag, ...(writtenOn !== undefined ? { base: writtenOn } : {}), ...(message !== undefined ? { message } : {}) });
     },
-    tombstone: (title, message) => store.tombstone(title, origin, message !== undefined ? { message } : undefined),
+    tombstone: (title, message, base) => store.tombstone(title, origin, message !== undefined || base !== undefined ? { ...(message !== undefined ? { message } : {}), ...(base !== undefined ? { base } : {}) } : undefined),
     // ONE CHANGE where the bag's document writes atomically; member by member where it cannot.
     tombstoneFamily: async (titles) => {
       if (typeof store.writeFamily === "function") { await store.writeFamily([], titles, origin, { bag }); return; }

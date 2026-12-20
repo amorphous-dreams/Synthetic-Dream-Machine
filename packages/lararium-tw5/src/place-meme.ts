@@ -76,7 +76,7 @@ export interface MemeSink {
   /** Where the holder keeps history: the heads (and the fields) at which the title read as `matches` says, or null. */
   headsWhere?(title: string, matches: (fields: Record<string, unknown>) => boolean): Promise<{ readonly heads: readonly string[]; readonly fields: Record<string, unknown> } | null>;
   /** Remove one title. */
-  tombstone(title: string, message?: string): MaybePromise<void>;
+  tombstone(title: string, message?: string, base?: readonly string[]): MaybePromise<void>;
   /**
    * Remove a family's titles as ONE change, where the holder can carry one (a bag's document). Absent, a
    * removal tombstones title by title, and the holder's own shore gathers them (the island's drain lands a

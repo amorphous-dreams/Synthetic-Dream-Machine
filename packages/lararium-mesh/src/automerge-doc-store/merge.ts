@@ -91,8 +91,9 @@ export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerR
     writeField(t, record.tiddler, key, raw, based);
   }
 
-  if (!target.meta) target.meta = {};
-  const m = target.meta;
+  // THE `meta` MAP STAYS ONCE MADE: a hand that raised the mark at an older version writes into this map, and a write that dropped an
+  // emptied map would take that mark with it.
+  const m = target.meta ?? ((target.meta = {}), target.meta);
   for (const [key, value] of Object.entries(nextMeta)) {
     if (key === "deleted" || value === undefined) continue;
     if (hasOwnEntry(m, key) && sameValue(undefined, m[key], value)) continue;
@@ -102,5 +103,4 @@ export function mergeRecord(target: MutableLarTiddlerRecord, record: LarTiddlerR
   // (or read no page at all) lowers it by taking the key off; a write made before the mark rose leaves it standing, its words beneath.
   if (nextMeta.deleted === true) { if (m.deleted !== true) m.deleted = true; }
   else if (lowers && m.deleted === true) delete m.deleted;
-  if (Object.keys(m).length === 0) delete target.meta;
 }
