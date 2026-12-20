@@ -124,7 +124,7 @@ A ''quine'' prints its own source, and the house aims at a system that describes
 | surface |h Here |h Home |h
 | a mind's waking card | 8 | 4 |
 | a pour after a tool call | 4, at the head of a real pour; a dry pass stays dry | none |
-| a terminal or a mind's `get` | 8 where none is named | 8 where none is named |
+| a terminal or a mind's `get` | as any page answers where none is named | the same |
 | the glass | 4 in the frame, 12 as a tile, 16 opened | 8 as a side list, 16 opened |
 | a visitor with no face | their own floor wiki's, at 8 | the same |
 | a file on disk | the page's source, and only where a wiki laid its own | the same |
@@ -197,6 +197,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Beot6oqNTC5n6hNVob8O2KMiEKDkC-opTcjmXAEyKI8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;tMgVwh7A4IiKIvqCkurs6IGUwBciQLL9D6j7e3IkasY`>>
 
 <<^ code=`&#x0004;` to=`?`>>
