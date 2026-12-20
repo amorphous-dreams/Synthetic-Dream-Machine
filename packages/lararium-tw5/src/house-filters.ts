@@ -80,7 +80,7 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
 \end
 
 \function lares.mentions(t)
-[lares.mentions.whole<t>] :map:flat[lares.mentions.by<currentTiddler>,<t>]
+[lares.mentions.whole<t>] :map:flat[lares.mentions.by<currentTiddler>,<t>] :filter[!is[blank]]
 \end
 
 \function lares.course.text-uncited(t)
