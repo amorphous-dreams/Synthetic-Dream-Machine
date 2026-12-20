@@ -131,24 +131,24 @@ test('RED a bench whose head stands only at its cut reaps as nothing landed, nev
 
 test('the forge sweeps one at a time and a refusal leaves a line, never a throw', async () => {
   const said = [];
-  assert.equal(await sweepBenches(() => { throw Error('boom'); }, x => said.push(x)), true);
+  assert.equal(await sweepBenches(() => { throw Error('boom'); }, x => said.push(x), async () => {}), true);
   assert.match(said[0], /sweep refused: boom/);
   let inner;
-  await sweepBenches(async () => { inner = await sweepBenches(() => {}, () => {}); }, () => {});
+  await sweepBenches(async () => { inner = await sweepBenches(() => {}, () => {}, async () => {}); }, () => {}, async () => {});
   assert.equal(inner, false);
 });
 test('a sweep that finds nothing new says nothing: only lines the last sweep did not speak reach the log', async () => {
   const said = [];
   const lines = ['/b/x · kept · uncommitted work', 'wake records unread (lares exit 4); every bench kept'];
-  await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
-  await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x));
+  await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x), async () => {});
+  await sweepBenches(async ({ out }) => lines.forEach(out), x => said.push(x), async () => {});
   assert.deepEqual(said, lines);
-  await sweepBenches(async ({ out }) => { out(lines[0]); out('/b/y · reaped · closed'); }, x => said.push(x));
+  await sweepBenches(async ({ out }) => { out(lines[0]); out('/b/y · reaped · closed'); }, x => said.push(x), async () => {});
   assert.deepEqual(said.slice(2), ['/b/y · reaped · closed']);
 });
 test('the sweep hands reap a lock that takes the mirror lock for a .git repo and passes a checkout straight', async () => {
   let given;
-  await sweepBenches(async opts => { given = opts; }, () => {});
+  await sweepBenches(async opts => { given = opts; }, () => {}, async () => {});
   assert.equal(await given.lock('/repo', async () => 'plain'), 'plain');
 });
 
