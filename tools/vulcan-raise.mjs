@@ -69,7 +69,7 @@
 import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { execFile, spawn } from 'node:child_process';
 import { createWriteStream, mkdirSync, readdirSync, rmSync } from 'node:fs';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, readlink, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -438,10 +438,14 @@ const run = (cmd, args, opts = {}) => new Promise((ok, no) => execFile(cmd, args
 const containerOf = async (service) => (await run('docker', ['ps', '-q', '--filter', `label=com.docker.compose.service=${service}`, '--filter', 'status=running'])).trim().split('\n')[0] || null;
 const labelOf = async (ref, label, kind = 'inspect') => (await run('docker', [kind === 'image' ? 'image' : 'inspect', ...(kind === 'image' ? ['inspect'] : []), '--format', `{{ index .Config.Labels "${label}" }}`, ref])).trim();
 
-/** A running rite on this host, by the kernel's word on every cmdline: `lares rite kukulu`, or the shim raising. */
-export function riteOf(cmdlines, self = process.pid) {
-  for (const [pid, line] of cmdlines) {
-    if (pid === self) continue;
+/**
+ * A running rite on this host, by the kernel's word on every cmdline: `lares rite kukulu`, or the shim raising. The host's process list also
+ * shows what runs inside its containers, and a forge test runs the shim there; each process carries its pid namespace, and one that reads
+ * apart from the host's own (`home`) holds no rite of this house. A namespace that reads nowhere proves nothing, so that process still holds.
+ */
+export function riteOf(cmdlines, self = process.pid, home = null) {
+  for (const [pid, line, space = null] of cmdlines) {
+    if (pid === self || (home !== null && space !== null && space !== home)) continue;
     const words = line.split('\0').filter(Boolean);
     const text = words.join(' ');
     if (/(^|\s)rite\s+(kukulu|kūkulu)(\s|$)/.test(text) && !/vulcan-raise/.test(text)) return `pid ${pid}: ${text.slice(0, 80)}`;
@@ -449,11 +453,13 @@ export function riteOf(cmdlines, self = process.pid) {
   }
   return null;
 }
+/** The pid namespace a process stands in, or null where the kernel answers nothing (another user's process, or one that ended). */
+const pidSpaceOf = (pid) => readlink(`/proc/${pid}/ns/pid`).catch(() => null);
 async function procCmdlines() {
   const out = [];
   for (const name of await readdir('/proc')) {
     if (!/^\d+$/.test(name)) continue;
-    try { out.push([Number(name), await readFile(`/proc/${name}/cmdline`, 'utf8')]); } catch { /* it ended between the list and the read */ }
+    try { out.push([Number(name), await readFile(`/proc/${name}/cmdline`, 'utf8'), await pidSpaceOf(name)]); } catch { /* it ended between the list and the read */ }
   }
   return out;
 }
@@ -477,10 +483,10 @@ export function hostHands({ checkout, env = process.env, runDir = null, house = 
     put: (title, fields, unset = []) => lares(['put', `title=${title}`, 'recipe=forge', `fields=${JSON.stringify(fields)}`, ...(unset.length > 0 ? [`unset=${unset.join(',')}`] : [])]),
     trunk: async () => (await run('git', ['-C', checkout, 'ls-remote', 'origin', `refs/heads/${await trunkName()}`])).split(/\s+/)[0] || null,
     house: standingRevision,
-    rite: async () => riteOf(await procCmdlines()),
+    rite: async () => riteOf(await procCmdlines(), process.pid, await pidSpaceOf('self')),
     riteEnds: async () => {
       // clockless: E — the rite's own end, by the kernel's word on every cmdline, wakes the hand; the pace only re-reads it, and no deadline gives up.
-      while (riteOf(await procCmdlines()) !== null) await new Promise((r) => setTimeout(r, 1000));
+      while (riteOf(await procCmdlines(), process.pid, await pidSpaceOf('self')) !== null) await new Promise((r) => setTimeout(r, 1000));
     },
     // THE LEI'S DEBT on the trunk's line, read and never moved: null where the vessel answers no whole reading.
     halves: async () => {

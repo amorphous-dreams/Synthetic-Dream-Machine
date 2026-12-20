@@ -48,6 +48,18 @@ test('a running rite reads off the cmdlines, never the hand itself', () => {
   assert.equal(riteOf([[99, 'node\0lares.mjs\0rite\0kukulu\0']], 99), null);
 });
 
+test('RED a forge test running the shim holds no raise: a process in another pid namespace stands inside a container, where no rite of this house runs', () => {
+  const [host, forge] = ['pid:[1]', 'pid:[2]'];
+  const shim = 'sh\0/forge/benches/bench-x/tools/lares-container.sh\0up\0';
+  assert.equal(riteOf([[12, shim, forge]], 99, host), null);
+  assert.equal(riteOf([[12, 'node\0/x/lares.mjs\0rite\0kukulu\0', forge]], 99, host), null);
+  // The host's own rite still holds, standing behind a container's or alone.
+  assert.match(riteOf([[12, shim, forge], [13, 'bash\0tools/lares-container.sh\0up\0', host]], 99, host), /pid 13/);
+  // CONTROL: a namespace that reads nowhere proves nothing, so the process still holds the raise.
+  assert.match(riteOf([[12, shim, null]], 99, host), /pid 12/);
+  assert.match(riteOf([[12, shim, forge]], 99, null), /pid 12/);
+});
+
 test("the porch keeper wakes the raise on Vulcan's shrine and on the streams", () => {
   assert.ok(raiseMoved(`${RAISE_DIR}/raise.tid`));
   assert.ok(raiseWakes(`${RAISE_DIR}/raise.tid`));
