@@ -80,7 +80,8 @@ describe("the book wires what stands, in the wiki VM", () => {
       kahuaFace: () => ({ group: FLEET.id, grant: () => true }), kahuaFaceWatch: () => () => {},
     } as unknown as IslandContext;
     const down = await hasIslandBook().onEa!(ctx);
-    expect([...laid().keys()].sort()).toEqual([islandLabelTitle("worn", "herm"), islandLabelTitle("worn", "lares"), ISLAND_RING_TITLE].sort());
+    expect([...laid().keys()].sort()).toEqual([islandLabelTitle("worn", "catalog"), islandLabelTitle("worn", "herm"), islandLabelTitle("worn", "lares"), ISLAND_RING_TITLE].sort());
+    expect(islandBookOfWiki(wiki as unknown as KiloTw5Wiki).spaceOf("catalog"), "the catalog answers by its word with no recipe of its own").toBe("catalog");
     const book = islandBookOfWiki(wiki as unknown as KiloTw5Wiki);
     expect(book.spaceOf("herm")).toBe("herm");
     expect(book.islandOf("forge")).toEqual({ petname: "forge", space: "forge", group: FLEET, key: islandKeyOf(FLEET, "forge") });

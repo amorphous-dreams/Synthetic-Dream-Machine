@@ -145,6 +145,7 @@ import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
 import { wikiCollectReceipts, wikiCollectsAct, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
+import { refuseCatalogWrite } from "./catalog-wiki.js";
 import { isTw5DocsBag, refuseTw5DocsWrite } from "./tw5-docs-library.js";
 import type { CallSource, VerbContext, VerbReactor } from "./verb-dispatcher.js";
 import type { FaceVisits } from "@lararium/mesh/address-fold";
@@ -317,8 +318,8 @@ const refuseUnreached = (verb: string, why: string): VerbRefusal =>
 async function namedWikiOptions(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, verb: string, write: boolean): Promise<TiddlerVerbOptions | null> {
   if (opts.wiki) return null;
   const target = readContainer(args, verb);
-  // THE TW5 DOCS LIBRARY TAKES NO WRITE, named as a wiki or as a bag (`tw5-docs-name`).
-  if (write) { refuseTw5DocsWrite(target.recipe, verb); refuseTw5DocsWrite(target.bag, verb); }
+  // THE TW5 DOCS LIBRARY AND THE CATALOG TAKE NO WRITE, named as a wiki or as a bag (`tw5-docs-name`, `catalog-wiki`).
+  if (write) { refuseTw5DocsWrite(target.recipe, verb); refuseTw5DocsWrite(target.bag, verb); refuseCatalogWrite(target.recipe, verb); refuseCatalogWrite(target.bag, verb); }
   if (target.recipe === null || target.recipe === "default") return null;
   const slug = target.recipe;
   if (slug === DAEMON_WIKI_SLUG) throw refuseUnreached(verb, `the daemon wiki answers to \`recipe: "default"\` alone`);

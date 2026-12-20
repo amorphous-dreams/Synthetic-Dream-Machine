@@ -41,6 +41,10 @@ turns a bag-URI into a live doc handle:
   standing while the entry names the same document; an entry already true takes no write. An entry that
   turns to another document starts bare. `catalogEntryFor` returns the same entry for a writer that lands
   several in one change.
+* ''`lar://catalog/`'' — the catalog read at its own address (`packages/lararium-tw5/src/catalog-wiki.ts`), the
+  asking face's half over the floor's. `lares get title=lar://catalog/ filter='[field:kind[registry]]'` lists what
+  stands. The read face withholds every `automerge:` url and each `private-synced` entry, and a save refuses
+  `catalog-read-only`: an act writes an entry, never a layer laid beside it.
 
 <<~/ahu>>
 
@@ -56,6 +60,6 @@ island document is the floor's read-face (`wiki-layer-ontology#oracle-planes`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HWC-0Q7swq-VIc_9sx-4ABEj3jhnDI1iQFvmBg8gthQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gXaGHOhs3vCVMYcSbCQwvCDUtfclbZt78jniyv5MSXY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -57,7 +57,7 @@ import { ACTION_VERBS } from "@lararium/mesh/residency-actions";
 import { sha256HexBytesSync, canonicalJsonBytes } from "@lararium/mesh/crypto";
 import { bootWait } from "@lararium/mesh/boot-wait";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
-import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
+import { CATALOG_DOC_URI, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
@@ -957,6 +957,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // each live swap of this island's floor.
         ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
         ...(ctx.floorSwapped ? { floorSwapped: ctx.floorSwapped } : {}),
+        catalog: async () => (ctx.catalogUrl ? (await makeCatalogAccessor(ctx.repo, ctx.catalogUrl, ctx.faceCatalogUrl).homeStoreOf?.(CATALOG_DOC_URI)) ?? null : null),
         held: (slot) => ctx.handles.get(slot) ?? null,
         boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
         ...(wear ? { wear } : {}),
