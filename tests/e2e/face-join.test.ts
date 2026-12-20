@@ -9,14 +9,11 @@
  * So these vectors ride the face's intents plane: each issues a `face-join` intent through the vessel's store-door
  * entry over its UDS channel, the hearth's door answers it, and the outcome on the plane carries the receipt:
  *
- *   V1 — an edge THIS hearth's root signed admits, seats, and RE-GRANTS its standing bags (regranted > 0)
+ *   V1 — an edge THIS hearth's root signed admits and seats; Keyhive hands the seat every key the group already held
  *   V2 — a repeat of the same summons hands V1's act back: the operation replays its outcome, and no epoch moves
  *   V3 — force re-keys and re-grants again, for a suspected-but-unrevoked key
  *   V4 — an edge signed by ANOTHER root refuses, with a reason a joinee's panel can paint
  *   V5 — a hearth refuses to seat ITSELF, so a fleet-synced summons never draws two writers
- *
- * V1's `regranted` assertion is the one that cannot be inferred: membership WITHOUT reach looks identical to a
- * healthy join from every other angle — admitted, re-keyed, events flowing — and only the count says so.
  *
  * THE RECORD OVER THE SUMMARY. The outcome is a bounded RECEIPT (names, counts, flags and reasons; `capEvents` folds to
  * `capEventsCount`). The act is the signed `face-join-grant/v1` record the verb writes
@@ -274,7 +271,6 @@ describe("e2e/face-join — the join against a live hearth", () => {
     const rec = await recordedGrant(g);
     expect(rec, "the record at the title is V1's, byte for byte").toEqual(v1Record);
     expect(rec.capEvents).toEqual(v1Record!.capEvents);
-    expect(rec.reSealed).toEqual(v1Record!.reSealed);
   }, 120_000);
 
   test("V3 — force re-keys a seated device", async () => {

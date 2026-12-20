@@ -280,7 +280,7 @@ describe.skipIf(gaps.length > 0)("★ each vessel keeps its own lares book and a
     expect(B!.bootLog(), "B seats its dialed hearth as its face's own").toMatch(/the dialed hearth \S+ seats as same-face/);
     const requested = await requestFaceJoin(B!);
     const grant = await faceJoinOutcome(B!, requested);
-    console.error(`meme-two-vessel-bag MEASURE A: face-join → admitted ${String(grant["admitted"])} · reKeyed ${String(grant["reKeyed"])} · reSealed ${String(grant["reSealedCount"] ?? "(none)")} · record ${String(grant["recordTitle"] ?? "(none)")} ${grant["reason"] ? `· reason ${String(grant["reason"])}` : ""}`);
+    console.error(`meme-two-vessel-bag MEASURE A: face-join → admitted ${String(grant["admitted"])} · reKeyed ${String(grant["reKeyed"])} · record ${String(grant["recordTitle"] ?? "(none)")} ${grant["reason"] ? `· reason ${String(grant["reason"])}` : ""}`);
     expect(grant["admitted"], JSON.stringify(grant).slice(0, 400)).toBe(true);
     expect(typeof grant["recordTitle"], "the grant landed on no plane — A's log names why").toBe("string");
     // B's next present: the binding resolves, the kit reads the record and takes the seat by its own act.
