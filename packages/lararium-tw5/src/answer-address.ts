@@ -33,6 +33,8 @@ const WIKI_LAYER = /^lar:\/\/\/ha\.ka\.ba\/wikis\/([^/]+)\//;
 /** The space an answer's records rest in: the recipe it names, else the wiki its layer belongs to, else the one the call bound. */
 function spaceOf(answer: Fields, plan: Pick<CallPlan, "params">): string {
   const named = (v: unknown): v is string => typeof v === "string" && v !== "";
+  // A VISIT TO A FACE'S NAMED WIKI carries that wiki's word (`wiki`); the visit read no other wiki of the face.
+  if (answer["visit"] === true && named(answer["wiki"])) return answer["wiki"];
   if (named(answer["recipe"])) return answer["recipe"];
   const layer = named(answer["bag"]) ? WIKI_LAYER.exec(answer["bag"])?.[1] : undefined;
   if (layer !== undefined) return layer === "daemon" ? "default" : layer;

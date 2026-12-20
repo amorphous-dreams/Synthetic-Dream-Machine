@@ -231,7 +231,10 @@ describe("the fold reads backwards: an address for each record, and a call as it
       expect(address, title).toMatch(/^ilo-face:lar:\/\/\//);
       expect(foldAddressParams({ title: address! }, book, house)).toEqual({ params: { title, target: "h1" }, visit: "ilo-face" });
     }
-    expect(addressOf(HOSTLESS, "forge", house, "ilo-face")).toBeNull();
+    // A NAMED wiki the visit read prints under the face's realm with the wiki's word, and folds back to the same visit.
+    const named = addressOf(HOSTLESS, "notes", house, "ilo-face");
+    expect(named).toBe(`ilo-face:lar://notes/${STREAM}`);
+    expect(foldAddressParams({ title: named! }, book, house)).toEqual({ params: { title: HOSTLESS, target: "h1", recipe: "notes" }, visit: "ilo-face" });
     expect([faceOfVisit("h1", house), faceOfVisit("h0", house), faceOfVisit("h7", house), faceOfVisit("<atom>", house)]).toEqual(["ilo-face", undefined, null, undefined]);
     expect(spokenParams({ title: HOSTLESS, target: "h1", aperture: "arc" }, house)).toEqual({ title: `ilo-face:${HOSTLESS}`, aperture: "arc" });
     expect(spokenParams({ filter: "[all[]]", target: "h1" }, house)).toEqual({ title: "ilo-face:lar:///", filter: "[all[]]" });

@@ -2795,8 +2795,9 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     const seen: Array<Record<string, unknown>> = [];
     table.register("tiddler-get", async (args, c) => {
       seen.push(args);
-      const { target, ...rest } = args;
-      return target === undefined ? realGet(args, c) : { ...(await faceBGet(rest, c)), face: 1, visit: true };
+      const { target, recipe, ...rest } = args;
+      // A visit to B's NAMED wiki (`recipe`) answers as `crossFaceReactor` does: B's words, the wiki's word beside the face.
+      return target === undefined ? realGet(args, c) : { ...(await faceBGet(rest, c)), face: 1, visit: true, ...(typeof recipe === "string" && recipe !== "" ? { wiki: recipe } : {}) };
     });
     table.register("tiddler-put", makeTiddlerPutReactor(r.opts));
     for (const [address, seat] of Object.entries(TIDDLER_CALL_SEATS)) table.answer(address, seat);
@@ -2836,8 +2837,13 @@ describe.skipIf(wikiSkip)(`a face's realm reaches its own daemon wiki, another l
     await expect(get(`lar://stranger@default/${ADDRESS.slice("lar:///".length)}`)).rejects.toMatchObject({ reason: "address-who-unknown" });
     // A dark face refuses face-not-open, never address-owner-unknown.
     await expect(get(`quiet:${ADDRESS}`)).rejects.toMatchObject({ reason: "face-not-open" });
-    // A wiki inside another face's realm: a visit reads the daemon wiki alone, so it refuses by name.
-    await expect(get(`ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`)).rejects.toMatchObject({ reason: "cross-face-wiki-unreached", message: expect.stringContaining("this house cannot visit that yet") });
+    // A wiki inside another face's realm folds to a visit of that NAMED wiki (recipe=garden target=h1): the island's visit door decides seat
+    // and reach (keyhive `face-realm-visit.test.ts`). The answer prints its FULL address, realm and wiki, and that address reads the same record back.
+    const named = await get(`ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}`);
+    expect(seen.at(-1)).toMatchObject({ target: "h1", recipe: "garden" });
+    expect(named).toMatchObject({ face: 1, visit: true, wiki: "garden", address: `ahi-nalu:lar://garden/${ADDRESS.slice("lar:///".length)}` });
+    expect(JSON.stringify(named)).toContain("FACE-B-WORDS");
+    expect(await get(String(named["address"]))).toEqual(named);
     // A caller naming the realm and a different target refuses by name; the same face by ordinal is one visit.
     await expect(get(`ahi-nalu:${ADDRESS}`, { target: "h2" })).rejects.toMatchObject({ reason: "address-target-crossed" });
     await expect(get(`mara:${ADDRESS}`, { target: "h1" })).rejects.toMatchObject({ reason: "address-target-crossed" });

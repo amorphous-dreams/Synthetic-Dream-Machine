@@ -9,6 +9,7 @@ import { parentPort } from "worker_threads";
 import { seatNodeCallScope } from "./node-call-scope.js";
 // A verb's changes tag its call across every await (`call-touches`): the seat owes that call's writes alone.
 seatNodeCallScope();
+import { vesselRestAsker } from "@lararium/mesh/sealed-rest";
 import { runSovereignWorker, vesselReceiptAsker, vesselDyadAsker, vesselSessionDoor } from "./sovereign-island-model.js";
 import { makeOperatorDaemonBehavior } from "@lararium/keyhive/operator-daemon-behavior";
 import { litFaceProjector, litFaceProjectorFaces, mountDiskProjection, mountLitFaceProjection, mountedDiskProjector } from "./island-behaviors.js";
@@ -48,6 +49,10 @@ A.free(stepProbe);
 // vessel for a durability receipt over the new document and records its binding only on the vessel's acknowledgment.
 const receiptFromVessel = parentPort ? vesselReceiptAsker(parentPort) : null;
 // The vessel keeps the live fleet reading on its main thread and answers the daemon through its dyad capability.
+// THE VESSEL'S MAP, ASKED BEFORE A VISIT OPENS A DOCUMENT: does the vessel's own rest map name it (`SealedDocumentStore.holdsSealed`)?
+const mapAtVessel = parentPort
+  ? vesselRestAsker({ post: (msg) => parentPort!.postMessage(msg), listen: (cb) => { parentPort!.on("message", cb); return () => { parentPort!.off("message", cb); }; } }, { idPrefix: `visit-map-${process.pid}` })
+  : null;
 const dyadOnVessel = parentPort ? vesselDyadAsker(parentPort) : null;
 // THE SESSION SIGN DOOR: this island holds no session key. It names the invocation a session placed, and the vessel's
 // main thread answers from that session: its certificate, its proof subject, the vessel's own chain, each signature.
@@ -102,6 +107,7 @@ runSovereignWorker((manifest) => {
     // EACH LIT FACE'S REALM names its daemon wiki: the call verb's address fold reads the pet names off the label shelf at each call.
     faceRealms:     houseFaceRealms,
     ...(receiptFromVessel ? { askReceipt: receiptFromVessel } : {}),
+    ...(mapAtVessel ? { restsAtVessel: mapAtVessel } : {}),
     ...(dyadOnVessel ? { dyadReading: dyadOnVessel } : {}),
     // THE KAHU PREDICATE'S BOARD: this vessel's charter and the admission acts its carriage board carries, read at
     // ACCESS through the island's own repo. Every write door into house canon asks it (kahu-canon-reach).

@@ -62,6 +62,8 @@ import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-sc
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
 import { edgeLedgerDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc, canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
+import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
+import { openVisitedWorkingLayer, unreached as unreachedRefusal } from "./visited-wiki.js";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
@@ -108,6 +110,10 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  host injects the ask that resolves once the vessel's own store holds the named documents durably. Present →
    *  every slot mint waits on it before its binding lands. Absent → the island's own Repo flush stands alone. */
   askReceipt?: (documentIds: readonly string[], gateClear?: Promise<void>, heads?: Record<string, string[]>) => Promise<void>;
+  /** `restsAtVessel` — does the vessel's own map name this document (`vesselRestAsker`, answered by `SealedDocumentStore.holdsSealed`)?
+   *  A visit to a lit face's named wiki asks it BEFORE it opens that wiki's working layer, so a document the map leaves out refuses
+   *  `cross-face-wiki-unreached` and nothing waits on a find the vessel cannot answer. Absent: the visit reaches no named wiki. */
+  restsAtVessel?: (documentId: string) => Promise<boolean>;
   /** `bagTier` — the SAME inversion for the crossing gate's tier reader: keyhive stays fs-blind, so
    *  NODE injects the reader over its hearth bag manifests. Threaded into the ACTION verb handlers,
    *  where `crossingDirection` prices a transfer by direction. Absent (a browser vessel, tests) →
@@ -332,7 +338,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   const {
     routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms,
-    bagTier, askReceipt, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
+    bagTier, askReceipt, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
   // ── THE VEIL REST: each face's Archive in this island's own custody ─────────────────────────────────
@@ -860,6 +866,97 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         ...(askReceipt ? { askReceipt: (ids: readonly string[]) => askReceipt(ids, gateCleared ? undefined : gateClear, islandHeadsOf(ctx.repo, ids)) } : {}),
       }, slug, need);
     }, reaches.writeSlot ? { seatOf: reaches.writeSlot } : {}));
+  /**
+   * A LIT FACE'S NAMED WIKI RECEIVES A VISIT (`B@notes/x`, the prefix naming no asker): the wiki composes under THAT face's own
+   * catalog half (its recipe and canon reaches) and its own seat, never the worn face's. The face's working layer of the wiki
+   * lays only where its own hive holds a seat in that layer's realm (`cross-face-wiki-unseated` where it holds none, a fact about
+   * the face), and its personal and draft layers never lay (`cross-face-private`). Where this house cannot open the face's catalog
+   * half or compose the wiki, `cross-face-wiki-unreached` names that gap, which says nothing of what the face holds a seat in.
+   * The engine lays read-only, opens the catalog half for reading alone (nothing writes it), and closes with the face.
+   */
+  const visitedWikis = new Map<string, { readonly face: number; readonly engine: Promise<FaceEngine | null> }>();
+  const dropVisitedWikis = async (face: number): Promise<void> => {
+    for (const [key, held] of [...visitedWikis]) {
+      if (held.face !== face) continue;
+      visitedWikis.delete(key);
+      await (await held.engine.catch(() => null))?.close().catch(() => {});
+    }
+  };
+  const visitedWikiOf = (ctx: IslandContext) => async (handleIndex: number, slug: string): Promise<Pick<FaceEngine, "tw5" | "composite">> => {
+    const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
+    const wornFace = typeof daemonAuth.handleIndex === "number" && daemonAuth.handleIndex === handleIndex;
+    let lit: { readonly group: string; readonly key: string; readonly hive: KeyhiveProvider | null; readonly catalogUrl: string | null } | null = null;
+    if (wornFace && daemonAuth.personaGroupId && daemonAuth.atom) lit = { group: daemonAuth.personaGroupId, key: daemonAuth.atom.key, hive: kh ?? null, catalogUrl: ctx.faceCatalogUrl ?? null };
+    else for (const [key, entry] of litSiblings) {
+      if (entry.handleIndex !== handleIndex) continue;
+      let catalogUrl: string | null = null;
+      if (entry.faceAddressSecret) {
+        const secret = Buffer.from(entry.faceAddressSecret, "hex");
+        try { catalogUrl = faceCatalogDocUrl(secret); } finally { secret.fill(0); }
+      }
+      lit = { group: entry.personaGroupId, key, hive: providers.get(key)?.provider ?? null, catalogUrl };
+    }
+    if (lit === null) throw new VerbRefusal("face-not-open", `face-not-open: face h${handleIndex} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);
+    const hive = lit.hive;
+    if (hive === null) throw unreached("its keyhive stands not on this island");
+    // THE SEAT, READ FROM THE FACE'S OWN STANDING at each ask (a seat may move): the realm whose own key Document seats this face's hive.
+    let realmId: string | null;
+    try { realmId = await faceWorkingLayer(ctx, () => hive, lit.group)(slug, false); }
+    catch (cause) { throw unreached(`the realm roster could not be read (${cause instanceof Error ? cause.message : String(cause)})`); }
+    if (realmId === null) {
+      throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: face h${handleIndex} holds no seat in the wiki ${slug}: no realm's key Document seats its hive in that wiki's working layer, so its words there reach no other face, and nothing ran.`);
+    }
+    const key = `${handleIndex}\u0000${slug}`;
+    const standing = visitedWikis.get(key);
+    if (standing) {
+      const engine = await standing.engine;
+      if (engine !== null) return engine;
+    }
+    if (lit.catalogUrl === null) throw unreached("this island holds no address secret of that face, so its catalog half cannot be named");
+    const catalogUrl = lit.catalogUrl;
+    const composing = (async (): Promise<FaceEngine | null> => {
+      const reaches = memeVerbOptions({ composite: ctx.composite, tw5: ctx.tw5, repo: ctx.repo, catalogUrl: ctx.catalogUrl, faceCatalogUrl: catalogUrl, floorUrl: ctx.floorUrl, ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}) }, async () => null, realmCanonUrlOf(ctx));
+      const wear = wearOf(ctx.repo).wear;
+      const source = await composeWikiEngineSource({
+        recipeOf: reaches.recipeOf ?? (async () => null),
+        // Only the shared working layer lays, from the realm this face's seat names; the personal and draft layers answer none.
+        slotStore: async (_slug, kind, bag) => {
+          if (kind !== "working") return null;
+          const handle = await openVisitedWorkingLayer({
+            handleIndex, slug, realmId: realmId!, announce: (w, url) => announced(w, "working", url), restsAtVessel,
+            open: (url) => findOrThrow(ctx.repo, url, `${bag} (h${handleIndex}'s working layer of ${slug}, visited)`),
+          });
+          return new AutomergeDocStore(handle as never, bag, wearOf(ctx.repo));
+        },
+        ...(reaches.reach ? { reach: (k: string, bag: string) => reaches.reach!(k, bag) } : {}),
+        ...(ctx.floorCanon ? { floorCanon: ctx.floorCanon } : {}),
+        ...(ctx.floorSwapped ? { floorSwapped: ctx.floorSwapped } : {}),
+        held: (slot) => ctx.handles.get(slot) ?? null,
+        boot: bootFromSet(ctx.bootSet, ctx.resolveByCid),
+        ...(wear ? { wear } : {}),
+      }, slug, { mint: false });
+      if (source === null) return null;
+      // PRIVATE BY DOCUMENT, as the daemon wiki's view: no binding stands on a document a lit face's personal or draft layer names.
+      const guard = await crossFacePrivateDocs({
+        faces: [...(asLit(daemonAuth) ? [asLit(daemonAuth)!] : []), ...litSiblingFaces()],
+        mounted: (slot) => ctx.handles.get(slot) ?? null,
+        state: ctx.vesselState ?? null,
+        daemon: ctx.composite.hasBag(DAEMON_BAG_ID) ? ctx.composite.storeForBag(DAEMON_BAG_ID) : null,
+      });
+      // The view lays every layer read-only, with no actor door and no write slot (`composeCrossFaceView`).
+      return composeCrossFaceView({ boot: source.boot, recipe: source.recipe, ready: source.ready }, { privateDocs: guard.docs, unread: guard.unread });
+    })();
+    visitedWikis.set(key, { face: handleIndex, engine: composing });
+    try {
+      const engine = await composing;
+      if (engine === null) { visitedWikis.delete(key); throw unreached(`${slug} stands in no recipe this face's catalog names, or none of its layers stand for this face`); }
+      return engine;
+    } catch (cause) {
+      visitedWikis.delete(key);
+      if (cause instanceof VerbRefusal) throw cause;
+      throw unreached(cause instanceof Error ? cause.message : String(cause));
+    }
+  };
   const litFaceTargetOf = (ctx: IslandContext) => {
     return makeLitFaceTarget({
       worn: () => asLit(daemonAuth),
@@ -1594,6 +1691,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         // The mount, or a sibling lit here until it drops; whether its answer may leave, the vessel's face actor decides.
         stands: (face) => faceKeyOf(face) !== null,
         view: (face) => crossFaceViewsOf(ctx).of(face),
+        wikiView: visitedWikiOf(ctx),
         readAs: (face) => async (access, bagUrl) => {
           const key = faceKeyOf(face);
           if (access !== "read") return { ok: false, reason: `cross-face-read: a visit to face h${face} reads alone, and takes no ${access}` };
@@ -2620,6 +2718,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
             // Its own engine closes with it: owed saves drain, the bridge detaches, the VM releases.
             if (typeof dropped?.handleIndex === "number") await siblingEngines?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s own engine closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
             // Its cross-face view closes with it: a shut face receives no visit, cached or fresh.
+            if (typeof dropped?.handleIndex === "number") await dropVisitedWikis(dropped.handleIndex).catch(() => {});
             if (typeof dropped?.handleIndex === "number") await crossFaceViews?.drop(dropped.handleIndex).catch((error: unknown) => console.warn(`[daemon] face ${key.slice(0, 12)}…'s cross-face view closed with a fault: ${error instanceof Error ? error.message : String(error)}`));
             // CLOSING A FACE DROPS ITS ENTRY WHOLE: its seat locks, its chain and fold leave, before its identity goes.
             faces.drop(key);
@@ -2636,6 +2735,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     // THE COMPOSITION'S CLOSE DROPS EVERY ENGINE POOL: no clock expires an engine, so the island's own teardown closes each
     // one that still stands (owed saves drain first), beside the drops a face's leaving and a share's change already make.
     onHooAnu: async () => {
+      for (const face of new Set([...visitedWikis.values()].map((held) => held.face))) await dropVisitedWikis(face).catch(() => {});
       for (const [what, pool] of [["a named wiki's engine", namedWikiEngines], ["a cross-face view", crossFaceViews], ["a sibling's engine", siblingEngines]] as const) {
         await pool?.dropAll().catch((error: unknown) => console.warn(`[daemon] ${what} closed with a fault at teardown: ${error instanceof Error ? error.message : String(error)}`));
       }

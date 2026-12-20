@@ -1254,7 +1254,8 @@ async function prepareNodeBootOn(
       return entry;
     }
   };
-  const siblingFaces = new Map<string, { readonly ordinal: number; readonly relation: string | null; readonly face: string | null }>();
+  /** `catalogDoc`: the document id of the sibling's own catalog half, derived from its address secret at its light; null where the entry carries none. */
+  const siblingFaces = new Map<string, { readonly ordinal: number; readonly relation: string | null; readonly face: string | null; readonly catalogDoc: string | null }>();
   /** THE FACES WHOSE NEXT LIGHT RECARDS (`lares vault recard face=N`, the custody door arms it): one use, taken the moment that
    *  light starts, and cleared at the face's drop, its hold before a lock, or a whole close (`recard-arms`). */
   const recardArmed = recardArms();
@@ -1307,6 +1308,12 @@ async function prepareNodeBootOn(
     onDark: () => replayLight(),
     log: (line) => console.warn(line),
   }, { nonce: globalThis.crypto.randomUUID() });
+  /** The document id of a lit sibling's own catalog half: the address its own secret derives; null where its entry carries none. */
+  const siblingCatalogDocOf = (entry: JoinedFaceAuth): string | null => {
+    if (!entry.faceAddressSecret) return null;
+    const secret = Buffer.from(entry.faceAddressSecret, "hex");
+    try { return documentIdOfUrl(faceCatalogDocUrl(secret)) ?? null; } catch { return null; } finally { secret.fill(0); }
+  };
   const litDevices = (): LitDeviceFaces => [
     ...(wornDeviceGroup !== null ? [{ group: wornDeviceGroup, relation: wornDeviceRelation, face: sealedCells.face() }] : []),
     ...[...siblingFaces].filter(([group]) => group !== wornDeviceGroup).map(([group, f]) => ({ group, relation: f.relation, face: f.face })),
@@ -1331,6 +1338,8 @@ async function prepareNodeBootOn(
     bags: () => sealedCells.bags(),
     catalog: () => sealedCells.catalog(),
     docsOf: bagDocsOf,
+    // A LIT SIBLING'S CATALOG HALF keeps the bag id it takes when its face stands worn, under its own face (sealed-rest#siblingDocs).
+    siblingDocs: () => [...siblingFaces.values()].flatMap((f) => f.catalogDoc !== null && f.face !== null ? [{ documentId: f.catalogDoc, face: f.face, bagId: FACE_CATALOG_BAG_ID }] : []),
   });
   // The session that stands for the daemon mount now: a call's, else a seated one (the dial's own, V6).
   // A dropped signer never stands, and a call of another face that merely stands first never stands for the worn face.
@@ -2995,6 +3004,8 @@ async function prepareNodeBootOn(
     const owned = deviceDocs.ids().filter((id) => deviceDocs.bagOf(id, [{ group, relation: expected.relation, face: expected.face }])?.face === expected.face && expected.face !== null);
     const { dropped, held } = settleFaceSaves(owned, why, { forget: (ids) => sealedRest.forget(ids), keep: (ids) => sealedRest.keep(ids) });
     for (const id of owned) void repo.removeFromCache(id as never).catch(() => {});
+    // THE VISIT'S READ LEAVES WITH THE FACE: the sibling's catalog half drops from this Repo's cache, so its opened bytes leave with its light.
+    if (expected.catalogDoc !== null) void repo.removeFromCache(expected.catalogDoc as never).catch(() => {});
     if (why === "refused") {
       refusedHeldDocs.set(expected.ordinal, [...new Set([...(refusedHeldDocs.get(expected.ordinal) ?? []), ...owned, ...planes])]);
       const cause = faceLife.refusedCause(expected.ordinal);
@@ -4480,15 +4491,18 @@ async function prepareNodeBootOn(
       if (!live() || placeAid === null || entry.personaGroupId === wornDeviceGroup || typeof entry.handleIndex !== "number") return;
       const group = entry.personaGroupId, relation = entry.faceRelation ?? null;
       const face = placeProofSubjectRef({ atomKey: entry.atom.key, place: placeAid } as never);
+      const catalogDoc = siblingCatalogDocOf(entry);
       let held = siblingFaces.get(group);
-      if (held && (held.ordinal !== entry.handleIndex || held.relation !== relation || held.face !== face)) {
+      if (held && (held.ordinal !== entry.handleIndex || held.relation !== relation || held.face !== face || held.catalogDoc !== catalogDoc)) {
         // THE FRESH ENTRY KEEPS THE MOUNT ITS OWN LIGHT LANDED: the stale seat leaves, never the pair this light proved.
         removeSibling(group, held, true);
         held = undefined;
       }
       if (!held) {
-        held = { ordinal: entry.handleIndex, relation, face };
+        held = { ordinal: entry.handleIndex, relation, face, catalogDoc };
         siblingFaces.set(group, held);
+        if (catalogDoc !== null) vesselPrivate.add(catalogDoc, group);
+        mapMoved();
       }
       const mine = held;
       const current = (): boolean => live() && siblingFaces.get(group) === mine;
