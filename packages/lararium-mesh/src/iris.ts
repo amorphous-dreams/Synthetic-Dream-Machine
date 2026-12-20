@@ -29,7 +29,7 @@
  * `initialize`, `server/discover`, or `tools/list` that arrives while the FIRST spawn has neither stood nor fallen waits for that child, so a
  * client that writes at once reads the child's own answers; the child's fall ends the wait with the plain ones.
  */
-import { MODERN_VERSION, VERSION_KEY, modernMeta, cacheResult, completeResult, discoveryResult, legacyAnswer, legacyParams } from "./iris-frames.js";
+import { MODERN_VERSION, VERSION_KEY, SUBSCRIPTION_KEY, subscriptionTable, modernMeta, cacheResult, completeResult, discoveryResult, legacyAnswer, legacyParams } from "./iris-frames.js";
 import { canonicalJsonBytes, sha256HexBytesSync } from "./crypto.js";
 
 /** One JSON-RPC message, already parsed: the binding owns the framing. */
@@ -82,6 +82,7 @@ type Owner =
   | { readonly kind: "client"; readonly id: Id; readonly method: string }
   | { readonly kind: "init" }
   | { readonly kind: "discover" }
+  | { readonly kind: "subscription" }
   | { readonly kind: "list"; readonly acc: unknown[] };
 
 const object = (x: unknown): x is IrisFrame => typeof x === "object" && x !== null && !Array.isArray(x);
@@ -113,7 +114,9 @@ export function iris(): Iris {
   /** The client's own `initialize` params, replayed to every child. */
   let clientInit: unknown | undefined;
   let clientHasInit = false, clientReady = false;
-  let modern = false, childModern = false;
+  let modern = false, childModern = false, legacyClient = false;
+  let childSubscription: number | undefined;
+  const subscriptions = subscriptionTable();
   let discoveryParams: unknown;
   let discoverResult: IrisFrame | null = null;
   let initResult: IrisFrame | null = null;
@@ -163,7 +166,10 @@ export function iris(): Iris {
     if ((prior !== null && prior.hash !== hash) || (prior === null && listErrorSeen)) {
       listErrorSeen = false;
       log("tools-changed");
-      if (clientReady) client({ jsonrpc: "2.0", method: LIST_CHANGED });
+      if (clientReady) {
+        if (!modern) client({ jsonrpc: "2.0", method: LIST_CHANGED });
+        else for (const sub of subscriptions.values()) if (sub.tools) client({ jsonrpc: "2.0", method: LIST_CHANGED, params: { _meta: { [SUBSCRIPTION_KEY]: sub.id } } });
+      }
     }
   };
 
@@ -182,6 +188,7 @@ export function iris(): Iris {
     if (!isId(id)) {
       if (id !== undefined) { log("frame-refused"); return; }
       if (method === "notifications/initialized") { clientReady = true; return; }
+      if (method === "notifications/cancelled" && object(frame["params"]) && isId(frame["params"]["requestId"]) && subscriptions.delete(key(frame["params"]["requestId"]))) return;
       if (child !== "standing") return;
       if (method === "notifications/cancelled" && object(frame["params"]) && isId(frame["params"]["requestId"])) {
         const rides = clientIds.get(key(frame["params"]["requestId"]));
@@ -193,7 +200,7 @@ export function iris(): Iris {
     }
     if (modern && frame["jsonrpc"] === "2.0") clientReady = true;
     if (method === "server/discover") {
-      modern = true; clientReady = true; clientHasInit = true; discoveryParams = frame["params"];
+      modern = !legacyClient; clientReady = true; clientHasInit = true; discoveryParams = frame["params"];
       if (child === "standing") {
         const rides = nextId++; owners.set(rides, { kind: "client", id, method }); clientIds.set(key(id), rides); send({ ...frame, id: rides }); return;
       }
@@ -205,10 +212,18 @@ export function iris(): Iris {
     if (!clientHasInit && frameObjectModern(frame["params"])) { modern = true; clientReady = true; clientHasInit = true; discoveryParams = frame["params"]; if (child !== "none" && !handshaking) handshake(); }
     if (method === "ping") { client({ jsonrpc: "2.0", id, result: modern ? completeResult({}) : {} }); return; }
     if (method === "initialize") {
+      modern = false; legacyClient = true; clientReady = false;
       clientInit = frame["params"]; clientHasInit = true;
-      if (initResult !== null || (child === "none" && fell)) { client({ jsonrpc: "2.0", id, result: initAnswer() }); return; }
+      if (initResult !== null || discoverResult !== null || (child === "none" && fell)) { client({ jsonrpc: "2.0", id, result: initAnswer() }); return; }
       initWaiters.push(id);
       if (child !== "none" && !handshaking) handshake();
+      return;
+    }
+    if (method === "subscriptions/listen" && modern) {
+      const requested = object(frame["params"]) && object(frame["params"]["notifications"]) ? frame["params"]["notifications"] : {};
+      const sub = { id, tools: requested["toolsListChanged"] === true };
+      subscriptions.set(key(id), sub);
+      client({ jsonrpc: "2.0", method: "notifications/subscriptions/acknowledged", params: { _meta: { [SUBSCRIPTION_KEY]: id }, notifications: sub.tools ? { toolsListChanged: true } : {} } });
       return;
     }
     if (method === "tools/list") {
@@ -243,6 +258,7 @@ export function iris(): Iris {
         client({ ...frame, id: outward });
         return;
       }
+      if (childSubscription !== undefined && method === "notifications/subscriptions/acknowledged" && object(frame["params"]) && object(frame["params"]["_meta"]) && frame["params"]["_meta"][SUBSCRIPTION_KEY] === childSubscription) return;
       if (method === LIST_CHANGED) { if (child === "standing") ask({ kind: "list", acc: [] }, "tools/list", childModern ? { _meta: modernMeta(discoveryParams) } : undefined); return; }
       if (method === "notifications/cancelled" && object(frame["params"]) && isId(frame["params"]["requestId"])) {
         const outward = askIds.get(key(frame["params"]["requestId"]));
@@ -268,20 +284,23 @@ export function iris(): Iris {
       } else client({ ...frame, id: owner.id });
       return;
     }
+    if (owner.kind === "subscription") { childSubscription = undefined; return; }
     if (owner.kind === "discover") {
       if (!object(frame["result"])) {
         childModern = false;
-        clientInit = legacyParams(discoveryParams);
+        if (!legacyClient) clientInit = legacyParams(discoveryParams);
         ask({ kind: "init" }, "initialize", clientInit); return;
       }
       childModern = true; discoverResult = frame["result"];
       for (const waiter of discoverWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: discoverResult });
+      for (const waiter of initWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: initAnswer() });
+      childSubscription = ask({ kind: "subscription" }, "subscriptions/listen", { _meta: modernMeta(discoveryParams), notifications: { toolsListChanged: true } });
       ask({ kind: "list", acc: [] }, "tools/list", { _meta: modernMeta(discoveryParams) }); return;
     }
     if (owner.kind === "init") {
       if (!object(frame["result"])) { log("handshake-refused"); out.push({ type: "kill" }); return; }
       initResult = frame["result"];
-      if (modern) {
+      if (modern || discoverWaiters.length > 0) {
         discoverResult = discoveryResult({ capabilities: initResult["capabilities"] });
         for (const waiter of discoverWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: discoverResult });
       }
@@ -309,7 +328,7 @@ export function iris(): Iris {
       log("call-outcome-unknown");
     }
     owners.clear(); clientIds.clear(); childAsks.clear(); askIds.clear();
-    child = "none"; childModern = false; handshaking = false; fell = true;
+    child = "none"; childModern = false; childSubscription = undefined; handshaking = false; fell = true;
     move("sleeps");
     for (const waiter of initWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: initAnswer() });
     for (const waiter of discoverWaiters.splice(0)) client({ jsonrpc: "2.0", id: waiter, result: discoverResult ?? discoveryResult() });
