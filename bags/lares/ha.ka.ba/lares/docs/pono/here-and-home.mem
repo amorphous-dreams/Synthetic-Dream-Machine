@@ -1,0 +1,87 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/docs/pono/here-and-home`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = false
+role      = "the questions, findings and open tensions behind Here and Home and the path-root gradient; the law itself stands at api/pono/here-and-home"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme", "lar:///ha.ka.ba/lares/api/pono/here-and-home"]
+title     = "lar:///ha.ka.ba/lares/docs/pono/here-and-home"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/docs/pono/here-and-home"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! Here and Home ~ Reasons, Findings, Open Tensions
+
+The law stands at <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/here-and-home`>>. This page carries what asked for it, what got tried, and what still stays open.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/asked`>>
+
+!! What the Operator Asked, 2026-12-20
+
+* //"from inside a wiki & from the outside UX (w/ a worn face), what does the title `lar:///` semantically mean in the whole architectural pattern integrities? We should reserve that as a shadow tiddler in the plugin? (Allows customization)"//
+* //"Same question for `lar:///ha.ka.ba/` in every local-first context."//
+* //"We want to support any 'path root' but also 'fail gracefully on a gradient' with t1.t2.t3 as 'most well formed address pathroot'."//
+* Then: new and updated memes first, one more round of talk story poured into them, and no code or wikitext built on top until that round closes.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/names`>>
+
+!! Why Here and Home
+
+The first telling called the two pages the porch and the hearth. Both words already work in this house: the porch carries the public web front (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/pronaos`>>), and the hearth holds the vessel's identity on disk. The lanai names a body that reaches the house through its doors alone. `lar-uri` already said //here// for a blank, and the boot seed already said //home bearing// for the literal root, so the two pages take the words canon gave them.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/found`>>
+
+!! Found, 2026-12-20
+
+| tried |h answered |h
+| get, put and delete of `lar:///`, `lar://forge/` and a face's `<realm>:lar:///` on the live house, the writes dry | every one refuses `address-names-a-wiki` |
+| get of `lar:///ha.ka.ba`, with and without its slash, live | no tiddler, in the daemon, library and forge wikis alike |
+| the rooms beneath Home, live | daemon 12, forge 8, library 7, herm 7 |
+| a plug-in shadow titled `lar:///` whose text reads `<<lar>>`, on a bare engine | prints `lar:///`; a wiki's own page covers it; a delete brings it back |
+| `lar://forge/ha.ka.ba/` through the parser | refuses `empty-segment`; the same slash in a hostless title passes as a title of its own |
+| where the parser holds the three-term rule | one line, `readQualifiedLar` in `packages/lararium-mesh/src/realm-prefix.ts` |
+
+Untried: the page through the house's own doors, in the glass, and in a mirror on disk.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/tensions`>>
+
+!! Open Tensions
+
+# ''Who speaks at Here.'' One page greets its keeper, a visiting face and a waking mind. A cascade by reader could answer each apart, yet a page that changes by reader grows hard to trust and hard to quote.
+# ''What a lost address earns.'' A miss could land on Here with near matches, or answer a plain miss with a hint. A landing feels kind to a person and misleads a program that reads any page as success.
+# ''Where minting keeps three terms.'' Acts, capabilities and stream bearings lean on heading, angle and dynamic. A person's page may not need them.
+# ''The slip the old rule caught.'' `lar://kahu/elyncia/ha.ka.ba/x` puts a wiki where the root opens. The strict rule refused it; on the gradient it reads as a word root, so the hint must spot a three-term root standing further in and offer `lar://kahu@elyncia/ha.ka.ba/x`.
+# ''A title's other spelling.'' `lar:///config/two-term` rides the fragment from another wiki today. On the gradient it would ride the path, and addresses already written the old way would want reading too.
+# ''No file name follows from an empty path.'' A mirror on disk needs a name for Here, and a collision with a real page named the same way waits behind any easy choice.
+# ''Home customized.'' A shadow lets any wiki cover it. The law asks Home to take no side, and nothing yet holds a wiki to that.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/ideas`>>
+
+!! Ideas Held Loosely
+
+* Here as the first page a mind reads on waking.
+* Here as an honest clock: //as of my last sync//, and what this island cannot see.
+* Home as a compass rose: each root in the wiki drawn as a turn away from rest.
+* Home as a mirror between two islands, showing only where their rooms differ.
+* Home as a tended fire: rooms brighten with use and dim without it.
+* A corner for Eris at Here, which holds `-><-` and nothing else.
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gbeBfzHC3WP8_kCDp_NBEqsY7pA624TWtxkbXosdLjM`>>
+
+<<^ code=`&#x0004;` to=`?`>>

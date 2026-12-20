@@ -1,0 +1,126 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` from=`?` to=`lar:///ha.ka.ba/lares/api/pono/here-and-home`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+role      = "Here and Home: what the blank address and the home root mean in every local-first place, the page each may hold, and the gradient a path root reads on"
+tags      = ["lar:///ha.ka.ba/lares/api/pono/meme"]
+title     = "lar:///ha.ka.ba/lares/api/pono/here-and-home"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/lares/api/pono/here-and-home"
+```
+
+<<~ ahu slot=`#/head`>>
+
+! Here and Home
+
+Two addresses carry no content of their own, and every other address leans on them.
+
+```
+lar:///            Here   every part blank: the place the reader stands, whole
+lar:///ha.ka.ba    Home   the root at rest: the way a place faces before it turns
+```
+
+''Here'' works as a pointing word. The reader fills it, so one spelling names a different place for each reader. ''Home'' works as a direction. Its spelling never changes, and each island answers it with the rooms that island holds.
+
+''Maturity: draft.'' The meanings read from standing law. The pages and the gradient stand ruled or proposed, as each section says, and no code enacts them yet.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/here`>>
+
+!! Here ~ `lar:///`
+
+A blank part reads here (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/here`>>), and this address leaves every part blank.
+
+| the reader stands |h `lar:///` names |h
+| inside a wiki | that wiki |
+| at a shore, a face worn | the worn face's daemon wiki |
+| in one wiki, speaking of another | `lar://forge/` names the forge wiki's own Here |
+| speaking of a realm | `<realm>:lar:///` names the Here of that realm's default wiki |
+| offline | the same place, as of its last sync |
+| on two devices | one wiki held twice: two copies until they sync |
+
+''Proposed: Here holds a page.'' The plug-in ships it as a shadow tiddler titled `lar:///`. A wiki lays its own page over the shadow, and a delete brings the shadow back.
+
+* A read of the address alone answers the page. Beside `filter=` or `meme=true` the address still names the wiki whole.
+* A put or a delete of the address touches that one page and never the wiki.
+* The shadow's floor text reads `<<lar>>`, a page that prints its own title.
+* The page speaks for its place: who keeps it, what stands here, what this island last heard and when.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/home`>>
+
+!! Home ~ `lar:///ha.ka.ba`
+
+The literal root names the colorless center every bearing departs from (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/l-space#/the-colorless-center`>>). It carries no attitude of its own, so every path can seat in it.
+
+| the reader stands |h `lar:///ha.ka.ba` names |h
+| inside a wiki | the rest-point of that wiki's own addresses |
+| at a shore, a face worn | the rest-point of the worn face's daemon wiki |
+| in one wiki, speaking of another | `lar://forge/ha.ka.ba` names the forge wiki's |
+| offline | the same direction, over the rooms this copy holds |
+| on two devices | one direction, and perhaps different rooms until they sync |
+
+''Proposed: Home holds a page that reflects and never speaks.'' It computes from the titles that stand beneath it: the rooms this island holds now, and the other roots as turns away from rest. No hand writes an opinion there, since a hub that takes a side binds the wheel.
+
+`lar:///ha.ka.ba/` with its slash and `lar:///ha.ka.ba` name one page.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/gradient`>>
+
+!! The Root Reads on a Gradient
+
+Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail gracefully on a gradient' with t1.t2.t3 as 'most well formed address pathroot'."// ''Ruled; owed in code.'' Until it lands, the parser refuses every root but three terms.
+
+```memetic-wikitext
+<<scale name=`path-root` ranks=`bearing ~ three terms, heading · angle · dynamic -> partial ~ dotted, another count of terms -> word ~ one word, no dot -> unread ~ a blank term or a character outside the grammar`>>
+```
+
+| rung |h example |h a read |h the answer adds |h
+| bearing | `lar:///breach.watch.fires` | runs | nothing |
+| partial | `lar:///breach.fires/x` | runs | the root holds two terms, three read best |
+| word | `lar:///notes/x` | runs | the root holds one word, three read best |
+| unread | `lar:///a..b/x` | names no address | the nearest reading, offered and never taken |
+
+* A read matches the title exactly on every rung. A near match MAY follow a miss; it MUST NOT stand in for the answer.
+* A hint rides beside an answer and never blocks one.
+* The wiki keeps its place in the authority on every rung, so `lar://forge/notes/x` still names the forge wiki.
+* Any number of segments MAY follow the root.
+
+''Reading bends; minting stands.'' Proposed: a door that names a new act, a capability or a stream's bearing keeps the three-term rule, since others steer by that name. A page a person writes takes any root.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/law`>>
+
+!! Law
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+* A blank part MUST read as here, filled by the place the reader stands, and MUST NOT borrow a place from the writer.
+* Two islands MUST NOT treat one spelling of Here as one place; an address that crosses names its wiki (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#/crossings`>>).
+* Home MUST carry no attitude: whatever stands at that page reflects what the island holds.
+* A page at Here or Home MUST NOT change what any address means. The pages show, and the one parser decides.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/here-and-home`>> ~ the reasons, the findings and the open questions
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri`>> ~ the address itself
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/l-space`>> ~ the center Home names
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/causal-islands`>> ~ why no island speaks for another's now
+<<~ loulou uri=`lar:///ha.ka.ba/lares/api/filters#/address`>> ~ the wikitext that prints and sorts addresses
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;uihNxd_rYo52twNdvqBl8ZcXJO3D73ki0ASg3Q-1Wuo`>>
+
+<<^ code=`&#x0004;` to=`?`>>
