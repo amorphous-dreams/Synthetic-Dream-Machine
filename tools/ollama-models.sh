@@ -22,7 +22,7 @@ if ! ollama list >/dev/null 2>&1; then
 fi
 
 for model in "${MODELS[@]}"; do
-  if ollama list | awk 'NR > 1 {print $1}' | grep -qx "$model"; then
+  if ollama list | awk 'NR > 1 {print $1}' | grep -x "$model" >/dev/null; then
     log "Already pulled: $model"
   else
     log "Pulling: $model"

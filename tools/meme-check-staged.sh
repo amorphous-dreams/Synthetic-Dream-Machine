@@ -47,7 +47,7 @@ if [ "$CODE" -eq 0 ]; then
   echo "[meme-check-staged] ${#STAGED[@]} staged carrier(s) canonical"
   exit 0
 fi
-if ! printf '%s\n' "$OUT" | grep -Eq '^(would normalize|flagged): '; then
+if ! grep -Eq '^(would normalize|flagged): ' <<<"$OUT"; then
   printf '[meme-check-staged] REFUSED — CLI check failed at %s:\n%s\n' "$LARES" "$OUT" >&2
   exit 1
 fi
