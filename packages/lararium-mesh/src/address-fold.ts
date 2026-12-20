@@ -146,9 +146,8 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // lit face answers through the standing visit, a dark one refuses, and the house's own check of that seat stands at the door.
   const seatKnown = who !== null && ctx.visits !== undefined && (ctx.faces?.[who] !== undefined || ctx.visits.lit[who] !== undefined || ctx.visits.dark.includes(who));
   const seat = seatKnown ? who : null;
-  if (seat === null && who !== null && ctx.visits !== undefined && book.spaceOf(`${owner === null ? "" : `${owner}:`}${who}@${slug}`) === null) {
-    return { refusal: { reason: "address-who-unknown", detail: `title=${said} names the seat ${who}, and this house holds no face of that pet name (a who names a face's seat, and a typing slip mints none); drop ${who}@, or name a face this house holds` } };
-  }
+  const unknownSeat: AddressFold = { refusal: { reason: "address-who-unknown", detail: `title=${said} names the seat ${who}, and this house holds no face of that pet name (a who names a face's seat, and a typing slip mints none); drop ${who}@, or name a face this house holds` } };
+  if (seat === null && who !== null && slug !== null && ctx.visits !== undefined && book.spaceOf(`${owner === null ? "" : `${owner}:`}${who}@${slug}`) === null) return unknownSeat;
   // A face named by the prefix (its realm) or by who@ (its seat); the worn face folds away, so its own name beside the other reads as none.
   const face = seat ?? owner;
   const own = face !== null && ctx.faces?.[face] !== undefined;
@@ -190,8 +189,9 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     return { refusal: { reason: "address-target-crossed", detail: `title=${said} names the caller's own face ${face}, and the call named target=${String(askedTarget)}, another face; drop target=, or name that face`, cure: { title: said } } };
   }
   if (slug === null) {
+    if (who !== null && seat === null) return unknownSeat;
     if (owner === null) {
-      if (!whole) return { params: { ...params } };
+      if (!whole) return { params: { ...params, title: hostless } };
       return wholeOrFragment(params, said, params["recipe"], fragment, ctx.whole === true);
     }
     const faceSpace = ctx.faces?.[owner];

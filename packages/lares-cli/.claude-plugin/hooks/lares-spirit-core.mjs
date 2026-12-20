@@ -14,7 +14,7 @@
  * Every part here reads text in, text out, so a test drives it with no vessel; every hook exits 0 on any fault, and none
  * ever blocks a compaction.
  */
-import { mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { envValue, hookHouseRoot, surfaceText } from "./lares-house-root.mjs";
@@ -189,12 +189,14 @@ export function parseAnswer(stdout) {
 export async function settle(read, budgetMs) {
   if (!read) return null;
   let timer;
+  // clockless: S — the harness kills a hook at its own bound; a read past the budget answers nothing and its words stay owed.
   const closed = new Promise((resolve) => { timer = setTimeout(() => resolve(null), budgetMs); });
   const result = await Promise.race([read.done, closed]);
   clearTimeout(timer);
   if (result !== null) return result;
   try { read.kill(); } catch { /* the read already left */ }
   let grace;
+  // clockless: S — a signalled child gets its leave inside the harness's bound; its close ends the wait sooner.
   await Promise.race([read.done, new Promise((resolve) => { grace = setTimeout(resolve, TERM_GRACE_MS + 250); })]);
   clearTimeout(grace);
   return null;
@@ -399,18 +401,31 @@ export function readState(path) {
   } catch { return none; }
 }
 
-/** Hold a counter's lock for one read-modify-write: a directory made atomically, waited on briefly, broken past a stale age. */
+/** Whether a holder's process still runs (a process another user owns runs too). */
+function holderLives(pid) {
+  try { process.kill(pid, 0); return true; } catch (e) { return e?.code === "EPERM"; }
+}
+
+/**
+ * HOLD A COUNTER FOR ONE READ-MODIFY-WRITE. The hold lands whole with its holder's pid (a link, so no reader meets it empty), and
+ * ends by an event alone: its holder lets go, or its holder's process left. No age breaks it and no count of looks writes past it.
+ * A left hold comes off under a hold of its own, reread there, so two waiters never take a third's fresh one.
+ */
 function withLock(path, act) {
-  const lock = `${path}.lock`;
+  const hold = `${path}.hold`, mine = `${hold}.${process.pid}`;
   const nap = new Int32Array(new SharedArrayBuffer(4));
-  for (let i = 0; i < 100; i++) {
-    try { mkdirSync(dirname(path), { recursive: true }); mkdirSync(lock); break; }
-    catch {
-      try { if (Date.now() - statSync(lock).mtimeMs > 5_000) rmdirSync(lock); } catch { /* the holder let it go */ }
-      Atomics.wait(nap, 0, 0, 10);
+  const holderOf = () => { try { return Number(readFileSync(hold, "utf8")); } catch { return null; } };
+  const left = (pid) => Number.isSafeInteger(pid) && pid > 0 && !holderLives(pid);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(mine, String(process.pid));
+  try {
+    for (;;) {
+      try { linkSync(mine, hold); break; } catch (e) { if (e?.code !== "EEXIST") throw e; }
+      if (left(holderOf())) withLock(hold, () => { if (left(holderOf())) rmSync(hold, { force: true }); });
+      else Atomics.wait(nap, 0, 0, 10);
     }
-  }
-  try { return act(); } finally { try { rmdirSync(lock); } catch { /* already gone */ } }
+    try { return act(); } finally { rmSync(hold, { force: true }); }
+  } finally { rmSync(mine, { force: true }); }
 }
 
 /** Read-modify-write one counter under its lock, so two hooks of one session never clobber each other's keys. Answers the state written. */

@@ -117,8 +117,11 @@ export function readQualifiedLar(word: string | null | undefined): QualifiedRead
       if (grant === null && !HANDLE_WORD.test(who)) return { ok: false, refusal: "who-malformed" };
     }
     if (space.includes(".")) return { ok: false, refusal: "dotted-slug" };
-    if (!WIKI_WORD.test(space)) return { ok: false, refusal: "slug-malformed" };
-    slug = space;
+    // A seat may stand with its wiki blank (`lar://<who>@/…`): that face's own daemon wiki. A session speaker names its host.
+    if (space !== "" || who === null || grant !== null) {
+      if (!WIKI_WORD.test(space)) return { ok: false, refusal: "slug-malformed" };
+      slug = space;
+    }
   }
   const afterAuthority = rest.slice(slash + 1);
   const hash = afterAuthority.indexOf("#");
@@ -149,7 +152,7 @@ export const qualifiedLarOf = (word: string | null | undefined): QualifiedLar | 
 /** Write a qualified URI back from its parts: the prefix where an owner stands, then the inner URI. */
 export function qualifiedLarText(parts: Pick<QualifiedLar, "owner" | "who" | "slug" | "path" | "fragment"> & Partial<Pick<QualifiedLar, "grant" | "pin">>): string {
   const userinfo = parts.who === null ? "" : `${parts.who}${parts.grant == null ? "" : `:${parts.grant}`}@`;
-  const authority = parts.slug === null ? "" : `${userinfo}${parts.slug}`;
+  const authority = `${userinfo}${parts.slug ?? ""}`;
   const inner = `${SCHEME}${authority}/${parts.path}${parts.pin == null ? "" : `@${parts.pin}`}${parts.fragment === null ? "" : `#${parts.fragment}`}`;
   return parts.owner === null ? inner : `${parts.owner}:${inner}`;
 }
@@ -188,7 +191,7 @@ export function carriedRef(ref: string, from: Standpoint, to: Standpoint): strin
   const leavesRealm = from.realm !== null && from.realm !== to.realm;
   const leavesWiki = leavesRealm || (from.wiki !== null && from.wiki !== to.wiki);
   if (!leavesWiki) return ref;
-  if (lar.slug === null && from.wiki === null) return ref; // no wiki to name: the reference rides as written
+  if (lar.slug === null && (from.wiki === null || lar.who !== null)) return ref; // no wiki to name, or a seat's own: the reference rides as written
   return qualifiedLarText({ ...lar, slug: lar.slug ?? from.wiki, owner: leavesRealm ? from.realm : null });
 }
 

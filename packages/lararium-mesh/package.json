@@ -1619,6 +1619,10 @@
     "./ws-dial-socket-door": {
       "import": "./dist/ws-dial-socket-door.js",
       "types": "./dist/ws-dial-socket-door.d.ts"
+    },
+    "./house-wait": {
+      "import": "./dist/house-wait.js",
+      "types": "./dist/house-wait.d.ts"
     }
   },
   "main": "./dist/index.js",

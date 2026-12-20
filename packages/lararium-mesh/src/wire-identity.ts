@@ -127,16 +127,16 @@ const ACTOR_HEX = 32;
  * engine's `changeAt` lands it: beside whatever landed after them, so a concurrent value stays a conflict, under the
  * isolation form of `actor` (the engine's prefix and counter ahead of it). Answers the heads of the change `at` made.
  */
-export function changeUnderActor<T>(handle: ActorWritable<T>, actor: string, change: (doc: T) => void, at?: readonly string[]): readonly string[] | undefined {
+export function changeUnderActor<T>(handle: ActorWritable<T>, actor: string, change: (doc: T) => void, at?: readonly string[], message?: string): readonly string[] | undefined {
   let madeAt: readonly string[] | undefined;
   handle.update((doc) => {
     const fork = A.clone(doc, { actor });
     let written: A.Doc<T>;
     if (at !== undefined) {
-      const made = A.changeAt(fork, at as A.Heads, change as A.ChangeFn<T>);
+      const made = A.changeAt(fork, at as A.Heads, { ...(message !== undefined ? { message } : {}) }, change as A.ChangeFn<T>);
       written = made.newDoc;
       if (made.newHeads) madeAt = Object.freeze([...made.newHeads]);
-    } else written = A.change(fork, change as A.ChangeFn<T>);
+    } else written = A.change(fork, { ...(message !== undefined ? { message } : {}) }, change as A.ChangeFn<T>);
     // The change crosses back onto the standing document, which keeps the actor it held. Nothing of the fork may stand in
     // it: each object an engine document builds holds that document's whole memory, so the fork frees here.
     const [stood] = A.applyChanges(doc, A.getChanges(doc, written));

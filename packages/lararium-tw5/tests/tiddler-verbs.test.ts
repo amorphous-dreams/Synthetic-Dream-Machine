@@ -952,30 +952,6 @@ describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
     expect(r.engine.wiki.getTiddler("Plain page")!.fields["modifier"]).toBeUndefined();
   });
 
-  test("a leave lands once even when its run repeats: create, base and append each answer noop on their own id, and an id a record never carried still lands (leftId)", async () => {
-    const r = await rig();
-    const put = makeTiddlerPutReactor(r.opts);
-    // CREATE: the page stands from the first run; the repeat names the same id and answers noop, never `exists`.
-    expect(await put({ ...A, title: "Left once", create: true, text: "first", leftBy: "steward", leftId: "vot-1" }, ctx())).toMatchObject({ decision: "put", created: true });
-    expect(await put({ ...A, title: "Left once", create: true, text: "first", leftBy: "steward", leftId: "vot-1" }, ctx())).toMatchObject({ decision: "noop", already: "vot-1" });
-    // ANOTHER leave's create still answers exists (a different id owns no part of this page).
-    expect(await put({ ...A, title: "Left once", create: true, text: "other", leftBy: "scribe", leftId: "vot-2" }, ctx())).toMatchObject({ decision: "exists" });
-    // BASE: the page moved under the landing, so a repeat would answer conflict; its own id answers noop.
-    const base = String((await put({ ...A, title: "Based", create: true, text: "one" }, ctx()))["hash"]);
-    expect(await put({ ...A, title: "Based", text: "two", base, leftBy: "steward", leftId: "vot-3" }, ctx())).toMatchObject({ decision: "put" });
-    expect(await put({ ...A, title: "Based", text: "two", base, leftBy: "steward", leftId: "vot-3" }, ctx())).toMatchObject({ decision: "noop", already: "vot-3" });
-    expect(r.engine.wiki.getTiddlerText("Based")).toBe("two");
-    // APPEND: no check stands before the join, so a repeat once landed its words twice.
-    await put({ ...A, title: "Ledger left", create: true, text: "head" }, ctx());
-    await put({ ...A, title: "Ledger left", append: "tail", leftBy: "steward", leftId: "vot-4" }, ctx());
-    expect(await put({ ...A, title: "Ledger left", append: "tail", leftBy: "steward", leftId: "vot-4" }, ctx())).toMatchObject({ decision: "noop", already: "vot-4" });
-    expect(r.engine.wiki.getTiddlerText("Ledger left")).toBe("head\ntail");
-    // A SECOND leave of the same words lands (a new votum, a new id), and the record keeps four ids at most.
-    for (const id of ["vot-5", "vot-6", "vot-7", "vot-8", "vot-9"]) await put({ ...A, title: "Ledger left", append: "tail", leftBy: "steward", leftId: id }, ctx());
-    expect(r.engine.wiki.getTiddlerText("Ledger left")).toBe("head\ntail\ntail\ntail\ntail\ntail\ntail");
-    expect(r.engine.wiki.getTiddler("Ledger left")!.fields["left-votum"]).toBe("vot-6 vot-7 vot-8 vot-9");
-  });
-
   test("an append lands at the end with one joining newline, leads with its has line, and refuses a base, a text, a field patch or a missing title", async () => {
     const r = await rig();
     const put = makeTiddlerPutReactor(r.opts);

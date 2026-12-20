@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { waitForHouse } from "../packages/lararium-mesh/src/house-wait.ts";
+import { restOnDoor } from "./house-door-rest.mjs";
 // The forge's hands: read the asks on its one shore, cut benches from the forge realm's mirror, start the caps, reap, and answer by records.
 import { wikiTitle } from "../packages/lararium-mesh/src/wiki-title.ts";
 import { execFile, fork } from "node:child_process";
@@ -484,31 +486,20 @@ async function probeOnce(probes, signal) {
   return bodies ? { ok: true, bodies } : { ok: true };
 }
 
-// THE DOOR RIDES THROUGH THE VESSEL'S RESTART (forge.outlives.the-raise): a raise that recreates the vessel leaves its socket gone
-// for the span of its boot, and a wake read in that span once refused `forge-relation-broken` ("no lares daemon at …sock") while
-// the vessel came up. A wake whose door reads broken now dials the socket again, paced, for a counted number of dials, and
-// names the wait on its receipt: returned, it reads the house again and starts; never returned, it refuses, the dials named.
-// The count ends the wait; the pace only spaces the dials, so no clock reading decides.
-/** How many paced dials a wake spends on the vessel's socket before it refuses (a vessel boot answers well inside them). */
-export const DOOR_RETURN_DIALS = 90;
-/** The pause between two dials. */
-export const DOOR_RETURN_PACE_MS = 2_000;
-const pause = (ms, signal) => new Promise((resolve) => {
-  // clockless: P — the pause spaces two dials of the socket; the counted dials, never the clock, end the wait.
-  const t = setTimeout(resolve, ms);
-  signal?.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });
-});
-/** Dial the door's socket until it answers or the dials run out: `{ returned, dials, waitedMs }`, where `waitedMs` names the paced
- * span (pauses taken × pace), never a clock reading. The asker's leaving (`signal`) ends the wait unreturned. */
-export async function waitDoorReturn({ alive = socketAnswers, dials = DOOR_RETURN_DIALS, pace = DOOR_RETURN_PACE_MS, sleep = pause, signal = undefined } = {}) {
-  let pauses = 0;
-  const answer = (returned, dialed) => ({ returned, dials: dialed, waitedMs: pauses * pace });
-  for (let dialed = 1; ; dialed++) {
-    if (signal?.aborted) return answer(false, dialed - 1);
-    if (await alive().catch(() => false)) return answer(true, dialed);
-    if (dialed >= dials) return answer(false, dialed);
-    await sleep(pace, signal); pauses++;
-  }
+// clockless: P — this pause paces non-door forge work; its caller decides when to continue.
+const pause = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+/** A socket event wakes the dial; a caller's signal can end the wait. */
+export async function waitDoorReturn({ alive = socketAnswers, pace = 1000, sleep, signal, now = () => performance.now() } = {}) {
+  let dials = 0;
+  // The clock annotates the receipt; it never decides the wait.
+  const started = now();
+  const returned = await waitForHouse({
+    signal,
+    probe: async () => { dials++; return await alive().catch(() => false) ? { ready: true, value: true } : { ready: false }; },
+    // clockless: P — this fallback paces the socket probe; the socket or caller decides.
+    rest: async () => { await (sleep ? sleep(pace, signal) : restOnDoor(pace)); },
+  });
+  return { returned: returned === true, dials, waitedMs: Math.max(0, now() - started) };
 }
 /**
  * A probe that rides the door through a restart: where `probe` reads the door broken, it waits for the socket's return
@@ -522,8 +513,8 @@ export function rideDoor(probe = readiness, { wait = waitDoorReturn, say = (line
     const waited = await wait({ signal });
     const doorWait = { ...waited, seconds: Math.round(waited.waitedMs / 1000) };
     if (!waited.returned) {
-      say(`the door never returned in ${doorWait.seconds}s; the wake refuses`);
-      return { ...ready, doorWait, message: `${ready.message} The wake waited ${doorWait.seconds}s for the vessel's socket to return, and it never did.` };
+      say(`the caller stopped waiting for the door`);
+      return { ...ready, doorWait, message: `${ready.message} The caller stopped waiting for the vessel's socket to return.` };
     }
     say(`the door returned after ${doorWait.seconds}s; the wake reads the house again`);
     const again = await probe(probes, signal);
@@ -711,10 +702,14 @@ export const silentFields = (code, signal, words = "", log = null) => ({
 /**
  * A REFUSAL'S RESIDUE BURNS AT THE NEXT ANSWER (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a refused answer lays
  * `refused` and `why` on the stream; the asker's re-arm reads them as its `prior` and leaves them. KAIROS: the next breath
- * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. Pure.
+ * answer on that stream that moves it on (`om`, `hum`) unsets them in the same put, unless that answer names its own. The launcher's om
+ * lays the stream's `wires` before the body starts, so every answer that leaves no body there (`refused`, `hum`) takes them up. Pure.
  */
 export const BREATH_RESIDUE = ["refused", "why"];
-export const residueUnset = (fields) => (fields?.breath === "om" || fields?.breath === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : []);
+export const residueUnset = (fields) => [
+  ...(fields?.breath === "om" || fields?.breath === "hum" ? BREATH_RESIDUE.filter((key) => !Object.hasOwn(fields, key)) : []),
+  ...(fields?.breath === "refused" || fields?.breath === "hum" ? ["wires"] : []),
+];
 /** The `lares put` args one breath answer takes: its fields, and the residue it burns. Pure. */
 export const answerPutArgs = (title, recipe, fields) => {
   const unset = residueUnset(fields);

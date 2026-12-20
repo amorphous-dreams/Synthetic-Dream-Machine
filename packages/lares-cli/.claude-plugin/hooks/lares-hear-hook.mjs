@@ -17,11 +17,12 @@
  * json=true`, or LARES_BIN's script); any fault leaves the hook silent and exits 0: hearing never stops a tool call.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contextAnswer, eventOf, hostOf, noticeAnswer, sessionOf } from "./lares-host-core.mjs";
 import { hearOnce, pendingLine, saidOf, summonedOf } from "./lares-hear-core.mjs";
-import { hookInput, liveArmWake, summonedEnv } from "./lares-spirit-core.mjs";
+import { armTranscriptOf, briefOf, lateArmWake } from "./lares-arm-core.mjs";
+import { armWakePath, hookInput, liveArmWake, summonedEnv, writeArmWake } from "./lares-spirit-core.mjs";
 
 /** One door call's ceiling; the item's timeout (20 s) holds the reads, the write and the ewer's pour. */
 const DOOR_MS = 6_000;
@@ -57,6 +58,14 @@ async function ewerPour(session, env = process.env) {
   } catch { return null; }
 }
 
+/** An arm's brief off its own transcript: the first user message, inside the transcript's head. */
+function armBriefOf(input) {
+  const path = armTranscriptOf(input);
+  if (path === null || !existsSync(path)) return null;
+  const fd = openSync(path, "r");
+  try { const head = Buffer.alloc(1024 * 1024); return briefOf(head.toString("utf8", 0, readSync(fd, head, 0, head.length, 0))); } finally { closeSync(fd); }
+}
+
 /** One run: the answer line to print, or null for silence. `deps` lets a test hand its own doors and ewer. */
 export async function hear(input, env, argv, deps = { doors: liveDoors, ewer: ewerPour }) {
   const at = summonedOf(env);
@@ -81,6 +90,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     let raw = "";
     try { raw = readFileSync(0, "utf8"); } catch { /* no input */ }
     const input = hookInput(raw);
+    try { lateArmWake(input, { stands: (id) => existsSync(armWakePath(id) ?? ""), brief: () => armBriefOf(input), lay: (id, word) => writeArmWake(armWakePath(id), word) }); } catch { /* an arm no record names hears nothing */ }
     // An arm's tool call (its input names `agent_id`) hears the stream its start recorded, never its parent's.
     const line = await hear(input, summonedEnv(input, process.env, liveArmWake()), process.argv);
     if (line !== null) process.stdout.write(`${line}\n`);

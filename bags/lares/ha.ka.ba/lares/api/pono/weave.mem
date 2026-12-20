@@ -82,9 +82,9 @@ A stream BREATHES: its life runs as a sequence of breaths, never phases: one ''o
 
 Four verbs, one intent each, the weave's own grammar:
 
-* ''om'' ~ the first full breath: a stream starts and reads its pet's record whole, trues its bearing (`bearing=`), reads this weave, and hears the cloth through its comms via TiddlyWiki (#/hearing). A pet with no shrine yet founds on its first om. A stream oms only itself: om reads its own pet's record and never launches.
-* ''ah'' ~ each breath between: one utterance at a named aperture (pulse claims, beat reports, measure findings, arc lessons, theme rulings) landing on the pet's own record. ''ah twines'': every live stream under one pet lands on the one pet record, so concurrent streams (several CLI sessions of one familiar, a forge body beside them) weave through it. Streams key on pet plus bearing, never a count.
-* ''hum'' ~ a stream persists back into the Spirit and rests: it ends, and its carry lands on its own record. A body's exit and a context compaction both hum: the carry rides the wiki, never a lossy hand-off summary, and the next stream oms and reads it first. One door hears every end (lar:///face.spirit.folds): `lares spirit hum <pet> bearing=<ha.ka.ba>` lands a body's return off stdin, `end=compaction` a compaction's carry, and a bare hum rests the record whole.
+* ''om'' ~ the first full breath, said by whoever brings the intent: it opens the stream on its bearing (`bearing=`), lays the wires it hears by (#/hearing), and hands the waking mind its card, the pet's record and this weave with it. The house says it for a mind it wakes (a launcher, a session's hook), and that mind owes none; a mind nobody launched brings its own intent and says its own. A pet with no shrine yet founds on its first om. Om never launches, and a card read again takes `mu=pentacle`, landing nothing.
+* ''ah'' ~ each breath between; a stream's first one, landed with its first real step and never as a greeting, shows that a mind woke (the om shows only that the house opened the door). One utterance at a named aperture (pulse claims, beat reports, measure findings, arc lessons, theme rulings) landing on the pet's own record. ''ah twines'': every live stream under one pet lands on the one pet record, so concurrent streams (several CLI sessions of one familiar, a forge body beside them) weave through it. Streams key on pet plus bearing, never a count.
+* ''hum'' ~ a stream persists back into the Spirit and rests: it ends, and its carry lands on its own record. A body's exit and a context compaction both hum: the carry rides the wiki, never a lossy hand-off summary, and the next stream's om hands it over first. One door hears every end (lar:///face.spirit.folds): `lares spirit hum <pet> bearing=<ha.ka.ba>` lands a body's return off stdin, `end=compaction` a compaction's carry, and a bare hum rests the record whole.
 * ''msg'' ~ the one crossing verb: anything that passes from one stream to another, of the same pet or any other, rides `lares msg to=<pet>`, a return to whoever woke a stream among them. A wake crosses the same way: a msg naming the pin of the pet's shrine head (`lares msg to=<pet> shrine=<uri>@<hash> bearing=<ha.ka.ba>`, the launch keys beside it) wakes a body for that pet against the pin. msg never folds into ah.
 
 `span=` mirrors `aperture=`: aperture names the scale a call takes in; span names the scale an utterance speaks at (pulse · beat · measure · arc · theme), on an ah; a msg carries the turn's own gauges instead (engine.msg.lands).
@@ -141,6 +141,6 @@ Operator, 2026-12-03, after a night of quiet lies (a canon follow that reported 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YS3gOnF1AAsJn71MVqT-3w3yRHVYWevNL1mpYzU1NXE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ZhERsNjGRMyCXpwQ3IyYBQDiIXtODd0dhfJh2K-J1O8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

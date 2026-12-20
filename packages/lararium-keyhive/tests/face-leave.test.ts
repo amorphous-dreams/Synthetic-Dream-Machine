@@ -29,6 +29,8 @@ import { crossLeave, faceLeaveEffect, leaveAct, restLeave } from "../src/face-le
 import { taggedAdmission } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 const BAG = "lar:///ha.ka.ba/wikis/daemon/working";
+/** The marks a fake store's changes carry (a change's own message), kept beside the `landed` map it stands for. */
+const marksOf = new WeakMap<object, Set<string>>();
 const signer = async (n: number) => ({ key: await ed25519VerifyingKeyFromSeed(new Uint8Array(32).fill(n)), sign: ed25519SignerFromSeed(new Uint8Array(32).fill(n)) });
 const plane = (from?: LarDoc) => {
   const doc = (from === undefined ? { tiddlers: {} } : JSON.parse(JSON.stringify(from))) as LarDoc;
@@ -85,28 +87,30 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
       standing: () => "stands", effects, log: (line) => refusals.push(line),
       runDeclaredEffect: async (verb, args, at) => {
         const paid = await admitShoreVotum(face.group, verb, args as Record<string, unknown>, at.agent, async () => ({ ok: false, reason: "no-grant" }), (bag) => (hooks.holds !== undefined ? hooks.holds(bag) : Promise.resolve(bag === BAG || bag.endsWith("/personal"))), roster);
-        // The put law the door verb keeps, as the daemon wires it: the door names the votum (`leftId`, any caller's dropped) and the landed record
-        // carries it in the same write; a run that meets its own id answers noop. Create-only answers `exists`, a base that moved answers
+        // The put law the door verb keeps, as the daemon wires it: the door names the votum (`leftId`, any caller's dropped) and the landed change
+        // carries it as its own message; a run that meets its own id answers noop. Create-only answers `exists`, a base that moved answers
         // `conflict`, an append joins the standing text, else the record lands.
         const { leftId: _dropped, ...rest } = paid;
         const leave = typeof rest["leftBy"] === "string" ? { ...rest, leftId: at.intentId } : rest;
         const title = String(leave["title"]);
         const have = landed.get(title);
-        // The delete law the door verb keeps: an absent page answers absent, a base that moved answers conflict naming the page's hash, else the page leaves.
+        const marks = marksOf.get(landed) ?? marksOf.set(landed, new Set()).get(landed)!;
+        const mark = typeof leave["leftId"] === "string" ? `votum:${leave["leftId"]}` : null;
+        // The delete law the door verb keeps: an absent page answers absent, a left delete whose base moved lands at the heads it read (the kāpae rises over the newer words), else the page leaves.
         if (verb === "tiddler-delete") {
           if (have === undefined) return { decision: "absent", tombstoned: [] };
-          if (typeof leave["base"] === "string" && leave["base"] !== have["text"]) return { decision: "conflict", tombstoned: [], hash: String(have["text"]) };
+          if (mark !== null && marks.has(mark)) return { decision: "absent", tombstoned: [] };
           landed.delete(title);
+          if (mark !== null) marks.add(mark);
           counts.set(`delete ${title}`, (counts.get(`delete ${title}`) ?? 0) + 1);
           return { decision: "removed", tombstoned: [title] };
         }
-        const ids = ((have?.["left-votum"] as string | undefined) ?? "").split(" ").filter((id) => id !== "");
-        if (typeof leave["leftId"] === "string" && ids.includes(leave["leftId"])) return { decision: "noop" };
+        if (mark !== null && marks.has(mark)) return { decision: "noop" };
         if (leave["create"] === true && have !== undefined) return { decision: "exists" };
         if (typeof leave["base"] === "string" && have !== undefined && leave["base"] !== have["text"]) return { decision: "conflict" };
         const text = typeof leave["append"] === "string" ? [have?.["text"], leave["append"]].filter((w) => typeof w === "string").join("\n") : (leave["fields"] as Record<string, unknown> | undefined)?.["text"];
-        landed.set(title, { ...(have ?? {}), ...(leave["fields"] as Record<string, unknown>), ...(text !== undefined ? { text } : {}), ...(typeof leave["leftBy"] === "string" ? { modifier: leave["leftBy"] } : {}),
-          ...(typeof leave["leftId"] === "string" ? { "left-votum": [...ids, leave["leftId"]].slice(-4).join(" ") } : {}) });
+        landed.set(title, { ...(have ?? {}), ...(leave["fields"] as Record<string, unknown>), ...(text !== undefined ? { text } : {}), ...(typeof leave["leftBy"] === "string" ? { modifier: leave["leftBy"] } : {}), });
+        if (mark !== null) marks.add(mark);
         counts.set(title, (counts.get(title) ?? 0) + 1);
         hooks.afterLand?.();
         return { decision: "put" };
@@ -387,13 +391,15 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     const counts = new Map<string, number>();
     let planes = { s: plane(), r: plane() };
     const gone = { title: "Left note", leftBy: "steward" };
-    // THE LIT ROAD: a base the page still carries removes it; a base it moved past refuses by name and removes nothing.
+    // THE LIT ROAD: a base the page still carries removes it; a base it moved past lands as well, the newer words resting beneath the kāpae.
     const lit = island({ s, r }, planes, landed, new Set(), counts);
     lit.light(s, planes.s); lit.light(r, planes.r);
     const cross = (args: Record<string, unknown>, act: string) => crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r",
       { vowerGroup: "face-s", bag: BAG, args, act, verb: "tiddler-delete" });
-    expect(await cross({ ...gone, base: "v0" }, "leave#engineer#stale")).toMatchObject({ status: "refused", detail: expect.stringMatching(/delete-conflict.*v1/) });
-    expect(landed.has("Left note"), "a moved base removes nothing").toBe(true);
+    expect(await cross({ ...gone, base: "v0" }, "leave#engineer#stale")).toMatchObject({ status: "landed" });
+    expect(landed.has("Left note"), "a moved base lands: the kāpae rises over the newer words").toBe(false);
+    landed.set("Left note", { title: "Left note", text: "v1" });
+    counts.clear();
     expect(await cross({ ...gone, base: "v1" }, "leave#engineer#fresh")).toMatchObject({ status: "landed" });
     expect(landed.has("Left note")).toBe(false);
     // A REPEAT of the same votum lands nothing again, even where the page stands once more.

@@ -16,7 +16,7 @@ function fixture(files, extra = []) {
       mkdirSync(join(root, rel, ".."), { recursive: true });
       writeFileSync(join(root, rel), body);
     }
-    return spawnSync(process.execPath, [cli, "--root", root, "--ceilings", "version=0,clock-decides=0,narration=0,old-shape=0,retired-test=0,upgrade-delete=0,canon-history=0,canon-dated-history=0,canon-dated-meta=0,canon-narration=0", "--no-exceptions", ...extra], { encoding: "utf8" });
+    return spawnSync(process.execPath, [cli, "--root", root, "--ceilings", "version=0,clock-decides=0,clock-age=0,clock-count=0,clock-bound=0,narration=0,old-shape=0,retired-test=0,upgrade-delete=0,canon-history=0,canon-dated-history=0,canon-dated-meta=0,canon-narration=0", "--no-exceptions", ...extra], { encoding: "utf8" });
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 const one = (body) => fixture({ "packages/example/src/a.ts": body });
@@ -352,4 +352,23 @@ test("E12 clock-timer: an unmarked timer reds, a marked one counts, the ceiling 
     const at = run(1); assert.equal(at.status, 0); assert.doesNotMatch(at.stdout, /Lower CEILINGS/);
     const under = run(2); assert.equal(under.status, 0); assert.match(under.stdout, /Lower CEILINGS in tools\/evergreen-boundary\.mjs.*clock-timer/);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("E13 the clocks a compare of Date.now never shows: an age that chooses, a deadline dressed as a count, a bound on a call", () => {
+  const rules = (body) => scanText("a.ts", body).map((f) => f.rule);
+  for (const age of ["if (stat.mtimeMs < cutoff) rm(path);", "if (performance.now() - t0 > 5000) give();", "const win = all.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];"]) assert.deepEqual(rules(age), ["clock-age"], age);
+  for (const free of ["const spent = performance.now() - t0;", "const at = files.map((f) => f.mtimeMs);", "if (a.mtimeMs === b.mtimeMs) same();"]) assert.deepEqual(rules(free), [], free);
+  // The mark vouches for the timer alone: the loop that gives up still reads.
+  const counted = "for (let look = 1; look <= LOOKS; look++) {\n  if (await up()) return true;\n  // clockless: P \u2014 the count decides.\n  await sleep(PACE);\n}\nreturn false;";
+  assert.deepEqual(rules(counted), ["clock-count"]);
+  assert.deepEqual(rules("for (let i = 0; i < n; i++) {\n  act(i);\n}\nawait sleep(PACE);"), [], "a pause past the loop's own braces");
+  assert.deepEqual(rules("for (;;) {\n  if (await up()) return true;\n  await sleep(PACE);\n}"), [], "a loop only its event ends");
+  for (const bound of ["spawnSync('lares', argv, { timeout: 30000 });", "run(argv, { timeout: BOUND_MS });", "await delay(5000);"]) assert.deepEqual(rules(bound), ["clock-bound"], bound);
+  for (const open of ["await page.waitForFunction(fn, null, { timeout: 0 });", "interface Opts { timeout: number }"]) assert.deepEqual(rules(open), [], open);
+  const red = one(counted); assert.equal(red.status, 1); assert.match(red.stdout, /clock-count +packages\/example\/src\/a\.ts:1/);
+});
+
+test("E14 the hooks that run beside every mind stand in the corpus", () => {
+  const r = fixture({ "packages/example/.claude-plugin/hooks/a.mjs": "if (Date.now() - held > 5000) take();" });
+  assert.equal(r.status, 1, r.stdout + r.stderr); assert.match(r.stdout, /clock-decides +packages\/example\/\.claude-plugin\/hooks\/a\.mjs:1/);
 });

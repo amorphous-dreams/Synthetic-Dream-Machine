@@ -62,6 +62,7 @@ export function spawnRead(command, argv, input = null) {
     if (!child?.pid) return;
     const pid = child.pid;
     try { process.kill(-pid, "SIGTERM"); } catch { /* The process already left. */ }
+    // clockless: S — a child that ignores TERM leaves by KILL before the harness's own bound ends the hook.
     const hard = setTimeout(() => { try { process.kill(-pid, "SIGKILL"); } catch { /* The group already left. */ } }, TERM_GRACE_MS);
     child.once("close", () => clearTimeout(hard));
     child.stdout?.destroy();
@@ -180,27 +181,19 @@ function readFault(result, noun) {
 }
 
 /**
- * Checks the vessel door once made and this checkout's CLI no longer makes, each beside the commit that dropped it: an
- * older vessel image still reports them. `recall-plugin` read the retired memory palace's Claude plugin (road `L48`).
- */
-const CHECKS_DROPPED = { "recall-plugin": "57de8002a" };
-
-/**
  * The memory library's line, or null where it stands or stays absent. The library (mempalace) stands as an optional
  * organ the vessel door reads (vessel-door#what-a-stand's-ok-answers; lararium-memory): an upstream comparator, never the
- * house memory, which the daemon wiki holds. A red reading names its failing checks, and a check the CLI dropped says so.
+ * house memory, which the daemon wiki holds. A red reading names its failing checks.
  */
 export function libraryLine(frame) {
   const library = frame?.data?.mempalace;
   if (!library || typeof library !== "object" || library.ok !== false) return null;
   const failing = (Array.isArray(library.checks) ? library.checks : []).filter((c) => c?.ok === false);
   const named = failing.map((c) => `${c.name}${c.detail ? ` (${String(c.detail).replace(/\s+/g, " ").trim()})` : ""}`).join("; ");
-  const dropped = failing.filter((c) => CHECKS_DROPPED[c.name]).map((c) =>
-    `${c.name} names a check this checkout's CLI no longer makes (${CHECKS_DROPPED[c.name]}): the vessel runs an older image, and the check clears when it runs a newer one`);
   const frameOk = frame?.ok === false ? ["the frame's ok:false follows this reading"] : [];
   return [
     `Lares memory library (mempalace, the optional upstream library \`lares mempalace install\` keeps; the house memory reads from the daemon wiki below, never from it) reads ${library.standing ?? "red"}${named ? `: ${named}` : ""}`,
-    ...dropped, ...frameOk,
+    ...frameOk,
   ].join(" · ");
 }
 
@@ -210,7 +203,7 @@ export const docsArgv = () => ["wiki", "status", "title=lar://tw5-docs/", "json=
 /**
  * The TW5 docs library's line, read off the vessel's own answer: where `wiki status title=lar://tw5-docs/` answers, the library
  * (the vendored tw5.com edition every face reads read-only, `tw5-docs-library`) with the read that opens a page and the one
- * that lists the operator vocabulary; where it refuses or stays silent (an older vessel image answers `wiki-unreached`),
+ * that lists the operator vocabulary; where it refuses or stays silent,
  * `Library: tw5-docs unread (<cause>)`, so the wake never names a library the vessel does not answer.
  */
 export function docsLines(result) {
@@ -601,6 +594,7 @@ export function halvesLines(result) {
 /** Race each started read against the one budget; a read the budget closes stops and answers BUDGET. */
 function underBudget(budgetMs) {
   let timer;
+  // clockless: S — the harness kills a hook at its own bound; a read past the budget reads as owed.
   const closed = new Promise((resolve) => { timer = setTimeout(() => resolve(BUDGET), budgetMs); });
   const settle = (read) => Promise.race([read.done, closed]).then((result) => {
     if (result === BUDGET) { try { read.kill(); } catch { /* the read already left */ } }

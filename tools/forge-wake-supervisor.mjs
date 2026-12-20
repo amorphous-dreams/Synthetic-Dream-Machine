@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // One late wake retains this pin and owns its child's completion across the forge's execve.
+import { waitForHouse } from "../packages/lararium-mesh/src/house-wait.ts";
+import { restOnDoor } from "./house-door-rest.mjs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +9,22 @@ import { fork } from "node:child_process";
 import { actOn, ownerRecord, putAnswer } from "./forge-launch.mjs";
 
 const tree = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+/** Keep an answer through a dark door; a named refusal leaves with its words. */
+export async function putWhenHouseReturns(title, fields, answer, rest = () => restOnDoor(1000)) {
+  await waitForHouse({
+    probe: async () => {
+      try { await answer(title, fields); return { ready: true, value: true }; }
+      catch (error) {
+        const words = `${error?.stderr ?? ""} ${error?.message ?? error}`;
+        if (error?.code !== 3 && error?.code !== 6 && !/house stands down|no-vessel|daemon-unreachable|door-silent|queued: the door answered nothing/i.test(words)) throw error;
+        console.error(`forge supervisor: answer waits: ${error.message}`);
+        return { ready: false };
+      }
+    },
+    // clockless: P — the fallback paces writes; the answer or a refusal ends the wait.
+    rest,
+  });
+}
 export async function runSupervisor(open, { pin = tree, act = actOn, answer = putAnswer, ready = () => { if (process.connected) process.send({ ready: true }); } } = {}) {
   const lease = join(pin, ".forge-supervisors", String(process.pid));
   // The parent holds its pin until the answer lands, including this lease's creation.
@@ -18,13 +36,7 @@ export async function runSupervisor(open, { pin = tree, act = actOn, answer = pu
     await writeFile(lease, JSON.stringify({ ...JSON.parse(ownerRecord()), title: open.title, asked: open.asked ?? "" }), { flag: "wx" });
     ready();
     // A refused door cannot erase an answer: this independent hand keeps retrying until it lands.
-    const put = async (title, fields) => {
-      for (;;) {
-        try { await answer(title, fields); return; }
-        // clockless: E — pace retries; the door's answer decides when this write lands.
-        catch (error) { console.error(`forge supervisor: answer waits: ${error.message}`); await new Promise(r => setTimeout(r, 1000)); }
-      }
-    };
+    const put = (title, fields) => putWhenHouseReturns(title, fields, answer);
     await act(open, put, { hold: () => release });
   } catch (error) {
     console.error(`forge supervisor: ${error.stack ?? error}`);
