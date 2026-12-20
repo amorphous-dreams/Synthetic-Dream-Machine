@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { familiarMark, rings, shrineDigest } from "../.claude-plugin/hooks/lares-hear-bell.mjs";
-import { familiarOf, hearFamiliar } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
+import { hearOnce } from "../.claude-plugin/hooks/lares-hear-core.mjs";
+import { familiarOf, hearFamiliar, unseatedLine } from "../.claude-plugin/hooks/lares-hear-hook.mjs";
 
 const PET = "lar:///ha.ka.ba/shrine/spirit/ahi-nalu";
 const TITLE = "ahi-nalu:familiar/house.forges.forgetting";
@@ -16,17 +17,19 @@ const POST = { hook_event_name: "PostToolUse", session_id: "s1", permission_mode
 const PROMPT = { ...POST, hook_event_name: "UserPromptSubmit" };
 const STOP = { ...POST, hook_event_name: "Stop" };
 
-/** A scratch house: `land` puts a record in the wiki and its file on disk, as the house projects it; `asks` counts door reads. */
+/** A scratch house: `land` puts a record in the wiki and its file on disk, as the house projects it; `asks` counts asks of the seat,
+ *  which stands over the records (a dark house: no seat answers). */
 const house = (act) => async () => {
   const root = mkdtempSync(join(tmpdir(), "bell-"));
   const h = { root, asks: 0, dark: false, records: {} };
   h.file = (path, text) => { const f = join(root, "faces/engineer/wikis/daemon/ha.ka.ba/shrine/spirit", path); mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); };
   h.land = (id, note) => { h.records[`${PET}/msg/hear/${id}`] = { text: "", note, "msg-to": PET, "msg-from": "lar:///ha.ka.ba/shrine/sprite/talos" }; h.file(`ahi-nalu/msg/hear/${id}.tid`, note); };
   const doors = {
-    read: (filter) => { h.asks += 1; return h.dark ? null : Object.fromEntries(Object.entries(h.records).filter(([t, r]) => filter.includes(`[[${t}]]`) || (r["msg-to"] && filter.includes(`[field:msg-to[${r["msg-to"]}]]`)))); },
+    read: (filter) => Object.fromEntries(Object.entries(h.records).filter(([t, r]) => filter.includes(`[[${t}]]`) || (r["msg-to"] && filter.includes(`[field:msg-to[${r["msg-to"]}]]`)))),
     write: (title, text) => { h.records[title] = { text }; },
   };
-  h.call = (input = POST) => hearFamiliar(input, {}, [], root, familiarMark(TITLE), { doors, ewer: async () => null });
+  const seat = async (at, { event, said }) => { h.asks += 1; return h.dark ? null : hearOnce(at, doors, { move: event !== "Stop", said }); };
+  h.call = (input = POST) => hearFamiliar(input, {}, [], root, familiarMark(TITLE), seat);
   h.asked = async (input) => { h.asks = 0; const line = await h.call(input); return { line, asked: h.asks > 0 }; };
   h.file("ahi-nalu.mem", "an intent");
   try { await act(h); } finally { rmSync(root, { recursive: true, force: true }); }
@@ -55,11 +58,12 @@ test("the house gets asked once per change and never on a quiet call; a msg's ow
   assert.deepEqual(await h.asked(), { line: null, asked: false });
 }));
 
-test("a dark house leaves the ring owed: calls between stay free, and the next prompt hears", house(async (h) => {
+test("no seat leaves the ring owed and says so once: calls between stay free, and the next prompt hears", house(async (h) => {
   await h.call();
   h.land("m2", "one word before the dark");
   h.dark = true;
-  assert.deepEqual(await h.asked(), { line: null, asked: true });
+  const unseated = await h.asked();
+  assert.equal(JSON.parse(unseated.line).hookSpecificOutput.additionalContext, unseatedLine({ title: `${PET}/house.forges.forgetting` }));
   assert.deepEqual(await h.asked(), { line: null, asked: false });
   h.dark = false;
   assert.equal((await h.asked()).asked, false);

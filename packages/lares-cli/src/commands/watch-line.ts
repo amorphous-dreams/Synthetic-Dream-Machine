@@ -60,7 +60,7 @@ function renderWatch(out: Record<string, unknown>, band: WatchBand): void {
 }
 
 /** The refusals that say the house is closing or moving under the ask, never a word on the ask itself. */
-const HOUSE_GOING: ReadonlySet<string> = new Set([
+export const HOUSE_GOING: ReadonlySet<string> = new Set([
   "recomposing", "vessel-closing", "face-closing", "anchor-moved", "anchor-unread", "session-closed", "engine-terminated", "watch-withdrawn",
 ]);
 /** What a re-opening door may still answer while the house raises; a first opening ends on any of these, as it always did. */
@@ -69,7 +69,7 @@ const HOUSE_RAISING: ReadonlySet<string> = new Set([
 ]);
 
 /** True where the ask lost its house: the socket went before the answer, or the session ended on the house's own going. */
-function houseWent(error: unknown): boolean {
+export function houseWent(error: unknown): boolean {
   return error instanceof OutcomeUnknown || error instanceof UdsUnreachable
     || (error instanceof SessionRefused && HOUSE_GOING.has(error.refusal));
 }

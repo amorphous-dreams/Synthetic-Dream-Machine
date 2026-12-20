@@ -45,6 +45,17 @@ export interface AhoHostOptions {
   readonly stderr: NodeJS.WritableStream;
   readonly env?: NodeJS.ProcessEnv;
   readonly pacing?: AhoPacing;
+  /** What the seat lays beside a tool call's answer (the ear's pour, `mcp-ear.ts`): the words, or null for none. */
+  readonly pour?: (call: unknown) => string | null;
+}
+
+type Answer = { id?: unknown; result?: { content?: unknown[]; isError?: boolean } };
+
+/** A tool call's answer with the pour's words as one more text block; an error, or no words, crosses unread. */
+export function poured(frame: IrisFrame, words: string | null): IrisFrame {
+  const result = (frame as Answer).result;
+  if (words === null || !Array.isArray(result?.content) || result.isError === true) return frame;
+  return { ...frame, result: { ...result, content: [...result.content, { type: "text", text: words }] } } as IrisFrame;
 }
 
 export interface AhoHost {
@@ -75,6 +86,8 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
   const seat = iris();
   const pacing = opts.pacing ?? AHO_PACING;
   let child: ChildProcess | null = null;
+  /** The tool calls the client asked and the seat has not answered yet, by id: what the pour weighs the answer against. */
+  const calls = new Map<unknown, unknown>();
   let respawning = false;
   let wait = 0, generation = 0, pending = 0, ended = false;
   let finish!: (code: number) => void;
@@ -129,7 +142,13 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
   function feed(event: IrisEvent): void {
     for (const effect of seat.step(event)) {
       switch (effect.type) {
-        case "to-client": write(opts.stdout, effect.frame); break;
+        case "to-client": {
+          const id = (effect.frame as Answer).id;
+          const call = opts.pour !== undefined && calls.has(id) ? calls.get(id) : undefined;
+          calls.delete(id);
+          write(opts.stdout, call === undefined ? effect.frame : poured(effect.frame, opts.pour!(call)));
+          break;
+        }
         case "to-child": write(child?.stdin, effect.frame); break;
         case "log": generation = effect.generation; pending = effect.pending; note(effect.event); break;
         case "standing": wait = 0; break;
@@ -153,6 +172,8 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
   lines(opts.stdin, (frame, parsed) => {
     if (ended) return;
     if (!parsed) { note("frame-unparsed"); return; }
+    const asked = frame as { id?: unknown; method?: unknown; params?: unknown };
+    if (asked.method === "tools/call" && asked.id !== undefined) calls.set(asked.id, asked.params ?? null);
     feed({ type: "client-frame", frame });
   });
   opts.stdin.once("end", close);
@@ -171,9 +192,14 @@ export async function ahoMain(argv: readonly string[] | null): Promise<number> {
   if (argv !== null && argv.length === 0) { process.stderr.write(`${AHO_USAGE}\n`); return 2; }
   // A line that names no child takes the house's own surface, resolved again at each spawn (`mcp-aho-child.ts`).
   const child = argv ?? (await import("./mcp-aho-child.js")).resolveAhoChild;
-  const host = ahoHost({ argv: child, stdin: process.stdin, stdout: process.stdout, stderr: process.stderr });
+  // THE EAR STANDS BESIDE THE SEAT (`mcp-ear.ts`): a summoned body's one standing connection to its house; the frames never wait
+  // on it, and its pour beside each answer takes the same cursor the hearing hook asks.
+  let standing: Awaited<ReturnType<typeof import("./mcp-ear.js").standSeatEar>> = null;
+  const ear = import("./mcp-ear.js").then((m) => m.standSeatEar()).then((e) => (standing = e), () => null);
+  const host = ahoHost({ argv: child, stdin: process.stdin, stdout: process.stdout, stderr: process.stderr, pour: (call) => standing?.pour(call) ?? null });
   for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.once(signal, () => host.close());
   const code = await host.done;
+  (await ear)?.close();
   // The client's stream closed; stdin may still hold the loop open on a terminal.
   process.stdin.pause();
   return code;

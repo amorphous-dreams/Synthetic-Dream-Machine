@@ -11,7 +11,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
-import { ahoHost, type AhoHost } from "../src/mcp-aho.js";
+import { ahoHost, poured, type AhoHost } from "../src/mcp-aho.js";
 
 const CHILD = join(import.meta.dirname, "fixtures", "aho", "fake-mcp-child.mjs");
 const BIN = join(import.meta.dirname, "..", "bin", "lares.mjs");
@@ -305,4 +305,15 @@ describe("Python MCP 2.4.0 child", () => {
     expect(again).toMatchObject({ result: { content: [{ text: "hello again" }] } });
     stdin.end();
   }, 20000);
+});
+
+// ear.asks-the.seat: the seat lays its ear's pour beside a tool call's answer, as one more text block; an error crosses unread.
+describe("the pour beside the answer", () => {
+  const answer = { jsonrpc: "2.0", id: 7, result: { content: [{ type: "text", text: "the answer" }] } } as const;
+  it("lays the words as the answer's last block, and leaves an error or no words untouched", () => {
+    expect(poured(answer, "Iris hears 1 moved")).toEqual({ ...answer, result: { content: [...answer.result.content, { type: "text", text: "Iris hears 1 moved" }] } });
+    expect(poured(answer, null)).toBe(answer);
+    const failed = { ...answer, result: { ...answer.result, isError: true } };
+    expect(poured(failed, "words")).toBe(failed);
+  });
 });
