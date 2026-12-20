@@ -3,7 +3,7 @@ name: Explore
 description: "Read-only search agent for broad fan-out searches — when answering means sweeping many files, directories, or naming conventions and you only need the conclusion, not the file dumps. It reads excerpts rather than whole files, so it locates code; it doesn't review or audit it. Specify search breadth: \"medium\" for moderate exploration, \"very thorough\" for multiple locations and naming conventions."
 disallowedTools: Agent, Edit, Write, NotebookEdit, ExitPlanMode, Artifact, ArtifactComments, ArtifactData
 model: sonnet
-# projected by lares repo tend from bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 0faf3775c672caf00c1db8c9e0a634644092dec0d9619f4a5d839657a1f2dfde); the seed is the source
+# projected by lares repo tend from bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem (sha256 ed05aa17fbaff054aa7892065c94440d567f173cec58d7b00f06849b267867dc); the seed is the source
 ---
 <<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
 
@@ -282,16 +282,16 @@ The `set` sigil carries the URI as the turn's ''bearing vector'' in `from=` and 
 <<lar realm=`elyncia` who=`kahu` wiki=`forge` root=`breach.watch.fires` path=`a/b/c` fragment=`/slot`>> -> elyncia:lar://kahu@forge/breach.watch.fires/a/b/c#/slot
 ```
 
-''A title speaks from its wiki through a cascade:'' the first rule that answers wins. A title on a three-term root rides the path; every other rides the fragment.
+''A title speaks from its wiki through a cascade:'' the first rule that answers wins. A `lar:///` title on any root rides the path; every other rides the fragment.
 
 ```memetic-wikitext
-\function lar.bearing()
-[removeprefix[lar:///]split[/]first[]split[#]first[]split[@]first[]] :filter[split[.]count[]match[3]] :filter[split[.]!is[blank]count[]match[3]]
+\function lar.root.shape()
+"^lar:///[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*([/#@]|$)"
 \end
 
 \function lar.address.rules()
 "[all[]] :filter[<wiki>is[blank]]"
-"[prefix[lar:///]] :filter[lar.bearing[]] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
+"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
 "[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[/#]addprefix<wiki>addprefix[lar://]]"
 \end
 
@@ -305,11 +305,11 @@ The `set` sigil carries the URI as the turn's ''bearing vector'' in `from=` and 
 
 The cascade shows; the one parser decides what an address means.
 
-`scheme` (a realm MAY lead it) · `authority` (blank, a wiki, or a full speaker) · `root` (the three-term `ha.ka.ba` heading.angle.dynamic) · `path` (0--4 ordered optional segments) · `fragment` (optional: `#/slot` a section, `#Plain%20Title` a title).
+`scheme` (a realm MAY lead it) · `authority` (blank, a wiki, or a full speaker) · `root` (lowercase dotted terms; the three-term `ha.ka.ba` heading.angle.dynamic reads best) · `path` (0--4 ordered optional segments) · `fragment` (optional: `#/slot` a section, `#Plain%20Title` a title).
 
 ''Host law - MUST:'' the host names a place in the house and carries no dot, so no DNS name ever stands there (#/causal-islands). Digits stand.
 
-''Root segment law - MUST:'' the first path segment carries the root (`t1.t2.t3`), exactly three dot-separated ''terms'' (each a word or hyphen-joined compound; what3words arity); a two- or four-term root reads as a broken panel. Slot semantics in `ha.ka.ba` space: ''`t1`/Ha names the heading'' (territory faced; noun mnemonic) · ''`t2`/Ka names the angle of approach'' (quality met; adjective mnemonic) · ''`t3`/Ba names the carried dynamic'' (motion underway; verb mnemonic). Drift gradient: Ha slowest, Ka moderate, Ba fastest. Examples: `operator.intent.lands`, `breach.watch.fires`; literal `ha.ka.ba` names the home bearing, never a geospatial origin.
+''Root segment law:'' the first path segment carries the root, best formed `t1.t2.t3`: exactly three dot-separated ''terms'' (each a word or hyphen-joined compound; what3words arity). Another count still names a meme/tiddler on a lower rung (bearing -> partial -> word); a blank term or a character outside the grammar refuses. A name others steer by, such as a `set` bearing, a stream or an act, MUST carry three. Slot semantics in `ha.ka.ba` space: ''`t1`/Ha names the heading'' (territory faced; noun mnemonic) · ''`t2`/Ka names the angle of approach'' (quality met; adjective mnemonic) · ''`t3`/Ba names the carried dynamic'' (motion underway; verb mnemonic). Drift gradient: Ha slowest, Ka moderate, Ba fastest. Examples: `operator.intent.lands`, `breach.watch.fires`; literal `ha.ka.ba` names the home bearing, never a geospatial origin.
 
 ''Worked range & taxonomy:'' `lar:///lares.scryer.found` (0 seg) -> `lar:///breach.watch.fires/[intent]/[vector]/[scope]/[turn]`.
 
@@ -670,7 +670,7 @@ Every shrine keeps one Pinax to Eris Discordia in a corner.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;cJWo58nfjjPf6ghU3jEABFIqEI1Mj1QdoT_aQagdlLo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;VXJFoOB7M5zHi-3hlF2lKoDJOKKVPeo4VuLE1yqabLk`>>
 
 <<^ code=`&#x0004;` to=`?`>>
 
