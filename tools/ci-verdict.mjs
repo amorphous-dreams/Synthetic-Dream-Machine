@@ -69,7 +69,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
-import { ghStands, restSh, annotationsArgs } from "./gh-rest.mjs";
+import { ghStands, restSh, annotationsArgs, curlGet } from "./gh-rest.mjs";
 import { MORE_TITLE } from "./ci-annotations.mjs";
 
 /** A run that reached its own end: it measured something. A cancelled or skipped run measured nothing whole. */
@@ -81,6 +81,47 @@ const WHOLE = new Set(["success", "failure", "timed_out", "startup_failure", "ac
 export const byRunId = (a, b) => (Number(b.databaseId) - Number(a.databaseId)) || (Number(b.attempt ?? 1) - Number(a.attempt ?? 1));
 /** A job or step conclusion that counts as a red. */
 const RED = new Set(["failure", "timed_out", "startup_failure", "action_required"]);
+
+/** A single check-runs response contains all jobs; page only when GitHub reports more. */
+export function checkRunsForHead(repo, head, { get = curlGet } = {}) {
+  const checks = [];
+  let total = Infinity;
+  for (let page = 1; checks.length < total; page++) {
+    const body = get(`repos/${repo}/commits/${head}/check-runs?per_page=100&page=${page}`);
+    if (!Array.isArray(body.check_runs) || !Number.isInteger(body.total_count)) throw new Error("check-runs answered no complete list");
+    total = body.total_count;
+    if (body.check_runs.length === 0 && checks.length < total) throw new Error("check-runs pagination ended early");
+    checks.push(...body.check_runs);
+  }
+  return checks;
+}
+
+/** Group checks by Actions run, excluding other workflows by CI's own Scope and Quick job names. */
+export function checkVerdict(checks, head) {
+  const groups = new Map();
+  for (const check of checks) {
+    const id = /\/actions\/runs\/(\d+)/.exec(check.details_url ?? "")?.[1];
+    if (!id) continue;
+    const group = groups.get(id) ?? [];
+    group.push(check); groups.set(id, group);
+  }
+  const runs = [...groups].filter(([, jobs]) => jobs.some((j) => j.name === "Scope" || j.name === "Quick gates"))
+    .sort(([a], [b]) => BigInt(a) > BigInt(b) ? -1 : BigInt(a) < BigInt(b) ? 1 : 0);
+  if (!runs.length) return { state: "unread", why: "no CI check run names this head" };
+  const [run, jobs] = runs[0];
+  const reds = jobs.filter((j) => RED.has(j.conclusion));
+  const url = jobs.find((j) => j.details_url)?.details_url?.replace(/\/job\/\d+.*$/, "") ?? null;
+  const base = { run: Number(run), url, head };
+  if (reds.length) return { ...base, state: "red", why: `run ${run} has failing jobs: ${reds.map((j) => j.name).join(", ")}` };
+  if (jobs.some((j) => j.status !== "completed")) return { ...base, state: "unread", why: `run ${run} still has jobs in progress` };
+  const view = { jobs: jobs.map((j) => ({ name: j.name, conclusion: j.conclusion })) };
+  if (smallChecksOnly(view)) return { ...base, state: "unread", why: `run ${run} asked for the full run` };
+  if (jobs.some((j) => j.conclusion === "cancelled")) return { ...base, state: jobs.every((j) => !j.started_at) ? "cancelled" : "unread", why: `run ${run} was cancelled` };
+  if (scopedOut(view)) return { ...base, state: "unread", why: `run ${run} skipped its test cells and witnesses no whole verdict` };
+  if (!["Quick gates", "Test", "Witnesses"].every((name) => jobs.some((j) => j.name === name && j.conclusion === "success"))) return { ...base, state: "unread", why: `run ${run} has not completed its CI gates` };
+  if (jobs.some((j) => !["success", "skipped", "neutral"].includes(j.conclusion))) return { ...base, state: "unread", why: `run ${run} has an unmeasured conclusion` };
+  return { ...base, state: "green", why: `run ${run} completed successfully` };
+}
 
 /** The failing jobs of one run view (`gh run view <id> --json jobs`), each with its failing steps. */
 export function failing(view) {

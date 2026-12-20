@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DRIVERS } from "./held-out-cells.mjs";
-import { ASK_JOB, MERGE_JOB, byRunId, classifyFailure, driverOf, exitOf, failing, heldOutBranchPatterns, heldOutDrivers, heldOutMeasures, heldOutUnreadable, jobMinutes, main, noJobBegan, readHeldOut, readVerdict, render, renderHeldOut, renderJobMinutes, smallChecksOnly } from "./ci-verdict.mjs";
+import { ASK_JOB, MERGE_JOB, byRunId, checkRunsForHead, checkVerdict, classifyFailure, driverOf, exitOf, failing, heldOutBranchPatterns, heldOutDrivers, heldOutMeasures, heldOutUnreadable, jobMinutes, main, noJobBegan, readHeldOut, readVerdict, render, renderHeldOut, renderJobMinutes, smallChecksOnly } from "./ci-verdict.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const { runs, views, heldOutRuns, heldOutViews } = JSON.parse(readFileSync(join(HERE, "ci-verdict.fixture.json"), "utf8"));
@@ -18,6 +18,20 @@ const HELD_HEAD = heldOutRuns.find((r) => r.databaseId === HELD_RUN).headSha;
 const RED_RUN = 38393357077;
 const shaOf = (id) => runs.find((r) => r.databaseId === id).headSha;
 const clone = (v) => JSON.parse(JSON.stringify(v));
+
+test("check-runs reads one page per look, pages a long answer, and names a recorded red run", () => {
+  const jobs = views[RED_RUN].jobs.map((j) => ({ name: j.name, status: "completed", conclusion: j.conclusion, details_url: `https://github.com/o/r/actions/runs/${RED_RUN}/job/1` }));
+  jobs.push({ name: "Scope", status: "completed", conclusion: "success", details_url: `https://github.com/o/r/actions/runs/${RED_RUN}/job/2` });
+  const paths = [];
+  const get = (path) => { paths.push(path); return { total_count: jobs.length, check_runs: jobs }; };
+  assert.equal(checkVerdict(checkRunsForHead("o/r", HEAD_FOR_CHECK(), { get }), HEAD_FOR_CHECK()).state, "red");
+  assert.equal(paths.length, 1);
+  let page = 0;
+  const paged = checkRunsForHead("o/r", HEAD_FOR_CHECK(), { get: () => ({ total_count: 101, check_runs: ++page === 1 ? Array(100).fill(jobs[0]) : [jobs[0]] }) });
+  assert.equal(paged.length, 101);
+  assert.equal(page, 2);
+});
+function HEAD_FOR_CHECK() { return shaOf(RED_RUN); }
 
 test("CONTROL: the recording holds what the cases lean on — a running run, cancelled runs, and whole red runs", () => {
   const tally = Object.groupBy(runs, (r) => (r.status === "completed" ? r.conclusion : r.status));

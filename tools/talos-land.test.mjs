@@ -50,7 +50,7 @@ function hands(w, { red = null, ci = null, era = "alpha", trunk = "develop", sea
   const real = forgeHands({ mirror: w.mirror, benches: w.benches, provision: async () => {}, refresh: async () => w.fetch(), claim: () => {}, release: () => {} });
   const puts = [], appends = [], ran = [], baked = [], rewoke = [];
   return {
-    ...real, puts, appends, ran, baked, rewoke, ci,
+    ...real, puts, appends, ran, baked, rewoke, ci, sweepCi: ci,
     // The real era reads the forge wiki through the door; a test landing names its own.
     era: () => era,
     // The real trunk reads the forge wiki's entry for the seat it is handed; a test landing names its own and keeps each seat.
@@ -265,6 +265,12 @@ test("a sweep reads again while CI's run still runs, paced apart, then answers; 
     assert.deepEqual(paused, [240000, 240000], "reads stand four minutes apart (the house poll law)");
     const still = { ...hands(w, { ci: async () => ({ state: "unread", why: "run 3 in_progress" }) }), pause: async () => {} };
     assert.equal((await land(sweep, still)).outcome, "held", "a run that outlasts the bound holds for the seat by name");
+    const limited = hands(w, { ci: async () => ({ state: "rate-limited", why: "HTTP 429; allowance resets at 2026-12-20T16:00:00Z" }) });
+    assert.equal((await land(sweep, limited)).outcome, "ask");
+    assert.equal(limited.puts.length, 0, "a refused read leaves the ask untouched for a later pass");
+    const failed = hands(w, { ci: async () => ({ state: "red", why: "run 9 failed", url: "https://github.com/o/r/actions/runs/9", failing: [{ job: "Test", steps: ["Typecheck"] }] }) });
+    await land(sweep, failed);
+    assert.match(failed.puts[0].fields.why, /Test: Typecheck.*actions\/runs\/9/);
     let release; const gate = new Promise((r) => { release = r; });
     const order = [];
     const walk = talosWalk(async (open) => { order.push(open.ask?.sweep ? "sweep" : "land"); if (!open.ask?.sweep) await gate; });

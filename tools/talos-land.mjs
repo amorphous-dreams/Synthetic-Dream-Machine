@@ -23,6 +23,8 @@ import { HOME_RECIPE, streamAddressOf, twinBurns, twinOnly } from "./summon-laun
 import { BENCH_KAPAE, BENCH_RECIPE, BENCH_SLOT, READYING_RESTS, READYING_WALKS, readyingTitleOf, BENCH_READY, SPIRIT_ROOT, benchTitleOf, sameSeat, seatOfFields, seatWordOf, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { readForgeEra, readForgeTrunk, seatOf } from "./forge-config.mjs";
 import { CREST_FILTER, isDraft, sameRevision } from "../packages/lararium-tw5/src/vulcan-pass.ts";
+import { checkRunsForHead, checkVerdict } from "./ci-verdict.mjs";
+import { repoOf } from "./gh-rest.mjs";
 
 const exec = promisify(execFile);
 
@@ -360,7 +362,33 @@ export async function ciRead(branch, sha, { tree, rerun = (id) => exec("gh", ["r
   let v;
   try { v = JSON.parse(stdout); }
   catch { return { state: "unreadable", why: why || "ci-verdict answered no reading" }; }
-  return weighNetwork({ state: String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
+  return weighNetwork({ state: v.state === "unreadable" && /HTTP 429/.test(v.why ?? "") ? "rate-limited" : String(v.state), why: String(v.why ?? ""), network: v.network === true, run: v.run ?? null, url: v.url ?? null, failing: v.failing ?? [], attempt: Number(v.attempt ?? 1), ...(typeof v.coveredBy === "string" ? { coveredBy: v.coveredBy } : {}) }, { rerun });
+}
+
+/** The sweep reads jobs in one check-runs look; only a red pays for the detailed reader. */
+export async function ciSweepRead(branch, sha, { tree, get, detail = ciRead } = {}) {
+  try {
+    const origin = (await exec("git", ["remote", "get-url", "origin"], { cwd: tree })).stdout.trim();
+    const repo = repoOf(origin);
+    if (!repo) return { state: "unreadable", why: "origin names no GitHub repository" };
+    const reading = checkVerdict(checkRunsForHead(repo, sha, get ? { get } : {}), sha);
+    if (reading.state === "red") {
+      const full = await detail(branch, sha, { tree });
+      return { ...full, url: full.url ?? reading.url, run: full.run ?? reading.run };
+    }
+    if (reading.state === "cancelled") {
+      const latest = (await exec("git", ["rev-parse", `refs/remotes/origin/${branch}^{commit}`], { cwd: tree })).stdout.trim();
+      if (latest !== sha) {
+        await exec("git", ["merge-base", "--is-ancestor", sha, latest], { cwd: tree });
+        return { ...reading, state: "unread", coveredBy: latest, why: `${reading.why}; newer head ${latest} covers it` };
+      }
+      return { ...reading, state: "unread" };
+    }
+    return reading;
+  } catch (error) {
+    const why = lastLine(error);
+    return { state: /HTTP 429/.test(why) ? "rate-limited" : "unreadable", why };
+  }
 }
 
 /**
@@ -586,7 +614,7 @@ export async function readCovered(ci, branch, sha, tree) {
 // running tree, so a ready pin re-execs between two reads; the sweep moves nothing and its crest stays `ask`, so the next image
 // takes it and reads again. Seen live 2026-12-19: one sweep's eight paced reads held a built pin 25 minutes, until a hand restarted.
 // clockless: P — the pause spaces two CI reads; the counted reads (SWEEP_READS) and the verdict, never the clock, end the wait.
-export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, claim = () => {}, release = () => {}, pause = (ms) => new Promise((r) => setTimeout(r, ms)), rest = (work) => work() }) {
+export async function sweepLand(open, { put, refresh, git, mirror, benches, ci = null, sweepCi = ci, claim = () => {}, release = () => {}, pause = (ms) => new Promise((r) => setTimeout(r, ms)), rest = (work) => work() }) {
   const head = open.ask?.heads?.[0];
   const answer = async (verdict) => {
     await put(open.title, landFields(verdict));
@@ -594,7 +622,7 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
     return verdict;
   };
   if (!head) return answer({ outcome: "refused", why: "sweep-malformed: caused-by names no <target>@<sha>" });
-  if (ci === null) return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: "this hand reads no CI" });
+  if (sweepCi === null) return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: "this hand reads no CI" });
   let sha = head.sha;
   try { await refresh(head.branch); sha = (await git(["-C", mirror, "rev-parse", `${head.sha}^{commit}`])).trim(); }
   catch (error) { return answer({ outcome: "held", gate: `ci-verdict ${head.branch}@${head.sha}`, seat: HOST_SEAT, why: `the sweep could not resolve ${head.sha}: ${lastLine(error)}` }); }
@@ -616,7 +644,7 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
   try {
     const read = async () => {
       try { await pin(); } catch (error) { return { unpinned: error }; }
-      return readCovered(ci, head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
+      return readCovered(sweepCi, head.branch, sha, tree).catch((error) => ({ state: "unreadable", why: lastLine(error) }));
     };
     reading = await read();
     for (let n = 1; reading.state === "unread" && n < SWEEP_READS; n++) { await rest(() => pause(SWEEP_PAUSE_MS)); reading = await read(); }
@@ -626,8 +654,15 @@ export async function sweepLand(open, { put, refresh, git, mirror, benches, ci =
     await rm(tree, { recursive: true, force: true }).catch(() => {});
     release(tree);
   }
+  if (reading.state === "rate-limited") {
+    return { outcome: "ask", why: reading.why };
+  }
   const stop = ciGateOf([{ ...head, sha, ...reading }]);
-  if (stop) return answer(stop.outcome === "refused" ? { outcome: "refused", why: `${stop.why}: fix forward` } : stop);
+  if (stop) {
+    if (stop.outcome !== "refused") return answer(stop);
+    const failures = (reading.failing ?? []).map((f) => `${f.job}: ${f.steps?.length ? f.steps.join(", ") : "no failing step named"}`).join("; ");
+    return answer({ outcome: "refused", why: `${stop.why}${failures ? `; failing jobs and steps: ${failures}` : ""}${reading.url ? `; ${reading.url}` : ""}: fix forward` });
+  }
   return answer({ outcome: "landed", landed: head.sha, why: `CI reads ${head.branch}@${sha.slice(0, 10)} green: ${reading.why}` });
 }
 
@@ -640,6 +675,7 @@ export function walkLine(open, verdict) {
   const about = verdict?.walked || (open?.ask?.heads ?? []).map((h) => `${h.branch}@${h.sha}`).join(" ") || "no head";
   const why = verdict?.why ? `: ${String(verdict.why).replace(/\s+/g, " ")}` : "";
   const outcome = verdict?.outcome ?? "refused";
+  if (outcome === "ask") return `${open.title}: CI read deferred${why}`;
   if (outcome === "landed" && verdict.contained) return `${open.title}: contained ${about} at ${verdict.landed}`;
   if (outcome === "landed") return `${open.title}: landed ${about} as ${verdict.landed ?? "an unnamed head"}`;
   if (outcome === "held") return `${open.title}: held ${about} for ${verdict.gate ?? "a host gate"}${why}`;
@@ -664,6 +700,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
   // The CI reader: GitHub's verdict on a pushed head, run from the tree each read names; the era picks when it reads.
   // A landing names its bench and a sweep its tree pinned to the landed sha (`tree`), so the reader runs from the tree it judges.
   const ci = (branch, sha, tree) => ciRead(branch, sha, { tree });
+  const sweepCi = (branch, sha, tree) => ciSweepRead(branch, sha, { tree });
   const bake = (bench) => bakeLanding(bench, { run, git });
   // The era and each repo's trunk ride the forge wiki, the records kilo's talos pass reads; the trunk reads where a crest names no target.
   const era = () => readForgeEra();
@@ -673,7 +710,7 @@ export function forgeHands({ mirror, benches, provision, refresh, claim, release
     const fields = rewakeFieldsOf(live?.fields, sha);
     if (fields !== null) await put(stream, fields);
   };
-  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, bake, rewake, era, trunk };
+  return { git, run, put, append, provision, refresh, mirror, benches, claim, release, scratch, ci, sweepCi, bake, rewake, era, trunk };
 }
 
 /** One record through the door, `{ fields, hash }`, or null where the wiki holds none. */
