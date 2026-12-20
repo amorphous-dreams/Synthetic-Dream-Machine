@@ -22,9 +22,6 @@ export function wikiTitle(word: string | null | undefined, title = ""): string {
   return ROOTED_TITLE.test(title) ? `lar://${word}/${title.slice("lar:///".length)}` : `lar://${word}/#${titleFragment(title)}`;
 }
 
-/** Whether a title names a wiki whole: an address with an empty path and no fragment (`lar://notes/`, `forge:lar:///`, `lar:///`). */
-export const namesWholeWiki = (title: unknown): boolean => typeof title === "string" && /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/#]*\/$/.test(title.trim());
-
 /** What a read answers where no meme or tiddler stands: its kind, the next path segments beneath (counted, the first ones named) and what stands near. */
 export interface Miss {
   readonly kind: "nothing-here" | "beneath-only";

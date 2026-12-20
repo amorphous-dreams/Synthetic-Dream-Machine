@@ -1,3 +1,5 @@
+/** container-target — the wiki and the layer a CLI record verb names. DAM: no clock, no state; imports the one address reader. */
+import { namesWholeWiki, readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import type { ParsedArgs } from "./parse-args.js";
 
 class ContainerTargetRefusal extends Error {
@@ -17,8 +19,12 @@ function refuseBare(args: ParsedArgs, verb: string): void {
 }
 
 /** Whether a title carries its wiki (`lar://<wiki>/…`, `<realm>:lar:///…`) or names one whole (`lar:///`, here): the vessel's one fold then picks it. */
-const namesItsWiki = (title: string | undefined): boolean =>
-  title !== undefined && /^(?:[a-z][a-z0-9-]*:)*lar:\/\/[^/]|^(?:[a-z][a-z0-9-]*:)+lar:\/\/\/|^lar:\/\/\/$/.test(title.trim());
+const namesItsWiki = (title: string | undefined): boolean => {
+  const read = readQualifiedLar(title);
+  // A MALFORMED PLACE STILL NAMES ONE, so it rides alone and the vessel refuses it by name.
+  if (!read.ok) return read.refusal !== "not-lar" && !String(title).trim().startsWith("lar:///");
+  return (read.lar.owner ?? read.lar.who ?? read.lar.slug) !== null || namesWholeWiki(title);
+};
 
 /**
  * Name the wiki a CLI record verb reads or writes, and the layer inside it: the address in its title names the wiki (naming none names the

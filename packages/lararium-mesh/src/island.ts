@@ -34,8 +34,6 @@ export interface IslandGroup { readonly kind: IslandGroupKind; readonly id: stri
 
 /** A group's sentinel id as the house names it (hex, or a doc id's own spelling), read as written: one word, no case folding. */
 const GROUP_ID = /^[0-9A-Za-z][0-9A-Za-z_-]{0,127}$/;
-/** A space slug: a wiki's slug, the recipe a reader runs. It reads the one wiki word (realm-prefix): no dot, digits may open it. */
-export const SPACE_SLUG = WIKI_WORD;
 /** An island key as it rides the wire: 64 lowercase hex. */
 export const ISLAND_KEY = /^[0-9a-f]{64}$/;
 
@@ -43,7 +41,7 @@ export const ISLAND_KEY = /^[0-9a-f]{64}$/;
 export function islandKeyOf(group: IslandGroup, space: string): string {
   if (!(ISLAND_GROUP_KINDS as readonly string[]).includes(group.kind)) throw new Error(`island-group-kind: ${String(group.kind)} names no group kind (${ISLAND_GROUP_KINDS.join(", ")})`);
   if (!GROUP_ID.test(group.id)) throw new Error(`island-group-id: ${group.id} reads no group sentinel id (one word)`);
-  if (!SPACE_SLUG.test(space)) throw new Error(`island-space: ${space} reads no space slug`);
+  if (!WIKI_WORD.test(space)) throw new Error(`island-space: ${space} reads no space slug`);
   return sha256HexSync(`${ISLAND_KEY_DOMAIN}\n${group.kind}\n${group.id}\n${space}`);
 }
 
@@ -155,13 +153,10 @@ export function islandBookOf(opts: {
 export const ISLAND_LABEL_PREFIX = "lar:///ha.ka.ba/lararium/islands/";
 /** A label's key segments: its owner (a realm or a face, opening on a letter as an owner prefix does; the shipped `worn` stands too) and its wiki slug. */
 const LABEL_OWNER = OWNER_PETNAME;
-const LABEL_SLUG = WIKI_WORD;
-/** A petname a label answers to: the wiki word an authority speaks. A handle's `who` reads HANDLE_WORD apart. */
-const PETNAME = WIKI_WORD;
 /** The title one label rests at: keyed by its owner and its slug. */
 export function islandLabelTitle(owner: string, slug: string): string {
   if (!LABEL_OWNER.test(owner)) throw new Error(`island-label-owner: ${owner} reads no owner petname`);
-  if (!LABEL_SLUG.test(slug)) throw new Error(`island-label-slug: ${slug} reads no wiki slug`);
+  if (!WIKI_WORD.test(slug)) throw new Error(`island-label-slug: ${slug} reads no wiki slug`);
   return `${ISLAND_LABEL_PREFIX}${owner}/${slug}`;
 }
 /**
@@ -187,10 +182,10 @@ export function islandLabelOf(fields: Readonly<Record<string, unknown>> | undefi
   const title = String(fields?.["title"] ?? "");
   if (!title.startsWith(ISLAND_LABEL_PREFIX)) return null;
   const [owner, slug, ...rest] = title.slice(ISLAND_LABEL_PREFIX.length).split("/");
-  if (rest.length > 0 || !owner || !slug || !LABEL_OWNER.test(owner) || !LABEL_SLUG.test(slug)) return null;
+  if (rest.length > 0 || !owner || !slug || !LABEL_OWNER.test(owner) || !WIKI_WORD.test(slug)) return null;
   const petname = String(fields?.["petname"] ?? slug);
   const space = String(fields?.["space"] ?? slug);
-  if (!PETNAME.test(petname) || !SPACE_SLUG.test(space)) return null;
+  if (!WIKI_WORD.test(petname) || !WIKI_WORD.test(space)) return null;
   const group = groupOfFields(fields);
   if (group === undefined) return null;
   const who = fields?.["who"];
@@ -242,7 +237,7 @@ export function derivedIslandLabels(slugs: Iterable<string>, standing: Iterable<
   const held = new Set(labels.map((l) => `${l.owner}/${l.slug}`));
   const out: Record<string, string>[] = [];
   for (const slug of [...new Set(slugs)].sort()) {
-    if (!LABEL_SLUG.test(slug)) continue;
+    if (!WIKI_WORD.test(slug)) continue;
     if (slug === DAEMON_SLUG) continue;
     const displaced = claimed.has(slug);
     if (labels.some((l) => l.space === slug && (l.petname === slug || (l.slug === slug && (displaced || l.owner === WORN_OWNER))))) continue;
@@ -313,7 +308,7 @@ export function islandBookOfRecords(records: Iterable<Readonly<Record<string, un
     islands.push({ petname, space, group, key: islandKeyOf(group, space) });
   }
   for (const { owner, slug } of opts.realms ?? []) {
-    if (!LABEL_OWNER.test(owner) || !LABEL_SLUG.test(slug) || byLabel.has(`${owner}:${slug}`)) continue;
+    if (!LABEL_OWNER.test(owner) || !WIKI_WORD.test(slug) || byLabel.has(`${owner}:${slug}`)) continue;
     const reaching = islands.filter((i) => i.space === slug && !i.petname.includes("@"));
     const island = reaching.find((i) => i.petname === slug) ?? reaching[0];
     if (island !== undefined) byLabel.set(`${owner}:${slug}`, island);

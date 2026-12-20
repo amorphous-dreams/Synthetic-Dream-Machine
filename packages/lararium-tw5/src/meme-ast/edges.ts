@@ -1,7 +1,7 @@
 /**
  * meme-ast/edges.ts — edgesFromMemeAst(): MemeAstNode[] → PranalaEdge[].
  *
- * Local-first, isomorphic: no fs/path/DOM imports.
+ * DAM: no clock, no state; imports the one address reader and the AST types. Local-first, isomorphic: no fs/path/DOM imports.
  * Runs in Node, Deno, browser, and TW5-era JS environments.
  *
  * Projects edge declarations (Pranala, PranalaSugar, Lele, Pae/soh) out of
@@ -12,6 +12,7 @@
  * Bundle entry: packages/lararium-tw5/src/meme-ast-entry.ts
  */
 
+import { qualifiedLarOf } from "@lararium/mesh/realm-prefix";
 import type { PranalaEdge } from "./types.js";
 import type {
   MemeAstNode,
@@ -75,10 +76,14 @@ function walkForEdges(nodes: MemeAstNode[], memeUri: string, ahuStack: string[],
 
 /**
  * A space-named address: `lar://<slug>/<path>`, the space word as the island book reads it, an owner prefix riding beside it where
- * the end leaves its realm (`<owner>:lar://<slug>/<path>`, lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing): one prefix
- * at most, never `lar`, a slug with zero dots. `@lararium/mesh` `readQualifiedLar` reads it whole where kilo's `wire` pass crosses.
+ * the end leaves its realm (`<owner>:lar://<slug>/<path>`, lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing), a seat ahead
+ * of it (`lar://<who>@<slug>/<path>`). The one reader judges it, as it does where kilo's `wire` pass crosses. A seat with no wiki
+ * and no realm falls home: no book binds it a space.
  */
-const ISLAND_END = /^(?:(?!lar:)[a-z][a-z0-9-]{1,31}:)?lar:\/\/[a-z0-9_-]+\/[^/]/;
+function namesAnIsland(token: string): boolean {
+  const lar = qualifiedLarOf(token);
+  return lar !== null && lar.grant === null && lar.path !== "" && (lar.slug ?? lar.owner) !== null;
+}
 
 function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string] {
   // AN END NAMES ITSELF. `pranala`, the `set` firings and the framing sigils write `from=`/`to=` in front of the
@@ -97,7 +102,7 @@ function tok(raw: string, memeUri: string, ahuStack: string[]): [string, string]
   // island the reader calls `<island>`: kilo's `wire` pass carries its msg there in the same pass (lar:///ha.ka.ba/lares/api/pono/papalohe#/delivery).
   // The end keeps its island and its owner prefix; a session form (`lar://alias:grant@host/…`) carries `:` or `@` in its authority
   // and falls through home.
-  if (ISLAND_END.test(token)) {
+  if (namesAnIsland(token)) {
     const idx = token.indexOf("#");
     return idx < 0 ? [token, token] : [token.slice(0, idx), token];
   }

@@ -29,6 +29,11 @@ describe("containerArgs", () => {
     expect(containerArgs(args({ bag: "lares", realm: "a".repeat(64) }), "meme project")).toEqual({ recipe: "default", bag: "lares" });
     expect(containerArgs(args({ realm: "a".repeat(64) }), "meme project")).toEqual({ recipe: "default" });
   });
+
+  test("an address that names a place, or a wiki whole, sends no recipe beside it, malformed places included; a title here sends the default", () => {
+    for (const title of ["lar://herm/x", "lar://iris@/x", "forge:lar:///x", "lar:///", "lar://herm/#Room 4", "lar://my.wiki/x", "Kahu:lar://notes/x"]) expect(containerArgs(args(), "get", "read", title), title).toEqual({});
+    for (const title of ["lar:///x", "lar:///#Room 4", "Room 4", "$:/config/x", "lar:///Foo/x"]) expect(containerArgs(args(), "get", "read", title), title).toEqual({ recipe: "default" });
+  });
 });
 
 describe("engineContainerArgs", () => {

@@ -10,7 +10,7 @@
     "context": {},
     "host-bound": false,
     "world": "pono-small",
-    "fault": "Error: [lar-uri] no such part \"bad\" — this operator reads authority, bare, depth, fragment, parent, path, root, scheme"
+    "fault": "Error: [lar-uri] no such part \"bad\" — this operator reads bare"
   },
   {
     "id": "fault-002-fault-1",

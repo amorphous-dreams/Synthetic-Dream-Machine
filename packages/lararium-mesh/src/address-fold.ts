@@ -30,7 +30,7 @@
  * `spokenParams` spells a bound call that way for a cure. What either prints, `foldAddressParams` folds back to the same record.
  */
 import { wikiCardOf } from "./lar-uris.js";
-import { carriedRef, qualifiedLarText, readQualifiedLar } from "./realm-prefix.js";
+import { carriedRef, qualifiedLarText, readQualifiedLar, titleOfLar } from "./realm-prefix.js";
 import type { IslandBook } from "./island.js";
 import { titleFragment, wikiTitle } from "./wiki-title.js";
 
@@ -62,8 +62,6 @@ const ordinalOf = (raw: unknown): number | null => {
   if (typeof raw === "number" && Number.isSafeInteger(raw) && raw >= 0) return raw;
   return typeof raw === "string" && /^h?(0|[1-9]\d*)$/.test(raw.trim()) ? Number(raw.trim().replace(/^h/, "")) : null;
 };
-/** A title that opens on `lar://`, with an optional owner prefix: the authority word captured. */
-const LAR_OPENING = /^(?:[a-z][a-z0-9-]*:)*lar:\/\/([^/]*)/;
 
 /**
  * A RENAME'S `to=` READS THE SAME ADDRESS (the one fold, no second reader): `to=lar://<wiki>/…` folds as a title does. A rename moves a
@@ -114,25 +112,24 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
   // A WIKI'S CARD STANDS HERE, under its realm's word (`forge:lar:///ha.ka.ba/wikis/notes`): the title names a card in the reader's own
   // wiki, so it keeps its bytes and never folds into the realm it names. `forge:lar://notes/` goes in.
   if (wikiCardOf(said) !== null) return { params: { ...params, title: said } };
-  const opening = LAR_OPENING.exec(said);
-  if (opening === null) return { params: { ...params } };
   const read = readQualifiedLar(said);
   if (!read.ok) {
+    if (read.refusal === "not-lar") return { params: { ...params } };
     if (read.refusal in NEVER_STANDS) {
       return { refusal: { reason: "address-never-stands", detail: `title=${said} reads ${read.refusal} (${NEVER_STANDS[read.refusal]}) (lar:///ha.ka.ba/memory/rulings/realm-prefixes-the-crossing); write <realm>:lar://<wiki>/<path>` } };
     }
     // A hostless word and a session form (`alias:grant@host`) keep their present reading; an authority that names a wiki and fails the grammar never lands as a literal title.
-    const authority = opening[1] ?? "";
+    const authority = said.slice(said.indexOf("lar://") + "lar://".length).split("/")[0] ?? "";
     if (authority !== "" && !authority.includes(":") && MALFORMED.has(read.refusal)) {
       return { refusal: { reason: "address-malformed", detail: `title=${said} reads ${read.refusal}: an authority names a wiki, and its path opens on a root of lowercase words, best formed as three terms (lar://<wiki>/t1.t2.t3/…), or stands empty for the wiki whole` } };
     }
     return { params: { ...params } };
   }
-  const { owner, who, grant, slug, root, path, pin, fragment } = read.lar;
+  const { owner, who, grant, slug, root, fragment } = read.lar;
   // A speaker's session form (`alias:grant@…`) names a turn's speaker, never an island.
   if (grant !== null) return { params: { ...params } };
   const whole = root === "";
-  const hostless = `lar:///${path}${pin === null ? "" : `@${pin}`}${fragment === null ? "" : `#${fragment}`}`;
+  const hostless = titleOfLar(read.lar);
   // A blank wiki under a realm names that realm's own wiki (a face's realm: its daemon wiki).
   let space: string | null = null;
   let word = "";

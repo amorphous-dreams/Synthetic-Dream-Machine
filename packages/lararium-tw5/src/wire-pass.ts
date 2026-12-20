@@ -15,7 +15,7 @@
  * fire (`papalohe-cross.ts`).
  */
 import { arrivalAnswer, crossingAsk, msgOfReceipt, receiptTitleOf, VERSE_EVENT, type CrossingEvent, type SpaceOf } from "./papalohe-cross.js";
-import { HANDLE_WORD, qualifiedLarOf, realmOfRecord } from "@lararium/mesh/realm-prefix";
+import { islandWordOf, qualifiedLarOf, realmOfRecord, titleOfLar } from "@lararium/mesh/realm-prefix";
 
 /** The segment that seats a wire's msgs under its target instance's address. */
 export const PAPALOHE_MSG_SEGMENT = "/msg/";
@@ -89,10 +89,12 @@ export function papaloheMsgTitle(b: Pick<WireBinding, "fromUri" | "toUri" | "lis
 export function crossingOf(uri: string, realm: string | null = null): { readonly place: string; readonly local: string } | null {
   const lar = qualifiedLarOf(uri);
   // A speaker's session form (`alias:grant@host`) rests here; a handle's `<who>@<slug>` crosses to the space who names.
-  if (lar === null || lar.root === "" || lar.slug === null || lar.grant !== null || (lar.who !== null && !HANDLE_WORD.test(lar.who))) return null;
-  const word = `${lar.who === null ? "" : `${lar.who}@`}${lar.slug}`;
+  if (lar === null || lar.root === "" || lar.grant !== null) return null;
+  // A REALM ALWAYS HOLDS ITS OWN WIKI (rulings/a-realm-always-holds-its-own-wiki): `forge:lar:///x` crosses to the realm's wiki.
+  const word = islandWordOf({ who: lar.who, slug: lar.slug ?? lar.owner });
+  if (word === null) return null;
   const place = lar.owner === null || lar.owner === realm ? word : `${lar.owner}:${word}`;
-  return { place, local: `lar:///${lar.path}${lar.pin === null ? "" : `@${lar.pin}`}${lar.fragment === null ? "" : `#${lar.fragment}`}` };
+  return { place, local: titleOfLar(lar) };
 }
 
 /**

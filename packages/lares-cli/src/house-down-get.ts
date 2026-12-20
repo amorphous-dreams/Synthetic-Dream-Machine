@@ -24,7 +24,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { addressedParams } from "@lararium/mesh/address-fold";
 import { islandBookOf } from "@lararium/mesh/island";
-import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
+import { readQualifiedLar, titleOfLar } from "@lararium/mesh/realm-prefix";
 import { splitCall, type CallLine } from "./parse-args.js";
 /** The owner sub-roots the mirrors project into (`bag-paths.ts` `FACES_PROJECTION_DIR`, `REALMS_PROJECTION_DIR`), named here so this door
  *  loads no engine module. */
@@ -136,7 +136,7 @@ export function houseDownGet(argv: readonly string[], house: string | null, cano
   }
   // An address rests on disk under its record's own title: the folder names the wiki, and every holding answers labeled.
   const read = readQualifiedLar(title);
-  const resting = read.ok && read.lar.path !== "" && read.lar.who === null && read.lar.fragment === null ? `lar:///${read.lar.path}` : title;
+  const resting = read.ok && read.lar.path !== "" && read.lar.who === null && read.lar.fragment === null ? titleOfLar({ ...read.lar, pin: null }) : title;
   const held = projectionFileFor(house, resting, canonBags);
   if (held.length === 0) {
     return { kind: "await", read: asked, command, why: `no projection under ${join(house, FACES_PROJECTION_DIR)} or ${join(house, REALMS_PROJECTION_DIR)} holds ${title}, and the house stands down` };

@@ -46,7 +46,7 @@ import { CoalesceSeat, serialLane } from "@lararium/mesh/nalu";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { askerRefusal } from "@lararium/mesh/hand-refusal";
 import { foldAddressParams, foldRenameTarget, addressedParams, spokenParams, type AddressReach, type FaceVisits } from "@lararium/mesh/address-fold";
-import { namesWholeWiki } from "@lararium/mesh/wiki-title";
+import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { addressedAnswer } from "./answer-address.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";

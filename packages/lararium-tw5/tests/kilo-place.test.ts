@@ -119,6 +119,8 @@ describe("placePass: lays only what lacks on the owed stream, acts nowhere", () 
     // The forge wiki's pointer names its island: the same msg-to reads here, stripped, and the owed stream places.
     const f = house([owed({ "msg-to": there }), { title: KILO_POINTER, island: "forge" }]);
     expect(placePass(f.wiki)).toMatchObject({ woke: [STREAM], crossing: [] });
+    // CONTROL: another realm's word, or another seat's, ahead of the same wiki crosses still.
+    for (const to of [`kahu:${there}`, there.replace("forge", "mara@forge")]) expect(placePass(house([owed({ "msg-to": to }), { title: KILO_POINTER, island: "forge" }]).wiki), to).toMatchObject({ woke: [], crossing: [STREAM] });
     // A hostless msg-to always reads here.
     const g = house([owed({ "msg-to": STREAM })]);
     expect(placePass(g.wiki)).toMatchObject({ woke: [STREAM], crossing: [] });
