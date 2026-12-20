@@ -51,8 +51,8 @@ export function registeredHouseOperatorsOf(wiki: OperatorWiki): string[] {
   return Object.keys(ops ?? {}).filter((name) => name.startsWith(HOUSE_FUNCTION_STEM) && typeof ops![name] === "function").sort();
 }
 
-/** The house's function names, in the carrier's order: the `lares.` set, then the compass (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`), which reads a lar: title's bearing and its terms from the title alone. */
-export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.course.citers", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached", "lar.bearing", "lar.ha", "lar.ka", "lar.ba"];
+/** The house's function names, in the carrier's order: the `lares.` set, then the compass (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`), which reads a lar: title's bearing and its terms from the title alone; then the address (`lar` prints one, `lar.form` names a word's form, `lar.address` speaks a title from another wiki). */
+export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.course.citers", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached", "lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.address.rules", "lar.address"];
 
 /**
  * THE FLOOR: the carrier's `\function` blocks as the source carries them, read only where no layer the reader reads holds the
@@ -114,7 +114,7 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
 \end
 
 \function lar.bearing()
-[removeprefix[lar:///]split[/]first[]split[#]first[]] :filter[split[.]count[]match[3]]
+[removeprefix[lar:///]split[/]first[]split[#]first[]split[@]first[]] :filter[split[.]count[]match[3]] :filter[split[.]!is[blank]count[]match[3]]
 \end
 
 \function lar.ha()
@@ -127,6 +127,33 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
 
 \function lar.ba()
 [lar.bearing[]split[.]nth[3]]
+\end
+
+\function lar(realm who wiki root path fragment)
+[<realm>!is[blank]addsuffix[:]] =lar:// =[<who>!is[blank]addsuffix[@]] =[<wiki>] =/ =[<root>] =[<path>!is[blank]addprefix[/]] =[<fragment>!is[blank]addprefix[#]] +[join[]]
+\end
+
+\function lar.form.rules()
+"[!regexp[^((\w|-)+:)?lar://]then[Plain]]"
+"[!prefix[lar:]then[Realm]]"
+"[split[/]nth[3]search:title:literal[:]then[Session]]"
+"[split[/]nth[4]prefix[#]then[Title]]"
+"[prefix[lar:///]then[Local]]"
+"[then[Wiki]]"
+\end
+
+\function lar.form()
+[all[]] :cascade[lar.form.rules[]]
+\end
+
+\function lar.address.rules()
+"[all[]] :filter[<wiki>is[blank]]"
+"[prefix[lar:///]] :filter[lar.bearing[]] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
+"[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[/#]addprefix<wiki>addprefix[lar://]]"
+\end
+
+\function lar.address(wiki)
+[all[]] :cascade[lar.address.rules[]]
 \end`;
 
 /**
