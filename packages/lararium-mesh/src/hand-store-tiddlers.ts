@@ -390,10 +390,16 @@ export async function checkReturn(wiki: HandStoreWikiPort, at: HandStoreLeiLine 
   return { ...checked, ...(orphan === null ? {} : { orphan }) };
 }
 
-/** Claim the lowest free return tiddler of a checked lei, atomically; past its count it refuses spent. */
+/**
+ * Claim the lowest free return tiddler of a checked lei, atomically; past its count it refuses spent. One list names the spent
+ * titles, so a lei with a hundred returns behind it tries the first free one and never opens the store once per spent return. The
+ * claim itself still decides inside the port's own read-decide-write: a title a racing spender took since the list reads taken.
+ */
 export async function claimReturn(wiki: HandStoreWikiPort, { at, lei, group, spender }: HandStoreReturnable): Promise<{ lei: string; reach: HandStoreLeiReach; n: number }> {
   const returns = lei.reach === "wide" ? (lei.act.body as Extract<HandStoreLeiBody, { reach: "wide" }>).returns : 1;
+  const taken = new Set(await wiki.list(handStoreLeiReturnedPrefix(lei.cid)));
   for (let n = 1; n <= returns; n++) {
+    if (taken.has(handStoreLeiReturnedTitle(lei.cid, n))) continue;
     const spent = await signHandStoreAct({ act: "lei-returned", group, branch: at.branch, head: at.head, tree: at.tree, lei: lei.cid, n, ...(at.image === undefined ? {} : { image: at.image }) }, spender);
     if (await wiki.writeNew(handStoreLeiReturnedTitle(lei.cid, n), JSON.stringify(spent))) return { lei: lei.cid, reach: lei.reach, n };
   }

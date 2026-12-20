@@ -588,9 +588,11 @@ function ScratchFile {
   if (-not $IsWindows -and (Get-Command chmod -ErrorAction SilentlyContinue)) { & chmod 600 $f 2>$null }
   return $f
 }
+# Whether the house names a workspace a keep could carry.
+function KeepNamed { return -not [string]::IsNullOrEmpty((ValueOf 'LARES_KEEP_WORKSPACE') + (ValueOf 'LARES_WORKSPACES')) }
 function KeepBeforeDown {
   $script:KeepSaid = 'no keep workspace named'
-  if ([string]::IsNullOrEmpty((ValueOf 'LARES_KEEP_WORKSPACE') + (ValueOf 'LARES_WORKSPACES'))) { return }
+  if (-not (KeepNamed)) { return }
   $h = HostCli
   if ($null -eq $h) { $script:KeepSaid = 'no host node answered, so nothing kept'; [Console]::Error.WriteLine('lares-container: no host node answers, so down keeps nothing; `lares rite keep` keeps by hand'); return }
   $cmd = $h.Cmd; $pre = $h.Pre
@@ -1014,10 +1016,13 @@ function DownVessel([string[]]$opts) {
     [Console]::Error.WriteLine('lares-container: down refuses: docker compose ps failed, so whether a vessel stands reads unknown')
     RefuseUnreadStop
   } elseif (-not [string]::IsNullOrWhiteSpace(($ids -join ''))) {
-    # UNDER THE RITE an owed keep waits for its landing: the down keeps nothing while the mark stands.
-    if ($script:KeepLater -and (Test-Path -LiteralPath (KeepOwedMark))) {
+    # UNDER THE RITE EVERY KEEP WAITS FOR ITS LANDING: a raise ends no disk, so the house stands first and the keep pushes after. The
+    # down marks it owed (the mark outlives a raise that stops halfway), and the census below still names what a stop would drop.
+    if ($script:KeepLater -and ((Test-Path -LiteralPath (KeepOwedMark)) -or (KeepNamed))) {
+      New-Item -ItemType Directory -Force -Path (Join-Path $House 'run') | Out-Null
+      New-Item -ItemType File -Force -Path (KeepOwedMark) | Out-Null
       $script:KeepSaid = 'owed; it runs after the rite lands its halves'
-      [Console]::Error.WriteLine("lares-container: the keep a down left owed waits for the rite's landing; this down keeps nothing")
+      [Console]::Error.WriteLine("lares-container: the keep waits for the rite's landing; this down keeps nothing")
     } else { KeepBeforeDown }
     CensusBeforeStop; SaveVesselLog ($ids -join "`n")
   }

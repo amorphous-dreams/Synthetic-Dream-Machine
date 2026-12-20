@@ -48,6 +48,8 @@ export interface AddressFoldContext {
   readonly faces?: Readonly<Record<string, string>> | undefined;
   /** The other faces this house holds: a lit one's realm folds to a visit (`target=h<N>`), a dark one's refuses by name. */
   readonly visits?: FaceVisits | undefined;
+  /** A call that may leave a record for another face (a put): a dark face's realm then folds to `{ visit, dark }` and leaves the refusal to the caller, which asks whether the verb leaves or reads. */
+  readonly leaving?: boolean | undefined;
   /** The realms the house's labels name (`config/realm-labels`): a label names a wiki and seats no one, so a refusal for a labelled wiki says the vessel stands none. */
   readonly realms?: ReadonlyArray<{ readonly owner: string; readonly slug: string }> | undefined;
 }
@@ -93,7 +95,7 @@ const MALFORMED = new Set(["slug-malformed", "who-malformed", "no-bearing-root",
 export interface AddressRefusal { readonly reason: string; readonly detail: string; readonly cure?: Readonly<Record<string, unknown>> }
 
 /** The params a call sends once its address folds, or the refusal that names why it cannot. */
-export type AddressFold = { readonly params: Record<string, unknown>; readonly visit?: string; readonly refusal?: undefined } | { readonly refusal: AddressRefusal; readonly params?: undefined };
+export type AddressFold = { readonly params: Record<string, unknown>; readonly visit?: string; readonly dark?: true; readonly refusal?: undefined } | { readonly refusal: AddressRefusal; readonly params?: undefined };
 
 const blank = (v: unknown): boolean => v === undefined || v === null || v === "";
 
@@ -150,6 +152,11 @@ export function foldAddressParams(params: Readonly<Record<string, unknown>>, boo
     const ordinal = ctx.visits.lit[face];
     const how = seat !== null ? `the seat of the face ${face}` : `the realm of the face ${face}`;
     if (ctx.visits.dark.includes(face)) {
+      if (ctx.leaving === true) {
+        const darkNamed = slug !== null && !(seat !== null && slug === "default") ? slug : null;
+        const folded = whole ? wholeOrFragment(params, said, darkNamed ?? undefined, fragment) : { params: { ...params, title: hostless, ...(darkNamed !== null ? { recipe: darkNamed } : {}) } } as AddressFold;
+        return folded.refusal === undefined ? { params: folded.params, visit: face, dark: true } : folded;
+      }
       return { refusal: { reason: "face-not-open", detail: `title=${said} names ${how}, which stands shut on this island; a visit reads a lit face alone, and nothing ran` } };
     }
     if (ordinal !== undefined) {

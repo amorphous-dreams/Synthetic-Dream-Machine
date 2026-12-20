@@ -1,13 +1,14 @@
 // THE FORGE RUNS ONE PINNED TREE (lar:///forge.runs.a-pinned-tree): the forge's code and every child's code come from ONE tree per
 // boot, a detached worktree of the forge's own mirror at the trunk head it heard, provisioned the way a bench provisions (install,
-// build). The live checkout never feeds a running forge: the image's /app links reach /checkout only for the boot that cuts the
-// first pin. When the trunk moves past code the pin holds, the keeper cuts the next pin beside the running one, stops taking new
-// asks once it stands built, and re-execs the forge on it at kairos: no land walk and no body this process holds still runs.
+// build). The live checkout never feeds a running forge. A ready pin drains existing holds, admits independent bench supervisors
+// while those holds remain, then re-execs once their short handoffs finish. Supervisors retain their own pins until their bodies end.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { access, readdir, rm } from "node:fs/promises";
+import { access, readdir, readFile, rm } from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import { basename, delimiter, dirname, join, resolve, sep } from "node:path";
+import { hostname } from "node:os";
+import { ownerStanding, processLives } from "../packages/lararium-mesh/src/owner-lives.ts";
 
 const exec = promisify(execFile);
 
@@ -69,25 +70,53 @@ export async function burnPins(keep, { mirror, root = PIN_ROOT, git = (args) => 
   const names = await readdir(root).catch(() => []);
   const burned = [];
   for (const name of names) {
+    if (!/^[0-9a-f]{40}$/.test(name)) continue;
     const tree = join(root, name);
     if (resolve(tree) === resolve(keep)) continue;
     await lock(async () => {
+      const leases = await readdir(join(tree, ".forge-supervisors")).catch(error => { if (error.code === "ENOENT") return []; throw error; });
+      for (const lease of leases) {
+        const path = join(tree, ".forge-supervisors", lease);
+        const owner = await readFile(path, "utf8").catch(() => "");
+        if (ownerStanding(owner, hostname(), processLives).state !== "gone") return;
+        await rm(path, { force: true });
+      }
       await git(["-C", mirror, "worktree", "remove", "--force", tree]).catch(() => rm(tree, { recursive: true, force: true }));
       await git(["-C", mirror, "worktree", "prune"]).catch(() => {});
+      burned.push(tree);
     });
-    burned.push(tree);
   }
   return burned;
+}
+
+/** Live supervisors reserve their exact ask across exec, including before its start answer lands. */
+export async function supervisedAsks(root = PIN_ROOT) {
+  const names = await readdir(root).catch(error => { if (error.code === "ENOENT") return []; throw error; });
+  const asks = new Set();
+  for (const name of names) {
+    if (!/^[0-9a-f]{40}$/.test(name)) continue;
+    const dir = join(root, name, ".forge-supervisors");
+    const leases = await readdir(dir).catch(error => { if (error.code === "ENOENT") return []; throw error; });
+    for (const lease of leases) {
+      let raw; try { raw = await readFile(join(dir, lease), "utf8"); } catch (error) { if (error.code === "ENOENT") continue; throw error; }
+      if (ownerStanding(raw, hostname(), processLives).state === "gone") continue;
+      let owner; try { owner = JSON.parse(raw); } catch { throw new Error(`unreadable supervisor lease ${join(dir, lease)}`); }
+      if (typeof owner.title !== "string" || typeof owner.asked !== "string") throw new Error(`incomplete supervisor lease ${join(dir, lease)}`);
+      asks.add(JSON.stringify([owner.title, owner.asked]));
+    }
+  }
+  return asks;
 }
 
 /**
  * THE PIN KEEPER: `running` names the head this process runs (null: the checkout). `hear()` answers the trunk head the mirror holds;
  * `moves(from, to)` reads whether code moved between them; `cut(head)` answers a built pin tree; `exec(tree)` replaces this process.
- * Acts `hold()` while they run (a land walk, a body until its end); the keeper re-execs only once no hold stands. A pin standing
- * ready stops new asks (`admits()` reads false), so the in-flight acts drain and the next process takes what waits.
+ * Acts `hold()` while they run. A ready pin admits bench wakes only while the original holds drain; once those end, no late wake
+ * can extend admission, and the keeper re-execs after the remaining supervisor handoffs release their holds.
  */
 export function pinKeeper({ running = null, hear, moves, cut, exec: reexec, say = (line) => console.log(`forge-pin: ${line}`) }) {
-  let holds = 0, ready = null, gone = false, attending = null, again = false, wanted = null;
+  let holds = 0, ready = null, gone = false, attending = null, again = false, wanted = null, draining = null;
+  const active = new Set();
   const settle = () => {
     if (gone || ready === null || holds > 0) return;
     gone = true;
@@ -100,7 +129,7 @@ export function pinKeeper({ running = null, hear, moves, cut, exec: reexec, say 
     if (!await moves(running, head)) return;
     wanted = head;
     say(`trunk ${head.slice(0, 10)} moves code the forge runs (${running ? running.slice(0, 10) : "the checkout"}); cutting its pin`);
-    try { const tree = await cut(head); if (wanted === head) { ready = { head, tree }; say(`pin ${head.slice(0, 10)} stands built; new asks wait for the re-exec`); } }
+    try { const tree = await cut(head); if (wanted === head) { if (ready === null) draining = new Set(active); ready = { head, tree }; say(`pin ${head.slice(0, 10)} stands built; crests wait for the re-exec`); } }
     catch (error) { say(`pin ${head.slice(0, 10)} refused (${String(error?.message ?? error).replace(/\s+/g, " ").slice(0, 300)}); the forge runs on, the next hearing cuts again`); }
     finally { if (wanted === head) wanted = null; }
     settle();
@@ -113,9 +142,9 @@ export function pinKeeper({ running = null, hear, moves, cut, exec: reexec, say 
   };
   /** An act holds the running tree until its release (idempotent); the last release opens kairos. */
   const hold = () => {
-    holds++;
+    holds++; const token = {}; active.add(token);
     let released = false;
-    return () => { if (released) return; released = true; holds--; settle(); };
+    return () => { if (released) return; released = true; holds--; active.delete(token); draining?.delete(token); settle(); };
   };
-  return { attend, hold, admits: () => ready === null, get holds() { return holds; }, get ready() { return ready; } };
+  return { attend, hold, admits: (ask) => !gone && (ready === null || (draining.size > 0 && running !== null && ask?.kind === "launch" && typeof ask.ask?.branch === "string" && ask.ask.branch !== "")), get holds() { return holds; }, get ready() { return ready; } };
 }

@@ -172,6 +172,8 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   /** THE REALMS THE HOUSE LABELS (`config/realm-labels`), read at each call: each (owner, slug) a label names reads as the prefixed word
    *  `<owner>:<slug>` of the wiki the book already binds to that slug. A label names a wiki and seats no one. */
   readonly realmLabels?: () => ReadonlyArray<{ readonly owner: string; readonly slug: string }>;
+  /** A PUT TO ANOTHER FACE'S REALM LEAVES A RECORD THERE (a-face-leaves-things-for-another-at-once): the island that holds the faces vows it to that face's own hand and answers by the drain. */
+  readonly leave?: (input: import("./verb-dispatcher.js").LeaveInput) => Promise<import("./verb-dispatcher.js").LeaveAnswer>;
   /** The other faces this house holds, asked per call: a lit face's realm folds to a visit, a dark one's refuses by name. */
   readonly visits?: (ctx: VerbContext) => FaceVisits;
 }
@@ -1846,6 +1848,8 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     if (patch["title"] !== undefined && patch["title"] !== title) throw new VerbRefusal("fields-malformed", "fields-malformed: a put never re-titles; `fields.title` must match args.title or stay absent.");
     const next: Record<string, string> = { ...(before ?? {}), ...patch, title };
     if (typeof args["text"] === "string") next["text"] = args["text"];
+    // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`, an append included.
+    if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
     // THE SPAN TURNS OVER THE TEXT THIS ROUND READ: a record that moved before the swap sends the round back, and the count
     // reads again over the newer text.
     if (replace !== null) next["text"] = replacedText(before?.["text"] ?? "", replace, replaceWith, title, seat.calls(title));
@@ -3212,6 +3216,7 @@ export function tiddlerCallSource(opts: TiddlerVerbOptions, floor: () => CallFlo
       return islandBookOfRecords(wiki === undefined ? [] : wiki.filterTiddlers(ISLAND_LABELS_FILTER).map((t) => wiki.getTiddler(t)?.fields ?? {}), { realms: opts.realmLabels?.() ?? [] });
     },
     ...(opts.realmLabels === undefined ? {} : { realms: opts.realmLabels }),
+    ...(opts.leave === undefined ? {} : { leave: opts.leave }),
     ...(opts.faceRealms === undefined ? {} : { faces: opts.faceRealms }),
     ...(opts.visits === undefined ? {} : { visits: opts.visits }),
     readerOf: async (ctx, params) => {

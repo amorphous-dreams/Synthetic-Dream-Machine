@@ -53,6 +53,9 @@ export function faceIntentVerbs(): IntentVerbRegistry {
   // answer meets the first one's landing and converges (a noop, or a conflict that lands nothing). The drain pays one only on the
   // VOWER's proof and the vower's own grant on the bag (`shore-votum`); a proofless intent and an agent's relayed one pay nothing.
   registry.declareIntentVerb("tiddler-put", "idempotent");
+  // A PUT LEFT FOR A FACE THAT STANDS LOCKED rests as a votum on the SENDER's own plane, pinned to the sender's own atom: the sender's
+  // own door crosses it to the receiving face once both stand lit, and the outcome settles it, so a replay lands once.
+  registry.declareIntentVerb("face-leave", "single-effect");
   registry.declareIntentVerb("tiddler-delete", "idempotent");
   return registry;
 }

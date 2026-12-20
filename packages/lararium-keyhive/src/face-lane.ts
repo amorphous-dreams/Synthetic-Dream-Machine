@@ -27,7 +27,7 @@
  * and asker stay its own) and answers from the TARGET's cross-face view (`composeCrossFaceView`: its daemon canon and working
  * layer, the shared libraries and the floor, never its personal layer), with no lei, under the target's own standing read; no
  * admin ask passes there. The door's order: a `bag` naming a PRIVATE layer refuses `cross-face-private` first; a verb outside
- * the read set refuses `cross-face-write-refused` (the cross-face write rite rides a lei, in a later lane); a target neither
+ * the read set refuses `cross-face-write-refused` (a put leaves its record through the realm's address, `<face>:lar:///x`); a target neither
  * mounted nor lit refuses `face-not-open`; a realm refuses `cross-face-wiki-unreached`. A NAMED WIKI (`recipe=<slug>`) composes
  * under the TARGET's own catalog half and working layer seat (`wikiView`, read-only; the half opens for reading alone and closes
  * with the face): a target that holds no seat in the wiki refuses `cross-face-wiki-unseated` (a fact about the face), and a wiki
@@ -196,7 +196,7 @@ export function crossFaceReactor(
     const worn = wearing === "mounted" ? ports.mountedOrdinal() : wearing.handleIndex;
     if (target === worn) return routed(rest, ctx);
     if (!CROSS_FACE_READ_VERBS.has(verb)) {
-      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${target} while the session wears ${worn === null ? "no face" : `h${worn}`}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write to another face waits on the cross-face write rite, so nothing moved.`);
+      throw new VerbRefusal("cross-face-write-refused", `cross-face-write-refused: ${verb} names face h${target} while the session wears ${worn === null ? "no face" : `h${worn}`}; a seat reads and renders another lit face (${[...CROSS_FACE_READ_VERBS].join(", ")}), and a write through a target flag stays with the face it wears, so nothing moved; a put names the face's realm in its address (\`<face>:lar:///<path>\`) and leaves the record in that face's working layer at once, and a delete or any other write there needs that face worn (\`lares wear <n>\`).`);
     }
     if (!ports.stands(target)) {
       throw new VerbRefusal("face-not-open", `face-not-open: ${verb} — face h${target} stands shut on this island; a visit reads a lit face alone, and nothing ran.`);

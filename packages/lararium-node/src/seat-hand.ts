@@ -15,7 +15,7 @@
  * door or meme verb naming another face as its `target` VISITS that face while the call keeps the face it wears
  * (`crossFaceTargetAtDoor`): a read or render reaches a LIT target with no lei, a pet name resolving to its ordinal here; a bag
  * naming a PRIVATE layer refuses first, before any name resolves (`cross-face-private`); a write naming another face refuses
- * (`cross-face-write-refused`: the cross-face write rite rides a lei, in a later lane). Whether the target stands lit, the
+ * (`cross-face-write-refused`: a put leaves its record through the realm's address, `<face>:lar:///x`). Whether the target stands lit, the
  * target's own face actor answers (`face-lifecycle` `admitVisit`, at the door's `gateFor`): a shut target refuses `face-not-open`.
  * "The face the call wears" names the SESSION's own face on a session (never the mount), and the mount on the one-shot line,
  * which presents the worn face alone. The rule binds every hand, the operator's included: a target names a visit, never a wear.
@@ -145,7 +145,7 @@ export async function crossFaceTargetAtDoor(input: {
     return { ok: true, args: rest };
   }
   if (!CROSS_FACE_READ_VERBS.has(verb)) {
-    return refuse("cross-face-write-refused", `it names face h${target} while the call wears ${input.worn === null ? "no face" : `h${input.worn}`}; a seat reads and renders another lit face, and a write to another face waits on the cross-face write rite, so nothing moved`);
+    return refuse("cross-face-write-refused", `it names face h${target} while the call wears ${input.worn === null ? "no face" : `h${input.worn}`}; a seat reads and renders another lit face, and a write through a target flag stays with the face the call wears, so nothing moved; a put names the face's realm in its address (\`<face>:lar:///<path>\`) and leaves the record in that face's working layer at once, and a delete or any other write there needs that face worn (\`lares wear <n>\`)`);
   }
   return { ok: true, args: { ...args, target } };
 }
