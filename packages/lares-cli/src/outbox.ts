@@ -356,6 +356,8 @@ export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?:
     return { state: "refused", message: said.join(" · ") };
   }
   if (decision !== null && LANDED.has(decision)) return { state: "landed" };
+  // A face door's votum answer names no decision and says `landed: true` itself.
+  if (decision === null && o["landed"] === true) return { state: "landed" };
   return { state: "owed", message: `the answer names ${decision === null ? "no decision" : `the decision ${decision}`}, so nothing says it landed` };
 }
 

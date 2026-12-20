@@ -180,6 +180,12 @@ describe("a not-yet waits, and old words never land over new", () => {
     expect((await pour(async () => ({ state: "landed" }))).landed).toEqual([made.id]);
   });
 
+  it("a votum answer that says landed burns its letter, though it names no decision", () => {
+    expect(callPourAnswer({ ok: true, output: { status: "landed", landed: true, outcome: "o1" } })).toEqual({ state: "landed" });
+    expect(callPourAnswer({ ok: true, output: { status: "landed", landed: false } }).state).toBe("owed");
+    expect(callPourAnswer({ ok: true, output: { landed: true, rested: false } }).state).toBe("owed");
+  });
+
   it("a withdrawn request takes its letter along, and no other", () => {
     const gone = enqueue(whole("a"), { hand: "cli", why: "w" }).entry;
     const stays = enqueue(whole("b"), { hand: "cli", why: "w" }).entry;
