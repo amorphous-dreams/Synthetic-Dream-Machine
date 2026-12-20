@@ -410,6 +410,9 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
     if (state?.status === "answered") {
       // A put that ran and moved nothing (its base stood stale, or its record already stood) answers refused: the vower reads what happened.
       const result = (state.outcomes[0] as { entry?: { body?: { result?: Record<string, unknown> } } } | undefined)?.entry?.body?.result;
+      // A delete that moved nothing says so in its own words: the page moved since the version it read, and nothing left.
+      if (result?.["decision"] === "conflict" && "tombstoned" in result) return { status: "refused", detail: `delete-conflict: the page moved since the version this delete read (it stands now at ${String(result["hash"] ?? "a newer version")}), so nothing left; read it again and delete again with its new base` };
+      if (result?.["decision"] === "refused" && "tombstoned" in result) return { status: "refused", detail: String(result["why"] ?? "delete-refused: the delete refused; nothing left") };
       if (result?.["decision"] === "conflict") return { status: "refused", detail: "put-conflict: the base the put carried reads stale, the record moved; read it again and leave again" };
       if (result?.["decision"] === "exists") return { status: "refused", detail: "put-exists: a record already stands there; read it, then leave again with its base" };
       return { status: "landed", outcome: answered.get(id)?.outcome ?? null };
@@ -522,8 +525,8 @@ export async function admitShoreVotum(holder: string, verb: string, args: Readon
   if (!(await holds(bag))) throw new VerbRefusal("votum-bag-unheld", `votum-bag-unheld: ${verb} names ${bag}, a layer face ${holder.slice(0, 12)}… holds no seat in, so its plane pays nothing; no seat in that wiki: the wiki's owner seats the face (\`lares wiki share\`) before a put can leave a record there.`);
   // A FACE LEAVES A THING FOR ANOTHER FACE OF THE SAME HOUSE (lar:///ha.ka.ba/memory/rulings/a-face-leaves-things-for-another-at-once): the
   // vower's own key, read off this house's roster at the drain (never a claim the votum carries), names a sibling face, and a sibling's put
-  // lands in the holder's working layer with no standing grant. A personal or draft layer refuses; a delete asks the grant as before.
-  const sibling = roster !== undefined && verb === "tiddler-put" ? await roster.siblingOf(read.vower.key, read.vower.face) : false;
+  // lands in the holder's working layer with no standing grant. A personal or draft layer refuses; a delete in the working layer lands the same way (the lock is the gate), and a delete elsewhere asks the grant.
+  const sibling = roster !== undefined ? await roster.siblingOf(read.vower.key, read.vower.face) : false;
   if (sibling === "waits") throw new VotumWaits(`the vower's face stands locked, so its atom reads again when it lights; the put waits for it`);
   if (sibling) {
     if (PRIVATE_LAYER.test(bag)) throw new VerbRefusal("votum-layer-private", `votum-layer-private: ${bag} names a face's own personal or draft layer, which no other face leaves anything in; leave it in the working layer (\`<face>:lar:///<path>\`), nothing paid.`);

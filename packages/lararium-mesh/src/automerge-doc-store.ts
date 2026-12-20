@@ -27,7 +27,7 @@
 
 import { assertStorableTitle } from "./title-law.js";
 import { decodeHeads, encodeHeads, type DocHandle } from "@automerge/automerge-repo";
-import { decodeChange, getChangesSince, getObjectId, hasHeads } from "@automerge/automerge";
+import { decodeChange, getChangesMetaSince, getChangesSince, getObjectId, hasHeads, inspectChange } from "@automerge/automerge";
 import type { LarTiddlerRecord, LarTiddlerStore, LarTiddlerChange, ChangeOrigin, LarRemoveOptions, LarTombstoneOptions } from "./tiddler-store.js";
 import { holdsOnly } from "./tiddler-store.js";
 import type { MemeProjection } from "./meme-provider.js";
@@ -399,10 +399,44 @@ export class AutomergeDocStore implements LarTiddlerStore {
     }
     for (const bytes of since) {
       for (const op of decodeChange(bytes).ops) {
-        if (op.obj === "_root" ? op.key === "tiddlers" : op.obj === tiddlersId ? keys.has(op.key as string) : held.has(op.obj)) return true;
+        if (opLandsUnderTitles(op, tiddlersId, keys, held)) return true;
       }
     }
     return false;
+  }
+
+  /**
+   * THE VERSION A READER HELD, FOUND IN THE DOCUMENT'S OWN HISTORY: the heads at which the title's record read as `matches` says, with
+   * the fields it held there, or null where no single change names it (a version the history never stood alone, a bounded store that let
+   * the change go). A caller that holds only a digest of what it read (a record hash) asks here, and only once the live record differs
+   * from it, so an unmoved page pays nothing. The scan decodes the changes, keeps those whose ops land under the title's record (its
+   * key on the `tiddlers` map, or an object the record holds), and views the document at each, newest first: one view per change that
+   * touched the title, never one per change of the document.
+   */
+  async headsWhere(title: string, matches: (fields: Record<string, unknown>) => boolean): Promise<{ readonly heads: readonly string[]; readonly fields: Record<string, unknown> } | null> {
+    const standing = this.handle.doc();
+    if (!standing) return null;
+    const tiddlersId = getObjectId(standing.tiddlers);
+    const held = new Set<string>();
+    const record = ownEntry(standing.tiddlers, title);
+    if (record !== null && typeof record === "object") _heldObjects(record as object, held);
+    const keys = new Set([title]);
+    // NEWEST FIRST, ONE CHANGE AT A TIME: the metadata names every change's hash without its ops; each change decodes only as the walk reaches
+    // it, and a view builds only for a change whose ops land under the title. The walk stops at the match, or past `HEADS_SEARCH_LIMIT` changes.
+    const metas = getChangesMetaSince(standing, []);
+    for (let i = metas.length - 1, seen = 0, views = 0; i >= 0 && seen < HEADS_SEARCH_LIMIT && views < HEADS_VIEW_LIMIT; i--, seen++) {
+      const change = inspectChange(standing, metas[i]!.hash);
+      if (change === null || !change.ops.some((op) => opLandsUnderTitles(op, tiddlersId, keys, held))) continue;
+      views++;
+      const heads = [metas[i]!.hash];
+      let view: LarDoc | undefined;
+      try { view = this._docAt(heads); } catch { continue; }
+      const raw = ownEntry(view?.tiddlers, title);
+      if (raw === null || raw === undefined || storedDeleted(raw)) continue;
+      const fields = plainRecord(raw).tiddler as Record<string, unknown>;
+      if (matches(fields)) return { heads, fields };
+    }
+    return null;
   }
 
   /**
@@ -726,6 +760,21 @@ export class AutomergeDocStore implements LarTiddlerStore {
   }
 
 }
+
+/**
+ * THE ONE OP TEST: does a decoded op land under one of `keys` (titles) of the document? On the `tiddlers` map at the title's key, or on an
+ * object the title's record holds (`held`, from `_heldObjects`); an op on `_root` counts only where it writes `tiddlers` itself. Every
+ * reader of "did this change touch this title" asks here, so no second spelling of it stands.
+ */
+function opLandsUnderTitles(op: { readonly obj: string; readonly key?: unknown }, tiddlersId: string | null | undefined, keys: ReadonlySet<string>, held: ReadonlySet<string>): boolean {
+  return op.obj === "_root" ? op.key === "tiddlers" : op.obj === tiddlersId ? keys.has(op.key as string) : held.has(op.obj);
+}
+
+/** How many of the newest changes a version search decodes before it gives up and the caller keeps its refusal. */
+const HEADS_SEARCH_LIMIT = 2000;
+
+/** How many views a version search builds (a view materialises the document at one change's heads, the dear step on a large document). */
+const HEADS_VIEW_LIMIT = 6;
 
 /** Every object id `obj` holds, itself included: its maps and lists, and the text object behind each string field. */
 function _heldObjects(obj: object, into: Set<string>): void {

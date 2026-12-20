@@ -1821,7 +1821,7 @@ interface PutSeat {
    * THE SWAP: `next` lands only where the record still hashes as the round read it; false sends the round back. A wiki's
    * swap runs its re-read and its `addTiddler` in one synchronous step, so no other hand slips between them.
    */
-  swap(title: string, liveHash: string | null, next: Record<string, string>): boolean | Promise<boolean>;
+  swap(title: string, liveHash: string | null, next: Record<string, string>, base?: readonly string[]): boolean | Promise<boolean>;
   /**
    * A WIKI SEAT'S REST: resolves once each title the put landed sits on disk (its drain settled on a durable receipt), or
    * names why not. A bag's seat carries none: its store call itself answers.
@@ -1920,7 +1920,7 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     wikiStampsReceipt(opts.tw5, { kind, title, face: wornOrigin(ctx.worn).face, before: before ? hashOf(before) : null, after: after ? hashOf(after) : null, bag, act });
   const sink: MemeSink = !wikiCollectsAct(opts.tw5, act) ? bare : {
     ...bare,
-    land: async (fields) => { const title = String((fields as { title?: unknown }).title ?? ""); const before = await read(title); await bare.land(fields); stamp("save", title, before, stringsOf(fields as Record<string, unknown>)); },
+    land: async (fields, base) => { const title = String((fields as { title?: unknown }).title ?? ""); const before = await read(title); await bare.land(fields, base); stamp("save", title, before, stringsOf(fields as Record<string, unknown>)); },
     tombstone: async (gone) => { const before = await read(gone); await bare.tombstone(gone); stamp("delete", gone, before, null); },
     ...(bare.tombstoneFamily ? { tombstoneFamily: async (titles: readonly string[]) => {
       const before = await Promise.all(titles.map(read));
@@ -1942,10 +1942,10 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     place: async (title) => { const reading = await familyReadingIn(title, sink); return { position: reading.position, family: reading.root, orphan: reading.orphan }; },
     member: (next) => next as unknown as TiddlerFields,
     settle: (next) => ({ fields: next as unknown as TiddlerFields, strings: stringsOf(next) }),
-    swap: async (title, liveHash, next) => {
+    swap: async (title, liveHash, next, base) => {
       const now = await read(title);
       if ((now ? hashOf(now) : null) !== liveHash) return false;
-      await sink.land(next as unknown as TiddlerFields);
+      await sink.land(next as unknown as TiddlerFields, base);
       return true;
     },
   };
@@ -2079,7 +2079,17 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // TWO BASES, ONE DOOR: a record's hash (`sha256-…`, the record lens) guards the record; a carrier's canonical hash
     // (`sha256:…`, the meme lens) guards the family, and the three-way gate reads it below where the put moves a family's text.
     const carrierBase = base !== null && base.startsWith("sha256:") ? base : null;
-    if (base !== null && carrierBase === null && base !== liveHash) return answer("conflict", unmoved);
+    // A LEAVE THAT READ A PAGE WHICH MOVED SINCE LANDS ON THE VERSION IT READ (lar:///ha.ka.ba/memory/forge/design/a-leave-breathes-as-a-change): where the
+    // bag keeps history and one change names the version the base hashes, the words land at those heads and the store's own road merges them
+    // beside whatever landed after, sharding what cannot merge as a parallel draft. A version no single change names refuses as it always did.
+    let basisHeads: readonly string[] | undefined;
+    let basis: Record<string, string> | undefined;
+    if (base !== null && carrierBase === null && base !== liveHash && typeof args["leftBy"] === "string" && args["leftBy"] !== "" && before !== null
+      && place.position === "plain" && append === null && replace === null && cut.length === 0 && typeof seat.sink.headsWhere === "function") {
+      const found = await seat.sink.headsWhere(title, (fields) => hashOf(stringsOf(fields)) === base);
+      if (found !== null) { basisHeads = found.heads; basis = stringsOf(found.fields); }
+    }
+    if (base !== null && carrierBase === null && base !== liveHash && basisHeads === undefined) return answer("conflict", unmoved);
 
     // AN APPEND ON A SLOT JOINS ITS BODY'S END: the postamble's record where one stands with non-blank text, the slot's own
     // record otherwise, one blank line between (`slotAppendTarget`, `joinedParagraph`). A plain tiddler and a root keep the
@@ -2092,7 +2102,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // THE PATCH: named fields set, named fields unset, tags added and removed; the text moves only where the caller names it.
     const patch = patchArg(args["fields"]);
     if (patch["title"] !== undefined && patch["title"] !== title) throw new VerbRefusal("fields-malformed", "fields-malformed: a put never re-titles; `fields.title` must match args.title or stay absent.");
-    const next: Record<string, string> = { ...(before ?? {}), ...patch, title };
+    const next: Record<string, string> = { ...(basis ?? before ?? {}), ...patch, title };
     if (typeof args["text"] === "string") next["text"] = args["text"];
     // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`, an append included.
     if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
@@ -2217,7 +2227,7 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
       if (joined !== null && joined.title !== title) next["text"] = joinedParagraph(before?.["text"] ?? "", append!);
     }
     // THE SWAP: the record lands only where it still stands as this round read it.
-    if (!(await seat.swap(title, liveHash, next))) continue;
+    if (!(await seat.swap(title, liveHash, next, basisHeads))) continue;
     const landed = (await seat.read(title))!;
     const hash = hashOf(landed);
     return {
