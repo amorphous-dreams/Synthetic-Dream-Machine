@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
-import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, codexTurnOf, GOAL_WORDS, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, claudeTurnOf, codexTurnOf, CLAUDE_WORDS, GOAL_WORDS, WAKE_CLOSE, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
 import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
@@ -28,7 +28,7 @@ test("each cap carries the checkout seed byte-for-byte in system instructions", 
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     // RED before: Codex took `-c instructions=…` silently and handed the model nothing (codex 0.178 `debug prompt-input`), so pueo's
     // Luna body (2026-12-19) woke with no seed and read its line as text; `developer_instructions` reaches the model.
-    const instructions = cap === "claude-cli" ? argv[argv.indexOf("--append-system-prompt") + 1] : JSON.parse(argv.find((v) => v.startsWith("developer_instructions="))?.slice("developer_instructions=".length)).slice(0, seed.length);
+    const instructions = (cap === "claude-cli" ? argv[argv.indexOf("--append-system-prompt") + 1] : JSON.parse(argv.find((v) => v.startsWith("developer_instructions="))?.slice("developer_instructions=".length))).slice(0, seed.length);
     assert.equal(createHash("sha256").update(instructions).digest("hex"), createHash("sha256").update(seed).digest("hex"));
     if (cap === "codex-cli") assert.ok(!argv.some((v) => v.startsWith("instructions=")), "no dead key rides a Codex launch");
   }
@@ -47,6 +47,22 @@ test("RED codex-cli: the seed's tail names the one wake line as the command the 
     assert.match(tail, /\bhum\b/);
     assert.equal(argv.at(-1).split("\n").at(-1), LINE, "the prompt ends on the line, whole");
   }
+});
+
+test("RED claude-cli: a Claude body hears the wake a Codex body hears; only the harness's own close differs (operator 2026-12-20)", () => {
+  // RED before: a Claude body took the seed and a bare line, with no word naming the line a command or saying who called.
+  const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
+  for (const doorsOnly of [false, true]) {
+    const codex = launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly }).argv;
+    const claude = launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly }).argv;
+    const codexTail = JSON.parse(codex.find((v) => v.startsWith("developer_instructions=")).slice("developer_instructions=".length)).slice(seed.length);
+    const claudeTail = claude[claude.indexOf("--append-system-prompt") + 1].slice(seed.length);
+    assert.equal(claudeTail, codexTail.replace(WAKE_CLOSE["codex-cli"], WAKE_CLOSE["claude-cli"]));
+    assert.ok(claudeTail.includes(WAKE_CLOSE["claude-cli"]) && claudeTail.includes(`\`${LINE}\``));
+  }
+  const [a, b] = [GOAL_WORDS, CLAUDE_WORDS].map((w) => w.split("\n"));
+  assert.deepEqual([a[0], a[2], a.length], [b[0], b[2], b.length], "who calls and how to choose read the same");
+  assert.doesNotMatch(CLAUDE_WORDS, /create_goal/, "no word names a tool Claude lacks");
 });
 
 test("RED codex-cli: the wake tail names how exec ends a body and what keeps it open, so a first final answer never ends the work early (forge-hand.the-body.leaves-its.words)", () => {
@@ -103,16 +119,16 @@ test("codex itself reads the seed, the wake and the bench's trusted config off t
   assert.equal(input.at(-1).content[0].text, LINE);
 });
 
-// THE LAW'S EDGE (watch.leads-the.wake): a body's orders come from its card alone, and no prompt carries an `aim`. The goal words a
-// forge Codex body hears first name no work and open no turn, so they ride ahead of the line; nothing else may.
+// THE LAW'S EDGE (watch.leads-the.wake): a body's orders come from its card alone, and no prompt carries an `aim`. The words a
+// forge body hears first name no work and open no turn, so they ride ahead of the line; nothing else may.
 test("ONE CARD: every launch's prompt ends on the one wake line, its om rendering the card; no code-composed card piece rides it", () => {
   for (const cap of ["claude-cli", "codex-cli"]) {
     const argv = launchPlan({ cap, prompt: LINE }).argv;
     const prompt = cap === "claude-cli" ? argv[argv.indexOf("-p") + 1] : argv.at(-1);
-    assert.equal(prompt, cap === "codex-cli" ? codexTurnOf(LINE) : LINE, "the prompt holds the line, byte for byte");
+    assert.equal(prompt, cap === "codex-cli" ? codexTurnOf(LINE) : claudeTurnOf(LINE), "the prompt holds the line, byte for byte");
     // RED before: an `aim` sigil invited the body to open (and suspend) a turn, and two environment records rode two cards.
     assert.doesNotMatch(prompt, /lares=`aim`|operator-environment|Then read your stream/);
-    assert.doesNotMatch(GOAL_WORDS, /lar:|cold-reader|stream=/, "the goal words name no work");
+    assert.doesNotMatch(GOAL_WORDS + CLAUDE_WORDS, /lar:|cold-reader|stream=/, "the words name no work");
   }
   const lanai = launchPlan({ cap: "copilot-cli", prompt: LINE, doorsOnly: true }).argv;
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
@@ -160,7 +176,7 @@ function fakeSpawn(fail = null) {
 }
 const answer = async (argv, deps) => { const out = []; const exit = await run(argv, { ...deps, out: (l) => out.push(JSON.parse(l)) }); return { exit, out: out[0] }; };
 
-test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and names its pid", async () => {
+test("claude-cli starts `claude -p <its words, then the one line> --model <slug>`, detached, and names its pid", async () => {
   const { calls, ...deps } = fakeSpawn();
   const { exit, out } = await answer(["cap=claude-cli", `prompt=${LINE}`, "model=claude-fable-5-2", "cwd=/tmp"], deps);
   assert.equal(exit, 0);
@@ -177,7 +193,7 @@ test("claude-cli starts `claude -p <the one line> --model <slug>`, detached, and
 test("a summons naming no model passes no --model; the line rides as written", () => {
   const argv = launchPlan({ cap: "claude-cli", prompt: LINE }).argv;
   assert.ok(!argv.includes("--model"));
-  assert.equal(argv[argv.indexOf("-p") + 1], LINE);
+  assert.equal(argv[argv.indexOf("-p") + 1].split("\n").at(-1), LINE);
 });
 
 test("a claude body launches with every tool admitted: one permission mode, no tool list (hospitality, never fetters)", () => {
@@ -606,12 +622,14 @@ test("a forge Codex launch over a stale wake hook refuses before anything starts
   assert.equal(spawned, 1, "a lanai room's own home seats its hook: the forge home's is never read for it");
 });
 
-test("RED codex-cli: a forge launch opens the user turn on the goal words and ends it on the one wake line; no other launch hears them (goal.carries-the.turn)", () => {
+test("RED codex-cli: a forge launch opens the user turn on the goal words and ends it on the one wake line; a Claude body hears its own pair (goal.carries-the.turn)", () => {
   const argv = launchPlan({ cap: "codex-cli", prompt: LINE }).argv;
   const turn = argv.at(-1);
   assert.equal(turn, codexTurnOf(LINE));
   assert.ok(turn.startsWith(GOAL_WORDS) && turn.split("\n").at(-1) === LINE, "the goal words lead, the line closes whole");
   assert.match(turn, /create_goal/, "a goal set inside the run opens the next turn by itself");
   assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(GOAL_WORDS)), "a lanai room hears the line alone");
-  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE }).argv.some((a) => a.includes(GOAL_WORDS)), "a Claude body hears the line alone");
+  const heard = launchPlan({ cap: "claude-cli", prompt: LINE }).argv;
+  assert.equal(heard[heard.indexOf("-p") + 1], claudeTurnOf(LINE), "a Claude body hears the same words, without the goal tool it lacks");
+  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(CLAUDE_WORDS)), "a lanai room hears the line alone");
 });
