@@ -2,11 +2,9 @@
 import type { DocHandle, Repo } from "@automerge/automerge-repo";
 import {
   prepareRealmFrontier,
-  registerRealmFrontierInto,
   readRealmFrontier,
   realmRaiseCids,
-  REALM_HAND,
-} from "@lararium/mesh/realm-frontier";
+  REALM_HAND, landFrontierHead } from "@lararium/mesh/realm-frontier";
 import { readFrontierPins, landFrontierPin } from "@lararium/mesh/edge-frontier-board";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { type EdgeKapae } from "@lararium/mesh/edge-kapae";
@@ -38,7 +36,7 @@ export async function registerRealmFrontier(input: {
   const prepared = await prepareRealmFrontier({ realm: input.realm, board: input.handle.doc(), lineage: charter.lineage,
     counted: input.counted, signers: held.slice(0, charter.roster.threshold).map((s) => ({ key: s.verifyingKey, sign: s.sign })) });
   if (prepared.kind === "none") return { landed: false };
-  input.handle.change((draft) => { registerRealmFrontierInto(draft, prepared); });
+  await landFrontierHead(input.handle, prepared);
   return { landed: true };
 }
 

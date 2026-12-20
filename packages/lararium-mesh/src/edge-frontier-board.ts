@@ -102,4 +102,5 @@ export function writeFrontierPin(draft: LarDoc, board: string, hand: string, hea
 }
 
 /** The door a frontier pin lands through (answers whether the pin moved forward). */
-export async function landFrontierPin(ledger: Landing<LarDoc>, board: string, hand: string, head: { seq: number; cid: string }): Promise<void> { await landOn(ledger, (draft) => { writeFrontierPin(draft, board, hand, head); }); }
+export async function landFrontierPin(ledger: Landing<LarDoc>, board: string, hand: string, head: { seq: number; cid: string }): Promise<void> { await landFrontierPins(ledger, board, [[hand, head]]); }
+export async function landFrontierPins(ledger: Landing<LarDoc>, board: string, pins: readonly (readonly [string, { seq: number; cid: string }])[]): Promise<void> { await landOn(ledger, (draft) => { for (const [hand, head] of pins) writeFrontierPin(draft, board, hand, head); }); }

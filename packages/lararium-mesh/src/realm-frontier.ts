@@ -1,5 +1,6 @@
 /** A realm board's charter quorum commits its raises through the shared K17 hand frontier. */
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import type { EdgeKapae } from "./edge-kapae.js";
 import { foldHandFrontiers, signGenesisFrontier, signNextFrontier, type EdgeFrontier, type WideningRead } from "./edge-frontier.js";
 import { edgeFrontierRecords, frontierSnapshots, writeEdgeFrontier, writeFrontierSnapshot } from "./edge-frontier-board.js";
@@ -140,3 +141,6 @@ export function readRealmBoardFrontiers(input: { readonly realm: string; readonl
 export function waitingVouchers(read: ReturnType<typeof readRealmBoardFrontiers>): string[] {
   return [...read.holders].filter(([, result]) => result.status !== "known").map(([voucher]) => voucher).sort();
 }
+
+/** A prepared frontier head (a realm's or a hand's) lands on its board. */
+export async function landFrontierHead(board: Landing<LarDoc>, prepared: PreparedHandFrontier): Promise<void> { await landOn(board, (draft) => registerHandFrontierInto(draft, prepared)); }

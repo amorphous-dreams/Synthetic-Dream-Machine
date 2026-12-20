@@ -753,3 +753,8 @@ export function edgeStandingAsOf(reading: EdgeReading | undefined, rolled: Reado
 
 /** An edge roll anchor lands with what rides beside it (a frontier carry), in one change. */
 export async function landEdgeRollAnchor(board: Landing<LarDoc>, anchor: EdgeRollAnchor, alongside: (draft: LarDoc) => void): Promise<void> { await landOn(board, (draft) => { writeEdgeRollAnchor(draft, anchor); alongside(draft); }); }
+
+/** Edge kapae acts land in one change, with what rides beside them (a frontier head or carry). */
+export async function landEdgeKapae(board: Landing<LarDoc>, acts: readonly EdgeKapae[], ...alongside: ((draft: LarDoc) => void)[]): Promise<void> {
+  await landOn(board, (draft) => { for (const act of acts) writeEdgeKapae(draft, act); for (const also of alongside) also(draft); });
+}

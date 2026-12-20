@@ -22,13 +22,12 @@
  *
  * Meme: lar:///ha.ka.ba/lararium/node/carry-bundle
  */
+import { landCarriage } from "@lararium/mesh/place-floor-pin-door";
 import type { Repo } from "@automerge/automerge-repo";
 import { carriageDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
 import {
   carriageEntriesFromBoard,
   coerceCarriageEntry,
-  writeCarriageEntry,
-  writeRollAnchor,
   rollAnchorsFromBoard,
   carriageAncestryFromBoard,
 } from "@lararium/mesh/carriage-board";
@@ -46,12 +45,11 @@ import {
   placeArmFor,
   placeFloorPinsFromBoard,
   readPlaceFloorPin,
-  writePlaceFloorPin,
   type PlaceFloorPinStatement,
 } from "@lararium/mesh/place-floor-pin-door";
 import { epochSeats, verifySealLineage, NEXUS_AID_PATTERN, type SealEpoch } from "@lararium/mesh/wax-stamp";
 import { decodePlaceKelEvent, foldPlaceKel, placeKelEventDigest, type PlaceKelEvent } from "@lararium/mesh/vessel-kel";
-import { placeKelEntriesFromBoard, writePlaceKelEvent } from "@lararium/mesh/place-kel-board";
+import { placeKelEntriesFromBoard} from "@lararium/mesh/place-kel-board";
 import { CARRY_BUNDLE_DOMAIN } from "@lararium/mesh/domains";
 import { FLOW_SOCKET_ROUTE } from "@lararium/mesh/flow-read-client";
 import { charterHomeFor } from "./carried-set.js";
@@ -212,12 +210,7 @@ export async function takeCarryBundle(opts: {
     const read = readPlaceFloorPin(raw, { nexusHex, route: FLOW_SOCKET_ROUTE, kelEntries, standing: { via: "carrier", carriers } });
     if (!("refusal" in read)) { landing.push(raw as PlaceFloorPinStatement); landed.push(read.aid); }
   }
-  handle.change((d) => {
-    for (const anchor of landingAnchors) writeRollAnchor(d, anchor);
-    for (const act of [...acts, ...peers]) writeCarriageEntry(d, act);
-    for (const s of landing) writePlaceFloorPin(d, s);
-    for (const entry of kel) writePlaceKelEvent(d, entry.aid, entry.event);
-  });
+  await landCarriage(handle, { anchors: landingAnchors, entries: [...acts, ...peers], pins: landing, kel });
   await opts.repo.flush().catch(() => { /* best effort */ });
   return { aid, nym: own, carryCid: carriageEntryActCid(contract), lineage: lineage.length, floorPins: [...new Set(landed)].sort(), boardUrl };
 }

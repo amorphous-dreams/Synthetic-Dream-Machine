@@ -26,10 +26,10 @@
 
 import type { Repo } from "@automerge/automerge-repo";
 import { signCabalInvite, type CabalInvite } from "@lararium/mesh/cabal-invite";
-import { writeVouch, verifiedVouchesFromBoard, vouchEdgeId } from "@lararium/mesh/vouch-board";
+import { landVouch, verifiedVouchesFromBoard, vouchEdgeId } from "@lararium/mesh/vouch-board";
 import { vouchDagFromInvites } from "@lararium/mesh/vouch-dag";
 import { realmVouchBoardDocUrl, realmEdgeBoardDocUrl, materializeSharedLarDoc } from "@lararium/mesh/deterministic-doc";
-import { prepareHolderFrontier, registerHandFrontierInto } from "@lararium/mesh/realm-frontier";
+import { prepareHolderFrontier, landFrontierHead } from "@lararium/mesh/realm-frontier";
 import { realmAdmitBundle, type RealmAdmitBundle } from "@lararium/mesh/realm-admit-bundle";
 import { loadFaceAtomKey } from "../face-atom-store.js";
 import { daemonDocUrlFromBootstrap, cabalAdmissionEpoch } from "./cabal-join.js";
@@ -184,11 +184,11 @@ export async function runCabalVouch(opts: CabalVouchOptions): Promise<CabalVouch
     const before   = await verifiedVouchesFromBoard(handle.doc(), realm, verify);
     const reMinted = before.some((i) => i.voucherDid === voucherDid && i.joinerIdentityHex === joiner);
 
-    handle.change((d) => writeVouch(d, invite));
+    await landVouch(handle, invite);
     const edgeHandle = await materializeSharedLarDoc(repo, realmEdgeBoardDocUrl(realm), "board:edge-kapae");
     const holderHead = await prepareHolderFrontier({ realm, board: edgeHandle.doc(), voucher: voucherDid,
       counted: [], signer: { key: signer.signer, sign: signer.sign } });
-    if (holderHead.kind !== "none") edgeHandle.change((d) => registerHandFrontierInto(d, holderHead));
+    if (holderHead.kind !== "none") await landFrontierHead(edgeHandle, holderHead);
     await registerRealmFrontier({ repo, vesselKey, sealHome: opts.sealHome, realm, nexus: nexusAid,
       handle: edgeHandle, counted: [] });
     await repo.flush();

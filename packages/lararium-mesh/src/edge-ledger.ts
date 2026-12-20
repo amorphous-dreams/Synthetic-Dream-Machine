@@ -381,3 +381,6 @@ export async function readLedgeredVouches(opts: {
 export async function landInLedger(ledger: Landing<LarDoc>, scope: string, counted: CountedEdgeBoard, headEpochCid?: string): Promise<void> { await landOn(ledger, (draft) => { keepInLedger(draft, scope, counted, headEpochCid); }); }
 
 export async function landRestoredToBoard(board: Landing<LarDoc>, missing: CountedEdgeBoard): Promise<void> { await landOn(board, (draft) => { restoreToBoard(draft, missing); }); }
+
+export async function landRaisesRolled(ledger: Landing<LarDoc>, scope: string, keep: readonly { cid: string; roll: SignedSeatRoll }[], vesselKey: string): Promise<void> { await landOn(ledger, (draft) => { for (const k of keep) markRaiseRolled(draft, scope, k.cid, k.roll, vesselKey); }); }
+export async function landRealmNoted(ledger: Landing<LarDoc>, realm: string, nexusAid?: string): Promise<void> { await landOn(ledger, (draft) => { noteRealm(draft, realm, nexusAid); }); }
