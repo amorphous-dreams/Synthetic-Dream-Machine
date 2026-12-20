@@ -114,6 +114,8 @@ export interface ShareApplyDeps {
 export interface ShareWorkingLayerLanded {
   readonly slug: string; readonly realmId: string; readonly founded: boolean; readonly members: number;
   readonly removed: readonly string[];
+  /** Each member face (its handle index) that held a writer's seat and reads alone from this landing on. */
+  readonly demoted?: readonly number[];
   /** How many member faces this landing seated that the roster did not already hold (a replay seats none). */
   readonly seated?: number;
   /** The handle index of the face that owns the working layer on this vessel: a vessel-local answer for the operator's own door. */
