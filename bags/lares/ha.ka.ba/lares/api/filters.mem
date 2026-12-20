@@ -24,12 +24,20 @@ uri-path  = "ha.ka.ba/lares/api/filters"
 [tag[stage/road]] :filter[tags[]removeprefix[road/state/]match<state>]
 \end
 
-\function lares.course.citers(pattern,t)
-[all[tiddlers]prefix[lar:///ha.ka.ba/memory/]!match<t>search:text:literal,casesensitive<t>regexp:text<pattern>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]]
+\function lares.mentions.whole(t)
+[<t>escaperegexp[]addsuffix[(?:\.(?!\w|-)|#/|(?!(?:-|\.|/|#))\W|$)]]
+\end
+
+\function lares.mentions.by(pattern,t)
+[all[tiddlers]!match<t>search:text:literal,casesensitive<t>regexp:text<pattern>] :filter[<currentTiddler>removeprefix<t>prefix[#/]then[no]else[yes]match[yes]]
+\end
+
+\function lares.mentions(t)
+[lares.mentions.whole<t>] :map:flat[lares.mentions.by<currentTiddler>,<t>]
 \end
 
 \function lares.course.text-uncited(t)
-[<t>escaperegexp[]addsuffix[(?:\.(?!\w|-)|#/|(?!(?:-|\.|/|#))\W|$)]] :map[lares.course.citers<currentTiddler>,<t>count[]] +[match[0]]
+[lares.mentions<t>prefix[lar:///ha.ka.ba/memory/]] +[count[]match[0]]
 \end
 
 \function lares.course.uncited(t)
@@ -123,7 +131,7 @@ The address prints and reads itself. `lar` fills the blanks; `lar.form` names th
 
 ! The house's named filters
 
-The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.law[]]` (the law index: the pins first, then every canon root meme under a bag's `api/` tree, each entry answered from a canon layer), `[lares.law.pins[]]` (the pins that stand as canon law), `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.law[]]'`, the wake and the MCP seat's `act(address="lar:///engine.law.indexes")` all run these same functions.
+The house filters stand here as `\function` definitions, defined for every filter the house runs: `[lares.law[]]` (the law index: the pins first, then every canon root meme under a bag's `api/` tree, each entry answered from a canon layer), `[lares.law.pins[]]` (the pins that stand as canon law), `[lares.road[state]]` (the road reader until stage road items move; a later change retires it under the canon retirement law), `[lares.course[open]]` (course items whose proof reads blank), `[lares.course[closed]]` (items carrying proof), `[lares.course[ash-ready]]` (proved items without inbound citations), `[lares.waves[]]` (wave titles) and `[lares.stage[state]]` (every title under `lar:///ha.ka.ba/memory/<stage>/`, slots too; `[lares.stage[state]!regexp[#]]` keeps the root memes). `[lares.mentions<title>]` answers every page whose words name a title whole, its own slots aside, so a burn can say who still names what it burned; no page needs a link for it. Citations count only from other memory-stage titles, excluding the item and its slots; literal text matches case and a whole title, with links also checked through backlinks. `lares get filter='[lares.law[]]'`, the wake and the MCP seat's `act(address="lar:///engine.law.indexes")` all run these same functions.
 
 <<~/ahu>>
 
@@ -175,6 +183,6 @@ The memory stage's reads stand as operators too, since each folds a profile reco
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;U6ud4WQ0j61KTwr4HG1vVgn5rGS8n6bpAwxAkH-UC90`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nqTT9rke51wZvJm6ldg5CNS66kv64PsMmLElOZXt_s8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

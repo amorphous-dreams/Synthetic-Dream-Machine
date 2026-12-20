@@ -40,20 +40,20 @@ import {
   realmDocPointer,
   realmStewardPointer,
   realmStandingPointer,
-  writeRealmStanding,
+  landRealmStanding,
   realmDocUrl,
   RealmBagGate,
   signRealmBagRegistration,
   proposeRealmBagRegistration,
   coSignRealmBagRegistration,
   realmBagRegistrationCounts,
-  writeRealmBagRegistration,
+  landRealmBagRegistration,
   realmBagRegistrationsFromDoc,
   foldRealmBags,
   realmBagBytes,
   realmBagSealedBy,
   stewardSealedHere,
-  writeRealmBagAnnounce,
+  landRealmBagAnnounce,
   type RealmBagRegistration,
   type RealmCharterConsult,
   type StewardSigner,
@@ -313,7 +313,7 @@ export function makeRealmPlane(opts: {
       const folded = realmGate.registrations();
       const image = JSON.stringify([...folded.values()].sort((a, b) => (a.bagUri < b.bagUri ? -1 : a.bagUri > b.bagUri ? 1 : 0)));
       if (image !== lastStanding) {
-        registry.change((d) => { writeRealmStanding(d, realmId, folded); });
+        await landRealmStanding(registry, realmId, folded);
         lastStanding = image;
       }
       opts.onRefold?.();
@@ -402,10 +402,10 @@ export function makeRealmPlane(opts: {
         // registered while carrying nothing. A PROPOSAL is expected not to count: it waits on the second hand.
         if (proposed.length === 0 && !counts) throw new Error("realm-bag: refusing to write a registration that does not count");
         const by = signers[0]!.signer.toLowerCase();
-        realmHandle.change((d) => writeRealmBagRegistration(d, rec, by, counts));
+        await landRealmBagRegistration(realmHandle, rec, by, counts);
         // The announce carries the ford's existence — and only once the record actually counts, so a proposal
         // never tells the board a ford stands that no fold has seated.
-        if (counts) announceHandle.change((d) => writeRealmBagAnnounce(d, rec));
+        if (counts) await landRealmBagAnnounce(announceHandle, rec);
         pinSteward(by);
         await refold();
         return rec;
@@ -424,7 +424,7 @@ export function makeRealmPlane(opts: {
           ...(stands.expiry === undefined ? {} : { expiry: stands.expiry }),
         };
         const rec = await proposeRealmBagRegistration(parts, [{ ...asker, signer: nym }], stands.keptBy);
-        realmHandle.change((d) => writeRealmBagRegistration(d, rec, nym, false));
+        await landRealmBagRegistration(realmHandle, rec, nym, false);
         pinSteward(nym);
         await refold();
         return rec;
@@ -470,9 +470,9 @@ export function makeRealmPlane(opts: {
         const proposal = [...groups.values()][0]!.sort((a, b) => b.sealed - a.sealed)[0]!.rec;
         const rec = await coSignRealmBagRegistration(proposal, { ...cosigner, signer: nym });
         const counts = await realmBagRegistrationCounts(rec, realmId, opts.sealReading);
-        realmHandle.change((d) => writeRealmBagRegistration(d, rec, nym, counts));
+        await landRealmBagRegistration(realmHandle, rec, nym, counts);
         // The announce follows a counted record alone: a record still short of a hand tells the board nothing.
-        if (counts) announceHandle.change((d) => writeRealmBagAnnounce(d, rec));
+        if (counts) await landRealmBagAnnounce(announceHandle, rec);
         pinSteward(nym);
         await refold();
         return rec;

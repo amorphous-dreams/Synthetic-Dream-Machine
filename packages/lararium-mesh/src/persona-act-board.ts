@@ -12,6 +12,7 @@
 import * as A from "@automerge/automerge";
 import { parseAutomergeUrl, type AutomergeUrl, type Chunk, type Repo, type StorageAdapterInterface } from "@automerge/automerge-repo";
 import type { LarDoc } from "./base-doc.js";
+import { landOn, type Landing } from "./land-on.js";
 import { tiddlerText } from "./base-doc.js";
 import { PERSONA_ACT_DOMAIN } from "./domains.js";
 import { markEngineActSync } from "./engine-raise-ledger.js";
@@ -204,3 +205,5 @@ export async function readRestingDoc(
     } catch { return { absent: "torn" }; }
   }
 }
+
+export async function landPersonaActs(board: Landing<LarDoc>, acts: readonly SignedAct[]): Promise<void> { await landOn(board, (draft) => { for (const act of acts) writePersonaAct(draft, act); }); }

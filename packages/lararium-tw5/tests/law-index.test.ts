@@ -363,6 +363,17 @@ describe.skipIf(wikiSkip)(`the house's functions resolve through the stack${skip
     expect(await r.filter("[lares.course[closed]]")).not.toContain(`${item("slot")}#/entry`);
   });
 
+  test("a burned title's mentions answer every page that names it whole, linked or plain, its own slots aside", async () => {
+    const r = await rig();
+    const burned = "lar:///ha.ka.ba/kina/a-page-burns";
+    r.write("linked", { text: `[[${burned}]]` });
+    r.write("lar:///ha.ka.ba/memory/state/plain", { text: `see ${burned}, gone now` });
+    r.write("slotted", { text: `${burned}#/entry` });
+    r.write("longer", { text: `${burned}-again` });
+    r.write(`${burned}#/entry`, { text: burned });
+    expect((await r.filter(`[lares.mentions[${burned}]sort[title]]`))).toEqual(["lar:///ha.ka.ba/memory/state/plain", "linked", "slotted"]);
+  });
+
   test("a sentence-ending period cites a course item without matching a longer dotted title", async () => {
     const r = await rig();
     const base = "lar:///ha.ka.ba/memory/";

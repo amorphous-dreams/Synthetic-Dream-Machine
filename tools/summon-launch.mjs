@@ -37,7 +37,7 @@
  */
 import { spawn as nodeSpawn } from "node:child_process";
 import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeSync } from "node:fs";
-import { userInfo } from "node:os";
+import { constants, setPriority, userInfo } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TURN_OF, bodyEnvOf, cardOf, readerTurnOf, wakeSeedOf } from "./body-wake.mjs";
@@ -266,6 +266,9 @@ export class LaunchRefused extends Error {
  */
 export const codexTrustOf = (cwd) => `projects={${JSON.stringify(cwd)}={trust_level="trusted"}}`;
 
+/** The kernel's own word for work that yields: `constants.priority.PRIORITY_BELOW_NORMAL`. */
+export const BODY_NICE = constants.priority.PRIORITY_BELOW_NORMAL;
+
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug; `cwd` names the bench a Codex body trusts. */
 export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null, cwd = null, card = null }) {
   if (breath !== null && !STREAM_ADDRESS.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names the stream the body serves, absolute where it crosses (lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>); nothing started.");
@@ -463,6 +466,8 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
     try { out = openLog(log); }
     catch (error) { return Promise.reject(new LaunchRefused("launch-log-unwritable", `launch-log-unwritable: the log ${log} took no append (${String(error?.message ?? error)}), so nothing started. Wake it again naming a file this host writes: \`lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba> log=/absolute/file\``)); }
   }
+  // An injected spawn answers a pid that may name a stranger on this host, so only a real spawn reaches the kernel by default.
+  const yieldTo = deps.setPriority ?? (deps.spawn ? () => {} : setPriority);
   return new Promise((resolve, reject) => {
     let child;
     const done = () => { if (typeof out === "number") closeSync(out); };
@@ -470,6 +475,9 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => {
+      // A CREST OUTRANKS A BODY: everyone waits on a landing and nobody on one stream's test run, so a body and all it starts take
+      // the processor only where the forge and its crest leave it free. A host that refuses the word leaves the body as it stands.
+      try { yieldTo(child.pid, BODY_NICE); } catch { /* the body runs on at the launcher's own priority */ }
       if (typeof out === "number") writeSync(out, `== body start ${plan.address} cap=${plan.cap} pid=${child.pid ?? "unknown"}\n`);
       done();
       if (log !== null) child.once("exit", (code, signal) => { try { appendFileSync(log, `== body exit ${plan.address} code=${code ?? "none"} signal=${signal ?? "none"}\n`); } catch { /* the log took no append; the stream above stands */ } });

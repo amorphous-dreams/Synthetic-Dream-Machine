@@ -24,6 +24,12 @@ describe("landOn", () => {
     expect(Object.keys(handle.doc()!.tiddlers)).not.toContain("b");
   });
 
+  test("a handle whose change answers a rejecting promise rejects the door with the same error", async () => {
+    const boom = new Error("the change refused later");
+    const handle = { change: (_write: (draft: LarDoc) => void): Promise<void> => Promise.reject(boom) };
+    await expect(landOn(handle, () => {})).rejects.toBe(boom);
+  });
+
   test("a named door lands its entries together", async () => {
     const seed = new Uint8Array(32).fill(7);
     const signer = { key: await ed25519VerifyingKeyFromSeed(seed), sign: ed25519SignerFromSeed(seed) };

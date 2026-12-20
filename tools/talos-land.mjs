@@ -81,6 +81,15 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
 }
 
 /**
+ * A FULL FORGE WAITS, IT NEVER JUDGES (kīnā the-forge-runs-out-of-process-slots): a landing the machine refused a process to read
+ * nothing of its heads, so a refusal in the kernel's own words asks again in place of bouncing them. Pure.
+ */
+export function waitsForRoom(verdict) {
+  if (verdict.outcome !== "refused" || !/\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b/i.test(verdict.why ?? "")) return verdict;
+  return { outcome: "ask", why: `the forge had no room for a new process, so the crest asks again: ${verdict.why}` };
+}
+
+/**
  * The fields that answer a crest on its record; `red` names the culprit heads' branches where the walk read them, and a held
  * crest names the `gate` the forge cannot run and the `seat` it awaits. Pure.
  */
@@ -503,7 +512,8 @@ async function walkCrest(open, hands) {
   let walked = null;
   let baseAt = null;
   const control = open.ask?.control === true;
-  const answerBoth = async (given) => {
+  const answerBoth = async (answered) => {
+    const given = waitsForRoom(answered);
     const verdict = walked ? { ...given, walked } : given;
     await put(open.title, landFields({ ...verdict, ...(baseAt && verdict.outcome === "refused" ? { base: baseAt } : {}) }));
     // A held crest names the seat's hand act, so the operator's attention it costs stays visible (one record per relation).

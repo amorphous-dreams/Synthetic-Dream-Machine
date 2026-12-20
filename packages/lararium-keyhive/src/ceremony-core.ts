@@ -67,7 +67,7 @@ import {
   type DeviceDelegationRootHalf,
 } from "@lararium/mesh/device-delegation";
 import { personaKelBoardDocUrl, materializeSharedLarDoc, fleetEdgeBoardDocUrl } from "@lararium/mesh/deterministic-doc";
-import { writePersonaKelEvent } from "@lararium/mesh/persona-kel-board";
+import { writePersonaKelEvent, landPersonaKelEvents } from "@lararium/mesh/persona-kel-board";
 import { writeEdgeFrontier, writeFrontierSnapshot } from "@lararium/mesh/edge-frontier-board";
 import { frontierSnapshotCid, type EdgeFrontier } from "@lararium/mesh/edge-frontier";
 import { verifyingKeyFromDid } from "@lararium/mesh/lar-did";
@@ -80,7 +80,7 @@ import { provisionThresholdRecoveryAtFounding } from "@lararium/mesh/recovery-ke
 import { recoveryContactRegistrationCard } from "@lararium/mesh/recovery-registration";
 import { enrolDevice, sealGroupSecret, groupSecretSealTitle, type GroupSecretSeal } from "@lararium/mesh/persona-group-secret";
 import { type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
-import { writePersonaAct, signFoundingLog } from "@lararium/mesh/persona-act-board";
+import { writePersonaAct, signFoundingLog, landPersonaActs } from "@lararium/mesh/persona-act-board";
 import { FACE_PLANE, faceRelationOf, mintFaceRelation } from "@lararium/mesh/face-relation";
 import { faceRootCommitment, edgeBodyDigest } from "@lararium/mesh/face-anchor";
 import { landFleetGenesis } from "@lararium/mesh/fleet-frontier";
@@ -438,7 +438,7 @@ async function landFaceGenesis(input: { repo: Repo; binding: FoundingBinding; at
   await materializeSharedLarDoc(input.repo, kahuaStageDocUrl(face.personaGroupId), "kahua:stage");
   await materializeSharedLarDoc(input.repo, promoteBoardDocUrl(face.personaGroupId), "promote:board");
   const plane = await input.repo.find<LarDoc>(face.personaUrl as never);
-  plane.change((draft) => { for (const act of acts) writePersonaAct(draft, act); });
+  await landPersonaActs(plane, acts);
   const lineage = makeHandLineage([{ epoch: 0, signers: [rootKey], threshold: 1 }])!;
   const board = await materializeSharedLarDoc(input.repo, fleetEdgeBoardDocUrl(rootKey), "board:edge-kapae");
   const draft = { tiddlers: {} } as unknown as LarDoc;
@@ -601,7 +601,7 @@ export async function foundTheFace(input: FaceFoundingInput): Promise<FaceFoundi
   // identifier→head mapping from its OWN local replica — no advertisement, no mint-race (materialize converges
   // on byte-identical blank bytes). The board federates once (DeterministicFederationGate).
   const kelBoard = await materializeSharedLarDoc(repo, personaKelBoardDocUrl(input.nexusPubkey), "board:persona-kel");
-  kelBoard.change((draft) => { for (const e of seatedEvents) writePersonaKelEvent(draft, e); });
+  await landPersonaKelEvents(kelBoard, seatedEvents);
 
   // ── THE PERSONAGROUP SECRET, sealed beside the edge (persona-group-secret) ──
   // Self-stood, the root in these hands seals its secret to this device in the act that signed the edge; contracted,
