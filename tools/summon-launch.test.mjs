@@ -11,7 +11,8 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
-import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, claudeTurnOf, codexTurnOf, CLAUDE_WORDS, GOAL_WORDS, WAKE_CLOSE, launch, launchPlan, run, cardOf, cardOfAnswer, CARD_LOOKS, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { READER_WORDS, readerTurnOf, claudeTurnOf, codexTurnOf, CLAUDE_WORDS, GOAL_WORDS, WAKE_CLOSE, cardOf, cardOfAnswer, CARD_LOOKS } from "./body-wake.mjs";
+import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
 import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
@@ -128,11 +129,11 @@ test("ONE CARD: every launch's prompt ends on the one wake line, its om renderin
     assert.equal(prompt, cap === "codex-cli" ? codexTurnOf(LINE) : claudeTurnOf(LINE), "the prompt holds the line, byte for byte");
     // RED before: an `aim` sigil invited the body to open (and suspend) a turn, and two environment records rode two cards.
     assert.doesNotMatch(prompt, /lares=`aim`|operator-environment|Then read your stream/);
-    assert.doesNotMatch(GOAL_WORDS + CLAUDE_WORDS, /lar:|cold-reader|stream=/, "the words name no work");
+    assert.doesNotMatch(GOAL_WORDS + CLAUDE_WORDS + READER_WORDS, /lar:|cold-reader|stream=/, "the words name no work");
   }
   const lanai = launchPlan({ cap: "copilot-cli", prompt: LINE, doorsOnly: true }).argv;
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
-  assert.equal(lanai[lanai.indexOf("-p") + 1], `${seed}\n\n${LINE}`, "a Copilot lanai carries the seed, then the line alone");
+  assert.equal(lanai[lanai.indexOf("-p") + 1], `${seed}\n\n${readerTurnOf(LINE)}`, "a Copilot lanai carries the seed, then the reader's turn");
 });
 
 test("a Codex seat reads the whole project copy of the seed: the doc budget outgrows the boot seed", () => {
@@ -410,12 +411,12 @@ test("doors-only codex keeps its shell, mounts the lares server and stays out of
   assert.ok(confs.includes('mcp_servers.lares.args=["mcp","aho"]'));
   assert.ok(confs.includes('mcp_servers.lares.default_tools_approval_mode="approve"'), "the door's writes run under approval never");
   const disabled = argv.flatMap((a, i) => (argv[i - 1] === "--disable" ? [a] : []));
-  assert.deepEqual(disabled, ["apps", "plugins", "mcp_lazy_stdio_startup"], "no connector or plugin rides a porch body, hooks stay on for the wake, and the lares server starts with the body");
-  assert.ok(!argv.includes("--dangerously-bypass-hook-trust"), "the wake hook runs on its own trust record, never a blanket bypass");
+  assert.deepEqual(disabled, ["apps", "plugins", "mcp_lazy_stdio_startup"], "no connector or plugin rides a porch body, and the lares server starts with the body");
+  assert.ok(!argv.includes("--dangerously-bypass-hook-trust"), "no hook takes a blanket trust");
   assert.ok(argv.includes("--ephemeral"), "no rollout file a shared home could read stale");
   assert.ok(!argv.includes("danger-full-access"));
   assert.equal(argv[argv.indexOf("-s") + 1], "read-only");
-  assert.equal(argv.at(-1), LINE);
+  assert.equal(argv.at(-1), readerTurnOf(LINE));
   // A lanai reader holds a window onto the sea: Codex takes `--search` only before `exec`, and refuses it after.
   assert.ok(argv.indexOf("--search") >= 0 && argv.indexOf("--search") < argv.indexOf("exec"), "live web search rides before exec");
   assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE }).argv.includes("--search"), "the forge launch shape stays as it stood");
@@ -630,10 +631,11 @@ test("RED codex-cli: a forge launch opens the user turn on the goal words and en
   assert.equal(turn, codexTurnOf(LINE));
   assert.ok(turn.startsWith(GOAL_WORDS) && turn.split("\n").at(-1) === LINE, "the goal words lead, the line closes whole");
   assert.match(turn, /create_goal/, "a goal set inside the run opens the next turn by itself");
-  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(GOAL_WORDS)), "a lanai room hears the line alone");
+  assert.ok(!launchPlan({ cap: "codex-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(GOAL_WORDS)), "a porch body holds no bench, so it hears the reader's words");
   const heard = launchPlan({ cap: "claude-cli", prompt: LINE }).argv;
   assert.equal(heard[heard.indexOf("-p") + 1], claudeTurnOf(LINE), "a Claude body hears the same words, without the goal tool it lacks");
-  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(CLAUDE_WORDS)), "a lanai room hears the line alone");
+  assert.ok(!launchPlan({ cap: "claude-cli", prompt: LINE, doorsOnly: true }).argv.some((a) => a.includes(CLAUDE_WORDS)), "a porch body holds no bench, so it hears the reader's words");
+  assert.doesNotMatch(READER_WORDS, /branch|push|goal/, "words for a body with no bench name no branch");
 });
 
 // ── THE CARD RIDES THE LAUNCH (lar:///ha.ka.ba/memory/forge/plans/the-card-rides-the-launch) ──────────────────────────────────
@@ -662,15 +664,15 @@ test("RED carded launch: the turn is the words, the card whole, then the one lin
   }
 });
 
-test("a launch holding no card, a blank card or a doors-only launch keeps the bare line as today", () => {
+test("a launch holding no card or a blank one opens on the one line; RED a doors-only launch carries its card as every body does", () => {
   for (const card of [null, "", "  \n"]) {
     const plan = launchPlan({ cap: "claude-cli", prompt: LINE, card });
     assert.equal(plan.carded, false);
     assert.equal(plan.argv[plan.argv.indexOf("-p") + 1], claudeTurnOf(LINE));
   }
   const doors = launchPlan({ cap: "claude-cli", prompt: LINE, card: CARD, doorsOnly: true });
-  assert.equal(doors.carded, false);
-  assert.ok(!doors.argv.some((a) => String(a).includes(CARD)), "a lanai room hears the line alone");
+  assert.equal(doors.carded, true);
+  assert.equal(doors.argv[doors.argv.indexOf("-p") + 1], readerTurnOf(LINE, CARD));
 });
 
 test("the body's env carries the handed-card mark beside LARES_SUMMONED only where a card rode", async () => {
@@ -706,7 +708,7 @@ test("a card that never renders falls back after the counted looks: null, the bo
   assert.equal(await cardOf(LINE, { read: async () => { throw new Error("spawn failed"); }, looks: 2, ...NO_PACE }), null, "a read that throws is a look spent");
 });
 
-test("run reads the card before it starts the body and hands it whole; a dark house starts the bare line; dry-run and doors-only read nothing", async () => {
+test("run reads the card before it starts the body and hands it whole; a dark house starts the bare line; a dry run reads nothing, a doors-only launch reads its card", async () => {
   const dir = mkdtempSync(join(tmpdir(), "card-run-"));
   const go = async (extra, card) => {
     const lines = []; const spawns = []; let reads = 0;
@@ -720,7 +722,8 @@ test("run reads the card before it starts the body and hands it whole; a dark ho
   const dark = await go([], { error: new Error("dark"), stdout: "" });
   assert.equal(dark.spawns[0][dark.spawns[0].indexOf("-p") + 1], claudeTurnOf(LINE));
   assert.equal(dark.reads, 2, "both looks spent before the body starts");
-  for (const extra of [["dry-run=true"], ["doors-only=true"]]) assert.equal((await go(extra, { error: null, stdout: WHOLE })).reads, 0);
+  assert.equal((await go(["dry-run=true"], { error: null, stdout: WHOLE })).reads, 0);
+  assert.equal((await go(["doors-only=true"], { error: null, stdout: WHOLE })).reads, 1);
 });
 
 test("cardOfAnswer takes the last JSON line whole and nothing else", () => {
