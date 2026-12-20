@@ -232,3 +232,31 @@ test("C10b CONTROL: a flat report that no cell of the table owns reads as its ow
   const v = evaluateTestCells({ reports: readTestReports(flat), tracked: TRACKED });
   assert.ok(v.problems.some((q) => q.startsWith("unexpected report")));
 });
+
+// ── the cell names its failing tests as annotations; its exit code stays the run's ──
+import { spawnSync as spawnAnn } from "node:child_process";
+import { chmodSync } from "node:fs";
+import { failuresOfReport } from "./ci-cells.mjs";
+
+test("A1 a cell's failing tests print as annotations under GITHUB_ACTIONS, the exit code unchanged; with none standing nothing prints", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ci-cells-ann-"));
+  const bin = join(dir, "bin"); mkdirSync(bin);
+  // A stand-in pnpm: it writes a red vitest JSON report where `--outputFile.json=` says and exits 1.
+  writeFileSync(join(bin, "pnpm"), `#!/usr/bin/env node
+const fs = require("node:fs");
+const o = process.argv.find((a) => a.startsWith("--outputFile.json="));
+if (o) fs.writeFileSync(o.slice(18), JSON.stringify({ numFailedTests: 1, success: false, testResults: [{ name: process.cwd() + "/packages/x/tests/a.test.ts", status: "failed", assertionResults: [{ status: "failed", fullName: "a > b: c" }] }] }));
+process.exit(1);
+`);
+  chmodSync(join(bin, "pnpm"), 0o755);
+  const run = (env) => spawnAnn(process.execPath, [join(ROOT, "tools/ci-cells.mjs"), "run-test", "cli-mesh", "--out", join(dir, "out")], { cwd: ROOT, encoding: "utf8", env: { ...process.env, GITHUB_ACTIONS: "", ...env, PATH: `${bin}:${process.env.PATH}` } });
+  const on = run({ GITHUB_ACTIONS: "true" });
+  assert.equal(on.status, 1, "the red exit stands");
+  const lines = on.stdout.split("\n").filter((l) => l.startsWith("::error"));
+  assert.ok(lines.length >= 1 && lines.length <= 10, on.stdout);
+  assert.equal(lines[0], "::error file=packages/x/tests/a.test.ts,title=a > b%3A c::packages/x/tests/a.test.ts > a > b: c");
+  const off = run({});
+  assert.equal(off.status, 1);
+  assert.doesNotMatch(off.stdout, /::error/);
+  assert.deepEqual(failuresOfReport(join(dir, "nope.json")), [], "a report that never landed names none");
+});

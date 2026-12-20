@@ -9,7 +9,7 @@ import { describe, expect, test } from "vitest";
 import { makeCaptureEngine, sha256BytesSync } from "../src/index.js";
 import type { CaptureRecord, CaptureReserve, DigestProvider, FlushGate } from "../src/index.js";
 
-const GATE: FlushGate = { depth: 1, maxDepth: 16, maxRetries: 5 };
+const GATE: FlushGate = { maxDepth: 16, maxRetries: 5 };
 
 /** One host task passes: a coalesce seat's folded run and an accumulate drain's yield both land behind it. */
 const hostTask = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
@@ -96,7 +96,7 @@ describe("makeCaptureEngine — isomorphic worker over injected shores", () => {
       reserve: r.reserve,
       flush: (b) => new Promise<number>((resolve) => { open = () => resolve(b.length); }),
       annotate: () => ({}),
-      gate: { ...GATE, depth: 8 },
+      gate: GATE,
       post: (f) => frames.push(f),
       digest: quickDigest,
     });
@@ -182,7 +182,7 @@ test("a producer-given index stamps lar_turn_ordinal; the hash pseudo-chunk neve
     reserve: stubReserve().reserve,
     flush: async (batch) => { flushed.push([...batch]); return batch.length; },
     annotate: () => ({}),
-    gate: { depth: 1, maxDepth: 8, maxRetries: 5 },
+    gate: { maxDepth: 8, maxRetries: 5 },
   });
   await engine.enqueue("turn with a position", "wing_t/s.jsonl", undefined, undefined, 7);
   await engine.enqueue("turn without a position", "wing_t/s.jsonl");

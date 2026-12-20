@@ -15,7 +15,7 @@ import {
 } from "../src/index.js";
 import type { CaptureRecord, CaptureReserve, FlushGate, BranchContext } from "../src/index.js";
 
-const GATE: FlushGate = { depth: 1, maxDepth: 16, maxRetries: 5 };
+const GATE: FlushGate = { maxDepth: 16, maxRetries: 5 };
 
 function stubReserve(): CaptureReserve {
   const wal: CaptureRecord[] = [];

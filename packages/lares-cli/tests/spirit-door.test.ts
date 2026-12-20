@@ -4,7 +4,6 @@
  * Wave: lar:///ha.ka.ba/memory/wave/spirit-om-ah-hum
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
@@ -49,7 +48,7 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { MemoryTiddlerStore, makeTiddlerGetReactor, makeTiddlerPutReactor, makeWikiRenderReactor } from "@lararium/tw5";
-import { bootTestWiki, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
+import { bootTestWiki, houseCanon, skipNote, wikiSkip } from "../../lararium-tw5/tests/test-wiki.js";
 import { normalizeMemeSource } from "@lararium/tw5/meme-normalize";
 import { stampCarrier } from "@lararium/memetic-frame";
 import { WAKING_CARD_URI, WEAVE_URI, wakingCardCall, weaveCall } from "@lararium/mesh/spirit-unfold";
@@ -306,6 +305,31 @@ describe("a breath returns to its named home face", () => {
       const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
       expect(error(r).code).toBe("owed");
       expect(error(r).message).toContain("votum-hum");
+    } finally { vi.unstubAllEnvs(); }
+  });
+  test("a hum to a locked home queues the words and the end mark, naming both ids", async () => {
+    vi.stubEnv("LARES_SUMMONED", "");
+    stage();
+    const base = h.answer;
+    let queued = 0;
+    h.answer = (verb, args) => {
+      if (verb === "wiki-filter") return { entries: [] };
+      if (verb === "tiddler-get" && args["recipe"] === "forge") return { tiddler: null };
+      if (String(args["title"]).startsWith("home-face:lar:///")) return verb === "tiddler-put" ? { status: "owed", id: `votum-${++queued}` } : { refuse: "face-not-open: home locked" };
+      return base(verb, args);
+    };
+    try {
+      const r = await run(argv(["hum", "lares-alpha"], { bearing: "breath.home.finds", home: "home-face" }), { stdin: async () => "a report" });
+      expect(error(r).code).toBe("owed");
+      expect(error(r).message).toContain("votum-1");
+      expect(error(r).message).toContain("votum-2");
+      expect(error(r).message).not.toMatch(/lost/);
+      const puts = h.calls.filter((c) => c.verb === "tiddler-put" && String(c.args["title"]).startsWith("home-face:lar:///"));
+      expect(puts).toHaveLength(2);
+      const mark = puts[1]!.args;
+      expect(mark["base"]).toBeUndefined();
+      expect((mark["fields"] as Record<string, string>)["breath"]).toBe("hum");
+      expect(typeof (mark["fields"] as Record<string, string>)["returned"]).toBe("string");
     } finally { vi.unstubAllEnvs(); }
   });
   test("a compaction lands when the home carry list refuses and names the unread lineage", async () => {
@@ -1741,8 +1765,7 @@ describe.skipIf(wikiSkip)(`the fold renders through the real wiki-render verb${s
 
   test("the real waking-card template carries home on both breath instructions", async () => {
     const engine = await bootTestWiki({ tiddlers: [{ title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: bagUri("daemon") }] });
-    const source = readFileSync(new URL("../../../bags/lares/ha.ka.ba/lares/templates/waking-card.mem", import.meta.url), "utf8");
-    for (const record of engine.wiki.deserializeTiddlers("text/memetic-wikitext+tiddlywiki", source, { title: WAKING_CARD_URI })) engine.setTiddler(record as never);
+    for (const record of houseCanon(WAKING_CARD_URI)) engine.setTiddler(record as never);
     const composite = new CompositeStore();
     const bag = bagUri("daemon");
     composite.addLayer({ bagId: bag, store: new MemoryTiddlerStore(bag), writable: true });

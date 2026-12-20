@@ -33,7 +33,8 @@ export function dirtyOutsideGenerated(porcelainZ) {
   for (let i = 0; i < parts.length; i++) {
     const code = parts[i].slice(0, 2), paths = [parts[i].slice(3)];
     if (/[RC]/.test(code)) paths.push(parts[++i] ?? '');
-    if (paths.some(path => !isGenerated(path))) return true;
+    // The mark reads as the forge's only while untracked: a staged, committed or edited one carries someone's hand.
+    if (paths.some(path => !isGenerated(path) || (path === '.forge-owner' && code !== '??'))) return true;
   }
   return false;
 }

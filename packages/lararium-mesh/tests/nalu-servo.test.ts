@@ -13,7 +13,7 @@ describe("no clock tunes a gate", () => {
     expect((mesh as Record<string, unknown>)["adaptGate"]).toBeUndefined();
     expect((mesh as Record<string, unknown>)["deriveGate"]).toBeUndefined();
     expect((mesh as Record<string, unknown>)["adaptDepth"]).toBeUndefined();
-    expect(Object.keys(mesh.PONO_FLUSH_GATE).sort()).toEqual(["depth", "maxDepth", "maxRetries"]);
+    expect(Object.keys(mesh.PONO_FLUSH_GATE).sort()).toEqual(["maxDepth", "maxRetries"]);
     expect(Object.keys(breathingGate(null)).sort()).toEqual(["depth", "maxDepth", "maxRetries"]);
   });
 });

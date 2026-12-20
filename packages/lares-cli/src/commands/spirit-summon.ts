@@ -29,6 +29,7 @@ import {
 } from "@lararium/mesh/spirit-summons";
 import { SHRINE_KIND_FIELDS, SPIRIT_PREFIX, streamAhsFilterOf, streamWordsOf, streamsFilterAt } from "@lararium/mesh/spirit-stack";
 import { AH_LANDED, ahPutOf } from "./spirit/slots.js";
+import { OwedHome } from "./spirit/door.js";
 import { NOTE_MAX, readStream } from "@lararium/tw5/breath-grammar";
 import { WIRES_FIELD, wiresField, wiresOf } from "@lararium/tw5/kilo-pour";
 import { summonedStream, summonedStreamRef } from "../summoned-stream.js";
@@ -530,7 +531,11 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   const stamp = ctx.now().toISOString();
   // THE HUM LANDS AS THE STREAM'S LAST ENTRY (ah.lands.as-its-own-entry): its words at `<stream>/ah/<h8>` under breath `hum`, the
   // same create-only landing every ah takes, so the head keeps its brief and never grows.
-  const answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { breath: "hum", now: ctx.now() }));
+  let answer: DoorAnswer;
+  try { answer = await ctx.soft("tiddler-put", ahPutOf(at, ask.words, { breath: "hum", now: ctx.now() })); } catch (e) {
+    if (e instanceof OwedHome) throw await queueMark(ctx, at, e, stamp, ask.landed ?? null);
+    throw e;
+  }
   const decision = answer.ok ? String(answer.output["decision"] ?? "") : "";
   const landed = AH_LANDED.includes(decision);
   if (landed && was === null) was = await fieldsAt(ctx, "hum", at.title, at.recipe);
@@ -546,6 +551,25 @@ export async function closeEdge(ctx: SummonCtx, ask: EdgeAsk): Promise<EdgeClose
   await twinBurns(ctx, at);
   const join = await joinSummoner(ctx, at, was!.fields);
   return { edge: at.address, offerer: was!.fields["msg-from"] ?? was!.fields["offerer"] ?? "", decision: "put", join, landed: head, shrine: was!.fields["shrine"] || at.shrine };
+}
+
+/**
+ * A LOCKED HOME QUEUES THE END MARK BESIDE THE WORDS: the words' put answered owed, so the face cannot be read for a base. The
+ * mark rides as a field patch with no base (a put of fields alone takes none), carrying only values the hum itself holds: its
+ * breath, its stamp and the head it names. Answers the one owed refusal naming both ids, never a landing claim.
+ */
+async function queueMark(ctx: Pick<SummonCtx, "soft">, at: StreamRef & { readonly recipe: string }, words: OwedHome, stamp: string, head: string | null): Promise<SpiritRefusal> {
+  const fields: Record<string, string> = { breath: "hum", returned: stamp, ...(head === null ? {} : { landed: head }) };
+  const unset = [...residueUnset(fields), WIRES_FIELD];
+  const own = `the hum's words wait under ${words.id}`;
+  try {
+    const mark = await ctx.soft("tiddler-put", { recipe: at.recipe, title: at.title, fields, unset });
+    if (!mark.ok) return new SpiritRefusal("owed", `owed: the home face stands locked. ${own}, and the stream's end mark (breath hum, returned) went unqueued (${mark.message}); the stream reads om after the words cross. Run the hum again once the face lights.`, 6);
+    return new SpiritRefusal("owed", `owed: the home face answered the end mark's put with ${String(mark.output["decision"] ?? "an answer")}; ${own}, and the stream's end mark may already stand.`, 6);
+  } catch (e) {
+    if (!(e instanceof OwedHome)) throw e;
+    return new SpiritRefusal("owed", `owed: the home face stands locked, and the hum waits there unlanded. ${own}, and the stream's end mark (breath hum, returned) under ${e.id}; both cross when that face lights.`, 6);
+  }
 }
 
 /** One line naming the return on the summoner's stream (its pet's stream, the msg's `msg-from`), softly: the line landed, or why not. */

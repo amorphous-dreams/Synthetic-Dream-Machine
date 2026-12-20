@@ -278,9 +278,11 @@ export async function clearDebt(clearing, { land, wear, abandon }) {
  * {standing, pending}|null reads the lei's debt, `mark(m)` writes the permanent mark, and `riteEnds()` resolves once no rite runs.
  * `put(title, fields, unset)` patches a record: `unset` names the fields that leave (an owed light's, once it lands or a proposal replaces it).
  * `foldLanded(at, head)` -> {folded, waits, broke} folds the streams whose heads the trunk holds (talos-land.mjs `trunkFolds`).
+ * `yields()` -> whether a raise this hand ran left its process a successor owed: the hand then ends after that one raise, and the
+ * successor, on the new release, reads the trunk as it starts. So no hand raises a second head on the code it loaded before the first.
  */
 export function raiseKeeper(ports) {
-  const { read, put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, foldLanded = null, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
+  const { read, put, trunk, trunkName, seat, house, rite, forgeMoves, bodies, kukulu, land = null, wear = async () => false, abandon = null, ranImage = async () => null, halves = null, mark = async () => {}, riteEnds = null, foldLanded = null, yields = () => false, say = (line) => console.log(`vulcan-raise: ${line}`) } = ports;
   const ran = new Set();
   /** Every half landed at par: the permanent mark names the head and the image they bound, as the rite's own landing writes it. */
   const markLanded = async (head, landedHalves) => {
@@ -414,13 +416,14 @@ export function raiseKeeper(ports) {
     say(`${short(open.head)}: ${answer.answer}`);
     // A NEWER TRUNK HEAD ASKS AGAIN: a head that landed while this rite ran reads now, never after a wake that may not come.
     const now = await trunk().catch(() => null);
-    if (now && !sameRevision(now, open.head)) { say(`${short(open.head)}: the trunk moved to ${short(now)} while the rite ran; the hand reads it`); return once(); }
+    if (now && !sameRevision(now, open.head) && yields()) say(`${short(open.head)}: the trunk moved to ${short(now)} while the rite ran; this hand ends here, and the hand that follows on the new release reads it`);
+    else if (now && !sameRevision(now, open.head)) { say(`${short(open.head)}: the trunk moved to ${short(now)} while the rite ran; the hand reads it`); return once(); }
     return { outcome: answer.answer.startsWith('raised') ? 'raised' : 'refused', ...answer };
   };
   let running = null, again = false;
   const reconcile = async () => {
     if (running) { again = true; return running; }
-    running = (async () => { let last; do { again = false; last = await once(); } while (again); return last; })();
+    running = (async () => { let last; do { again = false; last = await once(); } while (again && !yields()); return last; })();
     try { return await running; } finally { running = null; }
   };
   return { reconcile };
