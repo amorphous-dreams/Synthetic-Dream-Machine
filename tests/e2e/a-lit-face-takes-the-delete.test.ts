@@ -8,7 +8,8 @@
  *
  *   D1  both lit: the delete lands at once; the engineer reads the page gone
  *   D2  the engineer locked: the delete rests owed on the steward's plane and removes nothing while the engineer sleeps; the engineer lights and it acts
- *   D3  the tiddler moved since the version the delete read: the delete lands as a kāpae over the newer words and says whose edit it set aside
+ *   D3  the tiddler moved since the version the delete read: the delete lands over the newer words, refuses nothing, and the engineer reads the tiddler gone
+ *       (the receiving door's `covered` stays at that door: a leave answers its votum, landed or owed)
  *   D4  a wiki the engineer holds no seat in refuses by its name
  *
  * Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
@@ -54,7 +55,8 @@ const lock = async (face: number): Promise<void> => {
 const pageOf = (name: string) => `ha.ka.ba/probe/owed-${name}-${PID}`;
 const read1 = (name: string) => bound(`get ${name}`, lar.cli(["get", `title=lar:///${pageOf(name)}`, "json=false"]), 90_000);
 
-const hashIn = (r: CliResult): string => { const m = /base: (sha256-[\w-]+)/.exec(said(r)); if (!m) throw new Error(`no base in: ${said(r)}`); return m[1]!; };
+/** The base a put hands back: the heads the layer stood at once it landed (a write lands at the heads it read). */
+const headsIn = (r: CliResult): string => { const m = /base: (heads:[\w,]+)/.exec(said(r)); if (!m) throw new Error(`no base in: ${said(r)}`); return m[1]!; };
 const own = (name: string, words: string, create: boolean) => bound(`h1 puts ${name}`, lar.cli(["put", `title=lar:///${pageOf(name)}`, `text=${words}`, ...(create ? ["create=true"] : []), "json=false"]), 90_000);
 const del = (name: string, base?: string) => bound(`delete for engineer (${name})`, lar.cli(["delete", `title=engineer:lar:///${pageOf(name)}`, ...(base === undefined ? [] : [`base=${base}`]), "json=false"]), 90_000);
 
@@ -80,7 +82,7 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     await wear(0); await wear(1);
     const words = `the engineer's page ${PID}`;
     const first = await own("d1", words, true);
-    const read = hashIn(first);
+    const read = headsIn(first);
     await wear(0);
     const gone = await del("d1", read);
     say("h0 deletes through the visit", gone);
@@ -97,7 +99,7 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     await wear(0); await wear(1);
     const words = `the owed page ${PID}`;
     const first = await own("d2", words, true);
-    const read = hashIn(first);
+    const read = headsIn(first);
     await wear(0);
     await lock(1);
     const gone = await del("d2", read);
@@ -112,18 +114,22 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     await wear(0);
   }, 900_000);
 
-  test("D3: the tiddler moved since the version the delete read: the delete lands as a kāpae over the newer words and says whose edit it set aside", async () => {
+  test("D3: the tiddler moved since the version the delete read: the delete lands over the newer words, refuses nothing, and the engineer reads the tiddler gone", async () => {
     await wear(0); await wear(1);
     const first = await own("d3", `read by the steward ${PID}`, true);
-    const read = hashIn(first);
+    const read = headsIn(first);
     const moved = `the engineer moved the tiddler ${PID}`;
     await own("d3", moved, false);
     await wear(0);
     const gone = await del("d3", read);
     say("h0 deletes at the stale base", gone);
     expect(gone.code, said(gone)).toBe(0);
-    expect(said(gone)).toMatch(/set aside over/);
+    expect(said(gone)).toMatch(/landed/);
     expect(said(gone)).not.toMatch(/conflict/);
+    await wear(1);
+    const back = await read1("d3");
+    say("h1 reads the tiddler", back);
+    expect(said(back), "the delete set the newer words aside").not.toContain(moved);
     await wear(0);
   }, 900_000);
 
