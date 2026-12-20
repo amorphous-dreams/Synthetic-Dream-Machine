@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { spawnSync } from "node:child_process";
 import { READER_WORDS, readerTurnOf, claudeTurnOf, codexTurnOf, CLAUDE_WORDS, GOAL_WORDS, WAKE_CLOSE, cardOf, cardOfAnswer } from "./body-wake.mjs";
-import { CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
+import { BODY_NICE, CODEX_DOOR_ENV, CODEX_WAKE_SCRIPT, EWER_SETTINGS, codexWakeHookWhy, LANAI_CODEX_RULES, LAUNCH_CAPS, LaunchRefused, WAKE_LINE, bothHands, claudeProjectEnv, codexPreflight, launch, launchPlan, run, wakeLineOfStream, wakeOfLine } from "./summon-launch.mjs";
 import * as core from "../packages/lararium-mesh/dist/spirit-summons.js";
 import { streamRefOf } from "../packages/lararium-mesh/dist/shrine-pin.js";
 import { bindCall } from "../packages/lararium-tw5/dist/modules/call.js";
@@ -288,6 +288,15 @@ test("a workdir the host holds none of refuses launch-workdir-absent, and nothin
   assert.equal(out.code, "launch-workdir-absent");
   assert.match(out.message, /lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`/);
   assert.equal(calls.length, 0);
+});
+
+test("RED a body yields the processor to the crest everyone waits on, and starts all the same where the host refuses", async () => {
+  const asked = [];
+  const go = (setPriority) => answer(["cap=claude-cli", `prompt=${LINE}`, "cwd=/tmp"], { ...fakeSpawn(), setPriority });
+  assert.equal((await go((pid, nice) => asked.push([pid, nice]))).exit, 0);
+  assert.deepEqual(asked, [[4242, BODY_NICE]]);
+  assert.ok(BODY_NICE > 0);
+  assert.equal((await go(() => { throw new Error("EACCES"); })).exit, 0);
 });
 
 test("the instance's stream appends to the log the launch names; a log that takes no append refuses and starts nothing", async () => {
