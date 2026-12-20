@@ -35,7 +35,7 @@
  * It prints one JSON line: `{"ok":true,"cap":…,"pid":…,"log":…,"argv":[…]}` (`log` where a named log takes the stream), or `{"ok":false,"code":…,"message":…}` with exit 2.
  * `dry-run=true` prints the argv and spawns nothing. Every reader injects (`deps.spawn`), so a test starts no model.
  */
-import { spawn as nodeSpawn } from "node:child_process";
+import { execFile, spawn as nodeSpawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { accessSync, appendFileSync, closeSync, constants as fsConstants, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, statSync, writeSync } from "node:fs";
 import { userInfo } from "node:os";
@@ -305,7 +305,12 @@ export const WAKE_CLOSE = Object.freeze({
   "codex-cli": "`codex exec` ends the body at a final answer unless a goal you set still stands open; an open goal opens your next turn by itself, and nothing else wakes you.",
   "claude-cli": "`claude -p` ends the body at a final answer, and nothing else wakes you; keep calling your tools until the work stands done.",
 });
-export const wakeSeedOf = (cap, seed, line) => `${seed}\n\nTHE WAKE: your user turn ends on one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names, land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer. ${WAKE_CLOSE[cap]} Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.`;
+export const wakeSeedOf = (cap, seed, line, carded = false) => {
+  const reads = carded
+    ? `your user turn carries your waking card whole (the stream's orders, its words, the breath it owes), read live from the house just before you woke, and ends on one shell command, \`${line}\`, the way to read that card fresh. Go to the work the card names; run the line only when you want the card again.`
+    : `your user turn ends on one shell command, \`${line}\`. Run it first, exactly as written, in your shell; its om renders your waking card (the stream's orders, its words, the breath it owes), read live from the house. Then do the work the card names.`;
+  return `${seed}\n\nTHE WAKE: ${reads} Land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer. ${WAKE_CLOSE[cap]} Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.`;
+};
 /**
  * THE BENCH TRUSTED AS CODEX'S PROJECT: Codex reads a project's `.codex/config.toml` only where `projects.<path>.trust_level` names it
  * trusted. The launch seats that one entry for its own bench per run, as an inline table under `projects` (Codex splits a dotted `-c`
@@ -333,27 +338,35 @@ export const CLAUDE_WORDS = [
   "Once you have read the card, work to the finish it names, your branch pushed. Carry the work to its end inside this one run, and hum once, after the push.",
   CHOICES,
 ].join("\n");
-/** The user turn a forge body opens on, whichever hand it wears: its words, then the one wake line on the last line, whole. Pure. */
-const turnOf = (words, line) => `${words}\n\nBegin with this command:\n${line}`;
-export const codexTurnOf = (line) => turnOf(GOAL_WORDS, line);
-export const claudeTurnOf = (line) => turnOf(CLAUDE_WORDS, line);
+/**
+ * The user turn a forge body opens on, whichever hand it wears: its words, then the one wake line on the last line, whole. Where the
+ * launch read the card (`card`), the turn grows and the ask stays one line: the words, the card whole, then the line as the way to
+ * read it fresh, so the body's first call goes to the work. Pure.
+ */
+const turnOf = (words, line, card = null) => (card === null || card === undefined
+  ? `${words}\n\nBegin with this command:\n${line}`
+  : `${words}\n\nYour waking card, read live from the house as you woke:\n\n${card.trim()}\n\nTo read it fresh again, run this command:\n${line}`);
+export const codexTurnOf = (line, card = null) => turnOf(GOAL_WORDS, line, card);
+export const claudeTurnOf = (line, card = null) => turnOf(CLAUDE_WORDS, line, card);
 const TURN_OF = Object.freeze({ "codex-cli": codexTurnOf, "claude-cli": claudeTurnOf });
 
 /** The command a launch runs, checked: a cap this table names, the one line, a model slug; `cwd` names the bench a Codex body trusts. */
-export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null, cwd = null }) {
+export function launchPlan({ cap, prompt, model = null, doorsOnly = false, breath = null, cwd = null, card = null }) {
   if (breath !== null && !STREAM_ADDRESS.test(breath)) throw new LaunchRefused("launch-breath-malformed", "launch-breath-malformed: breath names the stream the body serves, absolute where it crosses (lar://[<realm>]/ha.ka.ba/shrine/spirit/<pet>/<stream>); nothing started.");
   const held = Object.hasOwn(LAUNCH_CAPS, cap ?? "") ? LAUNCH_CAPS[cap] : null;
   if (held === null) throw new LaunchRefused("launch-cap-unknown", `launch-cap-unknown: this host holds ${Object.keys(LAUNCH_CAPS).join(", ")}, and the launch names "${cap ?? ""}"; nothing started. Name one: cap=${Object.keys(LAUNCH_CAPS)[0]}`);
   const line = wakeOfLine(prompt);
   if (line === null) throw new LaunchRefused("launch-prompt-malformed", "launch-prompt-malformed: a launch carries the one wake line alone (`lares spirit om <pet> stream=<stream address>`, spoken from the stream tiddler the summons landed); nothing started. Wake the stream through its record: `lares msg to=<pet> shrine=<uri> bearing=<ha.ka.ba>`, or an owed act kilo places");
   if (model !== null && !MODEL_SLUG.test(model)) throw new LaunchRefused("launch-model-malformed", "launch-model-malformed: model= names a slug (letters, digits, `.`, `_`, `:`, `-`); nothing started. Name the model as the summons does: model=<slug>");
+  // The card rides a forge body's turn alone: a doors-only body keeps its one line, and a blank card is no card.
+  const carded = !doorsOnly && typeof card === "string" && card.trim() !== "";
   const seed = readFileSync(new URL("../bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem", import.meta.url), "utf8");
   // ONE CARD (lar:///ha.ka.ba/lares/templates/waking-card): the line names the work and its om renders the card every seat reads; a forge
   // body hears its words before the line, Claude and Codex alike.
-  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${prompt}` : prompt, model) : held.argv((TURN_OF[cap] ?? String)(prompt), model);
-  argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt)] : []));
-  if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(codexWakeOf(seed, prompt))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
-  return { cap, bin: held.bin, argv, model, breath, doorsOnly, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
+  const argv = doorsOnly ? DOORS_ONLY[cap](cap === "copilot-cli" ? `${seed}\n\n${prompt}` : prompt, model) : held.argv(TURN_OF[cap] ? TURN_OF[cap](prompt, carded ? card : null) : prompt, model);
+  argv.unshift(...(cap === "claude-cli" ? ["--append-system-prompt", wakeSeedOf(cap, seed, prompt, carded)] : []));
+  if (cap === "codex-cli") argv.splice(1, 0, "-c", `developer_instructions=${JSON.stringify(wakeSeedOf(cap, seed, prompt, carded))}`, ...(doorsOnly || cwd === null ? [] : ["-c", codexTrustOf(cwd)]));
+  return { cap, bin: held.bin, argv, model, breath, doorsOnly, carded, pet: line.pet, stream: line.stream, shrine: line.shrine, bearing: line.word, address: `${line.pet}/${line.name}` };
 }
 
 /** The floor a Codex window keeps: a window at or under it refuses the launch (`codex-pool-floor`); the used ceiling only warns in the summary. */
@@ -537,7 +550,7 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
   return new Promise((resolve, reject) => {
     let child;
     const done = () => { if (typeof out === "number") closeSync(out); };
-    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...(plan.cap === "claude-cli" ? claudeProjectEnv(cwd, deps.projectReaders) : {}), LARES_SUMMONED: plan.breath === null ? plan.pet : `${plan.pet}@${plan.breath}` } }); }
+    try { child = spawn(plan.bin, plan.argv, { cwd, detached: true, stdio: ["ignore", out, out], env: { ...process.env, ...(plan.cap === "claude-cli" ? claudeProjectEnv(cwd, deps.projectReaders) : {}), LARES_SUMMONED: plan.breath === null ? plan.pet : `${plan.pet}@${plan.breath}`, LARES_CARD_HANDED: plan.carded ? "1" : "" } }); }
     catch (error) { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); return; }
     child.once("error", (error) => { done(); reject(new LaunchRefused("launch-cap-absent", `launch-cap-absent: \`${plan.bin}\` started nothing on this host (${String(error?.message ?? error)}). Check the binary: \`command -v ${plan.bin}\``)); });
     child.once("spawn", () => {
@@ -550,6 +563,44 @@ export function launch(plan, { cwd = process.cwd(), log = null } = {}, deps = {}
       resolve({ pid: child.pid ?? null, log, poolNote });
     });
   });
+}
+
+/**
+ * THE CARD RIDES THE LAUNCH (lar:///ha.ka.ba/memory/forge/plans/the-card-rides-the-launch): before it starts the body, the launcher reads
+ * the card through the CLI on the same line with `mu=pentacle`, a preview that lands no mark, no key, no lease (the body's own
+ * wake lands those; a mind shows itself by its first `ah`, never by the `om` mark), and hands it whole in the user turn. A dark house or a blank render
+ * (lar:///ha.ka.ba/kina/a-render-comes-back-blank) costs one look; the looks are counted, and past them the body starts on the one line.
+ */
+export const CARD_LOOKS = 5;
+/** The pause between two looks. */
+export const CARD_LOOK_PACE_MS = 2_000;
+/** One CLI read's ceiling: a hung child never holds the launch past it. */
+const CARD_READ_MS = 60_000;
+const pauseOf = (ms) => new Promise((resolve) => {
+  // clockless: P — the pause spaces two looks at the card; the counted looks, never the clock, decide when the launch gives up.
+  setTimeout(resolve, ms);
+});
+const cliText = (argv) => new Promise((resolve) => {
+  // clockless: P — a bound on one hung CLI child so a stuck read costs one look; the counted looks decide, never this span.
+  execFile("lares", argv, { timeout: CARD_READ_MS, maxBuffer: 8 * 1024 * 1024 }, (error, stdout) => resolve({ error: error ?? null, stdout: String(stdout ?? "") }));
+});
+/** The argv that previews the card: the one line's words, then `mu=pentacle`. Pure. */
+export const cardArgvOf = (prompt) => [...String(prompt).split(" ").slice(1), "mu=pentacle", "json=true"];
+/** The card a preview answered whole, or null for a dark house, a refusal, a blank render or a fold that holds no waking card. Pure. */
+export function cardOfAnswer(stdout) {
+  let answer = null;
+  for (const line of String(stdout ?? "").split("\n").reverse()) { if (line.trim().startsWith("{")) { try { answer = JSON.parse(line); break; } catch { /* a line that is no answer */ } } }
+  const text = answer?.ok === true && answer.data?.card !== undefined ? answer.data.text : null;
+  return typeof text === "string" && text.trim() !== "" ? text : null;
+}
+/** Look for the card up to `looks` times; the first whole card answers, else null (the body then starts on the one line). */
+export async function cardOf(prompt, { read = cliText, looks = CARD_LOOKS, pace = CARD_LOOK_PACE_MS, sleep = pauseOf } = {}) {
+  for (let look = 1; look <= looks; look++) {
+    const card = cardOfAnswer((await read(cardArgvOf(prompt)).catch(() => ({ stdout: "" }))).stdout);
+    if (card !== null) return card;
+    if (look < looks) await sleep(pace);
+  }
+  return null;
 }
 
 /** The bench's own path as Codex keys it (its real path), or the path as named where none resolves. */
@@ -579,7 +630,9 @@ export async function run(argv, deps = {}) {
   const say = deps.out ?? ((line) => process.stdout.write(`${line}\n`));
   try {
     const o = parse(argv);
-    const plan = launchPlan({ ...o, cwd: benchPathOf(o.cwd ?? process.cwd()) });
+    // A dry run spawns nothing and reads nothing; a doors-only launch keeps its one line.
+    const card = o.dryRun || o.doorsOnly || wakeOfLine(o.prompt) === null ? null : await cardOf(o.prompt, deps.card ?? {});
+    const plan = launchPlan({ ...o, card, cwd: benchPathOf(o.cwd ?? process.cwd()) });
     if (o.dryRun) { say(JSON.stringify({ ok: true, dryRun: true, cap: plan.cap, argv: [plan.bin, ...plan.argv] })); return 0; }
     const started = await launch(plan, { cwd: o.cwd ?? process.cwd(), log: o.log }, deps);
     say(JSON.stringify({ ok: true, cap: plan.cap, pid: started.pid, ...(started.log == null ? {} : { log: started.log }), ...(started.poolNote ? { pool: started.poolNote } : {}), argv: [plan.bin, ...plan.argv] }));

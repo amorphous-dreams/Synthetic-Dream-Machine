@@ -59,6 +59,16 @@ describe("the ewer's wires ride one breath", () => {
     expect(puts.filter((t) => t === STREAM)).toHaveLength(1);
     expect(records.get(SIB)!["wires"]).toBeUndefined();
   });
+  it("RED a mu=pentacle wake lays nothing: no wires, no om mark, though the stream asks and the env names its body (the launcher's preview)", async () => {
+    const { ctx, records, puts } = island();
+    records.set(STREAM, { ...records.get(STREAM)!, breath: "ask", subscribable: "om" });
+    const preview = { ...args(STREAM), options: { stream: STREAM, mu: "pentacle" } } as unknown as ParsedArgs;
+    const woke = await shrineWake(preview, ctx, "iris-sprite-awakens", { LARES_SUMMONED: `iris-sprite-awakens@${STREAM}` });
+    expect(woke?.stream.at).toBe(STREAM);
+    expect(puts).toEqual([]);
+    expect(records.get(STREAM)!["breath"]).toBe("ask");
+    expect(records.get(STREAM)!["wires"]).toBeUndefined();
+  });
   it("the hum lays them blank", async () => {
     const { ctx, records } = island();
     await shrineWake(args(STREAM), ctx, "iris-sprite-awakens", {});

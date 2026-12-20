@@ -66,7 +66,7 @@ export function summonedWake(env = process.env) {
   const stream = at < 0 ? null : word.slice(at + 1);
   if (!PET.test(pet)) return null;
   if (stream !== null && !new RegExp(`^lar://[a-z0-9-]*/ha\\.ka\\.ba/shrine/spirit/${pet}(?:[/#][^\\s@'"]*)?$`).test(stream)) return null;
-  return { pet, stream };
+  return { pet, stream, handed: stream !== null && String(env?.LARES_CARD_HANDED ?? "").trim() === "1" };
 }
 
 /**
@@ -80,7 +80,8 @@ export function summonedEnv(input, env, readArm) {
   if (typeof id !== "string" || id === "") return env;
   let word = null;
   try { word = readArm(id); } catch { word = null; }
-  return { ...env, LARES_SUMMONED: typeof word === "string" ? word : "" };
+  // The launch's handed card rode the body's own turn, never an arm's: an arm reads its card whole.
+  return { ...env, LARES_SUMMONED: typeof word === "string" ? word : "", LARES_CARD_HANDED: "" };
 }
 
 /** Where an arm's wake rests between its hooks: one record per arm beside the session counters, or null for an unsafe id. */
@@ -119,6 +120,9 @@ export async function summonedFold(wake, input, run, budget) {
     const instance = key === null ? [] : [`instance=${key}`];
     const stream = wake.stream === null ? [] : [`stream=${wake.stream}`];
     const result = await settle(run(spiritArgv("om", wake.pet, ...stream, `source=${omSourceOf(input?.source)}`, ...instance)), budget);
+    // THE CARD RODE THE LAUNCH (LARES_CARD_HANDED, the launcher's mark beside LARES_SUMMONED): this om still runs, for the stream's wires
+    // and key, but an answer it gave whole adds no second card; a fault still speaks, so the body reads why.
+    if (wake.handed === true && parseAnswer(result?.stdout)?.ok === true) return `Lares spirit om · ${wake.pet}: your waking card rode your user turn whole, and this wake landed your stream's om mark; read it fresh by hand: ${by}`;
     return omContext(wake.pet, result, null).replace(`read it by hand: lares spirit om ${wake.pet}`, `read it by hand: ${by}`);
   } catch (err) {
     return `Lares spirit om: the wake faulted (${err?.message ?? err}); read it by hand: ${by}`;
