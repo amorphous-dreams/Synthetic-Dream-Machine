@@ -392,6 +392,17 @@ test("a pool signal with no live window starts and names the stale signal; a win
   assert.equal(shut.calls.length, 0);
 });
 
+test("a window past its own reset refuses nobody; one still running, or the other window at its floor, still refuses", async () => {
+  const at = 1_000_000;
+  const reading = (five, seven) => JSON.stringify({ payload: { rate_limits: { primary: { used_percent: five, window_minutes: 300, resets_at: at }, secondary: { used_percent: seven, window_minutes: 10080, resets_at: at + 9000 } } } });
+  for (const [now, five, seven, exit] of [[at - 1, 91, 48, 2], [at + 1, 91, 48, 0], [at + 1, 91, 95, 2]]) {
+    const fake = fakeSpawn();
+    const got = await answer(["cap=codex-cli", `prompt=${LINE}`], { ...fake, codexReaders: { modelsCache: () => "{}", rolloutLines: () => [reading(five, seven)], now: () => now * 1000 } });
+    assert.equal(got.exit, exit, `${now} ${five} ${seven}`);
+    assert.equal(fake.calls.length, exit === 0 ? 1 : 0);
+  }
+});
+
 // ---- the lanai launch: doors-only per harness (a reader or surveyor wakes at place=lanai with no bench) ----
 const LARES_ONLY = { mcpServers: { lares: { command: "lares", args: ["mcp", "aho"] } } };
 
