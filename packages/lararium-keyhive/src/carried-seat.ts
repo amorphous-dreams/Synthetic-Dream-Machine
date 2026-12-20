@@ -26,6 +26,7 @@ import {
   intentEntryRecordsOfGroup,
   intentId,
   readIntentEntry,
+  landIntent,
   writeIntentEntry,
   type SignedIntentEntry,
 } from "@lararium/mesh/intent-entry";
@@ -86,8 +87,8 @@ export function seatRequestDevice(request: FleetSeatRequest): string {
 }
 
 /** Lay a carried seat request on the root holder's intents plane, exactly where a synced leaf's own would land. Answers its entry's id. */
-export function placeSeatRequest(plane: DocHandle<LarDoc>, request: FleetSeatRequest): string {
-  plane.change((draft) => writeIntentEntry(draft, request.entry));
+export async function placeSeatRequest(plane: DocHandle<LarDoc>, request: FleetSeatRequest): Promise<string> {
+  await landIntent(plane, request.entry);
   return intentEntryCid(request.entry);
 }
 
