@@ -396,14 +396,14 @@ export function statusByAddress(opts: DoorReachOptions, run: VerbReactor): VerbR
   };
 }
 
-/** The ctx mark a render reads: how its reader spells a record of the wiki that answers, set where that wiki stands elsewhere. */
-interface LinkSpeller { readonly spellLink?: (title: string) => string | null }
+/** The ctx mark a render reads: the whole address of the wiki that answers, set where that wiki stands elsewhere than the reader's. */
+interface LinksAt { readonly linksAt?: string }
 
 /**
  * A VISITOR'S LINKS LEAVE WHOLE (lar:///ha.ka.ba/kina/the-house-speaks-part-of-the-address#The click, drawn at home): a render that
  * answers for a meme/tiddler in another wiki than the reader's (another lit face's visit, or another wiki's address) draws in that
- * wiki's own engine, and each internal link it draws leaves as the full address `addressOf` spells, so the reader's glass opens the
- * record the link meant and never its own of that title. The reader's own wiki keeps today's hrefs. The fold stands once, here.
+ * wiki's own engine, and hands it that wiki's address (`wikiAddressOf`, the one speller), so TiddlyWiki's own link widget spells
+ * each href through the house cascade (`lar.address`). The reader's own wiki keeps today's hrefs. The fold stands once, here.
  */
 export function renderByAddress(opts: DoorReachOptions, run: VerbReactor): VerbReactor {
   return async (spoken, ctx) => {
@@ -414,35 +414,18 @@ export function renderByAddress(opts: DoorReachOptions, run: VerbReactor): VerbR
     const visited = faceOfVisit(args["target"], reach);
     const space = typeof args["recipe"] === "string" && args["recipe"] !== "" ? args["recipe"] : "default";
     if (visited === null || (visited === undefined && space === (reach.here ?? "default"))) return run(args, folded);
-    const spelled = new Map<string, string | null>();
-    const spellLink = (title: string): string | null => {
-      if (!spelled.has(title)) spelled.set(title, addressOf(title, space, reach, visited));
-      return spelled.get(title)!;
-    };
-    return run(args, { ...folded, spellLink } as VerbContext);
+    const linksAt = wikiAddressOf(space, reach, visited);
+    return run(args, linksAt === null ? folded : { ...folded, linksAt } as VerbContext);
   };
 }
 
-/** TiddlyWiki's own href spelling of a title (`$tw.utils.encodeURIComponentExtended`): the link widget's default `#$uri_encoded$`. */
-const hrefEncoded = (text: string): string => encodeURIComponent(text).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+/** The variables a render for a reader elsewhere sets: TiddlyWiki's link widget runs the cascade over each link's target. */
+const linksAtVariables = (at: string | undefined): Record<string, string> => at === undefined ? {} : {
+  "lares-links-at": at,
+  "tv-filter-export-link": "[lar.address<lares-links-at>encodeuricomponent[]addprefix[#]]",
+};
 
-/**
- * Each TiddlyWiki link the html draws (`<a class="tc-tiddlylink…" href="#<title>">`) with its href spelled as the address `spell`
- * names; a link no spelling reaches, an external link and every other tag stand as drawn.
- */
-export function linksSpelled(html: string, spell: (title: string) => string | null): string {
-  return html.replace(/<a\s[^>]*>/g, (tag) => {
-    if (!/\bclass="[^"]*\btc-tiddlylink\b/.test(tag)) return tag;
-    return tag.replace(/\bhref="#([^"]*)"/, (href, encoded: string) => {
-      let title: string;
-      try { title = decodeURIComponent(encoded); } catch { return href; }
-      const address = spell(title);
-      return address === null ? href : `href="#${hrefEncoded(address)}"`;
-    });
-  });
-}
-
-// ── THE WIKIS' CARDS──────────────────────────────────────────────────────────────────────────────────
+// ── THE WIKIS' CARDS ──────────────────────────────────────────────────────────────────────────────────
 
 /** A wiki's card follows its recipe and its seats, so no hand writes one. */
 function refuseCardWrite(args: Readonly<Record<string, unknown>>, verb: string): void {
@@ -1757,6 +1740,8 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
     // THE HOUSE'S FUNCTIONS RIDE AFTER THE GLOBAL IMPORT, from canon alone: a working-layer `$:/tags/Global` tiddler never shadows one.
     const globals = pragmas === "" ? GLOBAL_IMPORT : `${GLOBAL_IMPORT}${pragmas}\n\n`;
     const wiki = anchor.engine.wiki;
+    // A RENDER FOR A READER ELSEWHERE (`renderByAddress`) hands the engine that wiki's address; each link spells itself from it.
+    const links = form === "html" ? linksAtVariables((ctx as LinksAt).linksAt) : {};
     let rendered: string;
     if (title !== null) {
       // An alert renders through the view, so one this reader may not read stands absent here too.
@@ -1767,15 +1752,12 @@ export const makeWikiRenderReactor = everyWiki("wiki-render", false, (opts: Tidd
       rendered = view.renderText(outputType, WIKITEXT,
         // The blank lines keep the wrapper in block mode, so no stray paragraph wraps the tiddler's own blocks.
         `${globals}<$tiddler tiddler=<<lares-render-title>>>\n\n<$transclude $tiddler=<<lares-render-title>> $mode="block"/>\n\n</$tiddler>`,
-        { variables: { "lares-render-title": title } });
+        { variables: { ...links, "lares-render-title": title } });
     } else {
       const type = optionalStringArg(args, "type") ?? WIKITEXT;
       // The carrier type reads as a superset of wikitext, so the import pragma leads both; any other type renders as it stands.
-      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!);
+      rendered = view.renderText(outputType, type, type === WIKITEXT || type === CARRIER_TYPE ? `${globals}${span}` : span!, { variables: links });
     }
-    // A RENDER FOR A READER ELSEWHERE (`renderByAddress`) spells each link as that reader's address, before the cap pages it.
-    const spellLink = (ctx as LinkSpeller).spellLink;
-    if (form === "html" && spellLink !== undefined) rendered = linksSpelled(rendered, spellLink);
     // A BLANK RENDER NAMES ITS CAUSE: an answer of nothing, whose source transcludes a title the reader may not read or the
     // wiki does not hold, refuses by name. A template that truly renders nothing (every target stands and reads) stays blank.
     if (rendered === "") {

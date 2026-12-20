@@ -21,7 +21,7 @@ import { bootTestWiki } from "./test-wiki.js";
 
 const DAEMON = bagUri("daemon");
 const WORKING_POINTER = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
-const COMPASS = ["lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.rules", "lar.address"];
+const COMPASS = ["lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.at", "lar.address.rules", "lar.address"];
 
 const repo = new URL("../../..", import.meta.url).pathname;
 const listed = carrierFiles(repo).find((f) => f.endsWith("api/filters.mem"))!;
@@ -92,6 +92,9 @@ describe("the address prints and reads itself", () => {
       "Room 4", "$:/config/x", "a/b?c", "50% `x` (it's) 🜂!*", "a#b", "lar://forge/ha.ka.ba/x", "elyncia:lar:///ha.ka.ba/x"]) {
       expect(await filter(`"${title}" +[lar.address[notes]]`), title).toEqual([wikiTitle("notes", title)]);
       expect(await filter(`"${title}" +[lar.address[]]`), title).toEqual([title]);
+      // A wiki named by its whole address (it ends in `/`) answers alike, its realm leading where one stands.
+      expect(await filter(`"${title}" +[lar.address[lar://notes/]]`), title).toEqual([wikiTitle("notes", title)]);
+      expect(await filter(`"${title}" +[lar.address[elyncia:lar:///]]`), title).toEqual([wikiTitle("notes", title).replace("lar://notes/", "elyncia:lar:///")]);
     }
   });
 

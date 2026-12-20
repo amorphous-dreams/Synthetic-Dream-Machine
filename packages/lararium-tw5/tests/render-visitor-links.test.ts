@@ -1,7 +1,8 @@
 /**
  * render-visitor-links — A VISITOR'S LINKS LEAVE WHOLE (lar:///ha.ka.ba/kina/the-house-speaks-part-of-the-address, "The click: one
  * visitor drawn the engine way"): a render that answers for a meme/tiddler in another wiki than the reader's draws in that wiki's own
- * engine, and each internal link leaves as the full address `addressOf` spells, so the reader's glass opens the record it meant.
+ * engine, and TiddlyWiki's own link widget spells each internal link as the full address, through the house cascade (`lar.address`)
+ * over the wiki's address `wikiAddressOf` spells, so the reader's glass opens the record it meant.
  * The reader's own wiki keeps today's hrefs. A real engine boots here (`bootTestWiki`); the visit runs on the same engine, as
  * the cross-face door hands it the folded call (`target` gone).
  */
@@ -11,7 +12,7 @@ import { bagUri } from "@lararium/mesh/lar-uris";
 import { foldAddressParams, type FaceVisits } from "@lararium/mesh/address-fold";
 import { islandBookOfRecords } from "@lararium/mesh/island";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { linksSpelled, makeWikiRenderReactor, renderByAddress, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
+import { makeWikiRenderReactor, renderByAddress, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -38,14 +39,6 @@ async function rig() {
   const door = renderByAddress(opts, async (args, at) => { asked.push({ ...args }); const { target: _t, ...rest } = args; return render(rest, at); });
   return { door, asked };
 }
-
-describe("linksSpelled, pure", () => {
-  test("RED a TiddlyWiki link's href takes the spelled address; an external link, a link no spelling reaches and other tags stand", () => {
-    const html = `<p><a class="tc-tiddlylink tc-tiddlylink-missing" href="#Room%204">r</a><a class="tc-tiddlylink-external" href="https://x.example/#y">e</a><a class="tc-tiddlylink" href="#Lost">l</a><span href="#Room%204"></span></p>`;
-    const out = linksSpelled(html, (title) => (title === "Room 4" ? "ahi-nalu:lar:///#Room%204" : null));
-    expect(hrefs(out)).toEqual(["#ahi-nalu%3Alar%3A%2F%2F%2F%23Room%25204", "https://x.example/#y", "#Lost", "#Room%204"]);
-  });
-});
 
 describe.skipIf(wikiSkip)(`a visit's render spells each link as the reader's address${skipNote}`, () => {
   test("RED the CLI's exact title (lar://<face>@/notes/vis form=html): each internal link, the transcluded one too, leaves as the visited face's address and folds back to its record there", async () => {

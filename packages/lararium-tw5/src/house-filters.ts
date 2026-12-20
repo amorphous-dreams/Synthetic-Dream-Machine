@@ -51,8 +51,8 @@ export function registeredHouseOperatorsOf(wiki: OperatorWiki): string[] {
   return Object.keys(ops ?? {}).filter((name) => name.startsWith(HOUSE_FUNCTION_STEM) && typeof ops![name] === "function").sort();
 }
 
-/** The house's function names, in the carrier's order: the `lares.` set, then the compass (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`), which reads a lar: title's bearing and its terms from the title alone; then the address (`lar` prints one, `lar.form` names a word's form, `lar.address` speaks a title from another wiki). */
-export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.mentions.whole", "lares.mentions.by", "lares.mentions", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached", "lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.rules", "lar.address"];
+/** The house's function names, in the carrier's order: the `lares.` set, then the compass (`lar.bearing`, `lar.ha`, `lar.ka`, `lar.ba`), which reads a lar: title's bearing and its terms from the title alone; then the address (`lar` prints one, `lar.form` names a word's form, `lar.address` speaks a title from another wiki, named by its word or its whole address). */
+export const HOUSE_FUNCTION_NAMES: readonly string[] = ["lares.law.pins", "lares.law", "lares.road", "lares.mentions.whole", "lares.mentions.by", "lares.mentions", "lares.course.text-uncited", "lares.course.uncited", "lares.course.standing", "lares.course", "lares.waves", "lares.attractors", "lares.stage", "lares.broken", "lares.unreached", "lar.bearing", "lar.ha", "lar.ka", "lar.ba", "lar", "lar.form.rules", "lar.form", "lar.root.shape", "lar.address.at", "lar.address.rules", "lar.address"];
 
 /**
  * THE FLOOR: the carrier's `\function` blocks as the source carries them, read only where no layer the reader reads holds the
@@ -158,10 +158,14 @@ export const HOUSE_FILTERS_FLOOR = String.raw`\function lares.law.pins()
 "^lar:///[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)*([/#@]|$)"
 \end
 
+\function lar.address.at()
+[<wiki>suffix[/]] ~[<wiki>addprefix[lar://]addsuffix[/]]
+\end
+
 \function lar.address.rules()
 "[all[]] :filter[<wiki>is[blank]]"
-"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix[/]addprefix<wiki>addprefix[lar://]]"
-"[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[/#]addprefix<wiki>addprefix[lar://]]"
+"[regexp<lar.root.shape>] +[removeprefix[lar:///]addprefix<lar.address.at>]"
+"[encodeuricomponent[]search-replace:g:[%2F],[/]search-replace:g:[%24],[$]addprefix[#]addprefix<lar.address.at>]"
 \end
 
 \function lar.address(wiki)
