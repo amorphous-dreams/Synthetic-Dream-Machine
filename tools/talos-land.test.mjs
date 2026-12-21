@@ -901,25 +901,25 @@ test("RED a body's end writes the seat's bench slot into the stream child its br
 
 // THE ANSWER LANDS ON EVERY EXIT (talos.land.reads-its-bench, 2026-12-18): a walk that throws before its bench stands still
 // answers on the crest, so no crest keeps breathing `ask` past a throw.
-test("RED a walk that throws before its bench stands answers refused on the crest, naming why", async () => {
+test("RED a walk that throws before its bench stands answers fault on the crest, naming why", async () => {
   const w = await world();
   try {
     const a = await w.arm("bench/ahi/a.throw", { "packages/alpha/src/a.ts": "export const a = 3;\n" });
-    const gone = "ENOENT: no such file or directory, open '/checkout/packages/lararium-tw5/tiddlers-lararium/config-trunk.tid'";
+    const gone = "git fetch failed with exit 128";
     const h = hands(w);
     h.refresh = async () => { throw Object.assign(new Error(gone), { code: "ENOENT" }); };
     const verdict = await land(ask(`bench/ahi/a.throw@${a}`), h);
-    assert.equal(verdict.outcome, "refused");
-    assert.match(verdict.why, /talos-hand-broken: .*config-trunk\.tid/);
+    assert.equal(verdict.outcome, "fault");
+    assert.match(verdict.why, /talos-hand-broken: .*128/);
     assert.equal(h.puts.at(-1).title, ask().title);
-    assert.equal(h.puts.at(-1).fields.breath, "refused");
+    assert.equal(h.puts.at(-1).fields.breath, "fault");
     // a crest naming no target reads its seat's trunk first; a trunk read that throws answers the same way
     const t = hands(w);
     t.trunk = async () => { throw new Error(gone); };
     const open = ask(`bench/ahi/a.throw@${a}`);
     const untargeted = await land({ ...open, ask: { ...open.ask, target: null } }, t);
-    assert.equal(untargeted.outcome, "refused");
-    assert.equal(t.puts.at(-1).fields.breath, "refused");
+    assert.equal(untargeted.outcome, "fault");
+    assert.equal(t.puts.at(-1).fields.breath, "fault");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 
@@ -1033,7 +1033,7 @@ test("RED a walk logs one line per answer with its heads: landed, contained, ref
   said.length = 0;
   await actOn({ ...open, kind: "land" }, async () => {}, { talos: async () => { throw new Error("ENOENT x.tid"); }, say: (l) => said.push(l) });
   assert.equal(said.length, 1);
-  assert.match(said[0], /: refused bench\/p\/a\.b@abc1234 bench\/q\/c\.d@def5678: talos-hand-broken: ENOENT x\.tid$/);
+  assert.match(said[0], /: fault bench\/p\/a\.b@abc1234 bench\/q\/c\.d@def5678: talos-hand-broken: ENOENT x\.tid$/);
 });
 
 // ONE ROAD FOR EVERY ARM (forge.readies.every-bench, the operator 2026-12-18): the forge readies any pushed `bench/<pet>/<bearing>`
@@ -1460,7 +1460,7 @@ test("RED a head that lost its waiting run takes the newer head's verdict; small
 test("RED a landing the machine refused a process to asks again; a true red still refuses", async () => {
   const { waitsForRoom } = await import("./talos-land.mjs");
   for (const why of ["the genesis bake or its parity reads red: fatal: unable to create threaded lstat: Resource temporarily unavailable", "talos-hand-broken: spawn git EAGAIN", "error: cannot fork() for ssh", "pthread_create failed"])
-    assert.equal(waitsForRoom({ outcome: "refused", why }).outcome, "ask");
+    assert.equal(waitsForRoom({ outcome: "refused", why }).outcome, "fault");
   const red = { outcome: "refused", why: "the genesis bake or its parity reads red: DRIFT" };
   assert.equal(waitsForRoom(red), red);
   const landed = { outcome: "landed", landed: "abc" };
@@ -1470,8 +1470,8 @@ test("RED a landing the machine refused a process to asks again; a true red stil
  test("a resource refusal before the walk asks again", async () => {
   const puts = [];
   const verdict = await land({ title: "crest", ask: { heads: [], forge: "node", repo: "r" } }, { trunk: async () => { throw new Error("spawn git EAGAIN"); }, put: async (...args) => puts.push(args) });
-  assert.equal(verdict.outcome, "ask");
-  assert.equal(puts[0][1].breath, "ask");
+  assert.equal(verdict.outcome, "fault");
+  assert.equal(puts[0][1].breath, "fault");
 });
 
 test("a long diagnostic still carries its resource refusal into the verdict", async () => {
@@ -1480,7 +1480,7 @@ test("a long diagnostic still carries its resource refusal into the verdict", as
     trunk: async () => { throw Object.assign(new Error("git failed"), { stderr: `${'x'.repeat(600)} pthread_create failed` }); },
     put: async (...args) => puts.push(args),
   });
-  assert.equal(verdict.outcome, "ask");
+  assert.equal(verdict.outcome, "fault");
   assert.match(puts[0][1].why, /pthread_create/);
 });
 
@@ -1496,11 +1496,30 @@ test("resource refusals at git guards and merge wait without waking the head", a
         return git(args);
       };
       const verdict = await land(ask(`${branch}@${sha}`), h);
-      assert.equal(verdict.outcome, "ask", command);
+      assert.equal(verdict.outcome, "fault", command);
       assert.equal(h.rewoke.length, 0, command);
-      assert.equal(h.puts[0].fields.breath, "ask", command);
+      assert.equal(h.puts[0].fields.breath, "fault", command);
       assert.equal(h.puts[0].fields.red, undefined, command);
-      assert.match(h.appends[0].text, /Talos: waits/);
+      assert.equal(h.appends.length, 0);
+    }
+  } finally { await rm(w.root, { recursive: true, force: true }); }
+});
+
+ test("git exit 128 inside the landing leaves no red head", async () => {
+  const w = await world();
+  try {
+    const branch = "bench/ahi/git.fault.retries";
+    const sha = await w.arm(branch, { "README": "changed\n" });
+    for (const command of ["cat-file", "merge-base", "merge", "push"]) {
+      const h = hands(w), git = h.git;
+      h.git = async (args) => {
+        if (args.includes(command)) throw Object.assign(new Error("git exit 128"), { code: 128, stderr: "fatal: unable to access repository" });
+        return git(args);
+      };
+      const verdict = await land(ask(`${branch}@${sha}`), h);
+      assert.equal(verdict.outcome, "fault", command);
+      assert.equal(h.puts[0].fields.breath, "fault", command);
+      assert.equal(h.puts[0].fields.red, undefined, command);
     }
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });

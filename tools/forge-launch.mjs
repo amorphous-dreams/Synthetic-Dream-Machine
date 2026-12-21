@@ -972,13 +972,13 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
   // pause between two CI reads) and takes a fresh hold after, so a ready pin re-execs inside the rest and never behind it.
   const rest = async (work) => { release(); try { return await work(); } finally { release = hold(); } };
   // A land act answers on the crest on every exit: hands that throw before the walk (talos-land.mjs `land` guards the walk itself)
-  // land `refused` with their words, so the crest never keeps breathing `ask` behind a refusal only this log names.
+  // land `fault` with their words, so the gate can re-offer its heads.
   if (open.kind === "land") {
     // Every answer says one line with its heads (talos-land.mjs `walkLine`): a landed walk writes one as a refused one does.
     let verdict;
     try {
       try { verdict = await talos(open, put, rest); }
-      catch (error) { verdict = { outcome: "refused", why: `talos-hand-broken: ${putCause(error)}` }; await put(open.title, landFields(verdict)); }
+      catch (error) { verdict = { outcome: "fault", why: `talos-hand-broken: ${putCause(error)}` }; await put(open.title, landFields(verdict)); }
       say(walkLine(open, verdict));
     } finally { release(); }
     return verdict;

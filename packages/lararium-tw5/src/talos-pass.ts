@@ -271,11 +271,12 @@ export const HOST_SEAT = "lar:///ha.ka.ba/lararium/hand/host-seat";
 /**
  * The answer a crest record carries, or null while it waits (`ask`, `om`). The hand answers `landed` (with `landed=<sha>`),
  * `refused` (with `why`, and `red=<branch …>` where it names the culprits; none names every head), or `held` (with `gate=` the
- * gate the forge cannot run and `seat=` the host seat it awaits): the flight resolves held, and the seat's later landing moves
+ * gate the forge cannot run and `seat=` the host seat it awaits), or `fault` when the hand could not run: the flight resolves held, and the seat's later landing moves
  * the same record. Pure.
  */
 export function crestAnswerOf(fields: Readonly<Record<string, string>> | undefined): BenchAnswer | null {
   const breath = fields?.["breath"];
+  if (breath === "fault") return { green: false, gone: true, note: fields?.["why"] || "the land hand could not run; its heads gather again" };
   if (breath === "landed") return { green: true, ...(fields!["landed"] ? { sha: fields!["landed"] } : {}), ...(fields!["why"] ? { note: fields!["why"] } : {}) };
   if (breath === "held") {
     const gate = fields!["gate"] || "a host gate";
@@ -324,9 +325,10 @@ export function crestDoors(wiki: TalosWiki): CrestDoors {
       const title = msg["title"]!;
       const was = wiki.get(title);
       const answered = crestAnswerOf(was);
-      if (answered) return Promise.resolve(answered);
+      if (answered && !answered.gone) return Promise.resolve(answered);
       const asked = new Promise<BenchAnswer>((resolve) => waiting.set(title, [...(waiting.get(title) ?? []), resolve]));
       if (was === undefined) wiki.put(msg);
+      else if (answered?.gone) wiki.put({ ...msg, asked: `${was["asked"] || msg["asked"]}.r` });
       return asked;
     },
     hear(titles) {
