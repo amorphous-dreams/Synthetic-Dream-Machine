@@ -426,8 +426,6 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    */
   onDaemonIsland?: (island: { waits(): string | null; onWaits(fn: (waits: string | null) => void): () => void; dispose(why?: string): void }) => void;
   portPolicy?: PortPolicy;
-  /** Whose island `islandKey` stands (null: the worn face's own) and whether that owner's house act lends the visitor edits. */
-  islandOwner?: (islandKey: string) => { ownerFaceId: string | null; lent?: boolean };
   onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
   idbName?:        string;
   /** The Web Locks host the one-holder-per-store law rides; the platform's own when omitted (the test door). */
@@ -2859,7 +2857,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       vmManager = new BrowserVesselIslandPool({
         mainRepo: repo,
         // D4 lends the actor grant; this vessel opens a read-only port until then.
-        portPolicy: opts.portPolicy ?? ((binding, islandKey) => pagePortGrant({ binding, islandKey, faceId: portFaceId, daemonKey: DAEMON_SURFACE_ID, ...opts.islandOwner?.(islandKey) })),
+        portPolicy: opts.portPolicy ?? ((binding, islandKey) => pagePortGrant({ binding, islandKey, faceId: portFaceId, daemonKey: DAEMON_SURFACE_ID })),
         ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
         ...(opts.onRest ? { onRest: opts.onRest } : {}),
         // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): the same per-recipe pick the node binds; no accept mounts genesis.

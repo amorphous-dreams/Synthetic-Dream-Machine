@@ -46,6 +46,7 @@ import { grantShare } from "./share-grant.js";
 import { adoptWorkingLayer, faceWorkingLayerRealm, handOverCure, landWorkingLayer, sealedAdmitRefusal, seatedWorkingLayers, landsUnderAHand, workingLayerFoundsOnWrite, workingLayerWriterSeat, type LedgerDoc } from "./working-layer-realm.js";
 import { daemonRetiredHome, faceOwnSlot, wikiShellPorts } from "./wiki-shell-ports.js";
 import { workingLayerKeyDocs, ledgerWorkingLayerRealms, ledgerWorkingLayers, privateCabalRealmId } from "@lararium/mesh/working-layer";
+import { isWorkingLayerBag } from "@lararium/mesh/override-base";
 import { bagUri as meshBagUri, DRAFT_BINDINGS_PREFIX, PERSONAL_BINDINGS_PREFIX } from "@lararium/mesh/lar-uris";
 import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/mesh/share-config";
 import { tiddlerText } from "@lararium/mesh/base-doc";
@@ -66,7 +67,7 @@ import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
 import { edgeLedgerDocUrl, fleetEdgeBoardDocUrl, materializeSharedLarDoc, canonOfferDocUrl } from "@lararium/mesh/deterministic-doc";
 import { faceCatalogDocUrl } from "@lararium/mesh/catalog-view";
 import { reachedWikis } from "./reached-wikis.js";
-import { openVisitedWorkingLayer, unreached as unreachedRefusal } from "./visited-wiki.js";
+import { openVisitedWorkingLayer, ownCabalMapped as ownCabalMappedAt, unreached as unreachedRefusal } from "./visited-wiki.js";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { mutableLarRecord } from "@lararium/mesh/base-doc";
 import { faceIntentVerbs } from "@lararium/mesh/intent-verbs";
@@ -1013,6 +1014,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
    * (its group, key, hive and catalog) and the realm whose own key Document seats its hive in that wiki's working layer. A shut face refuses
    * `face-not-open`; a face that holds no seat refuses `cross-face-wiki-unseated`.
    */
+  const ownCabalMapped = (handleIndex: number, group: string, slug: string): Promise<string | null> => ownCabalMappedAt(restsAtVessel, handleIndex, group, slug);
   const visitedSeatOf = (ctx: IslandContext) => async (handleIndex: number, slug: string) => {
     const unreached = (why: string): VerbRefusal => unreachedRefusal(handleIndex, slug, why);
     const wornFace = typeof daemonAuth.handleIndex === "number" && daemonAuth.handleIndex === handleIndex;
@@ -1033,7 +1035,13 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     if (hive === null) throw unreached("its keyhive stands not on this island");
     // THE SEAT, READ FROM THE FACE'S OWN STANDING at each ask (a seat may move): the realm whose own key Document seats this face's hive.
     let realmId: string | null;
-    try { realmId = await faceWorkingLayer(ctx, () => hive, lit.group)(slug, false); }
+    try {
+      realmId = await faceWorkingLayer(ctx, () => hive, lit.group)(slug, false);
+      // A SIBLING'S OWN CABAL OF ONE: this island lights the sibling's hive from its seed (a browser rests the worn face's Archive alone), so the
+      // hive holds no reading of the key Document the sibling founded. The cabal's address derives from the sibling's group and the slug, and the
+      // vessel's map naming that working layer's document proves the sibling founded and seated itself there.
+      if (realmId === null && !wornFace) realmId = await ownCabalMapped(handleIndex, lit.group, slug);
+    }
     catch (cause) { throw unreached(`the realm roster could not be read (${cause instanceof Error ? cause.message : String(cause)})`); }
     if (realmId === null) {
       throw new VerbRefusal("cross-face-wiki-unseated", `cross-face-wiki-unseated: face h${handleIndex} holds no seat in the wiki ${slug}: no realm's key Document seats its hive in that wiki's working layer, so its words there reach no other face, and nothing ran.`);
@@ -1846,7 +1854,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           const key = faceKeyOf(face);
           if (access !== "read") return { ok: false, reason: `cross-face-read: a visit to face h${face} reads alone, and takes no ${access}` };
           if (key === null || !intentVerifier) return { ok: false, reason: `face-not-open: face h${face} stands shut on this island` };
-          return intentVerifier.verify({ presenter: key, bagUrl, access, channel: "local" });
+          const proof = await intentVerifier.verify({ presenter: key, bagUrl, access, channel: "local" });
+          // A LIT SIBLING'S WORKING LAYER OF ITS OWN CABAL (`ownCabalMapped`): the sibling's hive here stands from its seed and holds no mapping of the
+          // bag its own mount founded, so its cap reads `bag not registered`, a fact about this island's reading. The lock is the gate
+          // (the-lock-is-the-gate): the face stands lit and open, and the seat read above already named the realm the vessel's map holds.
+          return !proof.ok && proof.kind === "bag-not-registered" && isWorkingLayerBag(bagUrl) && face !== daemonAuth.handleIndex ? { ok: true } : proof;
         },
       };
       // The view's own options: its engine and composition, and the floor's public snapshots; no reach beyond the view.
