@@ -65,7 +65,9 @@ export async function askAbove(root, host, pid, ask) {
 export function standSeat(path, hear) {
   mkdirSync(dirname(path), { recursive: true });
   rmSync(path, { force: true });
-  const server = createServer((sock) => {
+  // The asker half-closes its side once its ask is sent; the seat keeps its own side open until the door has answered
+  // (a hearing awaits the house, seconds at times), so the answer reaches the hook rather than an empty close.
+  const server = createServer({ allowHalfOpen: true }, (sock) => {
     let raw = "";
     sock.setEncoding("utf8");
     sock.on("error", () => {});

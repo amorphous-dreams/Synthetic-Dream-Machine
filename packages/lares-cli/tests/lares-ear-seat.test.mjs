@@ -112,3 +112,21 @@ test("a wiki the house refuses hears nothing there and moves nothing; a hook fin
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the seat answers after a slow hearing: a client that half-closes its side still reads the answer the door gave", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ear-slow-"));
+  try {
+    const path = join(dir, "seat.sock");
+    let release, arrive;
+    const answered = new Promise((r) => { release = r; });
+    const arrived = new Promise((r) => { arrive = r; });
+    const seat = standSeat(path, async () => { arrive(); await answered; return { block: "a slow word", pending: 1 }; });
+    await seat.ready;
+    const asked = askSeat(path, { event: "UserPromptSubmit", stream: `${PET}@${ADDRESS}` });
+    await arrived;
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+    release();
+    assert.deepEqual(await asked, { block: "a slow word", pending: 1 });
+    seat.close();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
