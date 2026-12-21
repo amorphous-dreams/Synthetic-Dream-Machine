@@ -35,7 +35,7 @@ import { hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile, spawn } from 'node:child_process';
-import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, streamAskOf } from './forge-launch.mjs';
+import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, standingOf, streamAskOf } from './forge-launch.mjs';
 import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
 import { launchPorch } from './porch-launch.mjs';
 import { streamAddressOf } from './summon-launch.mjs';
@@ -159,17 +159,19 @@ export function restandOwed(house, { keeper = fileURLToPath(import.meta.url), en
 }
 
 /** Answer one porch ask: start its body, or land the refusal on its wake. The body's own breaths land through `land`. */
-export async function porchAct(open, land, { launch = launchPorch, house, authFile } = {}) {
+export async function porchAct(open, land, { launch = launchPorch, house, authFile, standing } = {}) {
   const put = fields => land(open.title, fields);
-  const r = await launch(open.ask, { house, authFile, put });
+  const r = await launch(open.ask, { house, authFile, put, ...(standing ? { standing: () => standing(open.title) } : {}) });
   if (!r.ok) { await put(answerFields({ask:{}}, r)); return r; }
   void r.finished?.catch(() => {});
   return r;
 }
 
 /** The standing keeper over one shore; `reconcile` reads it once and answers every open porch ask. */
-export function porchKeeper({ shore, house, authFile, island = islandOfShore(shore), launch = launchPorch, records = s => shoreRecords(s, PORCH_DIRS), put = putAnswerOn(island), say = line => console.log(`porch: ${line}`) } = {}) {
-  return shoreKeeper({ shore, records, select: fields => porchAskOf(fields, island), put, say, sweep: () => {}, act: (open, land) => porchAct(open, land, { launch, house, authFile }) });
+export function porchKeeper({ shore, house, authFile, island = islandOfShore(shore), launch = launchPorch, records = s => shoreRecords(s, PORCH_DIRS), put = putAnswerOn(island), standing = title => standingOf(title, island, laresCall()), say = line => console.log(`porch: ${line}`) } = {}) {
+  return shoreKeeper({ shore, records, select: fields => porchAskOf(fields, island), put, say, sweep: () => {},
+    // A door that answers no read (the house dark at the body's end) leaves the shore's view to decide, as the forge does.
+    act: (open, land) => porchAct(open, land, { launch, house, authFile, standing: title => standing(title).catch(async () => (await records(shore)).find(f => f.title === title) ?? {}) }) });
 }
 
 /**

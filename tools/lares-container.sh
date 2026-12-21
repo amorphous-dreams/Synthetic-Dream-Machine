@@ -436,8 +436,8 @@ route_cli() {
     esac
   else
     # A DARK HOUSE RAISES NO SECOND CONTAINER (iris#/outbox, operator ruling 2026-12-18): its content rests on disk, where a `get`
-    # answers from the projection at the host bridge (house-down-get.ts), and no outbox holds a write for the next light yet. So
-    # every other verb refuses on Iris's void band with the stand as its cure, and nothing opens the store beside the vessel's own.
+    # answers from the projection at the host bridge (house-down-get.ts), and a write or a breath rests in the host's outbox. So
+    # every verb that reaches this shim refuses on Iris's void band with the stand as its cure, and nothing opens the store beside the vessel's own.
     dark_refusal "$1"
     return 3
   fi
@@ -445,7 +445,7 @@ route_cli() {
 # Iris's refusal shape (iris#/refusal): the has line names the verb asked and the band, the cure follows as a call.
 dark_refusal() { # $1 = the verb asked
   # shellcheck disable=SC2016
-  printf '<<~ has name=`%s` params=`band/void refused/vessel-dark ~ no vessel stands to answer it; a get answers from the projection on disk, and no outbox holds a write for the next light yet (iris#/outbox owed)`>>\n<<~ lares vessel stand>>\n' "${1:-lares}" >&2
+  printf '<<~ has name=`%s` params=`band/void refused/vessel-dark ~ no vessel stands to answer it; a get answers from the projection on disk, and a put, msg, ah or hum rests in the host outbox (iris#/outbox)`>>\n<<~ lares vessel stand>>\n' "${1:-lares}" >&2
 }
 
 # shellcheck source=tools/lares-container.d/readers.sh

@@ -330,6 +330,7 @@ function bench(opts: { envFile?: boolean; running?: boolean } = {}): Bench {
   writeFileSync(join(dir, "docker"), [
     "#!/bin/sh",
     `{ printf 'CALL\\n'; for a in "$@"; do printf '[%s]\\n' "$a"; done; } >> "$CALL_LOG"`,
+    `case " $* " in *" ps -q --filter "*) printf '%s' "\${FAKE_RUNNING_ID:-}"; exit 0;; esac`,
     `case " $* " in *" ps -q --status running lares "*) printf '%s' "\${FAKE_RUNNING_ID:-}"; exit 0;; esac`,
     `case " $* " in *" observe=true json=true "*) printf '%s\\n' '{"data":{"standing":{"act":"attach","reason":"steady"}}}'; exit 0;; esac`,
     `case " $* " in *" sh -c "*|*" stop "*|*" rm -f "*) exit 0;; esac`,
@@ -387,6 +388,26 @@ describe.skipIf(!builtExists)("the built `lares` forwards through the real shim"
       }
       rmSync(b.dir, { recursive: true, force: true });
     }
+  });
+
+  it("RED: a spirit ah against a stopped vessel rests in the outbox, then pours ahead of the next breath", () => {
+    const b = bench({ running: false });
+    writeFileSync(join(b.dir, "compose.yml"), "name: testhouse\nservices: {}\n");
+    const outbox = join(b.dir, "house", "run", "outbox");
+    const resting = () => existsSync(outbox) ? readdirSync(outbox).filter((n) => n.endsWith(".json")) : [];
+    const breathe = (verb: string, env: Record<string, string>, input: string) => spawnSync(process.execPath, [BIN, "spirit", verb, "pueo"], { env, input, encoding: "utf8" });
+    try {
+      const dark = breathe("ah", b.env, "the landed words\n");
+      expect(dark.status, dark.stderr).toBe(6);
+      expect(execCall(b)).toBeUndefined();
+      expect(resting()).toHaveLength(1);
+      expect(JSON.parse(readFileSync(join(outbox, resting()[0]!), "utf8")).intent).toMatchObject({ kind: "line", argv: ["spirit", "ah", "pueo"], stdin: "the landed words\n" });
+      const lit = breathe("hum", { ...b.env, FAKE_RUNNING_ID: "cid" }, "closing\n");
+      expect(lit.status, lit.stderr).toBe(0);
+      const poured = calls(b).filter((c) => c.includes("exec") && c.includes("spirit")).map((c) => c[c.indexOf("spirit") + 1]);
+      expect(poured).toEqual(["ah", "hum"]);
+      expect(resting()).toEqual([]);
+    } finally { rmSync(b.dir, { recursive: true, force: true }); }
   });
 
   it("a vessel verb forwards: argv faithful (quotes, spaces, empty, --), stdout untouched, -T off a TTY", () => {
