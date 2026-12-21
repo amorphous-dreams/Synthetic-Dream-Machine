@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { KILO_POINTER } from "../src/kilo-place.js";
 import { CREST, HEARD } from "../src/talos-pass.js";
+import { HOUSE_FACT, RAISE } from "../src/vulcan-pass.js";
 import { kairosPass, KAIROS_HOLDS, KAIROS_TRUNK_FAULT, type KairosWiki } from "../src/kairos-pass.js";
 
 const FORGE = "lar:///ha.ka.ba/shrine/spirit/ahi-nalu/forge-arm";
@@ -76,6 +77,67 @@ describe("the moments", () => {
     w.put({ ...page, column: "mending" });
     kairosPass(w);
     expect(tips(w, FORGE).length + tips(w, GRAMMAR).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the trunk passing the house unraised", () => {
+  const REV = "a1a642d31fe5d37834618068de25e916dd203daf";
+  const houseAt = (revision: string) => ({ title: HOUSE_FACT, revision, repo: "sdm" });
+  const landing = (sha: string, repo = "sdm") => ({ title: `${CREST}${repo}-${sha}`, breath: "landed", landed: sha, repo, "caused-by": `bench/p/x@${sha}` });
+  const count = (w: ReturnType<typeof house>) => tips(w, FORGE).length + tips(w, GRAMMAR).length;
+  const land = (w: ReturnType<typeof house>, ...shas: string[]) => { for (const s of shas) { w.put(landing(s)); kairosPass(w); } };
+
+  it("tips both arms once three landings pass the raised revision, naming the count and the revision", () => {
+    const w = house([houseAt(REV), landing("0000000001")]);
+    kairosPass(w); // first sight of the revision: the landings standing baseline
+    land(w, "1111111111", "2222222222");
+    expect(count(w)).toBe(0);
+    land(w, "3333333333");
+    expect(tips(w, FORGE).length).toBe(1);
+    expect(tips(w, GRAMMAR).length).toBe(1);
+    expect(tips(w, FORGE)[0]!["note"]).toMatch(/^kairos: 3 landings .*a1a642d31f/);
+    expect(tips(w, FORGE)[0]!["caused-by"]).toBe(REV);
+  });
+
+  it("tips once per raised revision, and again after a raise moves it", () => {
+    const w = house([houseAt(REV)], { "kairos-unraised": "1" });
+    kairosPass(w);
+    land(w, "1111111111", "2222222222");
+    w.remove(`${CREST}sdm-1111111111`);
+    w.remove(`${CREST}sdm-2222222222`);
+    kairosPass(w);
+    land(w, "3333333333");
+    expect(count(w)).toBe(2);
+    w.put(houseAt("3333333333"));
+    kairosPass(w);
+    expect(count(w)).toBe(2);
+    land(w, "4444444444");
+    expect(count(w)).toBe(4);
+  });
+
+  it("counts distinct heads on the house's repo only, never the raised head itself", () => {
+    const w = house([houseAt(REV)], { "kairos-unraised": "2" });
+    kairosPass(w);
+    land(w, "1111111111");
+    w.put({ ...landing("1111111111"), title: `${CREST}again` });
+    w.put(landing("2222222222", "other"));
+    w.put(landing(REV.slice(0, 10)));
+    kairosPass(w);
+    expect(count(w)).toBe(0);
+  });
+
+  it("a raise answered `raised <rev>` moves the revision where no house fact stands", () => {
+    const w = house([{ title: RAISE, answer: "raised aaaaaaaaaa" }], { "kairos-unraised": "1" });
+    kairosPass(w);
+    land(w, "1111111111");
+    expect(tips(w, FORGE)[0]!["note"]).toMatch(/aaaaaaaaaa/);
+  });
+
+  it("stays silent where no raised revision stands", () => {
+    const w = house([], { "kairos-unraised": "1" });
+    kairosPass(w);
+    land(w, "1111111111");
+    expect(count(w)).toBe(0);
   });
 });
 
