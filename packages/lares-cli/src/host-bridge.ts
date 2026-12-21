@@ -478,14 +478,14 @@ async function forwardCall(argv: readonly string[], shim: string | null): Promis
     return translated.error.code;
   }
   const env = forwardEnvFor(process.env, ownPeerKind(process.env));
+  const house = envValue("LARES_HOUSE", process.env, envFileText);
+  const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
   // ONE HOUSE, ONE ENGINE, ONE DOOR (house-door.ts): a record call rides the vessel's socket from this process, or refuses by
   // name with its cure; it never reaches the shim. The lifecycle family and every other vessel verb ride the shim's hand.
   if (recordCall(translated.argv)) {
-    const house = envValue("LARES_HOUSE", process.env, envFileText);
     // THE OUTBOX'S SEAT (iris#/outbox): a host shell names no house root, so this process names the one the surface env file holds;
     // a write the house cannot take rests there, and the next record call from any host shell pours it.
     if (house.startsWith("/")) process.env["LARES_HOUSE"] = house;
-    const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
     const door = await seatHouseDoor({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env });
     if ("refused" in door) {
       // A HOUSE THAT STANDS DOWN (no vessel, a silent door) ANSWERS A `get` FROM ITS PROJECTION: the bare file path, or the await
@@ -499,10 +499,16 @@ async function forwardCall(argv: readonly string[], shim: string | null): Promis
     }
     return { dispatch: translated.argv };
   }
+  // A BREATH NEVER GETS LOST TO A DARK HOUSE: an `ah`/`hum` with no vessel running rests in this host's outbox (the shim would
+  // refuse it unread), and a standing one first pours what rests, so an older breath never lands behind a newer one.
+  if (translated.argv[0] === "spirit" && (translated.argv[1] === "ah" || translated.argv[1] === "hum")) {
+    if (house.startsWith("/")) process.env["LARES_HOUSE"] = house;
+    const rested = await (await import("./commands/spirit.js")).restDarkBreath(argv, composeFile);
+    if (rested !== null) return rested;
+    await (await import("./commands/call.js")).pourOutbox();
+  }
   // A summoned om crosses the shim before cmdSpirit can run; wait at that boundary while the vessel raises.
   if (env["LARES_SUMMONED"] && translated.argv[0] === "spirit" && translated.argv[1] === "om" && translated.argv.some((word) => word.startsWith("stream=") && word.length > 7)) {
-    const house = envValue("LARES_HOUSE", process.env, envFileText);
-    const composeFile = process.env["LARES_COMPOSE_FILE"]?.trim() || join(dirname(dirname(shim as string)), "docker-compose.surface.yml");
     const result = await waitForSummonedSeat(async () => {
       const opened = await openDoor({ argv: translated.argv, composeFile, house: house.startsWith("/") ? real(house) : house, env });
       if ("refused" in opened) return opened;
