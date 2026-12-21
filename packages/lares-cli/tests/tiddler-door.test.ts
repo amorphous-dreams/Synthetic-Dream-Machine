@@ -494,11 +494,12 @@ describe("wiki hold and switch wire", () => {
 
 describe("the answer prints by the carrier that shaped it: a receipt names its exit", () => {
   test("a put's receipt: put 0, conflict and exists 4; a put's has line and its layer print in prose", async () => {
-    h.reply = { has: "<<~ has name=`T` params=`decision/put`>>", title: "T", decision: "put", created: true, changed: ["text"], hash: "sha256:2", bag: "lar:///ha.ka.ba/wikis/daemon/working", ...by("engine.record.puts") };
+    h.reply = { has: "<<~ has name=`T` params=`decision/put`>>", title: "T", decision: "put", created: true, changed: ["text"], hash: "sha256:2", base: "heads:ab", bag: "lar:///ha.ka.ba/wikis/daemon/working", ...by("engine.record.puts") };
     const landed = await prose(said("put", "title=T", "text=x"));
     expect(landed.exit).toBe(0);
     expect(landed.out).toContain("<<~ has name=`T` params=`decision/put`>>\nput: T\n  created text\n  in lar:///ha.ka.ba/wikis/daemon/working");
-    expect(landed.out).toContain("  base: sha256:2 (record: hand it back on a put to T)");
+    // The heads the put landed at ride back as the base: a write lands at the heads it read (a-write-never-refuses-a-moved-page).
+    expect(landed.out).toContain("  base: heads:ab (record: hand it back on a put to T)");
     h.reply = { decision: "conflict", hash: "sha256-live", changed: [], ...by("engine.record.puts") };
     const conflict = await run(line("put", "title=T", "fields={\"a\":\"b\"}", "base=sha256-old"));
     expect(conflict).toMatchObject({ exit: 4, printed: { ok: false, error: { code: "conflict", message: expect.stringContaining("moved past sha256-old") }, data: { hash: "sha256-live" } } });

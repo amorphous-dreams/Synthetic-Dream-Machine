@@ -14,9 +14,9 @@ uri-path  = "engine.draft.prunes"
 
 <<~ ahu slot=`#/head`>>
 
-! engine.draft.prunes ~ the drafts no one touched lately
+! engine.draft.prunes ~ the drafts unchanged since named heads
 
-`lares wiki prune-stale <slug>` asks the daemon for the wiki's draft tiddlers stamped before the cut the operator names (`before=<iso>`), oldest first and each with its last update, so the operator acts on residency or prunes. It surfaces; it removes nothing.
+`lares wiki prune-stale <slug>` returns the draft document's current heads. On a later read, `heads=<comma-separated-heads>` surfaces drafts present and untouched since those heads, so the operator can choose a residency action. The command removes nothing; without heads it names no stale candidates.
 
 <<~/ahu>>
 
@@ -25,18 +25,18 @@ uri-path  = "engine.draft.prunes"
 !! shows ~ prune
 
 ```memetic-wikitext
-<<has entity=`example` name=`prune` params=`slug/works before/2026-11-01T00:00:00Z ~ surface drafts last touched before that time`>>
+<<has entity=`example` name=`prune` params=`slug/works heads/<saved-heads> ~ surface drafts unchanged since the saved heads`>>
 ```
 
 <<~/ahu>>
 
 <<~ ahu slot=`#/takes`>>
 
-!! takes ~ slug · before
+!! takes ~ slug · heads
 
 ```memetic-wikitext
 <<has entity=`arg` name=`slug` params=`takes/slug needs/required seat/1 as/<slug> ~ the wiki slug`>>
-<<has entity=`arg` name=`before` params=`takes/iso-time ~ the cut the person names; no cut lists every draft oldest first`>>
+<<has entity=`arg` name=`heads` params=`takes/comma-separated-heads ~ a previously returned draft frontier; no heads names no candidates`>>
 ```
 
 <<~/ahu>>
@@ -69,7 +69,7 @@ Testimony: the door checks; this slot grants nothing.
 !! answers ~ surfaced
 
 ```memetic-wikitext
-<<has entity=`band` name=`surfaced` params=`exit/0 fields/[[stale]] ~ each stale title, its last update`>>
+<<has entity=`band` name=`surfaced` params=`exit/0 fields/[[heads stale]] ~ the current frontier and each unchanged draft title`>>
 ```
 
 <<~/ahu>>
@@ -99,6 +99,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;bE4YNYEf0HJQJpUuaxWtTn6uUmJJSUfgb0pYTvud2vQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;U46_WnWp1ySxnu1obuupX9LAXa84baJv7XTVJGZbjrI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

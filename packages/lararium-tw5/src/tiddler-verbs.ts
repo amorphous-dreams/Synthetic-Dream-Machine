@@ -104,6 +104,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
+import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
@@ -114,6 +115,7 @@ import { ridesAsPointer } from "@lararium/mesh/content-handle";
 import { isContentAddress, POINTER_ADDRESS_FIELDS, POINTER_DIGEST_CODE, POINTER_INTEGRITY_CODE, readPointerAddress } from "@lararium/mesh/pointer-address";
 import { canonicalJsonBytes, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { refuseEffectLedgerWrite } from "@lararium/mesh/effect-record";
+import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
@@ -1170,8 +1172,8 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
       const names = namesArg(args["fields"]);
       const previous = new Set(entry.answeredTitles);
       const entered = band === "changed" ? entry.titles.filter((title) => !previous.has(title)) : [];
-      const render = Object.hasOwn(args, "render") ? (typeof args["render"] === "string" && args["render"] !== "" ? args["render"] : "$:/lares/templates/ear-arrival") : null;
-      const rendered = render === null ? undefined : entered.map((title) => lasting.view.renderText("text/plain", "text/vnd.tiddlywiki", '<$tiddler tiddler=<<ear-title>>><$transclude $tiddler=<<ear-template>> $mode="block"/></$tiddler>', { variables: { "ear-title": title, "ear-template": render } }));
+      const render = Object.hasOwn(args, "render") ? (typeof args["render"] === "string" && args["render"] !== "" ? args["render"] : "$:/lares/templates/ewer-arrival") : null;
+      const rendered = render === null ? undefined : entered.map((title) => lasting.view.renderText("text/plain", "text/vnd.tiddlywiki", '<$tiddler tiddler=<<ewer-title>>><$transclude $tiddler=<<ewer-template>> $mode="block"/></$tiddler>', { variables: { "ewer-title": title, "ewer-template": render } }));
       const entries = band === "changed" && names !== null ? entry.titles.filter((title) => !previous.has(title)).map((title) => {
         const record = entry.view.getTiddler(title);
         const held = record ? readRecord(record as EngineTiddler).fields : {};
@@ -1687,14 +1689,15 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       if (!held.includes(pinHex)) throw new VerbRefusal("pin-mismatch", `pin-mismatch: "${title}" holds ${held[0]} (its base), and the title pins ${pinHex}; read it unpinned (\`lares get title=${title}\`) for the record as it stands, or name the hash it holds. Nothing read.`);
     }
     const read = await recordRead(engine, fields, title, args, asked, opts.resolveByCid);
+    // A READ THAT ANSWERS "MOVED TO" LAYS ITS MARK (forwarder-pass.ts), only where the mark lacks: the quiet forwarders are the ones with none.
+    const mark = laidMark(title, fields, wiki.getTiddler(`${MARK_PREFIX}${title}`)?.fields as Record<string, string> | undefined);
+    if (mark !== null) wiki.addTiddler(new engine.Tiddler(mark));
     return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered }, title, read, bag, placeIn(title));
   };
 });
 
 // ── wiki-render ───────────────────────────────────────────────────────────────────────────────────────
 
-/** TiddlyWiki carries its global definitions through a filter, never the store: a raw render imports them itself. */
-const GLOBAL_IMPORT = "\\import [all[shadows+tiddlers]tag[$:/tags/Global]!is[draft]]\n";
 const WIKITEXT = "text/vnd.tiddlywiki";
 const RENDER_FORMS: Readonly<Record<string, string>> = { text: "text/plain", html: "text/html" };
 
@@ -2760,7 +2763,7 @@ export const RENDERING_MESSAGES: ReadonlySet<string> = new Set(["tm-download-fil
  * A PREVIEW LANDS NOTHING (`dry`, the call's `_` carry): the capture run's answer, what the act would write and every message
  * it would send (listed, never run), read through the reader view.
  */
-export const makeCarrierActReactor = everyWiki(CARRIER_ACT_VERB, true, (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) => {
+const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) => {
   const act = stringArg(args, "act");
   if (!act) throw new Error(`${CARRIER_ACT_VERB}: args.act names the action tiddler the carrier's skin line names (acts/<title>)`);
   const address = optionalStringArg(args, "address") ?? act;
@@ -2900,8 +2903,41 @@ export const makeCarrierActReactor = everyWiki(CARRIER_ACT_VERB, true, (opts: Ti
       messages.push({ ...message, refused: fault instanceof VerbRefusal ? fault.reason : fault instanceof Error ? fault.message : String(fault) });
     }
   }
+  // AN ACT MAY ANSWER (`answer`): a record it wrote this run rides back whole, read through the reader view, so one call acts and reads.
+  const answer = optionalStringArg(args, "answer");
+  const answered = answer !== null && wrote.includes(answer) ? reading.getTiddler(answer) : undefined;
   return { has: hasLine(address, [param("recipe", anchor.recipe), param("act", act), param("decision", "acted")]),
-    recipe: anchor.recipe, address, act, decision: "acted", wrote: [...new Set(wrote)], removed: [...new Set(removed)], messages, receipt: crossing, receipts: await collector.done() };
+    recipe: anchor.recipe, address, act, decision: "acted", wrote: [...new Set(wrote)], removed: [...new Set(removed)], messages, receipt: crossing, receipts: await collector.done(),
+    ...(answered ? { answered: readRecord(answered as EngineTiddler).fields } : {}) };
+};
+export const makeCarrierActReactor = everyWiki(CARRIER_ACT_VERB, true, carrierAct);
+
+/** The ewer's act (`tiddlers/ewer-pour.tid`) and the plane its marks rest in, one data tiddler per stream and wiki. */
+export const EWER_ACT = "$:/lares/ewer/pour";
+export const EWER_MARKS = "$:/state/lares/ewer/";
+const EWER_KEY = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*){0,3}$/;
+
+/**
+ * THE EWER'S ONE DOOR (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): one hearing runs the ewer's act live as a carrier's act,
+ * its marks at `$:/state/lares/ewer/<key>` and its pins, words and self as the act's variables. The act compares each pin's length
+ * and digest to its mark, moves the marks and renders what moved; the answer carries `heard` (null where nothing moved) and
+ * `pending`. `count` (a Stop) runs it dry: the count alone, nothing moved. The marks rest in the wiki, so a seat that restarts
+ * reads the same marks and hands what landed while it stood down, once.
+ */
+export const makeEwerPourReactor = everyWiki("ewer-pour", true, (opts: TiddlerVerbOptions): VerbReactor => {
+  const act = carrierAct(opts);
+  return async (args, ctx) => {
+    const key = stringArg(args, "key");
+    if (!EWER_KEY.test(key)) throw new VerbRefusal("ewer-key-malformed", `ewer-key-malformed: a ewer's key reads lower-case words joined by \`/\`, four at most (got ${JSON.stringify(key.slice(0, 80))})`);
+    const marks = `${EWER_MARKS}${key}`;
+    const raw = args["params"];
+    const named = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+    const count = args["count"] === true || args["count"] === "true";
+    const done = await act({ ...(typeof args["recipe"] === "string" ? { recipe: args["recipe"] } : {}), act: EWER_ACT, params: { ...Object.fromEntries(Object.entries(named).filter(([k]) => k.startsWith("ewer-"))), "ewer-marks": marks }, answer: marks, ...(count ? { dry: "summary" } : {}) }, ctx);
+    const fields = count ? (done["writes"] as Array<{ title: string; fields: Record<string, string> | null }>).find((w) => w.title === marks)?.fields : done["answered"] as Record<string, string> | undefined;
+    const heard = count || typeof fields?.["heard"] !== "string" || fields["heard"] === "" ? null : fields["heard"];
+    return { key, marks, heard, pending: Number(fields?.["pending"] ?? 0) };
+  };
 });
 
 /** A message as an act's answer names it: its type, and a rename's `from` and `to` (the navigator's own reading of the event). */

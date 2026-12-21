@@ -2,7 +2,7 @@
 // Reap registered forge and scratch worktrees only after their recorded work closes.
 import { wikiTitle } from '../packages/lararium-mesh/src/wiki-title.ts';
 import { spawnSync } from 'node:child_process';
-import { askHouse, houseExec, unanswered, HOUSE_CALL_BOUND_MS } from './house-ask.mjs';
+import { askHouse, houseExec, unanswered } from './house-ask.mjs';
 import { homedir } from 'node:os';
 import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
 import { resolve, relative, isAbsolute } from 'node:path';
@@ -64,23 +64,22 @@ export function call(cmd, args, cwd) {
   return r.stdout;
 }
 // The summoned streams rest in the forge wiki (lar:///ha.ka.ba/memory/rulings/the-shrine-carries-the-lifecycle): the reaper reads them there.
-async function house(args, cwd, recipe = 'forge', bound) {
+async function house(args, cwd, recipe = 'forge') {
   const [first, ...rest] = args;
   const asked = first.startsWith('title=') ? [`title=${wikiTitle(recipe, first.slice('title='.length))}`] : [`title=${wikiTitle(recipe)}`, first];
-  const raw = await askHouse(['get', ...asked, ...rest, 'json=true'], cwd, bound);
+  const raw = await askHouse(['get', ...asked, ...rest, 'json=true'], cwd);
   let answer;
   try { answer = JSON.parse(raw); } catch { throw unanswered('house answered no JSON'); }
   if (answer?.data?.['house-down']) throw unanswered(`the house stands down (${answer.data.await?.why ?? 'no await named'})`);
   if (!answer?.ok) throw unanswered('house refused record');
   return answer.data;
 }
-async function readEdges(cwd, bound) {
-  const page = await house([`filter=${STREAM_FILTER}`, 'all=true'], cwd, 'forge', bound);
+async function readEdges(cwd) {
+  const page = await house([`filter=${STREAM_FILTER}`, 'all=true'], cwd);
   if (!Array.isArray(page.titles) || page.next) throw new Error('stream list incomplete');
   const edges = [];
-  // One read at a time, so the first silence ends the walk after one bound.
   for (const title of page.titles) {
-    const fields = (await house([`title=${title}`, 'aperture=arc'], cwd, 'forge', bound)).tiddler?.fields;
+    const fields = (await house([`title=${title}`, 'aperture=arc'], cwd)).tiddler?.fields;
     if (!fields) throw new Error(`stream unreadable: ${title}`);
     // An unlocated open stream could hold any bench: the pass keeps every bench while it stands, never guessing it away.
     edges.push({ title, dir: fields.bench, returned: fields.returned, breath: fields.breath });
@@ -91,7 +90,22 @@ async function readEdges(cwd, bound) {
 // snapshot and writes each change through its doors, so the pass (kilo's, or this hand's where no pointer names it) reads one
 // view. Every record here rests in the temp/state plane and carries its yin (vulcan-pass.ts).
 const HOUSE_KEEPS = new Set(['title', 'text', 'tags', 'type', 'created', 'modified', 'creator', 'modifier', 'revision', 'bag']);
-export async function houseVulcanWiki(cwd = process.cwd(), { bound, read = (args) => house(args, cwd, 'forge', bound), run = async (args) => (await houseExec('lares', args, { cwd, bound })).stdout, streams = [] } = {}) {
+// The write arms that stand across passes: a held one holds the next write of its title, so a silent house costs one child, never one a pass.
+const arms = new Map();
+/**
+ * PROGRESS, NEVER TIME: the pass waits for the first answer, then stops where a turn of the loop answers nothing more (siblings
+ * finished while an arm made none). That arm stays held, and a later pass reads it. A lone arm waits for its own answer.
+ */
+export async function armsEnd(waits) {
+  if (waits.length === 0) return [];
+  const state = waits.map(() => ({ done: false, error: null, value: undefined }));
+  let moved = false;
+  waits.forEach((wait, i) => wait.then((value) => { state[i] = { done: true, error: null, value }; moved = true; }, (error) => { state[i] = { done: true, error, value: undefined }; moved = true; }));
+  await Promise.race(waits.map((wait) => wait.catch(() => {})));
+  do { moved = false; await new Promise((turn) => setImmediate(turn)); } while (moved && state.some((s) => !s.done));
+  return state;
+}
+export async function houseVulcanWiki(cwd = process.cwd(), { read = (args) => house(args, cwd), run = async (args) => (await houseExec('lares', args, { cwd })).stdout, streams = [] } = {}) {
   const wiki = memoryWiki();
   const load = async (title) => { const fields = (await read([`title=${title}`, 'aperture=arc'])).tiddler?.fields; if (fields) wiki.store.set(title, Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, String(v)]))); };
   for (const prefix of [BENCH_FACT, PROPOSAL, DISK]) {
@@ -102,19 +116,20 @@ export async function houseVulcanWiki(cwd = process.cwd(), { bound, read = (args
   // A house that answers "no pointer" leaves this hand to run the pass; a house that answers nothing refuses the whole read.
   try { await load(KILO_POINTER); } catch (e) { if (e.unanswered) throw e; }
   seedStreams(wiki, streams);
-  // THE PASS WRITES WITHOUT WAITING (it reads and writes one snapshot): each write stands in the snapshot at once, goes to the
-  // house in order, and leaves the snapshot again where the house refuses it. `settle` waits for them all. Writes keep their words
-  // until they answer; only a child proved never to have started can be ended and asked again.
-  let tail = Promise.resolve(), silent = null, pending = [];
+  // THE PASS WRITES WITHOUT WAITING (it reads and writes one snapshot): each write stands in the snapshot at once, rides as its own
+  // arm, and leaves the snapshot again where the house refuses it. Arms of one title keep their order (a held arm holds the next one
+  // of its title, across passes too); every other title goes on past a silent one. `settle` waits only where siblings answer.
+  let pending = [];
   const write = (args, title, apply) => {
     const was = wiki.get(title);
     apply();
-    const done = tail.then(() => { if (silent) throw silent; return run(args); }).catch((e) => {
-      if (e.timedOut) silent = e;
+    const done = (arms.get(title) ?? Promise.resolve()).then(() => run(args)).catch((e) => {
       if (was === undefined) wiki.store.delete(title); else wiki.store.set(title, was);
       throw e;
     });
-    tail = done.catch(() => {});
+    const tail = done.catch(() => {});
+    arms.set(title, tail);
+    tail.then(() => { if (arms.get(title) === tail) arms.delete(title); });
     pending.push(done);
     return done;
   };
@@ -130,8 +145,8 @@ export async function houseVulcanWiki(cwd = process.cwd(), { bound, read = (args
     async settle() {
       const due = pending;
       pending = [];
-      const refused = (await Promise.allSettled(due)).find((r) => r.status === 'rejected');
-      if (refused) throw silent ?? refused.reason;
+      const refused = (await armsEnd(due)).find((r) => r.error);
+      if (refused) throw refused.error;
     },
   };
 }
@@ -186,24 +201,24 @@ export function wakesCut(records, worktree) {
 }
 /** The recipe the lane-head fact rests in: hum, o-takiage and the stage readers read the memory stage through it. */
 export const LANE_HEAD_RECIPE = "default";
-async function put(title, fields, recipe, cwd, bound) { return (await houseExec('lares', ["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`], { cwd, bound })).stdout; }
+async function put(title, fields, recipe, cwd) { return (await houseExec('lares', ["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`], { cwd })).stdout; }
 /**
  * Land one crest: the lane-head (merged over the arms already landed) and `cut` on each stream it served. Best effort per write,
- * each refusal naming itself. A SILENT HOUSE THROWS, so the sweep keeps the bench for a later crest: an unanswered read would
- * write one arm over all the others.
+ * each refusal naming itself. A SILENT READ HOLDS THIS ARM (the sweep keeps the bench for a later crest): an unanswered read
+ * would write one arm over all the others.
  */
-export async function landCrest(crest, cwd = process.cwd(), { bound, read = async (title) => (await house([`title=${title}`, "aperture=arc"], cwd, LANE_HEAD_RECIPE, bound)).tiddler?.fields, write = (title, fields, recipe) => put(title, fields, recipe, cwd, bound) } = {}) {
+export async function landCrest(crest, cwd = process.cwd(), { read = async (title) => (await house([`title=${title}`, "aperture=arc"], cwd, LANE_HEAD_RECIPE)).tiddler?.fields, write = (title, fields, recipe) => put(title, fields, recipe, cwd) } = {}) {
   const said = [];
   let was = {};
   try { was = (await read(`${LANE_HEAD}${crest.pet}`)) ?? {}; } catch (e) { if (e.unanswered) throw e; /* no fact yet: this arm opens it */ }
   const fact = laneHeadOf(crest, was);
-  try { await write(fact.title, fact.fields, LANE_HEAD_RECIPE); said.push(`crest ${fact.fields.about}`); } catch (e) { if (e.timedOut) throw e; said.push(`crest ${fact.fields.about} unlanded (${e.message.replace(/\s+/g, " ")})`); }
+  try { await write(fact.title, fact.fields, LANE_HEAD_RECIPE); said.push(`crest ${fact.fields.about}`); } catch (e) { said.push(`crest ${fact.fields.about} unlanded (${e.message.replace(/\s+/g, " ")})`); }
   for (const wake of crest.wakes) {
-    try { await write(wake, { breath: "cut", crest: fact.fields.about }, "forge"); said.push(`${wake} cut`); } catch (e) { if (e.timedOut) throw e; said.push(`${wake} uncut (${e.message.replace(/\s+/g, " ")})`); }
+    try { await write(wake, { breath: "cut", crest: fact.fields.about }, "forge"); said.push(`${wake} cut`); } catch (e) { said.push(`${wake} uncut (${e.message.replace(/\s+/g, " ")})`); }
   }
   return said;
 }
-export async function reap({ cwd = process.cwd(), bound = HOUSE_CALL_BOUND_MS, sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd, bound), bench = readBench, lock = (_repo, work) => work(), held = () => false, crest = (c) => landCrest(c, cwd, { bound }), house = (streams) => houseVulcanWiki(cwd, { streams, bound }), out = console.log } = {}) {
+export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd }), git = (args, where) => call('git', args, where), edges = () => readEdges(cwd), bench = readBench, lock = (_repo, work) => work(), held = () => false, crest = (c) => landCrest(c, cwd), house = (streams) => houseVulcanWiki(cwd, { streams }), out = console.log } = {}) {
   // THE SWEEP WAITS WHILE THE FORGE WORKS, so a body may start and end between its reads and its remove: each bench's count of
   // body starts, taken before the first house read, tells at the remove whether one did.
   const startsAtOpen = new Map();
@@ -230,10 +245,10 @@ export async function reap({ cwd = process.cwd(), bound = HOUSE_CALL_BOUND_MS, s
   catch (e) { out(`vulcan records unread (${e.message.replace(/\s+/g, ' ')}); every bench kept`); return 0; }
   const wakes = wakesOf(wiki);
   const seen = [], listed = new Set();
-  let count = 0, silent = null;
-  const lay = async (fact) => { try { if (!sameFact(wiki.get(fact.title), fact)) await wiki.put(fact); return true; } catch (e) { if (e.timedOut) silent = e; out(`${fact.bench} · kept · fact unlaid (${e.message.replace(/\s+/g, ' ')})`); return false; } };
-  // A write the house never answered ends the sweep: every bench left stays for the next one.
-  const dark = () => { if (silent) out(`house silent (${silent.message.replace(/\s+/g, ' ')}); every bench kept`); return silent !== null; };
+  let count = 0;
+  // Each fact's put rides as its own arm; the bench's decision reads the answer after the pass has waited on the arms together.
+  const laid = new Map();
+  const lay = (fact) => { if (!sameFact(wiki.get(fact.title), fact)) laid.set(fact.title, new Promise((done) => done(wiki.put(fact)))); };
   for (const { repo, roots } of sources) {
     let trees;
     // A dot dir under a root holds the forge's own trees (its pins, tools/forge-pin.mjs), which their keeper burns: the reap passes them by, as the orphan sweep does.
@@ -274,26 +289,46 @@ export async function reap({ cwd = process.cwd(), bound = HOUSE_CALL_BOUND_MS, s
         Object.assign(fact, { readable: 'yes', dirty: dirty ? 'yes' : 'no', held: held(tree.worktree, body) ? 'yes' : 'no', body: body.live ? 'live' : body.closed ? 'closed' : 'none', landed: landed ? 'yes' : 'no', ...(atCut ? { 'at-cut': 'yes' } : {}), ...(body.failed ? { exit: body.failed } : {}) });
         if (atCut) intoTrunk = false;
       } catch (e) { Object.assign(fact, { readable: 'no', why: e.message.replace(/\s+/g, ' ') }); }
-      if (await lay(fact)) seen.push({ tree, repo, fact, intoTrunk, onTrunkChain });
-      else if (dark()) return 0;
+      lay(fact);
+      seen.push({ tree, repo, fact, intoTrunk, onTrunkChain });
     }
   }
   // THE FACT'S YIN: a fact whose bench stands in no worktree list this sweep read whole leaves, and its proposal with it.
   const present = new Set(seen.map(({ fact }) => fact.title));
+  const gone = [];
   for (const title of wiki.titles(BENCH_FACT)) {
     const was = wiki.get(title);
-    if (!present.has(title) && was && listed.has(was.repo)) { try { await wiki.remove(title); } catch (e) { if (e.timedOut) silent = e; out(`${was.bench} · fact uncleared (${e.message.replace(/\s+/g, ' ')})`); } }
-    if (dark()) return 0;
+    if (!present.has(title) && was && listed.has(was.repo)) gone.push(new Promise((done) => done(wiki.remove(title))).catch((e) => out(`${was.bench} · fact uncleared (${e.message.replace(/\s+/g, ' ')})`)));
+  }
+  // THE ARMS ANSWER TOGETHER: a put the house leaves unanswered while its siblings answer stays held for a later pass, and its bench stays kept.
+  const titles = [...laid.keys()];
+  const answered = new Map(titles.map((t, i) => [t, null]));
+  (await armsEnd([...laid.values(), ...gone])).slice(0, titles.length).forEach((state, i) => answered.set(titles[i], state));
+  const open = [];
+  for (const entry of seen) {
+    const state = answered.get(entry.fact.title);
+    if (state && !state.done) out(`${entry.fact.bench} · kept · fact held: the house has not answered its put`);
+    else if (state?.error) out(`${entry.fact.bench} · kept · fact unlaid (${state.error.message.replace(/\s+/g, ' ')})`);
+    else open.push(entry);
   }
   // Where no kilo pointer names the pass, this hand runs it over the same view; a pass that fails keeps every bench.
-  if (!vulcanWakes(wiki)) { try { vulcanPass(wiki); await wiki.settle?.(); } catch (e) { if (e.timedOut) silent = e; out(`vulcan pass refused (${e.message.replace(/\s+/g, ' ')})`); } }
-  if (dark()) return 0;
-  for (const { tree, repo, fact, intoTrunk, onTrunkChain } of seen) {
-    const proposal = proposalOf(fact, wakes);
+  if (!vulcanWakes(wiki)) { try { vulcanPass(wiki); await wiki.settle?.(); } catch (e) { out(`vulcan pass refused (${e.message.replace(/\s+/g, ' ')})`); } }
+  // Each crest rides as its own arm too.
+  const plans = open.map((entry) => {
+    const proposal = proposalOf(entry.fact, wakes);
+    const arm = entry.intoTrunk && proposal['wake-open'] === 'no' ? armOf(entry.tree.branch) : null;
+    const crested = arm && !entry.onTrunkChain(entry.tree.HEAD) ? new Promise((done) => done(crest({ ...arm, sha: entry.tree.HEAD, wakes: wakesCut(records, entry.tree.worktree) }))) : null;
+    return { ...entry, proposal, crested };
+  });
+  const crests = await armsEnd(plans.map((plan) => plan.crested ?? Promise.resolve([])));
+  for (const [i, { tree, repo, fact, proposal, crested }] of plans.entries()) {
     const result = [proposal.subscribable === 'reap' ? 'reap' : 'kept', proposal.why];
     try {
-      const arm = intoTrunk && proposal['wake-open'] === 'no' ? armOf(tree.branch) : null;
-      if (arm && !onTrunkChain(tree.HEAD)) for (const line of (await crest({ ...arm, sha: tree.HEAD, wakes: wakesCut(records, tree.worktree) })) ?? []) out(`${tree.worktree} · ${line}`);
+      if (crested) {
+        if (!crests[i].done) throw new Error('crest held: the house has not answered');
+        if (crests[i].error) throw crests[i].error;
+        for (const line of crests[i].value ?? []) out(`${tree.worktree} · ${line}`);
+      }
       if (result[0] === 'reap') {
         // The mirror's own lock (the forge's cut takes it too) covers each remove and prune.
         await lock(repo, async () => {
@@ -309,11 +344,10 @@ export async function reap({ cwd = process.cwd(), bound = HOUSE_CALL_BOUND_MS, s
         });
         result[0] = 'reaped';
         // THE PROPOSAL'S YIN: the reaped bench's fact leaves, and the pass clears its proposal.
-        try { await wiki.remove(fact.title); if (!vulcanWakes(wiki)) { vulcanPass(wiki); await wiki.settle?.(); } } catch (e) { if (e.timedOut) silent = e; result[1] += `; fact uncleared: ${e.message.replace(/\s+/g, ' ')}`; }
+        try { await wiki.remove(fact.title); if (!vulcanWakes(wiki)) { vulcanPass(wiki); await wiki.settle?.(); } } catch (e) { result[1] += `; fact uncleared: ${e.message.replace(/\s+/g, ' ')}`; }
       }
-    } catch (e) { if (e.timedOut) silent = e; result[0] = 'kept'; result[1] = e.message.replace(/\s+/g, ' '); }
+    } catch (e) { result[0] = 'kept'; result[1] = e.message.replace(/\s+/g, ' '); }
     out(`${tree.worktree} · ${result[0]} · ${result[1]}`);
-    if (dark()) return 0;
   }
   await sweepOrphans({ sources, listed, bench, held, lock, out });
   return count;

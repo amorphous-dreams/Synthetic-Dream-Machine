@@ -64,8 +64,8 @@ describe("placeOwed: a hard filter on declared needs, then the soft preference",
     expect(at.placed).toBeNull();
     expect(at.placed === null && at.clause).toMatch(/forge-node refuses toolchain cargo \(declares git node\).*herm-lanai refuses toolchain cargo/);
   });
-  test("an unknown declaration never holds: forge-node's web reads unknown", () => {
-    const at = placeOwed({ "need-web": "yes", "need-shell": "yes" }, PLACES);
+  test("an unknown declaration never holds: a place whose web reads unknown refuses a web need", () => {
+    const at = placeOwed({ "need-web": "yes", "need-shell": "yes" }, new Map<string, Fields>([["herm-lanai", LANAI], ["forge-node", { ...FORGE, web: "unknown" }]]));
     expect(at.placed === null && at.clause).toMatch(/forge-node refuses web yes \(declares unknown\)/);
   });
   test("a named place that fails the filter refuses outright; no other place answers in its stead", () => {

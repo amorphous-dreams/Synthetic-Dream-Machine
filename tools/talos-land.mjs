@@ -881,9 +881,7 @@ export function foldHands() {
     // THE HUM DOOR ITSELF: the spirit's own return line, its words on stdin; a refusal answers its words, and the lane stays.
     hum: async (pet, stream, words) => {
       try {
-        const running = exec("lares", ["spirit", "hum", pet, `stream=${stream}`], { maxBuffer: 16 * 1024 * 1024 });
-        running.child.stdin.end(words);
-        await running;
+        await exec("lares", ["spirit", "hum", pet, `stream=${stream}`], { maxBuffer: 16 * 1024 * 1024, input: words });
         return { hummed: true };
       } catch (error) { return { hummed: false, why: lastLine(error) }; }
     },

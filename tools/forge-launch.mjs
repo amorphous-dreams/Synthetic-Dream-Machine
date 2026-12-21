@@ -444,7 +444,7 @@ async function socketAnswers() {
 }
 // A read the vessel took and has not yet answered proves the mounts reach it: a loaded vessel runs slow, never a pinned ground,
 // so a busy door never reads as a broken one.
-export const waitExpired = (error) => error?.timedOut === true || /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
+export const waitExpired = (error) => /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
 const checks = {
   // The forge binds no hearth (it wears only its own room): the ground reads the forge realm's shore and the door's answer.
   ground: async ({ signal } = {}) => {
@@ -698,6 +698,13 @@ export const silentFields = (code, signal, words = "", log = null) => ({
   why: `forge-body-silent: refused: no door: the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) and landed no ah and no return on its stream, so it reached no house door or took no act.${log ? ` Its log: ${log}` : ""}${words === "" ? "" : `; the log's last words: ${words}`}`.replace(/\s+/g, " "),
 });
 
+/** The breath a body's end lands on its stream: a died or silent one refuses, any other hums; a missing return keeps the words. */
+export const endFields = (code, signal, standing, words = "", log = null) => {
+  if (bodyDied(code, signal, standing)) return diedFields(code, signal, words, log);
+  if (bodySilent(code, signal, standing)) return silentFields(code, signal, words, log);
+  return { ...humFields(code, signal), ...(words === "" ? {} : { why: `the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) with no return on its stream; its log's last words: ${words}` }) };
+};
+
 /**
  * A REFUSAL'S RESIDUE BURNS AT THE NEXT ANSWER (lar:///ha.ka.ba/memory/rulings/every-yang-names-its-yin): a refused answer lays
  * `refused` and `why` on the stream; the asker's re-arm reads them as its `prior` and leaves them. KAIROS: the next breath
@@ -755,8 +762,8 @@ export async function logTail(path, bytes = LOG_TAIL_BYTES) {
 const bodyLogOf = (open) => open.result?.log ?? open.ask?.log ?? (typeof open.result?.bench === "string" ? benchLog(open.result.bench, open.ask) : null);
 
 /** A stream's fields as the house holds them now, read through the door (the shore may lag a body's own return). */
-export async function standingOf(title) {
-  const { stdout } = await exec("lares", ["get", `title=${wikiTitle(FORGE_WIKI, title)}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
+export async function standingOf(title, wiki = FORGE_WIKI, [cmd, lead] = ["lares", []]) {
+  const { stdout } = await exec(cmd, [...lead, "get", `title=${wikiTitle(wiki, title)}`, "aperture=arc", "json=true"], { maxBuffer: 16 * 1024 * 1024 });
   const answer = JSON.parse(stdout);
   if (!answer?.ok) throw new Error(`the door answered no record for ${title}`);
   return answer.data?.tiddler?.fields ?? {};
@@ -987,11 +994,7 @@ export async function actOn(open, put = putAnswer, { launch = run, probe = wakeR
     const stands = await standing(open.title).catch(async () => (await shoreRecords()).find((fields) => fields.title === open.title));
     const log = bodyLogOf({ ...open, result });
     const words = stands?.returned || log === null ? "" : await tail(log).catch(() => "");
-    if (bodyDied(code, signal, stands) || bodySilent(code, signal, stands)) {
-      await put(open.title, { ...(bodyDied(code, signal, stands) ? diedFields : silentFields)(code, signal, words, log), log: "" });
-    } else {
-      await put(open.title, { ...humFields(code, signal), ...(words === "" ? {} : { why: `the body ended (exit code=${code ?? "none"} signal=${signal ?? "none"}) with no return on its stream; its log's last words: ${words}` }), log: "" });
-    }
+    await put(open.title, { ...endFields(code, signal, stands, words, log), log: "" });
     // THE BENCH'S WORK LEAVES THE BENCH before any reap: its head pushes, and a head the trunk lacks readies for Talos's crest.
     const bench = result?.bench ?? null, branch = result?.branch ?? open.ask?.branch ?? null;
     if (bench && branch) await readies({ bench, branch }).then((r) => say(`${open.title}: ${r.why}`), (error) => say(`${open.title}: the bench's head readied nothing (${String(error?.message ?? error).replace(/\s+/g, " ").slice(0, 300)})`));

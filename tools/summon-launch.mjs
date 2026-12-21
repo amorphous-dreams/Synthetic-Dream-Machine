@@ -175,7 +175,7 @@ export const LANAI_CODEX_RULES = [
 ].join("\n");
 
 /**
- * IRIS'S EAR, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture;
+ * IRIS'S EWER, SEATED IN THE PORCH'S BODY (lar:///ha.ka.ba/memory/rulings/the-body-hears-by-aperture;
  * lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity): a doors-only body reads no checkout's project settings
  * where it wakes, so the launch hands it the house's one hearing hook itself (`--settings`), the same script every hand runs
  * (`lares-hear-hook.mjs`): PostToolUse asks the seat and hears, UserPromptSubmit hears, Stop names a pending count; SessionEnd and
@@ -183,7 +183,7 @@ export const LANAI_CODEX_RULES = [
  * (`claude.hear-*`, `claude.hum-*`) seat the same hooks.
  */
 export const HEAR_HOOK = fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-hear-hook.mjs", import.meta.url));
-/** The hum's seats beside the ear (`claude.hum-exit`, `claude.hum-compaction` in a forge bench): an exit and a compaction hum. */
+/** The hum's seats beside the ewer (`claude.hum-exit`, `claude.hum-compaction` in a forge bench): an exit and a compaction hum. */
 export const HUM_HOOKS = Object.freeze({
   SessionEnd: fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-hum-hook.mjs", import.meta.url)),
   PostCompact: fileURLToPath(new URL("../packages/lares-cli/.claude-plugin/hooks/lares-postcompact-hook.mjs", import.meta.url)),

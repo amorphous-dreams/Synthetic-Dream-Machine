@@ -17,7 +17,7 @@
  * record for one (`rolloutSummary`), and where it reads none (a remote compaction keeps its summary encrypted, its `message`
  * empty) the compaction still hums, its words naming the sealed summary and that the stream's ahs stand as its carry. A
  * compaction always hums: the context it ends is gone either way. Pure: the hook reads the stream's fields, the transcript's
- * tail and the ear's count through its deps, and runs the plan.
+ * tail and the ewer's count through its deps, and runs the plan.
  *
  * A COPILOT BODY HUMS THE SAME, THROUGH THE SAME SCRIPTS (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity).
  * Copilot CLI 1.0.127 hands camelCase input with no event name: `sessionEnd` (`sessionId`, `timestamp`, `cwd`, `reason`
@@ -127,7 +127,7 @@ export function rolloutSummary(text) {
 
 /**
  * The hum a summoned body's end asks, or null where none: `{ end, argv, words }`. `event` names the host's event (the house's
- * spelling), `stream` the stream record's fields as read (null where the read failed), `pending` the ear's unheard count. The
+ * spelling), `stream` the stream record's fields as read (null where the read failed), `pending` the ewer's unheard count. The
  * words ride the hum's one road, stdin (ah.lands.everywhere: a breath's words never ride a param): the run hands them on a file
  * the detached hum reads as its stdin, never a pipe the hook leaves, which may close unread.
  */
@@ -155,7 +155,7 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
 }
 
 /**
- * One summoned hum: reads the stream's fields and the ear's pending count (exit), or the transcript's summary where the input
+ * One summoned hum: reads the stream's fields and the ewer's pending count (exit), or the transcript's summary where the input
  * carries none (compaction, `deps.summary(transcript_path)`), through `deps`, then hands the plan to `deps.run(argv, words)` (the
  * body's own CLI hand, detached: the hum outlives the hook's budget). Answers the plan run, or null.
  */

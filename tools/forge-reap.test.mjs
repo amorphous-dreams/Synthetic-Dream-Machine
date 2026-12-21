@@ -484,36 +484,34 @@ test('RED a mirror whose trunk will not read keeps every build-cache entry', asy
   assert.deepEqual(readBench(bench, () => false, fake({ 1: null, 2: bench + '-sibling' })), { live: false, closed: true, starts: 0, logged: true });
 });
 
-test('RED a house call that never answers ends at its bound and reads as unanswered, never as a missing record', async () => {
-  const { askHouse, HOUSE_CALL_BOUND_MS } = await import('./house-ask.mjs');
-  const run = (script, bound) => askHouse(['-e', script], process.cwd(), bound, process.execPath);
-  await assert.rejects(run('setInterval(() => {}, 1000)', 300), (e) => /gave no answer inside 300 ms/.test(e.message) && e.timedOut && e.unanswered);
-  assert.equal(await run('process.stdout.write("ok")', 10_000), 'ok');
-  await assert.rejects(run('process.exit(4)', 10_000), (e) => e.unanswered === true && !e.timedOut);
-  await assert.rejects(run('process.stdout.write(JSON.stringify({error:{code:"not-found"}}));process.exit(3)', 10_000), (e) => e.missing === true && !e.unanswered);
-  assert.ok(HOUSE_CALL_BOUND_MS > 0);
+test('a house call carries what its answer means: missing, unanswered, or its words', async () => {
+  const { askHouse } = await import('./house-ask.mjs');
+  const run = (script) => askHouse(['-e', script], process.cwd(), process.execPath);
+  assert.equal(await run('process.stdout.write("ok")'), 'ok');
+  await assert.rejects(run('process.exit(4)'), (e) => e.unanswered === true && !e.timedOut);
+  await assert.rejects(run('process.stdout.write(JSON.stringify({error:{code:"not-found"}}));process.exit(3)'), (e) => e.missing === true && !e.unanswered);
 });
 
 // THE HOUSE NEVER ANSWERS (kīnā one-hung-read-froze-the-forge): a stand-in `lares` on PATH that only sleeps.
 const silentHouse = async (t) => {
-  const { mkdtempSync, writeFileSync, chmodSync, rmSync } = await import('node:fs');
+  const { mkdtempSync, writeFileSync, chmodSync, rmSync, readFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join, delimiter } = await import('node:path');
   const dir = mkdtempSync(join(tmpdir(), 'silent-house-'));
-  writeFileSync(join(dir, 'lares'), '#!/bin/sh\nexec sleep 600\n');
+  writeFileSync(join(dir, 'lares'), `#!/bin/sh\necho $$ >> ${dir}/pids\nexec sleep 600\n`);
   chmodSync(join(dir, 'lares'), 0o755);
   const was = process.env.PATH;
   process.env.PATH = `${dir}${delimiter}${was}`;
-  t.after(() => { process.env.PATH = was; rmSync(dir, { recursive: true, force: true }); });
+  t.after(() => { process.env.PATH = was; try { for (const pid of readFileSync(join(dir, 'pids'), 'utf8').split('\n').filter(Boolean)) process.kill(Number(pid)); } catch { /* none stood */ } rmSync(dir, { recursive: true, force: true }); });
   return dir;
 };
-for (const [name, hands] of [['the stream list', {}], ["Vulcan's records", { edges: () => [] }]]) {
-  test(`RED while ${name} goes unanswered, another ask lands and no bench is reaped`, async (t) => {
+for (const [name, hands] of [['the stream list', {}]]) {
+  test(`RED while ${name} goes unanswered, another ask lands, the sweep stays held and no bench is reaped`, async (t) => {
     const { shoreKeeper } = await import('./forge-launch.mjs');
     const cwd = await silentHouse(t);
     const removed = [], said = [], order = [];
     const git = (args) => { if (args[1] === 'list') return 'worktree /b/done\0HEAD h\0branch refs/heads/bench/p/p.crosses.east\0\0'; if (args[1] === 'remove') removed.push(args[3]); return ''; };
-    const swept = sweepBenches((o) => reap({ ...o, ...hands, cwd, bound: 1500, sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }) }), (line) => said.push(line), async () => {}).then(() => order.push('sweep'));
+    void sweepBenches((o) => reap({ ...o, ...hands, cwd, sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }) }), (line) => said.push(line), async () => {}).then(() => order.push('sweep'));
     let landed;
     const answered = new Promise((done) => { landed = done; });
     const keeper = shoreKeeper({
@@ -522,24 +520,25 @@ for (const [name, hands] of [['the stream list', {}], ["Vulcan's records", { edg
     });
     await keeper.reconcile();
     await answered;
-    await swept;
-    assert.deepEqual(order, ['ask', 'sweep']);
+    assert.deepEqual(order, ['ask']);
     assert.deepEqual(removed, []);
-    assert.match(said.join('\n'), /gave no answer inside 1500 ms.*every bench kept/);
   });
 }
 
-test('a write the house never answers keeps every bench, and costs one bound', async (t) => {
+test('RED a put the house never answers holds only its own arm: the other facts land, and the held bench is named', async () => {
   const { houseVulcanWiki } = await import('./forge-reap.mjs');
-  let writes = 0;
   const read = async (args) => { if (args[0].startsWith('filter=')) return { titles: [] }; throw Object.assign(Error('none'), { missing: true }); };
-  const run = async () => { writes++; throw Object.assign(Error('gave no answer'), { timedOut: true, unanswered: true }); };
+  const landed = [];
+  const run = (args) => { if (args.some((a) => a.includes(encodeURIComponent('/b/a')) || a.includes('/b/a'))) return new Promise(() => {}); landed.push(args[1]); return Promise.resolve(''); };
   const removed = [], lines = [];
-  const git = (args) => { if (args[1] === 'list') return 'worktree /b/a\0HEAD h\0\0worktree /b/c\0HEAD i\0\0'; if (args[1] === 'remove') removed.push(args[3]); return ''; };
-  await reap({ house: () => houseVulcanWiki('/e', { read, run }), edges: () => [], cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), out: (x) => lines.push(x) });
-  assert.equal(writes, 1);
-  assert.deepEqual(removed, []);
-  assert.match(lines.join('\n'), /house silent \(gave no answer\); every bench kept/);
+  const git = (args) => { if (args[1] === 'list') return 'worktree /b/a\0HEAD h\0\0worktree /b/c\0HEAD i\0\0worktree /b/d\0HEAD j\0\0'; if (args[1] === 'remove') removed.push(args[3]); return ''; };
+  // No clock runs here: the pass ends where a turn of the loop answers nothing more.
+  const ends = await Promise.race([reap({ house: () => houseVulcanWiki('/e', { read, run }), edges: () => [], cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), out: (x) => lines.push(x) }).then(() => true), (async () => { for (let i = 0; i < 200; i++) await new Promise((r) => setImmediate(r)); return false; })()]);
+  assert.equal(ends, true, 'the pass ends with one put unanswered');
+  assert.equal(new Set(landed.filter((t) => t.includes('/fact/'))).size, 2, 'the other two facts landed');
+  assert.deepEqual(removed, ['/b/c', '/b/d']);
+  assert.match(lines.join('\n'), /\/b\/a · kept · .*held/);
+  assert.doesNotMatch(lines.join('\n'), /\/b\/c · kept · .*held/);
 });
 
 test('RED a body that starts and ends while the sweep reads keeps its bench', async () => {

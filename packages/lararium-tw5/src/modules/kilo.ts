@@ -44,6 +44,10 @@ module-type: startup
  *   grade (`../grade-pass.ts`): a slot child (`<root>#/<slot>`) moving lays ONE grade msg under its composed root (`listenable`
  *       `composed-root-moved`, `subscribable` `grade`, `caused-by` the root's composed head), only where it lacks; the grading
  *       hand (`modules/meme-grade-hand`) awaits the grader and raises the one Alert rail. No pass awaits.
+ *   forwarders (`../forwarder-pass.ts`, lar:///ha.ka.ba/course/forwarders-burn-when-unread): a forwarder (a record holding
+ *       `forward-to`), a read mark under `$:/state/lares/forwarder/read/` or the pointer moving keeps the one record
+ *       `$:/state/lares/kilo/forwarders` true: its `list` the forwarders no read went through since their move, its `filter`
+ *       the words that list them. The pass burns nothing; a hand burns from the list.
  *   pulama (`../pulama-pass.ts`): a lei board (`$:/state/lares/pulama/board/h<face>`, the vessel's lei act landing it), a lei view
  *       or the pointer moving runs `pulamaPass`; the herm wiki's pointer names it. Each live lei's view stands; each whose lei left
  *       the board burns.
@@ -69,6 +73,7 @@ import { wirePass, type WireCross, type WireGraph } from "../wire-pass.js";
 import { islandBookOfRecords, ISLAND_LABELS_FILTER } from "@lararium/mesh/spirit-summons";
 import { KILO_WIRE_SEAT, SPACE_WORD, TRIAD_GRANT } from "../triad-grant-cap.js";
 import { withMsgWires } from "../msg-wire.js";
+import { forwardersPass, FORWARDERS_PASS, MARK_PREFIX, QUIET_FILTER, QUIET_LIST } from "../forwarder-pass.js";
 import { gradePass, composedRootOf, GRADE_PASS } from "../grade-pass.js";
 import { pulamaPass, PULAMA_BOARD, PULAMA_LEI, PULAMA_PASS } from "../pulama-pass.js";
 import { compactPass, COMPACT_PASS, COMPACT_PROPOSAL, LOAD_BILL } from "../compact-pass.js";
@@ -95,7 +100,7 @@ export const KILO_UNRUN = `${KILO_STATE}/unrun`;
 /** One record per pass whose last run threw (`<root><pass>`, its `why` the error); its next clean run removes it. */
 export const KILO_FAULT = `${KILO_STATE}/fault/`;
 /** The passes kilo itself runs; every other word the pointer names waits on a registration (`$tw.lares.kiloPasses`). */
-const OWN_PASSES: ReadonlySet<string> = new Set([...DEFAULT_PASSES, PULAMA_PASS, COMPACT_PASS, OFFERING_PASS, AFTERMATH_PASS, FLOOR_PASS, GRADE_PASS]);
+const OWN_PASSES: ReadonlySet<string> = new Set([...DEFAULT_PASSES, PULAMA_PASS, COMPACT_PASS, OFFERING_PASS, AFTERMATH_PASS, FLOOR_PASS, GRADE_PASS, FORWARDERS_PASS]);
 /** The root of every record kilo speaks of itself. */
 const SPOKEN = `${KILO_STATE}/`;
 const STORY = "$:/StoryList";
@@ -203,10 +208,13 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
     const judging = passes.has(FLOOR_PASS) && floorHears(titles) && grants.floorJudge?.() === true;
     // The wire pass reads the moved `lar:` uris alone, off the router's source index and the one-shot wire a moved msg entry
     // carries (`msg-wire.ts`: a hand's `lares msg` rides the one road); the grade pass the moved slot children.
+    // The forwarders pass hears a forwarder, a read mark or the pointer moving, and a title the standing list names (a burned forwarder).
+    const listing = passes.has(FORWARDERS_PASS) && (pointer || titles.some((t) => t.startsWith(MARK_PREFIX) || wiki.getTiddler(t)?.fields["forward-to"] !== undefined
+      || wiki.filterTiddlers(`[list[${QUIET_LIST}]]`).includes(t)));
     const graph = triad ? withMsgWires(grants.wires?.(), raw.fields) : undefined;
     const sources = graph ? titles.filter((t) => t.startsWith("lar:")) : [];
     const slots = passes.has(GRADE_PASS) ? titles.filter((t) => composedRootOf(t) !== null) : [];
-    if (!placing && owed.length === 0 && !proposing && external.length === 0 && !lending && !compacting && !offering && !walking && lanes.length === 0 && !judging
+    if (!placing && owed.length === 0 && !proposing && external.length === 0 && !lending && !compacting && !offering && !walking && lanes.length === 0 && !judging && !listing
       && sources.length === 0 && slots.length === 0) return;
     busy = true;
     try {
@@ -218,6 +226,7 @@ export function standKilo(wiki: KiloTw5Wiki, grants: KiloGrants = {}): KiloStand
       if (compacting) run(COMPACT_PASS, () => { compactPass(view); });
       if (offering) run(OFFERING_PASS, () => { offeringPass(view, grants.fold); });
       if (walking || lanes.length > 0) run(AFTERMATH_PASS, () => { triggerPass(view, walking ? undefined : lanes); });
+      if (listing) run(FORWARDERS_PASS, () => { forwardersPass({ get: (t) => view.get(t), put: (f) => { view.put(f); }, quiet: () => wiki.filterTiddlers(QUIET_FILTER) }); });
       if (judging) run(FLOOR_PASS, () => { floorHear(view, titles); });
       if (graph && sources.length > 0) run("wire", () => { wirePass(raw, graph, sources, grants.cross); });
       if (slots.length > 0) run(GRADE_PASS, () => { gradePass(view, slots); });

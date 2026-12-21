@@ -13,23 +13,19 @@ const lares = (script) => {
   return file;
 };
 
-test("a read frozen as it started lets its act go, and reads as a busy door", async () => {
-  // clockless: H — an idle child that never answers; the test ends it through the bound.
+test("a frozen read stalls only its own arm: another read answers, and the asker's signal ends the frozen one", async () => {
   const frozen = lares("setInterval(() => {}, 1 << 30);");
-  for (const first of ["get", "get=lar:///ha.ka.ba/lares/api/noosphere-boot"]) {
-    await rejects(houseExec(frozen, [first], { bound: 300 }), (e) => { equal(e.unanswered, true); equal(waitExpired(e), true); return true; });
-  }
+  const live = lares("process.stdout.write('answered');");
+  const own = new AbortController();
+  const stalled = houseExec(frozen, ["get"], { signal: own.signal });
+  equal((await houseExec(live, ["get"])).stdout, "answered");
+  own.abort();
+  await rejects(stalled, (e) => { equal(e.unanswered, true); equal(waitExpired(e), false); return true; });
 });
 
 test("a refused read keeps the house's own answer for its reader", async () => {
   const refuses = lares(`process.stdout.write('{"ok":false,"error":{"code":"not-found"}}'); process.exitCode = 1;`);
   await rejects(houseExec(refuses, ["get", "title=x"]), (e) => { equal(JSON.parse(e.stdout).error.code, "not-found"); equal(e.code, 1); return true; });
-});
-
-test("a write runs past the read's bound", async () => {
-  // clockless: H — the write outlasts the bound the read above ends on.
-  const slow = lares("setTimeout(() => console.log('put'), 600);");
-  equal((await houseExec(slow, ["put", "title=x"], { bound: 100 })).stdout.trim(), "put");
 });
 
 test('a marked write may keep running through repeated startup looks', async () => {
@@ -64,4 +60,11 @@ test('preload restores NODE_OPTIONS before the program starts other children', a
 test('other direct Node children use the startup witness', async () => {
   const result = await houseExec(process.execPath, ['-e', 'console.log("node child")']);
   equal(result.stdout.trim(), 'node child');
+});
+
+test("a write's words reach the child's stdin whole (the hum door reads them there)", async () => {
+  const echo = lares("let s = ''; process.stdin.on('data', (c) => { s += c; }); process.stdin.on('end', () => { if (!s) { console.error('the words on stdin hold nothing'); process.exit(2); } process.stdout.write(s); });");
+  const { stdout } = await houseExec(echo, ["spirit", "hum", "iris"], { input: "bench head and verdict" });
+  equal(stdout, "bench head and verdict");
+  await rejects(houseExec(echo, ["spirit", "hum", "iris"]), /exited 2/);
 });

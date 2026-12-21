@@ -12,6 +12,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { ahoHost, poured, type AhoHost } from "../src/mcp-aho.js";
+import { listOutbox } from "../src/outbox.js";
+import { seatHouseAsk } from "../src/house-door.js";
 
 const CHILD = join(import.meta.dirname, "fixtures", "aho", "fake-mcp-child.mjs");
 const BIN = join(import.meta.dirname, "..", "bin", "lares.mjs");
@@ -69,6 +71,7 @@ beforeEach(() => {
 afterEach(async () => {
   host?.close();
   await host?.done;
+  seatHouseAsk(null);
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -88,6 +91,83 @@ async function opened(pacing: { firstMs: number; capMs: number } = { firstMs: 5,
 }
 
 describe("the aho's Node binding, over a fake child", () => {
+  it("rests a write when the surface lives but the vessel refuses before dispatch", async () => {
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    const outbox = join(dir, "outbox"), landed: unknown[] = [];
+    host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr,
+      env: { ...process.env, LARES_OUTBOX: outbox }, pacing: { firstMs: 5, capMs: 40 },
+      outboxSend: async (entry) => { landed.push(entry); return { state: "landed" }; } });
+    const client = wire((line) => stdin.write(line), stdout);
+    await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
+    client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    writeFileSync(join(dir, "vessel-unknown"), "");
+    const uncertain = await client.ask({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.unknown.write", text: "maybe" } } });
+    expect(textOf(uncertain)).toMatch(/^outcome-unknown:/);
+    expect(listOutbox(outbox)).toHaveLength(0);
+    rmSync(join(dir, "vessel-unknown"));
+    writeFileSync(join(dir, "vessel-dark"), "");
+    const answer = await client.ask({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.dark.write", text: "kept" } } });
+    expect(textOf(answer)).toMatch(/^vessel-dark:/);
+    expect(listOutbox(outbox)).toHaveLength(1);
+    rmSync(join(dir, "vessel-dark"));
+    await client.ask({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "echo", arguments: {} } });
+    await until(() => landed.length === 1);
+    expect(listOutbox(outbox)).toHaveLength(0);
+  });
+  it("pours a stopped-child write through the live house-door sender", async () => {
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    const outbox = join(dir, "outbox"), landed: unknown[] = [];
+    seatHouseAsk(async (verb, args, opts) => { landed.push({ verb, args, requestId: opts?.requestId }); return { status: "done", requestId: opts!.requestId!, results: { summary: { ok: true, output: { decision: "put" } } } }; });
+    host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr, env: { ...process.env, LARES_OUTBOX: outbox }, pacing: { firstMs: 5, capMs: 40 } });
+    const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
+    await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
+    client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    writeFileSync(join(dir, "sleep"), "");
+    process.kill(pid(), "SIGKILL");
+    await log.heard(/child-down generation=1\b/);
+    expect(textOf(await client.ask({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.dark.write", text: "kept" } } }))).toMatch(/^vessel-dark:/);
+    const resting = listOutbox(outbox);
+    expect(resting).toHaveLength(1);
+    rmSync(join(dir, "sleep"));
+    await log.heard(/child-standing generation=(?!1\b)\d+\b/);
+    await until(() => listOutbox(outbox).length === 0);
+    expect(landed).toEqual([{ verb: "call", args: { verb: "lar:///engine.record.puts", params: { title: "lar:///test.dark.write", text: "kept" }, surface: "mcp" }, requestId: resting[0]!.requestId }]);
+  });
+  it("rests a dark write and pours it once when the child stands", async () => {
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    const outbox = join(dir, "outbox");
+    const landed: unknown[] = [];
+    host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr,
+      env: { ...process.env, LARES_OUTBOX: outbox }, pacing: { firstMs: 5, capMs: 40 },
+      outboxSend: async (entry) => { landed.push(entry.intent); return { state: "landed" }; } });
+    const client = wire((line) => stdin.write(line), stdout), log = ear(stderr);
+    await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
+    client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    writeFileSync(join(dir, "sleep"), "");
+    process.kill(pid(), "SIGKILL");
+    await log.heard(/child-down generation=1\b/);
+    const answer = await client.ask({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.dark.write", text: "kept" } } });
+    expect(textOf(answer)).toMatch(/^vessel-dark:.*outbox/s);
+    expect(listOutbox(outbox)).toHaveLength(1);
+    expect(landed).toHaveLength(0);
+    const second = await client.ask({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.dark.write", text: "kept" } } });
+    expect(textOf(second)).toMatch(/^vessel-dark:/);
+    expect(listOutbox(outbox)).toHaveLength(2);
+    const read = await client.ask({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "get", arguments: { title: "lar:///test.dark.write" } } });
+    expect(textOf(read)).toMatch(/^hearth-sleeps:.*carry on/i);
+    const msgRead = await client.ask({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "act", arguments: { address: "lar:///engine.msg.lands", args: { mu: "?0" } } } });
+    expect(textOf(msgRead)).toMatch(/^hearth-sleeps:/);
+    expect(listOutbox(outbox)).toHaveLength(2);
+    rmSync(join(dir, "sleep"));
+    await log.heard(/child-standing generation=(?!1\b)\d+\b/);
+    await until(() => landed.length === 2);
+    expect(landed).toHaveLength(2);
+    expect(landed[0]).toMatchObject({ kind: "call", verb: "call", args: { verb: "lar:///engine.record.puts", params: { title: "lar:///test.dark.write", text: "kept" }, surface: "mcp" } });
+    expect(listOutbox(outbox)).toHaveLength(0);
+  });
   it("first rushed list waits for the spawned child's catalog", async () => {
     const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
     host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr });
@@ -197,6 +277,20 @@ describe("the aho's Node binding, over a fake child", () => {
 });
 
 describe("the aho resolves its own child at each spawn", () => {
+  it("keeps a modern dark call's response in the modern result shape", async () => {
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    host = ahoHost({ argv: () => null, stdin, stdout, stderr, env: { ...process.env, LARES_OUTBOX: join(dir, "outbox") }, pacing: { firstMs: 5, capMs: 40 } });
+    const client = wire((line) => stdin.write(line), stdout);
+    const answer = await client.ask({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.modern.write", text: "kept" }, _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } } });
+    expect(answer).toMatchObject({ result: { resultType: "complete", isError: true, content: [{ text: expect.stringMatching(/^vessel-dark:/) }] } });
+  });
+  it("answers a dark read without waiting for the ear", async () => {
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    host = ahoHost({ argv: () => null, stdin, stdout, stderr, pour: () => new Promise(() => {}), pacing: { firstMs: 5, capMs: 40 } });
+    const client = wire((line) => stdin.write(line), stdout);
+    const answer = await client.ask({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get", arguments: { title: "lar:///test.dark.read" } } });
+    expect(textOf(answer)).toMatch(/^hearth-sleeps:/);
+  });
   it("harness-seat-records-the-lares-verb-alone: a resolver that names no child leaves the seat answering, and the child it names later stands; a resolver's new answer rides the next spawn", async () => {
     const other = mkdtempSync(join(tmpdir(), "mcp-aho-other-"));
     writeFileSync(join(other, "tools.json"), JSON.stringify(["echo"]));

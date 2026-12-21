@@ -35,11 +35,12 @@ import { hostname } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile, spawn } from 'node:child_process';
-import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, streamAskOf } from './forge-launch.mjs';
+import { STREAM_DIR, answerFields, answerPutArgs, shoreKeeper, shoreRecords, standingOf, streamAskOf } from './forge-launch.mjs';
 import { ownerStanding, processLives, startOf } from '../packages/lararium-mesh/src/owner-lives.ts';
 import { launchPorch } from './porch-launch.mjs';
 import { streamAddressOf } from './summon-launch.mjs';
 import { PORCH_RAISING, hostHands, raiseKeeper, raiseMoved } from './vulcan-raise.mjs';
+import { RAISE } from '../packages/lararium-tw5/src/vulcan-pass.ts';
 export { PORCH_RAISING };
 
 /** The shore dir the porch reads: the shrines' streams alone (lands belong to the forge). */
@@ -143,7 +144,41 @@ export async function standPorch({ house, keeper = fileURLToPath(import.meta.url
       env: { ...outsideRaise(env), LAR_ROOT: house, PORCH_RELEASE: release ?? '', ...(bin ? { LARES_BIN: bin } : {}) } });
   } finally { closeSync(log); }
   child.unref?.();
-  return { pid: child.pid, replaced: was.state === 'standing' ? was.pid : null, release };
+  // clockless: E — the new keeper's claim or its death, by the kernel's word, ends the wait: the stand never names a keeper it has not read.
+  while (probe(child.pid, null) && porchStanding(house, { probe, host }).pid !== child.pid) await new Promise(r => setTimeout(r, paceMs));
+  const stood = porchStanding(house, { probe, host });
+  return { pid: child.pid, replaced: was.state === 'standing' ? was.pid : null, release,
+    ...(was.state === 'dark' && was.pid ? { gone: was.pid } : {}),
+    ...(stood.state === 'standing' && stood.pid === child.pid ? {} : { dark: `keeper ${child.pid} gone before it claimed the porch` }) };
+}
+
+const whyOf = error => String(error?.stderr || error?.message || error).replace(/\s+/g, ' ').trim().slice(0, 300);
+
+/** A refused call lands `{refused, why}` on the record of the hand that made it; a door that refuses that write too leaves the log line. */
+async function refusedOn(write, refused, error, say) {
+  const why = whyOf(error);
+  say(`${refused}: ${why}`);
+  try { await write({ refused, why }); } catch (lost) { say(`${refused}: the refusal did not land (${whyOf(lost)})`); }
+}
+
+/** THE LAST GUARD: a stray rejection or throw lands on the keeper's own owner record, and the keeper stands on. */
+export function guardKeeper(house, { proc = process, say = line => console.error(`porch: ${line}`) } = {}) {
+  const path = join(porchRun(house), PORCH_OWNER);
+  const write = fields => writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), ...fields }));
+  for (const event of ['unhandledRejection', 'uncaughtException']) proc.on(event, error => void refusedOn(write, event, error, say));
+}
+
+/** The raise hand as a shore event wakes it: a reconcile that rejects lands on the raise record, and the next whole one clears it. */
+export function raiseHand({ reconcile, put, after, say = line => console.error(`vulcan-raise: ${line}`) }) {
+  let refused = false;
+  const once = async () => {
+    await reconcile();
+    if (refused) { await put(RAISE, { refused: '' }); refused = false; }
+  };
+  return () => once()
+    .catch(error => { refused = true; return refusedOn(fields => put(RAISE, fields), 'raise-reconcile-broke', error, say); })
+    .then(after)
+    .catch(error => say(`the owed stand did not start (${whyOf(error)})`));
 }
 
 /** An env clear of the raise's word, so what it starts never reads as standing inside a raise. Pure. */
@@ -159,17 +194,22 @@ export function restandOwed(house, { keeper = fileURLToPath(import.meta.url), en
 }
 
 /** Answer one porch ask: start its body, or land the refusal on its wake. The body's own breaths land through `land`. */
-export async function porchAct(open, land, { launch = launchPorch, house, authFile } = {}) {
+export async function porchAct(open, land, { launch = launchPorch, house, authFile, standing } = {}) {
   const put = fields => land(open.title, fields);
-  const r = await launch(open.ask, { house, authFile, put });
+  const said = line => console.error(`porch: ${open.title}: ${line}`);
+  let r;
+  try { r = await launch(open.ask, { house, authFile, put, ...(standing ? { standing: () => standing(open.title) } : {}) }); }
+  catch (error) { return refusedOn(f => put({ breath: 'refused', ...f }), 'porch-act-refused', error, said); }
   if (!r.ok) { await put(answerFields({ask:{}}, r)); return r; }
-  void r.finished?.catch(() => {});
+  void r.finished?.catch(error => refusedOn(put, 'porch-end-refused', error, said));
   return r;
 }
 
 /** The standing keeper over one shore; `reconcile` reads it once and answers every open porch ask. */
-export function porchKeeper({ shore, house, authFile, island = islandOfShore(shore), launch = launchPorch, records = s => shoreRecords(s, PORCH_DIRS), put = putAnswerOn(island), say = line => console.log(`porch: ${line}`) } = {}) {
-  return shoreKeeper({ shore, records, select: fields => porchAskOf(fields, island), put, say, sweep: () => {}, act: (open, land) => porchAct(open, land, { launch, house, authFile }) });
+export function porchKeeper({ shore, house, authFile, island = islandOfShore(shore), launch = launchPorch, records = s => shoreRecords(s, PORCH_DIRS), put = putAnswerOn(island), standing = title => standingOf(title, island, laresCall()), say = line => console.log(`porch: ${line}`) } = {}) {
+  return shoreKeeper({ shore, records, select: fields => porchAskOf(fields, island), put, say, sweep: () => {},
+    // A door that answers no read (the house dark at the body's end) leaves the shore's view to decide, as the forge does.
+    act: (open, land) => porchAct(open, land, { launch, house, authFile, standing: title => standing(title).catch(async () => (await records(shore)).find(f => f.title === title) ?? {}) }) });
 }
 
 /**
@@ -191,7 +231,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   else if (process.argv[2] === 'stand') {
     const r = await standPorch({ house: resolve(root) });
     if (r.deferred) console.error(`porch: keeper ${r.pid} runs this very raise, so it stands through it; it stands again on the new release once the raise has answered`);
-    else console.error(`porch: the keeper stands beside the raise (pid ${r.pid}${r.replaced ? `, replacing ${r.replaced}` : ''}; ${r.release ? `release ${r.release}` : 'no release cut: the host lares'}); its log rests at ${join(porchRun(resolve(root)), PORCH_LOG)}`);
+    else if (r.dark) { console.error(`porch: dark (${r.dark}); its log rests at ${join(porchRun(resolve(root)), PORCH_LOG)}`); process.exitCode = 1; }
+    else console.error(`porch: ${r.gone ? `keeper ${r.gone} read dark (gone); ` : ''}the keeper stands beside the raise (pid ${r.pid}${r.replaced ? `, replacing ${r.replaced}` : ''}; ${r.release ? `release ${r.release}` : 'no release cut: the host lares'}); its log rests at ${join(porchRun(resolve(root)), PORCH_LOG)}`);
   }
   else {
     const house = resolve(root), shore = resolve(args.shore || join(house, 'realms', 'forge', 'wikis', 'forge'));
@@ -200,14 +241,18 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     // named root sends it looking for a host-run daemon (live, 2026-12-16: the answer put found no socket). The keeper reads the
     // root once for its shore and room; its answers and its bodies take the host CLI's own road to the door.
     delete process.env.LAR_ROOT;
-    const claim = claimPorch(house, { release: (process.env.PORCH_RELEASE ?? '').trim() || null });
-    let held = claim.ok;
-    if (!held) { console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
     const keeper = porchKeeper({ shore, house, island });
-    const raise = raiseKeeper({ ...hostHands({ checkout: keeperCheckout(), runDir: porchRun(house), house }), yields: () => standOwed(house) });
-    const raiseOnce = () => void raise.reconcile().catch(error => console.error(`vulcan-raise: the reconcile broke (${error.message}); the next wake reads again`)).finally(() => restandOwed(house));
-    if (held) try { watch(shore, { recursive: true }, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
-    catch (error) { held = false; console.error(`porch: the shore ${shore} took no watch (${error.message}); stand it once the forge wiki projects there`); process.exitCode = 2; }
+    const hands = hostHands({ checkout: keeperCheckout(), runDir: porchRun(house), house });
+    const raise = raiseKeeper({ ...hands, yields: () => standOwed(house) });
+    const raiseOnce = raiseHand({ reconcile: raise.reconcile, put: hands.put, after: () => restandOwed(house) });
+    // THE CLAIM FOLLOWS THE WATCH: a keeper that will not stand never claims, so no stand reads it as standing.
+    let watcher = null;
+    try { watcher = watch(shore, { recursive: true }, (_event, filename) => { const moved = String(filename ?? ''); if (wakesMoved(moved)) void keeper.reconcile(); if (raiseWakes(moved)) raiseOnce(); }); }
+    catch (error) { console.error(`porch: the shore ${shore} took no watch (${error.message}); stand it once the forge wiki projects there`); process.exitCode = 2; }
+    const claim = watcher && claimPorch(house, { release: (process.env.PORCH_RELEASE ?? '').trim() || null });
+    const held = claim?.ok === true;
+    if (held) guardKeeper(house);
+    else if (claim) { watcher.close(); console.error(`porch: porch-keeper-stands: keeper ${claim.held.pid} holds this house's porch (${join(porchRun(house), PORCH_OWNER)}); one keeper per house, and the next raise replaces it`); process.exitCode = 2; }
     if (held) { console.log(`porch: standing over ${shore} (island ${island}); the raise hand stands beside it`); raiseOnce(); await keeper.reconcile(); }
   }
 }

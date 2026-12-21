@@ -395,9 +395,9 @@ test("the forge binds the host's $LARES_HOUSE/lock writable at /lar/lock, so a f
   const bind = /source: \$\{LARES_HOUSE:\?[^}]*\}\/lock\s*\n\s*target: \/lar\/lock\s*\n/.exec(forge);
   assert.ok(bind, "the forge service binds LARES_HOUSE/lock at /lar/lock");
   assert.doesNotMatch(bind[0], /read_only/, "the lock bind stays writable for the forge user");
-  const ear = /source: \$\{LARES_HOUSE:\?[^}]*\}\/run\/ear\s*\n\s*target: \/lar\/run\/ear\s*\n/.exec(forge);
-  assert.ok(ear, "the forge service binds LARES_HOUSE/run/ear at /lar/run/ear, where a body's seat listens");
-  assert.doesNotMatch(ear[0], /read_only/, "the ear's run dir stays writable");
+  const ewer = /source: \$\{LARES_HOUSE:\?[^}]*\}\/run\/ewer\s*\n\s*target: \/lar\/run\/ewer\s*\n/.exec(forge);
+  assert.ok(ewer, "the forge service binds LARES_HOUSE/run/ewer at /lar/run/ewer, where a body's seat listens");
+  assert.doesNotMatch(ewer[0], /read_only/, "the ewer's run dir stays writable");
 });
 
 // Exercise the lookup shape across npm's package-directory replacement without requiring Docker.

@@ -182,6 +182,11 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
   }, 240_000);
 
   test("wiki status: the session's face reads its layers, and the working layer takes the write", async () => {
+    // The floor a genesis cuts trails the checkout, so the checkout's cards that answer a wiki named whole (`whole/alone`) seat above it.
+    for (const card of ["engine.layer.reads", "render.sidebar.lays"]) {
+      const seated = await lar.cli(["put", `title=lar:///${card}`, `file=${join(REPO_ROOT, `bags/lares/${card}.mem`)}`, "json=true"]);
+      expect(seated.code, seated.stderr).toBe(0);
+    }
     const cli = await lar.cli(["wiki", "status", ...HERE]);
     say("CLI wiki status", dataOf(cli));
     expect(cli.code, cli.stderr).toBe(0);
@@ -190,7 +195,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(status.layers.find((l) => l.working)).toMatchObject({ bag: status.working, read: true, write: true });
     const seat = payload((await speak(entry, [{ name: "act", arguments: { address: "lar:///engine.layer.reads", args: { title: "lar:///" } } }])).results[0]);
     say("MCP act lar:///engine.layer.reads", seat);
-    expect(seat).toEqual({ ok: true, data: status });
+    expect(seatUnstamped(seat)).toEqual({ ok: true, data: unstamped(status) });
     // CONTROL: the titles that stay home (the temp namespace) answer no filter, by iteration or by name. Live UI state
     // (`$:/state/…`) opens at the door (stay-home.ts `withheldFromDoor`, 6aa7ae129b), so the engine's own state shadows answer.
     const home = await lar.cli(["get", "filter=[all[tiddlers+shadows]prefix[$:/temp/]] [[$:/temp/lares/switcher]get[text]]", "json=true"]);
@@ -362,10 +367,10 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(seat).toEqual({ ok: true, data: dataOf(cli) });
   }, 180_000);
 
-  test("patch a field: the field lands, the text's hash stays where it stood, and a stale base lands nothing", async () => {
-    const before = dataOf(await lar.cli(["get", `title=${uriOf(5)}`, "json=true"]))["tiddler"] as { hash: string; textHash: string; fields: Record<string, string> };
+  test("patch a field: the field lands, the text's hash stays where it stood, and an older base lands by merge", async () => {
+    const before = dataOf(await lar.cli(["get", `title=${uriOf(5)}`, "json=true"]))["tiddler"] as { hash: string; base: string; textHash: string; fields: Record<string, string> };
     say("CLI get before the patch", { hash: before.hash, textHash: before.textHash, status: before.fields["status"] });
-    const put = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "done" })}`, "tag-add=reviewed", `base=${before.hash}`, "json=true"]);
+    const put = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "done" })}`, "tag-add=reviewed", `base=${before.base}`, "json=true"]);
     say("CLI put (field + tag patch)", dataOf(put));
     expect(put.code, `${put.stdout}\n${put.stderr}`).toBe(0);
     expect(dataOf(put)).toMatchObject({ decision: "put", bag: "lar:///ha.ka.ba/wikis/daemon/working", textHash: before.textHash, position: "root" });
@@ -378,13 +383,15 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     const meme = await lar.cli(["get", `title=${uriOf(5)}`, "mu=!0", "json=true"]);
     say("CLI get mu=!0 after the patch (the family still recomposes)", { code: meme.code, hasWhy: String((dataOf(meme)["meme"] as Record<string, unknown> | undefined)?.["text"]).includes("Because walk 5 measured it.") });
     expect(meme.code, meme.stderr).toBe(0);
-    // CONTROL: the base the patch moved past lands nothing, on both skins.
-    const stale = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "stale" })}`, `base=${before.hash}`, "json=true"]);
-    say("CLI put with the stale base", stale.json);
-    expect(stale.code).toBe(4);
-    expect(dataOf(stale)).toMatchObject({ decision: "conflict", hash: after.hash });
+    // A WRITE NEVER REFUSES A MOVED PAGE (lar:///ha.ka.ba/memory/rulings/a-write-never-refuses-a-moved-page): the heads the patch moved
+    // past land the write there and merge, on both skins.
+    const stale = await lar.cli(["put", `title=${uriOf(5)}`, `fields=${JSON.stringify({ status: "stale" })}`, `base=${before.base}`, "json=true"]);
+    say("CLI put with the older base", stale.json);
+    expect(stale.code, `${stale.stdout}\n${stale.stderr}`).toBe(0);
+    expect(dataOf(stale)).toMatchObject({ decision: "put" });
+    expect(dataOf(stale)).not.toHaveProperty("note");
     const said = await speak(entry, [
-      { name: "put", arguments: { title: uriOf(5), fields: { status: "stale" }, base: before.hash } },
+      { name: "put", arguments: { title: uriOf(5), fields: { status: "older" }, base: before.base } },
       { name: "put", arguments: { title: uriOf(6), fields: { status: "done" } } },
       { name: "get", arguments: { title: uriOf(6), params: { fields: "status" } } },
       { name: "delete", arguments: { title: uriOf(6) } },
@@ -392,10 +399,8 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
       { name: "delete", arguments: { title: "Walk scratch note" } },
     ]);
     const [seatStale, seatPut, seatGet, seatFamily, seatPlain, seatGone] = said.results.map(payload);
-    say("MCP put with the stale base", seatStale);
-    // The stale base lands nothing on the seat either: the call answers the conflict, as a refusal or as its decision.
-    expect(JSON.stringify(seatStale)).toContain("conflict");
-    expect(seatStale!.ok && seatStale!.data["decision"] === "put", "a stale base landed through the seat").toBe(false);
+    say("MCP put with the older base", seatStale);
+    expect(seatStale!.ok && seatStale!.data["decision"]).toBe("put");
     say("MCP put (field patch)", seatPut);
     say("MCP get fields=status", seatGet);
     expect(seatPut!.ok && seatPut!.data["decision"]).toBe("put");

@@ -3,7 +3,8 @@
     "playwright": {
       "command": "npx",
       "args": [
-        "playwright-mcp-wsl",
+        "-y",
+        "@playwright/mcp@latest",
         "--headless",
         "--browser", "chromium"
       ]
