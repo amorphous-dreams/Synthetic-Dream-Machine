@@ -555,30 +555,31 @@ export async function cmdWikiRotateRecipe(args: ParsedArgs): Promise<number> {
 export async function cmdWikiPruneStale(args: ParsedArgs): Promise<number> {
   const slug = args.positional[0];
   if (!slug) {
-    console.error("usage: lares wiki prune-stale <slug> [before=<iso>]");
+    console.error("usage: lares wiki prune-stale <slug> [heads=<comma-separated-heads>]");
     return 2;
   }
-  const beforeOpt = args.options["before"];
+  const headsOpt = args.options["heads"];
   const did     = await vesselDid();
   const cmdArgs: Record<string, unknown> = { slug };
-  if (beforeOpt) cmdArgs["before"] = String(beforeOpt);
+  if (args.options["before"]) { console.error("before no longer accepts timestamps; pass heads instead"); return 2; }
+  if (headsOpt) cmdArgs["heads"] = String(headsOpt);
   const r = await call("prune-stale", cmdArgs, did);
   if (r.status === "error") {
     console.error(`prune-stale failed: ${r.errorMessage ?? "unknown"}`);
     return 4;
   }
   const result = summaryOutput(r) ?? {};
-  const stale  = (result["stale"] ?? []) as Array<{ title: string; lastUpdate: string | null }>;
+  const stale  = (result["stale"] ?? []) as Array<{ title: string }>;
   console.log("");
-  console.log(`wiki ${slug} prune-stale (cut: ${result["before"] || "none named, oldest first"}):`);
+  console.log(`wiki ${slug} prune-stale (${headsOpt ? "unchanged since named heads" : "save these heads for a later comparison"}):`);
   console.log(`  draft bag: ${result["draftBagId"]}`);
+  console.log(`  heads:     ${((result["heads"] ?? []) as string[]).join(",")}`);
   console.log(`  scanned:   ${result["scanned"]} tiddler(s)`);
   console.log(`  stale:     ${stale.length}`);
   if (stale.length > 0) {
     console.log("");
     for (const s of stale) {
-      const idleStr = s.lastUpdate === null ? "no timestamp" : `last update ${s.lastUpdate}`;
-      console.log(`    ${s.title}  (${idleStr})`);
+      console.log(`    ${s.title}`);
     }
     console.log("");
     console.log("  Decide each through a residency ACTION verb (lares lar:///carriage.record.adds, carriage.bag.copies, carriage.bag.moves, carriage.bag.clears, carriage.bag.drops, carriage.bag.loads).");

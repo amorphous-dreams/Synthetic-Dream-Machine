@@ -415,6 +415,15 @@ test("job-minutes: a job with no completion reads PARTIAL, never a smaller numbe
   assert.equal(renderJobMinutes(jobMinutes(undefined)).startsWith("job-minutes: unread"), true);
 });
 
+test("job-minutes treats GitHub's zero timestamp as missing without a date cutoff", () => {
+  const zero = "0001-01-01T00:00:00Z";
+  const missing = jobMinutes({ jobs: [mkJob("Unset", zero, zero)] });
+  assert.equal(missing.partial, true);
+  const recorded = jobMinutes({ jobs: [mkJob("Recorded", "1970-01-01T00:00:00Z", "1970-01-01T00:01:00Z")] });
+  assert.equal(recorded.partial, false);
+  assert.equal(recorded.minutes, 1);
+});
+
 test("the door still exits 3 when gh is absent, and 3 for a hard read failure (not UNREADABLE)", async () => {
   const r = await door({ ...GREEN_TABLE(), runs: () => Object.assign(new Error("x"), { stderr: "HTTP 404: Not Found" }) });
   assert.equal(r.code, 3);

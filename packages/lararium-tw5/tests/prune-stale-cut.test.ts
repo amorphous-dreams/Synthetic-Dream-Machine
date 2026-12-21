@@ -1,28 +1,42 @@
 import { describe, expect, test } from "vitest";
+import { Repo } from "./wiki-shore-rig.js";
+import { emptyLarDoc } from "@lararium/mesh/base-doc";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { makePruneStaleReactor } from "../src/wiki-draft-handlers.js";
 
-const rec = (stamp?: string) => ({ tiddler: stamp ? { "updated-at": stamp } : {}, meta: {} });
+const hand = { kind: "tw-local", instanceId: "test" } as const;
+const rec = (title: string, text: string, stamp: string) => ({ tiddler: { title, text, "updated-at": stamp }, meta: {} });
 
-const reactor = () => makePruneStaleReactor({
-  repo: { find: async () => ({ whenReady: async () => undefined, doc: () => ({ tiddlers: {
-    "lar:///t/new": rec("2026-12-01T00:00:00Z"),
-    "lar:///t/old": rec("2026-10-01T00:00:00Z"),
-    "lar:///t/none": rec(),
-  } }) }) },
-  resolveDraftDoc: async () => ({ url: "automerge:x", reach: "device" }),
-} as never);
+async function rig() {
+  const repo = new Repo({ network: [] });
+  const handle = repo.create(emptyLarDoc());
+  const store = new AutomergeDocStore(handle);
+  const run = makePruneStaleReactor({ repo, resolveDraftDoc: async () => ({ url: handle.url, reach: "device" }) } as never);
+  const ask = async (args: Record<string, unknown>) => await run({ slug: "works", ...args } as never, {} as never) as any;
+  return { store, ask };
+}
 
-describe("prune-stale names its cut by the person, never by a clock", () => {
-  test("with no cut every draft rides the list, unstamped first then oldest to newest", async () => {
-    const out = await reactor()({ slug: "works" } as never, {} as never) as { stale: Array<{ title: string }>; before: string | null };
-    expect(out.before).toBeNull();
-    expect(out.stale.map((s) => s.title)).toEqual(["lar:///t/none", "lar:///t/old", "lar:///t/new"]);
+describe("prune-stale compares draft progress against named heads", () => {
+  test("only drafts present and untouched since the named heads qualify, regardless of stamps", async () => {
+    const { store, ask } = await rig();
+    await store.put(rec("unchanged", "a", "2099-01-01"), hand);
+    await store.put(rec("changed", "b", "1900-01-01"), hand);
+    const first = await ask({});
+    expect(first.stale).toEqual([]);
+    expect(first.heads.length).toBeGreaterThan(0);
+    await store.put(rec("changed", "c", "1900-01-01"), hand);
+    await store.put(rec("changed", "b", "1900-01-01"), hand); // restoring text does not erase progress
+    await store.put(rec("new", "d", "1800-01-01"), hand);
+    const out = await ask({ heads: first.heads.join(",") });
+    expect(out.stale.map((s: { title: string }) => s.title)).toEqual(["unchanged"]);
+    expect(out.scanned).toBe(3);
   });
-  test("a cut the person names keeps only the drafts stamped before it", async () => {
-    const out = await reactor()({ slug: "works", before: "2026-11-01T00:00:00Z" } as never, {} as never) as { stale: Array<{ title: string }> };
-    expect(out.stale.map((s) => s.title)).toEqual(["lar:///t/none", "lar:///t/old"]);
+  test("a timestamp cut refuses rather than silently selecting by a clock", async () => {
+    const { ask } = await rig();
+    await expect(ask({ before: "2026-11-01T00:00:00Z" })).rejects.toThrow(/before/);
   });
-  test("a cut that reads as no time refuses", async () => {
-    await expect(reactor()({ slug: "works", before: "soon" } as never, {} as never)).rejects.toThrow(/ISO time/);
+  test("unknown heads cannot certify a stale draft", async () => {
+    const { ask } = await rig();
+    await expect(ask({ heads: "f".repeat(64) })).rejects.toThrow(/heads/);
   });
 });
