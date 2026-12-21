@@ -116,7 +116,9 @@ function island(faces: { readonly s: Face; readonly r: Face }, planes: { s: Retu
           landed.delete(title);
           if (mark !== null) marks.add(mark);
           counts.set(`delete ${title}`, (counts.get(`delete ${title}`) ?? 0) + 1);
-          return { decision: "removed", tombstoned: [title] };
+          // A base the page moved past covers its newer edit: the door names whose words and where they stay (`tiddler-verbs` `coveredAnswer`).
+          const covered = leave["base"] === "v0" ? { covered: { named: [{ title, by: "another hand" }], at: "heads:abc", words: `set aside over another hand's newer edit; those words stay in history: lares get ${title} at=heads:abc` } } : {};
+          return { decision: "removed", tombstoned: [title], ...covered };
         }
         if (mark !== null && marks.has(mark)) return { decision: "noop" };
         if (leave["create"] === true && have !== undefined) return { decision: "exists" };
@@ -404,7 +406,7 @@ describe("a put left for a locked face rests on the sender's plane and lands onc
     lit.light(s, planes.s); lit.light(r, planes.r);
     const cross = (args: Record<string, unknown>, act: string) => crossLeave({ vow: lit.vow, outcomeOf: (holder, id) => lit.doors.get(holder)!.outcomeOf(id) }, "face-r",
       { vowerGroup: "face-s", bag: BAG, args, act, verb: "tiddler-delete" });
-    expect(await cross({ ...gone, base: "v0" }, "leave#engineer#stale")).toMatchObject({ status: "landed" });
+    expect(await cross({ ...gone, base: "v0" }, "leave#engineer#stale"), "the asker hears the covered words the home road gives").toMatchObject({ status: "landed", covered: { at: "heads:abc", words: expect.stringContaining("set aside over another hand's newer edit") } });
     expect(landed.has("Left note"), "a moved base lands: the kāpae rises over the newer words").toBe(false);
     landed.set("Left note", { title: "Left note", text: "v1" });
     counts.clear();

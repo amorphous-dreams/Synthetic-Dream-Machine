@@ -23,7 +23,7 @@ import {
   makeInitWikiReactor, makeRetireWikiReactor, makeDraftReactor, makePruneStaleReactor,
   makeMemeGetReactor, makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, VERB_SURFACE,
   makeWikiFilterReactor, makeTiddlerGetReactor, makeWikiRenderReactor, makeWikiParseReactor, makeWikiRenderOutReactor, makeTiddlerPutReactor, makeTiddlerDeleteReactor, makeTiddlerRenameReactor, makeCourseLeaveReactor, makeWikiStatusReactor, makeWikiActionReactor, makeCarrierActReactor, makeEarHearReactor, makeFilterWatchReactor,
-  makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS,
+  makeOracleCastReactor, ORACLE_CALL_SEATS, makeCallReactor, TIDDLER_CALL_SEATS, tiddlerCallSource, foldedDoorArgs, statusByAddress, renderByAddress, makeMsgReactor, MSG_CALL_SEATS, coveredMsgOf,
   ddateVerb, makeForgeAshListReactor, FORGE_CALL_SEATS,
   makeWardAlertReactor, fileWardRefusal, makeIngestAlertRail,
   makeAddBagReactor, makeRemoveBagReactor, makeCompactBagReactor, makeRotateRecipeReactor, makeRestampBagTierReactor,
@@ -674,7 +674,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       return { status: "refused", reason: /^([a-z][a-z0-9-]*):/.exec(detail)?.[1] ?? "votum-refused", detail };
     }
     if (crossed.status === "refused") return { status: "refused", reason: /^([a-z][a-z0-9-]*):/.exec(crossed.detail)?.[1] ?? "votum-refused", detail: crossed.detail };
-    return crossed.status === "landed" ? { status: "landed", id: crossed.id, outcome: crossed.outcome } : { status: "owed", id: crossed.id };
+    return crossed.status === "landed" ? { status: "landed", id: crossed.id, outcome: crossed.outcome, ...(crossed.covered === undefined ? {} : { covered: crossed.covered }) } : { status: "owed", id: crossed.id };
   };
   const petOfLit = (face: FaceOrdinal): string | null => {
     const own = faceRealms?.({ caller: face, others: [] }).own ?? {};
@@ -684,11 +684,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     (daemonAuth.handleIndex === handleIndex ? daemonAuth.personaGroupId : [...litSiblings.values()].find((f) => f.handleIndex === handleIndex)?.personaGroupId) ?? null;
   /** A face lit: every door heeds again, so a put resting on a sender's plane for a face that stood locked crosses now that both stand lit. */
   const flushOwedLeaves = async (): Promise<void> => { await Promise.all([...leaveDoors.values()].map((door) => door.heed().catch(() => {}))); };
+  const litFaces = (): FaceOrdinal[] => [
+    ...(typeof daemonAuth.handleIndex === "number" ? [{ handleIndex: daemonAuth.handleIndex, relation: daemonAuth.faceRelation ?? null }] : []),
+    ...[...litSiblings.values()].flatMap((f) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null }] : []),
+  ];
+  /** The pet name of the lit face a persona group stands for (null where no lit face holds it). */
+  const petOfGroup = (group: string): string | null => {
+    const face = litFaces().find((f) => groupOfLit(f.handleIndex) === group);
+    return face === undefined ? null : petOfLit(face);
+  };
   const holderOfPet = (pet: string): string | null => {
-    const lit: FaceOrdinal[] = [
-      ...(typeof daemonAuth.handleIndex === "number" ? [{ handleIndex: daemonAuth.handleIndex, relation: daemonAuth.faceRelation ?? null }] : []),
-      ...[...litSiblings.values()].flatMap((f) => typeof f.handleIndex === "number" ? [{ handleIndex: f.handleIndex, relation: f.faceRelation ?? null }] : []),
-    ];
+    const lit = litFaces();
     const face = lit.find((f) => petOfLit(f) === pet);
     const group = face === undefined ? null : groupOfLit(face.handleIndex);
     return group !== null && vowSeats.has(group) && leaveDoors.has(group) ? group : null;
@@ -801,9 +807,23 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
           // A SIBLING'S PAID VOTUM RUNS ON ITS OWN LANE: the verb names the face it runs as, so the content fence passes it to the face lane
           // (the mount needs no name; a lane verb with no face named meets the fence as a stranger and refuses).
         };
-        if (face.acting !== null && face.group !== daemonAuth.personaGroupId) (invocation as unknown as { face?: number }).face = face.acting;
-        const run = runLocalVerb(invocation, { daemon: ctx.composite, registry: table, verifier, presenterOf: () => face.atom.key, localOf: () => true });
-        return face.hold ? face.hold(run) : run;
+        // Every verb this votum runs rides the face's own lane, held under its hive.
+        const runAs = (verbInvocation: Verb): Promise<Record<string, unknown>> => {
+          if (face.acting !== null && face.group !== daemonAuth.personaGroupId) (verbInvocation as unknown as { face?: number }).face = face.acting;
+          const run = runLocalVerb(verbInvocation, { daemon: ctx.composite, registry: table, verifier, presenterOf: () => face.atom.key, localOf: () => true });
+          return face.hold ? face.hold(run) : run;
+        };
+        const done = await runAs(invocation);
+        // A DELETE LEFT OVER THIS FACE'S NEWER WORDS TELLS THIS FACE: the covering lands one msg from the vower at this face's stream (the
+        // papalohe road: the entry lands here, kilo's `wire` pass lands the msg at the shrine), naming the title and the heads that hold the words.
+        const covered = (done as { covered?: { words?: unknown } } | null)?.covered;
+        const by = leftArgs["leftBy"], pet = petOfGroup(face.group);
+        if (verb === "tiddler-delete" && typeof covered?.words === "string" && typeof by === "string" && pet !== null) {
+          await runAs({ requestId: `${at.intentId}-covered`, title: `lar:///lararium.local.vm/verbs/intent-${at.intentId}-covered`, action: "msg",
+            args: coveredMsgOf(by, pet, String(leftArgs["title"]), covered.words), targets: [], batchMode: "atomic", status: "pending", requestedBy: face.atom.key, requestedAt: "" })
+            .catch((cause) => console.log(`[daemon] the covered face ${pet} heard no msg: ${String(cause)}`));
+        }
+        return done;
       },
       log: (message) => console.log(`[daemon] ${message}`),
     });

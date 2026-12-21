@@ -9,7 +9,8 @@
  *   D1  both lit: the delete lands at once; the engineer reads the page gone
  *   D2  the engineer locked: the delete rests owed on the steward's plane and removes nothing while the engineer sleeps; the engineer lights and it acts
  *   D3  the tiddler moved since the version the delete read: the delete lands over the newer words, refuses nothing, and the engineer reads the tiddler gone
- *       (the receiving door's `covered` stays at that door: a leave answers its votum, landed or owed)
+ *       and says whose edit it set aside to its asker (the receiving door's `covered` words carried back through the leave road); the engineer
+ *       hears one msg naming the title and the heads (kilo's wire pass)
  *   D4  a wiki the engineer holds no seat in refuses by its name
  *
  * Every answer the walk reads prints as a `[walk]` line. SKIPS LOUDLY when the built CLI or vessel stands absent. Staged only.
@@ -126,10 +127,23 @@ describe.skipIf(gaps.length > 0)("★ a lit face takes the delete ★", () => {
     expect(gone.code, said(gone)).toBe(0);
     expect(said(gone)).toMatch(/landed/);
     expect(said(gone)).not.toMatch(/conflict/);
+    // THE ASKER HEARS THE COVERED WORDS the home road gives: whose edit, and the heads that hold them.
+    expect(said(gone)).toMatch(/set aside over/);
+    const at = /at=(heads:[0-9a-f,]+)/.exec(said(gone))?.[1];
+    expect(at, `the answer names the heads: ${said(gone)}`).toBeDefined();
     await wear(1);
     const back = await read1("d3");
     say("h1 reads the tiddler", back);
     expect(said(back), "the delete set the newer words aside").not.toContain(moved);
+    // THE COVERED FACE HEARS ONE MSG naming the title and the heads, over the wire road.
+    const heard = () => bound("engineer reads the inbox", lar.cli(["msg", "stream=engineer", "mu=?0", "json=false"]), 90_000);
+    let inbox = await heard();
+    for (let tries = 0; tries < 40 && !said(inbox).includes(at!); tries++) { await new Promise<void>((resume) => setTimeout(resume, 500)); inbox = await heard(); }
+    say("h1 reads its inbox", inbox);
+    expect(said(inbox), "the msg names the title").toContain(pageOf("d3"));
+    expect(said(inbox), "the msg names the heads").toContain(at!);
+    // `get at=` over these heads reads the words back (tests/wiki-door-delete-moved.test.ts proves it over a real engine); the staged daemon's
+    // baked genesis carries the `at` param only after the landing's bake.
     await wear(0);
   }, 900_000);
 

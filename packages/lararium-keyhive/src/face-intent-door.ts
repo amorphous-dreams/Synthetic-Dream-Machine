@@ -139,6 +139,8 @@ export function receiptFields(result: unknown): Record<string, unknown> {
   for (const [key, value] of Object.entries(result as Record<string, unknown>)) {
     if (typeof value === "boolean" || typeof value === "number") out[key] = value;
     else if (typeof value === "string" && value.length <= 512) out[key] = value;
+    // A delete over a newer edit names whose words it set aside and the heads that hold them: a few short strings, carried back whole.
+    else if (key === "covered" && typeof value === "object" && value !== null && JSON.stringify(value).length <= 1024) out[key] = value;
     else if (Array.isArray(value)) {
       if (value.length <= 16 && value.every((v) => typeof v === "string" && v.length <= 128)) out[key] = value;
       else out[`${key}Count`] = value.length;
@@ -417,7 +419,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
         return { status: "refused", detail: String(result?.["why"] ?? (result?.["decision"] === "absent" ? "rename-absent: no record stands at the old title; nothing moved" : `${named}: the rename refused; nothing moved`)) };
       }
       if (result?.["decision"] === "exists") return { status: "refused", detail: "put-exists: a record already stands there; read it, then leave again with its base" };
-      return { status: "landed", outcome: answered.get(id)?.outcome ?? null };
+      return { status: "landed", outcome: answered.get(id)?.outcome ?? null, ...(result?.["covered"] === undefined ? {} : { covered: result["covered"] }) };
     }
     const why = refused.get(id);
     return why !== undefined ? { status: "refused", detail: why } : { status: "owed" };
@@ -434,7 +436,7 @@ export function makeFaceIntentDoor(ports: FaceIntentDoorPorts) {
 
 /** What a drain left of one votum (`outcomeOf`). */
 export type VotumOutcome =
-  | { readonly status: "landed"; readonly outcome: string | null }
+  | { readonly status: "landed"; readonly outcome: string | null; readonly covered?: unknown }
   | { readonly status: "refused"; readonly detail: string }
   | { readonly status: "owed" };
 

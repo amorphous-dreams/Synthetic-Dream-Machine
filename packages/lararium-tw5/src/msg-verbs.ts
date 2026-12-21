@@ -71,6 +71,9 @@ import { msgLandingOf, msgTargetOf, shrineMsgTitle, shrineOf as shrineOfPet } fr
 /** The msg carrier's address. */
 export const MSG_ADDRESS = "lar:///engine.msg.lands";
 
+/** THE MSG A COVERING SENDS (a-covered-edit-tells-its-face): the vower's stream tells the face whose newer words a delete set aside, naming the title and the read (`lares get … at=heads:…`) that brings them back. */
+export const coveredMsgOf = (by: string, face: string, title: string, words: string): Record<string, unknown> => ({ recipe: "default", stream: by, to: face, note: `${title}: ${words}` });
+
 /** The sender a msg names: a `lar:` address (`from=`, the stream a summons serves), else null (the wire reads the writer's shrine). */
 function senderOf(args: Readonly<Record<string, unknown>>, stream: string): string | null {
   const from = textArg(args, "from");

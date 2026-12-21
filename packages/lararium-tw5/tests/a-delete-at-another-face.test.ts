@@ -81,7 +81,7 @@ describe("a delete left at another face's working layer", () => {
     const read = String((await put({ title, text: "read", create: true }))["base"]);
     await put({ title, text: "the newer words" });
     const gone = await del({ title, base: read, leftBy: "steward", leftId: "d1" });
-    expect(gone).toMatchObject({ decision: "removed", tombstoned: [title] });
+    expect(gone).toMatchObject({ decision: "removed", tombstoned: [title], covered: { named: [{ title }], at: expect.stringMatching(/^heads:/) } });
     const held = await store.get(title);
     expect(held?.meta?.deleted, "the page reads set aside").toBe(true);
     expect(String((held?.tiddler as Record<string, unknown>)["text"]), "the newer words rest beneath").toBe("the newer words");

@@ -10,6 +10,9 @@ import { seatShore } from "../src/island-recipe.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import type { CompositeStore } from "@lararium/mesh/composite-store";
 import { makeTiddlerDeleteReactor, makeTiddlerGetReactor, makeTiddlerPutReactor, type TiddlerVerbOptions } from "../src/tiddler-verbs.js";
+import { coveredMsgOf, makeMsgReactor } from "../src/msg-verbs.js";
+import { standKilo, type KiloTw5Wiki } from "../src/modules/kilo.js";
+import { shrineMsgTitle, shrineOf } from "../src/msg-wire.js";
 import { wikiSkip, skipNote } from "./test-wiki.js";
 
 const ctx = (): VerbContext => ({ daemon: {} as CompositeStore, invocation: { requestId: "r1" } as VerbContext["invocation"], cap: async () => ({ ok: true }) });
@@ -40,6 +43,32 @@ describe.skipIf(wikiSkip)(`the wiki door's delete at older heads${skipNote}`, ()
     const back = await get({ title, at, aperture: "arc" });
     expect((back["tiddler"] as { fields: Record<string, string> }).fields["text"], "a get at the covered heads reads the newer words").toBe("newer words");
     await expect(get({ title, at: "heads:00" }), "heads the layer never held refuse").rejects.toThrow(/read-at-unheld/);
+    await r.stop();
+  }, 60_000);
+  test("a covering tells its face: the vower's msg lands over kilo's own wire pass at the covered face's shrine, naming the title and the heads, and the heads read the words back", async () => {
+    const r = await shoreRig();
+    seatShore(r.engine, r.adaptor);
+    await r.adaptor.armSeedCheckpoint();
+    const opts = { composite: r.composite, tw5: r.engine } as unknown as TiddlerVerbOptions;
+    const put = (args: Record<string, unknown>) => makeTiddlerPutReactor(opts)(args, ctx());
+    const title = "lar:///notes/iris-covered-tells";
+    const read = String((await put({ title, text: "old words", create: true }))["base"]);
+    await put({ title, text: "the engineer's newer words" });
+    await r.adaptor.landingIdle();
+    const covered = (await makeTiddlerDeleteReactor(opts)({ title, base: read }, ctx()))["covered"] as { at: string; words: string };
+    await r.adaptor.landingIdle();
+    // THE WIRE STANDS OVER THE REAL WIKI; the msg door writes the entry alone, kilo's pass lands the addressee's msg.
+    standKilo(r.engine.wiki as unknown as KiloTw5Wiki, { triad: () => true, wires: () => undefined });
+    const sent = await makeMsgReactor(opts)(coveredMsgOf("steward", "engineer", title, covered.words), ctx());
+    await r.adaptor.landingIdle();
+    await turns(4);
+    const at = shrineMsgTitle("engineer", shrineOf("steward"), String(sent["title"]));
+    const heard = r.engine.wiki.getTiddler(at)?.getFieldStrings();
+    expect(heard, `the msg stands at ${at}`).toMatchObject({ "msg-to": shrineOf("engineer"), listenable: "msg", subscribable: "hear" });
+    expect(heard?.["note"]).toContain(title);
+    expect(heard?.["note"]).toContain(`at=${covered.at}`);
+    const back = await makeTiddlerGetReactor(opts)({ title, at: covered.at, aperture: "arc" }, ctx());
+    expect((back["tiddler"] as { fields: Record<string, string> }).fields["text"], "the heads the msg names read the words back").toBe("the engineer's newer words");
     await r.stop();
   }, 60_000);
 });
