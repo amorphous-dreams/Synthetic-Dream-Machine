@@ -15,8 +15,7 @@
  *
  * IT LOGS NO PAYLOAD AND HOLDS NO KEY. Every line it writes to stderr reads `aho: <event> generation=N pending=N`:
  * the core's own event names, plus `frame-unparsed` for a line that parses as no JSON. No frame's bytes reach the log. This
- * module imports the core and Node's own modules, nothing of custody, the vessel or the house root. The child's stderr passes
- * through untouched, as it does with no seat between.
+ * module keeps dark writes in the body's outbox. The child's stderr passes through untouched.
  *
  * A CHILD'S DEATH RIDES ITS OWN EXIT. A child the seat stops, or one whose stdout ended, gets the polite signal and the
  * seat waits for its `close`: no clock sends a hard kill (unknown means wait), and the client, a person or a spirit, may
@@ -25,9 +24,13 @@
  * The seat ends when the client closes its stream (or this process reads a stop signal), and never on a child's death.
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
 import { recheckAfter } from "./recheck-cadence.js";
-import { iris, type IrisEvent, type IrisFrame } from "@lararium/mesh/iris";
+import { HEARTH_SLEEPS, iris, type IrisEvent, type IrisFrame } from "@lararium/mesh/iris";
+import { enqueue, outboxDir, pour, type OutboxEntry, type PourAnswer } from "./outbox.js";
+import { liveSend } from "./outbox-live.js";
+import { isMuFault, readMu } from "@lararium/tw5/dials";
 
 /** The respawn cadence after a child fell: it SPACES the respawns (so a crash loop never spins) and decides nothing. */
 export interface AhoPacing { readonly firstMs: number; readonly capMs: number }
@@ -47,6 +50,29 @@ export interface AhoHostOptions {
   readonly pacing?: AhoPacing;
   /** What the seat lays beside a tool call's answer (the ear's pour, `mcp-ear.ts`): the words, or null for none. */
   readonly pour?: (call: unknown) => string | null | Promise<string | null>;
+  readonly outboxSend?: (entry: OutboxEntry) => Promise<PourAnswer>;
+}
+
+/** Record and message writes have known carrier addresses even while the catalog sleeps. */
+function darkWrite(params: unknown, env: NodeJS.ProcessEnv): OutboxEntry["intent"] | null {
+  if (typeof params !== "object" || params === null) return null;
+  const { name, arguments: raw } = params as { name?: unknown; arguments?: unknown };
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const args = raw as Record<string, unknown>;
+  const addresses: Record<string, string> = { put: "lar:///engine.record.puts", delete: "lar:///engine.record.removes", rename: "lar:///engine.record.renames" };
+  const verb = typeof name === "string" ? addresses[name] ?? (name === "act" && typeof args["address"] === "string" ? args["address"] : "") : "";
+  if (![...Object.values(addresses), "lar:///engine.msg.lands"].includes(verb)) return null;
+  const named = name === "act" ? args["args"] : args;
+  if (typeof named !== "object" || named === null || Array.isArray(named)) return null;
+  const { params: extra, ...fields } = named as Record<string, unknown>;
+  const merged = name === "act" ? named as Record<string, unknown> : { ...(typeof extra === "object" && extra !== null && !Array.isArray(extra) ? extra : {}), ...fields };
+  const normalized = Object.fromEntries(Object.entries(merged).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => [key.replaceAll("_", "-"), value]));
+  if (normalized["mu"] !== undefined) {
+    const mu = readMu(normalized["mu"]);
+    if (isMuFault(mu) || mu.tools.includes("_") || (verb === "lar:///engine.msg.lands" && mu.carry === "?0")) return null;
+  }
+  if (verb === "lar:///engine.msg.lands" && normalized["summoned"] === undefined && env["LARES_SUMMONED"]) normalized["summoned"] = env["LARES_SUMMONED"];
+  return { kind: "call", verb: "call", args: { verb, params: normalized, surface: "mcp" }, delivery: randomUUID() };
 }
 
 type Answer = { id?: unknown; result?: { content?: unknown[]; isError?: boolean } };
@@ -89,6 +115,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
   /** The tool calls the client asked and the seat has not answered yet, by id: what the pour weighs the answer against. */
   const calls = new Map<unknown, unknown>();
   let respawning = false;
+  let modern = false;
   let wait = 0, generation = 0, pending = 0, ended = false;
   let finish!: (code: number) => void;
   const done = new Promise<number>((resolve) => { finish = resolve; });
@@ -97,6 +124,20 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
   const write = (stream: NodeJS.WritableStream | null | undefined, frame: IrisFrame): void => {
     if (stream && (stream as { writable?: boolean }).writable !== false) stream.write(`${JSON.stringify(frame)}\n`);
   };
+  const response = (id: unknown, text: string): IrisFrame => ({ jsonrpc: "2.0", id, result: { ...(modern ? { resultType: "complete" } : {}), content: [{ type: "text", text }], isError: true } });
+  function restDark(id: unknown, params: unknown): IrisFrame | null {
+    const env = opts.env ?? process.env, intent = darkWrite(params, env);
+    if (intent === null) return null;
+    try {
+      const rested = enqueue(intent, { hand: "mcp", why: "vessel-dark", dir: outboxDir(env) });
+      return response(id, `vessel-dark: rests owed in the outbox at ${rested.path}; it pours when the vessel stands`);
+    } catch (error) {
+      return response(id, `outbox-refused: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  function pourResting(): void {
+    void pour(opts.outboxSend ?? liveSend, { dir: outboxDir(opts.env ?? process.env), env: opts.env ?? process.env }).catch(() => {});
+  }
 
   /** A child the seat stops gets the polite signal; its own `close` is the death the core hears, and no clock hastens it. */
   function stop(c: ChildProcess): void {
@@ -144,9 +185,17 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
       switch (effect.type) {
         case "to-client": {
           const id = (effect.frame as Answer).id;
-          const call = opts.pour !== undefined && calls.has(id) ? calls.get(id) : undefined;
+          const call = calls.get(id);
           calls.delete(id);
-          if (call === undefined) { write(opts.stdout, effect.frame); break; }
+          const result = (effect.frame as Answer).result;
+          const first = result?.content?.[0] as { text?: unknown } | undefined;
+          if (call !== undefined && result?.isError === true && typeof first?.text === "string" && /^Error executing tool [^:]+: (?:no lares daemon at |lares daemon not answering at )/.test(first.text)) {
+            write(opts.stdout, restDark(id, call) ?? response(id, HEARTH_SLEEPS));
+            break;
+          }
+          if (call !== undefined && result?.isError !== true && effect.frame["error"] === undefined) pourResting();
+          if (call === undefined || (effect.frame as Answer).result?.isError === true || effect.frame["error"] !== undefined) { write(opts.stdout, effect.frame); break; }
+          if (opts.pour === undefined) { write(opts.stdout, effect.frame); break; }
           // The pour asks the house: its answer rides beside the frame once it comes, and a pour that fails lays nothing.
           const frame = effect.frame;
           void Promise.resolve().then(() => opts.pour!(call)).catch(() => null).then((words) => write(opts.stdout, poured(frame, words)));
@@ -154,7 +203,10 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
         }
         case "to-child": write(child?.stdin, effect.frame); break;
         case "log": generation = effect.generation; pending = effect.pending; note(effect.event); break;
-        case "standing": wait = 0; break;
+        case "standing":
+          wait = 0;
+          pourResting();
+          break;
         case "kill": release(); break;
         case "spawn":
           if (ended || respawning) break;
@@ -176,6 +228,14 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
     if (ended) return;
     if (!parsed) { note("frame-unparsed"); return; }
     const asked = frame as { id?: unknown; method?: unknown; params?: unknown };
+    if (asked.method === "initialize") modern = false;
+    if (asked.method === "server/discover") modern = true;
+    const meta = (asked.params as { _meta?: Record<string, unknown> } | null)?._meta;
+    if (meta?.["io.modelcontextprotocol/protocolVersion"] === "2026-07-28") modern = true;
+    if (asked.method === "tools/call" && (typeof asked.id === "string" || (typeof asked.id === "number" && Number.isFinite(asked.id))) && seat.state() === "sleeps") {
+      const rested = restDark(asked.id, asked.params);
+      if (rested !== null) { write(opts.stdout, rested); return; }
+    }
     if (asked.method === "tools/call" && asked.id !== undefined) calls.set(asked.id, asked.params ?? null);
     feed({ type: "client-frame", frame });
   });
