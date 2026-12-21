@@ -177,3 +177,11 @@ test('CONTROL: a raise another keeper or a hand runs still replaces the standing
     assert.equal(started[0].env[PORCH_RAISING], undefined);
   } finally { await rm(house, { recursive: true, force: true }); }
 });
+test('the keeper hands each body its standing read; a door that answers none leaves the shore to decide', async t => {
+  const shore = await shoreWith(t, {lanai: {...wake, title:streamOf('lanai'), asked:'1'}});
+  let standing;
+  const launch = async (_ask, opts) => { standing = opts.standing; return {ok:true, pid:7, finished:Promise.resolve()}; };
+  await porchKeeper({shore, launch, standing: async () => { throw new Error('dark'); }, put: async () => {}, say: quiet}).reconcile();
+  await settle();
+  assert.equal((await standing()).title, streamOf('lanai'));
+});
