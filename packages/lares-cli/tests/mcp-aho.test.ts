@@ -154,6 +154,29 @@ describe("the aho's Node binding, over a fake child", () => {
     await until(() => sent.length === 2);
     expect(sent[1]!.intent).toMatchObject({ args: { verb: "lar:///engine.msg.lands", params: { to: stream, note: expect.stringContaining(id) } } });
   });
+  it("sends the outcome through the live house door after the dark write lands", async () => {
+    const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
+    const outbox = join(dir, "outbox"), calls: Record<string, unknown>[] = [];
+    const stream = "lar://forge/ha.ka.ba/shrine/spirit/owl/watch.house.waits";
+    seatHouseAsk(async (_verb, args, opts) => {
+      calls.push(args);
+      return { status: "done", requestId: opts!.requestId!, results: { summary: { ok: true, output: { decision: "put" } } } };
+    });
+    host = ahoHost({ argv: [process.execPath, CHILD, dir], stdin, stdout, stderr,
+      env: { ...process.env, LARES_OUTBOX: outbox, LARES_SUMMONED: `owl@${stream}` }, pacing: { firstMs: 5, capMs: 40 } });
+    const client = wire((line) => stdin.write(line), stdout);
+    await client.ask({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT });
+    client.send({ jsonrpc: "2.0", method: "notifications/initialized" });
+    await client.ask({ jsonrpc: "2.0", id: 2, method: "tools/list" });
+    writeFileSync(join(dir, "vessel-dark"), "");
+    await client.ask({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.dark.write", text: "kept" } } });
+    const id = listOutbox(outbox)[0]!.id;
+    rmSync(join(dir, "vessel-dark"));
+    await client.ask({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "echo", arguments: {} } });
+    await until(() => calls.length === 2 && listOutbox(outbox).length === 0);
+    expect(calls[0]).toMatchObject({ verb: "lar:///engine.record.puts" });
+    expect(calls[1]).toMatchObject({ verb: "lar:///engine.msg.lands", params: { to: stream, note: expect.stringContaining(id) } });
+  });
   it("rests a dark write and pours it once when the child stands", async () => {
     const stdin = new PassThrough(), stdout = new PassThrough(), stderr = new PassThrough();
     const outbox = join(dir, "outbox");
