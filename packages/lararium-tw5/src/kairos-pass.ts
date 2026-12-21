@@ -1,13 +1,16 @@
 /**
  * kairos-pass: THE MOMENT TIPS THE FAMILIAR (lar:///ha.ka.ba/memory/state/e-jing-cast, "Kairos and pranayama, agreed between both arms"),
  * one of kilo's ports, shared by both familiar arms. A moment lands one msg whose note begins `kairos:` in the touched familiar's
- * stream, and the seat's held watch wakes the session on it. Five moments tip it, none by a clock:
+ * stream, and the seat's held watch wakes the session on it. Six moments tip it, none by a clock:
  *   · a handback carrying something unproven: a msg record `listenable=handback` with a non-blank `unproven`;
  *   · a trunk turning red: a talos trunk-fault record (`$:/state/lares/talos/trunk-fault/<repo>`);
  *   · a readied head (a heard `ready=yes`) whose crest closed `refused` or `bounced` over it, or that N other landed crests passed
  *     over since the pass first saw it (`kairos-passed` on the pointer, 3 where it names none);
  *   · an operator answer: a record under `memory/ask/` at `column=answered`, `answered-by=operator`;
- *   · a kina or course page moving column (its first sight only baselines).
+ *   · a kina or course page moving column (its first sight only baselines);
+ *   · the trunk passing the house unraised: N develop heads landed (`kairos-unraised` on the pointer, 3 where it names none)
+ *     since the pass first saw the raised revision (Vulcan's house fact, else the raise's `raised <rev>` answer). A crest
+ *     carries no order, so the landings standing at that first sight only baseline. One tip per raised revision.
  * Two guards. ONE KAIROS PER MOMENT PER CAUSED-BY: a guard record rests while the moment's source stands and leaves with it, so a
  * red trunk tips once however many pushes read it. ROUTING: a moment names the paths it touches; the arm whose
  * `$:/state/lares/kairos/holds/<arm>` (`paths`, space-joined prefixes) holds them takes it, and both arms take it where nobody
@@ -17,6 +20,7 @@
 import { sha256HexSync } from "@lararium/mesh/crypto";
 import { KILO_POINTER, passesOf } from "./kilo-place.js";
 import { CREST, HEARD } from "./talos-pass.js";
+import { HOUSE_FACT, RAISE, sameRevision } from "./vulcan-pass.js";
 
 export const KAIROS_PASS = "kairos";
 export const KAIROS_FROM = "lar:///ha.ka.ba/lararium/kilo/kairos";
@@ -25,12 +29,14 @@ export const KAIROS_STATE = "$:/state/lares/kairos/";
 export const KAIROS_HOLDS = `${KAIROS_STATE}holds/`;
 export const KAIROS_TRUNK_FAULT = "$:/state/lares/talos/trunk-fault/";
 const SEEN = `${KAIROS_STATE}seen/`, GEN = `${KAIROS_STATE}gen/`, WAIT = `${KAIROS_STATE}wait/`, COLUMN = `${KAIROS_STATE}column/`;
+const UNRAISED = `${KAIROS_STATE}unraised`;
 const SPIRITS = "lar:///ha.ka.ba/shrine/spirit/";
 const ASKS = "lar:///ha.ka.ba/memory/ask/";
 /** The roots whose moving wakes the pass. */
-export const KAIROS_HEARS: readonly string[] = [KAIROS_TRUNK_FAULT, HEARD, CREST, ASKS, SPIRITS, "lar:///ha.ka.ba/kina/", "lar:///ha.ka.ba/course/"];
+export const KAIROS_HEARS: readonly string[] = [KAIROS_TRUNK_FAULT, HEARD, CREST, ASKS, SPIRITS, HOUSE_FACT, RAISE, "lar:///ha.ka.ba/kina/", "lar:///ha.ka.ba/course/"];
 const COLUMNED = ["lar:///ha.ka.ba/kina/", "lar:///ha.ka.ba/course/"];
 const PASSED_OVER = 3;
+const UNRAISED_PAST = 3;
 
 type Fields = Readonly<Record<string, string>>;
 export interface KairosWiki {
@@ -44,8 +50,28 @@ interface Moment { kind: string; cause: string; why: string; touches: string[] }
 const words = (s: string | undefined): string[] => (s ?? "").split(/\s+/).filter(Boolean);
 const hash = (s: string, n = 16): string => sha256HexSync(s).slice(0, n);
 
+/** The trunk passing the house's raised revision: the develop heads landed since the pass first saw it, never a time. */
+function unraisedOf(wiki: KairosWiki, landed: readonly Fields[], pastAt: number): Moment[] {
+  const house = wiki.get(HOUSE_FACT);
+  const revision = (house?.["revision"] ?? /^raised\s+(\S+)/.exec(wiki.get(RAISE)?.["answer"] ?? "")?.[1] ?? "").trim();
+  if (revision === "") return [];
+  const repo = house?.["repo"];
+  const heads = landed
+    .filter((f) => !repo || !f["repo"] || f["repo"] === repo)
+    .map((f) => f["landed"] ?? "")
+    .filter((sha) => sha !== "" && !sameRevision(sha, revision));
+  const was = wiki.get(UNRAISED);
+  const same = was?.["revision"] === revision;
+  const seen = same ? words(was["seen"]) : [...new Set(heads)];
+  // What passed accumulates, so a crest record leaving never walks the count back.
+  const past = [...new Set([...(same ? words(was["past"]) : []), ...heads.filter((sha) => !seen.includes(sha))])];
+  if (!same || past.join(" ") !== (was["past"] ?? "")) wiki.put({ title: UNRAISED, revision, seen: seen.join(" "), past: past.join(" ") });
+  if (past.length < pastAt) return [];
+  return [{ kind: "unraised", cause: revision, why: `${past.length} landings passed the house unraised; it last raised ${revision.slice(0, 10)}`, touches: [] }];
+}
+
 /** The moments this wiki's records stand in now. Writes only the baselines it must (a head's wait, a page's column). */
-function momentsOf(wiki: KairosWiki, passedAt: number): Moment[] {
+function momentsOf(wiki: KairosWiki, passedAt: number, unraisedAt: number): Moment[] {
   const out: Moment[] = [];
   for (const t of wiki.titles(SPIRITS)) {
     const f = wiki.get(t);
@@ -54,6 +80,7 @@ function momentsOf(wiki: KairosWiki, passedAt: number): Moment[] {
   for (const t of wiki.titles(KAIROS_TRUNK_FAULT)) out.push({ kind: "trunk", cause: t, why: `a trunk turned red (${t.slice(KAIROS_TRUNK_FAULT.length)})`, touches: [] });
   const crests = wiki.titles(CREST).map((t) => ({ title: t, f: wiki.get(t) ?? {} }));
   const landed = crests.filter((c) => c.f["breath"] === "landed");
+  out.push(...unraisedOf(wiki, landed.map((c) => c.f), unraisedAt));
   const headKeys = new Set<string>();
   for (const t of wiki.titles(HEARD)) {
     const h = wiki.get(t);
@@ -98,9 +125,12 @@ export function kairosPass(wiki: KairosWiki): void {
   const pointer = wiki.get(KILO_POINTER);
   const live = new Set<string>();
   const arms = [...new Set([pointer?.["kairos-forge"], pointer?.["kairos-grammar"]].map((a) => (a ?? "").trim()).filter(Boolean))];
-  const named = Number(pointer?.["kairos-passed"]);
+  const count = (field: string, dflt: number): number => {
+    const named = Number(pointer?.[field]);
+    return Number.isInteger(named) && named > 0 ? named : dflt;
+  };
   // A moment's guard leaves with its source; with no arm named the pass tips nothing, and any guard it laid leaves too.
-  const moments = arms.length === 0 ? [] : momentsOf(wiki, Number.isInteger(named) && named > 0 ? named : PASSED_OVER);
+  const moments = arms.length === 0 ? [] : momentsOf(wiki, count("kairos-passed", PASSED_OVER), count("kairos-unraised", UNRAISED_PAST));
   for (const m of moments) {
     const guard = `${SEEN}${hash(`${m.kind}\n${m.cause}`)}`;
     live.add(guard);

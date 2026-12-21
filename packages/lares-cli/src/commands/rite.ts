@@ -314,6 +314,15 @@ export async function syncCheckout(dir: string): Promise<SyncAnswer> {
       fetched += `${carried.join(", ")} already read as ${upstream} carries ${carried.length === 1 ? "it" : "them"}; `;
     }
   }
+  if (dirty && upstream !== null && ahead === 0 && behind > 0) {
+    // An edit on a file the fast-forward never touches rides through it untouched (git's own --ff-only rule), so it stops nothing.
+    const edited = ((await out(["diff", "--name-only", "HEAD"])) ?? "").split("\n").filter(Boolean);
+    const moved = new Set(((await out(["diff", "--name-only", "HEAD", "@{upstream}"])) ?? "").split("\n").filter(Boolean));
+    if (edited.length > 0 && edited.every((f) => !moved.has(f))) {
+      dirty = false;
+      fetched += `${edited.join(", ")} rest${edited.length === 1 ? "s" : ""} untouched by the fast-forward and keep${edited.length === 1 ? "s" : ""} ${edited.length === 1 ? "its" : "their"} edit; `;
+    }
+  }
   const plan = syncPlan({ branch, upstream, ahead, behind, dirty });
   if (plan.act !== "fast-forward") {
     if (plan.act !== "stand") return { ok: false, line: fetched + plan.line };
