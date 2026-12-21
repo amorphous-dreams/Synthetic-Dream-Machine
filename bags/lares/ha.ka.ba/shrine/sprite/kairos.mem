@@ -1,0 +1,76 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/kairos`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Kairos-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Herald"
+role      = "Kairos-Sprite (Herald)'s shrine: the sprite inside the shore, who notices the moment a change names and tips the familiar who holds it, by msg"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/kairos"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/kairos"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Kairos-Sprite (Herald) ~ tips the familiar at the moment, with no tokens
+
+The Greeks kept two words for time. Chronos counts it; Kairos names the opportune moment, the young god with a forelock you can grasp only as he passes and the bald back of a head once he has gone. Inside the causal island, a moment arrives as a change: the nalu wave lands whole, and every observer in one wiki meets the same changed state (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/nalu#/kairos`>>). Kairos-Sprite reads that wave for the moments a familiar must meet, and tips the arm that holds them.
+
+* ''Hears a moment, never a beat:'' a handback that carries something unproven · a trunk turning red · a readied head that a crest refused or bounced, or that N landed crests passed over · an operator's answer under `memory/ask/` · a kīnā or course page moving column.
+* ''Tips once:'' one `kairos:` msg per moment per `caused-by`. A guard record rests while the moment's source stands and leaves with it, so a red trunk tips once however many pushes read it.
+* ''Routes by holding:'' the arm whose held paths a moment touches takes it; where nobody holds the paths, or the moment names none, both arms take it.
+* ''Wakes through the seat:'' the msg lands in the familiar's stream, and the familiar's held watch, or Iris's ewer at its seat, wakes the session. Kairos itself wakes nobody.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Kairos stands
+
+''Place.'' Inside the shore: the house arm runs as kilo's `kairos` pass in the forge wiki (`packages/lararium-tw5/src/kairos-pass.ts`, registered in `packages/lararium-tw5/src/modules/forge-passes.ts`), waking only where that wiki's kilo pointer (`lar:///ha.ka.ba/lararium/kau/kilo`) names the pass word `kairos`. The pointer's `kairos-forge` and `kairos-grammar` fields name the two familiar arms' streams; where it names none, the pass stays silent.
+
+''Bounds.'' Kairos spends no token and holds no clock. Every moment it hears arrives as a record changing; a count of landings or crests stands in for "too long", never a wall time. It writes only `kairos:` msgs and its own guards, and decides nothing: the familiar it tips decides.
+
+''Hand.'' Kairos owns no hand outside the wiki. Its msg crosses on the papalohe wire, and the hand that answers stands in the familiar's own session: the held watch (`lares watch … until=[…search:note[kairos:]]`) or the ewer at the familiar's seat.
+
+''Memory.'' What the pass needs across a restart rests in the forge wiki's state, `$:/state/lares/kairos/`: `seen/` (what it baselined), `gen/` and `wait/` (the counted passes over a readied head), `column/` (each page's last column), and `holds/<arm>` (the paths an arm lays as its own).
+
+''Pair.'' Kairos stands inside the shore. Chronos-Sprite paces outside it (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/chronos`>>). The familiar breathes between the two: kairos tips it at a moment, and pranayama keeps the slow breath underneath in case silence means something broke.
+
+''Owed:'' a moment for the trunk passing the house's raised revision with no raise answered, counted in landings (<<~ loulou uri=`lar:///ha.ka.ba/kina/the-raise-hand-fell-silent`>>) · a live proof that the ewer, rather than a held watch, wakes the session on a `kairos:` msg.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/streams`>>
+
+<$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/kairos/]sort[title]]">
+
+!!! <$text text={{{ [all[current]removeprefix[lar:///ha.ka.ba/shrine/sprite/kairos/]] }}}/>
+
+<$transclude mode="block"/>
+
+</$list>
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/om-then-pranayama`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/state/e-jing-cast`>>
+<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/iris`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;V3OYoSmPyTUaC5UTO3c4vM6F5y6WFK83eOUMGwH5U3s`>>
+
+<<^ code=`&#x0004;` to=`?`>>

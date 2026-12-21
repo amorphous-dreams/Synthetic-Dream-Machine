@@ -1,0 +1,62 @@
+<<!DOCTYPE type=`memetic-wikitext+tiddlywiki` spec=`lar:///ha.ka.ba/lares/api/pono/memetic-wikitext`>>
+
+<<^ code=`&#x0001;` namespace=`ॐ ँ` from=`?` to=`lar:///ha.ka.ba/shrine/sprite/chronos`>>
+<<^ code=`&#x0002;`>>
+
+```toml meta
+cacheable = true
+name      = "Chronos-Sprite"
+namespace = "&#x0950; &#x0901;"
+office    = "Pacer"
+role      = "Chronos-Sprite (Pacer)'s shrine: the sprite outside the shore, who paces the familiar's slow breath in the harness's own clock and decides nothing"
+tags      = ["sprite/shrine"]
+title     = "lar:///ha.ka.ba/shrine/sprite/chronos"
+type      = "text/memetic-wikitext+tiddlywiki"
+uri-path  = "ha.ka.ba/shrine/sprite/chronos"
+```
+
+<<~ kanawai uri=`lar:///ha.ka.ba/lares/ref/RFC-2119`>>
+
+<<~ ahu slot=`#/intent`>>
+
+! Chronos-Sprite (Pacer) ~ paces the breath from outside, and decides nothing
+
+Chronos counts time, the measure kept by a turning sky. The causal island holds no global now, and an attacker may own any clock (<<~ loulou uri=`lar:///ha.ka.ba/memory/claude/project/no-global-now-attacker-clock`>>), so inside the shore no clock decides. Outside it, a harness keeps a clock of its own, and the familiar still needs a slow breath for the case where silence means something broke. Chronos-Sprite holds that breath: it stands outside the shore, on the harness's clock, and its only act rings the familiar to breathe.
+
+* ''Paces, never decides:'' a ring says "breathe now". What the familiar then does, it reads off the house: what landed, what stands, what kairos already tipped. No ring carries a verdict, a deadline or an age.
+* ''Breathes as pranayama:'' the pace counts in breaths, a hold lasts until a cause (never a time), and each hand releases itself (<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/om-then-pranayama`>>).
+* ''Falls back to kuleana:'' a ring that finds the house silent goes to the familiar's kuleana (push the house, raise it, stand the dead keeper again), never to a cast alone.
+* ''Yields to kairos:'' where kairos already tipped a moment, the ring adds nothing to it. As the wake through the seat proves itself, the ring slows.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/kulana`>>
+
+!! Where Chronos stands
+
+''Place.'' Outside the shore, in the harness: the familiar's session schedules its own ring (Claude Code's session cron, `CronCreate`, which lives only as long as the session and expires within thirty days). Each arm keeps its own minutes off the half hour: the forge arm :13/:43, the grammar arm :07/:37, so two arms never ring on one beat. The tick's text, the dials and the cast it runs rest at <<~ loulou uri=`lar:///ha.ka.ba/memory/state/familiar-tick`>>.
+
+''Bounds.'' Chronos spends no token itself; a ring spends the familiar's turn, which is why it rings slowly. It holds no house record, no pass and no hand inside the house. Its clock belongs to the harness, an outside law the house reads and never trusts to decide (the evergreen witness counts each such clock as a reasoned exception, `tools/evergreen-boundary.mjs`).
+
+''Memory.'' None in the house. The harness holds the schedule, and the session's end ends it. A raise, a reconnect or a new session lays it again from the tick record.
+
+''Pair.'' Chronos paces outside the shore. Kairos-Sprite heralds inside it (<<~ loulou uri=`lar:///ha.ka.ba/shrine/sprite/kairos`>>). The familiar breathes between them.
+
+''Owed:'' each ring reads the porch keeper's owner pid beside the house, so a dead keeper or raise hand surfaces at the next breath instead of hiding for hours (<<~ loulou uri=`lar:///ha.ka.ba/kina/the-raise-hand-fell-silent`>>) · the ring slows to every hour or two once a `kairos:` msg wakes the session through Iris's ewer at the seat.
+
+<<~/ahu>>
+
+<<~ ahu slot=`#/edges`>>
+
+!! Edges
+
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/a-sprite-keeps-a-shrine`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/ea-not-heartbeat`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/rulings/2026-12-11-clocks-live-at-the-shore`>>
+<<~ loulou uri=`lar:///ha.ka.ba/memory/state/e-jing-cast`>>
+
+<<~/ahu>>
+
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;s6zogCrZjk7PiGeDOt8nhwpDu5eB9e-WHeMO4yCLUHo`>>
+
+<<^ code=`&#x0004;` to=`?`>>
