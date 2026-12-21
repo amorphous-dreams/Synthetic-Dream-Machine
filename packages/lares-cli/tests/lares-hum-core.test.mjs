@@ -21,8 +21,8 @@ test("an exit the body never hummed lands its return on its own stream, keyed by
 });
 
 test("a compaction lands the harness's summary as the stream's carry, keyed by its instance; with no summary it still hums, naming the sealed one", () => {
-  const plan = humPlan({ compact_summary: "the ear hears siblings; open: the hum seat", session_id: "s-1" }, ENV, "PostCompact");
-  assert.deepEqual(plan, { end: "compaction", argv: ["spirit", "hum", PET, "end=compaction", "instance=s-1"], words: "the ear hears siblings; open: the hum seat" });
+  const plan = humPlan({ compact_summary: "the ewer pours siblings; open: the hum seat", session_id: "s-1" }, ENV, "PostCompact");
+  assert.deepEqual(plan, { end: "compaction", argv: ["spirit", "hum", PET, "end=compaction", "instance=s-1"], words: "the ewer pours siblings; open: the hum seat" });
   const bare = humPlan({ compact_summary: "  " }, ENV, "PostCompact");
   assert.equal(bare.end, "compaction");
   assert.match(bare.words, /^hum · compaction \(compaction\): the host handed no summary/);
@@ -70,7 +70,7 @@ test("no summons, or an event that ends nothing, hums nothing", () => {
   assert.match(exitWords({}, {}), /^hum · exit \(session end\)/);
 });
 
-test("the run: an exit reads the stream's fields and the ear's count, then runs the hum once; a returned stream runs nothing", () => {
+test("the run: an exit reads the stream's fields and the ewer's count, then runs the hum once; a returned stream runs nothing", () => {
   const ran = [];
   const deps = (stream) => ({ fields: () => stream, pending: () => 0, run: (argv) => ran.push(argv) });
   assert.ok(humSummoned({}, ENV, "SessionEnd", deps({ breath: "om" })));

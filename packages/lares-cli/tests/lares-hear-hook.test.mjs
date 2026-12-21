@@ -2,7 +2,7 @@
  * lares-hear-hook — THE BODY HEARS BETWEEN CALLS, EVERY HAND (lar:///ha.ka.ba/memory/rulings/spirit-streams-hold-parity):
  * one hook for PostToolUse, UserPromptSubmit and Stop, every host (Claude, Codex, Copilot) read off its stdin and answered in its
  * own shape. The hook asks the seat above it and hands what the seat answers; the hearing itself runs in the wiki
- * (`$:/lares/ear/hear`, lararium-tw5/tests/ear-hear.test.ts). The seat rides injected, so no CLI runs.
+ * (`$:/lares/ewer/pour`, lararium-tw5/tests/ewer-pour.test.ts). The seat rides injected, so no CLI runs.
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

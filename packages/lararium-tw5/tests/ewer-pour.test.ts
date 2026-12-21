@@ -1,17 +1,17 @@
 /**
- * THE EAR HEARS IN WIKITEXT (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): `$:/lares/ear/hear` runs as an action string in a
+ * THE EWER HEARS IN WIKITEXT (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): `$:/lares/ewer/pour` runs as an action string in a
  * booted TiddlyWiki 5.4.1, its marks one data tiddler in the wiki. Each run stands a fresh widget, as each door call does, so a
  * seat that restarts between two runs holds nothing the wiki does not.
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { beforeAll, describe, expect, test } from "vitest";
-import { EAR_ACT, EAR_MARKS } from "../src/tiddler-verbs.js";
+import { EWER_ACT, EWER_MARKS } from "../src/tiddler-verbs.js";
 
 const SHRINE = "lar:///ha.ka.ba/shrine/spirit/lamp";
 const STREAM = `${SHRINE}/ear.x`;
 const AHI = "lar:///ha.ka.ba/shrine/spirit/ahi";
-const MARKS = `${EAR_MARKS}lamp/ear.x/home`;
+const MARKS = `${EWER_MARKS}lamp/ear.x/home`;
 type Tw = { wiki: Wiki; fakeDocument: { createElement(tag: string): unknown } };
 type Wiki = {
   addTiddler(fields: Record<string, string>): void; deleteTiddler(title: string): void; getTiddler(title: string): { fields: Record<string, string> } | undefined;
@@ -24,7 +24,7 @@ beforeAll(() => {
   tw = createRequire(import.meta.url)("tiddlywiki").TiddlyWiki();
   (tw as unknown as { boot: { argv: string[]; boot(): void } }).boot.argv = ["--version"];
   (tw as unknown as { boot: { boot(): void } }).boot.boot();
-  const tid = readFileSync(new URL("../tiddlers/ear-hear.tid", import.meta.url), "utf8");
+  const tid = readFileSync(new URL("../tiddlers/ewer-pour.tid", import.meta.url), "utf8");
   const at = tid.indexOf("\n\n");
   const fields = Object.fromEntries(tid.slice(0, at).split("\n").map((l) => [l.slice(0, l.indexOf(":")), l.slice(l.indexOf(":") + 1).trim()]));
   tw.wiki.addTiddler({ ...fields, text: tid.slice(at + 2) });
@@ -38,16 +38,16 @@ function hear(said = ""): { heard: string | null; pending: number } {
   const before = tw.wiki.getTiddler(MARKS)?.fields;
   const widget = tw.wiki.makeWidget(tw.wiki.parseText("text/vnd.tiddlywiki", ""), { document: tw.fakeDocument });
   widget.render(tw.fakeDocument.createElement("div"), null);
-  widget.invokeActionString(tw.wiki.getTiddlerText(EAR_ACT), widget, undefined, {
-    "ear-pins": `[[${STREAM}]] [prefix[${SHRINE}/]] [[${SHRINE}#/intent]] [[${SHRINE}#/kulana]] [field:msg-to[${SHRINE}]]`,
-    "ear-marks": MARKS, "ear-shrine": SHRINE, "ear-bearing": "ear.x", "ear-self": `[[${STREAM}]]`, "ear-said": said,
+  widget.invokeActionString(tw.wiki.getTiddlerText(EWER_ACT), widget, undefined, {
+    "ewer-pins": `[[${STREAM}]] [prefix[${SHRINE}/]] [[${SHRINE}#/intent]] [[${SHRINE}#/kulana]] [field:msg-to[${SHRINE}]]`,
+    "ewer-marks": MARKS, "ewer-shrine": SHRINE, "ewer-bearing": "ear.x", "ewer-self": `[[${STREAM}]]`, "ewer-said": said,
   });
   const after = tw.wiki.getTiddler(MARKS)?.fields;
   if (after === undefined || after === before) return { heard: null, pending: 0 };
   return { heard: after["heard"] === "" ? null : after["heard"]!, pending: Number(after["pending"]) };
 }
 
-describe("the ear's act", () => {
+describe("the ewer's act", () => {
   test("the first hearing lays the marks silently; a quiet ask writes nothing", () => {
     add({ title: STREAM, text: "orders" });
     add({ title: `${SHRINE}#/intent`, text: "intent" });

@@ -45,7 +45,7 @@ export interface AhoHostOptions {
   readonly stderr: NodeJS.WritableStream;
   readonly env?: NodeJS.ProcessEnv;
   readonly pacing?: AhoPacing;
-  /** What the seat lays beside a tool call's answer (the ear's pour, `mcp-ear.ts`): the words, or null for none. */
+  /** What the seat lays beside a tool call's answer (the ewer's pour, `mcp-ewer.ts`): the words, or null for none. */
   readonly pour?: (call: unknown) => string | null | Promise<string | null>;
 }
 
@@ -195,14 +195,14 @@ export async function ahoMain(argv: readonly string[] | null): Promise<number> {
   if (argv !== null && argv.length === 0) { process.stderr.write(`${AHO_USAGE}\n`); return 2; }
   // A line that names no child takes the house's own surface, resolved again at each spawn (`mcp-aho-child.ts`).
   const child = argv ?? (await import("./mcp-aho-child.js")).resolveAhoChild;
-  // THE EAR STANDS BESIDE THE SEAT (`mcp-ear.ts`): a summoned body's one standing connection to its house; the frames never wait
+  // THE EWER STANDS BESIDE THE SEAT (`mcp-ewer.ts`): a summoned body's one standing connection to its house; the frames never wait
   // on it, and its pour beside each answer reads the same tideline the hearing hook asks (lar:///ha.ka.ba/memory/rulings/the-ear-marks-a-tideline).
-  let standing: Awaited<ReturnType<typeof import("./mcp-ear.js").standSeatEar>> = null;
-  const ear = import("./mcp-ear.js").then((m) => m.standSeatEar()).then((e) => (standing = e), () => null);
+  let standing: Awaited<ReturnType<typeof import("./mcp-ewer.js").standSeatEwer>> = null;
+  const ewer = import("./mcp-ewer.js").then((m) => m.standSeatEwer()).then((e) => (standing = e), () => null);
   const host = ahoHost({ argv: child, stdin: process.stdin, stdout: process.stdout, stderr: process.stderr, pour: (call) => standing?.pour(call) ?? null });
   for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.once(signal, () => host.close());
   const code = await host.done;
-  (await ear)?.close();
+  (await ewer)?.close();
   // The client's stream closed; stdin may still hold the loop open on a terminal.
   process.stdin.pause();
   return code;

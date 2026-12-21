@@ -1,8 +1,8 @@
 /*
- * lares-ear-seat — THE EAR ON THE SEAT (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext). Every body's standing seat (`lares mcp aho`)
+ * lares-ewer-seat — THE EWER ON THE SEAT (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext). Every body's standing seat (`lares mcp aho`)
  * listens on one local socket in the house's run dir, named for the body that spawned it (`seatPath`), so a summoned body, a
- * familiar and its arms all reach it. Each ask names its stream, and the seat FORWARDS it: one `ear-hear` door call per wiki the
- * stream's pins rest in (`hearingsOf`), each running the ear's act in that wiki's own engine, which moves the marks the wiki
+ * familiar and its arms all reach it. Each ask names its stream, and the seat FORWARDS it: one `ewer-pour` door call per wiki the
+ * stream's pins rest in (`hearingsOf`), each running the ewer's act in that wiki's own engine, which moves the marks the wiki
  * holds and renders what moved. The seat keeps no cursor, so a seat that restarts hears what landed while it stood down, once.
  * A Stop counts and moves nothing. No seat standing: the asker hears nothing, and no clock decides.
  */
@@ -12,8 +12,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { hearBlock, hearingsOf, summonedOf } from "./lares-hear-core.mjs";
 
-/** Where a body's seat listens: `<root>/run/ear/<digest>.sock`, one per body (its host and pid), short enough for a unix socket's path. */
-export const seatPath = (root, host, pid) => join(root, "run", "ear", `${createHash("sha256").update(`${host}:${pid}`).digest("hex").slice(0, 16)}.sock`);
+/** Where a body's seat listens: `<root>/run/ewer/<digest>.sock`, one per body (its host and pid), short enough for a unix socket's path. */
+export const seatPath = (root, host, pid) => join(root, "run", "ewer", `${createHash("sha256").update(`${host}:${pid}`).digest("hex").slice(0, 16)}.sock`);
 
 /** The pids above `pid`, nearest first, read off /proc: a hook's body (the process that spawned its seat) stands among them. */
 export function ancestorsOf(pid) {
@@ -26,12 +26,12 @@ export function ancestorsOf(pid) {
 }
 
 /**
- * One hearing, forwarded: `door({ recipe, key, params, count })` runs the ear's act in one wiki and answers `{ heard, pending }`
+ * One hearing, forwarded: `door({ recipe, key, params, count })` runs the ewer's act in one wiki and answers `{ heard, pending }`
  * (null where the house refused, which moves nothing there). Answers `{ block, pending }` across the wikis.
  */
 export async function hearOf(at, door, { event, said = "" }) {
   const count = event === "Stop";
-  const answers = await Promise.all(hearingsOf(at).map((h) => door({ ...h, params: { ...h.params, "ear-said": said }, count }).catch(() => null)));
+  const answers = await Promise.all(hearingsOf(at).map((h) => door({ ...h, params: { ...h.params, "ewer-said": said }, count }).catch(() => null)));
   const lines = [...new Set(answers.flatMap((a) => (typeof a?.heard === "string" ? a.heard.split(/\n(?! {4})/) : [])))];
   const pending = answers.reduce((n, a) => n + (Number(a?.pending) || 0), 0);
   return { block: count || lines.length === 0 ? null : hearBlock(at, lines), pending: count ? pending : lines.length };
@@ -86,7 +86,7 @@ export function standSeat(path, hear) {
   });
   let open = true;
   const close = () => { if (!open) return; open = false; server.close(); rmSync(path, { force: true }); };
-  // A socket that cannot stand leaves the seat earless, never fallen: every asker then hears that no seat stands.
+  // A socket that cannot stand leaves the seat ewerless, never fallen: every asker then hears that no seat stands.
   server.on("error", close);
   server.listen(path);
   return { ready: new Promise((resolve) => server.once("listening", resolve)), close };

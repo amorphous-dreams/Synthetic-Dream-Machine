@@ -4,7 +4,7 @@
  * the house's one hearing hook for Claude, Codex and Copilot alike, the host read off its stdin's shape and answered in its
  * own (`lares-host-core.mjs`), the event off the input (Copilot hands none, so its seat names it as the first argument).
  *
- *   PostToolUse       the body HEARS: it asks its seat (`lares-ear-seat.mjs`, the one standing connection the `lares mcp aho` of
+ *   PostToolUse       the body HEARS: it asks its seat (`lares-ewer-seat.mjs`, the one standing connection the `lares mcp aho` of
  *                     the body above it holds to the house), naming its stream, and hands what moved on its stream, its sibling
  *                     streams, its shrine's #/intent and #/kulana and its inbox as ONE block; nothing moved, nothing handed; the call's own
  *                     words keep its own ah from echoing back. Post, never Pre: Pre reads as a gate on every call.
@@ -19,7 +19,7 @@ import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs
 import { hostname } from "node:os";
 import { fileURLToPath } from "node:url";
 import { contextAnswer, eventOf, hostOf, noticeAnswer, sessionOf } from "./lares-host-core.mjs";
-import { askAbove } from "./lares-ear-seat.mjs";
+import { askAbove } from "./lares-ewer-seat.mjs";
 import { familiarMark, pendingLine, saidOf, summonedOf } from "./lares-hear-core.mjs";
 import { armTranscriptOf, briefOf, lateArmWake } from "./lares-arm-core.mjs";
 import { hookHouseRoot, surfaceText } from "./lares-house-root.mjs";
@@ -32,7 +32,7 @@ function seatAsk(at, ask) {
 }
 
 /** The one line a body hears where no seat stands above it. */
-export const unseatedLine = (at) => `Iris: no seat stands above this body for ${at.title} (\`lares mcp aho\` holds the ear); nothing heard.`;
+export const unseatedLine = (at) => `Iris: no seat stands above this body for ${at.title} (\`lares mcp aho\` holds the ewer); nothing heard.`;
 
 /** An arm's brief off its own transcript: the first user message, inside the transcript's head. */
 function armBriefOf(input) {
