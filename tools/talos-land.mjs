@@ -992,7 +992,7 @@ export async function pushedReadies(at, { git, mirror, held, records: recordsHan
     const setAside = asideWhyOf(record, rev);
     if (setAside) { out.push({ branch, rev, readied: false, why: setAside }); continue; }
     if (await held(branch)) { out.push({ branch, rev, readied: false, why: "a live body holds its bench; its end readies it" }); continue; }
-    if (record?.state === BENCH_READY && record.head === rev && record.tree) continue;
+    if (record?.state === BENCH_READY && record.head === rev && record.tree && record.build && record.staged) continue;
     const tree = (await git(["-C", mirror, "rev-parse", `${rev}^{tree}`])).trim();
     const touches = (await git(["-C", mirror, "diff", "--name-only", `${trunk}...${rev}`])).split("\n").filter(Boolean);
     tier ??= tierOfEra(await eraHand());

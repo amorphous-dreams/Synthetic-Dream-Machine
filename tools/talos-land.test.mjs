@@ -1064,10 +1064,17 @@ test("RED a pushed bench head with no body readies once; a head the trunk holds 
     assert.ok(!first.some((r) => r.branch === "bench/kai/trunk.took.it" && r.readied), "a head the trunk holds never readies");
     await pushedReadies(seatNow, ports());
     assert.equal(readied.length, 1, "a head already readied readies once");
+    const slot = facts[benchTitleOf(seatNow, "bench/ahi/host.pushes.alone")];
+    delete slot.build;
+    delete slot.staged;
+    await pushedReadies(seatNow, ports());
+    assert.equal(readied.length, 2, "an incomplete ready record at the same head gets repaired");
+    assert.equal(facts[slot.title].build, "landing");
+    assert.equal(facts[slot.title].staged, tree);
     const moved = await w.arm("bench/ahi/host.pushes.alone", { "README": "moved\n" });
     w.fetch();
     await pushedReadies(seatNow, ports("beta"));
-    assert.deepEqual([readied.length, readied[1][1].head, readied[1][1].tier], [2, moved, "whole"], "a moved head readies again, its tier read off the era");
+    assert.deepEqual([readied.length, readied[2][1].head, readied[2][1].tier], [3, moved, "whole"], "a moved head readies again, its tier read off the era");
   } finally { await rm(w.root, { recursive: true, force: true }); }
 });
 

@@ -139,6 +139,8 @@ import { optionalStringArg, stringArg } from "./handler-args.js";
 import { cutTrees, TREE_DEPTH_MAX, type ParseNode, type WidgetLike } from "./parse-tree-cut.js";
 import type { TW5Engine } from "./tw5-vm.js";
 import { wornOrigin, callHostNow } from "./verb-dispatcher.js";
+import { sourceOf } from "./kilo-place.js";
+import { isBenchSlot } from "@lararium/mesh/config-defaults";
 import { changeCountOf } from "./wiki-change-count.js";
 import { mentionsOf, movedWords, wikiTitle, type Mentions, type MovedTo } from "@lararium/mesh/wiki-title";
 import { CallRefusal, beneathReaderOf, evaluatorOf, type CallEvaluator, type EvaluatorWiki, callReaderOf, cureCall, floorReaderOf, type CallFloor, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
@@ -2281,6 +2283,18 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     const patch = patchArg(args["fields"]);
     if (patch["title"] !== undefined && patch["title"] !== title) throw new VerbRefusal("fields-malformed", "fields-malformed: a put never re-titles; `fields.title` must match args.title or stay absent.");
     const next: Record<string, string> = { ...(basis ?? before ?? {}), ...patch, title };
+    if (isBenchSlot(title) && patch["state"] === "ready") {
+      if (!patch["build"] && !patch["staged"] && next["tree"]) {
+        next["build"] = "landing";
+        next["staged"] = next["tree"];
+      } else if (!patch["build"] || !patch["staged"]) {
+        throw new VerbRefusal("bench-marks-required", "bench-marks-required: readying a bench names both build and staged, or a tree for a landing build. Nothing moved.");
+      }
+    }
+    // A new owing starts a fresh placement; the needs and all other fields still belong to the stream.
+    if (sourceOf(title) !== null && patch["breath"] === "owed" && ["hum", "refused", "cut"].includes(before?.["breath"] ?? "")) {
+      for (const name of ["place", "pid", "bench", "exit", "why", "refused", "doors-only", "log"]) delete next[name];
+    }
     if (typeof args["text"] === "string") next["text"] = args["text"];
     // WHO LEFT IT: a put another face left for this one names its sender in the house's writer field, `modifier`, an append included.
     if (typeof args["leftBy"] === "string" && args["leftBy"] !== "") next["modifier"] = args["leftBy"];
@@ -2294,6 +2308,9 @@ async function putThrough(opts: TiddlerVerbOptions, seat: PutSeat, title: string
     // A cut takes the slot's call out of this record's text, so the text omits what the cut names.
     if (cut.length > 0 && typeof next["text"] === "string") next["text"] = dropKaheaCalls(next["text"], new Set(cut));
     for (const name of unsetNames(args["unset"])) if (name !== "title") delete next[name];
+    if (isBenchSlot(title) && patch["state"] === "ready" && (!next["build"] || !next["staged"])) {
+      throw new VerbRefusal("bench-marks-required", "bench-marks-required: readying a bench keeps both build and staged. Nothing moved.");
+    }
     const add = listOf(args["tagsAdd"]);
     const remove = new Set(listOf(args["tagsRemove"]));
     let tags = listOf(next["tags"] ?? "");

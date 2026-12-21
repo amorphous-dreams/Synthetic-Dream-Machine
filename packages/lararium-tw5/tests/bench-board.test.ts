@@ -62,7 +62,10 @@ describe.skipIf(wikiSkip)(`RED the glass bench board sets a head aside and lifts
     expect(e.wiki.getTiddler(tw5)?.fields).toMatchObject({ state: "ready", why: "" });
     const after = clicks();
     expect(after.has(`data-lar-bench-kapae ${house}`), "a set-aside record renders no kapae").toBe(false);
-    after.get(`data-lar-bench-lift ${house}`)!();
-    expect(e.wiki.getTiddler(house)?.fields).toMatchObject({ state: "ready", why: "", by: "", head: "abcdef0123456789" });
+    const { build: _build, staged: _staged, ...incomplete } = e.wiki.getTiddler(house)!.fields;
+    e.wiki.deleteTiddler(house);
+    e.wiki.addTiddler(incomplete);
+    clicks().get(`data-lar-bench-lift ${house}`)!();
+    expect(e.wiki.getTiddler(house)?.fields).toMatchObject({ state: "ready", why: "", by: "", head: "abcdef0123456789", build: "landing", staged: "t" });
   });
 });
