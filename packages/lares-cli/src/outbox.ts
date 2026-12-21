@@ -47,7 +47,7 @@ import { flockOn } from "./kernel-lock.js";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =
-  | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number }
+  | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number; readonly delivery?: string }
   /** `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
   | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly summoned?: string };
 

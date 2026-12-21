@@ -93,6 +93,9 @@ import { courseTitleOf } from "@lararium/tw5/course-item";
 
 import { askLaunch, closeEdge, returnStreamOf, summonInstance, summonedStream, type Launch, type StreamLanding, type SummonCtx } from "./spirit-summon.js";
 import { emit, exitFor, refuseUsage } from "../render.js";
+import { readFileSync } from "node:fs";
+import { composeProject, runningVessel } from "../house-door.js";
+import { parseArgs } from "../parse-args.js";
 import { doorStillDark, waitForDoor, wakesSummonedStream, type DoorWaitResult } from "../door-wait.js";
 import { DaemonUnreachable } from "../verb-call.js";
 import { BURNED_WORD_PARAMS, stdinWasRead, stdinWords, useStdin } from "./spirit/words.js";
@@ -353,6 +356,26 @@ export async function cmdSpirit(args: ParsedArgs, seams: SpiritSeams = {}): Prom
       }
     }
   });
+}
+
+/**
+ * THE HOST'S `ah`/`hum` AGAINST A DARK HOUSE (no vessel container runs): the line and its stdin rest in the outbox (exit 6), or a
+ * named withdrawal burns its held line. Null where the vessel runs, or where nothing may touch disk (a burned param, a
+ * secret-shaped or missing word, no outbox named): the line then goes on to the shim, which answers it.
+ */
+export async function restDarkBreath(argv: readonly string[], composeFile: string): Promise<number | null> {
+  let project: string | null = null;
+  try { project = composeProject(readFileSync(composeFile, "utf8")); } catch { return null; }
+  if (project === null || runningVessel(project) !== null) return null;
+  const args = parseArgs(argv);
+  const verb = args.positional[0];
+  const withdrawn = (await import("./call.js")).withdrawHeld(args, args.options["act"], args.options["mu"], `spirit ${verb}`);
+  if (withdrawn !== null) return withdrawn;
+  if (BURNED_WORD_PARAMS.some((name) => args.options[name] !== undefined || args.flags[name] === true)) return null;
+  const words = process.stdin.isTTY ? "" : await stdinWords();
+  // A bare hum reads no words and rests whole; an ah and a closing hum carry words or nothing.
+  if (secretCount(words) > 0 || (words.trim() === "" && (verb === "ah" || closesStream(args, summonedStream(process.env))))) return null;
+  return await queueSpiritLine(args, argv, stdinWords, "no vessel runs");
 }
 
 /** The line a spirit breath rests as: its argv, the words it read, and the summons it ran under. */

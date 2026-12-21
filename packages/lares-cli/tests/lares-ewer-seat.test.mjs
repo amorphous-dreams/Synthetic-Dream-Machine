@@ -1,7 +1,7 @@
 /**
- * lares-ear-seat — THE EAR ON THE SEAT FORWARDS (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): the seat keeps no cursor; each
- * ask forwards one `ear-hear` per wiki the stream's pins rest in, and the marks rest in the wiki. The door rides injected: a fake
- * wiki whose marks outlive any seat, as `$:/state/lares/ear/…` does (the act itself runs in `lararium-tw5/tests/ear-hear.test.ts`).
+ * lares-ewer-seat — THE EWER ON THE SEAT FORWARDS (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): the seat keeps no cursor; each
+ * ask forwards one `ewer-pour` per wiki the stream's pins rest in, and the marks rest in the wiki. The door rides injected: a fake
+ * wiki whose marks outlive any seat, as `$:/state/lares/ewer/…` does (the act itself runs in `lararium-tw5/tests/ewer-pour.test.ts`).
  */
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { hearingsOf, summonedOf } from "../.claude-plugin/hooks/lares-hear-core.mjs";
-import { ancestorsOf, askAbove, askSeat, hearOf, seatPath, standSeat } from "../.claude-plugin/hooks/lares-ear-seat.mjs";
+import { ancestorsOf, askAbove, askSeat, hearOf, seatPath, standSeat } from "../.claude-plugin/hooks/lares-ewer-seat.mjs";
 
 const PET = "lamplighter";
 const ADDRESS = `lar://forge/ha.ka.ba/shrine/spirit/${PET}/ear.asks-the.seat`;
@@ -39,14 +39,14 @@ const ask = (path, asked) => askSeat(path, { stream: `${PET}@${ADDRESS}`, ...ask
 test("one hearing forwards one door call per wiki the pins rest in, each with its own marks", () => {
   const [realm, home] = hearingsOf(at);
   assert.deepEqual([realm.recipe, realm.key, home.recipe, home.key], ["forge", `${PET}/ear.asks-the.seat/forge`, null, `${PET}/ear.asks-the.seat/home`]);
-  assert.match(realm.params["ear-pins"], /\[\[lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/lamplighter\/ear\.asks-the\.seat\]\] \[prefix\[lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/lamplighter\/\]\]/);
-  assert.match(home.params["ear-pins"], /#\/intent\]\] .*#\/kulana\]\] .*\[field:msg-to\[lamplighter\]\]/);
-  assert.match(realm.params["ear-self"], /\[\[lar:\/\/forge\/ha\.ka\.ba\/shrine\/spirit\/lamplighter\/ear\.asks-the\.seat\]\]/);
+  assert.match(realm.params["ewer-pins"], /\[\[lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/lamplighter\/ear\.asks-the\.seat\]\] \[prefix\[lar:\/\/\/ha\.ka\.ba\/shrine\/spirit\/lamplighter\/\]\]/);
+  assert.match(home.params["ewer-pins"], /#\/intent\]\] .*#\/kulana\]\] .*\[field:msg-to\[lamplighter\]\]/);
+  assert.match(realm.params["ewer-self"], /\[\[lar:\/\/forge\/ha\.ka\.ba\/shrine\/spirit\/lamplighter\/ear\.asks-the\.seat\]\]/);
   assert.deepEqual(hearingsOf({ ...at, recipe: null }).map((h) => h.recipe), [null]);
 });
 
 test("the seat forwards: a move hands once across both wikis, a second ask hears nothing, Stop only counts", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ear-"));
+  const root = mkdtempSync(join(tmpdir(), "ewer-"));
   const path = seatPath(root, "host", 42);
   const h = house();
   const seat = standSeat(path, (a, asked) => hearOf(a, h.door, asked));
@@ -61,7 +61,7 @@ test("the seat forwards: a move hands once across both wikis, a second ask hears
     assert.match(block, /^Iris hears 2 moved on .*ear\.asks-the\.seat since your last call/);
     assert.match(block, /a hand's new word/);
     assert.match(block, /msg\/hear\/1 · a sibling asks/);
-    assert.equal(h.asked.at(-1).params["ear-said"], "ls", "the call's own words ride to the act");
+    assert.equal(h.asked.at(-1).params["ewer-said"], "ls", "the call's own words ride to the act");
     assert.deepEqual(await ask(path, { event: "PostToolUse" }), { block: null, pending: 0 });
     assert.deepEqual(await askSeat(path, { stream: "no stream", event: "PostToolUse" }), { block: null, pending: 0 }, "an ask naming no stream hears nothing");
   } finally {
@@ -72,7 +72,7 @@ test("the seat forwards: a move hands once across both wikis, a second ask hears
 });
 
 test("a seat restart between a msg landing and the next ask still hands that msg once, and the ask after hands nothing", async () => {
-  const root = mkdtempSync(join(tmpdir(), "ear-"));
+  const root = mkdtempSync(join(tmpdir(), "ewer-"));
   const path = seatPath(root, "host", 7);
   const h = house();
   const stand = () => standSeat(path, (a, asked) => hearOf(a, h.door, asked));
@@ -100,7 +100,7 @@ test("a wiki the house refuses hears nothing there and moves nothing; a hook fin
   const refusing = (hearing) => (hearing.recipe === null ? Promise.reject(new Error("refused")) : h.door(hearing));
   const { block } = await hearOf(at, refusing, { event: "PostToolUse" });
   assert.match(block, /· more$/, "the realm still hears");
-  const root = mkdtempSync(join(tmpdir(), "ear-"));
+  const root = mkdtempSync(join(tmpdir(), "ewer-"));
   const seat = standSeat(seatPath(root, "host", process.pid), (a, asked) => hearOf(a, h.door, asked));
   try {
     await seat.ready;
@@ -111,4 +111,22 @@ test("a wiki the house refuses hears nothing there and moves nothing; a hook fin
     seat.close();
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("the seat answers after a slow hearing: a client that half-closes its side still reads the answer the door gave", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ewer-slow-"));
+  try {
+    const path = join(dir, "seat.sock");
+    let release, arrive;
+    const answered = new Promise((r) => { release = r; });
+    const arrived = new Promise((r) => { arrive = r; });
+    const seat = standSeat(path, async () => { arrive(); await answered; return { block: "a slow word", pending: 1 }; });
+    await seat.ready;
+    const asked = askSeat(path, { event: "UserPromptSubmit", stream: `${PET}@${ADDRESS}` });
+    await arrived;
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+    release();
+    assert.deepEqual(await asked, { block: "a slow word", pending: 1 });
+    seat.close();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

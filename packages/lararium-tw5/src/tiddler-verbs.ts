@@ -104,6 +104,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
+import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
@@ -1171,8 +1172,8 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
       const names = namesArg(args["fields"]);
       const previous = new Set(entry.answeredTitles);
       const entered = band === "changed" ? entry.titles.filter((title) => !previous.has(title)) : [];
-      const render = Object.hasOwn(args, "render") ? (typeof args["render"] === "string" && args["render"] !== "" ? args["render"] : "$:/lares/templates/ear-arrival") : null;
-      const rendered = render === null ? undefined : entered.map((title) => lasting.view.renderText("text/plain", "text/vnd.tiddlywiki", '<$tiddler tiddler=<<ear-title>>><$transclude $tiddler=<<ear-template>> $mode="block"/></$tiddler>', { variables: { "ear-title": title, "ear-template": render } }));
+      const render = Object.hasOwn(args, "render") ? (typeof args["render"] === "string" && args["render"] !== "" ? args["render"] : "$:/lares/templates/ewer-arrival") : null;
+      const rendered = render === null ? undefined : entered.map((title) => lasting.view.renderText("text/plain", "text/vnd.tiddlywiki", '<$tiddler tiddler=<<ewer-title>>><$transclude $tiddler=<<ewer-template>> $mode="block"/></$tiddler>', { variables: { "ewer-title": title, "ewer-template": render } }));
       const entries = band === "changed" && names !== null ? entry.titles.filter((title) => !previous.has(title)).map((title) => {
         const record = entry.view.getTiddler(title);
         const held = record ? readRecord(record as EngineTiddler).fields : {};
@@ -1688,6 +1689,9 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       if (!held.includes(pinHex)) throw new VerbRefusal("pin-mismatch", `pin-mismatch: "${title}" holds ${held[0]} (its base), and the title pins ${pinHex}; read it unpinned (\`lares get title=${title}\`) for the record as it stands, or name the hash it holds. Nothing read.`);
     }
     const read = await recordRead(engine, fields, title, args, asked, opts.resolveByCid);
+    // A READ THAT ANSWERS "MOVED TO" LAYS ITS MARK (forwarder-pass.ts), only where the mark lacks: the quiet forwarders are the ones with none.
+    const mark = laidMark(title, fields, wiki.getTiddler(`${MARK_PREFIX}${title}`)?.fields as Record<string, string> | undefined);
+    if (mark !== null) wiki.addTiddler(new engine.Tiddler(mark));
     return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered }, title, read, bag, placeIn(title));
   };
 });
@@ -2908,28 +2912,28 @@ const carrierAct = (opts: TiddlerVerbOptions): VerbReactor => async (args, ctx) 
 };
 export const makeCarrierActReactor = everyWiki(CARRIER_ACT_VERB, true, carrierAct);
 
-/** The ear's act (`tiddlers/ear-hear.tid`) and the plane its marks rest in, one data tiddler per stream and wiki. */
-export const EAR_ACT = "$:/lares/ear/hear";
-export const EAR_MARKS = "$:/state/lares/ear/";
-const EAR_KEY = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*){0,3}$/;
+/** The ewer's act (`tiddlers/ewer-pour.tid`) and the plane its marks rest in, one data tiddler per stream and wiki. */
+export const EWER_ACT = "$:/lares/ewer/pour";
+export const EWER_MARKS = "$:/state/lares/ewer/";
+const EWER_KEY = /^[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*){0,3}$/;
 
 /**
- * THE EAR'S ONE DOOR (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): one hearing runs the ear's act live as a carrier's act,
- * its marks at `$:/state/lares/ear/<key>` and its pins, words and self as the act's variables. The act compares each pin's length
+ * THE EWER'S ONE DOOR (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): one hearing runs the ewer's act live as a carrier's act,
+ * its marks at `$:/state/lares/ewer/<key>` and its pins, words and self as the act's variables. The act compares each pin's length
  * and digest to its mark, moves the marks and renders what moved; the answer carries `heard` (null where nothing moved) and
  * `pending`. `count` (a Stop) runs it dry: the count alone, nothing moved. The marks rest in the wiki, so a seat that restarts
  * reads the same marks and hands what landed while it stood down, once.
  */
-export const makeEarHearReactor = everyWiki("ear-hear", true, (opts: TiddlerVerbOptions): VerbReactor => {
+export const makeEwerPourReactor = everyWiki("ewer-pour", true, (opts: TiddlerVerbOptions): VerbReactor => {
   const act = carrierAct(opts);
   return async (args, ctx) => {
     const key = stringArg(args, "key");
-    if (!EAR_KEY.test(key)) throw new VerbRefusal("ear-key-malformed", `ear-key-malformed: an ear's key reads lower-case words joined by \`/\`, four at most (got ${JSON.stringify(key.slice(0, 80))})`);
-    const marks = `${EAR_MARKS}${key}`;
+    if (!EWER_KEY.test(key)) throw new VerbRefusal("ewer-key-malformed", `ewer-key-malformed: a ewer's key reads lower-case words joined by \`/\`, four at most (got ${JSON.stringify(key.slice(0, 80))})`);
+    const marks = `${EWER_MARKS}${key}`;
     const raw = args["params"];
     const named = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
     const count = args["count"] === true || args["count"] === "true";
-    const done = await act({ ...(typeof args["recipe"] === "string" ? { recipe: args["recipe"] } : {}), act: EAR_ACT, params: { ...Object.fromEntries(Object.entries(named).filter(([k]) => k.startsWith("ear-"))), "ear-marks": marks }, answer: marks, ...(count ? { dry: "summary" } : {}) }, ctx);
+    const done = await act({ ...(typeof args["recipe"] === "string" ? { recipe: args["recipe"] } : {}), act: EWER_ACT, params: { ...Object.fromEntries(Object.entries(named).filter(([k]) => k.startsWith("ewer-"))), "ewer-marks": marks }, answer: marks, ...(count ? { dry: "summary" } : {}) }, ctx);
     const fields = count ? (done["writes"] as Array<{ title: string; fields: Record<string, string> | null }>).find((w) => w.title === marks)?.fields : done["answered"] as Record<string, string> | undefined;
     const heard = count || typeof fields?.["heard"] !== "string" || fields["heard"] === "" ? null : fields["heard"];
     return { key, marks, heard, pending: Number(fields?.["pending"] ?? 0) };

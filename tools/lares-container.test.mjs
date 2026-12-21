@@ -769,7 +769,7 @@ for (const [name, shim] of shims) {
 
   // NO VESSEL, NO SECOND CONTAINER (iris#/outbox, operator ruling 2026-12-18): the content rests on disk, so a dark house raises
   // no container to answer. A `get` answers from the projection at the host bridge; every other verb refuses on Iris's void band
-  // with the stand as its cure, since no outbox holds a write for the next light yet; and nothing runs beside the store.
+  // with the stand as its cure, the host bridge resting writes and breaths before the shim; and nothing runs beside the store.
   test(`${name}: RED with no vessel standing a verb refuses on band/void with the stand cure, and no container runs`, async () => {
     for (const argv of [["persona", "new", "0", "name=ci-face"], ["persona", "list"], ["oracle", "cast", "q=why"]]) {
       const r = await run(shim, argv, { env: MOUNTS });

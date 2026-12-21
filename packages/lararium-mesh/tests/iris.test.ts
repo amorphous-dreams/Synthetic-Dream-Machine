@@ -439,6 +439,19 @@ describe("a call belongs to the child that took it", () => {
 
 describe("2026 discovery", () => {
   const meta = { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "new-client", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {}, extra: "kept" };
+  test("a client that discovers and then falls back to initialize still reaches the modern child: each call carries the session's envelope", () => {
+    const s = iris();
+    s.step({ type: "start" });
+    s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: meta } } });
+    const discover = toChild(s.step({ type: "child-up" }))[0]!;
+    const answer = { resultType: "complete", supportedVersions: ["2026-07-28"], capabilities: { tools: { listChanged: true } } };
+    const opened = s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: discover["id"], result: answer } });
+    const list = toChild(opened).find(x => x["method"] === "tools/list")!;
+    s.step({ type: "child-frame", frame: { jsonrpc: "2.0", id: list["id"], result: { tools: [tool("a")] } } });
+    s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 2, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "old-road", version: "1" } } } });
+    const call = toChild(s.step({ type: "client-frame", frame: { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "a", arguments: {}, _meta: { progressToken: 7 } } } }))[0]!;
+    expect(call).toMatchObject({ method: "tools/call", params: { name: "a", _meta: { progressToken: 7, "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} } } });
+  });
   test("holds discovery for the first child, replays it after a fall, and preserves request metadata", () => {
     const s = iris();
     s.step({ type: "start" });

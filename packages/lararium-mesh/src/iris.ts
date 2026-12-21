@@ -69,7 +69,7 @@ export type IrisEffect =
 
 export interface Iris { step(event: IrisEvent): IrisEffect[]; state(): IrisState }
 
-export const HEARTH_SLEEPS = "hearth-sleeps: the vessel rests and this call never left the seat; re-try once it wakes";
+export const HEARTH_SLEEPS = "hearth-sleeps: the house raises; your writes rest owed. Carry on with work that needs no read; the ear hands you the standing message";
 /** The name a surface leads a tool answer with while the vessel stays locked: `vessel-locked: run lares wear`. */
 export const VESSEL_LOCKED = "vessel-locked";
 export const OUTCOME_UNKNOWN = "outcome-unknown: re-read before re-trying";
@@ -243,7 +243,16 @@ export function iris(): Iris {
     const rides = nextId++;
     owners.set(rides, { kind: "client", id, method });
     clientIds.set(key(id), rides);
-    send({ ...frame, id: rides });
+    send({ ...enveloped(frame), id: rides });
+  }
+
+  // A child serving the 2026 road reads its envelope off every request. A client that discovered and then fell back to
+  // `initialize` sends none, so the seat lends the session's own envelope and keeps every key the call already carried.
+  function enveloped(frame: IrisFrame): IrisFrame {
+    if (!childModern || frameObjectModern(frame["params"])) return frame;
+    const params = object(frame["params"]) ? frame["params"] : {};
+    const own = object(params["_meta"]) ? params["_meta"] : {};
+    return { ...frame, params: { ...params, _meta: { ...modernMeta(discoveryParams), ...own } } };
   }
 
   function fromChild(frame: unknown): void {

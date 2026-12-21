@@ -404,3 +404,25 @@ test("timer endings that choose count even beside a marked timer", () => {
   ]) assert.ok(hits(body).length, body);
   for (const body of ["log(result.timedOut);", "const label = 'AbortError';", "// clockless: P — pace.\nsetTimeout(tick, 10);"]) assert.equal(hits(body).length, 0, body);
 });
+
+test("clock comparison follows a captured injected reading", () => {
+  const body = "function choose(readers) { const reading = readers.now(); const copy = reading; return items.filter(item => item.end > copy); }";
+  assert.equal(scanText("a.ts", body).filter(f => f.rule === "clock-compare").length, 1);
+  assert.equal(scanText("a.ts", "function record(readers) { const reading = readers.now(); log(reading); }").filter(f => f.rule === "clock-compare").length, 0);
+});
+
+test("timer outcome chooses even when the timer carries a mark", () => {
+  const body = "// clockless: S — the timer bounds the call.\nsetTimeout(expire, 30);\nif (result.timedOut) abandon();";
+  assert.equal(scanText("a.ts", body).filter(f => f.rule === "clock-gives-up").length, 1);
+  assert.equal(scanText("a.ts", "const signal = AbortSignal.timeout(30); if (signal.aborted) abandon();").filter(f => f.rule === "clock-gives-up").length, 1);
+  assert.equal(scanText("a.ts", "if (signal.aborted) abandon();").filter(f => f.rule === "clock-gives-up").length, 0);
+  assert.equal(scanText("a.ts", "log(result.timedOut);").filter(f => f.rule === "clock-gives-up").length, 0);
+});
+
+test("field age follows wall time but leaves causal counters alone", () => {
+  const hits = body => scanText("a.ts", body).filter(f => f.rule === "clock-field-age");
+  assert.equal(hits("const stamp = Date.now(); const copy = stamp; const entry = { lastTouched: copy }; ").length, 1);
+  assert.equal(hits("const current = Date.now(); entry.idleFor = current - entry.lastTouched;").length, 1);
+  assert.equal(hits("function entry(now, state) { return { idleFor: now - state.lastTouched }; }").length, 0);
+  assert.equal(hits("entry.lastTouched = causalCounter();").length, 0);
+});

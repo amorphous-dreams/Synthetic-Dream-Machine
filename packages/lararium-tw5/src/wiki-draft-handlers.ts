@@ -1,4 +1,5 @@
-import type { AutomergeUrl } from "@lararium/mesh/automerge";
+import { hasHeads, type AutomergeUrl } from "@lararium/mesh/automerge";
+import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { plainEntries } from "@lararium/mesh/stored-value";
 import { requireKahuReach } from "@lararium/mesh/kahu-canon-reach";
 import type { ChangeOrigin, LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
@@ -67,19 +68,15 @@ export function makeDraftReactor(opts: DraftHandlerOptions): VerbReactor {
 
 /**
  * `prune-stale` surfaces candidate drafts for the operator's own residency-action-or-prune call; it
- * removes, demotes and acts on nothing. No clock decides here (the house's no-global-now law): the stale
- * list orders the drafts by their own last-update stamps, oldest first, and a cut enters only as
- * `before=<iso>`, which the PERSON names. A draft with no stamp leads the list. A draft stays when its
- * stamp reads at or after the person's cut; with no cut named, every draft rides the list for the person
- * to read in that order.
+ * removes, demotes and acts on nothing. A caller saves the returned heads, then supplies them on a later
+ * read: only drafts already present at those heads and untouched since then count as candidates.
  */
 export function makePruneStaleReactor(opts: PruneStaleOptions): VerbReactor {
   return async (args) => {
     const slug = stringArg(args, "slug");
     if (!slug) throw new Error("args.slug is required");
-    const before = stringArg(args, "before");
-    const cutMs = before ? Date.parse(before) : null;
-    if (before && !Number.isFinite(cutMs)) throw new Error("args.before must read as an ISO time");
+    if (stringArg(args, "before")) throw new Error("args.before no longer accepts timestamps; pass heads instead");
+    const base = stringArg(args, "heads").split(",").filter(Boolean);
 
     const draftBagId = wikiSlotUri(slug, "draft");
     // The draft doc through THE ONE resolver — the same doc the mounts and `lares put bag=<a wiki slot>` reach.
@@ -89,32 +86,17 @@ export function makePruneStaleReactor(opts: PruneStaleOptions): VerbReactor {
     await handle.whenReady();
     const docState = handle.doc();
 
-    const stale: Array<{ title: string; lastUpdate: string | null }> = [];
-    let scanned = 0;
-    for (const [title, rec] of plainEntries(docState?.tiddlers)) {
-      if (rec.meta?.deleted) continue;
-      scanned++;
-      const lastUpdate = (typeof rec.tiddler["synced-at"] === "string" ? rec.tiddler["synced-at"] : undefined)
-        ?? (typeof rec.tiddler["updated-at"] === "string" ? rec.tiddler["updated-at"] : undefined)
-        ?? null;
-      if (!lastUpdate) {
-        stale.push({ title, lastUpdate: null });
-        continue;
-      }
-      const ts = Date.parse(lastUpdate);
-      if (Number.isFinite(ts) && (cutMs === null || ts < cutMs)) stale.push({ title, lastUpdate });
-    }
-    // The stamps' own order: unstamped first, then oldest to newest.
-    stale.sort((x, y) => (x.lastUpdate === null ? -1 : y.lastUpdate === null ? 1 : Date.parse(x.lastUpdate) - Date.parse(y.lastUpdate)));
-
-    return {
-      slug,
-      draftBagId,
-      draftDocUrl: draft.url,
-      draftReach: draft.reach,
-      before: before || null,
-      scanned,
-      stale,
-    };
+    if (!docState) throw new Error("draft document unavailable");
+    if (base.length && !hasHeads(docState, base)) throw new Error("args.heads not found in draft document");
+    const store = new AutomergeDocStore(handle, draftBagId);
+    try {
+      const heads = store.headsNow();
+      const entries = plainEntries(docState.tiddlers).filter(([, rec]) => !rec.meta?.deleted);
+      const stale = base.length ? entries.filter(([title]) => {
+        const prior = store.getAt(title, base);
+        return prior && !prior.meta?.deleted && store.editedSince(title, base) === null;
+      }).map(([title]) => ({ title })).sort((a, b) => a.title.localeCompare(b.title)) : [];
+      return { slug, draftBagId, draftDocUrl: draft.url, draftReach: draft.reach, heads, scanned: entries.length, stale };
+    } finally { store.dispose(); }
   };
 }
