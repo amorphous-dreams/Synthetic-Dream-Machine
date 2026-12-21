@@ -9,6 +9,7 @@
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { realmWorkingLayerDocUrl } from "@lararium/mesh/deterministic-doc";
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
+import { privateCabalRealmId } from "@lararium/mesh/working-layer";
 
 export interface VisitedWorkingLayerPorts<S> {
   readonly handleIndex: number;
@@ -37,4 +38,13 @@ export async function openVisitedWorkingLayer<S>(p: VisitedWorkingLayerPorts<S>)
   catch (cause) { throw unreached(p.handleIndex, p.slug, `the vessel's map could not be read (${cause instanceof Error ? cause.message : String(cause)})`); }
   if (!mapped) throw unreached(p.handleIndex, p.slug, `the vessel's map names no document for h${p.handleIndex}'s working layer of ${p.slug} (stand the wiki once, and the map names it)`);
   return p.open(url);
+}
+
+/** The sibling's own derived cabal of one for `slug`, where the vessel's map names its working layer's document: the realm it founded, else null. */
+export async function ownCabalMapped(restsAtVessel: VisitedWorkingLayerPorts<unknown>["restsAtVessel"], handleIndex: number, group: string, slug: string): Promise<string | null> {
+  if (!restsAtVessel) return null;
+  const realmId = privateCabalRealmId(group, slug);
+  const id = documentIdOfUrl(realmWorkingLayerDocUrl(realmId, slug));
+  try { return id !== null && (await restsAtVessel(id)) ? realmId : null; }
+  catch (cause) { throw unreached(handleIndex, slug, `the vessel's map could not be read (${cause instanceof Error ? cause.message : String(cause)})`); }
 }

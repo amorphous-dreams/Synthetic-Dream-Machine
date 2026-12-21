@@ -11,7 +11,7 @@
  *   V1  the get answers B's meme/tiddler by address
  *   V2  the documents A's vessel holds keep the same heads across the visit, and A's own wiki still misses the title: nothing copied
  *   V3  once B locks, the same get refuses by the lock's own name (`face-not-open`), where before it answered
- *   V4  the get answers B's meme/tiddler in a named wiki by address, through the vessel's map (owed: reads as failing today)
+ *   V4  the get answers B's meme/tiddler in a named wiki by address, through the vessel's map
  *
  * Each case reads the one walk.
  *
@@ -114,7 +114,9 @@ beforeAll(async () => {
       walk["v4"] = await askAs(v, A, "tiddler-get", { title: NAMED_ADDRESS });
       const after = read();
       const arrived = [...after.keys()].filter((id) => !before.has(id));
-      heads = { held: before.size, moved: [...after].filter(([id, h]) => before.has(id) && before.get(id) !== h).map(([id]) => id), arrived, arrivedOfB: arrived.filter((id) => bDocs.has(id)) };
+      // A blank document a visit reads past (B's catalog floor at its derived address) holds no record: nothing copied.
+      const blank = (id: string): boolean => Object.keys((v.repo.handles[id]?.doc() as { tiddlers?: object } | undefined)?.tiddlers ?? {}).length === 0;
+      heads = { held: before.size, moved: [...after].filter(([id, h]) => before.has(id) && before.get(id) !== h).map(([id]) => id), arrived, arrivedOfB: arrived.filter((id) => bDocs.has(id) || blank(id)) };
       walk["aOwnAfter"] = await askAs(v, A, "tiddler-get", { title: PATH });
       // B LOCKS: its custody key leaves, and the vessel drops its light as the keeper's close drops it.
       lockFaceCustody(idbName, b);
@@ -144,13 +146,11 @@ describe("two lit faces in one Chromium vessel: a visit by address", () => {
   test("V2: the documents A's vessel holds keep their heads across the visit, and A's own wiki still misses the title", () => {
     expect(heads?.moved, "no document's heads moved").toEqual([]);
     // A document the visit opens arrives in the vessel's Repo: B's own, which B's wear held already, never a new one.
-    expect(heads?.arrived, "every document that arrived is one B's own wear held").toEqual(heads?.arrivedOfB);
+    expect(heads?.arrived, "every document that arrived is one B's own wear held, or blank").toEqual(heads?.arrivedOfB);
     expect(misses(walk["aOwnAfter"]), `nothing copied into A's own wiki: ${said(walk["aOwnAfter"])}`).toBe(true);
   });
 
-  // OWED: B's put lands in the wiki's working layer, yet A's island reads no realm seat for B there, so the visit refuses
-  // `cross-face-wiki-unseated` before it asks the vessel's map. This case reads as failing until the seat crosses; then drop `.fails`.
-  test.fails("V4: the get answers B's meme/tiddler in a named wiki by address", () => {
+  test("V4: the get answers B's meme/tiddler in a named wiki by address", () => {
     expect(said(walk["bPutNamed"]), "B's put into its named wiki lands").not.toMatch(/^refused|^never/);
     expect(carries(walk["v4"]), `the visit to B's named wiki answers: ${said(walk["v4"])}`).toBe(true);
   });
