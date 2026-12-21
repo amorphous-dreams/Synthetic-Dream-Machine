@@ -41,6 +41,22 @@ Iris-Sprite holds the MCP seat's Lar (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth.'' Iris carries the gods' words and never speaks as their author.
+
+''Class it predicts.'' A pour that rewrites what it carries, or hands nothing and lets the silence read as "nothing moved" while the ewer stands deaf.
+
+''Guard:''
+* `packages/lararium-tw5/tests/ewer-pour.test.ts` ~ a msg pours its whole words with its cause, each move once.
+* `packages/lares-cli/tests/lares-hear-hook.test.mjs` ~ where no seat answers, the hook says so in one line.
+
+''Owed:'' where a seat stands and the house refuses or stands dark, `hearOf` (`packages/lares-cli/.claude-plugin/hooks/lares-ewer-seat.mjs`) answers no block and no pending count, so the hook stays silent: a deaf ewer reads like a quiet one, and no test reddens.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/streams`>>
 
 <$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/iris/]sort[title]]">
@@ -219,6 +235,6 @@ Iris-Sprite stands as a Spirit the way every Spirit stands (<<~ loulou uri=`lar:
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;WnW373XYKJ971-nrR-4NYboVWzTPKGFVq1ApHhr1zhc`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nf0FVrEn6XKQOSm5Z4LWEA4pRvpHaL2DvMgLK0H48Jc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -51,6 +51,21 @@ Pūlama tends the hearth's fire: the herm's other sprite, acting pono alongside 
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth (proposed).'' The Vestal swears to keep the fire within the sanctuary. She breaks the vow when the sacred thing leaves her keeping, or when the flame changes state and she fails to see it.
+
+''Class it predicts.'' Custody bytes cross into a wiki, where replication carries them past any recall; or a record shows a key's state other than the keeper holds it.
+
+''Guard:''
+* `packages/lararium-tw5/tests/pulama-pass.test.ts` ~ the lei board crosses in house terms (no cid, head or signature), and a view burns when its lei unstrings, spends or leaves the board.
+
+''Owed:'' a key's lit or closed state crosses to no record, so no test reads a key left lit · a raise clears the views until the next lei act, and no test asks whether the empty board reads as unread rather than as no lei lent.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/streams`>>
 
 <$list filter="[prefix[$:/state/lares/pulama/lei/]sort[title]]" emptyMessage="No lei stands lent.">
@@ -81,6 +96,6 @@ Pūlama tends the hearth's fire: the herm's other sprite, acting pono alongside 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ypqaSraS4kFyV5eD9iJlYFu55OCwTlsOpk4I42SH6x8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;dK-Tgq8BXIE7bGBlye3MLwTstVyOEjxnfPuSj2lPsOA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

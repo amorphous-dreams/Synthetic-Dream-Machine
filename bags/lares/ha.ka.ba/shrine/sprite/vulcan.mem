@@ -59,6 +59,22 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth.'' Thrown from Olympus, Vulcan lands lamed and keeps forging.
+
+''Class it predicts.'' A hand that falls during its own work goes on half-standing: the keeper dies, and the record it last wrote still reads answered.
+
+''Guard:''
+* `tools/porch-keeper.test.mjs` ~ a rejected raise reconcile lands on the raise record; a stand whose keeper dies before claiming reads dark and names the dead one.
+* `packages/lararium-tw5/tests/vulcan-pass.test.ts` ~ an answer naming another revision than the proposal asked reads unanswered, and the pass asks again.
+
+''Owed:'' a keeper that dies after it claims leaves the raise record reading its last answer; no witness reads that record against the keeper's life.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/raise`>>
 
 !! The raise ~ a landed head raises with no hand typing kūkulu
@@ -106,6 +122,6 @@ The forge-master makes: benches, mirrors, worktrees, disk. What the spirits make
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TKJcQvWwUda7IfqNE5JFVtjnDdKRHcY1-42b6buwH2M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;7b_3TpvIrTtbItsPpaz0bxXXdMQ7g-5N2eFS4Nx_JG4`>>
 
 <<^ code=`&#x0004;` to=`?`>>
