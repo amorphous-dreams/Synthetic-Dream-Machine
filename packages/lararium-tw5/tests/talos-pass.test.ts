@@ -364,6 +364,26 @@ describe("the crest road: the talos pass writes each ready crest as one msg, and
     gates.dispose();
   });
 
+  it("a hand fault frees both heads and reoffers the same crest without a push", async () => {
+    const { held, wiki } = mapWiki();
+    const crests = crestDoors(wiki);
+    const verdicts: string[] = [];
+    const gates = new GitNalu({ forge: "node", repo: "r", branch: "develop", doors: { offer: (v) => crests.offer(v), raise: async () => {}, verdict: (v) => { verdicts.push(v.kind); } }, yieldPort: () => new Promise((r) => setTimeout(r, 0)) });
+    gates.ingest([{ title: "e1", owner: "ahi", about: "bench/ahi/a.b.c@abc1234" }, { title: "e2", owner: "kai", about: "bench/kai/d.e.f@def5678" }]);
+    await settle(() => wiki.titles(CREST).length > 0);
+    const [title] = wiki.titles(CREST);
+    const firstAsk = held.get(title!)!["asked"];
+    held.set(title!, { ...held.get(title!)!, breath: "fault", why: "git exit 128" });
+    crests.hear([title!]);
+    await settle(() => held.get(title!)?.["breath"] === "ask");
+    expect(held.get(title!)!["breath"]).toBe("ask");
+    expect(held.get(title!)!["asked"]).not.toBe(firstAsk);
+    expect(held.get(title!)!["caused-by"]).toBe("bench/ahi/a.b.c@abc1234 bench/kai/d.e.f@def5678");
+    expect(verdicts).toEqual([]);
+    expect(gates.stats()).toMatchObject({ live: 2, held: 0, bounced: 0, landed: 0 });
+    gates.dispose();
+  });
+
   it("RED a head withdrawn while its crest leaves stays out: only the heads still ready gather again", async () => {
     const { held, wiki } = mapWiki();
     const crests = crestDoors(wiki);

@@ -75,6 +75,7 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
   if (outcome === "landed" && contained) return `[${at}] Talos: landed ${about}: contained, ${trunk}@${landed} already holds its every commit.`;
   if (outcome === "landed") return `[${at}] Talos: landed ${about} on ${trunk} as ${landed}${ran}.`;
   if (outcome === "held") return `[${at}] Talos: held ${about}: ${why}${ran}. The familiar's host seat runs the host gate and lands it.`;
+  if (outcome === "fault") return `[${at}] Talos: fault ${about}: ${why}.`;
   if (outcome === "ask") return `[${at}] Talos: waits ${about}: ${why}${ran}.`;
   return `[${at}] Talos: refused ${about}: ${why}${ran}. Cure it on your bench, push, and ask again.`;
 }
@@ -85,7 +86,7 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
  */
 export function waitsForRoom(verdict) {
   if (verdict.outcome !== "refused" || !/\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i.test(verdict.why ?? "")) return verdict;
-  return { outcome: "ask", why: `the forge had no room for a new process, so the crest asks again: ${verdict.why}` };
+  return { outcome: "fault", why: `the forge had no room for a new process, so the crest asks again: ${verdict.why}` };
 }
 
 const roomError = (error) => /\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i.test([error?.code, error?.message, error?.stderr, error?.stdout].filter(Boolean).join("\n"));
@@ -486,13 +487,13 @@ export const trunkFactOf = (landed, trunk, seat) => ({ head: String(landed), bra
 
 /**
  * THE ANSWER LANDS ON EVERY EXIT: a walk that throws anywhere (a trunk read, the mirror's refresh, the bench's cut, before or
- * after its own guards) answers `refused` on the crest with the throw's words, so no crest keeps breathing `ask` past its walk.
+ * after its own guards) answers `fault` on the crest with the throw's words, so its heads can gather again.
  * A put that itself refuses throws on: the door that carries the answer broke, and the keeper owes it.
  */
 export async function land(open, hands) {
   try { return await walkCrest(open, hands); }
   catch (error) {
-    const verdict = waitsForRoom({ outcome: "refused", why: `talos-hand-broken: ${lastLine(error)}` });
+    const verdict = { outcome: "fault", why: `talos-hand-broken: ${lastLine(error)}` };
     await hands.put(open.title, landFields(verdict));
     return verdict;
   }
@@ -528,7 +529,7 @@ async function walkCrest(open, hands) {
     // finds the fact standing: the hearing folds each arm's stream with its verdict line in it (`hearTrunk`). A contained crest
     // moved nothing.
     if (verdict.outcome === "landed" && !verdict.contained && verdict.landed) await put(trunkFactTitle(at), trunkFactOf(verdict.landed, trunk, at)).catch(() => {});
-    if (heads.length === 1 || verdict.outcome !== "refused") {
+    if (verdict.outcome !== "fault" && (heads.length === 1 || verdict.outcome !== "refused")) {
       for (const h of heads) {
         const stream = streamOf(h.branch);
         if (stream) await append(stream, `\n${verdictLine({ at: hhmm(now()), about: `${h.branch}@${h.sha}`, trunk, ...verdict })}\n`).catch(() => {});
@@ -562,13 +563,14 @@ async function walkCrest(open, hands) {
     let brought = 0;
     for (const h of heads) {
       try { await git(["-C", bench, "cat-file", "-e", `${h.sha}^{commit}`]); }
-      catch (error) { throwIfNoRoom(error); return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
-      try { await git(["-C", bench, "merge-base", "--is-ancestor", h.sha, "HEAD"]); continue; } catch (error) { throwIfNoRoom(error); /* the head brings work */ }
+      catch (error) { throwIfNoRoom(error); if (error?.code === 128 && !/not a valid object|bad object/i.test(String(error.stderr ?? error.message))) throw error; return await answerBoth({ outcome: "refused", red: [h.branch], why: `${h.sha} stands nowhere on origin/${h.branch}; push it first` }); }
+      try { await git(["-C", bench, "merge-base", "--is-ancestor", h.sha, "HEAD"]); continue; } catch (error) { throwIfNoRoom(error); if (error?.code === 128) throw error; /* the head brings work */ }
       try { await git(["-C", bench, "-c", `merge.mem-seal.driver=${memSealDriverOf(shore)}`, "merge", "--no-ff", "--no-edit", "-m", mergeMessage(h.branch, trunk), h.sha]); }
       catch (error) {
-        if (waitsForRoom({ outcome: "refused", why: lastLine(error) }).outcome === "ask") return await answerBoth({ outcome: "refused", why: lastLine(error) });
+        if (waitsForRoom({ outcome: "refused", why: lastLine(error) }).outcome === "fault") return await answerBoth({ outcome: "refused", why: lastLine(error) });
         const conflicted = (await git(["-C", bench, "diff", "--name-only", "--diff-filter=U"]).catch((e) => { throwIfNoRoom(e); return ""; })).split("\n").filter(Boolean);
-        if (conflicted.length && genesisOnly(conflicted)) {
+        if (!conflicted.length) throw error;
+        if (genesisOnly(conflicted)) {
           // GENESIS TAKES A SIDE, THEN THE BAKE RE-CUTS IT: genesis follows the tree (a build write), so the trunk's whole genesis
           // stands for the merge and the bake below re-cuts it from the merged tree.
           await git(["-C", bench, "rm", "-r", "-q", "-f", "--", GENESIS]);
@@ -625,16 +627,14 @@ async function walkCrest(open, hands) {
     try { await git(["-C", bench, "push", "origin", `HEAD:refs/heads/${trunk}`]); }
     catch (error) {
       throwIfNoRoom(error);
-      // The gates retry a moved target on the head's own ref, so the line names the move in their words.
-      const now = (await git(["-C", mirror, "ls-remote", "origin", `refs/heads/${trunk}`]).catch(() => "")).split(/\s+/)[0] || "unknown";
-      return await answerBoth({ outcome: "refused", why: `${trunk} moved from ${base.slice(0, 10)} to ${now.slice(0, 10)} under the gate (${lastLine(error)})`, gates });
+      return await answerBoth({ outcome: "fault", why: `push to ${trunk} failed: ${lastLine(error)}`, gates });
     }
     const pushed = (await git(["-C", bench, "rev-parse", "HEAD"])).trim();
     // THE LANDING SHEDS ITS BRANCH: each head the push carried leaves origin where the pushed trunk holds it (`shedLanded`).
     const shed = await shedOf(heads, pushed);
     return await answerBoth({ outcome: "landed", landed: pushed.slice(0, 10), gates, shed });
   } catch (error) {
-    return answerBoth({ outcome: "refused", why: `talos-hand-broken: ${lastLine(error)}`, gates });
+    return answerBoth({ outcome: "fault", why: `talos-hand-broken: ${lastLine(error)}`, gates });
   } finally {
     await git(["-C", mirror, "worktree", "remove", "--force", bench]).catch(() => {});
     await rm(bench, { recursive: true, force: true }).catch(() => {});
@@ -788,6 +788,7 @@ export function walkLine(open, verdict) {
   const about = verdict?.walked || (open?.ask?.heads ?? []).map((h) => `${h.branch}@${h.sha}`).join(" ") || "no head";
   const why = verdict?.why ? `: ${String(verdict.why).replace(/\s+/g, " ")}` : "";
   const outcome = verdict?.outcome ?? "refused";
+  if (outcome === "fault") return `${open.title}: fault ${about}${why}`;
   if (outcome === "ask") return `${open.title}: CI read deferred${why}`;
   if (outcome === "landed" && verdict.contained) return `${open.title}: contained ${about} at ${verdict.landed}`;
   if (outcome === "landed") return `${open.title}: landed ${about} as ${verdict.landed ?? "an unnamed head"}`;
