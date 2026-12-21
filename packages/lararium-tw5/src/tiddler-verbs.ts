@@ -104,6 +104,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tiddler-verbs
  */
 
+import { laidMark, MARK_PREFIX } from "./forwarder-pass.js";
 import { NoWorkingLayerRefusal, type CompositeStore } from "@lararium/mesh/composite-store";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { assertStorableTitle, wikiCardOf } from "@lararium/mesh/lar-uris";
@@ -1688,6 +1689,9 @@ export const makeTiddlerGetReactor = everyWiki("tiddler-get", false, (opts: Tidd
       if (!held.includes(pinHex)) throw new VerbRefusal("pin-mismatch", `pin-mismatch: "${title}" holds ${held[0]} (its base), and the title pins ${pinHex}; read it unpinned (\`lares get title=${title}\`) for the record as it stands, or name the hash it holds. Nothing read.`);
     }
     const read = await recordRead(engine, fields, title, args, asked, opts.resolveByCid);
+    // A READ THAT ANSWERS "MOVED TO" LAYS ITS MARK (forwarder-pass.ts), only where the mark lacks: the quiet forwarders are the ones with none.
+    const mark = laidMark(title, fields, wiki.getTiddler(`${MARK_PREFIX}${title}`)?.fields as Record<string, string> | undefined);
+    if (mark !== null) wiki.addTiddler(new engine.Tiddler(mark));
     return recordAnswer({ recipe: anchor.recipe, layer: bag, heads: opts.composite.storeForBag(bag ?? "")?.headsNow?.() ?? null, answered }, title, read, bag, placeIn(title));
   };
 });
