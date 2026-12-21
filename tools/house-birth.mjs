@@ -64,7 +64,8 @@ function markedAttempt(cmd, args, opts, inspect) {
     let bytes = 0, closed = false, retry = false, stopping = false, stopChecks = 0, spawnError;
     const limit = opts.maxBuffer ?? 1024 * 1024;
     for (const [stream, into] of [[child.stdout, out], [child.stderr, err]]) stream.on('data', chunk => { bytes += chunk.length; if (bytes <= limit) into.push(chunk); });
-    child.stdin.on('error', () => {}); child.stdin.end();
+    // A write's words pour on stdin (the hum door reads them there); a write without words reads end-of-file at once.
+    child.stdin.on('error', () => {}); child.stdin.end(opts.input ?? '');
     child.on('error', error => { spawnError = error; });
     // clockless: P — pacing merely asks for another /proc observation; a stopped process and the mark decide.
     const timer = setInterval(() => {

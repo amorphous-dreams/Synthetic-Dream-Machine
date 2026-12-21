@@ -61,3 +61,10 @@ test('other direct Node children use the startup witness', async () => {
   const result = await houseExec(process.execPath, ['-e', 'console.log("node child")']);
   equal(result.stdout.trim(), 'node child');
 });
+
+test("a write's words reach the child's stdin whole (the hum door reads them there)", async () => {
+  const echo = lares("let s = ''; process.stdin.on('data', (c) => { s += c; }); process.stdin.on('end', () => { if (!s) { console.error('the words on stdin hold nothing'); process.exit(2); } process.stdout.write(s); });");
+  const { stdout } = await houseExec(echo, ["spirit", "hum", "iris"], { input: "bench head and verdict" });
+  equal(stdout, "bench head and verdict");
+  await rejects(houseExec(echo, ["spirit", "hum", "iris"]), /exited 2/);
+});
