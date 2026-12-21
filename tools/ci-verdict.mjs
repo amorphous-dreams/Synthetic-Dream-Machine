@@ -445,7 +445,7 @@ export function classifyFailure(err) {
 }
 
 const MIN = 60000;
-const stampMs = (t) => { const ms = Date.parse(t ?? ""); return Number.isFinite(ms) && ms > Date.parse("1970-01-02T00:00:00Z") ? ms : null; };
+const stampMs = (t) => { if (t === "0001-01-01T00:00:00Z") return null; const ms = Date.parse(t ?? ""); return Number.isFinite(ms) ? ms : null; };
 
 /** Job minutes from one run view: `{ minutes, criticalMin, partial, jobs }`, or `null` where no view stands. */
 export function jobMinutes(view) {
