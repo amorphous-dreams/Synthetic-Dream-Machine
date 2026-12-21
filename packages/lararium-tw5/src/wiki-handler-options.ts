@@ -65,8 +65,7 @@ export interface WikiMintHandlerOptions {
   readonly resolveDraftDoc: (slug: string) => Promise<{ readonly url: string; readonly reach: SlotReach }>;
 }
 
-/** prune-stale additionally reads the operator's draft oracle off the daemon
- *  composite; init-wiki shares the mint options without needing it. */
+/** prune-stale reads the resolved draft document; callers also carry the daemon composite. */
 export interface PruneStaleOptions extends WikiMintHandlerOptions {
   readonly composite: CompositeStore;
 }
