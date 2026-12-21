@@ -185,6 +185,8 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
     // through the record port's `call` ask, so the island runs it under the port's face gate and lent cap, as the CLI's call runs.
     // The door reads the CURRENT adaptor, so a reopened port carries the next call; a refusal throws the island's code.
     const lares = ((tw as unknown as { lares?: Record<string, unknown> }).lares ??= {});
+    // THE WORD THIS GLASS STANDS UNDER: an address that names it opens here (`lar-navigate`), one that names another wiki opens nothing here.
+    lares["here"] = options.wikiUri;
     lares["callDoor"] = async (plan: CallPlan): Promise<Record<string, unknown>> => {
       const reply = await adaptor!.call(plan.address, plan.params);
       if (reply.status === "refused") {
