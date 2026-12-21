@@ -70,6 +70,34 @@ describe("a write rests whole, one file per write, idempotent by intent", () => 
 });
 
 describe("the pour: a landed entry burns, a refusal holds by name, a silent door keeps everything", () => {
+  it("keeps a caller's outcome message owed until it lands, without replaying the write", async () => {
+    const target = "lar://forge/ha.ka.ba/shrine/spirit/owl/watch.house.waits";
+    const entry = enqueue({ ...putIntent("message"), notify: target }, { hand: "mcp", why: "vessel-dark" }).entry;
+    const sent: OutboxEntry[] = [];
+    await pour(async (e) => { sent.push(e); return sent.length === 1 ? { state: "landed" } : { state: "silent", message: "door dark" }; });
+    expect(sent).toHaveLength(2);
+    expect(sent[1]!.intent).toMatchObject({ kind: "call", args: { verb: "lar:///engine.msg.lands", params: { to: target, note: expect.stringContaining(entry.id) } } });
+    expect(listOutbox()).toHaveLength(1);
+    expect(listOutbox()[0]!.id).not.toBe(entry.id);
+    const again: OutboxEntry[] = [];
+    await pour(async (e) => { again.push(e); return { state: "landed" }; });
+    expect(again.map((e) => e.id)).toEqual([sent[1]!.id]);
+    expect(listOutbox()).toEqual([]);
+  });
+
+  it("reports a terminal refusal but keeps an unsealed outcome waiting", async () => {
+    const target = "lar://forge/ha.ka.ba/shrine/spirit/owl/watch.house.waits";
+    const entry = enqueue({ ...putIntent("conflict"), notify: target }, { hand: "mcp", why: "vessel-dark" }).entry;
+    await pour(async () => ({ state: "owed", message: "not sealed" }));
+    expect(listOutbox().map((e) => e.id)).toEqual([entry.id]);
+    const sent: OutboxEntry[] = [];
+    await pour(async (e) => {
+      sent.push(e);
+      return e.id === entry.id ? { state: "refused", message: "conflict: base moved" } : { state: "landed" };
+    });
+    expect(sent[1]!.intent).toMatchObject({ args: { params: { to: target, note: expect.stringContaining("refused: conflict: base moved") } } });
+    expect(listOutbox()).toMatchObject([{ id: entry.id, held: "conflict: base moved" }]);
+  });
   it("a write queued in the older words (`recipe` beside a hostless title) pours at its wiki's address, every other param whole", () => {
     const queued = (params: Record<string, unknown>, verb = "put") => ({ kind: "call" as const, verb: "call", args: { verb, params, surface: "cli" } });
     expect(pouredIntent(queued({ title: "Room 4", recipe: "forge", text: "kept", fields: '{"a":"1"}' })))
@@ -145,6 +173,8 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     expect(callPourAnswer({ ok: true, output: { decision: "conflict", observed: "sha256-x" } })).toEqual({ state: "refused", message: "conflict: nothing landed · observed sha256-x" });
     expect(callPourAnswer({ ok: false, error: "cap-denied: no" })).toEqual({ state: "refused", message: "cap-denied: no" });
     expect(callPourAnswer({ ok: true, output: { decision: "put" } })).toEqual({ state: "landed" });
+    expect(callPourAnswer({ ok: true, output: { decision: "exists" } }, "lar:///engine.msg.lands")).toMatchObject({ state: "void" });
+    expect(callPourAnswer({ ok: true, output: { decision: "exists" } }, "lar:///engine.record.puts")).toMatchObject({ state: "refused" });
   });
 });
 

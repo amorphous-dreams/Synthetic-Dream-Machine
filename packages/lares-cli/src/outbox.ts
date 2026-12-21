@@ -47,7 +47,7 @@ import { flockOn } from "./kernel-lock.js";
 
 /** One write the house could not take, kept whole. */
 export type OutboxIntent =
-  | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number; readonly delivery?: string }
+  | { readonly kind: "call"; readonly verb: string; readonly args: Record<string, unknown>; readonly face?: number; readonly delivery?: string; readonly notify?: string }
   /** `summoned`: the `LARES_SUMMONED` word the line ran under, so a replay by another body lands in the same stream. */
   | { readonly kind: "line"; readonly argv: readonly string[]; readonly stdin?: string; readonly summoned?: string };
 
@@ -301,7 +301,9 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
   // Where no `flock` answers (a host without it), the pour runs unlocked: each entry's one request id still joins a second send.
   const release = await flockOn(join(dir, ".pour.lock"), true, "outbox-pour");
   try {
-    for (const listed of listOutbox(dir)) {
+    const pending = listOutbox(dir);
+    const scheduled = new Set(pending.map((entry) => entry.id));
+    for (const listed of pending) {
       // Read again at its turn: its own caller may have settled or claimed it since the list.
       const entry = readEntry(dir, listed.id);
       if (entry === null || !pourable(entry)) continue;
@@ -309,6 +311,16 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
       try { answer = await send(entry); }
       catch (err) { answer = { state: "silent", message: err instanceof Error ? err.message : String(err) }; }
       if (answer.state === "silent") { silent = answer.message; break; }
+      // Queue the receipt before disposing of the write. A crash here replays the same request and creates the same receipt.
+      if (entry.intent.kind === "call" && entry.intent.notify && (answer.state === "landed" || answer.state === "void" || answer.state === "refused")) {
+        const outcome = answer.state === "landed" ? "landed" : `${answer.state}: ${answer.message}`;
+        const receipt = enqueue({ kind: "call", verb: "call", args: { verb: "lar:///engine.msg.lands", params: {
+          // Each write holds its own receipt stream: concurrent outboxes cannot fork one shared msg log.
+          stream: `outbox-${entry.id}`, from: "lar:///ha.ka.ba/shrine/sprite/iris/outbox", to: entry.intent.notify,
+          note: `outbox ${entry.id}: ${outcome}`,
+        }, surface: "mcp" } }, { hand: "outbox", why: "outcome-message", dir }).entry;
+        if (!scheduled.has(receipt.id)) { scheduled.add(receipt.id); pending.push(receipt); }
+      }
       if (answer.state === "landed") { burn(entry.id, dir); holdSuperseded(entry, dir); landed.push(entry.id); continue; }
       if (answer.state === "void") { burn(entry.id, dir); voided.push(entry.id); continue; }
       // Withdrawn while it rode: nothing to write back.
@@ -347,6 +359,8 @@ export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?:
   if (o["dry"] !== undefined && o["dry"] !== false) return { state: "void", message: "dry: the call lands nothing by design" };
   if (o["rested"] === false) return { state: "owed", message: `not rested: ${typeof o["restWhy"] === "string" ? o["restWhy"] : "the vessel named no reason"}` };
   if (decision === "noop" || (decision !== null && STANDS.has(decision))) return { state: "void", message: `${decision}: the act already stands${typeof o["reason"] === "string" ? ` · reason ${o["reason"]}` : ""}` };
+  // A msg's title keys its sender, causes, target and whole words; `exists` says this very message already stands.
+  if (decision === "exists" && (verb === "msg" || verb === "lar:///engine.msg.lands")) return { state: "void", message: "exists: the message already stands" };
   // A delete that finds nothing stands done; a rename that finds no source holds for a hand.
   const removes = verb === "delete" || verb === "lar:///engine.record.removes";
   if (decision === "absent" && removes) return { state: "void", message: "absent: nothing stands to delete" };

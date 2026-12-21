@@ -21,6 +21,9 @@ import { parseMemeEdges } from "../src/meme-ast/index.js";
 import { msgWireOf, shrineMsgTitle } from "../src/msg-wire.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
 import { isAddress } from "../src/breath-grammar.js";
+import { owedOf, readerOf } from "../src/shrine-hearing.js";
+// @ts-expect-error The observer is an ESM tool, not a TypeScript package.
+import { vesselNotices } from "../../../tools/vessel-notices.mjs";
 
 const STREAM = "lar:///ha.ka.ba/shrine/spirit/iris-sprite-awakens/papalohe.flows.live";
 const SHRINE_FAR = "lar://default/ha.ka.ba/shrine/spirit/iris-sprite-awakens";
@@ -311,6 +314,26 @@ describe("a hand's msg names another island (msg.names.another-island): the one-
   const ENTRY = `${STREAM_STAGE}iris-sprite-awakens-0badc0de-a-crossing-word`;
   const FROM = "lar://forge/ha.ka.ba/shrine/spirit/iris-sprite-awakens/msg.names.another-island";
   const entry = (to: string) => ({ title: ENTRY, stream: "iris-sprite-awakens", to, from: FROM, note: "a word for the far shrine", about: "lar:///ha.ka.ba/lares/templates/waking-card" });
+
+  test("a generated standing notice crosses to the breathing stream's ear", async () => {
+    const stream = "lar:///ha.ka.ba/shrine/spirit/owl/watch.house.waits";
+    const queued: Array<{ args: { params: Record<string, string> } }> = [];
+    const notice = vesselNotices({ records: async () => [{ title: stream, breath: "om" }],
+      enqueue: (intent: { args: { params: Record<string, string> } }) => queued.push(intent), pour: async () => {} });
+    await notice("standing");
+    const params = queued[0]!.args.params;
+    const title = `${STREAM_STAGE}${params["stream"]}-0123abcd-vessel-standing`;
+    const home: Store = new Map([...SHIPPED()]), forge: Store = new Map([...SHIPPED()]);
+    const h = stand(home, "default"), f = stand(forge, "forge");
+    h.wiki.addTiddler({ title, ...params });
+    const at = shrineMsgTitle(params["to"]!, params["from"]!, title);
+    const crossing = h.fired.find(e => e["listenable"] === CROSS_LISTENABLE);
+    expect(crossing).toBeDefined();
+    noiCarries(crossing!, { default: { store: home, change: h.change }, forge: { store: forge, change: f.change } });
+    const owed = owedOf(forge, readerOf(stream)!);
+    expect(owed).toContain(at);
+    expect(forge.get(at)).toMatchObject({ "msg-to": stream, "msg-from": params["from"], note: params["note"], "caused-by": title });
+  });
 
   test("an entry whose `to` names lar://default/… lands its msg here carrying `place`, fires once, arrives whole in the far wiki and reads `crossed`", () => {
     const forge: Store = new Map([...SHIPPED()]);

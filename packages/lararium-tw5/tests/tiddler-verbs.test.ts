@@ -51,6 +51,9 @@ import { skinLines } from "../src/affordance-read.js";
 import { AFFORDANCE_TAG, SHELL_WORD_MAX, addressOfTitle } from "../src/affordance-lines.js";
 import type { TW5Engine } from "../src/tw5-vm.js";
 import { bootTestWiki, houseCarrier, skipNote, wikiSkip } from "./test-wiki.js";
+// @ts-expect-error The observer is an ESM tool, not a TypeScript package.
+import { vesselNotices } from "../../../tools/vessel-notices.mjs";
+import { callPourAnswer } from "../../lares-cli/src/outbox.js";
 
 const DAEMON = bagUri("daemon");
 const CANON = bagUri("lares");
@@ -4111,6 +4114,24 @@ const sealedReader: Cap = async (access, bag) => (bag === SEALED ? { ok: false, 
 const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 describe.skipIf(wikiSkip)(`msg lands an entry; a stream takes a root${skipNote}`, () => {
+  test("a generated vessel notice names the forge crossing, and a replay recognizes the same msg", async () => {
+    const r = await msgRig();
+    r.engine.wiki.addTiddler({ title: islandLabelTitle("forge", "forge"), owner: "forge", slug: "forge", petname: "forge", space: "forge" });
+    const target = "lar:///ha.ka.ba/shrine/spirit/owl/watch.house.waits";
+    const queued: Array<{ args: { verb: string; params: Record<string, unknown> } }> = [];
+    const notice = vesselNotices({ records: async () => [{ title: target, breath: "om" }],
+      enqueue: (intent: { args: { verb: string; params: Record<string, unknown> } }) => queued.push(intent), pour: async () => {} });
+    await notice("standing");
+    const { verb, params } = queued[0]!.args;
+    const first = await r.call(verb, params);
+    await r.landed();
+    expect(first).toMatchObject({ recipe: "default", place: "forge", decision: "put" });
+    expect(r.engine.wiki.getTiddler(String(first["title"]))?.getFieldStrings()).toMatchObject({ to: target.replace("lar:///", "lar://forge/"), note: params["note"], from: params["from"] });
+    const again = await r.call(verb, params);
+    expect(again["title"]).toBe(first["title"]);
+    expect(again["decision"]).toBe("exists");
+    expect(callPourAnswer({ ok: true, output: again }, verb)).toMatchObject({ state: "void" });
+  });
   test("RED: the stream-stage keys burned: re, scent, topic, supersedes, span, bearing, breath and launch each refuse by name, and nothing lands", async () => {
     const r = await msgRig();
     for (const [key, value] of [["re", "x"], ["scent", "trail"], ["topic", "floor-work"], ["supersedes", "x"], ["span", "beat"], ["bearing", "a.b.c"], ["breath", "lar:///ha.ka.ba/memory/wake/0123456789abcdef"], ["launch", "x"]] as const) {

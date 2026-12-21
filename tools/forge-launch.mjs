@@ -23,6 +23,7 @@ import { askOf as recordAskOf, isDraft } from "../packages/lararium-tw5/src/vulc
 import { NODE_FORGE, forgeLayers, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, readsThroughRestand, repoNameOf, seatOf, standsDown, waitsThroughRestand } from "./forge-config.mjs";
 import { READYING_RESTS, READYING_WALKS, seatOfFields, trunkFactTitle } from "../packages/lararium-mesh/src/config-defaults.ts";
 import { burnPins, cutPin, pinEnv, pinHeadOf, pinKeeper, pinMoves, supervisedAsks } from "./forge-pin.mjs";
+import { vesselNotices } from "./vessel-notices.mjs";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 
@@ -1098,25 +1099,48 @@ export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.
 // reads down, never an error); only then it reads its ground once (ONE PROBE IN FLIGHT, `readiness`) and reconciles. A ground
 // broken under an answering door (the house moved under the forge's mounts) names itself ONCE with its cure and waits for the
 // next door event. No clock decides, and the forge never ends itself to be stood anew.
-export function doorKeeper({ alive, wake, ground = readiness, record = recordHandAct, say = (line) => console.log(`forge: ${line}`) }) {
+export function doorKeeper({ alive, wake, ground = readiness, record = recordHandAct, notice = async () => {}, say = (line) => console.log(`forge: ${line}`) }) {
   let up = false, said = null, running = null, again = false, moved = false;
+  let phase = null, socketAbsent = false;
+  const observations = [];
   const tell = (key, line) => { if (said === key) return false; said = key; say(line); return true; };
+  const step = async next => {
+    if (phase === next) return;
+    phase = next;
+    try { await notice(next); } catch (error) { say(`the vessel ${next} notice could not rest: ${error?.message ?? error}`); }
+  };
+  const drainObservations = async () => {
+    while (observations.length > 0) await step(observations.shift());
+  };
   const pass = async () => {
     if (moved) { moved = false; up = false; } // the socket name moved: the door stood anew, so its return reconciles even where no refusal came between
-    if (!await alive()) { up = false; tell("down", "the door stands absent; the forge waits silent for its socket to answer"); return; }
+    await drainObservations();
+    const answering = await alive();
+    await drainObservations();
+    if (!answering) {
+      up = false;
+      if (phase === null || phase === 'standing') await step('dark');
+      tell("down", "the door stands absent; the forge waits silent for its socket to answer"); return;
+    }
     if (up) return;
     const ready = await ground();
+    if (observations.length > 0) { again = true; return; } // the ground read raced another socket movement
     if (!ready.ok) {
       if (tell(`broken:${ready.relation}`, `the ${ready.relation} stands broken under an answering door; the forge waits for the next door event (cure: ${ready.cure})`)) await record(ready, undefined, say);
       return;
     }
+    if (phase === 'dark' || phase === 'raising') await step('standing');
+    else if (phase === null) phase = 'standing';
     up = true; said = null;
     say("the door answers; the forge reconciles");
     await wake();
   };
   /** Read the door; `stood` marks an event that names the socket itself. One read in flight, a call during one runs one more. */
-  const read = ({ stood = false } = {}) => {
+  const read = ({ stood = false, present } = {}) => {
     if (stood) moved = true;
+    if (present === false && !socketAbsent) { socketAbsent = true; observations.push('dark'); }
+    // A stale socket can survive its listener: only an appearance after an observed absence names a rise.
+    if (stood && present === true && socketAbsent) { socketAbsent = false; observations.push('raising'); }
     if (running) { again = true; return running; }
     running = (async () => { do { again = false; try { await pass(); } catch (error) { tell(`refused:${error?.message}`, `the door read refused: ${String(error?.message ?? error)}`); } } while (again); })().finally(() => { running = null; });
     return running;
@@ -1201,7 +1225,13 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     });
     // A checkout boot takes no ask until its first hearing settles (the pin re-execs, or refuses and the forge runs on unpinned).
     let heard = running !== null;
-    const door = doorKeeper({ alive: socketAnswers, wake: async () => {
+    const outbox = await import('../packages/lares-cli/dist/src/outbox.js');
+    const { liveSend } = await import('../packages/lares-cli/dist/src/outbox-live.js');
+    const notice = vesselNotices({ records: () => shoreRecords(SHORE, [STREAM_DIR]), enqueue: outbox.enqueue, pour: () => outbox.pour(liveSend) });
+    let firstDoor = true;
+    const door = doorKeeper({ alive: socketAnswers, notice, wake: async () => {
+      // A restarted forge may find notices from a previous dark span even though it observed no transition itself.
+      if (firstDoor) { firstDoor = false; void outbox.pour(liveSend).catch(error => console.error(`vessel-notice: the outbox pour waits: ${error?.message ?? error}`)); }
       armShore();
       if (!heard) { await pin.attend(); heard = true; } else void pin.attend();
       return keeper.reconcile();
@@ -1221,8 +1251,8 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     armShore();
     const { udsSocketPath } = await import("../packages/lares-cli/dist/src/local-connector.js");
     const socket = udsSocketPath();
-    if (socket.startsWith("/")) watchDoor(socket, () => void door.read({ stood: true }));
+    if (socket.startsWith("/")) watchDoor(socket, () => void door.read({ stood: true, present: existsSync(socket) }));
     else console.error("forge: the door rides a seated relay, so no socket name moves here; the shore's events alone wake the forge");
-    void door.read();
+    void door.read({ present: socket.startsWith("/") ? existsSync(socket) : undefined });
   }
 }

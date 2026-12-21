@@ -31,6 +31,7 @@ import { HEARTH_SLEEPS, iris, type IrisEvent, type IrisFrame } from "@lararium/m
 import { enqueue, outboxDir, pour, type OutboxEntry, type PourAnswer } from "./outbox.js";
 import { liveSend } from "./outbox-live.js";
 import { isMuFault, readMu } from "@lararium/tw5/dials";
+import { streamRefOf } from "@lararium/mesh/spirit-summons";
 
 /** The respawn cadence after a child fell: it SPACES the respawns (so a crash loop never spins) and decides nothing. */
 export interface AhoPacing { readonly firstMs: number; readonly capMs: number }
@@ -72,10 +73,27 @@ function darkWrite(params: unknown, env: NodeJS.ProcessEnv): OutboxEntry["intent
     if (isMuFault(mu) || mu.tools.includes("_") || (verb === "lar:///engine.msg.lands" && mu.carry === "?0")) return null;
   }
   if (verb === "lar:///engine.msg.lands" && normalized["summoned"] === undefined && env["LARES_SUMMONED"]) normalized["summoned"] = env["LARES_SUMMONED"];
-  return { kind: "call", verb: "call", args: { verb, params: normalized, surface: "mcp" }, delivery: randomUUID() };
+  const summons = env["LARES_SUMMONED"]?.trim() ?? "";
+  const at = summons.indexOf("@");
+  const address = at < 0 ? "" : summons.slice(at + 1);
+  const ref = streamRefOf(address);
+  const notify = ref !== null && ref.pet === summons.slice(0, at) ? address : undefined;
+  return { kind: "call", verb: "call", args: { verb, params: normalized, surface: "mcp" }, delivery: randomUUID(), ...(notify ? { notify } : {}) };
 }
 
-type Answer = { id?: unknown; result?: { content?: unknown[]; isError?: boolean } };
+type Answer = { id?: unknown; result?: { content?: unknown[]; isError?: boolean; structuredContent?: unknown } };
+
+/** The MCP get fallback marks a projection or deferred read with this boolean; neither means the vessel answered. */
+function houseDownRead(call: unknown, result: Answer["result"]): boolean {
+  if ((call as { name?: unknown } | null)?.name !== "get") return false;
+  const marked = (value: unknown): boolean => typeof value === "object" && value !== null && (value as Record<string, unknown>)["house-down"] === true;
+  if (marked(result?.structuredContent)) return true;
+  return (result?.content ?? []).some((part) => {
+    const text = (part as { text?: unknown } | null)?.text;
+    if (typeof text !== "string") return false;
+    try { return marked(JSON.parse(text)); } catch { return false; }
+  });
+}
 
 /** A tool call's answer with the pour's words as one more text block; an error, or no words, crosses unread. */
 export function poured(frame: IrisFrame, words: string | null): IrisFrame {
@@ -189,6 +207,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
           calls.delete(id);
           const result = (effect.frame as Answer).result;
           const first = result?.content?.[0] as { text?: unknown } | undefined;
+          if (call !== undefined && houseDownRead(call, result)) { write(opts.stdout, response(id, HEARTH_SLEEPS)); break; }
           if (call !== undefined && result?.isError === true && typeof first?.text === "string" && /^Error executing tool [^:]+: (?:no lares daemon at |lares daemon not answering at )/.test(first.text)) {
             write(opts.stdout, restDark(id, call) ?? response(id, HEARTH_SLEEPS));
             break;
