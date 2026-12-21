@@ -31,6 +31,7 @@ import { HEARTH_SLEEPS, iris, type IrisEvent, type IrisFrame } from "@lararium/m
 import { enqueue, outboxDir, pour, type OutboxEntry, type PourAnswer } from "./outbox.js";
 import { liveSend } from "./outbox-live.js";
 import { isMuFault, readMu } from "@lararium/tw5/dials";
+import { streamRefOf } from "@lararium/mesh/spirit-summons";
 
 /** The respawn cadence after a child fell: it SPACES the respawns (so a crash loop never spins) and decides nothing. */
 export interface AhoPacing { readonly firstMs: number; readonly capMs: number }
@@ -72,7 +73,12 @@ function darkWrite(params: unknown, env: NodeJS.ProcessEnv): OutboxEntry["intent
     if (isMuFault(mu) || mu.tools.includes("_") || (verb === "lar:///engine.msg.lands" && mu.carry === "?0")) return null;
   }
   if (verb === "lar:///engine.msg.lands" && normalized["summoned"] === undefined && env["LARES_SUMMONED"]) normalized["summoned"] = env["LARES_SUMMONED"];
-  return { kind: "call", verb: "call", args: { verb, params: normalized, surface: "mcp" }, delivery: randomUUID() };
+  const summons = env["LARES_SUMMONED"]?.trim() ?? "";
+  const at = summons.indexOf("@");
+  const address = at < 0 ? "" : summons.slice(at + 1);
+  const ref = streamRefOf(address);
+  const notify = ref !== null && ref.pet === summons.slice(0, at) ? address : undefined;
+  return { kind: "call", verb: "call", args: { verb, params: normalized, surface: "mcp" }, delivery: randomUUID(), ...(notify ? { notify } : {}) };
 }
 
 type Answer = { id?: unknown; result?: { content?: unknown[]; isError?: boolean } };
