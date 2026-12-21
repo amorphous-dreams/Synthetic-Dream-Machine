@@ -10,6 +10,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { afterEach, describe, expect, it } from "vitest";
 import { repoRoot } from "@lararium/mesh/node";
 import { LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
@@ -430,6 +431,20 @@ describe("kukulu-fast-forwards-the-checkout", () => {
       expect(out.line).toMatch(/main fast-forwarded 1 commit\(s\) from origin\/main/);
       expect(head(clone)).toBe(head(up));
       expect(git(clone, "rev-parse", "--abbrev-ref", "HEAD").stdout.trim()).toBe("main");
+    });
+
+    it("RED: a clone behind whose only edit rests on a file the fast-forward never touches fast-forwards and keeps the edit", async () => {
+      const root = mkdtempSync(join(tmpdir(), "kukulu-untouched-"));
+      const up = join(root, "up"), clone = join(root, "clone");
+      mkdirSync(up); git(up, "init", "-q", "-b", "main");
+      writeFileSync(join(up, "a.txt"), "1\n"); writeFileSync(join(up, "seat.json"), "{}\n"); git(up, "add", "."); git(up, "commit", "-qm", "one");
+      spawnSync("git", ["clone", "-q", up, clone]);
+      writeFileSync(join(up, "a.txt"), "2\n"); git(up, "commit", "-qam", "two");
+      writeFileSync(join(clone, "seat.json"), "{\"mine\":true}\n");
+      const out = await syncCheckout(clone);
+      expect(out).toMatchObject({ ok: true, line: expect.stringMatching(/seat\.json[\s\S]*untouched[\s\S]*fast-forwarded 1 commit/) });
+      expect(head(clone)).toBe(head(up));
+      expect(readFileSync(join(clone, "seat.json"), "utf8")).toBe("{\"mine\":true}\n");
     });
 
     it("RED: a dirty clone behind stops and moves nothing; a diverged clone stops; a detached head stops", async () => {
