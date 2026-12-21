@@ -6,9 +6,9 @@
  * Where something moved it hands ONE compact block; where nothing moved, NOTHING. Each move hands once; a msg pours whole; a
  * body never hears its own breath echoed back.
  *
- * THE EAR HEARS IN WIKITEXT (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): the pins, the marks, what moved and the block
- * live in the island, `$:/lares/ear/hear` (the memetic-wikitext plugin), run by the `ear-hear` door; the marks rest at
- * `$:/state/lares/ear/<pet>/<bearing>/<wiki>`, so no process holds them. This module names the stream and the pins a hearing
+ * THE EWER HEARS IN WIKITEXT (lar:///ha.ka.ba/course/the-ear-hears-in-wikitext): the pins, the marks, what moved and the block
+ * live in the island, `$:/lares/ewer/pour` (the memetic-wikitext plugin), run by the `ewer-pour` door; the marks rest at
+ * `$:/state/lares/ewer/<pet>/<bearing>/<wiki>`, so no process holds them. This module names the stream and the pins a hearing
  * forwards (`hearingsOf`), and what a hook reads off its input.
  */
 /** The summoned stream a body serves (`LARES_SUMMONED=<pet>@<address>`): its pet, title, address, shrine, bearing and realm. */
@@ -49,8 +49,8 @@ export function hearingsOf(at) {
   const inbox = inboxFilter(at);
   const realm = `[[${at.title}]] [prefix[${at.shrine}/]] ${inbox}`;
   const home = `[[${at.shrine}#/intent]] [[${at.shrine}#/kulana]] ${inbox}`;
-  const params = { "ear-shrine": at.shrine, "ear-bearing": at.bearing, "ear-self": selfNames(at).map((n) => `[[${n}]]`).join(" ") };
-  const one = (recipe, pins) => ({ recipe, key: `${at.pet}/${at.bearing}/${recipe ?? "home"}`, params: { ...params, "ear-pins": pins } });
+  const params = { "ewer-shrine": at.shrine, "ewer-bearing": at.bearing, "ewer-self": selfNames(at).map((n) => `[[${n}]]`).join(" ") };
+  const one = (recipe, pins) => ({ recipe, key: `${at.pet}/${at.bearing}/${recipe ?? "home"}`, params: { ...params, "ewer-pins": pins } });
   return at.recipe === null ? [one(null, `${realm} ${home}`)] : [one(at.recipe, realm), one(null, home)];
 }
 

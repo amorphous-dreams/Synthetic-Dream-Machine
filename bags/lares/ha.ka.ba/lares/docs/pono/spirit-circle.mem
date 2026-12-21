@@ -232,7 +232,7 @@ One circle carries a spirit from summons to ash: the wake msg · `om` · `ah` ·
 |the law |the seat law in canon (mixed-model-swarm#/the-seat-law), rendered by om, never pasted |
 |exclusion |the stream the summon forks: its first `summoned` entry carries the whole launch, so a retry reads that entry and never forks twice; open intent rests in the shrine's `#/open` |
 |idempotence |the wake msg breathes inside the shrine, one stream tiddler per arm keyed by bearing (`<shrine>/<bearing>`, its `breath` field moving om → ah → hum): a second wake on the same pin, bearing and params answers `standing` |
-|hearing |the stream the summon forks; a question lands as `!!! Question (<seat>)` in the doc plus one msg on the summoner's stream; the summoner's ear wakes on it |
+|hearing |the stream the summon forks; a question lands as `!!! Question (<seat>)` in the doc plus one msg on the summoner's stream; the summoner's ewer pours it |
 |resume |the next instance oms the same card and doc (#/save-points); where the harness keeps the session, the cap resumes it |
 |the return |`lares spirit hum <pet> bearing=<ha.ka.ba>`, its words on stdin: the record lands, the wake names it, a msg joins the offerer's stream |
 |code |the instance commits and pushes its own branch and hands the head to the wave; the wave lands it green and raises the house |
@@ -283,6 +283,6 @@ This root names the circle; its code designs stand beside it, each one a meme of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;CQfOOwGz_LPYwdnl7_G5JvbQedxMaotaRDPzta8FEaM`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Ri67GI_ZejzP9drx2Sa60THjOkpXBaPaSik4StHNmsI`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -114,7 +114,7 @@ describe("a hand's msg rides the one road: kilo's wire pass lands it as a one-sh
     expect(wiki.store.get(at)).toBe(before);
   });
 
-  test("A BREATHING STREAM'S MSG CARRIES THE WORDS WHOLE: the entry lands, kilo delivers once, and the msg's cause holds every line (the ear hands them, tests/ear-hear.test.ts)", async () => {
+  test("A BREATHING STREAM'S MSG CARRIES THE WORDS WHOLE: the entry lands, kilo delivers once, and the msg's cause holds every line (the ewer hands them, tests/ewer-pour.test.ts)", async () => {
     const { wiki } = boot(null);
     const PET = "vulcan-sprite-awakens";
     wiki.addTiddler({ title: `${shrineOf(PET)}/forge.burns.bright`, text: "orders", breath: "om" });

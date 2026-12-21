@@ -79,8 +79,8 @@ describe.skipIf(wikiSkip)(`a watch stands as a tiddler the wiki's change event m
 
   test("renders each entered entry through the live template in the reader view", async () => {
     const r = await rig();
-    r.wiki.addTiddler({ title: "Ear template", text: "<$text text={{!!stream}}/>: <$text text={{!!note}}/> / <$text text={{!!title}}/>" });
-    const held = r.watch({ ...A, filter: "[tag[memory]]", render: "Ear template" }, ctxOf());
+    r.wiki.addTiddler({ title: "Ewer template", text: "<$text text={{!!stream}}/>: <$text text={{!!note}}/> / <$text text={{!!title}}/>" });
+    const held = r.watch({ ...A, filter: "[tag[memory]]", render: "Ewer template" }, ctxOf());
     await settle();
     r.wiki.addTiddler({ title: "New arrival", tags: "memory", stream: "forge", note: "hello" });
     const out = await held;

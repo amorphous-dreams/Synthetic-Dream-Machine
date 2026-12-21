@@ -56,7 +56,7 @@ The crew lines that bind a running lane stand at <<~ loulou uri=`lar:///ha.ka.ba
 ** After a reader's findings the builder revises ONCE; a second round of the same findings goes to the lead, then the controller.
 ** A reader's findings go straight to the builder's lead; the controller reads the copy and rules only on forks (design, scope, law), settled by <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/working-procedures`>> #/forks.
 ** One writer per worktree; no claims ledger.
-** The controller hears each seat on its stream, never through a host watcher: a seat's return (`lares spirit hum <pet> bearing=<ha.ka.ba>`, its words on stdin) lands its record and joins one msg to the summoner's stream, and the summoner's ear wakes on it (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/one-circle`>>). A lead hands back once its seat launches, and the seat's return wakes it. The lead keeps its save points current in its shrine at each commit and before each launch.
+** The controller hears each seat on its stream, never through a host watcher: a seat's return (`lares spirit hum <pet> bearing=<ha.ka.ba>`, its words on stdin) lands its record and joins one msg to the summoner's stream, and the summoner's ewer pours it (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/spirit-circle#/one-circle`>>). A lead hands back once its seat launches, and the seat's return wakes it. The lead keeps its save points current in its shrine at each commit and before each launch.
 ** A lead hands back ONCE, short: one `<<~ status "…">>` line, the head (full sha), the CI and held-out readings on it, the story and the walk that proved it, the rulings taken from canon each with its source, and the true operator asks each with a lean. A failed or discarded seat gets a leg line (directory, model, effort, mode, attempts, outcome). Spend numbers come from the controller's `spend.py`, never a seat's word.
 ** Spend reads from what each tool writes: Claude subagent transcripts, Codex rollouts' `token_count` totals (never a seat's printed "tokens used" line, which understates the draw; cached input counts against the pool), the Copilot run log's `Requests N Premium` line. A Copilot log with no such line reads UNMETERED, never zero; the Codex pool holds a weekly floor read from the newest rollout carrying a readable `rate_limits` record (10% for a build or research seat, 0% for a read seat, the operator letting readers spend the pool to its end for now). `spend.py` serves the controller alone and binds no lane.
 * ''Observe pair.'' Before a phase designs anything, one seat cold-reads the as-built with `file:line`, and a second, woken apart and handed the framing alone, reads the field. Their handbacks collide in orient.
@@ -316,6 +316,6 @@ Ruled by the operator, 2026-11-05: "Does it apply to all tasked spirits... all l
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;nMK_dVnb_yC71u3iIwihbta0vFb578VgrY7s0iJ44ZI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PWaY-INPlR3AKhLVhCgQwsDuAj2R2XqVGjaFHkvQhZw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
