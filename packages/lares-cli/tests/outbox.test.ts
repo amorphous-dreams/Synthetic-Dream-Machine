@@ -173,6 +173,8 @@ describe("the pour: a landed entry burns, a refusal holds by name, a silent door
     expect(callPourAnswer({ ok: true, output: { decision: "conflict", observed: "sha256-x" } })).toEqual({ state: "refused", message: "conflict: nothing landed · observed sha256-x" });
     expect(callPourAnswer({ ok: false, error: "cap-denied: no" })).toEqual({ state: "refused", message: "cap-denied: no" });
     expect(callPourAnswer({ ok: true, output: { decision: "put" } })).toEqual({ state: "landed" });
+    expect(callPourAnswer({ ok: true, output: { decision: "exists" } }, "lar:///engine.msg.lands")).toMatchObject({ state: "void" });
+    expect(callPourAnswer({ ok: true, output: { decision: "exists" } }, "lar:///engine.record.puts")).toMatchObject({ state: "refused" });
   });
 });
 

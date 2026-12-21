@@ -359,6 +359,8 @@ export function callPourAnswer(outcome: { ok: boolean; output?: unknown; error?:
   if (o["dry"] !== undefined && o["dry"] !== false) return { state: "void", message: "dry: the call lands nothing by design" };
   if (o["rested"] === false) return { state: "owed", message: `not rested: ${typeof o["restWhy"] === "string" ? o["restWhy"] : "the vessel named no reason"}` };
   if (decision === "noop" || (decision !== null && STANDS.has(decision))) return { state: "void", message: `${decision}: the act already stands${typeof o["reason"] === "string" ? ` · reason ${o["reason"]}` : ""}` };
+  // A msg's title keys its sender, causes, target and whole words; `exists` says this very message already stands.
+  if (decision === "exists" && (verb === "msg" || verb === "lar:///engine.msg.lands")) return { state: "void", message: "exists: the message already stands" };
   // A delete that finds nothing stands done; a rename that finds no source holds for a hand.
   const removes = verb === "delete" || verb === "lar:///engine.record.removes";
   if (decision === "absent" && removes) return { state: "void", message: "absent: nothing stands to delete" };
