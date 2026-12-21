@@ -33,6 +33,7 @@
  * Meme: lar:///ha.ka.ba/lararium/tw5/tw5-projection
  */
 
+import { landingOf } from "./navigate-landing.js";
 import { mintRandomId } from "@lararium/mesh/entropy-door";
 import type { IslandContext } from "./island-context.js";
 import { mountCamera, TW5_ROOT_TEMPLATE, TW5_PAGE_STYLESHEET } from "./tw5-camera.js";
@@ -1308,8 +1309,10 @@ function dispatchOffer(ev: LarMsg_ControlEvent, scope: CameraScope, answer: (sta
     }
     if (ev.action === "lar:route") {
       const title = typeof ev.wholeValue === "string" ? ev.wholeValue : "";
-      if (title === "" || !(tw.wiki.tiddlerExists(title) || tw.wiki.isShadowTiddler(title))) return answer("refused", "route-unresolved");
-      new tw.Story({ wiki: tw.wiki, storyTitle: STORY_LIST, historyTitle: HISTORY_LIST }).navigateTiddler(title);
+      // A route that carries an address reads through the mesh's one fold: this wiki's record opens, another wiki's answers route-unresolved.
+      const landing = title === "" ? { to: "" } : landingOf(tw.wiki, title);
+      if ("refused" in landing || landing.to === "" || !(tw.wiki.tiddlerExists(landing.to) || tw.wiki.isShadowTiddler(landing.to))) return answer("refused", "route-unresolved");
+      new tw.Story({ wiki: tw.wiki, storyTitle: STORY_LIST, historyTitle: HISTORY_LIST }).navigateTiddler(landing.to);
       scope.mark();
       return answer("applied");
     }

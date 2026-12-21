@@ -1,5 +1,6 @@
 import { standMirror, type MirrorState } from "./glass/stand.js";
 import { makeMirrorDoor } from "./glass/doors.js";
+import { spokenTitle, type SpeakingWiki } from "./route-hash.js";
 import type { ReturnTypeOfPagePort } from "./glass/transport-type.js";
 import { mountReadings, type ReadingsEngine, type ReadingsModel } from "./console-readings.js";
 import { mountWaits, type WaitsEngine, type WaitsModel } from "./wait-glass.js";
@@ -55,13 +56,16 @@ export async function standPageMirror(root: {
   if (!inputs) { mark("none:mirror-inputs-absent"); return NONE("mirror-inputs-absent"); }
   // The mirror's host doors: the page's own, with `route` moving this mirror's life and never TW5's hash.
   let story = (): readonly string[] => [];
-  const door = makeMirrorDoor({ host: root.host, story: () => story(),
+  let spoken = (title: string): string => title;
+  const door = makeMirrorDoor({ host: root.host, story: () => story(), address: (title) => spoken(title),
     route: { reload: () => { if (!root.reload) throw new Error("no reload"); return root.reload(); } } });
   const result = await standMirror({ host: root.host, port: root.port, inputs, wikiUri: surface, actor: root.actor, door,
     ...(root.onState ? { onState: root.onState } : {}) }, seams);
   if (result.kind === "floor") { mark(`none:${result.why}`); return result; }
   mark(result.width);
   story = () => (result.tw as unknown as ReadableEngine).wiki.getTiddlerList("$:/StoryList");
+  // A copied link names its wiki: the one address a phone, a face or a terminal reads the same record from.
+  spoken = (title) => spokenTitle((result.tw as unknown as { wiki: SpeakingWiki }).wiki, surface, title);
   // A read-only reading for tests: true once no mirror write waits for its answer and no edit waits behind one.
   Object.defineProperty(root.host, "larMirrorWritesSent", { configurable: true, get: () => result.writesSent() });
   Object.defineProperty(root.host, "larMirrorQuiescent", { configurable: true, get: () => result.quiescent() });

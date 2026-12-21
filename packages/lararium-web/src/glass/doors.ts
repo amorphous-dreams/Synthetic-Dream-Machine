@@ -1,17 +1,14 @@
 import type { GlassDoor } from "@lararium/tw5/glass";
 import type { LarServiceKind } from "@lararium/mesh/lar-camera";
 import { PAGE_DOORS } from "../page-doors.js";
+import { routeFragment } from "../route-hash.js";
+
+export { routeFragment };
 
 /** What the mirror's `route` door moves: the surface owns the address and the mirror's own life, never TW5's hash handling. */
 export interface MirrorRoute {
   /** Boot the mirror afresh from a new handoff (stock's "refresh the page"): the page stays, the engine goes and comes back. */
   reload(): void | Promise<void>;
-}
-
-/** Stock's permalink fragment: the target, and for a permaview the whole story. */
-export function routeFragment(title: string, story: readonly string[] | null): string {
-  const list = (titles: readonly string[]): string => titles.map(item => (/\s/.test(item) ? `[[${item}]]` : item)).join(" ");
-  return `#${encodeURIComponent(title)}${story ? `:${encodeURIComponent(list(story))}` : ""}`;
 }
 
 /**
@@ -25,6 +22,8 @@ export function routeFragment(title: string, story: readonly string[] | null): s
  *   open-surface   no second surface opens from this page yet: `page-action-unavailable`.
  */
 export function makeMirrorDoor(opts: { host: HTMLElement; route: MirrorRoute; story: () => readonly string[];
+  /** How a title reads outside this glass (its wiki carried in); absent, the title rides as written. */
+  address?: (title: string) => string;
   doors?: Partial<Record<LarServiceKind, (args: Record<string, string | number | boolean>, host: HTMLElement) => void | Promise<void>>> }): GlassDoor {
   const doors = { ...PAGE_DOORS, ...(opts.doors ?? {}) };
   const link = (fragment: string): string => `${location.href.split("#")[0]}${fragment}`;
@@ -38,7 +37,7 @@ export function makeMirrorDoor(opts: { host: HTMLElement; route: MirrorRoute; st
           if (action === "reload") { await opts.route.reload(); return; }
           if (action === "permalink" || action === "permaview") {
             const title = String(args["title"] ?? "");
-            await doors.clipboard!({ text: link(routeFragment(title, action === "permaview" ? opts.story() : null)) }, opts.host);
+            await doors.clipboard!({ text: link(routeFragment((opts.address ?? ((t: string) => t))(title), action === "permaview" ? opts.story() : null)) }, opts.host);
             return;
           }
           throw new Error(`route names no action: ${action}`);

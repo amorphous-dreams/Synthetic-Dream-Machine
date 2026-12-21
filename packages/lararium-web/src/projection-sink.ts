@@ -58,6 +58,7 @@ import {
 import { defineLarPopover, dismissPopover, paintPopovers } from "./controls/lar-popover.js";
 import { defineLarDisclosure, holdsDisclosure, notePaintedDisclosures, takeDisclosureToggle } from "./controls/lar-disclosure.js";
 import { matchChord } from "./controls/lar-chords.js";
+import { isHouseAddress, routeFragment, routeTailOf } from "./route-hash.js";
 import { LarFilePicker, bytesRefusalWords, defineLarFilePicker, maxBytesOf, readFileOffer, readsAsTiddlers, type FileOffer } from "./controls/lar-file-picker.js";
 import { defineLarOrderList, type LarOrderDetail } from "./controls/lar-order-list.js";
 
@@ -598,7 +599,8 @@ export function createProjectionSink(host: HTMLElement, opts: ProjectionSinkOpti
   const isExternalLink = (from: Element | null): boolean => {
     const anchor = from?.closest?.("a");
     if (!anchor) return false;
-    return /^[a-z][a-z0-9+.-]*:/i.test(anchor.getAttribute("href") ?? "")
+    const href = anchor.getAttribute("href") ?? "";
+    return (/^[a-z][a-z0-9+.-]*:/i.test(href) && !isHouseAddress(href))
       || readLarStampTokens(anchor.getAttribute("rel")).has("external")
       || anchor.classList.contains("tc-tiddlylink-external");
   };
@@ -938,12 +940,10 @@ export function createProjectionSink(host: HTMLElement, opts: ProjectionSinkOpti
   });
 
   // NAVIGATE: the story order composes the address; a navigation scrolls after the paint.
-  const stringifyList = (titles: readonly string[]): string =>
-    titles.map((t) => (/[\s\]]/.test(t) || t === "" ? `[[${t}]]` : t)).join(" ");
   const routeOf = (st: SurfaceState): string | null => {
     const story = offerPageOf(st).story;
     if (!story) return null;
-    return `#${encodeURIComponent(story.tail ?? story.order[0] ?? "")}:${encodeURIComponent(stringifyList(story.order))}`;
+    return routeFragment(story.tail ?? story.order[0] ?? "", story.order);
   };
   const takeOfferKeys = (st: SurfaceState, fresh: readonly LarFrameKey[], newEpoch: boolean): void => {
     const o = offerPageOf(st);
@@ -978,7 +978,7 @@ export function createProjectionSink(host: HTMLElement, opts: ProjectionSinkOpti
   if (opts.addressBar) {
     window.addEventListener("popstate", () => {
       if (shownSurface === null) return;
-      const tail = decodeURIComponent(location.hash.slice(1).split(":")[0] ?? "");
+      const tail = routeTailOf(location.hash);
       if (!tail) return;
       offerPageOf(stateOf(shownSurface)).routed = tail;
       relay(documentTarget, "lar:act", { action: "lar:route", wholeValue: tail });

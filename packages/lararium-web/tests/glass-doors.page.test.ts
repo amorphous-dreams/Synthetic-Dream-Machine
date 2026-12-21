@@ -145,3 +145,23 @@ test("the mirror's door: reload moves the mirror's life, a permalink reaches the
   expect(await ask("open-surface", { title: "A" })).toBe("page-action-unavailable");
   expect(await ask("route", { action: "elsewhere" })).toBe("page-action-unavailable");
 });
+
+test("the glass's own engine stands the navigation hook: an address that names this wiki lands on its title, another wiki's lands nowhere and raises an alert", async () => {
+  const m = await stood({ records: [{ title: "Room 4", fields: { text: "here" } }] });
+  try {
+    const landed = (to: string): string => (m.tw.hooks.invokeHook("th-navigating", { type: "tm-navigate", navigateTo: to }) as { navigateTo: string }).navigateTo;
+    expect(landed("lar://wiki/#Room%204"), "the wiki the glass stands in").toBe("Room 4");
+    expect(landed("Room 4"), "a plain title reads as written").toBe("Room 4");
+    expect(alertOf(m.tw, "navigate"), "CONTROL: nothing refused yet").toBeUndefined();
+    expect(landed("lar://elsewhere/#Room%204"), "another wiki: no local title of the same spelling opens").toBe("");
+    expect(alertOf(m.tw, "navigate")).toBeTruthy();
+  } finally { m.done(); }
+});
+
+test("a permalink copied out of the glass carries the wiki: the address, never the bare title", async () => {
+  const copied: string[] = [];
+  const door = makeMirrorDoor({ host: document.body, story: () => [], route: { reload: () => {} }, address: title => `lar://notes/#${encodeURIComponent(title)}`,
+    doors: { clipboard: args => { copied.push(String(args["text"])); } } });
+  expect(await new Promise<string>(resolve => door.ask("route", { action: "permalink", title: "Room 4" }, resolve))).toBe("ok");
+  expect(copied[0]!.slice(copied[0]!.indexOf("#"))).toBe(routeFragment("lar://notes/#Room%204", null));
+});
