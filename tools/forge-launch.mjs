@@ -444,7 +444,7 @@ async function socketAnswers() {
 }
 // A read the vessel took and has not yet answered proves the mounts reach it: a loaded vessel runs slow, never a pinned ground,
 // so a busy door never reads as a broken one.
-export const waitExpired = (error) => error?.timedOut === true || /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
+export const waitExpired = (error) => /stopped waiting after \d+ms/.test(String(error?.stderr ?? error?.message ?? ""));
 const checks = {
   // The forge binds no hearth (it wears only its own room): the ground reads the forge realm's shore and the door's answer.
   ground: async ({ signal } = {}) => {
