@@ -79,3 +79,14 @@ test('a stale socket whose listener died names darkness, never an invented rise'
   await door.read({ stood: true, present: true });
   deepStrictEqual(notices, ['dark']);
 });
+
+test('a rapid socket disappearance and appearance stays visible even if the next connect already succeeds', async () => {
+  const notices = [];
+  const door = doorKeeper({ alive: async () => true, ground: async () => ({ ok: true }), wake: async () => {},
+    notice: async phase => notices.push(phase), say: () => {} });
+  await door.read({ present: true });
+  const first = door.read({ stood: true, present: false });
+  const second = door.read({ stood: true, present: true });
+  await Promise.all([first, second]);
+  deepStrictEqual(notices, ['dark', 'raising', 'standing']);
+});

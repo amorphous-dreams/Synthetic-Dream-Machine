@@ -1101,29 +1101,30 @@ export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.
 // next door event. No clock decides, and the forge never ends itself to be stood anew.
 export function doorKeeper({ alive, wake, ground = readiness, record = recordHandAct, notice = async () => {}, say = (line) => console.log(`forge: ${line}`) }) {
   let up = false, said = null, running = null, again = false, moved = false;
-  let phase = null, socketAppeared = false, socketAbsent = false;
+  let phase = null, socketAbsent = false;
+  const observations = [];
   const tell = (key, line) => { if (said === key) return false; said = key; say(line); return true; };
   const step = async next => {
     if (phase === next) return;
     phase = next;
     try { await notice(next); } catch (error) { say(`the vessel ${next} notice could not rest: ${error?.message ?? error}`); }
   };
+  const drainObservations = async () => {
+    while (observations.length > 0) await step(observations.shift());
+  };
   const pass = async () => {
     if (moved) { moved = false; up = false; } // the socket name moved: the door stood anew, so its return reconciles even where no refusal came between
+    await drainObservations();
     const answering = await alive();
+    await drainObservations();
     if (!answering) {
       up = false;
-      const wasDark = phase === 'dark';
       if (phase === null || phase === 'standing') await step('dark');
-      // A stale socket may remain after a crash; only a later appearance following a dark observation can name a rise.
-      if (wasDark && socketAppeared) await step('raising');
-      socketAppeared = false;
       tell("down", "the door stands absent; the forge waits silent for its socket to answer"); return;
     }
-    if (phase === 'dark' && socketAppeared) await step('raising');
-    socketAppeared = false;
     if (up) return;
     const ready = await ground();
+    if (observations.length > 0) { again = true; return; } // the ground read raced another socket movement
     if (!ready.ok) {
       if (tell(`broken:${ready.relation}`, `the ${ready.relation} stands broken under an answering door; the forge waits for the next door event (cure: ${ready.cure})`)) await record(ready, undefined, say);
       return;
@@ -1137,8 +1138,9 @@ export function doorKeeper({ alive, wake, ground = readiness, record = recordHan
   /** Read the door; `stood` marks an event that names the socket itself. One read in flight, a call during one runs one more. */
   const read = ({ stood = false, present } = {}) => {
     if (stood) moved = true;
-    if (present === false) socketAbsent = true;
-    if (stood && present === true && socketAbsent) { socketAppeared = true; socketAbsent = false; }
+    if (present === false && !socketAbsent) { socketAbsent = true; observations.push('dark'); }
+    // A stale socket can survive its listener: only an appearance after an observed absence names a rise.
+    if (stood && present === true && socketAbsent) { socketAbsent = false; observations.push('raising'); }
     if (running) { again = true; return running; }
     running = (async () => { do { again = false; try { await pass(); } catch (error) { tell(`refused:${error?.message}`, `the door read refused: ${String(error?.message ?? error)}`); } } while (again); })().finally(() => { running = null; });
     return running;
