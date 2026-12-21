@@ -135,7 +135,7 @@ test('the stand stops the living keeper, then starts one detached on the release
     assert.equal(started[0].opts.env.LARES_BIN, join(r.release, 'packages', 'lares-cli', 'bin', 'lares.mjs'));
     assert.match(r.release, /abc123$/);
     assert.equal(await readFile(join(porchRun(house), PORCH_LOG), 'utf8'), '', 'the stand truncates the last keeper\'s log');
-    const quiet = await standPorch({ house: await mkdtemp(join(tmpdir(), 'porch-cold-')), keeper: '/k', env: {}, start: () => ({ pid: 9 }) });
+    const quiet = await standPorch({ house: await mkdtemp(join(tmpdir(), 'porch-cold-')), keeper: '/k', env: {}, probe: () => false, start: () => ({ pid: 9 }) });
     assert.equal(quiet.replaced, null);
     assert.equal(quiet.release, null, 'no release cut: the keeper takes the host lares');
   } finally { await rm(house, { recursive: true, force: true }); }
@@ -184,4 +184,51 @@ test('the keeper hands each body its standing read; a door that answers none lea
   await porchKeeper({shore, launch, standing: async () => { throw new Error('dark'); }, put: async () => {}, say: quiet}).reconcile();
   await settle();
   assert.equal((await standing()).title, streamOf('lanai'));
+});
+
+// A KEEPER NEVER FALLS ON ONE REFUSED CALL: each hand answers its refusal on its record, and the keeper stands.
+import { EventEmitter } from 'node:events';
+import { guardKeeper, raiseHand } from './porch-keeper.mjs';
+for (const [name, launch, want] of [
+  ['the launch rejects', async () => { throw new Error('the door refused'); }, {breath:'refused', refused:'porch-act-refused', why:'the door refused'}],
+  ['the body\'s end rejects', async () => ({ok:true, finished:Promise.reject(new Error('the room would not burn'))}), {refused:'porch-end-refused', why:'the room would not burn'}],
+]) test(`a hand that rejects (${name}) leaves the keeper standing, the refusal on the stream`, async t => {
+  const shore = await shoreWith(t, {lanai: {...wake, title:streamOf('lanai'), asked:'1'}});
+  const puts = [];
+  const keeper = porchKeeper({shore, launch, put: async (title, fields) => { puts.push([title, fields]); }, say: quiet});
+  await keeper.reconcile(); await settle(); await settle();
+  assert.deepEqual(puts, [[streamOf('lanai'), want]]);
+});
+
+test('a raise reconcile that rejects lands on the raise record, and the next whole one clears it', async () => {
+  let fail = true; const puts = [], after = [];
+  const hand = raiseHand({ reconcile: async () => { if (fail) throw new Error('put refused'); }, put: async (...a) => { puts.push(a); }, after: () => after.push(1), say: quiet });
+  await hand();
+  fail = false; await hand(); await hand();
+  assert.deepEqual(puts.map(([, fields]) => fields), [{refused:'raise-reconcile-broke', why:'put refused'}, {refused:''}]);
+  assert.equal(after.length, 3, 'the owed stand runs after a broken reconcile too');
+  await raiseHand({ reconcile: async () => { throw new Error('x'); }, put: async () => { throw new Error('door down'); }, after: () => { throw new Error('no spawn'); }, say: quiet })();
+});
+
+test('the process guard writes a stray rejection or throw on the owner record and carries on', async () => {
+  const house = await mkdtemp(join(tmpdir(), 'porch-guard-'));
+  try {
+    claimPorch(house, { pid: 101, start: '7', host: 'h' });
+    const proc = new EventEmitter();
+    guardKeeper(house, { proc, say: quiet });
+    for (const [event, words] of [['unhandledRejection', 'orphaned'], ['uncaughtException', 'thrown']]) {
+      proc.emit(event, new Error(words));
+      const record = JSON.parse(await readFile(join(porchRun(house), PORCH_OWNER), 'utf8'));
+      assert.deepEqual([record.pid, record.refused, record.why], [101, event, words]);
+    }
+  } finally { await rm(house, { recursive: true, force: true }); }
+});
+
+test('a stand whose keeper dies before claiming reads dark, and names the dead one it replaced', async () => {
+  const house = await mkdtemp(join(tmpdir(), 'porch-stillborn-'));
+  try {
+    claimPorch(house, { pid: 101, start: '7', host: 'h', probe: () => false });
+    const r = await standPorch({ house, keeper: '/k', env: {}, host: 'h', paceMs: 1, probe: () => false, start: () => ({ pid: 303 }) });
+    assert.deepEqual([r.gone, r.dark], [101, 'keeper 303 gone before it claimed the porch']);
+  } finally { await rm(house, { recursive: true, force: true }); }
 });
