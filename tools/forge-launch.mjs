@@ -1101,7 +1101,7 @@ export const asksMoved = (filename) => typeof filename === "string" && ASK_DIRS.
 // next door event. No clock decides, and the forge never ends itself to be stood anew.
 export function doorKeeper({ alive, wake, ground = readiness, record = recordHandAct, notice = async () => {}, say = (line) => console.log(`forge: ${line}`) }) {
   let up = false, said = null, running = null, again = false, moved = false;
-  let phase = null, socketAppeared = false;
+  let phase = null, socketAppeared = false, socketAbsent = false;
   const tell = (key, line) => { if (said === key) return false; said = key; say(line); return true; };
   const step = async next => {
     if (phase === next) return;
@@ -1113,8 +1113,10 @@ export function doorKeeper({ alive, wake, ground = readiness, record = recordHan
     const answering = await alive();
     if (!answering) {
       up = false;
+      const wasDark = phase === 'dark';
       if (phase === null || phase === 'standing') await step('dark');
-      if (phase === 'dark' && socketAppeared) await step('raising');
+      // A stale socket may remain after a crash; only a later appearance following a dark observation can name a rise.
+      if (wasDark && socketAppeared) await step('raising');
       socketAppeared = false;
       tell("down", "the door stands absent; the forge waits silent for its socket to answer"); return;
     }
@@ -1133,9 +1135,10 @@ export function doorKeeper({ alive, wake, ground = readiness, record = recordHan
     await wake();
   };
   /** Read the door; `stood` marks an event that names the socket itself. One read in flight, a call during one runs one more. */
-  const read = ({ stood = false, present = false } = {}) => {
+  const read = ({ stood = false, present } = {}) => {
     if (stood) moved = true;
-    if (stood && present) socketAppeared = true;
+    if (present === false) socketAbsent = true;
+    if (stood && present === true && socketAbsent) { socketAppeared = true; socketAbsent = false; }
     if (running) { again = true; return running; }
     running = (async () => { do { again = false; try { await pass(); } catch (error) { tell(`refused:${error?.message}`, `the door read refused: ${String(error?.message ?? error)}`); } } while (again); })().finally(() => { running = null; });
     return running;
@@ -1248,6 +1251,6 @@ if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === fileURLTo
     const socket = udsSocketPath();
     if (socket.startsWith("/")) watchDoor(socket, () => void door.read({ stood: true, present: existsSync(socket) }));
     else console.error("forge: the door rides a seated relay, so no socket name moves here; the shore's events alone wake the forge");
-    void door.read();
+    void door.read({ present: socket.startsWith("/") ? existsSync(socket) : undefined });
   }
 }

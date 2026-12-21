@@ -67,3 +67,15 @@ test('a socket that stays up names no transition, and a broken ground never clai
   ready = true; await door.read({ stood: true, present: true });
   deepStrictEqual(notices, ['dark', 'raising', 'standing']);
 });
+
+test('a stale socket whose listener died names darkness, never an invented rise', async () => {
+  let alive = true;
+  const notices = [];
+  const door = doorKeeper({ alive: async () => alive, ground: async () => ({ ok: true }), wake: async () => {},
+    notice: async phase => notices.push(phase), say: () => {} });
+  await door.read({ present: true });
+  alive = false;
+  await door.read({ stood: true, present: true });
+  await door.read({ stood: true, present: true });
+  deepStrictEqual(notices, ['dark']);
+});
