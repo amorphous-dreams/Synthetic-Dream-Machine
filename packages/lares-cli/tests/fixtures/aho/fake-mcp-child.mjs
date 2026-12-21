@@ -42,10 +42,15 @@ process.stdin.on("data", (chunk) => {
         continue;
       }
       if (existsSync(join(dir, "vessel-dark"))) {
+        if (name === "get" && existsSync(join(dir, "projection-fallback"))) {
+          say({ jsonrpc: "2.0", id: frame.id, result: { content: [{ type: "text", text: JSON.stringify({ "house-down": true, title: "lar:///test.read.waits", path: "/projection/example" }) }] } });
+          continue;
+        }
         say({ jsonrpc: "2.0", id: frame.id, result: { isError: true, content: [{ type: "text", text: `Error executing tool ${name}: no lares daemon at /tmp/fixture.sock — start one with lares vessel stand` }] } });
         continue;
       }
       if (name === "die") process.exit(9);
+      if (name === "get") say({ jsonrpc: "2.0", id: frame.id, result: { content: [{ type: "text", text: JSON.stringify({ "house-down": "true", title: "live record" }) }] } });
       if (name === "echo") say({ jsonrpc: "2.0", id: frame.id, result: { content: [{ type: "text", text: JSON.stringify({ pid: process.pid, arguments: frame.params.arguments ?? null }) }] } });
     }
   }

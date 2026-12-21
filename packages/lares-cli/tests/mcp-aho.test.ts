@@ -107,10 +107,15 @@ describe("the aho's Node binding, over a fake child", () => {
     expect(listOutbox(outbox)).toHaveLength(0);
     rmSync(join(dir, "vessel-unknown"));
     writeFileSync(join(dir, "vessel-dark"), "");
+    writeFileSync(join(dir, "projection-fallback"), "");
+    const read = await client.ask({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "get", arguments: { title: "lar:///test.read.waits" } } });
+    expect(textOf(read)).toMatch(/^hearth-sleeps:.*carry on/i);
     const answer = await client.ask({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "put", arguments: { title: "lar:///test.dark.write", text: "kept" } } });
     expect(textOf(answer)).toMatch(/^vessel-dark:/);
     expect(listOutbox(outbox)).toHaveLength(1);
     rmSync(join(dir, "vessel-dark"));
+    const live = await client.ask({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "get", arguments: { title: "lar:///test.read.waits" } } });
+    expect(JSON.parse(textOf(live))).toMatchObject({ "house-down": "true", title: "live record" });
     await client.ask({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "echo", arguments: {} } });
     await until(() => landed.length === 1);
     expect(listOutbox(outbox)).toHaveLength(0);

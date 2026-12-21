@@ -81,7 +81,19 @@ function darkWrite(params: unknown, env: NodeJS.ProcessEnv): OutboxEntry["intent
   return { kind: "call", verb: "call", args: { verb, params: normalized, surface: "mcp" }, delivery: randomUUID(), ...(notify ? { notify } : {}) };
 }
 
-type Answer = { id?: unknown; result?: { content?: unknown[]; isError?: boolean } };
+type Answer = { id?: unknown; result?: { content?: unknown[]; isError?: boolean; structuredContent?: unknown } };
+
+/** The MCP get fallback marks a projection or deferred read with this boolean; neither means the vessel answered. */
+function houseDownRead(call: unknown, result: Answer["result"]): boolean {
+  if ((call as { name?: unknown } | null)?.name !== "get") return false;
+  const marked = (value: unknown): boolean => typeof value === "object" && value !== null && (value as Record<string, unknown>)["house-down"] === true;
+  if (marked(result?.structuredContent)) return true;
+  return (result?.content ?? []).some((part) => {
+    const text = (part as { text?: unknown } | null)?.text;
+    if (typeof text !== "string") return false;
+    try { return marked(JSON.parse(text)); } catch { return false; }
+  });
+}
 
 /** A tool call's answer with the pour's words as one more text block; an error, or no words, crosses unread. */
 export function poured(frame: IrisFrame, words: string | null): IrisFrame {
@@ -195,6 +207,7 @@ export function ahoHost(opts: AhoHostOptions): AhoHost {
           calls.delete(id);
           const result = (effect.frame as Answer).result;
           const first = result?.content?.[0] as { text?: unknown } | undefined;
+          if (call !== undefined && houseDownRead(call, result)) { write(opts.stdout, response(id, HEARTH_SLEEPS)); break; }
           if (call !== undefined && result?.isError === true && typeof first?.text === "string" && /^Error executing tool [^:]+: (?:no lares daemon at |lares daemon not answering at )/.test(first.text)) {
             write(opts.stdout, restDark(id, call) ?? response(id, HEARTH_SLEEPS));
             break;
