@@ -76,6 +76,22 @@ burn: dry
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth.'' One vein of ichor runs through the bronze man, sealed by one nail at the ankle. Medea draws the nail and Talos bleeds out.
+
+''Class it predicts.'' One unguarded joint ends the whole guard: a single refused call, unawaited, takes down the long-lived keeper and every hand that rides inside it.
+
+''Guard:''
+* `tools/porch-keeper.test.mjs` ~ a rejected launch or body end lands on its stream and the porch keeper stands; a stray rejection or throw lands on the keeper's owner record.
+* `tools/house-ask.test.mjs` ~ a write's words reach the child's stdin whole, so the hum door answers rather than rejecting behind its caller's back.
+
+''Owed:'' the process guard (`guardKeeper`, `tools/porch-keeper.mjs`) covers the porch keeper alone; no other process under `tools/` seats one, and no witness asks which long-lived process owes one.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/streams`>>
 
 <$list filter="[prefix[lar:///ha.ka.ba/shrine/sprite/talos/]sort[title]]">
@@ -98,6 +114,6 @@ burn: dry
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;As-RpV8GShQSvJl9-MDDAPjXfNkBFMiOZiAQhdFNc3k`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;ldK_Jvu0qtlVaXBHJwGoxo-GLmzpEl90tptRF9LnhRY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

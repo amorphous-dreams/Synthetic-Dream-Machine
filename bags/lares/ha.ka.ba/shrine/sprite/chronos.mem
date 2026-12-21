@@ -46,6 +46,21 @@ Chronos counts time, the measure kept by a turning sky. The causal island holds 
 
 <<~/ahu>>
 
+<<~ ahu slot=`#/fall`>>
+
+!! The fall ~ what the myth warns
+
+''Myth.'' Chronos swallows each child at birth, for fear one of them takes the throne.
+
+''Class it predicts.'' A clock that decides kills what the house started: a deadline ends a child that still works.
+
+''Guard:''
+* `tools/evergreen-boundary.mjs` ~ counts each clock that decides, bounds or gives up against a ceiling that only falls (`tools/evergreen-boundary-witness.sh`, its self-test `tools/evergreen-boundary.test.mjs`).
+
+''Owed:'' the `clock-gives-up` ceiling still admits two open kills after a grace span (`packages/lares-cli/.claude-plugin/hooks/lares-wake-core.mjs`, `tools/held-out-steps.mjs`) · the vessel's `stop_grace_period` (`docker-compose.surface.yml`) ends a slow shore flush by SIGKILL, and the boundary reads no compose file.
+
+<<~/ahu>>
+
 <<~ ahu slot=`#/edges`>>
 
 !! Edges
@@ -57,6 +72,6 @@ Chronos counts time, the measure kept by a turning sky. The causal island holds 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;s6zogCrZjk7PiGeDOt8nhwpDu5eB9e-WHeMO4yCLUHo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rqMlUP4swHT1pc5B5yxfkWn6VJk7qgMK4rU5_bzhGCs`>>
 
 <<^ code=`&#x0004;` to=`?`>>
