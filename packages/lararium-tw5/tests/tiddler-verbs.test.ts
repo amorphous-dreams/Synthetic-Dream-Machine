@@ -126,6 +126,37 @@ test("wiki action reactor stands as a separate admitted write door", () => {
 });
 
 describe.skipIf(wikiSkip)(`the tiddler door on the anchor${skipNote}`, () => {
+  test("a hand readying a bench slot writes the landing marks", async () => {
+    const r = await rig();
+    const title = "lar:///ha.ka.ba/shrine/spirit/owl/hand.ready.writes#/bench/node/repo";
+    const put = makeTiddlerPutReactor(r.opts);
+    await put({ ...A, title, fields: { state: "ready", tree: "tree1" } }, ctx());
+    expect(r.engine.wiki.getTiddler(title)!.getFieldStrings()).toMatchObject({ state: "ready", tree: "tree1", build: "landing", staged: "tree1" });
+    await expect(put({ ...A, title, fields: { state: "ready", build: "0" } }, ctx())).rejects.toMatchObject({ reason: "bench-marks-required" });
+    await expect(put({ ...A, title, fields: { state: "ready" }, unset: "build" }, ctx())).rejects.toMatchObject({ reason: "bench-marks-required" });
+    await put({ ...A, title, fields: { state: "ready", build: "0", staged: "tree1" } }, ctx());
+    expect(r.engine.wiki.getTiddler(title)!.getFieldStrings().build).toBe("0");
+  });
+  test("re-owing a finished stream clears placement residue in the same put, preserving needs", async () => {
+    const r = await rig();
+    const put = makeTiddlerPutReactor(r.opts);
+    const residue = ["place", "pid", "bench", "exit", "why", "refused", "doors-only", "log"];
+    for (const breath of ["hum", "refused", "cut"]) {
+      const title = `lar:///ha.ka.ba/shrine/spirit/owl/test.${breath}.rests`;
+      r.engine.wiki.addTiddler({ title, breath, "need-shell": "yes", text: "work", ...Object.fromEntries(residue.map((key) => [key, "old"])) });
+      await r.hold(DAEMON, [title]);
+      await put({ ...A, title, fields: { breath: "owed" } }, ctx());
+      const fields = r.engine.wiki.getTiddler(title)!.getFieldStrings();
+      expect(fields.breath).toBe("owed");
+      expect(fields["need-shell"]).toBe("yes");
+      for (const key of residue) expect(fields[key], `${breath}: ${key}`).toBeUndefined();
+    }
+    const title = "lar:///ha.ka.ba/shrine/spirit/owl/still.owed.runs";
+    r.engine.wiki.addTiddler({ title, breath: "owed", place: "live" });
+    await r.hold(DAEMON, [title]);
+    await put({ ...A, title, fields: { breath: "owed" } }, ctx());
+    expect(r.engine.wiki.getTiddler(title)!.getFieldStrings().place).toBe("live");
+  });
   test("colon titles stay literal and misses suggest a visible full title", async () => {
     const r = await rig({ relink: true });
     const full = "lar:///ha.ka.ba/memory/road/crest";

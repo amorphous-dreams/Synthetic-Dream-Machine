@@ -28,7 +28,7 @@ caption: every bench, ready or set aside
 &#32;<$button class="lar-bench-kapae" data-lar-bench-kapae=<<currentTiddler>>><$action-setfield state="kapae" why={{{ [<draft>get[text]else[the operator set it aside]] }}} by="the operator's hand in the glass"/><$action-deletetiddler $tiddler=<<draft>>/>kapae</$button>
 </$list>
 <$list filter="[all[current]field:state[kapae]]" variable="-">
-<$button class="lar-bench-lift" data-lar-bench-lift=<<currentTiddler>>><$action-setfield state="ready" why="" by=""/>lift</$button>
+<$button class="lar-bench-lift" data-lar-bench-lift=<<currentTiddler>>><$list filter="[all[current]has[build]has[staged]]" variable="-"><$action-setfield state="ready" build={{!!build}} staged={{!!staged}} why="" by=""/></$list><$list filter="[all[current]!has[build]] [all[current]!has[staged]] +[first[]]" variable="-"><$action-setfield state="ready" build="landing" staged={{!!tree}} why="" by=""/></$list>lift</$button>
 </$list>
 </td>
 </tr>
