@@ -91,7 +91,6 @@ describe("a hand's msg rides the one road: kilo's wire pass lands it as a one-sh
   const entry = (h8: string, f: Record<string, unknown>) => ({ title: `${STREAM_STAGE}iris-sprite-awakens-${h8}-a-word`, stream: "iris-sprite-awakens", ...f });
   const shrineMsgs = (wiki: ReturnType<typeof fakeWiki>) => [...wiki.store.keys()].filter((t) => t.startsWith(`${shrineOf("vulcan-sprite-awakens")}/msg/`));
 
-
   test("an entry to a pet lands ONE msg in the one shape at the addressee's shrine; a second drop lands its own; a rewrite lands none", async () => {
     const { wiki } = boot(null);
     const one = entry("0123abcd", { to: "vulcan-sprite-awakens", from: FROM, note: "the ewer pours sibling ahs", about: "lar:///ha.ka.ba/lares/templates/waking-card" });
