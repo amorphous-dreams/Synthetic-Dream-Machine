@@ -235,7 +235,7 @@ export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 export { WatchBook, watchBookOf, WATCH_PREFIX } from "./modules/watch.js";
 export type { NamedWikiEngine, TiddlerVerbOptions, VisitedEngine } from "./tiddler-verbs.js";
 // The msg door: one entry lands in its stream; the inbox reads and a retract withdraws (comms-ux-enacts landings 14 and 15).
-export { makeMsgReactor, MSG_CALL_SEATS, MSG_ADDRESS } from "./msg-verbs.js";
+export { makeMsgReactor, MSG_CALL_SEATS, MSG_ADDRESS, coveredMsgOf } from "./msg-verbs.js";
 export { ASH_READY, STREAM_STAGE, streamRootOf, entryOf, headsOf, inboxOf, settledOf } from "./msg-log.js";
 // The oracle cast: one I Ching cast written as one tiddler through the tiddler door's own put.
 export { makeOracleCastReactor, ORACLE_CALL_SEATS } from "./oracle-cast-verb.js";

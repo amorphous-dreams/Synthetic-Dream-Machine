@@ -3433,8 +3433,10 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
     await sink.leaveFamily(hides ? [title] : [], hides ? [] : [title]);
     return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...said };
   }
+  const stood = sink.headsNow?.();
+  const by = leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
   await sink.tombstone(title, mark, leftAt);
-  return { ...from, title, decision: "removed", mode: "plain", tombstoned: [title], retracted: [], hash };
+  return { ...from, title, decision: "removed", mode: "plain", tombstoned: [title], retracted: [], hash, ...coveredAnswer(title, by, stood, seat.calls) };
 }
 
 export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts: TiddlerVerbOptions): VerbReactor => {

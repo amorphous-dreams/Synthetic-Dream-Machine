@@ -55,7 +55,7 @@ export function doorArgsOfVotum(verb: string, paid: Readonly<Record<string, unkn
 }
 
 /** What one crossing answers: landed, owed (the receiving door has not settled it yet), or refused with the drain's words. */
-export type CrossAnswer = { readonly status: "landed"; readonly id: string; readonly outcome: string | null } | { readonly status: "owed"; readonly id: string } | { readonly status: "refused"; readonly detail: string };
+export type CrossAnswer = { readonly status: "landed"; readonly id: string; readonly outcome: string | null; readonly covered?: unknown } | { readonly status: "owed"; readonly id: string } | { readonly status: "refused"; readonly detail: string };
 
 /**
  * One crossing for a CALL (outside every door's pass): vow the put onto the lit receiving face's plane and wait for its own door's
@@ -66,7 +66,7 @@ export async function crossLeave(ports: { readonly vow: (votum: ShoreVowInput) =
   const id = await ports.vow({ holder, vower: entry.vowerGroup, verb: entry.verb ?? "tiddler-put", args: { ...entry.args, bag: entry.bag }, act: entry.act });
   const outcome = await ports.outcomeOf(holder, id);
   if (outcome.status === "refused") return { status: "refused", detail: outcome.detail };
-  return outcome.status === "landed" ? { status: "landed", id, outcome: outcome.outcome } : { status: "owed", id };
+  return outcome.status === "landed" ? { status: "landed", id, outcome: outcome.outcome, ...(outcome.covered === undefined ? {} : { covered: outcome.covered }) } : { status: "owed", id };
 }
 
 /**

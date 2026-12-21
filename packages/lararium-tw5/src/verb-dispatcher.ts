@@ -367,7 +367,7 @@ export interface LeaveInput {
 
 /** The island's answer to a leave: landed, owed (the face stands locked; it lands when the face lights) with the votum's id, or the drain's refusal. */
 export type LeaveAnswer =
-  | { readonly status: "landed" | "owed"; readonly id: string; readonly outcome?: string | null }
+  | { readonly status: "landed" | "owed"; readonly id: string; readonly outcome?: string | null; readonly covered?: unknown }
   | { readonly status: "refused"; readonly reason: string; readonly detail: string };
 
 /** THE CALL HOST'S CLOCK SEAM: the one wall-clock read a call takes, the time an act happened, handed to CallSource.now. */
@@ -495,7 +495,7 @@ export function makeCallReactor(table: VerbTable, source: CallSource): VerbReact
         const to = typeof putArgs["to"] === "string" ? putArgs["to"] : null;
         const toAddress = to === null ? null : addressOf(to, typeof namedWiki === "string" && namedWiki !== "" ? namedWiki : "default", reach, folded.visit);
         return { verb: leaveVerb, title: spokenTitle, address: spokenTitle, ...(to === null ? {} : { to, ...(toAddress === null ? {} : { toAddress }) }), face: folded.visit, status: answered.status, id: answered.id,
-          ...(answered.outcome ? { outcome: answered.outcome } : {}),
+          ...(answered.outcome ? { outcome: answered.outcome } : {}), ...(answered.covered === undefined ? {} : { covered: answered.covered }),
           ...(answered.status === "landed" ? { landed: true } : { owed: true }) };
       }
       if (folded.dark === true) throw new CallRefusal("face-not-open", `${verb} names the realm of the face ${folded.visit}, which stands locked on this house; a locked face receives a put, a delete or a rename (it lands when the face lights), and a read waits until it lights. Nothing ran.`);
