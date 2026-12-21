@@ -2,7 +2,7 @@
  * recipe-boot — A NAMED WIKI'S ENGINE BOOTS ON THE SET THE VESSEL'S RESOLVER ANSWERS FOR ITS RECIPE (`bootForRecipe`), the set a
  * mount of that wiki loads, and on nothing the daemon island holds for itself.
  *
- *   B1  RED: each engine registers the passes its own set carries, and the daemon's own set reaches neither
+ *   B1  RED: each engine registers the passes its own set carries (the forge: kairos, talos, vulcan), and the daemon's own set reaches neither
  *   B2  RED: a recipe whose plugins refuse is named aloud, and its engine boots on the set its name alone earns
  */
 import { describe, expect, test, vi } from "vitest";
@@ -30,11 +30,11 @@ describe.skipIf(!existsSync(CORE_PATH))("a recipe's own floor plugins join the e
   };
   const FORGE = { wikiSlug: "forge", pluginOfferings: ["ab".repeat(32)] };
 
-  test("B1 RED: the forge's engine registers talos and vulcan; another wiki's registers neither, though the daemon's own set holds them", async () => {
+  test("B1 RED: the forge's engine registers kairos, talos and vulcan; another wiki's registers neither, though the daemon's own set holds them", async () => {
     const { engineCid, pluginCids, forge } = stand();
     const from = { bootSet: { engineCid, pluginCids: [...pluginCids, forge] }, resolveByCid: async (cid: string) => cas.get(cid) ?? null };
     const plugins: RecipePlugins = async (recipe) => ({ ok: true, pluginCids: recipe.wikiSlug === "forge" ? [...pluginCids, forge] : pluginCids });
-    expect(await passesOf(bootForRecipe(from, plugins, FORGE))).toEqual(["talos", "vulcan"]);
+    expect(await passesOf(bootForRecipe(from, plugins, FORGE))).toEqual(["kairos", "talos", "vulcan"]);
     expect(await passesOf(bootForRecipe(from, plugins, { wikiSlug: "notes" }))).toEqual([]);
   }, 60_000);
 
