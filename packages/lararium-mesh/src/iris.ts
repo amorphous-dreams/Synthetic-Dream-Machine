@@ -69,7 +69,7 @@ export type IrisEffect =
 
 export interface Iris { step(event: IrisEvent): IrisEffect[]; state(): IrisState }
 
-export const HEARTH_SLEEPS = "hearth-sleeps: the vessel rests and this call never left the seat; re-try once it wakes";
+export const HEARTH_SLEEPS = "hearth-sleeps: the house raises; your writes rest owed. Carry on with work that needs no read; the ear hands you the standing message";
 /** The name a surface leads a tool answer with while the vessel stays locked: `vessel-locked: run lares wear`. */
 export const VESSEL_LOCKED = "vessel-locked";
 export const OUTCOME_UNKNOWN = "outcome-unknown: re-read before re-trying";

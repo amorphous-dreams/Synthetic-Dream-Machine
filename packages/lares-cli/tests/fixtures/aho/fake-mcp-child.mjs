@@ -37,6 +37,14 @@ process.stdin.on("data", (chunk) => {
     else if (frame.method === "tools/list") say({ jsonrpc: "2.0", id: frame.id, result: { tools: tools() } });
     else if (frame.method === "tools/call") {
       const name = frame.params?.name;
+      if (existsSync(join(dir, "vessel-unknown"))) {
+        say({ jsonrpc: "2.0", id: frame.id, result: { isError: true, content: [{ type: "text", text: "outcome-unknown: re-read before re-trying" }] } });
+        continue;
+      }
+      if (existsSync(join(dir, "vessel-dark"))) {
+        say({ jsonrpc: "2.0", id: frame.id, result: { isError: true, content: [{ type: "text", text: `Error executing tool ${name}: no lares daemon at /tmp/fixture.sock — start one with lares vessel stand` }] } });
+        continue;
+      }
       if (name === "die") process.exit(9);
       if (name === "echo") say({ jsonrpc: "2.0", id: frame.id, result: { content: [{ type: "text", text: JSON.stringify({ pid: process.pid, arguments: frame.params.arguments ?? null }) }] } });
     }
