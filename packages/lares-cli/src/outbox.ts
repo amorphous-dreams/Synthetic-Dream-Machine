@@ -315,7 +315,8 @@ export async function pour(send: (entry: OutboxEntry) => Promise<PourAnswer>, op
       if (entry.intent.kind === "call" && entry.intent.notify && (answer.state === "landed" || answer.state === "void" || answer.state === "refused")) {
         const outcome = answer.state === "landed" ? "landed" : `${answer.state}: ${answer.message}`;
         const receipt = enqueue({ kind: "call", verb: "call", args: { verb: "lar:///engine.msg.lands", params: {
-          stream: "outbox", from: "lar:///ha.ka.ba/shrine/sprite/iris/outbox", to: entry.intent.notify,
+          // Each write holds its own receipt stream: concurrent outboxes cannot fork one shared msg log.
+          stream: `outbox-${entry.id}`, from: "lar:///ha.ka.ba/shrine/sprite/iris/outbox", to: entry.intent.notify,
           note: `outbox ${entry.id}: ${outcome}`,
         }, surface: "mcp" } }, { hand: "outbox", why: "outcome-message", dir }).entry;
         if (!scheduled.has(receipt.id)) { scheduled.add(receipt.id); pending.push(receipt); }
