@@ -11,10 +11,11 @@ export function vesselNotices({ records, enqueue, pour, say = line => console.er
   return async phase => {
     if (!['dark', 'raising', 'standing'].includes(phase)) throw new Error(`unknown vessel step ${phase}`);
     const streams = breathingStreams(await records());
-    for (const to of streams) {
+    for (const stream of streams) {
+      const to = stream.startsWith('lar:///') ? `lar://forge/${stream.slice('lar:///'.length)}` : stream;
       const id = randomUUID().replaceAll('-', '');
       enqueue({ kind: 'call', verb: 'call', args: { verb: 'lar:///engine.msg.lands', surface: 'cli', params: {
-        recipe: 'forge', stream: `vessel-${id}`, from: 'lar:///ha.ka.ba/shrine/sprite/iris/vessel', to,
+        stream: `vessel-${id}`, from: 'lar:///ha.ka.ba/shrine/sprite/iris/vessel', to,
         note: `vessel ${phase}: ${phase === 'dark' ? 'the house door went dark; writes rest owed' : phase === 'raising' ? 'the house door is rising' : 'the house door answers again'}`,
       } } }, { hand: 'vessel-notice', why: `vessel-${phase}` });
     }

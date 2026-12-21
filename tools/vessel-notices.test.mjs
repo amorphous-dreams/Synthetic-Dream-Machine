@@ -18,10 +18,11 @@ test('only breathing stream records receive distinct, queued vessel messages; st
   const notice = vesselNotices({ records: async () => records, enqueue: (intent, opts) => queued.push({ intent, opts }), pour: async () => { poured++; } });
   await notice('dark'); await notice('raising'); await notice('standing');
   equal(queued.length, 6); equal(poured, 1);
-  deepStrictEqual(queued.map(q => q.intent.args.params.to), [owl, tern, owl, tern, owl, tern]);
+  const target = title => title.replace('lar:///', 'lar://forge/');
+  deepStrictEqual(queued.map(q => q.intent.args.params.to), [owl, tern, owl, tern, owl, tern].map(target));
   deepStrictEqual(queued.map(q => q.opts.why), ['vessel-dark', 'vessel-dark', 'vessel-raising', 'vessel-raising', 'vessel-standing', 'vessel-standing']);
   equal(new Set(queued.map(q => q.intent.args.params.stream)).size, 6);
-  for (const q of queued) { equal(q.intent.args.params.recipe, 'forge'); match(q.intent.args.verb, /engine\.msg\.lands/); }
+  for (const q of queued) { equal(q.intent.args.params.recipe, undefined); match(q.intent.args.verb, /engine\.msg\.lands/); }
 });
 
 test('socket loss, its reappearance, and an answering door name only observed transitions', async () => {
@@ -51,7 +52,7 @@ test('a dark house keeps both notices on disk and the answering door pours them 
   await notice('standing'); await delivered;
   equal(listOutbox(dir).length, 0);
   deepStrictEqual(sent.map(e => e.why), ['vessel-dark', 'vessel-raising', 'vessel-standing']);
-  deepStrictEqual(sent.map(e => e.intent.args.params.to), [owl, owl, owl]);
+  deepStrictEqual(sent.map(e => e.intent.args.params.to), Array(3).fill(owl.replace('lar:///', 'lar://forge/')));
 });
 
 test('a socket that stays up names no transition, and a broken ground never claims standing', async () => {

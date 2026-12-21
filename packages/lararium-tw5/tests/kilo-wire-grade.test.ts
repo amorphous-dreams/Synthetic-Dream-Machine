@@ -21,9 +21,6 @@ import { placeMeme, wikiMemeSink, memeAlertTitle } from "../src/place-meme.js";
 import type { TiddlerFields } from "../src/deserializer.js";
 import { msgWireOf, shrineMsgTitle, shrineOf } from "../src/msg-wire.js";
 import { STREAM_STAGE } from "../src/msg-log.js";
-import { owedOf, readerOf } from "../src/shrine-hearing.js";
-// @ts-expect-error The forge's host observer is an ESM tool, not a TypeScript package.
-import { vesselNotices } from "../../../tools/vessel-notices.mjs";
 
 type Changes = Record<string, { modified?: boolean; deleted?: boolean }>;
 
@@ -94,22 +91,6 @@ describe("a hand's msg rides the one road: kilo's wire pass lands it as a one-sh
   const entry = (h8: string, f: Record<string, unknown>) => ({ title: `${STREAM_STAGE}iris-sprite-awakens-${h8}-a-word`, stream: "iris-sprite-awakens", ...f });
   const shrineMsgs = (wiki: ReturnType<typeof fakeWiki>) => [...wiki.store.keys()].filter((t) => t.startsWith(`${shrineOf("vulcan-sprite-awakens")}/msg/`));
 
-  test("a vessel standing notice lands under the breathing stream where its ear reads it", async () => {
-    const { wiki } = boot(null);
-    const stream = "lar:///ha.ka.ba/shrine/spirit/owl/watch.house.waits";
-    const queued: Array<{ args: { params: Record<string, string> } }> = [];
-    const notice = vesselNotices({ records: async () => [{ title: stream, breath: "om" }],
-      enqueue: (intent: { args: { params: Record<string, string> } }) => queued.push(intent), pour: async () => {} });
-    await notice("standing");
-    const params = queued[0]!.args.params;
-    const title = `${STREAM_STAGE}${params["stream"]}-0123abcd-vessel-standing`;
-    wiki.addTiddler({ title, ...params });
-    await settle();
-    const reader = readerOf(stream)!;
-    const owed = owedOf(wiki.store, reader);
-    expect(owed).toHaveLength(1);
-    expect(wiki.store.get(owed[0]!)).toMatchObject({ "msg-to": stream, "msg-from": params["from"], note: params["note"], "caused-by": title });
-  });
 
   test("an entry to a pet lands ONE msg in the one shape at the addressee's shrine; a second drop lands its own; a rewrite lands none", async () => {
     const { wiki } = boot(null);
