@@ -114,40 +114,21 @@ describe("a hand's msg rides the one road: kilo's wire pass lands it as a one-sh
     expect(wiki.store.get(at)).toBe(before);
   });
 
-  test("A BREATHING STREAM HEARS THE MSG WHOLE, ONCE: the entry lands, kilo delivers, the stream's ear hands every line of the words, and the next call hands nothing", async () => {
+  test("A BREATHING STREAM'S MSG CARRIES THE WORDS WHOLE: the entry lands, kilo delivers once, and the msg's cause holds every line (the ear hands them, tests/ear-hear.test.ts)", async () => {
     const { wiki } = boot(null);
     const PET = "vulcan-sprite-awakens";
-    const STREAM = `${shrineOf(PET)}/forge.burns.bright`;
-    wiki.addTiddler({ title: STREAM, text: "orders", breath: "om" });
-    // The ear, as the house's hearing hook seats it, over this island through an injected door (no CLI).
-    const hooks = new URL("../../lares-cli/.claude-plugin/hooks/lares-hear-core.mjs", import.meta.url).href;
-    const ear = (await import(/* @vite-ignore */ hooks)) as {
-      summonedOf(env: Record<string, string>): Record<string, string> | null;
-      hearOnce(at: unknown, deps: unknown): { block: string | null; pending: number };
-    };
-    const at = ear.summonedOf({ LARES_SUMMONED: `${PET}@${STREAM}` })!;
-    const runs = (filter: string): string[] => {
-      const out = new Set<string>();
-      for (const m of filter.matchAll(/\[\[(.*?)\]\]|\[prefix\[(.*?)\]\]|\[field:msg-to\[(.*?)\]\]/g)) {
-        for (const [t, f] of wiki.store) {
-          if ((m[1] !== undefined && t === m[1]) || (m[2] !== undefined && t.startsWith(m[2])) || (m[3] !== undefined && f["msg-to"] === m[3])) out.add(t);
-        }
-      }
-      return [...out];
-    };
-    const deps = {
-      read: (filter: string) => Object.fromEntries(runs(filter).map((t) => [t, { ...wiki.store.get(t)! }])),
-      write: (title: string, text: string) => void wiki.store.set(title, { title, text }),
-    };
-    expect(ear.hearOnce(at, deps).block).toBeNull();
+    wiki.addTiddler({ title: `${shrineOf(PET)}/forge.burns.bright`, text: "orders", breath: "om" });
     const WORDS = ["first line: the forge wants the bellows", "second ".repeat(80).trim(), "third: carry it whole"].join("\n");
     const sent = entry("feedbeef", { to: PET, from: FROM, note: "first line: the forge wants the bellows", text: WORDS });
     wiki.addTiddler(sent);
     await settle();
-    const block = ear.hearOnce(at, deps).block;
-    expect(block).not.toBeNull();
-    for (const line of WORDS.split("\n")) expect(block).toContain(line);
-    expect(ear.hearOnce(at, deps).block).toBeNull();
+    const delivered = shrineMsgs(wiki);
+    expect(delivered).toHaveLength(1);
+    const cause = wiki.store.get(String(wiki.store.get(delivered[0]!)?.["caused-by"]));
+    for (const line of WORDS.split("\n")) expect(cause?.["text"]).toContain(line);
+    wiki.addTiddler({ ...sent });
+    await settle();
+    expect(shrineMsgs(wiki)).toHaveLength(1);
   });
 
   test("no from: the sender reads as the writer's shrine; a beat, a branch address and a root ride no wire", async () => {
