@@ -1,7 +1,7 @@
 /**
- * `lares oracle cast [by=<kind>] [uncertain=<words>] [ground=<pointers>] [asking=<the fork>] [coins=<six values>]`
+ * `lares oracle cast [jing=<family/shelf/layout>] [uncertain=<words>] [ground=<pointers>] [asking=<the fork>] [coins=<six values>]`
  * — the CLI skin of the `oracle-cast` verb (`lar:///library.oracle.speaks`): one consult of the oracle whose corpus rests on
- * the library shelf `by=` names (`library/oracles/<kind>/`, default `e-jing`), landed by the vessel once as a record
+ * the library shelf `jing=` reaches (`oracle/e-jing/hexagram`, the default; `oracle/die/d6` reaches `library/oracles/d6/`), landed by the vessel once as a record
  * under `casts/`. The shelf's index declares its method (e-jing and doa: `three-coins`, the I Ching by three coins a line; d6: `die`, one face from the entropy door);
  * the door keeps the spelling `oracle cast` as its skin. `ground=` names the arm's context pointers and `uncertain=` the gathered
  * uncertainty; they fill the record's first slots, and the throw with its readings fills the last.
@@ -25,7 +25,7 @@ import { libraryRef } from "@lararium/mesh/library-tier";
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
 import { hex } from "@lararium/mesh/crypto";
 import {
-  DEFAULT_ORACLE_KIND, DIE_METHOD, KIND_RE, ORACLE_SHELF_PREFIX, ORACLE_THROW_STANDS, RUN_METHODS, castDie, castFromCoins, castThreeCoins, castReadingTitles,
+  DEFAULT_JING, DIE_METHOD, KIND_RE, ORACLE_SHELF_PREFIX, ORACLE_SPREAD_PARAM, ORACLE_THROW_STANDS, RUN_METHODS, jingLayoutFault, parseJing, castDie, castFromCoins, castThreeCoins, castReadingTitles,
   castRecord, castText, parseCoins,
 } from "@lararium/mesh/oracle-cast";
 import { DaemonUnreachable, verbFailure } from "../verb-call.js";
@@ -59,10 +59,11 @@ export function oraclePlan(args: ParsedArgs, at: string, mint: () => string = mi
   const coins = wordOf(args.options["coins"]);
   const uncertain = wordOf(args.options["uncertain"]);
   const ground = wordOf(args.options["ground"]);
-  const by = wordOf(args.options["by"]);
+  const jing = wordOf(args.options[ORACLE_SPREAD_PARAM]);
+  if (args.options["by"] !== undefined) throw new DoorUsage(`oracle-by-retired: \`by\` has gone; name the throw as \`${ORACLE_SPREAD_PARAM}=family/shelf/layout\` (${DEFAULT_JING}, oracle/die/d6)`);
   if (seed !== null && fresh) throw new DoorUsage("seed= and fresh=true name two hands for one throw; pass one (`seed=<words>` throws the same coins for the same words, `fresh=true` throws new ones)");
   if (seed !== null && coins !== null) throw new DoorUsage("seed= draws the coins and coins= names them; pass one");
-  if (by !== null && by !== DEFAULT_ORACLE_KIND) out["by"] = by;
+  if (jing !== null && jing !== DEFAULT_JING) out[ORACLE_SPREAD_PARAM] = jing;
   if (asking !== null) out["asking"] = asking;
   if (uncertain !== null) out["uncertain"] = uncertain;
   if (ground !== null) out["ground"] = ground.split(/\s+/u).filter((p) => p !== "");
@@ -100,14 +101,19 @@ function realmShelfMethods(): Record<string, string> {
 }
 
 /** The shelf a sleeping vessel's consult reads: an unknown kind or a method the verb runs not yet refuses by name. */
-function offlineShelf(kind: string): string {
+function offlineShelf(jing: string): { kind: string; method: string } {
+  const read = parseJing(jing);
   const shelves = realmShelfMethods();
   const standing = Object.entries(shelves).filter(([, m]) => m !== "").map(([k, m]) => `${k} (${m})`).join(" · ") || "none";
-  const cure = `consult a shelf that stands (\`lares oracle cast by=${DEFAULT_ORACLE_KIND}\`); the shelves that stand: ${standing}`;
+  const cure = `consult a shelf that stands (\`lares oracle cast ${ORACLE_SPREAD_PARAM}=${DEFAULT_JING}\`); the shelves that stand: ${standing}`;
+  if (read === null) throw new DoorUsage(`oracle-jing-malformed: \`${ORACLE_SPREAD_PARAM}\` names family/shelf/layout, three lower-case words joined by hyphens under the family oracle (${DEFAULT_JING}); got "${jing}"; ${cure}`);
+  const kind = read.kind;
   const method = shelves[kind] ?? "";
   if (!KIND_RE.test(kind) || method === "") throw new DoorUsage(`oracle-shelf-unknown: no shelf ${ORACLE_SHELF_PREFIX}${kind}/index declares its method; ${cure}`);
   if (!RUN_METHODS.includes(method)) throw new DoorUsage(`oracle-method-unrun: the ${kind} shelf declares method \`${method}\`, which this verb runs not yet; ${cure}`);
-  return method;
+  const fault = jingLayoutFault(method, method === DIE_METHOD ? realmShelfSides(kind) : 0, read.layout);
+  if (fault !== null) throw new DoorUsage(`oracle-jing-layout: the ${kind} shelf's ${fault}; ${cure}`);
+  return { kind, method };
 }
 
 interface Reading { title: string; absent?: boolean; caption?: string; attribution?: string; license?: string; source?: string; text?: string }
@@ -127,8 +133,8 @@ async function offlineCast(plan: DoorPlan): Promise<Record<string, unknown>> {
   if (plan.args["asking"] !== undefined && seed === null && !coins && plan.args["fresh"] !== true) {
     throw new DoorUsage("the vessel sleeps, and an asking keeps its one throw in the vessel's record: stand it (`lares vessel stand`) and ask again, or name a seed (`seed=<strong words>`) for a throw any later ask replays");
   }
-  const by = typeof plan.args["by"] === "string" ? plan.args["by"] : DEFAULT_ORACLE_KIND;
-  const method = offlineShelf(by);
+  const jing = typeof plan.args[ORACLE_SPREAD_PARAM] === "string" ? plan.args[ORACLE_SPREAD_PARAM] : DEFAULT_JING;
+  const { kind: by, method } = offlineShelf(jing);
   const door = seed !== null ? seededEntropy(seed) : PLATFORM_ENTROPY;
   if (method === DIE_METHOD && coins) throw new DoorUsage(`oracle-cast-coins: the ${by} shelf throws a die, which takes no typed coins; name \`seed=\` for your own words`);
   const sides = method === DIE_METHOD ? realmShelfSides(by) : 0;

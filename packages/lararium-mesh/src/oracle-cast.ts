@@ -65,6 +65,39 @@ export const RUN_METHODS: readonly string[] = [CAST_METHOD, DIE_METHOD];
 /** A kind spells one shelf: lower-case words joined by hyphens, never a path. */
 export const KIND_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** THE ONE NAME of the parameter that names a throw's family, shelf and layout; the verb, the CLI and the meme's teaching words all derive from it. */
+export const ORACLE_SPREAD_PARAM = "jing";
+
+/** The family every oracle shelf sits under today. */
+export const ORACLE_FAMILY = "oracle";
+
+/** The throw a call names none for: the e-jing shelf, cast as a hexagram. */
+export const DEFAULT_JING = `${ORACLE_FAMILY}/${DEFAULT_ORACLE_KIND}/hexagram`;
+
+/** The dice shelf's name in a jing: its layout (`d6`) names the shelf directory that stands (`library/oracles/d6/`). */
+export const DIE_SHELF = "die";
+
+/** A jing read: `family/shelf/layout`, and the `kind` of the library shelf directory it reaches. */
+export interface Jing { readonly family: string; readonly shelf: string; readonly layout: string; readonly kind: string }
+
+/**
+ * Read `family/shelf/layout` (three hyphen-worded segments, family `oracle`); null where it spells otherwise. The `die` shelf
+ * reaches the directory its layout names (`oracle/die/d6` reads the d6 shelf); every other shelf reaches its own name.
+ */
+export function parseJing(raw: string): Jing | null {
+  const parts = raw.split("/");
+  if (parts.length !== 3 || !parts.every((p) => KIND_RE.test(p))) return null;
+  const [family, shelf, layout] = parts as [string, string, string];
+  if (family !== ORACLE_FAMILY) return null;
+  return { family, shelf, layout, kind: shelf === DIE_SHELF ? layout : shelf };
+}
+
+/** The fault in a layout the shelf's method cannot lay out, or null: three coins lay a `hexagram`; a die of N sides lays `dN`. */
+export function jingLayoutFault(method: string, sides: number, layout: string): string | null {
+  const laid = method === DIE_METHOD ? `d${sides}` : method === CAST_METHOD ? "hexagram" : layout;
+  return layout === laid ? null : `method \`${method}\` lays out \`${laid}\`, not \`${layout}\``;
+}
+
 /** The index record of the shelf a kind names: `library/oracles/<kind>/index`. */
 export function oracleShelfTitle(kind: string): string {
   return `${ORACLE_SHELF_PREFIX}${kind}/index`;

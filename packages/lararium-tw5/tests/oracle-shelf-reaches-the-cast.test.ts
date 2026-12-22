@@ -124,7 +124,7 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the libr
   });
 
   for (const kind of KINDS) {
-    test(`a cast by=${kind} lands its record, whose readings slot transcludes the shelf's ${kind} reading and renders the shelf's words`, async () => {
+    test(`a cast jing=oracle/${kind}/hexagram lands its record, whose readings slot transcludes the shelf's ${kind} reading and renders the shelf's words`, async () => {
       const shelf = shelfRecords(kind);
       const record = recordCanon();
       expect(kaheaTarget(String(record[1]!["text"]))?.uri, "the carrier calls the law").toBe(LAW);
@@ -143,7 +143,7 @@ describe.skipIf(wikiSkip)(`oracle-shelf-reaches-the-cast — each shelf the libr
       expect(engine.wiki.filterTiddlers(`[prefix[${SHELF_PREFIX}]]`), "the daemon wiki holds no shelf").toEqual([]);
       // NO PACK: the vessel's daemon registers the verb with no `packed` source; the library wiki answers alone.
       const cast = makeOracleCastReactor({ composite, tw5: engine, wikis, resolveByCid: async (cid) => BODIES.get(cid) ?? null }, {});
-      const out = await cast({ recipe: "default", by: kind, caster: "operator", coins: "889688", asking: `which road, by ${kind}?`, uncertain: "two roads, neither walked", at: AT }, ctxOf(composite));
+      const out = await cast({ recipe: "default", jing: `oracle/${kind}/hexagram`, caster: "operator", coins: "889688", asking: `which road, by ${kind}?`, uncertain: "two roads, neither walked", at: AT }, ctxOf(composite));
       expect(out).toMatchObject({ band: "answered", created: true, method: "three-coins" });
       // The answer carries the library's words inline, read through the library wiki.
       const read = (out["readings"] as Array<Record<string, unknown>>).find((r) => r["title"] === readingTitle(kind, 15));
