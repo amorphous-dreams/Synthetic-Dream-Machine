@@ -16,12 +16,12 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { bagUri } from "@lararium/mesh/lar-uris";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
-import { ORACLE_THROW_STANDS, askingCastTitle, askingId, readingTitle } from "@lararium/mesh/oracle-cast";
+import { ORACLE_THROW_STANDS, askingCastTitle, askingId, dieReadingTitle, readingTitle } from "@lararium/mesh/oracle-cast";
 import { RECORD_SLOT, ORACLE_AFFORDANCE, ORACLE_CARRIER, kaheaTarget, recordSlots, parseHasLines } from "@lararium/mesh/oracle-record";
 import { libraryIndexTitle, renderShelfTable } from "@lararium/mesh/library-tier";
 import { niUriSha256FromHex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { MemoryTiddlerStore } from "../src/memory-store.js";
-import { bookedAsker, makeOracleCastReactor, type PackedConsult } from "../src/oracle-cast-verb.js";
+import { bookedAsker, makeDieDraw, makeOracleCastReactor, type PackedConsult } from "../src/oracle-cast-verb.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 
@@ -80,7 +80,7 @@ function doaIndex(body: Uint8Array): Record<string, string> {
 }
 
 describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler${skipNote}`, () => {
-  async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, unknown>>; library?: Array<Record<string, string>> } = {}) {
+  async function rig(opts: { canon?: boolean; packed?: () => Promise<PackedConsult | null>; extra?: Array<Record<string, unknown>>; library?: Array<Record<string, string>>; bodies?: Uint8Array[] } = {}) {
     const doa15 = readingTitle("doa", 15);
     const record = opts.canon === false ? [] : [
       { title: ORACLE_CARRIER, text: "", "$origin-bag": DAEMON },
@@ -99,6 +99,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const bodies = new Map<string, Uint8Array>();
     const body = readingBody(doa15, "! 15\n\nA reading.");
     bodies.set(sha256HexBytesSync(body), body);
+    for (const extra of opts.bodies ?? []) bodies.set(sha256HexBytesSync(extra), extra);
     const library = await bootTestWiki({ tiddlers: [
       { title: WORKING_POINTER, text: LIBRARY_BAG },
       doaIndex(body),
@@ -119,7 +120,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     composite.addLayer({ bagId: DAEMON, store: new MemoryTiddlerStore(DAEMON), writable: true });
     const consult = { packed: opts.packed ?? seated({}) };
     const wikis = { of: async (slug: string) => (slug === "library" ? { tw5: library, composite: libraryComposite } : null) };
-    return { engine, library, bodies, reseat, cast: makeOracleCastReactor({ composite, tw5: engine, wikis, resolveByCid }, consult), ctx: ctxOf(composite) };
+    return { engine, library, bodies, reseat, draw: makeDieDraw({ composite, tw5: engine, wikis, resolveByCid }, consult), cast: makeOracleCastReactor({ composite, tw5: engine, wikis, resolveByCid }, consult), ctx: ctxOf(composite) };
   }
 
   const refusalOf = async (r: Awaited<ReturnType<typeof rig>>, args: Record<string, unknown>): Promise<{ reason: string; message: string }> => {
@@ -392,5 +393,69 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     catch (e) { reason = isVerbRefusal(e) ? e.reason : String(e); }
     expect(reason).toBe("oracle-record-unread");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
+  }, 60_000);
+
+  /** A die shelf as the library wiki holds it: the index record declares `die` and its sides, each face rests as a body the index names by cid. */
+  function dieShelf(sides: number | null): { library: Array<Record<string, string>>; bodies: Uint8Array[] } {
+    const bodies = [1, 2, 3, 4, 5, 6].map((n) => readingBody(dieReadingTitle("d6", n), `face ${n}: the die's own words`));
+    const lines = bodies.map((body, i) => {
+      const cid = sha256HexBytesSync(body);
+      return { cid, name: `face-${i + 1}.mem`, kind: "d6", size: body.byteLength, mediaType: "text/plain", integrity: niUriSha256FromHex(cid), rests: { realm: "library", commit: "a".repeat(40), path: `shelves/d6/face-${i + 1}.mem` } };
+    });
+    return {
+      bodies,
+      library: [
+        { title: "lar:///ha.ka.ba/lares/library/oracles/d6/index", method: "die", ...(sides === null ? {} : { sides: String(sides) }), text: "", "$origin-bag": LIBRARY_BAG },
+        { title: libraryIndexTitle("d6"), text: `! Library — d6\n\n${renderShelfTable(lines)}\n`, "$origin-bag": LIBRARY_BAG },
+      ],
+    };
+  }
+
+  test("RED: a die shelf throws one face through the platform door, lands it as a record, answers the face's reading, and replays it for the same asking", async () => {
+    const r = await rig(dieShelf(6));
+    const out = await r.cast({ recipe: "default", caster: "agent", by: "d6", asking: "turn s1:abc", at: AT }, r.ctx);
+    const cast = out["cast"] as Record<string, unknown>;
+    expect(out).toMatchObject({ band: "answered", by: "d6", method: "die", created: true, replayed: false });
+    expect(cast).toMatchObject({ method: "die", entropy: "platform:crypto.getRandomValues", sides: 6 });
+    const face = cast["face"] as number;
+    expect(face).toBeGreaterThanOrEqual(1);
+    expect(face).toBeLessThanOrEqual(6);
+    expect(out["readings"]).toEqual([expect.objectContaining({ title: dieReadingTitle("d6", face), text: `face ${face}: the die's own words` })]);
+    expect(r.engine.wiki.getTiddler(String(out["title"]))!.fields).toMatchObject({ method: "die", face: String(face), sides: "6", entropy: "platform:crypto.getRandomValues", by: "d6" });
+    const again = await r.cast({ recipe: "default", caster: "agent", by: "d6", asking: "Turn s1:abc.", at: "2031-01-01T00:00:00.000Z" }, r.ctx);
+    expect(again).toMatchObject({ band: "answered", replayed: true, created: false, title: out["title"] });
+    expect((again["cast"] as Record<string, unknown>)["face"]).toBe(face);
+    expect(again["readings"]).toEqual(out["readings"]);
+  }, 60_000);
+
+  test("RED: a seeded die names its seed's digest and throws the same face for the same seed; typed coins never throw a die", async () => {
+    const r = await rig(dieShelf(6));
+    const a = await r.cast({ recipe: "default", caster: "operator", by: "d6", asking: "q1", seed: "kahiko", at: AT }, r.ctx);
+    const b = await r.cast({ recipe: "default", caster: "operator", by: "d6", asking: "q2", seed: "kahiko", at: AT }, r.ctx);
+    expect((a["cast"] as Record<string, unknown>)["face"]).toBe((b["cast"] as Record<string, unknown>)["face"]);
+    expect(String((a["cast"] as Record<string, unknown>)["entropy"])).toMatch(/^seed:sha256:[0-9a-f]{16}$/);
+    expect((await refusalOf(r, { recipe: "default", caster: "operator", by: "d6", asking: "q3", coins: "889688", at: AT })).reason).toBe("oracle-cast-coins");
+  }, 60_000);
+
+  test("RED: a die shelf that names no sides refuses oracle-shelf-sides, and nothing moves", async () => {
+    const r = await rig(dieShelf(null));
+    expect((await refusalOf(r, { recipe: "default", caster: "operator", by: "d6", asking: "q", at: AT })).reason).toBe("oracle-shelf-sides");
+    expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
+  }, 60_000);
+
+  test("RED: a pure draw answers the shelf's face and its door's source, and writes nothing: no cast record, no asking", async () => {
+    const r = await rig(dieShelf(6));
+    const seen = new Set<number>();
+    for (let i = 0; i < 40; i += 1) {
+      const drawn = await r.draw("d6", r.ctx);
+      expect(drawn).toMatchObject({ by: "d6", sides: 6, entropy: "platform:crypto.getRandomValues" });
+      expect(drawn.face).toBeGreaterThanOrEqual(1);
+      expect(drawn.face).toBeLessThanOrEqual(6);
+      seen.add(drawn.face);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+    expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
+    const refused = await r.draw("e-jing", r.ctx).then(() => "ran", (e) => (isVerbRefusal(e) ? e.reason : String(e)));
+    expect(refused).toBe("oracle-method-unrun");
   }, 60_000);
 });

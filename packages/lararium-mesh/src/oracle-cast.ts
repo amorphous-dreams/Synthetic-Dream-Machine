@@ -30,6 +30,9 @@ export type LineValue = 6 | 7 | 8 | 9;
 /** The method every cast here names. */
 export const CAST_METHOD = "three-coins";
 
+/** The method a die shelf declares: one face of `sides`, drawn through the one door (`entropyBelow(door, sides) + 1`). */
+export const DIE_METHOD = "die";
+
 /** The source an operator's typed throw names: six lines thrown by a hand with real coins. */
 export const OPERATOR_COINS = "operator:three-coins";
 
@@ -57,7 +60,7 @@ export const ORACLE_LIBRARY_RECIPE = "library";
 export const DEFAULT_ORACLE_KIND = "e-jing";
 
 /** The methods the consult runs today; a shelf declaring another refuses by name until its method lands. */
-export const RUN_METHODS: readonly string[] = [CAST_METHOD];
+export const RUN_METHODS: readonly string[] = [CAST_METHOD, DIE_METHOD];
 
 /** A kind spells one shelf: lower-case words joined by hyphens, never a path. */
 export const KIND_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -121,6 +124,23 @@ export interface OracleCast {
   readonly caster: string;
   readonly at: string;
 }
+
+/** One die's throw: the face drawn from the door, the shelf that declared the sides, and who threw when. */
+export interface DieCast {
+  readonly method: typeof DIE_METHOD;
+  /** The door the face came through. */
+  readonly entropy: string;
+  readonly sides: number;
+  /** The face, 1 to `sides`. */
+  readonly face: number;
+  /** The shelf the throw consulted (`oracles/<by>/face-N`). */
+  readonly by: string;
+  readonly caster: string;
+  readonly at: string;
+}
+
+/** Either throw the consult runs: three coins' hexagram, or a die's face. */
+export type Cast = OracleCast | DieCast;
 
 const FIGURE = /^[01]{6}$/;
 
@@ -194,6 +214,43 @@ export function castFromCoins(values: readonly unknown[], ask: CastAsk): OracleC
   return castOf(lines, OPERATOR_COINS, ask);
 }
 
+function requireSides(sides: number): void {
+  if (!Number.isInteger(sides) || sides < 1) throw new RangeError(`oracle cast: a die names its sides as a whole number of 1 or more; got ${String(sides)}`);
+}
+
+/** A die throw read back (or built from a known face): the face must stand within the sides. */
+export function castFromDie(face: number, sides: number, entropy: string, ask: CastAsk, by: string): DieCast {
+  requireAsk(ask);
+  requireSides(sides);
+  if (!Number.isInteger(face) || face < 1 || face > sides) throw new RangeError(`oracle cast: a ${sides}-sided die reads faces 1 to ${sides}; got ${String(face)}`);
+  return { method: DIE_METHOD, entropy, sides, face, by, caster: ask.caster, at: ask.at };
+}
+
+/** The pure draw: one face of `sides` through `door`, with the door's source. It writes nothing and keeps no asking, so a hearing may call it alone. */
+export function drawDie(door: EntropyDoor, sides: number): { readonly face: number; readonly sides: number; readonly entropy: string } {
+  requireSides(sides);
+  return { face: entropyBelow(door, sides) + 1, sides, entropy: door.source };
+}
+
+/** A house throw of one die for a recorded cast: the pure draw, named with its caster and time. */
+export function castDie(door: EntropyDoor, sides: number, ask: CastAsk, by: string): DieCast {
+  requireAsk(ask);
+  const drawn = drawDie(door, sides);
+  return castFromDie(drawn.face, drawn.sides, drawn.entropy, ask, by);
+}
+
+const DIE_FACES = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"] as const;
+
+/** The die-face glyph a cast shows (⚀ to ⚅), or the number alone for a die past six sides. */
+export function dieFace(cast: DieCast): string {
+  return cast.face <= DIE_FACES.length ? DIE_FACES[cast.face - 1]! : String(cast.face);
+}
+
+/** The title of a face the shelf holds: `oracles/<by>/face-N`. */
+export function dieReadingTitle(by: string, face: number): string {
+  return `${ORACLE_SHELF_PREFIX}${by}/face-${face}`;
+}
+
 /** Six line values from a line of text ("7,8,9,6,7,7", "7 8 9 6 7 7" or "789677"), or null where it reads otherwise. */
 export function parseCoins(text: string): LineValue[] | null {
   const trimmed = text.trim();
@@ -208,7 +265,8 @@ export function readingTitle(source: ReadingSource, n: number): string {
 }
 
 /** The readings a cast names: each source for the primary, then each for the relating. */
-export function castReadingTitles(cast: OracleCast): string[] {
+export function castReadingTitles(cast: Cast): string[] {
+  if (cast.method === DIE_METHOD) return [dieReadingTitle(cast.by, cast.face)];
   const numbers = cast.relating ? [cast.primary.number, cast.relating.number] : [cast.primary.number];
   return numbers.flatMap((n) => READING_SOURCES.map((source) => readingTitle(source, n)));
 }
@@ -255,8 +313,9 @@ export function askingCastTitle(id: string): string {
 }
 
 /** The cast's tiddler title: the caller's time, then the primary and the relating number. */
-export function castTitle(cast: OracleCast): string {
+export function castTitle(cast: Cast): string {
   const stamp = cast.at.trim().replace(/[^0-9A-Za-z]+/g, "-").replace(/^-+|-+$/g, "");
+  if (cast.method === DIE_METHOD) return `${CAST_TITLE_PREFIX}${stamp}-${cast.by}-${cast.face}`;
   return `${CAST_TITLE_PREFIX}${stamp}-${cast.primary.number}${cast.relating ? `-${cast.relating.number}` : ""}`;
 }
 
@@ -267,7 +326,13 @@ function hexagramLine(h: Hexagram): string {
 }
 
 /** The cast read plainly, a line per fact, the figure drawn top line first as the eye reads it. */
-export function castText(cast: OracleCast): string {
+export function castText(cast: Cast): string {
+  if (cast.method === DIE_METHOD) {
+    return [
+      `${dieFace(cast)} a d${cast.sides} throws face ${cast.face}`, "",
+      `method: ${cast.method} · entropy: ${cast.entropy}`, `caster: ${cast.caster} · at: ${cast.at}`, "", `(${ORACLE_THROW_STANDS})`,
+    ].join("\n");
+  }
   const out: string[] = [hexagramLine(cast.primary)];
   out.push(cast.relating ? `  changing to ${hexagramLine(cast.relating)}` : "  no line changes");
   out.push("");
@@ -285,8 +350,23 @@ export function castText(cast: OracleCast): string {
 }
 
 /** The tiddler a cast writes: its facts as flat fields, its body naming and transcluding the readings. */
-export function castFields(cast: OracleCast, asked?: { readonly title: string; readonly intent: string; readonly asking?: string }): Record<string, string> {
+export function castFields(cast: Cast, asked?: { readonly title: string; readonly intent: string; readonly asking?: string }): Record<string, string> {
   const readings = castReadingTitles(cast);
+  if (cast.method === DIE_METHOD) {
+    const fields: Record<string, string> = {
+      title: castTitle(cast), type: "text/vnd.tiddlywiki", tags: "oracle/cast", method: cast.method, entropy: cast.entropy,
+      sides: String(cast.sides), face: String(cast.face), caster: cast.caster, "cast-at": cast.at,
+      readings: readings.map((t) => `[[${t}]]`).join(" "),
+      text: [`!! ${dieFace(cast)} face ${cast.face} of ${cast.sides}`, "", `Thrown by ${cast.caster} at ${cast.at}, ${cast.method}, entropy from \`${cast.entropy}\`.`, "",
+        ...readings.flatMap((t) => [`{{${t}#/reading}}`, ""]), `//(${ORACLE_THROW_STANDS})//`].join("\n"),
+    };
+    if (asked) {
+      fields["title"] = asked.title;
+      fields["intent"] = asked.intent;
+      if (asked.asking) fields["asking"] = asked.asking;
+    }
+    return fields;
+  }
   const body: string[] = [
     `!! ${cast.primary.glyph} Hexagram ${cast.primary.number}${cast.relating ? ` changing to ${cast.relating.glyph} ${cast.relating.number}` : ""}`,
     "",
@@ -329,7 +409,10 @@ export function castFields(cast: OracleCast, asked?: { readonly title: string; r
 }
 
 /** The cast as a flat record, for an answer's `cast` field. */
-export function castRecord(cast: OracleCast): Record<string, unknown> {
+export function castRecord(cast: Cast): Record<string, unknown> {
+  if (cast.method === DIE_METHOD) {
+    return { method: cast.method, entropy: cast.entropy, sides: cast.sides, face: cast.face, glyph: dieFace(cast), by: cast.by, caster: cast.caster, at: cast.at, title: castTitle(cast), readings: castReadingTitles(cast) };
+  }
   return {
     method: cast.method, entropy: cast.entropy, lines: [...cast.lines], changing: [...cast.changing],
     primary: { ...cast.primary }, relating: cast.relating ? { ...cast.relating } : null,

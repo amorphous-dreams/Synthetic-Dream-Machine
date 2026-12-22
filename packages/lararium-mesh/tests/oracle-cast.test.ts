@@ -7,7 +7,7 @@ import { describe, test, expect } from "vitest";
 import {
   CAST_METHOD, CAST_TITLE_PREFIX, OPERATOR_COINS, ORACLE_THROW_STANDS, askingCastTitle, askingId, castFields, castFromCoins,
   castFromLines, castReadingTitles, castText, castThreeCoins, castTitle, figureOf, hexagramOf, normalizeAsking, parseCoins, readingTitle,
-  throwLine, type LineValue,
+  throwLine, type LineValue, DIE_METHOD, castDie, drawDie, castFromDie, dieFace, dieReadingTitle, RUN_METHODS,
 } from "../src/oracle-cast.js";
 import { PLATFORM_ENTROPY, seededEntropy, type EntropyDoor } from "../src/entropy-door.js";
 
@@ -231,5 +231,38 @@ describe("oracle-cast — one asking, one throw", () => {
     const id = askingId(asking);
     const fields = castFields(cast, { title: askingCastTitle(id), intent: id, asking: asking.asking });
     expect(fields).toMatchObject({ title: askingCastTitle(id), intent: id, asking: "which road first?", primary: "15" });
+  });
+});
+
+describe("oracle-cast — a die throws one face, drawn through the entropy door", () => {
+  test("a face is entropyBelow(door, sides) + 1: the bytes 0..sides-1 name faces 1..sides", () => {
+    for (let n = 0; n < 6; n += 1) expect(castDie(scripted([0, 0, 0, n]), 6, ASK, "d6").face).toBe(n + 1);
+    expect(castDie(scripted([0, 0, 0, 7]), 8, ASK, "d8").face).toBe(8);
+  });
+
+  test("the cast names method, door, sides, caster and time; the platform door names crypto.getRandomValues", () => {
+    const cast = castDie(PLATFORM_ENTROPY, 6, ASK, "d6");
+    expect(cast).toMatchObject({ method: DIE_METHOD, entropy: "platform:crypto.getRandomValues", sides: 6, by: "d6", ...ASK });
+    expect(cast.face).toBeGreaterThanOrEqual(1);
+    expect(cast.face).toBeLessThanOrEqual(6);
+    expect(dieFace(cast)).toBe(["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][cast.face - 1]);
+  });
+
+  test("the same seed throws the same face; a read-back die names the throw it read", () => {
+    expect(castDie(seeded(9), 6, ASK, "d6")).toEqual(castDie(seeded(9), 6, ASK, "d6"));
+    expect(castFromDie(4, 6, "test:seeded(9)", ASK, "d6")).toMatchObject({ face: 4, sides: 6, entropy: "test:seeded(9)" });
+  });
+
+  test("the die joins the methods the consult runs, its reading titles name the face, and the core reads no clock", () => {
+    expect(RUN_METHODS).toContain(DIE_METHOD);
+    expect(castReadingTitles(castDie(scripted([0, 0, 0, 3]), 6, ASK, "d6"))).toEqual([dieReadingTitle("d6", 4)]);
+    expect(() => castDie(seeded(1), 6, { caster: "", at: ASK.at }, "d6")).toThrow(/caster/);
+    expect(() => castDie(seeded(1), 0, ASK, "d6")).toThrow(/sides/);
+  });
+
+  test("the pure draw answers face, sides and source with no caster or time, and the recorded cast draws the same face from it", () => {
+    expect(drawDie(scripted([0, 0, 0, 4]), 6)).toEqual({ face: 5, sides: 6, entropy: "test:scripted" });
+    expect(castDie(scripted([0, 0, 0, 4]), 6, ASK, "d6").face).toBe(5);
+    expect(() => drawDie(seeded(1), 0)).toThrow(/sides/);
   });
 });

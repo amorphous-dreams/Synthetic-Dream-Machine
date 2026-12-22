@@ -2,7 +2,7 @@
  * `lares oracle cast [by=<kind>] [uncertain=<words>] [ground=<pointers>] [asking=<the fork>] [coins=<six values>]`
  * — the CLI skin of the `oracle-cast` verb (`lar:///library.oracle.speaks`): one consult of the oracle whose corpus rests on
  * the library shelf `by=` names (`library/oracles/<kind>/`, default `e-jing`), landed by the vessel once as a record
- * under `casts/`. The shelf's index declares its method (e-jing and doa: `three-coins`, the I Ching by three coins a line);
+ * under `casts/`. The shelf's index declares its method (e-jing and doa: `three-coins`, the I Ching by three coins a line; d6: `die`, one face from the entropy door);
  * the door keeps the spelling `oracle cast` as its skin. `ground=` names the arm's context pointers and `uncertain=` the gathered
  * uncertainty; they fill the record's first slots, and the throw with its readings fills the last.
  *
@@ -25,7 +25,7 @@ import { libraryRef } from "@lararium/mesh/library-tier";
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
 import { hex } from "@lararium/mesh/crypto";
 import {
-  DEFAULT_ORACLE_KIND, KIND_RE, ORACLE_SHELF_PREFIX, ORACLE_THROW_STANDS, RUN_METHODS, castFromCoins, castThreeCoins, castReadingTitles,
+  DEFAULT_ORACLE_KIND, DIE_METHOD, KIND_RE, ORACLE_SHELF_PREFIX, ORACLE_THROW_STANDS, RUN_METHODS, castDie, castFromCoins, castThreeCoins, castReadingTitles,
   castRecord, castText, parseCoins,
 } from "@lararium/mesh/oracle-cast";
 import { DaemonUnreachable, verbFailure } from "../verb-call.js";
@@ -82,6 +82,11 @@ function realmShelves(): string {
   return join(libraryBagHome(), "ha.ka.ba/lares/library/oracles");
 }
 
+/** The sides a die shelf's index meta declares (0 where it declares none). */
+function realmShelfSides(kind: string): number {
+  return Number(/^sides\s*=\s*(\d+)/m.exec(readFileSync(join(realmShelves(), kind, "index.mem"), "utf8"))?.[1] ?? 0);
+}
+
 /** Each shelf the library realm holds, with the method its index's meta declares (empty where it declares none). */
 function realmShelfMethods(): Record<string, string> {
   const shelves = realmShelves();
@@ -124,7 +129,11 @@ async function offlineCast(plan: DoorPlan): Promise<Record<string, unknown>> {
   }
   const by = typeof plan.args["by"] === "string" ? plan.args["by"] : DEFAULT_ORACLE_KIND;
   const method = offlineShelf(by);
-  const cast = coins ? castFromCoins(coins, ask) : castThreeCoins(seed !== null ? seededEntropy(seed) : PLATFORM_ENTROPY, ask);
+  const door = seed !== null ? seededEntropy(seed) : PLATFORM_ENTROPY;
+  if (method === DIE_METHOD && coins) throw new DoorUsage(`oracle-cast-coins: the ${by} shelf throws a die, which takes no typed coins; name \`seed=\` for your own words`);
+  const sides = method === DIE_METHOD ? realmShelfSides(by) : 0;
+  if (method === DIE_METHOD && sides < 1) throw new DoorUsage(`oracle-shelf-sides: the ${by} shelf declares method \`die\` and names no sides; its index carries \`sides\`, a whole number of 1 or more`);
+  const cast = method === DIE_METHOD ? castDie(door, sides, ask, by) : coins ? castFromCoins(coins, ask) : castThreeCoins(door, ask);
   const { deserializeCarrier } = await import("@lararium/tw5");
   const readings = castReadingTitles(cast).map((title) => {
     const relative = title.slice("lar:///ha.ka.ba/lares/library/oracles/".length);

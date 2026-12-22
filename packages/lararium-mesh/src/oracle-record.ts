@@ -20,7 +20,7 @@
  */
 
 import { CARRIER_TYPE } from "./carrier-type.js";
-import { ORACLE_THROW_STANDS, castFields, type Hexagram, type OracleCast } from "./oracle-cast.js";
+import { DIE_METHOD, ORACLE_THROW_STANDS, castFields, dieFace, type Cast, type Hexagram } from "./oracle-cast.js";
 
 /** The affordance address every cast record tags, so one filter gathers carrier, code, tests and casts. */
 export const ORACLE_AFFORDANCE = "lar:///library.oracle.speaks";
@@ -175,7 +175,13 @@ function hexagramName(h: Hexagram): string {
 }
 
 /** The throw's plain facts: both hexagrams, the lines and the changing ones, the door, the time as testimony. */
-export function throwText(cast: OracleCast): string {
+export function throwText(cast: Cast): string {
+  if (cast.method === DIE_METHOD) {
+    return [
+      `${dieFace(cast)} face ${cast.face} of a d${cast.sides}`,
+      `Entropy: \`${cast.entropy}\` · caster: ${cast.caster} · at: ${cast.at} (testimony; the time names nothing)`,
+    ].join("\n");
+  }
   return [
     `Hexagram ${hexagramName(cast.primary)}${cast.relating ? `, changing to ${hexagramName(cast.relating)}` : ", no line changes"}`,
     `Lines, bottom first: ${cast.lines.join(" ")}${cast.changing.length > 0 ? ` · changing: ${cast.changing.join(", ")}` : ""}`,
@@ -188,7 +194,7 @@ export interface CastFill {
   readonly ground: readonly string[];
   readonly uncertain: string;
   readonly asking: string;
-  readonly cast: OracleCast;
+  readonly cast: Cast;
   readonly readings: readonly CastReading[];
 }
 
@@ -217,7 +223,7 @@ export function fillRecord(slots: readonly RecordSlot[], fill: CastFill): Filled
 const tomlString = (value: string): string => JSON.stringify(value);
 
 /** The root meta a cast meme carries: the cast's facts as flat fields, the ask's words kept, the address tagged. */
-export function castMeta(cast: OracleCast, asked: { readonly title: string; readonly intent: string; readonly asking?: string; readonly uncertain?: string; readonly ground?: readonly string[] }): Record<string, string> {
+export function castMeta(cast: Cast, asked: { readonly title: string; readonly intent: string; readonly asking?: string; readonly uncertain?: string; readonly ground?: readonly string[] }): Record<string, string> {
   const { text: _text, type: _type, tags: _tags, ...fields } = castFields(cast, { title: asked.title, intent: asked.intent, ...(asked.asking ? { asking: asked.asking } : {}) });
   if (asked.uncertain && asked.uncertain.trim() !== "") fields["uncertain"] = asked.uncertain.trim();
   if (asked.ground && asked.ground.length > 0) fields["ground"] = asked.ground.join(" ");
@@ -231,14 +237,15 @@ export const CAST_MEME_TAGS = ["oracle/cast", ORACLE_AFFORDANCE] as const;
  * The cast meme's body (everything between STX and ETX): the root meta, one line naming the throw, then one ahu slot per
  * filled slot in the order canon wrote them. The verb frames it.
  */
-export function castMemeBody(input: { readonly title: string; readonly meta: Readonly<Record<string, string>>; readonly cast: OracleCast; readonly slots: readonly FilledSlot[] }): string {
+export function castMemeBody(input: { readonly title: string; readonly meta: Readonly<Record<string, string>>; readonly cast: Cast; readonly slots: readonly FilledSlot[] }): string {
   if (!input.title.startsWith("lar:///")) throw new RangeError(`oracle record: a cast meme's title names a lar:/// address; got "${input.title}"`);
   const meta: Record<string, string> = { ...input.meta, title: input.title, type: CARRIER_TYPE, "uri-path": input.title.slice("lar:///".length) };
   const lines = Object.keys(meta).sort().map((k) => `${k} = ${tomlString(meta[k]!)}`);
   lines.push(`tags = [${CAST_MEME_TAGS.map(tomlString).join(", ")}]`);
   lines.sort();
-  const { primary, relating } = input.cast;
-  const head = `! ${primary.glyph} Hexagram ${primary.number}${relating ? ` changing to ${relating.glyph} ${relating.number}` : ""}`;
+  const head = input.cast.method === DIE_METHOD
+    ? `! ${dieFace(input.cast)} face ${input.cast.face} of ${input.cast.sides}`
+    : `! ${input.cast.primary.glyph} Hexagram ${input.cast.primary.number}${input.cast.relating ? ` changing to ${input.cast.relating.glyph} ${input.cast.relating.number}` : ""}`;
   const slots = input.slots.map((s) => `<<~ ahu slot=\`${s.slot}\`>>\n\n${s.text}\n\n<<~/ahu>>`);
   return ["```toml meta\n" + lines.join("\n") + "\n```", head, `//(${ORACLE_THROW_STANDS})//`, ...slots].join("\n\n");
 }

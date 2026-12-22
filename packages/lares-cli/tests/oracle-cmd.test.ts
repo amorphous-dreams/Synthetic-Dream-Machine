@@ -87,6 +87,18 @@ beforeAll(() => {
     }
   }
 }, 120_000);
+// THE D6 SHELF: method `die`, six sides, one reading a face.
+beforeAll(() => {
+  const dir = join(libraryBagHome(), "ha.ka.ba/lares/library/oracles/d6");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "index.mem"), carrier(`${SHELF_PREFIX}d6/index`, ['method = "die"', "sides = 6"], "! The d6 fixture shelf"));
+  const incoming = mkdtempSync(join(tmpdir(), "oracle-d6-in-"));
+  for (let n = 1; n <= 6; n++) {
+    const file = join(incoming, `face-${n}.mem`);
+    writeFileSync(file, carrier(`${SHELF_PREFIX}d6/face-${n}`, [`caption = "face ${n}"`], `<<~ ahu slot=\`#/reading\`>>\n\nThe d6 fixture face ${n}.\n\n<<~/ahu>>`));
+    acquireIntoLibrary(file, { kind: "d6" });
+  }
+}, 120_000);
 const MINT = (): string => "n0";
 
 describe("lares oracle cast", () => {
@@ -270,8 +282,19 @@ describe("lares oracle cast", () => {
     expect(r.exit).toBe(2);
     const message = String(JSON.parse(r.out).error.message);
     expect(message).toContain("oracle-shelf-unknown");
-    expect(message).toContain("doa (three-coins) · e-jing (three-coins)");
+    expect(message).toContain("d6 (die) · doa (three-coins) · e-jing (three-coins)");
   });
 
-
+  test("RED: a sleeping vessel throws a d6 through the platform door and serves the face's reading from git; typed coins never throw a die", async () => {
+    h.offline = true;
+    const r = await run(argv(["cast"], { by: "d6" }, { json: true }));
+    expect(r.exit, r.err).toBe(0);
+    const data = JSON.parse(r.out).data;
+    expect(data).toMatchObject({ offline: true, by: "d6", method: "die", cast: { method: "die", sides: 6, entropy: "platform:crypto.getRandomValues" } });
+    expect(data.cast.face).toBeGreaterThanOrEqual(1);
+    expect(data.readings).toEqual([expect.objectContaining({ title: `${SHELF_PREFIX}d6/face-${data.cast.face}`, text: expect.stringContaining(`The d6 fixture face ${data.cast.face}.`) })]);
+    const coins = await run(argv(["cast"], { by: "d6", coins: "889688" }, { json: true }));
+    expect(coins.exit).toBe(2);
+    expect(String(JSON.parse(coins.out).error.message)).toContain("oracle-cast-coins");
+  });
 });
