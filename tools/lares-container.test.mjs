@@ -1790,7 +1790,7 @@ for (const [name, shim] of shims) {
     assert.match(asked.stderr, /the image build asks the floor/);
     assert.match(asked.calls, /^lares floor run holder=image-build -- sh -c .* docker compose .*build lares forge-node$/m);
     assert.match(asked.calls, /^compose --env-file .*build lares forge-node$/m);
-    assert.match(asked.calls, /builder prune --all --force/);
+    assert.match(asked.calls, /builder prune --force --keep-storage=\d+gb/);
     assert.doesNotMatch(asked.calls, /(^|\s)(rmi|image prune|system prune)(\s|$)/m);
     const cold = await run(shim, ["build"], { env: MOUNTS, checkout: "clean" });
     assert.equal(cold.status, 0, cold.stderr);

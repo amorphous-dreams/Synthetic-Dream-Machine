@@ -76,7 +76,7 @@ prune_rev_tags() {
 # house runs it as a metered lone run). A build already inside a held run (a kūkulu under `lares floor run`) runs on:
 # tools/floor-held.mjs reads the run's key off its ancestry. With no host node, or a host CLI not yet built (a cold clone's
 # first build), no floor answers, so the image builds unpaced and the line says so. After each build the build CACHE
-# prunes (`docker builder prune --all`): cache only, never an image, so the kept revision tags still back
+# prunes to a budget (`docker builder prune --keep-storage`): cache only, never an image, so the kept revision tags still back
 # `lares rite kukulu rollback=` (the image before) and `rollback=<rev>`.
 floor_run() { # the command, run under its place on the work floor; answers the command's own exit code
   if ! command -v node >/dev/null 2>&1; then
@@ -95,9 +95,45 @@ floor_run() { # the command, run under its place on the work floor; answers the 
   printf '%s\n' 'lares-container: the image build asks the floor (lares floor run holder=image-build)' >&2
   node "$fr_bin" floor run holder=image-build -- "$@"
 }
+# THE BUDGETED PRUNE (kina each-raise-fetches-the-world-again): burn-all made every raise refetch every wheel and package. The cache
+# now keeps what recent builds used (the lock-keyed deps and sensorium-python-seat layers, the pip and pnpm cache mounts) and
+# evicts the least recently used past a byte budget (`docker builder prune --keep-storage`). The budget reads, in order, from
+# LARES_BUILD_CACHE_BUDGET (a docker size, e.g. 8gb), then a quarter of the free space on the work floor's C: drive where it
+# answers (/mnt/c on WSL; clamped 2gb..BUILD_CACHE_DEFAULT_GB), else the named default of 10gb. 22G of cache killed a disk once;
+# the ceiling holds that wound shut.
+BUILD_CACHE_DEFAULT_GB=10
+build_cache_budget() {
+  if [ -n "${LARES_BUILD_CACHE_BUDGET:-}" ]; then printf '%s' "$LARES_BUILD_CACHE_BUDGET"; return 0; fi
+  bc_free=""
+  if [ -d /mnt/c ]; then bc_free=$(df -Pk /mnt/c 2>/dev/null | awk 'NR==2 { print int($4 / 1048576) }'); fi
+  case "$bc_free" in
+    ''|*[!0-9]*) printf '%sgb' "$BUILD_CACHE_DEFAULT_GB" ;;
+    *) bc_q=$((bc_free / 4)); [ "$bc_q" -ge 2 ] || bc_q=2; [ "$bc_q" -le "$BUILD_CACHE_DEFAULT_GB" ] || bc_q=$BUILD_CACHE_DEFAULT_GB; printf '%sgb' "$bc_q" ;;
+  esac
+}
 prune_build_cache() {
-  if docker builder prune --all --force >/dev/null 2>&1; then printf 'lares-container: the build cache pruned (cache only; every image stands)\n' >&2
+  pb_budget=$(build_cache_budget)
+  if docker builder prune --force --keep-storage="$pb_budget" >/dev/null 2>&1; then printf 'lares-container: the build cache keeps up to %s (least recently used evicts; the lock-named layers and mounts stay; every image stands)\n' "$pb_budget" >&2
   else printf 'lares-container: the build cache could not prune; it stands\n' >&2; fi
+}
+# THE WIRE BILL: before the build fetches, say what the wire must carry where the locks tell. A lock whose digest matches the
+# last build's (kept under $HOUSE/cache/lock-digests) means its layer reads CACHED and the wire stays quiet.
+wire_bill() { # $1 = the unpacked build context
+  wb_new="$HOUSE/cache/lock-digests.new"; wb_old="$HOUSE/cache/lock-digests"
+  for wb_f in pnpm-lock.yaml packages/lararium-sensorium/requirements-image.lock; do
+    [ -f "$1/$wb_f" ] || continue
+    printf '%s %s\n' "$(sha256sum "$1/$wb_f" | cut -c1-16)" "$wb_f"
+  done > "$wb_new" 2>/dev/null || return 0
+  for wb_f in pnpm-lock.yaml packages/lararium-sensorium/requirements-image.lock; do
+    [ -f "$1/$wb_f" ] || continue
+    case "$wb_f" in pnpm-lock.yaml) wb_n=$(grep -c 'integrity' "$1/$wb_f" 2>/dev/null) || wb_n="?"; wb_what="packages" ;; *) wb_n=$(grep -c '==' "$1/$wb_f" 2>/dev/null) || wb_n="?"; wb_what="wheels" ;; esac
+    if [ -f "$wb_old" ] && grep -qxF "$(grep -F " $wb_f" "$wb_new")" "$wb_old"; then
+      printf 'lares-container: wire bill: %s unmoved; its layer reads CACHED and fetches nothing\n' "$wb_f" >&2
+    else
+      printf 'lares-container: wire bill: %s moved or unseen; up to %s %s to fetch over the wire (cache mounts serve what they hold)\n' "$wb_f" "$wb_n" "$wb_what" >&2
+    fi
+  done
+  mv -f -- "$wb_new" "$wb_old" 2>/dev/null || true
 }
 build_image() { # $1 = the revision; the rest = compose-build args
   b_at=$1; shift
@@ -167,6 +203,7 @@ EOF
   printf "services:\n  lares:\n    build:\n      context: '%s'\n      args:\n        GIT_REV: '%s'\n        PULAMA_CLOSURE: '%s'\n  forge-node:\n    build:\n      context: '%s'\n      args:\n        FORGE_CLOSURE: '%s'\n" "$b_ctx" "$b_rev" "$b_closure" "$b_ctx" "$b_fclosure" > "$b_ov"
   GIT_REV=$b_rev; export GIT_REV
   tag_outgoing
+  wire_bill "$b_ctx"
   printf 'lares-container: building the vessel image (every package) from commit %s\n' "$b_short" >&2
   if [ -n "$ENV_ARGS" ]; then b_envf=$ENV_FILE; else b_envf=/dev/null; fi
   # ONE REVISION, ONE IMAGE (raise-binds-a-vanished-image, live at 65a95e659ec8): two raises of one revision each asked the floor,

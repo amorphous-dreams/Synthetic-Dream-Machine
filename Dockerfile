@@ -23,7 +23,10 @@ WORKDIR /app
 COPY mempalace/pyproject.toml mempalace/README.md ./mempalace/
 COPY mempalace/mempalace/ ./mempalace/mempalace/
 COPY packages/lararium-sensorium/requirements-image.lock ./sensorium-requirements.lock
-RUN pip install --no-cache-dir --no-deps -r sensorium-requirements.lock ./mempalace && pip check
+# The pip download cache rides a BuildKit cache mount, so a lock change refetches only the wheels that moved. The lock names
+# versions but no hashes, so --require-hashes cannot stand yet (the gap rides the kina each-raise-fetches-the-world-again).
+RUN --mount=type=cache,target=/root/.cache/pip,sharing=locked \
+    pip install --no-deps -r sensorium-requirements.lock ./mempalace && pip check
 
 # ---------------------------------------------------------------------------
 # Stage 1: deps
@@ -51,7 +54,10 @@ COPY packages/lararium-web/package.json     packages/lararium-web/
 # the lock pins its integrity, so the install fetches no engine from the registry and needs no Rust toolchain.
 COPY third-party/automerge/automerge-3.5.0-split-capacity.tgz third-party/automerge/
 
-RUN pnpm install --frozen-lockfile
+# The pnpm content-addressed store rides a BuildKit cache mount; pnpm verifies each package's integrity from the lock either way.
+# --prefer-offline serves the mounted store first and the registry only for what the mount lacks.
+RUN --mount=type=cache,target=/pnpm-store,sharing=locked \
+    pnpm install --frozen-lockfile --prefer-offline --store-dir=/pnpm-store
 
 # ---------------------------------------------------------------------------
 # Stage 2: build
