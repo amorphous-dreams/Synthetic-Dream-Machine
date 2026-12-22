@@ -273,11 +273,30 @@ test('an arm whose head merged into develop crests: the lane-head names its head
   const records = [{ title: 'w1', dir: '/b/s', breath: 'hum', returned: 'r' }, { title: 'w2', dir: '/b/s', breath: 'cut', returned: 'r' }, { title: 'w3', dir: '/b/t', breath: 'hum', returned: 'r' }];
   assert.deepEqual(wakesCut(records, '/b/s'), ['w1']);
   const wrote = [];
-  const said = await landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { read: () => undefined, write: (t, f, r) => wrote.push([t, f, r]) });
+  const said = await landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { record: () => null, read: () => undefined, write: (t, f, r) => wrote.push([t, f, r]) });
   assert.deepEqual(wrote.map(([t, f, r]) => [t, f.breath ?? f.about, r]), [[`${LANE_HEAD}ahi`, `bench/ahi/ahi.crosses.east@${sha}`, 'default'], ['w1', 'cut', 'forge']]);
   assert.match(said.join('\n'), /w1 cut/);
-  const refused = await landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { read: () => { throw Error('offline'); }, write: () => { throw Error('door shut'); } });
+  const refused = await landCrest({ pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] }, '/e', { record: () => null, read: () => { throw Error('offline'); }, write: () => { throw Error('door shut'); } });
   assert.match(refused.join('\n'), /unlanded \(door shut\)[\s\S]*w1 uncut \(door shut\)/);
+});
+
+test('RED a bench whose head already holds a crest record reads its breath before it asks; an ask that never settles names itself', async () => {
+  const { landCrest, reap } = await import('./forge-reap.mjs');
+  const sha = 'a'.repeat(40), arm = { pet: 'ahi', branch: 'bench/ahi/ahi.crosses.east', sha, wakes: ['w1'] };
+  const wrote = [];
+  const run = (breath, why) => landCrest(arm, '/e', { record: async () => ({ breath, ...(why ? { why } : {}) }), read: () => { throw Error('asked'); }, write: (t) => wrote.push(t) });
+  for (const breath of ['landed', 'answered']) assert.match((await run(breath)).join(' '), new RegExp(`crest ${breath}`));
+  assert.deepEqual(wrote, [], 'a crest already there asks and writes nothing');
+  await assert.rejects(run('refused', 'ci red'), /crest refused.*ci red/);
+  await assert.rejects(run('held', 'gate shut'), /crest held.*gate shut/);
+  const asked = [];
+  await landCrest(arm, '/e', { record: async () => null, read: () => undefined, write: (t) => asked.push(t) });
+  assert.equal(asked.length, 2, 'a head with no crest asks');
+  const other = 'b'.repeat(40);
+  const git = (args) => args[1] === 'list' ? `worktree /b/m\0HEAD ${sha}\0branch refs/heads/bench/ahi/ahi.crosses.east\0\0worktree /b/n\0HEAD ${other}\0branch refs/heads/bench/kai/kai.crosses.east\0\0` : args[0] === 'rev-list' ? 'tip\n' : '';
+  const lines = [];
+  await reap({ house: local(), cwd: '/e', sources: [{ repo: '/m', roots: ['/b'] }], git, bench: () => ({ live: false, closed: true }), edges: () => [], crest: (c) => c.pet === 'ahi' ? new Promise(() => {}) : [], out: (x) => lines.push(x) });
+  assert.match(lines.join('\n'), new RegExp(`/b/m · kept · crest ask unsettled for bench/ahi/ahi.crosses.east@${sha}`));
 });
 
 test('the reap crests a bench merged into develop, never one at its cut base, one only pushed, or a non-arm ref', async () => {

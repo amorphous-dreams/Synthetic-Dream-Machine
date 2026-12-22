@@ -202,13 +202,25 @@ export function wakesCut(records, worktree) {
 /** The recipe the lane-head fact rests in: hum, o-takiage and the stage readers read the memory stage through it. */
 export const LANE_HEAD_RECIPE = "default";
 async function put(title, fields, recipe, cwd) { return (await houseExec('lares', ["put", `title=${wikiTitle(recipe, title)}`, `fields=${JSON.stringify(fields)}`], { cwd })).stdout; }
+/** The talos crest record whose `caused-by` names this branch@head, or null where the house holds none. A house that fails to answer throws. */
+async function crestRecordOf({ branch, sha }, cwd) {
+  const head = `${branch}@${sha}`;
+  const { stdout } = await houseExec('lares', ['get', `title=${wikiTitle('forge')}`, `filter=[tag[crest]search:caused-by[${head}]]`, 'fields=title,breath,why,caused-by', 'json=true'], { cwd });
+  const entries = JSON.parse(stdout)?.data?.entries;
+  if (!Array.isArray(entries)) throw new Error('the forge did not answer its crest history');
+  return entries.map((e) => e.fields).find((f) => String(f['caused-by'] ?? '').split(/\s+/).includes(head)) ?? null;
+}
 /**
  * Land one crest: the lane-head (merged over the arms already landed) and `cut` on each stream it served. Best effort per write,
  * each refusal naming itself. A SILENT READ HOLDS THIS ARM (the sweep keeps the bench for a later crest): an unanswered read
- * would write one arm over all the others.
+ * would write one arm over all the others. A crest record already standing for this head speaks first: landed or answered asks
+ * nothing, refused or held keeps the bench with its why; only a head with no crest asks.
  */
-export async function landCrest(crest, cwd = process.cwd(), { read = async (title) => (await house([`title=${title}`, "aperture=arc"], cwd, LANE_HEAD_RECIPE)).tiddler?.fields, write = (title, fields, recipe) => put(title, fields, recipe, cwd) } = {}) {
+export async function landCrest(crest, cwd = process.cwd(), { record = (c) => crestRecordOf(c, cwd), read = async (title) => (await house([`title=${title}`, "aperture=arc"], cwd, LANE_HEAD_RECIPE)).tiddler?.fields, write = (title, fields, recipe) => put(title, fields, recipe, cwd) } = {}) {
   const said = [];
+  const there = await record(crest);
+  if (there && ['landed', 'answered'].includes(there.breath)) return [`crest ${there.breath} for ${crest.branch}@${crest.sha}`];
+  if (there?.breath === 'refused' || there?.breath === 'held') throw new Error(`crest ${there.breath} for ${crest.branch}@${crest.sha}${there.why ? `: ${there.why}` : ''}`);
   let was = {};
   try { was = (await read(`${LANE_HEAD}${crest.pet}`)) ?? {}; } catch (e) { if (e.unanswered) throw e; /* no fact yet: this arm opens it */ }
   const fact = laneHeadOf(crest, was);
@@ -318,14 +330,14 @@ export async function reap({ cwd = process.cwd(), sources = defaultSources({ cwd
     const proposal = proposalOf(entry.fact, wakes);
     const arm = entry.intoTrunk && proposal['wake-open'] === 'no' ? armOf(entry.tree.branch) : null;
     const crested = arm && !entry.onTrunkChain(entry.tree.HEAD) ? new Promise((done) => done(crest({ ...arm, sha: entry.tree.HEAD, wakes: wakesCut(records, entry.tree.worktree) }))) : null;
-    return { ...entry, proposal, crested };
+    return { ...entry, proposal, crested, arm };
   });
   const crests = await armsEnd(plans.map((plan) => plan.crested ?? Promise.resolve([])));
-  for (const [i, { tree, repo, fact, proposal, crested }] of plans.entries()) {
+  for (const [i, { tree, repo, fact, proposal, crested, arm }] of plans.entries()) {
     const result = [proposal.subscribable === 'reap' ? 'reap' : 'kept', proposal.why];
     try {
       if (crested) {
-        if (!crests[i].done) throw new Error('crest held: the house has not answered');
+        if (!crests[i].done) throw new Error(`crest ask unsettled for ${arm.branch}@${tree.HEAD}`);
         if (crests[i].error) throw crests[i].error;
         for (const line of crests[i].value ?? []) out(`${tree.worktree} · ${line}`);
       }
