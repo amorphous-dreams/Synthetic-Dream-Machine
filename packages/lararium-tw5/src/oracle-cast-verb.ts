@@ -2,12 +2,13 @@
  * oracle-cast-verb — the `oracle-cast` verb every vessel answers (`lar:///library.oracle.speaks`): one consult of an oracle
  * whose corpus rests on a library shelf, written as one tiddler.
  *
- *   args { recipe | bag, at: string, by?: string, caster?: string, asking?: string, uncertain?: string,
+ *   args { recipe | bag, at: string, jing?: string, caster?: string, asking?: string, uncertain?: string,
  *          ground?: string[] | string, nonce?: string, fresh?: true, seed?: string, coins?: number[] | string }
- *   → { band, intent, replayed, decision, created, title, bag, hash, by, method, cast, text, readings, asOf, uncertain,
+ *   → { band, intent, replayed, decision, created, title, bag, hash, by (the shelf reached), method, cast, text, readings, asOf, uncertain,
  *       ground, slots, next, note }
  *
- * THE KIND RIDES AS DATA. `by` names a shelf (`library/oracles/<kind>/`, default `e-jing`), and the shelf's index record
+ * THE KIND RIDES AS DATA. `jing` names family/shelf/layout (`oracle/e-jing/hexagram`, the default; `oracle/die/d6`), reaching a shelf
+ * (`library/oracles/<kind>/`: the `die` shelf reaches the directory its layout names), and the shelf's index record
  * declares its `method`; the verb runs the methods it knows (`RUN_METHODS`: `three-coins`, `die`), and a kind no shelf declares,
  * or a method the verb runs not yet, refuses by name (`oracle-shelf-unknown`, `oracle-method-unrun`) with the shelves that
  * stand. A new oracle joins as a shelf, never a new address or a new verb.
@@ -66,7 +67,7 @@ import { VerbRefusal, isVerbRefusal } from "@lararium/mesh/verb-refusal";
 import { canonicalJsonBytes, hex, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import type { DoorBand } from "@lararium/mesh/door-band";
 import {
-  DEFAULT_ORACLE_KIND, DIE_METHOD, KIND_RE, ORACLE_LIBRARY_RECIPE, ORACLE_SHELF_PREFIX, ORACLE_THROW_STANDS, RUN_METHODS, askingCastTitle, askingId, castDie, drawDie, castFromCoins, castFromDie, castFromLines,
+  DEFAULT_JING, DIE_METHOD, ORACLE_SPREAD_PARAM, jingLayoutFault, parseJing, ORACLE_LIBRARY_RECIPE, ORACLE_SHELF_PREFIX, ORACLE_THROW_STANDS, RUN_METHODS, askingCastTitle, askingId, castDie, drawDie, castFromCoins, castFromDie, castFromLines,
   castReadingTitles, castRecord, castText, castThreeCoins, oracleShelfTitle, parseCoins, type Cast, type LineValue,
 } from "@lararium/mesh/oracle-cast";
 import { PLATFORM_ENTROPY, seededEntropy } from "@lararium/mesh/entropy-door";
@@ -149,8 +150,8 @@ export function bookedAsker(ctx: Pick<VerbContext, "asker" | "presenter" | "worn
 
 /** The line a person runs to give what the seat asked: the asking's own words, with the hand's flag. */
 function handLine(args: Readonly<Record<string, unknown>>, asking: string, mode: "fresh" | "seed" | "coins"): string {
-  const kind = wordArg(args["by"]);
-  const by = kind !== "" && kind !== DEFAULT_ORACLE_KIND ? ` by=${kind}` : "";
+  const named = wordArg(args[ORACLE_SPREAD_PARAM]);
+  const by = named !== "" && named !== DEFAULT_JING ? ` ${ORACLE_SPREAD_PARAM}=${named}` : "";
   const words = `${by}${asking !== "" ? ` asking=${JSON.stringify(asking)}` : ""}`;
   const hand = mode === "fresh" ? "fresh=true" : mode === "seed" ? "seed=<your words>" : "coins=<the six values you threw>";
   return `lares oracle cast${containerFlag(args)}${words} ${hand}`;
@@ -229,14 +230,16 @@ async function readRecord(get: VerbReactor, container: Record<string, unknown>, 
  * among it, the topmost answering), then the baked pack, the floor, the first that declares a method answering. A kind no source declares refuses `oracle-shelf-unknown`, a method the
  * verb runs not yet `oracle-method-unrun`, each naming the shelves that stand.
  */
-async function readShelf(kind: string, get: VerbReactor, ctx: VerbContext, packed: () => Promise<PackedConsult | null>): Promise<{ kind: string; title: string; method: string; sides: number }> {
+async function readShelf(jing: string, get: VerbReactor, ctx: VerbContext, packed: () => Promise<PackedConsult | null>): Promise<{ kind: string; title: string; method: string; sides: number }> {
   const shelves = (await packed())?.shelves ?? {};
   const kinds = Object.keys(shelves).sort();
   const standing = kinds.length > 0
     ? `the shelves that stand: ${kinds.map((k) => `${k} (${shelves[k]!.method})`).join(" · ")}`
     : `list the shelves with \`lares get title=${wikiTitle(ORACLE_LIBRARY_RECIPE)} filter='[prefix[lar:///ha.ka.ba/lares/library/oracles/]suffix[/index]]'\``;
-  const cure = `consult a shelf that stands (\`lares oracle cast by=${DEFAULT_ORACLE_KIND}\`); ${standing}`;
-  if (!KIND_RE.test(kind)) throw new VerbRefusal("oracle-shelf-unknown", `oracle-shelf-unknown: \`by\` names a shelf in lower-case words joined by hyphens; got "${kind}"; ${cure}`);
+  const cure = `consult a shelf that stands (\`lares oracle cast ${ORACLE_SPREAD_PARAM}=${DEFAULT_JING}\`); ${standing}`;
+  const read = parseJing(jing);
+  if (read === null) throw new VerbRefusal("oracle-jing-malformed", `oracle-jing-malformed: \`${ORACLE_SPREAD_PARAM}\` names family/shelf/layout, three lower-case words joined by hyphens under the family oracle (${DEFAULT_JING}); got "${jing}"; ${cure}`);
+  const kind = read.kind;
   const title = oracleShelfTitle(kind);
   // THE LIBRARY, THEN THE FLOOR: the library wiki's stack composes the realm's canon bag beneath its working layers, and the
   // pack answers where the library holds no shelf (or this face reaches no library wiki).
@@ -254,6 +257,8 @@ async function readShelf(kind: string, get: VerbReactor, ctx: VerbContext, packe
   if (method === DIE_METHOD && (!Number.isInteger(sides) || sides < 1)) {
     throw new VerbRefusal("oracle-shelf-sides", `oracle-shelf-sides: the ${kind} shelf declares method \`die\` and names no sides; its index ${title} carries \`sides\`, a whole number of 1 or more`);
   }
+  const fault = jingLayoutFault(method, sides, read.layout);
+  if (fault !== null) throw new VerbRefusal("oracle-jing-layout", `oracle-jing-layout: the ${kind} shelf's ${fault}; ${cure}`);
   return { kind, title, method, sides };
 }
 
@@ -265,12 +270,12 @@ export const ORACLE_CALL_SEATS: Readonly<Record<string, CallSeat>> = Object.free
  * turn calls this alone). It reads the shelf the same way a recorded cast does (`readShelf`: the library wiki, then the pack),
  * so the shelf's `sides` rule both; a shelf that declares another method refuses `oracle-method-unrun`.
  */
-export function makeDieDraw(opts: TiddlerVerbOptions, consult: OracleConsultOptions = {}): (kind: string, ctx: VerbContext) => Promise<{ by: string; face: number; sides: number; entropy: string }> {
+export function makeDieDraw(opts: TiddlerVerbOptions, consult: OracleConsultOptions = {}): (jing: string, ctx: VerbContext) => Promise<{ by: string; face: number; sides: number; entropy: string }> {
   const get = makeTiddlerGetReactor(opts);
   const packed = consult.packed ?? ((): Promise<PackedConsult | null> => Promise.resolve(null));
-  return async (kind, ctx) => {
-    const shelf = await readShelf(kind, get, ctx, packed);
-    if (shelf.method !== DIE_METHOD) throw new VerbRefusal("oracle-method-unrun", `oracle-method-unrun: the ${kind} shelf declares method \`${shelf.method}\`, not \`${DIE_METHOD}\`; a pure draw throws a die shelf`);
+  return async (jing, ctx) => {
+    const shelf = await readShelf(jing, get, ctx, packed);
+    if (shelf.method !== DIE_METHOD) throw new VerbRefusal("oracle-method-unrun", `oracle-method-unrun: the ${shelf.kind} shelf declares method \`${shelf.method}\`, not \`${DIE_METHOD}\`; a pure draw throws a die shelf`);
     return { by: shelf.kind, ...drawDie(PLATFORM_ENTROPY, shelf.sides) };
   };
 }
@@ -282,7 +287,8 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
   return async (args, ctx) => {
     const at = wordArg(args["at"]);
     if (at === "") throw new VerbRefusal("oracle-cast-untimed", "oracle-cast-untimed: name `at`, the time of the cast; the verb reads no clock");
-    const by = wordArg(args["by"]) || DEFAULT_ORACLE_KIND;
+    if (args["by"] !== undefined) throw new VerbRefusal("oracle-by-retired", `oracle-by-retired: \`by\` has gone; name the throw as \`${ORACLE_SPREAD_PARAM}=family/shelf/layout\` (${DEFAULT_JING}, oracle/die/d6)`);
+    const jing = wordArg(args[ORACLE_SPREAD_PARAM]) || DEFAULT_JING;
     const caster = wordArg(args["caster"]) || DEFAULT_CASTER;
     const coins = coinsOf(args["coins"]);
     const asking = wordArg(args["asking"]);
@@ -319,7 +325,7 @@ export function makeOracleCastReactor(opts: TiddlerVerbOptions, consult: OracleC
     }
     const container = containerOf(args);
     // THE SHELF ANSWERS FIRST: a kind no shelf declares, or a method the verb runs not yet, refuses before any coin draws.
-    const shelf = await readShelf(by, get, ctx, packed);
+    const shelf = await readShelf(jing, get, ctx, packed);
     if (shelf.method === DIE_METHOD && coins !== null) throw new VerbRefusal("oracle-cast-coins", `oracle-cast-coins: the ${shelf.kind} shelf throws a die, which takes no typed coins; name \`seed=\` for a person's own words`);
     const intent = askingId({ asker: bookedAsker(ctx), asking, nonce, seed, ...(coins ? { coins } : {}), by: shelf.kind });
     const title = askingCastTitle(intent);

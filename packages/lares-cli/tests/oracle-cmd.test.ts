@@ -256,10 +256,10 @@ describe("lares oracle cast", () => {
     expect(one.cast.lines).toEqual(two.cast.lines);
   });
 
-  test("RED: --by names the library shelf; the default shelf rides nothing, so every earlier plan keeps its bytes", () => {
-    expect(oraclePlan(argv(["cast"], { asking: "which road?", by: "doa" }), AT, MINT).args)
-      .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?", by: "doa" });
-    expect(oraclePlan(argv(["cast"], { asking: "which road?", by: "e-jing" }), AT, MINT).args)
+  test("RED: --jing names the library shelf; the default shelf rides nothing, so every earlier plan keeps its bytes", () => {
+    expect(oraclePlan(argv(["cast"], { asking: "which road?", jing: "oracle/doa/hexagram" }), AT, MINT).args)
+      .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?", jing: "oracle/doa/hexagram" });
+    expect(oraclePlan(argv(["cast"], { asking: "which road?", jing: "oracle/e-jing/hexagram" }), AT, MINT).args)
       .toEqual({ recipe: "default", at: AT, caster: "operator", asking: "which road?" });
   });
 
@@ -274,11 +274,11 @@ describe("lares oracle cast", () => {
     }
   });
 
-  test("RED: a sleeping vessel reads the library realm's shelves: --by doa casts, an unknown kind refuses by name with the shelves that stand", async () => {
+  test("RED: a sleeping vessel reads the library realm's shelves: --jing oracle/doa/hexagram casts, an unknown kind refuses by name with the shelves that stand", async () => {
     h.offline = true;
-    const doa = JSON.parse((await run(argv(["cast"], { coins: "889688", by: "doa" }, { json: true }))).out).data;
+    const doa = JSON.parse((await run(argv(["cast"], { coins: "889688", jing: "oracle/doa/hexagram" }, { json: true }))).out).data;
     expect(doa).toMatchObject({ offline: true, by: "doa", method: "three-coins" });
-    const r = await run(argv(["cast"], { coins: "889688", by: "tarot" }, { json: true }));
+    const r = await run(argv(["cast"], { coins: "889688", jing: "oracle/tarot/celtic-cross" }, { json: true }));
     expect(r.exit).toBe(2);
     const message = String(JSON.parse(r.out).error.message);
     expect(message).toContain("oracle-shelf-unknown");
@@ -287,13 +287,13 @@ describe("lares oracle cast", () => {
 
   test("RED: a sleeping vessel throws a d6 through the platform door and serves the face's reading from git; typed coins never throw a die", async () => {
     h.offline = true;
-    const r = await run(argv(["cast"], { by: "d6" }, { json: true }));
+    const r = await run(argv(["cast"], { jing: "oracle/die/d6" }, { json: true }));
     expect(r.exit, r.err).toBe(0);
     const data = JSON.parse(r.out).data;
     expect(data).toMatchObject({ offline: true, by: "d6", method: "die", cast: { method: "die", sides: 6, entropy: "platform:crypto.getRandomValues" } });
     expect(data.cast.face).toBeGreaterThanOrEqual(1);
     expect(data.readings).toEqual([expect.objectContaining({ title: `${SHELF_PREFIX}d6/face-${data.cast.face}`, text: expect.stringContaining(`The d6 fixture face ${data.cast.face}.`) })]);
-    const coins = await run(argv(["cast"], { by: "d6", coins: "889688" }, { json: true }));
+    const coins = await run(argv(["cast"], { jing: "oracle/die/d6", coins: "889688" }, { json: true }));
     expect(coins.exit).toBe(2);
     expect(String(JSON.parse(coins.out).error.message)).toContain("oracle-cast-coins");
   });

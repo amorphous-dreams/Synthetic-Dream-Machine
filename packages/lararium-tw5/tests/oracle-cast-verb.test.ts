@@ -335,7 +335,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
   test("RED: by names the shelf: doa casts under its own asking, and the default shelf keys the id every earlier cast kept", async () => {
     const r = await rig();
     const ejing = await r.cast({ recipe: "default", caster: "operator", asking: "which road first?", at: AT }, r.ctx);
-    const doa = await r.cast({ recipe: "default", caster: "operator", asking: "which road first?", by: "doa", at: AT }, r.ctx);
+    const doa = await r.cast({ recipe: "default", caster: "operator", asking: "which road first?", jing: "oracle/doa/hexagram", at: AT }, r.ctx);
     expect(ejing).toMatchObject({ band: "answered", by: "e-jing", method: "three-coins", intent: askingId({ asker: bookedAsker(r.ctx), asking: "which road first?" }) });
     expect(doa).toMatchObject({ band: "answered", created: true, by: "doa", method: "three-coins" });
     expect(doa["intent"]).toBe(askingId({ asker: bookedAsker(r.ctx), asking: "which road first?", by: "doa" }));
@@ -345,22 +345,32 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
 
   test("RED: a kind no shelf declares refuses oracle-shelf-unknown, naming the shelves that stand, and nothing moves", async () => {
     const r = await rig();
-    const unknown = await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", by: "tarot", at: AT });
+    const unknown = await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", jing: "oracle/tarot/celtic-cross", at: AT });
     expect(unknown.reason).toBe("oracle-shelf-unknown");
     expect(unknown.message).toContain("doa (three-coins) · e-jing (three-coins)");
-    expect(unknown.message).toContain("by=e-jing");
-    expect((await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", by: "../e-jing", at: AT })).reason).toBe("oracle-shelf-unknown");
+    expect(unknown.message).toContain("jing=oracle/e-jing/hexagram");
+    expect((await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", jing: "oracle/../e-jing", at: AT })).reason).toBe("oracle-jing-malformed");
+    expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
+  }, 60_000);
+
+  test("RED: a malformed jing refuses oracle-jing-malformed, naming the shelves that stand; a layout the method cannot lay refuses oracle-jing-layout; by has gone", async () => {
+    const r = await rig();
+    const bad = await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", jing: "e-jing", at: AT });
+    expect(bad.reason).toBe("oracle-jing-malformed");
+    expect(bad.message).toContain("doa (three-coins) · e-jing (three-coins)");
+    expect((await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", jing: "oracle/e-jing/celtic-cross", at: AT })).reason).toBe("oracle-jing-layout");
+    expect((await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", by: "doa", at: AT })).reason).toBe("oracle-by-retired");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
   test("RED: a shelf whose method the verb runs not yet refuses oracle-method-unrun; the library wiki's own shelf record answers first", async () => {
     const dice = "lar:///ha.ka.ba/lares/library/oracles/sdm-dice/index";
     const r = await rig({ library: [{ title: dice, method: "roll", text: "", "$origin-bag": LIBRARY_BAG }] });
-    const unrun = await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", by: "sdm-dice", at: AT });
+    const unrun = await refusalOf(r, { recipe: "default", caster: "operator", asking: "q", jing: "oracle/sdm-dice/hexagram", at: AT });
     expect(unrun.reason).toBe("oracle-method-unrun");
     expect(unrun.message).toContain("`roll`");
     const r2 = await rig({ packed: seated({ shelves: { ...SHELVES, tarot: { title: "lar:///ha.ka.ba/lares/library/oracles/tarot/index", method: "draw" } } }) });
-    expect((await refusalOf(r2, { recipe: "default", caster: "operator", asking: "q", by: "tarot", at: AT })).reason).toBe("oracle-method-unrun");
+    expect((await refusalOf(r2, { recipe: "default", caster: "operator", asking: "q", jing: "oracle/tarot/celtic-cross", at: AT })).reason).toBe("oracle-method-unrun");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
@@ -413,7 +423,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
 
   test("RED: a die shelf throws one face through the platform door, lands it as a record, answers the face's reading, and replays it for the same asking", async () => {
     const r = await rig(dieShelf(6));
-    const out = await r.cast({ recipe: "default", caster: "agent", by: "d6", asking: "turn s1:abc", at: AT }, r.ctx);
+    const out = await r.cast({ recipe: "default", caster: "agent", jing: "oracle/die/d6", asking: "turn s1:abc", at: AT }, r.ctx);
     const cast = out["cast"] as Record<string, unknown>;
     expect(out).toMatchObject({ band: "answered", by: "d6", method: "die", created: true, replayed: false });
     expect(cast).toMatchObject({ method: "die", entropy: "platform:crypto.getRandomValues", sides: 6 });
@@ -422,7 +432,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     expect(face).toBeLessThanOrEqual(6);
     expect(out["readings"]).toEqual([expect.objectContaining({ title: dieReadingTitle("d6", face), text: `face ${face}: the die's own words` })]);
     expect(r.engine.wiki.getTiddler(String(out["title"]))!.fields).toMatchObject({ method: "die", face: String(face), sides: "6", entropy: "platform:crypto.getRandomValues", by: "d6" });
-    const again = await r.cast({ recipe: "default", caster: "agent", by: "d6", asking: "Turn s1:abc.", at: "2031-01-01T00:00:00.000Z" }, r.ctx);
+    const again = await r.cast({ recipe: "default", caster: "agent", jing: "oracle/die/d6", asking: "Turn s1:abc.", at: "2031-01-01T00:00:00.000Z" }, r.ctx);
     expect(again).toMatchObject({ band: "answered", replayed: true, created: false, title: out["title"] });
     expect((again["cast"] as Record<string, unknown>)["face"]).toBe(face);
     expect(again["readings"]).toEqual(out["readings"]);
@@ -430,16 +440,16 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
 
   test("RED: a seeded die names its seed's digest and throws the same face for the same seed; typed coins never throw a die", async () => {
     const r = await rig(dieShelf(6));
-    const a = await r.cast({ recipe: "default", caster: "operator", by: "d6", asking: "q1", seed: "kahiko", at: AT }, r.ctx);
-    const b = await r.cast({ recipe: "default", caster: "operator", by: "d6", asking: "q2", seed: "kahiko", at: AT }, r.ctx);
+    const a = await r.cast({ recipe: "default", caster: "operator", jing: "oracle/die/d6", asking: "q1", seed: "kahiko", at: AT }, r.ctx);
+    const b = await r.cast({ recipe: "default", caster: "operator", jing: "oracle/die/d6", asking: "q2", seed: "kahiko", at: AT }, r.ctx);
     expect((a["cast"] as Record<string, unknown>)["face"]).toBe((b["cast"] as Record<string, unknown>)["face"]);
     expect(String((a["cast"] as Record<string, unknown>)["entropy"])).toMatch(/^seed:sha256:[0-9a-f]{16}$/);
-    expect((await refusalOf(r, { recipe: "default", caster: "operator", by: "d6", asking: "q3", coins: "889688", at: AT })).reason).toBe("oracle-cast-coins");
+    expect((await refusalOf(r, { recipe: "default", caster: "operator", jing: "oracle/die/d6", asking: "q3", coins: "889688", at: AT })).reason).toBe("oracle-cast-coins");
   }, 60_000);
 
   test("RED: a die shelf that names no sides refuses oracle-shelf-sides, and nothing moves", async () => {
     const r = await rig(dieShelf(null));
-    expect((await refusalOf(r, { recipe: "default", caster: "operator", by: "d6", asking: "q", at: AT })).reason).toBe("oracle-shelf-sides");
+    expect((await refusalOf(r, { recipe: "default", caster: "operator", jing: "oracle/die/d6", asking: "q", at: AT })).reason).toBe("oracle-shelf-sides");
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
   }, 60_000);
 
@@ -447,7 +457,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     const r = await rig(dieShelf(6));
     const seen = new Set<number>();
     for (let i = 0; i < 40; i += 1) {
-      const drawn = await r.draw("d6", r.ctx);
+      const drawn = await r.draw("oracle/die/d6", r.ctx);
       expect(drawn).toMatchObject({ by: "d6", sides: 6, entropy: "platform:crypto.getRandomValues" });
       expect(drawn.face).toBeGreaterThanOrEqual(1);
       expect(drawn.face).toBeLessThanOrEqual(6);
@@ -455,7 +465,7 @@ describe.skipIf(wikiSkip)(`oracle-cast — a cast writes its result as a tiddler
     }
     expect(seen.size).toBeGreaterThan(1);
     expect(r.engine.wiki.filterTiddlers("[prefix[lar:///ha.ka.ba/lares/oracle/casts/]]")).toEqual([]);
-    const refused = await r.draw("e-jing", r.ctx).then(() => "ran", (e) => (isVerbRefusal(e) ? e.reason : String(e)));
+    const refused = await r.draw("oracle/e-jing/hexagram", r.ctx).then(() => "ran", (e) => (isVerbRefusal(e) ? e.reason : String(e)));
     expect(refused).toBe("oracle-method-unrun");
   }, 60_000);
 });

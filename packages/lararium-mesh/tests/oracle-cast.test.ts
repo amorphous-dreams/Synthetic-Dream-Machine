@@ -8,6 +8,7 @@ import {
   CAST_METHOD, CAST_TITLE_PREFIX, OPERATOR_COINS, ORACLE_THROW_STANDS, askingCastTitle, askingId, castFields, castFromCoins,
   castFromLines, castReadingTitles, castText, castThreeCoins, castTitle, figureOf, hexagramOf, normalizeAsking, parseCoins, readingTitle,
   throwLine, type LineValue, DIE_METHOD, castDie, drawDie, castFromDie, dieFace, dieReadingTitle, RUN_METHODS,
+  DEFAULT_JING, ORACLE_SPREAD_PARAM, jingLayoutFault, parseJing,
 } from "../src/oracle-cast.js";
 import { PLATFORM_ENTROPY, seededEntropy, type EntropyDoor } from "../src/entropy-door.js";
 
@@ -264,5 +265,25 @@ describe("oracle-cast — a die throws one face, drawn through the entropy door"
     expect(drawDie(scripted([0, 0, 0, 4]), 6)).toEqual({ face: 5, sides: 6, entropy: "test:scripted" });
     expect(castDie(scripted([0, 0, 0, 4]), 6, ASK, "d6").face).toBe(5);
     expect(() => drawDie(seeded(1), 0)).toThrow(/sides/);
+  });
+});
+
+describe("jing: family/shelf/layout names the throw", () => {
+  test("the parameter's name rests in one constant, and the default reads the e-jing shelf", () => {
+    expect(ORACLE_SPREAD_PARAM).toBe("jing");
+    expect(parseJing(DEFAULT_JING)).toEqual({ family: "oracle", shelf: "e-jing", layout: "hexagram", kind: "e-jing" });
+  });
+  test("the die shelf reaches the shelf its layout names; every other shelf reaches its own name", () => {
+    expect(parseJing("oracle/die/d6")).toMatchObject({ shelf: "die", layout: "d6", kind: "d6" });
+    expect(parseJing("oracle/doa/hexagram")?.kind).toBe("doa");
+  });
+  test("a malformed jing reads null", () => {
+    for (const bad of ["", "e-jing", "oracle/e-jing", "oracle/e-jing/hexagram/x", "tarot/e-jing/hexagram", "oracle/../hexagram", "oracle/E-Jing/hexagram"]) expect(parseJing(bad)).toBeNull();
+  });
+  test("a layout the method cannot lay out names the fault", () => {
+    expect(jingLayoutFault("three-coins", 0, "hexagram")).toBeNull();
+    expect(jingLayoutFault("die", 6, "d6")).toBeNull();
+    expect(jingLayoutFault("die", 6, "d20")).toContain("d6");
+    expect(jingLayoutFault("three-coins", 0, "celtic-cross")).toContain("hexagram");
   });
 });
