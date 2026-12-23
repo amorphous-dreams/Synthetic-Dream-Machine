@@ -44,7 +44,7 @@ import {
   openedCustodySlot, overwriteBrowserCustody, sealBrowserKeystore, unbindBrowserCustodySlot, unlockBrowserCustody, type ConfirmDoor,
 } from "./browser-custody.js";
 import {
-  bindFirstFaceSlot, clearFaceCustody, faceKeyOpens, faceRecordNames, heldFaceEntries, lockFaceCustody, nameFace, onFaceIndex, onFaceSeat,
+  bindFirstFaceSlot, clearFaceCustody, dropUnstoodFace, faceKeyOpens, faceRecordNames, heldFaceEntries, lockFaceCustody, nameFace, onFaceIndex, onFaceSeat,
   overwriteEveryFaceCustody, readFaceIndexEntries, standUnnamedFace, unlockFaceCustody,
 } from "./browser-face-custody.js";
 import { browserKeeperHolder } from "./browser-keeper-holder.js";
@@ -122,6 +122,7 @@ const ACTS: Readonly<Record<string, Act>> = {
   "face.name": (idb, [unnamed, face]) => nameFace(idb, unnamed as string, face as string),
   "face.unlock": (idb, [face, credentials]) => unlockFaceCustody(idb, face as string, credentials as Parameters<typeof unlockFaceCustody>[2]),
   "face.clear": clearAct((idb, [face, credentials], confirm) => clearFaceCustody(idb, face as string | null, credentials as Parameters<typeof clearFaceCustody>[2], confirm)),
+  "face.drop-unstood": (idb, [face, minted]) => dropUnstoodFace(idb, face as string, minted as readonly string[]),
   "ward.sign": (idb, [faceTree, route, bytes]) => browserWardSignOnTree(idb, faceTree as string, route as Credential, bytes as Uint8Array),
   "ward.key-sign": (idb, [group, route, bytes]) => browserWardKeySign(idb, group as string, route as Credential, bytes as Uint8Array),
   "ward.key-mint": (idb, [group, deviceKey, route]) => browserWardKeyMint(idb, group as string, deviceKey as string, route as Credential),

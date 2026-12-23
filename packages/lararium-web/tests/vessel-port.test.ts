@@ -56,10 +56,10 @@ test("a read resolves on its own reply, a refusal rejects with the vessel's name
   const { worker, sent, say } = fakeWorker();
   const port = standVesselPort(worker, {});
   const inputs = port.mirrorInputs("lares");
-  const join = port.joinOffer("{}", false);
+  const join = port.joinOffer("{}");
   const [read, offer] = sent.map((s) => s.msg) as [Extract<PageToVessel, { t: "read:mirror-inputs" }>, Extract<PageToVessel, { t: "join:offer" }>];
   expect(read).toMatchObject({ t: "read:mirror-inputs", surface: "lares" });
-  expect(offer).toMatchObject({ t: "join:offer", text: "{}", abandonPending: false });
+  expect(offer).toMatchObject({ t: "join:offer", text: "{}" });
   say({ t: "reply", callId: "nobody", ok: true, value: 1 });
   say({ t: "reply", callId: offer.callId, ok: false, error: { name: "BrowserFleetJoinRefused", message: "pending", refusal: "join-pending" } });
   say({ t: "reply", callId: read.callId, ok: true, value: { coreCid: "c", pluginCids: [] } });

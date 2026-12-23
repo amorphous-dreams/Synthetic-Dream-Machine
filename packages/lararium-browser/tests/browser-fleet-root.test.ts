@@ -21,7 +21,7 @@ import { openBrowserVessel, type BrowserVesselOptions } from "../src/open-browse
 import { generateOrLoadBrowserVesselIdentity } from "../src/browser-vessel-identity.js";
 import { faceAtomRecord, readBrowserFaceAddressSecret } from "../src/browser-face-atom.js";
 import { withCustodyRecords } from "../src/browser-custody.js";
-import { browserFleetJoinLand, browserFleetJoinRequest, browserFleetJoinSettle } from "../src/browser-fleet-join.js";
+import { browserFleetJoinLand, browserFleetJoinAbandon, browserFleetJoinRequest } from "../src/browser-fleet-join.js";
 import { browserFleetJoinOffer, browserFleetRootDoor, browserRootFaces, type BrowserRootFace, type BrowserSeatFace } from "../src/browser-fleet-root.js";
 import { seatWardWorkerSpawn } from "../src/testing.js";
 import { runWardAct } from "../src/ward-core.js";
@@ -142,7 +142,7 @@ describe("a leaf fleet: a browser that founded a face offers and answers, with n
     expect(actsOf(founder, "device-edge", request.atomKey)).toBe(1);
 
     // R7: THE TAG LAW. The same vessel comes back under another atom (its tag secret unmoved): the face seats one vessel once.
-    await browserFleetJoinSettle(leaf, group);
+    await browserFleetJoinAbandon(leaf, group, { stands: true });
     // The atom record moved by hand, past the custody contract that refuses to move it: a vessel that re-minted its atom.
     await withCustodyRecords(leaf, async (records) => { await records.write(faceAtomRecord(group), crypto.getRandomValues(new Uint8Array(32))); });
     const second = await browserFleetJoinRequest({ offer: JSON.parse(JSON.stringify(await browserFleetJoinOffer({ face: founder.root, idbName: founder.idbName }))), idbName: leaf, ward: JOINEE_WARD });
