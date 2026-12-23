@@ -8,7 +8,10 @@ import { wikiSkip, skipNote } from "./test-wiki.js";
 import { afterDispatch, remote, shore, stopShores, turns, workingBag, type Shore } from "./wiki-shore-rig.js";
 
 /** The badge as its source file says it. */
-const BADGE = readFileSync(new URL("../tiddlers-lararium/parallel-drafts-badge.tid", import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
+const source = (name: string): string => readFileSync(new URL(`../tiddlers-lararium/${name}.tid`, import.meta.url), "utf8").split("\n\n").slice(1).join("\n\n");
+const BADGE = source("parallel-drafts-badge");
+/** The sidebar's list, for a copy whose page left takes its badge along. */
+const COPIES = source("kept-copies");
 const X = "lar:///t/both/x", Y = "lar:///t/both/y";
 const put = (text: string, more: Record<string, unknown> = {}, title = X) => async (store: Shore["working"]): Promise<void> => { await store.put({ tiddler: { title, ...more, text } }, remote); };
 const theirDelete = async (store: Shore["working"]): Promise<void> => { await store.writeFamily([], [], remote, { retracts: [X] } as never); };
@@ -132,6 +135,8 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     await theirDelete(gone.working);
     for (const s of [a, b]) { s.workingHandle.merge(gone.workingHandle); await turns(12); await s.rest(); }
     expect([a.says(X), await a.composite.getLive(X), a.kept(X), a.alerts()]).toEqual([null, null, ["mine"], []]);
+    const copies = (s: typeof a): string => s.engine.$tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", COPIES).replace(/\s+/g, " ").trim();
+    expect([copies(a), copies(late)]).toEqual([`Kept copies⋔${X} (page deleted)`, ""]);
     b.draftHandle.merge(a.draftHandle); await turns(12); await b.rest();
     expect(b.kept(X)).toEqual(["mine"]);
     // The person closes the draft; a device that hears the delete last never stands it again.
