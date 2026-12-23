@@ -8,8 +8,6 @@ the ~500ms budget forbids a cold per-hook embed, and the model rides warm here).
 """
 from __future__ import annotations
 
-from mempalace.embedding import current_model_name, get_embedding_function
-
 
 def make_embed_cap():
     """Load the config embedder ONCE and return `(embed_one, model_name)`. `embed_one(text)` returns a
@@ -20,6 +18,7 @@ def make_embed_cap():
     model's own internal batching (it sub-batches at 32) instead of starving it one text at a time. A caller
     that drains a window of records hands the whole window across at once — same vectors, order preserved,
     the GPU fed. The scalar `embed_one` stays the one-off door; `embed_many` serves the batched land-leg."""
+    from mempalace.embedding import current_model_name, get_embedding_function   # loads with the first embedder
     ef = get_embedding_function()
     model = current_model_name()
 
