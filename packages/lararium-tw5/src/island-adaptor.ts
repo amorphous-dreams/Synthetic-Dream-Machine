@@ -951,10 +951,17 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * withhold a write is a rule that NAMES what it withholds. A gap, or a rule routing through a pointer
    * that holds nothing, read as a withholding drops the write in silence — the promise resolves, the
    * wiki shows the edit, nothing persists, and the tiddler is gone on the next boot — so `_destination`
-   * tells each apart.
+   * tells each apart. `fields` names a record the wiki does not hold yet: the rules read it as if it stood there under `title`.
    */
-  private _routeBag(title: string): RouteVerdict {
-    return routeBag(this.tw5.$tw.wiki, title);
+  private _routeBag(title: string, fields?: Readonly<Record<string, unknown>>): RouteVerdict {
+    const wiki = this.tw5.$tw.wiki;
+    if (!fields) return routeBag(wiki, title);
+    const tiddler = new this.tw5.$tw.Tiddler(fields as Record<string, unknown>);
+    return routeBag({
+      getTiddler: (t: string) => (t === title ? tiddler : wiki.getTiddler(t)),
+      getTiddlerText: (t: string, fallback?: string) => wiki.getTiddlerText?.(t, fallback),
+      filterTiddlers: (filter: string, widget?: unknown, source?: unknown) => wiki.filterTiddlers(filter, widget as never, source as never),
+    }, title);
   }
 
   /**
@@ -1067,8 +1074,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * (a tombstone included) shadows whatever lands beneath it. A title living beneath the working layer
    * never draws a save down: the cascade's layer takes it and shadows the lower record.
    */
-  private _saveBag(title: string, probe = false): SlotUri | null {
-    const routed = this._settle(title, this._routeBag(title), probe);
+  private _saveBag(title: string, probe = false, fields?: Readonly<Record<string, unknown>>): SlotUri | null {
+    const routed = this._settle(title, this._routeBag(title, fields), probe);
     if (routed === null) return null;
     const lives = this.lastWriteBag.get(title) ?? this.ledger.landedOf(title)?.bag;
     const working = this.store.defaultWritableBagId();
@@ -1080,10 +1087,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   /**
    * Where a hand's save of `title` would land, asked as a probe: no alert stands and no console line prints. Null where the
    * cascade routes the title to no layer this composition mounts (a save of it would refuse). A writer that lands words on
-   * a person's behalf (the shore's keeper) asks first, and writes only where the save lands in the bag it means.
+   * a person's behalf (the shore's keeper) asks first, and writes only where the save lands in the bag it means. `fields` carries
+   * the record to save where the wiki does not hold it yet (a page's own new draft).
    */
-  saveBagOf(title: string): SlotUri | null {
-    try { return this._saveBag(title, true); }
+  saveBagOf(title: string, fields?: Readonly<Record<string, unknown>>): SlotUri | null {
+    try { return this._saveBag(title, true, fields); }
     catch (err) { if (err instanceof UnroutedSaveRefusal) return null; throw err; }
   }
 
@@ -1257,15 +1265,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
    * with no bag behind it throws the named refusal.
    */
   private _draftDestination(draft: LarTiddlerRecord): SlotUri | null {
-    const wiki = this.tw5.$tw.wiki;
-    const title = draft.tiddler.title;
-    const tiddler = new this.tw5.$tw.Tiddler(draft.tiddler as Record<string, unknown>);
-    const verdict = routeBag({
-      getTiddler: (t: string) => (t === title ? tiddler : wiki.getTiddler(t)),
-      getTiddlerText: (t: string, fallback?: string) => wiki.getTiddlerText?.(t, fallback),
-      filterTiddlers: (filter: string, widget?: unknown, source?: unknown) => wiki.filterTiddlers(filter, widget as never, source as never),
-    }, title);
-    return this._settle(title, verdict);
+    return this._settle(draft.tiddler.title, this._routeBag(draft.tiddler.title, draft.tiddler));
   }
 
   /**

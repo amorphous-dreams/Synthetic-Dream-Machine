@@ -232,7 +232,7 @@ export {
 } from "./tiddler-verbs.js";
 export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 // The grant that crosses to a wiki's own island: the daemon wiki computes it, the island serves under it.
-export { pageBagsOf, type PortShown } from "./fenced-port.js";
+export { pageBagsOf, pageWritesOf, type PortShown } from "./fenced-port.js";
 export { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
 export type { WikiGrantAsk, WikiGrantFaceInput, WikiGrantInput, WikiGround } from "./wiki-grant.js";
 export { WatchBook, watchBookOf, WATCH_PREFIX } from "./modules/watch.js";

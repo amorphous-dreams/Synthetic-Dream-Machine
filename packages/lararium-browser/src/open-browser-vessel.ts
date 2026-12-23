@@ -19,6 +19,7 @@ import { holdDaemonVm, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHo
  */
 
 import { pagePortGrant } from "./page-port-grant.js";
+import { hearthName } from "@lararium/mesh/hearth-roster";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
 import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
@@ -2881,7 +2882,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // shared with the daemon VM's own resolution above) and is read fresh per mount.
       vmManager = new BrowserVesselIslandPool({
         mainRepo: repo,
-        // D4 lends the actor grant; this vessel opens a read-only port until then.
+        hearth: () => bootedAtomKey === null ? null : hearthName(bootedAtomKey),
         portPolicy,
         ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
         ...(opts.onRest ? { onRest: opts.onRest } : {}),

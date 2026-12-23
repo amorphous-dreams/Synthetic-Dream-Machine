@@ -10,7 +10,7 @@ import { type CapTier } from "@lararium/mesh/cap-tier";
 import { type LarTiddlerRecord } from "@lararium/mesh/tiddler-store";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { type Verb } from "@lararium/mesh/verb-tiddler";
-import type { LarTiddlerChange } from "@lararium/mesh/tiddler-store";
+import type { ChangeOrigin, LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
 import { createPortLog, createTxLedger, transactionDigest, validateTx, type PortEntry } from "./record-port-log.js";
@@ -52,6 +52,11 @@ export interface RecordPortOptions {
   maxAsks?: number;
   /** The composer lends the bags a port may name in a write: admin on that bag for the bound actor. Absent, every explicit bag refuses `bag-not-granted`. */
   bagGrant?: (portId: string, actor: string, bag: string) => boolean;
+  /**
+   * The composer's word on the layer a page's write reaches, asked before anything lands: a throw refuses the write by name, and the
+   * answer names whose write it is (`ChangeOrigin.face`) and the last look it meets as it enters. Absent, a write names no face.
+   */
+  mayLand?: (bag: string) => Pick<ChangeOrigin, "face" | "fence">;
   bootNonce?: string;
 }
 
@@ -360,7 +365,19 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const verdict = validateTx(records, { maxRecordBytes: port.open.maxRecordBytes,
       maxBatchBytes: port.open.maxBatchBytes, validateRecord: record => localFilter(record.title) ? "local-title" : undefined });
     if ("refused" in verdict) { answer("refused", [], [], verdict.refused); return; }
-    const families = [...new Set(msg.records.map(record => record.bag ?? "(default)"))];
+    // A SAVE LANDS WHERE THE WIKI'S OWN CASCADE SENDS IT (`saveBagOf`), as a save on the island does: a draft rests in the draft
+    // layer, never in the working layer its page will be saved to.
+    const working = ctx.composite.defaultWritableBagId();
+    const landsIn = new Map<PortMsg_Write["records"][number], string>(), origins = new Map<string, Pick<ChangeOrigin, "face" | "fence">>();
+    try {
+      for (const record of msg.records) {
+        const bag = record.bag ?? (ctx.saveBagOf ? ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }) : working);
+        if (bag === null && ctx.saveBagOf) { answer("refused", [], [], "unrouted-save"); return; }
+        landsIn.set(record, bag === null || (bag === working && !record.bag) ? "(default)" : bag);
+        if (opts.mayLand && bag !== null && !origins.has(landsIn.get(record)!)) origins.set(landsIn.get(record)!, opts.mayLand(bag));
+      }
+    } catch (error) { answer("refused", [], [], isVerbRefusal(error) ? error.reason : "write-failed"); return; }
+    const families = [...new Set(landsIn.values())];
     let familyStarted = false;
     // THE WRITE'S ANSWER WAITS FOR ITS REST, as a save act's result does: the hold begins in the turn of the dispatch and the
     // vessel's own word releases it, so a page that holds its leave until `port:written` never leaves ahead of storage.
@@ -383,7 +400,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         answer("refused", [], [], "bag-unavailable"); return;
       }
       for (const family of begun.pending) {
-        const members = msg.records.filter(record => (record.bag ?? "(default)") === family);
+        const members = msg.records.filter(record => landsIn.get(record) === family);
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
         const tombstones = members.filter(record => record.tombstone).map(record => record.title);
         await ctx.composite.precheckFamily(puts, tombstones, family === "(default)" ? undefined : { bag: family });
@@ -395,7 +412,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       let failedReason: string | undefined;
       for (const family of begun.pending) {
         if (!faceHolds(port)) { failed.push(...begun.pending.slice(begun.pending.indexOf(family))); break; }
-        const members = msg.records.filter(record => (record.bag ?? "(default)") === family);
+        const members = msg.records.filter(record => landsIn.get(record) === family);
         const puts = members.filter(record => !record.tombstone).map(record => ({ tiddler: { ...record.fields, title: record.title } }));
         const tombstones = members.filter(record => record.tombstone).map(record => record.title);
         const token = `port:${++tokenCounter}:${crypto.randomUUID()}`;
@@ -403,7 +420,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         try {
           familyStarted = true;
           await ctx.composite.writeFamily(puts, tombstones,
-            { kind: "tw-local", instanceId: token },
+            { kind: "tw-local", instanceId: token, ...origins.get(family) },
             family === "(default)" ? undefined : { bag: family });
           port.ledger.recordApplied(msg.txId, family);
         } catch (error) {
