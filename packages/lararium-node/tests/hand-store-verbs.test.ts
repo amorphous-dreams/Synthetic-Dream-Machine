@@ -38,7 +38,7 @@ test("RED: the socket's hand-only table holds the kahua, promote and hand store 
 test("RED: with no standing daemon wiki every hand store tiddler refuses by name and loads no face; CONTROL: the refusal rides the tiddler's own name", async () => {
   const deps: StoreDoorDeps = { storageDir: "/tmp/unused", sealHome: "/tmp/unused-seal", repo: {} as StoreDoorDeps["repo"] };
   const tiddlers = storeDoorReactors(deps);
-  const worn = { worn: { ordinal: 0 } } as never;
+  const worn = { worn: { ordinal: 0, presenter: `0x${"b1".repeat(32)}` } } as never;
   for (const [tiddler, args] of [["lei-show", {}], ["lei-kui", { branch: "b", head: "a".repeat(40) }]] as const) {
     const out = await tiddlers[tiddler](args, worn);
     expect(out["refused"], tiddler).toContain("no standing daemon: the hand's store needs the founded wiki");

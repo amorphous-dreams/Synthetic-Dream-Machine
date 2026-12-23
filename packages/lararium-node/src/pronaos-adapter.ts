@@ -17,6 +17,7 @@
  * its waking floor answers it exactly as a raised hearth does.
  */
 
+import { casPackHeader } from "@lararium/mesh/cas-pack";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { HttpFaceDispatcher } from "./http-face-dispatcher.js";
 import { genesisSeedCid } from "./genesis-artifact.js";
@@ -75,6 +76,8 @@ const BUNDLE_CLOSURE_ROUTE = "/bundle-closure.json";
  */
 export const CEREMONY_POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'";
 const SEED_ROUTE = "/genesis/seed.json";
+/** Every genesis member in one body (`cas-pack`), streamed off the members the receipt names: a first visit asks once. */
+const PACK_ROUTE = "/genesis/pack";
 const CAS_ROUTE = /^\/genesis\/cas\/([0-9a-f]{64})$/;
 // The finite Pronaos projection owns its whole public projection surface.
 // A separately mounted artifact carrier cannot safely overlap that surface;
@@ -355,7 +358,7 @@ function validateProjection(projection: PronaosProjection): void {
 function ownsPath(pathname: string): boolean {
   return pathname === INDEX_ROUTE || pathname === MANIFEST_ROUTE || pathname === SEED_ROUTE ||
     pathname === CEREMONY_ROUTE || pathname === CEREMONY_BROKER_ROUTE || pathname === BUNDLE_CLOSURE_ROUTE ||
-    pathname === ARRIVAL_WELL_KNOWN_ROUTE || pathname.startsWith("/assets/") || pathname.startsWith("/genesis/cas/");
+    pathname === ARRIVAL_WELL_KNOWN_ROUTE || pathname === PACK_ROUTE || pathname.startsWith("/assets/") || pathname.startsWith("/genesis/cas/");
 }
 
 export function pronaosRequestHandler(
@@ -364,6 +367,9 @@ export function pronaosRequestHandler(
 ): (req: IncomingMessage, res: ServerResponse) => boolean {
   validateProjection(projection);
   const descriptor: PronaosFile = { bytes: arrivalDescriptorBytes(projection, arrival), contentType: ARRIVAL_MEDIA_TYPE };
+  const members = [...projection.cas].map(([cid, file]) => [cid, file.bytes] as const);
+  const packHeader = casPackHeader(members);
+  const packBytes = members.reduce((sum, [, bytes]) => sum + bytes.byteLength, packHeader.byteLength);
   return (req, res): boolean => {
     const rawUrl = req.url ?? "/";
     // Reject encoded or literal traversal before URL pathname normalization can
@@ -398,6 +404,12 @@ export function pronaosRequestHandler(
     if (pathname === CEREMONY_BROKER_ROUTE && projection.ceremonyBroker) { serve(res, projection.ceremonyBroker, req.method, "no-store"); return true; }
     if (pathname === BUNDLE_CLOSURE_ROUTE && projection.bundleClosure) { serve(res, projection.bundleClosure, req.method, "no-store"); return true; }
     if (pathname === SEED_ROUTE) { serve(res, projection.genesisSeed, req.method, "no-store"); return true; }
+    if (pathname === PACK_ROUTE) {
+      res.writeHead(200, { "content-type": "application/octet-stream", "content-length": packBytes, "cache-control": "no-store" });
+      if (req.method === "GET") { res.write(packHeader); for (const [, bytes] of members) res.write(bytes); }
+      res.end();
+      return true;
+    }
     const asset = pathname.match(ASSET_ROUTE);
     if (asset) {
       const file = projection.assets.get(`/assets/${asset[1]}`);

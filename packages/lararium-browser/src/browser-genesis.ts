@@ -15,6 +15,7 @@
 // The narrow subpaths, never the mesh barrel: the page's mirror reads the OPFS store through this module (`@lararium/browser/page`).
 import { cidV1Sha256, sha256HexBytesSync } from "@lararium/mesh/crypto";
 import { casBlobEntries, type CasBlobLike, type GenesisCasManifest } from "@lararium/mesh/cas";
+import { casPackIndex } from "@lararium/mesh/cas-pack";
 import { verifyCidBytes } from "@lararium/mesh/cas-transit";
 import { FLOOR_INDEX_MIME, floorIndexEnvelopeCids } from "@lararium/mesh/floor-manifest";
 import { CoalesceSeat } from "@lararium/mesh/nalu";
@@ -75,14 +76,17 @@ async function fillCounted(cids: Iterable<string>, each: (cid: string, signal: A
   if (failed !== null) throw (failed as { readonly err: unknown }).err;
 }
 
-/** Ask the house until it answers: a dropped connection or a 5xx says nothing of the blob, so the lane asks again. A 4xx answers. */
-async function houseAnswer(url: string, signal: AbortSignal): Promise<Response> {
+/** Ask the house until it answers whole: a connection dropped at any byte, or a 5xx, says nothing of the blob, so the lane asks again. A 4xx answers. */
+async function houseAnswer(url: string, signal?: AbortSignal): Promise<{ readonly status: number; readonly bytes: Uint8Array | null }> {
   for (;;) {
-    const res = await fetch(url, { signal }).catch((err: unknown) => { if (signal.aborted) throw err; return null; });
-    if (res !== null && res.status < 500) return res;
+    try {
+      const res = await fetch(url, signal ? { signal } : {});
+      if (res.ok) return { status: res.status, bytes: new Uint8Array(await res.arrayBuffer()) };
+      if (res.status < 500) return { status: res.status, bytes: null };
+    } catch (err) { if (signal?.aborted) throw err; }
     // clockless: P — the pause spaces the asks; the house's own answer ends them.
     await new Promise<void>((resolve) => { setTimeout(resolve, HOUSE_ASK_PACE_MS); });
-    signal.throwIfAborted();
+    signal?.throwIfAborted();
   }
 }
 /** The space between two asks of a house that gave no answer. */
@@ -110,6 +114,9 @@ function writeCasFile(fileH: FileSystemFileHandle, bytes: Uint8Array): Promise<v
  * tampered named byte rejects boot. Returns the count written. Blobs drain
  * `GENESIS_CAS_IN_FLIGHT` at a time.
  *
+ * A FIRST VISIT TAKES ONE PACK (`cas-pack`): a browser pays milliseconds for each request and each file, and a floor names
+ * thousands. The pack lands as one file once every member in it hashes to its CID.
+ *
  * THE FILL MARK (`fillMark`) spares a return visit the whole re-hash. It lands once every floor envelope stands verified, so an
  * envelope named in the store under it reads as held by its name alone; each island read hashes those bytes against their CID,
  * and one that fails falls through to the house (`browserCidShore`). A store with no mark verifies every envelope.
@@ -126,9 +133,8 @@ export async function fetchGenesisCasToOpfs(
     let existing: Uint8Array | null = null;
     try { existing = await readCasFileBytes(await cas.getFileHandle(cid)); } catch { /* absent → fetch below */ }
     if (existing && sha256HexBytesSync(existing) === cid) return;
-    const res = await houseAnswer(`${base}/cas/${cid}`, signal);
-    if (!res.ok) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} → HTTP ${res.status}`);
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    const { status, bytes } = await houseAnswer(`${base}/cas/${cid}`, signal);
+    if (!bytes) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} → HTTP ${status}`);
     if (sha256HexBytesSync(bytes) !== cid) throw new Error(`[browser-genesis] genesis CAS fetch of ${what} ${cid} failed content-address verification`);
     await writeCasFile(await cas.getFileHandle(cid, { create: true }), bytes);
     written += 1;
@@ -146,11 +152,72 @@ export async function fetchGenesisCasToOpfs(
   const mark = fillMark(manifest);
   const names = new Set<string>();
   for await (const name of (cas as unknown as { keys(): AsyncIterable<string> }).keys()) names.add(name);
-  const owed = names.has(mark) ? [...envelopes].filter((envelope) => !names.has(envelope)) : envelopes;
+  const owedNow = async (): Promise<string[]> => {
+    const packed = await packsHeld(cas);
+    return [...envelopes].filter((envelope) => !packed.has(envelope) && !(names.has(mark) && names.has(envelope)));
+  };
+  let owed = await owedNow();
+  if (owed.length > PACK_WORTH) {
+    // One body for all of them. A house that serves no pack answers a 4xx, or a page of its own, and the files travel one by one.
+    const { bytes } = await houseAnswer(`${base}/pack`);
+    const index = bytes && casPackIndex(bytes);
+    if (bytes && index) {
+      for (const [cid, [start, end]] of index) {
+        if (sha256HexBytesSync(bytes.subarray(start, end)) !== cid) throw new Error(`[browser-genesis] the genesis pack's member ${cid} failed content-address verification`);
+      }
+      const name = `${PACK_PREFIX}${mark}`;
+      await writeCasFile(await cas.getFileHandle(name, { create: true }), bytes);
+      packBytes.delete(name);
+      written += index.size;
+      owed = await owedNow();
+    }
+  }
   await fillCounted(owed, (envelope, signal) => ensure(envelope, "the floor envelope", signal));
   if (!names.has(mark)) await cas.getFileHandle(mark, { create: true });
   console.log(`[browser-genesis] OPFS CAS: fetched ${written} blob(s) by CID from ${base}/cas`);
   return written;
+}
+
+/** Beyond this many owed envelopes one pack costs a visit less than single files. */
+const PACK_WORTH = 256;
+const PACK_PREFIX = "pack-";
+interface HeldPack { readonly name: string; readonly start: number; readonly end: number }
+/** This realm's reading of the packs in the store: where each member rests. The bytes stay while the engine has room for them. */
+const packIndex = new Map<string, HeldPack>();
+const packBytes = new Map<string, WeakRef<Uint8Array>>();
+const packReads = new Map<string, Promise<Uint8Array>>();
+
+/** One pack's bytes, read whole once however many ask together. */
+async function packWhole(cas: FileSystemDirectoryHandle, name: string): Promise<Uint8Array> {
+  const held = packBytes.get(name)?.deref();
+  if (held) return held;
+  let read = packReads.get(name);
+  if (!read) {
+    read = cas.getFileHandle(name).then(readCasFileBytes).finally(() => { packReads.delete(name); });
+    packReads.set(name, read);
+  }
+  const bytes = await read;
+  packBytes.set(name, new WeakRef(bytes));
+  return bytes;
+}
+
+/** Every member of every pack the store holds; a pack this realm has not met opens now. */
+async function packsHeld(cas: FileSystemDirectoryHandle): Promise<ReadonlyMap<string, HeldPack>> {
+  for await (const name of (cas as unknown as { keys(): AsyncIterable<string> }).keys()) {
+    if (!name.startsWith(PACK_PREFIX) || packBytes.has(name)) continue;
+    for (const [cid, [start, end]] of casPackIndex(await packWhole(cas, name)) ?? []) packIndex.set(cid, { name, start, end });
+  }
+  return packIndex;
+}
+
+/** One stored blob: from a pack where one holds it, else from its own file. */
+async function readStored(cas: FileSystemDirectoryHandle, cid: string): Promise<Uint8Array> {
+  const packed = async (): Promise<Uint8Array | null> => {
+    const at = packIndex.get(cid);
+    return at ? (await packWhole(cas, at.name)).slice(at.start, at.end) : null;
+  };
+  return await packed()
+    ?? await cas.getFileHandle(cid).then(readCasFileBytes, async (absent) => { await packsHeld(cas); const late = await packed(); if (late) return late; throw absent; });
 }
 
 /** Read content-addressed bytes by CID from the OPFS CAS. Null if absent/unavailable.
@@ -160,8 +227,7 @@ export async function readCasBlobFromOpfs(cid: string): Promise<Uint8Array | nul
   try {
     const root  = await navigator.storage.getDirectory();
     const cas   = await root.getDirectoryHandle(OPFS_CAS_DIR);
-    const fileH = await cas.getFileHandle(cid);
-    bytes = await readCasFileBytes(fileH);
+    bytes = await readStored(cas, cid);
   } catch {
     return null;
   }
