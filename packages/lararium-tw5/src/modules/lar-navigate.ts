@@ -20,14 +20,21 @@ export const name = "lar-navigate";
 export const after = ["startup"];
 export const synchronous = true;
 
+interface ServiceDoor { ask(kind: string, args: Record<string, string>, settle: (status: string) => void): void }
+
 /** Stand the hook on a TiddlyWiki instance. */
-export function stand(tw: { wiki: NavWiki; hooks: { addHook(name: string, fn: (event: Record<string, unknown>) => Record<string, unknown>): void }; lares?: { here?: string } }): void {
+export function stand(tw: { wiki: NavWiki; hooks: { addHook(name: string, fn: (event: Record<string, unknown>) => Record<string, unknown>): void }; lares?: { here?: string; serviceDoor?: ServiceDoor } }): void {
   tw.hooks.addHook("th-navigating", (event) => {
     const asked = event["navigateTo"];
     if (typeof asked !== "string" || asked === "") return event;
     const landing = landingOf(tw.wiki, asked, tw.lares?.here);
     if ("to" in landing) return landing.to === asked ? event : { ...event, navigateTo: landing.to };
-    tw.wiki.addTiddler({ title: "$:/temp/lares/alert/refused/navigate", text: `${landing.refused}: ${landing.detail}`, tags: ["$:/tags/Alert"] });
+    const alert = (text: string): void => tw.wiki.addTiddler({ title: "$:/temp/lares/alert/refused/navigate", text, tags: ["$:/tags/Alert"] });
+    // THE LINK WALKS THERE: the page shows that wiki at that title, and nothing gets copied into this one.
+    const door = tw.lares?.serviceDoor;
+    if ("wiki" in landing && door !== undefined) door.ask("route", { action: "open", wiki: landing.wiki, title: landing.title }, (status) => { if (status !== "ok") alert(`${asked}: ${status}`); });
+    else if ("wiki" in landing) alert(`navigate-other-wiki: ${asked} names a record in another wiki, and no page stands here to walk there`);
+    else alert(`${landing.refused}: ${landing.detail}`);
     return { ...event, navigateTo: "" };
   });
 }

@@ -662,6 +662,8 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
    *  daemon; a wiki slug surfaces that wiki. LIVE (synchronous gate flip) and nothing more: no boot pointer
    *  persists the choice; a face's home preference (`$:/config/lares/home/wiki`) is the face's own record, read at light. */
   setActiveSurface: (surfaceId: string) => void;
+  /** Wake one of the worn face's wikis and show it, as the switcher does: null once it shows, else why it stays shut. */
+  openWiki: (slug: string) => Promise<string | null>;
 }
 
 /**
@@ -1754,6 +1756,15 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     activeSurfaceId = surfaceId;
     if (moved) returnLeg.resend(surfaceId);
   };
+  /** Wake a wiki and show it: null once it shows, else why it stays shut, said beside the switcher's list too, whether the wake refuses or throws. */
+  const openWiki = async (slug: string): Promise<string | null> => {
+    const refused = !wikiActivation ? "this vessel opens no wikis yet"
+      : await wikiActivation.ensureActive(slug).then(activationRefusal, (err: unknown) => err instanceof Error ? err.message : String(err));
+    if (refused === null) showSurface(slug);
+    else console.warn(`[wiki-switch] ${slug} stays shut: ${refused}`);
+    pushSwitcherState(refused === null ? "" : `${slug} did not open: ${refused}`);
+    return refused;
+  };
   const pushSwitcherState = (refused = ""): void => {
     if (!daemon || !vmManager || !wikiActivation) return;
     const active = vmManager.inspect().filter((s) => s.temperature === "wela").map((s) => s.wikiId);
@@ -2689,12 +2700,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
         if (!slug) throw new Error("wiki-switch: `slug` required");
         // The daemon stands always and holds no place in the pool: picking it goes home.
         if (slug === DAEMON_SURFACE_ID) { showSurface(slug); pushSwitcherState(); opts.onHome?.(); return { verb: "wiki-switch", slug, active: true, held: [...wikiActivation.held(BROWSER_WIKI_HOLDER)] }; }
-        // A wiki that will not open says why beside the list the person clicked, whether the wake refuses or throws.
-        const refused = await wikiActivation.ensureActive(slug).then(activationRefusal, (err: unknown) => err instanceof Error ? err.message : String(err));
-        const active = refused === null;
-        if (active) showSurface(slug);
-        else console.warn(`[wiki-switch] ${slug} stays shut: ${refused}`);
-        pushSwitcherState(active ? "" : `${slug} did not open: ${refused}`);
+        const active = await openWiki(slug) === null;
         return { verb: "wiki-switch", slug, active, held: [...wikiActivation.held(BROWSER_WIKI_HOLDER)] };
       });
       // wiki-hold / wiki-release — a hold on the vessel's one hold budget (browser grant = one). A full budget refuses
@@ -3176,6 +3182,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       : vmManager.mountInputsOf(surface),
     resend: (surface: string) => returnLeg.resend(surface),
     activeSurface: () => activeSurfaceId,
+    openWiki,
     // The uniform surface-selector: flip the live gate synchronously (mount-then-flip — daemon + the home wiki
     // are already mounted). No reboot — an active-surface change is a projection-gate flip, not a manifest rebuild.
     setActiveSurface: (surfaceId: string) => {

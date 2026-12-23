@@ -1,6 +1,6 @@
 /**
  * navigate-landing — where a navigation that carries an address lands, read through the mesh's one fold (`foldAddressParams`): an
- * address that names this wiki opens its hostless title, another wiki's opens nothing here and names why, and a title outside the
+ * address that names this wiki opens its hostless title, another wiki of the worn face names that wiki to walk to, and a title outside the
  * address grammar reads as written in the wiki the person stands in (lar:///ha.ka.ba/course/the-glass-speaks-the-address).
  *
  * DAM: no clock, no state; the wiki's own island labels spell the book.
@@ -14,8 +14,8 @@ export interface NavWiki {
   addTiddler(fields: Record<string, unknown>): void;
 }
 
-/** Where a navigation lands: a title of this wiki, the title itself, or a refusal that names why no record opens. */
-export type Landing = { readonly to: string } | { readonly refused: string; readonly detail: string };
+/** Where a navigation lands: a title of this wiki, a title of another wiki the worn face holds (the herm among them), or why no record opens. */
+export type Landing = { readonly to: string } | { readonly wiki: string; readonly title: string } | { readonly refused: string; readonly detail: string };
 
 /** The space word the island's own wiki holds in the book: the door's blank, or the word the glass stood under. */
 const DOOR_SPACE = "default";
@@ -29,5 +29,8 @@ export function landingOf(wiki: NavWiki, title: string, here: string = DOOR_SPAC
   if (folded.refusal !== undefined) return { refused: folded.refusal.reason, detail: folded.refusal.detail };
   const recipe = folded.params["recipe"];
   const stays = folded.visit === undefined && (recipe === undefined || recipe === "" || recipe === DOOR_SPACE || recipe === here);
-  return stays ? { to: String(folded.params["title"]) } : { refused: "navigate-other-wiki", detail: `${title} names a record in another wiki; no copy opens here` };
+  if (stays) return { to: String(folded.params["title"]) };
+  // Another face's wiki opens through its own visit, never by a link.
+  if (folded.visit !== undefined) return { refused: "navigate-other-face", detail: `${title} names a record of another face; a link opens no visit` };
+  return { wiki: String(recipe), title: String(folded.params["title"] ?? "") };
 }

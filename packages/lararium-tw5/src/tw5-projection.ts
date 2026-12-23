@@ -1311,7 +1311,7 @@ function dispatchOffer(ev: LarMsg_ControlEvent, scope: CameraScope, answer: (sta
       const title = typeof ev.wholeValue === "string" ? ev.wholeValue : "";
       // A route that carries an address reads through the mesh's one fold: this wiki's record opens, another wiki's answers route-unresolved.
       const landing = title === "" ? { to: "" } : landingOf(tw.wiki, title);
-      if ("refused" in landing || landing.to === "" || !(tw.wiki.tiddlerExists(landing.to) || tw.wiki.isShadowTiddler(landing.to))) return answer("refused", "route-unresolved");
+      if (!("to" in landing) || landing.to === "" || !(tw.wiki.tiddlerExists(landing.to) || tw.wiki.isShadowTiddler(landing.to))) return answer("refused", "route-unresolved");
       new tw.Story({ wiki: tw.wiki, storyTitle: STORY_LIST, historyTitle: HISTORY_LIST }).navigateTiddler(landing.to);
       scope.mark();
       return answer("applied");

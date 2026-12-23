@@ -189,6 +189,7 @@ export function standVesselPort(worker: VesselWorkerLike, handlers: VesselPortHa
       close(binding: string) { post({ t: "port:close", binding }); },
     } satisfies PortTransportDoors,
     mirrorInputs: (surface: string) => call<{ coreCid: string; pluginCids: readonly string[] } | null>((callId) => ({ t: "read:mirror-inputs", callId, surface })),
+    openWiki: (surface: string) => call<string | null>((callId) => ({ t: "open-wiki", callId, surface })),
     readFloor: (baseUrl: string) => call<HearthFloorRead>((callId) => ({ t: "read:floor", callId, baseUrl })),
     joinOffer: (text: string) => call<JoinOfferReply>((callId) => ({ t: "join:offer", callId, text })),
     joinAnswer: (text: string) => call<JoinAnswerReply>((callId) => ({ t: "join:answer", callId, text })),

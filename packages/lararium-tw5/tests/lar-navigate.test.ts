@@ -9,7 +9,7 @@ import { stand } from "../src/modules/lar-navigate.js";
 const label = (slug: string): Record<string, unknown> => ({ title: `lar:///ha.ka.ba/lararium/islands/worn/${slug}`, owner: "worn", slug, petname: slug, space: slug });
 
 /** A wiki that holds the island labels and every tiddler written to it; `hooks` records what the module stands. */
-function fixture(slugs: readonly string[], here?: string) {
+function fixture(slugs: readonly string[], here?: string, serviceDoor?: { ask(kind: string, args: Record<string, string>, settle: (status: string) => void): void }) {
   const store = new Map<string, Record<string, unknown>>(slugs.map((s) => [label(s)["title"] as string, label(s)]));
   const wiki = {
     filterTiddlers: (f: string) => f.includes("islands/") ? [...store.keys()].filter((t) => t.includes("/islands/")) : [],
@@ -17,7 +17,7 @@ function fixture(slugs: readonly string[], here?: string) {
     addTiddler: (fields: Record<string, unknown>) => { store.set(String(fields["title"]), fields); },
   };
   const hooks = new Map<string, (event: Record<string, unknown>) => Record<string, unknown>>();
-  stand({ wiki, hooks: { addHook: (n, fn) => { hooks.set(n, fn); } }, ...(here === undefined ? {} : { lares: { here } }) });
+  stand({ wiki, hooks: { addHook: (n, fn) => { hooks.set(n, fn); } }, ...(here === undefined ? {} : { lares: { here, ...(serviceDoor ? { serviceDoor } : {}) } }) });
   const navigate = (to: string) => hooks.get("th-navigating")!({ type: "tm-navigate", navigateTo: to });
   return { wiki, navigate };
 }
@@ -30,7 +30,14 @@ describe("a navigation that carries an address", () => {
     expect(f.navigate("lar:///ha.ka.ba/notes/a")["navigateTo"]).toBe("lar:///ha.ka.ba/notes/a");
   });
 
-  test("CONTROL: an address that names another wiki opens nothing here and raises an alert", () => {
+  test("an address that names another of the face's wikis walks there through the page's door; with no page it alerts, and another face's opens nothing", () => {
+    const asks: unknown[] = [];
+    const page = fixture(["notes", "yard"], "notes", { ask: (kind, args, settle) => { asks.push([kind, args]); settle("yard did not open: it sleeps"); } });
+    expect(page.navigate("lar://yard/#Room%204")["navigateTo"]).toBe("");
+    expect(asks).toEqual([["route", { action: "open", wiki: "yard", title: "Room 4" }]]);
+    expect(String(page.wiki.getTiddler("$:/temp/lares/alert/refused/navigate")?.fields["text"])).toContain("it sleeps");
+    page.navigate("mara:lar://yard/#Room%204");
+    expect(asks.length).toBe(1);
     const f = fixture(["notes", "yard"], "notes");
     expect(f.navigate("lar://yard/#Room%204")["navigateTo"]).toBe("");
     expect(String(f.wiki.getTiddler("$:/temp/lares/alert/refused/navigate")?.fields["text"])).toContain("navigate-other-wiki");
