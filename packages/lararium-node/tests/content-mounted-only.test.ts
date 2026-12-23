@@ -86,20 +86,21 @@ test("RED: the daemon's fence answers before any grant gets built; the mounted f
   seatRepoReach(ctx.repo, "life-1");
   const catalog = await ctx.repo.find(ctx.catalogUrl);
   for (const slug of ["notes", "herm"]) catalog.change((d: LarDoc) => { d.tiddlers[recipeUri("catalog", slug)] = storedLarRecord(recipeUri("catalog", slug), { "bag-stack": wikiBagUri(slug) }, "test"); });
-  const crossed: any[] = [], built: string[] = [];
+  const crossed: any[] = [], built: string[] = [], opened: unknown[] = [];
   /** One ask at the door, as the island dispatches it: the table's own reactor runs, and an ordinary wiki's verb crosses from inside it. */
   const ask = (action: string, requestedBy: string, args: object, { local = true, face }: { local?: boolean; face?: string } = {}) => {
     live = new VerbDispatcher({ daemon: composite, registry, verifier: kh, localOf: () => local, askerOf: () => "cli",
       grantOf: (slug: string, context: never) => { built.push(slug); return opts.grantOf!(ctx, slug, context); },
-      routeFn: async (inv: { action: string; requestId: string; args: unknown }, _signal: unknown, beside: object) => { crossed.push({ verb: inv.action, id: inv.requestId, args: inv.args, ...beside }); return {}; } } as never);
+      routeFn: async (inv: { action: string; requestId: string; args: unknown }, _signal: unknown, beside: object) => { if (inv.action === "wiki-switch") { opened.push(inv.args); return { active: true }; } crossed.push({ verb: inv.action, id: inv.requestId, args: inv.args, ...beside }); return {}; } } as never);
     return (live as any).runHandler({ requestId: "r1", title: "t", action, requestedBy, args, ...(face ? { face } : {}) });
   };
   for (const [local, who] of [[true, sibling], [true, `0x${"11".repeat(32)}`], [false, mounted]] as const) {
     await expect(ask("tiddler-get", who, { recipe: "notes", title: "x" }, { local })).rejects.toMatchObject({ reason: "content-mounted-only" });
   }
-  expect(built).toEqual([]);
+  expect([built, opened]).toEqual([[], []]);
   const claims = { recipe: "notes", title: "x", grant: { wiki: "notes" }, presenter: sibling, asker: "seat", channel: "local" };
   await ask("tiddler-get", mounted, claims);
+  expect(opened, "a layer nothing registered yet: the wiki opens first, and a read mints nothing").toEqual([{ slug: "notes", need: "read" }]);
   const [{ grant, ...beside }] = crossed;
   expect(beside).toEqual({ verb: "tiddler-get", id: "r1", args: claims, asker: "cli" });
   expect(grant).toMatchObject({ wiki: "notes", presenter: mounted, asker: "cli", ask: { act: { action: "tiddler-get", requestId: "r1" } }, face: { group: expect.any(String), under: expect.stringContaining("life-1") } });
