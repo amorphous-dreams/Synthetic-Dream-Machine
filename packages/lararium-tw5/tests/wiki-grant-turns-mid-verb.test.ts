@@ -270,6 +270,7 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
       r.store.writeFamily = async (...write) => { r.hearTurn(); return writeFamily(...write); };
       expect(await refusalOf(r.place(verb, args)), verb).toBe("wiki-grant-stale");
       expect((await r.store.get("Meme"))!.meta?.deleted, verb).not.toBe(true);
+      await r.adaptor.handsRested();
       expect(r.held(), verb).not.toContain("Moved");
       expect([r.wiki.getTiddler("Meme")?.fields["text"], r.wiki.getTiddler("Moved")], verb).toEqual(["one", undefined]);
       // CONTROL: under a reach that stands the same act lands.

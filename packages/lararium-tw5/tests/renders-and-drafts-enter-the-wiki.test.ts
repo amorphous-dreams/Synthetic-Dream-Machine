@@ -1,11 +1,15 @@
-/** A RENDER AND A DRAFT ENTER THE WIKI, and the house's own shore lands each in its layer. */
+/** A RENDER, A DRAFT AND A WRITE INTO A NAMED LAYER ENTER THE WIKI, and the house's own shore lands each in its layer. */
 import { describe, expect, test } from "vitest";
 import type { IslandContext } from "../src/island-context.js";
 import { hasRenderedTiddlers } from "../src/rendered-tiddler.js";
 import type { VerbContext } from "../src/verb-dispatcher.js";
 import { makeDraftReactor } from "../src/wiki-draft-handlers.js";
+import { seatShore } from "../src/island-recipe.js";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { makeTiddlerPutReactor } from "../src/tiddler-verbs.js";
 import { CANON, DAEMON, rig, type Rig } from "./door-rig.js";
 import { skipNote, wikiSkip } from "./test-wiki.js";
+import { ManualBoundary, shoreRig, workingBag } from "./wiki-shore-rig.js";
 
 /** Each title some hand enters into the wiki, before any landing: what the wiki heard first. */
 const entering = (r: Rig): string[] => {
@@ -46,5 +50,47 @@ describe.skipIf(wikiSkip)(`renders and drafts enter the wiki${skipNote}`, () => 
     await settled(r);
     expect(heard).toEqual(["Law"]);
     expect([await r.layer(DAEMON, "Law"), r.wiki.getTiddler("Law")!.fields["drafted-from"]]).toEqual(["canon words", CANON]);
+  });
+
+  /** A wiki over real Automerge documents, its put door, and what each layer holds. */
+  const named = async () => {
+    const boundary = new ManualBoundary(), r = await shoreRig({ boundary });
+    seatShore(r.engine, r.adaptor);
+    const rest = async () => { await r.adaptor.awaitWikiDispatch(); await boundary.settle(); await r.adaptor.landingIdle(); };
+    const place = makeTiddlerPutReactor({ composite: r.composite, tw5: r.engine } as never);
+    const put = async (args: Record<string, unknown>) => {
+      const answer = place({ because: "custody", ...args }, { daemon: r.composite, invocation: { requestId: "p1" }, cap: async () => ({ ok: true }) } as unknown as VerbContext);
+      answer.catch(() => {});
+      await rest();
+      return answer;
+    };
+    const held = async (bag: string) => (await r.composite.storeForBag(bag)!.get("Page"))?.tiddler;
+    return { ...r, rest, put, held };
+  };
+
+  test("a put into a named layer the wiki shows enters the wiki, and merges with a hand still waiting on its save", async () => {
+    const r = await named();
+    r.wiki.addTiddler(new r.Tiddler({ title: "Page", text: "first", caption: "old" }));
+    await r.rest();
+    const entered: string[] = [], whole = r.adaptor.landWhole.bind(r.adaptor);
+    r.adaptor.landWhole = async (act) => { entered.push(`${act.bag} ${act.puts.map((one) => one["title"]).join()}`); return whole(act); };
+    r.wiki.addTiddler(new r.Tiddler({ title: "Page", text: "first", caption: "typed" }));
+    expect(await r.put({ title: "Page", bag: workingBag, text: "second" })).toMatchObject({ decision: "put" });
+    await r.rest();
+    expect(entered).toEqual([`${workingBag} Page`]);
+    expect(await r.held(workingBag)).toMatchObject({ text: "second", caption: "typed" });
+    expect(r.wiki.getTiddler("Page")!.fields).toMatchObject({ text: "second", caption: "typed" });
+    await r.stop();
+  });
+
+  test("a put into a layer beneath the one shown lands there, and the wiki stands as it stood", async () => {
+    const r = await named(), above = "lar:///ha.ka.ba/wikis/shore-road/personal";
+    if (!r.composite.storeForBag(above)) r.composite.addLayer({ bagId: above, store: new MemoryTiddlerStore(above), writable: true, defaultWritable: false });
+    await r.composite.storeForBag(above)!.put({ tiddler: { title: "Page", text: "mine" }, meta: {} }, { kind: "lares-verb", requestId: "seed" });
+    await r.rest();
+    expect(await r.put({ title: "Page", bag: workingBag, text: "shared", create: true })).toMatchObject({ decision: "put" });
+    await r.rest();
+    expect([(await r.held(workingBag))?.["text"], (await r.held(above))?.["text"], r.wiki.getTiddler("Page")!.fields["text"]]).toEqual(["shared", "mine", "mine"]);
+    await r.stop();
   });
 });
