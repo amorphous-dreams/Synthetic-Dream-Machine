@@ -139,7 +139,7 @@ export function humPlan(input, env, event, { stream = null, pending = 0, summary
     // Claude hands its summary in the input; Codex leaves it in the rollout (`summary`, read by the deps); else words name it.
     const said = [input?.compact_summary, summary].find((t) => typeof t === "string" && t.trim() !== "");
     const text = said ?? compactionWords({ trigger: input?.trigger ?? null, before: event === "PreCompact" });
-    return { end, argv: ["spirit", "hum", at.pet, "end=compaction", ...instanceOf(input)], words: text };
+    return { end, argv: ["spirit", "hum", at.pet, "end=compaction", `bearing=${at.bearing}`, ...instanceOf(input)], words: text };
   }
   // A STREAM ALREADY RETURNED hums nothing twice; a stream the read never reached still hums (the door takes a second as one more entry).
   if (stream !== null && typeof stream.returned === "string" && stream.returned.trim() !== "") return null;

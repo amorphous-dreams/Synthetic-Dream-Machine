@@ -321,8 +321,9 @@ export function titleLine(state, title) {
 /**
  * The pet a later hook of a session reads: the one the wake chose, else the seated default. A session whose wake offered a
  * starter (`offer`, no record yet) wears no pet until one lands, so its hooks stay quiet, never falling back to the seated.
+ * A title spelling its stream whole leads here as at the wake, so a carry lands under the pet the next wake asks for.
  */
-export const sessionPet = (state, seated) => (typeof state?.pet === "string" && PET.test(state.pet) ? state.pet : typeof state?.offer === "string" && state.offer !== "" ? null : seated);
+export const sessionPet = (state, seated) => familiarStream(state?.title)?.pet ?? (typeof state?.pet === "string" && PET.test(state.pet) ? state.pet : typeof state?.offer === "string" && state.offer !== "" ? null : seated);
 
 /** The wake's context: the record `om` answered, or one line naming why it did not and the read that cures it. */
 export function omContext(pet, result, mismatch = null) {

@@ -22,7 +22,7 @@ test("an exit the body never hummed lands its return on its own stream, keyed by
 
 test("a compaction lands the harness's summary as the stream's carry, keyed by its instance; with no summary it still hums, naming the sealed one", () => {
   const plan = humPlan({ compact_summary: "the ewer pours siblings; open: the hum seat", session_id: "s-1" }, ENV, "PostCompact");
-  assert.deepEqual(plan, { end: "compaction", argv: ["spirit", "hum", PET, "end=compaction", "instance=s-1"], words: "the ewer pours siblings; open: the hum seat" });
+  assert.deepEqual(plan, { end: "compaction", argv: ["spirit", "hum", PET, "end=compaction", "bearing=ewer.pours.every-breath", "instance=s-1"], words: "the ewer pours siblings; open: the hum seat" });
   const bare = humPlan({ compact_summary: "  " }, ENV, "PostCompact");
   assert.equal(bare.end, "compaction");
   assert.match(bare.words, /^hum · compaction \(compaction\): the host handed no summary/);
@@ -45,7 +45,7 @@ test("CODEX: a compaction hums the rollout's last compaction summary; a remote c
   const read = [];
   const deps = (text) => ({ summary: (path) => { read.push(path); return rolloutSummary(text); }, run: () => {} });
   const plan = humSummoned(CODEX_COMPACT, ENV, "PostCompact", deps(rollout("open: the Codex hum seat")));
-  assert.deepEqual(plan.argv, ["spirit", "hum", PET, "end=compaction", "instance=019e-a1"]);
+  assert.deepEqual(plan.argv, ["spirit", "hum", PET, "end=compaction", "bearing=ewer.pours.every-breath", "instance=019e-a1"]);
   assert.equal(plan.words, "open: the Codex hum seat");
   assert.deepEqual(read, ["/r/rollout.jsonl"]);
   const sealed = humSummoned(CODEX_COMPACT, ENV, "PostCompact", deps(rollout("")));
@@ -95,7 +95,7 @@ test("COPILOT: the event rides the argv (Copilot names none); its sessionEnd hum
   assert.match(end.words, /^hum · exit \(user_exit\)/);
   const read = [];
   const plan = humSummoned(COPILOT_COMPACT, ENV, "PreCompact", { summary: (p) => { read.push(p); return "an earlier window"; }, run: () => {} });
-  assert.deepEqual(plan.argv, ["spirit", "hum", PET, "end=compaction", "instance=cp-7"]);
+  assert.deepEqual(plan.argv, ["spirit", "hum", PET, "end=compaction", "bearing=ewer.pours.every-breath", "instance=cp-7"]);
   assert.equal(plan.words, compactionWords({ trigger: "auto", before: true }));
   assert.match(plan.words, /compaction \(auto\).*preCompact alone.*no summary exists yet.*ahs above stand as its carry/s);
   assert.deepEqual(read, [], "before a compaction no summary exists: the transcript (an earlier window's) is never read");

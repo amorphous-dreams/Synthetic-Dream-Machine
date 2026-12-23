@@ -6,12 +6,13 @@
 
 import { ATTENTION_TITLES, COMPACTION_DISPLAY, COMPACTION_WORD, DEEP_CARRY, MEMORY_PREFIX, OM_CAP_CHARS, carryInstanceOf } from "./words.js";
 import { digestOf, isCarry, residueOf, shq } from "./digests.js";
+import { carryParent } from "./carry-residue.js";
 import type { SpiritRecord } from "./record.js";
 
 export interface SpiritCarry { readonly title: string; readonly fields: Readonly<Record<string, string>>; readonly text: string }
 export interface SpiritTiddler { readonly title: string; readonly fields: Readonly<Record<string, string>> }
 /** The lineage a carry's listing reads in one filter call, no read per carry. */
-export const LINEAGE_FIELDS = ["title", "landed", "parent", "depth", "instance", "record-base"] as const;
+export const LINEAGE_FIELDS = ["title", "landed", "parent", "depth", "instance", "record-base", "bearing"] as const;
 /** Tiddlers a filter answers with fields: each title beside the fields it asked. */
 export function tiddlersOf(out: Record<string, unknown>): SpiritTiddler[] {
   const tiddlers = Array.isArray(out["entries"]) ? (out["entries"] as Array<{ title?: string; fields?: Record<string, string> }>) : [];
@@ -21,14 +22,16 @@ export function tiddlersOf(out: Record<string, unknown>): SpiritTiddler[] {
 export const titlesOf = (out: Record<string, unknown>): string[] => (Array.isArray(out["titles"]) ? (out["titles"] as string[]) : []);
 /** The filter listing every carry under a spirit's keys, newest first. */
 export const carryFilter = (keys: readonly string[]): string => keys.map((key) => `[prefix[${MEMORY_PREFIX}${COMPACTION_WORD}/${key}-]]`).join(" ") + " +[!sort[landed]]";
-/** The carries a listing holds under a spirit's keys, and the one an instance reads: its own last carry, else the newest any instance landed. */
-export function carryTiddlers(keys: readonly string[], listed: Record<string, unknown>, instance: string | null = null): { top: SpiritTiddler | undefined; tiddlers: SpiritTiddler[] } {
+/** The carries a listing holds under a spirit's keys, and the one a mind takes up there (`carryParent`, the one pick). */
+export function carryTiddlers(keys: readonly string[], listed: Record<string, unknown>, instance: string | null = null, bearing: string | null = null): { top: SpiritTiddler | undefined; tiddlers: SpiritTiddler[] } {
   const keep = new Set(residueOf(keys, tiddlersOf(listed).map((r) => r.title)).filter(isCarry));
   const carries = tiddlersOf(listed).filter((r) => keep.has(r.title));
-  return { top: (instance ? carries.find((r) => carryInstanceOf(r.fields) === instance) : undefined) ?? carries[0], tiddlers: carries };
+  return { top: carryParent(carries, instance ?? "", bearing) ?? undefined, tiddlers: carries };
 }
 /** The carry read as testimony: what it names, and each joint where it breaks against the card. */
-export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCarry | null, siblings: number): string[] {
+export function testimonyLines(rec: Pick<SpiritRecord, "base">, carry: SpiritCarry | null, siblings: number, elsewhere: SpiritTiddler | null = null): string[] {
+  // Another stream's carry never stands in for this one's: it rides named, with where it came from, for a mind that wants it.
+  if (carry === null && elsewhere !== null) return [`Latest ${COMPACTION_DISPLAY}: none stands on this bearing. The pet's newest came from ${elsewhere.fields["bearing"] || "a stream it never named"}: lares get title=${elsewhere.title}`];
   if (carry === null) return [`Latest ${COMPACTION_DISPLAY}: none stands yet; this wake reads the card alone.`];
   const out = [`Latest ${COMPACTION_DISPLAY} (testimony, never mandate): ${carry.title} (hash ${carry.title.slice(-12)}, depth ${carry.fields["depth"] ?? "?"}, instance ${carryInstanceOf(carry.fields) || "?"}); read it: lares get title=${shq(carry.title)}`];
   const read = carry.fields["record-base"];

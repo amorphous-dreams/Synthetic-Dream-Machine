@@ -1420,6 +1420,10 @@ describe("bunrei: many instances wear one pet, and none locks another out", () =
     stage({ titles: [a], residue: { [a]: { instance: "inst-a00", depth: "2" } } });
     const r = await run(argv(["hum", "lares-alpha"], { end: "compaction", instance: "inst-new" }), { stdin: async () => "the summary" });
     expect([data(r)["parent"], data(r)["depth"]]).toEqual([a, 3]);
+    // Naming its bearing, it starts that bearing's own chain and the carry says which stream it served.
+    const own = await run(argv(["hum", "lares-alpha"], { end: "compaction", instance: "inst-two", bearing: "alpha.reads.cold" }), { stdin: async () => "another summary" });
+    expect([data(own)["parent"], data(own)["depth"]]).toEqual([null, 1]);
+    expect((h.calls.filter((c) => c.verb === "tiddler-put").at(-1)!.args["fields"] as Record<string, string>)["bearing"]).toBe("alpha.reads.cold");
   });
 
   test("om names no siblings awake and no chain but its own: the presence record burned whole", async () => {

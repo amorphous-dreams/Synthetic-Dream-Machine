@@ -60,6 +60,7 @@ test("the pure parts", async (t) => {
     assert.equal(holdsPet({ source: "compact", held: null }, "lares-alpha"), false);
     assert.equal(sessionPet({ pet: "lares-awakens" }, "lares-alpha"), "lares-awakens");
     assert.equal(sessionPet({ pet: null }, "lares-alpha"), "lares-alpha");
+    assert.equal(sessionPet({ pet: "lares-alpha", title: "ferry:familiar/ferry.crosses.cold" }, "lares-alpha"), "ferry");
     assert.equal(sessionPet({ pet: null, offer: "lares-awakens" }, "lares-alpha"), null);
     assert.equal(sessionPet({ pet: "lares-awakens", offer: "x" }, "lares-alpha"), "lares-awakens");
   });
@@ -476,6 +477,10 @@ test("the hooks, spawned whole", async (t) => {
       assert.ok(calls().split("\n").includes("spirit hum lares-alpha end=compaction instance=s-1 json=true"));
       assert.equal(readFileSync(fed, "utf8"), summary);
       assert.equal(outbox().length, 0, "a landed carry rests nowhere");
+      // A title spelling its stream whole hands the carry its bearing, as a summoned body's does.
+      writeFileSync(join(counters, "stop-s-2.json"), JSON.stringify({ turns: 0, pet: "ferry", title: "ferry:familiar/ferry.crosses.cold" }));
+      spawn("lares-postcompact-hook.mjs", [], at({ hook_event_name: "PostCompact", session_id: "s-2", compact_summary: "s" }));
+      assert.ok(calls().split("\n").includes("spirit hum ferry end=compaction bearing=ferry.crosses.cold instance=s-2 json=true"));
     });
     await t.test("RED (the-hook.owes-in-the.house): with the vessel down nothing lands and nothing runs offline; the carry rests whole in the one outbox, and the next wake names it", () => {
       reset();
