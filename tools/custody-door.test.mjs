@@ -259,7 +259,7 @@ test("the door reads a key that opened over a refused composition as a refusal",
   const refused = { op: "unlock", reading: "opens", slot: "s", standing: "herm", refused: "the sovereign composition refused", held: false };
   assert.equal(custodyActLanded("unlock", refused), false, "K6: held false reads as a refusal");
   assert.equal(custodyActLanded("unlock", { ...refused, held: true, refused: undefined }), true, "K6 control: a held key lands");
-  assert.equal(custodyActLanded("unlock", { ...refused, held: true, refused: undefined, switchRefused: "h1 would not stand" }), false, "a switch that wore the old face again reads as a refusal");
+  assert.equal(custodyActLanded("unlock", { ...refused, held: true, refused: undefined, switchRefused: "h1 would not stand" }), false, "a refused switch reads as a refusal");
   assert.equal(custodyActLanded("unlock", { op: "unlock", reading: "already-unlocked" }), true);
   assert.equal(custodyActLanded("unlock", { op: "unlock", reading: "no-slot-opens", attemptsLeft: ATTEMPT_BUDGET - 1 }), false);
   assert.equal(custodyActLanded("unlock", null), false);

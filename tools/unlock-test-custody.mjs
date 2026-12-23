@@ -77,7 +77,7 @@ export async function unlockTestCustody(root, act = "unlock", face = undefined) 
  * Whether the daemon's answer says the act LANDED. An unlock lands when the key opened AND the vessel holds it: an
  * answer that reads `opens` with `held: false` names a sovereign composition that refused, after which the vessel
  * dropped the key and stands at the floor. That reads as a refusal here, as `lares wear` reads it, and so does a switch
- * that wore the old face again (`switchRefused`).
+ * the vessel answers by standing the other face (`switchRefused`).
  */
 export function custodyActLanded(act, answer) {
   if (!answer || typeof answer !== "object") return false;
