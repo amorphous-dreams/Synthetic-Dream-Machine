@@ -2,6 +2,9 @@
 // rides the house's door, so these fakes name every port and no runner reads a house.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { waitsThroughRestand, NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRecord, forgeRepoTitle, readForgeEra, readForgeTrunk, seatOf } from './forge-config.mjs';
 import { HOUSE_REPO } from '../packages/lararium-mesh/src/config-defaults.ts';
 
@@ -43,6 +46,32 @@ test('RED a stood-down house answers no record and no shadow: its await refuses 
   await assert.rejects(forgeRecord('x', cmd), /stands down/);
   const found = JSON.stringify({ ok: true, data: { tiddler: { fields: { trunk: 'develop' } } } });
   assert.deepEqual(await forgeRecord('x', () => [process.execPath, ['-e', `process.stdout.write(${JSON.stringify(found)})`]]), { trunk: 'develop' });
+});
+
+test('RED twenty-seven askers of one entry run two reads, one after the other, and each late asker hears the wiki as it stood at its ask', async () => {
+  // Live 2026-12-23: twenty-seven crests asked for one entry at once, filled the forge's memory, and held a raise with the house down.
+  const dir = mkdtempSync(join(tmpdir(), 'one-ask-')), wikiFile = join(dir, 'wiki'), log = join(dir, 'log');
+  writeFileSync(wikiFile, 'old'); writeFileSync(log, '');
+  const door = `const fs = require('fs'); const [wiki, log] = process.argv.slice(1); const trunk = fs.readFileSync(wiki, 'utf8'); fs.appendFileSync(log, '+');
+    setTimeout(() => { fs.appendFileSync(log, '-'); process.stdout.write(JSON.stringify({ ok: true, data: { tiddler: { fields: { trunk } } } })); }, 200);`;
+  const cmd = () => [process.execPath, ['-e', door, wikiFile, log]];
+  try {
+    const first = forgeRecord('x', cmd);
+    while (readFileSync(log, 'utf8') === '') await new Promise((r) => setTimeout(r, 5));
+    writeFileSync(wikiFile, 'new');
+    const late = await Promise.all(Array.from({ length: 26 }, () => forgeRecord('x', cmd)));
+    assert.equal((await first).trunk, 'old');
+    assert.deepEqual(new Set(late.map((r) => r.trunk)), new Set(['new']));
+    assert.equal(readFileSync(log, 'utf8'), '+-+-');
+    // The question rests once answered: the next asker reads afresh, and a broken read breaks for its own askers alone.
+    assert.equal((await forgeRecord('x', cmd)).trunk, 'new');
+    rmSync(wikiFile);
+    const broken = forgeRecord('x', cmd), after = forgeRecord('x', cmd).catch(() => 'broke');
+    await assert.rejects(broken, /did not answer/);
+    assert.equal(await after, 'broke');
+    writeFileSync(wikiFile, 'back');
+    assert.equal((await forgeRecord('x', cmd)).trunk, 'back');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 // THE READERS WAIT THROUGH A RESTAND (lar:///vulcan.the-readers.wait-through-a-restand): the door answers before the house loads
