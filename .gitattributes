@@ -6,6 +6,5 @@
 /packages/lararium-tw5/plugins/standalone/*.tid merge=generated
 /packages/lararium-tw5/plugins/tiddlywiki-snowwhite.json merge=generated
 /packages/lararium-tw5/plugins/tiddlywiki-vanilla.json merge=generated
-/packages/lararium-tw5/src/plugin-tiddler.generated.ts merge=generated
 /packages/lararium-sensorium/fixtures/cli-verbs.json merge=generated
 /genesis/seed.json merge=generated
