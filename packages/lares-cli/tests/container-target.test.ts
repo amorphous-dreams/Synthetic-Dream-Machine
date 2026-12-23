@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { containerArgs, engineContainerArgs } from "../src/container-target.js";
 import type { ParsedArgs } from "../src/parse-args.js";
+import { ADDRESSES, PLAIN, REFUSED } from "../../lararium-mesh/tests/address-doors.js";
 
 const args = (options: Record<string, string> = {}): ParsedArgs => ({
   command: "meme", positional: [], options, flags: {},
@@ -51,4 +52,11 @@ describe("engineContainerArgs", () => {
     expect(write.message).toContain("`lares put title=<title> bag=<slug> because=<reason>` · `lares delete title=<title> bag=<slug> because=<reason>`");
   });
 
+});
+
+test("the CLI reads the shared address table: a word that names a place rides alone, a malformed one too, and a title here sends the default", () => {
+  const sent = (title: string) => containerArgs(args(), "get", "read", title);
+  for (const { word, place } of ADDRESSES) expect(sent(word), word).toEqual(Object.values(place).some((part) => part !== null) ? {} : { recipe: "default" });
+  for (const [word] of REFUSED) expect(sent(word), word).toEqual({});
+  for (const word of PLAIN) expect(sent(word), word).toEqual({ recipe: "default" });
 });
