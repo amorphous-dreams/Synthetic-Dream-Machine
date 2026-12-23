@@ -54,6 +54,7 @@ import { stageBodyToCas, carrierCasFlagged, declaredType } from "../cas-stage.js
 import { metaTableFromBody } from "@lararium/node";
 import { bagManifestUri, BAG_MANIFEST_FILE } from "@lararium/mesh/bag-manifest";
 import { ACTION_VERBS, isActionVerb, isTransferVerb, isBagVerb, newChangeId } from "@lararium/mesh/residency-actions";
+import { readQualifiedLar } from "@lararium/mesh/realm-prefix";
 import { newRequestId, taskContentId, OUTCOME_URI_PREFIX } from "@lararium/mesh/verb-tiddler";
 import { wikiSlugOfBag } from "@lararium/mesh/surface-recipe-door";
 import { summaryOutput } from "../verb-result.js";
@@ -70,11 +71,11 @@ import { cmdDraft } from "./draft.js";
  * fallback baseUri). Two derivations:
  *   1. A file under a `bags/<holding>/…` or `wikis/<slug>/…` mirror tree carries
  *      its stable lar: name — the interior after the holding dir, any extension
- *      stripped, when it bears a `w.w.w` address root.
+ *      stripped, when the one parser reads its root as a three-term bearing.
  *   2. Otherwise the file namespaces under the destination bag by its path
  *      relative to the LOAD source (extension stripped) — unique + projectable.
  */
-function addressTitleForLoad(source: string, file: string, toBag: string): string {
+export function addressTitleForLoad(source: string, file: string, toBag: string): string {
   const parts = resolve(file).split(sep);
   // The FIRST plane segment whose interior reads as an address wins: a holding's files sit at
   // `bags/<holding>/ha.ka.ba/bags/<holding>/…`, and the inner `bags` names no interior of its own.
@@ -82,7 +83,8 @@ function addressTitleForLoad(source: string, file: string, toBag: string): strin
     for (let i = parts.indexOf(plane); i >= 0; i = parts.indexOf(plane, i + 1)) {
       if (i + 2 >= parts.length) continue;
       const interior = parts.slice(i + 2).join("/").replace(/\.[^/.]+$/, "");
-      if (/^\w+\.\w+\.\w+\//.test(interior)) return `lar:///${interior}`;
+      const read = readQualifiedLar(`lar:///${interior}`);
+      if (read.ok && read.lar.rung === "bearing") return `lar:///${interior}`;
     }
   }
   const rel = relative(source, file).split(sep).join("/").replace(/\.[^/.]+$/, "");
