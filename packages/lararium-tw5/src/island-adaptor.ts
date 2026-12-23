@@ -288,6 +288,8 @@ interface Whole extends WholeAct {
   /** The titles whose own hand still waited on its save before the act: a refusal gives that hand back its place. */
   readonly owed: ReadonlySet<string>;
   refused?: { readonly error: unknown };
+  /** True once a layer took the act's change. */
+  landed?: boolean;
 }
 
 /** The act's records and removals, entered into the wiki in one turn. */
@@ -1667,8 +1669,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       if (known.title !== wanted) this.draftBook.set(title, { ...known, title: wanted });
       return;
     }
-    // The draft's own route settles first: its refusal names the draft pointer. The target's follows.
-    const bag = known?.bag ?? this._destination(title) ?? undefined;
+    // The draft's own route settles first: its refusal names the draft pointer. The target's follows. An act names its layer, so its
+    // draft asks no route.
+    const bag = known?.bag ?? this.wholes.get(title)?.bag ?? this._destination(title) ?? undefined;
     // A first hand write ALWAYS captures: fields found on a wiki tiddler are never read.
     let base: DraftBase;
     try { base = this._captureBase(of); }
@@ -1987,7 +1990,13 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     }
     enterWhole(this.tw5, act);
     await this.awaitWikiDispatch();
-    const answers = await Promise.allSettled(titles.map((title) => this._answer(title)));
+    const settle = () => Promise.allSettled(titles.map((title) => this._answer(title)));
+    let answers = await settle();
+    // AN ACT NEVER ANSWERS LANDED FOR WORDS NO LAYER TOOK: where no hand of it reached the drain, the act asks for its own write.
+    if (!whole.landed && !whole.refused) {
+      for (const title of titles) if (!neverPersists(title)) this.drain.mark(title);
+      answers = await settle();
+    }
     if (whole.refused) {
       // The act left the wiki again, so a title no newer hand took owes the store nothing.
       await this.awaitWikiDispatch();
@@ -1998,6 +2007,9 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       throw whole.refused.error;
     }
     for (const answer of answers) if (answer.status === "rejected") throw answer.reason;
+    if (whole.landed || titles.every(neverPersists)) return;
+    for (const title of titles) if (this.wholes.get(title) === whole) this.wholes.delete(title);
+    throw new Error(`[island-adaptor] the act "${act.act}" entered the wiki and no write of it reached "${act.bag}": ${titles.map((title) => `"${title}"`).join(", ")}`);
   }
 
   /** Each title a refused act put back, and what stands there again: the putting back speaks for no hand, so it owes the store nothing. */
@@ -2031,6 +2043,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         : { retracts: gone.filter((title) => whole.retracts!.includes(title)), tombstones: gone.filter((title) => !whole.retracts!.includes(title)) };
       for (const [title, state] of states) this.sent.set(title, state);
       await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
+      whole.landed = true;
     } catch (error) {
       whole.refused = { error };
       for (const [title, state] of states) {
