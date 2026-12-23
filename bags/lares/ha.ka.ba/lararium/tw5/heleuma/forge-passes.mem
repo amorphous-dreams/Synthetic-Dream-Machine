@@ -12,7 +12,7 @@ source-file   = "packages/lararium-tw5/src/modules/forge-passes.ts"
 title         = "lar:///ha.ka.ba/lararium/tw5/heleuma/forge-passes"
 type          = "text/memetic-wikitext+tiddlywiki"
 uri-path      = "ha.ka.ba/lararium/tw5/heleuma/forge-passes"
-source-sha256 = "sha256:1009c3eac9664352664886267ac3c759b4651c385dca12e96e6a7089fd73f11f"
+source-sha256 = "sha256:deebd0c60c3fa679f9bf92f1f7710ebee757f8d1f07794556438b55d960a6ad9"
 ```
 
 <<~ ahu slot=`#/source`>>
@@ -21,6 +21,6 @@ source-sha256 = "sha256:1009c3eac9664352664886267ac3c759b4651c385dca12e96e6a7089
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;JBIu0Wz8YxrjXz-A_ix5XPC-fszat4bISp8AvHayueQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;grhZQKOJH9jNL2oR85ar_U1yhwh9F24qMIjOOnuvzVw`>>
 
 <<^ code=`&#x0004;` to=`?`>>
