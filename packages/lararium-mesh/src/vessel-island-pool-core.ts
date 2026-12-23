@@ -630,7 +630,7 @@ export class VesselIslandPoolCore {
   /**
    * THE KEPT SPEC MOVES (a seat, a share, a layer minted since): the wiki's next mount reads `spec`, and an island standing
    * on other grants goes down and mounts again on these. The calls already parked on it answer first, a call placed from
-   * then on waits for the new island, and the teardown settles every write the old one owes before it leaves. A wiki this pool
+   * then on waits for the new island, and the teardown settles every write the leaving one owes before it leaves. A wiki this pool
    * never learned keeps nothing. Where no new island stands, this throws and names the wiki down; a pinned or held wiki gets a
    * second mount first.
    */

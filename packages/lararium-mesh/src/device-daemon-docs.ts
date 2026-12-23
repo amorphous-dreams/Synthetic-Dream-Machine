@@ -38,8 +38,8 @@ export const FLOOR_REGISTRY_ROOT = `${DAEMON_BAG_ID}/floor/`;
  */
 export const FLOOR_SLOT_ROOT = `${FLOOR_REGISTRY_ROOT}slot/`;
 /**
- * THE FLOOR DOCUMENTS A FACE LIFTED (`floor/lifted/<group>/<documentId>`): each names the old document until a later stand of the
- * vessel burns it. The floor slot it left stands free, so no mount and no other face reaches the old document by it. Its
+ * THE FLOOR DOCUMENTS A FACE LIFTED (`floor/lifted/<group>/<documentId>`): each names that document until a later stand of the
+ * vessel burns it. The floor slot it left stands free, so no mount and no other face reaches the document by that slot. Its
  * `floor-slot` field (`<slug>/<kind>`) keeps the document filed under the floor's rest key; a document no floor slot named
  * carries none and files nowhere here.
  */
