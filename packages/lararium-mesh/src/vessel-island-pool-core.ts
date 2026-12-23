@@ -459,6 +459,7 @@ export class VesselIslandPoolCore {
   private readonly _shadowRead = new Set<string>();
   private _shadowTally: FloorShadowTally | null = null;
   private _shadowChain: Promise<void> = Promise.resolve();
+  private readonly _portsHeldListeners = new Set<(key: string, held: boolean) => void>();
   private readonly _portDoor: ReturnType<typeof makePortDoor>;
   private readonly _onPortMessage: VesselIslandPoolCoreOptions["onPortMessage"];
   private readonly _onPortDrop: VesselIslandPoolCoreOptions["onPortDrop"];
@@ -516,6 +517,7 @@ export class VesselIslandPoolCore {
     this._imageSeedBlobs  = opts.imageSeedBlobs ?? null;
     this._floorShadow     = opts.floorShadow ?? null;
     this._portDoor = makePortDoor({ ...(opts.portPolicy ? { policy: opts.portPolicy } : {}),
+      onHeld: (scope, held) => { for (const hear of this._portsHeldListeners) hear(scope, held); },
       post: (scope, msg) => {
         const slot = this._slots.get(scope);
         if (slot?.temperature === "wela" && !slot.closing) slot.worker.post(msg);
@@ -695,6 +697,12 @@ export class VesselIslandPoolCore {
   private _releasePorts(wikiId: string): void {
     const left = this._portDoor.releaseScope(wikiId);
     if (left.length > 0) this._portsLeft.set(wikiId, [...this._portsLeft.get(wikiId) ?? [], ...left]);
+  }
+
+  /** Hears each island whose first page port opens (`true`) and whose last one leaves (`false`); answers its unsubscribe. */
+  onPortsHeld(listener: (key: string, held: boolean) => void): () => void {
+    this._portsHeldListeners.add(listener);
+    return () => { this._portsHeldListeners.delete(listener); };
   }
 
   /** Hears each wiki whose spec this pool first keeps; answers its unsubscribe. */
