@@ -326,20 +326,6 @@ describe("port listener timing", () => {
     await r.close();
   });
 
-  test("port-real-automerge-caused-by: real layer echo names the tx; CONTROL: foreign write carries no cause", async () => {
-    const repo = new Repo({ network: [] });
-    const real = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "real");
-    const r = await realPort();
-    r.composite.addLayer({ bagId: "real", store: real, writable: true, defaultWritable: false });
-    try {
-      await r.send(open);
-      await r.send(write("real-tx", "Real", "real"));
-      await real.writeFamily([{ tiddler: { title: "Foreign", text: "outside" } }], [], { kind: "tw-local", instanceId: "foreign" });
-      const entries = ofType(r.messages, "port:changes").flatMap((message) => message.entries);
-      expect(entries.find((entry) => entry.title === "Real")?.causedBy).toEqual(["real-tx"]);
-      expect(entries.find((entry) => entry.title === "Foreign")?.causedBy).toEqual([]);
-    } finally { await r.close(); }
-  });
   test("port-token-outlives-notify: the store notifies inside writeFamily, before it resolves, so the token still names the tx; CONTROL: a foreign write carries no cause", async () => {
     const repo = new Repo({ network: [] });
     const real = new AutomergeDocStore(repo.create<LarDoc>(emptyLarDoc()), "real");
