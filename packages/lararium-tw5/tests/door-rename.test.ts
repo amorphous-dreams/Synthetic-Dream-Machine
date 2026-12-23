@@ -1,0 +1,98 @@
+/** A RENAME: the record moves with its links and leaves a forwarder, or refuses and nothing moves. `a-rename-lands-as-one` holds the one-change law. */
+import { beforeEach, describe, expect, test } from "vitest";
+import type { Rig } from "./door-rig.js";
+import { CANON, DAEMON, MEME, PERSONAL, only, reader, rig } from "./door-rig.js";
+import { skipNote, wikiSkip } from "./test-wiki.js";
+
+let r: Rig;
+const A_SLOT = `${MEME}#/a`, TO = "lar:///t/y";
+const refused = (refusal: string): Record<string, unknown> => ({ decision: "refused", refusal });
+
+describe.skipIf(wikiSkip)(`a rename${skipNote}`, () => {
+  beforeEach(async () => { r = await rig({ personal: true, relink: true }); });
+
+  test("carries every link to the new title, its own among them; the old title forwards there", async () => {
+    await r.seat(DAEMON, { title: "Hub", text: "the hub", tags: "Hub keep", status: "kept" }, { title: "Shelf", list: "[[Hub]] Other" }, { title: "Prose", type: "text/vnd.tiddlywiki", text: "see [[Hub]] here" }, { title: "Bystander", tags: "keep" });
+    const out = await r.rename({ title: "Hub", to: "Hub Two" });
+    expect(out).toMatchObject({ decision: "renamed", forwarder: "Hub" });
+    expect([...out["relinked"]].sort()).toEqual(["Hub Two", "Prose", "Shelf"]);
+    expect(r.fields("Hub Two")).toMatchObject({ text: "the hub", tags: "[[Hub Two]] keep", status: "kept" });
+    expect([r.fields("Shelf")!["list"], r.text("Prose"), r.fields("Bystander")!["tags"]]).toEqual(["[[Hub Two]] Other", "see [[Hub Two]] here", "keep"]);
+    expect(r.fields("Hub")!["tags"], "no tag stands twice").toBeUndefined();
+    expect((await r.render({ title: "Hub" }))["text"]).toContain("the hub");
+    expect((await r.get({ title: "Hub" }))["movedTo"]).toMatchObject({ title: "Hub Two" });
+    expect(await r.get({ title: "Hub Two" })).not.toHaveProperty("movedTo");
+  });
+
+  test("a meme moves whole with its slots, or not at all", async () => {
+    await r.family("a");
+    await r.hold(DAEMON, MEME, A_SLOT);
+    await r.seat(DAEMON, { title: `${TO}#/a`, text: "squatter" });
+    expect(await r.rename({ title: MEME, to: TO })).toMatchObject(refused("rename-target-stands"));
+    expect([r.stands(A_SLOT), r.stands(TO)]).toEqual([true, false]);
+    await r.del({ title: `${TO}#/a` });
+    expect(await r.rename({ title: MEME, to: TO })).toMatchObject({ decision: "renamed" });
+    expect([r.stands(A_SLOT), r.fields(`${TO}#/a`)!["$fragment-parent"], r.fields(MEME)!["forward-to"]]).toEqual([false, TO, TO]);
+  });
+
+  test("refuses by name, and nothing moves", async () => {
+    await r.family("a");
+    await r.hold(DAEMON, "Note 01", "Note 02", MEME, A_SLOT);
+    await r.seat(DAEMON, { title: "$:/config/Thing", text: "yes" });
+    await r.seat(CANON, { title: "Law", text: "house words" });
+    const before = JSON.stringify(r.wiki.allTitles().sort());
+    for (const [title, to, refusal, says] of [
+      ["Note 01", "Other", "rename-target-stands", 'lares delete title="Other"'], ["Note 02", "Note 02", "rename-same-title", ""],
+      [A_SLOT, `${MEME}#/z`, "slot-without-root", `lares rename title="${MEME}"`], ["Law", "Mine now", "rename-source-layer", CANON], ["Other", "Else", "rename-source-layer", "carries no layer's stamp"],
+    ] as const) {
+      const out = await r.rename({ title, to });
+      expect(out, title).toMatchObject(refused(refusal));
+      expect(out["why"], title).toContain(says);
+    }
+    expect(await r.rename({ title: "Missing", to: "Else" })).toMatchObject({ decision: "absent" });
+    await expect(r.rename({ title: "Note 02", to: "Note Two" }, reader)).rejects.toThrow(/cap-denied/);
+    for (const [title, to, reason] of [["$:/config/Thing", "Thing", "rename-system-title"], ["Note 01", "$:/tags/StartupAction", "rename-system-title"], ["Note 01", " $:/tags/StartupAction", "fields-malformed"]] as const) {
+      for (const asker of ["seat", "cli"] as const) await expect(r.rename({ title, to }, { asker }), title).rejects.toMatchObject({ reason });
+    }
+    expect(JSON.stringify(r.wiki.allTitles().sort())).toBe(before);
+  });
+
+  test("a link it could not carry stops the whole rename: one in a layer this face cannot write, one the new title does not fit", async () => {
+    await r.seat(DAEMON, { title: "Hub", text: "the hub" }, { title: "Mine", tags: "[[Hub]]" });
+    await r.seat(PERSONAL, { title: "Their child", tags: "[[Hub]]" });
+    const far = await r.rename({ title: "Hub", to: "Hub Two" }, only);
+    expect(far).toMatchObject({ ...refused("rename-referrers-unreachable"), unreachable: 1 });
+    const misfit = await r.rename({ title: "Hub", to: "Hub ]] Two" }, only);
+    expect(misfit).toMatchObject({ ...refused("rename-relink-impossible"), impossible: 2 });
+    expect(misfit["why"]).toContain('"Mine"');
+    for (const out of [far, misfit]) expect(JSON.stringify(out)).not.toContain("Their child");
+    expect([r.fields("Mine")!["tags"], r.fields("Hub")!["forward-to"], r.stands("Hub Two")]).toEqual(["Hub", undefined, false]);
+  });
+
+  test("a canon title over a working copy takes a hand alone", async () => {
+    const title = "lar:///t/note";
+    await r.seat(CANON, { title, text: "canon words" });
+    await r.seat(DAEMON, { title, text: "mine" });
+    await expect(r.rename({ title, to: TO }, { asker: "seat" })).rejects.toMatchObject({ reason: "hand-act-only" });
+    expect(r.stands(TO)).toBe(false);
+    expect(await r.rename({ title, to: TO }, { asker: "cli" })).toMatchObject({ decision: "renamed" });
+  });
+
+  test("counts what this face may not read and never names it", async () => {
+    const setups: ReadonlyArray<readonly [string, () => Promise<void>, string, string, Record<string, unknown>]> = [
+      ["a path child", () => r.seat(PERSONAL, { title: `${MEME}/hidden`, text: "theirs" }), MEME, TO, { decision: "renamed", withheld: 1 }],
+      ["a slot", () => r.seat(PERSONAL, { ...r.fields(A_SLOT)!, title: A_SLOT }), MEME, TO, { ...refused("rename-source-layer"), withheld: 1 }],
+      ["a squatter on a slot", () => r.seat(PERSONAL, { title: `${TO}#/a`, text: "theirs" }), MEME, TO, { ...refused("rename-target-stands"), withheld: 1 }],
+      ["a squatter", () => r.seat(PERSONAL, { title: "Hidden note", text: "theirs" }), "Note 01", "Hidden note", refused("rename-target-stands")],
+    ];
+    for (const [what, hide, title, to, expected] of setups) {
+      r = await rig({ personal: true, relink: true });
+      await r.family("a");
+      await r.hold(DAEMON, MEME, A_SLOT, "Note 01");
+      await hide();
+      const out = await r.rename({ title, to }, only);
+      expect(out, what).toMatchObject(expected);
+      expect(JSON.stringify([out["why"], out["leaves"], out["preview"]]), what).not.toMatch(/hidden|theirs|personal|lares delete/);
+    }
+  });
+});

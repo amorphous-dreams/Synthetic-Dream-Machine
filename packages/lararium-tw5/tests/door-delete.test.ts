@@ -1,0 +1,178 @@
+/** A DELETE: what leaves, what returns, and what stays recoverable; an ambiguous one refuses and moves nothing. */
+import { beforeEach, describe, expect, test } from "vitest";
+import { MemoryTiddlerStore } from "../src/memory-store.js";
+import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
+import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { CANON, DAEMON, MEME, PERSONAL, everywhere, historyRig, memeText, only, reader, rig, SEALED, type Rig } from "./door-rig.js";
+import { skipNote, wikiSkip } from "./test-wiki.js";
+
+let r: Rig;
+const A_SLOT = `${MEME}#/a`, B_SLOT = `${MEME}#/b`;
+const PLAIN = { decision: "removed", mode: "plain" }, NEEDS_MODE = { decision: "refused", refusal: "delete-mode-needed", tombstoned: [], retracted: [] };
+
+describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
+  beforeEach(async () => { r = await rig({ personal: true }); });
+
+  test("a title one layer holds leaves with no mark; a face with no write there moves nothing", async () => {
+    await r.seat(DAEMON, { title: "Solo", text: "mine" });
+    await expect(r.del({ title: "Solo" }, reader)).rejects.toThrow(/cap-denied/);
+    expect(r.text("Solo")).toBe("mine");
+    expect(await r.del({ title: "Solo" })).toMatchObject({ ...PLAIN, tombstoned: [], retracted: ["Solo"] });
+    expect(r.stands("Solo")).toBe(false);
+    expect(await r.del({ title: "Solo" })).toMatchObject({ decision: "absent" });
+  });
+
+  test("a title in three layers asks which delete: `reveal` lifts the top one, `kapae` shades them all, neither named refuses", async () => {
+    const seat = async (): Promise<void> => { for (const [bag, text] of [[CANON, "canon"], [DAEMON, "working"], [PERSONAL, "personal"]] as const) await r.seat(bag, { title: "Tri", text }); };
+    const layers = (): Promise<(string | null)[]> => Promise.all([PERSONAL, DAEMON, CANON].map((bag) => r.layer(bag, "Tri")));
+    await seat();
+    const asked = await r.del({ title: "Tri" }, everywhere);
+    expect(asked).toMatchObject(NEEDS_MODE);
+    expect(asked["why"]).toMatch(/way=kapae[\s\S]*way=reveal|way=reveal[\s\S]*way=kapae/);
+    expect(await r.del({ title: "Tri", mode: "reveal" }), "a layer this face cannot write").toMatchObject({ decision: "refused", refusal: "reveal-top-unwritable" });
+    await expect(r.del({ title: "Tri", mode: "burn" }, everywhere)).rejects.toMatchObject({ reason: "delete-mode-unknown" });
+    expect(await layers()).toEqual(["personal", "working", "canon"]);
+    expect(await r.del({ title: "Tri", mode: "reveal" }, everywhere)).toMatchObject({ decision: "removed", retracted: ["Tri"], tombstoned: [] });
+    expect([r.text("Tri"), await layers()]).toEqual(["working", [null, "working", "canon"]]);
+    await seat();
+    expect(await r.del({ title: "Tri", mode: "kapae" }, everywhere)).toMatchObject({ decision: "removed", tombstoned: ["Tri"], retracted: [] });
+    expect([r.stands("Tri"), await layers()]).toEqual([false, ["(kapae)", "working", "canon"]]);
+  });
+
+  test("canon never leaves by a hand's delete: a kāpae in the working layer shades it, and a reveal of that kāpae returns it", async () => {
+    await r.seat(CANON, { title: "Law", text: "house words" });
+    expect(await r.del({ title: "Law" })).toMatchObject(NEEDS_MODE);
+    expect(await r.del({ title: "Law", mode: "reveal" })).toMatchObject({ refusal: "reveal-top-unwritable" });
+    expect(await r.del({ title: "Law", mode: "kapae" })).toMatchObject({ decision: "removed", tombstoned: ["Law"] });
+    expect([r.stands("Law"), await r.layer(DAEMON, "Law"), await r.layer(CANON, "Law")]).toEqual([false, "(kapae)", "house words"]);
+    expect(await r.del({ title: "Law" })).toMatchObject(NEEDS_MODE);
+    expect(await r.del({ title: "Law", mode: "reveal" })).toMatchObject({ decision: "removed", retracted: ["Law"] });
+    expect(r.text("Law")).toBe("house words");
+  });
+
+  test("a kāpae that shades nothing leaves whole; over a layer nobody could read it asks the mode", async () => {
+    const UNREAD = "lar:///ha.ka.ba/bags/corpus/unread";
+    const seat = async (): Promise<void> => { await r.seat(DAEMON, { title: "Solo", text: "mine" }, { title: "Ghost", text: "gone" }); await r.composite.storeForBag(DAEMON)!.tombstone("Ghost", r.ORIGIN); await r.landed(); };
+    for (const [stack, asks] of [[[DAEMON, UNREAD, CANON], true], [[UNREAD, DAEMON, CANON], false]] as const) {
+      r = await rig();
+      await seat();
+      r.composite.markUnreached([...stack], [UNREAD]);
+      for (const title of ["Solo", "Ghost"]) expect(await r.del({ title }), `${title} ${asks}`).toMatchObject(asks ? NEEDS_MODE : { ...PLAIN, retracted: [title] });
+      expect(await r.layer(DAEMON, "Ghost")).toBe(asks ? "(kapae)" : null);
+    }
+    r = await rig();
+    r.composite.addLayer({ bagId: UNREAD, store: Object.assign(new MemoryTiddlerStore(UNREAD), { unknown: () => true }), writable: false }, 1);
+    await seat();
+    expect(await r.del({ title: "Solo" }), "a stand-in for an unread document").toMatchObject(NEEDS_MODE);
+  });
+
+  test("a session record in the temp slot leaves by the proof its write rode", async () => {
+    const TEMP = wikiSlotUri("daemon", "temp"), STATE = "$:/state/lares/test/yin";
+    r.composite.addLayer({ bagId: TEMP, store: new MemoryTiddlerStore(TEMP), writable: true, defaultWritable: false });
+    await r.seat(TEMP, { title: STATE, text: "a fact" });
+    await expect(r.del({ title: STATE }, reader)).rejects.toThrow(/cap-denied/);
+    expect(await r.del({ title: STATE })).toMatchObject({ ...PLAIN, retracted: [STATE] });
+    expect([r.stands(STATE), await r.layer(DAEMON, STATE)]).toEqual([false, null]);
+  });
+
+  test("a meme leaves whole in one change by `family`, and stands without it; what only points at it stays", async () => {
+    await r.family("a", "b");
+    r.wiki.addTiddler({ title: `${MEME}/child`, type: CARRIER_TYPE, text: "its own meme" });
+    const DRAFT = `Draft of '${A_SLOT}'`;
+    r.wiki.addTiddler({ ...r.wiki.getTiddler(A_SLOT)!.fields, title: DRAFT, "draft.of": A_SLOT, "draft.title": A_SLOT });
+    await r.hold(DAEMON, MEME, A_SLOT, B_SLOT, `${MEME}/child`, DRAFT);
+    const refused = await r.del({ title: MEME });
+    expect(refused).toMatchObject({ decision: "refused", refusal: "tiddler-delete-in-a-family" });
+    expect(refused["why"]).toMatch(/lares delete title="lar:\/\/\/t\/x" family=true/);
+    expect(r.changes).toEqual([]);
+    expect(await r.del({ title: DRAFT }), "a draft of a slot belongs to no family").toMatchObject({ ...PLAIN, retracted: [DRAFT] });
+    r.changes.length = 0;
+    const gone = await r.del({ title: MEME, family: true });
+    expect(gone).toMatchObject({ ...PLAIN, retracted: [MEME, A_SLOT, B_SLOT], consequence: { leaves: [{ title: `${MEME}/child`, why: "path-child-stands-as-its-own-meme" }] } });
+    expect(r.changes).toEqual([{ puts: [], tombstones: [], retracts: [MEME, A_SLOT, B_SLOT], bag: DAEMON }]);
+    expect([MEME, A_SLOT, B_SLOT, `${MEME}/child`].map(r.stands)).toEqual([false, false, false, true]);
+  });
+
+  test("a slot leaves with the call that names it; an orphan subtree leaves by `family`; a mode names no cut", async () => {
+    await r.family("a", "b");
+    await expect(r.del({ title: A_SLOT, mode: "kapae" })).rejects.toMatchObject({ reason: "delete-mode-unread" });
+    expect(await r.del({ title: A_SLOT })).toMatchObject({ decision: "removed", mode: "cut", parent: MEME, tombstoned: expect.arrayContaining([A_SLOT]) });
+    expect([r.stands(A_SLOT), r.stands(B_SLOT), r.text(MEME)!.includes("#/a")]).toEqual([false, true, false]);
+    r.wiki.addTiddler({ title: "lar:///t/gone#/a", type: CARRIER_TYPE, text: "orphan", "$fragment-parent": "lar:///t/gone" });
+    r.wiki.addTiddler({ title: "lar:///t/gone#/a/b", type: CARRIER_TYPE, text: "its child", "$fragment-parent": "lar:///t/gone#/a" });
+    expect(await r.del({ title: "lar:///t/gone#/a", family: true })).toMatchObject({ retracted: ["lar:///t/gone#/a", "lar:///t/gone#/a/b"] });
+  });
+
+  test("a family reveal lifts the members this hand holds and names the canon it keeps", async () => {
+    await r.family("a");
+    await r.hold(CANON, MEME, A_SLOT);
+    await r.seat(DAEMON, { ...r.fields(MEME)!, "$origin-bag": undefined, status: "mine" });
+    expect(await r.del({ title: MEME, family: true, mode: "reveal" })).toMatchObject({ retracted: [MEME], tombstoned: [], consequence: { leaves: expect.arrayContaining([{ title: A_SLOT, why: `reveal-keeps:${CANON}` }]) } });
+    expect([r.stands(MEME), r.fields(MEME)!["status"], r.stands(A_SLOT)]).toEqual([true, undefined, true]);
+  });
+
+  test("a slot this face may not read stays out of the answer", async () => {
+    await r.family("a");
+    r.wiki.addTiddler({ title: `${MEME}#/sealed`, type: CARRIER_TYPE, text: "theirs", "$fragment-parent": MEME, "$origin-bag": SEALED });
+    expect(JSON.stringify(await r.del({ title: MEME }, only))).not.toContain("sealed");
+    expect(JSON.stringify(await r.del({ title: MEME }))).toContain("#/sealed");
+  });
+});
+
+describe("a delete from one bag's own store", () => {
+  const title = "lar:///t/page";
+
+  test("over an edit its reader never saw, the mark rises above the newer words and the answer says where they stand; a new write lifts it", async () => {
+    for (const lane of [false, true]) {
+      const h = historyRig({ lane });
+      const base = (await h.put({ title, text: "read", create: true }))["base"];
+      await h.put({ title, text: "newer words" });
+      const stood = `heads:${h.heads()}`;
+      const covered = { named: [{ title }], at: stood };
+      expect(await h.del({ title, base, dry: "summary" })).toMatchObject({ tombstoned: [title], covered });
+      expect(await h.held(title)).toEqual({ text: "newer words", deleted: false });
+      expect(await h.del({ title, base })).toMatchObject({ decision: "removed", tombstoned: [title], retracted: [], covered });
+      expect(await h.held(title)).toEqual({ text: "newer words", deleted: true });
+      expect(await h.put({ title, text: "back again", create: true })).toMatchObject({ decision: "put", note: expect.stringMatching(/set aside/) });
+      expect(await h.held(title)).toEqual({ text: "back again", deleted: false });
+    }
+  });
+
+  test("at the version it read it leaves whole and covers nothing; a base this layer never held still lands", async () => {
+    const h = historyRig();
+    const base = (await h.put({ title, text: "read", create: true }))["base"];
+    const gone = await h.del({ title, base });
+    expect(gone).toMatchObject({ decision: "removed", tombstoned: [], retracted: [title] });
+    expect([gone["covered"], await h.held(title)]).toEqual([undefined, null]);
+    await h.put({ title, text: "again", create: true });
+    expect(await h.del({ title, base: "sha256-0000" })).toMatchObject({ decision: "removed" });
+  });
+
+  test("a left delete lands once by its own mark: the page that came back stands", async () => {
+    const h = historyRig({ lane: true });
+    await h.put({ title, text: "first", create: true });
+    expect(await h.del({ title, leftBy: "steward", leftId: "d1" })).toMatchObject({ decision: "removed", tombstoned: [title] });
+    expect(await h.held(title), "the words stay under the mark").toEqual({ text: "first", deleted: true });
+    await h.put({ title, text: "the page came back" });
+    const settled = h.heads();
+    expect(await h.del({ title, leftBy: "steward", leftId: "d1" })).toMatchObject({ decision: "absent", already: "votum:d1" });
+    expect([h.heads(), await h.held(title)]).toEqual([settled, { text: "the page came back", deleted: false }]);
+    expect(await h.del({ title, leftBy: "steward", leftId: "d2" })).toMatchObject({ decision: "removed" });
+  });
+
+  test.skipIf(wikiSkip)("takes the wiki's law with a reason named: a root asks `family`, a slot leaves by the cut, a mode refuses", async () => {
+    r = await rig();
+    const BAG = { bag: "daemon", because: "custody" };
+    await r.put({ ...BAG, title: MEME, text: memeText(["a", "b"]) });
+    for (const because of [undefined, "whim"]) await expect(r.del({ bag: "daemon", because, title: MEME, family: true })).rejects.toMatchObject({ reason: "bag-delete-unreasoned" });
+    await expect(r.del({ ...BAG, title: MEME, family: true }, reader)).rejects.toThrow(/cap-denied: admin/);
+    await expect(r.del({ ...BAG, title: MEME, family: true, mode: "kapae" })).rejects.toMatchObject({ reason: "delete-mode-unread" });
+    expect(await r.del({ ...BAG, title: MEME })).toMatchObject({ refusal: "tiddler-delete-in-a-family", bag: DAEMON });
+    expect(await r.layer(DAEMON, B_SLOT)).toContain("body of b");
+    expect(await r.del({ ...BAG, title: B_SLOT })).toMatchObject({ mode: "cut", parent: MEME });
+    expect(await r.layer(DAEMON, A_SLOT)).toContain("body of a");
+    expect(await r.del({ ...BAG, title: MEME, family: true })).toMatchObject({ ...PLAIN, bag: DAEMON, because: "custody" });
+    for (const title of [MEME, A_SLOT, B_SLOT]) expect([null, "(kapae)"]).toContain(await r.layer(DAEMON, title));
+    expect(await r.del({ ...BAG, title: MEME, family: true })).toMatchObject({ decision: "absent" });
+  });
+});
