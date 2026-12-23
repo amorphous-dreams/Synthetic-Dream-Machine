@@ -91,7 +91,9 @@ import type { TW5Engine } from "./tw5-vm.js";
 import { ReceiptCapabilityUnavailable, type ReceiptCapability, type ReceiptHold } from "./receipt.js";
 import type { LaresTw5Extension } from "./types/lares-globals.js";
 import { splitBodyTiddler, quoteblockFence } from "./deserializer.js";
-import { familyRefsOf, framedRootOf, retitleSlotsInWiki, wikiFamilyView, type FamilyRenameWiki } from "./place-meme.js";
+import { FLOOR_CID_FIELD, withoutFloorMarkers } from "@lararium/mesh/floor-bag";
+import { floorCidOf } from "./lazy-resolver.js";
+import { FLOOR_HYDRATOR, familyRefsOf, framedRootOf, retitleSlotsInWiki, wikiFamilyView, type FamilyRenameWiki } from "./place-meme.js";
 import { LandedLedger, same, sameWithStamp } from "./landed-ledger.js";
 import { naluFieldsOf, naluLands } from "./nalu-form.js";
 import { islandTap } from "@lararium/mesh/nalu";
@@ -1878,6 +1880,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if (wiki.getTiddler(title)) wiki.deleteTiddler(title);
   }
 
+  /** A record's fields with its floor text joined and the floor's own markers dropped. */
+  private async _floorWhole(title: string, fields: Record<string, string>): Promise<Record<string, string>> {
+    if (floorCidOf(fields) === null) return withoutFloorMarkers(fields) as Record<string, string>;
+    const open = (this.tw5.$tw.wiki as unknown as { [FLOOR_HYDRATOR]?: (held: Record<string, string>) => Promise<Record<string, unknown> | null> })[FLOOR_HYDRATOR];
+    const whole = await open?.(fields);
+    if (!whole) throw new Error(`floor-envelope-pending: "${title}" rests on the floor and this vessel holds no verified bytes of its text; the edit stays owed`);
+    return whole as Record<string, string>;
+  }
+
   /** One `writeFamily` call for one (bag, base); a base outside the document's history retries without it. */
   private _issueGroup(bag: string, base: readonly string[] | undefined, puts: LarTiddlerRecord[], deletes: string[], origin: ChangeOrigin, retracts: readonly string[] = []): Promise<void> {
     const named = retracts.length > 0 ? { retracts } : {};
@@ -1976,7 +1987,13 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     let writeBag: string | undefined;
     let task: Promise<void>;
     if (state !== null) {
-      const fields = extractFields(this.tw5, state);
+      let fields = extractFields(this.tw5, state);
+      // A SAVE LEAVES WHOLE: an act that moved a field of a canon record the wiki holds as its floor's header (no text) opens it first.
+      // Bytes this vessel lacks leave the title owed, never a record without its words.
+      if (fields[FLOOR_CID_FIELD] !== undefined) {
+        try { fields = await this._floorWhole(title, fields); }
+        catch (error) { this.lastFlushWrote.set(title, false); this.failedAtTeardown.set(title, error); throw error; }
+      }
       // THE PLACEMENT LAW AT THE SHORE. A framed meme root (the carrier type, a SOH head still in its text) never leaves whole:
       // the engine's own face places it over the wiki, and the records the placement lands drain as any hand's do. A placement
       // the gate refuses leaves the title owed, the refusal on the alert rail. A draft persists whole until it saves back.

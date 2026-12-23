@@ -2083,6 +2083,8 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     tombstone: (gone, _message, at) => { wikiWearsNext(opts.tw5, gone, face, act); if (at) wikiLandsAt(opts.tw5, gone, anchor.bag, at); return bare.tombstone(gone); },
   };
   const layer = opts.wiki ? wikiSlotKindOf(anchor.slug, anchor.bag) : null;
+  /** Each floor header this seat opened, by hash, and the hash of the record it opened to. */
+  const openedFrom = new Map<string, string>();
   return {
     rest: (titles) => wikiTitlesRested(opts.tw5, titles),
     answered: { recipe: anchor.recipe },
@@ -2098,7 +2100,11 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
       if (!standing) return null;
       const held = readRecord(standing);
       if (!(await mayRead(held.bag))) throw new Error(`cap-denied: read on ${held.bag} required (the bag that answers "${title}")`);
-      return held.fields;
+      // A WRITE STANDS ON THE WHOLE RECORD: a canon record the wiki holds as its floor's header opens before any field moves, so a tag
+      // or an append never lands it without its text.
+      const whole = await floorRecordWhole(held.fields, title, opts.resolveByCid);
+      if (whole !== held.fields) openedFrom.set(hashOf(held.fields), hashOf(whole));
+      return whole;
     },
     exists: async (title) => wiki.tiddlerExists(title),
     place: async (title) => placeOf(anchor, view, title),
@@ -2106,7 +2112,8 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
     settle: (next) => { const record = new Tiddler(next); return { fields: record.fields as TiddlerFields, strings: readRecord(record).fields }; },
     swap: (title, liveHash, next, at) => {
       const now = wiki.getTiddler(title);
-      if ((now ? hashOf(readRecord(now).fields) : null) !== liveHash) return false;
+      const stands = now ? hashOf(readRecord(now).fields) : null;
+      if ((stands === null ? null : openedFrom.get(stands) ?? stands) !== liveHash) return false;
       wikiWearsNext(opts.tw5, title, face, act);
       if (at) wikiLandsAt(opts.tw5, title, anchor.bag, at);
       wiki.addTiddler(new Tiddler(next));
