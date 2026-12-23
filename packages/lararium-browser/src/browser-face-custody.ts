@@ -67,7 +67,7 @@ const RECORD_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/-]*$/;
 
 export type FaceCustodyRefusalReading =
   | "face-absent" | "face-names-a-handle" | "no-custody-slot" | "face-locked" | "already-bound" | "record-unopened"
-  | "face-index-mismatch" | "tree-unreadable" | "record-name-refused" | "passkey-alone-refused" | "face-name-reserved" | "face-not-worn";
+  | "face-index-mismatch" | "tree-unreadable" | "record-name-refused" | "passkey-alone-refused" | "face-name-reserved" | "face-not-worn" | "face-holds-more";
 
 const SAYS: Record<FaceCustodyRefusalReading, string> = {
   "face-absent": "the act names no face; a face custody act names one PersonaGroup",
@@ -82,6 +82,7 @@ const SAYS: Record<FaceCustodyRefusalReading, string> = {
   "passkey-alone-refused": "a face's first slot binds a passphrase or paper route; a passkey binds beside one",
   "face-name-reserved": "the `unnamed:` spelling keys a founding's tree on this thread alone and names no face",
   "face-not-worn": "the act names a face this session does not wear; a root mints only for the face the vessel wears",
+  "face-holds-more": "this face's tree holds more than its join put there, so it stays; the face's own unlock clears it",
 };
 
 /** A face custody act the face's standing state refuses. Nothing was written. */
@@ -204,11 +205,6 @@ export function heldFaceIds(idbName: string): string[] {
 export function heldFaceOf(idbName: string, custodyId: string): string | null {
   for (const [face, held] of seatedEntries(idbName)) if (held === custodyId && !face.startsWith(UNNAMED)) return face;
   return null;
-}
-
-/** The named faces this thread holds a key for, for one store: names only, never a key. */
-export function heldFaces(idbName: string): string[] {
-  return seatedEntries(idbName).map(([k]) => k).filter((k) => !k.startsWith(UNNAMED)).sort();
 }
 
 /** Every key this thread holds for one store, by the name it seats under (a founding's `unnamed:<custodyId>` included): names only. */
@@ -635,16 +631,43 @@ export async function clearFaceCustody(idbName: string, face: string | null, rou
       for (const r of await io.list()) if (r.startsWith(wardPrefix)) await io.remove(r);
     });
   }
+  return { reading: "cleared", records: await removeFaceTree(idbName, named, entry.custodyId) };
+}
+
+/** Remove one face's ward key, its sealed records, then its tree and its index line: the one removal both the clear and the drop run. */
+async function removeFaceTree(idbName: string, named: string, custodyId: string): Promise<number> {
+  const io = browserKeystoreCustodyIo(idbName);
   for (const r of await io.list()) if (r.startsWith(`${WARD_RECORD_PREFIX}sign/${named}/`)) await io.remove(r);
   const records = await io.exclusive(async () => {
-    const prefix = `${FACE_SEALED_PREFIX}${entry.custodyId}/`;
+    const prefix = `${FACE_SEALED_PREFIX}${custodyId}/`;
     const mine = (await io.list()).filter((r) => r.startsWith(prefix));
     for (const r of mine) await io.remove(r);
-    await io.remove(treePath(entry.custodyId));
+    await io.remove(treePath(custodyId));
     const entries = await readIndex(idbName);
-    await writeIndex(idbName, entries.map((e) => e.custodyId === entry.custodyId ? { group: e.group, custodyId: e.custodyId, removed: true as const } : e));
+    await writeIndex(idbName, entries.map((e) => e.custodyId === custodyId ? { group: e.group, custodyId: e.custodyId, removed: true as const } : e));
     return mine.length;
   });
   lockFaceCustody(idbName, named);
-  return { reading: "cleared", records };
+  return records;
+}
+
+/**
+ * Drop the tree of a face that never stood here, with no route: a person who forgot its passphrase leaves by this door. Record names
+ * rest clear, so the drop reads what the tree holds without opening it: a root's ward, or a record whose first segment `minted`
+ * does not name, refuses `face-holds-more` before any byte goes. The caller answers that the face never stood.
+ */
+export async function dropUnstoodFace(idbName: string, face: string, minted: readonly string[]): Promise<void> {
+  const keeper = keeperSeatOf(idbName);
+  if (keeper) { await keeper.act("face.drop-unstood", [face, minted]); return; }
+  const named = checkFaceName(face);
+  const entry = await entryOf(idbName, named);
+  if (!entry) return;
+  const prefix = `${FACE_SEALED_PREFIX}${entry.custodyId}/`;
+  for (const r of await browserKeystoreCustodyIo(idbName).list()) {
+    if (r.startsWith(wardRootRecordsOf(entry.custodyId).prefix)) throw new FaceCustodyRefused("face-holds-more");
+    if (!r.startsWith(prefix)) continue;
+    const head = r.slice(prefix.length).replace(SIDECAR, "").split("/")[0]!;
+    if (head !== ANCHOR_RECORD && !minted.includes(head)) throw new FaceCustodyRefused("face-holds-more", head);
+  }
+  await removeFaceTree(idbName, named, entry.custodyId);
 }

@@ -10,9 +10,9 @@
  *       refuses `face-not-worn` before any ask or write. CONTROL: an offer naming a new face asks its first bind, naming that
  *       face, and the key it seats drops when that session closes while a sibling session's own face stays held.
  *   HF4 RED a join outlives its page (lar:///ha.ka.ba/course/the-join-road): a later host over the same store names what waits to
- *       a faceless tab, and the answer lands there by the tab's own unlock of that face. A boot on the answer that throws keeps
- *       it; a plain tab then lights the floor and hears the same join; the next act to finish lights on the same admit with
- *       nothing pasted again, and nothing waits after. CONTROL: a join no request began refuses `join-absent`.
+ *       a faceless tab. Anyone there may abandon it, asked for nothing, and the face takes a fresh offer. The answer lands by
+ *       the tab's own unlock of that face, and a boot on it that throws keeps it: a plain tab hears the same join, and the next act
+ *       to finish lights on the same admit. A boot that stops past the record's landing says nothing waits before it says it ended.
  *   HF5 B3 a session of a lit sibling face reaches the vessel's ports: its placement lands, while its surface act stays the worn
  *       face's (no surface switch lands); once its face goes dark (the lit set no longer reads it), a placement refuses `face-dark`.
  *
@@ -22,7 +22,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/browser-vessel-lift
  */
 import { describe, expect, test } from "vitest";
-import { bindFirstFaceSlot, faceCustodyHeld, idbPut, openVesselIdb } from "@lararium/browser";
+import { bindFirstFaceSlot, faceCustodyHeld, fleetJoinRecords, idbDelete, idbPut, openVesselIdb } from "@lararium/browser";
 import { fleetJoinOffer, type FleetJoinRequest } from "@lararium/mesh/fleet-join";
 import { answerTo } from "../../lararium-browser/tests/fleet-join.fixture.js";
 import { chain, pair } from "../../lararium-mesh/tests/face-proof-fixture.js";
@@ -187,7 +187,7 @@ describe("a fleet join acts as the session's own face", () => {
     const sit = hostOver(idbName, fakeVessel([]));
     const t = sit({ face: a }), sibling = sit({ face: a });
     await until("both admitted", () => stoodIn(t) && stoodIn(sibling));
-    const offerNaming = (group: string) => t.call({ t: "join:offer", text: JSON.stringify({ personaGroup: group, not: "a whole offer" }), abandonPending: false });
+    const offerNaming = (group: string) => t.call({ t: "join:offer", text: JSON.stringify({ personaGroup: group, not: "a whole offer" }) });
     const asksBefore = t.asks().length;
     expect(await offerNaming(b), "A's session joins no face it does not wear").toMatchObject({ ok: false, error: { refusal: "face-not-worn" } });
     expect(t.asks().length, "and asks nothing for it").toBe(asksBefore);
@@ -225,15 +225,25 @@ describe("a fleet join acts as the session's own face", () => {
     };
 
     const first = await page();
-    expect(first.waits()).toEqual([]);
-    expect(await first.call({ t: "join:abandon", face: group }), "CONTROL: no request began it").toMatchObject({ ok: false, error: { refusal: "join-absent" } });
-    const asked = await first.call({ t: "join:offer", text: JSON.stringify(offer), abandonPending: false });
-    expect(asked, JSON.stringify(asked)).toMatchObject({ ok: true });
-    const request = JSON.parse((asked as unknown as { value: { text: string } }).value.text) as FleetJoinRequest;
+    const requestOn = async (t: typeof first): Promise<FleetJoinRequest> => {
+      const asked = await t.call({ t: "join:offer", text: JSON.stringify(offer) });
+      expect(asked, JSON.stringify(asked)).toMatchObject({ ok: true });
+      return JSON.parse((asked as unknown as { value: { text: string } }).value.text) as FleetJoinRequest;
+    };
+    await requestOn(first);
     await first.leave();
 
+    const forgot = await page();
+    const opening = forgot.asks().length;
+    expect(forgot.waits(), "a later page reads the join before it opens the face").toEqual([{ face: group, waitsOn: "answer" }]);
+    expect(await forgot.call({ t: "join:abandon", face: group })).toMatchObject({ ok: true });
+    expect(forgot.waits()).toEqual([]);
+    expect(await forgot.call({ t: "join:answer", text: JSON.stringify({ personaGroup: group }) }), "nothing waits for that answer").toMatchObject({ ok: false, error: { refusal: "join-absent" } });
+    expect(forgot.asks().length, "leaving asks nothing").toBe(opening);
+    const request = await requestOn(forgot);
+    await forgot.leave();
+
     const second = await page();
-    expect(second.waits(), "a later page reads the join before it opens the face").toEqual([{ face: group, waitsOn: "answer" }]);
     const asks = second.asks().length;
     const landed = await second.call({ t: "join:answer", text: JSON.stringify(await answerTo({ group, root, face: joined }, request)) });
     expect(landed, JSON.stringify(landed)).toMatchObject({ ok: true, value: { kind: "landed", face: group } });
@@ -245,11 +255,18 @@ describe("a fleet join acts as the session's own face", () => {
     await torn.leave();
 
     lit.length = 0;
+    /** The boot stops past its record's landing, which ends the join in the same write (`veil-floor-boot` VF3 holds the write itself). */
+    const stopsPastTheRecord = async (o: Parameters<typeof standing>[0]) => {
+      await standing(o);
+      const db = await openVesselIdb(idbName);
+      try { for (const [store, key] of await fleetJoinRecords(idbName, group)) await idbDelete(db, store, key); } finally { db.close(); }
+      throw new Error("the boot broke later");
+    };
     const floor = await page();
     expect(floor.waits(), "a plain tab finds the same join").toEqual([{ face: group, waitsOn: "boot" }]);
     await floor.leave();
-    const last = await page(group);
-    await until("nothing waits", () => last.waits()?.length === 0);
+    const last = await page(group, stopsPastTheRecord);
+    expect(last.waits(), "the page hears the join ended before it hears the boot did").toEqual([]);
     expect(lit, "the plain tab lit the floor, and the last lit the face on the kept answer").toEqual([{ face: null, admit: null }, { face: group, admit: group }]);
     await last.leave();
   }, SLOW);

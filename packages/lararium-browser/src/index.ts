@@ -89,7 +89,7 @@ export type {
 } from "./open-browser-daemon-vm.js";
 // THE FLEET-JOIN DOOR's joining half: this browser requests a face's fleet, then lands the answer into an admit.
 export {
-  browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinsWaiting, browserFleetJoinSettle, browserFleetJoinAbandon, browserVesselFaceKeyCustody, BrowserFleetJoinRefused,
+  browserFleetJoinRequest, browserFleetJoinLand, browserFleetJoinKept, browserFleetJoinsWaiting, fleetJoinRecords, browserFleetJoinAbandon, browserVesselFaceKeyCustody, BrowserFleetJoinRefused,
   type WaitingFleetJoin,
 } from "./browser-fleet-join.js";
 // THE FLEET-JOIN DOOR's ROOT-HOLDER half: a face this browser founded offers and answers, with no node in the walk.

@@ -12,24 +12,36 @@ export interface JoinWaitingDoors {
   readonly paste: () => void;
   /** Boot on the answer this browser keeps. */
   readonly finish: (face: string) => void;
-  /** End the join and keep the floor; rejects with the reason where the person's unlock did not open the face. */
+  /** End the join and keep the floor, with no unlock asked; rejects with the reason where the join stays. */
   readonly abandon: (face: string) => Promise<unknown>;
 }
 
-const WORDS: Record<WaitingFleetJoin["waitsOn"], (face: string) => string> = {
-  answer: (face) => `A join waits for its answer. This browser asked to join face ${face}. Carry its request to the device that holds the face, then paste the answer here. If you lost the request, paste the same offer again and it shows again.`,
-  boot: (face) => `A join waits for you to finish it. This browser keeps the answer for face ${face}, so nothing needs pasting again.`,
+const WORDS: Record<WaitingFleetJoin["waitsOn"], { readonly line: string; readonly more: (face: string) => string }> = {
+  answer: {
+    line: " for its answer",
+    more: (face) => `This browser asked to join the face ${face} and waits for the reply. Carry the request to the device that holds that face, then paste its answer here. Lost the request? Paste the same offer again and it shows again.`,
+  },
+  boot: {
+    line: " for you to finish it",
+    more: (face) => `The answer for the face ${face} arrived, and this browser keeps it. Nothing needs pasting again.`,
+  },
 };
 
-/** Paint every waiting join into `host`; none empties it. */
+/** Paint every waiting join into `host`; none empties it. Each stands as one line that opens on a tap, so it covers little of the
+ *  wiki beneath it, and a line the person opened stays open across a repaint. */
 export function paintJoinsWaiting(host: HTMLElement, joins: readonly WaitingFleetJoin[], doors: JoinWaitingDoors | null): void {
+  const open = new Set([...host.querySelectorAll<HTMLDetailsElement>("details[open]")].map((d) => d.dataset["larJoinFace"]));
   host.replaceChildren(...joins.map(({ face, waitsOn }) => {
-    const section = document.createElement("section");
-    section.dataset["larJoin"] = waitsOn;
-    section.dataset["larJoinFace"] = face;
+    const join = document.createElement("details");
+    join.dataset["larJoin"] = waitsOn;
+    join.dataset["larJoinFace"] = face;
+    join.open = open.has(face);
+    const line = document.createElement("summary"), rest = document.createElement("span");
+    rest.textContent = WORDS[waitsOn].line;
+    line.append("A join waits", rest);
     const words = document.createElement("p");
-    words.textContent = `${WORDS[waitsOn](`${face.slice(0, 10)}…`)} What you wrote here stays here either way.`;
-    section.append(words);
+    words.textContent = `${WORDS[waitsOn].more(`${face.slice(0, 10)}…`)} What you wrote here stays, whether you finish or leave.`;
+    join.append(line, words);
     if (doors) {
       const button = (key: string, text: string, act: () => void): HTMLButtonElement => {
         const b = document.createElement("button");
@@ -38,17 +50,17 @@ export function paintJoinsWaiting(host: HTMLElement, joins: readonly WaitingFlee
         return b;
       };
       const onward = waitsOn === "answer"
-        ? button("larJoinPaste", "paste the answer", doors.paste)
+        ? button("larJoinPaste", "paste the answer", () => { join.open = false; doors.paste(); })
         : button("larJoinFinish", "finish the join", () => doors.finish(face));
-      const abandon = button("larJoinAbandon", "abandon this join", () => {
+      const abandon = button("larJoinAbandon", "leave this join", () => {
         abandon.disabled = true;
         doors.abandon(face).catch((err: unknown) => {
           abandon.disabled = false;
           words.textContent = `The join still waits: ${err instanceof Error ? err.message : String(err)}`;
         });
       });
-      section.append(onward, abandon);
+      join.append(onward, abandon);
     }
-    return section;
+    return join;
   }));
 }
