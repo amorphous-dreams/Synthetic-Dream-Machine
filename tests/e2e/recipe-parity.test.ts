@@ -108,7 +108,7 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
     const at = refused.stderr.lastIndexOf("lares put title=");
     expect(at, refused.stderr.slice(0, 400)).toBeGreaterThan(-1);
     const argv = execFileSync("sh", ["-s"], { input: `lares() { printf '%s\\0' "$@"; }\n${refused.stderr.slice(at)}`, encoding: "utf8" }).split("\0").slice(0, -1);
-    expect(argv).toEqual(["put", "title=lar://lares/#Kept%20page", `text=${words}`]);
+    expect(argv).toEqual(["put", "title=lares:lar:///#Kept%20page", `text=${words}`]);
     const landed = await lar.cli([...argv, "json=true"]);
     expect(landed.json?.["ok"], said(landed)).toBe(true);
 
@@ -119,7 +119,7 @@ describe.skipIf(gaps.length > 0)("★ RECIPE PARITY — one meme, two doors, one
     expect(kept.stderr).toContain("change only title=");
     expect(kept.stderr.length).toBeLessThan(2000);
     const again = execFileSync("sh", ["-s"], { input: `lares() { printf '%s\\0' "$@"; }\n${kept.stderr.slice(kept.stderr.lastIndexOf("lares put title="))}`, encoding: "utf8" }).split("\0").slice(0, -1);
-    expect(again).toEqual(["put", "title=lar://lares/#Long%20page", `file=${long}`]);
+    expect(again).toEqual(["put", "title=lares:lar:///#Long%20page", `file=${long}`]);
     const whole = await lar.cli([...again, "json=true"]);
     expect(whole.json?.["ok"], said(whole)).toBe(true);
   }, 120_000);
