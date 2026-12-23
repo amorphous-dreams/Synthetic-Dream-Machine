@@ -3179,8 +3179,9 @@ async function prepareNodeBootOn(
   const realmPaceCell = makeRealmPaceCell();
   // THE HOLD BUDGET READS FROM THE HERM WIKI: the cap's grant asks this cell at every hold, and the cell reads the herm's record
   // afresh through the daemon island's one tiddler-get door (recipe `herm`), so a change re-grants with no restart.
+  // With no face lit the place asks in its own name.
   const hermAsk = (verb: string, args: Record<string, unknown>): Promise<unknown> => islandAsk(daemonHolder)((ports) => askIslandVerb({
-    ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? ""}`, requestId: newRequestId(),
+    ...ports, verb, args, requestedBy: `0x${activeAtom?.key ?? vesselIdentity.verifyingKey}`, requestId: newRequestId(),
   })).answer;
   const holdBudgetCell = makeHoldBudgetCell(hermAsk);
   // THE HERM'S LANDING DOORS (herm-landings.ts): the restand proposal, the lei board and the load bill each put through the
@@ -4686,6 +4687,8 @@ async function prepareNodeBootOn(
     const daemonAuthNow = (joinedFaces: readonly JoinedFaceAuth[]) => ({
       ...(joinedFaces.length ? { joinedFaces } : {}),
       placeVerifyingKey: vesselIdentity.verifyingKey,
+      // A relay composes no wiki pool, so its daemon island answers for the herm itself.
+      ...(placeClass === "herm" ? {} : { wikisAtHome: true as const }),
       stand: floorBoot,
       archiveOpens:         opens,
       ...(activeAtom && atomSeed ? { atom: { seed: Buffer.from(atomSeed).toString("hex"), key: activeAtom.key } } : {}),

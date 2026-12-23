@@ -23,7 +23,9 @@ test("a change on the vessel's Repo reaches the island over its sync port, and t
 });
 
 test("a page's port opens by the policy the vessel hands in", async () => {
-  pool = new VesselIslandPool({ caps: {}, workerScriptUrl, resolvePluginCids: NO_PLUGINS, portPolicy: (binding) => ({ faceId: "face", actor: binding, edits: false, bags: [], admin: false }) });
-  await pool.mountWiki(WIKI, mountSpec());
+  const repo = new Repo({ sharePolicy: async () => true }), doc = repo.create({ tiddlers: {} });
+  pool = new VesselIslandPool({ caps: {}, workerScriptUrl, resolvePluginCids: NO_PLUGINS, mainRepo: repo, portPolicy: (binding) => ({ faceId: "face", actor: binding, edits: false, bags: [], admin: false }) });
+  await pool.mountWiki(WIKI, mountSpec({ wikiUrl: doc.url }));
   expect(pool.placePort(WIKI, "page", { type: "port:open", portId: "p", wikiUri: WIKI, actor: "page", width: "full", maxRecordBytes: 4096, maxBatchBytes: 8192 })).toEqual({ ok: true });
+  await repo.shutdown();
 });

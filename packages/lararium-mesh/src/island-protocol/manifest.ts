@@ -138,6 +138,9 @@ export interface IslandMsg_Manifest {
     // sealed under the key the face's atom seed derives inside the island (`@lararium/mesh/veil-rest`).
     /** Public place key for place checks; the face's atom supplies Keyhive identity. */
     placeVerifyingKey:     string;
+    /** THIS VESSEL STANDS A WIKI'S OWN ISLAND, so a verb asked of a wiki at the door runs there. A relay stands no wiki pool and hands
+     *  none: its herm answers in this island. */
+    wikisAtHome?:          true;
     /** THIS STAND OF THE VESSEL: a random id its open mints once, the same at every re-open of this island inside it. Two stands
      *  compare equal or not, and nothing reads an order from them. Absent: the lift carries and burns nothing. */
     stand?:                string;

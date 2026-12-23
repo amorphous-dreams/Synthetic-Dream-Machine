@@ -55,7 +55,7 @@ export const FACE_LANE_BAG_VERBS: ReadonlySet<string> = new Set(["tiddler-get", 
 export const FACE_LANE_VERBS: ReadonlySet<string> = new Set(["meme-list", ...FACE_ENGINE_VERBS]);
 
 export interface FaceLanePorts {
-  /** The mounted face's bare atom key, or null at the floor. */
+  /** Whom this island acts as: the mounted face's bare atom key, the place's own where none stands, or null for neither. */
   mountedKey(): string | null;
   /** The mounted face's handle index, or null where it names none. */
   mountedOrdinal(): number | null;

@@ -54,7 +54,7 @@ import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { BENCH_RECIPE } from "@lararium/mesh/config-defaults";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -101,7 +101,7 @@ import type { LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 /** A lit face as the island knows it: its ordinal and relation. */
 export interface FaceOrdinal { readonly handleIndex: number; readonly relation: string | null }
 /** The wikis that answer in the daemon's island, each by its own road. */
-const AWAY_FROM_HOME: ReadonlySet<string> = new Set([DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, BENCH_RECIPE, CATALOG_SLUG]);
+const AWAY_FROM_HOME: ReadonlySet<string> = new Set([DAEMON_WIKI_SLUG, BENCH_RECIPE, CATALOG_SLUG]);
 
 type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | "runnableHulls"> & {
   /** Whether this island rests this face's Archive at all (a browser island's rest stands per worn atom, so it routes the worn
@@ -112,9 +112,6 @@ type DaemonExtra = Pick<DaemonBehaviorOptions, "makeCaptureEngine" | "onBoot" | 
    *  stays fs-blind. Absent (a browser vessel) → the verb never registers. The asker the vessel's door read rides along, so
    *  the acts that settle a shore entry answer a person's hand alone. */
   shore?: (args: Record<string, unknown>, asker?: Hand) => Promise<Record<string, unknown>>;
-  /** `wikisAtHome` — this vessel wakes a wiki's own island for a verb asked at the door, so an ordinary wiki of the worn face runs in that
-   *  one engine. Absent, the wiki answers in an engine of this island's own. */
-  readonly wikisAtHome?: true;
   /** `events` — the vessel journal read door (`lares events`). Absent → no journal verb stands. */
   events?: (args: Record<string, unknown>, signal?: AbortSignal) => Promise<Record<string, unknown>>;
   /** `journalAppend` — daemon-owned vessel journal writes from non-daemon islands; the invocation names who placed it. */
@@ -285,7 +282,7 @@ import {
 import { seatDutiesAskRefusal } from "@lararium/mesh/seat-duties";
 import { hex as memoryHex } from "@lararium/mesh/crypto";
 import { KeyhiveProvider, PrekeySecretAbsent } from "./keyhive-provider.js";
-import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier } from "./face-bag-door.js";
+import { makeFaceBagDoor, faceOwnerVerifier, placeHeldVerifier, PLACE_HELD_WORKING } from "./face-bag-door.js";
 import { answerKahuaCap } from "./kahua-cap.js";
 import { proposeDraftsToKahua, pageTitleList } from "./kahua-page-propose.js";
 import type { ProviderChunkRest } from "./capability-provider.js";
@@ -361,7 +358,7 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
     return new DaemonEventStore({ ...(ctx.secretStore ? { secretStore: ctx.secretStore } : {}), ...(ctx.secretRest ? { secretRest: ctx.secretRest } : {}), face });
   };
   const {
-    routesVeilArchive, shore, wikisAtHome, events, journalAppend, projectLitFace, faceRealms, realmLabels,
+    routesVeilArchive, shore, events, journalAppend, projectLitFace, faceRealms, realmLabels,
     bagTier, askReceipt, recipePlugins, restsAtVessel, dyadReading, sealedStore, sessionProof, docStoreDoor, freshBase, countedRaises, kahuCabal, ...daemonExtra
   } = extra;
   const daemonAuth = manifest.daemonAuth;
@@ -580,10 +577,10 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   };
   // THE FACELESS FLOOR'S VERIFIER. No Keyhive stands, so no capability delegates to anybody: the place acts on its own
   // ground. A verb the vessel's own presence channel took (`channel: "local"`) clears on a bag this vessel registered at the
-  // floor; every other ask, a peer's or one that names a face's bag, answers the waking-floor refusal.
+  // floor, and on the herm's working layer, which the place holds; every other ask, a peer's or one that names a face's bag, answers the waking-floor refusal.
   const floorBags = new Set<string>(daemonAuth?.registerBags ?? []);
   const floorVerifier: CapabilityVerifier = {
-    verify: async ({ bagUrl, channel }) => channel === "local" && (floorBags.has(bagUrl) || isVesselGround(bagUrl))
+    verify: async ({ bagUrl, channel }) => channel === "local" && (floorBags.has(bagUrl) || isVesselGround(bagUrl) || bagUrl === PLACE_HELD_WORKING)
       ? { ok: true } : { ok: false, reason: "waking-floor: lightAFace" },
   };
   let faceLedger: BagDocLedger | null = null;
@@ -1868,7 +1865,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // EACH HAT REACHED BY NAME: each verb runs as the face whose session placed it, the mount over its own wiki, a lit
       // sibling on its own lane (its daemon canon, its own document, sealed by its own chain); every answer names the face.
       const lanePorts: FaceLanePorts = {
-        mountedKey: () => daemonAuth.atom?.key ?? null,
+        // With no face mounted the place itself acts here, under what its own key reaches.
+        mountedKey: () => daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey,
         mountedOrdinal: () => (typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null),
         lit: (key) => { const face = litSiblings.get(key); return face && typeof face.handleIndex === "number" ? { handleIndex: face.handleIndex } : null; },
         target: async (face, bag) => {
@@ -2017,11 +2015,11 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       };
       const doorOpts = { ...memeOpts, ...casOpts, ...(faceRealmsNow ?? {}), leave: leaveOver(ctx), ...(realmLabels === undefined ? {} : { realmLabels }), directory };
       /**
-       * AN ORDINARY WIKI OF THE WORN FACE RUNS IN ONE ENGINE, ITS OWN ISLAND'S, and every verb asked of it here crosses to it. The daemon
-       * wiki, the herm, the forge, the TW5 docs and the catalog answer in this island, and so does a visit.
+       * A WIKI RUNS IN ONE ENGINE, ITS OWN ISLAND'S, and every verb asked of it here crosses to it, under the worn face or the place
+       * alone. The daemon wiki, the forge, the TW5 docs and the catalog answer in this island, and so does a visit.
        */
       const atHome = async (slug: unknown): Promise<string | null> => {
-        if (wikisAtHome !== true || cross === undefined || !daemonAuth?.atom || !daemonAuth.personaGroupId || typeof slug !== "string") return null;
+        if (daemonAuth?.wikisAtHome !== true || cross === undefined || typeof slug !== "string") return null;
         const wiki = slug.trim();
         if (wiki === "" || wiki === "default" || AWAY_FROM_HOME.has(wiki) || isTw5Docs(wiki)) return null;
         return await memeOpts.recipeOf?.(wiki) ? wiki : null;
