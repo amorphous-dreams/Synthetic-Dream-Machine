@@ -32,7 +32,7 @@ The API root gathers every carrier by tag (operator, 2026-12-04, RULED): each ca
 
 ''The address.'' An affordance address takes the three-term root of the `lar:` URI law (`lar:///library.oracle.speaks`: heading, angle, dynamic), held to the seed headings at t1. A carrier never names a wildcard as its own address; `library.*` rides a help filter alone.
 
-''The seat: the bearing itself (operator, 2026-12-04).'' A canon carrier rests at its bare bearing, its `uri-path` the three terms alone, its file at its holding bag's top (`bags/lares/library.oracle.speaks.mem`): the siting function (`carrierBaseRelPath`, `lararium-node/src/bag-paths.ts`) and the mirror's reverse derivation (`mirrorDirFileToUri`) read a bare bearing both ways. The carrier wears the API root and no self-tag; TiddlyWiki reads it as the tag tiddler of its own address, so `[tag[lar:///library.oracle.speaks]]` gathers every cast record, and the carrier answers at the title the records tag:
+''The seat: the bearing itself (operator, 2026-12-04).'' A canon carrier rests at its bare bearing, its `uri-path` the three terms alone, its file at its holding bag's top (`bags/lararium/library.oracle.speaks.mem`): the siting function (`carrierBaseRelPath`, `lararium-node/src/bag-paths.ts`) and the mirror's reverse derivation (`mirrorDirFileToUri`) read a bare bearing both ways. The carrier wears the API root and no self-tag; TiddlyWiki reads it as the tag tiddler of its own address, so `[tag[lar:///library.oracle.speaks]]` gathers every cast record, and the carrier answers at the title the records tag:
 
 ```memetic-wikitext
 <<has entity=`seat` name=`lar:///library.oracle.speaks` params=`tags/lar:///ha.ka.ba/lares/api ~ the carrier of the oracle consult`>>
@@ -48,7 +48,7 @@ No older seat answers: no forwarder stands at the former `afford` titles, and ev
 
 ''A renamed address (early alpha).'' A rename moves the carrier whole to its new seat and sweeps every reference; no alias record stands at the old address, which answers nothing (the operator's word 2026-11-27: alpha burns aliases, never flags them off). The signed alias record of Domain Affordances law 4 (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/domain-affordances#/four-laws`>>) waits on the pono guards' return.
 
-''The bag'' follows the package that owns the handler: `lares` for the house's own, `lararium` for mesh affordances. Placement chooses residency; the title never does.
+''The bag'' reads `lararium` for every house affordance. Placement chooses residency; the title never does.
 
 ''Meta.'' `role` holds the one line, written from the verb, 72 characters or fewer, so the has-stack's root line reads whole as the short help. `l-space = "stable"` and `cacheable = true` ride every carrier.
 
@@ -203,6 +203,6 @@ A verb that lands an act record MUST read its slot names, their order and their 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;iKDMj8CVliVRClIX4LSVyxJZQHHyNMqW5sBUne0KMDo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;WcrQ1hNwzLaLvIOwZ87gn1m2W-bhyhPrp3NsCOdyv7M`>>
 
 <<^ code=`&#x0004;` to=`?`>>

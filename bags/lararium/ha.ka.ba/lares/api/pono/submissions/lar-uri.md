@@ -6,7 +6,7 @@ docname: "draft-fontany-lar-uri-scheme-00"
 ipr: "trust200902"
 lang: "en"
 source: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
-source-check: "ni:///sha-256;cTPNNRfRECaTlpoUSVJtsTKItSdqQr8gn5aAhZ1WxSk"
+source-check: "ni:///sha-256;aYyHarukIQ6IHZrMJAoDoPvSSDOnnf_hXu8Era4KghA"
 title: "lar:///ha.ka.ba/lares/api/pono/lar-uri"
 tongue: "x-lares>en"
 variant: "kramdown-rfc2629"
@@ -342,8 +342,8 @@ lar:///ha.ka.ba/lares/api/pono/lar-uri
 A CRDT surface names its kind-plane at `child[1]`, its slug at `child[2]`:
 
 ```
-lar:///ha.ka.ba/bags/lares       a bag (mutable content surface)
-lar:///ha.ka.ba/wikis/lares      a wiki (a #has bag-stack)
+lar:///ha.ka.ba/bags/lararium    a bag (mutable content surface)
+lar:///ha.ka.ba/wikis/lararium   a wiki (a #has bag-stack)
 lar:///ha.ka.ba/cid/bafy…         an immutable content-addressed artifact
 ```
 
@@ -540,8 +540,7 @@ A **kind-plane** segment at `child[1]` (`bags`, `wikis`, `cid`) opens a **CRDT s
 
 ```
 lar:///ha.ka.ba/lares/api/pono/lar-uri          ← a meme (bare minting segment at child[1])
-lar:///ha.ka.ba/bags/lares                     ← the personality bag
-lar:///ha.ka.ba/bags/lararium                  ← the system corpus bag
+lar:///ha.ka.ba/bags/lararium                  ← the house-canon bag
 lar:///ha.ka.ba/wikis/synthetic-dream-machine   ← a wiki IDENTITY (its #has-stack)
 lar:///ha.ka.ba/bags/synthetic-dream-machine    ← that wiki's CANON content bag
 lar:///ha.ka.ba/wikis/synthetic-dream-machine/personal  ← that wiki's personal slot
@@ -578,7 +577,7 @@ The planes compose: a turn of live exchange can carry a STANDPOINT and a navigat
 
 For a Local-form stable title under a bag mirror, the current projector places the full
 root and interior path beneath that bag: `lar:///ha.ka.ba/lares/api/pono/meme` in the
-`lares` bag projects to `bags/lares/ha.ka.ba/lares/api/pono/meme.mem`. A child projects
+`lararium` bag projects to `bags/lararium/ha.ka.ba/lares/api/pono/meme.mem`. A child projects
 beneath a sibling directory named for its parent's last segment. The holding bag names
 residency; the URI names the carrier. Neither fact substitutes for the other.
 

@@ -9,7 +9,7 @@ hydrate    = true
 namespace  = "&#x2299;"
 revised-on = "2026-09-13"
 role       = "realm-bag-brief — the brief on a relation-carried bag: a bag two operators keep through a relation. Where the bag doc registers (the realm's shared CRDT, ruled), what crossroads-plane carries (that it exists and who keeps it, never content), which cap-tier gates the read (CONTRACT) and the write (the named stewards' set), how B's `meme get bag=<x>` resolves it (reach-by-access, and why), what the realm layer already holds and what stands unbuilt, and the one gated red that waits on the seam. Every claim carries its file:line."
-status-why = "BUILT 2026-09-12: the realm's shared CRDT materializes at boot under one doc id, a bag registers on it steward-signed (`1bf9f0b2d`), and the crossing stands — the dial presents the CONTRACT edge, the share verdict seats on announce and access, B's `meme get bag=lares` answers under two operators (`04895b579`, `be008ef1a`; docker `★ B gets it ★ ok`). Two steps behind it walk red on their own terms (B's md projection wants a `meta` key; B's LOAD lands in her own bag while the stewards alone write A's); the bulb GAP and PARTITION reconnect stand — AND THE ANNOUNCE MOVED 2026-09-13 (`10c878d1d`): a PUBLIC-tier registration's announce carries the book's doc url so a carrier can read which books it may carry, every tighter tier unchanged and byte-identical."
+status-why = "BUILT 2026-09-12: the realm's shared CRDT materializes at boot under one doc id, a bag registers on it steward-signed (`1bf9f0b2d`), and the crossing stands — the dial presents the CONTRACT edge, the share verdict seats on announce and access, B's `meme get bag=lararium` answers under two operators (`04895b579`, `be008ef1a`; docker `★ B gets it ★ ok`). Two steps behind it walk red on their own terms (B's md projection wants a `meta` key; B's LOAD lands in her own bag while the stewards alone write A's); the bulb GAP and PARTITION reconnect stand — AND THE ANNOUNCE MOVED 2026-09-13 (`10c878d1d`): a PUBLIC-tier registration's announce carries the book's doc url so a carrier can read which books it may carry, every tighter tier unchanged and byte-identical."
 tags       = ["docs/pono/handoff", "lifecycle/standing"]
 title      = "lar:///ha.ka.ba/lares/docs/pono/realm-bag-brief"
 type       = "text/memetic-wikitext+tiddlywiki"
@@ -22,7 +22,7 @@ uri-path   = "ha.ka.ba/lares/docs/pono/realm-bag-brief"
 
 ! Ground — the ford and its one book
 
-''Measured'' (over `tools/mesh-scenarios.sh meme`): two operators each found their own `lar:///ha.ka.ba/bags/lares` doc; `nexus contract` writes the carriage-contracts board and B's kept consent, never a bag (`packages/lararium-node/src/nexus-carriage.ts:110` materializes `board:carriage-contracts` off `carriageDocUrl(nexusPubkey)`); B's `meme get bag=lares` answers `not-found`. The crossing that passed rode a FLEET dial — one operator's bag on two devices (`tests/e2e/meme-two-vessel-bag.test.ts`).
+''Measured'' (over `tools/mesh-scenarios.sh meme`): two operators each found their own `lar:///ha.ka.ba/bags/lararium` doc; `nexus contract` writes the carriage-contracts board and B's kept consent, never a bag (`packages/lararium-node/src/nexus-carriage.ts:110` materializes `board:carriage-contracts` off `carriageDocUrl(nexusPubkey)`); B's `meme get bag=lararium` answers `not-found`. The crossing that passed rode a FLEET dial — one operator's bag on two devices (`tests/e2e/meme-two-vessel-bag.test.ts`).
 
 ''The ruling this brief enacts'' (<<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/scale-stories-basket-one`>> #/exit, quote license): "the shared bag registers in the realm's shared CRDT, crossroads-plane names only that it exists, read at CONTRACT".
 
@@ -36,7 +36,7 @@ uri-path   = "ha.ka.ba/lares/docs/pono/realm-bag-brief"
 
 !! 1 · What a relation-carried bag needs
 
-# ''One doc id both sides name.'' Two vessels that each mint their own `bags/lares` doc hold two docs under one name; the live house-canon documents rest in the Kahu realm, registered once at the founding (`packages/lararium-node/src/kahu-realm.ts`). A relation-carried bag needs a doc whose id DERIVES from the relation, the way a face's planes derive from the PersonaGroup doc id (`personaScopedBagIds(personaGroup.docIdHex)`, `packages/lararium-keyhive/src/ceremony-core.ts:329`): `realmScopedBagId(realmDocIdHex, slug)` — a pure function of the realm's own name, so both stewards compute the same address from the charter they both hold and find it with no registry consulted.
+# ''One doc id both sides name.'' Two vessels that each mint their own `bags/lararium` doc hold two docs under one name; the live house-canon documents rest in the Kahu realm, registered once at the founding (`packages/lararium-node/src/kahu-realm.ts`). A relation-carried bag needs a doc whose id DERIVES from the relation, the way a face's planes derive from the PersonaGroup doc id (`personaScopedBagIds(personaGroup.docIdHex)`, `packages/lararium-keyhive/src/ceremony-core.ts:329`): `realmScopedBagId(realmDocIdHex, slug)` — a pure function of the realm's own name, so both stewards compute the same address from the charter they both hold and find it with no registry consulted.
 # ''Where it registers.'' Three candidates stood: each vessel's private `@catalog` (the operator's OWN bag oracles under OCAP grants — `packages/lararium-mesh/src/lar-uris.ts:216`), the realm's shared CRDT, or the public `@crossroads` (`CROSSROADS_DOC_URI`, `lar-uris.ts:221`; federatable to any proof-carrying operator — `packages/lararium-mesh/src/federation-gate.ts:83,399`). RULED: the realm's shared CRDT. The `@catalog` keeps two copies sovereign and lets them drift (the two chests); `@crossroads` lets the world name the doc and would let the world read the count (the post at the herm).
 # ''What crossroads-plane carries.'' Exactly `{ bag exists, kept-by }`: the realm-scoped bag id and the stewards' nyms, as a crossroads record beside the WHO board — a stranger at the herm reads "a ford stands here, two clans keep it" and no count. Never a tiddler of the bag, never its doc contents, never the read cap.
 # ''The read cap: CONTRACT.'' `CapTier = "veil" | "personagroup" | "contract" | "public"` (`packages/lararium-mesh/src/cap-tier.ts:40`); CONTRACT = `{your-fleet ∪ a-cabal}` (`cap-tier.ts:37`), the bag's content key reaching the fleet plus the contracted cabal (the ruled delivery, its lockbox store owed) — PERSONAGROUP and CONTRACT "ride the SAME mechanism, differing ONLY in which set" (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/cap-tier`>>). The relay gate reads the resolved tier against the peer's membership (`federation-gate.ts:503`, `tierPermitsRelayPeer` at `cap-tier.ts:267`), so a CONTRACT-tier doc crosses to a contracted member and to nobody else — already the gate's law, needing only the bag's declared tier.
@@ -68,7 +68,7 @@ uri-path   = "ha.ka.ba/lares/docs/pono/realm-bag-brief"
 
 !! 3 · The smallest red
 
-`tests/e2e/meme-realm-bag.test.ts` — over the two-vessel harness with A and B founded as DIFFERENT operators (no admit edge; B dials A at the cross-operator floor): A seats its charter (`nexus rite quorum`), the charter crosses by its own doors, B signs its contract-in, A's quorum admits her; A LOADs a carrier into `bags/lares`; the vector reads B's `meme get bag=lares <uri>`. The realm carries the bag, so the vector stands as a plain test with no `test.fails` hold; a refusal at a contract door skips the vector rather than reading as the seam — the same law `blob-follows-pointer` and ⑨ rode.
+`tests/e2e/meme-realm-bag.test.ts` — over the two-vessel harness with A and B founded as DIFFERENT operators (no admit edge; B dials A at the cross-operator floor): A seats its charter (`nexus rite quorum`), the charter crosses by its own doors, B signs its contract-in, A's quorum admits her; A LOADs a carrier into `bags/lararium`; the vector reads B's `meme get bag=lararium <uri>`. The realm carries the bag, so the vector stands as a plain test with no `test.fails` hold; a refusal at a contract door skips the vector rather than reading as the seam — the same law `blob-follows-pointer` and ⑨ rode.
 
 <<~/ahu>>
 
@@ -83,6 +83,6 @@ uri-path   = "ha.ka.ba/lares/docs/pono/realm-bag-brief"
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;SfTQIr8ecKF2CIKydYr-b-jpjVHCecwmrTCJEiTLxv4`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0uX7Y4iG_v6MrPEipod0w1Qazr_vjsnq7akGOO75dJU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

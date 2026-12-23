@@ -8,7 +8,7 @@ cacheable         = true
 hydrate           = true
 namespace         = "&#x2299;"
 pattern-integrity = true
-role              = "kahua-memory-stage — the fleet stage: a face-scoped wiki that syncs across one operator's device fleet and holds distilled items alone, written only by a signed lift; the four organs it stands among (sensorium, daemon, kahua, lares canon), the recipe that stacks it, the pins that keep one stage per face and one parent per lift, the lift act and its provenance, graded forgetting without a clock, separation at lift, the lōkahi cap stack, the calls the operator still owes, and the research that shaped it."
+role              = "kahua-memory-stage — the fleet stage: a face-scoped wiki that syncs across one operator's device fleet and holds distilled items alone, written only by a signed lift; the four organs it stands among (sensorium, daemon, kahua, house canon), the recipe that stacks it, the pins that keep one stage per face and one parent per lift, the lift act and its provenance, graded forgetting without a clock, separation at lift, the lōkahi cap stack, the calls the operator still owes, and the research that shaped it."
 status-why        = "BUILT 2026-11-01, lane l4-stage: the stage doc, its pin and adoption, the fold read on every device, the lift, withdraw and carry acts under the operator's hand, the proposals by digest, the lōkahi cap and the disk layout stand as #/as-built names them; the design sections above keep the reasoning. Calls 1 and 4 stand ruled; calls 3 and 5 and the lost-founder recovery item stay owed (#/calls-owed). PROMOTE and the kāpae brake stand as the promote as-built entry names them (lane promote, 2026-11-02); the staged lift binds each lift to a stage meme of the face's local canon (lane prewalk, 2026-11-11)."
 tags              = ["lar:///ha.ka.ba/lares/api/pono/meme", "lifecycle/standing"]
 title             = "lar:///ha.ka.ba/lares/docs/pono/kahua-memory-stage"
@@ -58,7 +58,7 @@ The Two Organs law binds the quine and the Memory Sensorium as cortex and hippoc
 | ''sensorium'' | local-only, never networked | raw captures and verbatim drawers, the PLACE record | the capture drain at its own hearth | enters a synced doc; promotes into the kahua or the canon |
 | ''daemon'' | device-local, private | each device's controller and working wiki in two tiers: the working top (drafts, marks, proposals, the AI's own notes) and the face's local canon `bags/daemon-<F>` | the operator's hand and the AI seat on that device, freely and unsigned | crosses to another device as a document. Its working layer does rest in a CRDT document of its own, the face's DEVICE slot (`deviceSlot`, `packages/lararium-keyhive/src/slot-doc-resolver.ts`): the vessel mints it, names it in its vessel state (`daemon-slot/working/<group>`, marked `face-reach: vessel-only`) and seals it under that face's own key, and no share entry or seat hands it to a peer (`share-face-private`). It answers the fleet only through synced actions on the intents plane |
 | ''kahua'' | the face's fleet, every device wearing the face | distilled items alone, each with its provenance | a signed lift, and nothing else | holds a drawer; writes into the canon |
-| ''lares canon'' | the mesh, at `≥meme` | authored law, rulings, the standing graph | the authored drain alone (`@working`, then a cap-gated `MOVE`) | takes a write from the kahua |
+| ''house canon'' | the mesh, at `≥meme` | authored law, rulings, the standing graph | the authored drain alone (`@working`, then a cap-gated `MOVE`) | takes a write from the kahua |
 
 ''The kahua never writes into canon.'' A kahua item serves the canon the way a drawer serves it: as grounds the operator weighs while authoring, never as material that crosses the shore on its own. A ruling that starts life on the stage reaches canon only when the operator authors it through `@working` and the residency `MOVE`. The Two Organs law holds unbent.
 
@@ -75,7 +75,7 @@ The Two Organs law binds the quine and the Memory Sensorium as cortex and hippoc
 # ''the working top'' — draft and private, writable on this device alone; it projects as flat files to the face's root, `<root>/faces/<pet name>/wikis/daemon`, as every wiki's working layer projects;
 # ''`bags/daemon-<F>`'' — the face's LOCAL canon on this device: minted at the face's first worn stand, named in the vessel's fixed-title state (`daemon-canon/<F>`, its secret home), sealed under the face (`standFaceDaemonCanon`), projected at `<root>/faces/<pet name>/bags/daemon`;
 # ''`bags/kahua`'' — ONE fleet-synced, lift-only bag, projected at `<root>/faces/<pet name>/bags/kahua`; a project rides inside it as `$(project)$/**` tiddler paths, never as a bag of its own; no hand edits it in place;
-# ''the lares canon'' — read-only, the floor.
+# ''the house canon'' — read-only, the floor.
 
 ''The daemon document has no disk residency.'' It carries vessel control and secret records in CRDT storage; the daemon wiki reads its selected working and canon layers according to its recipe. Disk projection follows each layer's mirror grant, never title patterns. The control home and sealed secret home stay outside page recipes and every mirror.
 
@@ -83,7 +83,7 @@ The Two Organs law binds the quine and the Memory Sensorium as cortex and hippoc
 
 ''A new identity's wear pours the same root'' (operators, 2026-11-10 and 2026-11-18; 2026-12-13, the lay and its count gate burn). After a re-founding the face's root still rests under its pet name, and the re-minted face under that pet name finds it where it stands: nothing adopts, copies or moves. The face's wear pours its root through `INGEST`'s three-way gate, each plane into its own layer: the daemon wiki, its daemon canon, its `personal` layers, and the kahua stage (`bags/kahua/`) into the stage, with no count to type (`poolIngestPorts`, `packages/lararium-node/src/ingest-scan.ts`). The vessel grants a face root's mirrors to the worn face alone, so a root pours only at its own face's wear, and a root whose pet name no face carries stays where it stands, poured by none, until the operator founds or renames a face onto it or burns it by hand, its git history keeping what it held.
 
-One wiki then reads the device's drafts, its local canon, the fleet's lifted items and the lares canon in one cascade, and a session opens by reading one index rather than four.
+One wiki then reads the device's drafts, its local canon, the fleet's lifted items and the house canon in one cascade, and a session opens by reading one index rather than four.
 
 ''Two tiers of daemon memory, two crossings.'' Memory climbs by two acts that weigh differently, because only one of them leaves the device:
 
@@ -380,6 +380,6 @@ Two research spirits read in parallel: Naʻau-Scout through neuroscience, Manaʻ
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;kvHnC0BStKuMWSw39EzJvD-XmSAVxfQBhtFiP10Uyy8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Saf9c8S0LS3q2aZ2B1niINjMyRXfcJ5E_qxFxCruXls`>>
 
 <<^ code=`&#x0004;` to=`?`>>

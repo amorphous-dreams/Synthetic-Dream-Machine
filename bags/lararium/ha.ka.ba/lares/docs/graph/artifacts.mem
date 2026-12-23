@@ -82,7 +82,7 @@ Clients that carry the previous receipt can compare: if `sha256` matches, the co
   "closure": [
     {
       "uri": "lar:///ha.ka.ba/lares/api/noosphere-boot",
-      "file_path": "bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem",
+      "file_path": "bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem",
       "content_hash": "<sha256>",
       "kind": "caps-file",
       "virtual": false,
@@ -300,6 +300,6 @@ Full boot may trigger compaction once the relation expansion reaches larger grap
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;MJpRnOFr-pXPrwBqGdvvNZZXLuL0tp8prtn5n_dsWqo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;jVZAQfFJc6CECewFsww_4FPhi8xQtCAyh6p1CITBals`>>
 
 <<^ code=`&#x0004;` to=`?`>>

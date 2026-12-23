@@ -52,18 +52,18 @@ Each line: a research file the pass consumed, and the doctrine that carries its 
 | Source (deleted) | Landed in | New docs created |
 |---|---|---|
 | `memetic-wikitext-v4-draft.md` | `memetic-wikitext.tid` (substantially) | — |
-| `mana-manao-manaoio-model.md` | `memetic-wikitext.tid #stances-syad-tools` | `bags/lares/docs/mu/model-agnosticism.md` (#/kuka-lifecycle) |
+| `mana-manao-manaoio-model.md` | `memetic-wikitext.tid #stances-syad-tools` | `bags/lararium/docs/mu/model-agnosticism.md` (#/kuka-lifecycle) |
 | `glyph-research.md` | `memetic-wikitext.tid #constitutional-root` | — |
-| `unified-five-band-v01.md` + `unified-attention-scale.md` + `chronometer-scale-mapping.md` | `memetic-wikitext.tid #law-of-5s` | `bags/lares/docs/pono/law-of-5s.md` (new) |
-| `sigil-research.md` | → | `bags/lares/docs/pono/sigil-shape-motion.md` (new) |
-| `maybe-logic.md` | `bags/lares/docs/mu/model-agnosticism.md` | (#eprime-moves, #catma added) |
-| `mu-boot.md` + `mu-meme.md` | `bags/lares/api/mu.md` | — |
-| `LOCI.md` | `bags/lares/AGENTS.md` (partial) | — |
+| `unified-five-band-v01.md` + `unified-attention-scale.md` + `chronometer-scale-mapping.md` | `memetic-wikitext.tid #law-of-5s` | `bags/lararium/docs/pono/law-of-5s.md` (new) |
+| `sigil-research.md` | → | `bags/lararium/docs/pono/sigil-shape-motion.md` (new) |
+| `maybe-logic.md` | `bags/lararium/docs/mu/model-agnosticism.md` | (#eprime-moves, #catma added) |
+| `mu-boot.md` + `mu-meme.md` | `bags/lararium/api/mu.md` | — |
+| `LOCI.md` | `bags/lararium/AGENTS.md` (partial) | — |
 | `auth-research.md` | S7.1 Keyhive sprint | — |
-| `w3c-spec-research-v01.md` | `bags/lares/docs/pono/memetic-wikitext.md` | (#w3c-lineage-verdicts added) |
+| `w3c-spec-research-v01.md` | `bags/lararium/docs/pono/memetic-wikitext.md` | (#w3c-lineage-verdicts added) |
 | `AGENTS.md`, `memetic-wikitext-v3.md`, `memetic-wikitext.md`, `memetic-wikitext-full.md` | ''not recovered'' — deleted without read | gap noted in history/README.md |
-| `mu-boot-research.md` | `lares_research/memetic-wikitext/mu-boot.md` + `mu-meme.md` | `bags/lares/api/mu.md` | none |
-| `loci-wild-magic.md` | `lares_research/memetic-wikitext/LOCI.md` | `bags/lares/AGENTS.md` (partial) | transclusion wild-magic grammar |
+| `mu-boot-research.md` | `lares_research/memetic-wikitext/mu-boot.md` + `mu-meme.md` | `bags/lararium/api/mu.md` | none |
+| `loci-wild-magic.md` | `lares_research/memetic-wikitext/LOCI.md` | `bags/lararium/AGENTS.md` (partial) | transclusion wild-magic grammar |
 | `auth-research.md` | `lares_research/memetic-wikitext/auth-research.md` | S7.1 Keyhive sprint | none |
 | `w3c-spec-research.md` | `lares_research/memetic-wikitext/w3c-spec-research-v01.md` | `memetic-wikitext.tid` (SGML header claim) | formal SGML alignment open |
 
@@ -157,6 +157,6 @@ Every file below was read before it burned. Where a line names living carriers, 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YknE6Y6qnPWxdGZzeTCBt2lIX6ZQpSnSI3o7PtLcP50`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;G7vMhO9ixywEjZYIapGzsLKJzzPRbOkettT6xYfs8Ws`>>
 
 <<^ code=`&#x0004;` to=`?`>>

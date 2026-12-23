@@ -27,7 +27,7 @@ written           = "2026-10-16"
 ''How to start.'' Paste the line below as the session's first message, with this file attached or present in the clone:
 
 ```
-Load bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem, then read and enact bags/lares/ha.ka.ba/lares/docs/pono/dreamdom-seed.mem whole.
+Load bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem, then read and enact bags/lararium/ha.ka.ba/lares/docs/pono/dreamdom-seed.mem whole.
 ```
 
 ''Where the train stands.'' D0 and D1 stand on the feature branch: the genesis boot harness, the engine mends, the baselines, the `lar:` camera contract (`packages/lararium-mesh/src/lar-camera.ts`), the island's keyed frames and answered acts, the page sink with its plate, the declared cancellation, the toggle family, the root services, the three page controls, the IME rules, files, drops, order, keys and routes, with goldens 01 to 13 green on both harnesses. The session that takes the seat next starts at D2 (`dreamdom-roadmap#/the-order`, the record port), reads D0's and D1's ''Owed'' lines first, keeps the lane law of `controller-handoff#/the-lane-law`, and holds the daemon surface's ten questions (`daemon-surface#/the-talk-story`) and the roadmap's open rulings for the operator. Two design notes ride with it: the daemon surface talk-story, and a research task for the very end of the train, an ''infinite canvas'' camera beside `lar:story` (whole-frame keyed surfaces placed on a pannable, zoomable plane, one key per placed surface and a `lar:layout` membership key, the sink morphing only visible tiles), scouted only after every enactment lands.
@@ -209,6 +209,6 @@ The train's final handback adds the conformance records each DreamDOM surface pu
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;yX5lmbg6ocu8V0pf2EGanVQ7W60aYqTrGuv4sIBElx0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;CVS8gv0C7KZHf_jeV8ixx6_q_EaFBCcS851YQifZFi0`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -27,8 +27,8 @@ The pack path derives from the file's mirror-relative address plus its extension
 !! shows ~ repack-in-place · repack-aside
 
 ```memetic-wikitext
-<<has entity=`example` name=`repack-in-place` params=`source/./wikis/lares/bundles/plugin.json from/lar:///ha.ka.ba/bags/lares ~ re-render the bundle over itself from the bag's aside provenance`>>
-<<has entity=`example` name=`repack-aside` params=`source/./wikis/lares/bundles/plugin.json from/lar:///ha.ka.ba/bags/lares out/./out/plugin.json ~ land the re-rendered bytes in another file`>>
+<<has entity=`example` name=`repack-in-place` params=`source/./wikis/lararium/bundles/plugin.json from/lar:///ha.ka.ba/bags/lararium ~ re-render the bundle over itself from the bag's aside provenance`>>
+<<has entity=`example` name=`repack-aside` params=`source/./wikis/lararium/bundles/plugin.json from/lar:///ha.ka.ba/bags/lararium out/./out/plugin.json ~ land the re-rendered bytes in another file`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KXE7NI3TD8G_9Qe5ePZh_oMc2bECvs9rU9tSUbria6U`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;w4vDuzEzTJjxtmLfWjEGuSwng5c-BA8GTUrsMXN-LqY`>>
 
 <<^ code=`&#x0004;` to=`?`>>

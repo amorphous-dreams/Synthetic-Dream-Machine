@@ -27,8 +27,8 @@ LOAD mints a fresh change-id unless `change-id=` names one, since external conte
 !! shows ~ load-a-directory · preview-first
 
 ```memetic-wikitext
-<<has entity=`example` name=`load-a-directory` params=`source-uri/./imports/notes to/lar:///ha.ka.ba/wikis/lares/working ~ read a host directory and land each carrier in the working layer`>>
-<<has entity=`example` name=`preview-first` params=`source-uri/./imports/notes to/lar:///ha.ka.ba/wikis/lares/working mu/pentacle ~ name the effect and commit nothing`>>
+<<has entity=`example` name=`load-a-directory` params=`source-uri/./imports/notes to/lar:///ha.ka.ba/wikis/lararium/working ~ read a host directory and land each carrier in the working layer`>>
+<<has entity=`example` name=`preview-first` params=`source-uri/./imports/notes to/lar:///ha.ka.ba/wikis/lararium/working mu/pentacle ~ name the effect and commit nothing`>>
 ```
 
 <<~/ahu>>
@@ -110,6 +110,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;C7214eyZI_gBDONGqj0GA5HJ5DZRzdiyNgYWSOPSyiw`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0npdToPbgQEv7YiaJ8bxttY_-EmHg8z-vyp5v1cMB7s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

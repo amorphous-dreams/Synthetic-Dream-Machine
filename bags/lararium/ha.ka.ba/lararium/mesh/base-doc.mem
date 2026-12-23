@@ -54,12 +54,12 @@ turns a bag-URI into a live doc handle:
 
 `resolveCatalogEntry` takes the ''registry handle'' as an argument and stays plane-blind: it writes wherever the handed
 handle points. Today every caller (`open-vessel-core`) hands the vessel's own `@catalog`, so each vessel's bag→doc entries
-rest in its own registry and no shared `@floor` registry carries a pointer. The house-canon bags (`lares` and `lararium` among
+rest in its own registry and no shared `@floor` registry carries a pointer. The house-canon bags (`lararium` among
 them) carry no catalog entry at all: their live documents rest in the Kahu realm (`kahu-realm.ts`, `realm-bag.ts`), and the genesis
 island document is the floor's read-face (`wiki-layer-ontology#oracle-planes`).
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;gXaGHOhs3vCVMYcSbCQwvCDUtfclbZt78jniyv5MSXY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SM2xUriIN-OIPXvTnIQVznC1XWWQr8mPba0lTdzMLvw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

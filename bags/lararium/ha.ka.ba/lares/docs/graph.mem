@@ -119,7 +119,7 @@ The `PranalaEdge` parser — block + inline + sugar forms, field normalization �
 | `packages/lararium-tw5/src/meme-ast/parse.ts` | `parseMemeText()` — nodes / edges / meme in one call |
 | `packages/lararium-tw5/tests/carrier-edges.test.ts`, `pranala-attribute-spellings.test.ts` | edge and attribute-spelling fixtures |
 
-The graph-traversal model this carrier cluster describes (`Locus`/`LociGraph`, BFS/DFS, Kahn topological sort, cycle detection) and the compiler rewrite (tier walk, `interface_index`, content-hash receipt) stand as design with no implementing file; `bags/lares/ha.ka.ba/lares/docs/graph/**` (this cluster) holds that design.
+The graph-traversal model this carrier cluster describes (`Locus`/`LociGraph`, BFS/DFS, Kahn topological sort, cycle detection) and the compiler rewrite (tier walk, `interface_index`, content-hash receipt) stand as design with no implementing file; `bags/lararium/ha.ka.ba/lares/docs/graph/**` (this cluster) holds that design.
 
 <<~/ahu>>
 
@@ -152,6 +152,6 @@ The graph-traversal model this carrier cluster describes (`Locus`/`LociGraph`, B
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;QkR0tyeI24wu8wtJRJXwowLAw62ceXe_VrfhGboE_4g`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BU8D8JmBCiiYLiVF4atYNhSIshvVUvaNGMWGPdpb05s`>>
 
 <<^ code=`&#x0004;` to=`?`>>

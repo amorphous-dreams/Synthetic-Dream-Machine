@@ -243,7 +243,7 @@ Module descriptors use `version_num` or semver-like fields for content versionin
 * ''Interval Tree Clocks'' (Almeida et al., 2008) — Dynamic participant identity via interval subdivision. Deferred from URI spec; informs MCP chronometer server design.
 * ''FTLS RSS Time-Scale Hierarchy'' — The five levels (Week/Watch/Turn/Round/Action) stand as canon game rules. The chronometer's five-position structure derives from this hierarchy.
 * ''what3words'' — Mnemonic precedent for fixed three-slot arity (a term per slot). `lar:` forks from geocoding: roots name attitude-bearing rather than surveyed position.
-* ''FFZ Chronometer Protocol'' (Telarus / Lares, 2026) — Fontany-Fuller-Zelenka. Vector chronometer with per-participant phase registers. Source: `bags/lares/ha.ka.ba/lares/docs/pono/research-streams/chronometer/FFZ_Chronometer_Research.mem`
+* ''FFZ Chronometer Protocol'' (Telarus / Lares, 2026) — Fontany-Fuller-Zelenka. Vector chronometer with per-participant phase registers. Source: `bags/lararium/ha.ka.ba/lares/docs/pono/research-streams/chronometer/FFZ_Chronometer_Research.mem`
 * ''Schneier & Raghavan, "Agentic AI's OODA Loop Problem"'' (IEEE S&P, 2025) — Nested OODA loops in AI agents; integrity as architecture. Validates the chronometer's problem space independently.
 * ''OODA-HA Composable Invariant Modules'' (Telarus / Lares, 2026) — Phase-scoped instruction loading with section-level confidence URIs.
 * ''Kowloon / ActivityStreams export model'' — Kowloon's Activity envelope (`actorId`, `object`, `target`, `to`, `canReply`, `canReact`) makes a good downstream publication adapter for Lares spans. Kowloon IDs remain sink-local identifiers, not replacements for `span_id`.
@@ -304,6 +304,6 @@ Source files on the `sdm/` shelf: `sdm/Vastlands_Guidebook/`, `sdm/Ultraviolet_G
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;Lz3l0nzSibjQuESbS6Orw1thrpZfLGCBwXGxwfn0T4M`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;DhZzEJKSeV2BE858YwwY5ua0igasWqbBnpmyloTxa8c`>>
 
 <<^ code=`&#x0004;` to=`?`>>

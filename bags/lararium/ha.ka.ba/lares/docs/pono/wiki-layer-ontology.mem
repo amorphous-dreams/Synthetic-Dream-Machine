@@ -50,7 +50,7 @@ Every git-tracked `.mem` carrier in `bags/` sits at a hostless address, ''which 
 
 !!! The window carries the risk, never the destination
 
-The habit and the design disagree while the move runs, and ''every instrument sides with the habit'': the vessel grants literal disk mirrors on `bags/lares` and `bags/lararium`, the ingest gate weighs a disk read against the last-projected hash to decide noop / ingest / conflict (`synced-tree`), and the working surface uses the `wikis` mirror root beside `bags` under the same worker root. A weld that refuses hand edits to `bags/` therefore refuses the very work that carries the house across.
+The habit and the design disagree while the move runs, and ''every instrument sides with the habit'': the vessel grants a literal disk mirror on `bags/lararium`, the ingest gate weighs a disk read against the last-projected hash to decide noop / ingest / conflict (`synced-tree`), and the working surface uses the `wikis` mirror root beside `bags` under the same worker root. A weld that refuses hand edits to `bags/` therefore refuses the very work that carries the house across.
 
 ''ORDERING: the hand-edit weld lands LAST and stays silent throughout.'' The standing carriers keep their hand-edit door until the working surface stands and the promotion `MOVE` runs; arming that weld earlier stops the transition rather than guarding it.
 
@@ -145,6 +145,6 @@ The 2026-09-02 ruling read that `@daemon` "will likely seed a canon-bag layer of
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;zQRC2COl1QXZKjLyO7z3e7EkZhvfO7_GalM3XUv_zMQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;xfmA_7wbBy6bsjv0HVnU9BRFb09Hy3R8k9c6DIk3rcQ`>>
 
 <<^ code=`&#x0004;` to=`?`>>

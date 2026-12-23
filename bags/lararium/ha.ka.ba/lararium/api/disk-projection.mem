@@ -27,7 +27,7 @@ The node vessel SHALL write an editable, re-readable ''Artifact'' of a bag's CRD
 
 | Surface | Role | Bags | Source of record | Format |
 |---|---|---|---|---|
-| ''`bags/`'' | ''seed / canon'' — definitions, rules, templates, protocol memes | `lares`, `lararium`, `sdm` (corpus) | disk-leaning (authored seed; round-trips through the store) | whole-carrier `.md` (see #granularity) |
+| ''`bags/`'' | ''seed / canon'' — definitions, rules, templates, protocol memes | `lararium`, `sdm` (corpus) | disk-leaning (authored seed; round-trips through the store) | whole-carrier `.md` (see #granularity) |
 | ''`wikis/{slug}/`'' | ''projection / output'' — instantiated playspace content | `@<wikiSlug>` (per-wiki content) | store-leaning (the merge seat; disk projects the rendered artifact) | memetic-wikitext `.md` |
 
 The distinction reads ''definition vs instance''. An FTLS Power Card //definition// (its rules, its template) lives in `bags/sdm/`; a character's //filled-in// card and their sheet project to `wikis/{slug}/`. `bags/` seeds the world; `wikis/` carries a running instance's output. More generally, `wikis/` reads as the ''live working surface'' — saved-but-unpromoted content, fed by the typed ''`@working`'' write layer (saved tiddlers, never drafts) — and `bags/` reads as ''canon'', reached only by a cap-gated promotion `MOVE`; definition-vs-instance names one shape of this ''working↔canon shore'' (`wiki-layer-ontology#shore-law`).
@@ -44,7 +44,7 @@ Disk projection serves ''content'' bags (definitions + instances). State and vie
 
 | Bag | Role | Disk surface |
 |---|---|---|
-| `lares` / `lararium` / `sdm` | seed / canon (definitions; `lararium` = the engine's ''memetic corpus'' — see #oracle-split); house canon rests in the Kahu realm at contract and projects back to `bags/` on the steward's vessel, every other face reading its floor snapshot (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/cap-tier#/house-canon`>>) | `bags/` |
+| `lararium` / `sdm` | seed / canon (definitions; `lararium` = the house's law and the engine's ''memetic corpus'' — see #oracle-split); house canon rests in the Kahu realm at contract and projects back to `bags/` on the steward's vessel, every other face reading its floor snapshot (<<~ loulou uri=`lar:///ha.ka.ba/lararium/mesh/cap-tier#/house-canon`>>) | `bags/` |
 | `@{slug}` | a wiki's canon bag: one capability in the wiki's stack (operator, 2026-11-20, state/decisions: the wiki's name rides its stack), taking a write by promotion alone | `<root>/realms/<realm pet name>/bags/{slug}/` where a mirror grant names it |
 | `@floor` | ''runtime system island'' — genesis-loaded engine BLOBs + bag→doc oracle + genesis-cid | ''none'' — genesis-loaded + federated read-only; regenerable (see #oracle-split) |
 | `@personal` | one face's view-state AND what it keeps for itself over the wiki's shared working layer | `<root>/faces/<pet name>/personal/{slug}/`, in the face's root (see #personal) |
@@ -262,6 +262,6 @@ between casual chat-use and the defined parser core.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ipHb0cU3qG72KQpiPRIE22AohfW1qFAV_8veQry_bhU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;hhJn7tSHNILnqS5Ue9TS0ZvnTyAHz_bhHlMeKWRH_z8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

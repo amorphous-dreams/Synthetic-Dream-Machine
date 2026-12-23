@@ -64,7 +64,7 @@ The vessel worker stands as a SharedWorker house where the engine offers one and
 
 ''Vessel to page'': `phase` · `frame` · `control-result` · `port-msg` · `ask{askId, kind: unlock|bind-first|clear|ward, act, words}` · `ask:settled{askId}` · `status{custody, seedRest, connection, did, wiki…}` · `join:request{text}` · `spawn{role}` (the page builds a Worker and transfers its port without reading it) · `ended{why}`.
 
-The vessel's `wikiDocUrl` reads null where the `lares` wiki stands on the floor alone, with no realm document named; the hello carries no `meshLeaf`, and no page door hands the vessel a peer list.
+The vessel's `wikiDocUrl` reads null where the `lararium` wiki stands on the floor alone, with no realm document named; the hello carries no `meshLeaf`, and no page door hands the vessel a peer list.
 
 ''Ceremony to vessel'': on a fresh `MessageChannel` the page mints per ask, one end transferred to the vessel worker and the other to the service worker, which hands it to the ceremony document's claim (`ceremony:offer` · `ceremony:claim` · `ceremony:port`). The vessel sends the public ask down it (`ask{askId, kind, act, digest, face, routes, passkeys, words}`); the ceremony answers `answer{askId}`, its bytes on a transferred `ArrayBuffer` (a passphrase's UTF-8, or a passkey's credential id and PRF output), so they detach from the sender and the input clears; the vessel answers `settled` or `refused`. Answers travel ceremony to vessel and never touch the surface page (`packages/lararium-web/src/ceremony-protocol.ts`).
 
@@ -263,6 +263,6 @@ Gone already (2026-12-09, Slice 4's `?holder` cut): `?holder`, `holder-routes`' 
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;hw3xdC9QdcSD3adfF2HNiGIyjKWPKPuvXWw-VLMOf-o`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;cH4fkpbFceS48c1yEg9ef027cJllu7je8uOggQ_zT-g`>>
 
 <<^ code=`&#x0004;` to=`?`>>

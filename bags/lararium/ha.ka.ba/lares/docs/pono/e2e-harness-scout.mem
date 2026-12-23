@@ -82,7 +82,7 @@ An e2e vector reaching a real hearth is the failure `rendezvous-parity-witness.s
 The V4/F3 diffs show one added line in the projected carrier's meta fence:
 
 ```
-+ bag       = "lar:///ha.ka.ba/bags/lares"
++ bag       = "lar:///ha.ka.ba/bags/lararium"
 ```
 
 `packages/lararium-tw5/src/tw5-file-info.ts:164/166/172` **deliberately excludes** `bag` from the `.tid`, `.json` and `.meta` projections. The memetic-wikitext projection does not. Only 9 files in all of `bags/` carry an authored `bag =` (every one a bag-descriptor `meta.mem`). So `render(parse(corpus)) ≠ projection` by exactly one runtime residency field — and a projected carrier re-fed to a *different* bag would carry a stale one. `ingest-quiescence` stays green because the projected form is a fixed point of the *disk* loop; it just isn't the corpus form. **Operator call.** Do not let the fence fix (RC-G) bury this — it is only visible now *because* a stale fence label stopped masking it.
@@ -116,7 +116,7 @@ Proof, not inference: the captured `bootLog()` in the failure output ends *exact
 **Harness is wrong** — the code prints the lines correctly. Gate the readiness edge on the *last* line of a standing, or have `bootDocUrl` poll.
 
 ### RC-F · The bare-@ retirement left two assertions behind — **3 failures**
-Commit **`90e2a2bde`** (2026-08-22, "retire @{slug} to the entity slots' plain names", 900 files). It rewrote these tests' own *inputs* (`bags/@lares` → `bags/lares` at `smoke.test.ts:23-24`) and missed the *assertions*.
+Commit **`90e2a2bde`** (2026-08-22, "retire @{slug} to the entity slots' plain names", 900 files). It rewrote these tests' own *inputs* (`bags/@lares` → the plain-named bag at `smoke.test.ts:23-24`) and missed the *assertions*.
 
 | test | file:line | now | should be |
 |---|---|---|---|
@@ -197,7 +197,7 @@ The decay cause is structural: `tests/package.json` declares `test:e2e`, not `te
 **`tools/harness-parity-witness.sh`** — no daemon, no vessel, added to the `witness-all.sh` loop (which the operator already runs), following the `rendezvous-parity-witness.sh` shape of colliding two derivations directly:
 
 1. **Rendezvous** — `grep -rn 'lares\.sock' tests/` must be empty. The socket is derived, never hunted by filename. (Would have caught RC-C the day `913222c4f` landed.)
-2. **No zero-match regex** — every framing/URI regex literal under `tests/e2e/` must match ≥1 byte of `bags/lares/…/noosphere-boot.mem` or the corpus. *A regex that matches nothing is a vacuity, not a pass* — this is the check that turns F2's silence into a red.
+2. **No zero-match regex** — every framing/URI regex literal under `tests/e2e/` must match ≥1 byte of `bags/lararium/…/noosphere-boot.mem` or the corpus. *A regex that matches nothing is a vacuity, not a pass* — this is the check that turns F2's silence into a red.
 3. **Fixture heads parse** — extract every `<<^ …>>` literal a test *writes*, feed it through `packages/lararium-tw5/dist/deserializer.js`, require the returned title to equal the declared `to=` URI (never the fallback). Catches RC-H.
 4. **Fence labels exist** — every ```` ```toml <word> ```` literal in `tests/` must occur in `bags/`. Catches RC-G.
 5. **No retired spellings in assertions** — no `bags/@`, no bare `@<slug>`, no bare `#<name>` lar: fragment inside any `expect(...)` under `tests/`. Catches RC-F and the latent `#exchange-protocol`.
@@ -216,6 +216,6 @@ Finally, two housekeeping notes worth the operator's ear: add a named `test:e2e:
 
 <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/dreamdom`>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;RkM0fxtCe5z3IeuVQ6lYX__tqaQ2qxT6xx7y43iI_jQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;a4akmhIFDhyloWO-Eo20v2PzrXFZ0dAdva1Pt3M0buA`>>
 
 <<^ code=`&#x0004;` to=`?`>>

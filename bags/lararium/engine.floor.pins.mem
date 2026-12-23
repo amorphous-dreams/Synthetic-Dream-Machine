@@ -27,7 +27,7 @@ uri-path  = "engine.floor.pins"
 ```memetic-wikitext
 <<has entity=`example` name=`status` params=`step/status ~ read the pin`>>
 <<has entity=`example` name=`accept` params=`step/accept ~ fast-forward to the sole newest`>>
-<<has entity=`example` name=`settle` params=`step/status title=lar:///ha.ka.ba/lares/api/a-note file=bags/lares/ha.ka.ba/lares/api/a-note.mem ~ hold until the floor carries the written record`>>
+<<has entity=`example` name=`settle` params=`step/status title=lar:///ha.ka.ba/lares/api/a-note file=bags/lararium/ha.ka.ba/lares/api/a-note.mem ~ hold until the floor carries the written record`>>
 ```
 
 <<~/ahu>>
@@ -116,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ChfxLD4AM5aA6JJikkngHLRq1J9K2Ya3W03dkJi2NKo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FpWqlHEWnjo4jpAxVt0SNtCFW96N_sEG5PcW3xPs7tE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -29,11 +29,11 @@ The one-shot flags (`yes=true`, `tag-blobs=true`, `in-wiki=<slug>`, `change-id=`
 !! shows ~ preview · apply · tag-the-large · watch-the-source · into-the-working-layer
 
 ```memetic-wikitext
-<<has entity=`example` name=`preview` params=`source/./bags/lares to/lar:///ha.ka.ba/bags/lares ~ scan and diff; submit nothing`>>
-<<has entity=`example` name=`apply` params=`source/./bags/lares to/lar:///ha.ka.ba/bags/lares apply/true ~ send the new and changed carriers through the gate`>>
-<<has entity=`example` name=`tag-the-large` params=`source/./bags/lares to/lar:///ha.ka.ba/bags/lares tag-blobs/true ~ flag the large carriers that would fault during ingest`>>
-<<has entity=`example` name=`watch-the-source` params=`source/./bags/lares to/lar:///ha.ka.ba/bags/lares watch/true ~ fire one preview wave per burst of disk events`>>
-<<has entity=`example` name=`into-the-working-layer` params=`source/./wikis/lares to/lar:///ha.ka.ba/wikis/lares/working in-wiki/lares apply/true ~ ingest a working-layer mirror back through the wiki's island`>>
+<<has entity=`example` name=`preview` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium ~ scan and diff; submit nothing`>>
+<<has entity=`example` name=`apply` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium apply/true ~ send the new and changed carriers through the gate`>>
+<<has entity=`example` name=`tag-the-large` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium tag-blobs/true ~ flag the large carriers that would fault during ingest`>>
+<<has entity=`example` name=`watch-the-source` params=`source/./bags/lararium to/lar:///ha.ka.ba/bags/lararium watch/true ~ fire one preview wave per burst of disk events`>>
+<<has entity=`example` name=`into-the-working-layer` params=`source/./wikis/lararium to/lar:///ha.ka.ba/wikis/lararium/working in-wiki/lares apply/true ~ ingest a working-layer mirror back through the wiki's island`>>
 ```
 
 <<~/ahu>>
@@ -116,6 +116,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;TG8rbduJabcty-stsmog2l8Cg7mTAjMVi2QhsrfiUww`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;4wzeLJD2CJcClR0w-63lh7Gomt_5XmzRKSZgpIE_mrs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

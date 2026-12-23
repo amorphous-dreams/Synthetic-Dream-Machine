@@ -20,14 +20,14 @@ uri-path    = "ha.ka.ba/lararium/tw5/recipe-watch"
 (access≠load — watched, never rendered as a layer), reads the island's own
 recipe record (field `bag-stack`), and applies the diff to the island's own
 composite. The recipe reads from two planes (`wiki-layer-ontology#oracle-planes`):
-a ''system'' wiki (`lares`/`lararium`) takes its default recipe from the
+the ''system'' wiki (`lararium`) takes its default recipe from the
 ''`@floor`'' doc and the vessel's own composition in `@catalog` shadows it
 (`effectiveRecipe`, own first). Every bag pointer resolves from `@catalog`; a
 house-canon bag carries no catalog entry and resolves through the Kahu realm's
 standing registration (`libraryDocUrl`).
 
 * ''bag added'' → resolve via the owning plane's oracle, insert the layer above
-  `lares` (library position, below the wiki bag); the join lands its visible
+  `lararium` (library position, below the wiki bag); the join lands its visible
   delta into the running wiki (`CompositeStore.addLayer`: one change per title
   whose topmost record it moves).
 * ''bag removed'' → `CompositeStore.removeLayerLive`: departed titles
@@ -59,14 +59,14 @@ resolves to nothing gets skipped — the admin's alert stays standing until the
 oracle lands or the operator reboots.
 
 ''RW-4 — Structural slots stay structural.'' Membership reconcile touches
-library bags only; `@temp`/`@draft`/`@working`/`@personal`/wiki/`lares`/`@floor`
+library bags only; `@temp`/`@draft`/`@working`/`@personal`/wiki/`@floor`
 never mount or unmount by stack diff (the structural set in code —
 `FLOOR_BAG` is the floor since the 2026-06-16 carve). `@working` joined the
 structural set 2026-06-19: it is a per-(PersonaGroup×fingerprint) grant slot
 (peer to `@personal`/`@draft`) threaded through the manifest, never named in a
 recipe `bag-stack` — so the reconcile MUST exempt it, else it evicts the live
 write layer the island just mounted (the OCI writable-upper-layer law). `lararium` is ''not''
-structural: it mounts as a ''library layer'' (above `lares`), so the corpus
+structural: it mounts as a ''library layer'', so the corpus
 composes into a recipe that names it. Oracle-move swaps apply to any mounted
 CRDT slot the oracles point at.
 
@@ -82,6 +82,6 @@ CRDT slot the oracles point at.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oDRr3cnVydbwLIcS193aGYcnimWRdc_tfIPD2IURMO8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;BM-K7BnIX2gi3pid686P3hHbzKOcrkmAq5av-b-3cHw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

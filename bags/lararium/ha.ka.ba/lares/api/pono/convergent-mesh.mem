@@ -67,7 +67,7 @@ Private docs spawn fresh and isolated per vessel — they hide in `@catalog` —
 
 !! The Beelay bypass ~ what rides the relay, what stays Beelay's
 
-The ''public layer'' — base canon (`lares`/`lararium`), capability-as-identity public //signatures//, the epoch-lease, Keyhive convergent-revoke — rides ''public CRDT state over the WS relay'', no Beelay. Beelay shrinks from "the multi-vessel blocker" to its one irreplaceable job: ''forward-secrecy of //private// encrypted content's data-keys'' (key-agreement, BeeKEM-class) — needed only for private bags, and ''Keyhive already carries BeeKEM'', so the work is to //anchor it at the contract//, never to re-invent it.
+The ''public layer'' — base canon (`lararium`), capability-as-identity public //signatures//, the epoch-lease, Keyhive convergent-revoke — rides ''public CRDT state over the WS relay'', no Beelay. Beelay shrinks from "the multi-vessel blocker" to its one irreplaceable job: ''forward-secrecy of //private// encrypted content's data-keys'' (key-agreement, BeeKEM-class) — needed only for private bags, and ''Keyhive already carries BeeKEM'', so the work is to //anchor it at the contract//, never to re-invent it.
 
 Consistent with the bypass, the content-resolution design (`content-resolution`) holds ''the relay ciphertext-only'' — the node routes and verifies `BLAKE3(ciphertext)==cid`, ''never decrypts'' (MLS Delivery-Service-never-decryptor = node-never-Auth-root). Substrate-not-sovereignty: bytes ride `@cad` as ciphertext, data-keys stay behind Beelay's one job.
 
@@ -131,6 +131,6 @@ The Scope-1 CAD-blob pipe carries a ''concrete design'' (`content-resolution`, d
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;YC2UHMx4u_y5XjI0nJbqsGNF-9V_RUh9WBJakhzb6IU`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Cfyq8bujVMIoGZy3jH6lLbObeue9sFMbTQIuzjJY_cc`>>
 
 <<^ code=`&#x0004;` to=`?`>>

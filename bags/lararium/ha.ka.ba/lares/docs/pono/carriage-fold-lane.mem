@@ -23,7 +23,7 @@ written   = "2026-10-16"
 ''How to start.'' Open a fresh session in the repository and paste:
 
 ```
-Load bags/lares/ha.ka.ba/lares/api/noosphere-boot.mem, then read and enact bags/lares/ha.ka.ba/lares/docs/pono/carriage-fold-lane.mem whole.
+Load bags/lararium/ha.ka.ba/lares/api/noosphere-boot.mem, then read and enact bags/lararium/ha.ka.ba/lares/docs/pono/carriage-fold-lane.mem whole.
 ```
 
 ''Read before acting'': this carrier whole; <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/mixed-model-swarm`>> whole (#/the-lanes binds this lane, #/the-otakiage closes it); <<~ loulou uri=`lar:///ha.ka.ba/lares/docs/pono/controller-handoff`>> #/the-lane-law; <<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/working-procedures`>> #/red-first and #/instruments-that-lie.
@@ -114,6 +114,6 @@ The controller's session (Lares-Awakens) stays open for a short while after this
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;r1SZRE_x4tfQhSLR0UEG-caEtBcLWVhIq2MbUMxVxeo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PNU7_vz6wyDAWV6Ya_cb-xCKyhTXSd-warSBTpPAxIo`>>
 
 <<^ code=`&#x0004;` to=`?`>>

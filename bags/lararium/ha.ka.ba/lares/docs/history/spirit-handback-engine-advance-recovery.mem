@@ -40,7 +40,7 @@ Transcript files under `~/.claude/projects/-home-joshu-Synthetic-Dream-Machine/`
 
 False positives ruled out by the sweep: `fbcf0358` (19 Aug) is an Elyncia RPG session ("Neo-Thracian Empire," in-fiction 500-year maelstrom); `94966e31` (29 Aug) is a founding/build session; the `500-year`/`empire` hits in both are fiction or a "500-year code-longevity audit," not the model.
 
-Already-captured canon that carries fragments of this research: `bags/lararium/…/mesh/epoch-binding-surfaces.mem`, `bags/lararium/…/mesh/siege-resilience.mem` (PROPOSED design), `bags/lares/…/pono/shelter-against-empire.mem`, `bags/lararium/…/mesh/founding-runbook.mem` (the "500-year GPA"), and the 9/11 handback `spirit-handback-field-collision-ii.mem`.
+Already-captured canon that carries fragments of this research: `bags/lararium/…/mesh/epoch-binding-surfaces.mem`, `bags/lararium/…/mesh/siege-resilience.mem` (PROPOSED design), `bags/lararium/…/pono/shelter-against-empire.mem`, `bags/lararium/…/mesh/founding-runbook.mem` (the "500-year GPA"), and the 9/11 handback `spirit-handback-field-collision-ii.mem`.
 
 <<~/ahu>>
 
@@ -106,6 +106,6 @@ A later engine+grammar scout (2026-09-11) verified this recovery's claims agains
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;eDwC4eoesaYqKlSLfJZIm8u-Ke3eii-6GgvGBZBFxow`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;0G2qVhiujgZExjWSyi3wiPODlB9aaFFm7nbNVDiQhM4`>>
 
 <<^ code=`&#x0004;` to=`?`>>

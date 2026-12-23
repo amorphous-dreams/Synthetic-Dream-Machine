@@ -37,7 +37,7 @@ lar:///ha.ka.ba    Home   the root at rest: the way a place faces before it turn
 | face | a person's name in the house, worn one at a time; every face belongs to one person |
 | worn, lit, locked | the face you act as; a face whose key stands open; a face whose key does not |
 | daemon wiki | the wiki a face keeps for itself, where its memory rests |
-| floor wiki | the shipped wiki `lares`, which a visitor with no face reads in their own browser |
+| floor wiki | the shipped wiki `herm`, which a visitor with no face reads in their own browser |
 | beneath | every meme/tiddler whose address starts with this one; a list shows the next name on the path, such as `lares` beneath `lar:///ha.ka.ba` |
 | piece | a small tiddler that joins Here by wearing its tag |
 | shore | an edge of the house where somebody outside reaches in: a terminal, a mind's tools, a web page |
@@ -56,7 +56,7 @@ A blank part reads here (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/pono/lar-uri#
 | the reader stands |h `lar:///` names |h
 | a face worn, whatever wiki you work in | the worn face's daemon wiki |
 | inside a wiki, no face worn | that wiki |
-| in a browser, no face worn | the floor wiki `lares`, in that browser's own copy |
+| in a browser, no face worn | the floor wiki `herm`, in that browser's own copy |
 | in one wiki, speaking of another | `lar://forge/` names the forge wiki's own Here |
 | speaking of a realm | `<realm>:lar:///` names the Here of that realm's default wiki |
 | offline | the same place, as of its last sync |
@@ -272,6 +272,6 @@ Operator, 2026-12-20: //"We want to support any 'path root' but also 'fail grace
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;pA26nFFH5bhRyjrLjdyfrbTnKZU26r48b4UAcaC_7PA`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;FOBzBOPPFDkc_8UMaUQvEU2RT0JTD27uY2iNPCwvNfw`>>
 
 <<^ code=`&#x0004;` to=`?`>>

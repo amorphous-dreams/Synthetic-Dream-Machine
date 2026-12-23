@@ -134,7 +134,7 @@ For B, scope must be included in parent validation as well as signatures: a pare
 * `packages/lararium-mesh/src/deterministic-doc.ts` — deterministic Nexus-scoped Antigen board address.
 * `packages/lararium-mesh/tests/offering-antigen.test.ts` — quorum, wrong epoch, causal parents, unsettled heads, hostile normalization, and no-production-caller control. It does not yet test resolved receiver scope or roll lineage.
 * `bags/lararium/ha.ka.ba/lararium/mesh/causal-island.mem`, `dreamnet-architecture.mem`, `lamplighters.mem`, `carry-contract.mem`, `oracle-governance.mem`, and `pronaos.mem` — local causal logs, per-Nexus boards, offering governance, bounded carriage, and the distinction among names, routes, peer keys, and capabilities.
-* `bags/lares/ha.ka.ba/lares/docs/research/offering-antigen-scope-local-a.mem` and `offering-antigen-scope-local-b.mem` — both canonical local studies and their contrasting proposals.
+* `bags/lararium/ha.ka.ba/lares/docs/research/offering-antigen-scope-local-a.mem` and `offering-antigen-scope-local-b.mem` — both canonical local studies and their contrasting proposals.
 * [UCAN v1 specification](https://github.com/ucan-wg/spec) and [UCAN revocation specification](https://github.com/ucan-wg/revocation) — signed issuer/audience/resource/capability/proof relations; immutable CID revocation and eventual delivery limits.
 * [OAuth 2.0 Resource Indicators, RFC 8707](https://www.rfc-editor.org/rfc/rfc8707.html) — audience restriction to intended protected resources.
 * [SPIFFE ID](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md), [Trust Domain and Bundle](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Trust_Domain_and_Bundle.md), and [Federation](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Federation.md) — explicit trust-domain to key-bundle binding and federation relations.
@@ -147,6 +147,6 @@ This record prepares a decision; it does not make it. No production field, fold,
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;_ulTC1cQ-Ydy84BJzPAFEkqzAzhsyAd6fbYm4qkGq5I`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;y3yQQ1mIF1hrkGPRFcjfqd0kXxFaXL30ei0-IzcEHNs`>>
 
 <<^ code=`&#x0004;` to=`?`>>

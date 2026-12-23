@@ -27,8 +27,8 @@ The entry writes through to `$LAR_ROOT/config/share.tid` (it survives a re-found
 !! shows ~ share-with-a-face · narrow-a-list · read-the-entries · unshare
 
 ```memetic-wikitext
-<<has entity=`example` name=`share-with-a-face` params=`bag/lares read/[[Lares Alpha]] note/[[the review face reads the lares bag]] ~ add one reader beside the standing ones`>>
-<<has entity=`example` name=`narrow-a-list` params=`bag/lares read-remove/[[Lares Alpha]] ~ take a name out; its landed grant revokes`>>
+<<has entity=`example` name=`share-with-a-face` params=`bag/lararium read/[[Lares Alpha]] note/[[the review face reads the lararium bag]] ~ add one reader beside the standing ones`>>
+<<has entity=`example` name=`narrow-a-list` params=`bag/lararium read-remove/[[Lares Alpha]] ~ take a name out; its landed grant revokes`>>
 <<has entity=`example` name=`read-the-entries` params=`list/true ~ every entry and the resolver's answer per bag`>>
 <<has entity=`example` name=`unshare` params=`bag/lares remove/true ~ the entry leaves the file and the vessel state`>>
 ```
@@ -113,6 +113,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;x4aGwwyIkuYU-Rzp5vjgR5P3CrcMHHFVpxOH6AG1f08`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;IQyMO6qLtmk1PuRYs0An2XNP5gbjMEWbYTALcl3LC6w`>>
 
 <<^ code=`&#x0004;` to=`?`>>

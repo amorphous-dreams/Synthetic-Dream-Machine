@@ -27,8 +27,8 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 !! shows ~ clear-a-bag · preview-first
 
 ```memetic-wikitext
-<<has entity=`example` name=`clear-a-bag` params=`bag/lar:///ha.ka.ba/wikis/lares/working ~ empty the bag; its identity and its log stand`>>
-<<has entity=`example` name=`preview-first` params=`bag/lar:///ha.ka.ba/wikis/lares/working mu/pentacle ~ name the effect and commit nothing`>>
+<<has entity=`example` name=`clear-a-bag` params=`bag/lar:///ha.ka.ba/wikis/lararium/working ~ empty the bag; its identity and its log stand`>>
+<<has entity=`example` name=`preview-first` params=`bag/lar:///ha.ka.ba/wikis/lararium/working mu/pentacle ~ name the effect and commit nothing`>>
 ```
 
 <<~/ahu>>
@@ -109,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;KbkoBgF8JHfMsIu4o5RPS7yqAAt8sRXbLggH4pz9_Ak`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;SRgKRLCSe3q0Zo_0nZeEYuN4u6iEB8ImdS_XwZAaptU`>>
 
 <<^ code=`&#x0004;` to=`?`>>

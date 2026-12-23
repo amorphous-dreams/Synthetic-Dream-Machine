@@ -27,8 +27,8 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 !! shows ~ add-a-title · preview-first
 
 ```memetic-wikitext
-<<has entity=`example` name=`add-a-title` params=`title/lar:///ha.ka.ba/lares/docs/pono/example from/lar:///ha.ka.ba/bags/lares to/lar:///ha.ka.ba/wikis/lares/working ~ grant the title residency in the working layer; the source bag keeps its copy`>>
-<<has entity=`example` name=`preview-first` params=`title/lar:///ha.ka.ba/lares/docs/pono/example from/lar:///ha.ka.ba/bags/lares to/lar:///ha.ka.ba/wikis/lares/working mu/pentacle ~ name the effect and commit nothing`>>
+<<has entity=`example` name=`add-a-title` params=`title/lar:///ha.ka.ba/lares/docs/pono/example from/lar:///ha.ka.ba/bags/lararium to/lar:///ha.ka.ba/wikis/lararium/working ~ grant the title residency in the working layer; the source bag keeps its copy`>>
+<<has entity=`example` name=`preview-first` params=`title/lar:///ha.ka.ba/lares/docs/pono/example from/lar:///ha.ka.ba/bags/lararium to/lar:///ha.ka.ba/wikis/lararium/working mu/pentacle ~ name the effect and commit nothing`>>
 ```
 
 <<~/ahu>>
@@ -111,6 +111,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;t5wS5JJpsWwsKNZxdGyi-TtBAcWd9iT1LJW643nA3dg`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;PE6T06uRdMYVUUV_rW4bTiHQKFkr6iHAXJ7RxTi9NEk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

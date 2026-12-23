@@ -76,7 +76,7 @@ extension and declares its own address''; the directory only says where the byte
 `uri-path` says what it IS.
 
 ```
-bags/lares/ha.ka.ba/lares/
+bags/lararium/ha.ka.ba/lares/
   README.mem            this carrier — identity frame and infrastructure map
   api/                  the law shelf. THESE GO OUT AS SPECS.
     pono/               language, address, carrier, and epistemic law
@@ -139,6 +139,6 @@ file, a browser agent takes the carrier pasted in.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;HuVnYpkmtCPN8gRqwqqfqC04Ea5N8N9p21Dfej7GvfQ`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;rQvTvTQ9ISwwSC4Dw4IeWVhWpTzId-Wcz_B-uW9yK00`>>
 
 <<^ code=`&#x0004;` to=`?`>>

@@ -28,7 +28,7 @@ A terminal asks `Proceed? [y/N]`; a JSON call off a terminal needs `yes=true`, a
 
 ```memetic-wikitext
 <<has entity=`example` name=`restore-one` params=`uri/lar:///ha.ka.ba/lares/docs/pono/example ~ write the one vanished file back`>>
-<<has entity=`example` name=`restore-all` params=`all/true count/3 bag/lares ~ write back every pending entry of the bag, the count named`>>
+<<has entity=`example` name=`restore-all` params=`all/true count/3 bag/lararium ~ write back every pending entry of the bag, the count named`>>
 ```
 
 <<~/ahu>>
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;9vPLMhkJugc9KXqvjs6xHR0hb2k87U0otillSzGeAjY`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;o97HAwmvAnGAt1IESmiV9tkn2SVlhV5C6UPzeA6uNQ8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

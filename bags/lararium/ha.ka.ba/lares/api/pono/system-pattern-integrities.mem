@@ -145,7 +145,7 @@ desc  = "Trust order (strongest first): pattern-integrity memes → capability m
 ```toml #CODEC_1_GRAMMAR_AS_MEMES
 id    = "CODEC_1_GRAMMAR_AS_MEMES"
 label = "All grammar rules live as carrier memes"
-desc  = "Grammar rules, parse patterns, and template definitions SHALL live as carrier memes in the lares bag's `api/pono/`. The TypeScript parser MUST stay a thin interpreter, reading sigil semantics from the grammar memes."
+desc  = "Grammar rules, parse patterns, and template definitions SHALL live as carrier memes in the lararium bag's `lares/api/pono/`. The TypeScript parser MUST stay a thin interpreter, reading sigil semantics from the grammar memes."
 ```
 
 ```toml #CODEC_2_ROUND_TRIP
@@ -411,6 +411,6 @@ The record of what this meme carried before its ever-speaking-present cure (spri
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;j3hMsjF7UrFXw9RJ4K36k6FYah6fNr64qs_13X0-ztk`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;fa7pmcAkxB7gQHi6K7LfNzpqIRkbK-oeLPRj1DqYKkg`>>
 
 <<^ code=`&#x0004;` to=`?`>>

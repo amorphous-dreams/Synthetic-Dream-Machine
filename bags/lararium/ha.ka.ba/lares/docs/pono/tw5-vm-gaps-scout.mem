@@ -116,7 +116,7 @@ TW5 no longer lives in the page. It boots inside a module Web Worker (browser) o
 - Popups run in the worker over a fake root; the page places the first visible `.tc-popup` as `position:fixed` from the carried rect (`:132-145`). Modals get focus plus `inert` siblings (`:149-175`). `$tw.anim` completes synchronously.
 - Storyviews are off on a fake DOM (`list.js`), so the river never scrolls to a navigated tiddler.
 - Node islands project no HTML; their `onBoot` is the disk projector.
-- Governing design: `bags/lares/ha.ka.ba/lares/docs/pono/dreamdom.mem:69-127` ("absolute frames as covenant"; TW5 page-template layers 1-2 belong to the island, layer 3 — editors, DnD, file browsing, scrolling — to the page, with page-native controls marked **OWED**).
+- Governing design: `bags/lararium/ha.ka.ba/lares/docs/pono/dreamdom.mem:69-127` ("absolute frames as covenant"; TW5 page-template layers 1-2 belong to the island, layer 3 — editors, DnD, file browsing, scrolling — to the page, with page-native controls marked **OWED**).
 
 ### 3.5 Acting (WIKI)
 
@@ -272,6 +272,6 @@ These scratch files die with this container; the probes are described well enoug
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;BgsCm0dK9S_xmE2DJDj8eRZZRrltgXMEDndo1HcAvTs`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;Dc7tqyqWdfAUYKC-cjQGLwqKAwsBMRrKnU5KHqe3AW0`>>
 
 <<^ code=`&#x0004;` to=`?`>>
