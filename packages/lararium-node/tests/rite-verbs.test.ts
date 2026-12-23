@@ -48,7 +48,7 @@ test("RED: every rite entry is a store-door verb, each acting as a face; CONTROL
 test("RED: with no standing daemon wiki every rite entry refuses by name and loads no face; CONTROL: the refusal rides the entry's own name", async () => {
   const deps: StoreDoorDeps = { storageDir: "/tmp/unused", sealHome: "/tmp/unused-seal", repo: {} as StoreDoorDeps["repo"] };
   const entries = storeDoorReactors(deps);
-  const worn = { worn: { ordinal: 0 } } as never;
+  const worn = { worn: { ordinal: 0, presenter: `0x${"b1".repeat(32)}` } } as never;
   for (const [entry, args] of [["rite-begin", { rite: "kukulu", branch: "main", head: "a".repeat(40) }], ["rite-land", { tessera: "c".repeat(64), head: "a".repeat(40) }], ["rite-abandon", { tessera: "c".repeat(64) }], ["rite-receipts", {}]] as const) {
     const out = await entries[entry](args, worn);
     expect(out["refused"], entry).toContain("no standing daemon: a rite's records need the founded wiki");

@@ -41,7 +41,9 @@ describe("record port handler", () => {
       { title: "AtomicA", fields: { text: "a" } }, { title: "AtomicB", fields: { text: "b" } },
     ] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ status: "applied" });
-    expect(await r.store.get("AtomicB")).not.toBeNull();
+    const written = await r.store.get("AtomicB");
+    expect(written?.tiddler).toMatchObject({ title: "AtomicB", text: "b" });
+    expect(written?.meta?.deleted).not.toBe(true);
     await r.close();
   });
 
