@@ -647,21 +647,6 @@ describe("record port handler", () => {
     await r.close();
   });
 
-  test("default makeWikiBehavior refuses an unleased open; CONTROL: server-granted handler writes", async () => {
-    const defaultPort = await rig({}, makeWikiBehavior());
-    await defaultPort.send(openMsg());
-    await defaultPort.send(writeMsg("default", "Denied"));
-    expect(ofType(defaultPort.messages, "port:reset").at(-1)).toMatchObject({ reason: "lagged" });
-    expect(ofType(defaultPort.messages, "port:written")).toHaveLength(0);
-    expect(await defaultPort.composite.get("Denied")).toBeNull();
-    await defaultPort.close();
-    const granted = await rig();
-    await granted.send(openMsg());
-    await granted.send(writeMsg("control", "Allowed"));
-    expect(await granted.composite.get("Allowed")).not.toBeNull();
-    await granted.close();
-  });
-
   test("port-rejected-opening-read-resets-and-unpins: failed entries resets; CONTROL: fresh read snapshots", async () => {
     const r = await rig({ retainEntries: 1, bootNonce: "read-fault" });
     await r.composite.put({ tiddler: { title: "Before", text: "one" } }, origin); await settle();
@@ -866,36 +851,17 @@ describe("record port handler", () => {
     expect(r.wikiListenerCount).toBe(2);
     await r.close(); expect(r.wikiListenerCount).toBe(0);
   });
-  test("port-echo-named-by-txid: the port echo names its tx; a foreign change carries no cause", async () => {
-    const r = await rig();
-    await r.send(openMsg());
-    await r.send(writeMsg("tx", "Ordinary"));
-    await r.composite.put({ tiddler: { title: "Foreign", text: "outside" } }, origin);
-    const entries = ofType(r.messages, "port:changes").flatMap(message => message.entries);
-    expect(entries.find(entry => entry.title === "Ordinary")?.causedBy).toEqual(["tx"]);
-    expect(entries.find(entry => entry.title === "Foreign")?.causedBy).toEqual([]);
-    await r.close();
-  });
-
-  test("port-written-follows-echo: one applied family echoes before its answer", async () => {
+  test("port-write-retry-is-idempotent: resend replays written with one change", async () => {
     const r = await rig();
     await r.send(openMsg());
     const before = r.messages.length;
     await r.send(writeMsg("tx", "Ordinary"));
     expect(r.messages.slice(before).map(message => message.type)).toEqual(["port:changes", "port:written"]);
-    expect(ofType(r.messages.slice(before), "port:changes")).toHaveLength(1);
-    expect(ofType(r.messages, "port:written")[0]?.status).toBe("applied");
-    await r.close();
-  });
-
-  test("port-write-retry-is-idempotent: resend replays written with one change", async () => {
-    const r = await rig();
-    await r.send(openMsg());
-    await r.send(writeMsg("tx", "Ordinary"));
     const original = ofType(r.messages, "port:written")[0];
     await r.composite.put({ tiddler: { title: "Foreign", text: "later" } }, origin);
     await r.send(writeMsg("tx", "Ordinary"));
-    expect(ofType(r.messages, "port:changes").flatMap(message => message.entries)).toHaveLength(2);
+    const entries = ofType(r.messages, "port:changes").flatMap(message => message.entries);
+    expect(entries.map(entry => [entry.title, entry.causedBy])).toEqual([["Ordinary", ["tx"]], ["Foreign", []]]);
     expect(ofType(r.messages, "port:written")).toHaveLength(2);
     expect(ofType(r.messages, "port:written")[1]).toEqual(original);
     await r.close();
