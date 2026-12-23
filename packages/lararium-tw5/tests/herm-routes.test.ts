@@ -46,7 +46,7 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
     expect(routeBag(wiki, ORDINARY), "an ordinary title still routes through the empty working pointer").toMatchObject({ kind: "withheld" });
   }, 120_000);
 
-  test("a herm holding a working layer routes its gauge there, as the working pointer does", async () => {
+  test("a herm holding a working layer routes its gauge there, and a plain title into the face's own layer", async () => {
     const working = wikiSlotUri("herm", "working");
     const { tw5 } = await standIslandOverSeed({
       composite: new CompositeStore(), recipe: { wikiSlug: "herm" },
@@ -55,6 +55,7 @@ describe.skipIf(wikiSkip)(`the herm's records find their bag${skipNote}`, () => 
     await seedDrained(tw5);
     const wiki = tw5.$tw.wiki as never as CascadeWiki;
     expect(routeBag(wiki, GAUGE)).toMatchObject({ kind: "slot", uri: working });
+    expect(routeBag(wiki, ORDINARY), "a face's own words never land where every face reads").toMatchObject({ kind: "slot", uri: wikiSlotUri("herm", "personal") });
   }, 120_000);
 
   test("a face's own wiki (the daemon's) holds no herm layer even where it writes a working layer: the herm's records never land there by fallback", () => {

@@ -294,6 +294,9 @@ const engineOf = (opts: TiddlerVerbOptions): Engine => opts.tw5.$tw as unknown a
 const ORIGIN_BAG = "$origin-bag";
 /** The config tiddler naming where a `lar:` save lands in a wiki (`island-recipe` seeds it). */
 const CURRENT_WIKI_BAG = "lar:///ha.ka.ba/lararium/config/current-wiki-bag";
+const CURRENT_WIKI_HERM = "lar:///ha.ka.ba/lararium/config/current-wiki-herm";
+/** The herm's own records, by name: the bag-paths cascade sends them to the herm's layer. */
+const HERM_RECORDS = "lar:///ha.ka.ba/herm/";
 
 /** A record's fields as strings, the host's residency stamp lifted off beside them. */
 function readRecord(tiddler: EngineTiddler): { fields: Record<string, string>; bag: string | null } {
@@ -541,17 +544,18 @@ function wikiOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>
   return { recipe, slug: opts.wiki?.slug ?? DAEMON_WIKI_SLUG };
 }
 
-/** The bag a named wiki's engine routes a `lar:` save to, or "" where no write layer stands. */
-function writeLayerOf(opts: TiddlerVerbOptions): string {
+/** The bag a named wiki's engine routes a save of `title` to, or "" where no write layer stands: the herm's own records take the herm's layer. */
+function writeLayerOf(opts: TiddlerVerbOptions, title?: unknown): string {
   const wiki = opts.tw5.$tw.wiki as { getTiddlerText?: (title: string, fallback?: string) => string };
-  return wiki.getTiddlerText?.(CURRENT_WIKI_BAG, "") ?? "";
+  const herm = typeof title === "string" && title.startsWith(HERM_RECORDS) ? wiki.getTiddlerText?.(CURRENT_WIKI_HERM, "") : "";
+  return herm || (wiki.getTiddlerText?.(CURRENT_WIKI_BAG, "") ?? "");
 }
 
 /** The container law, then the anchor: the daemon wiki, or the named wiki these options compose. */
 function anchorOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknown>>, verb: string, write = false): Anchor {
   const { recipe, slug } = wikiOf(opts, args, verb);
   if (!opts.wiki) return { engine: engineOf(opts), bag: anchorBagOf(opts), recipe, slug };
-  const layer = writeLayerOf(opts);
+  const layer = writeLayerOf(opts, args["title"]);
   // An engine a read woke names the layer a write would mint, though none stands; the read gates on the wiki's canon then.
   if (layer && (write || opts.wiki.gate === undefined || opts.composite.storeForBag(layer))) return { engine: engineOf(opts), bag: layer, recipe, slug };
   if (write || opts.wiki.gate === undefined) {
@@ -3762,7 +3766,7 @@ export const makeWikiStatusReactor = everyWiki("wiki-status", false, (opts: Tidd
     const { recipe, slug } = wikiOf(opts, args, "wiki-status");
     // A wiki with no working layer attached still answers its status: `working` reads null and no layer takes a write.
     let working: string | null = null;
-    if (opts.wiki) working = writeLayerOf(opts) || null;
+    if (opts.wiki) working = opts.composite.defaultWritableBagId() ?? null;
     else { try { working = anchorBagOf(opts); } catch { working = null; } }
     const layers: Array<Record<string, unknown>> = [];
     for (const bag of opts.composite.layerIds) {
