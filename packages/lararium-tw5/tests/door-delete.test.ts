@@ -11,7 +11,7 @@ const A_SLOT = `${MEME}#/a`, B_SLOT = `${MEME}#/b`;
 const PLAIN = { decision: "removed", mode: "plain" }, NEEDS_MODE = { decision: "refused", refusal: "delete-mode-needed", tombstoned: [], retracted: [] };
 
 describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
-  beforeEach(async () => { r = await rig({ personal: true }); });
+  beforeEach(async () => { r = await rig({ shore: true, personal: true }); });
 
   test("a title one layer holds leaves with no mark; a face with no write there moves nothing", async () => {
     await r.seat(DAEMON, { title: "Solo", text: "mine" });
@@ -54,13 +54,13 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     const UNREAD = "lar:///ha.ka.ba/bags/corpus/unread";
     const seat = async (): Promise<void> => { await r.seat(DAEMON, { title: "Solo", text: "mine" }, { title: "Ghost", text: "gone" }); await r.composite.storeForBag(DAEMON)!.tombstone("Ghost", r.ORIGIN); await r.landed(); };
     for (const [stack, asks] of [[[DAEMON, UNREAD, CANON], true], [[UNREAD, DAEMON, CANON], false]] as const) {
-      r = await rig();
+      r = await rig({ shore: true });
       await seat();
       r.composite.markUnreached([...stack], [UNREAD]);
       for (const title of ["Solo", "Ghost"]) expect(await r.del({ title }), `${title} ${asks}`).toMatchObject(asks ? NEEDS_MODE : { ...PLAIN, retracted: [title] });
       expect(await r.layer(DAEMON, "Ghost")).toBe(asks ? "(kapae)" : null);
     }
-    r = await rig();
+    r = await rig({ shore: true });
     r.composite.addLayer({ bagId: UNREAD, store: Object.assign(new MemoryTiddlerStore(UNREAD), { unknown: () => true }), writable: false }, 1);
     await seat();
     expect(await r.del({ title: "Solo" }), "a stand-in for an unread document").toMatchObject(NEEDS_MODE);
@@ -81,6 +81,7 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
     const DRAFT = `Draft of '${A_SLOT}'`;
     r.wiki.addTiddler({ ...r.wiki.getTiddler(A_SLOT)!.fields, title: DRAFT, "draft.of": A_SLOT, "draft.title": A_SLOT });
     await r.hold(DAEMON, MEME, A_SLOT, B_SLOT, `${MEME}/child`, DRAFT);
+    r.changes.length = 0;
     const refused = await r.del({ title: MEME });
     expect(refused).toMatchObject({ decision: "refused", refusal: "tiddler-delete-in-a-family" });
     expect(refused["why"]).toMatch(/lares delete title="lar:\/\/\/t\/x" family=true/);
@@ -106,6 +107,7 @@ describe.skipIf(wikiSkip)(`a delete through the wiki${skipNote}`, () => {
   test("a family reveal lifts the members this hand holds and names the canon it keeps", async () => {
     await r.family("a");
     await r.hold(CANON, MEME, A_SLOT);
+    await r.composite.storeForBag(DAEMON)!.remove(A_SLOT, r.ORIGIN);
     await r.seat(DAEMON, { ...r.fields(MEME)!, "$origin-bag": undefined, status: "mine" });
     expect(await r.del({ title: MEME, family: true, mode: "reveal" })).toMatchObject({ retracted: [MEME], tombstoned: [], consequence: { leaves: expect.arrayContaining([{ title: A_SLOT, why: `reveal-keeps:${CANON}` }]) } });
     expect([r.stands(MEME), r.fields(MEME)!["status"], r.stands(A_SLOT)]).toEqual([true, undefined, true]);
@@ -168,7 +170,7 @@ describe("a delete from one bag's own store", () => {
   });
 
   test.skipIf(wikiSkip)("over canon, a mark keeps the lower words hidden: each member canon holds is set aside, any other leaves whole", async () => {
-    r = await rig();
+    r = await rig({ shore: true });
     await r.family("a", "b");
     await r.hold(CANON, MEME, A_SLOT);
     await r.hold(DAEMON, MEME, A_SLOT, B_SLOT);
@@ -177,7 +179,7 @@ describe("a delete from one bag's own store", () => {
   });
 
   test.skipIf(wikiSkip)("takes the wiki's law with a reason named: a root asks `family`, a slot leaves by the cut, a mode refuses", async () => {
-    r = await rig();
+    r = await rig({ shore: true });
     const BAG = { bag: "daemon", because: "custody" };
     await r.put({ ...BAG, title: MEME, text: memeText(["a", "b"]) });
     for (const because of [undefined, "whim"]) await expect(r.del({ bag: "daemon", because, title: MEME, family: true })).rejects.toMatchObject({ reason: "bag-delete-unreasoned" });

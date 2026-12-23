@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
 import { refusedWordsAlertTitle, standRefusedWords } from "../src/refused-words.js";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { emptyLarDoc } from "@lararium/mesh/base-doc";
@@ -82,8 +83,18 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     const other = await glass("skinny", { title: "Page", text: "base" });
     other.wiki.wiki.addTiddler(new other.wiki.$tw.Tiddler({ ...other.wiki.wiki.getTiddler("Page")!.fields, title: "Draft of 'Page'", "draft.of": "Page", "draft.title": "Page" }));
     other.wiki.wiki.getTiddlerText("Draft of 'Page'");
+    // Until then TiddlyWiki's own editor choice picks a note over the box, so nobody types over words they cannot see.
+    for (const name of ["editor-waits", "editor-waits-filter"]) {
+      const [head, ...rest] = readFileSync(new URL(`../tiddlers-lararium/${name}.tid`, import.meta.url), "utf8").split("\n\n");
+      other.wiki.wiki.addTiddler(new other.wiki.$tw.Tiddler({ ...other.wiki.$tw.utils.parseFields(head!), text: rest.join("\n\n").trim() }));
+    }
+    const editor = (): string => other.wiki.wiki.renderText("text/html", "text/vnd.tiddlywiki", "<$transclude $tiddler='$:/core/ui/EditTemplate/body'/>", { variables: { currentTiddler: "Draft of 'Page'" } });
+    expect(editor()).toContain("has not arrived yet");
+    expect(editor()).not.toContain("<textarea");
     await other.settle();
     expect(other.wiki.wiki.getTiddler("Draft of 'Page'")?.fields.text).toBe("base");
+    expect(editor()).not.toContain("has not arrived yet");
+    expect(editor()).toContain("<textarea");
     expect((await other.rig.composite.get("Draft of 'Page'"))?.tiddler).not.toHaveProperty("_is_skinny");
   });
 

@@ -119,7 +119,7 @@ import { GLOBAL_IMPORT } from "./rendered-tiddler.js";
 import { refuseRenderedWrite, renderedWriteFault, RENDERED_DERIVES_REASON } from "@lararium/mesh/rendered-derives";
 import { requireKahuReach, type KahuReachSource } from "@lararium/mesh/kahu-canon-reach";
 import { wikiBagUri, wikiSlotKindOf, DAEMON_WIKI_SLUG } from "@lararium/mesh/wiki-recipe";
-import { toLarTiddlerRecord, type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
+import { type ChangeOrigin, type LarTiddlerRecord, type LarTiddlerStore } from "@lararium/mesh/tiddler-store";
 import { CARRIER_TYPE } from "@lararium/mesh/carrier-type";
 import { fieldStringsOf } from "@lararium/mesh/carrier-form";
 import { parseTitleList, stringifyList } from "@lararium/mesh/field-form";
@@ -148,7 +148,7 @@ import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddres
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
-import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
+import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiLandsWhole, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
 import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "./draft-book.js";
 import { kindIndex, kindOf } from "./memory-kinds.js";
 import { FACE_PROFILE, stageRead } from "./memory-profile.js";
@@ -3117,11 +3117,10 @@ function relinkImpossibles(wiki: EngineWiki, tw: unknown, from: string, to: stri
  * itself) lands once, under its new title, with its relinked fields.
  *
  * THE RENAME LANDS AS ONE CHANGE. The door works the whole move out first (`RenamePlan`: each record that lands, each title that
- * leaves) and writes none of it; a dry run answers that plan, and a live one hands it to the working layer's store as one change
- * (`writeFamily`). A stop before the change leaves the wiki as it stood, a stop after it leaves the rename whole, and the shore lands the
- * change in the wiki as one grain. The store's last check works the plan out again in the same synchronous stretch as the change: a
- * record any hand moved meanwhile sends the round back to read again, bounded, and a title whose hand still waits on its
- * save lets that hand leave first.
+ * leaves) and writes none of it; a dry run answers that plan, and a live one enters the wiki in the same synchronous stretch, whole
+ * (`wikiLandsWhole`). The shore writes it to the working layer as one change at the heads the plan read, so another vessel reads all of
+ * the rename or none, and an edit that landed there meanwhile merges beside it. A title whose hand still waits on its save lets that
+ * hand leave first.
  *
  * THE SAME ASK SENT AGAIN LANDS NOTHING TWICE: an old title that already forwards to the new one answers `renamed` with `already`. A rename
  * another face left carries its votum's id as the change's own message (`leaveMark`), so a replay meets that mark and answers the same.
@@ -3142,7 +3141,6 @@ interface RenamePlan {
   readonly answers: Record<string, unknown>;
 }
 /** A record moved between the plan and its landing: the round reads again. */
-class RenameMoved extends Error {}
 export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts: TiddlerVerbOptions): VerbReactor => {
   return async (args, ctx) => {
     const anchor = anchorOf(opts, args, "tiddler-rename", true);
@@ -3353,30 +3351,7 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
       const touched = [...puts.map((put) => put.title), ...leaves];
       const waiting = touched.filter((name) => wikiHoldsHand(opts.tw5, name));
       if (waiting.length > 0) { await wikiHandsLeave(opts.tw5, waiting); continue; }
-      const at = opts.composite.layerIndexOf(anchor.bag);
-      const tombstones: string[] = [];
-      for (const name of leaves) {
-        if (opts.composite.unknownBeneath(anchor.bag) || (await opts.composite.resolveAll(name)).some((held) => opts.composite.layerIndexOf(held.bagId) < at)) tombstones.push(name);
-      }
-      const retracts = leaves.filter((name) => !tombstones.includes(name));
-      const before = new Map(wikiCollectsAct(opts.tw5, act) ? touched.map((name) => { const held = standingAt(name); return [name, held === null ? null : hashOf(held)] as const; }) : []);
-      // The relinkers stamp `modified` with the moment they ran, so two readings of one standing wiki compare without it.
-      const digest = (read: RenamePlan): string => JSON.stringify([read.puts, read.leaves], (key, value: unknown) => (key === "modified" ? undefined : value));
-      const worked = digest(planned);
-      const guard = (): void => {
-        const again = plan();
-        if (again === null || "refusal" in again || digest(again) !== worked || touched.some((name) => wikiHoldsHand(opts.tw5, name))) throw new RenameMoved();
-      };
-      const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
-      try {
-        if (store?.guardsFamily !== true) guard();
-        await opts.composite.writeFamily(puts.map((put) => toLarTiddlerRecord({ ...put.fields, title: put.title })), tombstones, origin,
-          { bag: anchor.bag, guard, ...(retracts.length > 0 ? { retracts } : {}), ...(mark !== undefined ? { message: mark } : {}) });
-      } catch (fault) { if (fault instanceof RenameMoved) continue; throw fault; }
-      for (const [name, hashBefore] of before) {
-        const landed = fieldsAt.get(name);
-        wikiStampsReceipt(opts.tw5, { kind: landed === undefined ? "delete" : "save", title: name, face, before: hashBefore, after: landed === undefined ? null : hashOf(landed), bag: anchor.bag, act });
-      }
+      await wikiLandsWhole(opts.tw5, { act, face, bag: anchor.bag, puts: puts.map((put) => ({ ...put.fields, title: put.title })), leaves, base: store?.headsNow?.() ?? undefined, message: mark });
       // THE NEXT READ SEES IT: the answer leaves once the shore landed the change in the wiki.
       await wikiLandsWaves(opts.tw5);
       return { ...renamed, ...(planned.root ? { moved: Object.fromEntries(members.map((member) => [target(member), hashOf(fieldsAt.get(target(member))!)])) } : {}), ...answers };
@@ -3653,10 +3628,8 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       return removed;
     }
 
-    // A NAMED MODE OR A FAMILY ACT chooses per layer: each layer takes its members as ONE change (tombstones and retracts
-    // together), and the shore lands that change in the wiki as one grain. A record no layer holds leaves through the live
-    // wiki, as a hand's delete.
-    const origin: ChangeOrigin = { kind: "lares-verb", requestId: ctx.invocation.requestId, ...wornOrigin(ctx.worn) };
+    // A NAMED MODE OR A FAMILY ACT chooses per layer: each layer's members leave the wiki in one turn, and the shore lands them as ONE
+    // change (tombstones and retracts together). A record no layer holds leaves through the live wiki, as a hand's delete.
     const perBag = new Map<string, { tombstones: string[]; retracts: string[] }>();
     const byHand: string[] = [];
     for (const entry of read.acts) {
@@ -3667,12 +3640,7 @@ export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts:
       perBag.set(entry.bag, group);
     }
     for (const [landing, group] of perBag) {
-      // A LAYER'S ONE CHANGE PASSES BY THE SHORE (landing 13): where an act asked for its receipts, each member it removed joins
-      // them; any other delete digests nothing.
-      const collecting = wikiCollectsAct(opts.tw5, actOf(ctx));
-      const before = collecting ? new Map([...group.tombstones, ...group.retracts].map((member) => { const t = wiki.getTiddler(member); return [member, t ? hashOf(readRecord(t).fields) : null] as const; })) : null;
-      await opts.composite.writeFamily([], group.tombstones, origin, { bag: landing as never, ...(group.retracts.length > 0 ? { retracts: group.retracts } : {}) });
-      if (before) for (const [member, hashBefore] of before) wikiStampsReceipt(opts.tw5, { kind: "delete", title: member, face: wornOrigin(ctx.worn).face, before: hashBefore, after: null, bag: landing, act: actOf(ctx) });
+      await wikiLandsWhole(opts.tw5, { act: actOf(ctx), face: wornOrigin(ctx.worn).face, bag: landing, puts: [], leaves: [...group.tombstones, ...group.retracts], retracts: group.retracts });
     }
     for (const member of byHand) { wikiWearsNext(opts.tw5, member, wornOrigin(ctx.worn).face, actOf(ctx)); wiki.deleteTiddler(member); }
     return removed;

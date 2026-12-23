@@ -1,0 +1,7 @@
+title: lar:///ha.ka.ba/lararium/templates/editor/waits/filter
+tags: $:/tags/EditTemplateBodyFilter
+list-before: $:/config/EditTemplateBodyFilters/canonical-uri
+description: A draft whose text waits elsewhere shows a note where the box would stand
+type: text/vnd.tiddlywiki
+
+[has[_is_skinny]!has[text]!has[_canonical_uri]then[lar:///ha.ka.ba/lararium/templates/editor/waits]]
