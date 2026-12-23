@@ -1,6 +1,7 @@
 import { glassPortOpen, makeBootHandoff } from "@lararium/tw5/glass";
 import type { GlassBootInputs, GlassBootNames, GlassDoor, GlassTransport } from "@lararium/tw5/glass";
 import { sha256HexBytesSync } from "@lararium/mesh/crypto";
+import type { PortGoneReason } from "@lararium/mesh/record-port";
 import type { ReturnTypeOfPagePort } from "./transport-type.js";
 import { bootGlass } from "./boot.js";
 
@@ -19,7 +20,7 @@ export type MirrorEvent =
   | { type: "floor"; why: string };
 /** A state a caller can show while the mirror lights; no timer ends or raises one. */
 export type MirrorState = { kind: "waiting"; for: "handoff" } | { kind: "evidence-unavailable"; why: string }
-  | { kind: "write-refused"; title: string; reason: string };
+  | { kind: "write-refused"; title: string; reason: string } | { kind: "reopened"; why: string };
 /** How the boot ended: full stands, skinny held or stepped to, or the none floor. */
 export type MirrorSettled = { width: "full" | "skinny" | "none"; why?: string };
 /** Both per-tab records ride the vessel's own storage prefix (`lares:`), so the reset's clearing reaches them (`reset-core.ts`). */
@@ -35,7 +36,10 @@ const capacity = (error: unknown): boolean => error instanceof Error &&
   (CAPACITY.includes(error.name) || CAPACITY.some(name => error.message.endsWith(`:${name}`)));
 const reasonOf = (error: unknown): string => error instanceof Error ? error.message : String(error);
 const tabStorage = (): Evidence | null => { try { return window.sessionStorage; } catch { return null; } };
-type Fault = { why: string; capacity: boolean };
+type Fault = { why: string; capacity: boolean; again?: true };
+/** The reasons that name a wiki which stands again, or wakes, for a fresh open. Every other reason ends the mirror and says why. */
+const REOPENS: readonly PortGoneReason[] = ["island-remounted", "island-reloading", "island-cooled"];
+const reopens = (why: string): boolean => (REOPENS as readonly string[]).includes(why);
 
 /**
  * Light the mirror, one real step at a time. Each step completes or names its floor, and no step reads a clock:
@@ -47,7 +51,8 @@ type Fault = { why: string; capacity: boolean };
  * The page reads no store of its own. The mirror opens FULL, the width a full-capability browser carries. A tab whose earlier full
  * boot left an evidence record opens skinny and says why. A caught capacity error takes the ONE step down to skinny (before the
  * engine stands: a fresh handoff at skinny; after: a fresh open on the same engine); a second one tears the mirror down to the
- * floor, and `port:gone` closes it. Nothing steps back up within the boot.
+ * floor. A `port:gone` whose reason names a wiki that stands again (`REOPENS`) opens a fresh port on the same engine at the same
+ * width, and the unanswered writes go with it; any other reason closes the mirror. Nothing steps back up within the boot.
  */
 export async function standMirror(options: {
   host: HTMLElement; port: ReturnTypeOfPagePort; inputs: GlassBootNames; wikiUri: string; actor: string;
@@ -112,9 +117,16 @@ export async function standMirror(options: {
     mirror!.reopen({ transport: transportFor(generation), portId: crypto.randomUUID(), width: "skinny" });
     emit({ type: "stepped", width: "skinny", why });
   };
+  /** The island left and its wiki stands again: a fresh open on the same engine, carrying every write the old island never answered. */
+  const reopenHere = (why: string): void => {
+    generation += 1;
+    mirror!.reopen({ transport: transportFor(generation), portId: crypto.randomUUID(), width });
+    options.onState?.({ kind: "reopened", why });
+  };
   const fault = (why: string, kind: "capacity" | "gone"): void => {
-    if (!stood) { bootFault ??= { why, capacity: kind === "capacity" }; bootWake?.(); return; }
-    if (kind === "gone") end({ type: "gone", why }); else stepDown(why);
+    const again = kind === "gone" && reopens(why);
+    if (!stood) { bootFault ??= { why, capacity: kind === "capacity", ...(again ? { again } : {}) }; bootWake?.(); return; }
+    if (again) reopenHere(why); else if (kind === "gone") end({ type: "gone", why }); else stepDown(why);
   };
   const transportFor = (mine: number): GlassTransport => {
     let own: string | null = null;     // the port this generation opened: another port's messages are not its own
@@ -130,8 +142,9 @@ export async function standMirror(options: {
         if (mine !== generation || ended || !message.type.startsWith("port:")) return;
         if (gone || (own !== null && (message as { portId?: unknown }).portId !== own)) return;
         if (message.type === "port:gone") {
-          gone = true;
-          fault(String((message as { reason?: unknown }).reason ?? "port-gone"), "gone");
+          const why = String((message as { reason?: unknown }).reason ?? "port-gone");
+          gone = !reopens(why);
+          fault(why, "gone");
           return;
         }
         try { listener(message as unknown as Parameters<typeof listener>[0]); }
@@ -184,12 +197,18 @@ export async function standMirror(options: {
 
   // The record stands from the moment a full boot begins until full has painted: a boot that dies between leaves it behind.
   if (!held) remember(store => store.setItem(evidenceKey, crypto.randomUUID()));
-  let failure = await bootOnce(width);
+  // A wiki that moved under the boot stands again: the whole handoff runs once more, on a fresh port.
+  const bootAt = async (at: "full" | "skinny"): Promise<Fault | null> => {
+    let failure = await bootOnce(at);
+    while (failure?.again) failure = await bootOnce(at);
+    return failure;
+  };
+  let failure = await bootAt(width);
   if (failure?.capacity && width === "full" && !gone) {
     // THE ONE STEP, before any engine stood: a fresh handoff at skinny.
     stepped = true; stepReason = failure.why; width = "skinny";
     emit({ type: "stepped", width: "skinny", why: failure.why });
-    failure = await bootOnce("skinny");
+    failure = await bootAt("skinny");
   }
   if (failure) return floor(failure.why);
   try {

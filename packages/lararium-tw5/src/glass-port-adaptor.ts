@@ -24,12 +24,17 @@ export interface GlassPortOptions {
   fields?: string[];
   localFilter?: string[];
   mintTx: () => string;
-  /** Writes a closed predecessor left unsettled; they resend under their own txId, which the island's per-actor ledger applies once. */
+  /**
+   * Writes a closed predecessor left unsettled. They wait for this port's first whole snapshot: one the snapshot already shows
+   * landed before its receipt was lost (a new island keeps no ledger of it), so it settles; every other resends under its own txId.
+   */
   adopt?: ReadonlyArray<PendingWrite>;
   /** Landed images a closed predecessor tagged whose wiki change has not fired yet; the successor must not read them as local edits. */
   inheritTags?: ReadonlyMap<string, readonly string[]>;
   /** Titles whose later edits waited behind a write the predecessor sent; the successor sends them once that write answers. */
   inheritDeferred?: readonly string[];
+  /** Titles a closed predecessor held landed: the first whole snapshot clears each one it no longer carries. */
+  inheritLanded?: readonly string[];
   /**
    * The port already stands open and its first whole snapshot already landed: the mirror's boot read it (`glass-handoff.ts`).
    * `preloaded` names the records the engine booted with, which this adaptor holds as landed and never lands again; `held` names
@@ -55,7 +60,13 @@ export function glassLocalTitle(title: string, localFilter: readonly string[] = 
   return title === "$:/StoryList" || title === "$:/HistoryList" ||
     LOCAL.some(prefix => title === prefix || title.startsWith(`${prefix}/`)) || localFilter.some(prefix => title.startsWith(prefix));
 }
-export interface PendingWrite { txId: string; title: string; record: PortWireRecord }
+export interface PendingWrite { txId: string; title: string; record: PortWireRecord; before?: PortWireRecord | null }
+/** Whether a snapshot's record already carries a write whole: each field it wrote, and none it took away. A field the port's width omits proves nothing. */
+function shows(record: PortWireRecord | undefined, write: PortWireRecord, before: PortWireRecord | null): boolean {
+  if (write.deleted || !record || record.deleted) return Boolean(write.deleted) && (!record || Boolean(record.deleted));
+  return !record.omitted?.length && Object.entries(write.fields).every(([key, value]) => record.fields[key] === value) &&
+    Object.keys(before?.fields ?? {}).every(key => key === "title" || Object.hasOwn(write.fields, key) || !Object.hasOwn(record.fields, key));
+}
 
 type Change = { title: string; fields: Record<string, string>; deleted?: true };
 type Pending = { before: PortWireRecord | null; title: string; optimistic: string; generation: number;
@@ -102,6 +113,10 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const omitted = new Map<string, string[]>();
   const tagged = new Map<string, string[]>([...(opts.inheritTags ?? [])].map(([title, images]) => [title, [...images]]));
   const pending = new Map<string, Pending>();
+  /** Adopted writes that wait for the first whole snapshot, each with what its title held before it. */
+  const adopted = new Map<string, PortWireRecord | null>();
+  const place = (txId: string, record: PortWireRecord): void => { transport.send({ type: "port:write", portId, txId,
+    records: [{ title: record.title, fields: record.fields, ...(record.deleted ? { tombstone: true } : {}) }] }); };
   const settled = new Set<string>();
   const loading = new Map<string, { title: string; generation: number; resolve: (text: string | undefined) => void }>();
   /** THE ONE CALL ON THE PORT (comms-ux 12): each `call` ask in flight, answered by its askId; the island's record-port handler runs it. */
@@ -110,7 +125,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const peerGenerations = new Map<string, number>();
   const tombstones = new Map<string, number>();
   const snapshots = new Map<string, { n: number; chunks: Map<number, PortWireRecord[]> }>();
-  const resetTitles = new Set<string>();
+  const resetTitles = new Set<string>(opts.inheritLanded ?? []);
   const repost = new Set<string>();
   const deferred = new Set<string>(opts.inheritDeferred ?? []);
   const landedListeners = new Set<(change: Change) => void>();
@@ -239,11 +254,18 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
         snapshots.delete(msg.snapshotId);
         const records = Array.from({ length: snapshot.n }, (_, i) => snapshot.chunks.get(i + 1) ?? []).flat();
         const titles = new Set(records.map(record => record.title));
+        const shown: string[] = [];
         for (const title of new Set([...landed.keys(), ...resetTitles])) if (!local(title) && !titles.has(title) && !optimistic(title))
           land({ title, fields: {}, deleted: true });
         resetTitles.clear();
+        for (const [txId, before] of [...adopted]) {
+          const tx = pending.get(txId);
+          if (tx && shows(records.find(record => record.title === tx.title), tx.record, before)) { pending.delete(txId); shown.push(tx.title); }
+          else if (tx) place(txId, tx.record);
+        }
+        adopted.clear();
         for (const record of records) {
-          if (optimistic(record.title) || repost.has(record.title)) landed.set(record.title, record);
+          if (optimistic(record.title) || repost.has(record.title) || deferred.has(record.title)) landed.set(record.title, record);
           else land(record);
         }
         for (const title of repost) {
@@ -257,6 +279,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
             records: [{ title, fields: fields ?? {}, ...(fields ? {} : { tombstone: true }) }] });
         }
         repost.clear();
+        for (const title of shown) flushDeferred(title);
       }
     } else if (msg.type === "port:changes") {
       for (const entry of msg.entries) {
@@ -288,7 +311,7 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
     } else if (msg.type === "port:reset") {
       for (const title of landed.keys()) resetTitles.add(title);
       for (const [txId, tx] of pending) { repost.add(tx.title); settled.add(txId); }
-      pending.clear(); ownTxs.clear(); heldPeer.clear(); echoSeq.clear();
+      pending.clear(); adopted.clear(); ownTxs.clear(); heldPeer.clear(); echoSeq.clear();
       landed.clear(); omitted.clear(); tagged.clear(); snapshots.clear(); tombstones.clear();
       transport.send(glassPortOpen(opts));
     } else if (msg.type === "port:written") {
@@ -368,13 +391,13 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   const unsubscribe = transport.onMessage(onMessage);
   if (!opts.opened) transport.send(glassPortOpen(opts));
   transport.send({ type: "port:presence", portId, actorKey: opts.actor, beat: 0 });
+  // The road hands messages over from its first listener on, so an adopted write stands before the snapshot that answers it.
   for (const write of opts.adopt ?? []) {
     const fields = ownFields(wiki, write.title);
     pending.set(write.txId, { title: write.title, before: null, optimistic: imageOf(fields), generation: generations.get(write.title) ?? 0,
       peerGeneration: 0, record: write.record });
     rememberOwn(write.title, write.txId);
-    transport.send({ type: "port:write", portId, txId: write.txId,
-      records: [{ title: write.title, fields: write.record.fields, ...(write.record.deleted ? { tombstone: true } : {}) }] });
+    adopted.set(write.txId, write.before ?? null);
   }
   const loadBody = (title: string): Promise<string | undefined> => {
     if (!omitted.get(title)?.includes("text")) return Promise.resolve(ownFields(wiki, title)?.text);
@@ -393,17 +416,17 @@ export function makeGlassPortAdaptor(opts: GlassPortOptions) {
   };
   return {
     call,
+    /** The records the island landed here and still holds, by title. */
+    landedTitles(): string[] { return [...landed].filter(([, record]) => record !== null).map(([title]) => title); },
     deferredTitles(): string[] { return [...deferred]; },
     /** No write stands in flight and no edit waits behind one: the port holds nothing the island has yet to answer. */
     /** How many local writes this port has sent: it only grows, so a test can wait for an edit's write to go out before it waits for quiet. */
     writesSent(): number { return writesSent; },
     quiescent(): boolean { return pending.size === 0 && deferred.size === 0; },
     tagImages(): ReadonlyMap<string, readonly string[]> { return new Map(tagged); },
-    pendingWrites(): PendingWrite[] { return [...pending].map(([txId, tx]) => ({ txId, title: tx.title, record: tx.record })); },
+    pendingWrites(): PendingWrite[] { return [...pending].map(([txId, tx]) => ({ txId, title: tx.title, record: tx.record, before: tx.before })); },
     resendPending() {
-      for (const [txId, tx] of pending) transport.send({ type: "port:write", portId, txId,
-        records: [{ title: tx.title, fields: tx.record.fields,
-          ...(tx.record.deleted ? { tombstone: true } : {}) }] });
+      for (const [txId, tx] of pending) if (!adopted.has(txId)) place(txId, tx.record);
     },
     onLanded(listener: (change: Change) => void) { landedListeners.add(listener); return () => landedListeners.delete(listener); },
     onPeerEdit(listener: (change: Change) => void) { peerListeners.add(listener); return () => peerListeners.delete(listener); },
