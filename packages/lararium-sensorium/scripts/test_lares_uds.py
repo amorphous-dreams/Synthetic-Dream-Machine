@@ -19,6 +19,7 @@ def _vessel(path: str, answer, lines_owed: int) -> "tuple[list, threading.Event]
     sets to let a held answer go, so a call holds on the vessel's own word, never on a clock."""
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     srv.bind(path)
+    open(path[: -len(".sock")] + ".standing", "w").close()  # a vessel that serves publishes its standing
     srv.listen(4)
     lines: list = []
     release = threading.Event()
@@ -122,3 +123,14 @@ def test_withdraw_closes_a_held_socket_so_its_blocked_read_returns(monkeypatch, 
     release.set()  # the single-threaded stand-in serves the receipt read once the held line lets go
     t.join()
     assert result["refusal"] == "outcome-unknown"
+
+
+def test_a_house_that_wakes_reads_unreachable_and_no_line_leaves(monkeypatch, tmp_path):
+    """The vessel binds its socket before it serves; no standing beside it means a sent line would hang."""
+    path = os.path.join(str(tmp_path), "daemon.sock")
+    lines, _ = _vessel(path, lambda n, line, release: None, 1)
+    os.remove(os.path.join(str(tmp_path), "daemon.standing"))
+    monkeypatch.setattr(uds, "socket_path", lambda: path)
+    with pytest.raises(uds.LaresDaemonUnreachable, match="lares daemon not answering at .*the house wakes"):
+        uds.call("ping", {}, requested_by="0x00")
+    assert lines == []

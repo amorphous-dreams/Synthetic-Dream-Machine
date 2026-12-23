@@ -231,6 +231,18 @@ def _seat_mark() -> dict:
     return {"seat": SEAT_KIND} if SEAT_KIND else {}
 
 
+def _open_door() -> str:
+    """The rendezvous of a vessel that takes calls, or LaresDaemonUnreachable. The vessel binds its socket before its store
+    opens and publishes its standing as the door starts to serve: a socket with none beside it wakes, and a line sent there
+    would hang until the door serves. A fall during boot closes the socket: the step-in reading names what the fall left."""
+    path = socket_path()
+    if not os.path.exists(path):
+        raise LaresDaemonUnreachable(_stepped_in(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`"))
+    if not os.path.exists(path[: -len(".sock")] + ".standing"):
+        raise LaresDaemonUnreachable(f"lares daemon not answering at {path}: the house wakes and takes no call yet; ask again in about two minutes")
+    return path
+
+
 def _send_once(path: str, line: str) -> "dict | None":
     """One send of a keyed line, held until its answer. None where the line left and the socket went with no answer;
     LaresDaemonUnreachable where nothing left."""
@@ -265,10 +277,7 @@ def call(verb: str, args: "dict | None" = None, *, requested_by: "str | None" = 
     ran the verb and it failed, or (`outcome-unknown`) when a sent line met no answer. NEITHER falls back to opening a store: a fallback would put a second
     writer on the palace — the one thing this wire stands to prevent.
     """
-    path = socket_path()
-    if not os.path.exists(path):
-        # A fall during boot closes the socket: the step-in reading names what the fall left, where it left anything.
-        raise LaresDaemonUnreachable(_stepped_in(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`"))
+    path = _open_door()
 
     # ONE KEY NAMES ONE INVOCATION, SENT ONCE (yin-collapse): the id mints once per tool call. A socket that goes after the line
     # left reads the receipt under that id ONCE, which dispatches nothing: a landed outcome answers, anything else stays unknown.
@@ -332,9 +341,7 @@ def custody_frame(frame: dict) -> dict:
 
     Raises LaresDaemonUnreachable when no vessel holds the socket or it closes with no answer. A refusal comes back as the
     answer itself (`status: "error"` with its `refusal`), for the caller to name."""
-    path = socket_path()
-    if not os.path.exists(path):
-        raise LaresDaemonUnreachable(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`")
+    path = _open_door()
     s = _socket()
     try:
         try:
@@ -356,9 +363,7 @@ def resolve_face(face: "int | None" = None) -> int:
     Named none, the vessel answers the one face standing open, else the face the operator WEARS (the mounted face,
     `lares wear N`), never a refusal for several open. Named one, the vessel answers it only while it
     stands open, else refuses `face-not-open` by name (LaresVerbError)."""
-    path = socket_path()
-    if not os.path.exists(path):
-        raise LaresDaemonUnreachable(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`")
+    path = _open_door()
     s = _socket()
     try:
         try:
@@ -388,9 +393,7 @@ def session_act(act: str, args: "dict | None" = None, *, face: "int | None" = No
     vessel refuses it every act a person's hand alone runs. A session refusal, an act the vessel could not run and a
     entry's own refusal (`{refused}`) each raise LaresVerbError by name. Never a store: no daemon, no answer.
     """
-    path = socket_path()
-    if not os.path.exists(path):
-        raise LaresDaemonUnreachable(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`")
+    path = _open_door()
     # EACH SESSION WEARS ONE FACE INSIDE THE LIT SET: named none, the vessel answers the face it resolves; named one, it
     # answers that face only while it stands open (`face-not-open`). The vessel's own wall judges the lit set at the session's
     # opening and refuses a face outside it `face-dark`, naming the set.
@@ -457,9 +460,7 @@ def session_call(verb: str, args: "dict | None" = None, *, face: "int | None" = 
     opens under `hand`, the call holds on it until the vessel answers, the session closes. Closing the socket mid-call
     (`withdraw`) withdraws a held ask. A refusal raises by name, as `call` raises.
     """
-    path = socket_path()
-    if not os.path.exists(path):
-        raise LaresDaemonUnreachable(f"no lares daemon at {path} — start one with `lares vessel stand foreground=true`")
+    path = _open_door()
     face = resolve_face(face)
     s = _socket()
     try:
