@@ -24,7 +24,7 @@ uri-path        = "ha.ka.ba/lararium/tw5/modules/tw5-modules"
 
 An empty body defines an empty library, which the gate treats as a no-op. The `tw5-module-name` field carries the library name TW5 registers it under.
 
-The sigil declarations and render templates that make up the wikitext surface travel a different road: `scripts/build-plugin-tiddler.ts` folds `packages/lararium-tw5/tiddlers/*.tid` into `src/plugin-tiddler.generated.ts`, and the plugin ships them as shadow tiddlers. No gate stands in that path — a shadow tiddler carries no executable body.
+The sigil declarations and render templates that make up the wikitext surface travel a different road: `scripts/build-plugin-tiddler.ts` folds `packages/lararium-tw5/tiddlers/*.tid` into `plugins/lares-memetic-wikitext.json`, and the plugin ships them as shadow tiddlers. No gate stands in that path — a shadow tiddler carries no executable body.
 
 <<~ pranala slot=`#source` from=`?` to=`packages/lararium-tw5/src/tw5-module-gate.ts` family=`code` role=`has`>>
 <<~ pranala slot=`#source-plugin` from=`?` to=`packages/lararium-tw5/scripts/build-plugin-tiddler.ts` family=`code` role=`has`>>
@@ -38,6 +38,6 @@ The sigil declarations and render templates that make up the wikitext surface tr
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;lqe-5RyMqoiScXL6xKpBYAHi5QSJYDvfH3NhqN3SSLI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;I8EkzxG1vmrHzG6ke2phDP1_VL5Au9r-zr1Xnzu4aLE`>>
 
 <<^ code=`&#x0004;` to=`?`>>

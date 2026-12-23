@@ -10,7 +10,6 @@ export const GENERATED: readonly RegExp[] = Object.freeze([
   /^packages\/lararium-tw5\/plugins\/lares-memetic-wikitext\.json$/,
   /^packages\/lararium-tw5\/plugins\/standalone\/[^/]+\.attestation\.json$/,
   /^packages\/lararium-tw5\/plugins\/standalone\/[^/]+\.tid$/,
-  /^packages\/lararium-tw5\/src\/plugin-tiddler\.generated\.ts$/,
   /^bags\/lararium\/ha\.ka\.ba\/lararium\/mesh\/.*\.mem$/,
   /^\.forge-owner$/, // the forge's own bench mark (tools/forge-launch.mjs markOwned): its pid record, never work
 ]);

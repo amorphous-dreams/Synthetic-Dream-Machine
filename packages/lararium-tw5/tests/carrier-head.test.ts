@@ -237,10 +237,10 @@ describe("no module re-spells a control code — the parity walk", () => {
   test("★ EVERY module writes its marks from the frame package's declaration ★", () => {
     const srcRoot = fileURLToPath(new URL("../src", import.meta.url));
     const frameRoot = fileURLToPath(new URL("../../lararium-memetic-frame/src", import.meta.url));
-    // `marks.ts` IS the declaration. The plugin tiddler and the grammar table are BUILD PRODUCTS — the
-    // table generates from the `sigil-frame-*` tiddlers, and `frame-literals-agree.test.ts` witnesses
+    // `marks.ts` IS the declaration. The grammar table counts as a BUILD PRODUCT: it
+    // generates from the `sigil-frame-*` tiddlers, and `frame-literals-agree.test.ts` witnesses
     // that its codes are the declaration's.
-    const exempt = new Set(["marks.ts", "plugin-tiddler.generated.ts", "grammar-table.generated.ts"]);
+    const exempt = new Set(["marks.ts", "grammar-table.generated.ts"]);
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
         const full = join(dir, e.name);
@@ -490,15 +490,13 @@ describe("a mark added to FRAME_MARKS reaches every scan — the probe walk", ()
   // hand-written entries carry ONE code each by the ruling that keeps it independent (scanner.ts).
   test("★ no module spells a MULTI-CODE alternation of frame entities ★", () => {
     const srcRoot = fileURLToPath(new URL("../src", import.meta.url));
-    // The frame package's `marks.ts` IS the declaration; the generated plugin tiddler is a build
-    // product. Every other module in this tree reads its code set from `frameAlt` — the set has no
-    // exemptions left.
-    const exempt = new Set(["plugin-tiddler.generated.ts"]);
+    // The frame package's `marks.ts` IS the declaration; every module in this tree
+    // reads its code set from `frameAlt`, with no exemption.
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
         const full = join(dir, e.name);
         if (e.isDirectory()) return walk(full);
-        return e.isFile() && e.name.endsWith(".ts") && !exempt.has(e.name) ? [full] : [];
+        return e.isFile() && e.name.endsWith(".ts") ? [full] : [];
       });
     // `&#x(` … `|` … `)` — two or more hex bodies listed by hand where the family should speak.
     const ALT = /&#x\(\??:?[0-9A-Fa-f]{4}\|[0-9A-Fa-f]{4}/;

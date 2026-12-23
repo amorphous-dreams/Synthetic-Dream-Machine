@@ -9,7 +9,7 @@
  *
  * This witness reads the checkout's own genesis (the seed the image offers, its floor and CAS) over a base floor that names ANOTHER
  * engine and an older house plugin, runs the boot's follow, and reads the module set of the house plugin in the offering the boot
- * then mounts against the module set of the plugin the checkout ships (`plugin-tiddler.generated`). RED before the cure: the
+ * then mounts against the module set of the plugin the checkout ships (`plugins/lares-lararium.json`). RED before the cure: the
  * follow refused and the mount stayed on the base's herm-eyes.
  */
 import { readFileSync } from "node:fs";
@@ -21,7 +21,7 @@ import { GENESIS_FLOOR_TIDDLER, floorManifestBytes, readFloorManifest, type Floo
 import { floorRequiredBlobIds, resolveFloorOffering, signFloorOffering } from "@lararium/mesh/floor-offering";
 import { floorCidToMount, followSeedFloor, type FloorPinPorts } from "@lararium/mesh/floor-pin";
 import { LARES_LARARIUM_PLUGIN_URI } from "@lararium/mesh/lar-uris";
-import { LARES_LARARIUM_PLUGIN } from "../../lararium-tw5/src/plugin-tiddler.generated.js";
+import LARES_LARARIUM_PLUGIN from "../../lararium-tw5/plugins/lares-lararium.json" with { type: "json" };
 import { GENESIS_SEED } from "./genesis-test-source.js";
 
 const GENESIS_DIR = join(GENESIS_SEED, "..");

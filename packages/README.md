@@ -21,7 +21,7 @@ Treat these as build artifacts unless the task explicitly targets generators,
 bundles, or release packaging:
 
 - `packages/*/dist*/`
-- `packages/lararium-tw5/src/plugin-tiddler.generated.ts`
+- `packages/lararium-tw5/plugins/` (the packed plugins)
 - `packages/lararium-tw5/tw5-core/`
 - repo-root `genesis/` (the baked seed and CAS; a controller re-bake moves it)
 
