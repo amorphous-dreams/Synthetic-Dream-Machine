@@ -8,7 +8,7 @@ type: text/vnd.tiddlywiki
 
 A lararium node keeps a place: its records rest in bags, the wikis compose those bags, and the page you read mirrors one wiki through a port onto its vessel.
 
-* [[The road the house walks toward stable founding|herm:lar:///ha.ka.ba/lares/docs/stable-founding-road]]
-* [[What the house names a Lararium, and how its parts hold together|herm:lar:///ha.ka.ba/lares/docs/lararium]]
+* [[The road the house walks toward stable founding|lar:///ha.ka.ba/lares/docs/stable-founding-road]]
+* [[What the house names a Lararium, and how its parts hold together|lar:///ha.ka.ba/lares/docs/lararium]]
 
 A wiki names its own landing by tagging a record `$:/tags/lares/Landing`; until it does, this page stands in. A wiki that authors its own `$:/DefaultTiddlers` keeps it.
