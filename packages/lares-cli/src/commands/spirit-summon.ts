@@ -123,6 +123,17 @@ export function askStanding(fields: Readonly<Record<string, string>>): { readonl
 }
 
 /**
+ * THE LAST STREAM'S END MARKS (lar:///ha.ka.ba/memory/rulings/streams-on-one-intent): a bearing outlasts its streams, so the ask or the
+ * wake that opens a new breath lifts what the last one's end laid. Left standing, `returned` reads a body in use as ended to the
+ * reaper, and a body that died as one that handed its words back. The keeper's `om` lifts neither: a quick body may have hummed first.
+ */
+export const END_MARKS = ["returned", "exit"] as const;
+const endMarksOn = (fields: Readonly<Record<string, string>>): { unset?: string[] } => {
+  const unset = END_MARKS.filter((key) => Object.hasOwn(fields, key));
+  return unset.length > 0 ? { unset } : {};
+};
+
+/**
  * Land one ask on its record and answer how it stands. A record that stands open or answered takes no second write (the forge
  * acts once per `asked` moment); one the forge refused, or whose body hummed, re-arms at a new moment, naming the refusal (`prior`).
  */
@@ -132,7 +143,7 @@ async function landAsk(door: Door, title: string, fields: (asked: string) => Rec
   if (stands.state === "open" || stands.state === "answered") return { live: live.fields, prior: null };
   const prior = stands.state === "refused" ? `${live.fields["refused"] ?? ""}: ${live.fields["why"] ?? ""}`.trim() : null;
   const next = fields(new Date().toISOString());
-  const receipt = await door("forge", "tiddler-put", { recipe: FORGE_RECIPE, title, ...(live.hash !== null ? { base: live.hash } : {}), fields: next });
+  const receipt = await door("forge", "tiddler-put", { recipe: FORGE_RECIPE, title, ...(live.hash !== null ? { base: live.hash } : {}), fields: next, ...endMarksOn(live.fields) });
   const decision = String(receipt["decision"] ?? "");
   if (decision !== "put" && decision !== "noop") throw new SpiritRefusal("forge-ask-unlanded", `forge-ask-unlanded: the forge wiki answered ${decision || "nothing"} for ${title}; nothing asked. Read it, then run the same line again: \`lares get title=${shq(wikiTitle(FORGE_RECIPE, title))}\``, 4);
   return { live: { ...live.fields, ...next }, prior };
@@ -329,8 +340,8 @@ async function twinBurns(ctx: Pick<SummonCtx, "door" | "soft">, at: StreamRef & 
 }
 
 /** A base-checked field patch on a stream in the recipe it rests in; a conflict re-reads, a count of rounds, never a wait. A breath answer burns the refusal's residue in the same put. */
-async function streamNotes(ctx: Pick<SummonCtx, "door">, label: string, uri: string, fields: Record<string, string>, recipe: string = FORGE_RECIPE, initial?: Awaited<ReturnType<typeof fieldsAt>>): Promise<void> {
-  const unset = residueUnset(fields);
+async function streamNotes(ctx: Pick<SummonCtx, "door">, label: string, uri: string, fields: Record<string, string>, recipe: string = FORGE_RECIPE, initial?: Awaited<ReturnType<typeof fieldsAt>>, lifts: readonly string[] = []): Promise<void> {
+  const unset = [...residueUnset(fields), ...lifts];
   for (let round = 0; round < 8; round++) {
     const live = round === 0 && initial !== undefined ? initial : await fieldsAt(ctx, label, uri, recipe);
     const receipt = await ctx.door(label, "tiddler-put", { recipe, title: uri, ...(live.hash !== null ? { base: live.hash } : {}), fields, ...(unset.length > 0 ? { unset } : {}) });
@@ -614,9 +625,10 @@ async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe:
     const laid = wiresField(wiresOf(stream.title, stream.shrine, streamWordsOf(tiddlersOf(page)).map((w) => w.title)));
     const live = initial ?? await fieldsAt(ctx, "om", stream.title, recipe);
     if (live.hash === null) return;
-    const breath = body ? omLands(live.fields) : {};
+    const reopens = live.fields["breath"] === "hum";
+    const breath = body || reopens ? omLands(live.fields) : {};
     if (live.fields[WIRES_FIELD] === laid && Object.keys(breath).length === 0) return;
-    await streamNotes(ctx, "om", stream.title, { [WIRES_FIELD]: laid, ...breath }, recipe, live);
+    await streamNotes(ctx, "om", stream.title, { [WIRES_FIELD]: laid, ...breath }, recipe, live, reopens ? endMarksOn(live.fields).unset : []);
   } catch (e) {
     if (!(e instanceof SpiritRefusal) && !(e instanceof DoorUsage)) throw e;
   }
@@ -628,9 +640,10 @@ async function layWires(ctx: Pick<SummonCtx, "door">, stream: StreamRef, recipe:
  * the shore's next move. The body's own wake answers the moment instead: a wake from the process a summons started on THIS
  * stream (`LARES_SUMMONED`) finds it still asking and moves it to `om` in the same put that lays its wires; the keeper's later
  * answer adds the pid and bench. A hand's wake on an asking stream, and the launcher's own om ahead of the spawn, move nothing, so
- * the ask stands until a body does. Pure.
+ * the ask stands until a body does. A RESTED BEARING OPENS A NEW BREATH: any wake on a stream that hummed, a hand's or a body's,
+ * moves it to `om` and lifts the last stream's end marks (`END_MARKS`); its earlier words stay. Pure.
  */
-export const omLands = (fields: Readonly<Record<string, string>>): Record<string, string> => (fields["breath"] === "ask" || fields["breath"] === "owed" ? { breath: "om" } : {});
+export const omLands = (fields: Readonly<Record<string, string>>): Record<string, string> => (fields["breath"] === "ask" || fields["breath"] === "owed" || fields["breath"] === "hum" ? { breath: "om" } : {});
 
 /**
  * THE WAKE ON A STREAM (`lares spirit om <pet> stream=<address>`, the one line every keeper speaks from the stream): the stream
