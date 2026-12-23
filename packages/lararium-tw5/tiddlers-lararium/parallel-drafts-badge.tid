@@ -5,11 +5,14 @@ type: text/vnd.tiddlywiki
 
 \whitespace trim
 <$list filter="[all[tiddlers]field:draft.of<currentTiddler>has[lar-conflict-actor]limit[1]]" variable="-">
-<div class="lar-parallel-drafts" title="A concurrent edit kept as a parallel draft. The live value is the merge's own; discard the draft to let it go.">
-<$list filter="[all[tiddlers]field:draft.of<currentTiddler>has[lar-conflict-actor]sort[title]]">
-<$let at={{{ [<currentTiddler>get[lar-conflict-hearth]addprefix[ at ]] }}}>
-<$link to=<<currentTiddler>> class="lar-parallel-draft-badge">⋔ <$text text={{{ [<currentTiddler>get[modifier]addsuffix<at>] ~[<currentTiddler>get[lar-conflict-actor]] }}}/></$link>
+<div class="lar-parallel-drafts tc-message-box">
+Another version of this page waits, from&#32;
+<$list filter="[all[tiddlers]field:draft.of<currentTiddler>has[lar-conflict-actor]sort[title]]" counter="n">
+<$let bare="^[0-9a-f]{16,}$" at={{{ [<currentTiddler>get[lar-conflict-hearth]addprefix[ at ]] }}}>
+<$list filter="[<n>compare:integer:gt[1]]" variable="-">,&#32;</$list>
+<$link to=<<currentTiddler>> class="lar-parallel-draft-badge">⋔ <$text text={{{ [<currentTiddler>get[modifier]addsuffix<at>] ~[<currentTiddler>get[lar-conflict-actor]!regexp<bare>] ~[[another save]] }}}/></$link>
 </$let>
 </$list>
+. Open it to read it: the check mark there puts it in place of this one, and the cross throws it away.
 </div>
 </$list>

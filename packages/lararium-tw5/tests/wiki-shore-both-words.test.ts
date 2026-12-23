@@ -119,9 +119,9 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     // The badge beside the page tells them apart by the same word, whoever typed; a draft with no hearth names its writer alone.
     const badge = (): string => studio.engine.$tw.wiki.renderText("text/plain", "text/vnd.tiddlywiki", BADGE, { variables: { currentTiddler: X } }).replace(/\s+/g, " ").trim();
     for (const title of studio.wiki.filterTiddlers(`[draft.of[${X}]]`)) studio.type(title, { modifier: "mara" });
-    expect(badge()).toBe("⋔mara at home⋔mara at studio");
+    expect(badge()).toContain("waits, from ⋔mara at home, ⋔mara at studio. Open it");
     for (const title of studio.wiki.filterTiddlers(`[draft.of[${X}]]`)) studio.type(title, { "lar-conflict-hearth": undefined, modifier: undefined });
-    expect(badge()).toMatch(/^⋔.+ at home⋔.+ at studio$/);
+    expect(badge()).toMatch(/from ⋔.+ at home, ⋔.+ at studio\. Open it/);
   });
 
   test("where this one's saved edit meets a delete that never saw it keep the page gone and the words in one draft, on however many devices", async () => {
