@@ -835,8 +835,8 @@ async function lead(boot: { paint: (p: string) => void; relayUrl: string | undef
       .then((stood) => {
         if (stood.kind !== "floor") { standingMirror = stood; return; }
         console.warn(`[mirror] the none projection stays: ${stood.why}`);
-        // Nothing to mirror yet (the daemon shows, or the vessel names no inputs): the next painted frame asks again.
-        if (stood.why === "mirror-inputs-absent") { mirrorStanding = false; mirrorSurface = null; }
+        // Nothing to mirror yet (the vessel names no inputs, or its island could not serve the open): the next painted frame asks again.
+        if (stood.why === "mirror-inputs-absent" || stood.why.startsWith("port-reset:")) { mirrorStanding = false; mirrorSurface = null; }
       })
       .catch((err: unknown) => console.warn("[mirror] stand refused:", err));
   };

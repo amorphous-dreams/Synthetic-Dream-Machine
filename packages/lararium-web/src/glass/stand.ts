@@ -39,6 +39,8 @@ const tabStorage = (): Evidence | null => { try { return window.sessionStorage; 
 type Fault = { why: string; capacity: boolean; again?: true };
 /** The reasons that name a wiki which stands again, or wakes, for a fresh open. Every other reason ends the mirror and says why. */
 const REOPENS: readonly PortGoneReason[] = ["island-remounted", "island-reloading", "island-cooled"];
+/** How many resets one boot takes before it reads the floor. */
+const BOOT_RESETS = 4;
 const reopens = (why: string): boolean => (REOPENS as readonly string[]).includes(why);
 
 /**
@@ -87,6 +89,7 @@ export async function standMirror(options: {
   let stepped = false;
   let stepReason = "";
   let gone = false;                    // a port:gone ends its generation: later messages do not step it
+  let resets = 0;                      // the opens an island answered with a reset while this mirror booted
   let bootFault: Fault | null = null;  // a fault that landed while the boot ran: the boot reads it at its next step
   let bootWake: (() => void) | null = null;
   let settledAlready = false;
@@ -169,6 +172,13 @@ export async function standMirror(options: {
     const arrived = new Promise<void>(resolve => { bootWake = resolve; });
     const off = transport.onMessage(message => {
       if (forward) { forward(message); return; }
+      // An island that cannot serve this open says so by a reset: the boot asks afresh a few times, then the floor names the reason.
+      if (message.type === "port:reset" && !whole) {
+        resets += 1;
+        bootFault ??= { why: `port-reset:${String((message as { reason?: unknown }).reason ?? "unnamed")}`, capacity: false, ...(resets < BOOT_RESETS ? { again: true as const } : {}) };
+        bootWake?.();
+        return;
+      }
       if (hand.take(message) && !whole) { whole = true; bootWake?.(); }
     });
     const quit = (failure: Fault): Fault => { off(); if (mine === generation) transport.send({ type: "port:close", portId }); return failure; };

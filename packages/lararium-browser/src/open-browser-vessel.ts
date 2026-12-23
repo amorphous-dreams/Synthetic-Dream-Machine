@@ -1918,7 +1918,9 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (wikiAwaitsFace) console.log(`[vessel] ${wikiAwaitsFace.message}`);
       const slug = wikiAwaitsFace ? FLOOR_WIKI : sel.slug;
       slotActiveWikiId = slug;
-      activeSurfaceId  = slug;   // the pinned wiki owns #projection at boot; summon flips it live
+      // A VISIT WITH A FACE OPENS AT HOME, that face's daemon wiki (here-reads-by-where-one-stands). A visit with none stays on the floor
+      // wiki, where it can write. `wikiId` stands mounted beneath either way, and a summon or a picked wiki flips the surface live.
+      activeSurfaceId  = facedBootstrap(social) !== null ? DAEMON_SURFACE_ID : slug;
       const facets = recipeHostFacets(slugFromUri(slug));
       return {
         activeWikiId: slug, wikiSlug: facets.wikiSlug,
