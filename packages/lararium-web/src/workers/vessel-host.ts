@@ -162,9 +162,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   // A session never sees a surface its face does not wear.
   const wearsLitFace = (conn: Conn): boolean =>
     litVessel !== null && conn.session?.admission === "admitted" && conn.session.face === litVessel.face;
-  // A SESSION OF ANY LIT FACE reaches its ports and providers (B3); the surface stays the worn face's (`wearsLitFace`).
+  // A SESSION OF ANY LIT FACE reaches its ports and providers (B3); the surface stays the worn face's (`wearsLitFace`). A vessel that
+  // wears no face lists none lit, and its own faceless session stands its glass on the floor all the same.
   const servesLitFace = (conn: Conn): boolean =>
-    litVessel !== null && conn.session?.admission === "admitted" && typeof conn.session.face === "string" && litVessel.litFaces().includes(conn.session.face);
+    wearsLitFace(conn) || (litVessel !== null && conn.session?.admission === "admitted" && typeof conn.session.face === "string" && litVessel.litFaces().includes(conn.session.face));
   const surfaceFanout = (msg: VesselToPage): void => {
     if (!litVessel) { lighting?.post(msg); return; }
     for (const conn of conns.values()) if (wearsLitFace(conn)) conn.post(msg);
