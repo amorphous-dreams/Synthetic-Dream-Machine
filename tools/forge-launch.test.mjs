@@ -443,8 +443,9 @@ test("a second ask for a branch still provisioning joins the first and answers t
 });
 
 // NO CLOCK DECIDES WHO HOLDS AN ACT (FORGE-LAUNCH READS HALF PONO, item 1): an owner record names pid, the kernel's start tick and
-// the host; the same pid under another start tick reads dead, a foreign host is never stolen from, and no age clears anything.
-test("owner liveness reads the kernel's word, never an age: a recycled pid reads dead, a foreign or unreadable record stays", async () => {
+// the host; the same pid under another start tick reads dead, a foreign host names a forge container a raise or a reboot already
+// replaced, and no age clears anything.
+test("owner liveness reads the kernel's word, never an age: a recycled pid and a replaced container read dead, an unreadable record stays", async () => {
   const { ownerLives, ownerRecord } = await import("./forge-launch.mjs");
   const { processLives, startOf } = await import("../packages/lararium-mesh/src/owner-lives.ts");
   const { hostname } = await import("node:os");
@@ -453,7 +454,7 @@ test("owner liveness reads the kernel's word, never an age: a recycled pid reads
   equal(ownerLives(ownerRecord("h", process.pid), { host: "h" }), true);
   equal(ownerLives(JSON.stringify({ pid: process.pid, start: "1", host: "h" }), { host: "h" }), false, "a recycled pid under another start tick reads dead");
   equal(ownerLives(JSON.stringify({ pid: 999999999, start: null, host: "h" }), { host: "h" }), false);
-  equal(ownerLives(JSON.stringify({ pid: 999999999, host: "elsewhere" }), { host: "h" }), true, "a foreign host is never stolen from");
+  equal(ownerLives(JSON.stringify({ pid: process.pid, start: startOf(process.pid), host: "elsewhere" }), { host: "h", probe: () => { throw new Error("probed"); } }), false, "a replaced forge container holds nothing, whatever pid its record names");
   equal(ownerLives("half-written", { host: "h" }), true);
   equal(processLives(process.pid, startOf(process.pid)), true);
   equal(typeof hostname(), "string");
@@ -482,6 +483,20 @@ test("a mirror lock left by a dead owner clears; a live peer's lock holds its wa
   await rm(`${mirror}.lock`, { recursive: true, force: true });
   equal(await waiter, "second", "the holder's release moves the waiter, by the lock's own event");
   deepEqual(said.length, 1);
+});
+
+// Live evidence (2026-12-23): a reboot replaced the forge container while its lock stood; every bench and crest then waited on
+// `pid 7, host ebe92bafaff8`, a container no longer standing, and the forge landed nothing.
+test("a lock a replaced forge container left clears at the next take, naming no holder", async (t) => {
+  const { withMirrorLock } = await import("./forge-launch.mjs");
+  const { equal, deepEqual } = await import("node:assert/strict");
+  const root = await mkdtemp(join(tmpdir(), "forge-lock-replaced-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const mirror = join(root, "m.git"), said = [];
+  await mkdir(`${mirror}.lock`); await writeFile(join(`${mirror}.lock`, "owner"), `${JSON.stringify({ pid: 7, start: "17863059", host: "ebe92bafaff8" })}#gone`);
+  const late = new Promise((r) => setTimeout(r, 2_000, "still waiting").unref());
+  equal(await Promise.race([withMirrorLock(mirror, async () => "ran", { host: "78361949b8b1", say: (line) => said.push(line) }), late]), "ran");
+  deepEqual(said, []);
 });
 
 test("a sibling act of this one image waits its turn under its own name, once per mirror: it never names its own image a holder", async (t) => {
