@@ -84,8 +84,8 @@ test("RED a door that answers `nothing stands yet` runs again only on a change i
     const dir = join(root, "lares-1000");
     const runs = join(root, "runs");
     writeFileSync(runs, "");
-    // The door: exit 3 until the socket's name stands, then exit 0. Each run leaves one mark.
-    const door = [process.execPath, "-e", `const fs=require('fs');fs.appendFileSync(${JSON.stringify(runs)},'r');process.exit(fs.existsSync(${JSON.stringify(join(dir, "x.sock"))})?0:3)`];
+    // The door: exit 3 until the socket's name stands, then exit 0. Each run reads the name, then leaves one mark, so a mark says the read is over.
+    const door = [process.execPath, "-e", `const fs=require('fs');const stands=fs.existsSync(${JSON.stringify(join(dir, "x.sock"))});fs.appendFileSync(${JSON.stringify(runs)},'r');process.exit(stands?0:3)`];
     let code = null;
     const waiting = retryOnChange(3, dir, door, { under: root }).then((c) => { code = c; });
     const marks = () => readFileSync(runs, "utf8").length;
