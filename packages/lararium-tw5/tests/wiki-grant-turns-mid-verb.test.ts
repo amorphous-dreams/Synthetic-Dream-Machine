@@ -324,6 +324,18 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     expect(r.wiki.getTiddler(marks)!.fields["text"]).toBe("a later pour's marks");
   }, 60_000);
 
+  test("W1: a watch another face took under the same id outlives the first face's turn", async () => {
+    const r = await rig();
+    const held = r.place("filter-watch", { filter: "[prefix[Page]]", id: "shared" });
+    held.catch(() => {});
+    await turns();
+    const now = r.book.entry("shared")!;
+    const theirs = r.book.bind({ ...now, face: "other" } as never);
+    r.hearTurn();
+    expect(await refusalOf(held)).toBe("wiki-grant-stale");
+    expect(r.book.entry("shared")).toBe(theirs);
+  }, 60_000);
+
   test("T6 RED: the catalog and the TW5 docs take no write under a full grant", async () => {
     const r = await rig();
     const named: Array<[Record<string, unknown>, string]> = [
