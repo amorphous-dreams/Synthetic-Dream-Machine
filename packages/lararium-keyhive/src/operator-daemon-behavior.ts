@@ -1865,7 +1865,8 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
       // EACH HAT REACHED BY NAME: each verb runs as the face whose session placed it, the mount over its own wiki, a lit
       // sibling on its own lane (its daemon canon, its own document, sealed by its own chain); every answer names the face.
       const lanePorts: FaceLanePorts = {
-        mountedKey: () => daemonAuth.atom?.key ?? null,
+        // With no face mounted the place itself acts here, under what its own key reaches.
+        mountedKey: () => daemonAuth.atom?.key ?? daemonAuth.placeVerifyingKey,
         mountedOrdinal: () => (typeof daemonAuth.handleIndex === "number" ? daemonAuth.handleIndex : null),
         lit: (key) => { const face = litSiblings.get(key); return face && typeof face.handleIndex === "number" ? { handleIndex: face.handleIndex } : null; },
         target: async (face, bag) => {
