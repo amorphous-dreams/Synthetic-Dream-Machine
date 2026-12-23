@@ -285,6 +285,8 @@ interface Whole extends WholeAct {
   readonly kept: ReadonlyMap<string, Readonly<Record<string, string>>>;
   /** Each title as the wiki held it before the act. */
   readonly stood: ReadonlyMap<string, unknown>;
+  /** The titles whose own hand still waited on its save before the act: a refusal gives that hand back its place. */
+  readonly owed: ReadonlySet<string>;
   refused?: { readonly error: unknown };
 }
 
@@ -1978,7 +1980,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   async landWhole(act: WholeAct): Promise<void> {
     const wiki = this.tw5.$tw.wiki;
     const titles = [...act.puts.map((put) => put["title"]!), ...act.leaves];
-    const whole: Whole = { ...act, titles, kept: new Map(act.puts.map((put) => [put["title"]!, put])), stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])) };
+    const whole: Whole = { ...act, titles, kept: new Map(act.puts.map((put) => [put["title"]!, put])), stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])), owed: new Set(titles.filter((title) => this.unsentHand(title))) };
     for (const title of titles) {
       this.wholes.set(title, whole);
       this.wearNext(title, act.face, act.act);
@@ -1989,11 +1991,17 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     if (whole.refused) {
       // The act left the wiki again, so a title no newer hand took owes the store nothing.
       await this.awaitWikiDispatch();
-      for (const title of titles) if ((wiki.getTiddler(title) ?? null) === whole.stood.get(title)) this.drain.forget(title);
+      for (const title of titles) {
+        this.returned.delete(title);
+        if (!whole.owed.has(title) && (wiki.getTiddler(title) ?? null) === whole.stood.get(title)) this.drain.forget(title);
+      }
       throw whole.refused.error;
     }
     for (const answer of answers) if (answer.status === "rejected") throw answer.reason;
   }
+
+  /** Each title a refused act put back, and what stands there again: the putting back speaks for no hand, so it owes the store nothing. */
+  private readonly returned = new Map<string, unknown>();
 
   /** The acts owed whole, by each title they hold. */
   private readonly wholes = new Map<string, Whole>();
@@ -2033,6 +2041,7 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
         if ((wiki.getTiddler(title) ?? null) !== state) continue;
         const stood = whole.stood.get(title) as Parameters<typeof wiki.addTiddler>[0] | null;
         if (stood === null) wiki.deleteTiddler(title); else wiki.addTiddler(stood);
+        if (!whole.owed.has(title)) this.returned.set(title, wiki.getTiddler(title) ?? null);
       }
       throw error;
     }
@@ -2053,6 +2062,11 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   private async _flushHand(title: string): Promise<void> {
     const whole = this.wholes.get(title);
     if (whole) return this._flushWhole(whole);
+    if (this.returned.has(title)) {
+      const stands = this.returned.get(title);
+      this.returned.delete(title);
+      if ((this.tw5.$tw.wiki.getTiddler(title) ?? null) === stands) { this.lastFlushWrote.set(title, false); return; }
+    }
     const removal = this.actRemovals.get(title);
     if (removal) {
       if (this._removalStands(title, removal)) return this._flushRemoval(title, removal);

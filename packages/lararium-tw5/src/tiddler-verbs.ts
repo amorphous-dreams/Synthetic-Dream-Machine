@@ -148,7 +148,7 @@ import { addressOf, faceOfVisit, foldAddressParams, foldRenameTarget, wikiAddres
 import { dryDepthOf, muWordsOf } from "./modules/mu.js";
 import { APERTURE_RANKS, filterRangeArgs, reachesWhole, readRangeArgs, type ApertureRank } from "./modules/aperture.js";
 import { newWatchId, watchBookOf, watchTitleOf, WATCH_ID, type WatchWiki } from "./modules/watch.js";
-import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiLandsWhole, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
+import { wikiCollectReceipts, wikiCollectsAct, wikiHandsLeave, wikiHasShore, wikiHoldsHand, wikiLandsAt, wikiLandsWaves, wikiLandsWhole, wikiStampsReceipt, wikiTitlesRested, wikiWearsNext } from "./island-recipe.js";
 import { DRAFT_BASE_BAG, DRAFT_BASE_HEADS } from "./draft-book.js";
 import { kindIndex, kindOf } from "./memory-kinds.js";
 import { FACE_PROFILE, stageRead } from "./memory-profile.js";
@@ -2125,6 +2125,36 @@ async function wikiSeat(opts: TiddlerVerbOptions, anchor: Anchor, ctx: VerbConte
 }
 
 /**
+ * A HOT LAYER OF THIS WIKI, NAMED BY ITS BAG. The words change, so the write enters the wiki and the shore lands it in the layer the call
+ * named, as one change. Where a layer above holds one of the titles, or hides it, the write edits nothing shown and
+ * lands as the layer's own. A hand still waiting on its save leaves first, and this write stands on the heads before it, so both merge.
+ */
+function shownLayerSink(opts: TiddlerVerbOptions, bag: string, layered: MemeSink, act: string, worn: ReturnType<typeof wornOrigin>): MemeSink {
+  const at = opts.composite.layerIndexOf(bag);
+  const shown = async (titles: readonly string[]): Promise<boolean> => {
+    for (const title of titles) {
+      const top = await opts.composite.resolveLayered(title);
+      if (top && opts.composite.layerIndexOf(top.bagId) > at) return false;
+    }
+    return true;
+  };
+  const enter = async (records: readonly TiddlerFields[], leaves: readonly string[], change: { readonly retracts?: readonly string[] | undefined; readonly base?: readonly string[] | undefined; readonly message?: string | undefined }, below: () => unknown): Promise<void> => {
+    const puts = records.map((fields) => stringsOf(fields as Record<string, unknown>)), titles = [...puts.map((put) => put["title"] ?? ""), ...leaves];
+    if (!(await shown(titles))) { await below(); return; }
+    const base = change.base ?? layered.headsNow?.() ?? undefined, waiting = titles.filter((title) => wikiHoldsHand(opts.tw5, title));
+    if (waiting.length > 0) await wikiHandsLeave(opts.tw5, waiting);
+    await wikiLandsWhole(opts.tw5, { act, ...worn, bag, puts, leaves, ...change, base });
+  };
+  return {
+    ...layered,
+    land: (fields, base, message) => enter([fields], [], { base, message }, () => layered.land(fields, base, message)),
+    tombstone: (title, message, base) => enter([], [title], { retracts: [], base, message }, () => layered.tombstone(title, message, base)),
+    landFamily: (records, leaving, message, base) => enter(records, leaving, { retracts: [], base, message }, () => layered.landFamily!(records, leaving, message, base)),
+    leaveFamily: (tombstones, retracts, change) => enter([], [...tombstones, ...retracts], { retracts, base: change?.base, message: change?.message }, () => layered.leaveFamily!(tombstones, retracts, change)),
+  };
+}
+
+/**
  * A BAG'S SEAT: that one bag's own store, by the reach and the write gate every bag placement walks (`writeBagStore`: a lit
  * sibling's own lane, a realm steward's write, a wiki's instance slot addressed as a bag, a layer the island mounts
  * writable, an unmounted library bag by its registry entry; the Kahu predicate, then the admin cap). No engine composes the bag, so position reads by the family law over
@@ -2149,12 +2179,13 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
     titles.forEach((title, i) => stamp("save", title, before[i] ?? null, landing[i]!));
     gone.forEach((title, i) => stamp("delete", title, before[titles.length + i] ?? null, null));
   };
-  const sink: MemeSink = !wikiCollectsAct(opts.tw5, act) ? bare : {
+  const layered: MemeSink = !wikiCollectsAct(opts.tw5, act) ? bare : {
     ...bare,
     land: (fields, base, message) => stamped([fields], [], () => bare.land(fields, base, message)),
     landFamily: (records, leaving, message, base) => stamped(records, leaving, () => bare.landFamily!(records, leaving, message, base)),
     leaveFamily: (tombstones, retracts, change) => stamped([], [...tombstones, ...retracts], () => bare.leaveFamily!(tombstones, retracts, change)),
   };
+  const sink = opts.faceLane || !layer || !wikiHasShore(opts.tw5) || !opts.composite.hasWritableBag(bag) ? layered : shownLayerSink(opts, bag, layered, act, wornOrigin(ctx.worn));
   return {
     answered: because === null ? {} : { because },
     landing: { bag, ...(layer ? { layer } : {}) },
@@ -2180,9 +2211,9 @@ async function bagSeat(opts: TiddlerVerbOptions, container: ReturnType<typeof re
 
 
 /**
- * THE REASONS A PUT STANDS BELOW THE ENGINE. A `bag=` put writes the bag's store past every wiki, so the engine's hooks never
- * see it; the door lets it stand only where the call names why (`because=`), and the receipt
- * echoes the reason. Any other write names its wiki in the title (`lar://<wiki>/<path>`) and rides that wiki's engine.
+ * THE REASONS A PUT STANDS BELOW THE ENGINE. A `bag=` put into a hot layer this wiki shows enters the wiki and lands in that
+ * layer (`shownLayerSink`); any other writes the bag's store past every wiki, where no engine hook sees it. The door lets either
+ * stand only where the call names why (`because=`), and the receipt echoes the reason. Any other write names its wiki in the title (`lar://<wiki>/<path>`) and rides that wiki's engine.
  */
 const BAG_PUT_REASONS: readonly string[] = ["genesis", "custody", "canon-copy-up", "realm-book", "sibling-lane"];
 
