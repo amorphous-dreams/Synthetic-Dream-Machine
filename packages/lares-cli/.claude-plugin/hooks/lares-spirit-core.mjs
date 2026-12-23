@@ -365,6 +365,9 @@ export function compactionAsk(pet, inherits = null) {
   ].join("\n");
 }
 
+/** The yield a reply closed on, whole, or null: a frame crosses a fold by its own shape, never by a word about it. Pure. */
+export const yieldOf = (said) => (typeof said === "string" ? said.match(/^<<~ set lares=`yield` .*>>$/gm)?.at(-1) ?? null : null);
+
 /** PreCompact's stdout cap: the harness truncates from the tail past 10,000 chars. */
 export const PRECOMPACT_CHARS = 9_800;
 
@@ -405,7 +408,7 @@ export function digestsOf(raw) {
 
 /** A session's counter: the stops seen, the title the session carried. */
 export function readState(path) {
-  const none = { turns: 0, title: null, pet: null, offer: null, every: TRUE_UP_EVERY, digests: {} };
+  const none = { turns: 0, title: null, pet: null, offer: null, every: TRUE_UP_EVERY, yielded: null, digests: {} };
   if (path === null) return none;
   try {
     const s = JSON.parse(readFileSync(path, "utf8"));
@@ -414,6 +417,7 @@ export function readState(path) {
       title: typeof s?.title === "string" ? s.title : null, pet: typeof s?.pet === "string" && PET.test(s.pet) ? s.pet : null,
       offer: typeof s?.offer === "string" && PET.test(s.offer) ? s.offer : null,
       every: Number.isSafeInteger(s?.every) && s.every > 0 ? s.every : TRUE_UP_EVERY,
+      yielded: yieldOf(s?.yielded),
       digests: digestsOf(s?.digests),
     };
   } catch { return none; }

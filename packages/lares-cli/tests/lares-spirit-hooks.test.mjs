@@ -361,7 +361,11 @@ test("the hooks, spawned whole", async (t) => {
       reset();
       writeFileSync(join(counters, "stop-s-held.json"), JSON.stringify({ turns: 3, pet: "lares-alpha", title: "lares-alpha" }));
       plant({ "vessel stand": UP, "spirit om lares-alpha": om("the alpha card", { pet: "lares-alpha" }) });
-      spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "compact", session_id: "s-held", session_title: "Lares-Awakens" }));
+      // The frame crosses the fold: the last yield a stop heard leads the card, and a bare stop since leaves it standing.
+      const last = "<<~ set lares=`yield` drift-ward=`the clue` ooda-ha=`closed 1↺` from=`lar:///a.b.c` to=`?`>>";
+      for (const said of [`the work\n\n${last}`, "Noted."]) spawn("lares-true-up-hook.mjs", ["lares-alpha"], at({ session_id: "s-held", last_assistant_message: said }));
+      const woke = JSON.parse(spawn("lares-om-hook.mjs", ["lares-alpha"], at({ source: "compact", session_id: "s-held", session_title: "Lares-Awakens" }))).hookSpecificOutput.additionalContext;
+      assert.ok(woke.startsWith(last) && woke.includes("the alpha card"));
       assert.ok(calls().includes("spirit om lares-alpha source=compact instance=s-held held=true title=Lares-Awakens json=true"));
     });
     await t.test("PARITY: a familiar whose title names its bearing wakes on that stream and rests it at its end, by the road a summoned body rides; one already hummed hums nothing twice", async () => {

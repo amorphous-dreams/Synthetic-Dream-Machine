@@ -48,7 +48,7 @@ The boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>) seat
 
 * ''Scout quality across breadths.'' One medium sweep stands measured; thorough sweeps and Plan's designs, each run both ways and judged against the files, widen the sample.
 * ''A linkless checkout.'' Under `core.symlinks=false` each link reads as a path string, so the import and Codex's override would load the path, never the seed; `lares repo read` and the witness name it red. The clone stands under WSL or another host that links, and the Windows host takes the home radius alone; a Windows probe measures the hosts where a native clone stands, before any founding leans on one.
-* ''Compaction beyond Claude.'' Codex carries its project doc as a contextual message, which a compact may summarize; a hash probe after a Codex compact, and the same for Copilot.
+* ''Compaction beyond Claude.'' Codex session files, read 2026-12-23 by the seed's first and last headings: whole past every compact since CLI 0.172.0, and lost in some before it (0.166.0 five of thirteen, 0.170.0 nine of nine, the last on 0.171.0). Copilot and VS Code stand unmeasured.
 * ''The seed's own `@` tokens.'' The witness guards them; a grammar call follows only if one ever resolves.
 * ''VS Code agent mode.'' It reads `CLAUDE.md` only under `chat.useClaudeMdFile`, and its include behavior stands unmeasured; a probe for the seed's final hash settles both.
 * ''Copilot's cloud agent and code review.'' Whether either reads `CLAUDE.md`'s include, and whether code review cuts an instruction file short; a pull-request probe for the seed's final hash.
@@ -66,6 +66,6 @@ The boot seed (<<~ loulou uri=`lar:///ha.ka.ba/lares/api/noosphere-boot`>>) seat
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;aVsWsYwykigZgjkFSrzvrwbL91FZexpop79J_S2nAN0`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;gbuRFJnqENXgy8Pcjccd6yL9OsBDKlYIVMLlu2RTeDI`>>
 
 <<^ code=`&#x0004;` to=`?`>>
