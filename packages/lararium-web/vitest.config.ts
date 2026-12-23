@@ -57,6 +57,7 @@ const webNode = {
       "tests/floor-tab.test.ts",
       "tests/genesis-anchor.test.ts",
       "tests/glass-hand.test.ts",
+      "tests/kept-visit.test.ts",
       "tests/keyhive-wasm-boot.test.ts",
       "tests/loaf-buffer.test.ts",
       "tests/route-hash.test.ts",

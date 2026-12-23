@@ -66,6 +66,20 @@ function emitPronaosArtifactRecord(): Plugin {
       for (const route of routes) if (route.sha256 === "") route.sha256 = digest(readFileSync(resolve(outDir, route.file)));
       const index = resolve(outDir, "index.html");
       if (existsSync(index)) routes.push({ path: "/", file: "index.html", contentType: "text/html; charset=utf-8", cache: "no-store", sha256: digest(readFileSync(index)) });
+      // THE BROKER CARRIES THE BUILD'S LINES (`BUILT`): the sha256 and headers of each page and code file, so what it answers from a
+      // kept visit answers to this build and never to a cache any page may write. Its own digest reads after the stamp.
+      const brokerAt = resolve(outDir, "ceremony-broker.js");
+      if (existsSync(brokerAt)) {
+        const ceremonyAt = resolve(outDir, "ceremony.html");
+        const lines = Object.fromEntries([
+          ...routes.map((r) => [r.path, { sha256: r.sha256, headers: { "Content-Type": r.contentType } }] as const),
+          ...(existsSync(ceremonyAt) ? [["/ceremony.html", { sha256: digest(readFileSync(ceremonyAt)), headers: { "Content-Type": "text/html; charset=utf-8", ...ceremonyHeaders() } }] as const] : []),
+        ].sort(([a], [b]) => a.localeCompare(b)));
+        const slot = "/*built-lines*/{}/*built-lines*/";
+        const source = readFileSync(brokerAt, "utf8");
+        if (source.split(slot).length !== 2) throw new Error("the ceremony broker carries no one slot for the build's lines");
+        writeFileSync(brokerAt, source.replace(slot, () => `/*built-lines*/${JSON.stringify(lines)}/*built-lines*/`));
+      }
       // The unlock ceremony's two fixed routes: its document and its port broker (a stable service-worker URL).
       for (const [path, file, contentType] of [["/ceremony.html", "ceremony.html", "text/html; charset=utf-8"], ["/ceremony-broker.js", "ceremony-broker.js", "application/javascript"]] as const) {
         const at = resolve(outDir, file);
@@ -98,15 +112,17 @@ function emitPronaosArtifactRecord(): Plugin {
  * `frame-ancestors 'none'`, which a meta policy cannot carry. The hearth's Pronaos sends the same header
  * (`CEREMONY_POLICY`; `tools/ceremony-entry-witness.mjs` welds the two).
  */
-function serveCeremonyPolicy(): Plugin {
+function ceremonyHeaders(): Record<string, string> {
   const meta = readFileSync(resolve(import.meta.dirname, "ceremony.html"), "utf8").match(/<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]*)"/i);
   if (!meta) throw new Error("ceremony.html carries no Content-Security-Policy meta");
-  const policy = `${meta[1]!}; frame-ancestors 'none'`;
+  return { "Content-Security-Policy": `${meta[1]!}; frame-ancestors 'none'`, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" };
+}
+
+function serveCeremonyPolicy(): Plugin {
+  const headers = ceremonyHeaders();
   const route: Connect.NextHandleFunction = (req, res, next) => {
     if ((req.url ?? "").split(/[?#]/)[0] === "/ceremony.html") {
-      res.setHeader("Content-Security-Policy", policy);
-      res.setHeader("X-Frame-Options", "DENY");
-      res.setHeader("Referrer-Policy", "no-referrer");
+      for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
     }
     next();
   };

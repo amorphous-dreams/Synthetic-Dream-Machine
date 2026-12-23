@@ -5,7 +5,7 @@
  * listener. The law (lar:///ha.ka.ba/lares/api/pono/local-first): a browser peer boots, reads and writes with no server present.
  *
  *   CONTROL — the house standing, a reload shows the words (what O1 asks reads true with no dark at all)
- *   O1 — the house gone, a reload shows the words written before
+ *   O1 — the house gone, a reload shows the words written before, and the passphrase document answers under its own policy
  *   O2 — the house gone, a new tiddler lands, and one more reload shows it
  *   O3 — the house back on the same address, a reload shows both
  */
@@ -77,6 +77,9 @@ test("O1/O2/O3 — a browser that visited once opens, reads and writes with its 
     await once(house, "exit");
     await page.reload();
     await reopened(page, "Before Dark");
+    const rite = await page.evaluate(async () => { const r = await fetch("/ceremony.html"); return { ok: r.ok, policy: r.headers.get("content-security-policy") }; });
+    if (!rite.ok || !rite.policy?.includes("frame-ancestors 'none'")) throw new Error(`the passphrase document answers without its policy: ${JSON.stringify(rite)}`);
+
     leg = "O2"; said.length = 0;
     await write(page, "While Dark");
     await page.waitForTimeout(2_000);

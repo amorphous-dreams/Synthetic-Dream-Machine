@@ -15,6 +15,13 @@
 // the house does not. The house speaks first: a page document waits HOUSE_PATIENCE_MS for it. A document answered from the kept
 // visit turns the worker `alone`, and every file after it comes from that same visit, so no page mixes two; the next page
 // document asks the house again.
+//
+// THE BUILD'S LINES WEIGH EVERY KEPT PAGE. Any script on this origin may write the cache, the passphrase document's own lines
+// among them, so the cache vouches for nothing. The build writes each page and code file's sha256 and headers into `BUILT`, here in
+// this worker's own script, which no page can rewrite; a kept file whose bytes hash apart answers as if nothing were kept. The
+// seed, the closure and this file's own text cross as data, which the keeper and the vessel weigh for themselves.
+const BUILT = /*built-lines*/{}/*built-lines*/;
+const DATA = { "/bundle-closure.json": "application/json", "/genesis/seed.json": "application/json", "/ceremony-broker.js": "application/javascript" };
 const VISIT_PREFIX = "lares-visit-";
 const VISIT_MARK = "/lares-visit-whole";
 const HOUSE_PATIENCE_MS = 4000;
@@ -116,9 +123,20 @@ const visitPath = (pathname) => pathname === "/index.html" ? "/" : pathname;
 const belongsToVisit = (pathname) => pathname === "/" || pathname === "/ceremony.html" || pathname === "/ceremony-broker.js"
   || pathname === "/bundle-closure.json" || pathname === "/genesis/seed.json" || pathname.startsWith("/assets/");
 
+const keptFile = async (path) => {
+  const line = Object.hasOwn(BUILT, path) ? BUILT[path] : null;
+  if (!line && !Object.hasOwn(DATA, path)) return null;
+  const held = await (await visitOf())?.match(path);
+  if (!held) return null;
+  const bytes = await held.arrayBuffer();
+  if (!line) return new Response(bytes, { headers: { "Content-Type": DATA[path] } });
+  const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return digest === line.sha256 ? new Response(bytes, { headers: line.headers }) : null;
+};
+
 const answerPage = async (request, path) => {
   const document = request.mode === "navigate";
-  const kept = async () => (await visitOf())?.match(path);
+  const kept = () => keptFile(path);
   if (alone && !document) { const held = await kept(); if (held) return held; }
   const house = fetch(request).then((response) => response.status >= 500 ? null : response, () => null);
   const patience = document ? new Promise((resolve) => { setTimeout(() => resolve(null), HOUSE_PATIENCE_MS); }) : null;
