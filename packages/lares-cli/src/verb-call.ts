@@ -171,6 +171,11 @@ async function carryKey(
   }
 }
 
+/** A vessel between two compositions, as its front and its seat each name it: no face stands shut, and the call asks again. */
+const COMPOSING: ReadonlySet<string> = new Set(["recomposing", "vessel-composing"]);
+const composingAnswer = (): SubmitResult =>
+  ({ status: "error", requestId: "", errorMessage: "vessel-composing: the vessel recomposes, and nothing ran; run it again", refusal: { reason: "vessel-composing" } });
+
 /**
  * EACH HAT REACHED BY NAME: run `verb` as face `face` (`h<N>`) on a session of that face, the face the store door's
  * `face=N` names. The session books the face's own signer, so whatever the verb seals, it seals under that face's own
@@ -187,6 +192,7 @@ export async function runVerbAsFace(
   catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
     if (e instanceof SessionRefused) {
+      if (COMPOSING.has(e.refusal)) return composingAnswer();
       return { status: "error", requestId: "", errorMessage: `face-not-open: face h${face} stands shut on this vessel (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
     }
     throw e;
@@ -201,6 +207,7 @@ export async function runVerbAsFace(
     return rest as unknown as SubmitResult;
   } catch (e) {
     if (e instanceof UdsUnreachable) throw new DaemonUnreachable(udsSocketPath(opts.dataDir));
+    if (e instanceof SessionRefused && COMPOSING.has(e.refusal)) return composingAnswer();
     if (e instanceof SessionRefused) return { status: "error", requestId: "", errorMessage: `face-not-open: face h${face} refused this act (${e.refusal}); nothing ran`, refusal: { reason: "face-not-open" } };
     throw e;
   } finally {
