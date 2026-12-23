@@ -64,6 +64,7 @@ import { bootWait } from "@lararium/mesh/boot-wait";
 import { VerbRefusal } from "@lararium/mesh/verb-refusal";
 import { CATALOG_DOC_URI, DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
+import { CompositeStore } from "@lararium/mesh/composite-store";
 import { personaBagIdFor, personaSiblingBagIds } from "@lararium/mesh/persona-scope";
 import { didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { deviceEdgeDigest } from "@lararium/mesh/device-delegation";
@@ -1169,8 +1170,17 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
   // THE FLOOR'S REGISTRY (`floor-registry`): the daemon document's floor entries, gated on the floor's rest key as the vessel
   // granted it for this composition. A grant that names none reads as a place that derives no floor key.
   let floorRegistry: FloorRegistry | null = null;
+  /** The place's own daemon document, opened on the first ask, where the worn face mounts another. */
+  const placeDaemonOf = (ctx: IslandContext, url: string): (() => Promise<CompositeStore>) => {
+    let opened: Promise<CompositeStore> | null = null;
+    return () => opened ??= findOrThrow(ctx.repo, url, "the place's daemon document").then((handle) => {
+      const place = new CompositeStore();
+      place.addLayer({ bagId: DAEMON_BAG_ID, store: new AutomergeDocStore(handle as never, DAEMON_BAG_ID, wearOf(ctx.repo)), writable: true });
+      return place;
+    }).catch((error: unknown) => { opened = null; throw error; });
+  };
   const floorOf = (ctx: IslandContext): FloorRegistry =>
-    (floorRegistry ??= floorRegistryOf(ctx.composite, () => ctx.floorKey === "stands" ? null : ctx.floorKey ?? "floor-unkeyed"));
+    (floorRegistry ??= floorRegistryOf(ctx.placeDaemonUrl ? placeDaemonOf(ctx, ctx.placeDaemonUrl) : ctx.composite, () => ctx.floorKey === "stands" ? null : ctx.floorKey ?? "floor-unkeyed"));
   // THE KEPT SPECS FOLLOW THE SEAT (`wiki-seat-watch`): the wikis whose bindings this island answered, read again on each event
   // that may move the worn face's seat, and named to the vessel where they read otherwise.
   let seatWatch: WikiSeatWatch | null = null;

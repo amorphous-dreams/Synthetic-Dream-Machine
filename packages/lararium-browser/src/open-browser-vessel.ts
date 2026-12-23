@@ -2473,6 +2473,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
           // The hearth's daemon working document, from the face's signed log and the own-hearth crossing alone (road line `L4f`):
           // the daemon wiki's working slot mounts it, so a page edit lands in the document the hearth projects.
           ...(provenHearthWorkingUrl ? { hearthWorkingUrl: provenHearthWorkingUrl } : {}),
+          // One place names one floor: a face that brings its own daemon document reads the floor's registry from the place's.
+          ...(bootstrap?.floor?.daemonUrl && bootstrap.floor.daemonUrl !== social.daemonUrl ? { placeDaemonUrl: bootstrap.floor.daemonUrl } : {}),
         },
         // THE LIT SIBLINGS RIDE EVERY OPEN (B2a, `browser-face-lives`): each from the entry its light proved, so a restart re-lights
         // them with no replay and no second proof.

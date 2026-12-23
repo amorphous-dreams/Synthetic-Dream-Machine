@@ -72,9 +72,10 @@ const originFor = (tag: string): ChangeOrigin => ({ kind: "lares-verb", requestI
 /**
  * The floor's registry over the daemon island's composite (`daemonStore`, whose daemon bag layer rests in the place's
  * daemon document). `refusal` reads the vessel's answer for this composition: null where the floor's rest key stands.
- * Absent, the registry fails closed as a floor that derives no key.
+ * Absent, the registry fails closed as a floor that derives no key. A place's document that opens on ask comes as its opener.
  */
-export function floorRegistryOf(daemonStore: CompositeStore, refusal: (() => FloorKeyRefusal | null) | undefined): FloorRegistry {
+export function floorRegistryOf(store: CompositeStore | (() => Promise<CompositeStore>), refusal: (() => FloorKeyRefusal | null) | undefined): FloorRegistry {
+  const daemon = async (): Promise<CompositeStore> => typeof store === "function" ? store() : store;
   const read = (): FloorKeyRefusal | null => refusal ? refusal() : FLOOR_UNKEYED;
   const readFor = (title: string): FloorKeyRefusal | null => { const refused = read(); return refused === FLOOR_UNKEYED && restsClear(title) ? null : refused; };
   const open = (title?: string): void => { const refused = title === undefined ? read() : readFor(title); if (refused !== null) throw new FloorUnavailable(refused); };
@@ -85,15 +86,15 @@ export function floorRegistryOf(daemonStore: CompositeStore, refusal: (() => Flo
   return {
     refusal: read,
     refusalFor: readFor,
-    get: async (title) => { open(title); return tiddlerText(await daemonStore.get(tiddlerOf(title))); },
+    get: async (title) => { open(title); return tiddlerText(await (await daemon()).get(tiddlerOf(title))); },
     put: async (title, fields, tag) => {
       open(title);
-      await daemonStore.put(mutableLarRecord(tiddlerOf(title), { ...fields, kind: "registry", "face-reach": "vessel-only" }, tag), originFor(tag), { bag: DAEMON_BAG_ID });
+      await (await daemon()).put(mutableLarRecord(tiddlerOf(title), { ...fields, kind: "registry", "face-reach": "vessel-only" }, tag), originFor(tag), { bag: DAEMON_BAG_ID });
     },
-    remove: async (title, tag) => { open(title); await daemonStore.removeInBag(DAEMON_BAG_ID, tiddlerOf(title), originFor(tag)); },
+    remove: async (title, tag) => { open(title); await (await daemon()).removeInBag(DAEMON_BAG_ID, tiddlerOf(title), originFor(tag)); },
     entries: async () => {
       open();
-      return (await daemonStore.entries()).filter((e) => e.title.startsWith(FLOOR_REGISTRY_ROOT) && e.bagId === DAEMON_BAG_ID).map((e) => ({ title: e.title, record: e.record }));
+      return (await (await daemon()).entries()).filter((e) => e.title.startsWith(FLOOR_REGISTRY_ROOT) && e.bagId === DAEMON_BAG_ID).map((e) => ({ title: e.title, record: e.record }));
     },
   };
 }
