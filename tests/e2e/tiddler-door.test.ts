@@ -528,7 +528,7 @@ describe.skipIf(gaps.length > 0)("★ THE TIDDLER DOOR on a hearth — the CLI a
     expect(dataOf(await lar.cli(["get", `filter=${filter}`, "json=true"]))).toMatchObject({ titles: [], total: 0 });
     // THE ROUND TRIP: the address an answer printed, handed back with no wiki beside it, reads and puts the same record on both skins.
     const address = (dataOf(seen!)["addresses"] as string[])[0]!;
-    expect(address).toBe(`lar://${WALK_WIKI}/#Walk%20wiki%20note`);
+    expect(address).toBe(`${WALK_WIKI}:lar:///#Walk%20wiki%20note`);
     const back = { recipe: WALK_WIKI, title: "Walk wiki note", address };
     expect(dataOf(await lar.cli(["get", `title=${address}`, "json=true"]))).toMatchObject({ ...back, tiddler: { fields: { text: "a note in the named wiki" } } });
     expect(dataOf(await lar.cli(["put", `title=${address}`, "text=never lands", "mu=pentacle", "json=true"]))).toMatchObject({ ...back, dry: "summary" });
