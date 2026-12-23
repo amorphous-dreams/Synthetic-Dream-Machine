@@ -187,6 +187,12 @@ export interface CarrierFile extends CarrierDeclaration {
  */
 const WALKED = new Map<string, CarrierFile[]>();
 
+/**
+ * WHAT EACH FILE'S BYTES DECLARED, by path, beside the hash of the bytes it was read from. A text declares by its bytes alone, so
+ * this answer never goes stale: a fresh walk (`forgetCarrierFiles`) reads and hashes every file, and scans only the moved ones. A file outside the walk leaves.
+ */
+const DECLARED = new Map<string, { readonly hash: string; readonly declares: CarrierDeclaration | null }>();
+
 /** Drop the cached walk — for a caller that writes carriers and must re-read the tree it changed. */
 export function forgetCarrierFiles(repo?: string): void {
   if (repo === undefined) WALKED.clear();
@@ -212,11 +218,13 @@ export function readCarrierFiles(repo: string, under?: string): CarrierFile[] {
   const { execFileSync } = builtin("node:child_process") as typeof import("node:child_process");
   const { readFileSync } = builtin("node:fs") as typeof import("node:fs");
   const { join } = builtin("node:path") as typeof import("node:path");
+  const { createHash } = builtin("node:crypto") as typeof import("node:crypto");
 
   const tracked = execFileSync("git", ["ls-files", "-z", ...(under === undefined ? [] : ["--", under])], { cwd: repo, encoding: "utf8", maxBuffer: 1 << 28 })
     .split("\0").filter(Boolean);
 
   const out: CarrierFile[] = [];
+  const met = new Set<string>();
   for (const rel of tracked) {
     if (outsideCorpus(rel)) continue;
     let bytes: Buffer;
@@ -227,9 +235,16 @@ export function readCarrierFiles(repo: string, under?: string): CarrierFile[] {
     // would. The tracked tree carries hundreds of megabytes of maps, scans and fixtures; decoding each to a string to
     // ask one `includes` cost the walk two seconds, charged to whichever corpus law asked first.
     if (!bytes.includes("DOCTYPE") && !bytes.includes(CARRIER_TYPE)) continue;
-    const d = declaresCarrier(bytes.toString("utf8"));
+    const at = join(repo, rel);
+    const hash = createHash("sha256").update(bytes).digest("hex");
+    met.add(at);
+    const told = DECLARED.get(at);
+    const d = told?.hash === hash ? told.declares : declaresCarrier(bytes.toString("utf8"));
+    if (told?.hash !== hash) DECLARED.set(at, { hash, declares: d });
     if (d) out.push({ path: rel, ...d });
   }
+  const beneath = join(repo, under ?? "", "/");
+  for (const at of DECLARED.keys()) if (at.startsWith(beneath) && !met.has(at)) DECLARED.delete(at);
   WALKED.set(key, out);
   return out;
 }
@@ -238,8 +253,8 @@ export function readCarrierFiles(repo: string, under?: string): CarrierFile[] {
  * Every carrier's repo-relative path — the shape twenty-two readers wanted from their globs.
  *
  * `repo` defaults to the process working directory so a tool run from the repo root needs no
- * argument; every gate in `tools/` passes its own resolved root.
+ * argument; every gate in `tools/` passes its own resolved root. `under` narrows the walk to one tracked subtree.
  */
-export function carrierFiles(repo?: string): string[] {
-  return readCarrierFiles(repo ?? process.cwd()).map((c) => c.path);
+export function carrierFiles(repo?: string, under?: string): string[] {
+  return readCarrierFiles(repo ?? process.cwd(), under).map((c) => c.path);
 }
