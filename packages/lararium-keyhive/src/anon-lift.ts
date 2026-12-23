@@ -244,14 +244,6 @@ async function settleFloor(args: LiftArgs, old: LiftDoc, oldUrl: string, into: L
   }
 }
 
-/** Lay the words of one floor document into another that stands beside it: a title the other lacks lands, one it already speaks stays, and nothing leaves the first. */
-export async function layBeside(repo: LiftRepo, fromUrl: string, intoUrl: string): Promise<void> {
-  const [from, into] = await Promise.all([repo.find(fromUrl), repo.find(intoUrl)]);
-  await Promise.all([from.whenReady?.(), into.whenReady?.()]);
-  await carryWords(from, into, null, new Set());
-  await repo.flush([into.documentId]);
-}
-
 /** A document the library answered unavailable, or whose flush refused: the lift names it and what it waited for, leaves the floor where it stands and moves on. */
 export class FloorDocumentUnavailable extends Error {
   constructor(readonly url: string, readonly waits: SkippedDoc["waits"], readonly why: string) {
