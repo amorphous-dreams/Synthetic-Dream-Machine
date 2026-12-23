@@ -40,6 +40,7 @@ import {
   wikiSlotKindOf,
   type WikiRecipe,
   type WikiSlotKind,
+  isHermWiki,
 } from "@lararium/mesh/wiki-recipe";
 import { type DocHandle } from "@lararium/mesh/automerge";
 import { type FaceActorDoor } from "@lararium/mesh/automerge-doc-store";
@@ -139,7 +140,7 @@ export async function composeWikiEngineSource(deps: WikiEngineDeps, slug: string
     // A TW5 docs bag the recipe stacks (the herm/hearth wiki's foreign floor) rides code, read-only, and counts as no reach.
     if (isTw5DocsLibraryBag(slot)) { ready.push({ slot, store: await tw5LibraryStackStore(slot) }); continue; }
     if (kind !== null && INSTANCE.has(kind)) {
-      const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && kind === write });
+      const store = await deps.slotStore(slug, kind, slot, { mint: need.mint && (kind === write || (kind === "personal" && isHermWiki(slug))) });
       if (store) { ready.push({ slot, store }); reached++; }
       continue;
     }

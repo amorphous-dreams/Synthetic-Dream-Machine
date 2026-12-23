@@ -229,6 +229,16 @@ export function layIslandComposition(input: LayIslandCompositionInput): LaidComp
 }
 
 /**
+ * THE LAYER A PLAIN SAVE LANDS IN. On the herm every face reads the working layer, so it takes the herm's own records alone
+ * (`hermLayer`), and a face's words rest in that face's `personal` layer; where that layer does not stand, the answer names none, so a
+ * write mints it first or refuses. Every other wiki saves where its composition writes.
+ */
+export function saveLayerOf(slug: string, composite: CompositeStore): string {
+  const own = wikiSlotUri(slug, "personal"), write = composite.defaultWritableBagId() ?? "";
+  return write !== "" && isHermWiki(slug) ? (composite.hasBag(own) ? own : "") : write;
+}
+
+/**
  * Mount the shore on a booted engine over a laid composition: the adaptor registers and stands one entry per synced title, each
  * seed title's naming its bag (`standFromSeed`, then `start`: TW5's `Syncer.readTiddlerInfo`), the slot pointers seed, the records that wait for boot land through the
  * shore's queue, and the seed checkpoint arms. `seed`, where the engine booted over wave zero, carries what the boot store
@@ -238,7 +248,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   adaptor: IslandAdaptor;
   stores: Array<{ slot: SlotUri; store: LarTiddlerStore }>;
 } {
-  const { composite, recipe, tempStore, writeLayer, hermLayer } = laid;
+  const { composite, recipe, tempStore, hermLayer } = laid;
   const stores = [...laid.stores];
   const slug = recipe.wikiSlug;
   // The titles TW5's own startup pass already ran over the preloads: these never run again.
@@ -262,6 +272,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   // bags/{slug} canon rides below, published only by a residency MOVE
   // (wiki-layer-ontology#shore-law). A recipe without a working binding has no default
   // writable and seeds an empty write-layer pointer; the daemon attach mounts the slot.
+  // On the herm a plain title rests in the writing face's own `personal` layer (`saveLayerOf`).
   // Volatile (lives in the per-wiki temp), shadows no writable fallback. The bag-paths cascade reads
   // these to route by prefix to the wiki's OWN per-wiki live layers — the address tells
   // the truth (no global slot names).
@@ -272,7 +283,7 @@ export function mountIslandShore(tw5: TW5Engine, laid: LaidComposition, seed: Pi
   // an empty write-layer pointer makes unrouted saves raise the alert-rail refusal.
   if (tempStore) {
     const configSeed: Record<string, string> = {
-      "lar:///ha.ka.ba/lararium/config/current-wiki-bag":      writeLayer,
+      "lar:///ha.ka.ba/lararium/config/current-wiki-bag":      saveLayerOf(slug, composite),
       "lar:///ha.ka.ba/lararium/config/current-wiki-herm":     hermLayer,
       "lar:///ha.ka.ba/lararium/config/current-wiki-temp":     wikiSlotUri(slug, "temp"),
       "lar:///ha.ka.ba/lararium/config/current-wiki-draft":    wikiSlotUri(slug, "draft"),
