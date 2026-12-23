@@ -13,6 +13,7 @@
  * moved, to every subscriber and projection, and nothing for a title a higher layer already covers.
  */
 
+import { READS_IN_FLIGHT, sideBySide } from "./side-by-side.js";
 import type {
   LarTiddlerStore,
   LarTiddlerRecord,
@@ -783,22 +784,13 @@ export class CompositeStore implements LarTiddlerStore {
    * across islands. A wiki-sensorium projection folds this into its per-tiddler planes.
    */
   async entries(): Promise<CompositeEntry[]> {
-    const titles = await this.listVisible();
-    const out: CompositeEntry[] = [];
-    for (const title of titles) {
+    const entries = await sideBySide(await this.listVisible(), READS_IN_FLIGHT, async (title): Promise<CompositeEntry | null> => {
       const top = await this.resolveTopmost(title);
-      if (!top) continue;   // a title tombstoned at the top drops out (kāpae) — never surfaced
-      const layer = this.layers.find((l) => l.bagId === top.bagId);
-      const getHeads = layer?.store.getHeads;
-      const heads = typeof getHeads === "function" ? await getHeads.call(layer!.store) : null;
-      out.push({
-        title,
-        bagId: top.bagId,
-        record: top.record,
-        heads,
-        changeId: top.record.meta?.changeId ?? null,
-      });
-    }
-    return out;
+      if (!top) return null;   // a title tombstoned at the top drops out (kāpae) — never surfaced
+      const store = this.layers.find((l) => l.bagId === top.bagId)?.store;
+      const heads = typeof store?.getHeads === "function" ? await store.getHeads() : null;
+      return { title, bagId: top.bagId, record: top.record, heads, changeId: top.record.meta?.changeId ?? null };
+    });
+    return entries.filter((entry) => entry !== null);
   }
 }
