@@ -4686,6 +4686,8 @@ async function prepareNodeBootOn(
     const daemonAuthNow = (joinedFaces: readonly JoinedFaceAuth[]) => ({
       ...(joinedFaces.length ? { joinedFaces } : {}),
       placeVerifyingKey: vesselIdentity.verifyingKey,
+      // A relay composes no wiki pool, so its daemon island answers for the herm itself.
+      ...(placeClass === "herm" ? {} : { wikisAtHome: true as const }),
       stand: floorBoot,
       archiveOpens:         opens,
       ...(activeAtom && atomSeed ? { atom: { seed: Buffer.from(atomSeed).toString("hex"), key: activeAtom.key } } : {}),

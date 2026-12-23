@@ -26,12 +26,12 @@ const entry = (auth: any) => {
 };
 
 /** One founded island with a sibling face lit beside the mounted one, and the daemon's verbs wired onto a table. */
-async function standTwoFaces(more: object = {}, cross: (...args: any[]) => Promise<Record<string, unknown>> = async () => ({})) {
+async function standTwoFaces(facts: object = {}, cross: (...args: any[]) => Promise<Record<string, unknown>> = async () => ({})) {
   const a = await standFoundedIsland(teardown);
   const b = await standFoundedIsland(teardown, { seedOffset: 10 });
   const root = mkdtempSync(join(tmpdir(), "content-fence-")); teardown.push(() => rmSync(root, { recursive: true, force: true }));
-  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)] } } as never,
-    { dyadReading: () => "clear", sealedStore: await veilShoreAt(root, a, b), ...more });
+  const opts = operatorDaemonOptions({ daemonAuth: { ...a.daemonAuth, joinedFaces: [entry(b.daemonAuth)], ...facts } } as never,
+    { dyadReading: () => "clear", sealedStore: await veilShoreAt(root, a, b) });
   const kh = await opts.verifierFactory!(a.ctx) as { dispose?: () => Promise<void> };
   teardown.push(() => { void kh.dispose?.(); });
   const registry = new VerbTable();
@@ -105,13 +105,29 @@ test("RED: the daemon's fence answers before any grant gets built; the mounted f
   expect(beside).toEqual({ verb: "tiddler-get", id: "r1", args: claims, asker: "cli" });
   expect(grant).toMatchObject({ wiki: "notes", presenter: mounted, asker: "cli", ask: { act: { action: "tiddler-get", requestId: "r1" } }, face: { group: expect.any(String), under: expect.stringContaining("life-1") } });
   expect(structuredClone(grant)).toEqual(grant);
-  // THE OTHER WIKIS KEEP THEIR OWN ROADS, and so does a visit: the fixture's herm composes no engine here, so each refuses in this island and nothing crosses.
-  for (const [verb, args] of [["tiddler-get", { recipe: "herm", title: "x" }], ["tiddler-get", { recipe: "nowhere", title: "x" }], ["wiki-filter", { recipe: "notes", filter: ":visit[tag[x]]" }]] as const) {
+  // THE HERM RUNS IN ONE ENGINE TOO, its own island's. A slug no recipe names and a visit keep this island's roads.
+  await ask("tiddler-get", mounted, { recipe: "herm", title: "x" });
+  expect(crossed[1]?.grant).toMatchObject({ wiki: "herm", presenter: mounted });
+  for (const [verb, args] of [["tiddler-get", { recipe: "nowhere", title: "x" }], ["wiki-filter", { recipe: "notes", filter: ":visit[tag[x]]" }]] as const) {
     await ask(verb, mounted, args).catch(() => {});
   }
   // The wiki's island lays the worn face's layers, so a sibling's own session passes the fence and still draws no grant.
   await expect(ask("tiddler-get", sibling, { recipe: "notes", title: "x" }, { face: "proof-session" })).rejects.toBeDefined();
-  expect(crossed).toHaveLength(1);
+  expect(crossed).toHaveLength(2);
+  // WITH NO FACE THE PLACE ASKS, and its herm answers from its own island. A relay stands no wiki pool, so there the verb stays here.
+  const place = `0x${"a".repeat(64)}`;
+  for (const [vessel, crosses] of [[{ wikisAtHome: true }, 3], [{}, 3]] as const) {
+    const bare = operatorDaemonOptions({ daemonAuth: { placeVerifyingKey: place.slice(2), registerBags: [wikiSlotUri("herm", "working")], ...vessel } } as never), table = new VerbTable();
+    let door!: VerbDispatcher;
+    bare.wireWorkerVerbs!(table, ctx, (crossing, context) => door.routeGranted(crossing, context));
+    door = new VerbDispatcher({ daemon: composite, registry: table, verifier: await bare.verifierFactory!(ctx), localOf: () => true, askerOf: () => "cli",
+      grantOf: (slug: string, context: never) => bare.grantOf!(ctx, slug, context),
+      routeFn: async (inv: { action: string; args: unknown }, _signal: unknown, beside: object) => { if (inv.action === "wiki-switch") return { active: true }; crossed.push({ verb: inv.action, ...beside }); return {}; } } as never);
+    await (door as any).runHandler({ requestId: "r2", title: "t", action: "tiddler-get", requestedBy: place, args: { recipe: "herm", title: "x" } }).catch(() => {});
+    expect(crossed, JSON.stringify(vessel)).toHaveLength(crosses);
+  }
+  expect(crossed[2].grant).toMatchObject({ wiki: "herm", presenter: place });
+  expect(crossed[2].grant.face, "no face adds a layer").toBeUndefined();
 });
 
 test("RED: the grant opens what the daemon's own door opens the same asker, bag by bag, and nothing wider", async () => {
