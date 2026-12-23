@@ -438,10 +438,11 @@ import { readFileSync } from "node:fs";
 
 const FOLD_STREAM = "lar:///ha.ka.ba/shrine/spirit/ferry/ferry.crosses.river";
 const FOLD_TEXT = "[ferry.crosses.river] orders\nwork words\ngem: a kairos fires in the door that answers the moment\nhum · ferry.crosses.river: the river crossed, tested\n";
-function foldHandsOver(fields) {
+function foldHandsOver(fields, steps = []) {
   const said = { kulana: [], burned: [], twins: [], marks: [] };
   const hands = {
     read: async (title) => (title === FOLD_STREAM && fields ? { fields, hash: "sha256-live" } : null),
+    steps: async () => steps,
     kulana: async (pet, line) => { said.kulana.push([pet, line]); },
     burn: async (title, hash) => { said.burned.push([title, hash]); },
     twin: async (title) => { said.twins.push(title); return true; },
@@ -458,13 +459,14 @@ test("a fold reads the hum's lessons: gem and hum lines, once each, in order", (
   assert.match(foldLine({ stream: FOLD_STREAM, sha: "abc1234", day: "2026-12-16", lessons: [] }), /^''Folded \(2026-12-16, stream ferry\.crosses\.river, landed abc1234\)\.'' its hum named no lesson/);
 });
 
-test("a landed stream that rests folds: its lessons reach #/kulana, then the stream and its home twin burn", async () => {
-  const { hands, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" });
+test("a landed stream that rests folds: its own lessons and its steps' reach #/kulana, then its spent steps, the stream and its home twin burn", async () => {
+  const step = (leaf, text) => ({ title: `${FOLD_STREAM}/ah/${leaf}`, fields: { text }, hash: `h-${leaf}` });
+  const { hands, said } = foldHandsOver({ title: FOLD_STREAM, text: FOLD_TEXT, breath: "hum" }, [step("one", "rowed\ngem: a rope outlasts its knot"), step("two", "open: the far bank stands unread")]);
   assert.deepEqual(await fold(FOLD_STREAM, "abc1234", hands), { folded: true });
   assert.equal(said.kulana.length, 1);
   assert.equal(said.kulana[0][0], "ferry");
-  assert.match(said.kulana[0][1], /landed abc1234\)\.'' a kairos fires .* · ferry\.crosses\.river: the river crossed, tested$/);
-  assert.deepEqual(said.burned, [[FOLD_STREAM, "sha256-live"]]);
+  assert.match(said.kulana[0][1], /landed abc1234\)\.'' a rope outlasts its knot · a kairos fires .* · ferry\.crosses\.river: the river crossed, tested$/);
+  assert.deepEqual(said.burned, [[`${FOLD_STREAM}/ah/one`, "h-one"], [FOLD_STREAM, "sha256-live"]], "the step still open stays");
   assert.deepEqual(said.twins, [FOLD_STREAM]);
 });
 
