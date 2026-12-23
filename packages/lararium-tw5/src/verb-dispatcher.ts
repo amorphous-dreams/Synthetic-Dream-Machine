@@ -52,7 +52,9 @@ import { namesWholeWiki } from "@lararium/mesh/realm-prefix";
 import { addressedAnswer } from "./answer-address.js";
 import { islandBookOfRecords, type IslandBook } from "@lararium/mesh/spirit-summons";
 import { dispatchVerb, type VerbPlacement, copyEffectOutcome, isVisitResults, EFFECT_URI_PREFIX } from "./verb-vm.js";
-import { runLocalVerb, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
+import type { WikiGrant } from "@lararium/mesh/island-protocol";
+import type { Beside } from "./delegation-book.js";
+import { runLocalVerb, verbContextOf, gateRoutedVerb, refuseSeatCanonRouted, RoutedCapDenied, makeCapVerify, routedAddressesWiki, routedWikiSlug } from "./verb-local-dispatch.js";
 import { type CallEvaluator, CallRefusal, type CallSpeech, callOfSigil, cureCall, dryUnwalked, hostAnswer, isCallSigil, isDryPlan, muAnswer, planCall, recipeUnspoken, wholeAnswered, reactorArgs, seatVerbOf, stampAnswer, unhandled, voicedAnswer, voicedRefusal, type CallPlan, type CallReader, type CallSeat, type CallVoice, type MacroCallParse } from "./modules/call.js";
 import { dryDepthOf } from "./modules/mu.js";
 import { surfaceOf } from "./affordance-read.js";
@@ -71,13 +73,15 @@ export interface VerbContext {
    * vessel and the presenter the session door verified. Absent for every ask that rode no session; never read off a
    * delegate, a payload or a tiddler. A face asked with no session holds its writes' fence here and nothing else.
    */
-  readonly worn?: SessionWorn | FenceAlone;
+  readonly worn?: SessionWorn | GrantWorn;
   /**
    * The asker's hand (`seat`, `cli`, `tab`), as the vessel's own door read it and the island booked it with the act. Absent
    * for an ask no door read (content). A house canon write door refuses a `seat` asker by name
    * (`seat-canon-reach`); never read off args, a payload or a tiddler.
    */
   readonly asker?: Hand;
+  /** The grant that rode beside a delegated verb, for the wiki island that serves it; never read off args. */
+  readonly grant?: WikiGrant;
   readonly cap:   (access: import("@lararium/mesh/capability").CapabilityAccess, bagUrl: string) => Promise<import("@lararium/mesh/capability").CapabilityVerifyResult>;
 }
 
@@ -86,13 +90,13 @@ export interface VerbContext {
  *  (`ChangeOrigin.face`), so it lands under the actor that face derives. */
 export interface SessionWorn { readonly ordinal: number; readonly presenter: string; readonly group?: string; readonly fence?: WriteFence }
 
-/** What a granted face asked with no session wears: the fence its writes meet, and no face to land under. */
-export interface FenceAlone { readonly ordinal?: never; readonly presenter?: never; readonly group?: never; readonly fence: WriteFence }
+/** What a granted ask with no session wears: a face's own fence, or, where no face stands, the place's actor (`group: null`). */
+export interface GrantWorn { readonly ordinal?: never; readonly presenter?: never; readonly group?: null; readonly fence?: WriteFence }
 
-/** What a write's origin carries of this verb's worn face: its group, or nothing where the ask rode no session or the
+/** What a write's origin carries of this verb's worn face: its group (null at the place), or nothing where the ask rode no session or the
  *  vessel mapped its ordinal to no group (the write then rides the engine's actor), and the fence its writes meet. */
-export function wornOrigin(worn: SessionWorn | FenceAlone | undefined): { readonly face?: string; readonly fence?: WriteFence } {
-  return { ...(typeof worn?.group === "string" ? { face: worn.group } : {}), ...(worn?.fence ? { fence: worn.fence } : {}) };
+export function wornOrigin(worn: SessionWorn | GrantWorn | undefined): { readonly face?: string | null; readonly fence?: WriteFence } {
+  return { ...(worn?.group !== undefined ? { face: worn.group } : {}), ...(worn?.fence ? { fence: worn.fence } : {}) };
 }
 
 export type VerbReactor = (
@@ -555,8 +559,11 @@ export interface VerbDispatcherOptions {
   readonly wornOf?: (invocation: Verb) => SessionWorn | undefined;
   /** The ask has concluded (answered, refused, skipped as a redelivery, or crashed): the caller retires what it booked for it. */
   readonly onConcluded?: (requestId: string) => void;
-  /** Route a verb to main. `signal` aborts when the dispatcher gives up on the ask (a mount that timed out), so the router drops what it holds for it. */
-  readonly routeFn?:  (invocation: Verb, signal?: AbortSignal) => Promise<Record<string, unknown>>;
+  /** Route a verb to main. `signal` aborts when the dispatcher gives up on the ask (a mount that timed out), so the router drops what it holds for it.
+   *  `beside` crosses with the verb and never in its args. */
+  readonly routeFn?:  (invocation: Verb, signal?: AbortSignal, beside?: Beside) => Promise<Record<string, unknown>>;
+  /** What this ask may do in the wiki `slug`, worked out from what the island holds and booked, never from the ask's args. */
+  readonly grantOf?:  (slug: string, context: VerbContext) => Promise<WikiGrant>;
 }
 
 /** Reads that HOLD: each ask waits on its own, so none shares another's run. */
@@ -624,23 +631,30 @@ export class VerbDispatcher {
    *  the effect-dedup "run fresh" path (both end up calling exactly this). */
   private async runHandler(invocation: Verb, signal?: AbortSignal): Promise<Record<string, unknown>> {
     if (this.opts.registry.has(invocation.action)) {
-      return runLocalVerb(invocation, {
-        daemon:   this.opts.daemon,
-        registry: this.opts.registry,
-        ...(signal ? { signal } : {}),
-        ...(this.opts.verifier ? { verifier: this.opts.verifier } : {}),
-        ...(this.opts.presenterOf ? { presenterOf: this.opts.presenterOf } : {}),
-        ...(this.opts.localOf ? { localOf: this.opts.localOf } : {}),
-        ...(this.opts.surfaceOf ? { surfaceOf: this.opts.surfaceOf } : {}),
-        ...(this.opts.askerOf ? { askerOf: this.opts.askerOf } : {}),
-        ...(this.opts.wornOf ? { wornOf: this.opts.wornOf } : {}),
-      });
+      return runLocalVerb(invocation, { ...this.opts, ...(signal ? { signal } : {}) });
     }
     if (this.opts.routeFn) {
       await this.clearRouted(invocation);
-      return this.opts.routeFn(invocation);
+      return this.opts.routeFn(invocation, undefined, this.besideOf(invocation));
     }
     throw new Error(`no handler registered for "${invocation.action}"`);
+  }
+
+  private besideOf(invocation: Verb): Beside {
+    const asker = this.opts.askerOf?.(invocation);
+    return asker ? { asker } : {};
+  }
+
+  /**
+   * AN ACT IN A WIKI'S OWN ISLAND: this table's fence answers first, then the grant gets built, and it crosses to main beside the verb.
+   * No door routes here until the first wiki flips.
+   */
+  async routeGranted(invocation: Verb, slug: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
+    const { grantOf, routeFn, registry } = this.opts;
+    if (!grantOf || !routeFn) throw new Error(`no grant stands for "${invocation.action}" in wiki "${slug}"`);
+    const context = verbContextOf(invocation, this.opts);
+    registry.admitRouted(invocation.action, context);
+    return routeFn(invocation, signal, { ...this.besideOf(invocation), grant: await grantOf(slug, context) });
   }
 
   /**

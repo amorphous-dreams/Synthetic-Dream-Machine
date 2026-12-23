@@ -67,7 +67,7 @@ import {
   floorShadowExplained, floorShadowExplainedLine, floorShadowLine, floorShadowReadingLine, foldFloorShadowTally, readFloorShadow, readFloorShadowTally,
   type FloorShadowStore, type FloorShadowTally,
 } from "./floor-shadow.js";
-import { isCapabilityProfile, type CapabilityProfile, type Hand } from "./session-contract.js";
+import { isCapabilityProfile, type CapabilityProfile } from "./session-contract.js";
 import { facetsOfSurfaceRecipe, resolvedSlotsOf, type SurfaceRecipe } from "./surface-recipe.js";
 import { FLOOR_BAG } from "./wiki-recipe.js";
 import { verifyCidBytes } from "./cas-transit.js";
@@ -410,7 +410,7 @@ export interface MoveBy {
 }
 
 /** One wiki-scope job as a caller places it. */
-type WikiVerbPlacement = { verb: string; args: Record<string, unknown>; requestedBy: string; targets?: string[]; batchMode?: string; asker?: Hand };
+type WikiVerbPlacement = Omit<Parameters<typeof mkWikiPlaceVerb>[0], "requestId">;
 
 export class VesselIslandPoolCore {
   private readonly _slots = new Map<string, Slot>();

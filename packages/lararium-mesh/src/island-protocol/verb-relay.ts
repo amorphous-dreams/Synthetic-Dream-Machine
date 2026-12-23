@@ -23,6 +23,10 @@ export interface DaemonMsg_DelegateVerb {
   requestedBy: string;
   targets?: string[];
   batchMode?: string;
+  /** The asker's hand, as the island booked it with the act (`DaemonMsg_PlaceVerb.asker`). Absent where no door read one. */
+  asker?: Hand;
+  /** What the asker may do in the one wiki this verb runs in; the wiki's own island serves under it. */
+  grant?: WikiGrant;
 }
 
 /** Vessel → island: delegation result or error. Daemon island resolves the in-flight delegation promise. */
@@ -72,6 +76,8 @@ export interface WikiGrant {
   readonly place: { readonly key: string; readonly bags: WikiGrantBags };
   /** What the worn face adds. Absent where no face stands: never a fault, and never a wider reach. */
   readonly face?: WikiGrantFace;
+  /** What the Anon floor adds where no face stands and the vessel holds the floor's key. A herm derives none, so its place stands alone. */
+  readonly floor?: WikiGrantBags;
   /** Who the verb presents as. */
   readonly presenter: string;
   /** The asker's hand, as the vessel's door read it. */
@@ -143,6 +149,8 @@ export function mkDaemonDelegateVerb(opts: {
   requestedBy: string;
   targets?: string[];
   batchMode?: string;
+  asker?: Hand;
+  grant?: WikiGrant;
 }): DaemonMsg_DelegateVerb {
   const msg: DaemonMsg_DelegateVerb = {
     type: "daemon:delegate-verb",
@@ -153,6 +161,8 @@ export function mkDaemonDelegateVerb(opts: {
   };
   if (opts.targets?.length)  msg.targets   = opts.targets;
   if (opts.batchMode)        msg.batchMode = opts.batchMode;
+  if (opts.asker)            msg.asker     = opts.asker;
+  if (opts.grant)            msg.grant     = opts.grant;
   return msg;
 }
 

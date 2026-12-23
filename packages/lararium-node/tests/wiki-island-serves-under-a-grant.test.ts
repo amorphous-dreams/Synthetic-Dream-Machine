@@ -38,7 +38,7 @@ const ISLAND_JS = new URL("../dist/src/node-wiki-island.js", import.meta.url);
 const SLUG = "grant-test";
 const KEY = wikiUri(SLUG);
 const CANON = wikiBagUri(SLUG), WORKING = wikiSlotUri(SLUG, "working"), PERSONAL = wikiSlotUri(SLUG, "personal");
-const FACE = "persona-group-a", FACE_ACTOR = "ab".repeat(16);
+const FACE = "persona-group-a", FACE_ACTOR = "ab".repeat(16), PLACE_ACTOR = "cd".repeat(16);
 const TIMEOUT = 60_000;
 
 const skipReason =
@@ -62,11 +62,9 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     recipe: { wikiSlug: more.wiki ?? SLUG }, place: placeOf(),
     face: { group: FACE, under: repoReach(repo, "asker"), locked: false, presenter: "asker", cap: capOf(reach), ...(more.worn ? { worn: more.worn } : {}) },
   });
-  /** One verb through the pool's own road. The variable carries a `grant` the road's declared options leave unnamed until a door routes one. */
-  const place = async (verb: string, args: Record<string, unknown>, grant?: unknown): Promise<Record<string, unknown>> => {
-    const opts = { verb, args, requestedBy: "test", ...(grant !== undefined ? { grant } : {}) };
-    return pool.placeWikiVerb(KEY, opts);
-  };
+  /** One verb through the pool's own road. */
+  const place = (verb: string, args: Record<string, unknown>, grant?: Awaited<ReturnType<typeof tw5.wikiGrantOf>>): Promise<Record<string, unknown>> =>
+    pool.placeWikiVerb(KEY, { verb, args, requestedBy: "test", ...(grant ? { grant } : {}) });
   const refusalOf = (run: Promise<unknown>) => run.then(() => { throw new Error("the island served it"); }, (err: unknown) => ({ message: (err as Error).message, reason: (err as { reason?: string }).reason }));
 
   beforeAll(async () => {
@@ -84,6 +82,7 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     // The vessel's wire identity stands in: one face derives an actor, every other refuses.
     unseat = seatRepoWear(repo, { actor: async (face, documentId) => {
       asked.push({ face, documentId });
+      if (face === null) return PLACE_ACTOR;
       if (face !== FACE) throw new VerbRefusal("worn-face-unwritable", "worn-face-unwritable: no actor");
       return FACE_ACTOR;
     } });
@@ -199,6 +198,11 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     await place("tiddler-put", { recipe: SLUG, title: "FromThePlace", text: "hello" }, grant);
     for (let i = 0; i < 200 && working.doc()?.tiddlers?.["FromThePlace"] === undefined; i++) await new Promise((r) => setTimeout(r, 25));
     expect(working.doc()?.tiddlers?.["FromThePlace"]).toBeDefined();
+    // With no face the place writes, under the actor the vessel derives for it.
+    expect(A.getAllChanges(working.doc()!).map((c) => A.decodeChange(c).actor)).toContain(PLACE_ACTOR);
+    // The Anon floor stands on the same seat: its layer opens what the floor holds, above the place.
+    const floored = await tw5.wikiGrantOf({ recipe: { wikiSlug: SLUG }, place: placeOf({ [WORKING]: "read" }), floor: capOf({ [PERSONAL]: "read" }) });
+    expect(await place("tiddler-get", { recipe: SLUG, title: "HiddenTiddler" }, floored)).toMatchObject({ tiddler: { bag: PERSONAL } });
     // No reach of its own opens nothing.
     expect((await refusalOf(place("tiddler-get", { recipe: SLUG, title: "WorkingTiddler" }, await placeGrant({})))).message).toBe(`cap-denied: read on ${WORKING} required (waking-floor: lightAFace)`);
     // A face adds its layer above: the place's reach stays beneath it, and a face that turns takes the verbs asked under it alone.

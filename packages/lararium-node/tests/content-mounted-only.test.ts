@@ -8,6 +8,12 @@ import * as ed25519 from "@noble/ed25519";
 import { hex, hexToBytes } from "@lararium/mesh/crypto";
 import { realmFeedAskImage, signFaceLeafBond } from "@lararium/mesh/face-leaf-bond";
 import { signAsFaceAtom } from "@lararium/mesh/face-atom";
+import { seatRepoReach } from "@lararium/mesh/repo-wear";
+import { DAEMON_BAG_ID, recipeUri } from "@lararium/mesh/lar-uris";
+import { floorSlotTitle } from "@lararium/mesh/device-daemon-docs";
+import { storedLarRecord } from "@lararium/mesh/stored-record";
+import { FLOOR_BAG, wikiBagUri, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { mutableLarRecord, type LarDoc } from "@lararium/mesh/base-doc";
 import { standFoundedIsland, veilShoreAt } from "./stand-founded-island.js";
 
 vi.setConfig({ testTimeout: 900_000, hookTimeout: 900_000 });
@@ -44,7 +50,7 @@ async function standTwoFaces() {
     const askSig = await signAsFaceAtom(hexToBytes(auth.atom.seed), realmFeedAskImage({ requestId: "r1", realm, writer: leaf }));
     return { leaf, bond, askSig };
   };
-  return { registry, call, ctxOf, composite: (a.ctx as any).composite, sibling: `0x${b.daemonAuth.atom.key}`, mounted: `0x${a.daemonAuth.atom.key}`,
+  return { opts, kh, ctx: a.ctx as any, registry, call, ctxOf, composite: (a.ctx as any).composite, sibling: `0x${b.daemonAuth.atom.key}`, mounted: `0x${a.daemonAuth.atom.key}`,
     siblingBond: (realm: string) => bondOf(b.daemonAuth, realm), mountedBond: (realm: string) => bondOf(a.daemonAuth, realm) };
 }
 
@@ -72,6 +78,45 @@ test("a routed wiki-act crosses the same presenter fence before routing", async 
     routeFn: async (invocation) => { routed.push(invocation.requestedBy); return {}; } } as never);
   await expect((synced as any).runHandler({ ...faceTiddler, requestId: "face-synced", requestedBy: mounted })).rejects.toMatchObject({ reason: "content-mounted-only" });
   expect(routed).toEqual([mounted, sibling]);
+});
+
+test("RED: the daemon's fence answers before any grant gets built; the mounted face's grant crosses beside the verb, and the args grant nothing", async () => {
+  const { opts, kh, ctx, registry, sibling, mounted, composite } = await standTwoFaces();
+  seatRepoReach(ctx.repo, "life-1");
+  const catalog = await ctx.repo.find(ctx.catalogUrl);
+  for (const slug of ["notes", "herm"]) catalog.change((d: LarDoc) => { d.tiddlers[recipeUri("catalog", slug)] = storedLarRecord(recipeUri("catalog", slug), { "bag-stack": wikiBagUri(slug) }, "test"); });
+  for (const kind of ["working", "draft"]) await composite.put(mutableLarRecord(floorSlotTitle("herm", kind), { text: "automerge:named" }, "test"), { kind: "lares-verb", requestId: "t" }, { bag: DAEMON_BAG_ID });
+  const crossed: Array<{ args: unknown; asker?: unknown; grant?: any }> = [], built: string[] = [];
+  const dispatcher = (local: boolean) => new VerbDispatcher({ daemon: composite, registry, verifier: kh, localOf: () => local, askerOf: () => "cli",
+    grantOf: (slug: string, context: never) => { built.push(slug); return opts.grantOf!(ctx, slug, context); },
+    routeFn: async (inv: { args: unknown }, _signal: unknown, beside: object) => { crossed.push({ args: inv.args, ...beside }); return {}; } } as never);
+  const ask = (requestedBy: string, args: object = {}) => ({ requestId: "r1", title: "t", action: "tiddler-get", requestedBy, args }) as never;
+  for (const [local, who] of [[true, sibling], [true, `0x${"11".repeat(32)}`], [false, mounted]] as const) {
+    await expect(dispatcher(local).routeGranted(ask(who), "notes")).rejects.toMatchObject({ reason: "content-mounted-only" });
+  }
+  expect(built).toEqual([]);
+  const claims = { grant: { wiki: "notes" }, presenter: sibling, asker: "seat", channel: "local" };
+  await dispatcher(true).routeGranted(ask(mounted, claims), "notes");
+  const [{ args, asker, grant }] = crossed as [typeof crossed[number]];
+  expect({ args, asker }).toEqual({ args: claims, asker: "cli" });
+  expect(grant).toMatchObject({ wiki: "notes", presenter: mounted, asker: "cli", face: { group: expect.any(String), under: expect.stringContaining("life-1") } });
+  expect(structuredClone(grant)).toEqual(grant);
+  // The place speaks for its own ground alone: it opens the floor bag, and never the wiki's layers a face holds.
+  expect(grant.place.bags[FLOOR_BAG].read.ok).toBe(true);
+  expect(Object.entries(grant.place.bags).filter(([bag, v]: any) => bag.includes("notes") && (v.read.ok || v.admin.ok))).toEqual([]);
+  expect(grant.floor).toBeUndefined();
+  // A label off the vessel's channel names no face, so the place stands alone; a wiki no recipe names draws no grant.
+  await dispatcher(true).routeGranted(ask("persona"), "notes");
+  expect(crossed[1]!.grant).toMatchObject({ presenter: grant.place.key });
+  expect(crossed[1]!.grant.face).toBeUndefined();
+  // The herm's working layer stays the place's under a face; the draft its island lays there belongs to the face.
+  await dispatcher(true).routeGranted(ask(mounted), "herm");
+  const herm = crossed[2]!.grant.place.bags;
+  expect([herm[wikiSlotUri("herm", "working")].admin.ok, herm[wikiSlotUri("herm", "draft")].read.ok]).toEqual([true, false]);
+  // The wiki's island lays the worn face's layers, so a sibling's own session passes the fence and still draws no grant.
+  await expect(dispatcher(true).routeGranted({ ...(ask(sibling) as object), face: "proof-session" } as never, "notes")).rejects.toMatchObject({ reason: "face-lane-holds-its-own" });
+  expect(crossed).toHaveLength(3);
+  await expect(dispatcher(true).routeGranted(ask(mounted), "nowhere")).rejects.toMatchObject({ reason: "wiki-unreached" });
 });
 
 const SEALED = ["sealed-seal", "sealed-open", "sealed-reading", "sealed-choose-head", "sealed-hand-over", "sealed-admit", "sealed-parcels", "sealed-receive", "sealed-serve", "sealed-memory-cut", "sealed-memory-door", "sealed-memory-import", "sealed-rolls", "seat-duties"];

@@ -70,6 +70,12 @@ describe("the grant for one asker in one wiki", () => {
     const { face, ...beneath } = await wikiGrantOf(input({}, { recipe, place }));
     expect(face).toBeDefined();
     expect({ ...beneath, presenter: "place-key" }).toEqual(alone);
+    // The Anon floor takes that seat where no face does, and never beside one.
+    const floor: WikiGrantInput["floor"] = async (_a, bag) => (bag === personal ? { ok: true } : { ok: false });
+    const { floor: laid, ...under } = await wikiGrantOf({ recipe, place, floor });
+    expect(laid![personal]!.admin).toEqual({ ok: true });
+    expect(under).toEqual(alone);
+    expect((await wikiGrantOf(input({}, { recipe, place, floor }))).floor).toBeUndefined();
     // The dispatcher's own stand-in for an absent verifier says yes to all; the grant carries none of it.
     const unverified = await wikiGrantOf({ recipe, place: { key: "place-key", cap: makeCapVerify(undefined, "place-key") } });
     expect(Object.values(unverified.place.bags).filter((b) => b.read.ok || b.admin.ok)).toEqual([]);

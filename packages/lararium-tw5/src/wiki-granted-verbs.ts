@@ -163,7 +163,7 @@ export async function serveGranted(
   const slug = ctx.recipe.wikiSlug;
   if (grant === undefined) throw new VerbRefusal("wiki-grant-missing", `wiki-grant-missing: ${verb} runs in wiki "${slug}" under the grant the daemon island reads for its asker, and none rode beside it; ask through the wiki's door (\`lares get\`, \`lares put\`)`);
   if (grant.wiki !== slug) throw new VerbRefusal("wiki-grant-foreign", `wiki-grant-foreign: this grant opens wiki "${grant.wiki}", and "${slug}" runs here`);
-  const { place, face, faceRealms, realmLabels, asker: hand } = grant;
+  const { place, face, floor, faceRealms, realmLabels, asker: hand } = grant;
   const kahu = face?.kahu ?? null, worn = face?.worn, named = face ? `${face.group.slice(0, 12)}…` : "";
   /** Titles the live wiki took from this verb's hands (the shore carries them on), and titles a layer took from it straight. */
   const hands = new Set<string>(), stored = new Set<string>();
@@ -207,13 +207,14 @@ export async function serveGranted(
     invocation,
     presenter: grant.presenter,
     signal: ending.signal,
-    ...(face ? { worn: { ...worn, fence } } : {}),
+    // With no face the place writes, under its own actor.
+    worn: face ? { ...worn, fence } : { group: null },
     ...(hand ? { asker: hand } : {}),
     cap: async (access, bag) => {
       if (access === "admin") await vouched();
       // A read after the act landed only words its answer, and `DEEDS` keeps what it read home.
       else if (nothing()) heard();
-      return reachThrough([face?.bags, place.bags], access, bag);
+      return reachThrough([face?.bags, floor, place.bags], access, bag);
     },
   };
   /** The verb's face turned: what it landed crosses, a hearing nobody gets goes back, and a verb that landed nothing refuses. */
