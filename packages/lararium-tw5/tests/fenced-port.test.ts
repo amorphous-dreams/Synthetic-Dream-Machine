@@ -17,7 +17,7 @@ const rec = (title: string) => ({ tiddler: { title, text: title } }) as never;
 const yes = async () => ({ ok: true }) as const;
 
 /** The daemon island's own mix, every store holding one page, under a verifier that says yes to all unless a test says otherwise. */
-async function stand(o: { faced?: boolean; faceReads?: (bag: string) => boolean } = {}) {
+async function stand(o: { faced?: boolean; faceReads?: (bag: string) => boolean; placeReads?: () => Promise<{ ok: boolean; reason?: string }> } = {}) {
   const repo = {}, stores = Object.fromEntries([FLOOR_BAG, DAEMON, SECRET_HOME_ID, "lar:///ha.ka.ba/bags/catalog", PERSONAL].map((bag) => [bag, new AtomicMemoryStore(bag)]));
   for (const [bag, store] of Object.entries(stores)) await store.put(rec(`In ${bag}`), origin);
   seatRepoReach(repo, "life-1");
@@ -25,7 +25,7 @@ async function stand(o: { faced?: boolean; faceReads?: (bag: string) => boolean 
   const cap = hasFencedPort(async () => {
     reads++;
     const under = repoReach(repo, FACE)!;
-    const grant = await wikiGrantOf({ ground: groundOfRecipe({ wikiSlug: "daemon" }), place: { key: "place", cap: yes }, ...(o.faced === false ? {} : {
+    const grant = await wikiGrantOf({ ground: groundOfRecipe({ wikiSlug: "daemon" }), place: { key: "place", cap: o.placeReads ?? yes }, ...(o.faced === false ? {} : {
       face: { group: "g", under, locked: false, presenter: FACE, cap: async (_access: string, bag: string) => ({ ok: o.faceReads?.(bag) ?? true, reason: "no" }) } }) } as never);
     return { bags: pageBagsOf(grant), stands: () => repoReach(repo, FACE) === under };
   });
@@ -42,8 +42,8 @@ describe("a page's port on an island that holds more than the page may read", ()
     const { r, stores, send, seen } = await stand();
     const secret = `In ${SECRET_HOME_ID}`;
     expect(await r.composite.get(secret), "the island itself holds it").not.toBeNull();
-    expect(seen()).toEqual([`In ${FLOOR_BAG}`, `In ${DAEMON}`, `In ${PERSONAL}`].sort());
-    await send(askMsg("load", { titles: [secret, `In ${PERSONAL}`] }));
+    expect(seen(), "nor the daemon document, the vessel's own state").toEqual([`In ${FLOOR_BAG}`, `In ${PERSONAL}`].sort());
+    await send(askMsg("load", { titles: [secret, `In ${DAEMON}`, `In ${PERSONAL}`] }));
     expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ status: "answered", result: [{ title: `In ${PERSONAL}` }] });
     for (const kind of ["filter", "render", "invoke", "verb", "call"] as const) {
       await send(askMsg(kind, kind === "invoke" ? { renderCursor: "c", affordanceId: "a" } : { subject: secret }));
@@ -61,7 +61,8 @@ describe("a page's port on an island that holds more than the page may read", ()
     const own = await stand({ faceReads: (bag) => bag === PERSONAL });
     expect(own.seen()).toEqual([`In ${FLOOR_BAG}`, `In ${PERSONAL}`].sort());
     await own.r.close();
-    const faceless = await stand({ faced: false });
+    // Public canon needs nobody's yes: a floor with no verifier standing still shows it.
+    const faceless = await stand({ faced: false, placeReads: async () => ({ ok: true, reason: "no-verifier" }) });
     expect(faceless.seen()).toEqual([`In ${FLOOR_BAG}`]);
     await faceless.r.close();
   });

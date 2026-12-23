@@ -6,6 +6,7 @@
  * open and serve every page, since one face stands worn at a time. The moment the reach they were read under turns, the view ends and
  * each page hears `island-restarted`; the open it answers with reads the bags anew.
  */
+import { DAEMON_BAG_ID } from "@lararium/mesh/lar-uris";
 import { onRepoReach } from "@lararium/mesh/repo-wear";
 import { mkPortAnswer, mkPortReset, readPortVesselMsg, type PortMsg_Lease, type PortVesselToIslandMsg } from "@lararium/mesh/record-port";
 import type { WikiGrant } from "@lararium/mesh/island-protocol";
@@ -21,13 +22,13 @@ export interface PortShown { readonly bags: readonly string[]; readonly stands: 
 const ENGINE_ASKS: ReadonlySet<string> = new Set(["filter", "render", "invoke", "verb", "call"]);
 
 /**
- * The bags a grant shows a page: each one the worn face itself reads, and the public canon the page draws its tools and text from.
- * A yes the place gives for its own ground shows nothing else, since no page reads as the place.
+ * The bags a grant shows a page: each one the worn face itself reads, and the public canon, which every visitor carries already and
+ * nobody has to grant. The place's own yes shows nothing, since no page reads as the place. The daemon document stays out even where
+ * the face reads it: it holds the vessel's own state (its bag ledger among it) and no page of anyone's.
  */
 export function pageBagsOf(grant: WikiGrant): string[] {
   const canon = new Set<string>([FLOOR_BAG, ...canonFloorOf(grant.wiki), ...foreignDocsOf(grant.wiki)]);
-  return Object.keys(grant.place.bags).filter((bag) =>
-    grant.face?.bags[bag]?.read.ok === true || (canon.has(bag) && grant.place.bags[bag]!.read.ok === true));
+  return Object.keys(grant.place.bags).filter((bag) => bag !== DAEMON_BAG_ID && (canon.has(bag) || grant.face?.bags[bag]?.read.ok === true));
 }
 
 export function hasFencedPort(shownTo: (ctx: IslandContext) => Promise<PortShown>): IslandCap {
