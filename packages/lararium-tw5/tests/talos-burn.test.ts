@@ -198,10 +198,9 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     const wiki = engine.wiki as unknown as RunWiki;
     const other = "bench/bo/sea.reads.far";
     const seed = [
-      // an older landing, already holding its dry list; a whole-tier sweep landed on the trunk; one crest still flying
+      // an older landing, already holding its dry list; one crest still flying
       crest({ title: `${CREST}older`, "caused-by": `${other}@${SHA}` }),
       { title: DRY_LIST, crest: `${CREST}older`, [WOULD_BURN]: `burn ${RUN(other)}` },
-      crest({ title: `${CREST}sweep`, "caused-by": `develop@${SHA}`, subscribable: "sweep" }),
       crest({ title: `${CREST}red`, breath: "refused", "caused-by": `${other}@${SHA}` }),
       ...world({ crest: crest({ breath: "ask" }) }),
     ];
@@ -223,7 +222,7 @@ describe.skipIf(wikiSkip)(`a landing converges over a TW5 wiki${skipNote}`, () =
     expect(crestWrites, "one writer per crest: the land hand's answer alone moves a crest; the burn writes none").toEqual([`${CREST}k1`]);
     expect(wiki.getTiddler(DRY_LIST)?.fields["crest"]).toBe(`${CREST}k1`);
     expect(wiki.getTiddler(DRY_LIST)?.fields[WOULD_BURN]).toContain(`burn ${RUN()}`);
-    for (const t of [`${CREST}k1`, `${CREST}older`, `${CREST}sweep`]) expect(wiki.getTiddler(t)?.fields[WOULD_BURN]).toBeUndefined();
+    for (const t of [`${CREST}k1`, `${CREST}older`]) expect(wiki.getTiddler(t)?.fields[WOULD_BURN]).toBeUndefined();
   });
 
   it("a second pass over unchanged inputs writes nothing", () => {

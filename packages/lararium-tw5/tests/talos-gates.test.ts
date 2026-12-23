@@ -1,7 +1,7 @@
 /**
  * talos-gates — Talos's judgment (wave, crest, bisect), over fake vota: heads ingest from
- * the inbox keyed by branch, waves offer a small-tier votum, red heads rest held until their ref moves and
- * bounce past their retries, a landed wave marks the crest, a green crest raises once per repo.
+ * the inbox keyed by branch, waves offer one votum, red heads rest held until their ref moves and
+ * bounce past their retries, a landed backlog raises once per repo.
  */
 import { describe, expect, test } from "vitest";
 
@@ -43,16 +43,16 @@ describe("parseAbout", () => {
   });
 });
 
-describe("the wave — heads keyed by branch, one small-tier votum", () => {
-  test("a green wave lands its heads, marks the crest, and a green crest raises the repo once", async () => {
+describe("the wave — heads keyed by branch, one votum", () => {
+  test("a green wave lands its heads and raises the repo once", async () => {
     const h = harness();
     h.nalu.ingest([h.entry("a", "spirit/a@a1"), h.entry("b", "spirit/b@b1")]);
     expect(await h.wave()).toBe(2);
-    expect(h.vota[0]).toMatchObject({ tier: "small", heads: [{ branch: "spirit/a", sha: "a1", owner: "a" }, { branch: "spirit/b", sha: "b1" }] });
+    expect(h.vota[0]).toMatchObject({ heads: [{ branch: "spirit/a", sha: "a1", owner: "a" }, { branch: "spirit/b", sha: "b1" }] });
     await settle(); await settle();
     await h.nalu.raisesIdle();
-    expect(h.vota.map((v) => v.tier)).toEqual(["small", "whole"]);
-    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "landed:spirit/b@b1", "crest-green", "raised"]);
+    expect(h.vota).toHaveLength(1);
+    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "landed:spirit/b@b1", "raised"]);
     expect(h.raised).toEqual(["github.com/o/r"]);
     expect(h.nalu.stats().live).toBe(0);
   });
@@ -79,13 +79,13 @@ describe("no clock tunes the wave gate: what the pool holds rides, and arrivals 
   test("a backlog rides one wave; heads arriving during its flight ride the next wave once it lands", async () => {
     let release: () => void = () => {};
     let first = true;
-    const h = harness({ answer: (v) => (v.tier === "small" && first ? (first = false, new Promise<BenchAnswer>((r) => { release = () => r({ green: true }); }) as unknown as BenchAnswer) : { green: true }) });
+    const h = harness({ answer: () => (first ? (first = false, new Promise<BenchAnswer>((r) => { release = () => r({ green: true }); }) as unknown as BenchAnswer) : { green: true }) });
     h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(x, `spirit/${x}@${x}1`)));
     await settle();
     h.nalu.ingest(["e", "f"].map((x) => h.entry(x, `spirit/${x}@${x}1`)));
     release();
     await h.nalu.idle();
-    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["abcd", "ef"]);
+    expect(h.vota.map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["abcd", "ef"]);
     expect(h.nalu.stats().landed).toBe(6);
   });
 });
@@ -98,7 +98,7 @@ describe("a backlog crests at once: every family disjoint by touched files rides
     await h.wave();
     h.nalu.ingest(["a", "b", "c", "d", "e"].map((x) => h.entry(x, `spirit/${x}@${x}1`)));
     expect(await h.wave()).toBe(5);
-    const small = h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""));
+    const small = h.vota.map((v) => v.heads.map((x) => x.branch.slice(7)).join(""));
     expect(small).toEqual(["w", "abde", "c"]);
   });
 
@@ -107,21 +107,21 @@ describe("a backlog crests at once: every family disjoint by touched files rides
     const h = harness({ touches: (sha) => touched[sha] });
     h.nalu.ingest(["a", "b", "c"].map((x) => h.entry(x, `spirit/${x}@${x}1`)));
     expect(await h.wave()).toBe(3);
-    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["ab", "c"]);
+    expect(h.vota.map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["ab", "c"]);
   });
 
   test("no touches door: every head rides one crest", async () => {
     const h = harness();
     h.nalu.ingest(["a", "b", "c", "d", "e", "f"].map((x) => h.entry(x, `spirit/${x}@${x}1`)));
     expect(await h.wave()).toBe(6);
-    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.length)).toEqual([6]);
+    expect(h.vota.map((v) => v.heads.length)).toEqual([6]);
   });
 });
 
 // live 2026-12-20: two heads shared a file and took two rounds planned together; five more readied during the first and waited
 // out the second, which left carrying one head.
 describe("each crest picks over everyone then waiting", () => {
-  const crests = (h: ReturnType<typeof harness>): string[] => h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""));
+  const crests = (h: ReturnType<typeof harness>): string[] => h.vota.map((v) => v.heads.map((x) => x.branch.slice(7)).join(""));
 
   test("a head that shares a file waits one crest, and the arrivals of that flight ride beside it", async () => {
     const touched: Record<string, readonly string[]> = { a1: ["x"], b1: ["x"], c1: ["y"], d1: ["z"] };
@@ -179,14 +179,14 @@ describe("a head the target already contains", () => {
 describe("red heads — held until the ref moves (the Drain law), bounced past their retries", () => {
   test("the herm names one red head: the rest land, the red one rests held and re-rides on a pushed fix", async () => {
     let fixed = false;
-    const h = harness({ answer: (v) => (v.tier === "whole" || fixed ? { green: true } : { green: false, red: ["spirit/b"], note: "b reads red" }) });
+    const h = harness({ answer: () => (fixed ? { green: true } : { green: false, red: ["spirit/b"], note: "b reads red" }) });
     h.nalu.ingest([h.entry("b", "spirit/b@b1")]);
     expect(await h.wave()).toBe(0);
     expect(h.kinds().slice(0, 1)).toEqual(["red:spirit/b@b1"]);
     expect(h.nalu.stats().held).toBe(1);
     await settle();
     expect(await h.wave()).toBe(0); // no clock and no host turn re-arms it
-    expect(h.vota.filter((v) => v.tier === "small")).toHaveLength(1);
+    expect(h.vota).toHaveLength(1);
     fixed = true;
     h.nalu.ingest([h.entry("b", "spirit/b@b2")]);
     expect(await h.wave()).toBe(1);
@@ -195,12 +195,12 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
   });
 
   test("a red batch splits through the gate and bounces only the isolated bad head", async () => {
-    const h = harness({ answer: (v) => v.tier === "whole" || !v.heads.some((x) => x.branch === "spirit/c")
+    const h = harness({ answer: (v) => !v.heads.some((x) => x.branch === "spirit/c")
       ? { green: true }
       : { green: false, note: v.heads.length === 1 ? "c assertion failed" : "batch failed" } });
     h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(x, `spirit/${x}@${x}1`)));
     expect(await h.wave()).toBe(3);
-    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch))).toEqual([
+    expect(h.vota.map((v) => v.heads.map((x) => x.branch))).toEqual([
       ["spirit/a", "spirit/b", "spirit/c", "spirit/d"], ["spirit/a", "spirit/b"],
       ["spirit/c", "spirit/d"], ["spirit/c"], ["spirit/d"],
     ]);
@@ -213,12 +213,12 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
 
   test("a red crest bisects: halves gate in turn, the red half recurses until its culprit stands alone; green halves land, the culprit alone bounces", async () => {
     // the fake bench hand: a door red names every merged head (no per-head blame), as a host hand answers
-    const h = harness({ answer: (v) => v.tier === "whole" || !v.heads.some((x) => x.branch === "spirit/f")
+    const h = harness({ answer: (v) => !v.heads.some((x) => x.branch === "spirit/f")
       ? { green: true, sha: "d1" }
       : { green: false, red: v.heads.map((x) => x.branch), note: v.heads.length === 1 ? "FLOOR GATE NOT LANDED: f's test reads red" : "FLOOR GATE NOT LANDED" } });
     h.nalu.ingest(["a", "b", "c", "d", "e", "f", "g", "h"].map((x) => h.entry(x, `spirit/${x}@${x}1`)));
     expect(await h.wave()).toBe(7);
-    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["abcdefgh", "abcd", "efgh", "ef", "e", "f", "gh"]);
+    expect(h.vota.map((v) => v.heads.map((x) => x.branch.slice(7)).join(""))).toEqual(["abcdefgh", "abcd", "efgh", "ef", "e", "f", "gh"]);
     const bounced = h.verdicts.filter((v) => v.kind === "bounced");
     expect(bounced.map((v) => [v.head!.branch, v.note])).toEqual([["spirit/f", "red alone: FLOOR GATE NOT LANDED: f's test reads red"]]);
     expect(h.verdicts.filter((v) => v.kind === "landed").map((v) => v.head!.branch.slice(7)).join("")).toBe("abcdegh");
@@ -235,7 +235,7 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
   });
 
   test("a red head re-rides on each pushed fix: its owner's push decides, no count bounces it", async () => {
-    const h = harness({ answer: (v) => (v.tier === "whole" ? { green: true } : { green: false }) });
+    const h = harness({ answer: () => ({ green: false }) });
     for (const sha of ["a1", "a2", "a3", "a4"]) {
       h.nalu.ingest([h.entry("a", `spirit/a@${sha}`)]);
       await h.wave();
@@ -251,67 +251,27 @@ describe("red heads — held until the ref moves (the Drain law), bounced past t
   });
 });
 
-describe("crest and raise", () => {
-  test("no crest count rides the module: a landing owes a crest, and the crest runs once the engine reads quiet", async () => {
-    let release: () => void = () => {};
-    let first = true;
-    const vota: string[] = [];
-    let n = 0;
-    const entry = (owner: string, about: string): GitInboxEntry => ({ title: `q${++n}`, owner, about });
-    // hold the first wave's answer open so a head arrives during its flight
-    const nalu = new GitNalu({
-      forge: "node", repo: "github.com/o/r", branch: "develop", yieldPort: async () => {},
-      doors: {
-        offer: async (v) => {
-          vota.push(v.tier);
-          if (first && v.tier === "small") { first = false; await new Promise<void>((r) => { release = r; }); }
-          return { green: true };
-        },
-        verdict: () => {},
-        raise: async () => {},
-      },
-    });
-    nalu.ingest([entry("a", "spirit/a@a1")]);
-    await settle();
-    nalu.ingest([entry("b", "spirit/b@b1")]);
-    expect(vota).toEqual(["small"]); // a's wave flies; b waits for it to land
-    release();
-    await nalu.idle();
-    expect(vota).toEqual(["small", "small", "whole"]); // b's wave follows a's landing; the crest runs once the pool drained
-    expect(nalu.stats().landed).toBe(2);
-  });
-
+describe("the raise", () => {
   test("a raise never starts while a wave flies: it follows the engine's quiet", async () => {
     let releaseWave: (() => void) | null = null;
     let waves = 0;
-    const h = harness({ answer: (v) => {
-      if (v.tier === "small" && ++waves === 1) h.nalu.ingest([h.entry("b", "spirit/b@b1")]); // b arrives while a's wave flies
-      if (v.tier === "small" && waves === 2) return new Promise<BenchAnswer>((r) => { releaseWave = () => r({ green: false, red: ["spirit/b"], note: "b red" }); }) as unknown as BenchAnswer;
+    const h = harness({ answer: () => {
+      if (++waves === 1) h.nalu.ingest([h.entry("b", "spirit/b@b1")]); // b arrives while a's wave flies
+      if (waves === 2) return new Promise<BenchAnswer>((r) => { releaseWave = () => r({ green: false, red: ["spirit/b"], note: "b red" }); }) as unknown as BenchAnswer;
       return { green: true };
     } });
     h.nalu.ingest([h.entry("a", "spirit/a@a1")]);
     await settle(); await settle();
     expect(releaseWave).not.toBeNull(); // b's wave flies
-    expect(h.vota.map((v) => v.tier)).toEqual(["small", "small"]); // no sweep and no raise while it flies
     expect(h.raised).toEqual([]);
     releaseWave!();
     await h.nalu.waves();
     await h.nalu.idle();
-    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "red:spirit/b@b1", "crest-green", "raised"]);
+    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "red:spirit/b@b1", "raised"]);
     expect(h.raised).toEqual(["github.com/o/r"]);
   });
 
-  test("a red crest reports and raises the repo", async () => {
-    const h = harness({ answer: (v) => (v.tier === "whole" ? { green: false, note: "sweep red" } : { green: true }) });
-    h.nalu.ingest([h.entry("a", "spirit/a@a1")]);
-    await h.wave();
-    await settle(); await settle();
-    await h.nalu.raisesIdle();
-    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "crest-red", "raised"]);
-    expect(h.raised).toEqual(["github.com/o/r"]);
-  });
-
-  test("a failed raise writes raise-failed and the next green crest raises again", async () => {
+  test("a failed raise writes raise-failed and the next landing raises again", async () => {
     let fail = true;
     const h = harness({ raise: async () => { if (fail) throw new Error("kukulu exit 1"); } });
     h.nalu.ingest([h.entry("a", "spirit/a@a1")]);
@@ -337,7 +297,7 @@ describe("crest and raise", () => {
 });
 
 describe("held — a gate only a host seat runs holds the crest, never a silent skip", () => {
-  test("a held answer holds every head it carried, naming the gate and the seat; it owes no crest, and a pushed ref rides again", async () => {
+  test("a held answer holds every head it carried, naming the gate and the seat; it owes no raise, and a pushed ref rides again", async () => {
     const hold = { gate: "tools/*.test.mjs", seat: "lar:///ha.ka.ba/lararium/hand/host-seat" };
     let holding = true;
     const h = harness({ answer: () => (holding ? { green: false, held: hold } : { green: true, sha: "d2" }) });
@@ -346,7 +306,7 @@ describe("held — a gate only a host seat runs holds the crest, never a silent 
     await settle(); await settle(); await h.nalu.idle();
     expect(h.kinds()).toEqual(["held:spirit/a@a1", "held:spirit/b@b1"]);
     expect(h.verdicts[0]!.note).toBe("held for lar:///ha.ka.ba/lararium/hand/host-seat: tools/*.test.mjs runs only there");
-    expect(h.vota.map((v) => v.tier)).toEqual(["small"]);
+    expect(h.vota).toHaveLength(1);
     expect(h.nalu.stats()).toMatchObject({ live: 0, queued: 0, held: 0, seated: 2 });
     // the same entry heard again re-asks nothing; a new ref (a pushed fix) rides a fresh crest
     h.nalu.ingest([{ title: "e1", owner: "a", about: "spirit/a@a1" }]);
@@ -357,48 +317,20 @@ describe("held — a gate only a host seat runs holds the crest, never a silent 
   });
 });
 
-describe("RED a sweep never holds the landing line", () => {
-  test("it asks for its run and moves on: the raise and the next landing's sweep never wait on its answer, and its verdict lands when the answer arrives", async () => {
-    const answers: Array<(a: BenchAnswer) => void> = [];
-    const h = harness({ answer: (v) => (v.tier === "whole" ? (new Promise<BenchAnswer>((r) => { answers.push(r); }) as unknown as BenchAnswer) : { green: true, sha: v.heads[0]!.sha }) });
-    h.nalu.ingest([h.entry("a", "spirit/a@a1")]);
-    await h.wave();
-    await h.nalu.idle();
-    h.nalu.ingest([h.entry("b", "spirit/b@b1")]);
-    await h.wave();
-    await h.nalu.idle();
-    expect(h.vota.map((v) => (v.tier === "whole" ? `whole@${v.at}` : "small"))).toEqual(["small", "whole@a1", "small", "whole@b1"]);
-    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "raised", "landed:spirit/b@b1", "raised"]);
-    answers[0]!({ green: false, note: "CI reads develop@a1 red" });
-    answers[1]!({ green: true });
-    await settle();
-    expect(h.kinds().slice(4)).toEqual(["crest-red", "crest-green"]);
-    h.nalu.dispose();
-  }, 2000);
-});
-
-describe("idle() waits on the crest and the raise it owes", () => {
-  test("idle() counts a crest the landing marked, before its run starts", async () => {
-    const h = harness();
-    h.nalu.ingest([h.entry("a", "spirit/a@a1")]);
-    await h.wave(); // the landing marked the crest; the host has not come back to run it yet
-    await h.nalu.idle();
-    expect(h.kinds()).toEqual(["landed:spirit/a@a1", "crest-green", "raised"]);
-  });
-});
-
-describe("the whole-tier sweep runs once the backlog drains, never per crest", () => {
-  /** A bench hand whose small gate spans a macrotask, as a spawned door does. */
-  const slow = (v: BenchVotum): BenchAnswer => (v.tier === "small" ? (new Promise<BenchAnswer>((r) => setTimeout(() => r({ green: true, sha: "d1" }), 5)) as unknown as BenchAnswer) : { green: true });
-
-  test("a backlog cresting in several rounds (overlap and a bisect) sweeps once, after the last round", async () => {
+describe("the raise runs once the backlog drains, never per crest", () => {
+  test("a backlog cresting in several rounds (overlap and a bisect) raises once, after the last round; a landing during a raise owes one more", async () => {
     const touched: Record<string, readonly string[]> = { a1: ["x"], b1: ["x"], c1: ["y"], d1: ["z"] };
-    const h = harness({ touches: (sha) => touched[sha], answer: (v) => (v.tier === "small" && v.heads.some((x) => x.branch === "spirit/d") ? { green: false, red: v.heads.map((x) => x.branch), note: "d red" } : slow(v)) });
+    const said: string[] = [];
+    // a gate that spans a macrotask, as a spawned door does
+    const slow = (): BenchAnswer => new Promise<BenchAnswer>((r) => setTimeout(() => r({ green: true, sha: "d1" }), 5)) as unknown as BenchAnswer;
+    const h: ReturnType<typeof harness> = harness({
+      touches: (sha) => touched[sha],
+      answer: (v) => { said.push(v.heads.map((x) => x.branch.slice(7)).join("")); return v.heads.some((x) => x.branch === "spirit/d") ? { green: false, red: v.heads.map((x) => x.branch), note: "d red" } : slow(); },
+      raise: async () => { if (!said.includes("R")) { said.push("R"); h.nalu.ingest([h.entry("e", "spirit/e@e1")]); await h.nalu.waves(); } else said.push("R"); },
+    });
     h.nalu.ingest(["a", "b", "c", "d"].map((x) => h.entry(x, `spirit/${x}@${x}1`)));
-    expect(await h.wave()).toBe(3);
     await h.nalu.idle();
-    const tiers = h.vota.map((v) => (v.tier === "whole" ? "W" : v.heads.map((x) => x.branch.slice(7)).join("")));
-    expect(tiers).toEqual(["acd", "a", "cd", "c", "d", "b", "W"]);
+    expect(said).toEqual(["acd", "a", "cd", "c", "d", "b", "R", "e", "R"]);
   });
 });
 
@@ -406,22 +338,22 @@ describe("the whole-tier sweep runs once the backlog drains, never per crest", (
 // crest carried; a branch whose ref moved while that crest flew rides again at once at its new head, never held on the new
 // sha as its cause, never bounced or landed in its name.
 describe("RED a head whose ref moves while its crest flies rides again at once", () => {
-  /** A harness whose first small crest waits until `release(answer)`; every later one answers through `later`. */
+  /** A harness whose first crest waits until `release(answer)`; every later one answers through `later`. */
   function flying(later: (v: BenchVotum) => BenchAnswer) {
     let release: (a: BenchAnswer) => void = () => {};
     let first = true;
-    const h = harness({ answer: (v) => (v.tier === "small" && first ? (first = false, new Promise<BenchAnswer>((r) => { release = r; }) as unknown as BenchAnswer) : later(v)) });
+    const h = harness({ answer: (v) => (first ? (first = false, new Promise<BenchAnswer>((r) => { release = r; }) as unknown as BenchAnswer) : later(v)) });
     return { ...h, release: (a: BenchAnswer) => release(a) };
   }
 
   test("a lone refused head names the sha it carried, and its pushed cure rides the next crest with no further push", async () => {
-    const h = flying((v) => (v.tier === "whole" || v.heads.every((x) => x.sha !== "a1") ? { green: true, sha: "d2" } : { green: false, note: "a1 reads red" }));
+    const h = flying((v) => (v.heads.every((x) => x.sha !== "a1") ? { green: true, sha: "d2" } : { green: false, note: "a1 reads red" }));
     h.nalu.ingest([h.entry("a", "spirit/a@a1")]);
     await settle();
     h.nalu.ingest([h.entry("a", "spirit/a@a2")]);
     h.release({ green: false, note: "red: crossing" });
     await h.nalu.idle();
-    expect(h.vota.filter((v) => v.tier === "small").map((v) => v.heads.map((x) => `${x.branch}@${x.sha}`))).toEqual([["spirit/a@a1"], ["spirit/a@a2"]]);
+    expect(h.vota.map((v) => v.heads.map((x) => `${x.branch}@${x.sha}`))).toEqual([["spirit/a@a1"], ["spirit/a@a2"]]);
     expect(h.kinds().filter((k) => k.includes("spirit/a"))).toEqual(["red:spirit/a@a1", "landed:spirit/a@a2"]);
     expect(h.verdicts[0]!.head!.entries).toEqual(["e1"]);
     expect(h.verdicts.find((v) => v.kind === "landed")!.head!.entries).toEqual(["e2"]);
@@ -429,7 +361,7 @@ describe("RED a head whose ref moves while its crest flies rides again at once",
   });
 
   test("an isolated culprit whose ref moved never bounces its cure: the old sha answers, the new one rides", async () => {
-    const h = flying((v) => (v.tier === "whole" || v.heads.every((x) => x.sha !== "b1") ? { green: true, sha: "d2" } : { green: false, red: v.heads.map((x) => x.branch) }));
+    const h = flying((v) => (v.heads.every((x) => x.sha !== "b1") ? { green: true, sha: "d2" } : { green: false, red: v.heads.map((x) => x.branch) }));
     h.nalu.ingest([h.entry("a", "spirit/a@a1"), h.entry("b", "spirit/b@b1")]);
     await settle();
     h.nalu.ingest([h.entry("b", "spirit/b@b2")]);
@@ -463,7 +395,6 @@ describe("RED a refusal lands nothing: the heads it leaves unnamed ride on, and 
     const nalu = new GitNalu({ forge: "node", repo: "r", branch: "develop", yieldPort: async () => {}, doors: {
       trunkHead: () => "t1",
       offer: async (v) => {
-        if (v.tier === "whole") return { green: true };
         const heads = v.heads.map((h) => `${h.branch}@${h.sha}`);
         crests.push(heads);
         if (heads.includes(bad)) { onRefuse(); return { green: false, red: [bad.split("@")[0]!], base: "t1", note: "conflicts in x" }; }
