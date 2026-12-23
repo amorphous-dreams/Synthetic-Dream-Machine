@@ -9,8 +9,8 @@
  *   F2  RED: a wiki opened by its mount and by a door lists the same plugins, its recipe's floor plugin, its offering and its promoted module
  *       among them, and a second wiki lists neither by either road
  *   F3  RED: a house founded on an older engine, before the forge had a plugin, follows the shipped seed, and both roads hold it
- *   F4  RED (owed): a startup module approved for a wiki runs once in one boot, though the wiki's mount and a door both read it;
- *       the flip that serves a wiki's doors from its own island cures it (lar:///ha.ka.ba/course/one-island-one-engine)
+ *   F4  RED: a startup module approved for a wiki runs once in one boot, though the wiki's mount and a door both read it,
+ *       since the wiki's own island answers its doors (lar:///ha.ka.ba/course/one-island-one-engine)
  */
 import { afterEach, describe, expect, test } from "vitest";
 import { EventEmitter } from "node:events";
@@ -312,10 +312,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect((await byDoor("forge", "[has[plugin-type]]")).sort()).toEqual(mounted);
   }, 300_000);
 
-  // OWED TO THE FLIP (lar:///ha.ka.ba/course/one-island-one-engine): once a wiki's doors answer from its own island, the daemon boots no
-  // second engine for it, F4 holds, and `test.fails` turns red. That red cues dropping the mark and the reading under it.
-  let doorAnswered = false;
-  test.fails("F4 RED (owed to the flip that serves a wiki's doors from its own island): one approval and one boot give one run of a startup module, with the wiki read by its mount and then by a door", async () => {
+  test("F4 RED: one approval and one boot give one run of a startup module, with the wiki read by its mount and then by a door", async () => {
     const at = await stageFounded();
     const first = await composeLit(at, "lares");
     expect((await askVerb(at, first.vessel, "init-wiki", { slug: "workshop" }))["status"], "the face mints workshop").toBe("done");
@@ -345,12 +342,7 @@ describe("the forge wiki's own engine runs the passes its pointer names, on a re
     expect(mounted, log.join("\n")).toHaveLength(1);
     expect(runsSaid(), `the mount alone runs the module once\n${log.join("\n")}`).toEqual(mounted);
     const behindDoor = await runsBy(byDoor);
-    doorAnswered = true;
     expect(runsSaid(), `a door's read runs the module again\n${log.join("\n")}`).toEqual(mounted);
     expect(behindDoor, "the door reads the engine the mount stands").toEqual(mounted);
   }, 300_000);
-
-  test("F4's red names the door's second run alone: the boot, the promotion and the mount's one run all held before it", () => {
-    expect(doorAnswered).toBe(true);
-  });
 });
