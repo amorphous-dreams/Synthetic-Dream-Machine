@@ -24,7 +24,7 @@ const h = vi.hoisted(() => ({
   cardFails: null as string | "truncated" | null,
 }));
 vi.mock("../src/verb-call.js", async () => {
-  // THE PUT LAW, IN SMALL (the real door's proof stands in `@lararium/tw5` `tests/tiddler-verbs.test.ts`): a text carrying a
+  // THE PUT LAW, IN SMALL (the real door's proof stands in `@lararium/tw5` `tests/door-put.test.ts`): a text carrying a
   // carrier's head mark founds a family whose root reads its fields off the carrier's own meta, a field beside it refuses, the
   // same carrier put twice answers `noop`, and the meme lens answers the carrier with its canonical hash.
   const { rootMetaFields } = await import("@lararium/tw5/root-meta");
@@ -90,7 +90,7 @@ vi.mock("../src/verb-call.js", async () => {
       return { ...faced, decision: "put" };
     }
     if (verb === "msg") {
-      // THE MSG DOOR, IN SMALL (its proof stands in `@lararium/tw5` `tests/tiddler-verbs.test.ts`): the entry lands under its
+      // THE MSG DOOR, IN SMALL (its proof stands in `@lararium/tw5` `tests/door-msg.test.ts`): the entry lands under its
       // stream's root, `prev` the stream's one head, a refusal named in `h.msgRefuse` answering as the door's own words.
       if (h.msgRefuse !== null) return { refused: h.msgRefuse };
       const stream = String(args["stream"]);

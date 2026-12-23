@@ -2463,7 +2463,11 @@ function drySeatOf(seat: PutSeat): DrySeat {
   const overlay = new Map<string, Settled | null>();
   const real = seat.sink;
   const { beneath, leaveFamily } = real;
+  // The layer's history reads through, so a write at an older version, a repeated leave and a kāpae answer as the real write answers them.
+  const past = Object.fromEntries((["headsNow", "holdsHeads", "readAt", "setAside", "carriesMessage"] as const)
+    .flatMap((name) => { const read = real[name]; return read === undefined ? [] : [[name, (read as (...asked: unknown[]) => unknown).bind(real)]]; })) as Partial<MemeSink>;
   const sink: MemeSink = {
+    ...past,
     titles: async () => {
       const held = new Set(await real.titles());
       for (const [title, next] of overlay) { if (next === null) held.delete(title); else held.add(title); }
@@ -2492,10 +2496,17 @@ function drySeatOf(seat: PutSeat): DrySeat {
       const reading = await familyReadingIn(title, sink);
       return { position: reading.position, family: reading.root, orphan: reading.orphan };
     },
-    swap: async (title, liveHash, next) => {
+    swap: async (title, liveHash, next, heads) => {
       const now = overlay.has(title) ? shown(title) : await seat.read(title);
       if ((now ? hashOf(now) : null) !== liveHash) return false;
-      overlay.set(title, seat.settle(next));
+      const from = heads === undefined ? null : stringsOf(real.readAt?.(title, heads) ?? {});
+      // At an older version the fields this write moved land over the record as it stands now.
+      const merged: Record<string, string> = from === null ? next : { ...now, title };
+      if (from !== null) for (const name of Object.keys({ ...from, ...next })) {
+        if (from[name] === next[name]) continue;
+        if (next[name] === undefined) delete merged[name]; else merged[name] = next[name]!;
+      }
+      overlay.set(title, seat.settle(merged));
       return true;
     },
   };
@@ -2612,7 +2623,7 @@ function removalsOf(wiki: EngineWiki, titles: readonly string[]): DryChange[] {
 
 /** A dry answer: the real call's answer as it would land, its depth, the base it needs, and at `diff` every record it would move. */
 function dryAnswer(answer: Record<string, unknown>, depth: DryDepth, needs: Record<string, unknown>, diff: readonly DryChange[] | null): Record<string, unknown> {
-  return { ...answer, dry: depth, needs, ...(diff !== null ? { diff } : {}), note: "a dry run: the door walked its law to the last step and landed nothing" };
+  return { ...answer, dry: depth, needs, ...(diff !== null ? { diff } : {}), note: [answer["note"], "a dry run: the door walked its law to the last step and landed nothing"].filter(Boolean).join("; ") };
 }
 
 /** The base a write on `title` takes: the record's hash, and on a family member the carrier's canonical hash. */
@@ -3121,12 +3132,6 @@ export const makeTiddlerRenameReactor = everyWiki("tiddler-rename", true, (opts:
         const refused = (...said: Parameters<typeof refusedAs>): { readonly refusal: Record<string, unknown> } => ({ refusal: refusedAs(...said) });
         const now = wiki.getTiddler(title);
         if ((now ? hashOf(readRecord(now).fields) : null) !== hash) return null;
-        if (wiki.tiddlerExists(to)) {
-          return refused("rename-target-stands", seen(to)
-            ? `"${to}" already stands; run \`lares delete ${calledIn(anchor.recipe, to)}\` to clear it (or name another title), then rename again. Nothing moved.`
-            : `a record this face may not read holds the new title; name another title (${reaches}). Nothing moved.`);
-        }
-
         // THE FAMILY LAW reads what a rename moves over the whole wiki (a member the face cannot see would strand): a slot
         // refuses, a root takes its slots, every member rests in the working layer. The answer carries the reading over the
         // face's own view, and a count of what the whole reading named beyond it.
@@ -3437,23 +3442,15 @@ async function bagDelete(opts: TiddlerVerbOptions, container: ReturnType<typeof 
   // and the answer names whose edit it covered and the heads where those words stay in history.
   const hidesOf = async (): Promise<{ hides: boolean; said: ReturnType<typeof coveredAnswer> }> => {
     const lower = sink.beneath && sink.leaveFamily ? await sink.beneath(title) : true;
-    const by = !lower && leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
+    const by = leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
     return { hides: lower || by !== null, said: coveredAnswer(title, by, sink.headsNow?.(), seat.calls) };
   };
-  if (dry !== null) {
-    const { hides, said } = await hidesOf();
-    const answer = { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...said };
-    return dryAnswer(answer, dry, { base: headsBase(sink.headsNow?.()) }, dry === "diff" ? changesOf([changeOf(title, before, null)]) : null);
-  }
-  if (sink.beneath && sink.leaveFamily) {
-    const { hides, said } = await hidesOf();
-    await sink.leaveFamily(hides ? [title] : [], hides ? [] : [title]);
-    return { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...said };
-  }
-  const stood = sink.headsNow?.();
-  const by = leftAt ? sink.editedSince?.(title, leftAt) ?? null : null;
-  await sink.tombstone(title, mark, leftAt);
-  return { ...from, title, decision: "removed", mode: "plain", tombstoned: [title], retracted: [], hash, ...coveredAnswer(title, by, stood, seat.calls) };
+  const { hides, said } = await hidesOf();
+  const answer = { ...from, title, decision: "removed", mode: "plain", tombstoned: hides ? [title] : [], retracted: hides ? [] : [title], hash, ...said };
+  if (dry !== null) return dryAnswer(answer, dry, { base: headsBase(sink.headsNow?.()) }, dry === "diff" ? changesOf([changeOf(title, before, null)]) : null);
+  if (sink.beneath && sink.leaveFamily) await sink.leaveFamily(hides ? [title] : [], hides ? [] : [title]);
+  else await sink.tombstone(title, mark, leftAt);
+  return answer;
 }
 
 export const makeTiddlerDeleteReactor = everyWiki("tiddler-delete", true, (opts: TiddlerVerbOptions): VerbReactor => {
