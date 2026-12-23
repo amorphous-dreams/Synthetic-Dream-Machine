@@ -783,7 +783,7 @@ export interface NodeVesselResult extends VesselResult<VesselIslandPool, DaemonV
   /** EACH HAT REACHED BY NAME: the ordinals of the sibling faces lit beside the mount, each with its own place session. */
   composedOrdinals: () => readonly number[];
   /** EACH FACE LIVES ONE LIFE: the face actors the door admits work and visits through (`face-lifecycle`). */
-  faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known">;
+  faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped">;
   /**
    * Close every face through its actor (a whole lock, ahead of the custody door's line; a stand-down): resolves once each closed or
    * faulted. Under `strict` (a whole lock) a face that did not close whole rejects, naming it, so the key stays open.
@@ -1020,7 +1020,7 @@ interface NodeBootPrep {
   dropFace: (ordinal: number) => Promise<void>;
   mountOrdinal: () => number | null;
   composedOrdinals: () => readonly number[];
-  faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known">;
+  faceLife: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped">;
   closeFaces: (reason: string, options?: { readonly strict?: boolean; readonly stop?: boolean }) => Promise<FacesClosed>;
   releaseFace: (ordinal: number) => void;
   releaseFaces: () => void;

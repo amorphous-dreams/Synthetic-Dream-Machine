@@ -150,8 +150,10 @@ export function makeUdsSeat(opts: UdsChannelOptions): UdsSeat {
     sessionReply(sock, { kind: "session:refused", ...(requestId !== undefined && { requestId }), refusal, ...(message !== undefined && { message }) });
   /** The daemon mount's ordinal, or null where no mount reads (no reader, or the floor): the chore gate then stands aside. */
   const mountOf = (): number | null => opts.mountOrdinal?.() ?? null;
-  /** The refusal a face the actor will not admit reads: closing while its close runs, dark by name where its light refused, shut otherwise. */
+  /** The refusal a face the actor will not admit reads: composing while the whole composition gives way to the next (every face closes
+   *  then and lights again, so the caller asks again and an outbox keeps the write), closing while its close runs, dark by name where its light refused, shut otherwise. */
   const shutRefusal = (face: number, what: string): { readonly ok: false; readonly refusal: string; readonly message: string } => {
+    if (opts.faceLife?.stopped() === true) return { ok: false, refusal: "vessel-composing", message: `vessel-composing: the vessel recomposes, and no ${what} ran; run it again` };
     let line: string | null = null;
     try { line = opts.faceDark?.(face) ?? null; } catch { line = null; }
     if (opts.faceLife?.state(face).kind === "closing") {

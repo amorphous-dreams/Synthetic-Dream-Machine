@@ -232,6 +232,8 @@ export interface FaceLives {
   recomposed(composed: ReadonlySet<number>): void;
   /** Stop: no new light; a pending waiter still resolves as its message lands. */
   stop(): void;
+  /** Whether this set stands down for good: a stop, or a composition giving way to the next. */
+  stopped(): boolean;
 }
 
 /** The never-repeating opening for one light: this vessel's boot nonce and a count across every face. */
@@ -597,6 +599,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
     },
     recomposed: release,
     stop() { stopped = true; },
+    stopped: () => stopped,
   };
 }
 

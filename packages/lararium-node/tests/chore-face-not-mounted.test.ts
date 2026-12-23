@@ -621,3 +621,25 @@ describe("a pour borrows the mount, never the reader's here (kina/a-warm-up-writ
     expect(calm.placed).toHaveLength(1);
   });
 });
+
+test("RED: while the composition gives way to the next, work on a face answers vessel-composing, never a face shut for good; CONTROL: a lock still reads face-not-open", async () => {
+  const { lives, drains } = actors(0, 1);
+  const v = await stand({ faceLife: lives });
+  const put = async (requestId: string) => v.oneShot({ verb: "tiddler-put", args: MEME, requestedBy: "0xop", requestId });
+  const composing = { status: "error", refusal: { reason: "vessel-composing" }, errorMessage: expect.stringMatching(/^vessel-composing: /) };
+  const down = lives.closeAll("the composition stands down", { hold: true, stop: true });
+  expect(await put("draining")).toMatchObject(composing);
+  await vi.waitFor(() => expect(drains).toHaveLength(2));
+  for (const drain of drains) drain();
+  await down;
+  expect(await put("down")).toMatchObject(composing);
+  expect(v.placed).toEqual([]);
+
+  const locked = actors(0, 1);
+  const w = await stand({ faceLife: locked.lives });
+  const shut = locked.lives.close(0, "lock");
+  await vi.waitFor(() => expect(locked.drains).toHaveLength(1));
+  locked.drains[0]!();
+  await shut;
+  expect(await w.oneShot({ verb: "tiddler-put", args: MEME, requestedBy: "0xop", requestId: "locked" })).toMatchObject({ refusal: { reason: "face-not-open" } });
+});

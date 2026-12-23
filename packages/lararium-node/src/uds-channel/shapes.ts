@@ -50,7 +50,7 @@ export interface UdsChannelOptions {
    * face closing refuses `face-closing`, a shut one `face-not-open`. A visit's reply delivers through the target's actor. Absent:
    * no face gate (a vessel at its floor).
    */
-  readonly faceLife?: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known">;
+  readonly faceLife?: Pick<FaceLives, "admitWork" | "admitVisit" | "state" | "known" | "stopped">;
   /**
    * A face its custody serves that stands dark here because its light refused, or that holds closing after the island's open
    * refused it: the census's own line for it (the cause and the act that clears it), or null. The door's `face-not-open` or

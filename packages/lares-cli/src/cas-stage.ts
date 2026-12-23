@@ -82,6 +82,24 @@ export interface StagedCarrier {
  * materializing it. Idempotent when it stages (content-addressed, immutable → skip an existing blob).
  */
 export function stageBodyToCas(text: string, opts: StageCarrierOpts = {}): StagedCarrier {
+  return underTheHouse(() => stageUnderRoot(text, opts));
+}
+
+/**
+ * A HOST SHELL STAGES INTO THE HOUSE IT CALLS. The bridge names that house `LARES_HOUSE` (the dir the shim binds at /lar) and leaves
+ * `LAR_ROOT` unset, since a named root turns every call local; so the stager alone reads it as the root, for its own synchronous run.
+ * `LAR_CAS`, a named root, or no house at all leaves the resolvers as they stand.
+ */
+function underTheHouse<T>(stage: () => T): T {
+  const house = process.env["LARES_HOUSE"]?.trim() ?? "";
+  if ((process.env["LAR_ROOT"] ?? "").trim() !== "" || (process.env["LAR_CAS"] ?? "").trim() !== "" || !house.startsWith("/")) return stage();
+  const before = process.env["LAR_ROOT"];
+  process.env["LAR_ROOT"] = house;
+  try { return stage(); }
+  finally { if (before === undefined) delete process.env["LAR_ROOT"]; else process.env["LAR_ROOT"] = before; }
+}
+
+function stageUnderRoot(text: string, opts: StageCarrierOpts): StagedCarrier {
   const mediaType = opts.type ?? mediaTypeFromExt(opts.ext ?? "", opts.binary ?? false);
   const pointer = ridesAsPointer(mediaType);
   // A pointer-kind binary hashes + stores its RAW bytes; everything else stages its text string.
