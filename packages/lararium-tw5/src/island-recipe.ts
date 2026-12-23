@@ -411,6 +411,11 @@ export async function wikiLandsWhole(tw5: object, act: WholeAct): Promise<void> 
   act.fence?.took([...act.puts.map((put) => put["title"]!), ...act.leaves]);
 }
 
+/** True where a shore stands over this engine: what enters its wiki reaches a layer. */
+export function wikiHasShore(tw5: object): boolean {
+  return adaptors.has(tw5 as TW5Engine);
+}
+
 /** True where a hand of `title` still waits on its save in the shore over this engine (`IslandAdaptor.unsentHand`). */
 export function wikiHoldsHand(tw5: object, title: string): boolean {
   return adaptors.get(tw5 as TW5Engine)?.unsentHand(title) ?? false;
