@@ -51,13 +51,16 @@ afterEach(() => {
   releaseRelays();
   server?.close();
   server = null;
-  if (root) rmSync(root, { recursive: true, force: true });
+  if (root) { rmSync(root, { recursive: true, force: true }); rmSync(standingOf(rendezvousOf(root)), { force: true }); }
 });
 
-/** A daemon's stand-in: it answers each line with the line's request id and the verb it heard. */
-function standDaemon(at: string): Promise<void> {
+const standingOf = (at: string): string => at.replace(/\.sock$/, ".standing");
+
+/** A daemon's stand-in: it answers each line with the line's request id and the verb it heard; `waking`, it holds the socket and published no standing. */
+function standDaemon(at: string, waking = false): Promise<void> {
   mkdirSync(join(at, ".."), { recursive: true, mode: 0o700 });
   rmSync(at, { force: true });
+  if (!waking) writeFileSync(standingOf(at), "{}\n");
   server = createServer((sock) => {
     let buf = "";
     sock.setEncoding("utf8");
@@ -121,10 +124,17 @@ describe("one house, one engine, one door", () => {
     root = mkdtempSync(join(tmpdir(), "door-root-"));
     const at = rendezvousOf(root);
     mkdirSync(join(at, ".."), { recursive: true, mode: 0o700 });
-    writeFileSync(at.replace(/\.sock$/, ".standing"), "restand face lit\n");
+    writeFileSync(standingOf(at), "restand face lit\n");
     const r = await seatHouseDoor({ argv: ["put", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
-    rmSync(at.replace(/\.sock$/, ".standing"), { force: true });
     expect(r).toEqual({ refused: expect.stringMatching(/^lares put: door-silent: the vessel \(house-x\) runs and its socket answers nothing \(ENOENT\); the daemon's standing: restand face lit; cure: `lares vessel stand`$/), dark: true });
+  });
+
+  it("reads a house that holds its socket and published no standing as waking: dark at once, no call sent to hang", async () => {
+    root = mkdtempSync(join(tmpdir(), "door-root-"));
+    await standDaemon(rendezvousOf(root), true);
+    const r = await seatHouseDoor({ argv: ["get", "title=x"], composeFile: compose(), house: "/h/.lares", env: {} }, { run: ps("cid"), relay: () => relayFor(root) });
+    expect(r).toEqual({ refused: expect.stringMatching(/^lares get: door-silent: the house \(house-x\) wakes/), dark: true });
+    expect(h.calls).toEqual([]);
   });
 
   it("seats the door where the probe reaches the daemon, its hello naming the place; no house root moves", async () => {
