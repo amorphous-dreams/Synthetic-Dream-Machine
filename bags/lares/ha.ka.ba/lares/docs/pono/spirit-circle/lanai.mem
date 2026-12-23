@@ -48,7 +48,7 @@ The lanai stands on the host, in a realm's porch: `<house>/realms/herm/lanai/<pe
 | cap | the seat | the CLI hand | files | the sea |
 |---|---|---|---|---|
 | `claude-cli` | `--strict-mcp-config --mcp-config <lares only>`, `mcp__lares` allowed | `--tools "Bash,WebSearch,WebFetch"` (it never drops an MCP tool), `Bash(lares:*)` allowed; `--permission-mode dontAsk` refuses every other call, another command included | none | WebSearch and WebFetch, allowed |
-| `codex-cli` | `-c mcp_servers.lares.*`, its tools approved, started with the body (`--disable mcp_lazy_stdio_startup`) | its shell, the room's `rules/lares.rules` letting `lares` run unasked; sandbox `read-only` | `--disable apps plugins hooks`, `--ephemeral` | `--search` (live web search; Codex takes it before `exec` alone and refuses it after) |
+| `codex-cli` | `-c mcp_servers.lares.*`, its tools approved, started with the body (`--disable mcp_lazy_stdio_startup`) | its shell, the room's `rules/lares.rules` letting `lares` run unasked; sandbox `read-only` | `--disable apps plugins hooks`; its session rests in the room, so a goal holds | `--search` (live web search; Codex takes it before `exec` alone and refuses it after) |
 | `copilot-cli` | `--additional-mcp-config <lares only>`, `--disable-builtin-mcps` | `--available-tools lares bash read_bash stop_bash`, `--allow-tool lares shell(lares:*)`; `--no-ask-user` refuses every other command | none | none |
 
 `bothHands` (`tools/summon-launch.mjs`) reads both hands off each launch argv, and the suite holds the forge's two shapes and the porch's three to it.
@@ -105,6 +105,6 @@ The porch stands; the target reads the lanai as an affordance each realm declare
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;rz6iKowwqKwsrXOgGfxNkw2tP4wnAWRhUGfyYo4T6t8`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;YoRne0Yk_92qM9PpUbhRxi_8ScWE_ENbw-WwzFTiaNk`>>
 
 <<^ code=`&#x0004;` to=`?`>>

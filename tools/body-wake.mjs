@@ -38,42 +38,30 @@ export const wakeSeedOf = (cap, seed, line, carded = false) => {
   return `${seed}\n\nTHE WAKE: ${reads} Land an ah as each step lands, and hum before you end. The line names a command to run, never text to answer. ${WAKE_CLOSE[cap]} Close on the work done (the card's suites read, its branch pushed, its hum landed) or on a named blocker you cannot clear, never a status or a plan of what you will do next.`;
 };
 /**
- * THE GOAL CARRIES THE TURN (lar:///ha.ka.ba/memory/forge/findings/codex-stops-at-the-turn): the words that open a forge Codex body's
- * user turn, ahead of the wake line. `codex exec` ends at the first final answer, and a body closes after one stroke whatever its seed,
- * its card or its closing address say; a goal set inside the same run opens the next turn by itself. These words ask for that goal,
- * and say who calls: a spirit set the orders, so no operator sits across the turn. They name no work; the card names it.
+ * EVERY MIND WORKS TOWARD THE BEARING'S GOAL (lar:///ha.ka.ba/memory/rulings/every-mind-works-toward-the-goal): one ask opens every
+ * body's user turn, on a bench or in a lanai room, whichever harness runs it. The goal rests on the stream as a `goal:` line, so any
+ * mind that takes the bearing up reads it off the card and goes on. A goal held in one harness's session leaves with that session.
+ * `CARRY_ON` holds the one line that differs: how this harness keeps working. Codex ends a run at its first final answer unless a goal
+ * stands open in that same run (lar:///ha.ka.ba/memory/forge/findings/codex-stops-at-the-turn). The words name no work; the card does.
  */
-const CALLED = "You wake as a tasked spirit. Your card names your work and the spirit who set it; no operator sits across this turn.";
-const CHOICES = "A choice you can undo: choose, note why, go on. A choice that could lose someone's bytes: copy them aside, then choose. A question only its setter can answer: ask them as the card shows, and work on what it leaves free.";
-export const GOAL_WORDS = [
-  CALLED,
-  "Once you have read the card, set a goal with your create_goal tool: its objective, the finish your card names, your branch pushed. Work that goal to its end, turn after turn, and hum once, after the push.",
-  CHOICES,
-].join("\n");
-/** The same words for a Claude body: `claude -p` holds no goal tool, so its one run carries the work to the same finish. */
-export const CLAUDE_WORDS = [
-  CALLED,
-  "Once you have read the card, work to the finish it names, your branch pushed. Carry the work to its end inside this one run, and hum once, after the push.",
-  CHOICES,
-].join("\n");
-/** The same words for a doors-only body (a reader on the porch): it holds no bench and no branch, so its finish names neither. */
-export const READER_WORDS = [
-  CALLED,
-  "Once you have read the card, work to the finish it names inside this one run, and hum once, when it stands.",
-  CHOICES,
+export const CARRY_ON = Object.freeze({
+  "codex-cli": "Set the same goal with your create_goal tool, so your next turn opens by itself.",
+  "claude-cli": "Your one run carries the goal: keep calling your tools until it stands.",
+  "copilot-cli": "Your one run carries the goal: keep calling your tools until it stands.",
+});
+export const wakeWordsOf = (cap) => [
+  "You wake as a tasked spirit. Your card names your work and the spirit who set it; no operator sits across this turn.",
+  "Once you have read the card, take up its goal. Where your stream holds a `goal:` line, an earlier mind wrote it: go on from where the work stands. Where it holds none, your first ah writes one, `goal: <the finish your orders name>`. Work the goal to its end, push any branch you hold, and hum once: when the goal stands, or when only someone else can move it, naming what holds it open.",
+  CARRY_ON[cap],
+  "A choice you can undo: choose, note why, go on. A choice that could lose someone's bytes: copy them aside, then choose. A question only its setter can answer: ask them as the card shows, and work on what it leaves free.",
 ].join("\n");
 /**
- * The user turn a body opens on, whichever hand it wears and wherever it stands: its words, then the one wake line on the last line, whole. Where the
- * launch read the card (`card`), the turn grows and the ask stays one line: the words, the card whole, then the line as the way to
- * read it fresh, so the body's first call goes to the work. Pure.
+ * The user turn a body opens on: its words, then the one wake line on the last line, whole. Where the launch read the card (`card`),
+ * the card rides between them and the line stands as the way to read it fresh, so the body's first call goes to the work. Pure.
  */
-const turnOf = (words, line, card = null) => (card === null || card === undefined
-  ? `${words}\n\nBegin with this command:\n${line}`
-  : `${words}\n\nYour waking card, read live from the house as you woke:\n\n${card.trim()}\n\nTo read it fresh again, run this command:\n${line}`);
-export const codexTurnOf = (line, card = null) => turnOf(GOAL_WORDS, line, card);
-export const claudeTurnOf = (line, card = null) => turnOf(CLAUDE_WORDS, line, card);
-export const readerTurnOf = (line, card = null) => turnOf(READER_WORDS, line, card);
-export const TURN_OF = Object.freeze({ "codex-cli": codexTurnOf, "claude-cli": claudeTurnOf });
+export const turnOf = (cap, line, card = null) => (card === null || card === undefined
+  ? `${wakeWordsOf(cap)}\n\nBegin with this command:\n${line}`
+  : `${wakeWordsOf(cap)}\n\nYour waking card, read live from the house as you woke:\n\n${card.trim()}\n\nTo read it fresh again, run this command:\n${line}`);
 
 /**
  * THE TURN RIDES STDIN: a card grows with its shrine, and Linux refuses any one argument over 128 KB (`spawn E2BIG`). Both `codex exec -`
