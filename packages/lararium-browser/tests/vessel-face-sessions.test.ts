@@ -25,6 +25,8 @@
  *   VF10 RED a session whose face carries a one-shot ask (`relightsFor`: a landed join's admit, reaching a vessel another tab
  *       lit) stands the lit vessel again wearing its face, the earlier vessel down once and its session still admitted, its
  *       face's provider lit again. CONTROL: once the ask landed, a later session of that face admits over the vessel as it stands.
+ *   VF11 RED a session with no face opens the tree a join bound in an earlier page by its own unlock of that face; a wrong route,
+ *       with another session holding the face open, leaves it no right to act.
  *
  * Faces and secrets stay synthetic, over scratch stores. Each face's tree derives with scrypt, so the cases run slow.
  *
@@ -277,6 +279,18 @@ describe("an admission and the lock in flight", () => {
     expect(faceCustodyHeld(idbName, b)).toBe(true);
   }, SLOW);
 });
+
+test("VF11 RED a faceless session acts as a joinee whose tree an earlier page bound only by its own unlock", async () => {
+  const { idbName, b } = await twoFaces("joinee");
+  const house = await stand(idbName, { recordNames: async () => false });
+  const holder = house.open({ tabId: "B" }), s = house.open({ tabId: "floor" });
+  for (const { sessionId } of [holder, s]) await house.admit(sessionId, { ask: tab(null).ask });
+  await house.openJoinee(holder.sessionId, b, tab(PASS_B).ask);
+  await expect(house.openJoinee(s.sessionId, b, tab(PASS_A).ask)).rejects.toMatchObject({ refusal: "no-slot-opens" });
+  await expect(house.faceAct(s.sessionId, b, async () => "acted")).rejects.toMatchObject({ refusal: "face-not-worn" });
+  expect(await house.openJoinee(s.sessionId, b, tab(PASS_B).ask)).toBe(true);
+  expect(await house.faceAct(s.sessionId, b, async () => "acted")).toBe("acted");
+}, SLOW);
 
 describe("a one-shot ask over a vessel another tab lit", () => {
   test("VF10 RED the session whose face carries the ask stands the vessel again wearing it — CONTROL: a later session of that face lights nothing", async () => {
