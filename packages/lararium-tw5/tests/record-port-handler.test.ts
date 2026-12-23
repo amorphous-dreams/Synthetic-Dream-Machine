@@ -314,7 +314,7 @@ describe("record port handler", () => {
     expect(await daemon.get("Probe")).toBeNull();
     await r.send({ type: "port:write", portId: "p", txId: "named-2", records: [{ title: "Probe", fields: { text: "x" }, bag: "granted" }] });
     expect(ofType(r.messages, "port:written").at(-1)).toMatchObject({ txId: "named-2", status: "applied" });
-    const bare = await rig({ bagGrant: undefined });
+    const bare = await rig({}, hasRecordPort({ mayEdit: () => true }));
     await bare.send(openMsg());
     await bare.send({ type: "port:write", portId: "p", txId: "named-3", records: [{ title: "Probe", fields: { text: "x" }, bag: "working" }] });
     expect(ofType(bare.messages, "port:written").at(-1)).toMatchObject({ reason: "bag-not-granted" });

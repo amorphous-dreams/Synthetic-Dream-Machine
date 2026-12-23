@@ -18,7 +18,7 @@ describe("browser info record tier", () => {
       post: (message: IslandToVesselMsg) => messages.push(message) } as unknown as IslandContext;
     const cap = hasRecordPort({ mayEdit: () => true });
     const cleanup = cap.onEa?.(ctx);
-    const send = async (msg: { type: string }) => { expect(cap.onSignal?.(msg.type, msg, ctx)).toBe(true); await settle(); };
+    const send = async <T extends { type: string }>(msg: T) => { expect(cap.onSignal?.(msg.type, msg, ctx)).toBe(true); await settle(); };
     await composite.put({ tiddler: { title: "$:/info/browser/seed", text: "hidden" } }, origin);
     await composite.put({ tiddler: { title: "$:/info/browser", text: "bare hidden" } }, origin);
     await composite.put({ tiddler: { title: "$:/info/other/x", text: "visible" } }, origin);

@@ -19,7 +19,7 @@ export async function realPort(options: RecordPortOptions = {}, engine?: TW5Engi
     post: (message: IslandToVesselMsg) => { messages.push(message); }, ...extra } as unknown as IslandContext;
   const cap = hasRecordPort({ mayEdit: () => true, bagGrant: () => true, ...options });
   const cleanup = await cap.onEa?.(ctx);
-  const send = async (message: { type: string }) => {
+  const send = async <T extends { type: string }>(message: T) => {
     expect(cap.onSignal?.(message.type, message as never, ctx)).toBe(true);
     await pump();
   };
