@@ -111,7 +111,7 @@ describe("a rename lands as one change", () => {
     await r.stop();
   }, 120_000);
 
-  test("a hand that writes a referrer between the plan and its landing sends the plan back, and both the hand and the new link stand", async () => {
+  test("a hand that writes a referrer between the plan and its landing keeps its words, and the new link stands beside them", async () => {
     const { r, boundary } = await stand();
     await save(r, boundary, FAMILY);
     const resolveAll = r.composite.resolveAll.bind(r.composite);
@@ -124,6 +124,30 @@ describe("a rename lands as one change", () => {
     expect(wrote).toBe(true);
     whole(r);
     expect(inStore(r, "One referrer")?.["text"]).toBe("a hand's newer words");
+    await r.stop();
+  }, 120_000);
+
+  test("another vessel's edit that lands while the rename crosses merges beside it, in the same record", async () => {
+    const { r, boundary } = await stand();
+    await save(r, boundary, FAMILY);
+    const resolveAll = r.composite.resolveAll.bind(r.composite);
+    let landed = false;
+    vi.spyOn(r.composite, "resolveAll").mockImplementation(async (title) => {
+      if (!landed) {
+        landed = true;
+        const { "$origin-bag": _bag, ...held } = inStore(r, "One referrer")!;
+        await r.composite.storeForBag(workingBag)!.put({ tiddler: { ...held, text: "the laptop's newer words" } } as never, { kind: "crdt-remote", edgeIsland: "laptop" });
+      }
+      return resolveAll(title);
+    });
+    expect(await rename(r, { title: ROOT, to: TO })).toMatchObject({ decision: "renamed" });
+    expect(landed).toBe(true);
+    whole(r);
+    expect(inStore(r, "One referrer")?.["text"]).toBe("the laptop's newer words");
+    await boundary.settle();
+    await r.adaptor.landingIdle();
+    expect(r.wiki.getTiddler("One referrer")?.fields["text"], "the wiki too").toBe("the laptop's newer words");
+    whole(r);
     await r.stop();
   }, 120_000);
 

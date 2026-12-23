@@ -181,7 +181,7 @@ export function toLarTiddlerRecord(
  *   - CRDT remote changes must not fire back as local TW edits.
  */
 export type ChangeOrigin = (
-  | { readonly kind: "tw-local";        readonly instanceId: string }
+  | { readonly kind: "tw-local";        readonly instanceId: string; readonly act?: string }
   | { readonly kind: "crdt-remote";     readonly edgeIsland: string }
   | { readonly kind: "canon-hydrate";   readonly receipt:    string }
   | { readonly kind: "mcp-draft";       readonly toolCallId: string }
