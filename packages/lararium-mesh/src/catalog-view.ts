@@ -112,7 +112,8 @@ export function facelessWikiWaits(input: {
   readonly faceWorn: boolean;
   readonly catalog: Readonly<Record<string, StoredLarRecord>> | undefined;
 }): FloorWikiRefusal | null {
-  if (input.faceWorn) return null;
+  // The floor wiki stands where no face does, so it never waits for one.
+  if (input.faceWorn || input.wikiId === FLOOR_WIKI) return null;
   return catalogEntryHalf(input.wikiBagId, input.catalog?.[input.wikiBagId] ?? null) === "face" ? new FloorWikiRefusal(input.wikiId, input.source) : null;
 }
 

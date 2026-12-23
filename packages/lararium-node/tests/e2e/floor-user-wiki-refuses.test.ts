@@ -193,11 +193,13 @@ describe("a floor asked for a user wiki stands and names the wiki that waits", (
       const minted = await askOverChannel(first.vessel.storeClaim.socketPath, { verb: "init-wiki", args: { slug: "veil-own" }, requestedBy, requestId: "w4-init-veil-own" });
       expect(minted["status"], `the veil mints its own wiki: ${JSON.stringify(minted)}`).toBe("done");
     } finally { await front.close(); }
-    // THE PLACE ACTS IN ITS OWN HERM with no face lit, on the recipe its floor carries: the vessel's own ask writes the working layer the place holds, and reads it back.
-    const ask = (verb: string, args: Record<string, unknown>) => askIslandVerb({ answers: first.vessel.daemon.answers, verb, args, requestedBy, requestId: `w4-${verb}`,
+    // THE PLACE ACTS IN ITS OWN HERM with no face lit, on the recipe its floor carries: a herm record lands in the working layer the place holds, and a visitor's words in the visitor's own.
+    const ask = (verb: string, args: Record<string, unknown>) => askIslandVerb({ answers: first.vessel.daemon.answers, verb, args, requestedBy, requestId: `w4-${verb}-${String(args["title"])}`,
       placeVerb: (o) => first.vessel.daemon.placeVerb({ ...o, origin: "channel" }) }).answer;
-    await ask("tiddler-put", { recipe: "herm", title: "Visitor", text: "hello", fields: {} });
-    expect(await ask("tiddler-get", { recipe: "herm", title: "Visitor" })).toMatchObject({ tiddler: { bag: "lar:///ha.ka.ba/wikis/herm/working", fields: { text: "hello" } } });
+    for (const [title, layer] of [["Visitor", "personal"], ["lar:///ha.ka.ba/herm/floor/gauge/w4", "working"]] as const) {
+      await ask("tiddler-put", { recipe: "herm", title, text: "hello", fields: {} });
+      expect(await ask("tiddler-get", { recipe: "herm", title })).toMatchObject({ tiddler: { bag: `lar:///ha.ka.ba/wikis/herm/${layer}`, fields: { text: "hello" } } });
+    }
     await first.down();
     // The restart: the same root, still unlocked, asks for the wiki it minted.
     await withLarRoot(at.root, () => unlockTestCustody());
