@@ -13,7 +13,7 @@ import { type Verb } from "@lararium/mesh/verb-tiddler";
 import type { ChangeOrigin, LarTiddlerChange } from "@lararium/mesh/tiddler-store";
 import type { IslandCap } from "./island-caps.js";
 import type { IslandContext } from "./island-context.js";
-import { createPortLog, portBytes, createTxLedger, transactionDigest, validateTx, type PortEntry } from "./record-port-log.js";
+import { createPortLog, PORT_LAG_BYTES, portBytes, createTxLedger, transactionDigest, validateTx, type PortEntry } from "./record-port-log.js";
 import { localFilter, projectRecord, load, type PortShape } from "./record-port-projection.js";
 import { PresenceTracker } from "./record-port-presence.js";
 import { gateInvoke, type AuthorityResult, type InvokeRequest } from "./record-port-invoke-gate.js";
@@ -144,7 +144,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
   const maxQueuedWrites = opts.maxQueuedWrites ?? 16;
   if (!Number.isSafeInteger(maxQueuedWrites) || maxQueuedWrites < 1) throw new RangeError("maxQueuedWrites");
   const nonce = (opts.bootNonce ?? crypto.randomUUID()).replaceAll(".", "");
-  const log = createPortLog({ bootNonce: nonce, lagByteBudget: opts.lagByteBudget ?? 1_048_576,
+  const log = createPortLog({ bootNonce: nonce, lagByteBudget: opts.lagByteBudget ?? PORT_LAG_BYTES,
     ...(opts.retainEntries === undefined ? {} : { retainEntries: opts.retainEntries }) });
   const presence = new PresenceTracker(opts.lapseRounds);
   const ports = new Map<string, OpenPort>();
@@ -222,7 +222,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const size = new TextEncoder().encode(JSON.stringify(wire)).length;
     port.pending.push({ seq: kept.at(-1)!.seq, bytes: size });
     port.pendingBytes += size;
-    if (port.pendingBytes > (opts.lagByteBudget ?? 1_048_576)) {
+    if (port.pendingBytes > (opts.lagByteBudget ?? PORT_LAG_BYTES)) {
       port.held = true;
       port.pending.length = 0;
       port.pendingBytes = 0;
@@ -373,6 +373,19 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
     const verdict = validateTx(records, { maxRecordBytes: port.open.maxRecordBytes,
       maxBatchBytes: port.open.maxBatchBytes, validateRecord: record => localFilter(record.title) ? "local-title" : undefined });
     if ("refused" in verdict) { answer("refused", [], [], verdict.refused); return; }
+    // A FIELD THE PAGE NEVER HELD STAYS AS IT RESTS: a page edits a long tiddler's tags before its body arrived, and the body stands.
+    if (msg.records.some(record => record.unseen?.length && !record.tombstone)) {
+      const whole: PortMsg_Write["records"] = [];
+      for (const record of msg.records) {
+        const held = record.unseen?.length && !record.tombstone ? await ctx.composite.get(record.title) : undefined;
+        const resting = held && !held.meta?.deleted ? fieldsOf(held) as Record<string, string> : {};
+        const fields = { ...record.fields };
+        for (const key of record.unseen ?? []) if (!Object.hasOwn(fields, key) && Object.hasOwn(resting, key)) fields[key] = resting[key]!;
+        whole.push({ ...record, fields });
+      }
+      msg = { ...msg, records: whole };
+      if (!faceHolds(port)) return;
+    }
     // A SAVE LANDS WHERE THE WIKI'S OWN CASCADE SENDS IT (`saveBagOf`), as a save on the island does: a draft rests in the draft
     // layer, never in the working layer its page will be saved to. A delete lands in the layer its record rests in (`deleteBagOf`).
     const working = ctx.composite.defaultWritableBagId();

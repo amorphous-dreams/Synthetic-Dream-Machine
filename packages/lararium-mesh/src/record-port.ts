@@ -13,6 +13,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/dreamdom-port-contract
  */
 import type { CapTier } from "./cap-tier.js";
+import { SKINNY_CARRIER_THRESHOLD } from "./content-handle.js";
 import type { KahuReachFacts } from "./kahu-canon-reach.js";
 
 // ── Kinds on the wire ────────────────────────────────────────────
@@ -98,7 +99,8 @@ export interface PortMsg_Write {
   portId: string;
   txId: string;
   basis?: string;
-  records: Array<{ title: string; fields: Record<string, string>; tombstone?: true; bag?: string }>;
+  /** `unseen` names fields the port left out and the page never fetched: the write says nothing of them, so the island keeps its own. */
+  records: Array<{ title: string; fields: Record<string, string>; tombstone?: true; bag?: string; unseen?: string[] }>;
 }
 
 export interface PortMsg_Ask {
@@ -222,7 +224,7 @@ const boundedBytes = (v: unknown, max: number): boolean => {
   catch { return false; }
 };
 const isFields = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 256
-  && Object.values(v).every((x) => typeof x === "string" && new TextEncoder().encode(x).length <= 1_048_576);
+  && Object.values(v).every((x) => typeof x === "string" && new TextEncoder().encode(x).length <= SKINNY_CARRIER_THRESHOLD);
 const isArgs = (v: unknown): v is Record<string, string> => isRecord(v) && Object.keys(v).length <= 64
   && Object.values(v).every((x) => typeof x === "string" && new TextEncoder().encode(x).length <= 65_536);
 const PORT_BYTES_MAX = 16 * 1024 * 1024;
@@ -281,7 +283,7 @@ export function readPortVesselMsg(v: unknown): PortVesselToIslandMsg | null {
       if (!isName(v["txId"]) || (v["basis"] !== undefined && !isName(v["basis"]))) return null;
       if (!Array.isArray(v["records"]) || v["records"].length < 1 || v["records"].length > 4096) return null;
       if (!v["records"].every((r) => isRecord(r) && isName(r["title"]) && isFields(r["fields"])
-        && (r["tombstone"] === undefined || r["tombstone"] === true) && (r["bag"] === undefined || isName(r["bag"])))) return null;
+        && (r["tombstone"] === undefined || r["tombstone"] === true) && (r["unseen"] === undefined || isNames(r["unseen"])) && (r["bag"] === undefined || isName(r["bag"])))) return null;
       return v as unknown as PortMsg_Write;
     case PORT_ASK:
       if (!isName(v["askId"]) || typeof v["kind"] !== "string" || !ASKS.has(v["kind"])) return null;
@@ -355,7 +357,7 @@ export function readPortIslandMsg(v: unknown): PortIslandToVesselMsg | null {
     case PORT_ANSWER:
       if (!isName(v["askId"]) || (v["status"] !== "answered" && v["status"] !== "refused")) return null;
       if (v["status"] === "refused" && !isName(v["reason"])) return null;
-      if (v["result"] !== undefined && !boundedBytes(v["result"], 1_048_576)) return null;
+      if (v["result"] !== undefined && !boundedBytes(v["result"], 4 * SKINNY_CARRIER_THRESHOLD)) return null;   // a load answers a whole book, escaped
       return v as unknown as PortMsg_Answer;
     case PORT_PRESENCE:
       return readPortVesselMsg(v) as PortMsg_Presence | null;

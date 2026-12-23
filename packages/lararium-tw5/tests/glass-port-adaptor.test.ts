@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { makeGlassPortAdaptor } from "../src/glass-port-adaptor.js";
+import { refusedWordsAlertTitle, standRefusedWords } from "../src/refused-words.js";
 import { bootTestWiki, skipNote, wikiSkip } from "./test-wiki.js";
 import { pump, realPort } from "./record-port-real-rig.js";
 import type { RecordPortOptions } from "../src/record-port-handler.js";
@@ -37,6 +38,18 @@ async function glass(width: "full" | "skinny" = "full", seed?: { title: string; 
   return { rig, wiki, adaptor, sent, settle, deliver: (msg: any) => { for (const listener of listeners) listener(msg); } };
 }
 
+/** A second page over the same island. */
+async function reader(first: Awaited<ReturnType<typeof glass>>) {
+  const wiki = await bootTestWiki();
+  const listeners = new Set<(msg: any) => void>();
+  let next = 0, delivered = first.rig.messages.length;
+  const adaptor = makeGlassPortAdaptor({ wiki: wiki.wiki, Tiddler: wiki.$tw.Tiddler, portId: "q", wikiUri: "wiki", actor: "q", width: "full", mintTx: () => `q-${++next}`,
+    transport: { send(msg) { void first.rig.send(msg as never); }, onMessage(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; } } });
+  const settle = async () => { for (let i = 0; i < 6; i++) { await pump(); const batch = first.rig.messages.slice(delivered); delivered = first.rig.messages.length; for (const msg of batch) for (const listener of listeners) listener(msg); } };
+  await settle();
+  return { wiki, adaptor, settle };
+}
+
 describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`, () => {
   it("glass-writes-tw5-field-strings: a mirror tiddler's date and tags reach the island as TW5's own strings; CONTROL the island engine reads the date back", async () => {
     // The person's edit carries `modified` as a Date and `tags` as an array. `String(date)` once wrote the host's locale form, which no
@@ -54,6 +67,21 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     const read = new g.wiki.$tw.Tiddler(stored!.tiddler as never) as unknown as { fields: { modified: Date; tags: string[] } };
     expect(read.fields.modified.getTime()).toBe(when.getTime());
     expect(read.fields.tags).toEqual(["plain", "two words"]);
+  });
+
+  it("a tag edited before the body arrives never takes the body, and a draft opened early fills when it comes", async () => {
+    const g = await glass("skinny", { title: "Page", text: "base" });
+    expect(g.wiki.wiki.getTiddler("Page")?.fields.text).toBeUndefined();
+    g.wiki.setTiddler({ title: "Page", tags: "kept" });
+    await g.settle();
+    expect((await g.rig.composite.get("Page"))?.tiddler).toMatchObject({ text: "base", tags: "kept" });
+    // A draft opened before the body came fills once it does, and no mark of the page's own reaches the island.
+    const other = await glass("skinny", { title: "Page", text: "base" });
+    other.wiki.wiki.addTiddler(new other.wiki.$tw.Tiddler({ ...other.wiki.wiki.getTiddler("Page")!.fields, title: "Draft of 'Page'", "draft.of": "Page", "draft.title": "Page" }));
+    other.wiki.wiki.getTiddlerText("Draft of 'Page'");
+    await other.settle();
+    expect(other.wiki.wiki.getTiddler("Draft of 'Page'")?.fields.text).toBe("base");
+    expect((await other.rig.composite.get("Draft of 'Page'"))?.tiddler).not.toHaveProperty("_is_skinny");
   });
 
   it("glass-echo-lands-once; CONTROL foreign peer write lands once", async () => {
@@ -102,18 +130,62 @@ describe.skipIf(!!wikiSkip)(`glass port adaptor over the real island${skipNote}`
     expect(peers).toEqual(["Page"]);
   });
 
-  it("refused write rolls back; CONTROL applied write stays", async () => {
+  it("a refused save rolls back and its words stand as a draft beside an alert, which goes with the draft; a refused draft keeps its typing; CONTROL applied write stays, unalerted", async () => {
     const g = await glass("full", { title: "Page", text: "base" }, { mayEdit: () => false });
     const reasons: string[] = [];
-    g.adaptor.onRefused(result => reasons.push(result.reason));
+    g.adaptor.onRefused(result => reasons.push(`${result.title}: ${result.reason}`));
+    const hand = standRefusedWords(g.wiki.$tw as never);
+    g.adaptor.onRefused(hand.keep);
+    const text = (title: string) => g.wiki.wiki.getTiddler(title)?.fields.text;
+    const alert = refusedWordsAlertTitle("Draft of 'Page'");
+    g.wiki.setTiddler({ title: "$:/StoryList", list: "Other Page" });
     g.wiki.setTiddler({ title: "Page", text: "hope" });
     await g.settle();
-    expect(g.wiki.wiki.getTiddler("Page")?.fields.text).toBe("base");
-    expect(reasons).toEqual(["edits-not-granted"]);
+    expect(text("Page")).toBe("base");
+    expect(g.wiki.wiki.getTiddler("Draft of 'Page'")?.fields).toMatchObject({ text: "hope", "draft.of": "Page", "draft.title": "Page" });
+    expect(g.wiki.wiki.getTiddler("$:/StoryList")?.fields.list).toEqual(["Other", "Draft of 'Page'"]);
+    expect(g.wiki.wiki.getTiddler(alert)?.fields).toMatchObject({ reason: "edits-not-granted", "refused-title": "Page" });
+    // The island refused the draft's own write too, and a second keystroke's: the typing stands each time.
+    g.wiki.setTiddler({ title: "Draft of 'Page'", text: "hope and more", "draft.of": "Page", "draft.title": "Page" });
+    await g.settle();
+    expect(text("Draft of 'Page'")).toBe("hope and more");
+    expect(reasons).toEqual(["Page: edits-not-granted", "Draft of 'Page': edits-not-granted", "Draft of 'Page': edits-not-granted"]);
+    expect(g.adaptor.unkeptDrafts(), "words no store keeps hold the page").toEqual(["Draft of 'Page'"]);
+    // A new tiddler refused leaves no page of its own, and its words stand all the same.
+    g.wiki.setTiddler({ title: "Fresh", text: "first words" });
+    await g.settle();
+    expect(text("Fresh")).toBeUndefined();
+    expect(text("Draft of 'Fresh'")).toBe("first words");
+    g.wiki.wiki.deleteTiddler("Draft of 'Page'");
+    await g.settle();
+    expect(g.wiki.wiki.getTiddler(alert)).toBeUndefined();
+    expect(g.adaptor.unkeptDrafts(), "a draft thrown away holds nothing").toEqual(["Draft of 'Fresh'"]);
+    hand.stop();
+    // A whole book saves; past the house's one wall the page answers its own write, since the port would read none.
+    const book = await glass();
+    const chapters = "kalo and rain\n".repeat(70_000);
+    book.wiki.setTiddler({ title: "Book", text: chapters });
+    await book.settle();
+    expect((await book.rig.composite.get("Book"))?.tiddler.text).toBe(chapters);
+    // Another page that opens this wiki shows the whole book, and an edit of its tags carries its body along.
+    const again = await reader(book);
+    expect(again.wiki.wiki.getTiddlerText("Book")).toBeNull();   // the reading asks for it
+    await again.settle();
+    expect((again.wiki.wiki.getTiddler("Book")?.fields.text as string | undefined)?.length, "the book's body follows its title").toBe(chapters.length);
+    const said: string[] = [];
+    book.adaptor.onRefused(result => said.push(`${result.title}: ${result.reason}: ${result.words?.text?.length}`));
+    book.wiki.setTiddler({ title: "Shelf", text: chapters + chapters });
+    await book.settle();
+    expect(said).toEqual([`Shelf: record-too-large: ${chapters.length * 2}`]);
+    expect(book.adaptor.pendingWrites()).toEqual([]);
+    expect(book.sent.filter(msg => msg.type === "port:write"), "the book goes out once").toHaveLength(1);
     const applied = await glass("full", { title: "Page", text: "base" });
     applied.wiki.setTiddler({ title: "Page", text: "accepted" });
     await applied.settle();
     expect(applied.wiki.wiki.getTiddler("Page")?.fields.text).toBe("accepted");
+    applied.wiki.setTiddler({ title: "Draft of 'Page'", text: "typing", "draft.of": "Page", "draft.title": "Page" });
+    await applied.settle();
+    expect(applied.adaptor.unkeptDrafts(), "CONTROL: a kept draft holds nothing").toEqual([]);
   });
 
   it("landing carries its own origin tag and never posts", async () => {

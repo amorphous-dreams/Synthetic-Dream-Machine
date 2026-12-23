@@ -72,8 +72,9 @@ export async function standPageMirror(root: {
   // A read-only reading for the weld: the story the mirror opened, the wiki's own default story, and the palette its sheet reads.
   Object.defineProperty(root.host, "larMirrorReading", { configurable: true, get: () => ({ ...mirrorReading(result.tw as unknown as ReadableEngine), handed: result.handed }) });
   // THE PAGE HOLDS ITS LEAVE while a mirror write waits for its answer (the answer comes once the write rests), the law the
-  // worker-rendered view kept for a confirmed edit. The browser's own prompt carries it; the pending count at the moment of the leave decides.
-  const hold = (event: BeforeUnloadEvent): void => { if (result.pending() > 0) { event.preventDefault(); event.returnValue = ""; } };
+  // worker-rendered view kept for a confirmed edit. The browser's own prompt carries it; the pending count at the moment of the leave decides,
+  // and so does a draft the island refused, whose words rest in this page alone.
+  const hold = (event: BeforeUnloadEvent): void => { if (result.pending() > 0 || result.unkept().length > 0) { event.preventDefault(); event.returnValue = ""; } };
   window.addEventListener("beforeunload", hold);
   const letGo = (): void => { window.removeEventListener("beforeunload", hold); };
   // THE VESSEL'S READINGS AS TIDDLERS: page-side writes into this engine alone; `$:/temp/` titles never cross the port.

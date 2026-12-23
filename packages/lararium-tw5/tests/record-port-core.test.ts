@@ -104,13 +104,15 @@ describe("record port log", () => {
     expect(log.changesSince(log.cursorOf(shape, 0), shape)).toMatchObject({ reset: { reason: "compacted" } });
   });
 
-  test("lagged reset; CONTROL: small backlog delivers changes", () => {
+  test("a past heavier than the lag budget leaves the log and its cursor reopens; CONTROL: small backlog delivers changes, and the newest entry stays", () => {
     const log = createPortLog({ bootNonce: "boot", lagByteBudget: 90 });
     const cursor = log.cursorOf(shape, 0);
     log.append([record("a")], []);
     expect(log.changesSince(cursor, shape)).toHaveProperty("entries");
     log.append([record("b", "x".repeat(100))], []);
-    expect(log.changesSince(cursor, shape)).toMatchObject({ reset: { reason: "lagged" } });
+    expect(log.changesSince(cursor, shape)).toMatchObject({ reset: { reason: "compacted", floorSeq: 1, headSeq: 2 } });
+    for (let i = 0; i < 20; i++) log.append([record("b", "x".repeat(100))], []);
+    expect(log.floorSeq).toBe(log.headSeq - 1);
   });
 });
 

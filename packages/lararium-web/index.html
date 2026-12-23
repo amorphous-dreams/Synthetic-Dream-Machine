@@ -80,7 +80,8 @@
       .carriage [data-lar-carriage-frame] svg { width: min(18rem, 100%); height: auto; display: block; cursor: pointer; }
       .carriage [data-lar-carriage-video] { width: min(18rem, 100%); display: block; }
       /* A join that waits says so over the wiki too: a card at the corner the console toggle leaves free. */
-      #join-waiting:empty { display: none; }
+      #join-waiting:empty, #unkept-words:empty { display: none; }
+      #unkept-words { padding: 0.8rem 1.25rem; background: #2b2411; border: 1px solid #d29922; color: #c9d1d9; }
       #join-waiting { padding: 0.8rem 1.25rem; background: #11202b; border: 1px solid #58a6ff; color: #c9d1d9; }
       #join-waiting summary { cursor: pointer; }
       #join-waiting p { margin: 0.6rem 0; line-height: 1.5; }
@@ -133,6 +134,7 @@
     <input type="checkbox" id="lar-console-toggle" class="console-toggle-input" />
     <label for="lar-console-toggle" class="console-toggle" title="Open or close this browser vessel's console"><span class="when-shut">⚙ vessel console</span><span class="when-open">✕ back to the wiki</span></label>
     <div id="join-waiting" role="status"></div>
+    <div id="unkept-words" role="alert"></div>
     <main>
       <h1><span class="glyph">🏛️</span> Lararium — browser vessel</h1>
       <p class="sub">a sovereign causal island, booting in your browser</p>

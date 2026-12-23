@@ -1,6 +1,7 @@
+import { standRefusedWords, type RefusedWrite } from "./refused-words.js";
 import { TW5Engine } from "./tw5-vm.js";
 import { MIRROR_TOKEN } from "./glass-token.js";
-import { glassLocalTitle, makeGlassPortAdaptor } from "./glass-port-adaptor.js";
+import { glassLocalTitle, makeGlassPortAdaptor, shownFields } from "./glass-port-adaptor.js";
 import type { GlassPortOptions } from "./glass-port-adaptor.js";
 import type { PortWireRecord } from "@lararium/mesh/record-port";
 import type { GlassDoor } from "./glass-root.js";
@@ -17,7 +18,7 @@ export interface MirrorSeams {
   /** Runs on each record an adaptor of this mirror lands; the listener stands before the port's first message can arrive. */
   landed?: (change: { title: string }) => void;
   /** Runs when the island refuses a write the mirror sent: the person's edit did not stand. */
-  refused?: (result: { title: string; txId: string; reason: string }) => void;
+  refused?: (result: RefusedWrite) => void;
 }
 type Adaptor = ReturnType<typeof makeGlassPortAdaptor>;
 const nameOf = (error: unknown): string => error instanceof Error ? error.name : "Error";
@@ -117,6 +118,7 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
   let adaptor: Adaptor | undefined;
   let camera: ReturnType<typeof mountGlassCamera> | undefined;
   let closed = false;
+  let refusedWords: ReturnType<typeof standRefusedWords> | undefined;
   let wikiCensus: ReturnType<typeof censusRecords> | null = null;
   // The titles the port landed since the camera last refreshed: a refresh that carries one is a repaint the person never asked for, and it keeps their focus.
   const landedSince = new Set<string>();
@@ -145,7 +147,7 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
   const unmount = () => {
     if (closed) return;
     closed = true;
-    camera?.unmount(); adaptor?.close(); engine.dispose(); engine.releaseGlass();
+    camera?.unmount(); refusedWords?.stop(); adaptor?.close(); engine.dispose(); engine.releaseGlass();
   };
   const paint = () => {
     if (camera || closed) return;
@@ -161,7 +163,7 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
       // before TW5 unpacks a plugin or defines a module.
       // THE NALU FORM, as the island's wave zero hands its seed to `bootTw5`: one boot shape, census -> form -> preloads. A port
       // record names no envelope bag (its fields already carry the node's own `$origin-bag`), so the form stamps none.
-      const wikiPreloads: Record<string, unknown>[] = (wikiCensus?.preloaded ?? []).map(record => naluFieldsOf({ title: record.title, record: { tiddler: record.fields } }));
+      const wikiPreloads: Record<string, unknown>[] = (wikiCensus?.preloaded ?? []).map(record => naluFieldsOf({ title: record.title, record: { tiddler: shownFields(record.fields, record.omitted) } }));
       const store = [...census.accepted, ...wikiPreloads];
       await engine.boot({ bytes: options.inputs.coreBytes, sha256: options.inputs.coreCid }, store, MIRROR_TOKEN);
       const tw = engine.$tw;
@@ -180,6 +182,8 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
       ...(wikiCensus ? { opened: { preloaded: wikiCensus.preloaded, held: wikiCensus.held } } : {}) });
     adaptor.onLanded(noteLanding);
     if (seams.landed) adaptor.onLanded(seams.landed);
+    refusedWords = standRefusedWords(tw as never);
+    adaptor.onRefused(refusedWords.keep);
     if (seams.refused) adaptor.onRefused(seams.refused);
     // THE GLASS SEATS ITS CALL DOOR (comms-ux 12): `$tw.lares.call` plans over the glass's own wiki and dispatches the bound plan
     // through the record port's `call` ask, so the island runs it under the port's face gate and lent cap, as the CLI's call runs.
@@ -207,10 +211,12 @@ export async function openMirror(options: Omit<GlassPortOptions, "wiki" | "Tiddl
         const inheritTags = adaptor!.tagImages();
         const inheritDeferred = adaptor!.deferredTitles();
         const inheritLanded = adaptor!.landedTitles();
+        const inheritUnkept = adaptor!.unkeptDrafts();
         adaptor!.close();
-        adaptor = makeGlassPortAdaptor({ ...portOptions, ...next, wiki: tw.wiki, Tiddler: tw.Tiddler, ...(crest ? { crest } : {}), adopt, inheritTags, inheritDeferred, inheritLanded });
+        adaptor = makeGlassPortAdaptor({ ...portOptions, ...next, wiki: tw.wiki, Tiddler: tw.Tiddler, ...(crest ? { crest } : {}), adopt, inheritTags, inheritDeferred, inheritLanded, inheritUnkept });
         adaptor.onLanded(noteLanding);
         if (seams.landed) adaptor.onLanded(seams.landed);
+        if (refusedWords) adaptor.onRefused(refusedWords.keep);
         if (seams.refused) adaptor.onRefused(seams.refused);
         return adaptor;
       },
