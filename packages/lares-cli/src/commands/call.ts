@@ -150,8 +150,8 @@ export async function callPlan(args: ParsedArgs, sources: CallSources = LIVE_SOU
   return { plan: { verb: "call", args: { verb, params: crossed, surface: "cli", ...long } } };
 }
 
-/** The face a receipt names, as the answer prints it. */
-const landedFace = (receipt: Record<string, unknown>): string => (typeof receipt["face"] === "number" ? ` (face h${receipt["face"]})` : "");
+/** The face a receipt names, as the answer prints it where no address in it says whose wiki it wrote. */
+const landedFace = (receipt: Record<string, unknown>): string => (typeof receipt["face"] === "number" && typeof receipt["stands"] !== "string" ? ` (face h${receipt["face"]})` : "");
 
 /** The params a plan sent, by name. */
 const paramsOf = (plan: DoorPlan): Record<string, unknown> => (plan.args["params"] as Record<string, unknown> | undefined) ?? {};
@@ -171,6 +171,9 @@ function answeredBy(output: Record<string, unknown>): string | null {
  */
 const addressIn = (output: Record<string, unknown>, title: string, at = "address"): string =>
   typeof output[at] === "string" && output[at] !== "" ? output[at] : title;
+
+/** The full place a write names (`stands`), which says whose wiki took it; else the address it answered under. */
+const placeIn = (receipt: Record<string, unknown>, title: string): string => addressIn(receipt, addressIn(receipt, title), "stands");
 
 /** The call that reads one answered record, as a cure spells it: the address it answered under, else the address the caller spoke, else its title in the wiki the call named; and the layer the call named. */
 const recallOf = (output: Record<string, unknown>, params: Record<string, unknown>, title: string): string => {
@@ -516,8 +519,8 @@ async function printRead(args: ParsedArgs, plan: DoorPlan, first: Ran): Promise<
   if (!meme && !tiddler && Array.isArray(output["roots"])) return printAnswer(args, ran);
   if (!meme && !tiddler) {
     const message = missSaid(output, title);
-    // A MISS READS AS A MISS: the data carries no `title`, `address` or `tiddler` field, which a check script would read as a hit.
-    const { title: _missed, address: _at, tiddler: _none, ...rest } = output;
+    // A MISS READS AS A MISS: the data carries no `title`, `address`, `stands` or `tiddler` field, which a check script would read as a hit.
+    const { title: _missed, address: _at, stands: _place, tiddler: _none, ...rest } = output;
     emit(args, { ok: false, requestId: ran.requestId, data: rest, error: { code: "not-found", message }, human: () => console.error(`lares get: ${message}`) });
     return exitFor("not-found");
   }
@@ -692,7 +695,7 @@ function printPut(args: ParsedArgs, params: Record<string, unknown>, ran: Ran): 
   const dry = printDry(args, ran);
   if (dry !== null) return dry;
   const receipt = ran.output;
-  const title = addressIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
+  const title = placeIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
   const decision = String(receipt["decision"] ?? "");
   const changed = Array.isArray(receipt["changed"]) ? (receipt["changed"] as string[]) : [];
   const ok = decision === "put" || decision === "noop";
@@ -744,7 +747,7 @@ function printDelete(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   const dry = printDry(args, ran);
   if (dry !== null) return dry;
   const receipt = ran.output;
-  const title = addressIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
+  const title = placeIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
   const decision = String(receipt["decision"] ?? "");
   const code = decision === "removed" ? "ok" : decision === "absent" ? "not-found" : "verb-error";
   // A refusal the family law answers rides the receipt with the consequence it read: the code leads the message.
@@ -789,7 +792,7 @@ function printRename(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
   const dry = printDry(args, ran);
   if (dry !== null) return dry;
   const receipt = ran.output;
-  const title = addressIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
+  const title = placeIn(receipt, String(receipt["title"] ?? params["title"] ?? ""));
   const decision = String(receipt["decision"] ?? "");
   const code = decision === "renamed" ? "ok" : decision === "conflict" ? "conflict" : decision === "absent" ? "not-found" : "verb-error";
   const refusal = decision === "refused" && typeof receipt["refusal"] === "string" ? receipt["refusal"] : null;
@@ -802,7 +805,7 @@ function printRename(args: ParsedArgs, params: Record<string, unknown>, ran: Ran
     ...(code === "ok" ? {} : { error: { code, message, ...(refusal ? { hint: `refusal: ${refusal}` } : {}) } }),
     human: () => {
       if (code !== "ok") { console.error(`lares rename: ${message}`); return; }
-      console.log(`renamed: ${title} -> ${addressIn(receipt, String(receipt["to"] ?? params["to"] ?? ""), "toAddress")}`);
+      console.log(`renamed: ${title} -> ${addressIn(receipt, addressIn(receipt, String(receipt["to"] ?? params["to"] ?? ""), "toAddress"), "toStands")}`);
       console.log(`  forwarder stands at ${title}`);
       for (const name of relinked) console.log(`  relinked ${name}`);
       if (typeof receipt["skipped"] === "number") console.log(`  skipped ${receipt["skipped"]} stay-home referrer(s): each keeps its fields`);

@@ -18,7 +18,7 @@ import { type Repo } from "@lararium/mesh/automerge";
 import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
 import { type IslandMsg_Event, type LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
-import { type PortIslandToVesselMsg } from "@lararium/mesh/record-port";
+import { type PortHolderMsg } from "@lararium/mesh/record-port";
 import { type CapabilityRecord } from "@lararium/mesh/capability-record";
 import { type LarDoc } from "@lararium/mesh/base-doc";
 import { floorShadowFileStore } from "./floor-shadow-file.js";
@@ -63,7 +63,7 @@ export interface VesselIslandPoolOptions {
   /** Vessel Automerge Repo — each island's mainPort wires to it for CRDT sync. */
   mainRepo?: Repo;
   portPolicy?: PortPolicy;
-  onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
+  onPortMessage?: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
   onPortDrop?: (islandKey: string, type: string, reason: "no-port-lease") => void;
   /** The vessel's store dir: the floor shadow tally rests beside it. No island this pool spawns keeps a store there. */
   storageRoot?: string;

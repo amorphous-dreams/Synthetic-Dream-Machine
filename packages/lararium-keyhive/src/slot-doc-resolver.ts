@@ -56,7 +56,7 @@ import { requireLarDid, didFromVerifyingKey } from "@lararium/mesh/lar-did";
 import { pointMint } from "@lararium/mesh/mint-census";
 import { type CompositeStore } from "@lararium/mesh/composite-store";
 import { automergeFrom, automergeSave } from "@lararium/mesh/automerge";
-import { catalogCanonAddress, type CatalogAccessor } from "@lararium/tw5";
+import { catalogCanonAddress, type CatalogAccessor, type SlotBindings } from "@lararium/tw5";
 import type { CapabilityProvider } from "./capability-provider.js";
 import type { FaceBagDoor } from "./face-bag-door.js";
 import { resolveOrMintBinding, type BindingKind, type DocMinter } from "./resolve-binding.js";
@@ -168,6 +168,8 @@ export interface SlotDocResolver {
    * face: a faceless floor stands no wiki working layer (`no-face`), so the mount lays none and the wiki's writes refuse by name.
    */
   bindings(fingerprint: string, recipeTrace: RecipeTrace, slug: string): Promise<{ personalUrl: string; draftUrl: string; workingUrl: string | null; writeSlot?: "personal" }>;
+  /** The same answer for a read (`mint: false`): it names the layers that stand, null for each that does not, and mints and founds none. */
+  bindings(fingerprint: string, recipeTrace: RecipeTrace, slug: string, opts: { readonly mint: boolean }): Promise<SlotBindings>;
   /** The layer this face's saves of `slug` land in (`WikiWriteSlot`), read without a mint. */
   writeSlot(slug: string): Promise<WikiWriteSlot>;
   /** One slot's doc by slug. `mint:false` reads what stands and returns null when nothing does. */
@@ -473,10 +475,20 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
     return standingBinding(kind, fingerprint);
   };
 
+  /** A wiki's bindings as they stand, every layer read and none minted: what the minting answer names once each layer stands. */
+  const standingBindings = async (slug: string): Promise<SlotBindings> => {
+    const urlOf = async (kind: "personal" | "draft" | "working"): Promise<string | null> => (await slotDoc(slug, kind, { mint: false }))?.url ?? null;
+    const personalUrl = await urlOf("personal"), draftUrl = await urlOf("draft"), workingUrl = await urlOf("working");
+    const byRealm = !args.deviceScoped?.(slug) && !placeScoped(slug) && !!args.personaGroupId && !!args.workingLayerRealm && await seated();
+    const writeSlot = byRealm ? await seatedWriteSlot(slug, workingUrl === null ? null : { url: workingUrl, reach: "face" }) : "working";
+    return { personalUrl, draftUrl, workingUrl, ...(writeSlot === "personal" ? { writeSlot } : {}) };
+  };
+
   return {
-    bindings: async (fingerprint, recipeTrace, slug) => {
+    bindings: async (fingerprint: string, recipeTrace: RecipeTrace, slug: string, opts?: { readonly mint: boolean }): Promise<never> => (async () => {
       await args.seatSettled?.();
       mounted.set(slug, { fingerprint, recipeTrace });
+      if (opts?.mint === false) return standingBindings(slug);
       if (args.deviceScoped?.(slug)) {
         const personal = (await deviceSlot("personal", true))!;
         const draft = (await deviceSlot("draft", true))!;
@@ -497,7 +509,7 @@ export function makeSlotDocResolver(args: SlotDocResolverArgs): SlotDocResolver 
       const working  = await workingDoc(slug, true);
       const personalWrites = (await seatedWriteSlot(slug, working)) === "personal";
       return { personalUrl: personal.url, draftUrl: draft.url, workingUrl: working?.url ?? null, ...(personalWrites ? { writeSlot: "personal" as const } : {}) };
-    },
+    })() as Promise<never>,
     writeSlot: async (slug) => {
       await args.seatSettled?.();
       if (args.deviceScoped?.(slug)) return "working";

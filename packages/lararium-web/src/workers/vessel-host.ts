@@ -133,6 +133,8 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   /** The session whose admission lit the vessel: it heard every frame live. A later session of the face missed them. */
   let litBy: string | null = null;
   const bindings = new Map<string, string>();
+  /** The last placement each binding still waits on (`port:place`). */
+  const placing = new Map<string, Promise<void>>();
   /** Per surface and camera, the frames already sent folded to one (`foldLarFrame`): a late session's catch-up. */
   const shownFrames = new Map<string, ProjectionSurfaceFrame>();
   const holdFrame = (frame: ProjectionSurfaceFrame): void => {
@@ -162,9 +164,10 @@ export function standVesselHost(env: VesselHostEnv = {}) {
   // A session never sees a surface its face does not wear.
   const wearsLitFace = (conn: Conn): boolean =>
     litVessel !== null && conn.session?.admission === "admitted" && conn.session.face === litVessel.face;
-  // A SESSION OF ANY LIT FACE reaches its ports and providers (B3); the surface stays the worn face's (`wearsLitFace`).
+  // A SESSION OF ANY LIT FACE reaches its ports and providers (B3); the surface stays the worn face's (`wearsLitFace`). A vessel that
+  // wears no face lists none lit, and its own faceless session stands its glass on the floor all the same.
   const servesLitFace = (conn: Conn): boolean =>
-    litVessel !== null && conn.session?.admission === "admitted" && typeof conn.session.face === "string" && litVessel.litFaces().includes(conn.session.face);
+    wearsLitFace(conn) || (litVessel !== null && conn.session?.admission === "admitted" && typeof conn.session.face === "string" && litVessel.litFaces().includes(conn.session.face));
   const surfaceFanout = (msg: VesselToPage): void => {
     if (!litVessel) { lighting?.post(msg); return; }
     for (const conn of conns.values()) if (wearsLitFace(conn)) conn.post(msg);
@@ -705,17 +708,26 @@ export function standVesselHost(env: VesselHostEnv = {}) {
                   ...(typeof m?.portId === "string" ? { portId: m.portId } : {}) });
               };
               if (bindings.has(msg.binding) && bindings.get(msg.binding) !== sessionId) { refuse("binding-not-owned"); return; }
-              void litSetVessel().then((v) => {
-                if (!sessionId || conn.session?.sessionId !== sessionId) throw new VesselSessionRefused("session-unadmitted");
+              // ONE BINDING'S PLACEMENTS KEEP THEIR ORDER: an open first wakes its wiki, and a write sent behind it waits for that open.
+              const turn: Promise<void> = (placing.get(msg.binding) ?? Promise.resolve()).then(litSetVessel).then(async (v) => {
+                const admitted = (): void => { if (!sessionId || conn.session?.sessionId !== sessionId) throw new VesselSessionRefused("session-unadmitted"); };
+                admitted();
+                if ((msg.msg as { type?: unknown } | null)?.type === "port:open") {
+                  const cold = await v.ports.wake(msg.surface, msg.binding);
+                  if (cold !== null) { refuse(cold); return; }
+                  admitted();
+                }
                 const owner = bindings.get(msg.binding);
                 if (owner && owner !== sessionId) { refuse("binding-not-owned"); return; }
                 const recorded = !owner;
-                if (recorded) bindings.set(msg.binding, sessionId);
+                if (recorded) bindings.set(msg.binding, sessionId!);
                 try {
                   const placed = v.ports.place(msg.surface, msg.binding, msg.msg);
                   if (!placed.ok) { if (recorded) bindings.delete(msg.binding); refuse(placed.reason); }
                 } catch (err) { if (recorded) bindings.delete(msg.binding); throw err; }
-              }).catch((err: unknown) => refuse(err instanceof VesselSessionRefused ? err.refusal : String(err)));
+              }).catch((err: unknown) => refuse(err instanceof VesselSessionRefused ? err.refusal : String(err)))
+                .finally(() => { if (placing.get(msg.binding) === turn) placing.delete(msg.binding); });
+              placing.set(msg.binding, turn);
               return;
             }
             case "port:close": {

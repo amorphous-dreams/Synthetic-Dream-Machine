@@ -297,6 +297,23 @@ function wordsFor(space: string, reach: AddressReach): readonly WikiWord[] {
  * `<realm>:lar://<wiki>/…` for a named wiki it seats the caller in; a spelling that folds back elsewhere answers null.
  */
 export function addressOf(title: string, space: string, reach: AddressReach, visited?: string): string | null {
+  const blankHere = visited === undefined && space === (reach.here ?? DOOR_SPACE);
+  return spelled(title, space, reach, visited, blankHere ? [{ owner: null, slug: null }] : placeWords(space, reach, visited));
+}
+
+/**
+ * THE FULL PLACE A RECORD STANDS IN, the reader's own wiki included (`<realm>:lar:///…` for the worn face's daemon wiki): the words of
+ * an answer whose reader must see whose wiki took a write or held no record. A blank would name whichever face wears at the next
+ * read, and so would the book's own word for the door's wiki (`lar://default/…`). Falls to `addressOf` where no word names the wiki.
+ */
+export const placeOf = (title: string, space: string, reach: AddressReach, visited?: string): string | null =>
+  spelled(title, space, reach, visited, placeWords(space, reach, visited).filter((word) => word.owner !== null || word.slug !== DOOR_SPACE)) ?? addressOf(title, space, reach, visited);
+
+const placeWords = (space: string, reach: AddressReach, visited?: string): readonly WikiWord[] =>
+  visited !== undefined ? [{ owner: visited, slug: space === DOOR_SPACE ? null : space }] : wordsFor(space, reach);
+
+/** The first of `words` whose spelling of the title folds back to that very record, or null. */
+function spelled(title: string, space: string, reach: AddressReach, visited: string | undefined, words: readonly WikiWord[]): string | null {
   // A wiki's card already spells the address that reads it, in whichever wiki it stands.
   if (wikiCardOf(title) !== null) return title;
   const here = reach.here ?? DOOR_SPACE;
@@ -307,7 +324,6 @@ export function addressOf(title: string, space: string, reach: AddressReach, vis
     const { params, visit } = folded;
     return visit === visited && params["title"] === title && (blank(params["recipe"]) ? here : params["recipe"]) === space;
   };
-  const words: readonly WikiWord[] = visited !== undefined ? [{ owner: visited, slug: space === DOOR_SPACE ? null : space }] : space === here ? [{ owner: null, slug: null }] : wordsFor(space, reach);
   for (const word of words) {
     let local: string;
     try { local = qualifiedLarText({ owner: word.owner, who: null, slug: word.slug, path: "", fragment: titleFragment(title) }); }
@@ -317,7 +333,8 @@ export function addressOf(title: string, space: string, reach: AddressReach, vis
     const carried = word.owner !== null && word.slug === null
       ? read.ok && read.lar.owner === null && read.lar.slug === null ? qualifiedLarText({ ...read.lar, owner: word.owner }) : title
       : carriedRef(title, { realm: word.owner, wiki: word.slug }, { realm: null, wiki: null });
-    if (lands(carried)) return carried;
+    // A PLAIN TITLE CARRIES NO WIKI, so where a word names one the title rides that wiki's fragment.
+    if ((carried !== title || (word.owner === null && word.slug === null)) && lands(carried)) return carried;
     if (lands(local)) return local;
   }
   return null;
@@ -328,8 +345,7 @@ export function addressOf(title: string, space: string, reach: AddressReach, vis
  * face included (`<realm>:lar:///`), so the answer says whose wiki it read. Null where no word of this book reaches the wiki.
  */
 export function wikiAddressOf(space: string, reach: AddressReach, visited?: string): string | null {
-  const words: readonly WikiWord[] = visited !== undefined ? [{ owner: visited, slug: space === DOOR_SPACE ? null : space }] : wordsFor(space, reach);
-  for (const word of words) {
+  for (const word of placeWords(space, reach, visited)) {
     const address = `${word.owner === null ? "" : `${word.owner}:`}lar://${word.slug ?? ""}/`;
     const folded = foldAddressParams({ title: address }, reach.book, { ...reach, whole: true });
     const recipe = folded.params?.["recipe"];

@@ -191,6 +191,7 @@ const OWNER_HOLDS_NO_PREKEY_SECRET = "no secret key for the prekey the document'
 export class KeyhiveProvider implements CapabilityProvider {
   private kh:         KH.Keyhive | null = null;
   private eventStore: CapabilityProviderInitOpts["eventStore"] | null = null;
+  private readonly membershipHeard = new Set<() => void>();
   /** Durable rest for the tracked chunks (`bagChunks`). Absent: they rest in memory alone. */
   private chunkRest: ProviderChunkRest | undefined;
   /** CIV-3 — the island (target Document hex) a doc-scoped op is CURRENTLY re-keying. The
@@ -243,6 +244,15 @@ export class KeyhiveProvider implements CapabilityProvider {
    *  this flag makes `materializeIsland` a pure noop in that path (byte-identical to before CIV-2b). */
   private allEager = false;
 
+  /**
+   * Hear each membership act this hive takes, its own or a peer's (DELEGATED, REVOKED). It fires inside the hive's own call,
+   * so a listener queues its reading and never asks the hive from here.
+   */
+  onMembership(hear: () => void): () => void {
+    this.membershipHeard.add(hear);
+    return () => { this.membershipHeard.delete(hear); };
+  }
+
   async init(opts: CapabilityProviderInitOpts): Promise<void> {
     if (this.kh) throw new Error("KeyhiveProvider: already initialized");
     if (opts.seed.length !== 32) throw new Error(`seed must be 32 bytes (got ${opts.seed.length})`);
@@ -274,6 +284,7 @@ export class KeyhiveProvider implements CapabilityProvider {
         const island  = eventIsland(e) ?? (variant === "CGKA_OPERATION" ? this._activeIsland : undefined);
         const put = this.eventStore?.put({ hash, variant, bytes, ...(island !== undefined ? { island } : {}) });
         if (put) this.pendingWrites.push(put.catch(() => { this.failedWrites += 1; }));
+        if (variant === "DELEGATED" || variant === "REVOKED") for (const hear of this.membershipHeard) hear();
       } catch (err) {
         // A capture that throws lost its operation as surely as a write that rejects: a wrap reads this count.
         this.failedWrites += 1;

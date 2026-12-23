@@ -187,6 +187,8 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
     const next = makeGlassPortAdaptor({ wiki: g.wiki.wiki, Tiddler: g.wiki.$tw.Tiddler,
       transport: { send(msg) { sent.push(msg); }, onMessage(listener) { listeners.add(listener); return () => listeners.delete(listener); } },
       portId: "q", wikiUri: "wiki", actor: "me", width: "skinny", mintTx: () => "unused", adopt: g.adaptor.pendingWrites() });
+    expect(sent.filter(msg => msg.type === "port:write"), "it waits for the snapshot, which may show the write landed").toEqual([]);
+    for (const listener of listeners) listener({ type: "port:snapshot", portId: "q", snapshotId: "s", i: 1, n: 1, records: [{ title: "Page", fields: { text: "base" }, seq: 1 }] });
     const resent = sent.filter(msg => msg.type === "port:write");
     expect(resent).toHaveLength(1);
     expect(resent[0]).toMatchObject({ portId: "q", txId: first!.txId });
@@ -272,6 +274,7 @@ describe.skipIf(!!wikiSkip)(`glass port ordered races${skipNote}`, () => {
       transport: { send(msg) { sent.push(msg); }, onMessage(l) { listeners.add(l); return () => listeners.delete(l); } },
       portId: "q", wikiUri: "wiki", actor: "me", width: "skinny", mintTx: () => `next-${sent.length}`,
       adopt: g.adaptor.pendingWrites(), inheritDeferred: g.adaptor.deferredTitles() });
+    for (const l of listeners) l({ type: "port:snapshot", portId: "q", snapshotId: "s", i: 1, n: 1, records: [{ title: "Page", fields: { text: "base" }, seq: 1 }] });
     const adopted = sent.find(m => m.type === "port:write");
     for (const l of listeners) l({ type: "port:written", portId: "q", txId: adopted.txId, status: "applied", applied: ["Page"], failed: [] });
     expect(sent.filter(m => m.type === "port:write").at(-1).records[0].fields.text).toBe("one two");

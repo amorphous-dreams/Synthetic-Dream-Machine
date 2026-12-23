@@ -39,7 +39,23 @@ export interface DaemonMsg_ResolveBindingRequest {
   recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] };
   /** The wiki's slug — the draft floor doc keys under `wikis/{slug}/drafts/{did}` when no seat stands. */
   wikiSlug: string;
+  /** `false`: a read asks. The island names the layers that stand, and mints, founds and registers nothing. */
+  mint?: false;
 }
+
+/**
+ * ISLAND → VESSEL: THE WORN FACE'S SEAT MOVED under wikis whose bindings this island answered: a share, a seat, a lift or a
+ * minted layer changed which documents those wikis lay or where their saves land. The vessel reads their bindings again.
+ */
+export interface DaemonMsg_WikiSeatsMoved {
+  type: "daemon:wiki-seats-moved";
+  slugs: readonly string[];
+  /** The wikis whose shell this vessel retired: their kept specs drop. */
+  left?: readonly string[];
+}
+
+export const mkDaemonWikiSeatsMoved = (slugs: readonly string[], left: readonly string[] = []): DaemonMsg_WikiSeatsMoved =>
+  ({ type: "daemon:wiki-seats-moved", slugs, ...(left.length > 0 ? { left } : {}) });
 
 /**
  * Vessel → island: clear one face record before main runs it as a session's face (K20). The keyholder island meets the
@@ -78,6 +94,8 @@ export interface DaemonMsg_ResolveBindingResult {
   workingDoc?: Uint8Array;
   /** The face holds no writer's seat in the wiki's working layer: its saves land in its own `personal` slot. */
   writeSlot?: "personal";
+  /** The answer to a read's ask: a layer that does not stand goes unnamed. */
+  standing?: true;
   error?: string;
 }
 
@@ -94,6 +112,7 @@ export function mkDaemonResolveBindingRequest(opts: {
   fingerprint: string;
   recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] };
   wikiSlug:    string;
+  mint?:       false;
 }): DaemonMsg_ResolveBindingRequest {
   return {
     type: "daemon:resolve-binding-request",
@@ -101,6 +120,7 @@ export function mkDaemonResolveBindingRequest(opts: {
     fingerprint: opts.fingerprint,
     recipeTrace: opts.recipeTrace,
     wikiSlug:    opts.wikiSlug,
+    ...(opts.mint === false ? { mint: false as const } : {}),
   };
 }
 
@@ -124,6 +144,7 @@ export function mkDaemonResolveBindingResult(opts: {
   workingUrl?:  string;
   workingDoc?:  Uint8Array;
   writeSlot?:   "personal";
+  standing?:    true;
   error?:       string;
 }): DaemonMsg_ResolveBindingResult {
   const msg: DaemonMsg_ResolveBindingResult = {
@@ -135,6 +156,7 @@ export function mkDaemonResolveBindingResult(opts: {
   if (opts.workingUrl  !== undefined) msg.workingUrl  = opts.workingUrl;
   if (opts.workingDoc  !== undefined) msg.workingDoc  = opts.workingDoc;
   if (opts.writeSlot   !== undefined) msg.writeSlot   = opts.writeSlot;
+  if (opts.standing    !== undefined) msg.standing    = opts.standing;
   if (opts.error       !== undefined) msg.error       = opts.error;
   return msg;
 }

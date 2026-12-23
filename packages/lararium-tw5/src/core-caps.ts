@@ -175,8 +175,11 @@ export function wikiCap<TPool extends PrimaryMountPool>(o: VesselOrchestration<T
       const presetWiki = (slot.wikiBagId === LARES_DOC_URI ? assembly.laresHandle : slot.wikiBagId === LARARIUM_DOC_URI ? assembly.larariumHandle : null) ?? undefined;
       let slotDocs: ReturnType<typeof resolveSlotDocs> | undefined;
       const resolveSlots = (canonAddress: string) => slotDocs ??= resolveSlotDocs(daemon.resolveBinding, { wikiSlug: slot.wikiSlug, wikiUrl: canonAddress });
-      const resolveDraft = async (canonAddress: string): Promise<string> =>
-        (await resolveSlots(canonAddress)).draftUrl;
+      const resolveDraft = async (canonAddress: string): Promise<string> => {
+        const { draftUrl } = await resolveSlots(canonAddress);
+        if (draftUrl === null) throw new Error(`the daemon named no draft layer for ${slot.wikiSlug}`);
+        return draftUrl;
+      };
       const resolveWorking = async (canonAddress: string): Promise<string | null> =>
         (await resolveSlots(canonAddress)).workingUrl;
       const resolveWriteSlot = async (canonAddress: string): Promise<"personal" | undefined> =>

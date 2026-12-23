@@ -510,6 +510,15 @@ describe("the answer prints by the carrier that shaped it: a receipt names its e
     expect(await run(line("put", "title=Ledger", "append=a dated note"))).toMatchObject({ exit: 4, printed: { error: { message: expect.stringContaining("kept moving under the append") } } });
   });
 
+  test("RED: a receipt names the full place that took the write, and no face number stands beside it", async () => {
+    h.reply = { title: "lar:///a.b.c/x", address: "lar:///a.b.c/x", stands: "mara:lar:///a.b.c/x", face: 1, decision: "put", created: true, changed: ["text"], bag: "lar:///ha.ka.ba/wikis/daemon/working", ...by("engine.record.puts") };
+    const landed = await prose(said("put", "title=lar:///a.b.c/x", "text=x"));
+    expect(landed.out).toContain("put: mara:lar:///a.b.c/x\n");
+    expect(landed.out).not.toContain("(face h");
+    h.reply = { ...h.reply, stands: undefined };
+    expect((await prose(said("put", "title=lar:///a.b.c/x", "text=x"))).out).toContain("(face h1)");
+  });
+
   test("a delete's receipt: removed 0, absent 3, a family refusal 4 with its name and the consequence it read", async () => {
     h.reply = { title: "lar:///t/x", decision: "removed", tombstoned: ["lar:///t/x", "lar:///t/x#/b"], ...by("engine.record.removes") };
     expect(await run(line("delete", "title=lar:///t/x", "family=true"))).toMatchObject({ exit: 0, printed: { ok: true, data: { tombstoned: ["lar:///t/x", "lar:///t/x#/b"] } } });

@@ -45,6 +45,7 @@ import { type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { type CapabilityVerifier } from "@lararium/mesh/capability";
 import { type CaptureEngine, type CapturePost } from "@lararium/mesh/capture/capture-engine";
 import type { Hand } from "@lararium/mesh/session-contract";
+import type { SlotBindings } from "./vessel-steps.js";
 import { composeIsland } from "./island-caps.js";
 import { hasTriad } from "./triad-grant-cap.js";
 import { hasIslandBook } from "./island-book-cap.js";
@@ -134,7 +135,9 @@ export interface DaemonBehaviorOptions {
     fingerprint: string,
     recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] },
     wikiSlug: string,
-  ) => Promise<{ personalUrl: string; draftUrl: string; workingUrl: string | null; workingDoc?: Uint8Array; writeSlot?: "personal" }>;
+    /** `mint: false`: a read asks; the answer names what stands and mints nothing. */
+    opts?: { readonly mint: boolean },
+  ) => Promise<SlotBindings & { workingDoc?: Uint8Array }>;
   /**
    * Sovereign-worker data-plane: register the residency / wiki / where / resolve
    * reactors into the worker's VerbDispatcher, in-worker, over the IslandContext.
@@ -213,9 +216,9 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       post(mkDaemonResolveBindingResult({ requestId: msg.requestId, error: "no resolveBinding configured" }));
       return;
     }
-    opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug)
+    opts.resolveBinding(ctx, msg.fingerprint, msg.recipeTrace, msg.wikiSlug, { mint: msg.mint !== false })
       .then((r) => post(mkDaemonResolveBindingResult({
-        requestId: msg.requestId, personalUrl: r.personalUrl, draftUrl: r.draftUrl, ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
+        requestId: msg.requestId, ...(r.personalUrl ? { personalUrl: r.personalUrl } : {}), ...(r.draftUrl ? { draftUrl: r.draftUrl } : {}), ...(msg.mint === false ? { standing: true as const } : {}), ...(r.workingUrl ? { workingUrl: r.workingUrl } : {}),
         // The stood working document crosses WITH its name, so the vessel holds it before the mount reads it.
         ...(r.workingUrl && r.workingDoc ? { workingDoc: r.workingDoc } : {}),
         ...(r.writeSlot ? { writeSlot: r.writeSlot } : {}),

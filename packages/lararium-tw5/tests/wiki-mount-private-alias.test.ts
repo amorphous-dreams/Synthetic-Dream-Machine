@@ -33,13 +33,13 @@ function rig(refused: ((wikiUrl: string) => string | null) | undefined, privateS
   } } as unknown as LarDoc;
   const taught: Array<{ wikiId: string; wikiUrl: unknown }> = [];
   const pool = {
-    has: () => false, knowsSpec: () => false,
+    has: () => false, knowsSpec: () => false, keptSpec: () => null, keptWikis: () => [], onSpecKept: () => () => {},
     registerSpec: (wikiId: string, spec: { grants?: { wikiUrl?: string } }) => { taught.push({ wikiId, wikiUrl: spec.grants?.wikiUrl }); },
     ensureWiki: async () => {}, unmountWiki: async () => {}, placeWikiVerb: async () => ({}),
   };
   const daemon = {
     resolveBinding: async () => ({ personalUrl: generateAutomergeUrl(), draftUrl: generateAutomergeUrl(), workingUrl: generateAutomergeUrl() }),
-    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, daemonHandle: {},
+    onEvictRequest: () => {}, onResidencyOp: () => {}, onWikiAlert: () => {}, onWikiSeatsMoved: () => {}, daemonHandle: {},
   };
   const { wireToPool } = makeVesselResidency(
     () => pool as never,

@@ -36,6 +36,7 @@ import { MemoryTiddlerStore, makeCatalogAccessor } from "@lararium/tw5";
 import { KeyhiveProvider } from "../src/keyhive-provider.js";
 import { makeSlotDocResolver } from "../src/slot-doc-resolver.js";
 import { makeFaceBagDoor } from "../src/face-bag-door.js";
+import { watchWikiSeats } from "../src/wiki-seat-watch.js";
 import { faceWorkingLayerRealm } from "../src/working-layer-realm.js";
 
 const noopStore = { put: async () => {}, list: async () => [] };
@@ -142,4 +143,25 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     expect(await h.daemon.get(floorSlotTitle("garden", "working"))).toBeNull();
     await h.done();
   });
+
+  for (const [floor, floorKey] of [["a floor whose key stands", null], ["a relay that derives no floor key", FLOOR_UNKEYED]] as const) {
+    test(`H6 — no worn face reads as a steady state (${floor}): a read's wake mints nothing, and no hive event names the opened herm as moved`, async () => {
+      const h = await house({ floorKey });
+      const entries = async () => (await h.daemon.storeForBag(DAEMON_BAG_ID)!.listVisible()).sort();
+      const before = await entries();
+      expect(await h.faceless.bindings(h.fingerprint, h.trace, HERM, { mint: false })).toEqual({ personalUrl: null, draftUrl: null, workingUrl: null });
+      expect(await entries()).toEqual(before);
+      const posts: string[] = [];
+      const watch = watchWikiSeats({ read: (slug) => h.faceless.bindings(h.fingerprint, h.trace, slug, { mint: false }), post: (slugs) => { posts.push(...slugs); } });
+      const opened = await watch.answer(HERM, () => h.faceless.bindings(h.fingerprint, h.trace, HERM, { mint: true }));
+      expect(opened.workingUrl).toMatch(/^automerge:/);
+      // A face lights above the place and founds, writes and leaves: each act raises its event, and the herm's own reading holds.
+      await h.faced.slotDoc("garden", "working");
+      await h.faced.bindings(h.fingerprint, h.trace, HERM);
+      watch.moved();
+      await watch.settled();
+      expect(posts, "the herm's spec holds").toEqual([]);
+      await h.done();
+    });
+  }
 });

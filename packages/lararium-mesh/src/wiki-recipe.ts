@@ -675,4 +675,9 @@ export interface WikiMountSpec {
   recipe: WikiRecipe;
   /** Typed structural capabilities (engine doc, own bag, personal/draft, catalog registry access). */
   grants: import("./island-protocol.js").IslandGrants;
+  /** The canon address the slot bindings key on: a document url, or a house canon bag's floor address (which no grant names). */
+  canonUrl?: string;
+  /** `standing`: a read woke this wiki, so its slot grants name only the layers that already stood. Absent: a person's opening
+   *  or a write asked for it, and every layer the face may hold was minted. */
+  slots?: "standing";
 }

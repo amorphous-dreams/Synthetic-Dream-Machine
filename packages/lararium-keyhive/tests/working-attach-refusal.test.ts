@@ -27,6 +27,7 @@ function fakeProvider() {
   return {
     registerBag: vi.fn(async () => ({ docId: "f".repeat(64) })),
     exportArchive: vi.fn(async () => new Uint8Array()),
+    onMembership: vi.fn(() => () => {}),
   };
 }
 

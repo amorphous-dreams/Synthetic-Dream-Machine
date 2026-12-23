@@ -20,7 +20,7 @@ import { holdDaemonVm, DaemonRestarting, KAPAE_EMERGENCY_REASON, type DaemonVmHo
 
 import { pagePortGrant } from "./page-port-grant.js";
 import { DAEMON_SURFACE_ID } from "./daemon-surface.js";
-import type { PortIslandToVesselMsg } from "@lararium/mesh/record-port";
+import type { PortHolderMsg } from "@lararium/mesh/record-port";
 import type { VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import type { PortPolicy, PortPlacement } from "@lararium/mesh/port-lease";
 import { openRepo, type Repo }               from "@lararium/mesh/automerge-repo";
@@ -427,7 +427,7 @@ export interface BrowserVesselOptions extends LarariumVesselOptions {
    */
   onDaemonIsland?: (island: { waits(): string | null; onWaits(fn: (waits: string | null) => void): () => void; dispose(why?: string): void }) => void;
   portPolicy?: PortPolicy;
-  onPortMessage?: (binding: string, islandKey: string, msg: PortIslandToVesselMsg) => void;
+  onPortMessage?: (binding: string, islandKey: string, msg: PortHolderMsg) => void;
   idbName?:        string;
   /** The Web Locks host the one-holder-per-store law rides; the platform's own when omitted (the test door). */
   locks?:          LockHost | null;
@@ -634,7 +634,14 @@ export interface BrowserVesselResult extends VesselResult<BrowserVesselIslandPoo
   acceptFloor: (baseUrl: string, release?: string) => ReturnType<typeof browserFloorAccept>;
   /** Relay a `lar:control-event` to the surface that PAINTED its target, whatever surface stands active. */
   sendControlEvent: (surface: string, ev: LarMsg_ControlEvent) => ReturnLegVerdict;
-  ports: { place(surface: string, binding: string, msg: unknown): PortPlacement; close(binding: string): void };
+  ports: {
+    place(surface: string, binding: string, msg: unknown): PortPlacement;
+    close(binding: string): void;
+    /** Stand a wiki this vessel already knows, for a port about to open on it: a cooled, reloading or moving wiki answers once it
+     *  stands. The binding answers the port's own policy first, so no refused page warms a wiki. Answers null once the wiki
+     *  stands, else the refusal by name; a wiki this vessel never mounted wakes for no port. */
+    wake(surface: string, binding: string): Promise<string | null>;
+  };
   /** The core hash and plugin CIDs a mounted wiki surface boots from, for the page's mirror; null for the daemon, an unmounted surface, or inputs the vessel cannot name. */
   mirrorInputs: (surface: string) => Promise<{ coreCid: string; pluginCids: readonly string[] } | null>;
   /** Ask a surface's island to paint whole under a fresh mount epoch (`lar:resend`). */
@@ -1683,6 +1690,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // ── Residency MECHANISM (parity with node — a tab has finite memory too) ────
   let vmManager!: BrowserVesselIslandPool;   // set in makePool
   let portFaceId: string | null = null;
+  /** What each page's port may do here; the pool asks it at every open, and a wake asks it before it warms a wiki. */
+  const portPolicy: PortPolicy = opts.portPolicy ?? ((binding, islandKey) => pagePortGrant({ binding, islandKey, faceId: portFaceId, daemonKey: DAEMON_SURFACE_ID }));
   let promoteHandlers: ReturnType<typeof promoteMainVerbs> | null = null;
   /** The worn face's answer door (`ward-answer`): this browser answers a ward ask through its own ward (seat-harness#/the-hand-store-slices). */
   let wardAnswerHandler: ((args: Record<string, unknown>) => Promise<Record<string, unknown>>) | null = null;
@@ -1694,7 +1703,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     } else {
       // The daemon's own engine of the wiki closes beside the mount; a restarting island holds none.
       try { daemon.placeVerb({ verb: "wiki-engine-drop", args: { wiki }, requestedBy: "promote", origin: "channel" }); } catch (err) { if (!(err instanceof DaemonRestarting)) throw err; }
-      await vmManager.unmountWiki(wiki);
+      await vmManager.unmountWiki(wiki, "island-reloading");
       const refused = activationRefusal(await wikiActivation.ensureActive(wiki));
       if (refused !== null) throw new Error(`reload ${wiki}: the wiki did not come back: ${refused}`);
     }
@@ -2861,7 +2870,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       vmManager = new BrowserVesselIslandPool({
         mainRepo: repo,
         // D4 lends the actor grant; this vessel opens a read-only port until then.
-        portPolicy: opts.portPolicy ?? ((binding, islandKey) => pagePortGrant({ binding, islandKey, faceId: portFaceId, daemonKey: DAEMON_SURFACE_ID })),
+        portPolicy,
         ...(opts.onPortMessage ? { onPortMessage: opts.onPortMessage } : {}),
         ...(opts.onRest ? { onRest: opts.onRest } : {}),
         // THE FLOOR THE PLACE ACCEPTED (`floor-pin`): the same per-recipe pick the node binds; no accept mounts genesis.
@@ -2925,6 +2934,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       wikiActivation = residencyWiring.wireToPool({
         daemon,
         pool:          vmManager,
+        onDaemonRestarted: (fn) => daemonHolder.onRestarted(fn),
         coreHash:      serving.coreHash(assembly.coreHash),
         islandUrl:     assembly.islandHandle.url,
         catalogHandle: assembly.catalogHandle,
@@ -3116,6 +3126,8 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       place: (surface, binding, msg) => surface === DAEMON_SURFACE_ID || !vmManager.has(surface)
         ? { ok: false, reason: "surface-unknown" } : vmManager.placePort(surface, binding, msg),
       close: (binding) => vmManager.closePortBinding(binding),
+      wake: async (surface, binding) => surface === DAEMON_SURFACE_ID || !vmManager.knowsSpec(surface) ? "surface-unknown"
+        : portPolicy(binding, surface) === null ? "port-not-granted" : activationRefusal(await wikiActivation.ensureActive(surface, "open")),
     },
     // The mirror boots natively from these names: the core and plugin CIDs its island booted from.
     mirrorInputs: (surface) => surface === DAEMON_SURFACE_ID || !vmManager.has(surface) ? Promise.resolve(null)

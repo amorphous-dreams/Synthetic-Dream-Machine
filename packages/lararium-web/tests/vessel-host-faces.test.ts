@@ -152,7 +152,7 @@ describe("a session of any lit face reaches its ports (B3)", () => {
       litFaces: () => [...(o.face ? [o.face] : []), ...lit],
       siblingSeals: () => [],
       faceProviders: { lit: async (f: string) => { log.push(`lit ${f}`); if (f !== o.face) lit.add(f); }, drop: async (f: string) => { lit.delete(f); } },
-      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined },
+      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined, wake: async () => null },
       setActiveSurface: (surface: string) => { log.push(`surface ${surface}`); },
     });
     const host = standVesselHost({ locks: navigator.locks, openVessel } as never);
@@ -175,6 +175,25 @@ describe("a session of any lit face reaches its ports (B3)", () => {
     await until("the dark face's refusal", () => b.heard.some((m) => m.t === "port:refused" && m.binding === "dark-port"));
     expect(b.heard.find((m) => m.t === "port:refused" && m.binding === "dark-port")).toMatchObject({ reason: "face-dark" });
     expect(log.includes("placed dark-port")).toBe(false);
+  }, SLOW);
+});
+
+describe("a browser that wears no face stands its glass on the floor", () => {
+  test("HF6 RED: a session with no face places a port on the vessel that wears none; HF5 holds the control, a dark face's refusal", async () => {
+    const log: string[] = [], t = tab(ROUTE);
+    const base = fakeVessel(log);
+    const openVessel = async (o: { idbName: string; face?: string | null }) => ({
+      ...(await base(o)),
+      ports: { place: (_surface: string, binding: string) => { log.push(`placed ${binding}`); return { ok: true }; }, close: () => undefined, wake: async () => null },
+    });
+    const conn = standVesselHost({ locks: navigator.locks, openVessel } as never).connect(t.scope);
+    t.bind(conn.receive);
+    conn.receive({ t: "hello", protocol: VESSEL_PROTOCOL, tabSession: "tab-floor", boot: boot(`host-floor-${crypto.randomUUID()}`) } as PageToVessel);
+    await until("the vessel status", () => t.heard.some((m) => m.t === "status" && m.status.vessel !== undefined));
+    conn.receive({ t: "port:place", surface: "s", binding: "glass", msg: { type: "port:open", portId: "p1" } } as PageToVessel);
+    await until("the port's answer", () => log.includes("placed glass") || t.heard.some((m) => m.t === "port:refused" && m.binding === "glass"));
+    expect(t.heard.find((m) => m.t === "port:refused"), "a floor's own session reaches its ports").toBeUndefined();
+    expect(log).toContain("placed glass");
   }, SLOW);
 });
 
