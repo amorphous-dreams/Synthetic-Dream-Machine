@@ -46,8 +46,6 @@ export interface PluginSkin {
   readonly moduleManifest: string;
   readonly sourceManifest: string;
   readonly packTranscript: string;
-  /** The export name `plugin-tiddler.generated.ts` binds the packed tiddler to. */
-  readonly exportName: string;
   /** The skins this one loads over: the pack boots them beside it (its startups require them) and exports this one alone. */
   readonly dependsOn: readonly PluginSkin[];
 }
@@ -64,7 +62,6 @@ export const GRAMMAR_SKIN: PluginSkin = Object.freeze({
   moduleManifest: "dist-plugin/module-manifest.json",
   sourceManifest: "dist-plugin/plugin-source-manifest.json",
   packTranscript: "dist-plugin/pack-transcript.json",
-  exportName: "LARES_MEMETIC_WIKITEXT_PLUGIN",
   dependsOn: [],
 });
 
@@ -78,7 +75,6 @@ export const LARARIUM_SKIN: PluginSkin = Object.freeze({
   moduleManifest: "dist-plugin/lararium/module-manifest.json",
   sourceManifest: "dist-plugin/lararium/plugin-source-manifest.json",
   packTranscript: "dist-plugin/lararium/pack-transcript.json",
-  exportName: "LARES_LARARIUM_PLUGIN",
   dependsOn: [GRAMMAR_SKIN],
 });
 
@@ -89,7 +85,7 @@ export const FORGE_SKIN: PluginSkin = Object.freeze({
   moduleManifest: "dist-plugin/forge/module-manifest.json",
   sourceManifest: "dist-plugin/forge/plugin-source-manifest.json",
   packTranscript: "dist-plugin/forge/pack-transcript.json",
-  exportName: "LARES_LARARIUM_FORGE_PLUGIN", dependsOn: [GRAMMAR_SKIN, LARARIUM_SKIN],
+  dependsOn: [GRAMMAR_SKIN, LARARIUM_SKIN],
 });
 
 /** The skins in pack order: the grammar first, since the house depends on it. */

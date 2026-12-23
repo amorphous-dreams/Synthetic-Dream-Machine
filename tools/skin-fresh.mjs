@@ -7,7 +7,7 @@
  * fresh" step reads this seam after `pnpm build`; this witness reads it locally and in one command, before a push.
  *
  * WHAT IT DOES: snapshots the tracked bytes the pipeline writes (the skins' `plugins/<stem>.json`, the `$:/` standalone
- * `.tid` and `.attestation.json`, `src/plugin-tiddler.generated.ts`, and the tracked island `.tid` sources the build
+ * `.tid` and `.attestation.json`, and the tracked island `.tid` sources the build
  * rewrites), runs the pipeline (`pnpm --filter @lararium/tw5 build:plugin`, the one CI runs inside `pnpm build`), compares
  * sha256 per file, then RESTORES every tracked byte it snapshotted, so the witness leaves the tree as it found it.
  * Red names each differing file with both digests and the cure line. `--root` names the tree; `--build` names another
@@ -37,12 +37,12 @@ const sha = (buf) => createHash("sha256").update(buf).digest("hex");
 const git = (...a) => spawnSync("git", ["-C", root, ...a], { encoding: "utf8" });
 const red = (msg) => { console.log(`${TAG} RED  ${msg}`); process.exit(1); };
 
-const ls = git("ls-files", "--", `${TW5}/plugins`, `${TW5}/src/plugin-tiddler.generated.ts`, `${TW5}/tiddlers`, `${TW5}/tiddlers-lararium`);
+const ls = git("ls-files", "--", `${TW5}/plugins`, `${TW5}/tiddlers`, `${TW5}/tiddlers-lararium`);
 if (ls.status !== 0) red(`${root} reads as no git tree: ${ls.stderr.trim()}`);
 const tracked = ls.stdout.split("\n").filter(Boolean);
-// The bundles the pipeline emits: the skins' packed json, the standalone distribution, the generated module.
+// The bundles the pipeline emits: the skins' packed json and the standalone distribution.
 const isBundle = (f) =>
-  f.startsWith(`${TW5}/plugins/standalone/`) || f === `${TW5}/src/plugin-tiddler.generated.ts` ||
+  f.startsWith(`${TW5}/plugins/standalone/`) ||
   (f.startsWith(`${TW5}/plugins/`) && f.endsWith(".json") && !f.slice(`${TW5}/plugins/`.length).includes("/"));
 if (!tracked.some(isBundle)) red(`no tracked skin bundle under ${TW5}/plugins: nothing to compare`);
 

@@ -1,9 +1,7 @@
 /**
- * smoke-plugin-boot — verify the plugin-tiddler boot path, for both skins.
+ * smoke-plugin-boot — verify the plugin-tiddler boot path, for every packed plugin.
  *
- * Boots a fresh TW5Engine in-process, passing both packed skins (the grammar,
- * LARES_MEMETIC_WIKITEXT_PLUGIN, then the house, LARES_LARARIUM_PLUGIN, as a
- * face-daemon or domain wiki loads them) as boot()'s plugin argument (the caller
+ * Boots a fresh TW5Engine in-process over `plugins/<stem>.json` of each skin, in pack order, as boot()'s plugin argument (the caller
  * supplies plugins explicitly — the engine preloads nothing by itself); TW5's
  * standard plugin loader unpacks them. We then assert that every static tiddler
  * the tracked source declares is present in the running wiki — the roll is
@@ -21,7 +19,6 @@ import { fileURLToPath } from "url";
 import { LARES_LARARIUM_PLUGIN_URI, LARES_MEMETIC_WIKITEXT_PLUGIN_URI } from "@lararium/mesh/lar-uris";
 import { frameCarrier } from "@lararium/memetic-frame";
 import { TW5Engine } from "../src/tw5-vm.js";
-import { LARES_LARARIUM_PLUGIN, LARES_MEMETIC_WIKITEXT_PLUGIN } from "../src/plugin-tiddler.generated.js";
 import { exportMemeText } from "../src/meme-write.js";
 import { TW5_CORE_SCRIPT_FILENAME, TW5_CORE_DIR, TW5_CORE_SHA256 } from "../src/generated-tw5-version.js";
 import { casBlobPreloads } from "../src/module-pins.js";
@@ -40,10 +37,7 @@ async function main(): Promise<void> {
     casBlobPreloads(new Uint8Array(readFileSync(path.join(plugins, `${skin.stem}.json`))), attestation.pluginJsonSha256);
   }
   const engine = new TW5Engine();
-  await engine.boot(coreBlob, [
-    LARES_MEMETIC_WIKITEXT_PLUGIN as unknown as Record<string, unknown>,
-    LARES_LARARIUM_PLUGIN as unknown as Record<string, unknown>,
-  ]);
+  await engine.boot(coreBlob, PLUGIN_SKINS.map((skin) => JSON.parse(readFileSync(path.join(plugins, `${skin.stem}.json`), "utf8")) as Record<string, unknown>));
 
   const failures: string[] = [];
   const wiki = engine.wiki;

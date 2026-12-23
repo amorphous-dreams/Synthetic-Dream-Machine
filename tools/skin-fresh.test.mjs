@@ -19,9 +19,8 @@ const SCRIPT = resolve(import.meta.dirname, "skin-fresh.mjs");
 const TW5 = "packages/lararium-tw5";
 const BUNDLE = `${TW5}/plugins/lares-x.json`;
 const TID = `${TW5}/plugins/standalone/lares-x.tid`;
-const GEN = `${TW5}/src/plugin-tiddler.generated.ts`;
 // The stand-in pipeline: each bundle is a pure function of `skin-source.txt`.
-const BUILD = `for f in ${BUNDLE} ${TID} ${GEN}; do printf 'packed:%s\\n' "$(cat skin-source.txt)" > $f; done`;
+const BUILD = `for f in ${BUNDLE} ${TID}; do printf 'packed:%s\\n' "$(cat skin-source.txt)" > $f; done`;
 
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), "skin-fresh-test-"));
@@ -40,7 +39,7 @@ test("CONTROL: bundles equal the fresh build -> green", () => {
   const dir = fixture();
   const r = run(dir);
   assert.equal(r.status, 0, r.stdout);
-  assert.match(r.stdout, /3 bundle\(s\) compared/);
+  assert.match(r.stdout, /2 bundle\(s\) compared/);
   rmSync(dir, { recursive: true });
 });
 
