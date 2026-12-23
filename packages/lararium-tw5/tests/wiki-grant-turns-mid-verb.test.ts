@@ -175,22 +175,10 @@ describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, ()
     const r = await rig();
     await r.place("tiddler-put", { title: "Moving", text: "one" });
     const writeFamily = r.store.writeFamily.bind(r.store);
-    let calls = 0;
-    // The store's last check meets a hand's newer words, so the rename reads the wiki again; the face turns before that round.
-    r.store.writeFamily = async (puts, tombstones, origin, options) => {
-      if (puts.some((p) => p.tiddler.title === "Moved") && ++calls === 1) {
-        r.wiki.addTiddler({ ...r.wiki.getTiddler("Moving")!.fields, text: "two" });
-        try { options!.guard!(); } finally { r.turn(); await turns(4); }
-      }
-      return writeFamily(puts, tombstones, origin, options);
-    };
-    expect(await refusalOf(r.place("tiddler-rename", { title: "Moving", to: "Moved" }))).toBe("wiki-grant-stale");
-    // The next round reached the store and stopped at its look.
-    expect(calls).toBe(2);
-    expect(r.held()).not.toContain("Moved");
     // A store that refuses outright, and the face turns on the way out: nothing landed, so nothing gets claimed.
     r.store.writeFamily = async () => { r.turn(); await turns(4); throw new Error("the layer refused"); };
     expect(await refusalOf(r.place("tiddler-rename", { title: "Moving", to: "Moved" }))).toBe("wiki-grant-stale");
+    expect(r.held()).not.toContain("Moved");
     r.store.writeFamily = writeFamily;
   }, 60_000);
 

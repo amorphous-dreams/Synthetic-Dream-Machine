@@ -260,10 +260,36 @@ export const HAND_ACT = "hand";
 export const PARALLEL_DRAFT_ACT = "parallel-draft";
 
 /** A put's rest (`IslandAdaptor.titlesRested`): `rested` true once every title sits on disk, else false with the reason. */
-export type TitlesRested = { readonly rested: true; readonly noFile?: readonly { readonly title: string; readonly why: string }[]; readonly filed?: boolean } | { readonly rested: false; readonly why: string };
+export type TitlesRested = { readonly rested: true; readonly noFile?: readonly { readonly title: string; readonly why: string }[]; readonly filed?: boolean } | { readonly rested: false; readonly code: "unrouted" | "refused" | "closed" | "unreceipted"; readonly why: string };
 
 /** The disk projector's reading of one title's file once it settles: the files that stand, or why none does. */
 export type FileReader = (title: string) => Promise<{ readonly files: readonly string[] } | { readonly why: string }>;
+
+/** A door's act over several titles of one layer, to land as one change (`IslandAdaptor.landWhole`). */
+export interface WholeAct {
+  readonly act: string;
+  readonly face?: string | null | undefined;
+  readonly bag: string;
+  readonly puts: readonly Readonly<Record<string, string>>[];
+  readonly leaves: readonly string[];
+  /** The heads the act read, and the change's own message. */
+  readonly base?: readonly string[] | undefined;
+  readonly message?: string | undefined;
+}
+interface Whole extends WholeAct {
+  readonly titles: readonly string[];
+  readonly kept: ReadonlyMap<string, Readonly<Record<string, string>>>;
+  /** Each title as the wiki held it before the act. */
+  readonly stood: ReadonlyMap<string, unknown>;
+  refused?: { readonly error: unknown };
+}
+
+/** The act's records and removals, entered into the wiki in one turn. */
+export function enterWhole(tw5: TW5Engine, act: Pick<WholeAct, "puts" | "leaves">): void {
+  const { wiki, Tiddler } = tw5.$tw;
+  for (const put of act.puts) wiki.addTiddler(new Tiddler(withoutDraftBase(put) as { title: string }));
+  for (const title of act.leaves) wiki.deleteTiddler(title);
+}
 
 /** What one write an act moved leaves for that act's answer: who moved which record, from what to what, by which act. */
 export interface ShoreReceipt {
@@ -696,16 +722,16 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     await this.awaitWikiDispatch();
     for (const title of new Set(titles)) {
       if (!this.drain.owes(title)) {
-        if (this.tw5.$tw.wiki.getTiddler(title) !== undefined && (neverPersists(title) || !this.routesSave(title))) return { rested: false, why: `"${title}" routes to no layer that rests: the engine holds it alone` };
+        if (this.tw5.$tw.wiki.getTiddler(title) !== undefined && (neverPersists(title) || !this.routesSave(title))) return { rested: false, code: "unrouted", why: `"${title}" routes to no layer that rests: the engine holds it alone` };
         continue;
       }
       this.drain.kick({ demand: false, only: title });
       let outcome = await this.drain.whenSettled(title);
       while (outcome.kind === "superseded" && this.drain.owes(title)) outcome = await this.drain.whenSettled(title);
-      if (outcome.kind === "failed") return { rested: false, why: `"${title}": ${outcome.error.message}` };
-      if (outcome.kind === "abandoned") return { rested: false, why: `"${title}": the shore closed before the write rested` };
+      if (outcome.kind === "failed") return { rested: false, code: "refused", why: `"${title}": ${outcome.error.message}` };
+      if (outcome.kind === "abandoned") return { rested: false, code: "closed", why: `"${title}": the shore closed before the write rested` };
     }
-    if (!this.caps.receipt) return { rested: false, why: "no receipt capability stands over this shore: the record stands in its layer's document, and no vessel store answered for its rest" };
+    if (!this.caps.receipt) return { rested: false, code: "unreceipted", why: "no receipt capability stands over this shore: the record stands in its layer's document, and no vessel store answered for its rest" };
     const read = this._fileReader;
     if (read === null) return { rested: true };
     const noFile: { title: string; why: string }[] = [];
@@ -1890,8 +1916,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   }
 
   /** One `writeFamily` call for one (bag, base); a base outside the document's history retries without it. */
-  private _issueGroup(bag: string, base: readonly string[] | undefined, puts: LarTiddlerRecord[], deletes: string[], origin: ChangeOrigin, retracts: readonly string[] = []): Promise<void> {
-    const named = retracts.length > 0 ? { retracts } : {};
+  private _issueGroup(bag: string, base: readonly string[] | undefined, puts: LarTiddlerRecord[], deletes: string[], origin: ChangeOrigin, retracts: readonly string[] = [], message?: string): Promise<void> {
+    const named = { ...(retracts.length > 0 ? { retracts } : {}), ...(message !== undefined ? { message } : {}) };
     return this.store.writeFamily(puts, deletes, origin, { bag: bag as SlotUri, ...(base ? { base } : {}), ...named }).catch(async (error: unknown) => {
       if (!base || !(error instanceof Error) || !error.message.includes("requested base contains heads outside this document history")) throw error;
       console.warn(`[island-adaptor] retrying a write to ${bag} without unavailable base`);
@@ -1939,8 +1965,89 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
     return true;
   }
 
+  /**
+   * ONE ACT ENTERS THE WIKI AND LEAVES AS ONE CHANGE. Each record the act lands and each title it takes away enters the wiki in this
+   * one turn, as any hand's edit does; the shore then writes them all to `bag` in one `writeFamily`, at the heads the act read
+   * (`base`), so no vessel reads the act half done and Automerge merges whatever landed meanwhile. A refused act leaves the wiki as it
+   * stood, and the caller hears the refusal. Resolves once every title settled.
+   */
+  async landWhole(act: WholeAct): Promise<void> {
+    const wiki = this.tw5.$tw.wiki;
+    const titles = [...act.puts.map((put) => put["title"]!), ...act.leaves];
+    const whole: Whole = { ...act, titles, kept: new Map(act.puts.map((put) => [put["title"]!, put])), stood: new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null])) };
+    for (const title of titles) {
+      this.wholes.set(title, whole);
+      this.wearNext(title, act.face, act.act);
+    }
+    enterWhole(this.tw5, act);
+    await this.awaitWikiDispatch();
+    const answers = await Promise.allSettled(titles.map((title) => this._answer(title)));
+    if (whole.refused) {
+      // The act left the wiki again, so a title no newer hand took owes the store nothing.
+      await this.awaitWikiDispatch();
+      for (const title of titles) if ((wiki.getTiddler(title) ?? null) === whole.stood.get(title)) this.drain.forget(title);
+      throw whole.refused.error;
+    }
+    for (const answer of answers) if (answer.status === "rejected") throw answer.reason;
+  }
+
+  /** The acts owed whole, by each title they hold. */
+  private readonly wholes = new Map<string, Whole>();
+
+  /** Write a whole act: each title's state in the wiki now, in one change. */
+  private async _flushWhole(whole: Whole): Promise<void> {
+    const wiki = this.tw5.$tw.wiki, { bag, base, titles } = whole;
+    const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, act: whole.act, ...(whole.face !== undefined ? { face: whole.face } : {}) };
+    const collecting = this._collecting(whole.act);
+    const states = new Map(titles.map((title) => [title, wiki.getTiddler(title) ?? null] as const));
+    const before = new Map(collecting ? titles.map((title) => [title, this._landedHash(title)] as const) : []);
+    const acks = new Map(titles.map((title) => [title, this.writeAcks.get(title) ?? 0] as const));
+    const puts: LarTiddlerRecord[] = [], after = new Map<string, string | null>();
+    try {
+      if (this.receiptRequired && !this.caps.receipt) throw new ReceiptCapabilityUnavailable();
+      for (const [title, state] of states) {
+        if (state === null) { after.set(title, null); continue; }
+        const { "$origin-bag": _stamp, ...fields } = await this._floorWhole(title, extractFields(this.tw5, state));
+        // A draft's base rests in its store record alone, so the act carries it past the wiki.
+        const kept = whole.kept.get(title) ?? {};
+        const draftBase = Object.fromEntries([DRAFT_BASE_BAG, DRAFT_BASE_HEADS].flatMap((name) => kept[name] === undefined ? [] : [[name, kept[name]]]));
+        puts.push(toLarTiddlerRecord({ ...fields, ...draftBase, title }));
+        if (collecting) after.set(title, shoreRecordHash(fields));
+      }
+      const gone = titles.filter((title) => states.get(title) === null);
+      const leaves = await this._leavesAs(bag, gone, base);
+      for (const [title, state] of states) this.sent.set(title, state);
+      await this._issueGroup(bag, base, puts, leaves.tombstones, origin, leaves.retracts, whole.message);
+    } catch (error) {
+      whole.refused = { error };
+      for (const [title, state] of states) {
+        if (this.wholes.get(title) === whole) this.wholes.delete(title);
+        this.sent.delete(title);
+        this.lastFlushWrote.set(title, false);
+        // A newer hand of a title stands: only the act's own value leaves the wiki.
+        if ((wiki.getTiddler(title) ?? null) !== state) continue;
+        const stood = whole.stood.get(title) as Parameters<typeof wiki.addTiddler>[0] | null;
+        if (stood === null) wiki.deleteTiddler(title); else wiki.addTiddler(stood);
+      }
+      throw error;
+    }
+    for (const [title, state] of states) {
+      if (this.wholes.get(title) === whole) this.wholes.delete(title);
+      const acknowledged = (this.writeAcks.get(title) ?? 0) > acks.get(title)!;
+      this.lastFlushWrote.set(title, acknowledged);
+      this.lastWriteBag.set(title, bag);
+      if (acknowledged) this.unlanded.add(title); else this.sent.delete(title);
+      this.failedAtTeardown.delete(title);
+      this._clearUnsaved(title);
+      if (state === null) this.draftBook.delete(title);
+      if (collecting) this._stamp({ kind: state === null ? "delete" : "save", title, face: this._receiptFace(title), before: before.get(title) ?? null, after: after.get(title) ?? null, bag, act: whole.act });
+    }
+  }
+
   /** The drain's write of one title: its state at flush leaves (an act's standing removal leaves as its tombstone). */
   private async _flushHand(title: string): Promise<void> {
+    const whole = this.wholes.get(title);
+    if (whole) return this._flushWhole(whole);
     const removal = this.actRemovals.get(title);
     if (removal) {
       if (this._removalStands(title, removal)) return this._flushRemoval(title, removal);
@@ -1973,13 +2080,14 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       if (!this._unsavedLandedOver(title)) this._clearUnsaved(title);
       return;
     }
-    const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, ...this._handFace(title) };
     const ackBefore = this.writeAcks.get(title) ?? 0;
     // THE RECEIPT'S WITNESSES, read before the write leaves: the face it wears, the act it crossed with, the value it replaces.
     // The tag the state's own value carries wins; a state no tagged write left reads the title's pending tag, else a hand's.
     const tag = state !== null && typeof state === "object" ? this.valueTags.get(state) : undefined;
     const receiptFace = tag ? tag.face : this._receiptFace(title);
     const receiptAct = tag?.act ?? this.handActs.get(title) ?? HAND_ACT;
+    // THE ACT TRAVELS ON THE CHANGE'S ORIGIN, so the door that made it knows its own write when the store tells it.
+    const origin: ChangeOrigin = { kind: "tw-local", instanceId: this.instanceId, ...this._handFace(title), ...(receiptAct !== HAND_ACT ? { act: receiptAct } : {}) };
     // A RECEIPT ONLY WHERE AN ACT ASKED FOR ONE: a hand's save computes no digest and stamps nothing (the CRDT names its actor).
     const collecting = this._collecting(receiptAct);
     const receiptBefore = collecting ? this._landedHash(title) : null;
