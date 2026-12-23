@@ -18,8 +18,7 @@
  *   H5 — THE HERM'S WIKI PERSISTS (F4): a herm derives no floor key (`floor-unkeyed`) and still stands the herm wiki's
  *        working layer, the composition's writable top; it rests clear in the vessel replica (the one clear class sprites
  *        write); every other floor entry still refuses `floor-unkeyed`
- *   H7 — a face that brings its own daemon document mounts the place's layer, and the words of a copy it once named alone lie in
- *        that face's own personal layer: no other face reads them, nothing burns, and they lie there once
+ *   H7 — a face that brings its own daemon document mounts the place's layer and mints none of its own
  */
 import { describe, test, expect } from "vitest";
 import { makeIslandRepo } from "@lararium/mesh/island-repo-door";
@@ -147,24 +146,14 @@ describe("★ the herm's realm stands its working layer at the place, as the dae
     await h.done();
   });
 
-  test("H7 — a face with its own daemon document mounts the place's herm layer, and its old copy's words stay its own", async () => {
-    const h = await house(), title = floorSlotTitle(HERM, "working");
-    const said = (url: string) => h.repo.find<LarDoc>(url as never).then((doc) => doc.doc()!.tiddlers as Record<string, LarTiddlerRecord | undefined>);
+  test("H7 — a face with its own daemon document mounts the place's herm layer and mints none", async () => {
+    const h = await house();
     const place = (await h.faceless.bindings(h.fingerprint, h.trace, HERM)).workingUrl!;
-    const copy = h.repo.create<LarDoc>(emptyLarDoc());
-    copy.change((d) => { (d.tiddlers as Record<string, LarTiddlerRecord>)["Private note"] = mutableLarRecord("Private note", { text: "mine alone" }, "test"); });
     const own = new CompositeStore();
     own.addLayer({ bagId: DAEMON_BAG_ID, store: new MemoryTiddlerStore(DAEMON_BAG_ID), writable: true });
-    await own.put(mutableLarRecord(title, { text: copy.url, kind: "registry" }, "test"), { kind: "local" } as never, { bag: DAEMON_BAG_ID });
-    const stand = () => makeSlotDocResolver({ ...h.facedArgs, daemonStore: own }).bindings(h.fingerprint, h.trace, HERM);
-    const out = await stand();
+    const out = await makeSlotDocResolver({ ...h.facedArgs, daemonStore: own }).bindings(h.fingerprint, h.trace, HERM);
     expect(out.workingUrl, "every face mounts the one shared layer").toBe(place);
-    expect(tiddlerText((await said(out.personalUrl))["Private note"]!)).toBe("mine alone");
-    expect((await said(place))["Private note"], "a face's words never enter the layer every face reads").toBeUndefined();
-    expect((await said(copy.url))["Private note"], "the old copy stands whole").toBeDefined();
-    // A note the face later removes never comes back from the old copy.
-    await h.repo.find<LarDoc>(out.personalUrl as never).then((doc) => doc.change((d) => { delete (d.tiddlers as Record<string, unknown>)["Private note"]; }));
-    expect((await said((await stand()).personalUrl))["Private note"]).toBeUndefined();
+    expect(await own.get(floorSlotTitle(HERM, "working")), "the face's own document names no herm layer").toBeNull();
     await h.done();
   });
 

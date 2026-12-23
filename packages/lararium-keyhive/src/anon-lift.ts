@@ -244,17 +244,6 @@ async function settleFloor(args: LiftArgs, old: LiftDoc, oldUrl: string, into: L
   }
 }
 
-/** The field a floor entry wears once its words lie in another document (`layBeside`): nothing carries them again. */
-export const LAID_INTO = "laid-into";
-
-/** Lay the words of one floor document into another that stands beside it: a title the other lacks lands, one it already speaks stays, and nothing leaves the first. */
-export async function layBeside(repo: LiftRepo, fromUrl: string, intoUrl: string): Promise<void> {
-  const [from, into] = await Promise.all([repo.find(fromUrl), repo.find(intoUrl)]);
-  await Promise.all([from.whenReady?.(), into.whenReady?.()]);
-  await carryWords(from, into, null, new Set());
-  await repo.flush([into.documentId]);
-}
-
 /** A document the library answered unavailable, or whose flush refused: the lift names it and what it waited for, leaves the floor where it stands and moves on. */
 export class FloorDocumentUnavailable extends Error {
   constructor(readonly url: string, readonly waits: SkippedDoc["waits"], readonly why: string) {
@@ -457,7 +446,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const named = title.startsWith(FLOOR_SLOT_ROOT) ? floorSlotOf(title) : null;
       const fields = fieldsOf(record);
       const floorUrl = tiddlerText(record);
-      if (!named || named.kind !== "working" || !fields || fields[LAID_INTO] || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
+      if (!named || named.kind !== "working" || !fields || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
       if (working.keeps?.(named.slug) === true) continue;
       try { await carryFloor(working.floor, title, floorUrl, await working.workingLayer(named.slug), named.slug, title.slice(FLOOR_SLOT_ROOT.length)); }
       catch (error) { if (error instanceof FloorDocumentUnavailable) { held(error, title); continue; } throw error; }
@@ -471,7 +460,7 @@ export async function liftVesselOnlyIntoFace(args: LiftArgs): Promise<LiftResult
       const named = title.startsWith(FLOOR_SLOT_ROOT) ? floorSlotOf(title) : null;
       const fields = fieldsOf(record);
       const floorUrl = tiddlerText(record);
-      if (!named || (named.kind !== "draft" && named.kind !== "personal") || !fields || fields[LAID_INTO] || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
+      if (!named || (named.kind !== "draft" && named.kind !== "personal") || !fields || !floorUrl || fields["face-reach"] !== "vessel-only" || !mintedHere(args, fields["minted-by"])) continue;
       try {
         const into = await faceLayers.faceSlot(named.slug, named.kind);
         if (into === null || into === floorUrl) continue;
