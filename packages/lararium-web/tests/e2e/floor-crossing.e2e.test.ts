@@ -270,7 +270,7 @@ describe("a browser device at the floor, then under a joined face", () => {
     await awaitLive(faceless);
     const at = await awaitStanding(faceless, "floor");
     expect(at.standing, `${at.text}\n${tail(faceless)}`).toBe("floor");
-    expect(at.text).toMatch(/no face on this device is joined to this hearth/);
+    expect(at.text).toMatch(/no face is joined to this device/);
     expect(at.gateKey).toBeNull();
   });
 
