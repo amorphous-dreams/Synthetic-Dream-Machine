@@ -688,8 +688,8 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
     };
   }
 
-  // SYSTEM wiki-recipes — the lares + lararium quine
-  // wikis ride the oracle system plane, never the catalog registry (USER recipes mint into it).
+  // SYSTEM wiki-recipes — the lares + lararium quine wikis, and the herm every install stands on, with a face or
+  // with none, ride the oracle system plane, never the catalog registry (USER recipes mint into it).
   // The record spells the SAME cascade the mount lays (`recipeRecordFields` ⇆ `recipeFromRecord`):
   // the lares wiki = oracle floor + its own canon; `writable-bag` = working. THE CANON FLOOR BY PLACE (`canonFloorOf`)
   // stacks `lararium` in the herm/hearth wiki alone, so neither quine wiki names the other as a library.
@@ -702,6 +702,7 @@ export function buildGenesisSeed(inputs: GenesisInputs, coreSha256?: string): Ge
   };
   systemRecipe({ wikiSlug: "lares" });
   systemRecipe({ wikiSlug: "lararium" });
+  systemRecipe({ wikiSlug: "herm" });
 
   // Blob descriptor tiddlers (sorted by blob id — deterministic).
   for (const blobId of Object.keys(blobs).sort()) {

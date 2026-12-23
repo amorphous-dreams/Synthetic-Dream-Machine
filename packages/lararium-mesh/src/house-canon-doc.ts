@@ -5,6 +5,7 @@
  * Meme: lar:///ha.ka.ba/lares/docs/pono/offering#/the-canon-offer ("One canon document")
  */
 
+import { HERM_WIKI_SLUG, wikiBagUri } from "./wiki-recipe.js";
 import { isHouseCanonBag } from "./kahu-canon-reach.js";
 
 /** What answered: the Kahu realm's standing document (its url), or a registry entry (whatever the door reads an entry as). */
@@ -51,8 +52,8 @@ export function isFloorCanonAddress(address: string): boolean { return address.s
 
 /**
  * THE ADDRESS A WIKI'S CANON KEYS ON, for a wiki this session has not mounted: the document `resolveHouseCanon` names; else,
- * for a house canon bag, its floor address; else null (a user wiki no entry names does not stand).
+ * for a house canon bag or the herm's (the floor carries both wikis' recipes), its floor address; else null (a user wiki no entry names does not stand).
  */
 export async function wikiCanonAddress(bag: string, door: Parameters<typeof resolveHouseCanon<string>>[1]): Promise<string | null> {
-  return houseCanonUrl(await resolveHouseCanon<string>(bag, door)) ?? (isHouseCanonBag(bag) ? floorCanonAddress(bag) : null);
+  return houseCanonUrl(await resolveHouseCanon<string>(bag, door)) ?? (isHouseCanonBag(bag) || bag === wikiBagUri(HERM_WIKI_SLUG) ? floorCanonAddress(bag) : null);
 }
