@@ -13,6 +13,7 @@
  */
 
 import { inCallScope, takeCallTouches } from "@lararium/mesh/call-touches";
+import { WIKI_MOVES } from "./tiddler-verbs.js";
 import { mkWikiVerbResult, type DaemonMsg_WearActorResult, type DaemonMsg_WithdrawVerb, type WikiMsg_GrantAnswer, type WikiMsg_PlaceVerb } from "@lararium/mesh/island-protocol";
 import { seatRepoWear } from "@lararium/mesh/repo-wear";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
@@ -149,6 +150,8 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       // system-alert — the daemon worker (via main → pool.placeWikiVerb) delivers a
       // reboot-pending notice; the island writes it into its OWN temp (volatile,
       // self-clearing on reboot). The daemon never reaches into this composite directly.
+      // The vessel alone holds the grants this names: a document it never granted answers unavailable.
+      registry.register("layers-join", async (args) => { await ctx.joinLayers!(args); return { joined: Object.keys(args) }; });
       registry.register("system-alert", (args) => placeSystemAlert(ctx.composite, ctx.recipe.wikiSlug, args));
       // THE ISLAND FOLLOWS ITS FLOOR TIDDLER (floor-design §4, §14 Q2): the house's floor moved, so the vessel rewrote this recipe's
       // entry in the floor document and the island mounts that floor live; a floor that moved its code carries the reboot alert
@@ -173,7 +176,7 @@ export function makeWikiBehavior(opts: WikiBehaviorOptions = {}): IslandBehavior
       if (type === "wiki:request-drain") { ctx.requestDrain?.(); return true; }
       if (type === "daemon:wear-actor-result") { _wear?.answer(raw as DaemonMsg_WearActorResult); return true; }
       if (type === "wiki:grant-answer") { _grants?.answer(raw as WikiMsg_GrantAnswer); return true; }
-      if (type === "daemon:withdraw-verb") { _running.get((raw as DaemonMsg_WithdrawVerb).requestId)?.abort(); return true; }
+      if (type === "daemon:withdraw-verb") { const { requestId, moves } = raw as DaemonMsg_WithdrawVerb; _running.get(requestId)?.abort(moves ? WIKI_MOVES : undefined); return true; }
       if (type !== "wiki:place-verb") return false;
       if (!_registry || !_grants) return false;
       const grants = _grants;

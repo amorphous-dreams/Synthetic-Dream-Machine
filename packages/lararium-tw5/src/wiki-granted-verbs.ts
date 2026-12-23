@@ -55,7 +55,7 @@ const WRITES: ReadonlySet<string> = new Set(["wiki-render-out-prepare", "wiki-ac
 export const grantedWake = (verb: string, args: Readonly<Record<string, unknown>>): "open" | "read" =>
   WRITES.has(verb) || verb === "oracle-cast" || (verb === "msg" && args["read"] !== "inbox") ? "open" : "read";
 
-/** The verbs that leave something in the island's own memory (a watch, a stream's marks, what an action sets): their wiki stays awake after them. */
+/** The verbs that leave something in the island's own memory (a watch, a stream's marks, what an action sets): their wiki outlasts its quiet after them, until the cap wants its place. */
 export const leavesState = (verb: string): boolean => verb === "filter-watch" || verb === "wiki-action" || verb === "carrier-act" || verb === "ewer-pour";
 
 /** The island's half of the grant's one ask: does the reach it was read under still stand? The vessel answers, and speaks again when a reach
@@ -212,7 +212,7 @@ export async function serveGranted(
   };
   // THE CALLER LEAVES, OR THE FACE TURNS BEFORE ANYTHING LANDED: either ends a held verb.
   const ending = new AbortController();
-  const end = (): void => ending.abort();
+  const end = (): void => ending.abort(signal?.aborted ? signal.reason : undefined);
   if (signal?.aborted) end(); else signal?.addEventListener("abort", end, { once: true });
   let marks: ReturnType<typeof ewerMarks> = null;
   const leaves = face ? [

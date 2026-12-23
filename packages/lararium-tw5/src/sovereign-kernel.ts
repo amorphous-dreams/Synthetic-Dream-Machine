@@ -78,7 +78,7 @@ import { answerStore, answerRingOf } from "@lararium/mesh/answer-home";
 import { AutomergeDocStore } from "@lararium/mesh/automerge-doc-store";
 import { IslandKernel } from "./island-kernel.js";
 import { waitForSlotDocument } from "./slot-wait.js";
-import { layIslandComposition, mountIslandShore, seedDrained, type RecipeReadyBinding } from "./island-recipe.js";
+import { layIslandComposition, mountIslandShore, seedDrained, type LaidComposition, type RecipeReadyBinding } from "./island-recipe.js";
 import { readIslandSeed } from "./island-seed.js";
 import { isTw5DocsLibraryBag, tw5LibraryStackStore } from "./tw5-docs-library.js";
 import { openIslandStory } from "./island-story.js";
@@ -639,7 +639,7 @@ export function runSovereignKernel(
               // The CID plane the kernel already pulls engine/plugin bytes from, lifted to
               // behaviors: a residency handler resolves a carrier body a verb rode by reference.
               // THE WHOLE CONTEXT FILLS THE COMPOSED ONE IN (one object): a memory a behavior keyed on the composed context reads again here.
-              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
+              _ctx = Object.assign(composedCtx, { tw5, requestDrain: () => _adaptor?.requestDrain(), saveBagOf: (title: string, fields?: Readonly<Record<string, unknown>>) => _adaptor?.saveBagOf(title, fields) ?? null, landingIdle: () => _adaptor?.landingIdle() ?? Promise.resolve(), joinLayers: (gained: Parameters<NonNullable<IslandContext["joinLayers"]>>[0]) => _joinLayers(msg, laid, gained), ...(_receipt ? { receipt: _receipt } : {}) }) as IslandContext;
               // Read-side skinny-handle rehydration: answer TW5's own `lazyLoad` event (fired when
               // `getTiddlerText` meets a bodyless `_is_skinny` tiddler) by pulling the body from the corpus
               // CAS through the SAME resolveByCid shore the kernel already rides for engine/plugin blobs. The
@@ -693,18 +693,36 @@ export function runSovereignKernel(
    * says so; the daemon wiki stands on its other layers.
    */
   async function _mountDeferredCanon(msg: IslandMsg_Manifest, slot: SlotUri, docUrl: string): Promise<void> {
+    await _layIn(msg, slot, docUrl);
+  }
+
+  /** Lay one document's layer into the standing composition at its recipe's place; null where it never arrived or stands already. */
+  async function _layIn(msg: IslandMsg_Manifest, slot: SlotUri, docUrl: string): Promise<AutomergeDocStore | null> {
     const composite = _composite;
     const repo = _repo;
-    if (!composite || !repo) return;
+    if (!composite || !repo) return null;
     const handle = await _resolveSlot(repo, docUrl, slot, msg.wikiUri);
-    if (_composite !== composite || !handle) return;
-    if (composite.hasBag(slot)) return;
+    if (_composite !== composite || !handle || composite.hasBag(slot)) return null;
     const store = new AutomergeDocStore(handle, slot, wearOf(repo));
-    // The canon's visible delta lands as one wave: a title a working or kahua record already covers moves nothing.
-    const joined = composite.addLayer({ bagId: slot, store, ...slotLayerFlags(slot, msg.recipe.wikiSlug) }, recipeLayerIndex(composite, msg.recipe, slot));
+    // The layer's visible delta lands as one wave: a title a higher record already covers moves nothing.
+    const joined = composite.addLayer({ bagId: slot, store, ...slotLayerFlags(slot, msg.recipe.wikiSlug, msg.grants.writeSlot) }, recipeLayerIndex(composite, msg.recipe, slot));
     _handles.set(slot, handle);
     await joined;
     store.markSyncComplete();
+    return store;
+  }
+
+  /** The slot layers a standing wiki gained: each joins, and the write layer's pointer names the one that takes its saves. */
+  async function _joinLayers(msg: IslandMsg_Manifest, laid: LaidComposition, gained: Parameters<NonNullable<IslandContext["joinLayers"]>>[0]): Promise<void> {
+    const slug = msg.recipe.wikiSlug;
+    for (const kind of ["draft", "personal", "working"] as const) {
+      const docUrl = gained[`${kind}Url`], slot = wikiSlotUri(slug, kind);
+      if (docUrl === undefined || laid.composite.hasBag(slot)) continue;
+      const store = await _layIn(msg, slot, docUrl);
+      if (store === null) throw new Error(`the ${kind} layer never arrived`);
+      (laid.stores as Array<(typeof laid.stores)[number]>).push({ slot, store });
+    }
+    await laid.tempStore?.put({ tiddler: { title: "lar:///ha.ka.ba/lararium/config/current-wiki-bag", text: laid.composite.defaultWritableBagId() ?? "" } }, { kind: "canon-hydrate", receipt: "layers-join" });
   }
 
   // ── Teardown / Demote (OTP terminate) ──────────────────────────────────────

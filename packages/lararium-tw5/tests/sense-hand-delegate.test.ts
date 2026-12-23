@@ -101,11 +101,11 @@ test("RED: a one-shot line's wiki-act delegate carries its hand, and no face; CO
 });
 
 /** Main's own table holds `promote`, so an answer from the wiki's road shows the grant chose it. */
-test("RED: a verb that rides with a grant runs on the wiki's road, with the hand its door still holds; CONTROL: a grant in the args opens no road", async () => {
+test("RED: a verb that rides with a grant runs on the wiki's road, with the hand its door still holds, and as a seat once that door stopped waiting; CONTROL: a grant in the args opens no road", async () => {
   const { delegate, calls } = open();
   const grant = { wiki: "notes", asker: "cli" } as never;
   expect((await delegate("granted", "promote", {}, { asker: "cli", grant })).result).toEqual({ inWiki: "promote", asker: "cli", grant });
-  expect((await delegate("gave-up", "promote", {}, { asker: "cli", grant }, true)).result).toEqual({ inWiki: "promote", grant: { wiki: "notes" } });
+  expect((await delegate("gave-up", "promote", {}, { asker: "cli", grant }, true)).result).toEqual({ inWiki: "promote", asker: "seat", grant: { wiki: "notes", asker: "seat" } });
   expect(calls).toEqual([]);
   expect((await delegate("bare", "wiki-act", { grant })).result).toEqual({ asker: null, worn: null });
 });

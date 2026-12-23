@@ -181,11 +181,12 @@ export function mountDiskProjection(
   // THE WIKI WAKES: the bases name the heads each document last stood at here, so a delete that arrived while no island stood gives back
   // the words it never saw. This reads before the projector's first pass forgets the dropped carriers' bases.
   const bases = syncedTree.entries();
-  for (const { bagId } of mirrors) {
+  const surfaceUnseen = (bagId: string): void => {
     const store = ctx.composite.storeForBag(bagId) as { readonly documentId?: string; surfaceUnseenSince?: (heads: readonly string[]) => void } | null;
-    if (!store?.documentId || !store.surfaceUnseenSince) continue;
+    if (!store?.documentId || !store.surfaceUnseenSince) return;
     store.surfaceUnseenSince([...new Set(bases.filter((entry) => entry.bagId === bagId && entry.base.doc === store.documentId).flatMap((entry) => entry.base.heads ?? []))]);
-  }
+  };
+  for (const { bagId } of mirrors) surfaceUnseen(bagId);
   const projector = new LarDiskProjector({
   mirrors,
   // THE ROAD'S WAVE leaves through the island's own port, which names it by the wiki; the herm stands none. A mount that
@@ -322,6 +323,14 @@ export function mountDiskProjection(
   } : {}),
   });
   const stop = projector.start(ctx.tw5);
+  // A LAYER THAT JOINS THE STANDING WIKI reaches its mirror as one laid at the mount does.
+  const joinLayers = ctx.joinLayers;
+  if (joinLayers) ctx.joinLayers = async (gained) => {
+    const absent = mirrors.map(({ bagId }) => bagId).filter((bagId) => ctx.composite.storeForBag(bagId) === null);
+    await joinLayers(gained);
+    for (const bagId of absent) surfaceUnseen(bagId);
+    projector.hearBags();
+  };
   // The island's own projector takes the shore's seat; a lit face's projector (`mountLitFaceProjection`) names its own.
   if (opts.projected) opts.projected(projector); else mountedProjector = projector;
   // A PUT'S REST NAMES THE FILE: the shore asks this projector, once it settles, where each title's file stands.

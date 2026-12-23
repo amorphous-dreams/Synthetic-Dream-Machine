@@ -40,7 +40,7 @@ import {
   composeWikiEngineSource, wikiEngines, type WikiEngines, type MemeVerbOptions, type TiddlerVerbOptions,
   RECIPE_PLANES, effectiveRecipeOf, makeCapVerify, groundOfRecipe, pageBagsOf, pageWritesOf, recipeSlugsOf, wikiGrantOf, type PortShown, type WikiGround, type WikiGrantAsk, type VerbContext, type VisitedEngine, type WikiDirectory,
   bindShoreCustody, wikiWearsFace, startKairosBridge,
-  askedAtDoor, asksAVisit, callReaderOfPack, isTw5Docs, CATALOG_SLUG, type CallPack, type CallReader,
+  askedAtDoor, grantedWake, asksAVisit, bagUriOf, callReaderOfPack, readContainer, isTw5Docs, CATALOG_SLUG, type CallPack, type CallReader,
 } from "@lararium/tw5";
 import { watchWikiSeats, type WikiSeatWatch } from "./wiki-seat-watch.js";
 import { applyShares, liftCarriedShares } from "./share-apply.js";
@@ -54,7 +54,7 @@ import { householdShareEntries, shareCarryTitle, shareCarryOf } from "@lararium/
 import { tiddlerText } from "@lararium/mesh/base-doc";
 import type { RecipePlugins } from "@lararium/mesh/capability-record";
 import { BENCH_RECIPE } from "@lararium/mesh/config-defaults";
-import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
+import { DAEMON_WIKI_SLUG, HERM_WIKI_SLUG, recipeFromRecord, wikiBagUri, recipeLayerIndex, wikiSlotKindOf, wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { DAEMON_SLOT_PREFIX, daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { mintVesselDocumentId } from "@lararium/mesh/secret-home";
 import { stoodDocumentBytes } from "@lararium/mesh/stood-document";
@@ -2026,10 +2026,16 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         if (wiki === "" || wiki === "default" || AWAY_FROM_HOME.has(wiki) || isTw5Docs(wiki)) return null;
         return await memeOpts.recipeOf?.(wiki) ? wiki : null;
       };
-      const homed = (verb: string, here: VerbReactor): VerbReactor => async (args, vctx) => {
+      /** Whether a wiki's own island holds the bag a call names: its slots, and its canon where neither the house nor a realm carries it. */
+      const mounts = async (slug: string, bag: string): Promise<boolean> =>
+        wikiSlotKindOf(slug, bag) !== null || (bag === wikiBagUri(slug) && !isHouseCanonBag(bag) && !await memeOpts.realmReadable?.(bag));
+      const homed = (verb: string, here: VerbReactor, byStore: VerbReactor): VerbReactor => async (args, vctx) => {
         // The course rests in the daemon wiki, whatever wiki its caller names.
         const slug = asksAVisit(args) || verb === "course-leave" ? null : await atHome(args["recipe"]);
-        return slug === null ? here(args, vctx) : cross({ verb, args, slug, asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
+        if (slug === null) return here(args, vctx);
+        const { bag } = readContainer(args, verb);
+        // Any other bag's record reads, lands and leaves by its own store, and no engine of the wiki stands for it.
+        return bag !== null && !await mounts(slug, bagUriOf(bag)) ? byStore(args, vctx) : cross({ verb, args, slug, mints: grantedWake(verb, args) === "open", asked: await askedAtDoor(doorOpts, args, vctx) }, vctx);
       };
       /** The carriers each wiki's island last handed, by the hash they read at. */
       const packs = new Map<string, { readonly as: string; readonly reader: CallReader }>();
@@ -2044,8 +2050,9 @@ export function operatorDaemonOptions(manifest: IslandMsg_Manifest, extra: Daemo
         return reader;
       };
       const engineOpts = { ...doorOpts, wikis: { ...namedWikiEnginesOf(ctx, memeOpts), carriers } };
+      const { libraryWritable: _shut, ...storeOpts } = { ...doorOpts, bagsAlone: true as const };
       const engineVerb = (verb: string, make: (opts: TiddlerVerbOptions) => VerbReactor): VerbReactor =>
-        visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts)), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
+        visited(verb, faceEngineReactor(verb, homed(verb, make(engineOpts), make(storeOpts)), (engine) => make({ ...memeOpts, ...casOpts, directory, tw5: engine.tw5, composite: engine.composite }), enginePorts,
           (faceLane) => make({ ...memeOpts, ...casOpts, faceLane })), make, (args, vctx, named) => foldedDoorArgs(engineOpts, named, args, vctx));
       // A projection's meme names its wiki in its own address, folded as every record door folds a title; a bag beside it picks one layer there.
       const projects = visited("meme-project", makeMemeProjectReactor(memeOpts), makeMemeProjectReactor);

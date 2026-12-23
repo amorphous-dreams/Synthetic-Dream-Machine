@@ -17,6 +17,7 @@ import { rootOf } from "./entries.js";
 import type { OrphanWiki } from "./entries.js";
 import { orphanFolderRoots } from "./orphans.js";
 import { ownRecordMirrors, familyIndexMoved } from "./reconcile.js";
+import type { BagMirrorConfig } from "../bag-paths.js";
 import { wakeWaiters, reconcileWatched } from "./watches.js";
 
 /**
@@ -84,26 +85,35 @@ export function start(core: ProjectorCore, tw5: TW5Engine): () => Promise<void> 
   };
   wiki.addEventListener?.("change", handler);
   const ownUnsubs: Array<() => void> = [];
-  const scans: Promise<void>[] = [];
   // EACH ORDINARY MIRROR READS ITS OWN BAG TOO. The resolved view hides a record a higher layer shadows, and a record
   // whose change notice never reached the view (a crash between its sealed write and the notification) stands in the
-  // bag alone; enumerating the bag's own titles, and hearing its own changes, marks every such carrier root.
-  for (const mirror of ownRecordMirrors(core)) {
-    const store = core.bagStore!(mirror.bagId)!;
-    ownUnsubs.push(store.subscribe((change) => gate.mark(rootOf(change.title))));
-    scans.push(store.listVisible().then((titles) => {
-      for (const title of titles) gate.mark(rootOf(title));
-    }));
-  }
-  // A KĀPAE STANDING IN A MIRROR'S BAG WRITES ITS SHADOW AT START. `listVisible` hides a tombstone, and a mirror root that
-  // stood up after the kāpae rose (a face's planes moving to `faces/<pet name>/`, a re-pour into a fresh root) never heard
-  // the change that wrote the shadow, so the bag's own tombstones mark their roots: each settles its shadow where it sites.
-  for (const mirror of core.mirrors) {
-    const store = core.bagStore?.(mirror.bagId) as (LarTiddlerStore & { listTombstoned?: () => string[] }) | null | undefined;
-    if (typeof store?.listTombstoned !== "function") continue;
-    for (const title of store.listTombstoned()) if (!isEffectRecordUri(title)) gate.mark(rootOf(title));
-  }
-  core.ownScan = Promise.all(scans).then(() => {});
+  // bag alone; enumerating the bag's own titles, and hearing its own changes, marks every such carrier root. A bag that joins
+  // the composition later is heard from its join (`hearBags`).
+  const heard = new Set<BagMirrorConfig>(), shadowed = new Set<BagMirrorConfig>();
+  core.hearBags = () => {
+    const scans: Promise<void>[] = [core.ownScan];
+    for (const mirror of ownRecordMirrors(core)) {
+      if (heard.has(mirror)) continue;
+      heard.add(mirror);
+      const store = core.bagStore!(mirror.bagId)!;
+      ownUnsubs.push(store.subscribe((change) => gate.mark(rootOf(change.title))));
+      scans.push(store.listVisible().then((titles) => {
+        for (const title of titles) gate.mark(rootOf(title));
+      }));
+    }
+    // A KĀPAE STANDING IN A MIRROR'S BAG WRITES ITS SHADOW AS THE BAG IS HEARD. `listVisible` hides a tombstone, and a mirror root that
+    // stood up after the kāpae rose (a face's planes moving to `faces/<pet name>/`, a re-pour into a fresh root) never heard
+    // the change that wrote the shadow, so the bag's own tombstones mark their roots: each settles its shadow where it sites.
+    for (const mirror of core.mirrors) {
+      const store = core.bagStore?.(mirror.bagId) as (LarTiddlerStore & { listTombstoned?: () => string[] }) | null | undefined;
+      if (shadowed.has(mirror) || !store) continue;
+      shadowed.add(mirror);
+      if (typeof store.listTombstoned !== "function") continue;
+      for (const title of store.listTombstoned()) if (!isEffectRecordUri(title)) gate.mark(rootOf(title));
+    }
+    core.ownScan = Promise.all(scans).then(() => {});
+  };
+  core.hearBags();
   // The scan follows subscription in this synchronous turn. The gate starts in a microtask and
   // yields between roots, so a mounted seed receives a complete, paced projection pass.
   // Every title, system titles included: the residency bar below is the only bar (`getTiddlers`

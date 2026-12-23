@@ -167,6 +167,8 @@ export interface TiddlerVerbOptions extends Partial<Pick<MemeVerbOptions, "reach
   readonly composite: CompositeStore;
   /** The daemon island's engine: its live `$tw.wiki` answers every verb here. Read lazily, at verb time. */
   readonly tw5: Pick<TW5Engine, "$tw">;
+  /** This door serves one bag's record beside its wiki by that bag's own store: no engine of the wiki stands here. */
+  readonly bagsAlone?: true;
   /**
    * THE NAMED WIKIS' DOOR: a registered wiki's own engine under the island's worn face (`wiki-engine`), or null where the face
    * reaches no such wiki. `write` asks for the face's write layer of it (minted where none stands). Absent: every named wiki
@@ -350,6 +352,7 @@ async function namedWikiOptions(opts: TiddlerVerbOptions, args: Readonly<Record<
   // THE TW5 DOCS LIBRARY AND THE CATALOG TAKE NO WRITE, named as a wiki or as a bag (`tw5-docs-name`, `catalog-wiki`).
   if (write) { refuseTw5DocsWrite(target.recipe, verb); refuseTw5DocsWrite(target.bag, verb); refuseCatalogWrite(target.recipe, verb); refuseCatalogWrite(target.bag, verb); }
   if (target.recipe === null || target.recipe === "default") return null;
+  if (opts.bagsAlone) return null;
   const slug = target.recipe;
   if (slug === DAEMON_WIKI_SLUG) throw refuseUnreached(verb, `the daemon wiki answers to \`recipe: "default"\` alone`);
   if (!opts.wikis) throw refuseUnreached(verb, `this island holds no door to a named wiki's engine, so "${slug}" answers nothing here`);
@@ -547,7 +550,8 @@ function anchorOf(opts: TiddlerVerbOptions, args: Readonly<Record<string, unknow
   const { recipe, slug } = wikiOf(opts, args, verb);
   if (!opts.wiki) return { engine: engineOf(opts), bag: anchorBagOf(opts), recipe, slug };
   const layer = writeLayerOf(opts);
-  if (layer) return { engine: engineOf(opts), bag: layer, recipe, slug };
+  // An engine a read woke names the layer a write would mint, though none stands; the read gates on the wiki's canon then.
+  if (layer && (write || opts.wiki.gate === undefined || opts.composite.storeForBag(layer))) return { engine: engineOf(opts), bag: layer, recipe, slug };
   if (write || opts.wiki.gate === undefined) {
     throw new NoWorkingLayerRefusal(`The ${verb} into wiki "${slug}"`, "This face holds no layer of the wiki a write lands in (no writer's seat in its working layer and no personal layer of it).");
   }
@@ -1151,6 +1155,9 @@ export const makeWikiFilterReactor = everyWiki("wiki-filter", false, (opts: Tidd
 
 // ── filter-watch ──────────────────────────────────────────────────────────────────────────────────────
 
+/** Why a held watch's signal ends where its wiki moves and its caller stays. */
+export const WIKI_MOVES = "wiki-moves";
+
 /**
  * THE WATCH (lar:///engine.filter.watches, comms-ux-enacts landing 16): a filter subscription that stands as a tiddler
  * (`$:/state/lares/watch/<id>`) the wiki's own `change` event moves (`modules/watch.ts`, the watch book). One call binds the watch
@@ -1194,6 +1201,8 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
     };
     const id = named ?? newWatchId();
     const bound = book.bind({ id, filter, recipe: anchor.recipe, face, until, view, visible: (t, tiddler) => lasting.visible(t, tiddler as EngineTiddler | undefined), reweigh: lasting.reweigh });
+    // A watch that stood before its wiki moved goes on from the titles it had answered.
+    if (Array.isArray(args["had"])) bound.answeredTitles = args["had"] as string[];
     // The entry the book holds now: a later call under the same id re-binds it, and this hold answers what that one reads.
     const current = () => book.entry(id) ?? bound;
     const answer = (band: "changed" | "ended" | "removed"): Record<string, unknown> => {
@@ -1251,6 +1260,7 @@ export const makeFilterWatchReactor = everyWiki("filter-watch", false, (opts: Ti
         }
         function withdrawn(): void {
           finish();
+          if (ctx.signal?.reason === WIKI_MOVES) { resolve({ band: "moved", id, asOf: current().digest, had: current().answeredTitles }); return; }
           if (book.entry(id) === bound) book.end(id);
           reject(new VerbRefusal("watch-withdrawn", `watch-withdrawn: the caller left (its line dropped, or it cancelled the ask), so watch ${id} dropped with its record; start again with \`lares watch filter=<filter>\`.`));
         }

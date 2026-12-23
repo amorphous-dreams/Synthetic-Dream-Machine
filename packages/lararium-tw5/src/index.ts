@@ -222,7 +222,7 @@ export type { CabalRealmVerbOptions, ResolveDaemonStore } from "./cabal-realm-ve
 // Verb-plane reactors (composite/repo-only — pono home is tw5, not node; both vessels hold them).
 export { makeInitWikiReactor, makeRetireWikiReactor, WikiRetireRefusal } from "./wiki-mint-handlers.js";
 export { makeDraftReactor, makePruneStaleReactor }    from "./wiki-draft-handlers.js";
-export { makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions } from "./meme-verbs.js";
+export { bagUriOf, makeMemeListReactor, makeMemeProjectReactor, memeVerbOptions, readContainer } from "./meme-verbs.js";
 export { READ_PAGE_BYTES, rankAsked, hasLine, param, pagePlaneEntries, tagTokens, carrierSlots, carrierSlotText, pageCarrier, memeGradient, slotHasLines, type ApertureEcho, type CarrierSlot, type MemeGradient } from "./read-gradient.js";
 export type { MemeVerbOptions } from "./meme-verbs.js";
 // The tiddler door: every TiddlyWiki act over one record or one wiki's engine, on the anchor (wiki-surface-scout, lane 1).
@@ -235,6 +235,7 @@ export { makeCourseLeaveReactor } from "./course-leave-verb.js";
 // The grant that crosses to a wiki's own island: the daemon wiki computes it, the island serves under it.
 export { pageBagsOf, pageWritesOf, type PortShown } from "./fenced-port.js";
 export { groundOfRecipe, wikiGrantOf } from "./wiki-grant.js";
+export { grantedWake } from "./wiki-granted-verbs.js";
 export { callReaderOfPack, type CallPack } from "./modules/call.js";
 export type { WikiCrossing } from "./verb-dispatcher.js";
 export type { WikiGrantAsk, WikiGrantFaceInput, WikiGrantInput, WikiGround } from "./wiki-grant.js";

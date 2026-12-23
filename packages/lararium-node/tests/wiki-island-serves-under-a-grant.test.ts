@@ -14,9 +14,11 @@
  *   G8  a cap that broke before it answered refuses in its own words, never as an empty answer
  *   G9  with no face the place's own reach stands alone and no rotation reaches it; a face lays its reach above, and takes only that away
  *   G10 a held watch ends when its face turns; a write that landed before the turn never reads as refused, and one after it lands nothing
+ *   G13 a held watch answers as its wiki mounts again, and goes on over the new island with no missed change
+ *   G14 a write whose island dies before it answers reads as one that may have landed, and the wiki wakes again
  *   G6  CONTROL: an act verb and an alert run with no grant, as the daemon's routed gate cleared them; an unknown verb answers so
  */
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -248,5 +250,31 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     await place("COPY", { title: "CanonTiddler", "from-bag": CANON, "to-bag": WORKING, "change-id": "grant-control" });
     expect(await place("system-alert", { message: "m", cause: "test", kind: "probe" })).toMatchObject({ seeded: true });
     expect((await refusalOf(place("sync-wiki", {}))).message).toBe('no handler for "sync-wiki"');
+  }, TIMEOUT);
+
+  test("G13 RED: a watch whose wiki mounts again on another seat answers where it stood, and goes on from there over the new island", async () => {
+    const whole = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "write" }, { worn: { ordinal: 1, presenter: "asker", group: FACE } });
+    const ask = { recipe: SLUG, filter: "[prefix[Moved]]", fields: "text" };
+    const listening = pool.placeWikiVerb(KEY, { verb: "filter-watch", args: ask, requestedBy: "test", grant: whole, held: true });
+    await vi.waitFor(async () => expect((await place("wiki-filter", { recipe: SLUG, filter: "[prefix[$:/state/lares/watch/]]" }, whole))["total"]).toBe(1));
+    const kept = pool.keptSpec(KEY)!;
+    expect(await pool.replaceSpec(KEY, { ...kept, grants: { ...kept.grants, writeSlot: "personal" } })).toBe("remounted");
+    const stood = await listening;
+    expect(stood).toMatchObject({ band: "moved", had: [] });
+    await place("tiddler-put", { recipe: SLUG, title: "MovedLine", text: "hello" }, whole);
+    expect(await place("filter-watch", { ...ask, id: stood["id"], asOf: stood["asOf"], had: stood["had"] }, whole))
+      .toMatchObject({ band: "changed", entries: [{ title: "MovedLine", fields: { text: "hello" } }] });
+  }, TIMEOUT);
+
+  test("G14 RED: an island that dies between a write and its answer says the write may have landed, and the next ask wakes the wiki with it", async () => {
+    const whole = await grantFor({ [CANON]: "write", [WORKING]: "write", [PERSONAL]: "write" });
+    const kept = pool.keptSpec(KEY)!, personal = await repo.find<LarDoc>(kept.grants.personalUrl as never);
+    const { worker } = (pool as unknown as { _slots: Map<string, { worker: { terminate(): void } }> })._slots.get(KEY)!;
+    const dies = (): void => { if (personal.doc()?.tiddlers?.["LastWords"] !== undefined) { personal.off("change", dies); worker.terminate(); } };
+    personal.on("change", dies);
+    const lost = await refusalOf(place("tiddler-put", { recipe: SLUG, title: "LastWords", text: "hello" }, whole));
+    expect(lost).toMatchObject({ reason: "island-lost", message: expect.stringMatching(/may have landed/) });
+    expect(await pool.ensureWiki(KEY)).toBe(true);
+    expect(await place("tiddler-get", { recipe: SLUG, title: "LastWords" }, whole)).toMatchObject({ tiddler: { fields: { text: "hello" } } });
   }, TIMEOUT);
 });

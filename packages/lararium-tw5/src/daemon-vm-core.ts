@@ -787,7 +787,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       const booked = sessionAsks.get(msg.requestId);
       const worn: SessionWorn | undefined = booked && booked.act === actOf(msg.verb, msg.args) ? { ordinal: booked.ordinal, presenter: booked.presenter, ...(booked.group !== undefined ? { group: booked.group } : {}) } : undefined;
       if (worn) sessionAsks.delete(msg.requestId);
-      const asker = handAsks.has(msg.requestId) ? msg.asker : undefined;
+      // Once the door stopped waiting nobody vouches for the hand, so it reads as a seat's, the least one.
+      const asker = msg.asker && !handAsks.has(msg.requestId) ? "seat" : msg.asker;
       const { asker: _hand, ...reach } = msg.grant ?? {};
       const invocationLike = {
         title:       `${DAEMON_BAG_ID}/delegate/${msg.requestId}`,

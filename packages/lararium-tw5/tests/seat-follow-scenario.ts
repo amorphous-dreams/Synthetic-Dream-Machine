@@ -12,10 +12,11 @@ import { makeVesselResidency } from "../src/vessel-residency-wiring.js";
 
 const url = (name: string): string => deterministicDocUrl(`seat-follow-${name}`);
 
-/** The island body: it wakes, answers each verb with the grants it booted on, and acks its teardown. `say` posts to the vessel. */
+/** The island body: it wakes, answers each verb with the grants it stands on (a layer that joins widens them), and acks its teardown. `say` posts to the vessel. */
 export const ISLAND_BODY = `(say) => { let grants = {}; return (m) => {
   if (m.type === "manifest") { grants = m.grants; say({ type: "ea", wikiUri: m.wikiUri }); }
   else if (m.type === "teardown") say({ type: "teardown:ack" });
+  else if (m.type === "wiki:place-verb" && m.verb === "layers-join") { grants = { ...grants, ...m.args }; say({ type: "wiki:verb-result", requestId: m.requestId, result: {} }); }
   else if (m.type === "wiki:place-verb") say({ type: "wiki:verb-result", requestId: m.requestId, result: { writeSlot: grants.writeSlot ?? "working", draft: grants.draftUrl ?? null } });
 }; }`;
 

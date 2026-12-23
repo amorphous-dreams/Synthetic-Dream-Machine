@@ -140,6 +140,8 @@ export class LarDiskProjector {
   protected gate: ProjectorCore["gate"] = null;
   protected _firstFlushDone = false;
   protected ownScan: Promise<void> = Promise.resolve();
+  /** A bag that joined the composition after `start` gets heard from here on; before the start, nothing listens. */
+  hearBags: () => void = () => {};
 
   protected _tw5: TW5Engine | null = null;
 
