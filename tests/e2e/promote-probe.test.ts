@@ -68,6 +68,14 @@ const ranFiles = (): string[] => [...new Set([...hearth!.bootLog().matchAll(/\[p
 // An unpromoted action that wrongly ran AFTER the seed writes its marker once the bridge is attached, so the adaptor logs it by name.
 const actionWrote = (): boolean => /unrouted-save: "probe\/action-ran"/.test(hearth!.bootLog());
 const actionRan = (): boolean => /\[probe\] action-seen|unrouted-save: "probe\/action-seen"/.test(hearth!.bootLog());
+/** Every line that names an engine's boot, reload or run: what a second run came from. */
+const bootLines = (): string => hearth!.bootLog().split("\n").filter((l) => /\[promote\]|\[probe\]|reload|boots in|wakes|closes|evict|respawn/i.test(l)).slice(-40).join("\n");
+/** How often the module ran once it had run at all, read after every engine had time to boot: a second engine starts seconds behind the first. */
+async function runsAfterBoot(): Promise<number> {
+  await settle(ranFiles, (f) => f.length >= 1, 60_000);
+  await new Promise((r) => setTimeout(r, 12_000));
+  return ranFiles().length;
+}
 const daemonRan = (): number => [...hearth!.bootLog().matchAll(/\[probe\] daemon-ran (\d+)/g)].length;
 const daemonActionSeen = (): boolean => /\[probe\] daemon-action-seen/.test(hearth!.bootLog());
 async function settle<T>(read: () => T, done: (v: T) => boolean, ms = 30_000): Promise<T> {
@@ -170,8 +178,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
       expect(r.code, said(r)).toBe(0);
     }
     await restart();
-    const ran = await settle(ranFiles, (f) => f.length >= 1, 60_000);
-    expect(ran, hearth!.bootLog().slice(-2500)).toHaveLength(1);
+    expect(await runsAfterBoot(), bootLines()).toBe(1);
     expect(await settle(actionRan, (v) => v, 30_000), `the promoted action ran at boot and the observer saw its marker; log: ${hearth!.bootLog().split("\n").filter((l) => /probe|promote/.test(l)).slice(-10).join("\n")}`).toBe(true);
   }, 600_000);
 
@@ -186,7 +193,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     const lowered = await kapae("lower", digest);
     expect(lowered.code, said(lowered)).toBe(0);
     await restart();
-    expect((await settle(ranFiles, (f) => f.length >= 1, 60_000)).length).toBe(1);
+    expect(await runsAfterBoot(), bootLines()).toBe(1);
   }, 900_000);
 
   test("P6 — the brake in place: a raise reloads the standing herm island at once and the shadowed rite stays off; a lower reloads nothing", async () => {
@@ -215,7 +222,7 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     const listing = await list();
     expect((listing["entries"] as Array<{ digest: string; state: string }>).find((r) => r.digest === digest)?.state).toBe("update-waits");
     await restart();
-    expect((await settle(ranFiles, (f) => f.length >= 1, 60_000)).length).toBe(1);
+    expect(await runsAfterBoot(), bootLines()).toBe(1);
   }, 600_000);
 
   test("P5 — the herm drops the item: the boot names the orphan, the module keeps running, and a keep ends the asking", async () => {
@@ -223,12 +230,12 @@ describe.skipIf(!stagedTarget || !built)("promote, live", () => {
     const removed = await hearth!.cli(["delete", `title=${wikiTitle(HERM, "rites/probe-module")}`, `bag=${HERM}`, "because=canon-copy-up", "json=true"]);
     expect(removed.code, said(removed)).toBe(0);
     await restart();
-    expect((await settle(ranFiles, (f) => f.length >= 1, 60_000)).length).toBe(1);
+    expect(await runsAfterBoot(), bootLines()).toBe(1);
     expect(hearth!.bootLog()).toMatch(new RegExp(`\\[promote\\].*orphan.*${digest.slice(0, 12)}`));
     const kept = await trust("orphan", digest, "keep=true");
     expect(kept.code, said(kept)).toBe(0);
     await restart();
     expect(hearth!.bootLog()).not.toMatch(new RegExp(`\\[promote\\].*orphan.*${digest.slice(0, 12)}`));
-    expect((await settle(ranFiles, (f) => f.length >= 1, 60_000)).length, "a kept orphan stopped running").toBe(1);
+    expect(await runsAfterBoot(), `a kept orphan runs once\n${bootLines()}`).toBe(1);
   }, 900_000);
 });
