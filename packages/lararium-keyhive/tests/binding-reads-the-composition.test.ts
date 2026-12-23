@@ -15,12 +15,13 @@ import { CompositeStore } from "@lararium/mesh/composite-store";
 import { DAEMON_BAG_ID, SECRET_HOME_ID } from "@lararium/mesh/lar-uris";
 import { vesselStateStoreOf } from "@lararium/mesh/vessel-state";
 import { emptyLarDoc, type LarDoc } from "@lararium/mesh/base-doc";
-import { materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
+import { edgeLedgerDocUrl, materializeSharedLarDoc, personaKelBoardDocUrl } from "@lararium/mesh/deterministic-doc";
 import { personaKelChainForPrefix } from "@lararium/mesh/persona-kel-board";
 import { wikiSlotUri } from "@lararium/mesh/wiki-recipe";
 import { daemonSlotTitle } from "@lararium/mesh/device-daemon-docs";
 import { KeyhiveProvider, runFoundingCeremony } from "../src/index.js";
 import { operatorDaemonOptions } from "../src/operator-daemon-behavior.js";
+import { retireWorkingLayer } from "../src/working-layer-realm.js";
 import { testVesselTagDoor } from "../../lararium-mesh/tests/vessel-tag-fixture.js";
 
 const seed = new Uint8Array(32).fill(37);
@@ -89,6 +90,9 @@ function island(options: { floor?: boolean } = {}) {
   const trace = { wikiDocId: "automerge:daemon-wiki", libraryBagDocIds: [] as readonly string[] };
   return {
     stateHandle,
+    posts: () => bare.post.mock.calls.map(([m]) => m as { type: string; slugs?: readonly string[] }),
+    daemonDoc: () => daemonHandle.doc() as LarDoc,
+    bind: (slug: string, mint: boolean) => options_.resolveBinding!(ctx as never, "fingerprint", { wikiDocId: `automerge:${slug}-wiki`, libraryBagDocIds: [] }, slug, { mint }),
     ask: () => options_.resolveBinding!(ctx as never, "fingerprint", trace, "daemon"),
     stand: () => options_.verifierFactory!(ctx as never),
     composed: () => options_.onComposed!(ctx as never),
@@ -132,5 +136,27 @@ describe("a slot binding reads the composition first (unknown means wait)", () =
     // floor's own word refuses by name; either way the ask settles at once.
     const [settled] = await Promise.allSettled([ask()]);
     expect(settled.status === "rejected" ? String(settled.reason) : "answered").toMatch(/floor|answered/);
+  });
+});
+
+describe("the vessel's kept specs follow the seat this island reads", () => {
+  test("a read's binding leaves the face's records, hive and ledger as they stood; a working layer that leaves the ledger names its wiki to the vessel", async () => {
+    const { bind, stand, posts, daemonDoc } = island();
+    await stand();
+    const ledger = await materializeSharedLarDoc(repo, edgeLedgerDocUrl(verifyingKey), "ledger:working-layer");
+    const stands = () => JSON.stringify([Object.keys(daemonDoc().tiddlers).sort(), ledger.doc()?.tiddlers ?? {}, Object.keys(repo.handles).sort()]);
+    const before = stands();
+    const read = await bind("garden", false);
+    expect(read).toMatchObject({ personalUrl: null, draftUrl: null, workingUrl: null });
+    expect(stands()).toBe(before);
+
+    const opened = await bind("garden", true);
+    expect(opened.personalUrl && opened.draftUrl && opened.workingUrl).toBeTruthy();
+    const moved = () => posts().filter((m) => m.type === "daemon:wiki-seats-moved");
+    expect(moved(), "the vessel already holds the answer it asked for").toEqual([]);
+    await retireWorkingLayer(ledger as never, "garden", ceremony.personaGroupId);
+    await vi.waitFor(() => expect(moved()).toHaveLength(1));
+    expect(moved()[0]!.slugs).toEqual(["garden"]);
+    expect((await bind("garden", false)).workingUrl).toBeNull();
   });
 });

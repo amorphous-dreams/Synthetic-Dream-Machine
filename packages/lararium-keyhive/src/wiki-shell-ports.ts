@@ -163,8 +163,8 @@ export interface WikiShellPortsArgs {
   /** The face's durable home for retirement records (its daemon wiki working layer, `daemonRetiredHome`), or null where none
    *  rests: a retire that would carry effect records then refuses, erasing nothing. */
   readonly retiredHome: () => Promise<RetiredShellHome | null>;
-  /** Runs once the shell's bindings left: a holder closes what it composed over them. */
-  readonly afterForget?: () => Promise<void>;
+  /** Runs once the shell's bindings left, with the bags that left: a holder closes what it composed over them. */
+  readonly afterForget?: (bags: readonly string[]) => Promise<void>;
 }
 
 export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
@@ -238,7 +238,7 @@ export function wikiShellPorts(args: WikiShellPortsArgs): WikiShellPorts {
         const recorded = ledger?.drop ? await ledger.drop(bag) : false;
         if (mapped !== null || recorded) forgot.push(bag);
       }
-      await args.afterForget?.();
+      await args.afterForget?.(bags);
       return forgot;
     },
   };

@@ -400,6 +400,12 @@ export interface VesselIslandPoolCoreOptions {
 // The intensity cap (MaxR/MaxT) bounds restart storms on a deterministically failing mount, by count.
 const MAX_MOUNT_FAILURES          = 3;
 
+/** Whether two specs mount one island: the engine, the grants and the designated mirrors read alike. */
+const sameMount = (a: WikiMountSpec | undefined, b: WikiMountSpec): boolean => {
+  const read = (s: WikiMountSpec): string => JSON.stringify([s.coreHash, Object.entries(s.grants).filter(([, v]) => v != null).sort(([x], [y]) => (x < y ? -1 : 1)), [...(s.recipe.mirrorBags ?? [])].sort()]);
+  return a !== undefined && read(a) === read(b);
+};
+
 export class VesselIslandPoolCore {
   private readonly _slots = new Map<string, Slot>();
   /** The one teardown handshake in flight per island; a call that arrives while it waits reads it. */
@@ -413,6 +419,8 @@ export class VesselIslandPoolCore {
   // later REFERENCE re-mounts it byte-for-byte (Orleans activation-on-reference: the
   // grain identity outlives its physical activation). `ensureWiki` reads this.
   private readonly _mountSpecs = new Map<string, { spec: WikiMountSpec; pinned: boolean }>();
+  /** The spec each wiki island booted on, so a spec that moves reads against what stands and not against what is kept. */
+  private readonly _bootSpecs = new Map<string, WikiMountSpec>();
   /** The core hash and resolved plugin CIDs each wiki island last booted with. */
   private readonly _bootInputs = new Map<string, { coreCid: string; pluginCids: readonly string[] }>();
   private readonly _host:           VesselIslandHost;
@@ -590,11 +598,53 @@ export class VesselIslandPoolCore {
       surface: null,
     }, opts);
     this._activating.set(wikiId, activation);
+    this._bootSpecs.set(wikiId, spec);
     try {
       await activation;
     } finally {
       this._activating.delete(wikiId);
     }
+  }
+
+  /**
+   * THE KEPT SPEC MOVES (a seat, a share, a layer minted since): the wiki's next mount reads `spec`, and an island standing
+   * on other grants goes down and mounts again on these. The calls parked on it answer first, and its teardown settles every
+   * write it owes before it leaves. A wiki this pool never learned keeps nothing.
+   */
+  async replaceSpec(wikiId: string, spec: WikiMountSpec): Promise<"unknown" | "kept" | "same" | "remounted"> {
+    const kept = this._mountSpecs.get(wikiId);
+    if (!kept) return "unknown";
+    this._mountSpecs.set(wikiId, { spec, pinned: kept.pinned });
+    await this._activating.get(wikiId)?.catch(() => {});
+    await this._ending.get(wikiId);
+    if (!this.has(wikiId)) return "kept";
+    if (sameMount(this._bootSpecs.get(wikiId), spec)) return "same";
+    await this._callsAnswered(wikiId);
+    const end = await this.unmountWiki(wikiId);
+    if (!end.acked) console.warn(`[vessel-pool] ${wikiId}: the island left for its moved seat without settling every write; its own words above name what stayed unsaved`);
+    await this.ensureWiki(wikiId);
+    return "remounted";
+  }
+
+  /** The wiki leaves this vessel: its kept spec drops, and a standing island settles its writes and goes down. */
+  async forgetSpec(wikiId: string): Promise<void> {
+    this._mountSpecs.delete(wikiId);
+    await this._activating.get(wikiId)?.catch(() => {});
+    await this.unmountWiki(wikiId);
+  }
+
+  /** The spec a wiki's next mount reads, or null for a wiki this pool never learned. */
+  keptSpec(wikiId: string): WikiMountSpec | null { return this._mountSpecs.get(wikiId)?.spec ?? null; }
+  /** Every wiki this pool keeps a spec for. */
+  keptWikis(): string[] { return [...this._mountSpecs.keys()]; }
+
+  /** Resolves once no call stands parked on the island, or the island leaves. */
+  private _callsAnswered(wikiId: string): Promise<void> {
+    const parked = (): boolean => this.has(wikiId) && [...this._pendingWikiVerbs.values()].some((p) => p.key === wikiId);
+    if (!parked()) return Promise.resolve();
+    return new Promise((resolve) => {
+      const off = this.onWaitsMoved(() => { if (!parked()) { off(); resolve(); } });
+    });
   }
 
   /**
@@ -758,6 +808,9 @@ export class VesselIslandPoolCore {
    * (the caller resolves the spec, then calls `mountWiki`).
    */
   async ensureWiki(wikiId: string): Promise<boolean> {
+    // An island on its way down stands for no reference, and the spec reads past its teardown: one that moved meanwhile never
+    // mounts as it stood before.
+    for (let ending = this._ending.get(wikiId); ending; ending = this._ending.get(wikiId)) await ending;
     if (this.has(wikiId)) {
       return true;
     }

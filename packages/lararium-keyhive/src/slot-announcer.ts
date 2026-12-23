@@ -19,6 +19,7 @@ import { announceSiblingSlotDoc, announceSlotDoc, announceSlotDocFiled } from "@
 import { documentIdOfUrl } from "@lararium/mesh/document-id";
 import { DAEMON_WIKI_SLUG, wikiSlotUri, type WikiSlotKind } from "@lararium/mesh/wiki-recipe";
 import { isFaceSlotBag } from "@lararium/mesh/register-bags";
+import type { SlotBindings } from "@lararium/tw5";
 import type { SlotDocResolver } from "./slot-doc-resolver.js";
 
 /** The vessel's door the island posts across (the daemon island's `docStoreDoor`). */
@@ -69,12 +70,13 @@ export function slotAnnouncer(door: SlotNoticeDoor | null | undefined, whose: "w
     device: (kind, documentId) => post(wikiSlotUri(DAEMON_WIKI_SLUG, kind), documentId),
     announcing: (resolver) => ({
       ...resolver,
-      bindings: async (fingerprint, recipeTrace, slug) => {
-        const out = await resolver.bindings(fingerprint, recipeTrace, slug);
+      bindings: async (...call: [string, Parameters<SlotDocResolver["bindings"]>[1], string, { readonly mint: boolean }?]): Promise<never> => {
+        const slug = call[2];
+        const out: SlotBindings = await (resolver.bindings as (...c: typeof call) => Promise<SlotBindings>)(...call);
         announced(slug, "working", out.workingUrl);
         await registeredThenAnnounced(slug, "draft", out.draftUrl);
         await registeredThenAnnounced(slug, "personal", out.personalUrl);
-        return out;
+        return out as never;
       },
       writeSlot: (slug) => resolver.writeSlot(slug),
       // The call forwards as made: an absent option stays absent, never an explicit undefined.

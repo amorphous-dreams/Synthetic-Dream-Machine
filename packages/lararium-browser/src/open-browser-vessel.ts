@@ -2921,6 +2921,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       wikiActivation = residencyWiring.wireToPool({
         daemon,
         pool:          vmManager,
+        onDaemonRestarted: (fn) => daemonHolder.onRestarted(fn),
         coreHash:      serving.coreHash(assembly.coreHash),
         islandUrl:     assembly.islandHandle.url,
         catalogHandle: assembly.catalogHandle,

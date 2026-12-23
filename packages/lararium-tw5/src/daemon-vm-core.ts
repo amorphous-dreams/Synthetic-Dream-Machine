@@ -63,6 +63,7 @@ import {
   type IslandGrants,
   type DaemonMsg_DelegateVerb,
   type DaemonMsg_ResolveBindingResult,
+  type DaemonMsg_WikiSeatsMoved,
   type DaemonMsg_GateVerbResult,
   type DaemonMsg_FloorAnswer,
   type DaemonMsg_WorldlineCompareResult,
@@ -93,6 +94,7 @@ import { type ChoreReceiptMark } from "@lararium/mesh/chore-ask";
 import { landBindingDocuments } from "@lararium/mesh/stood-document";
 import type { Hand } from "@lararium/mesh/session-contract";
 import { runLocalVerb } from "./verb-local-dispatch.js";
+import type { SlotBindings } from "./vessel-steps.js";
 import type { SessionWorn, VerbTable } from "./verb-dispatcher.js";
 /** Well 1 input the host round-trips to the worker — two handles + the edge-DAG to project from. */
 export interface DaemonWorldlineCompareInput {
@@ -295,7 +297,8 @@ export interface DaemonVmCore {
     fingerprint: string,
     recipeTrace: { wikiDocId: string; libraryBagDocIds: readonly string[] },
     wikiSlug: string,
-  ) => Promise<{ personalUrl: string; draftUrl: string; workingUrl: string | null; writeSlot?: "personal" }>;
+    opts?: { readonly mint?: boolean },
+  ) => Promise<SlotBindings>;
   /**
    * GRACEFUL shutdown — post a teardown to the daemon island and AWAIT its
    * teardown:ack (the island flushes its in-flight Automerge docs + capture state
@@ -339,6 +342,8 @@ export interface DaemonVmCore {
    * the pool exists. Fire-and-forget; absent → alerts silently dropped.
    */
   onWikiAlert: (fn: (wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) => void;
+  /** Hear the wikis whose bindings moved with the worn face's seat, and those whose shell retired (`daemon:wiki-seats-moved`). */
+  onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => void;
   /**
    * Camera surfacing — the daemon inherits the wiki render cap (hasProjection); once a worker entry wires
    * onBoot (mountProjection), the daemon's story camera emits `lar:frame` like any wiki island. This forwards
@@ -407,6 +412,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   let _residencyHandler: ((op: "register-cold", bagId: string) => Promise<void>) | null = null;
   // Wiki-alert delivery — set via onWikiAlert() after the pool exists.
   let _wikiAlertHandler: ((wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) | null = null;
+  // The kept specs' refresh — set via onWikiSeatsMoved() after the pool exists.
+  let _wikiSeatsHandler: ((slugs: readonly string[], left: readonly string[]) => void) | null = null;
   // Camera forwarding — set via onFrame() / onControlResult() after the boot sink exists.
   let _frameHandler: ((frame: LarMsg_Frame) => void) | null = null;
   let _controlResultHandler: ((result: LarMsg_ControlResult) => void) | null = null;
@@ -635,12 +642,12 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       const msg = raw as DaemonMsg_ResolveBindingResult;
       if (msg.error) settleAsk(msg.requestId, undefined, msg.error);
       // An absent working url reads as the faceless floor's answer: it stands no wiki working layer (`no-face`).
-      else if (msg.personalUrl && msg.draftUrl) {
+      else if (msg.standing || (msg.personalUrl && msg.draftUrl)) {
         // THE STOOD DOCUMENT LANDS BEFORE ITS NAME SETTLES: a working document the island stood at a derived address rides this
         // answer, and lands in the vessel's repo here, so the mount that reads `workingUrl` meets the document, never the
         // `unavailable` the vessel gave the island's earlier ask (`stood-document`).
         landBindingDocuments(repo, msg);
-        settleAsk(msg.requestId, { personalUrl: msg.personalUrl, draftUrl: msg.draftUrl, workingUrl: msg.workingUrl ?? null, ...(msg.writeSlot ? { writeSlot: msg.writeSlot } : {}) });
+        settleAsk(msg.requestId, { personalUrl: msg.personalUrl ?? null, draftUrl: msg.draftUrl ?? null, workingUrl: msg.workingUrl ?? null, ...(msg.writeSlot ? { writeSlot: msg.writeSlot } : {}) });
       }
       else settleAsk(msg.requestId, undefined, "resolve-binding-result missing urls");
       return;
@@ -711,6 +718,12 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
       // handler skips unmounted ones). Fire-and-forget — no result back to the worker.
       const msg = raw as DaemonMsg_WikiAlert;
       _wikiAlertHandler?.(msg.wikiSlug, msg.message, msg.cause, msg.kind, { ...(msg.key ? { key: msg.key } : {}), ...(msg.clear === true ? { clear: true } : {}) });
+      return;
+    }
+
+    if (raw.type === "daemon:wiki-seats-moved") {
+      const msg = raw as DaemonMsg_WikiSeatsMoved;
+      _wikiSeatsHandler?.(msg.slugs, msg.left ?? []);
       return;
     }
 
@@ -878,8 +891,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     mountMainVerbs: (registry: VerbTable) => {
       _registry = registry;
     },
-    resolveBinding: (fingerprint, recipeTrace, wikiSlug) =>
-      askIsland("binding", (requestId) => mkDaemonResolveBindingRequest({ requestId, fingerprint, recipeTrace, wikiSlug })),
+    resolveBinding: (fingerprint, recipeTrace, wikiSlug, bindOpts) =>
+      askIsland("binding", (requestId) => mkDaemonResolveBindingRequest({ requestId, fingerprint, recipeTrace, wikiSlug, ...(bindOpts?.mint === false ? { mint: false as const } : {}) })),
     lightFace: (entry) => askFace(entry.atom.key, "lit", mkDaemonFaceLit(entry)),
     dropFace: (atomKey) => askFace(atomKey, "dropped", mkDaemonFaceDrop(atomKey)),
     registerFaceBags: (atomKey, bags) => askFace(atomKey, "bags", mkDaemonFaceBags(atomKey, bags)),
@@ -964,6 +977,9 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     },
     onWikiAlert: (fn: (wikiSlug: string, message: string, cause?: string, kind?: string, instance?: { key?: string; clear?: boolean }) => void) => {
       _wikiAlertHandler = fn;
+    },
+    onWikiSeatsMoved: (fn: (slugs: readonly string[], left: readonly string[]) => void) => {
+      _wikiSeatsHandler = fn;
     },
     onFrame: (fn: (frame: LarMsg_Frame) => void) => {
       _frameHandler = fn;

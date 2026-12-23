@@ -68,6 +68,7 @@ function fakeVm(pluginCids: readonly string[] = []): Fake {
     onEvictRequest: () => { registered.push("onEvictRequest"); },
     onResidencyOp: () => { registered.push("onResidencyOp"); },
     onWikiAlert: () => { registered.push("onWikiAlert"); },
+    onWikiSeatsMoved: () => { registered.push("onWikiSeatsMoved"); },
     onFrame: () => { registered.push("onFrame"); },
     onControlResult: () => { registered.push("onControlResult"); },
     sendControlEvent: () => { calls.push("sendControlEvent"); },
@@ -193,6 +194,7 @@ describe("the consumers' registrations replay onto the new VM", () => {
     held.vm.onEvictRequest(async () => undefined);
     held.vm.onResidencyOp(async () => undefined);
     held.vm.onWikiAlert(() => undefined);
+    held.vm.onWikiSeatsMoved(() => undefined);
     held.vm.onFrame(() => undefined);
     held.vm.onControlResult(() => undefined);
     held.vm.onVerbEvent(() => undefined);
@@ -201,7 +203,7 @@ describe("the consumers' registrations replay onto the new VM", () => {
     await held.vm.dropFace("a1");
     await held.restart("r");
     expect(next.registered).toEqual([
-      "mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onFrame", "onControlResult", "onVerbEvent", "lightFace:a2",
+      "mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onWikiSeatsMoved", "onFrame", "onControlResult", "onVerbEvent", "lightFace:a2",
     ]);
     // CONTROL: the first VM saw its registrations live, including the dropped face, so the replay above filtered it.
     expect(first.registered).toContain("lightFace:a1");

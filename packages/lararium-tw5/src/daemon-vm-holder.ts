@@ -68,7 +68,7 @@ export function holdDaemonVm<P = void>(o: {
   let shuttingDown = false;
   const registrations = new Map<string, (vm: DaemonVmCore) => void | Promise<void>>();
   const asyncMethods = new Set(["mountHostWorkingLayer", "syncLegReady", "runAsFace", "lightFace", "dropFace", "registerFaceBags", "worldlineCompare", "worldlineTrajectory", "resolveBinding"]);
-  const registrationMethods = new Set(["mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onFrame", "onControlResult", "onVerbEvent"]);
+  const registrationMethods = new Set(["mountMainVerbs", "onEvictRequest", "onResidencyOp", "onWikiAlert", "onWikiSeatsMoved", "onFrame", "onControlResult", "onVerbEvent"]);
 
   // A restart's resolution and its queued follow-up never wait on listeners: the replacement is ready, the follow-up starts, and the listeners are
   // told after, in restart order, on their own chain. A listener that never settles, or one that awaits a restart, stalls only later notices.

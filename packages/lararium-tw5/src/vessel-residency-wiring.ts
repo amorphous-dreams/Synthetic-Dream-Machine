@@ -43,7 +43,7 @@ import { plainRecordOrNull, plainField } from "@lararium/mesh/stored-value";
 import type { ActivationPool, WikiActivationCap, ResolveWikiSpec } from "@lararium/mesh/wiki-activation";
 import type { LarDoc } from "@lararium/mesh/base-doc";
 import type { DocHandle } from "@lararium/mesh/automerge";
-import { buildWikiMountSpec } from "./vessel-steps.js";
+import { buildWikiMountSpec, rebindWikiSpec } from "./vessel-steps.js";
 import type { DaemonVmCore } from "./daemon-vm-core.js";
 
 /** The pool surface the residency HYDRATE/EVICT hooks drive — a wiki grain heats by re-mounting,
@@ -112,6 +112,8 @@ export interface VesselResidencyConfig {
 export interface WireToPoolArgs {
   /** The sovereign daemon core — carries resolveBinding (for the resolver) + the residency/alert shores. */
   daemon: DaemonVmCore;
+  /** Hear each time the vessel opened its daemon island afresh (`DaemonVmHolder.onRestarted`). */
+  onDaemonRestarted?: (fn: () => void) => unknown;
   /** The live island pool — the activation cap reads it + the alert delivery places verbs into it. */
   pool: ActivationPool & VesselResidencyPool & {
     placeWikiVerb(wikiId: string, opts: VesselAlertVerbOpts): Promise<Record<string, unknown>>;
@@ -165,14 +167,14 @@ export function makeVesselResidency(
     },
   });
 
-  const wireToPool = ({ daemon, pool, coreHash, islandUrl, catalogHandle }: WireToPoolArgs): WikiActivationCap => {
+  const wireToPool = ({ daemon, pool, coreHash, islandUrl, catalogHandle, onDaemonRestarted }: WireToPoolArgs): WikiActivationCap => {
     // ── B. resolveWikiSpec — the UNKNOWN-grain branch of activation-on-reference (the true
     //    multi-wiki swap). READ-ONLY catalog lookup: a bare reference to a never-opened wiki
     //    resolves its mount spec from the recipe/catalog; a slug with no automerge canon-doc
     //    returns null (the caller parks/drops — never a phantom mint). The island self-resolves
     //    its composition from the grants (buildWikiMountSpec), and the daemon reaches any bag by
     //    ACCESS, so no vessel-composite layer mount is needed here. ──
-    const resolveWikiSpec: ResolveWikiSpec = async (wikiId) => {
+    const resolveWikiSpec: ResolveWikiSpec = async (wikiId, need) => {
       const slug    = slugFromUri(wikiId);
       // The wiki's canon address by the one order (`wikiCanonAddress`): a house canon wiki keys on the Kahu realm's standing
       // document, or on its floor address where the vessel holds none; a user wiki keys on its catalog entry.
@@ -200,7 +202,7 @@ export function makeVesselResidency(
         wikiUrl,
         catalogUrl:   catalogHandle.url,
         ...(config.floorJudgeSlugs?.includes(slug) ? { floorJudge: true as const } : {}),
-      });
+      }, need === "read" ? { mint: false } : {});
       return { ok: true, spec };
     };
 
@@ -214,7 +216,17 @@ export function makeVesselResidency(
         get holdBudget(): number { return typeof config.wikiHoldBudget === "function" ? config.wikiHoldBudget() : config.wikiHoldBudget; },
       },
       resolveWikiSpec,
+      (wikiId, kept, need) => rebindWikiSpec(daemon, kept, wikiId, need === "read" ? { mint: false } : {}),
     );
+
+    // THE KEPT SPECS FOLLOW THE SEAT: the daemon island names each wiki whose bindings moved, and the cap reads them again. A
+    // daemon island that opened afresh answered none of them yet, so the vessel asks for every one it keeps.
+    daemon.onWikiSeatsMoved((slugs, left) => {
+      const ids = (named: readonly string[]): string[] => pool.keptWikis().filter((id) => named.includes(slugFromUri(id)));
+      for (const id of ids(left)) void wikiActivation.wikiLeft(id).catch((err: unknown) => console.warn(`[residency] ${id} did not leave whole: ${err instanceof Error ? err.message : String(err)}`));
+      void wikiActivation.seatsMoved(ids(slugs));
+    });
+    onDaemonRestarted?.(() => { void wikiActivation.seatsMoved(); });
 
     // ── D. Sovereign-worker residency binding: a daemon evict routes THROUGH the ONE collector
     //    (cool → onEvict → unmountWiki) so the collector stays authoritative — never a direct
@@ -241,7 +253,8 @@ export function makeVesselResidency(
         args: { message, cause: cause ?? "", ...(hooks.alertArgs?.(kind) ?? {}), ...(instance?.key ? { key: instance.key } : {}), ...(instance?.clear === true ? { clear: true } : {}) },
         requestedBy: "daemon",
       };
-      void wikiActivation.ensureActive(wikiId)
+      // An alert rests in the wiki's own temp, so it wakes the wiki as a read does.
+      void wikiActivation.ensureActive(wikiId, "read")
         .then((live) => (live.ok
           ? pool.placeWikiVerb(wikiId, verbOpts).then(() => {}).catch(() => hooks.onUndeliverableAlert(wikiId, verbOpts, "raced-cold"))
           : hooks.onUndeliverableAlert(wikiId, verbOpts, "unmounted-no-mailbox")))

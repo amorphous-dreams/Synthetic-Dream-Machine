@@ -5809,7 +5809,8 @@ async function prepareNodeBootOn(
       // (on `ea` the grain is already live → a cheap no-op; this covers a drain raced
       // ahead of the breath). A grain that cannot activate rejects → stays parked.
       async (wikiId, v) => {
-        const activation = await wikiActivation.ensureActive(wikiId);
+        // A parked alert rests in the wiki's own temp; every other parked verb may write a layer.
+        const activation = await wikiActivation.ensureActive(wikiId, v.verb === "system-alert" ? "read" : "open");
         if (!activation.ok) throw new Error(`[mailbox] ${wikiId} ${activation.cause}: ${activation.detail} — kept parked`);
         return vmManager.placeWikiVerb(wikiId, v);
       },
@@ -5952,7 +5953,7 @@ async function prepareNodeBootOn(
     renderWorkspaceOf = async (slug) => {
       if (workspaces.closed.includes(slug)) return null;
       if (!vmManager.knowsSpec(slug)) {
-        const activation = await wikiActivation.ensureActive(slug);
+        const activation = await wikiActivation.ensureActive(slug, "read");
         if (!activation.ok) return null;
       }
       const working = wikiSlotUri(slug, "working");
@@ -5997,6 +5998,7 @@ async function prepareNodeBootOn(
     // keyspace and silently lose every alert.
     wikiActivation = residencyWiring.wireToPool({
       daemon:        daemonVm,
+      onDaemonRestarted: (fn) => daemonHolder.onRestarted(fn),
       pool:          vmManager,
       coreHash:      serving.coreHash(assembly.coreHash),
       islandUrl:     assembly.islandHandle.url,

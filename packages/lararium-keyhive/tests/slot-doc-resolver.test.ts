@@ -201,6 +201,26 @@ describe("★ the ONE slot-doc resolver, floor-falling ★", () => {
     await r.kh.dispose(); await r.repo.shutdown();
   });
 
+  for (const seated of [true, false]) test(`a read's binding of a never-opened wiki mints, founds and binds nothing (${seated ? "seated" : "floor"}), and names the minting answer once the layers stand`, async () => {
+    const doorMints: string[] = [];
+    const r = await rig({ seated, doorMints });
+    const trace = { wikiDocId: r.wikiUrl, libraryBagDocIds: [] as readonly string[] };
+    const fp = await computeRecipeFingerprint(trace);
+    const catalog = makeCatalogAccessor(r.repo, r.catalogUrl);
+    const stands = async () => JSON.stringify([
+      (await catalog.handle())!.doc(), r.ledger.d, (await r.daemon.storeForBag(DAEMON_BAG_ID)!.listVisible()), Object.keys(r.repo.handles).sort(), doorMints,
+    ]);
+    const before = await stands();
+    const read = await r.resolver.bindings(fp, trace, "garden", { mint: false });
+    expect(read).toMatchObject({ personalUrl: null, draftUrl: null, workingUrl: null });
+    expect(await stands(), "every plane, ledger and document reads as it did").toBe(before);
+    const opened = await r.resolver.bindings(fp, trace, "garden");
+    expect(opened.personalUrl && opened.draftUrl, "a person's opening still mints").toBeTruthy();
+    if (seated) expect(opened.workingUrl).toBeTruthy();
+    expect(await r.resolver.bindings(fp, trace, "garden", { mint: false }), "one answer on both roads once the layers stand").toEqual(opened);
+    await r.kh.dispose(); await r.repo.shutdown();
+  });
+
   test("S4 — unseated, personal binds on the vessel's own key and says so", async () => {
     const r = await rig({ seated: false });
     const doc = await r.resolver.slotDoc("garden", "personal");
