@@ -15,7 +15,7 @@ import { kahuHand } from "../../lararium-mesh/tests/kahu-reach-fixture.js";
 const kahuReachOfTab = await kahuHand();
 
 const origin = { kind: "tw-local", instanceId: "foreign" } as const;
-import { rig, settle, ioSettle, sendAwait, openMsg, writeMsg, askMsg, ofType } from "./record-port-real-rig.js";
+import { rig, settle, ioSettle, sendAwait, openMsg, writeMsg, askMsg, ofType, renderButton } from "./record-port-real-rig.js";
 
 describe("record port handler", () => {
   test("port refuses a non-atomic family without a member write; CONTROL: atomic layer writes the family", async () => {
@@ -832,14 +832,11 @@ describe("record port handler", () => {
 
   test("port-tw5-change-stales-render: local wiki event refuses old affordance; CONTROL: quiet render invokes", async () => {
     const r = await rig({ faceOf: () => ({ id: "face" }), authority: () => ({ allowed: true }) });
-    await r.send(openMsg("p", { renders: ["blocks"] }));
-    await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    const result = ofType(r.messages, "port:answer").at(-1)!.result as { renderCursor: string; value: { children: { affordances: { id: string }[] }[] } };
-    const affordanceId = result.value.children.flatMap(child => child.affordances)[0]!.id;
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId }));
+    const { renderCursor, affordanceId } = await renderButton(r);
+    await r.send(askMsg("invoke", { renderCursor, affordanceId }));
     expect(r.invoked).toBe(1);
     r.wikiChange();
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId }));
+    await r.send(askMsg("invoke", { renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("stale-cursor");
     expect(r.invoked).toBe(1);
     await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
@@ -928,15 +925,12 @@ describe("record port handler", () => {
   test("non-admin-invoke-refused: claimed admin fails; CONTROL: proven admin fires", async () => {
     let role = "guest";
     const r = await rig({ faceOf: () => ({ id: "face", role }), authority: req => (req.provenFace as { role: string }).role === "admin" ? { allowed: true } : { allowed: false, reason: "not-admin" } });
-    await r.send(openMsg("p", { renders: ["blocks"] }));
-    await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    const result = ofType(r.messages, "port:answer").at(-1)?.result as { renderCursor: string; value: { children: { affordances: { id: string }[] }[] } };
-    const affordanceId = result.value.children.flatMap(child => child.affordances)[0]!.id;
-    await r.send({ ...askMsg("invoke", { askId: "denied", renderCursor: result.renderCursor, affordanceId }), provenFace: { role: "admin" }, requestedBy: "admin" });
+    const { renderCursor, affordanceId } = await renderButton(r);
+    await r.send({ ...askMsg("invoke", { askId: "denied", renderCursor, affordanceId }), provenFace: { role: "admin" }, requestedBy: "admin" });
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("not-admin");
     expect(r.invoked).toBe(0);
     role = "admin";
-    await r.send(askMsg("invoke", { askId: "allowed", renderCursor: result.renderCursor, affordanceId }));
+    await r.send(askMsg("invoke", { askId: "allowed", renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.result).toEqual({ invoked: true });
     expect(r.invoked).toBe(1);
     await r.close();
@@ -957,13 +951,7 @@ describe("record port handler", () => {
   test("invoke-authority-rechecked-at-run: a later denial wins; admin render control invokes once", async () => {
     let allowed = true;
     const r = await rig({ faceOf: () => ({ id: "face" }), authority: () => allowed ? { allowed: true } : { allowed: false, reason: "revoked" } });
-    await r.send(openMsg("p", { renders: ["blocks"] }));
-    await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    const answer = ofType(r.messages, "port:answer").at(-1);
-    expect(answer?.status).toBe("answered");
-    const renderCursor = (answer?.result as { renderCursor: string }).renderCursor;
-    const value = (answer?.result as { value: { affordances: { id: string }[]; children: { affordances: { id: string }[] }[] } }).value;
-    const affordanceId = value.children.flatMap(child => child.affordances)[0]!.id;
+    const { renderCursor, affordanceId } = await renderButton(r);
     allowed = false;
     await r.send(askMsg("invoke", { askId: "denied", renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("revoked");
@@ -1238,16 +1226,13 @@ describe("record port handler", () => {
     await r.composite.put({ tiddler: { title: "Ordinary", text: "{{Transcluded}}" } }, origin);
     await r.composite.put({ tiddler: { title: "Transcluded", text: "before" } }, origin);
     await settle();
-    await r.send(openMsg("p", { renders: ["blocks"] }));
-    await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    const result = ofType(r.messages, "port:answer").at(-1)!.result as { renderCursor: string; value: { children: { affordances: { id: string }[] }[] } };
-    const affordanceId = result.value.children.flatMap(child => child.affordances)[0]!.id;
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId: "forged" }));
+    const { renderCursor, affordanceId } = await renderButton(r);
+    await r.send(askMsg("invoke", { renderCursor, affordanceId: "forged" }));
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("unknown-affordance");
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId }));
+    await r.send(askMsg("invoke", { renderCursor, affordanceId }));
     expect(r.invoked).toBe(1);
     await r.composite.put({ tiddler: { title: "Transcluded", text: "changed" } }, origin); await settle();
-    await r.send(askMsg("invoke", { renderCursor: result.renderCursor, affordanceId }));
+    await r.send(askMsg("invoke", { renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.reason).toBe("stale-cursor");
     expect(r.invoked).toBe(1);
     await r.close();
@@ -1382,15 +1367,11 @@ describe("composed record port lease", () => {
   test("admin-grant-controls-invoke; CONTROL: admin invokes once", async () => {
     const r = await rig({}, makeWikiBehavior());
     await r.send(lease(grant()));
-    await r.send(openMsg("p", { renders: ["blocks"] }));
-    await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
-    const answer = ofType(r.messages, "port:answer").at(-1);
-    const result = answer?.result as { renderCursor: string; value: { children: { affordances: { id: string }[] }[] } };
-    const affordanceId = result.value.children.flatMap(child => child.affordances)[0]!.id;
-    await r.send(askMsg("invoke", { askId: "denied", renderCursor: result.renderCursor, affordanceId }));
+    const { renderCursor, affordanceId } = await renderButton(r);
+    await r.send(askMsg("invoke", { askId: "denied", renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)).toMatchObject({ reason: "not-admin" });
     await r.send(lease(grant({ admin: true })));
-    await r.send(askMsg("invoke", { askId: "allowed", renderCursor: result.renderCursor, affordanceId }));
+    await r.send(askMsg("invoke", { askId: "allowed", renderCursor, affordanceId }));
     expect(ofType(r.messages, "port:answer").at(-1)?.result).toEqual({ invoked: true });
     expect(r.invoked).toBe(1);
     await r.close();

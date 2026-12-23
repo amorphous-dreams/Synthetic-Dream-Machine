@@ -98,3 +98,13 @@ export async function rig(options: Parameters<typeof hasRecordPort>[0] = {}, cap
   return { ...r, wikiChange: () => { for (const listener of wikiListeners) listener(); },
     get wikiListenerCount() { return wikiListeners.size; }, get invoked() { return invoked; } };
 }
+
+export async function renderButton(r: Awaited<ReturnType<typeof rig>>) {
+  await r.send(openMsg("p", { renders: ["blocks"] }));
+  await r.send(askMsg("render", { subject: "Ordinary", form: "blocks" }));
+  const answer = ofType(r.messages, "port:answer").at(-1);
+  expect(answer?.status).toBe("answered");
+  const result = answer?.result as { renderCursor: string; value: { children: { affordances: { id: string }[] }[] } };
+  return { renderCursor: result.renderCursor, affordanceId: result.value.children.flatMap(child => child.affordances)[0]!.id };
+}
+
