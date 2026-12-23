@@ -131,8 +131,8 @@ export function paintCeremonyAsk(doc: Document, ask: PageAsk, doors: AskNoticeDo
   notice.dataset["askId"] = ask.askId;
   const say = doc.createElement("div");
   say.textContent =
-    ask.kind === "unlock" ? `This browser's vessel asks for its unlock (${ask.act}${ask.words ? `, ${ask.words}` : ""}).`
-      : ask.kind === "bind-first" ? "This browser's vessel asks for a first passphrase before it holds a face's secrets."
+    ask.kind === "unlock" ? `This browser asks for a passphrase, and the ceremony says whose (${ask.act}${ask.words ? `, ${ask.words}` : ""}).`
+      : ask.kind === "bind-first" ? ask.words || "This browser's vessel asks for a first passphrase before it holds a face's secrets."
         : ask.kind === "ward" ? `This face asks for its passphrase for one ward act (${ask.act}).`
           : ask.kind === "card" ? "This browser founds its place: the ceremony shows its place card to write on paper and type back. Nothing is written until it reads back."
           : ask.kind === "hand" ? `This browser asks your passphrase for one hand act (${ask.act}).`

@@ -71,7 +71,8 @@ const SURFACE_BODY = `\\whitespace trim
 <$action-setfield $tiddler="${VERB_PREFIX}persona-mint" verb="persona-mint" ${LARES_DISPATCH_FIELD}="1"/>
 + Mint a new persona
 </$button>
-<p class="lares-persona-note">A mint adds a private face at the next index and names it for you; rename it off-surface. Wearing dons that face for the mesh — the switch lands on the next reboot (one face at a time).</p>
+<$list filter="[{${PERSONA_STATE_TITLE}!!refused}minlength[1]]" variable="why"><p class="lares-persona-refused" role="alert" data-lares-refused="persona-mint"><$text text=<<why>>/></p></$list>
+<p class="lares-persona-note">A mint gives a face that holds no root its first one, and names it for you. Wearing dons that face for the mesh — the switch lands on the next reboot (one face at a time).</p>
 </div>
 
 <$list filter="[{${PERSONA_STATE_TITLE}!!custody}match[sealed]]" variable="_">

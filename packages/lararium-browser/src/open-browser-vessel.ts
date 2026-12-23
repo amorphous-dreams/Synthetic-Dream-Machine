@@ -1792,7 +1792,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
   // built with NO public-handle view, so every persona reads private-only — no glamour federates
   // off this push. Fired after a mint/wear + on daemon summon. Fire-and-forget (a lost push self-
   // heals on the next mint/wear or summon), mirroring pushSwitcherState.
-  const pushPersonaState = async (): Promise<void> => {
+  const pushPersonaState = async (refused = ""): Promise<void> => {
     if (!daemon) return;
     const vault    = await makeBrowserIdbPersonaVault(idbName);
     const petnames = await makeBrowserPersonaPetnameStore(idbName);
@@ -1801,7 +1801,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
     const custody  = await readBrowserCustody(idbName);
     void daemon.placeVerb({ origin: "channel",
       verb:        "persona-state",
-      args:        { ...personaPanelStateArgs(view, active), custody: custody.reading, custodyClears: CLEAR_CUSTODY_CLEARS },
+      args:        { ...personaPanelStateArgs(view, active), custody: custody.reading, custodyClears: CLEAR_CUSTODY_CLEARS, refused },
       requestedBy: "persona",
     });
   };
@@ -2740,7 +2740,10 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       // its own founding; a mint over a face that holds its root refuses `root-names-its-face` by name.
       registry.register("persona-mint", async () => {
         const roster = await listBrowserPersonaRoots(idbName);
-        if (roster.length > 0) return { verb: "persona-mint", refused: "root-names-its-face" };
+        if (roster.length > 0) {
+          void pushPersonaState("This face already holds its root, so nothing was minted. Another face founds by its own ceremony: \"Found a face of its own here\", under identity & admit.");
+          return { verb: "persona-mint", refused: "root-names-its-face" };
+        }
         const nextIndex = 0;
         // The new face is born under its own ward, bound over the route the person types for this mint.
         const root = await generateOrLoadBrowserPersonaRoot(idbName, nextIndex, await wardBindRouteFor(`mint face h${String(nextIndex)}`));

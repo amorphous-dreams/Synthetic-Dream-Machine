@@ -79,8 +79,8 @@ export interface VesselBoot {
    *  vessel lights on the kept answer (`browserFleetJoinKept`). */
   readonly finishJoin?: string;
   /** THE FOUNDING ACT (the page's founding door, an act on its own surface, never a URL): this person asks the vessel to found a face of its own over its veil floor. Absent, the
-   *  vessel stays at its floor until a fleet join overlays a face. */
-  readonly foundFace?: true;
+   *  vessel stays at its floor until a fleet join overlays a face. `beside` names the faces that stood when the person asked, and founds one more. */
+  readonly foundFace?: true | { readonly beside: readonly string[] };
 }
 
 /** The vessel's floor state, a public enum: `floor` (locked: public readings alone, `signer-unavailable` on asks), `lighting`, `lit`. */
@@ -275,6 +275,7 @@ export const VESSEL_PROTOCOL_TABLE = {
   laws: [
     "the hello opens one session and the greeting answers it; each names its protocol, and a differing name refuses protocol-skew",
     "an ask's kind may name hand: one hand act at the glass, whose password the keeper proves and spends on one pass for that act",
+    "a boot's foundFace reads true for a first face, or names the faces standing to found one more beside them",
   ] as readonly string[],
 };
 
@@ -298,7 +299,7 @@ export async function protocolAddressOf(table: unknown): Promise<string> {
  * THIS BUILD'S PROTOCOL: `protocolAddressOf(VESSEL_PROTOCOL_TABLE)`, pinned. A change to the table above moves the hash, the
  * witness (`tests/vessel-protocol-version.test.ts`) goes red and prints the address to pin here.
  */
-export const VESSEL_PROTOCOL = "sha256-893575536ef7d825488b860dedd3ff74669f187c8e13f48543c17a6dd828ec08";
+export const VESSEL_PROTOCOL = "sha256-6a388dd1759694399fb3c9e808ed40f072558d8f50c404a2fc3678830f6ca094";
 
 /** The refusal two builds with differing tables give each other. */
 export const PROTOCOL_SKEW = "protocol-skew";

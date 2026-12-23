@@ -45,13 +45,13 @@ function paint(ask: CeremonyAsk, port: MessagePort): void {
   const form = $("ceremony-form") as HTMLFormElement;
   form.dataset["kind"] = ask.kind;
   $("ceremony-label").textContent =
-    ask.kind === "unlock" ? `Unlock this browser's vessel (${ask.act})${ask.words ? ` — ${ask.words}` : ""}`
-      : ask.kind === "bind-first" ? `Bind a passphrase to this browser before it holds a face's secrets. Keep it: ${ask.act === "fleet-join" ? "it locks this browser too, where nothing locks it yet, and nobody can recover it." : "nothing here recovers it."}`
+    ask.kind === "unlock" ? `${ask.face ? "Enter the passphrase of the face named below" : "Enter this browser's own passphrase: the first one chosen here, unless it was changed since"} (${ask.act})${ask.words ? ` — ${ask.words}` : ""}`
+      : ask.kind === "bind-first" ? ask.words || `Bind a passphrase to this browser before it holds a face's secrets. Keep it: ${ask.act === "fleet-join" ? "it locks this browser too, where nothing locks it yet, and nobody can recover it." : "nothing here recovers it."}`
         : ask.kind === "ward" ? ask.words || `Enter this face's passphrase for one ward act (${ask.act}).`
           : ask.kind === "card" ? ask.words
           : ask.kind === "hand" ? ask.words || `Enter your passphrase to run one hand act (${ask.act}). It runs this act alone.`
           : "Enter this browser's passphrase to clear it. Its secrets will then rest in the clear in this browser's storage.";
-  $("ceremony-face").textContent = ask.face ?? "this browser";
+  $("ceremony-face").textContent = ask.face ?? (ask.kind === "bind-first" && ask.words ? "your new face" : "this browser");
   $("ceremony-digest").textContent = ask.digest;
   // A CARD ASK paints its card for the person to copy onto paper; the typed code records answer it. No other ask paints one.
   const card = $("ceremony-card");
