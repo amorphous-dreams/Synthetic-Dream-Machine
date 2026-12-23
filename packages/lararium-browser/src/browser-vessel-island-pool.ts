@@ -17,6 +17,7 @@
 
 import { VesselIslandPoolCore, type VesselRestState } from "@lararium/mesh/vessel-island-pool-core-door";
 import { type Repo } from "@lararium/mesh/automerge";
+import { answerWikiIslandAsks } from "@lararium/mesh/repo-wear";
 import { type IslandMsg_Event, type LarIslandToVesselMsg } from "@lararium/mesh/island-protocol";
 import { type WikiRecipe } from "@lararium/mesh/wiki-recipe";
 import { type PortIslandToVesselMsg } from "@lararium/mesh/record-port";
@@ -77,7 +78,7 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
       ...(opts.floorCid ? { floorCid: opts.floorCid } : {}),
       ...(opts.foundingRecord ? { foundingRecord: opts.foundingRecord } : {}),
       host: {
-        spawnWorker: () => {
+        spawnWorker: (spawn) => {
           if (!workerUrl) {
             throw new Error(
               "[browser-vessel-island-pool] cannot mountWiki — no workerScriptUrl set. " +
@@ -87,6 +88,7 @@ export class BrowserVesselIslandPool extends VesselIslandPoolCore {
           // A wiki island reaches no dyad capability: its ask draws `aside` and one named warning.
           const handle = browserSpawnWorker(workerUrl);
           refuseBrowserDyadAsks(handle);
+          answerWikiIslandAsks(handle, spawn?.session ? null : opts.mainRepo ?? null);
           // The browser vessel's lift stands its main Repo beside the pool, and that Repo is the browser's receipt
           // capability: a wiki island's receipt ask draws the pool's answer (the one answerer) exactly where the pool holds
           // one, since the page carries no record a worker could refuse from. A pool built with no Repo grants none.

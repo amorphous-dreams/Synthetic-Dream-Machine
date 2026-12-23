@@ -19,7 +19,7 @@
 import { addCallTouches, readCallTouches } from "@lararium/mesh/call-touches";
 import { makeDelegationBook } from "./delegation-book.js";
 import { makeIslandWearDoor, type IslandWearDoor } from "./island-wear.js";
-import { seatRepoWear } from "@lararium/mesh/repo-wear";
+import { seatRepoReach, seatRepoWear } from "@lararium/mesh/repo-wear";
 import { type DaemonMsg_WearActorResult } from "@lararium/mesh/island-protocol";
 import { handCodeOf } from "@lararium/mesh/hand-refusal";
 import type { SessionWorn } from "./verb-dispatcher.js";
@@ -194,6 +194,13 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
   const delegations = makeDelegationBook((msg) => _post(msg));
   // THE ISLAND'S ACTOR DOOR: its Repo writes a worn face's change under an actor the vessel derives (`island-wear`).
   let _wear: IslandWearDoor | null = null;
+  // THE REACH THIS DAEMON-FACE WIKI GIVES, by a mark no other life mints: a rotation composes this island afresh, and a face that leaves
+  // turns the mark here. Each grant carries it (`wiki-grant`), and the vessel answers a wiki's island whether it still stands.
+  const turnReach = (ctx: Pick<IslandContext, "repo">): void => {
+    const mark = crypto.randomUUID();
+    if (ctx.repo) seatRepoReach(ctx.repo, mark);
+    _post({ type: "daemon:reach-stands", mark });
+  };
 
   // The daemon island is a nameless cap stack: #has engine-watch + #has daemon-dispatch (the
   // VerbDispatcher + the daemon:* signal family). The dispatch cap below holds the
@@ -239,6 +246,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
       // Every store over the island Repo's documents (`wearOf(repo)`) writes a worn face's change through this door.
       _wear = makeIslandWearDoor((msg) => _post(msg));
       if (ctx.repo) seatRepoWear(ctx.repo, _wear.door);
+      turnReach(ctx);
       // Resolve the verifier: the async factory (bootDaemonKeyhive over the daemon
       // composite, then the working-layer attach) wins; else a ready verifier; else none (delegated-verb path).
       const verifier = opts.verifierFactory ? await opts.verifierFactory(ctx) : opts.verifier;
@@ -287,6 +295,7 @@ export function makeDaemonBehavior(opts: DaemonBehaviorOptions = {}): IslandBeha
 
     onSignal(type: string, raw: unknown, ctx: IslandContext): boolean {
       const { tw5, post } = ctx;
+      if (type === "daemon:face-drop") turnReach(ctx);
       if (type === "daemon:face-lit" || type === "daemon:face-drop" || type === "daemon:face-bags") {
         const msg = raw as DaemonMsg_FaceLit | DaemonMsg_FaceDrop | DaemonMsg_FaceBags;
         const atomKey = msg.type === "daemon:face-lit" ? msg.entry.atom.key : msg.atomKey;

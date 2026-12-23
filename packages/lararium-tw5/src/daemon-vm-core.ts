@@ -23,7 +23,7 @@ import { slotSourceAnswers, type SlotAsk } from "@lararium/mesh/island-protocol"
 
 import { inCallScope, noteCallStep, takeCallTouches } from "@lararium/mesh/call-touches";
 import { isVerbRefusal } from "@lararium/mesh/verb-refusal";
-import { wearOf } from "@lararium/mesh/repo-wear";
+import { answerWearActor, seatRepoReach, wearOf } from "@lararium/mesh/repo-wear";
 import { canonicalJson } from "@lararium/mesh/crypto";
 import type { ShoreLogPlacement } from "@lararium/mesh/shore-log";
 import { DAEMON_BAG_ID, CROSSROADS_DOC_URI, verbArgsFromPayload } from "@lararium/mesh/lar-uris";
@@ -70,6 +70,7 @@ import {
   type WorldlineStubWire,
   type DaemonMsg_EvictRequest,
   type DaemonMsg_ResidencyOp,
+  type DaemonMsg_ReachStands,
   type DaemonMsg_WearActorRequest,
   type DaemonMsg_WikiAlert,
   type IslandMsg_Ea,
@@ -411,6 +412,8 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
   let _frameHandler: ((frame: LarMsg_Frame) => void) | null = null;
   let _controlResultHandler: ((result: LarMsg_ControlResult) => void) | null = null;
   // Verb OUT-path forwarding — set via onVerbEvent() after the vessel's placeVerb exists.
+  /** Take down the reach this island stood: a daemon that goes leaves no grant standing. */
+  let _unseatReach: () => void = () => {};
   /** The one teardown handshake this VM runs: the first `shutdown` (or a hard `dispose`) settles it. */
   let _down: Promise<{ acked: boolean }> | null = null;
   /** Ends a handshake that stands waiting; set while one waits, null otherwise. */
@@ -681,12 +684,13 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     if (raw.type === "daemon:wear-actor-request") {
       // THE ISLAND'S ACTOR, derived here: the main Repo's seated door (`seatRepoWear`, the vessel's wire identity) derives it
       // under the island's own replica, and the actor alone crosses back. A main Repo with no seat refuses by name.
-      const msg = raw as DaemonMsg_WearActorRequest;
-      const door = wearOf(repo).wear!;
-      door.actor(msg.face, msg.documentId, msg.replica).then(
-        (actor) => worker.post({ type: "daemon:wear-actor-result", requestId: msg.requestId, actor }),
-        (err: unknown) => worker.post({ type: "daemon:wear-actor-result", requestId: msg.requestId, refusal: (err as { reason?: unknown })?.reason === undefined ? "worn-face-unwritable" : String((err as { reason: unknown }).reason) }),
-      );
+      void answerWearActor(repo, raw as DaemonMsg_WearActorRequest).then((answer) => worker.post(answer));
+      return;
+    }
+
+    if (raw.type === "daemon:reach-stands") {
+      // THE REACH THE WORN DAEMON-FACE WIKI GIVES NOW, seated on the main Repo: the pool answers each wiki island's grant ask off it.
+      _unseatReach = seatRepoReach(repo, (raw as DaemonMsg_ReachStands).mark);
       return;
     }
 
@@ -790,6 +794,7 @@ export function openDaemonVmCore(host: DaemonVmHost, opts: DaemonVmCoreOptions):
     : daemonAuth;
   let crossingRetired = false;
   const retireCrossing = (): void => {
+    _unseatReach();
     if (crossingRetired) return;
     crossingRetired = true;
     detachPrimary();

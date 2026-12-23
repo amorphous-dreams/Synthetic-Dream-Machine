@@ -11,8 +11,9 @@
  * The seat is keyed by the Repo itself (one per composition or island), never by a call: the face still rides each
  * write's own origin, so no ambient face crosses an async hop.
  */
-import { VerbRefusal } from "./verb-refusal.js";
+import { isVerbRefusal, VerbRefusal } from "./verb-refusal.js";
 import type { FaceActorDoor } from "./automerge-doc-store.js";
+import type { DaemonMsg_WearActorRequest, DaemonMsg_WearActorResult, WikiMsg_GrantAnswer, WikiMsg_GrantAsk } from "./island-protocol.js";
 
 const seats = new WeakMap<object, FaceActorDoor>();
 
@@ -40,4 +41,46 @@ export function wearOf(repo: object | null | undefined): { readonly wear?: FaceA
       },
     },
   };
+}
+
+const reaches = new WeakMap<object, string>();
+
+/**
+ * THE REACH A REPO STANDS UNDER: the mark its worn daemon-face wiki minted for the reach it gives now. The daemon island seats it on
+ * its own Repo and names it to the vessel, which seats it on the vessel's Repo. A grant carries the mark it was read under, so a
+ * rotation or a face that leaves turns the mark, and every grant read before it serves no more. Answers the unseat.
+ */
+export function seatRepoReach(repo: object, mark: string): () => void {
+  reaches.set(repo, mark);
+  return () => { if (reaches.get(repo) === mark) reaches.delete(repo); };
+}
+
+/** The mark of the reach standing on a Repo, or null where no daemon-face wiki stands. */
+export function repoReach(repo: object): string | null { return reaches.get(repo) ?? null; }
+
+/** Answer one island's ask for the actor a face derives, off the vessel Repo's seated door. No Repo refuses by name. */
+export async function answerWearActor(repo: object | null, ask: DaemonMsg_WearActorRequest): Promise<DaemonMsg_WearActorResult> {
+  const base = { type: "daemon:wear-actor-result" as const, requestId: ask.requestId };
+  const door = wearOf(repo).wear;
+  if (!door) return { ...base, refusal: "worn-face-unwritable" };
+  try { return { ...base, actor: await door.actor(ask.face, ask.documentId, ask.replica) }; }
+  catch (err) { return { ...base, refusal: isVerbRefusal(err) ? err.reason : "worn-face-unwritable" }; }
+}
+
+/**
+ * THE VESSEL ANSWERS A WIKI ISLAND'S TWO ASKS, one answerer for every vessel: the actor a granted write lands under, and whether the
+ * reach a grant was read under still stands. Each vessel's pool hangs it on the island's channel as the island spawns. An island
+ * handed no Repo (a session's own) draws a refusal to each, so no ask waits on silence. Answers the detach.
+ */
+export function answerWikiIslandAsks(port: { post(msg: unknown): void; listen(cb: (msg: unknown) => void): () => void }, repo: object | null): () => void {
+  const post = (msg: DaemonMsg_WearActorResult | WikiMsg_GrantAnswer): void => { try { port.post(msg); } catch { /* the island went away */ } };
+  return port.listen((raw) => {
+    const ask = raw as Partial<DaemonMsg_WearActorRequest> | Partial<WikiMsg_GrantAsk> | null;
+    if (typeof ask?.requestId !== "string") return;
+    if (ask.type === "wiki:grant-ask") {
+      const mark = repo === null ? null : repoReach(repo);
+      post({ type: "wiki:grant-answer", requestId: ask.requestId, standing: mark === null ? "unavailable" : mark === ask.under ? "stands" : "stale" });
+    }
+    else if (ask.type === "daemon:wear-actor-request") void answerWearActor(repo, ask as DaemonMsg_WearActorRequest).then(post);
+  });
 }
