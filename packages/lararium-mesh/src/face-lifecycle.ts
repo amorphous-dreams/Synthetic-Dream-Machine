@@ -22,7 +22,7 @@
  *
  * ── THE CLOSE RUNS IN ORDER ────────────────────────────────────────────────────────────────────
  * `close` stops admitting visits and work at once and refuses every admitted visit not yet delivered. It waits out a light still
- * in flight and the admitted work, then drains the face's queued saves while its sealing seat still stands. Then it tells the
+ * in flight and the admitted work, telling each work that holds without end (a watch) to end, then drains the face's queued saves while its sealing seat still stands. Then it tells the
  * worker, tears the host side down and reaches CLOSED: every `close` waiter resolves there, which is the moment a custody holder
  * may lock the key (the pūlama's `face.closed`). The worker's answer is not waited on: an ack takes the face `dark`, and a
  * refusal asks the island supervisor to compose the island again without it, which takes the face `dark` once it stands.
@@ -129,7 +129,7 @@ interface Visit { readonly id: number; readonly refuse: (reason: string) => void
 type Life =
   | { kind: "dark" }
   | { kind: "lighting"; opening: string; waiters: Array<Waiter<LightAnswer>> }
-  | { kind: "lit"; opening: string; atomKey: string | null; custody: string | null; visits: Map<number, Visit>; work: Set<number> }
+  | { kind: "lit"; opening: string; atomKey: string | null; custody: string | null; visits: Map<number, Visit>; work: Map<number, (() => void) | undefined> }
   | { kind: "closing"; opening: string; atomKey: string | null; custody: string | null; phase: ClosingPhase; lightPending: boolean; work: Set<number>;
       closedWaiters: Closed[]; relight: Array<Waiter<LightAnswer>> | null;
       /** The island's open refused this life (`composeRefused`): its dark replays no lit set, as a refused light replays none. */
@@ -220,8 +220,11 @@ export interface FaceLives {
   known(ordinal: number): boolean;
   /** Every ordinal whose actor reads lit, in order: the set the island composes with, and the set a visit reaches. */
   lit(): number[];
-  /** Admit work on a face (a session verb or act); null where the face does not stand lit. */
-  admitWork(ordinal: number): WorkTicket | null;
+  /**
+   * Admit work on a face (a session verb or act); null where the face does not stand lit. Work that holds until something else
+   * ends it (a watch) hands `closing`: a close calls it once, and still waits for the work to settle.
+   */
+  admitWork(ordinal: number, closing?: () => void): WorkTicket | null;
   /** Admit a visit to a face; `refuse` answers it if the face closes first. Null where the face does not stand lit. */
   admitVisit(ordinal: number, refuse: (reason: string) => void): VisitTicket | null;
   /**
@@ -333,7 +336,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
       case "adopt": {
         if (life.kind !== "dark" || actor.held) return [];
         actor.refused = null;
-        actor.life = { kind: "lit", opening: fresh(), atomKey: m.lit.atomKey, custody: m.lit.custody, visits: new Map(), work: new Set() };
+        actor.life = { kind: "lit", opening: fresh(), atomKey: m.lit.atomKey, custody: m.lit.custody, visits: new Map(), work: new Map() };
         return [];
       }
       case "light-settled": {
@@ -348,7 +351,7 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
             return waiters.map((w) => () => w("refused"));
           }
           actor.refused = null;
-          actor.life = { kind: "lit", opening: life.opening, atomKey: m.lit.atomKey, custody: m.lit.custody, visits: new Map(), work: new Set() };
+          actor.life = { kind: "lit", opening: life.opening, atomKey: m.lit.atomKey, custody: m.lit.custody, visits: new Map(), work: new Map() };
           return waiters.map((w) => () => w("lit"));
         }
         if (life.kind === "closing" && life.opening === m.opening && life.lightPending) {
@@ -406,12 +409,13 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
             refused.push(() => visit.refuse(refusal(ordinal)));
           }
           life.visits.clear();
+          for (const closing of life.work.values()) if (closing) refused.push(closing);
         }
         // A light still in flight answers refused: the close took the face first.
         if (life.kind === "lighting") for (const w of life.waiters) refused.push(() => w("refused"));
         actor.life = {
           kind: "closing", opening: life.opening, atomKey: life.kind === "lit" ? life.atomKey : null, custody: life.kind === "lit" ? life.custody : null,
-          phase: "settling", lightPending: life.kind === "lighting", work: life.kind === "lit" ? new Set(life.work) : new Set(),
+          phase: "settling", lightPending: life.kind === "lighting", work: new Set(life.kind === "lit" ? life.work.keys() : []),
           closedWaiters: [m.waiter], relight: null,
         };
         return [...refused, ...advance(ordinal, actor)];
@@ -577,11 +581,11 @@ export function faceLives(effects: FaceLifeEffects, options: { readonly nonce: s
     lit: () => [...lives].filter(([, a]) => a.life.kind === "lit").map(([o]) => o).sort((a, b) => a - b),
     // An admission reads the state the last handler left (each handler mutates whole before its effects run), so it never meets
     // a half-made transition, and it answers in the caller's own turn.
-    admitWork(ordinal) {
+    admitWork(ordinal, closing) {
       const life = lives.get(ordinal)?.life;
       if (life?.kind !== "lit") return null;
       const id = nextId++, opening = life.opening;
-      life.work.add(id);
+      life.work.set(id, closing);
       let done = false;
       return { opening, done: () => { if (done) return; done = true; send(ordinal, { t: "work-done", opening, id }); } };
     },

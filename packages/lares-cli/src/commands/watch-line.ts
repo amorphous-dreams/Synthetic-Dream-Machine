@@ -8,7 +8,7 @@
  * when `until` answers (`band/ended`), when the watch leaves (`band/removed`), or when the caller stops it: an interrupt closes
  * the socket, and the vessel withdraws the held ask, which drops the watch and its record.
  *
- * ONE SESSION: a line opens one session of the face `face=N` names (else the face the vessel resolves) and holds every call on
+ * ONE SESSION: a line opens one session of the face worn as it starts and holds every call on
  * it; the watch records that face as the one that bound it. Nothing here polls a filter on a timer: each call holds in the VM until its watch moves,
  * its `until` answers, the watch leaves, or the caller withdraws.
  *
@@ -16,6 +16,9 @@
  * line says so once on stderr, waits for the house to answer (`waitForHouse`, the house's one wait), and takes the ask up again
  * under the same `id` and the last `as-of` it read, so a word that landed meanwhile answers at once. The house's own word on
  * the ask (a bad filter, no grant) still ends the line, and no deadline decides anything.
+ *
+ * A LINE KEEPS THE FACE IT OPENED AS. A person may change faces while it listens: the line then waits until its own face stands
+ * lit again, and never listens as the face worn since.
  *
  * Meme: lar:///engine.filter.watches
  */
@@ -65,7 +68,7 @@ export const HOUSE_GOING: ReadonlySet<string> = new Set([
 ]);
 /** What a re-opening door may still answer while the house raises; a first opening ends on any of these, as it always did. */
 const HOUSE_RAISING: ReadonlySet<string> = new Set([
-  ...HOUSE_GOING, "no-session-door", "door-failed", "mint-failed", "session-fault", "face-locked", "face-not-open", "face-not-worn",
+  ...HOUSE_GOING, "no-session-door", "door-failed", "mint-failed", "session-fault", "face-locked", "face-not-open", "face-not-worn", "face-dark", "lit-faces-empty", "face-hand-refused",
 ]);
 
 /** True where the ask lost its house: the socket went before the answer, or the session ended on the house's own going. */
@@ -85,17 +88,23 @@ function stillRaising(error: unknown): boolean {
 export interface WatchDoor {
   readonly ask: WatchAsk;
   readonly retake?: () => Promise<void>;
+  /** The face the line opened as (`h<N>`), where the house named it. */
+  readonly face?: string | null;
 }
 
 /**
  * The asker a line rides: ONE session of the worn face (the default reach; `recipe` reaches another wiki). A watch names
  * the face its session door verified as the one that bound it, so a line never rides a one-shot call (the vessel refuses one `watch-faceless`).
  */
-export async function watchAsker(): Promise<Required<WatchDoor> & { readonly close: () => Promise<void> }> {
-  const open = (): Promise<LocalSession> => openLocalSession({ faceRef: "worn", hand: "cli" });
-  let session = await open();
+export async function watchAsker(
+  openAs: (faceRef: string) => Promise<LocalSession> = (faceRef) => openLocalSession({ faceRef, hand: "cli" }),
+  rest: () => Promise<void> = () => restOnDoor(DOOR_LOOK_PACE_MS),
+): Promise<Required<WatchDoor> & { readonly close: () => Promise<void> }> {
+  let session = await openAs("worn");
+  const face = session.face;
   const close = (): Promise<void> => session.close().catch(() => { /* the socket already went */ });
   return {
+    face,
     ask: async (callArgs) => {
       const { kind: _kind, ...rest } = await session.call("call", callArgs);
       return rest as unknown as SubmitResult;
@@ -105,9 +114,9 @@ export async function watchAsker(): Promise<Required<WatchDoor> & { readonly clo
       // `met`: the door just answered and lost us, so the wait rests once before it looks again.
       const next = await waitForHouse<LocalSession>({
         met: true,
-        rest: () => restOnDoor(DOOR_LOOK_PACE_MS),
+        rest,
         probe: async () => {
-          try { return { ready: true, value: await open() }; }
+          try { return { ready: true, value: await openAs(face ?? "worn") }; }
           catch (error) { if (stillRaising(error)) return { ready: false }; throw error; }
         },
       });
@@ -135,7 +144,7 @@ export async function watchLine(args: ParsedArgs, plan: DoorPlan, asker: WatchDo
       const watch = typeof params["id"] === "string" ? `watch ${params["id"]}` : "the watch";
       // No answer read and no `until`: the new ask has nothing to weigh the standing state against, so the line says what it may miss.
       const blind = params["as-of"] === undefined && params["until"] === undefined ? "; no digest read yet, so a word landed meanwhile may go unheard" : "";
-      console.error(`lares watch: the house closed under ${watch}${why === null ? "" : ` (${why})`}; taking the ask up again once the house answers${blind}`);
+      console.error(`lares watch: the house closed under ${watch}${why === null ? "" : ` (${why})`}; taking the ask up again once the house answers${asker.face ? ` as ${asker.face}` : ""}${blind}`);
     }
     said = why;
     await retake();
