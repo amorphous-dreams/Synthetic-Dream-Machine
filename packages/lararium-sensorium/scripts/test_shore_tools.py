@@ -48,6 +48,8 @@ class _ShoreDaemon:
         if verb == "call":
             seated = {"handler": "seat", "address": args["verb"], "params": args["params"]}
             return {"status": "done", "requestId": "r1", "results": {"summary": {"ok": True, "output": seated}}}
+        if verb == "shore-islands":
+            return {"status": "done", "requestId": "r1", "results": {"summary": {"ok": True, "output": {"islands": ["wiki:works", "daemon"]}}}}
         shore =args["args"] if verb == "wiki-act" else args
         if verb == "wiki-act":
             out = (_list([{"uri": "lar:///a.b.c/w", "bagId": "w"}], nxt="c1", count=2) if "after" not in shore
@@ -114,11 +116,12 @@ def test_red_the_shore_acts_run_by_address_through_act(daemon):
     assert daemon.lines[-1] == {"op": "shore-flush"}
 
 
-def test_red_shore_reads_both_islands_every_page_as_one_shore(daemon):
+def test_red_shore_reads_every_island_every_page_as_one_shore(daemon):
     out = _fn("shore")()
-    assert [ln["verb"] for ln in daemon.lines] == ["wiki-act", "wiki-act", "shore"]
-    assert daemon.lines[1]["args"]["args"] == {"op": "list", "after": "c1"}
-    assert [(r["uri"], r["island"]) for r in out["pending"]] == [("lar:///a.b.c/w", "wiki"), ("lar:///a.b.c/w2", "wiki"), ("lar:///a.b.c/gone", "daemon")]
+    assert [ln["verb"] for ln in daemon.lines] == ["shore-islands", "wiki-act", "wiki-act", "shore"]
+    assert daemon.lines[1]["args"]["wiki"] == "works"
+    assert daemon.lines[2]["args"]["args"] == {"op": "list", "after": "c1"}
+    assert [(r["uri"], r["island"]) for r in out["pending"]] == [("lar:///a.b.c/w", "wiki:works"), ("lar:///a.b.c/w2", "wiki:works"), ("lar:///a.b.c/gone", "daemon")]
     assert out["pendingCount"] == 3
     assert sorted(out) == ["pending", "pendingCount"]
 

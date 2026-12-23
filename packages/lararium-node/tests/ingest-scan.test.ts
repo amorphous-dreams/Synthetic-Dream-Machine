@@ -164,7 +164,7 @@ describe("I11 — the worn face's personal layer pours in its own wiki's island 
 
     await ports.catchUp();
     expect(daemon.waves).toEqual([]);
-    expect(wiki.waves.map((w) => [w.toBag, w.wiki, w.inWiki, w.candidates.map((c) => c.uri)])).toEqual([[PERSONAL, "elyncia", true, ["Aside"]]]);
+    expect(wiki.waves.map((w) => [w.toBag, w.wiki, w.candidates.map((c) => c.uri)])).toEqual([[PERSONAL, "elyncia", ["Aside"]]]);
     expect(wiki.waves[0]!.source).toBe(join(pool, "personal", "elyncia"));
     expect(asked).toContain("elyncia");
     expect(tree.baseAt(syncedTreeKey(PERSONAL, "Aside"), aside)?.disk).toBe(carrierHash(readFileSync(aside, "utf8")));

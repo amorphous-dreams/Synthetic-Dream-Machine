@@ -9,6 +9,7 @@
  * Meme: lar:///ha.ka.ba/lares/api/pono/working-procedures
  */
 
+import { shoreIslands } from "./shore-core.js";
 import { taskContentId } from "@lararium/mesh/verb-tiddler";
 import { digestsEqual } from "@lararium/mesh/agile-digest";
 import {
@@ -35,12 +36,12 @@ export {
  * THE BASE DOOR OVER THE VERB SOCKET (`islandBaseDoor`, `@lararium/node` ingest-scan): a gesture in this process lands no base
  * by its own hand where a vessel stands, and sends no hash: each page names carriers and files, and the island that PROJECTS
  * the bag reads every agreement itself. Two roads reach the islands this socket reaches, the one that took the wave first:
- * the daemon island by the `shore` verb, and a wiki's island by `wiki-act` (the wave's own wiki where it ran in one, else the
- * active wiki). An island that holds no mirror of the bag passes the ask to the other road. A verb that failed outright
+ * the daemon island by the `shore` verb, and a wiki's island by `wiki-act` under its name (the wave's own wiki first, then
+ * each other the vessel's roster names). An island that holds no mirror of the bag passes the ask to the next. A verb that failed outright
  * throws, and the door counts its page owed, with why. A seat's line asks its bases here as a person's does.
  */
 export function shoreBaseDoor(
-  opts: Pick<SubmitIngestOpts, "did" | "inWiki" | "wiki">, tree: SyncedTree,
+  opts: Pick<SubmitIngestOpts, "did" | "wiki">, tree: SyncedTree,
   run: (verb: string, args: Record<string, unknown>, did: string) => Promise<SubmitResult> = runVerb,
 ): BaseDoor {
   const read = (result: SubmitResult): Record<string, unknown> => {
@@ -48,8 +49,18 @@ export function shoreBaseDoor(
     return summaryOutput(result) ?? {};
   };
   const daemon = async (args: Record<string, unknown>) => read(await run("shore", args, opts.did));
-  const wiki = async (args: Record<string, unknown>) => read(await run("wiki-act", { verb: "shore", args, ...(opts.wiki !== undefined ? { wiki: opts.wiki } : {}) }, opts.did));
-  return islandBaseDoor(() => (opts.inWiki ? [wiki, daemon] : [daemon, wiki]), tree);
+  const inWiki = (wiki: string) => async (args: Record<string, unknown>) => read(await run("wiki-act", { wiki, verb: "shore", args }, opts.did));
+  let roster: Promise<string[]> | null = null;
+  const others = async (args: Record<string, unknown>): Promise<Record<string, unknown>> => {
+    roster ??= shoreIslands(opts.did, run).then((islands) => islands.filter((i) => i !== "daemon").map((i) => i.slice(5)));
+    for (const wiki of await roster) {
+      if (wiki === opts.wiki) continue;
+      const answer = await inWiki(wiki)(args);
+      if (answer["refusal"] !== "no-disk-shore" && answer["refusal"] !== "bag-unprojected") return answer;
+    }
+    return { ok: false, refusal: "bag-unprojected" };
+  };
+  return islandBaseDoor(() => [...(opts.wiki !== undefined ? [inWiki(opts.wiki)] : []), daemon, others], tree);
 }
 
 /**
@@ -145,7 +156,7 @@ export function scanSource(
  *
  * THE BLOB LAW (cas-stage.ts): a pointer-kind `type` (the `.meta` declaration first, else TW5's registry by extension) or the
  * `_lar_cas` flag stages the body to the corpus CAS and rides a skinny `textCid`; a utf8 body under the wall rides INLINE.
- * `in-wiki=true` wraps the INGEST so it runs IN the active wiki island over its composite (where working lives).
+ * `in-wiki=<slug>` wraps the INGEST so it runs IN that wiki's island over its composite (where working lives).
  */
 /** A wave's socket went and its receipt read no outcome: what the vessel holds for it, by its request id. */
 export class WaveOutcomeUnknown extends OutcomeUnknown {

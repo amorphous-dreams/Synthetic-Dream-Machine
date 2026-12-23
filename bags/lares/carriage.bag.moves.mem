@@ -20,7 +20,7 @@ uri-path  = "carriage.bag.moves"
 
 A MOVE of a tombstone carries a delete down: `title=` and `from=` with `to=` name the bag where the delete takes place; with no `to=` the bags holding the title print as candidates (and the line asks for to=). `shadow=true` hides a title from a bag that holds none, a delete that shadows the lower layers, and rides a title-grain MOVE alone: a layer move, or any other verb, refuses it.
 
-A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=true` runs the act in the active wiki's island.
+A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=<slug>` runs the act in that wiki's island.
 
 <<~/ahu>>
 
@@ -47,7 +47,7 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 <<has entity=`arg` name=`to` params=`takes/bag-uri ~ the destination bag; a title-grain MOVE of a tombstone may leave it out and read the candidate holders`>>
 <<has entity=`arg` name=`shadow` params=`kind/switch ~ hide the title from a bag that holds none; names one tombstoned title, so a layer move refuses it`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ the change's own identity, named once so a re-send reads as the same change; absent, the verb mints one`>>
-<<has entity=`arg` name=`in-wiki` params=`kind/switch ~ run the act in the active wiki's island`>>
+<<has entity=`arg` name=`in-wiki` params=`takes/slug ~ run the act in this wiki's island`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the island walks the act through a capturing access and names the effect it would land, committing nothing`>>
@@ -118,6 +118,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;y_WXmN-iesxPMSsBNGHMcibcQUnFVtLUww9YGbat1VE`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;nbfFXT4WQVl4em8Ff_3R3mFLDm6Ou9-hPfW7me268ds`>>
 
 <<^ code=`&#x0004;` to=`?`>>

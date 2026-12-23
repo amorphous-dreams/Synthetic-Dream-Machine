@@ -329,34 +329,6 @@ export async function cmdWikiRetire(args: ParsedArgs, realmDoors: RealmDoors = L
   return 0;
 }
 
-export async function cmdWikiSync(args: ParsedArgs): Promise<number> {
-  const slug = args.positional[0];
-  if (!slug) {
-    console.error("usage: lares wiki sync <slug>");
-    return 2;
-  }
-  const did    = await vesselDid();
-  const r = await call("sync-wiki", { slug }, did);
-  if (r.status === "error") {
-    console.error(`sync failed: ${r.errorMessage ?? "unknown"}`);
-    return 4;
-  }
-  const result = summaryOutput(r) ?? {};
-  console.log("");
-  console.log(`sync ${slug}:`);
-  console.log(`  scanned:  ${result["scanned"]}`);
-  console.log(`  ingested: ${result["ingested"]}`);
-  console.log(`  skipped:  ${result["skipped"]}`);
-  const errors = (result["errors"] ?? []) as string[];
-  if (errors.length > 0) {
-    console.log(`  errors (${errors.length}):`);
-    for (const e of errors) console.log(`    ${e}`);
-  }
-  if (result["note"]) console.log(`  ${result["note"]}`);
-  console.log("");
-  return 0;
-}
-
 /** `lares wiki switch <slug>` — LIVE-activate a wiki (no reboot; the true swap). On the browser this also
  *  flips the #projection surface to the newly-live wiki. */
 export async function cmdWikiSwitch(args: ParsedArgs): Promise<number> {
@@ -803,7 +775,6 @@ const SUBCOMMANDS: Readonly<Record<string, WikiSubcommand>> = {
   "retire":       (a) => cmdWikiRetire(a),
   "share":        cmdShare("wiki"),
   "switch":       cmdWikiSwitch,
-  "sync":         cmdWikiSync,
   "hold":         cmdWikiHold,
   "release":      cmdWikiRelease,
   "add-bag":      cmdWikiAddBag,

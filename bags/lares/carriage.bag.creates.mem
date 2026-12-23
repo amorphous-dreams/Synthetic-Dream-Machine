@@ -18,7 +18,7 @@ uri-path  = "carriage.bag.creates"
 
 `CREATE` mints a new bag at a fresh coordinate, empty, with its identity a fresh document URL; registration lands as a `holdings` accession in the union catalog. `plane=` picks the bag's plane, `catalog` or `oracle`; any other word refuses. CREATE carries no content to tell one change from the next, so `change-id=` folds into the effect key's nonce.
 
-A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=true` runs the act in the active wiki's island.
+A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent off a terminal, `mu=pentacle` previews and commits nothing, `in-wiki=<slug>` runs the act in that wiki's island.
 
 <<~/ahu>>
 
@@ -41,7 +41,7 @@ A terminal asks `Proceed? [y/N]` before it submits; `yes=true` names the intent 
 <<has entity=`arg` name=`bag` params=`takes/bag-uri needs/required ~ the bag the act targets`>>
 <<has entity=`arg` name=`plane` params=`takes/catalog-or-oracle ~ the plane the bag lives on; catalog or oracle`>>
 <<has entity=`arg` name=`change-id` params=`takes/id ~ the change's own identity, named once so a re-send reads as the same change; absent, the verb mints one`>>
-<<has entity=`arg` name=`in-wiki` params=`kind/switch ~ run the act in the active wiki's island`>>
+<<has entity=`arg` name=`in-wiki` params=`takes/slug ~ run the act in this wiki's island`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
 <<~ kahea uri=`lar:///ha.ka.ba/lares/api/pono/affordance#/takes/mu`>>
 <<has entity=`cell` name=`_0` params=`mu/pentacle ~ a dry run: the island walks the act through a capturing access and names the effect it would land, committing nothing`>>
@@ -109,6 +109,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;oZouI20gN3mvh2CKzdObGjaY3MdcMyY5SwYYra7AtKI`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;X4iYK_EBRj9PH6HyCx2Kw1rSwyY7rWxCihxqN55kcD8`>>
 
 <<^ code=`&#x0004;` to=`?`>>

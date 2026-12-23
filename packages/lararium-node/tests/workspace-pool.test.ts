@@ -203,7 +203,6 @@ describe("WP3 — the workspace's ports: an unattended wave in the wiki's own is
     expect(waves).toHaveLength(1);
     const w = waves[0]!;
     expect(w.toBag).toBe(NOTES_WORKING);
-    expect(w.inWiki).toBe(true);
     expect(w.wiki).toBe("notes");
     expect(w.unattended).toBe(true);
     expect(w.did).toBe("0xwornface");

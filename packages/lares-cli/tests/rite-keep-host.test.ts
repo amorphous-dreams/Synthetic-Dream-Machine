@@ -542,11 +542,11 @@ describe("the keep rite flushes every shore before the cut", () => {
 
   test("KF2 RED: a flush that leaves carriers unwritten, or answers nothing, names that and the keep goes on as it would", async () => {
     const r = rig();
-    const strands = reading({ whole: false, islands: [{ island: "wiki", answered: true, written: [], writtenCount: 0, unwritten: [{ state: "failed", uri: "lar:///a.b.c/stuck", why: "its reconcile threw" }], unwrittenCount: 1, fileWrites: 0, drained: true }, { island: "daemon", answered: false, refusal: "unanswered", why: "timed out" }] });
+    const strands = reading({ whole: false, islands: [{ island: "wiki:works", answered: true, written: [], writtenCount: 0, unwritten: [{ state: "failed", uri: "lar:///a.b.c/stuck", why: "its reconcile threw" }], unwrittenCount: 1, fileWrites: 0, drained: true }, { island: "daemon", answered: false, refusal: "unanswered", why: "timed out" }] });
     const out = await riteKeepHost({ ...r.ports, flush: async () => strands }, { workspace: "backup" });
     expect(out.code).toBe(0);
     const said = r.said.join("\n");
-    expect(said).toMatch(/keep: the shore's flush: wiki wrote 0 owed carrier\(s\); 1 left unwritten: failed lar:\/\/\/a\.b\.c\/stuck \(its reconcile threw\)/);
+    expect(said).toMatch(/keep: the shore's flush: wiki:works wrote 0 owed carrier\(s\); 1 left unwritten: failed lar:\/\/\/a\.b\.c\/stuck \(its reconcile threw\)/);
     expect(said).toMatch(/keep: the shore's flush: daemon did not answer: unanswered: timed out/);
     expect(said).toMatch(/those mirrors stay behind until a flush writes them, and the trees carry what the disk holds/);
     const r2 = rig({ at: join(scratch, "second") });

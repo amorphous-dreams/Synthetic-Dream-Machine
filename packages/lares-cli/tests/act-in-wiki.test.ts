@@ -20,26 +20,26 @@ const root = "lar:///ha.ka.ba";
 const canon = `${root}/bags/witness`;
 const slot = `${root}/wikis/witness/working`;
 const act = (verb: string, options: Record<string, string>) =>
-  cmdAct({ command: "act", positional: [verb], options, flags: { json: true, yes: true, "in-wiki": true } } as ParsedArgs);
+  cmdAct({ command: "act", positional: [verb], options: { ...options, "in-wiki": "garden" }, flags: { json: true, yes: true } } as ParsedArgs);
 
 afterEach(() => { calls.length = 0; vi.restoreAllMocks(); });
 
 describe("the explicit in-wiki ask", () => {
-  test("wraps canon LOAD and bag CLEAR for the active wiki without a wiki argument", async () => {
+  test("wraps canon LOAD and bag CLEAR for the wiki it names", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     await act("LOAD", { "source-uri": "https://example.invalid/book", to: canon });
     await act("CLEAR", { bag: slot });
     expect(calls.map((call) => call.verb)).toEqual(["wiki-act", "wiki-act"]);
-    expect(calls.map((call) => Object.keys(call.args).sort())).toEqual([["args", "verb"], ["args", "verb"]]);
+    expect(calls.map((call) => Object.keys(call.args).sort())).toEqual([["args", "verb", "wiki"], ["args", "verb", "wiki"]]);
     expect(calls.map((call) => call.args["verb"])).toEqual(["LOAD", "CLEAR"]);
   });
 
-  test("keeps an explicit ask on the active wiki when the destination names a slot", async () => {
+  test("keeps an explicit ask on the wiki it names when the destination names a slot", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     await act("LOAD", { "source-uri": "https://example.invalid/book", to: slot });
     expect(calls[0]?.verb).toBe("wiki-act");
-    expect(calls[0]?.args["wiki"]).toBeUndefined();
+    expect(calls[0]?.args["wiki"]).toBe("garden");
   });
 });

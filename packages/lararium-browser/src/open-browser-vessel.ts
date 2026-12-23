@@ -2667,14 +2667,7 @@ async function bootUnderLock(opts: BrowserVesselOptions, held: BootHold): Promis
       if (wardAnswerHandler) { const answer = wardAnswerHandler; registry.register("ward-answer", args => answer(args as Record<string, unknown>), { summary: "ward-answer", surfaces: [] }); }
       // Thin main verb plane (node parity). Every catalog/recipe/residency-mutating
       // daemon verb lives in the worker now (wireWorkerVerbs) — access≠load, write-then-sync.
-      // Main keeps only sync-wiki (commands the pool's active wiki) + residency stats (a read).
-      registry.register("sync-wiki", async (args, ctx) => {
-        const refused = activationRefusal(await wikiActivation.ensureActive(slotActiveWikiId));   // reference wakes a cold grain (home wiki: no-op)
-        if (refused !== null) throw new Error(`sync-wiki: ${refused}`);
-        return vmManager.placeWikiVerb(slotActiveWikiId, {
-          verb: "sync-wiki", args: args as Record<string, unknown>, requestedBy: ctx.invocation.requestedBy,
-        });
-      });
+      // Main keeps only residency stats (a read).
       registry.register("residency", makeResidencyStatsReactor({ residency }));
 
       // ── The wiki-SWITCHER surface (the FACE over the activation cap) ────────────

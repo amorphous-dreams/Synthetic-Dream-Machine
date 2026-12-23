@@ -41,7 +41,7 @@ The pack path derives from the file's mirror-relative address plus its extension
 <<has entity=`arg` name=`source` params=`takes/file needs/required ~ the disk bundle (.json or .multids) whose pack the island collects`>>
 <<has entity=`arg` name=`from` params=`takes/bag-uri needs/required ~ the bag holding the pack's members, whose aside provenance names them`>>
 <<has entity=`arg` name=`out` params=`takes/file ~ where the re-rendered bundle lands; defaults to the source`>>
-<<has entity=`arg` name=`in-wiki` params=`kind/switch ~ run the act in the active wiki's island`>>
+<<has entity=`arg` name=`in-wiki` params=`takes/slug ~ run the act in this wiki's island`>>
 <<has entity=`arg` name=`yes` params=`kind/switch ~ the intent a call off a terminal names in place of the y/N a terminal asks`>>
 ```
 
@@ -106,6 +106,6 @@ Testimony: the door checks; this slot grants nothing.
 
 <<~/ahu>>
 
-<<^ code=`&#x0003;` bcc=`ni:///sha-256;ybC5dzg4UEZctL7rv1uz_0i0pMCVw5R9NmGTC-lwfEo`>>
+<<^ code=`&#x0003;` bcc=`ni:///sha-256;KXE7NI3TD8G_9Qe5ePZh_oMc2bECvs9rU9tSUbria6U`>>
 
 <<^ code=`&#x0004;` to=`?`>>

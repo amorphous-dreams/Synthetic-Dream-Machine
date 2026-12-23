@@ -3,11 +3,11 @@ const fake = vi.hoisted(() => ({ run: vi.fn(), list: vi.fn(), apply: vi.fn(), em
 vi.mock("../src/env.js", () => ({ vesselDid: async () => "did:test" }));
 vi.mock("../src/verb-call.js", () => ({ runVerb: fake.run }));
 vi.mock("../src/render.js", () => ({ wantsJson: () => true, emit: fake.emit }));
-vi.mock("../src/shore-core.js", () => ({ askShore: vi.fn(), askIsland: fake.apply, readShoreList: fake.list }));
+vi.mock("../src/shore-core.js", async (orig) => ({ isShoreIsland: (await orig<typeof import("../src/shore-core.js")>()).isShoreIsland, askShore: vi.fn(), askIsland: fake.apply, readShoreList: fake.list }));
 import { VERB_RESULT_KEY } from "@lararium/mesh/verb-tiddler";
 import { cmdShoreSettlement } from "../src/commands/shore-settlement.js";
 import type { ParsedArgs } from "../src/parse-args.js";
-const entry = { island: "wiki", bagId: "work", uri: "lar:///ha.ka.ba/probe/a", path: "/a", base: { observed: "h" }, settlement: { reason: "deletion-unobserved" } };
+const entry = { island: "wiki:works", bagId: "work", uri: "lar:///ha.ka.ba/probe/a", path: "/a", base: { observed: "h" }, settlement: { reason: "deletion-unobserved" } };
 const args = (yes = true) => ({ positional: ["settle"], options: { settle: "unobserved" }, flags: { yes, json: true } }) as unknown as ParsedArgs;
 const done = (output: Record<string, unknown>) => ({ status: "done", requestId: "r", results: { [VERB_RESULT_KEY]: { ok: true, output } } });
 beforeEach(() => vi.resetAllMocks());

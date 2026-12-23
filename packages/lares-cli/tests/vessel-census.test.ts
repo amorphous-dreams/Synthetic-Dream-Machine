@@ -51,24 +51,24 @@ describe("the vessel census", () => {
     const c = capture();
     const code = await cmdCensus(args(false), lines({
       custody: async () => ({ op: "census", held: [{ documentId: "doc-heron", refusal: "save-unbooked", saves: 2, bagId: "lar:///ha.ka.ba/bags/notes" }], standing: "hearth" }),
-      shore: async () => ({ carriers: [{ state: "failed", uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki" }], unanswered: [] }),
+      shore: async () => ({ carriers: [{ state: "failed", uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki:works" }], unanswered: [] }),
     }));
     expect(code).toBe(3);
     expect(c.out).toEqual([
       "held-save  save-unbooked  doc doc-heron  2 save(s) in memory  bag lar:///ha.ka.ba/bags/notes",
-      "carrier  failed  lar:///ha.ka.ba/notes/pond  bag notes  island wiki",
+      "carrier  failed  lar:///ha.ka.ba/notes/pond  bag notes  island wiki:works",
     ]);
     expect(c.err.join("\n")).toMatch(/2 item\(s\) rest nowhere yet/);
   });
 
   test("V1h — a carrier the queue still owes a write reads owed, never an item: its record rests in the store, so the census reads clean and a stop proceeds", async () => {
-    const pending = lines({ shore: async () => ({ carriers: [{ state: "pending", uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki" }], unanswered: [] }) });
+    const pending = lines({ shore: async () => ({ carriers: [{ state: "pending", uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki:works" }], unanswered: [] }) });
     const reading = await readCensus(pending);
     expect([reading.clean, reading.items]).toEqual([true, []]);
-    expect(reading.owed).toEqual([{ uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki" }]);
+    expect(reading.owed).toEqual([{ uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki:works" }]);
     const c = capture();
     expect(await cmdCensus(args(false), pending)).toBe(0);
-    expect(c.err.join("\n")).toContain("census: owed  carrier lar:///ha.ka.ba/notes/pond  bag notes  island wiki");
+    expect(c.err.join("\n")).toContain("census: owed  carrier lar:///ha.ka.ba/notes/pond  bag notes  island wiki:works");
     // CONTROL: a failed reconcile beside it still blocks.
     const failed = lines({ shore: async () => ({ carriers: [{ state: "failed", uri: "lar:///a/f", bagId: "b", island: "daemon" }, { state: "pending", uri: "lar:///a/p", bagId: "b", island: "daemon" }], unanswered: [] }) });
     const both = await readCensus(failed);
@@ -172,13 +172,13 @@ describe("the vessel census", () => {
   test("V7 — a file the checkout never tracked prints by path, an owed commit, and the census exits 3", async () => {
     const c = capture();
     const PATH = "/lar/workspaces/sdm/wikis/lares/ha.ka.ba/lares/docs/history/first-contact.mem";
-    const owed = lines({ shore: async () => ({ carriers: [], untracked: [{ path: PATH, bagId: "lares", island: "wiki" }], unanswered: [] }) });
+    const owed = lines({ shore: async () => ({ carriers: [], untracked: [{ path: PATH, bagId: "lares", island: "wiki:works" }], unanswered: [] }) });
     expect(await cmdCensus(args(false), owed)).toBe(3);
-    expect(c.out).toEqual([`untracked  ${PATH}  bag lares  island wiki  (an owed commit: commit it, or remove it by hand)`]);
+    expect(c.out).toEqual([`untracked  ${PATH}  bag lares  island wiki:works  (an owed commit: commit it, or remove it by hand)`]);
     expect(c.err.join("\n")).toMatch(/1 item\(s\) rest nowhere yet/);
     c.out.length = 0;
     expect(await cmdCensus(args(true), owed)).toBe(3);
-    expect(JSON.parse(c.out.join("")).data.census.items).toEqual([{ kind: "untracked", path: PATH, bagId: "lares", island: "wiki" }]);
+    expect(JSON.parse(c.out.join("")).data.census.items).toEqual([{ kind: "untracked", path: PATH, bagId: "lares", island: "wiki:works" }]);
   });
 
   test("V2 — a clean vessel answers clean and exits 0; the JSON names empty lists", async () => {
@@ -208,7 +208,7 @@ describe("the vessel census", () => {
 
   test("V6 census-names-none-worn: faces lit and none worn, the census says so and names the wear; CONTROL: a worn face names none", async () => {
     const c = capture();
-    const unsettled: ShoreCensus = { carriers: [{ state: "failed", uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki" }], unanswered: [] };
+    const unsettled: ShoreCensus = { carriers: [{ state: "failed", uri: "lar:///ha.ka.ba/notes/pond", bagId: "notes", island: "wiki:works" }], unanswered: [] };
     const noneWorn = lines({ custody: async () => ({ op: "census", held: [], standing: "hearth", locked: false, facesLit: [0, 1, 2] }), shore: async () => unsettled });
     expect((await readCensus(noneWorn)).worn).toBeNull();
     expect(await cmdCensus(args(false), noneWorn)).toBe(3);
@@ -265,6 +265,7 @@ describe("the shore census", () => {
   test("V4 — both islands' pages read to the end; an island with no projection holds none", async () => {
     const seen: Array<{ name: string; after: unknown }> = [];
     const run = async (name: string, a: Record<string, unknown>): Promise<SubmitResult> => {
+      if (name === "shore-islands") return answer({ islands: ["wiki:works", "daemon"] });
       const shoreArgs = name === "wiki-act" ? (a["args"] as Record<string, unknown>) : a;
       seen.push({ name, after: shoreArgs["after"] });
       if (name === "wiki-act") {
@@ -280,22 +281,22 @@ describe("the shore census", () => {
     const census = await askShoreCensus("did:test", run);
     expect(census).toEqual({
       carriers: [
-        { state: "failed", uri: "lar:///a/one", bagId: "b", island: "wiki" },
-        { state: "pending", uri: "lar:///a/two", bagId: null, island: "wiki" },
+        { state: "failed", uri: "lar:///a/one", bagId: "b", island: "wiki:works" },
+        { state: "pending", uri: "lar:///a/two", bagId: null, island: "wiki:works" },
       ],
-      untracked: [{ path: "/lar/workspaces/sdm/wikis/lares/ha.ka.ba/lares/docs/history/first-contact.mem", bagId: "lares", island: "wiki" }],
+      untracked: [{ path: "/lar/workspaces/sdm/wikis/lares/ha.ka.ba/lares/docs/history/first-contact.mem", bagId: "lares", island: "wiki:works" }],
       unanswered: [{ part: "the checkout under /lar/workspaces/sdm/bags/lares", why: "git cannot run in this runtime" }],
     });
     expect(seen).toEqual([{ name: "wiki-act", after: undefined }, { name: "wiki-act", after: "c1" }, { name: "shore", after: undefined }]);
   });
 
   test("V4 CONTROL — an island that refuses, or answers no carrier array, lands unanswered", async () => {
-    const run = async (name: string): Promise<SubmitResult> => name === "wiki-act"
+    const run = async (name: string): Promise<SubmitResult> => name === "shore-islands" ? answer({ islands: ["wiki:works", "daemon"] }) : name === "wiki-act"
       ? answer({ ok: true, op: "list" })
       : answer({ ok: false, refusal: "shore-op-unknown", why: "no census here" });
     const census = await askShoreCensus("did:test", run);
     expect(census.carriers).toEqual([]);
-    expect(census.unanswered.map((u) => u.part)).toEqual(["the active wiki's island's disk projector", "the daemon island's disk projector"]);
+    expect(census.unanswered.map((u) => u.part)).toEqual(["the works wiki's island's disk projector", "the daemon island's disk projector"]);
   });
   test("R9 — a face served by custody and dark here prints its cause and clearing line, and leaves a clean census clean", async () => {
     const c = capture();

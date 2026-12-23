@@ -137,21 +137,32 @@ export async function askSettle(
 type RunVerb = (name: string, args: Record<string, unknown>, did: string) => Promise<SubmitResult>;
 
 /**
- * THE TWO ISLANDS THAT MOUNT A DISK SHORE. The active wiki's island answers the shore verb for the mirrors its
- * recipe designates, reached through `wiki-act`; the daemon island answers it for the mirrors it mounts (the
+ * THE ISLANDS THAT MOUNT A DISK SHORE, as the vessel names them (`shore-islands`). Each standing wiki's island answers the
+ * shore verb for the mirrors its recipe designates, reached through `wiki-act` by its name; the daemon island answers it for the mirrors it mounts (the
  * daemon wiki's working layer and crossroads), reached by the verb itself (`shore`, registered where the
  * node entry injects its door). Each answers for the pending removals its own projector holds.
  */
-export const SHORE_ISLANDS = ["wiki", "daemon"] as const;
-export type ShoreIsland = (typeof SHORE_ISLANDS)[number];
+export type ShoreIsland = "daemon" | `wiki:${string}`;
+export const isShoreIsland = (v: unknown): v is ShoreIsland => v === "daemon" || (typeof v === "string" && v.startsWith("wiki:") && v.length > 5);
+const placeOf = (island: ShoreIsland): string => (island === "daemon" ? "daemon" : `${island.slice(5)} wiki's`);
+
+/** Every island that mounts a disk shore, read off the vessel. A roster that names anything unreadable throws: no count rests on part of one. */
+export async function shoreIslands(did: string, run: RunVerb = runVerb): Promise<readonly ShoreIsland[]> {
+  const result = await run("shore-islands", {}, did);
+  const named = result.status === "error" ? null : summaryOutput(result)?.["islands"];
+  if (!Array.isArray(named) || !named.includes("daemon") || !named.every(isShoreIsland)) {
+    throw new Error(`shore-roster-unread: the vessel named no whole roster of its disk shores${result.status === "error" ? `: ${result.errorMessage ?? "it refused"}` : ""}`);
+  }
+  return named;
+}
 
 /** Send one shore act to ONE island and read its answer. Throws what `runVerb` throws. */
 export async function askIsland(
   island: ShoreIsland, shoreArgs: Readonly<Record<string, unknown>>, did: string, run: RunVerb = runVerb,
 ): Promise<ShoreAnswer> {
-  return readShoreAnswer(island === "wiki"
-    ? await run("wiki-act", { verb: SHORE_VERB, args: { ...shoreArgs } }, did)
-    : await run(SHORE_VERB, { ...shoreArgs }, did));
+  return readShoreAnswer(island === "daemon"
+    ? await run(SHORE_VERB, { ...shoreArgs }, did)
+    : await run("wiki-act", { wiki: island.slice(5), verb: SHORE_VERB, args: { ...shoreArgs } }, did));
 }
 
 /** An island that mounts no projection holds nothing at its shore: its refusal reads as an empty shore. */
@@ -159,7 +170,7 @@ const holdsNoShore = (a: ShoreAnswer): boolean => !a.ok && a.refusal === "no-dis
 
 /** An island's refusal, its name kept and the island named in its reason. */
 const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
-  ({ ...a, why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island: ${a.why ?? "refused"}` });
+  ({ ...a, why: `the ${placeOf(island)} island: ${a.why ?? "refused"}` });
 
 /**
  * Send one shore act to every island that mounts a disk shore, and answer as one shore. Throws what
@@ -178,9 +189,9 @@ const refusedAt = (island: ShoreIsland, a: ShoreAnswer): ShoreAnswer =>
  *            on a pause. The settle ends where every page stands answered or an island refuses or goes silent
  *   answers  (`restore`, `remove`) go to the island whose list holds the pending removals the answer names
  *            (by carrier, by bag, or all).
- *            Where both islands hold it, or a set splits across them, the answer refuses by name
+ *            Where several islands hold it, or a set splits across them, the answer refuses by name
  *            (`shore-answer-incomplete`) and names how to split it: two bags never fold into one answer.
- *            Where neither holds it, the active wiki's island answers and names what stands there.
+ *            Where none holds it, the daemon island answers and names what stands there.
  *
  * Any other refusal keeps its name and says which island gave it. The CLI reaches a node vessel over its
  * sock alone, and the node entry injects the daemon island's shore door at every boot
@@ -191,7 +202,7 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
   const ask = (island: ShoreIsland) => (a: Readonly<Record<string, unknown>>) => askIsland(island, a, did, run);
   const op = typeof shoreArgs["op"] === "string" ? shoreArgs["op"] : "list";
   // A FACE NAMES A LIT SIBLING'S SHORE: every lit face's projector stands in the daemon island, so the act reaches it alone.
-  const reach: readonly ShoreIsland[] = shoreArgs["face"] !== undefined ? ["daemon"] : SHORE_ISLANDS;
+  const reach: readonly ShoreIsland[] = shoreArgs["face"] !== undefined ? ["daemon"] : await shoreIslands(did, run);
 
   if (op === "list") {
     const pending: Array<Record<string, unknown>> = [];
@@ -243,7 +254,7 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
           if (!(err instanceof OutcomeUnknown)) throw err;
           return {
             ok: false, output: {}, refusal: "settle-unanswered", requestId: err.requestId,
-            why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle stands unsettled: its socket went before it answered (request ${err.requestId}); read it back with \`lares vessel request ${err.requestId}\` and settle again`,
+            why: `the ${placeOf(island)} island's settle stands unsettled: its socket went before it answered (request ${err.requestId}); read it back with \`lares vessel request ${err.requestId}\` and settle again`,
           };
         }
         if (!answer.ok) { if (holdsNoShore(answer)) continue; return refusedAt(island, answer); }
@@ -257,13 +268,13 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
         const asked = (page as Array<{ uri?: unknown }>).map((c) => String(c?.uri)).sort();
         const named = kinds.flatMap((kind) => (Array.isArray(o[kind]) ? (o[kind] as unknown[]).map(String) : [])).sort();
         if (asked.length !== named.length || asked.some((uri, i) => uri !== named[i])) {
-          return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer reads ${named.length} entry(s) for the ${asked.length} carrier(s) it was asked` };
+          return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${placeOf(island)} island's settle answer reads ${named.length} entry(s) for the ${asked.length} carrier(s) it was asked` };
         }
         for (const kind of kinds) {
           const entries = o[kind];
           const count = o[`${kind}Count`];
           if (!Array.isArray(entries) || (typeof count === "number" && count !== entries.length)) {
-            return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${island === "wiki" ? "active wiki's" : "daemon"} island's settle answer carries no whole ${kind} records` };
+            return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: `the ${placeOf(island)} island's settle answer carries no whole ${kind} records` };
           }
           for (const uri of entries as string[]) {
             let held = reading.get(uri);
@@ -287,7 +298,7 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
   }
 
   // AN ANSWER GOES TO THE ISLAND THAT HOLDS ITS STATE, read from what each island lists right now: a set of carriers may
-  // stand pending at either. Where the state stands at both islands, or a set splits across them, the answer refuses by
+  // stand pending at any. Where the state stands at several islands, or a set splits across them, the answer refuses by
   // name and changes nothing.
   const uris = Array.isArray(shoreArgs["uris"]) ? (shoreArgs["uris"] as unknown[]).filter((u): u is string => typeof u === "string") : [];
   const bag = typeof shoreArgs["bag"] === "string" ? shoreArgs["bag"] : null;
@@ -299,9 +310,9 @@ export async function askShore(shoreArgs: Readonly<Record<string, unknown>>, did
     if (listed.pending.length > 0) holders.push(island);
   }
   if (holders.length > 1) {
-    return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: "what the answer names stands pending at both islands; name one bag with `bag`, or answer each island's carriers apart" };
+    return { ok: false, output: {}, refusal: "shore-answer-incomplete", why: "what the answer names stands pending at more than one island; name one bag with `bag`, or answer each island's carriers apart" };
   }
-  // No island lists the state: the active wiki's island answers, and names what stands there.
+  // No island lists the state: the daemon's answers, and names what stands there.
   const island = holders[0] ?? reach[0]!;
   const answer = await ask(island)(shoreArgs);
   return answer.ok ? answer : refusedAt(island, answer);
@@ -326,17 +337,15 @@ export async function askShoreCensus(did: string, run: RunVerb = runVerb): Promi
   const carriers: Array<ShoreCensus["carriers"][number]> = [];
   const untracked: Array<NonNullable<ShoreCensus["untracked"]>[number]> = [];
   const unanswered: Array<ShoreCensus["unanswered"][number]> = [];
-  for (const island of SHORE_ISLANDS) {
-    const part = `${island === "wiki" ? "the active wiki's" : "the daemon"} island's disk projector`;
+  for (const island of await shoreIslands(did, run)) {
+    const part = `the ${placeOf(island)} island's disk projector`;
     const entries: Array<ShoreCensus["carriers"][number]> = [];
     let failed: string | null = null;
     for (let after: string | null = null, pages = 0; ; pages++) {
       const shoreArgs: Record<string, unknown> = after === null ? { op: "census" } : { op: "census", after };
       let answer: ShoreAnswer;
       try {
-        answer = readShoreAnswer(island === "wiki"
-          ? await run("wiki-act", { verb: SHORE_VERB, args: shoreArgs }, did)
-          : await run(SHORE_VERB, shoreArgs, did));
+        answer = await askIsland(island, shoreArgs, did, run);
       } catch (e) { failed = e instanceof Error ? e.message : String(e); break; }
       if (!answer.ok) { if (!holdsNoShore(answer)) failed = `${answer.refusal ?? "refused"}: ${answer.why ?? "named no reason"}`; break; }
       const o = answer.output;

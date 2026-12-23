@@ -251,7 +251,6 @@ describe.skipIf(skipReason)(`a wiki's own island serves under the daemon's grant
     expect(await place("system-alert", { message: "m", cause: "test", kind: "probe" })).toMatchObject({ seeded: true });
     // A layer joins by the vessel's own message, so no verb reaches it.
     expect((await refusalOf(place("layers-join", {}))).message).toBe('no handler for "layers-join"');
-    expect((await refusalOf(place("sync-wiki", {}))).message).toBe('no handler for "sync-wiki"');
   }, TIMEOUT);
 
   test("G13 RED: a watch whose wiki mounts again on another seat answers where it stood, and goes on from there over the new island", async () => {

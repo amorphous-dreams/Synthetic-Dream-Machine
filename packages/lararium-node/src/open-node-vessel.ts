@@ -5307,20 +5307,16 @@ async function prepareNodeBootOn(
   // Thin main verb plane. Every daemon verb that touches the catalog / recipe /
   // residency lives in the worker (wireWorkerVerbs) — the daemon holds ACCESS to
   // all bags there and writes-then-syncs, never reaching into a mounted wiki. Main
-  // keeps only what is genuinely main-resident: sync-wiki (commands the pool's active
-  // wiki island) and residency stats (a read of the main-resident manager).
+  // keeps only what rests on main itself: acts placed in a wiki's island, and residency
+  // stats (a read of the main-resident manager).
+  /** Every standing wiki whose recipe grants a disk mirror. */
+  const mirroredWikis = (): string[] => (vmManager?.inspect() ?? []).map(({ wikiId }) => wikiId).filter((wikiId) => (vmManager.mirrorBagsOf(wikiId) ?? []).length > 0);
   const wireVerbs: VesselOrchestration<VesselIslandPool>["wireVerbs"] = (registry, assembly) => {
     seedVesselDefaults(registry);
     if (promoteHandlers) for (const [name, handler] of Object.entries(promoteHandlers)) registry.register(name, args => handler(args), { summary: name, surfaces: [] });
-    registry.register("sync-wiki", async (args, ctx) => {
-      // Resolver-as-activator: a reference wakes a cold grain before the verb lands
-      // (the pinned home wiki is already live → a cheap no-op).
-      const refused = activationRefusal(await wikiActivation.ensureActive(slotActiveWikiId));
-      if (refused !== null) throw new Error(`sync-wiki: ${refused}`);
-      return vmManager.placeWikiVerb(slotActiveWikiId, {
-        verb: "sync-wiki", args: args as Record<string, unknown>, requestedBy: ctx.invocation.requestedBy,
-      });
-    });
+    // THE SHORE'S ROSTER: every island that mounts a disk shore, so a count over the shore asks them all. The daemon island
+    // leads; each standing wiki whose recipe grants a mirror follows, under the name its flush part wears.
+    registry.register("shore-islands", async () => ({ islands: ["daemon", ...mirroredWikis().map((wikiId) => `wiki:${wikiId}`)] }));
     // wiki-act places slot-targeted residency verbs in the slot's wiki.
     // Promotion from a working slot stays in that slot's wiki island.
     registry.register("wiki-act", async (args, ctx) => {
@@ -5340,7 +5336,9 @@ async function prepareNodeBootOn(
       const sourceWiki = verb === "MOVE" && typeof source === "string" && slot(source)
         ? wikiSlugOfBag(source) : null;
       const target = typeof args["wiki"] === "string" && args["wiki"]
-        ? args["wiki"] : sourceWiki ?? destinationWiki ?? slotActiveWikiId;
+        ? args["wiki"] : sourceWiki ?? destinationWiki;
+      // NO WIKI STANDS FOR THE WHOLE VESSEL: each terminal and tab reads its own, so an act that names none refuses here.
+      if (target === null) throw new VerbRefusal(ROUTING_ARG_MALFORMED, `${ROUTING_ARG_MALFORMED}: wiki-act names the wiki it acts in (\`wiki\`), or a bag that belongs to one`);
       // THE TW5 DOCS LIBRARY TAKES NO WRITE: neither as the wiki an act lands in, nor as its destination or source bag.
       for (const name of [target, destination, source]) refuseTw5DocsWrite(typeof name === "string" ? name : null, "wiki-act");
       const activation = await wikiActivation.ensureActive(target);
@@ -6032,8 +6030,7 @@ async function prepareNodeBootOn(
       const daemonShore = (args: Record<string, unknown>) => islandAsk(daemonHolder)((ports) => askIslandVerb({ ...ports, verb: "shore", args, requestedBy, requestId: newRequestId() })).answer;
       asks.push({ island: "daemon", heads: () => daemonShore({ op: "heads" }), ask: (holds) => daemonShore({ op: "flush", holds }) });
     }
-    for (const { wikiId } of vmManager?.inspect() ?? []) {
-      if ((vmManager.mirrorBagsOf(wikiId) ?? []).length === 0) continue;
+    for (const wikiId of mirroredWikis()) {
       const wikiShore = (args: Record<string, unknown>) => vmManager.placeWikiVerb(wikiId, { verb: "shore", args, requestedBy });
       asks.push({ island: `wiki:${wikiId}`, heads: () => wikiShore({ op: "heads" }), ask: (holds) => wikiShore({ op: "flush", holds }) });
     }
