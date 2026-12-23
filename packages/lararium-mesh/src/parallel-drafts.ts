@@ -36,6 +36,8 @@
  * A REMOVAL surfaces beside these (`AutomergeDocStore`): a hand that removed a field a concurrent writer
  * set leaves no conflict op, so the store raises the hand's record without the field as one draft whose
  * `lar-conflict-removed` names the removed fields; none of them reads live.
+ * WORDS A DELETE NEVER SAW surface beside these too (`AutomergeDocStore`, `_surfaceUnseen`): the whole record, `<who>` followed by a digest of
+ * its words, so every device that held them names one draft.
  * `<who>` reads the actor's own `modifier` value when it wrote one, else the actor id; colliding names
  * gain actor and operation identity so titles remain unique even for one actor.
  */
@@ -52,6 +54,8 @@ export interface ParallelDraftsChange {
   readonly title:  string;
   readonly bag:    string | undefined;
   readonly drafts: readonly LarTiddlerRecord[];
+  /** The drafts' titles name their words, so a draft that already stands under one, closed ones included, holds them: a reader leaves it as it is. */
+  readonly namesWords?: true;
 }
 
 /**

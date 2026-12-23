@@ -121,6 +121,26 @@ describe.skipIf(wikiSkip)(`two hands on one page${skipNote}`, () => {
     expect(badge()).toMatch(/^⋔.+ at home⋔.+ at studio$/);
   });
 
+  test("where this one's saved edit meets a delete that never saw it keep the page gone and the words in one draft, on however many devices", async () => {
+    const seed = await shore({ working: [{ title: X, text: "old" }] });
+    seed.hold();
+    const phone = { working: seed.export("working") };
+    seed.type(X, "mine"); await seed.rest(); await seed.release();
+    const docs = { working: seed.export("working"), draft: seed.export("draft") };
+    const [a, b, late] = [await shore({}, { docs, hearth: "home" }), await shore({}, { docs, hearth: "studio" }), await shore({}, { docs, hearth: "attic" })];
+    const gone = await shore({}, { docs: phone });
+    await theirDelete(gone.working);
+    for (const s of [a, b]) { s.workingHandle.merge(gone.workingHandle); await turns(12); await s.rest(); }
+    expect([a.says(X), await a.composite.getLive(X), a.kept(X), a.alerts()]).toEqual([null, null, ["mine"], []]);
+    b.draftHandle.merge(a.draftHandle); await turns(12); await b.rest();
+    expect(b.kept(X)).toEqual(["mine"]);
+    // The person closes the draft; a device that hears the delete last never stands it again.
+    b.wiki.deleteTiddler(b.wiki.filterTiddlers(`[draft.of[${X}]]`)[0]!); await b.rest();
+    late.draftHandle.merge(b.draftHandle); await turns(12); await late.rest();
+    late.workingHandle.merge(gone.workingHandle); await turns(12); await late.rest();
+    expect([late.says(X), late.kept(X)]).toEqual([null, []]);
+  });
+
   test("where the store refuses this one, then another's lands, keep both: at its next answer, or in the layer that still answers", async () => {
     for (const answers of [true, false]) {
       const s = await shore({ working: [{ title: X, text: "old" }] });

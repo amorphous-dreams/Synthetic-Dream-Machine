@@ -1233,6 +1233,8 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
       // A draft with no bag to land in already stands refused on the alert rail; the next draft still gets its turn.
       try { bag = this._draftDestination(draft); } catch (err) { if (err instanceof UnroutedSaveRefusal) { unheld.push(draft); continue; } throw err; }
       if (bag === null || bag === change.bag) { unheld.push(draft); continue; }
+      // Another device stood these words already, and a person may have written on in that draft, or closed it.
+      if (change.namesWords && (this._storeFor(bag) as { everHeld?: (title: string) => boolean } | null)?.everHeld?.(draft.tiddler.title)) continue;
       const of = String(draft.tiddler["draft.of"] ?? "");
       const draftFace = this._receiptFace(of);
       const draftAct = this.handActs.get(of) ?? PARALLEL_DRAFT_ACT;

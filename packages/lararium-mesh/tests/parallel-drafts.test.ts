@@ -161,3 +161,84 @@ describe("★ a concurrent edit surfaces as attributed parallel drafts ★", () 
     off();
   });
 });
+
+describe("a plain delete that arrives over words its writer never saw", () => {
+  type Act = (store: AutomergeDocStore, handle: DocHandle<LarDoc>) => Promise<unknown>;
+  const del: Act = (store) => store.remove(TITLE, origin);
+  const save = (text: string, modifier = "Alice", modified = "20261005000000001"): Act => (store) => store.put(rec(text, modifier, modified), origin);
+  /** A holds the page, then `mine`; B, a clone of the page as it stood (`after` it, where it heard mine), then acts. A hears B. */
+  async function meet(mine: readonly Act[], theirs: readonly Act[], heard = false) {
+    const { a, b, ha, hb } = twoPeers();
+    await a.put(rec("base", "Root"), origin);
+    hb.merge(ha);
+    const raised: LarTiddlerRecord[] = [];
+    a.onParallelDrafts((change) => { raised.push(...change.drafts); });
+    for (const act of mine) await act(a, ha);
+    if (heard) hb.merge(ha);
+    for (const act of theirs) await act(b, hb);
+    ha.merge(hb);
+    return { a, b, ha, hb, raised, live: (await a.get(TITLE))?.tiddler.text ?? null };
+  }
+
+  test("leaves the page gone, and the words come back as one whole draft beside it", async () => {
+    const { live, raised } = await meet([save("one"), save("from Alice")], [del]);
+    expect(live).toBeNull();
+    expect(draftsOffLive(raised)).toHaveLength(1);
+    expect(raised[0]!.tiddler).toMatchObject({ text: "from Alice", modifier: "Alice", "draft.of": TITLE, "draft.title": TITLE, "lar-conflict-fields": "*" });
+  });
+
+  test("raises them too where the deleter wrote the page anew, or two hands deleted it", async () => {
+    const anew = await meet([save("from Alice")], [del, save("a new page", "Bob")]);
+    expect([anew.live, anew.raised.map((d) => d.tiddler.text)]).toEqual(["a new page", ["from Alice"]]);
+    const twice = await meet([save("from Alice")], [async (store, handle) => {
+      const third = new Repo({ network: [] }).clone(handle);
+      await del(new AutomergeDocStore(third, "bag-a"), third); await del(store, handle);
+      handle.merge(third);
+    }]);
+    expect(twice.raised).toHaveLength(1);
+  });
+
+  test.each([
+    ["the deleter had heard them", [save("from Alice")], [del], true],
+    ["nobody had edited since", [], [del], false],
+    ["only the stamps moved", [save("base", "Alice")], [del], false],
+    ["the deleter went on from them first", [save("from Alice")], [save("from Alice, and on", "Bob"), del], true],
+    ["the page stood set aside here", [save("from Alice"), (store: AutomergeDocStore) => store.tombstone(TITLE, origin)], [del], false],
+    ["this store's own hand deletes", [save("from Alice"), del], [], false],
+  ] as const)("raises nothing where %s", async (_name, mine, theirs, heard) => {
+    const { raised } = await meet(mine as readonly Act[], theirs as readonly Act[], heard);
+    expect(raised).toEqual([]);
+  });
+
+  test("raises nothing where one of two deleters had heard them, whichever reads first", async () => {
+    for (let round = 0; round < 12; round++) {
+      const raised: LarTiddlerRecord[] = [];
+      const { a, b, ha, hb } = twoPeers();
+      await a.put(rec("base", "Root"), origin); hb.merge(ha);
+      await a.put(rec("from Alice", "Alice"), origin);
+      const heard = new Repo({ network: [] }).clone(ha);
+      await del(new AutomergeDocStore(heard, "bag-a"), heard); await del(b, hb);
+      heard.merge(hb);
+      a.onParallelDrafts((change) => { raised.push(...change.drafts); });
+      ha.merge(heard);
+      expect(raised, `round ${round}`).toEqual([]);
+    }
+  });
+
+  test("ten devices that hold the same words write one title with the same record", async () => {
+    const { ha } = await (async () => { const r = twoPeers(); await r.a.put(rec("base", "Root"), origin); return r; })();
+    const repo = new Repo({ network: [] });
+    const phone = repo.clone(ha);
+    await save("from Alice")(new AutomergeDocStore(ha, "bag-a"), ha);
+    const crowd = Array.from({ length: 10 }, () => repo.clone(ha));
+    await del(new AutomergeDocStore(phone, "bag-a"), phone);
+    const raised = crowd.flatMap((handle) => { const got: LarTiddlerRecord[] = []; new AutomergeDocStore(handle, "bag-a").onParallelDrafts((c) => { got.push(...c.drafts); }); handle.merge(phone); return got; });
+    expect(raised).toHaveLength(10);
+    expect(new Set(raised.map((d) => JSON.stringify(d.tiddler))).size).toBe(1);
+  });
+
+  test("different words take different titles", async () => {
+    const [one, two] = [await meet([save("one")], [del]), await meet([save("two")], [del])];
+    expect(one.raised[0]!.tiddler.title).not.toBe(two.raised[0]!.tiddler.title);
+  });
+});
