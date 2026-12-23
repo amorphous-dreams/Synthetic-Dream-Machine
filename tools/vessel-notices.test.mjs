@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import { deepStrictEqual, equal, match } from 'node:assert/strict';
 import { breathingStreams, vesselNotices } from './vessel-notices.mjs';
 import { doorKeeper } from './forge-launch.mjs';
-import { enqueue, listOutbox, pour } from '../packages/lares-cli/src/outbox.ts';
+import { enqueue, listOutbox, pour } from '../packages/lares-cli/dist/src/outbox.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
