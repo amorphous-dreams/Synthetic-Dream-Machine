@@ -2,38 +2,22 @@
  * opfs-hold — a realm lets go of the origin's files only once every handle it opened closed, and its spawned workers said the
  * same (browser-vessel-lift#/the-reset; clockless pattern E: the owner speaks).
  *
- *   OH1  a release waits on a span still in flight (its sync handle not yet open), settles once that span closes; a handle
- *        that opens across the word closes unread (`opfs-released`), and any open after the word refuses the same way.
+ *   OH1  a release waits on a span still in flight and settles once that span closes; any open after the word refuses (`opfs-released`).
  *   OH2  a release waits on each spawned worker's answer on its reply port; a forgotten (ended) worker is not asked.
  *   OH3  a worker entry's first listener answers the word on its reply port and hides it from the body's own listeners.
- *   CONTROL  a span that opens before the word reads its bytes whole.
+ *   CONTROL  a span that opens before the word reads its bytes whole, landing before the word or after it.
  */
 import { expect, test } from "vitest";
-import { readCasFileBytes, type CasFileHandleLike } from "../src/browser-genesis.js";
+import { readCasFileBytes } from "../src/browser-genesis.js";
 import { answerOpfsRelease, holdOpfsChild, OPFS_RELEASE, OPFS_RELEASED, OpfsReleased, releaseOpfs } from "../src/opfs-hold.js";
 
 const bytes = new TextEncoder().encode("the files let go before the worker ends");
 
-/** A handle whose sync open lands only when the test says so: the span stays in flight until then. */
-function heldHandle(): { handle: CasFileHandleLike; open: () => void; closed: () => boolean } {
-  let land!: () => void;
-  const gate = new Promise<void>((resolve) => { land = resolve; });
-  let closed = false;
-  return {
-    handle: {
-      getFile: async () => ({ arrayBuffer: async () => bytes.slice().buffer }),
-      createSyncAccessHandle: async () => {
-        await gate;
-        return {
-          getSize: () => bytes.byteLength,
-          read: (buffer: ArrayBufferView) => { new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength).set(bytes); return bytes.byteLength; },
-          close: () => { closed = true; },
-        };
-      },
-    },
-    open: land,
-    closed: () => closed,
-  };
+/** A file whose open lands only when the test says so: the span stays in flight until then. */
+function heldFile() {
+  let open!: () => void;
+  const gate = new Promise<void>((resolve) => { open = resolve; });
+  return { open, handle: { getFile: async () => { await gate; return { arrayBuffer: async () => bytes.slice().buffer }; } } };
 }
 
 test("OH1 OH2 OH3 — the release waits on the span in flight and on each spawned worker, then the gate refuses", async () => {
@@ -45,12 +29,12 @@ test("OH1 OH2 OH3 — the release waits on the span in flight and on each spawne
   scope.addEventListener("message", (e) => bodyHeard.push(e.data));
 
   // CONTROL: a span that lands before the word reads its bytes whole.
-  const before = heldHandle();
+  const before = heldFile();
   before.open();
   expect(await readCasFileBytes(before.handle)).toEqual(bytes);
 
   // OH1: a span in flight before the word.
-  const held = heldHandle();
+  const held = heldFile();
   const read = readCasFileBytes(held.handle);
 
   // OH2: one live child that answers when told, one forgotten child that must never be asked.
@@ -74,11 +58,10 @@ test("OH1 OH2 OH3 — the release waits on the span in flight and on each spawne
   void answered.then(() => { settled = true; });
   const childPort = await childAsked;
   childAnswer = () => childPort.postMessage({ t: OPFS_RELEASED });
-  expect(settled).toBe(false); // the span still holds its handle, and the child has not answered
+  expect(settled).toBe(false); // the span still holds its file, and the child has not answered
 
   held.open();
-  await expect(read).rejects.toBeInstanceOf(OpfsReleased);
-  expect(held.closed()).toBe(true);
+  expect(await read).toEqual(bytes);
   expect(settled).toBe(false); // the span closed; the child still holds
 
   childAnswer();
@@ -86,6 +69,6 @@ test("OH1 OH2 OH3 — the release waits on the span in flight and on each spawne
 
   // After the word every open refuses by name, and a second release (the child ended) settles at once.
   forgetChild();
-  await expect(readCasFileBytes(heldHandle().handle)).rejects.toBeInstanceOf(OpfsReleased);
+  await expect(readCasFileBytes(heldFile().handle)).rejects.toBeInstanceOf(OpfsReleased);
   await releaseOpfs();
 });

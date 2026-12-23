@@ -9,7 +9,7 @@
  * worker it spawned to do the same, and only then answers. The page terminates the worker after that answer, so no handle
  * rides the teardown, and the ceremony's burn reads the files free.
  *
- * Every OPFS span in this package (a sync read handle, a writable) runs inside `holdOpfs`. A span opens and closes within one
+ * Every OPFS span in this package (a file read, a writable) runs inside `holdOpfs`. A span opens and closes within one
  * call, so the count reaches zero on its own once the gate shuts: nothing waits on a clock.
  */
 
@@ -61,9 +61,6 @@ export async function releaseOpfs(): Promise<void> {
   const own = inFlight === 0 ? Promise.resolve() : new Promise<void>((resolve) => { drained.push(resolve); });
   await Promise.all([own, ...[...children].map(releaseChild)]);
 }
-
-/** Whether this realm released: a span that opened its handle across the word closes it unread (`OpfsReleased`). */
-export function opfsReleased(): boolean { return released; }
 
 /** Whether a message names the release word. */
 export function isOpfsRelease(data: unknown): boolean {
