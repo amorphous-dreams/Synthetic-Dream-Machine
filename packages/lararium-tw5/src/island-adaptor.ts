@@ -1096,6 +1096,15 @@ export class IslandAdaptor implements MemeProjection, ParallelDraftsReader {
   }
 
   /**
+   * Where a hand's delete of `title` lands: the layer its record rests in, by the same rule the shore's own deletes keep
+   * (`_tombstoneBag`), so a draft that rests in the working layer leaves it. A title no layer landed goes where a save would.
+   */
+  deleteBagOf(title: string): SlotUri | null {
+    const landed = this.lastWriteBag.get(title) ?? this.ledger.landedOf(title)?.bag;
+    return landed ? this._tombstoneBag(title, landed) as SlotUri : this.saveBagOf(title);
+  }
+
+  /**
    * RAISE THE REFUSAL WHERE A PERSON READS IT, and hand it back for the caller to throw.
    *
    * One alert per pointer that holds nothing, on TiddlyWiki's own alert rail (the page template renders

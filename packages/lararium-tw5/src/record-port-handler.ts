@@ -366,12 +366,13 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
       maxBatchBytes: port.open.maxBatchBytes, validateRecord: record => localFilter(record.title) ? "local-title" : undefined });
     if ("refused" in verdict) { answer("refused", [], [], verdict.refused); return; }
     // A SAVE LANDS WHERE THE WIKI'S OWN CASCADE SENDS IT (`saveBagOf`), as a save on the island does: a draft rests in the draft
-    // layer, never in the working layer its page will be saved to.
+    // layer, never in the working layer its page will be saved to. A delete lands in the layer its record rests in (`deleteBagOf`).
     const working = ctx.composite.defaultWritableBagId();
     const landsIn = new Map<PortMsg_Write["records"][number], string>(), origins = new Map<string, Pick<ChangeOrigin, "face" | "fence">>();
     try {
       for (const record of msg.records) {
-        const bag = record.bag ?? (ctx.saveBagOf ? ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }) : working);
+        const bag = record.bag ?? (!ctx.saveBagOf ? working : record.tombstone && ctx.deleteBagOf ? ctx.deleteBagOf(record.title)
+          : ctx.saveBagOf(record.title, record.tombstone ? undefined : { ...record.fields, title: record.title }));
         if (bag === null && ctx.saveBagOf) { answer("refused", [], [], "unrouted-save"); return; }
         landsIn.set(record, bag === null || (bag === working && !record.bag) ? "(default)" : bag);
         if (opts.mayLand && bag !== null && !origins.has(landsIn.get(record)!)) origins.set(landsIn.get(record)!, opts.mayLand(bag));
