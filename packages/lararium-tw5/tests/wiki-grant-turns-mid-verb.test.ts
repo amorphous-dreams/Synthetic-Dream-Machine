@@ -109,7 +109,7 @@ async function rig() {
   return { on, place, turn, hearTurn, wiki, store, adaptor, engine, behavior, ctx, book: watchBookOf(wiki), held: () => Object.keys(working.doc()!.tiddlers) };
 }
 const heldStill = Symbol("still held");
-const soon = <T>(run: Promise<T>): Promise<T | typeof heldStill> => Promise.race([run, turns(200).then(() => heldStill as typeof heldStill)]);
+const soon = async <T>(run: Promise<T>): Promise<T | typeof heldStill> => Promise.race<T | typeof heldStill>([run, turns(200).then((): typeof heldStill => heldStill)]);
 const refusalOf = async (run: Promise<unknown>): Promise<string> => soon(run).then((v) => `answered ${v === heldStill ? "nothing" : JSON.stringify(v).slice(0, 200)}`, (err: { reason?: string; message: string }) => err.reason ?? err.message);
 
 describe.skipIf(wikiSkip)(`a face that turns while its verb runs${skipNote}`, () => {
