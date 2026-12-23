@@ -80,16 +80,20 @@ export function verdictLine({ at, about, outcome, landed, why, gates, contained,
   return `[${at}] Talos: refused ${about}: ${why}${ran}. Cure it on your bench, push, and ask again.`;
 }
 
+/** The machine's own words for a run it had no room for: the kernel refusing a process, or the floor gate stopping a run on disk or memory. */
+const NO_ROOM = /\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create|floor: stopped (?:below the C: floor|on memory)/i;
+/** The floor gate's every stop, stillness beside them: a run that fell still may hang on its own work, so it refuses and says so. */
+const STOP_WORDS = new RegExp(`${NO_ROOM.source}|stopped on stillness`, "i");
 /**
- * A FULL FORGE WAITS, IT NEVER JUDGES (kīnā the-forge-runs-out-of-process-slots): a landing the machine refused a process to read
- * nothing of its heads, so a refusal in the kernel's own words asks again in place of bouncing them. Pure.
+ * A FULL FORGE WAITS, IT NEVER JUDGES (kīnā the-forge-runs-out-of-process-slots, a-crowded-host-refuses-a-sound-landing): a landing
+ * the machine had no room for reads nothing of its heads, so it asks again and names the limit in place of bouncing them. Pure.
  */
 export function waitsForRoom(verdict) {
-  if (verdict.outcome !== "refused" || !/\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i.test(verdict.why ?? "")) return verdict;
-  return { outcome: "fault", why: `the forge had no room for a new process, so the crest asks again: ${verdict.why}` };
+  if (verdict.outcome !== "refused" || !NO_ROOM.test(verdict.why ?? "")) return verdict;
+  return { outcome: "fault", why: `the forge had no room for this run, so the crest asks again: ${verdict.why}` };
 }
 
-const roomError = (error) => /\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i.test([error?.code, error?.message, error?.stderr, error?.stdout].filter(Boolean).join("\n"));
+const roomError = (error) => NO_ROOM.test([error?.code, error?.message, error?.stderr, error?.stdout].filter(Boolean).join("\n"));
 const throwIfNoRoom = (error) => { if (roomError(error)) throw error; };
 
 /**
@@ -541,9 +545,9 @@ export async function weighNetwork(reading, { rerun }) {
 const hhmm = (now = new Date()) => now.toISOString().slice(11, 16);
 const lastLine = (error) => {
   const lines = [error?.stderr, error?.stdout, error?.message, error?.code].filter(Boolean).join("\n").trim().split("\n").filter(Boolean);
-  const room = lines.find((line) => roomError({ message: line }));
+  const room = lines.find((line) => STOP_WORDS.test(line));
   if (room) {
-    const at = room.search(/\bEAGAIN\b|Resource temporarily unavailable|cannot fork\b|pthread_create/i);
+    const at = room.search(STOP_WORDS);
     return room.slice(Math.max(0, at - 100), at + 300).replace(/\s+/g, " ");
   }
   return (lines.slice(-3).join(" ") || String(error)).replace(/\s+/g, " ").slice(0, 400);
