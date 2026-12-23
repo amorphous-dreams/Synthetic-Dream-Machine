@@ -183,7 +183,7 @@ export async function projectingLeg(core: ProjectorCore, leg: LegCarrier): Promi
     }
     await captureMoved(core, {
       bagId, uri: tiddlerUri, path: candidate, disk: diskHash, records: gateRecords,
-      base, render: file.body,
+      base,
       ...(sidecar !== undefined ? { meta: sidecar } : {}),
       ...(behind ? { behind: true as const } : {}),
     });

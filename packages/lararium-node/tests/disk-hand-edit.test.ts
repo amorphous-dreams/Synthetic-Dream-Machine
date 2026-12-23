@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 import type { CarrierFile } from "@lararium/tw5";
 import { LarDiskProjector, type LarDiskProjectorOptions } from "../src/disk-projector.js";
-import { diskCapture, grewFrom } from "../src/disk-capture.js";
+import { diskCapture } from "../src/disk-capture.js";
 import { SyncedTree } from "../src/synced-tree.js";
 
 type Fields = Record<string, unknown>;
@@ -41,9 +41,6 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
   const wiki = new Map<string, Fields>();
   const listeners = new Set<(c: Fields) => void>();
   const bagOf = (title: string): string => title.startsWith("Draft of ") ? DRAFT : CANON;
-  /** Every state the records stood in, as a document's heads name them. */
-  const history: Array<Map<string, Fields>> = [];
-  const heads = (): string[] => { history.push(new Map(wiki)); return [String(history.length - 1)]; };
   const put = (f: Fields): void => { wiki.set(String(f["title"]), { ...f, "$origin-bag": bagOf(String(f["title"])) }); };
   /** The wiki's own dispatch, a turn after the write. */
   const dispatched = (titles: string[]): Promise<void> => new Promise((done) => setTimeout(() => { for (const l of listeners) l(Object.fromEntries(titles.map((t) => [t, {}]))); done(); }, 0));
@@ -62,8 +59,7 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
     },
     // A `|` parts a page from its slot.
     land: (uri, text) => text.includes("<<broken") ? { why: "the grade refuses it" } : { records: text.split("|").map((t, i) => ({ title: i === 0 ? uri : SLOT, text: t })) },
-    landNative: (uri, _ext, body, meta) => ({ records: [{ title: uri, text: read(body), ...(meta !== undefined ? { caption: /caption: (.*)/.exec(meta)?.[1] } : {}) }] }),
-    recordAt: (_bag, title, at) => history[Number(at[0])]?.get(title),
+    landNative: (uri, _ext, body, meta) => ({ records: [{ title: uri, text: read(body), ...Object.fromEntries([...(meta ?? "").matchAll(/^(caption|note): (.*)$/gm)].map((m) => [m[1], m[2]])) }] }),
     saveBag: bagOf,
     grants: () => true,
   });
@@ -80,7 +76,7 @@ function house(kind: Kind, options: Partial<LarDiskProjectorOptions> & { door?: 
         carrierFileFn: async (uri) => render(uri),
         bagsHolding: async (uri) => wiki.has(uri) ? [bagOf(uri)] : [],
         syncedTree: new SyncedTree(join(root, "synced-tree")),
-        lineageOf: () => ({ heads: heads(), holds: () => true }),
+        lineageOf: () => ({ heads: ["h"], holds: () => true }),
         onRefusal: (info) => { refusals.push(info.reason); },
         ...(door === null ? {} : { capture: door(capture) }),
         ...rest,
@@ -227,30 +223,39 @@ describe("a body beside its sidecar", () => {
   });
 });
 
-describe("words weighed against a standing draft and the page", () => {
-  const PAGE = "one two three four five six seven eight";
-  test.each([
-    ["typed on", `${PAGE} nine ten`, `${PAGE} nine`, true],
-    ["a slip mended", `${PAGE} nine`, `${PAGE} nien`, true],
-    ["a word replaced by typing", "one two twenty four five six seven eight", "one two four five six seven eight", true],
-    ["typed on in two places", `zero ${PAGE} nine ten`, `zero ${PAGE} nine`, true],
-    ["typed on at the end and the top at once", `zero ${PAGE} nine ten`, `${PAGE} nine`, true],
-    ["another ending from the page", `${PAGE} second.`, `${PAGE} first.`, false],
-    ["as close to either", `${PAGE}b`, `${PAGE}ab`, false],
-    ["edits at both ends from the page, past a draft that dropped a line", `X${PAGE}Y`, "one two three four six seven eight", false],
-    ["a whole rewrite beside a short draft", "nothing of it stays", "a short word", false],
-  ] as const)("%s", (_name, words, draft, grew) => { expect(grewFrom(words, draft, [PAGE])).toBe(grew); });
-
-  test("follow the closest of several drafts", async () => {
-    const h = await agreed(".mem");
-    await h.write(PAGE);
-    const first = `${PAGE} <<broken and long`, second = `${PAGE} <<broken`;
-    // Both stand as the hand left them; the words typed next lie nearer the second.
-    for (const [n, text] of [["", first], [" (2)", second]]) h.wiki.set(`Draft of '${URI}' by disk${n}`, { title: `Draft of '${URI}' by disk${n}`, "draft.of": URI, text, type: "text/memetic-wikitext+tiddlywiki", "$origin-bag": DRAFT });
-    h.hand(`${second} on`);
-    await h.look();
-    expect(h.drafts()).toEqual([first, `${second} on`]);
+describe("a hand's next words beside its standing draft", () => {
+  /** Each save lands while the records moved too, so each stands as a draft or goes on from one. */
+  const saves = async (texts: readonly string[], sidecars: readonly string[] = []) => {
+    const h = await agreed(".txt");
+    for (const [n, text] of texts.entries()) {
+      await h.down();
+      h.hand(text);
+      writeFileSync(`${h.file}.meta`, `title: ${URI}\n${sidecars[n] ?? "caption: c0"}\n`);
+      h.records(`records ${n}`);
+      await h.up();
+    }
     await h.down();
+    return [...h.wiki.values()].filter((f) => f["draft.of"] !== undefined).map((f) => [f["text"], f["note"]].filter(Boolean).join(" / ")).sort();
+  };
+  test.each([
+    ["typed on at the end", ["- buy", "- buy milk"], ["- buy milk"]],
+    ["typed on at the start", ["milk", "- buy milk"], ["- buy milk"]],
+    ["typed into the middle", ["call Dan", "call Ann and Dan"], ["call Ann and Dan"]],
+    ["saved as they stood", ["call Ann", "call Ann"], ["call Ann"]],
+    ["another line in its place", ["- buy milk", "- buy eggs"], ["- buy eggs", "- buy milk"]],
+    ["another name in its place", ["call Ann", "call Dan"], ["call Ann", "call Dan"]],
+    ["one letter mended in a long line", ["a long line of words, wiht one slip", "a long line of words, with one slip"], ["a long line of words, wiht one slip", "a long line of words, with one slip"]],
+    ["typed on in two places at once", ["buy milk", "do buy milk now"], ["buy milk", "do buy milk now"]],
+    ["one word cut", ["call Ann today", "call Ann"], ["call Ann", "call Ann today"]],
+    ["typed on past two drafts, from the second", ["call Ann", "call Dan", "call Dan now"], ["call Ann", "call Dan now"]],
+  ] as const)("%s", async (_name, texts, stand) => { expect(await saves(texts)).toEqual([...stand].sort()); });
+
+  test.each([
+    ["dropped", "caption: c0"],
+    ["changed", "caption: c0\nnote: gate code 9"],
+  ] as const)("with a field the draft holds %s stand in a draft of their own", async (_name, later) => {
+    expect((await saves(["the gate", "the gate"], ["caption: c0\nnote: gate code 4417", later]))).toContain("the gate / gate code 4417");
+    expect((await saves(["the gate", "the gate, open"], ["caption: c0\nnote: gate code 4417", later]))).toContain("the gate / gate code 4417");
   });
 });
 
@@ -322,6 +327,9 @@ describe("the door between the file and the records", () => {
     await h.look();
     expect([h.says(), h.wiki.get(SLOT)!["text"]]).toEqual(["the page alone", "a slot"]);
     expect(h.wiki.get(`Draft of '${SLOT}' by disk`)).toMatchObject({ "draft.of": SLOT, "lar-conflict-removed": "*" });
+    // The slot comes back in the file with words of its own: they stand beside the removal, never in its place.
+    await h.apart("the page alone|a slot again", () => h.records("the page moved"));
+    expect(h.drafts().sort()).toEqual(["", "a slot again", "the page alone"]);
     await h.down();
   });
 

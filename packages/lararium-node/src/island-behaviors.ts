@@ -264,9 +264,6 @@ export function mountDiskProjection(
     landNative: (uri, ext, body, meta) => nativeCarrierLanding(makeTw5Deserializer(ctx.tw5), uri, ext, body, meta),
     // The save bag the adaptor's cascade names (a probe). An island with no adaptor names none, and its captures draft.
     saveBag: (title) => ctx.saveBagOf?.(title) ?? null,
-    recordAt: (bagId, title, heads) => {
-      try { return ctx.composite.storeForBag(bagId)?.getAt?.(title, heads)?.tiddler as Readonly<Record<string, unknown>> | undefined; } catch { return undefined; }
-    },
     // The vessel's grant, as this projector's mirrors carry it.
     // ONE CONTAINMENT WALL: the same ward every projector write passes (`confineMirrorWrite`, the widened bags-dir grant included).
     grants: (bag, path) => mirrors.some((m) => m.bagId === bag && confineMirrorWrite(m.mirrorRoot, relativePath(resolvePath(m.mirrorRoot), resolvePath(path)), m.allowBagsRootFiles).ok),
