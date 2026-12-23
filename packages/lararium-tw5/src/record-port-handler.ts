@@ -1,4 +1,5 @@
 /** The record port binds one island's store, log, asks, and clockless presence. */
+import { wikiLandsWhole } from "./island-recipe.js";
 import {
   readPortVesselMsg, mkPortAnswer, mkPortChanges, mkPortPresence, mkPortReset,
   mkPortBoot, mkPortSnapshot, mkPortWritten, PORT_BOOT_CHUNK_BYTES,
@@ -474,9 +475,10 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         tokens.set(token, { portId: msg.portId, txId: msg.txId });
         try {
           familyStarted = true;
-          await ctx.composite.writeFamily(puts, tombstones,
-            { kind: "tw-local", instanceId: token, ...origins.get(family) },
-            base ? { bag: family === "(default)" ? working! : family, base } : family === "(default)" ? undefined : { bag: family });
+          // THE WRITE ENTERS THE WIKI, AS A HAND'S EDIT DOES, and the shore lands it as one change of its layer under this act's name
+          // (lar:///ha.ka.ba/course/every-edit-enters-at-the-shore). A refusal leaves the wiki as it stood.
+          await wikiLandsWhole(ctx.tw5, { act: token, ...origins.get(family), bag: family === "(default)" ? working! : family,
+            puts: puts.map((put) => put.tiddler as Readonly<Record<string, string>>), leaves: tombstones, ...(base ? { base } : {}) });
           for (const title of tombstones) draftsOpen.delete(title);
           port.ledger.recordApplied(msg.txId, family);
         } catch (error) {
@@ -711,7 +713,7 @@ export function hasRecordPort(opts: RecordPortOptions = {}): RecordPortCap {
         // A redelivery re-reads a write whose own envelope already reached this queue (a port write's, named by its tx, or
         // any other writer's): every later change of the title fires its own envelope, so the page never misses state.
         if (change.redelivery) return;
-        const tokenId = change.origin.kind === "tw-local" ? change.origin.instanceId : undefined;
+        const tokenId = change.origin.kind === "tw-local" ? change.origin.act : undefined;
         const token = tokenId ? tokens.get(tokenId) : undefined;
         for (const port of ports.values()) if (port.opening) port.dirty.add(change.title);
         // Every change joins one queue in the order the store fired it, a port write's echo naming its txId.
