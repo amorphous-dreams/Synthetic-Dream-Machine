@@ -21,13 +21,32 @@ import { NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRepoTitle, forgeTrunk, 
 export { NODE_FORGE, TALOS_ERA_TITLE, TrunkUnnamed, forgeRepoTitle, repoNameOf };
 
 
+const lanes = new Map();
+/**
+ * ONE ASK FEEDS EVERY WAITER: each `lares` costs a process of about 250 MB, and every waiting crest asks for the same entry. One read
+ * of a question runs; whoever asks meanwhile shares the one read after it, which starts past their ask, so each hears the wiki as
+ * it stood at their ask or later. A read that breaks breaks for its own askers alone; the next one asks afresh.
+ */
+function sharedAsk(key, ask) {
+  const run = () => {
+    const lane = { next: null };
+    lanes.set(key, lane);
+    return lane.running = ask().finally(() => { if (!lane.next) lanes.delete(key); });
+  };
+  const lane = lanes.get(key);
+  return lane ? lane.next ??= lane.running.then(run, run) : run();
+}
+
 /**
  * One forge-wiki record's fields through the door, or null where the wiki holds none; a door that does not answer throws.
  * `cmd(args)` names the `lares` a hand runs, as `[file, args]` (a host hand may run its own `LARES_BIN`).
  */
 export async function forgeRecord(title, cmd = (args) => ['lares', args]) {
-  let stdout;
   const [file, args] = cmd(['get', `title=${wikiTitle('forge', title)}`, 'aperture=arc', 'json=true']);
+  return sharedAsk(JSON.stringify([file, args]), () => readRecord(title, file, args));
+}
+async function readRecord(title, file, args) {
+  let stdout;
   try { ({ stdout } = await exec(file, args, { maxBuffer: 16 * 1024 * 1024 })); }
   catch (error) {
     stdout = error?.stdout ?? '';
