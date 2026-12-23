@@ -39,13 +39,31 @@ export function composeProject(text: string): string | null {
   return m ? m[1]! : null;
 }
 
-/** The running `lares` service container of `project`, or null where none runs (or docker answers nothing). */
-export function runningVessel(project: string, run: typeof spawnSync = spawnSync): string | null {
-  const r = run("docker", ["ps", "-q", "--filter", `label=com.docker.compose.project=${project}`, "--filter", "label=com.docker.compose.service=lares", "--filter", "status=running"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+/** The islands a container house stands, by the word each answers to. */
+export type IslandWord = "house" | "forge" | "pulama";
+/** The island a compose service belongs to (`forge-<name>`, and the keeper's two alternating seats `pulama-<a|b>`), or null for a helper. Pure. */
+export const islandOfService = (service: string): IslandWord | null =>
+  service === "lares" ? "house" : /^forge-/.test(service) ? "forge" : /^pulama-/.test(service) ? "pulama" : null;
+
+/**
+ * THE ISLANDS THAT STAND, FROM ONE PLACE (lar:///ha.ka.ba/memory/rulings/the-doors-answer-at-once): each island of `project` whose
+ * container runs, with that container's id, off one question to docker. An island missing here sleeps. Null says docker answered
+ * nothing, so what stands reads unknown: a caller never calls an island asleep on it.
+ */
+export function standingIslands(project: string, run: typeof spawnSync = spawnSync): ReadonlyMap<IslandWord, string> | null {
+  const r = run("docker", ["ps", "--filter", `label=com.docker.compose.project=${project}`, "--filter", "status=running", "--format", '{{.ID}} {{.Label "com.docker.compose.service"}}'], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (r.status !== 0) return null;
-  const id = String(r.stdout ?? "").trim().split("\n")[0]?.trim() ?? "";
-  return id === "" ? null : id;
+  const standing = new Map<IslandWord, string>();
+  for (const line of String(r.stdout ?? "").trim().split("\n")) {
+    const [id, service] = line.trim().split(" ");
+    const island = islandOfService(service ?? "");
+    if (id && island !== null && !standing.has(island)) standing.set(island, id);
+  }
+  return standing;
 }
+
+/** The running `lares` service container of `project`, or null where none runs (or docker answers nothing). */
+export const runningVessel = (project: string, run: typeof spawnSync = spawnSync): string | null => standingIslands(project, run)?.get("house") ?? null;
 
 /** The relay's spawn: `docker exec -i` into the vessel, the seat marks this process carries crossing by name. */
 export function relaySpawnFor(container: string, env: Readonly<Record<string, string | undefined>>): RelaySpawn {

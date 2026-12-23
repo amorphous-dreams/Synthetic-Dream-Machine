@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { invokeLocal, UdsUnreachable } from "../src/local-connector.js";
 import { relayedPlaceDid, relayReached, relaySocket, RELAY_SOURCE, releaseRelays, seatDial, seatRelay, type RelaySpawn } from "../src/vessel-dial.js";
-import { composeProject, doorRoad, houseAsk, relayFault, relaySpawnFor, seatHouseAsk, seatHouseDoor } from "../src/house-door.js";
+import { composeProject, doorRoad, houseAsk, relayFault, relaySpawnFor, runningVessel, seatHouseAsk, seatHouseDoor, standingIslands } from "../src/house-door.js";
 import { writeFileSync } from "node:fs";
 import { decideRoute, forwardEnvFor, recordCall } from "../src/host-bridge.js";
 import { bearingArgv } from "../src/parse-args.js";
@@ -38,7 +38,7 @@ const keyUnder = (at: string): void => {
 };
 
 const compose = (): string => { const f = join(mkdtempSync(join(tmpdir(), "door-compose-")), "c.yml"); writeFileSync(f, "name: house-x\n"); return f; };
-const ps = (id: string) => (() => ({ status: 0, stdout: id })) as never;
+const ps = (id: string) => (() => ({ status: 0, stdout: id.trim() === "" ? "" : `${id.trim()} lares\n` })) as never;
 
 let server: Server | null = null;
 let root = "";
@@ -218,4 +218,15 @@ describe("routing by bearing", () => {
       expect(bearingArgv(argv)).toEqual(argv);
     }
   });
+});
+
+it("the islands that stand read from one question; a docker that answers nothing reads unknown, never asleep", () => {
+  const asked: string[][] = [];
+  const says = (status: number, stdout: string) => ((_c: string, args: string[]) => { asked.push(args); return { status, stdout }; }) as never;
+  const standing = standingIslands("house-x", says(0, "a1 lares\nb2 pulama-b\nc3 crossing-helper\nd4 forge-node\n"));
+  expect([...standing!]).toEqual([["house", "a1"], ["pulama", "b2"], ["forge", "d4"]]);
+  expect(asked).toHaveLength(1);
+  expect(standingIslands("house-x", says(0, "\n"))).toEqual(new Map());
+  expect(standingIslands("house-x", says(1, ""))).toBeNull();
+  expect(runningVessel("house-x", says(0, "d4 forge-node\n"))).toBeNull();
 });
